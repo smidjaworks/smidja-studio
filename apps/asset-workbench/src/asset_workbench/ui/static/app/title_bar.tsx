@@ -1,0 +1,91 @@
+// The title bar: the mark and the open game's folder, then the actions grouped by scope, left to
+// right, with a rule between groups: the running jobs and the project's activity, the log (when
+// settings › log turns it on), the ComfyUI server, then the app (dark mode and settings).
+
+import type { JSX } from "preact";
+import { folderName } from "../lib/format.js";
+import { t, tn } from "../lib/i18n.js";
+import { IconClock, IconGear, IconMoon, IconTerminal } from "../ui/icons.js";
+import { JobsPill } from "../state/progress.js";
+import { ComfyStatus } from "../shared/comfy_status.js";
+import type { Shell } from "./shell.js";
+
+type TitleBarProps = { shell: Shell };
+
+export function TitleBar({ shell }: TitleBarProps): JSX.Element {
+  const { core, settingsDialog } = shell;
+  const { studio, hasFolder } = core.projects;
+  const isProjectShown = hasFolder === true;
+  return (
+    <header class="title-bar">
+      <img class="app-mark" src="./logo.svg" alt="" />
+      <span class="title">smidja studio</span>
+      {isProjectShown && studio && <span class="subtitle" title={studio.folder}>{folderName(studio.folder)}</span>}
+      <span class="grow"></span>
+      <JobsPill />
+      {isProjectShown && <ActivityButton shell={shell} />}
+      {shell.logDock.isShown && <LogButton shell={shell} />}
+      <ComfyStatus onSettings={() => settingsDialog.open("comfyui")} />
+      <span class="bar-rule" aria-hidden="true"></span>
+      <AppButtons shell={shell} />
+    </header>
+  );
+}
+
+// Activity: open or pinned, how many events are new, and whether a job is running.
+function ActivityButton({ shell }: TitleBarProps): JSX.Element {
+  const { activity } = shell.core;
+  const { unseen, liveJob } = shell;
+  return (
+    <>
+      <button class={"activity-btn" + (activity.isShown ? " on" : "")} aria-pressed={activity.isShown}
+        title={activity.isPinned ? t("unpin the activity bar") : t("recent activity")}
+        aria-label={t("activity") + (unseen ? t(", {n} new", { n: unseen }) : "") + (liveJob ? t(", a job is running") : "")}
+        onClick={activity.toggle}>
+        <IconClock size="md" />
+        <span class="activity-label">{t("activity")}</span>
+        {liveJob && <span class="jdot live"></span>}
+        {unseen > 0 && <span class="activity-badge mono">{unseen > 9 ? "9+" : unseen}</span>}
+      </button>
+      <span class="bar-rule" aria-hidden="true"></span>
+    </>
+  );
+}
+
+// The log: open or not, and how many errors came since it was open.
+function LogButton({ shell }: TitleBarProps): JSX.Element {
+  const { isOpen, setOpen, errors } = shell.logDock;
+  return (
+    <>
+      <button class={"activity-btn log-btn" + (isOpen ? " on" : "")} aria-pressed={isOpen}
+        title={isOpen ? t("close the log") : t("the log: what changed, and what was sent to ComfyUI and the LLM")}
+        aria-label={t("log") + (errors ? tn(errors, ", {n} new error", ", {n} new errors") : "")}
+        onClick={() => setOpen(!isOpen)}>
+        <IconTerminal size="md" />
+        <span class="activity-label">{t("log")}</span>
+        {errors > 0 && <span class="activity-badge mono error">{errors > 9 ? "9+" : errors}</span>}
+      </button>
+      <span class="bar-rule" aria-hidden="true"></span>
+    </>
+  );
+}
+
+// Dark mode, and settings with a dot while a newer version waits to be looked at.
+function AppButtons({ shell }: TitleBarProps): JSX.Element {
+  const { theme, settingsDialog } = shell;
+  const { newer, hasUpdateDot } = shell.updates;
+  const settingsLabel = hasUpdateDot && newer ? t("settings · {version} is out", { version: newer.version }) : t("settings");
+  return (
+    <span class="bar-group">
+      <button class="icon-btn bar-icon" aria-pressed={theme.dark} onClick={theme.toggleDark}
+        aria-label={t("dark mode")} title={theme.dark ? t("dark mode on — turn off for your theme (settings › appearance)") : t("dark mode")}>
+        <IconMoon size="md" />
+      </button>
+      <button class="icon-btn bar-icon" title={settingsLabel} aria-label={settingsLabel}
+        onClick={() => (hasUpdateDot ? settingsDialog.open("updates") : settingsDialog.openAsIs())}>
+        <IconGear size="md" />
+        {hasUpdateDot && <span class="bar-dot" aria-hidden="true"></span>}
+      </button>
+    </span>
+  );
+}

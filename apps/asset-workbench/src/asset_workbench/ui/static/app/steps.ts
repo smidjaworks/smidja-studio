@@ -1,0 +1,58 @@
+// The chain's steps and the rail's two places that hold them, and where a project resumes.
+//
+// The chain has two halves, each a place of the rail: make is *generate* (prompts to renders)
+// and build is *compose* (frames to a sheet and its animations, sprite-workbench's own pages).
+// A step's id is what the server and the stages call it; its name is what the stepper and the
+// address say (the generate step reads "render" and the compose step "scene", so no place holds
+// a step of its own name). A build step's `event` is the activity event that says it has been
+// saved for a frame set. What each make step draws is `makeViews` in app/views.tsx; the build
+// steps are one BuildStage.
+
+import { navItems } from "../lib/route.js";
+import { w } from "../lib/i18n.js";
+
+export type Half = "make" | "build";
+export type Step = { id: string; name: string; half: Half; event?: string };
+
+export const STEPS: ReadonlyArray<Step> = [
+  { id: "pipeline", name: w("pipeline"), half: "make" },
+  { id: "prompts", name: w("prompts"), half: "make" },
+  { id: "generate", name: w("render"), half: "make" },
+  { id: "pick", name: w("pick"), half: "build", event: "picked" },
+  { id: "edit", name: w("edit"), half: "build", event: "cutout" },
+  // The sheet step packs the frames and names the animations the sheet carries.
+  { id: "pack", name: w("sheet"), half: "build", event: "packed" },
+  { id: "compose", name: w("scene"), half: "build", event: "composed" },
+];
+export const MAKE_STEPS = STEPS.filter((step) => step.half === "make");
+export const BUILD_STEPS = STEPS.filter((step) => step.half === "build");
+// "animate" was a step of its own; asked for, it opens the sheet step on its animations.
+export const STEP_NAMES = [...STEPS.map((step) => step.id), "animate"];
+export const BUILD_NAMES = BUILD_STEPS.map((step) => step.id);
+// A folder opened from the command line has no projects.json entry.
+export const CLI_ID = "cli";
+
+export const halfOf = (id: string | null): string | null =>
+  (id === "animate" ? "build" : STEPS.find((step) => step.id === id)?.half ?? null);
+
+// The rail's place for each half, and back (nav.json's `half`). Read from the rail's items as
+// they are asked, after the features are known (lib/flags.ts).
+export function halfOfPlace(id: string): string | undefined {
+  return navItems().find((item) => item.half && item.id === id)?.half;
+}
+
+// The last item of a half wins, as an object built from the list would have it.
+export function placeOfHalf(half: string): string | undefined {
+  return navItems().filter((item) => item.half === half).pop()?.id;
+}
+
+type ResumeFrom = { studio: Answer<"getProjectState"> | null; pipeline: string | null; buildOnly: boolean };
+
+// Where a project that was set up before should open: the first step it has not finished.
+export function resumeStage({ studio, pipeline, buildOnly }: ResumeFrom): string {
+  const stages = studio?.stages;
+  if (buildOnly) return "pick";
+  if ((stages?.generate?.count || 0) > 0) return "generate";
+  if (pipeline && (stages?.prompts?.count || 0) > 0) return "generate";
+  return pipeline ? "prompts" : "pipeline";
+}

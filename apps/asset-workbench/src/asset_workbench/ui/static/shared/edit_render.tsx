@@ -105,7 +105,8 @@ export function useEditRun(key: string | null | undefined): EditRunState | null 
     listeners.add(hear);
     return () => { listeners.delete(hear); };
   }, []);
-  const jobs: LineJob[] = useJobs().jobs;
+  // The line's items are the wire's JobItem; an edit render's are images, as EditItem draws them.
+  const jobs = useJobs().jobs as LineJob[];
   const run = key ? runs.get(key) : null;
   if (!run) return null;
   const job = run.id && jobs.find((one) => one.id === run.id);

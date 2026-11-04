@@ -4,7 +4,7 @@
 
 import type { JSX } from "preact";
 import { RenderJob, RenderResult, WaitingRenders } from "../../shared/jobpanel.js";
-import type { RunImage } from "../../shared/job_model.js";
+import type { Job, RunImage } from "../../shared/job_model.js";
 import { Lightbox } from "../../shared/lightbox.js";
 import { ImagePicker } from "../../shared/imagepicker.js";
 import { isPicture } from "../../shared/pipeline_kind.js";
@@ -50,7 +50,8 @@ export function LineView({ line, run, tabs, workflows, onTab }: LineViewProps): 
       <span><b>rendering</b> in progress for this project; the result will show here when it ends</span>
     </div></div>}
     {job && <div class="stage-body">
-      <RenderJob job={job} prompts={run.prompts} onStop={() => line.cancel(job.id)} controls={line.renders} waiting={queued.length} />
+      {/* A render's items always carry their prompt and image index; the schema leaves them open. */}
+      <RenderJob job={job as Job} prompts={run.prompts} onStop={() => line.cancel(job.id)} controls={line.renders} waiting={queued.length} />
     </div>}
     {queued.length > 0 && <div class="stage-body"><WaitingRenders queued={queued} onCancel={line.cancel} /></div>}
   </>;

@@ -6,6 +6,7 @@ import { useTheme } from "../../lib/hooks.js";
 import { scopesNow, useKeymapVersion } from "../../lib/keymap.js";
 import { knobsNow, useKnobsVersion } from "../../lib/knobs.js";
 import { offered, UPDATE_SEEN_PREF, useUpdates } from "../../state/updates.js";
+import type { Updates } from "../../state/updates.js";
 import { setPref } from "../../lib/prefs.js";
 import { useFeatureSearchRows } from "../features_section.js";
 import { useSettingsForm } from "./form.js";
@@ -13,11 +14,8 @@ import { useComfyTest, useLlm } from "./services.js";
 import { TABS, keySearchRows, knobSearchRows, matches, rowsFrom } from "./sections.js";
 import type { FoundRow, SettingsAnswer } from "./sections.js";
 
-// What state/updates.js hands out (it is not typed yet), the parts settings reads.
-export type UpdatesState = {
-  status: { checked_at: number | null; latest: { version: string } | null; state: string } | null;
-  check: () => Promise<unknown>;
-};
+// What state/updates.tsx hands out.
+export type UpdatesState = Updates;
 
 // The section last looked at, so the dialog opens where it was left within a session.
 let lastTab = "comfyui";
@@ -34,7 +32,7 @@ export type UseSettingsOptions = { settings: SettingsAnswer | null; tab?: string
 
 export function useSettingsState({ settings, tab: wanted, onChanged }: UseSettingsOptions) {
   const look = useTheme();
-  const updates = useUpdates() as unknown as UpdatesState; // state/updates.js's value, as its comment says
+  const updates = useUpdates();
   const [isAsking, setAsking] = useState(false);
   const rows = rowsFrom(settings?.described);
   const rowById = Object.fromEntries(rows.map((row) => [row.id, row]));

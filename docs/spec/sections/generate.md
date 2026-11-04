@@ -202,7 +202,7 @@ per-prompt actions), `comfy.py`. Contract: `schemas/workbench-api/schema/`.
   `generate_knobs.tsx`, `generate_track.tsx`, `generate_sources.tsx` (with `generate_filmstrip.tsx`), `generate_sweep.tsx`, `generate_character.tsx`,
   `generate_palette.tsx`
 - `static/shared/jobpanel.tsx` (with `job_render.tsx`, `job_result.tsx`, `job_parts.tsx`; what they say is
-  `job_model.ts`'s), `row_render.tsx` (with `row_render_model.ts`), `imagetile.tsx` (with `pick_tile.tsx`), `pipeline_kind.tsx`, `param_kinds.tsx`, `static/state/progress.js`,
+  `job_model.ts`'s), `row_render.tsx` (with `row_render_model.ts`), `imagetile.tsx` (with `pick_tile.tsx`), `pipeline_kind.tsx`, `param_kinds.tsx`, `static/state/progress.tsx`,
   `static/ui/fold_section.tsx` (`FoldSection`, `useFolds`)
 - `tabs.py`, `generate_stage.py`, `services/{render_queue,sweep,comfy_service,media_knobs,references,palette_use}.py`,
   `web/render_jobs.py`; `tools/comfy-batch` runs the graph. `model_prompts/palette/` holds the

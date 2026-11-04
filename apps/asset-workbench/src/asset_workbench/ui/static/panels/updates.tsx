@@ -17,15 +17,6 @@ import { errorText, t, tw, w } from "../lib/i18n.js";
 type UpdateStatus = Schema<"UpdateStatus">;
 type Release = Schema<"Release">;
 type Download = Schema<"UpdateDownload">;
-// What state/updates.js hands out, as its comment says; it is not typed yet, so it is said here.
-type Updates = {
-  status: UpdateStatus | null;
-  skip: (version: string) => Promise<unknown>;
-  unskip: () => Promise<unknown>;
-  download: () => Promise<unknown>;
-  cancel: () => Promise<unknown>;
-  install: () => Promise<unknown>;
-};
 
 const HOW: Record<UpdateStatus["install"], string> = {
   setup: w("installed with the Windows setup"),
@@ -38,8 +29,7 @@ const mb = (bytes: number): string => (bytes / 1048576).toFixed(0);
 // The answer and what can be done with it, each refusal shown; installing until the app closes.
 function useUpdateActions() {
   const showBanner = useBanner();
-  // state/updates.js is JSDoc-less JS: its value is read as the shape its comment gives.
-  const { status, skip, unskip, download, cancel, install } = useUpdates() as unknown as Updates;
+  const { status, skip, unskip, download, cancel, install } = useUpdates();
   const [isInstalling, setInstalling] = useState(false);
   const fail = (e: unknown): void => { showBanner.error(errorText(e)); };
   const actions = {

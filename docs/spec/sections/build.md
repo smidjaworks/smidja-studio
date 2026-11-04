@@ -6,7 +6,7 @@ host: frame sets, the bar
 above the pages, and how each step finds its frames. Each step has its own spec
 ([pick](pick.md), [edit](edit.md), [pack](pack.md) (the sheet step, whose animations view is
 [animate](animate.md)), [compose](compose.md)). `?stage=animate` and old "open animate" links
-open the sheet step on its animations (`app.js`, `setStage`).
+open the sheet step on its animations (`app/stage.ts`, `setStage`).
 
 ## Purpose
 A **frame set** is the unit the build half works on: a folder of frames plus a manifest saying

@@ -1,70 +1,29 @@
 // What the refine panel (refine_panel.tsx) and a row's refine notice (refine_parts.tsx) read of a
-// refine loop: the loop's shape as state/refine.js keeps it, the steps of a round, and how the
+// refine loop: the loop's shape as state/refine.tsx keeps it, the steps of a round, and how the
 // lines the model saw in each image of a round are merged into one table. Pure, but for the one
 // hook that names the loops' types.
 
 import { clock, stripDetail } from "../../state/progress.js";
+import type { TrackedJob } from "../../state/progress.js";
 import { useRefineLoops } from "../../state/refine.js";
+import type { ChosenPicture, FormPicture, RefineForm, RefineLoop, RefineLoops, RefineRound, RoundSettings } from "../../state/refine.js";
 import * as api from "../../lib/api.js";
 
 export type Refine = Schema<"Refine">;
-export type RefineRound = Schema<"RefineRound"> & { n: number };
+export type { RefineRound };
 type StoredPicture = NonNullable<Refine["picture"]>;
 // A picture as the panel shows it: one chosen in the picker (a PictureChoice), or a stored copy's.
-export type PanelPicture = { kind: string; id?: string; name: string; preview: string; detail?: string; data?: string };
+export type PanelPicture = ChosenPicture;
 // The picture a round is matched to: one chosen, or the stored copy from an earlier visit.
-export type RefinePicture = PanelPicture | StoredPicture;
-// The panel's fields, as the loop keeps them between visits.
-export type RefineForm = {
-  target: string;
-  keep: string[];
-  per: number;
-  same_seed: boolean;
-  seed: number;
-  workflow: string;
-  picture: RefinePicture | null;
-};
-// What a round asks the server: the prompt and the panel's fields.
-export type RoundSettings = {
-  prompt: string; target: string; picture: RefinePicture | null; keep: string[]; per: number; seed?: number;
-  workflow: string | null; rules: string;
-};
-// A job the loop follows, as state/progress.js keeps it.
-export type RefineJob = { id: string; running?: boolean; queued?: boolean; phase?: string | null; elapsed_ms?: number };
-// One loop, as state/refine.js keeps it on the page.
-export type RefineSession = {
-  id: string;
-  label: string;
-  slot: number | null;
-  form: RefineForm;
-  rounds: RefineRound[];
-  step: string;
-  failure: { step: string; message: string } | null;
-  auto: number | null;
-  phase: string | null;
-  pending?: { at?: string; ids?: string[] } | null;
-  open: boolean;
-  unseen: boolean;
-  wantsOpen: boolean;
-  changed: number;
-  synced: number;
-  stopped: boolean;
-};
-export type RefineLoops = {
-  sessions: RefineSession[];
-  find: (label: string, slot: number | null) => RefineSession | null;
-  ensure: (label: string, slot: number | null, initial: Refine | null) => RefineSession;
-  update: (session: RefineSession, patch: Partial<RefineSession>) => void;
-  run: (session: RefineSession, form: RefineForm, settings: RoundSettings, rounds: number) => unknown;
-  stop: (session: RefineSession) => void;
-  improveAgain: (session: RefineSession, ask: { target: string; keep: string[]; rules: string }, round: RefineRound) => unknown;
-  resume: (session: RefineSession) => unknown;
-  discard: (session: RefineSession) => void;
-  jobOf: (session: RefineSession | null) => RefineJob | null;
-};
+export type RefinePicture = FormPicture;
+// What a round asks the server (the prompt and the panel's fields), and the panel's fields.
+export type { RefineForm, RoundSettings };
+// A job the loop follows, and one loop, as state/progress.tsx and state/refine.tsx keep them.
+export type RefineJob = TrackedJob;
+export type RefineSession = RefineLoop;
+export type { RefineLoops };
 
-// The refine loops, typed: state/refine.js is still JS, whose context tsc reads as its empty default.
-export const useLoops = (): RefineLoops => useRefineLoops() as unknown as RefineLoops;
+export const useLoops = (): RefineLoops => useRefineLoops();
 
 export const COUNTS = [1, 2, 4];
 export const STEPS: Array<[string, string]> = [["render", "1 · render"], ["describe", "2 · describe"], ["improve", "3 · improve the prompt"]];

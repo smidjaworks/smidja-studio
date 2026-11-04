@@ -18,7 +18,7 @@ served by played position (`compose/base/{i}`, `compose/base-thumb/{i}`).
   and hover action, the slot player) opens the set the slot's sheet was saved from, in its project,
   and lands here with the slot's sheet animation as the base. The host chooses it as the header
   would, with `PUT /compose/layers` (the layers and holds as they were, `base` the animation)
-  before the step shows (`app.js`, `openFrameSet` with `lineage.base`), so undo here does not
+  before the step shows (`app/navigation.ts`, `openFrameSet` with `lineage.base`), so undo here does not
   reach it; a name the sheet does not carry leaves the base as it was.
 - **No sheet yet**: "Compose is made on a sheet" with *back to the sheet*. Every route but the
   state is refused (409) until the sheet is saved.

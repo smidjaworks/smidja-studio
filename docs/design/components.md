@@ -25,7 +25,7 @@ A stage is a column: a `.stage-head` heading row, an optional `.knobs` row
 closed by a hairline, then its content. The two fixed bars above every stage —
 the `.title-bar` and the `.tabs-bar`, both the window's full width and shown in
 every place — plus the places rail (`.places`) under them and the `.stepper`
-belong to the page shell (asset-workbench's `app.js`), not the stage.
+belong to the page shell (asset-workbench's `app/`), not the stage.
 
 ```
 .title-bar     anvil mark · smidja studio · jobs · activity · log · ComfyUI · dark mode · settings (44px, fixed)
@@ -112,8 +112,8 @@ Related single-purpose buttons: `.icon-btn` (a bare icon), `.browse-row` (a row 
 
 ## Chrome
 
-The page's fixed frame, drawn in asset-workbench's `app.js`, which owns what is
-open and which step is current. The build stages' pages open with
+The page's fixed frame, drawn in asset-workbench's `app/` (`app_shell.tsx`, `title_bar.tsx`,
+`project_tabs.tsx`), which owns what is open and which step is current. The build stages' pages open with
 sprite-workbench's `StageHead` (`chrome.js`); asset-workbench's steps write a
 `.stage-head` row, and its places open with a `PageHead` (`ui/page_head.tsx`).
 
@@ -320,7 +320,7 @@ A layer's blend and opacity are inline styles (`mix-blend-mode`, `opacity`), not
 
 ## Job panels and the jobs pill (asset-workbench)
 
-Drawn by `jobpanel.tsx`, fed by the job state `progress.js` polls (`GET
+Drawn by `jobpanel.tsx`, fed by the job state `progress.tsx` polls (`GET
 /progress/{id}`: a phase, one item per prompt or image, elapsed time). The stage
 that started a job renders it; `useJob(stage)` returns it and tells the provider
 that stage is on screen, so its line leaves the title bar's jobs pill.
@@ -346,7 +346,7 @@ that stage is on screen, so its line leaves the title bar's jobs pill.
 
 Components: `PromptsJob`, `PromptsOutcome` and `RenderJob` in `jobpanel.tsx`;
 `ProgressProvider`, `useProgress()` (start a tracked request, with `{stage,
-outcome}`), `useJob(stage)` and `useViewer(fn)` in `progress.js`. State colours
+outcome}`), `useJob(stage)` and `useViewer(fn)` in `progress.tsx`; `JobsPill` in `jobs_pill.tsx`. State colours
 are fixed; see [Status and progress](foundations/interaction.md#status-colours).
 
 ## The prompts list (asset-workbench)

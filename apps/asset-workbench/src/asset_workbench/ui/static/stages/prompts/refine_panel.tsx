@@ -1,7 +1,7 @@
 // The refine panel, opened from a prompt row: say what you want, then go round (render,
 // describe, improve) until the render matches. It only proposes. The row's prompt changes
 // when you press "use ... prompt", and the stage keeps the old one for "keep old".
-// The loop itself is state/refine.js, and carries on with the panel closed; this is the drawing:
+// The loop itself is state/refine.tsx, and carries on with the panel closed; this is the drawing:
 // the left side here, the round on the right in refine_round.tsx, what it reads in refine_model.ts.
 
 import type { JSX } from "preact";

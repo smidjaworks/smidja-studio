@@ -1,0 +1,61 @@
+// The page's entry: which features are on, the shell's keys and knobs, where the address says
+// the page starts, the remembered choices, theme and language, then the providers there is one
+// of each and the App (app/app_shell.tsx). The shell's parts are app/*.
+
+import { render } from "./vendor/preact.module.js";
+import { applyRememberedTheme } from "./lib/hooks.js";
+import { loadPrefs } from "./lib/prefs.js";
+import { applyRememberedLanguage } from "./lib/language.js";
+import { defineKeys } from "./lib/keymap.js";
+import { loadKeymap } from "./lib/keymaps.js";
+import { defineKnobs } from "./lib/knobs.js";
+import { w } from "./lib/i18n.js";
+import { FlagsProvider, loadFlags } from "./state/flags.js";
+import { BannerProvider } from "./ui/banner.js";
+import { ProgressProvider } from "./state/progress.js";
+import { RefineProvider } from "./state/refine.js";
+import { ComfyHealthProvider } from "./state/comfy.js";
+import { UpdatesProvider } from "./state/updates.js";
+import { ServerHealthProvider } from "./state/server.js";
+import { App } from "./app/app_shell.js";
+import { readStart } from "./app/start.js";
+
+// Which features are on (settings › features), before anything reads the places or the address:
+// the router, the rail, the palette and the keys are drawn from the places turned on.
+await loadFlags();
+
+// The shell's keys (lib/keymap.ts), heard in every place: no place may reuse them.
+defineKeys("shell", {
+  palette: { keys: ["ctrl+k"], label: w("open the palette") },
+  closeActivity: { keys: ["escape"], label: w("close the activity rail"), fixed: true, hint: false },
+});
+// The shell's knobs (lib/knobs.ts, settings › behaviour).
+defineKnobs("shell", {
+  hints: { default: true, label: w("key hints under the views"), hint: w("the strip at the foot of a grid or a canvas"), kind: "switch" },
+});
+
+const start = readStart();
+
+await loadPrefs();
+loadKeymap();
+applyRememberedTheme();
+applyRememberedLanguage();
+
+render(
+  <FlagsProvider>
+    <BannerProvider>
+      <ServerHealthProvider>
+        <ComfyHealthProvider>
+          <UpdatesProvider>
+            <ProgressProvider>
+              <RefineProvider>
+                <App start={start} />
+              </RefineProvider>
+            </ProgressProvider>
+          </UpdatesProvider>
+        </ComfyHealthProvider>
+      </ServerHealthProvider>
+    </BannerProvider>
+  </FlagsProvider>,
+  document.getElementById("app") as HTMLElement, // index.html holds it
+);

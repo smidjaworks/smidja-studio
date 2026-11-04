@@ -1,0 +1,111 @@
+// The shell's state, built up in the order its parts depend on one another (and in which their
+// effects run): the settings and the place, the rail and the log, the games, the open project's
+// step and pipeline, the actions that move between them, the address, the generate tabs, the
+// review count and the palette's commands. App (app/app_shell.tsx) only draws what this holds.
+
+import { useEffect, useRef } from "../vendor/hooks.module.js";
+import { useTheme } from "../lib/hooks.js";
+import { useBanner } from "../ui/banner.js";
+import { useLiveJob, useRenderLine } from "../state/progress.js";
+import { OPEN_ITEM_EVENT } from "../shared/history.js";
+import type { HistoryNode } from "../shared/history_model.js";
+import { useCatalog } from "../stages/catalog/state.js";
+import { useActivityRail, useLogDock, useUnseen } from "./activity.js";
+import { useSettingsDialog } from "./settings_dialog.js";
+import { useUpdateNotices } from "./update_notices.js";
+import { useProjects } from "./projects.js";
+import { usePlace, useShellAsks } from "./place.js";
+import { usePipelines, useProjectFollowers, useResume, useStepState } from "./stage.js";
+import { useAddressRefs, useHashChange, useOpenAskedProject, useRouteWrite } from "./route_sync.js";
+import { shellActions } from "./navigation.js";
+import { useGenerateTabs } from "./generate_tabs.js";
+import { useReview } from "./review.js";
+import { useShellCommands } from "./commands.js";
+import { usePipelineKind, useLastStep } from "./stage_follow.js";
+import { blockedSteps } from "./stepper_model.js";
+import { CLI_ID } from "./steps.js";
+import type { Start } from "./start.js";
+import type { ShellCore } from "./core.js";
+import type { Projects } from "./projects.js";
+import type { Place } from "./place.js";
+
+// The open project's id: as listed, or "cli" for a folder opened from the command line.
+function activeIds(projects: Projects) {
+  const listedActive = projects.entries.find((entry) => entry.is_active)?.id ?? null;
+  return { listedActive, activeId: listedActive ?? (projects.hasFolder === true ? CLI_ID : null) };
+}
+
+// A project that has frame sets but never had prompts (one that began as a folder of frames)
+// opens on pick, not on the make steps it has no use for.
+function isBuildOnly(projects: Projects): boolean {
+  const { studio } = projects;
+  return (studio?.build?.sets?.length || 0) > 0 && !((studio?.stages?.prompts?.count || 0) > 0);
+}
+
+// The parts every action reads: the games, the place, the rail, the catalog, the address and the step.
+function useShellCore(start: Start, place: Place) {
+  const showBanner = useBanner();
+  const asks = useShellAsks();
+  const activity = useActivityRail();
+  const projects = useProjects();
+  const { listedActive, activeId } = activeIds(projects);
+  const catalog = useCatalog(place.isCatalogOpen);
+  useEffect(() => { if (start.route?.tab) catalog.setTab(start.route.tab); }, []);
+  const address = useAddressRefs(start);
+  const steps = useStepState(activeId);
+  return { showBanner, asks, activity, projects, listedActive, activeId, catalog, address, steps, buildOnly: isBuildOnly(projects) };
+}
+
+// The open project's followers, pipeline and resume, the actions, and the address kept in step.
+function useOpenProject(start: Start, core: Omit<ShellCore, "pipelines" | "lastStep">) {
+  const { projects, activeId, steps, place } = core;
+  const prefsKey = projects.studio ? projects.studio.folder : null;
+  const { prefsFor } = useProjectFollowers({
+    activeId, prefsKey,
+    openStep: (name) => { place.setPlace("projects"); steps.setStage(activeId, name); },
+    openPrompts: () => { place.setLibraryOpen(false); steps.setStage(activeId, "prompts"); },
+  });
+  // The open project's render line, run on the server.
+  const renderLine = useRenderLine(projects.studio && activeId ? activeId : null);
+  const pipelines = usePipelines(projects.studio, activeId);
+  useResume({ start, studio: projects.studio, activeId, isSettled: core.address.isSettled, buildOnly: core.buildOnly, steps, pipelines });
+  const lastStep = useRef<Record<string, Record<string, string>>>({});
+  const full: ShellCore = { ...core, pipelines, lastStep };
+  const actions = shellActions(full);
+  useOpenAskedProject(full, actions);
+  useRouteWrite(full);
+  useHashChange(full, actions);
+  return { core: full, actions, prefsKey, prefsFor, renderLine };
+}
+
+// A step of an item's history opened anywhere (shared/history.tsx) is the shell's to follow.
+function useHistoryOpens(openHistoryNode: (node: HistoryNode) => void): void {
+  useEffect(() => {
+    const handleOpen = (event: Event) => openHistoryNode((event as CustomEvent<HistoryNode>).detail); // the event carries the node
+    window.addEventListener(OPEN_ITEM_EVENT, handleOpen);
+    return () => window.removeEventListener(OPEN_ITEM_EVENT, handleOpen);
+  });
+}
+
+export function useShell(start: Start) {
+  const theme = useTheme();
+  const settingsDialog = useSettingsDialog();
+  const place = usePlace(start);
+  const logDock = useLogDock(settingsDialog.settings);
+  const updates = useUpdateNotices(() => settingsDialog.open("updates"));
+  const { job: liveJob } = useLiveJob();
+  const partial = useShellCore(start, place);
+  const unseen = useUnseen(partial.projects.studio ? partial.projects.studio.folder : null, partial.projects.events, partial.activity.isShown);
+  const open = useOpenProject(start, { ...partial, place });
+  const { core, actions } = open;
+  const pipelineKind = usePipelineKind(core);
+  useLastStep(core);
+  const generateTabs = useGenerateTabs(core);
+  const review = useReview(core, liveJob, actions.visitAssets);
+  useHistoryOpens(actions.openHistoryNode);
+  const blocked = blockedSteps(core.projects.studio, core.pipelines.activePipeline);
+  useShellCommands({ core, actions, isDark: theme.dark, toggleDark: theme.toggleDark, logDock, settingsDialog, blocked });
+  return { ...open, theme, settingsDialog, logDock, updates, liveJob, unseen, pipelineKind, generateTabs, review, blocked };
+}
+
+export type Shell = ReturnType<typeof useShell>;

@@ -1,0 +1,78 @@
+// What the ctrl+K palette can do from anywhere: the places, the open project's steps, the app's
+// own switches and every settings tab. An entry of a place turned off is tagged with its feature,
+// and the palette leaves it out (lib/commands.ts).
+
+import { useCommands } from "../lib/commands.js";
+import type { Command } from "../lib/commands.js";
+import { folderName } from "../lib/format.js";
+import { t, tw, w } from "../lib/i18n.js";
+import { navItems } from "../lib/route.js";
+import { TABS } from "../stages/catalog/state.js";
+import { TABS as SETTINGS_TABS, sectionName } from "../panels/settings/settings.js";
+import { STEPS, placeOfHalf } from "./steps.js";
+import type { ShellCore } from "./core.js";
+import type { ShellActions } from "./navigation.js";
+import type { LogDockState } from "./activity.js";
+import type { SettingsDialog } from "./settings_dialog.js";
+
+// What the palette says for each settings tab (panels/settings/settings.tsx names them by id).
+const SETTINGS_NAMES: Record<string, string> = {
+  comfyui: w("ComfyUI host"), llm: w("LLM provider, key and model"), library: w("assets folder"),
+  programs: w("programs images open in"), appearance: w("theme and language"), keys: w("what each key does; change a key"),
+  behaviour: w("sizes, steps and delays of the places"), log: w("the log button"),
+};
+
+// The rail's places, and the catalog's tabs.
+function placeCommands(core: ShellCore, actions: ShellActions): Command[] {
+  const places: Command[] = navItems().map((item) => ({
+    id: item.id, label: tw(item.label), detail: tw(item.title), experimental: item.experimental,
+    run: () => actions.goPlace(item.id),
+  }));
+  return places.concat(TABS.map(([id, name]) => ({
+    id: "catalog:" + id, feature: "catalog", label: t("catalog › {tab}", { tab: tw(name).toLowerCase() }), detail: t("catalog"),
+    run: () => { core.catalog.setTab(id); core.place.setPlace("catalog"); },
+  })));
+}
+
+// The open project's steps, and the activity bar.
+function projectCommands(core: ShellCore, blocked: ReadonlySet<string>): Command[] {
+  return STEPS.map((step): Command => ({
+    id: step.id, feature: placeOfHalf(step.half), label: t("go to {step}", { step: tw(step.name) }),
+    detail: t("{place} step", { place: tw(placeOfHalf(step.half)) }),
+    disabled: blocked.has(step.id),
+    run: () => { core.place.setPlace("projects"); core.steps.setStage(core.activeId, step.id); },
+  })).concat([{
+    id: "activity", label: core.activity.isShown ? t("close activity") : t("show activity"), detail: t("title bar"),
+    run: core.activity.toggle,
+  }]);
+}
+
+type ShellCommandsOptions = {
+  core: ShellCore;
+  actions: ShellActions;
+  isDark: boolean;
+  toggleDark: () => void;
+  logDock: LogDockState;
+  settingsDialog: SettingsDialog;
+  blocked: ReadonlySet<string>;
+};
+
+export function useShellCommands({ core, actions, isDark, toggleDark, logDock, settingsDialog, blocked }: ShellCommandsOptions): void {
+  const { studio, hasFolder } = core.projects;
+  useCommands("places", placeCommands(core, actions));
+  useCommands(studio ? t("in {folder}", { folder: folderName(studio.folder) }) : t("project"),
+    hasFolder === true ? projectCommands(core, blocked) : []);
+  useCommands(t("app"), [
+    { id: "open", label: t("open a folder…"), detail: t("a folder becomes a project"), run: () => actions.addProject("idea") },
+    { id: "frames", label: t("start from frames or video…"), detail: t("skip the make steps"), run: () => actions.addProject("frames") },
+    { id: "dark", label: isDark ? t("dark mode off") : t("dark mode on"), detail: t("title bar"), run: toggleDark },
+    ...(logDock.isShown ? [{
+      id: "log", label: logDock.isOpen ? t("close the log") : t("open the log"), detail: t("title bar"),
+      run: () => logDock.setOpen(!logDock.isOpen),
+    }] : []),
+  ]);
+  useCommands(t("settings"), SETTINGS_TABS.map((id: string) => ({
+    id, label: t("settings › {tab}", { tab: sectionName(id) }), detail: tw(SETTINGS_NAMES[id] || id),
+    run: () => settingsDialog.open(id),
+  })));
+}

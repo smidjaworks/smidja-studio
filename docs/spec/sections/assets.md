@@ -52,7 +52,7 @@ step and the library place of before are this one place.
   (`review.mode`, remembered) shows the next one beside. The queue is read once as it opens (up
   to 1000), so a decision never moves what is shown; deciding the last says *kept N · dropped N
   · skipped N*. It is in the address (`?review=1`); leaving waits for the decisions still on
-  their way, then reads the assets again. A render that ends well says so in a toast (`app.js`,
+  their way, then reads the assets again. A render that ends well says so in a toast (`app/review.ts`,
   key `review`) whose *review N →* opens the stage on that run (`run:` and `?review=1`).
 - **Show…** (`shared/show_menu.tsx`, `ShowMenu`; canvas 7A) beside the tile size: an eye and a tick
   row per tile part (title, seed, kind, date, size, file size, pipeline, tab, kept and star), then

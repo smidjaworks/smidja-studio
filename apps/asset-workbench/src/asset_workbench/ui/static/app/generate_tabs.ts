@@ -1,0 +1,74 @@
+// The generate place's tabs, each a run setup of its own (stages/generate_tabs.js): the
+// pipeline, prompts and render steps are the active tab's, and every tab's renders share
+// the project's line. Switching tabs draws those steps again for the tab now active.
+
+import { useEffect, useState } from "../vendor/hooks.module.js";
+import * as api from "../lib/api.js";
+import { loadPrefs } from "../lib/prefs.js";
+import { t } from "../lib/i18n.js";
+import { tabNames } from "../stages/generate_tabs.js";
+import type { ShellCore } from "./core.js";
+
+export type GenerateTabsAnswer = Answer<"getGenerateTabs">;
+export type Workflow = Answer<"listWorkflows">["workflows"][number];
+
+// The tabs and the pipelines they can use, read again for each project and after each save.
+function useTabReads(core: ShellCore) {
+  const { studio, version } = core.projects;
+  const [tabs, setTabs] = useState<GenerateTabsAnswer | null>(null);
+  const [workflows, setWorkflows] = useState<Workflow[]>([]);
+  useEffect(() => {
+    if (!studio) { setTabs(null); return; }
+    api.generate.tabs().then(setTabs).catch(() => setTabs(null));
+  }, [studio && studio.folder, version]);
+  useEffect(() => {
+    if (!studio) return;
+    api.generate.workflows().then((answer) => setWorkflows(answer.workflows)).catch(() => setWorkflows([]));
+  }, [studio && studio.folder, version]);
+  return { tabs, setTabs, workflows };
+}
+
+// Each generate tab's name by id, open or closed, for the assets' run groups and filters.
+function namesOf(tabs: GenerateTabsAnswer | null, workflows: Workflow[]): Record<string, string> {
+  if (!tabs) return {};
+  const named: Record<string, { name: string }> = tabNames([...tabs.tabs, ...tabs.closed], workflows);
+  return Object.fromEntries(Object.entries(named).map(([id, tab]) => [id, tab.name]));
+}
+
+export function useGenerateTabs(core: ShellCore) {
+  const { showBanner, activeId } = core;
+  const { tabs, setTabs, workflows } = useTabReads(core);
+  // The "every pipeline" dialog a new tab is started from, when it is up.
+  const [isEveryAsked, setEveryAsked] = useState(false);
+  // The answer of a change to the tabs: the active one's pipeline is the stepper's now.
+  const takeTabs = (answer: GenerateTabsAnswer, step?: string | null) => {
+    setTabs(answer);
+    const tab = answer.tabs.find((one) => one.id === answer.active);
+    core.pipelines.setPipelineOf(activeId, tab ? tab.pipeline : null);
+    if (step) core.steps.setStage(activeId, step);
+    core.projects.bump();
+  };
+  const handleError = (error: Error) => showBanner.error(error);
+  return {
+    tabs, setTabs, workflows, isEveryAsked, setEveryAsked, takeTabs, handleError, names: namesOf(tabs, workflows),
+    open: (id: string) => api.generate.openTab(id).then((answer) => takeTabs(answer)).catch(handleError),
+    // A new tab opens on the step it needs next: a pipeline, else prompts; a copy stays where it is.
+    // A duplicate's knobs were copied on the server, so the remembered choices are read again first.
+    add: (start: string, opts: { pipeline?: string } = {}) => api.generate.newTab(start, opts)
+      .then((answer) => loadPrefs().then(() => takeTabs(answer, start === "this" ? null : opts.pipeline ? "prompts" : "pipeline")))
+      .catch(handleError),
+    close: (id: string) => api.generate.closeTab(id)
+      .then((answer) => { takeTabs(answer); showBanner.done(t("closed the tab; its renders stay in the assets, and + new tab can reopen it")); })
+      .catch(handleError),
+    reopen: (id: string) => api.generate.reopenTab(id).then((answer) => takeTabs(answer)).catch(handleError),
+    // Renamed in its dialog, which shows a refusal itself, so the error is not caught here.
+    rename: (id: string, name: string) => api.generate.renameTab(id, name).then(setTabs),
+    // The pipeline step's choice: the stepper's at once, then the tabs as the server has them.
+    setPipeline: (ref: string) => {
+      core.pipelines.setPipelineOf(activeId, ref);
+      api.generate.setPipeline(ref).then(() => api.generate.tabs()).then(setTabs).catch(handleError);
+    },
+  };
+}
+
+export type GenerateTabs = ReturnType<typeof useGenerateTabs>;
