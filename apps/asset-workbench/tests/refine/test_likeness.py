@@ -7,6 +7,7 @@ import pytest
 from conftest import Answers, FakeCompleter, capture_comfy, get_json, post_json
 
 from asset_workbench.features.gallery.likeness_service import build_messages, compare
+from asset_workbench.model_prompts import render
 
 FRAME = [
     {"label": "hair", "text": "orange, with an ornament"},
@@ -21,7 +22,7 @@ def _odd(*entries, agree="face, outfit and palette"):
 def test_the_frame_named_odd_comes_back_counted_from_zero_with_its_reason():
     answers = Answers(_odd((3, "eyes closed, no hair ornament")))
 
-    result = compare(answers, [FRAME] * 4)
+    result = compare(answers, [FRAME] * 4, prompts=render)
 
     assert result == {
         "odd": [{"frame": 2, "reason": "eyes closed, no hair ornament"}],
@@ -30,7 +31,7 @@ def test_the_frame_named_odd_comes_back_counted_from_zero_with_its_reason():
 
 
 def test_each_frame_is_numbered_from_one_for_the_model_and_pose_is_said_not_to_count():
-    messages = build_messages([FRAME, [{"label": "pose", "text": "sitting"}], []])
+    messages = build_messages([FRAME, [{"label": "pose", "text": "sitting"}], []], prompts=render)
 
     assert "pose" in messages[0]["content"] and "expression" in messages[0]["content"]
     assert messages[1]["content"].split("\n\n") == [
@@ -52,7 +53,7 @@ def test_a_frame_named_twice_or_out_of_range_or_not_a_number_is_kept_once_or_dro
         )
     )
 
-    result = compare(answers, [FRAME] * 5)
+    result = compare(answers, [FRAME] * 5, prompts=render)
 
     assert [(o["frame"], o["reason"]) for o in result["odd"]] == [
         (1, "no ornament"),
@@ -61,23 +62,23 @@ def test_a_frame_named_twice_or_out_of_range_or_not_a_number_is_kept_once_or_dro
 
 
 def test_frames_that_all_agree_come_back_with_none_odd():
-    assert compare(Answers(_odd()), [FRAME] * 3)["odd"] == []
+    assert compare(Answers(_odd()), [FRAME] * 3, prompts=render)["odd"] == []
 
 
 def test_a_reply_that_is_not_the_json_asked_for_is_refused_rather_than_guessed_at():
     with pytest.raises(ValueError, match="requested format"):
-        compare(Answers("Frame 3 looks a bit off to me."), [FRAME] * 3)
+        compare(Answers("Frame 3 looks a bit off to me."), [FRAME] * 3, prompts=render)
 
 
 def test_most_frames_called_odd_is_refused_since_there_is_no_common_look():
     with pytest.raises(ValueError, match="most frames odd"):
-        compare(Answers(_odd((1, "a"), (2, "b"))), [FRAME] * 3)
+        compare(Answers(_odd((1, "a"), (2, "b"))), [FRAME] * 3, prompts=render)
 
 
 @pytest.mark.parametrize("frames", [[FRAME] * 2, [FRAME] * 33, [[], [], []]])
 def test_too_few_too_many_or_empty_descriptions_are_refused(frames):
     with pytest.raises(ValueError):
-        compare(Answers(_odd()), frames)
+        compare(Answers(_odd()), frames, prompts=render)
 
 
 # ---- over HTTP ---------------------------------------------------------------

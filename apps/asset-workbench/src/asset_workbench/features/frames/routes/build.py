@@ -15,6 +15,7 @@ from pydantic import BaseModel, Field, field_validator, model_validator
 from sprite_workbench.web.errors import Invalid
 from workbench_events import Likeness
 
+from .... import model_prompts
 from ....services.comfy_service import ComfyService
 from ....services.describe_service import DescribeService, describe_pipeline
 from ....services.gallery_service import GalleryService
@@ -278,12 +279,14 @@ def likeness(
     try:
         # A frame's file changes as it is edited, so frames are described afresh each time.
         pictures = [(None, lambda i=index: pick.frame_bytes(i)) for index in indices]
-        described = describe_each(describe, comfy.client(), graph, pictures, job, "frame")
+        described = describe_each(
+            describe, comfy.client(), graph, pictures, job, "frame", prompts=model_prompts.render
+        )
         if described is None:
             return {"cancelled": True}
         job.phase("comparing the frames")
         with llm.explaining():
-            verdict = compare(completer, described)
+            verdict = compare(completer, described, prompts=model_prompts.render)
     finally:
         job.done()
     odd = odd_frames(verdict, indices, listed)

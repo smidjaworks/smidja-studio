@@ -5,12 +5,14 @@ The loop itself (render, describe) runs from the page through the routes that al
 exist; this is the one new server step. It is pure -- a completer in, a dict out -- so it
 is checked with a fake completer. A model that ignores the JSON format still gets a
 usable result: its whole reply becomes the proposal, flagged with a note, never guessed at.
+What the writer is told is the ``refine.*`` model prompts (``model_prompts/refine/``).
 """
 
 from __future__ import annotations
 
 from sprite_workbench.web.errors import Invalid
 
+from ..model_prompts import Render, json_reply
 from .llm_reply import reply_object, same_words
 
 MAX_TARGET = 2000
@@ -23,22 +25,6 @@ MAX_LINE_TEXT = 2000
 MAX_KEEP = 20
 MAX_KEEP_TEXT = 500
 MAX_RULES = 2000
-
-SYSTEM = (
-    "You improve prompts for an image generator. You are given the prompt that was used, "
-    "what a vision model saw in the images it produced, and what the user actually wants. "
-    "Compare them line by line, then rewrite the prompt so the next render is closer to what "
-    "the user wants.\n"
-    "Rules:\n"
-    "- Change only what differs. Keep everything that already matches, and keep every line "
-    "listed under KEEP exactly as it is.\n"
-    "- Keep the prompt's length and style; do not add commentary, quotes or labels to it.\n"
-    "- Respect the RULES the user gave, if any.\n"
-    "- If nothing differs, return the prompt unchanged.\n"
-    "Answer with one JSON object and nothing else: "
-    '{"prompt": "<the new prompt>", "reason": "<one sentence: what differed and what you changed>", '
-    '"lines": [{"label": "<a label from what was seen>", "verdict": "matches" or "differs"}]}'
-)
 
 
 def _check_lines(lines, name: str) -> None:
@@ -81,20 +67,20 @@ def build_messages(
     keep: list[str],
     rules: str = "",
     reference: list[dict] | None = None,
+    prompts: Render,
 ) -> list[dict[str, str]]:
-    parts = [f"WANTED:\n{target.strip()}"]
+    parts = [prompts("refine.wanted", target=target.strip())]
     if reference:
-        parts.append(
-            "WANTED, as a picture the user chose, described by the vision model:\n"
-            + "\n".join(f"{i['label']}: {i['text']}" for i in reference)
-        )
-    parts.append(f"PROMPT USED:\n{prompt.strip()}")
-    parts.append(f"WHAT THE VISION MODEL SAW IN THE RENDERS:\n{_seen_block(seen)}")
+        lines = "\n".join(f"{i['label']}: {i['text']}" for i in reference)
+        parts.append(prompts("refine.reference", lines=lines))
+    parts.append(prompts("refine.prompt_used", prompt=prompt.strip()))
+    parts.append(prompts("refine.seen", seen=_seen_block(seen)))
     if keep:
-        parts.append("KEEP (already right, do not change):\n" + "\n".join(f"- {k}" for k in keep))
+        parts.append(prompts("refine.keep", keep=[f"- {k}" for k in keep]))
     if rules.strip():
-        parts.append(f"RULES (apply to every prompt):\n{rules.strip()}")
-    return [{"role": "system", "content": SYSTEM}, {"role": "user", "content": "\n\n".join(parts)}]
+        parts.append(prompts("writer.rules", rules=rules.strip()))
+    system = prompts("refine.improve.system") + "\n" + json_reply(prompts, "refine.improve.reply")
+    return [{"role": "system", "content": system}, {"role": "user", "content": "\n\n".join(parts)}]
 
 
 def improve(
@@ -106,8 +92,11 @@ def improve(
     keep: list[str] | None = None,
     rules: str = "",
     reference: list[dict] | None = None,
+    prompts: Render,
 ) -> dict:
     """``{prompt, reason, lines, unchanged, note}``: the proposed prompt and why.
+
+    ``prompts`` renders the model prompts (``refine.*``).
 
     ``seen`` is one list of ``{label, text}`` per render. ``lines`` carries a
     ``matches``/``differs`` verdict per label so the page can show where the gap is.
@@ -159,6 +148,7 @@ def improve(
             keep=keep or [],
             rules=rules,
             reference=reference,
+            prompts=prompts,
         )
     )
     loaded = reply_object(reply)

@@ -302,7 +302,9 @@ it was used. `GET /lineage.json`.
 - `static/shared/`: `assets_search.tsx` (the search box, filters, saved; its grammar `assets_search_model.ts`), `asset_tile.tsx`, `marks.tsx` (with `bulk_bar.tsx`, `star_button.tsx`, `tag_editor.tsx`, `filter_bar.tsx`, `selection_bar.tsx`), `tag_vocab.ts`, `lightbox.tsx` (with `lightbox_details.tsx`, `lightbox_tools.tsx`), `history.tsx` (with `history_model.ts`), `open_in.tsx`, `handoff.tsx` (with `handoff_match.tsx`, `handoff_model.ts`),
   `exportdialog.tsx`, `make_dialog.tsx` (with `make_parts.tsx`, `make_model.ts`), `edit_pictures.tsx` (with `edit_workflows.ts`), `edit_render.tsx`, `rotate_dialog.tsx` (with `rotate_ask.tsx`, `rotate_pick.tsx`, `rotate_model.ts`), `views.ts`, `gallery_scope.tsx` (with `gallery_scope_model.ts`), `describe_pick.tsx`, `track_player.tsx` (with `track_audio.ts`), `clip_player.tsx` (with `clip_controls.tsx`); `static/stages/build/moves.js` and `moves_seam.js` (make moves)
 - `features/gallery/`: `assets.py` (`AssetsService`), `looks.py`, `likeness_service.py`,
-  `lineage_service.py`, `tags.py`, `tag_suggest.py`, and the routes above under `routes/`
+  `lineage_service.py`, `tags.py`, `tag_suggest.py`, and the routes above under `routes/`; what
+  likeness, looks and the tag suggestions ask the models is the model prompts
+  `model_prompts/likeness/` and `model_prompts/tags/` (`docs/spec/model-prompts.md`)
 - `gallery.py`, `marks.py`, `lineage.py`, `catalog/library_query.py`,
   `catalog/repository/library.py`, `services/{gallery_service,file_facts,backgrounds}.py`,
   `exports/bundle.py` (the zip, the folder copy

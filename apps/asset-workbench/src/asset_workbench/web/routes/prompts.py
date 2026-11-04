@@ -251,6 +251,7 @@ def improve_prompt(
                 keep=keep,
                 rules=rules,
                 reference=reference,
+                prompts=model_prompts.render,
             )
     finally:
         job.done()

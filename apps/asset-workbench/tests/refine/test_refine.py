@@ -6,6 +6,7 @@ import json
 import pytest
 from conftest import Answers, get_json, post_json, render
 
+from asset_workbench.model_prompts import render as model_prompt
 from asset_workbench.services.refine_service import build_messages, improve
 
 SEEN = [[{"label": "palette", "text": "teal and grey"}, {"label": "pose", "text": "side view"}]]
@@ -25,7 +26,9 @@ def test_an_answer_in_the_requested_format_gives_the_prompt_the_reason_and_a_ver
         )
     )
 
-    result = improve(answers, target="green cloak", prompt="a deer, teal cloak", seen=SEEN)
+    result = improve(
+        answers, target="green cloak", prompt="a deer, teal cloak", seen=SEEN, prompts=model_prompt
+    )
 
     assert result["prompt"] == "a deer, green cloak" and result["reason"] == "cloak was teal"
     assert [(x["label"], x["verdict"]) for x in result["lines"]] == [
@@ -39,12 +42,20 @@ def test_a_reply_wrapped_in_a_code_fence_or_a_lead_in_is_still_read():
     fenced = Answers("```json\n" + _json() + "\n```")
     led = Answers("Sure! Here you go: " + _json())
 
-    assert improve(fenced, target="x", prompt="p", seen=SEEN)["prompt"] == "a deer, green cloak"
-    assert improve(led, target="x", prompt="p", seen=SEEN)["prompt"] == "a deer, green cloak"
+    assert (
+        improve(fenced, target="x", prompt="p", seen=SEEN, prompts=model_prompt)["prompt"]
+        == "a deer, green cloak"
+    )
+    assert (
+        improve(led, target="x", prompt="p", seen=SEEN, prompts=model_prompt)["prompt"]
+        == "a deer, green cloak"
+    )
 
 
 def test_a_reply_that_ignores_the_format_becomes_the_proposal_with_a_note():
-    result = improve(Answers("a deer in a green cloak"), target="x", prompt="p", seen=SEEN)
+    result = improve(
+        Answers("a deer in a green cloak"), target="x", prompt="p", seen=SEEN, prompts=model_prompt
+    )
 
     assert result["prompt"] == "a deer in a green cloak" and result["lines"] == []
     assert "requested format" in result["note"]
@@ -56,6 +67,7 @@ def test_a_proposal_equal_to_the_prompt_is_reported_as_unchanged():
         target="x",
         prompt="a deer, green cloak",
         seen=SEEN,
+        prompts=model_prompt,
     )
 
     assert result["unchanged"] is True
@@ -71,6 +83,7 @@ def test_the_writer_is_told_what_is_wanted_what_was_seen_and_what_to_keep():
         seen=SEEN,
         keep=["side view"],
         rules="under 40 words",
+        prompts=model_prompt,
     )
 
     system, user = answers.messages
@@ -87,7 +100,12 @@ def test_the_writer_is_told_what_is_wanted_what_was_seen_and_what_to_keep():
 
 def test_a_picture_to_match_stands_in_for_the_text_target():
     messages = build_messages(
-        target="", prompt="p", seen=SEEN, keep=[], reference=[{"label": "palette", "text": "green"}]
+        target="",
+        prompt="p",
+        seen=SEEN,
+        keep=[],
+        reference=[{"label": "palette", "text": "green"}],
+        prompts=model_prompt,
     )
 
     assert (
@@ -108,7 +126,7 @@ def test_missing_pieces_are_refused_by_name(fields, message):
     given = {"target": "x", "prompt": "p", "seen": SEEN, **fields}
 
     with pytest.raises(ValueError, match=message):
-        improve(Answers(_json()), **given)
+        improve(Answers(_json()), **given, prompts=model_prompt)
 
 
 def test_the_route_returns_the_proposal(workbench):

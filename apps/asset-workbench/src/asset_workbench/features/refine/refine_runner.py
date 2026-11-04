@@ -37,11 +37,6 @@ MAX_AUTO = 5
 MAX_SESSIONS = 200
 # How often a render that has to wait for the project's render lock looks again.
 WAIT_S = 0.5
-# The same question as the "All details" preset, used if the presets cannot be read.
-FALLBACK_QUESTION = (
-    "Describe this image so that someone could recreate it with an image generator. "
-    "Cover, as separate lines where they apply: subject, features, pose, style, palette and lighting."
-)
 # What a round takes from the writer's answer.
 PROPOSAL_FIELDS = ("reason", "lines", "unchanged", "note")
 

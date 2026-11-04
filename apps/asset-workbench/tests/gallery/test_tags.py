@@ -10,6 +10,7 @@ from conftest import Answers, FakeComfyClient, capture_comfy, get_json, post_jso
 from asset_workbench.catalog.tag_words import as_tag, look_alike_groups, look_key, sort_words
 from asset_workbench.features.gallery import tag_suggest
 from asset_workbench.marks import apply_marks, clean_tags
+from asset_workbench.model_prompts import render as model_prompt
 from asset_workbench.projectdir import project_file
 
 # ---- the words: look-alikes and sorting, no model -------------------------------------------
@@ -90,10 +91,10 @@ def test_an_alias_saves_as_the_kept_tag_and_removes_it_too():
 
 
 def test_the_question_names_the_game_s_tags_and_asks_for_a_list():
-    asked = tag_suggest.question(["fox-girl", "castle"])
+    asked = tag_suggest.question(["fox-girl", "castle"], prompts=model_prompt)
 
     assert "fox-girl, castle" in asked and asked.endswith("separated by commas, and nothing else.")
-    assert "already uses" not in tag_suggest.question([])
+    assert "already uses" not in tag_suggest.question([], prompts=model_prompt)
 
 
 def test_an_answer_is_read_into_words_whatever_its_wrapping():
@@ -112,7 +113,11 @@ def test_the_writer_places_the_words_spelling_could_not_and_only_on_the_game_s_t
     writer = Answers(json.dumps({"tags": {"kimono": "robe", "goblet": "wine", "hat": "crown?"}}))
 
     found = tag_suggest.sort_answer(
-        "fox girl, kimono, goblet, hat", ["fox-girl", "robe", "wine"], {}, writer
+        "fox girl, kimono, goblet, hat",
+        ["fox-girl", "robe", "wine"],
+        {},
+        writer,
+        prompts=model_prompt,
     )
 
     assert found["listed"] == ["fox-girl", "robe", "wine"]

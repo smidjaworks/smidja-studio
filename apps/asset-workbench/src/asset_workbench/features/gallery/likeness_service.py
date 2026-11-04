@@ -10,13 +10,16 @@ frames (the pick page) or held renders (the build hand-off sheet, the gallery's 
 
 ``compare`` and ``group_looks`` are pure, like the refine step: a completer in, a dict
 out, checked with a fake completer. A reply that is not the JSON asked for is refused
-rather than guessed at, since a picture named wrongly would be unpicked for nothing.
+rather than guessed at, since a picture named wrongly would be unpicked for nothing. What
+the writer and the vision model are told is the ``likeness.*`` model prompts
+(``model_prompts/likeness/``); each builder takes a ``Render``.
 """
 
 from __future__ import annotations
 
 from sprite_workbench.web.errors import Invalid
 
+from ...model_prompts import Render, json_reply
 from ...services.llm_reply import reply_object
 from ...services.refine_service import MAX_LINE_TEXT, MAX_LINES
 
@@ -24,36 +27,7 @@ MIN_FRAMES = 3
 MAX_FRAMES = 32
 MAX_REASON = 300
 
-SYSTEM = (
-    "You check that the frames of a sprite animation show the same character. You are given "
-    "a vision model's description of each frame. Poses, expressions and small movements are "
-    "expected to change between frames; what must not change is who the character is: face, "
-    "hair, outfit, accessories, colour palette, proportions and drawing style.\n"
-    "Name the frames that do not look like the same character as most of the others, and say "
-    "in a few words what is different about each. A frame that differs only in pose or "
-    "expression is not odd. If they all agree, name none.\n"
-    "Answer with one JSON object and nothing else: "
-    '{"odd": [{"frame": <the frame number>, "reason": "<what differs, in a few words>"}], '
-    '"agree": "<what the other frames agree on, in a few words>"}'
-)
 
-
-# What each picture is asked: the lines a character is told apart by, one per line.
-LIKENESS_QUESTION = (
-    "Describe the character in this image so that someone could tell it apart from a similar one. "
-    "Cover, as separate lines where they apply: face, hair, outfit, accessories, palette, proportions and style."
-)
-
-GROUPS_SYSTEM = (
-    "You sort pictures of game characters into groups, each group showing one character. You are "
-    "given a vision model's description of each picture. Poses, expressions and small movements do "
-    "not make a different character; what does is face, hair, outfit, accessories, colour palette, "
-    "proportions and drawing style.\n"
-    "Every picture belongs to exactly one group; a picture unlike any other is a group of its own. "
-    "Answer with one JSON object and nothing else: "
-    '{"groups": [{"pictures": [<the picture numbers>], "summary": "<what the pictures in this group '
-    'share, in a few words>"}]}'
-)
 UNPLACED = "not placed by the model"
 
 
@@ -65,6 +39,8 @@ def describe_each(
     job,
     noun: str = "frame",
     cache: dict | None = None,
+    *,
+    prompts: Render,
 ) -> list[list[dict]] | None:
     """Describe each picture with the describe pipeline, for ``compare`` or ``group_looks``.
 
@@ -83,7 +59,7 @@ def describe_each(
             described.append(cache[key])
             continue
         job.phase(f"describing {noun} {done + 1} of {total}")
-        items = _describe_one(describe, client, graph, load)
+        items = _describe_one(describe, client, graph, load, prompts)
         if cache is not None and key is not None:
             cache[key] = items
         described.append(items)
@@ -91,7 +67,7 @@ def describe_each(
     return described
 
 
-def _describe_one(describe, client, graph: dict, load) -> list[dict]:
+def _describe_one(describe, client, graph: dict, load, prompts: Render) -> list[dict]:
     """One picture's description lines, as the likeness question asks for them."""
     data, suffix = load()
     result = describe.describe(
@@ -99,7 +75,7 @@ def _describe_one(describe, client, graph: dict, load) -> list[dict]:
         graph,
         data,
         f"asset-workbench-likeness{suffix or '.png'}",
-        LIKENESS_QUESTION,
+        prompts("likeness.question"),
         shape="labelled",
         detail="normal",
         temperature=0.2,
@@ -187,19 +163,21 @@ def _largest_first(groups: list[dict]) -> None:
     groups.sort(key=lambda group: (-len(group["pictures"]), group["pictures"][0]))
 
 
-def build_messages(frames: list[list[dict]]) -> list[dict[str, str]]:
+def build_messages(frames: list[list[dict]], *, prompts: Render) -> list[dict[str, str]]:
     blocks = [f"frame {at}:\n{_lines(items) or '(nothing)'}" for at, items in enumerate(frames, 1)]
-    return [{"role": "system", "content": SYSTEM}, {"role": "user", "content": "\n\n".join(blocks)}]
+    system = prompts("likeness.compare.system")
+    system += "\n" + json_reply(prompts, "likeness.compare.reply")
+    return [{"role": "system", "content": system}, {"role": "user", "content": "\n\n".join(blocks)}]
 
 
-def compare(completer, frames: list[list[dict]]) -> dict:
+def compare(completer, frames: list[list[dict]], *, prompts: Render) -> dict:
     """``{odd: [{frame, reason}], agree}``, with ``frame`` counted from 0 in ``frames``' order.
 
     A frame named twice is kept once, and one the model made up (out of range) is dropped.
     """
     _check_described(frames)
 
-    reply = completer.complete(build_messages(frames))
+    reply = completer.complete(build_messages(frames, prompts=prompts))
     loaded = reply_object(reply)
     if not loaded or not isinstance(loaded.get("odd"), list):
         raise Invalid(
@@ -224,17 +202,22 @@ def compare(completer, frames: list[list[dict]]) -> dict:
     return {"odd": sorted(odd, key=lambda o: o["frame"]), "agree": _summary(loaded, "agree")}
 
 
-def build_group_messages(pictures: list[list[dict]]) -> list[dict[str, str]]:
+def build_group_messages(pictures: list[list[dict]], *, prompts: Render) -> list[dict[str, str]]:
     blocks = [
         f"picture {at}:\n{_lines(items) or '(nothing)'}" for at, items in enumerate(pictures, 1)
     ]
     return [
-        {"role": "system", "content": GROUPS_SYSTEM},
+        {
+            "role": "system",
+            "content": prompts("likeness.groups.system")
+            + " "
+            + json_reply(prompts, "likeness.groups.reply"),
+        },
         {"role": "user", "content": "\n\n".join(blocks)},
     ]
 
 
-def group_looks(completer, pictures: list[list[dict]]) -> list[dict]:
+def group_looks(completer, pictures: list[list[dict]], *, prompts: Render) -> list[dict]:
     """``[{pictures: [i...], summary}]``, each a group showing one character, with ``i``
     counted from 0 in ``pictures``' order and the largest group first.
 
@@ -245,7 +228,7 @@ def group_looks(completer, pictures: list[list[dict]]) -> list[dict]:
     _check_described(pictures)
     placed: set[int] = set()
     groups: list[dict] = []
-    for entry in _groups_reply(completer, build_group_messages(pictures)):
+    for entry in _groups_reply(completer, build_group_messages(pictures, prompts=prompts)):
         if not isinstance(entry, dict) or not isinstance(entry.get("pictures"), list):
             continue
         members = _claim(entry["pictures"], len(pictures), placed)
@@ -262,21 +245,9 @@ def group_looks(completer, pictures: list[list[dict]]) -> list[dict]:
     return groups
 
 
-ADD_SYSTEM = (
-    "You file new pictures of game characters under the looks already sorted. Each look is one "
-    "character, given as a number, a short summary and, where there is one, the vision model's "
-    "description of a picture already in it. You are then given a vision model's description of each "
-    "new picture. Poses, expressions and small movements do not make a different character; what does "
-    "is face, hair, outfit, accessories, colour palette, proportions and drawing style.\n"
-    "Put each new picture under the look it shows. Pictures that show a character none of the looks "
-    'show go together in a group with "look": null and a short summary of what they share. '
-    "Answer with one JSON object and nothing else: "
-    '{"groups": [{"look": <the look number, or null for a new character>, "pictures": [<the new picture '
-    'numbers>], "summary": "<for a new character: what its pictures share, in a few words>"}]}'
-)
-
-
-def build_add_messages(known: list[dict], pictures: list[list[dict]]) -> list[dict[str, str]]:
+def build_add_messages(
+    known: list[dict], pictures: list[list[dict]], *, prompts: Render
+) -> list[dict[str, str]]:
     looks = []
     for at, look in enumerate(known, start=1):
         lines = _lines(look.get("sample") or [])
@@ -286,11 +257,14 @@ def build_add_messages(known: list[dict], pictures: list[list[dict]]) -> list[di
     blocks = [
         f"new picture {at}:\n{_lines(items) or '(nothing)'}" for at, items in enumerate(pictures, 1)
     ]
-    text = "The looks:\n\n" + "\n\n".join(looks) + "\n\nThe new pictures:\n\n" + "\n\n".join(blocks)
-    return [{"role": "system", "content": ADD_SYSTEM}, {"role": "user", "content": text}]
+    text = prompts("likeness.add.message", looks="\n\n".join(looks), pictures="\n\n".join(blocks))
+    system = prompts("likeness.add.system") + " " + json_reply(prompts, "likeness.add.reply")
+    return [{"role": "system", "content": system}, {"role": "user", "content": text}]
 
 
-def add_to_looks(completer, known: list[dict], pictures: list[list[dict]]) -> dict:
+def add_to_looks(
+    completer, known: list[dict], pictures: list[list[dict]], *, prompts: Render
+) -> dict:
     """File new ``pictures`` under the ``known`` looks (``[{summary, sample}]``, ``sample`` being
     one picture's description lines or nothing), without regrouping the ones already filed.
 
@@ -305,7 +279,7 @@ def add_to_looks(completer, known: list[dict], pictures: list[list[dict]]) -> di
     placed: set[int] = set()
     into: dict[int, list[int]] = {}
     new: list[dict] = []
-    for entry in _groups_reply(completer, build_add_messages(known, pictures)):
+    for entry in _groups_reply(completer, build_add_messages(known, pictures, prompts=prompts)):
         filed = _filed_entry(entry, len(known), len(pictures), placed)
         if filed is None:
             continue
