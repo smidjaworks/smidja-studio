@@ -45,13 +45,23 @@ export function normalize(options: ReadonlyArray<Choice> | null | undefined): Op
   );
 }
 
-// Keep the highlighted row in view when arrowing through a long list.
+// Keep the highlighted row in view when arrowing through a long list. Only the list scrolls:
+// scrollIntoView would scroll the page under it too, and a menu closes when the page scrolls.
 export function useScrollToHighlight(listRef: RefObject<HTMLElement | null>, isOpen: boolean, highlight: number): void {
   useEffect(() => {
-    if (!isOpen || !listRef.current) return;
-    const row = listRef.current.querySelector(".dd-opt.dd-hi");
-    if (row && row.scrollIntoView) row.scrollIntoView({ block: "nearest" });
+    const list = listRef.current;
+    if (!isOpen || !list) return;
+    const row = list.querySelector<HTMLElement>(".dd-opt.dd-hi");
+    if (row) revealIn(list, row);
   }, [isOpen, highlight]);
+}
+
+// The list scrolled just enough that the row shows whole.
+function revealIn(list: HTMLElement, row: HTMLElement): void {
+  const box = list.getBoundingClientRect();
+  const at = row.getBoundingClientRect();
+  if (at.top < box.top) list.scrollTop -= box.top - at.top;
+  else if (at.bottom > box.bottom) list.scrollTop += at.bottom - box.bottom;
 }
 
 export const LIST_MAX = 320; // tallest a list grows before it scrolls
