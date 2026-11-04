@@ -1,0 +1,91 @@
+// The build page's actions (build.tsx): what "+ import…" and "this set" do, the newer renders
+// added, a derive made and said, and the two menus offered to the ctrl+K palette.
+
+import * as api from "../../lib/api.js";
+import { useCommands } from "../../lib/commands.js";
+import { IMPORTS, SAVED, THIS_SET } from "./build_setbar.js";
+import type { BuildBase } from "./build.js";
+
+// What a derive made, said in the banner: its new size, or its height and how many were rescaled.
+// (The answer's resize and normalise are open objects in the schema; these are their fields.)
+function derivedSize(built: Answer<"deriveFrameSet">): string {
+  const resize = built.resize as { to: number[] } | null;
+  const normalise = built.normalise as { median: number; scales: (number | null)[] } | null;
+  return resize
+    ? ` at ${resize.to[0]}×${resize.to[1]}`
+    : normalise
+    ? ` at ${normalise.median} px tall (${normalise.scales.filter((scale) => scale != null).length} rescaled)`
+    : "";
+}
+
+// The set bar's actions: add the newer renders, derive, duplicate, open, assign, and the menus.
+export function setActions(build: BuildBase) {
+  const { props, state, showBanner, reread, sheets, newer } = build;
+  const failed = (error: unknown) => showBanner.error(error as Error); // what an api call throws
+  const addNewer = () => api.build.make({ render_ids: newer, name: state!.active!, mode: "add" } as BodyOf<"buildFrameSet">) // the bar offers it only on an open set; the order has the server's default
+    .then((result) => {
+      showBanner.done(`added ${newer.length} to ${result.name}: now ${result.frames.length} frames`);
+      sheets.setAdded((count: number) => count + 1);
+      reread();
+    }).catch(failed);
+  // Edit's "remove background", "resize" and "normalise": a new set made from the open one, opened in
+  // its place; the open one stays as it was, the way back.
+  const derive = (body: BodyOf<"deriveFrameSet">) => api.build.derive(body).then((built) => {
+    const notes = built.notes && built.notes.length ? ` · ${built.notes.join("; ")}` : "";
+    const from = built.source!.set; // a derived set always names the one it was made from
+    showBanner.done(`made ${built.name}${derivedSize(built)} from ${from}; ${from} is unchanged${notes}`);
+    reread();
+    return built;
+  });
+  const importFrom = (door: string) => (door === "renders" ? props.onNewSet() : sheets.setImporting(door));
+  const thisSet = (action: string) => {
+    if (action === "duplicate") duplicate(build, failed);
+    else if (action === "mirror") sheets.setMirroring(true);
+    else if (action === "qwen-edit") sheets.setQwenEditing(true);
+    else if (action === "manage") props.onManage();
+    else if (action === "remove") sheets.setRemoving(state!.active); // the menu is enabled only on an open set
+    else if (action === "size") sheets.setSizeAsk((count: number) => count + 1);
+    else if (action === "assign") assignSaved(build, failed);
+  };
+  const open = (setName: string) => api.build.open(setName).then(reread).catch(failed);
+  return { addNewer, derive, importFrom, thisSet, open };
+}
+
+// An unchanged copy, named after the set and the first free number.
+function duplicate({ state, showBanner, reread }: BuildBase, failed: (error: unknown) => void) {
+  const open = state!; // "this set" acts only on an open set
+  const taken = new Set(open.sets.map((set) => set.name));
+  let copy = `${open.active}-copy`;
+  for (let count = 2; taken.has(copy); count++) copy = `${open.active}-copy-${count}`;
+  api.build.duplicate({ name: copy }).then((built) => {
+    const from = built.source!.set; // a copy always names the set it copied
+    showBanner.done(`made ${built.name}: a copy of ${from}; ${from} is unchanged`);
+    reread();
+  }).catch(failed);
+}
+
+// The newest sheet or animation saved from the open set, offered to the catalog.
+function assignSaved({ props, state, showBanner, sheets }: BuildBase, failed: (error: unknown) => void) {
+  const active = state!.active; // "this set" acts only on an open set
+  api.library.list().then((answer) => {
+    const kind = SAVED[props.name];
+    const saved = answer.entries.filter((entry) => entry.kind === kind && entry.exists !== false && (entry.provenance || {}).set === active)
+      .sort((a, b) => String(b.created).localeCompare(String(a.created)))[0];
+    if (saved) sheets.setAssigning(saved);
+    else showBanner(`save the ${kind} first: nothing from ${active} is in assets yet`);
+  }).catch(failed);
+}
+
+// The set bar's two menus, offered to the ctrl+K palette while a set is open.
+export function useBuildCommands({ props, state }: BuildBase, { thisSet, importFrom }: Pick<ReturnType<typeof setActions>, "thisSet" | "importFrom">) {
+  const active = state && state.active;
+  const activeSet = state && state.sets.find((set) => set.name === state.active);
+  useCommands(active ? `on ${active}` : "frames", active
+    ? [
+      ...THIS_SET(active, !!(activeSet && activeSet.external), props.name)
+        .flatMap((item) => (item === "divider" ? [] : [item]))
+        .map((item) => ({ id: item.id, label: item.label, detail: "this set · " + item.desc, disabled: item.disabled, run: () => thisSet(item.id) })),
+      ...IMPORTS.map((item) => ({ id: "import:" + item.id, label: "import " + item.label, detail: "+ import… · " + item.desc, run: () => importFrom(item.id) })),
+    ]
+    : []);
+}

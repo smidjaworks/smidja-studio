@@ -196,7 +196,7 @@ PATTERNS = {
     "a remove asked with ConfirmDialog, its action named (RemoveDialog)": (
         r'<(\$\{ConfirmDialog\}|ConfirmDialog\b)[^>]*action=(\$?\{[^}]*"remove|"remove)',
         {
-            "app:stages/build/build.js",  # animate's "remove … from the sheet?": left for the UI pass
+            "app:stages/build/build.tsx",  # animate's "remove … from the sheet?": left for the UI pass
         },
     ),
     # experimental tag canvas 2026-11-04, 4A: one mark in three sizes

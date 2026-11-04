@@ -1,0 +1,159 @@
+// The build page's bar of frame sets (build.tsx): the open set and where it came from, the kept
+// renders it does not have, "replace without asking", "+ import…" and "this set"; and the question
+// a refused overwrite asks.
+
+import type { JSX } from "preact";
+import { useRef, useState } from "../../vendor/hooks.module.js";
+import { Switch } from "../../ui/toggles.js";
+import { SelectBox } from "../../ui/select.js";
+import { MenuButton } from "../../ui/menus.js";
+import { Thumb, renderRef } from "../../shared/thumb.js";
+import { useAction } from "../../ui/action.js";
+import { useKeys } from "../../lib/keys.js";
+import { folderName, plural } from "../../lib/format.js";
+import { IconChevronDown } from "../../ui/icons.js";
+import { useClickAway } from "../../lib/hooks.js";
+
+// A set in the list; a footage set also says which footage folder it is from, and a folder of
+// frames opened as it is is `external` (fields the server adds to the schema's summary).
+export type SetRow = Schema<"FrameSetSummary"> & { source?: string | null; external?: boolean };
+export type BuildState = Omit<Answer<"getBuildState">, "sets"> & { sets: SetRow[] };
+
+// Two buttons, two kinds of action: "+ import…" brings frames in from outside, "this set"
+// acts on the open one (a copy, a flipped copy, removing it).
+export const IMPORTS = [
+  { id: "folder", label: "from a folder of images", desc: "every image in it, in natural order" },
+  { id: "video", label: "from a video", desc: "decoded into frames" },
+  { id: "renders", label: "from your renders", desc: "choose kept renders in assets" },
+];
+// The library kind a step's save makes, which "add to catalog…" offers.
+export const SAVED: Record<string, string> = { pack: "sheet" };
+
+type SetAction = { id: string; label: string; desc: string; disabled?: boolean; danger?: boolean };
+
+// A folder of frames opened as it is was not made here: it can be mirrored, not copied or removed.
+export const THIS_SET = (set: string | null, external: boolean, step: string): (SetAction | "divider")[] => [
+  ...(step === "edit" ? [{ id: "size", label: "character size…", desc: "the heights of the frames, and a new set at one height" }] : []),
+  { id: "duplicate", label: "duplicate", desc: external ? "import the folder first" : `${set}-copy, the same frames`, disabled: external },
+  { id: "mirror", label: "mirrored copy…", desc: "every frame flipped, as a set of its own" },
+  { id: "qwen-edit", label: "edit with a pipeline…", desc: "an instruction for one frame or all of them, as a new set" },
+  ...(SAVED[step] ? [{ id: "assign", label: "add to catalog…", desc: `this set's saved ${SAVED[step]} as a character's anim type` }] : []),
+  "divider",
+  { id: "manage", label: "manage sets…", desc: "every set of this project: sizes, what uses them, remove" },
+  { id: "remove", label: "remove set…", desc: external ? "a folder of yours; nothing here to delete" : "asks first, and says what goes with it", danger: true, disabled: external },
+];
+
+// "+ add footage…" at the foot of the set list: a row that opens the sources dialog, not a set.
+const ADD_FOOTAGE = "+add-footage";
+
+// The sets grouped by where they come from (canvas 2026-10-24, G2): the game's own, then each
+// footage folder's. One group (no footage) needs no headings.
+function setOptions(sets: SetRow[], game: string | null | undefined, onFootage: (() => void) | null | undefined): Choice[] {
+  const own = sets.filter((set) => !set.source);
+  const footage = sets.filter((set) => set.source);
+  const isHeaded = footage.length > 0;
+  const row = (set: SetRow): Choice => ({
+    value: set.name, label: `${set.name} · ${set.count} frames`, detail: set.from ? `made from ${set.from}` : undefined,
+    group: isHeaded ? (set.source ? `${set.source} · footage` : game || "this game") : "",
+  });
+  return [
+    ...own.map(row), ...footage.map(row),
+    ...(onFootage ? [{ value: ADD_FOOTAGE, label: `+ add footage to ${game || "this game"}…`, action: true }] : []),
+  ];
+}
+
+type SetBarProps = {
+  step: string; state: BuildState; game?: string | null; replace: boolean; onReplace: (on: boolean) => void;
+  onOpen: (name: string) => void; onNewSet: () => void; onAddNewer: () => Promise<unknown>; newer: string[];
+  onImport: (door: string) => void; onThisSet: (action: string) => void; onFootage?: (() => void) | null;
+};
+
+export function SetBar({ step, state, game, replace, onReplace, onOpen, onNewSet, onAddNewer, newer, onImport, onThisSet, onFootage }: SetBarProps): JSX.Element {
+  const active = state.sets.find((set) => set.name === state.active);
+  return (
+    <div class="setbar">
+      <span class="setbar-label">frame set</span>
+      <SelectBox className="setbar-select" label="frame set" value={state.active || ""}
+        options={setOptions(state.sets, game, onFootage)}
+        onChange={(e) => (e.currentTarget.value === ADD_FOOTAGE ? onFootage!() : onOpen(e.currentTarget.value))} /* the row is offered only with onFootage */ />
+      {active && active.external && <span class="setbar-note">{active.source ? `footage from ${active.source}` : "a folder of frames, not built from renders"}</span>}
+      {active && active.from && state.sets.some((set) => set.name === active.from) &&
+        <button type="button" class="btn text small setbar-from" title={`open ${active.from}, the set this one was made from; it was not changed`}
+          onClick={() => onOpen(active.from!)}>↩ from {active.from}</button> /* checked just above */}
+      <NewerRenders ids={newer} set={state.active} onAdd={onAddNewer} onChoose={onNewSet} />
+      <span class="grow"></span>
+      <Switch label="replace without asking"
+        title="let every save overwrite what an earlier save wrote, without asking first"
+        // the Switch's change comes from its checkbox
+        checked={replace} onChange={(e) => onReplace((e.currentTarget as HTMLInputElement).checked)} />
+      <MenuButton label="+ import…" title="frames from a folder, a video or your renders" items={IMPORTS}
+        onPick={onImport} />
+      <MenuButton label="this set" caret title="copy, flip or remove the open set" items={THIS_SET(state.active, !!(active && active.external), step)}
+        disabled={!state.active} onPick={onThisSet} />
+    </div>
+  );
+}
+
+// The refusal of a save that would overwrite, as a question: "<file> already
+// exists" and where (the refusal's path: a file, or the folder pick and edit save
+// into). The save is held until the person answers.
+export function ReplaceAsk({ path, onAnswer }: { path: unknown; onAnswer: (yes: boolean) => void }): JSX.Element {
+  const what = String(path || "");
+  const leaf = folderName(what);
+  return (
+    <div class="replace-ask" role="alert">
+      <div class="replace-ask-text">
+        <b>{leaf} already exists</b>
+        <span>{what === leaf ? "" : "in " + what.slice(0, what.length - leaf.length).replace(/[\\/]+$/, "") + ", "}from an earlier save. Replace it?</span>
+      </div>
+      <button class="btn tonal small" onClick={() => onAnswer(false)}>keep the old one</button>
+      <button class="btn filled small" autofocus onClick={() => onAnswer(true)}>replace</button>
+    </div>
+  );
+}
+
+type NewerRendersProps = { ids: string[]; set: string | null; onAdd: () => Promise<unknown>; onChoose: () => void };
+
+// The popover's open state; closed by a press anywhere outside, or Escape, as every popover is
+// (ui-components.md), which hands the focus back to the chip.
+function useNewerPopover() {
+  const [isShown, setShown] = useState(false);
+  const wrapRef = useRef<HTMLSpanElement | null>(null);
+  const chipRef = useRef<HTMLButtonElement | null>(null);
+  useClickAway(wrapRef, () => setShown(false), isShown);
+  useKeys((e, key) => {
+    if (key !== "escape") return false;
+    setShown(false);
+    chipRef.current && chipRef.current.focus();
+    return true;
+  }, { active: isShown, typing: "escape" });
+  return { isShown, setShown, wrapRef, chipRef };
+}
+
+// Kept renders the open set was not built from: a chip that opens what they are and
+// adds them in one click. Nothing changes until that click.
+function NewerRenders({ ids, set, onAdd, onChoose }: NewerRendersProps): JSX.Element | null {
+  const { isShown, setShown, wrapRef, chipRef } = useNewerPopover();
+  const { busy, run } = useAction();
+  if (ids.length === 0) return null;
+  const add = () => run(onAdd).then(() => setShown(false));
+  return (
+    <span class="newer" ref={wrapRef}>
+      <button type="button" ref={chipRef} class="newer-chip" aria-expanded={isShown} onClick={() => setShown(!isShown)}>
+        +{plural(ids.length, "kept render")} not in the set <IconChevronDown size="sm" /></button>
+      {isShown && <div class="newer-pop" role="dialog" aria-label="kept renders not in the frame set">
+        <span class="newer-label">kept, and not in {set}</span>
+        <div class="newer-thumbs">
+          {ids.slice(0, 8).map((id) => <Thumb key={id} item={renderRef(id)} w={96} alt="a kept render" lazy={false} />)}
+          {ids.length > 8 && <span class="hint">+{ids.length - 8} more</span>}
+        </div>
+        <div class="newer-actions">
+          <button type="button" class="btn tonal small" onClick={onChoose}>choose in assets</button>
+          <button type="button" class="btn filled small" disabled={busy} onClick={add}>
+            add {ids.length} to {set}</button>
+        </div>
+        <span class="hint">added at the end of the set; the set is not changed until you click.</span>
+      </div>}
+    </span>
+  );
+}

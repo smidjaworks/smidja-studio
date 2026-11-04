@@ -1,0 +1,229 @@
+// The build half's page: the pick, edit, sheet and compose pages beside this module
+// (the sheet page packs the frames and makes the sheet's animations), each loaded the
+// first time a build step is opened, so a session that only makes images never pays for it.
+// They take a stage ({input, count, ...}), and call back when something is
+// saved; this module supplies those from /build/state.json and keeps a bar of
+// frame sets above them (build_setbar.tsx). What it hands the pages is build_host.tsx's,
+// what the bar's menus do build_actions.ts's, and the sheets they open build_sheets.tsx's.
+
+import type { JSX } from "preact";
+import { useEffect, useRef, useState } from "../../vendor/hooks.module.js";
+import { useBanner } from "../../ui/banner.js";
+import { useProgress } from "../../state/progress.js";
+import * as api from "../../lib/api.js";
+import { onConfirm, onExists } from "./api.js";
+import type { Question } from "./api.js";
+import { LikenessProvider, useLikeness } from "./likeness.js";
+import { NormaliseDialog } from "./normalise.js";
+import { usePref } from "../../lib/prefs.js";
+import { ConfirmDialog } from "../../shared/confirm.js";
+import { EmptyState, Loading } from "../../ui/empty.js";
+import { IconFilm } from "../../ui/icons.js";
+import { useAnswer } from "../../lib/hooks.js";
+import { HostGallery, HostLikenessBar, HostMenuButton, HostOpenIn, loadPage, sendOverwrite } from "./build_host.js";
+import type { Page } from "./build_host.js";
+import { ReplaceAsk, SetBar } from "./build_setbar.js";
+import type { BuildState } from "./build_setbar.js";
+import { setActions, useBuildCommands } from "./build_actions.js";
+import { ImportFor, SetSheets, StartBuild } from "./build_sheets.js";
+
+export type BuildStageProps = {
+  name: string; version: number; animationsAsk?: number; game?: string | null;
+  onSaved?: (() => void) | null; onContinue?: (() => void) | null; onNewSet: () => void;
+  onStart?: ((step: string) => void) | null; onManage: () => void; onFootage?: (() => void) | null;
+};
+
+// The loaded page and the step it is for: a page left over from the last step must not be
+// drawn on this step's stage (edit given pick's folder would ask the server for frames
+// that are not its own) while this step's code is still coming.
+function useStepPage(name: string): Page | null {
+  const showBanner = useBanner();
+  const [loaded, setLoaded] = useState<{ name: string; component: Page } | null>(null);
+  useEffect(() => {
+    let isCurrent = true;
+    loadPage(name)
+      .then((component) => { if (isCurrent) setLoaded({ name, component }); })
+      .catch((error) => showBanner.error(error));
+    return () => { isCurrent = false; };
+  }, [name]);
+  return loaded && loaded.name === name ? loaded.component : null;
+}
+
+// The sets and the stages, read again on every tick. A set not seen yet is measured frame by
+// frame on that read, so it is watched; reloads after a save find it held and would only flash
+// the strip. `reread()` after a set is made or opened; `saved()` after a page saved.
+function useBuildState({ name, version, onSaved }: BuildStageProps) {
+  const showBanner = useBanner();
+  const track = useProgress();
+  const [state, setState] = useState<BuildState | null>(null);
+  const [tick, setTick] = useState(0);
+  const fresh = useRef(true);
+  const saved = () => { setTick((count: number) => count + 1); if (onSaved) onSaved(); };
+  const reread = () => { fresh.current = true; saved(); };
+  useEffect(() => {
+    let isCurrent = true;
+    const isWatched = fresh.current;
+    fresh.current = false;
+    (isWatched ? track("measuring frames", (id: string) => api.build.state(id), { stage: "build" }) : api.build.state())
+      .then((data: BuildState) => {
+        if (!isCurrent) return;
+        // A set was built before this page was opened (a restart forgets which
+        // was open): open the newest rather than ask for what is obvious.
+        if (data.active === null && data.sets.length > 0) {
+          api.build.open(data.sets[0].name).then(() => { fresh.current = true; setTick((count: number) => count + 1); }).catch((error) => showBanner.error(error));
+          return;
+        }
+        setState(data);
+      })
+      .catch((error: unknown) => { if (isCurrent) showBanner.error(error as Error); }); // what a read throws
+    return () => { isCurrent = false; };
+  }, [name, version, tick]);
+  return { showBanner, state, tick, reread, saved, fresh };
+}
+
+type Asking = { path: unknown; resolve: (yes: boolean) => void };
+type Confirming = Question & { resolve: (yes: boolean) => void };
+
+// The pages' api.js asks this before giving up on a refused overwrite; the save it holds is
+// sent again, allowed to replace, if the answer is yes. And this before a step it cannot undo,
+// such as removing an animation from the sheet. The overwrite header follows the switch.
+function useOverwriteAsks(replace: boolean) {
+  const [asking, setAsking] = useState<Asking | null>(null);
+  const [confirming, setConfirming] = useState<Confirming | null>(null);
+  useEffect(() => {
+    sendOverwrite(replace);
+    return () => sendOverwrite(false);
+  }, [replace]);
+  useEffect(() => onExists((refusal) => new Promise((resolve) => setAsking({ path: refusal.params.path, resolve }))), []);
+  useEffect(() => onConfirm((question) => new Promise((resolve) => setConfirming({ ...question, resolve }))), []);
+  const confirmed = (yes: boolean) => {
+    if (confirming) confirming.resolve(yes);
+    setConfirming(null);
+  };
+  const answer = (yes: boolean) => {
+    if (asking) asking.resolve(yes);
+    setAsking(null);
+  };
+  return { asking, answer, confirming, confirmed };
+}
+
+// The kept renders the open set does not have; and the catalog character the open set belongs
+// to with its standing height, for the pages that compare frames with it. Both read again when
+// the set, or what they read, may have changed.
+function useSetReads(name: string, version: number, tick: number, active: string | null) {
+  const [newer] = useAnswer(() => api.build.newer().then((answer) => answer.ids), [name, version, tick, active],
+    { initial: [] });
+  const [standing] = useAnswer(
+    () => (active
+      ? api.catalog.standing().then((answer) => (answer.character ? { name: answer.character.name, height: answer.height } : null))
+      : null),
+    [active, tick], { empty: null });
+  return { newer: newer || [], standing };
+}
+
+// The sheets the set bar opens, each open or not (or on what).
+function useBuildSheets() {
+  // The import sheet, open on a source ("folder" or "video"), or null.
+  const [importing, setImporting] = useState<string | null>(null);
+  const [isMirroring, setMirroring] = useState(false);
+  // The edit-with-a-pipeline sheet, open or not.
+  const [isQwenEditing, setQwenEditing] = useState(false);
+  // Raised to open the size dialog in edit from the set bar.
+  const [sizeAsk, setSizeAsk] = useState(0);
+  // The remove-set sheet: the set it is for, or null.
+  const [removing, setRemoving] = useState<string | null>(null);
+  // The newest sheet or animation saved from the open set, offered to the catalog.
+  const [assigning, setAssigning] = useState<Schema<"LibraryEntry"> | null>(null);
+  // Frames added to the open set change what the page lists but not where it reads from,
+  // so the page is made again.
+  const [added, setAdded] = useState(0);
+  return {
+    importing, setImporting, isMirroring, setMirroring, isQwenEditing, setQwenEditing, sizeAsk, setSizeAsk,
+    removing, setRemoving, assigning, setAssigning, added, setAdded,
+  };
+}
+
+export type BuildBase = ReturnType<typeof useBuildBase>;
+type Build = ReturnType<typeof useBuild>;
+
+// Everything the page reads: the state, the asks, the reads, the sheets, the page.
+function useBuildBase(props: BuildStageProps) {
+  const base = useBuildState(props);
+  const { state, tick } = base;
+  // Remembered like game export's replace (audit canvas 2026-10-23, 6A), not just for the session.
+  const [replace, setReplace] = usePref("build.replace", false);
+  const asks = useOverwriteAsks(replace);
+  const active = state ? state.active : null;
+  const reads = useSetReads(props.name, props.version, tick, active);
+  const sheets = useBuildSheets();
+  // The likeness check on pick, kept here so the page being made again does not lose it.
+  const like = useLikeness(active);
+  const Page = useStepPage(props.name);
+  return { props, ...base, replace, setReplace, asks, ...reads, sheets, like, Page };
+}
+
+// ... and what it does, offered to the palette too.
+function useBuild(props: BuildStageProps) {
+  const build = useBuildBase(props);
+  const actions = setActions(build);
+  useBuildCommands(build, actions);
+  return { ...build, actions };
+}
+
+export function BuildStage(props: BuildStageProps): JSX.Element {
+  const build = useBuild(props);
+  const { state, asks, actions } = build;
+  if (state === null) return <Loading>reading the frame sets…</Loading>;
+  if (state.sets.length === 0) return <StartBuild build={build} />;
+  return (
+    <div class="project">
+      <SetBar step={props.name} state={state} game={props.game} replace={build.replace} onReplace={build.setReplace}
+        onOpen={actions.open} onNewSet={props.onNewSet} newer={build.newer} onAddNewer={actions.addNewer}
+        onImport={actions.importFrom} onThisSet={actions.thisSet} onFootage={props.onFootage} />
+      {asks.asking && <ReplaceAsk path={asks.asking.path} onAnswer={asks.answer} />}
+      {asks.confirming && <ConfirmDialog title={asks.confirming.title as string} body={asks.confirming.body} action={asks.confirming.action || "remove"}
+        onConfirm={() => asks.confirmed(true)} onClose={() => asks.confirmed(false)} /> /* a question's title is a sentence */}
+      <div class="project build-scope">
+        <StepPage build={build} state={state} />
+      </div>
+      <ImportFor build={build} />
+      <SetSheets build={build} state={state} />
+    </div>
+  );
+}
+
+type StageFolder = { input: string; count: number; revision?: unknown };
+
+// The open step's page on the set's stage for it, made again when the frames it reads change.
+function StepPage({ build, state }: { build: Build; state: BuildState }): JSX.Element {
+  const { props, Page, like, standing, sheets, actions, saved } = build;
+  const { name } = props;
+  const stages = state.stages;
+  // A step's name is one of the stages the state holds.
+  const stage = stages ? (stages as unknown as Record<string, StageFolder | undefined>)[name] : undefined;
+  // The page is made again when the frames it reads change, not only when the folder does:
+  // a set written over under its name, or picks saved again, leave the path as it was, and a
+  // page left mounted would go on showing (and addressing by position) the frames it opened on.
+  const pageKey = `${name}:${stage ? stage.input : ""}:${stage ? stage.revision : ""}:${sheets.added}` +
+    (name === "pack" ? `:${props.animationsAsk || 0}` : "");
+  if (!stages || !(stages.pick.count || stages.pack.count)) {
+    return <div class="host-ui"><EmptyState icon={IconFilm} title="no frames in this set">Import frames into it, or open another set.</EmptyState></div>;
+  }
+  if (!Page) return <Loading>reading the set…</Loading>;
+  if (name === "pick") {
+    return <LikenessProvider value={like}><Page key={pageKey} stage={stage}
+      marks={like.marks} only={like.only} Toolbar={HostLikenessBar} CellAction={HostOpenIn} standing={standing}
+      onSaved={saved} onContinue={props.onContinue} /></LikenessProvider>;
+  }
+  return <Page key={pageKey} stage={stage}
+    onDerive={name === "edit" ? actions.derive : undefined}
+    Normalise={name === "edit" ? NormaliseDialog : undefined}
+    MenuButton={name === "edit" ? HostMenuButton : undefined}
+    sizeAsk={name === "edit" ? sheets.sizeAsk : undefined}
+    Gallery={name === "compose" ? HostGallery : undefined}
+    onStep={name === "compose" ? props.onStart : undefined}
+    startView={name === "pack" && (props.animationsAsk || 0) > 0 ? "animations" : undefined}
+    standing={standing}
+    onSaved={saved}
+    onContinue={props.onContinue} />;
+}
