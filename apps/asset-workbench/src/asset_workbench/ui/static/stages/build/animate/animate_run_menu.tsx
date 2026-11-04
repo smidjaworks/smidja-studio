@@ -4,9 +4,9 @@
 // scrolls, as it does while playing, so opening it pauses.
 
 import type { JSX } from "preact";
-import { useState } from "../../vendor/hooks.module.js";
-import { IconRepeat } from "../../ui/icons.js";
-import { ContextMenu } from "../../ui/menus.js";
+import { useState } from "../../../vendor/hooks.module.js";
+import { IconRepeat } from "../../../ui/icons.js";
+import { ContextMenu } from "../../../ui/menus.js";
 import { runLabel } from "./animate_model.js";
 import type { Run } from "./animate_model.js";
 import type { Runs } from "./animate_runs.js";

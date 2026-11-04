@@ -5,12 +5,12 @@
 // a row naming it: one cell, an animation of one frame.
 
 import type { JSX } from "preact";
-import { useState } from "../../vendor/hooks.module.js";
-import { Dialog, DialogHeader } from "../../ui/dialog.js";
-import { useBanner } from "../../ui/banner.js";
-import { PicturePicker, rememberPicture } from "../../shared/picturepicker.js";
-import { isSendable, sourceOf } from "../../shared/sources.js";
-import * as api from "./api.js";
+import { useState } from "../../../vendor/hooks.module.js";
+import { Dialog, DialogHeader } from "../../../ui/dialog.js";
+import { useBanner } from "../../../ui/banner.js";
+import { PicturePicker, rememberPicture } from "../../../shared/picturepicker.js";
+import { isSendable, sourceOf } from "../../../shared/sources.js";
+import * as api from "../api.js";
 
 // What the server answers once it keeps a picture.
 export type KeptPicture = { picture: string; width: number; height: number };

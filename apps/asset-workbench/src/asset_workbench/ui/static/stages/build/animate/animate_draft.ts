@@ -4,13 +4,13 @@
 // saved goes back to the list (`onDraft`) when another animation is opened. useFrameEdits is
 // what the strip does to the frames it plays.
 
-import { useEffect, useRef, useState } from "../../vendor/hooks.module.js";
-import { useBanner } from "../../ui/banner.js";
-import { useReorder } from "../../ui/reorder.js";
-import { moved } from "../../lib/collections.js";
-import { useHistory, useUndoKeys } from "../../lib/history.js";
-import * as api from "./api.js";
-import { remember, remembered, useKnobs } from "./stage_hooks.js";
+import { useEffect, useRef, useState } from "../../../vendor/hooks.module.js";
+import { useBanner } from "../../../ui/banner.js";
+import { useReorder } from "../../../ui/reorder.js";
+import { moved } from "../../../lib/collections.js";
+import { useHistory, useUndoKeys } from "../../../lib/history.js";
+import * as api from "../api.js";
+import { remember, remembered, useKnobs } from "../stage_hooks.js";
 import { useLoopPlayer } from "./animate_play.js";
 import { useRuns } from "./animate_runs.js";
 import { FILE, FILE_KEY, baseOf, byPosition, isWhole, opened, payload, pickFile, runsAt, stripOrder } from "./animate_model.js";

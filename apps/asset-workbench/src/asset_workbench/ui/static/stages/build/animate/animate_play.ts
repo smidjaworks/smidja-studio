@@ -2,8 +2,8 @@
 // loop. A loop until the game says (a run kept in three parts) goes round until "play the end",
 // as the game will when it moves on; the pass it is on is said beside the Transport.
 
-import { useRef } from "../../vendor/hooks.module.js";
-import { usePlayer } from "../../lib/player.js";
+import { useRef } from "../../../vendor/hooks.module.js";
+import { usePlayer } from "../../../lib/player.js";
 import type { Plan, Run } from "./animate_model.js";
 
 export function useLoopPlayer(plan: Plan | null) {

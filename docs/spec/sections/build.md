@@ -109,8 +109,8 @@ sprite-workbench's own routers mounted whole under the prefix. Contract: `schema
 
 ## Code map
 - `static/stages/build/` (`build.js` host, `framesource.js`, `mirror.js`, `frame_edit.js`,
-  `normalise.js`, `likeness.js`; the pages `pick.js`, `edit/`, `pack.tsx`, `animate.tsx` (each
-  with its `pack_*` / `animate_*` parts), `compose*.js`, with `api.js` their routes' client,
+  `normalise.js`, `likeness.js`; the pages `pick.js`, `edit/`, `pack/`, `animate/` (each
+  `pack.tsx` / `animate.tsx` with its `pack_*` / `animate_*` parts), `compose*.js`, with `api.js` their routes' client,
   `slider.js`, `zoom_box.js`, `height_bars.js`, `frame_lightbox.js`, `stage_hooks.ts` (`useKnobs`;
   the undo history is `static/lib/history.ts`),
   `stage_keys.js`), `static/build.css`, `features/frames/routes/build_ui.py` (the scoped stylesheet), `features/frames/build_flow.py` (`BuildFlow`: what a save records), `features/frames/layers.py` (the sets a layer may come from), `web/render_jobs.py` (the `edit` render), `static/shared/removeset.tsx`, `services/set_admin.py` (footprint and removal)

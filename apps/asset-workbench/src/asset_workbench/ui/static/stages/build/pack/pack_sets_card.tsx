@@ -4,11 +4,11 @@
 // offers the other frame sets and "a picture…"; a picture file dropped on the list joins as one.
 
 import type { JSX } from "preact";
-import { IconX } from "../../ui/icons.js";
-import { MenuButton } from "../../ui/menus.js";
-import { ReorderList } from "../../ui/reorder.js";
-import { TextField } from "../../ui/fields.js";
-import * as api from "./api.js";
+import { IconX } from "../../../ui/icons.js";
+import { MenuButton } from "../../../ui/menus.js";
+import { ReorderList } from "../../../ui/reorder.js";
+import { TextField } from "../../../ui/fields.js";
+import * as api from "../api.js";
 import { SheetPictureDialog } from "./pack_picture.js";
 import { A_PICTURE, rowName, tint } from "./pack_model.js";
 import type { JoinedRow } from "./pack_model.js";

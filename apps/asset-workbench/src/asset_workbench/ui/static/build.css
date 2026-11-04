@@ -1301,7 +1301,7 @@ canvas.pixels {
 .seam-text { flex: 1 1 280px; display: flex; flex-direction: column; gap: 3px; font-size: 13px; color: var(--text-secondary); }
 .seam-text b { color: var(--text-primary); }
 
-/* Pack's play view (stages/pack_play.js): the sheet with the cell playing marked, the frame
+/* Pack's play view (stages/build/pack/pack_play.tsx): the sheet with the cell playing marked, the frame
    drawn from it, and what the atlas check found. */
 .card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .card-head .fseg { display: flex; gap: 2px; padding: 2px; border: 1px solid var(--border-strong); border-radius: 7px; }
@@ -1572,7 +1572,7 @@ button.size-chip:hover { color: var(--text-primary); }
 .cs-frame .tl-num { position: absolute; left: 3px; bottom: 1px; font-size: 10px; }
 .cs-strip-foot { display: flex; align-items: center; justify-content: space-between; }
 
-/* The sheet's animations (stages/animate.js): the list the atlas carries beside the one
+/* The sheet's animations (stages/build/animate/animate.tsx): the list the atlas carries beside the one
    being made, which plays the sheet's frames. */
 .anim-split { display: grid; grid-template-columns: minmax(160px, 210px) minmax(0, 1fr); gap: 16px; align-items: start; }
 @media (max-width: 760px) { .anim-split { grid-template-columns: 1fr; } }

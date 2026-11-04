@@ -3,12 +3,12 @@
 // data, or the saved sheet's animations (animate.tsx), as the Segmented in its head chooses.
 
 import type { JSX, RefObject } from "preact";
-import { EmptySlot, Loading } from "../../ui/empty.js";
-import { IconGrid } from "../../ui/icons.js";
-import { Segmented } from "../../ui/toggles.js";
+import { EmptySlot, Loading } from "../../../ui/empty.js";
+import { IconGrid } from "../../../ui/icons.js";
+import { Segmented } from "../../../ui/toggles.js";
 import { SheetPlayer } from "./pack_play.js";
 import { FrameData } from "./pack_data.js";
-import { SheetAnimations } from "./animate.js";
+import { SheetAnimations } from "../animate/animate.js";
 import { boxStyle, tint } from "./pack_model.js";
 import type { GridCell, Layout, LayoutFrame, LayoutSheet } from "./pack_model.js";
 

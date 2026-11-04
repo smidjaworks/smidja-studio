@@ -3841,7 +3841,7 @@ label.clip-note { flex: 1 1 260px; min-width: 0; margin: 0; } /* label.field wou
 .reorder-item.drop-after.on-y { box-shadow: 0 2px 0 var(--accent-brand); }
 .reorder-item.drop-before.on-x { box-shadow: -6px 0 0 -4px var(--accent-brand); }
 .reorder-item.drop-after.on-x { box-shadow: 6px 0 0 -4px var(--accent-brand); }
-/* What a sheet cell carries while it is dragged (stages/build/pack_cells.tsx, sheet canvas F2a): the
+/* What a sheet cell carries while it is dragged (stages/build/pack/pack_cells.tsx, sheet canvas F2a): the
    frame itself, framed in the brand colour. It is put on the page only for the drag to copy. */
 .pack-cell-ghost { position: fixed; top: -10000px; left: 0; line-height: 0; border: 2px solid var(--accent-brand);
   border-radius: var(--radius-sm); background: var(--bg-panel-raised); }

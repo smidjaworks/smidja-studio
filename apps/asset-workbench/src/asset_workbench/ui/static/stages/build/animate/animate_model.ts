@@ -5,7 +5,7 @@
 // component and no hook here: animate.tsx and its parts (animate_*.tsx) draw from it, and
 // compose reuses DEFAULTS and payload.
 
-import { plural } from "../../lib/format.js";
+import { plural } from "../../../lib/format.js";
 
 // What an animation is: kept with it in the atlas.
 export const TIMING = {

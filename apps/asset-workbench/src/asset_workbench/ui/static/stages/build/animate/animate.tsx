@@ -18,18 +18,18 @@
 // steps to and from what the server reads, are animate_model.ts's.
 
 import type { JSX } from "preact";
-import { useEffect, useState } from "../../vendor/hooks.module.js";
-import { EmptyState, Loading } from "../../ui/empty.js";
-import { useBanner } from "../../ui/banner.js";
-import { useAnswer } from "../../lib/hooks.js";
-import { moved } from "../../lib/collections.js";
-import * as api from "./api.js";
+import { useEffect, useState } from "../../../vendor/hooks.module.js";
+import { EmptyState, Loading } from "../../../ui/empty.js";
+import { useBanner } from "../../../ui/banner.js";
+import { useAnswer } from "../../../lib/hooks.js";
+import { moved } from "../../../lib/collections.js";
+import * as api from "../api.js";
 import { AnimationList } from "./animate_list.js";
 import { AnimationEditor } from "./animate_editor.js";
 import { FlipEditor } from "./animate_flip.js";
 import { grouped, opened } from "./animate_model.js";
 import type { Draft, SheetAnimation, SheetState } from "./animate_model.js";
-import "./stage_keys.js";
+import "../stage_keys.js";
 
 // Compose times its drawn frames with the same knobs.
 export { DEFAULTS, payload } from "./animate_model.js";

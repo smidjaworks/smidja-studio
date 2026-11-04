@@ -13,10 +13,10 @@
 
 import type { JSX } from "preact";
 import { Fragment } from "preact";
-import { useEffect, useRef, useState } from "../../vendor/hooks.module.js";
-import { usePref } from "../../lib/prefs.js";
-import { Segmented } from "../../ui/toggles.js";
-import * as api from "./api.js";
+import { useEffect, useRef, useState } from "../../../vendor/hooks.module.js";
+import { usePref } from "../../../lib/prefs.js";
+import { Segmented } from "../../../ui/toggles.js";
+import * as api from "../api.js";
 
 type Run = { from: number; to: number; times: number };
 type Plan = { order: number[]; effective: number[]; passes?: ([number, number] | null)[] };

@@ -4,7 +4,7 @@
 // sheet, and the pivot, boxes and points set in edit (anchors.py). Read from the layout, so it
 // is what a save writes. Props only.
 
-import { html } from "../../lib/html.js";
+import { html } from "../../../lib/html.js";
 
 // A box as the atlas holds it: `x, y, w, h`, or a shape's name with its box or its corners.
 const list = (value) => {

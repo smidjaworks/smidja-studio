@@ -8,9 +8,9 @@
 // tiles with the tile's ×N badge, and the selected one has the clip player's drag ends.
 
 import type { JSX, RefObject } from "preact";
-import { useEffect, useLayoutEffect, useRef, useState } from "../../vendor/hooks.module.js";
-import { IconMinus, IconPlus, IconRepeat } from "../../ui/icons.js";
-import * as api from "./api.js";
+import { useEffect, useLayoutEffect, useRef, useState } from "../../../vendor/hooks.module.js";
+import { IconMinus, IconPlus, IconRepeat } from "../../../ui/icons.js";
+import * as api from "../api.js";
 import { runLabel, stripOrder } from "./animate_model.js";
 import type { Picking, Repeats, Run, Seam } from "./animate_model.js";
 

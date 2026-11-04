@@ -4,8 +4,8 @@
 // animate_parts.tsx and the strip in animate_strip.tsx.
 
 import type { JSX } from "preact";
-import { useState } from "../../vendor/hooks.module.js";
-import { useKeymap } from "../../lib/keymap.js";
+import { useState } from "../../../vendor/hooks.module.js";
+import { useKeymap } from "../../../lib/keymap.js";
 import { PlayedSequence } from "./animate_seq.js";
 import { SheetStrip } from "./animate_strip.js";
 import { SeamCard } from "./animate_seam.js";
