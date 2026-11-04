@@ -17,9 +17,9 @@ from pathlib import Path
 
 from sprite_workbench.web.errors import Invalid
 
-from .. import clock
-from ..marks import clean_tags
-from ..projectdir import project_file
+from ... import clock
+from ...marks import clean_tags
+from ...projectdir import project_file
 
 
 def letter(at: int) -> str:
@@ -94,38 +94,46 @@ def added(
     renders the model placed nowhere, which join that unplaced group (made if need be). A
     render that was in the unplaced group and is now filed leaves it.
     """
-    groups = [dict(g, ids=list(g["ids"])) for g in looks["groups"]]
-    moving = {i for ids in into.values() for i in ids} | {i for g in new for i in g["ids"]}
+    groups = [dict(group, ids=list(group["ids"])) for group in looks["groups"]]
+    moving = {render for ids in into.values() for render in ids}
+    moving |= {render for group in new for render in group["ids"]}
 
-    def is_unplaced(g: dict) -> bool:
-        return g.get("tag") is None and g["summary"] == unplaced
+    def is_unplaced(group: dict) -> bool:
+        return group.get("tag") is None and group["summary"] == unplaced
 
-    for g in groups:
-        if is_unplaced(g):
-            g["ids"] = [i for i in g["ids"] if i not in moving]
+    for group in groups:
+        if is_unplaced(group):
+            group["ids"] = [render for render in group["ids"] if render not in moving]
     for at, ids in into.items():
         if not 0 <= at < len(groups):
             raise Invalid("looks.no_group", "no such group")
-        groups[at]["ids"] += [i for i in ids if i not in groups[at]["ids"]]
+        groups[at]["ids"] += [render for render in ids if render not in groups[at]["ids"]]
 
-    used = {g.get("tag") for g in groups}
-    count = 0
-    fresh = []
-    for g in new:
-        while default_tag(count) in used:
-            count += 1
-        used.add(default_tag(count))
-        fresh.append({"summary": g["summary"], "ids": list(g["ids"]), "tag": default_tag(count)})
-
-    unplaced_at = next((at for at, g in enumerate(groups) if is_unplaced(g)), None)
+    fresh = _tagged(new, {group.get("tag") for group in groups})
+    unplaced_at = next((at for at, group in enumerate(groups) if is_unplaced(group)), None)
     if left:
         if unplaced_at is None:
             groups.append({"summary": unplaced, "ids": [], "tag": None})
             unplaced_at = len(groups) - 1
-        groups[unplaced_at]["ids"] += [i for i in left if i not in groups[unplaced_at]["ids"]]
+        held = groups[unplaced_at]["ids"]
+        held += [render for render in left if render not in held]
     at = len(groups) if unplaced_at is None else unplaced_at
     groups[at:at] = fresh
-    return [g for g in groups if g["ids"]]
+    return [group for group in groups if group["ids"]]
+
+
+def _tagged(new: list[dict], used: set) -> list[dict]:
+    """The new groups, each given the first ``look-x`` tag no group has."""
+    count = 0
+    tagged = []
+    for group in new:
+        while default_tag(count) in used:
+            count += 1
+        used.add(default_tag(count))
+        tagged.append(
+            {"summary": group["summary"], "ids": list(group["ids"]), "tag": default_tag(count)}
+        )
+    return tagged
 
 
 def merged(looks: dict, group: int, into: int) -> list[dict]:

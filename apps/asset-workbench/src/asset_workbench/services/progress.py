@@ -40,11 +40,23 @@ EMPTY: dict = {
 
 
 class Job:
-    """One watched request's state, written by the route and read by the poll."""
+    """One watched request's state, written by the route and read by the poll.
+
+    Used as a context manager, it is done when the block ends, however it ends::
+
+        with board.job(watch, "checking likeness", total=len(ids)) as job:
+            ...
+    """
 
     def __init__(self, board: ProgressBoard | None, id: str | None) -> None:
         self._board = board
         self._id = id
+
+    def __enter__(self) -> Job:
+        return self
+
+    def __exit__(self, *exc_info: object) -> None:
+        self.done()
 
     def _write(self, change: Callable[[dict], None]) -> None:
         if self._board is not None and self._id is not None:

@@ -40,7 +40,7 @@ class LibraryEntry(SQLModel, table=True):
     render_id: str | None = Field(default=None, sa_column=Column(VARCHAR(40), nullable=True))
     starred: bool = Field(default=False, sa_column=Column(Boolean, nullable=False))
     # Has anyone judged it: ``kept`` (the library), ``to_review`` (a render of the game's, a mirror
-    # of its images.json entry) or ``dropped`` (put aside; its file stays). See services/assets.py.
+    # of its images.json entry) or ``dropped`` (put aside; its file stays). See features/gallery/assets.py.
     state: str = Field(
         default="kept",
         sa_column=Column(VARCHAR(12), nullable=False, server_default="kept"),

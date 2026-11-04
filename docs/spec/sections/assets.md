@@ -235,7 +235,7 @@ step and the library place of before are this one place.
 - **suggest tags** (`btn tonal small`, sparkles; a picture in the assets and generate viewers,
   `Lightbox suggestOf`): `POST /tags/suggest` (`{library_id}` or `{render_id}`) asks the describe
   pipeline for short tags with the game's tags in the question, used where they fit
-  (`services/tag_suggest.py`). Its words are sorted by spelling first (`catalog/tag_words.py`
+  (`features/gallery/tag_suggest.py`). Its words are sorted by spelling first (`catalog/tag_words.py`
   `sort_words`: a tag as written, an old spelling, a look-alike); the words left go to the
   writer's model when one is set up, which only names the game's tag a word means (`kimono` is
   `robe`) and never makes one up; without it (no model, no key, the host down) the spelling alone
@@ -279,7 +279,7 @@ it was used. `GET /lineage.json`.
 ## State
 - Whether a render is to review, kept or dropped is the `state` of its row in `library_entries`
   (catalog revision 0021, [review state](../catalog.md#review-state-revision-0021)); the rows of
-  renders not kept mirror `images.json` (`services/assets.py`). A project's `kept.json` of before
+  renders not kept mirror `images.json` (`features/gallery/assets.py`). A project's `kept.json` of before
   is kept once and removed. Marks (star, tags) are on the renders and their rows. The library is two tables in the open game's `catalog.sqlite3`,
   `library_entries` and `library_tags` (`services/gallery_service.py` over
   `catalog/repository/library.py`; see [catalog](../catalog.md#library-revisions-0010-0011)). The gallery
@@ -290,20 +290,22 @@ it was used. `GET /lineage.json`.
 - Auto-tag rules (set up in the catalog) put tags on a render as it is kept; they only add.
 
 ## Routes
-`web/routes/assets.py` (`assets.json?q=&sort=&limit=&offset=`, `assets/{facets,state,mark,remove}`),
-`web/routes/gallery.py` (`library.json?q=&sort=&limit=&offset=`,
-`library/{facets,mark,remove,export,export-folder,thumb,image}`), `prompt_library.py`
-(`library-collections*`), `looks.py` (`generate/likeness`, `gallery/looks`, `merge`,
-`rename`), `generate.py` (`images.json`, `mark`, `delete`, `export*`, `backgrounds.json`, `prompts`),
-`lineage.py`.
+`features/gallery/routes/`: `assets.py` (`assets.json?q=&sort=&limit=&offset=`,
+`assets/{facets,state,mark,remove}`), `gallery.py` (`library.json?q=&sort=&limit=&offset=`,
+`library/{facets,mark,remove,export,export-folder,thumb,image}`), `looks.py` (`generate/likeness`,
+`gallery/looks`, `merge`, `rename`), `lineage.py`, `tags.py`. `web/routes/`: `prompt_library.py`
+(`library-collections*`), `generate.py` (`images.json`, `mark`, `delete`, `export*`,
+`backgrounds.json`, `prompts`).
 
 ## Code map
 - `static/stages/assets.js` (the place), `assets_review.js` (the review stage), `lib/show_parts.ts` and `shared/show_menu.tsx` (what a place shows), `gallery_compare.js`, `gallery_looks.js`, `gallery_sweeps.js`
 - `static/shared/`: `assets_search.tsx` (the search box, filters, saved; its grammar `assets_search_model.ts`), `asset_tile.tsx`, `marks.tsx` (with `bulk_bar.tsx`, `star_button.tsx`, `tag_editor.tsx`, `filter_bar.tsx`, `selection_bar.tsx`), `tag_vocab.ts`, `lightbox.tsx` (with `lightbox_details.tsx`, `lightbox_tools.tsx`), `history.tsx` (with `history_model.ts`), `open_in.tsx`, `handoff.tsx` (with `handoff_match.tsx`, `handoff_model.ts`),
   `exportdialog.tsx`, `make_dialog.tsx` (with `make_parts.tsx`, `make_model.ts`), `edit_pictures.tsx` (with `edit_workflows.ts`), `edit_render.tsx`, `rotate_dialog.tsx` (with `rotate_ask.tsx`, `rotate_pick.tsx`, `rotate_model.ts`), `views.ts`, `gallery_scope.tsx` (with `gallery_scope_model.ts`), `describe_pick.tsx`, `track_player.tsx` (with `track_audio.ts`), `clip_player.tsx` (with `clip_controls.tsx`); `static/stages/build/moves.js` and `moves_seam.js` (make moves)
-- `services/assets.py`, `web/routes/assets.py`, `gallery.py`, `marks.py`, `lineage.py`, `catalog/library_query.py`,
-  `catalog/repository/library.py`, `services/{gallery_service,file_facts,looks,
-  likeness_service,backgrounds,lineage_service,tag_suggest}.py`, `web/routes/tags.py`, `exports/bundle.py` (the zip, the folder copy
+- `features/gallery/`: `assets.py` (`AssetsService`), `looks.py`, `likeness_service.py`,
+  `lineage_service.py`, `tags.py`, `tag_suggest.py`, and the routes above under `routes/`
+- `gallery.py`, `marks.py`, `lineage.py`, `catalog/library_query.py`,
+  `catalog/repository/library.py`, `services/{gallery_service,file_facts,backgrounds}.py`,
+  `exports/bundle.py` (the zip, the folder copy
   and the contact sheet; packing is workbench-export's `bundle`)
 - Tests: `tests/gallery/` (`test_assets.py`, `test_tags.py`), `tests/e2e/gallery/` (`test_tags_tab.py`, `test_assets_page.py`, `test_assets_review.py`, `test_assets_show.py`, `test_edit_renders.py`, `test_moves.py`), `tests/make/test_frame_edit.py`; the zip and folder export's are `tests/export/test_bundle.py`.
 

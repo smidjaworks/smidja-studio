@@ -14,10 +14,10 @@ from pathlib import Path
 
 from sprite_workbench.web.errors import Invalid
 
-from .. import frameset, lineage
-from ..projectdir import project_file
-from .gallery_service import GalleryService
-from .registry import Registry
+from ... import frameset, lineage
+from ...projectdir import project_file
+from ...services.gallery_service import GalleryService
+from ...services.registry import Registry
 
 # How far the history walks: back to the first thing made, forward only a little,
 # since a still can have a hundred clips made from it.

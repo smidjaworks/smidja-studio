@@ -31,16 +31,16 @@ from sqlalchemy import text
 from sprite_workbench.web.errors import Invalid, Missing
 from workbench_events import Kept
 
-from .. import gallery, lineage
-from ..catalog import library_query, tag_rules
-from ..catalog.repository import LibraryRepository
-from ..marks import apply_marks
-from ..projectdir import project_file
-from ..studio import Studio
+from ... import gallery, lineage
+from ...catalog import library_query, tag_rules
+from ...catalog.repository import LibraryRepository
+from ...marks import apply_marks
+from ...projectdir import project_file
+from ...services.backgrounds import BackgroundCheck
+from ...services.gallery_service import GalleryService
+from ...services.saves import Report, SaveFlow
+from ...studio import Studio
 from . import looks
-from .backgrounds import BackgroundCheck
-from .gallery_service import GalleryService
-from .saves import Report, SaveFlow
 
 STATES = library_query.STATES
 TO_REVIEW, KEPT, DROPPED = STATES
@@ -109,57 +109,30 @@ class AssetsService:
         self._migrate_kept(studio, kept_file)
 
     def _mirror(self, studio: Studio, here: str) -> None:
+        """Bring the rows of this game's renders in line with its ``images.json``."""
         images = studio.generate.snapshot()
         label = self._label(studio.folder)
         with self._db.writing() as session:
             repo = LibraryRepository(session)
             rows = repo.render_rows()
-            by_render = {
-                rid: (row_id, state)
-                for row_id, rid, path, state, _ in rows
-                if rid and path in (here, None)
-            }
-            by_file = {_norm(file): (row_id, state) for row_id, _, _, state, file in rows}
-            taken = {row_id for row_id, *_ in rows}
-            seen: set[str] = set()
-            new: list[dict] = []
-            mirrored: dict[str, dict] = {}
-            for image in images:
-                found = by_render.get(image["id"]) or by_file.get(_norm(image["file"]))
-                if found is not None:
-                    seen.add(found[0])
-                    if found[1] != KEPT:
-                        mirrored[found[0]] = image
-                    continue
-                row_id = image["id"] if image["id"] not in taken else _fresh(taken)
-                taken.add(row_id)
-                state = KEPT if image.get("imported") else TO_REVIEW
-                new.append(
-                    gallery.render_row(
-                        image,
-                        entry_id=row_id,
-                        project_label=label,
-                        project_path=studio.folder,
-                        state=state,
-                    )
-                )
-            # A row that waits for review mirrors its render; one whose render went goes too.
-            for row_id, rid, path, state, _ in rows:
-                if state != KEPT and rid and path == here and row_id not in seen:
-                    repo.remove(row_id)
-            for row in repo.rows(list(mirrored)):
-                image = mirrored[row["id"]]
-                fresh = gallery.render_row(
+            matched = _match_renders(images, rows, here)
+            added = [
+                gallery.render_row(
                     image,
-                    entry_id=row["id"],
+                    entry_id=row_id,
                     project_label=label,
                     project_path=studio.folder,
-                    state=row["state"],
+                    state=KEPT if image.get("imported") else TO_REVIEW,
                 )
-                if _differs(row, fresh):
-                    repo.mirror(row["id"], {**fresh, "created": row.get("created")})
-            if new:
-                repo.add(new)
+                for row_id, image in matched["new"]
+            ]
+            # A row that waits for review mirrors its render; one whose render went goes too.
+            for row_id, render_id, path, state, _ in rows:
+                if state != KEPT and render_id and path == here and row_id not in matched["seen"]:
+                    repo.remove(row_id)
+            _refresh_mirrored(repo, matched["mirrored"], label, studio.folder)
+            if added:
+                repo.add(added)
 
     def _migrate_kept(self, studio: Studio, kept_file) -> None:
         """The gallery's ``kept.json`` of before: what it held is kept now, then it goes."""
@@ -340,7 +313,7 @@ class AssetsService:
         return {refs[c] for c in children if c in refs}
 
     def _look_alikes(self, repo: LibraryRepository, asset_id: str, studio) -> set[str]:
-        """The rows in the same *by look* group as ``asset_id`` (``services/looks``), it among them."""
+        """The rows in the same *by look* group as ``asset_id`` (``looks.py``), it among them."""
         rows = repo.rows([asset_id])
         if not rows or studio is None or not rows[0].get("render_id"):
             return set()
@@ -513,3 +486,45 @@ _MIRRORED = ("prompt", "label", "seed", "params", "starred", "tags", "tab", "run
 
 def _differs(row: dict, fresh: dict) -> bool:
     return any(row.get(key) != fresh.get(key) for key in _MIRRORED)
+
+
+def _match_renders(images: list[dict], rows: list, here: str) -> dict:
+    """Each render matched to its row, by render id here or else by file.
+
+    ``seen``: the row ids matched; ``mirrored``: ``{row id: render}`` for the matched rows not
+    kept; ``new``: ``[(row id, render)]`` for the renders with no row yet, each given its own
+    id unless a row has it already.
+    """
+    by_render = {
+        render_id: (row_id, state)
+        for row_id, render_id, path, state, _ in rows
+        if render_id and path in (here, None)
+    }
+    by_file = {_norm(file): (row_id, state) for row_id, _, _, state, file in rows}
+    taken = {row_id for row_id, *_ in rows}
+    matched: dict = {"seen": set(), "mirrored": {}, "new": []}
+    for image in images:
+        found = by_render.get(image["id"]) or by_file.get(_norm(image["file"]))
+        if found is not None:
+            matched["seen"].add(found[0])
+            if found[1] != KEPT:
+                matched["mirrored"][found[0]] = image
+            continue
+        row_id = image["id"] if image["id"] not in taken else _fresh(taken)
+        taken.add(row_id)
+        matched["new"].append((row_id, image))
+    return matched
+
+
+def _refresh_mirrored(repo, mirrored: dict[str, dict], label: str, folder) -> None:
+    """Write each mirrored row again where its render changed."""
+    for row in repo.rows(list(mirrored)):
+        fresh = gallery.render_row(
+            mirrored[row["id"]],
+            entry_id=row["id"],
+            project_label=label,
+            project_path=folder,
+            state=row["state"],
+        )
+        if _differs(row, fresh):
+            repo.mirror(row["id"], {**fresh, "created": row.get("created")})

@@ -13,7 +13,7 @@ a tracker, one per game (kept in the game's own `catalog.sqlite3`), that answers
 - What should I ask the artist for next?
 
 Nothing in the app modelled a character, an animation set or a status before. The
-nearest things were a "look" group (`services/looks.py`, a tag plus a list of render
+nearest things were a "look" group (`features/gallery/looks.py`, a tag plus a list of render
 ids), frame sets (the source of an animation) and library entries of
 `kind: "animation"`. The catalog does not replace them; it points at them.
 
@@ -396,7 +396,7 @@ table it is kept in: `library_entries.state` (`VARCHAR(12)`, `kept` by default, 
 `search`, `facets`, the pickers, the catalog's links) reads only `kept` unless asked for more.
 
 - A `to_review` or `dropped` row mirrors a render in a project's `images.json`
-  (`services/assets.py`, `AssetsService.sync`): rows are added for renders not yet held (with the
+  (`features/gallery/assets.py`, `AssetsService.sync`): rows are added for renders not yet held (with the
   render's id when it is free; a picture imported from disk is `kept` at once, pointing at the
   render's file), their marks and fields follow the render, and a row whose render is gone goes.
   It runs when `images.json` has changed since the last read (by its time, size and count), on
@@ -421,7 +421,7 @@ table it is kept in: `library_entries.state` (`VARCHAR(12)`, `kept` by default, 
 The game's tags are one vocabulary (tags canvas 2026-10-31, https://claude.ai/artifact/1XifN6anxgxS2YauT41kdS,
 board 10; the [game place's tags tab](sections/game.md)): every tag `tags`, `library_tags`,
 `prompt_tags` and the renders' `images.json` hold, counted per store (`catalog/repository/tags.py`,
-`services/tags.py`). Three tables keep what the stores cannot say:
+`features/gallery/tags.py`). Three tables keep what the stores cannot say:
 
 | table         | columns                       | what it is                                                                                   |
 | ------------- | ----------------------------- | -------------------------------------------------------------------------------------------- |

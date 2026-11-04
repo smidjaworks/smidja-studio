@@ -6,10 +6,10 @@ from __future__ import annotations
 from fastapi import APIRouter, Depends
 from fastapi.responses import FileResponse, Response
 
-from ...services.lineage_service import LineageService
-from ..deps import get_lineage
-from ..imaging import image_response
-from ..wire import CONTENT_TYPES, IMAGE_CACHE
+from ....web.deps import get_lineage
+from ....web.imaging import image_response
+from ....web.wire import CONTENT_TYPES, IMAGE_CACHE
+from ..lineage_service import LineageService
 
 router = APIRouter()
 

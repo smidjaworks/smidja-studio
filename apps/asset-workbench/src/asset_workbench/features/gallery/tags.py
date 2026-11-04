@@ -8,7 +8,7 @@ keep the old spelling, so a tag typed that way later saves as the kept one (``ma
 with the aliases). Remove takes a tag off everything. *Not the same* records that look-alikes are
 two tags, so the pair is no longer offered.
 
-The renders are assets too (every render has an assets row, ``services/assets.py``), so a tag's
+The renders are assets too (every render has an assets row, ``assets.py``), so a tag's
 total counts the larger of the two rather than both.
 """
 
@@ -20,13 +20,13 @@ from sqlmodel import Session
 
 from sprite_workbench.web.errors import Exists, Invalid, Missing
 
-from ..catalog.repository import TagRepository
-from ..catalog.tag_words import look_alike_groups
-from ..marks import clean_tags
-from ..projectdir import project_file
+from ...catalog.repository import TagRepository
+from ...catalog.tag_words import look_alike_groups
+from ...marks import clean_tags
+from ...projectdir import project_file
 
 if TYPE_CHECKING:
-    from ..studio import Studio
+    from ...studio import Studio
 
 
 def _one(text: str) -> str:
@@ -80,7 +80,7 @@ def _rewrite(session: Session, studio: Studio, mapping: dict[str, str | None]) -
 
 
 def _rewrite_looks(studio: Studio, mapping: dict[str, str | None]) -> None:
-    """A look group's tag follows its renders' (``services/looks.py`` keeps it per group)."""
+    """A look group's tag follows its renders' (``looks.py`` keeps it per group)."""
     file = project_file(studio.folder, "looks")
     data = file.read()
     groups = data.get("groups") if isinstance(data, dict) else None

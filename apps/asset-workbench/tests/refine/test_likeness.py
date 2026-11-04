@@ -6,7 +6,7 @@ import json
 import pytest
 from conftest import Answers, FakeCompleter, capture_comfy, get_json, post_json
 
-from asset_workbench.services.likeness_service import build_messages, compare
+from asset_workbench.features.gallery.likeness_service import build_messages, compare
 
 FRAME = [
     {"label": "hair", "text": "orange, with an ornament"},

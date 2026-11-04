@@ -118,7 +118,7 @@ class LibraryQuery:
         )
 
     def needs_disk(self) -> bool:
-        """Does a term ask what only the disk or another file can answer (see ``services/assets``)?"""
+        """Does a term ask what only the disk or another file can answer (see ``features/gallery/assets``)?"""
         return bool(
             self.missing or self.busy or self.used or self.made_from or self.like or self.characters
         )

@@ -73,8 +73,9 @@ SOURCE_AREAS = [
     ),
     # The game's tags: the tags tab and describe's suggestions (gallery), the catalog's tag field.
     (
-        r"catalog/(tag_words|repository/tags|db/shared)\.py|services/tag\w*\.py"
-        r"|web/routes/tags\.py|ui/static/shared/(tags_tab|tag_vocab)\.(js|tsx?)",
+        r"catalog/(tag_words|repository/tags|db/shared)\.py"
+        r"|features/gallery/(tags|tag_suggest|routes/tags)\.py"
+        r"|ui/static/shared/(tags_tab|tag_vocab)\.(js|tsx?)",
         {"gallery", "catalog"},
     ),
     (r"catalog/(prompt_query|db/prompts|repository/prompts)", {"catalog", "make", "refine"}),
@@ -83,9 +84,7 @@ SOURCE_AREAS = [
     (r"llm|providers\.py|services/llm_service\.py", {"llm", "make", "refine"}),
     (
         r"gallery\.py|marks\.py|lineage\.py|catalog/(library_query|repository/library|db/library)"
-        r"|services/(assets|gallery_service|looks|likeness_service|backgrounds|lineage_service"
-        r"|file_facts)\.py"
-        r"|web/routes/(assets|gallery|looks|lineage)\.py"
+        r"|services/(gallery_service|backgrounds|file_facts)\.py"
         r"|ui/static/stages/(gallery|assets)\w*\.(js|tsx?)|ui/static/shared/assets_search\.(js|tsx?)"
         r"|ui/static/shared/(marks|lightbox|history|imagetile|thumb|gallery_scope)\.(js|tsx?)",
         {"gallery"},

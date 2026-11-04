@@ -17,10 +17,12 @@ from workbench_core import JsonFile, install_middleware
 from ..audit import AuditLog
 from ..features.frames.build_flow import BuildFlow
 from ..features.frames.routes import build, build_ui, framesets
+from ..features.gallery.assets import AssetsService
+from ..features.gallery.lineage_service import LineageService
+from ..features.gallery.routes import assets, gallery, lineage, looks, tags
 from ..features.refine.refine_steps import RefineSteps
 from ..features.refine.routes import refine
 from ..preferences import Preferences
-from ..services.assets import AssetsService
 from ..services.backgrounds import BackgroundCheck
 from ..services.catalog_database import CatalogDatabase
 from ..services.comfy_service import ComfyService
@@ -28,7 +30,6 @@ from ..services.describe_service import DescribeService
 from ..services.editors import EditorService
 from ..services.feature_service import FeatureService
 from ..services.gallery_service import GalleryService
-from ..services.lineage_service import LineageService
 from ..services.llm_service import LlmService
 from ..services.progress import ProgressBoard
 from ..services.registry import Registry
@@ -39,7 +40,6 @@ from ..services.updates import Updates
 from . import errors
 from .deps import get_bench, get_build_flow, get_layers
 from .routes import (
-    assets,
     audit,
     board,
     browse,
@@ -50,13 +50,10 @@ from .routes import (
     editors,
     events,
     features,
-    gallery,
     games,
     generate,
     health,
     levels,
-    lineage,
-    looks,
     preferences,
     progress,
     projects,
@@ -70,7 +67,6 @@ from .routes import (
     static,
     story,
     tabs,
-    tags,
     updates,
     vectors,
 )

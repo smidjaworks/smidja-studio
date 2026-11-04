@@ -14,8 +14,8 @@ from conftest import (
     render,
 )
 
-from asset_workbench.services import looks as looks_store
-from asset_workbench.services.likeness_service import (
+from asset_workbench.features.gallery import looks as looks_store
+from asset_workbench.features.gallery.likeness_service import (
     UNPLACED,
     add_to_looks,
     build_add_messages,

@@ -18,7 +18,6 @@ from workbench_events import Likeness
 from ....services.comfy_service import ComfyService
 from ....services.describe_service import DescribeService, describe_pipeline
 from ....services.gallery_service import GalleryService
-from ....services.likeness_service import MAX_FRAMES, MIN_FRAMES, compare, describe_each
 from ....services.llm_service import LlmService
 from ....services.progress import ProgressBoard
 from ....services.settings_service import SettingsService
@@ -33,6 +32,7 @@ from ....web.deps import (
     get_studio,
     progress_id,
 )
+from ...gallery.likeness_service import MAX_FRAMES, MIN_FRAMES, compare, describe_each
 
 router = APIRouter(prefix="/build")
 

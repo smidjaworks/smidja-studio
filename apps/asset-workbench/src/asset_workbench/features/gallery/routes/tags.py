@@ -1,6 +1,6 @@
-"""The open game's tags (``services/tags.py``): the vocabulary the game place's tags tab lists,
+"""The open game's tags (``features/gallery/tags.py``): the vocabulary the game place's tags tab lists,
 renaming, merging and removing a tag in every store, and describe's tag suggestions for one
-picture (``services/tag_suggest.py``).
+picture (``features/gallery/tag_suggest.py``).
 
 Every change answers the vocabulary as it is now, with how many items of each store changed.
 """
@@ -16,16 +16,14 @@ from sqlmodel import Session
 from comfy_batch import media_of
 from sprite_workbench.web.errors import Invalid, Missing, Refusal
 
-from ...services import tag_suggest, tags
-from ...services.assets import AssetsService
-from ...services.comfy_service import ComfyService
-from ...services.describe_service import DescribeService, describe_pipeline
-from ...services.gallery_service import GalleryService
-from ...services.llm_service import LlmError, LlmService
-from ...services.progress import ProgressBoard
-from ...services.settings_service import SettingsService
-from ...studio import Studio
-from ..deps import (
+from ....services.comfy_service import ComfyService
+from ....services.describe_service import DescribeService, describe_pipeline
+from ....services.gallery_service import GalleryService
+from ....services.llm_service import LlmError, LlmService
+from ....services.progress import ProgressBoard
+from ....services.settings_service import SettingsService
+from ....studio import Studio
+from ....web.deps import (
     get_comfy,
     get_describe,
     get_gallery,
@@ -37,6 +35,8 @@ from ..deps import (
     get_write_session,
     progress_id,
 )
+from .. import tag_suggest, tags
+from ..assets import AssetsService
 
 router = APIRouter()
 
@@ -207,9 +207,8 @@ def suggest_tags(
     vocabulary = [row["tag"] for row in known["tags"]]
     chosen, graph = describe_pipeline(comfy, settings, studio, body.workflow)
     comfy.require_reachable()
-    job = board.job(watch, "suggesting tags", total=1)
-    job.phase("uploading")
-    try:
+    with board.job(watch, "suggesting tags", total=1) as job:
+        job.phase("uploading")
         answer = describe.describe(
             comfy.client(),
             graph,
@@ -225,6 +224,4 @@ def suggest_tags(
         )
         job.phase("sorting the tags")
         found = _sorted(answer["raw"], vocabulary, known["aliases"], llm)
-    finally:
-        job.done()
     return {**found, "raw": answer["raw"], "workflow": chosen["ref"]}
