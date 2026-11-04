@@ -83,17 +83,17 @@ export type LayerKind = {
 export type Slot = { id: string; kind: string; name: string; visible: boolean; opacity: number };
 export type SlotProps = Partial<Pick<Slot, "name" | "visible" | "opacity">>;
 
-type LayoutOpBase = { label: string; seq: number; at: number };
+// `time` is when it was done; an add's, a remove's and a merge's `at` is where their layer sits.
+type LayoutOpBase = { label: string; seq: number; time: number };
 export type MergedData = { upper: Pixels; lowerBefore: Pixels; lowerAfter: Pixels };
 export type AddOp = LayoutOpBase & { type: "add" | "remove"; slot: Slot; at: number; data: Map<number, Pixels> | null };
 export type PropsOp = LayoutOpBase & { type: "props"; id: string; before: SlotProps; after: SlotProps };
 export type MoveOp = LayoutOpBase & { type: "move"; from: number; to: number };
 export type MergeOp = LayoutOpBase & { type: "merge"; upper: Slot; at: number; lower: string; data: Map<number, MergedData> };
 export type LayoutOp = AddOp | PropsOp | MoveOp | MergeOp;
-// An add, a remove and a merge name the place of their layer `at`, as the stamp names the time: doLayout
-// stamps the time over it, as it always has (an undo then lays the layer back on top).
-type WithoutLayoutStamp<T> = T extends unknown ? Omit<T, "seq" | "at"> & (T extends { type: "props" | "move" } ? unknown : { at: number }) : never;
-export type NewLayoutOp = WithoutLayoutStamp<LayoutOp>;
+// An op before doLayout numbers and times it.
+type Unstamped<T> = T extends unknown ? Omit<T, "seq" | "time"> : never;
+export type NewLayoutOp = Unstamped<LayoutOp>;
 
 export type Layout = {
   layers: Slot[];

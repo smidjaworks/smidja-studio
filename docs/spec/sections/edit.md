@@ -378,9 +378,10 @@ also in `edit.py` `SOURCE_OPS`; one op type more in the history is an entry in `
   `index.js` split by concern (1642 -> 766 lines). Open: the op history kept across reloads.
 - TypeScript (2026-11-04): the folder is strict `.ts`/`.tsx`. `EditStage` (935 lines) became
   `useEditorState` + `useEditor` and props-only parts taking `{ editor }`; each `make<Name>(env)`
-  became module functions over a typed env; no function is over 50 lines. Known and kept as it was:
-  `doLayout` stamps an op's `at` with the time, which overwrites a remove's or a merge's insert
-  index, so an undone remove or merge puts the layer back on top.
+  became module functions over a typed env; no function is over 50 lines. It found that
+  `doLayout` stamped an op's `at` with the time, overwriting a remove's or a merge's insert index,
+  so an undone remove or merge put the layer back on top. Fixed: a layout op's time is its `time`,
+  and `at` stays the layer's place.
 - Layers strip (canvas 2026-10-25): placements A (a fold in the sidebar), B (a strip between the
   picture and the sidebar), C (a chip on the options bar) and B2 (B on the left, asked for by the
   user) were drawn; **B2** picked, with one layout for the whole set (picked before the canvas) and

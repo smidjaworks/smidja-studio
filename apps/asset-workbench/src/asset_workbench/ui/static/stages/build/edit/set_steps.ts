@@ -38,7 +38,7 @@ export function setSteps(store: EditStore): SetStep[] {
   const steps = frameSteps(store);
   store.layout.ops.forEach((op, i) => {
     steps.push({
-      key: `layout:${op.seq}`, seq: op.seq, at: op.at, label: `layers · ${op.type}`,
+      key: `layout:${op.seq}`, seq: op.seq, at: op.time, label: `layers · ${op.type}`,
       targets: null, on: i === store.layout.cursor - 1, undone: i >= store.layout.cursor,
     });
   });
