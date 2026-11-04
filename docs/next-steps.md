@@ -64,11 +64,11 @@ from the app; a tool never learns about the app.
 2. **Onion skin in edit (S, board 5C).** The animation player has one; edit does not. Client only:
    draw the previous and next frames under the active one, tinted, at a chosen opacity. Edit
    already holds every frame's bitmap.
-3. **Move `EditStage`'s state out of `index.js` (M).** `stages/edit/index.js` is 829 lines, target
-   400. One `useEditState` hook in its own file owning the ~30 `useState`s, in slices `view`,
-   `frames`, `anchors`, `ui`; `live.current` built in one place; the `make<Name>(env)` modules take
-   slices, `env.late()` mostly gone. Done when the edit e2e tests (`test_edit_*`, `test_undo`,
-   `test_pixel_pencil`, `test_anchors*`) pass unchanged.
+3. **Edit's env in slices (M).** The state is out of `index.tsx` (`editor_state.ts`
+   `useEditorState`, typed), but every `make<Name>(env)` still gets the whole state spread in and
+   `env.late()` remains for names made further down. Left: slices `view`, `frames`, `anchors`, `ui`
+   that the modules take instead, `late()` mostly gone. Done when the edit e2e tests (`test_edit_*`,
+   `test_undo`, `test_pixel_pencil`, `test_anchors*`) pass unchanged.
 4. **Undo history across a reload (M).** Per frame `cutouts/<set>/.edit/<stem>.history` (ops +
    cursor, slices compressed, `seq` kept), the layout's ops in `.edit/.layout.json`; sent with the
    kept work (`POST /build/edit/work`, only new ops), capped per set; cleared when the frame's

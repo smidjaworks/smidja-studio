@@ -1,6 +1,6 @@
 """A frame's hand work as a stack of layers over its source, folded into one picture.
 
-The edit page keeps the same stack (``stages/edit/model/layers.js``); both read a layer by
+The edit page keeps the same stack (``stages/build/edit/model/layers.ts``); both read a layer by
 its kind, so a new kind is one entry here and one there. A frame's source is the original
 or what a source operation (the key) made of it; the layers go over it in order:
 

@@ -355,7 +355,7 @@ zoom out, the percent, zoom in; edit's canvas and its compare view) and `FrameLi
 compose, the sheet player, a frame set's viewer and the picks tray play with (the tray's tile keeps
 its own play over the picture by design, sheet canvas P2); `lib/history.ts` `useUndoKeys(undo, redo, scope)` answers
 a stage's undo and redo through its keymap scope (`UNDO_ACTIONS` are the two actions it declares);
-`edit/pills.js` `Pills` is a `Segmented` with an optional caption row.
+`edit/pills.tsx` `Pills` is a `Segmented` with an optional caption row.
 
 The players and viewers in `shared/` are TypeScript, each split by concern; import them by the
 file the tables name. `anim_play.tsx` draws (`Sprite`, `Transport`, `PlayBar`, `drawFrame`) and

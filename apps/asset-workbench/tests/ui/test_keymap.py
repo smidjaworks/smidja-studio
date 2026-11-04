@@ -27,7 +27,7 @@ USE_KEYS_ALLOWED = {
     "app:stages/generate_palette.tsx",  # the palette popover closes on Escape
     "app:stages/build/build.js",  # the newer-renders popover closes on Escape
     "app:stages/build/frame_lightbox.js",  # the pick lightbox: arrows, space and Escape, the pick scope's fixed ones
-    "app:stages/build/edit/editkeys.js",  # the tool in hand hears a key first, then the edit scope through handle()
+    "app:stages/build/edit/editkeys.ts",  # the tool in hand hears a key first, then the edit scope through handle()
 }
 
 # Places whose KeyHints must read a scope (a hand list drifts from the keys).

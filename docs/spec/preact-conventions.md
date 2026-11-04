@@ -245,7 +245,7 @@ plus `useContext` / `useCallback` where a provider needs them.
   a DOM node for focus management, a debounce timer.
 - **Module-level state is deliberate, and commented as such.** The edit stage
   keeps its per-folder frames and undo history in a module `Map`
-  (`stages/edit/store.js`), so a stage switch — which remounts the component —
+  (`stages/build/edit/store.ts`), so a stage switch — which remounts the component —
   does not throw the work away. Reach for this only when persistence *across a
   remount* is the point; otherwise state belongs in the component.
 - **Derive, don't duplicate.** Values like the active id or the selected count

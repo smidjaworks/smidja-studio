@@ -1,0 +1,82 @@
+// The chips in the canvas's top-left corner: which frame, its size and the size it is saved at, the
+// batch, a hidden or soloed layer, the selection, the character's height, and the pixel readout the
+// pointer writes as it moves.
+
+import type { JSX } from "preact";
+import { IconX } from "../../../ui/icons.js";
+import { percent } from "../sizes.js";
+import { slotOf } from "./model/layout.js";
+import { batchOf } from "./editor_derived.js";
+import type { Editor } from "./editor.js";
+
+const stop = (event: Event) => event.stopPropagation();
+
+type HudProps = { editor: Editor; current: string };
+
+// A hidden layer the tools paint on, and a layer shown on its own.
+function LayerNotes({ editor: e, current }: HudProps): JSX.Element {
+  const { store, solo } = e;
+  const activeSlot = slotOf(store.layout, store.layout.active);
+  const soloSlot = solo ? slotOf(store.layout, solo) : null;
+  return (
+    <>
+      {activeSlot && !activeSlot.visible && current !== "hand" &&
+        <span class="hud-chip layer-note warn" onPointerDown={stop}>
+          {activeSlot.name} is hidden; strokes won't show
+          <button type="button" class="hud-link" onClick={() => e.work.layering.toggle(activeSlot.id)}>show it</button>
+        </span>}
+      {soloSlot &&
+        <span class="hud-chip layer-note" onPointerDown={stop}>
+          showing only {soloSlot.name}
+          <button type="button" class="hud-link" onClick={() => e.setSolo(null)}>show all</button>
+        </span>}
+    </>
+  );
+}
+
+type EditorProps = { editor: Editor };
+
+function SelectionChip({ editor: e }: EditorProps): JSX.Element {
+  return (
+    <span class="hud-chip selected" onPointerDown={stop}>
+      <button type="button" class="sel-count" title="pixels selected on this frame; click for the selection tab"
+        onClick={() => e.showTab("selection")}>{e.frame && e.frame.selectionCount} px selected</button>
+      <button type="button" class="deselect" title="deselect (ctrl+d)" aria-label="deselect" onClick={e.work.selecting.dropSelection}><IconX size="xs" /></button>
+    </span>
+  );
+}
+
+// How tall the character is in this frame, against the set's median; click for the guides.
+function SizeChip({ editor: e }: EditorProps): JSX.Element | null {
+  const here = e.survey && e.survey.frames[e.active];
+  if (!here || !(here.height > 0)) return null;
+  return (
+    <button type="button" class={"hud-chip size-chip" + (here.off ? " warn" : "")}
+      title="how tall the character is in this frame, against the set's median; click for the guides"
+      onPointerDown={stop} onClick={() => e.setSettings({ guides: !e.settings.guides })}>
+      character {here.height} px{here.off ? ` · ${percent(here.drift)} of the set` : ""}
+    </button>
+  );
+}
+
+export function HudChips({ editor: e, current }: HudProps): JSX.Element {
+  const { frame, resizeInfo } = e;
+  const { isBatch, batchCount } = batchOf(e);
+  const to = resizeInfo && resizeInfo.to;
+  return (
+    <div class="hud top-left">
+      <span class="hud-chip">frame {e.active + 1} / {e.frames.length}</span>
+      {frame && <span class="hud-chip">{frame.width}×{frame.height}</span>}
+      {e.isResizeReady && resizeInfo &&
+        <button type="button" class="hud-chip saved-size" title="the size every frame is saved at"
+          onPointerDown={stop} onClick={() => e.showTab("size")}>→ {to && to[0]}×{to && to[1]}</button>}
+      {isBatch && <span class="hud-chip batch">batch · {batchCount} frames</span>}
+      <LayerNotes editor={e} current={current} />
+      {frame && frame.selection && <SelectionChip editor={e} />}
+      <SizeChip editor={e} />
+      <span class="hud-chip readout" ref={e.readoutEl} style="visibility:hidden">
+        <i class="readout-swatch" ref={e.readoutSwatch}></i><span ref={e.readoutText}></span>
+      </span>
+    </div>
+  );
+}

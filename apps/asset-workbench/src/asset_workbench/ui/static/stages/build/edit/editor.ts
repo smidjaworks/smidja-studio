@@ -1,0 +1,133 @@
+// The edit stage's work, wired (index.tsx renders it): its state (editor_state.ts), what it does as
+// it renders (editor_effects.ts), and the actions each part of it makes -- the pointer, the layers,
+// the anchors, the tools' ctx, the flips and turns, the background, the selection, the menus and
+// the keys -- each handed what it needs. Every part reaches a later one at call time (`late`).
+
+import { useLayoutEffect } from "../../../vendor/hooks.module.js";
+import { number } from "../../../ui/fields.js";
+import { useView } from "./view.js";
+import type { View } from "./view.js";
+import { useKeptWork } from "./keptwork.js";
+import type { KeptWork } from "./keptwork.js";
+import { makePointer } from "./pointer.js";
+import type { Pointer } from "./pointer.js";
+import { makeLayering } from "./layering.js";
+import type { Layering } from "./layering.js";
+import { makePlacing } from "./placing.js";
+import type { Placing } from "./placing.js";
+import { makeTransforming } from "./transforming.js";
+import type { Transforming } from "./transforming.js";
+import { makeActions } from "./actions.js";
+import type { Actions } from "./actions.js";
+import { makeSelecting } from "./selecting.js";
+import type { Selecting } from "./selecting.js";
+import { makeMenus } from "./frame_menus.js";
+import type { Menus } from "./frame_menus.js";
+import { useEditKeys } from "./editkeys.js";
+import type { EditKeys } from "./editkeys.js";
+import { turnBy } from "./model/transform.js";
+import { toggled } from "../../../lib/collections.js";
+import * as marks from "./anchors.js";
+import type { Marks } from "./anchors.js";
+import { resizeKnobs } from "./settings.js";
+import type { ResizeKnobs } from "./settings.js";
+import { effectiveTool, makeToolCtx } from "./editor_ctx.js";
+import { useCanvasDraw, useFramesLoad, useKeepCentre, useNormaliseAsk, useResizePreview, useSetLoad, useSizeSurvey } from "./editor_effects.js";
+import { useEditorState } from "./editor_state.js";
+import type { EditStageProps, EditorState } from "./editor_state.js";
+import { toolById } from "./tools/index.js";
+import type { Tool, ToolCtx } from "./tools/index.js";
+import type { Frame } from "./model/types.js";
+
+// The parts' actions, made on every render.
+export type Work = {
+  pointer: Pointer; layering: Layering; placing: Placing; ctx: ToolCtx; transforming: Transforming;
+  actions: Actions; selecting: Selecting; menus: Menus; applyTurn: () => void; toggleChecked: (index: number) => void;
+};
+
+export type Editor = EditorState & {
+  frame: Frame | null;
+  held: Marks;
+  resizeNow: ResizeKnobs | null;
+  isResizeReady: boolean;
+  showSaved: boolean;
+  resizeInfo: Answer<"previewResize"> | null;
+  view: View;
+  kept: KeptWork;
+  work: Work;
+  keys: EditKeys;
+};
+
+const toolOf = (s: EditorState): Tool => toolById(s.settings.tool);
+
+// What the handlers bound once read at the moment they run, written on every render.
+function writeLive(s: EditorState): void {
+  s.live.current = {
+    settings: s.settings, zoom: s.zoom, pan: s.pan, active: s.active, checked: s.checked, previewMask: s.previewMask,
+    comparing: s.comparing, spaceHeld: s.spaceHeld, altHeld: s.altHeld, frames: s.frames, corners: s.corners, loop: s.loop,
+    solo: s.solo, turnText: s.turnText, marksShown: s.shown.includes("anchors"),
+  };
+  s.surveyRef.current = s.survey;
+}
+
+function makeWork(s: EditorState, view: View, kept: KeptWork, frame: Frame | null, held: Marks): Work {
+  const frameCount = () => s.frames.length;
+  const pointer = makePointer({ ...s, ...kept, effectiveTool: () => effectiveTool(s), zoomBy: view.zoomBy, late: () => ({ ctx, openFrameMenu: menus.openFrameMenu }) });
+  const { finishOps, targetFrames, targetIndices } = pointer;
+  const layering = makeLayering({ ...s, finishOps, frameCount, keepSoon: kept.keepSoon });
+  const placing = makePlacing({ ...s, capture: pointer.capture, pixelAt: pointer.pixelAt, targetIndices });
+  const ctx = makeToolCtx(s, pointer, placing, () => ({ selecting, transforming, applyTurn }));
+  s.ctxRef.current = ctx;
+  const transforming = makeTransforming({ ...s, ctx, finishOps, frameCount, targetFrames, targetIndices });
+  // The free turn waiting, applied on what the tool's "apply to" says.
+  const applyTurn = () => {
+    const angle = number(s.live.current.turnText);
+    s.setTurnText("");
+    if ((angle ?? 0) % 360) transforming.apply(turnBy(angle), s.live.current.settings.transform.on);
+  };
+  const actions = makeActions({ ...s, finishOps, keepWork: kept.keepWork, survey: s.survey, targetIndices });
+  const selecting = makeSelecting({ ...s, ctx, finishOps, frame, targetFrames });
+  const toggleChecked = (index: number) => s.setChecked((was) => toggled(was, index));
+  const menus = makeMenus({
+    ...s, ...placing, ...selecting, actualSize: view.actualSize, fit: view.fit, anchorActs: placing.anchorActs, checkAll: pointer.checkAll,
+    colourAt: pointer.colourAt, ctx, effectiveTool: () => effectiveTool(s), finishOps, frame, held, keepWork: kept.keepWork,
+    removeBackground: actions.removeBackground,
+    late: () => ({ chosenTool: toolOf(s), toggleChecked, transforming, askTurn: s.setTurnAsk }),
+  });
+  return { pointer, layering, placing, ctx, transforming, actions, selecting, menus, applyTurn, toggleChecked };
+}
+
+function useWorkKeys(s: EditorState, view: View, work: Work): EditKeys {
+  const { selecting, layering, pointer } = work;
+  return useEditKeys({
+    ...s, ...selecting, actualSize: view.actualSize, fit: view.fit, zoomBy: view.zoomBy, checkAll: pointer.checkAll,
+    layering, transforming: work.transforming, stepFrame: work.menus.stepFrame,
+    renameActive: () => s.setNameAsk({ id: s.store.layout.active!, n: Date.now() }), // the layout always has an active layer
+  });
+}
+
+export function useEditor(props: EditStageProps): Editor {
+  const s = useEditorState(props);
+  const frame = s.store.frames.get(s.active) || null;
+  const held = s.store.anchors || marks.empty();
+  const resizeNow = resizeKnobs(s.settings.resize);
+  // A custom size half typed in is not a size yet.
+  const isResizeReady = !!resizeNow && ("art" in resizeNow || (resizeNow.width >= 1 && resizeNow.height >= 1));
+  const showSaved = isResizeReady && s.sizeView === "saved";
+  writeLive(s);
+  const kept = useKeptWork({ ...s, bump: s.bump });
+  useSetLoad(s);
+  const view = useView(s);
+  useFramesLoad(s, view.fit);
+  useCanvasDraw(s, frame, showSaved);
+  useKeepCentre(s, frame);
+  const resizeInfo = useResizePreview(s, resizeNow, isResizeReady);
+  useSizeSurvey(s);
+  useNormaliseAsk(s);
+  const work = makeWork(s, view, kept, frame, held);
+  // The tool or the frame changes: a turn waiting is dropped.
+  // Before the next event, not after the paint: a typed angle must not be wiped by a late reset.
+  useLayoutEffect(() => s.setTurnText(""), [s.settings.tool, s.active]);
+  const keys = useWorkKeys(s, view, work);
+  return { ...s, frame, held, resizeNow, isResizeReady, showSaved, resizeInfo, view, kept, work, keys };
+}

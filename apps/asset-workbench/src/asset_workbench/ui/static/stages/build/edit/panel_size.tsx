@@ -1,0 +1,160 @@
+// The panel's size tab: the size the whole set is resized to (or saved at when the host keeps no
+// sets): a preset, how a frame fits it, where it stays put, how its pixels are resampled, and what
+// the set's resize preview said it will do.
+
+import type { JSX } from "preact";
+import { AnchorGrid } from "../../../ui/anchor_grid.js";
+import { Switch } from "../../../ui/toggles.js";
+import { NumberField } from "../../../ui/fields.js";
+import { Select } from "../../../ui/select.js";
+import { Pills } from "./pills.js";
+import { checkedOf } from "./inputs.js";
+import { Body, Cap } from "./panel_parts.js";
+import type { ResizeSettings } from "./settings.js";
+
+// What the resize preview answered (the frame's picture aside).
+type ResizeInfo = Schema<"ResizeInfo">;
+type SetResize = (patch: Partial<ResizeSettings>) => void;
+
+// The sizes a game asks for most, under "side"; the art's own size and a typed one are presets.
+const SIDES = ["256", "128", "96", "64", "48", "32", "24", "16"];
+const PRESETS: Segment[] = [["source", "source"], ["art", "art"], ["side", "side"], ["custom", "custom"]];
+
+const RESAMPLES: Record<string, string> = {
+  snap: "pixel art: one colour per painted block, then to the size with hard pixels",
+  nearest: "hard pixels straight from the frame, soft edges and all",
+  smooth: "blended, for art that is not pixel art",
+};
+
+// Where a frame stays put as it is fitted: resize.py knows the centre and the feet.
+const ANCHOR_CELLS = {
+  4: { value: "centre", label: "centre" },
+  7: { value: "feet", label: "feet" },
+};
+const ANCHOR_WORDS: Record<string, string> = {
+  centre: "centre: the middle stays put",
+  feet: "feet: the bottom-centre stays put, so a walk does not bob",
+};
+
+const dims = (pair: number[] | null | undefined): string => (pair ? `${pair[0]}×${pair[1]}` : "?");
+
+// What the resize will do, as the preview of the set answered it: the source,
+// the grid snapped to, the content after the snap and the trim, the size saved.
+function readout(info: ResizeInfo): string {
+  const grid = info.art_pixel > 1 ? ` · ${info.art_pixel} px grid` : "";
+  const placed = dims(info.to) === dims(info.content) ? "" : ` → ${dims(info.to)}`;
+  return `${dims(info.from)}${grid} → ${dims(info.content)}${placed}`;
+}
+
+export function sizeSummary(resize: ResizeSettings, info: ResizeInfo | null): string {
+  if (resize.preset === "source") return "source size";
+  if (resize.preset === "art") return info ? `art · ${dims(info.to)}` : "art";
+  const side = resize.preset === "custom" ? `${resize.width}×${resize.height}` : `${resize.preset}×${resize.preset}`;
+  if (resize.fit === "stretch") return `${side} · stretch`;
+  return `${side} · ${resize.fit} · ${resize.anchor}`;
+}
+
+type SizeBoxProps = { pair: number[]; most: number; className: string; img: string | null };
+
+function SizeBox({ pair, most, className, img }: SizeBoxProps): JSX.Element {
+  const k = 96 / most;
+  return (
+    <span class="ba-cell">
+      <span class={"ba-box " + className} style={`width:${Math.max(4, Math.round(pair[0] * k))}px;height:${Math.max(4, Math.round(pair[1] * k))}px`}>
+        {img && <img src={img} alt="" draggable={false} />}
+      </span>
+      <span class="ba-dims">{dims(pair)}</span>
+    </span>
+  );
+}
+
+type BeforeAfterProps = { info: ResizeInfo | null; thumb: string };
+
+// Before and after at one scale: the frame's size and the size saved, as boxes.
+function BeforeAfter({ info, thumb }: BeforeAfterProps): JSX.Element | null {
+  if (!info || !info.from || !info.to) return null;
+  const most = Math.max(info.from[0], info.from[1], info.to[0], info.to[1], 1);
+  return (
+    <div class="ba" role="img" aria-label={`before ${dims(info.from)}, after ${dims(info.to)}`}>
+      <SizeBox pair={info.from} most={most} className="before" img={thumb} /><span class="ba-arrow" aria-hidden="true">→</span>
+      <SizeBox pair={info.to} most={most} className="after" img={null} />
+    </div>
+  );
+}
+
+type FitKnobsProps = { resize: ResizeSettings; setResize: SetResize };
+
+// How a frame fits the size, where it stays put and how its pixels are resampled.
+function FitKnobs({ resize, setResize }: FitKnobsProps): JSX.Element {
+  return (
+    <>
+      <Pills label="fit" value={resize.fit} options={[["pad", "pad"], ["crop", "crop"], ["stretch", "stretch"]]} onPick={(fit) => setResize({ fit })} />
+      {resize.fit !== "stretch" &&
+        <div class="knob-row pill-row"><span class="row-label">anchor</span>
+          <AnchorGrid label="anchor" value={resize.anchor} options={ANCHOR_CELLS}
+            onChange={(anchor) => setResize({ anchor })} caption={ANCHOR_WORDS[resize.anchor]} />
+        </div>}
+      <Pills label="resample" value={resize.resample}
+        options={Object.keys(RESAMPLES).map((r) => ({ value: r, label: r, title: RESAMPLES[r] }))}
+        onPick={(resample) => setResize({ resample })} />
+    </>
+  );
+}
+
+type SizePickProps = { resize: ResizeSettings; setResize: SetResize; frameCount: number; derives: boolean };
+
+// The preset, the side or the typed width and height.
+function SizePick({ resize, setResize, frameCount, derives }: SizePickProps): JSX.Element {
+  const preset = SIDES.includes(resize.preset) ? "side" : resize.preset;
+  const pickPreset = (next: string) => setResize({ preset: next === "side" ? (SIDES.includes(resize.preset) ? resize.preset : "64") : next });
+  return (
+    <>
+      <Pills label="preset" value={preset} options={PRESETS} onPick={pickPreset} />
+      {preset === "side" &&
+        <Select label="size" title={`every frame${frameCount ? ` · ${frameCount}` : ""} is ${derives ? "resized to" : "saved at"} this size`}
+          value={resize.preset} options={SIDES} onChange={(e) => setResize({ preset: e.currentTarget.value })} />}
+      {resize.preset === "custom" &&
+        <div class="pair">
+          <NumberField label="width" min="1" max="4096" value={resize.width} onInput={(e) => setResize({ width: e.currentTarget.value })} />
+          <NumberField label="height" min="1" max="4096" value={resize.height} onInput={(e) => setResize({ height: e.currentTarget.value })} />
+        </div>}
+    </>
+  );
+}
+
+type ResizeReadoutProps = { info: ResizeInfo; thumb: string };
+
+function ResizeReadout({ info, thumb }: ResizeReadoutProps): JSX.Element {
+  return (
+    <>
+      <Cap>before · after</Cap><BeforeAfter info={info} thumb={thumb} />
+      <p class="panel-hint size-readout" title={readout(info)}>{readout(info)}</p>
+      {info.note && <p class="panel-hint size-note">{info.note}</p>}
+    </>
+  );
+}
+
+export type SizeTabProps = {
+  resize: ResizeSettings; setResize: SetResize; info: ResizeInfo | null; frameCount: number;
+  derives: boolean; ready: boolean; busy: boolean; onResize: () => void; thumb: string;
+};
+
+export function SizeTab({ resize, setResize, info, frameCount, derives, ready, busy, onResize, thumb }: SizeTabProps): JSX.Element {
+  const isArt = resize.preset === "art";
+  const isResizing = resize.preset !== "source";
+  return (
+    <Body className="size-section">
+      <SizePick resize={resize} setResize={setResize} frameCount={frameCount} derives={derives} />
+      {isResizing && !isArt && <FitKnobs resize={resize} setResize={setResize} />}
+      {isResizing && <Switch label="trim to the sprite first" checked={resize.trim} onChange={(e) => setResize({ trim: checkedOf(e) })} />}
+      {isArt && <p class="panel-hint">one pixel per painted block, nothing scaled</p>}
+      {isResizing && info && <ResizeReadout info={info} thumb={thumb} />}
+      {!isResizing && <p class="panel-hint">{derives ? "pick a size to resize to." : "frames are saved at their own size."}</p>}
+      {derives &&
+        <div class="tab-foot">
+          <button class="btn filled" disabled={busy || !ready} onClick={onResize}
+            title={`a new set of all ${frameCount} frames at this size; this one stays as it is`}>resize · new set</button>
+        </div>}
+    </Body>
+  );
+}

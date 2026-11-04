@@ -43,8 +43,8 @@ PATTERNS = {
             "app:ui/icons.tsx",
             "app:stages/build/height_bars.js",  # HeightBars, a chart
             "app:shared/track_player.tsx",  # a track's waveform, a chart
-            "app:stages/build/edit/anchors.js",  # the anchor marks drawn over the frame
-            "app:stages/build/edit/select.js",  # the selection's marching ants over the frame
+            "app:stages/build/edit/anchor_layer.tsx",  # the anchor marks drawn over the frame
+            "app:stages/build/edit/select_ants.tsx",  # the selection's marching ants over the frame
             "app:panels/board/canvas_edges.tsx",  # the relations drawn between the board's things
             "app:panels/board/canvas.tsx",  # the stroke being drawn, before it is let go
             "app:panels/story_map.js",  # the edges drawn between the quests
