@@ -15,8 +15,8 @@ type EditRoutes = {
   save: (frames: Record<number, FrameWork>, size: ResizeKnobs | null, revision: string, anchors: AnchorsBody | null) => Promise<Answer<"saveCutouts">>;
   work: () => Promise<Answer<"getEditWork">>;
   keep: (frames: Record<number, FrameWork | null>, revision: string, layout: Schema<"EditLayout"> | null) => Promise<Answer<"keepEditWork">>;
-  resized: (index: number, frames: Record<number, FrameWork>, size: ResizeKnobs | null, revision: string) => Promise<Answer<"previewResize">>;
-  size: (frames: Record<number, FrameWork>, normalise: NormaliseKnobs, revision: string) => Promise<Answer<"surveySize">>;
+  resized: (index: number, frames: Record<number, FrameWork>, size: ResizeKnobs | null, revision: string, signal?: AbortSignal) => Promise<Answer<"previewResize">>;
+  size: (frames: Record<number, FrameWork>, normalise: NormaliseKnobs, revision: string, signal?: AbortSignal) => Promise<Answer<"surveySize">>;
   sourceUrl: (index: number, width: number | null, revision?: string) => string;
 };
 

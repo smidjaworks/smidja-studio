@@ -286,7 +286,9 @@ and named **points** (up to 16, `[a-z][a-z0-9_-]{0,23}`).
 `edit/source/{i}`, `edit/frame/{i}` (a keyed preview; the knobs ride in the query), `edit/resize`
 (preview, POST because the set's hand work rides along), `edit/size` (the survey), `edit/work.json`
 and `edit/work` (the kept work), `edit/save`.
-Host: `/build/frames/derive`. All writes carry the stage `revision`; stale frames get 409.
+Host: `/build/frames/derive`. All writes carry the stage `revision`; stale frames get 409. The
+resize preview and the size survey are not asked while a derive is busy, and one still on its way
+when the page moves past it (a new set, other knobs) is aborted, so its stale 409 never comes back.
 
 ## Code map
 - `static/stages/build/edit/` (strict TypeScript): `index.tsx` (`EditStage`, the only module the

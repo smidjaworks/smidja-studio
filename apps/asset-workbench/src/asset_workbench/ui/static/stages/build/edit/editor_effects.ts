@@ -120,7 +120,8 @@ export function useKeepCentre(s: EditorState, frame: Frame | null): void {
 
 // The set as the save would size it, for the readout and the saved-size view.
 // The trim box and the grid are the whole set's, so the hand work goes up with
-// it; after a pause, since a stroke or a typed size comes in bursts.
+// it; after a pause, since a stroke or a typed size comes in bursts. Not while busy, as the
+// survey below; a look the page has moved past is aborted, so its answer is never asked for.
 export function useResizePreview(s: EditorState, resizeNow: ResizeKnobs | null, isReady: boolean): Answer<"previewResize"> | null {
   const [resizeInfo, setResizeInfo] = useState<Answer<"previewResize"> | null>(null);
   useEffect(() => {
@@ -128,43 +129,45 @@ export function useResizePreview(s: EditorState, resizeNow: ResizeKnobs | null, 
       setResizeInfo(null);
       return undefined;
     }
-    let cancelled = false;
+    if (s.busy) return undefined;
+    const look = new AbortController();
     const timer = setTimeout(() => {
       routes
-        .resized(s.active, exportStore(s.store), resizeNow, s.stage.revision)
-        .then((answer) => !cancelled && setResizeInfo(answer))
+        .resized(s.active, exportStore(s.store), resizeNow, s.stage.revision, look.signal)
+        .then((answer) => !look.signal.aborted && setResizeInfo(answer))
         .catch((error: Error) => {
-          if (cancelled) return;
+          if (look.signal.aborted) return;
           setResizeInfo(null);
           s.showBanner.error(error);
         });
     }, 400);
     return () => {
-      cancelled = true;
+      look.abort();
       clearTimeout(timer);
     };
-  }, [JSON.stringify(resizeNow), s.active, s.frames.length, s.tick]);
+  }, [JSON.stringify(resizeNow), s.active, s.frames.length, s.tick, s.busy]);
   return resizeInfo;
 }
 
 // The character in every frame. The hand work goes up with it, since the silhouette is what
 // the cut leaves; the server measures a frame once per state of its work, so only what was
 // touched since the last look costs anything. After a pause, as a stroke comes in bursts.
-// Not while busy: a set being made from this one changes the frames under the look.
+// Not while busy: a set being made from this one changes the frames under the look, and the
+// server refuses a look at the old revision (a 409), so one still on its way is aborted.
 export function useSizeSurvey(s: EditorState): void {
   const { settings, standing = null } = s;
   const characterKey = JSON.stringify(normaliseKnobs(settings.character, {}, standing));
   useEffect(() => {
     if (!s.frames.length || !s.measure || s.busy) return undefined;
-    let cancelled = false;
+    const look = new AbortController();
     const timer = setTimeout(() => {
       routes
-        .size(exportStore(s.store), normaliseKnobs(settings.character, {}, standing), s.stage.revision)
-        .then((answer) => !cancelled && s.setSurvey(answer))
-        .catch((error: Error) => !cancelled && s.showBanner.error(error));
+        .size(exportStore(s.store), normaliseKnobs(settings.character, {}, standing), s.stage.revision, look.signal)
+        .then((answer) => !look.signal.aborted && s.setSurvey(answer))
+        .catch((error: Error) => !look.signal.aborted && s.showBanner.error(error));
     }, 600);
     return () => {
-      cancelled = true;
+      look.abort();
       clearTimeout(timer);
     };
   }, [characterKey, s.frames.length, s.tick, s.measure, s.busy]);
