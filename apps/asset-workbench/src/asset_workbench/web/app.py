@@ -140,6 +140,10 @@ NOT_CHANGES = (
 )
 
 
+# How long a stopping server waits for the warm-up to finish (it takes well under a second).
+WARM_UP_WAIT = 10.0
+
+
 def warm_up(app: FastAPI) -> None:
     """Do now, while the browser starts, what the page's first requests would wait on.
 
@@ -189,8 +193,13 @@ def create_app(
     @asynccontextmanager
     async def lifespan(app: FastAPI):
         # While the browser starts, not on the page's first request.
-        threading.Thread(target=warm_up, args=(app,), name="warm-up", daemon=True).start()
+        warming = threading.Thread(target=warm_up, args=(app,), name="warm-up", daemon=True)
+        warming.start()
         yield
+        # A quit soon after the start finds it still finding the keyring's backend (imports,
+        # native libraries, a forked ldconfig). Left running, the interpreter's exit kills it
+        # mid-call, and on Linux that unwinding through native code aborts the process.
+        warming.join(WARM_UP_WAIT)
         # Background work that writes to the catalogs finishes its batch first.
         backfill = getattr(app.state, "size_backfill", None)
         if backfill is not None:
