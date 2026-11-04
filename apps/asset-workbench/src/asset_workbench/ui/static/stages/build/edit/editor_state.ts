@@ -1,0 +1,137 @@
+// Everything the edit stage holds, gathered (index.tsx's useEditor works on it): the frames and the
+// batch, the settings, the view, the menus and dialogs up, the anchors' drafts, the refs the canvas
+// work writes through, and `live`, what the handlers bound once read at the moment they run.
+
+import type { ComponentType, RefObject } from "preact";
+import { useRef, useState } from "../../../vendor/hooks.module.js";
+import { useBanner } from "../../../ui/banner.js";
+import type { Toaster } from "../../../ui/banner.js";
+import { storeFor } from "./store.js";
+import type { EditStore } from "./store.js";
+import { useAnchorDrafts, useCanvasRefs, useDocks, useEditSettings, useMeasure, useSampler, useStripOpen } from "./state_parts.js";
+import type { CanvasRefs, DocksState, DraftState, SamplerState, SettingsState } from "./state_parts.js";
+import type { CharacterSettings, NormaliseKnobs } from "./settings.js";
+import type { OnDerive } from "./actions.js";
+import type { MenuAsk, TurnAsk } from "./frame_menus.js";
+import type { MenuButtonType } from "./panel_anchors.js";
+import type { ToolCtx } from "./tools/index.js";
+import type { FrameEntry, Live, LiveState, Survey } from "./live.js";
+import type { FrameWork, Point } from "./model/types.js";
+
+// The host's normalise dialog (stages/build/normalise.js), behind the size strip's "normalise…".
+export type NormaliseProps = {
+  character: CharacterSettings;
+  standing: { name: string; height: number } | null;
+  frames: FrameEntry[];
+  revision: string;
+  hands: () => Record<number, FrameWork>;
+  busy: boolean;
+  onClose: () => void;
+  onKnobs: (patch: Partial<CharacterSettings>) => void;
+  onNormalise: (knobs: NormaliseKnobs) => Promise<void>;
+};
+
+// `Normalise`, when the host passes one with `onDerive`, is the dialog behind the size strip's
+// "normalise…"; it is handed the knobs, the hand work and what to derive with. `sizeAsk` is a count
+// the host raises to open it from outside (the set bar's "character size…").
+// `standing` ({name, height}) is the catalog height of the character the set belongs to, offered as a target.
+export type EditStageProps = {
+  stage: { input: string; revision: string };
+  onSaved?: (() => void) | null;
+  onContinue?: (() => void) | null;
+  onDerive?: OnDerive | null;
+  Normalise?: ComponentType<NormaliseProps> | null;
+  standing?: { name: string; height: number } | null;
+  MenuButton?: MenuButtonType | null;
+  sizeAsk?: number;
+};
+
+type ViewState = ReturnType<typeof useViewState>;
+
+// The view and what is up over it.
+function useViewState() {
+  const [zoom, setZoom] = useState(1);
+  const [pan, setPan] = useState<Point>({ x: 0, y: 0 });
+  const [previewMask, setPreviewMask] = useState(false);
+  // The layer shown on its own (alt+click its eye), and a layer whose name is asked for (F2, the
+  // menu's rename).
+  const [solo, setSolo] = useState<string | null>(null);
+  const [nameAsk, setNameAsk] = useState<{ id: string; n: number } | null>(null);
+  const [comparing, setComparing] = useState(false);
+  // "saved" shows the frame at the size it will be saved at, when a size is set.
+  const [sizeView, setSizeView] = useState("source");
+  const [spaceHeld, setSpaceHeld] = useState(false);
+  const [altHeld, setAltHeld] = useState(false);
+  const [hovering, setHovering] = useState(false);
+  const [hover, setHover] = useState<Point | null>(null); // the pixel the picker last read, for its nearby shades
+  const [selLoop, setSelLoop] = useState<number[][] | null>(null); // the lasso's loop while it is drawn, in frame pixels
+  // The right-click menu up (menus.tsx).
+  const [menu, setMenu] = useState<MenuAsk | null>(null);
+  // The transform tool's free turn as typed or dragged ("" when none is waiting), and the "turn by…"
+  // dialog when a menu asked for it.
+  const [turnText, setTurnText] = useState("");
+  const [turnAsk, setTurnAsk] = useState<TurnAsk | null>(null);
+  const [normalising, setNormalising] = useState(false);
+  return {
+    zoom, setZoom, pan, setPan, previewMask, setPreviewMask, solo, setSolo, nameAsk, setNameAsk, comparing, setComparing,
+    sizeView, setSizeView, spaceHeld, setSpaceHeld, altHeld, setAltHeld, hovering, setHovering, hover, setHover,
+    selLoop, setSelLoop, menu, setMenu, turnText, setTurnText, turnAsk, setTurnAsk, normalising, setNormalising,
+  };
+}
+
+type SetState = ReturnType<typeof useSetState>;
+
+// The set: its frames, the one on the canvas, the batch, what is saved, busy, and a tick that
+// draws again.
+function useSetState(store: EditStore) {
+  const [frames, setFrames] = useState<FrameEntry[]>([]);
+  const [active, setActive] = useState(0);
+  const [checked, setChecked] = useState<Set<number>>(() => new Set());
+  // The last batch checked that was not every frame, for the scope row's "checked" after "this frame".
+  const lastChecked = useRef<Set<number>>(new Set());
+  const [busy, setBusy] = useState(false);
+  const [saved, setSaved] = useState(store.saved);
+  const [tick, setTick] = useState(0);
+  // How tall the character is in each frame (size.py).
+  const [survey, setSurvey] = useState<Survey | null>(null);
+  return {
+    frames, setFrames, active, setActive, checked, setChecked, lastChecked, busy, setBusy, saved, setSaved,
+    tick, bump: () => setTick((was) => was + 1), survey, setSurvey,
+  };
+}
+
+export type EditorState = EditStageProps & ViewState & SetState & SettingsState & DocksState & SamplerState & DraftState & CanvasRefs & {
+  folder: string;
+  store: EditStore;
+  showBanner: Toaster;
+  stripOpen: boolean;
+  setStripOpen: (open: boolean) => void;
+  measure: boolean;
+  setMeasure: (on: boolean) => void;
+  live: Live;
+  ctxRef: RefObject<ToolCtx | null>;
+  surveyRef: { current: Survey | null };
+};
+
+export function useEditorState(props: EditStageProps): EditorState {
+  const folder = props.stage.input;
+  const store = storeFor(folder, props.stage.revision);
+  const set = useSetState(store);
+  const view = useViewState();
+  const docks = useDocks();
+  const live = useRef({} as LiveState); // written on every render (useEditor), before any handler reads it
+  const surveyRef = useRef<Survey | null>(null);
+  return {
+    ...props, folder, store, ...set, ...view, ...docks,
+    ...useEditSettings(store, !!props.onDerive, set.setSaved),
+    ...useStripOpen(),
+    ...useMeasure(folder, () => set.setSurvey(null)),
+    ...useSampler(),
+    ...useAnchorDrafts(),
+    ...useCanvasRefs(),
+    showBanner: useBanner(),
+    live,
+    ctxRef: useRef<ToolCtx | null>(null),
+    surveyRef,
+  };
+}

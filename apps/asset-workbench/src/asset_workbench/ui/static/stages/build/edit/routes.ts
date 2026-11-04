@@ -1,0 +1,25 @@
+// Edit's routes (stages/build/api.js `edit`) as edit's typed modules call them: the same functions,
+// their arguments and answers said (types/api.d.ts names the answers).
+
+import * as api from "../api.js";
+import type { ResizeKnobs, NormaliseKnobs } from "./settings.js";
+import type { FrameWork } from "./model/types.js";
+
+type Knobs = Record<string, unknown>;
+type AnchorsBody = { points: string[]; frames: Record<string, Schema<"FrameAnchors">> };
+
+type EditRoutes = {
+  frames: () => Promise<Answer<"getEditFrames">>;
+  source: (index: number, revision?: string) => Promise<Blob>;
+  keyed: (index: number, knobs?: Knobs) => Promise<Blob>;
+  save: (frames: Record<number, FrameWork>, size: ResizeKnobs | null, revision: string, anchors: AnchorsBody | null) => Promise<Answer<"saveCutouts">>;
+  work: () => Promise<Answer<"getEditWork">>;
+  keep: (frames: Record<number, FrameWork | null>, revision: string, layout: Schema<"EditLayout"> | null) => Promise<Answer<"keepEditWork">>;
+  resized: (index: number, frames: Record<number, FrameWork>, size: ResizeKnobs | null, revision: string) => Promise<Answer<"previewResize">>;
+  size: (frames: Record<number, FrameWork>, normalise: NormaliseKnobs, revision: string) => Promise<Answer<"surveySize">>;
+  sourceUrl: (index: number, width: number | null, revision?: string) => string;
+};
+
+// api.js is plain JS: tsc reads its `= null` defaults as the parameters' only type, so its own
+// signature would refuse a revision. These are the same functions, said as the routes take them.
+export const routes = api.edit as unknown as EditRoutes;

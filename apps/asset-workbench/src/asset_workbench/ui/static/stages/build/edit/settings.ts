@@ -1,0 +1,189 @@
+// The page's tool settings, kept across remounts like the frames are (store.ts), and remembered
+// between visits: what each knob is, its default, and the knobs as the server's routes spell them.
+
+import { layOver, remember, remembered } from "../stage_hooks.js";
+import type { How } from "./model/mask.js";
+import type { Edges } from "./model/transform.js";
+import type { MarkKind } from "./anchors.js";
+import type { SelectRule } from "./select.js";
+
+export type BgSettings = {
+  method: string; mode: string; colour: string; tolerance: number; soft: number; despill: boolean; defringe: number;
+  everywhere: boolean; border: number; grid: string; cell: number; haloWidth: number; haloTolerance: number;
+  outlineDark: number; outlineGap: number;
+};
+// `preset` is "source", "art", a side in pixels as a string, or "custom" for `width` x `height`
+// (which hold what is typed, so a number or the text of one).
+export type ResizeSettings = {
+  preset: string; width: number | string; height: number | string; fit: string; anchor: string; resample: string; trim: boolean;
+};
+export type CharacterSettings = { target: string; height: number | string; anchor: string; flag: number | string; resample: string; grow: boolean };
+export type AnchorSettings = { place: MarkKind; apply: string; point: string; follow: boolean; shape: string; simplify: number; convex: boolean };
+export type TransformOn = "frame" | "selection" | "every";
+export type TransformSettings = { edges: Edges; pixels: string; on: TransformOn };
+
+export type EditSettings = {
+  tool: string; size: number; hardness: number; opacity: number; pressure: boolean; colour: string;
+  pixelSize: number; pencilMode: string; pixelGrid: boolean; pickerWindow: number; pickerClose: number;
+  tolerance: number; contiguous: boolean; selectHow: How; select: SelectRule; moreKnobs: boolean; guides: boolean;
+  bg: BgSettings; resize: ResizeSettings; character: CharacterSettings; anchors: AnchorSettings; transform: TransformSettings;
+};
+
+// A change to the settings: any knob, and part of a nested group.
+export type SettingsPatch = Partial<Omit<EditSettings, "bg" | "resize" | "character" | "anchors" | "select" | "transform">> & {
+  bg?: Partial<BgSettings>;
+  resize?: Partial<ResizeSettings>;
+  character?: Partial<CharacterSettings>;
+  anchors?: Partial<AnchorSettings>;
+  select?: Partial<SelectRule>;
+  transform?: Partial<TransformSettings>;
+};
+
+export const SETTINGS: EditSettings = {
+  tool: "eraser",
+  size: 20,
+  hardness: 80,
+  opacity: 100,
+  pressure: true,
+  colour: "#ff3b30",
+  // The pencil: how many pixels a click covers, and whether it paints or takes them away.
+  pixelSize: 1,
+  pencilMode: "draw",
+  // The grid between pixels, drawn when they are big enough to tell apart.
+  pixelGrid: true,
+  // The picker's nearby shades: the window of pixels it reads (odd, a side) and how close a shade must be.
+  pickerWindow: 15,
+  pickerClose: 12,
+  // The magic wand: how near a colour must be to the one clicked, and whether only the region it is in.
+  tolerance: 30,
+  contiguous: true,
+  // How the wand and the lasso lay what they pick onto the selection (select.ts HOWS); shift and alt override.
+  selectHow: "replace",
+  // The selection section (select.ts): the rule that picks pixels and how far a darker/lighter step
+  // goes (percent). The magic wand's tolerance and contiguous are the two above.
+  select: { mode: "band", width: 1, tolerance: 20, keepOutline: true, shade: 20 },
+  // Whether background's seldom-touched knobs are shown. (Where the panel's tabs sit is a pref of
+  // its own, `edit.docks`.)
+  moreKnobs: false,
+  // The median, the foot line and the frame's character box drawn over the picture.
+  guides: false,
+  bg: {
+    method: "smooth", mode: "auto", colour: "#ffffff", tolerance: 12, soft: 0, despill: false, defringe: 2,
+    everywhere: false, border: 1, grid: "off", cell: 8, haloWidth: 2, haloTolerance: 128, outlineDark: 60, outlineGap: 1,
+  },
+  // The size the set is saved at. `preset` is "source", "art", a side in
+  // pixels as a string, or "custom" for `width` x `height`.
+  resize: {
+    preset: "source", width: 64, height: 64, fit: "pad", anchor: "centre", resample: "snap", trim: true,
+  },
+  // The character's size across the set (size.py): the height frames are brought to ("median", or
+  // a typed `height`), where they stand, how far off is off, and how a rescaled frame is resampled.
+  character: { target: "median", height: 64, anchor: "feet", flag: 10, resample: "nearest", grow: false },
+  // The anchors tool (anchors.ts): what a click places, which frames it lands on, the selected point's
+  // name, and whether a frame with no pivot is saved with one on its feet.
+  anchors: { place: "pivot", apply: "frame", point: "", follow: true, shape: "rect", simplify: 50, convex: false },
+  // The transform tool (transforming.ts): what a turn does at the edges ("grow" the canvas or
+  // "crop"), how a free angle resamples ("nearest" keeps pixel art crisp, "smooth"), and what it
+  // lands on ("frame": this frame and the checked, "selection", "every" frame).
+  transform: { edges: "grow", pixels: "nearest", on: "frame" },
+};
+
+// What the host remembers is laid over SETTINGS once, on the first mount of
+// the session; after that the module object is the truth. The tool in hand
+// is not remembered: a reload starts on the eraser.
+let recalled = false;
+export function recallSettings(): EditSettings {
+  if (recalled) return SETTINGS;
+  recalled = true;
+  const { tool, bg, resize, character, anchors, select, transform, ...rest } = SETTINGS;
+  const saved = remembered("edit.settings", { ...rest, bg: null, resize: null, character: null, anchors: null, select: null, transform: null });
+  const { bg: savedBg, resize: savedResize, character: savedCharacter, anchors: savedAnchors, select: savedSelect, transform: savedTransform, ...kept } = saved;
+  Object.assign(SETTINGS, kept);
+  SETTINGS.bg = layOver(bg, savedBg);
+  SETTINGS.resize = layOver(resize, savedResize);
+  SETTINGS.character = layOver(character, savedCharacter);
+  SETTINGS.anchors = layOver(anchors, savedAnchors);
+  SETTINGS.select = layOver(select, savedSelect);
+  SETTINGS.transform = layOver(transform, savedTransform);
+  return SETTINGS;
+}
+
+export function rememberSettings(settings: EditSettings): void {
+  const { tool, ...kept } = settings;
+  remember("edit.settings", kept);
+}
+
+// The settings with every group copied, so a change to one never reaches the module's object.
+export function copied(now: EditSettings): EditSettings {
+  return {
+    ...now, bg: { ...now.bg }, resize: { ...now.resize }, character: { ...now.character }, anchors: { ...now.anchors },
+    select: { ...now.select }, transform: { ...now.transform },
+  };
+}
+
+// `patch` laid over `was`, a group merged with what it had.
+export function patched(was: EditSettings, patch: SettingsPatch): EditSettings {
+  return {
+    ...was,
+    ...patch,
+    bg: { ...was.bg, ...(patch.bg || {}) },
+    resize: { ...was.resize, ...(patch.resize || {}) },
+    character: { ...was.character, ...(patch.character || {}) },
+    anchors: { ...was.anchors, ...(patch.anchors || {}) },
+    select: { ...was.select, ...(patch.select || {}) },
+    transform: { ...was.transform, ...(patch.transform || {}) },
+  };
+}
+
+// The size knobs as the save and the preview take them; null keeps the frames'
+// own size.
+export type ResizeKnobs = { art: true; trim: boolean } | { width: number; height: number; fit: string; anchor: string; resample: string; trim: boolean };
+
+export function resizeKnobs(resize: ResizeSettings): ResizeKnobs | null {
+  const { preset, fit, anchor, resample, trim } = resize;
+  if (preset === "source") return null;
+  if (preset === "art") return { art: true, trim };
+  const width = preset === "custom" ? Number(resize.width) : Number(preset);
+  const height = preset === "custom" ? Number(resize.height) : width;
+  return { width, height, fit, anchor, resample, trim };
+}
+
+export type NormaliseKnobs = { target: number | null; anchor: string; flag: number; resample: string; grow: boolean };
+
+// The character knobs as the size survey and a normalise take them. A typed height that is
+// half entered is not a target yet, so the set's median stands in.
+export function normaliseKnobs(character: CharacterSettings, extra = {}, standing: { height: number } | null = null): NormaliseKnobs {
+  const typed = character.target === "custom"
+    ? Number(character.height)
+    : character.target === "standing" && standing
+    ? standing.height
+    : 0;
+  return {
+    target: typed >= 1 ? typed : null,
+    anchor: character.anchor,
+    flag: Number(character.flag) || 10,
+    resample: character.resample,
+    grow: !!character.grow,
+    ...extra,
+  };
+}
+
+// The background-removal settings as the server's key route spells them.
+export function bgKnobs(bg: BgSettings): Record<string, string | number | boolean> {
+  return {
+    color: bg.mode === "colour" ? bg.colour : "",
+    tolerance: bg.tolerance,
+    soft: bg.soft,
+    despill: bg.despill,
+    defringe: bg.defringe,
+    everywhere: bg.everywhere,
+    border: bg.border,
+    method: bg.method,
+    // "size" is the page's word for a grid the user counted; the server takes the number.
+    grid: bg.grid === "size" ? bg.cell : bg.grid,
+    halo_width: bg.haloWidth,
+    halo_tolerance: bg.haloTolerance,
+    outline_dark: bg.outlineDark,
+    outline_gap: bg.outlineGap,
+  };
+}

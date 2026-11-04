@@ -1,0 +1,100 @@
+// The panel's tabs' props as the edit stage hands them (panel.tsx draws them): each tab's knobs and
+// actions, the dots of the tabs holding something live, and the save foot.
+
+import { routes } from "./routes.js";
+import { bgKnobs } from "./settings.js";
+import { APPLY, countOf } from "./anchors.js";
+import { touched } from "./store.js";
+import { setSteps } from "./set_steps.js";
+import { batchOf, canStep, cleanedOf, compareKeyOf, frameScope, jumpAt, opaqueSource, thumbOf } from "./editor_derived.js";
+import type { Editor } from "./editor.js";
+import type { PanelDots, PanelFoot, PanelParts } from "./panel.js";
+import type { BackgroundTabProps } from "./panel_background.js";
+import type { SelectionTabProps } from "./panel_selection.js";
+import type { AnchorsTabProps } from "./panel_anchors.js";
+import type { FramesTabProps } from "./panel_frames.js";
+
+function backgroundPart(e: Editor): BackgroundTabProps {
+  const { settings, setSettings, frame, busy, active } = e;
+  const { pointer, actions } = e.work;
+  return {
+    bg: settings.bg, setBg: e.setBg, busy, hasFrame: !!frame, target: batchOf(e).target, previewMask: e.previewMask, derives: !!e.onDerive,
+    palette: pointer.framePalette, sample: e.sample, scope: frameScope(e),
+    onTogglePreview: () => e.setPreviewMask((p) => !p),
+    comparing: e.comparing, onToggleCompare: () => e.setComparing((c) => !c),
+    onRemove: () => actions.removeBackground(),
+    more: settings.moreKnobs, onToggleMore: () => setSettings({ moreKnobs: !settings.moreKnobs }),
+    keyed: frame && !busy && opaqueSource(frame) ? (method) => routes.keyed(active, bgKnobs({ ...settings.bg, method, grid: "off" })) : null,
+    thumbKey: `${active}:${!!frame}:${compareKeyOf(settings)}`,
+  };
+}
+
+function selectionPart(e: Editor): SelectionTabProps {
+  const { settings, setSettings, frame } = e;
+  const { selecting, pointer } = e.work;
+  return {
+    select: settings.select, setSelect: e.setSelect, how: settings.selectHow, setHow: (selectHow) => setSettings({ selectHow }),
+    count: frame ? frame.selectionCount || 0 : 0, active: e.active,
+    outline: e.store.outline || null, target: batchOf(e).target, hasFrame: !!frame, scope: frameScope(e),
+    colour: settings.colour, setColour: (colour) => setSettings({ colour }), palette: pointer.framePalette, sample: e.sample,
+    onSelect: selecting.selectNow, onInvert: selecting.invertSelection, onNone: selecting.dropSelection, onAct: selecting.onSelection,
+  };
+}
+
+function anchorsPart(e: Editor): AnchorsTabProps {
+  const { settings, frame, frames, checked } = e;
+  return {
+    held: e.held, active: e.active, size: frame ? { width: frame.width, height: frame.height } : null, anchors: settings.anchors,
+    setAnchors: e.setAnchors, act: e.work.placing.anchorActs, frameCount: frames.length, MenuButton: e.MenuButton,
+    scope: {
+      label: "place marks on", lead: "on", value: settings.anchors.apply,
+      options: APPLY.map(([key, text]) => [key, key === "checked" ? `checked ${checked.size}` : key === "all" ? `all ${frames.length}` : text]),
+      onChange: (apply) => e.setAnchors({ apply }),
+    },
+  };
+}
+
+function framesPart(e: Editor): FramesTabProps {
+  const { frames, checked, setChecked } = e;
+  const cleaned = cleanedOf(e.store);
+  return {
+    frames, cleaned, checked, active: e.active, thumbOf: (index) => thumbOf(e.store, index), onToggle: e.work.toggleChecked,
+    onCheckAll: e.work.pointer.checkAll, onCheckNone: () => setChecked(new Set()),
+    onCheckUncleaned: () => setChecked(new Set(frames.map((f) => f.index).filter((i) => !cleaned.has(i)))),
+    onResetChecked: () => [...checked].forEach((i) => e.work.menus.menuActs.resetOn(i)),
+  };
+}
+
+export function panelParts(e: Editor): PanelParts {
+  const { settings, frames, busy } = e;
+  const { selecting, actions, menus } = e.work;
+  return {
+    background: backgroundPart(e),
+    selection: selectionPart(e),
+    size: {
+      resize: settings.resize, setResize: e.setResize, info: e.isResizeReady ? e.resizeInfo : null, frameCount: frames.length,
+      derives: !!e.onDerive, ready: e.isResizeReady, busy, onResize: actions.resizeSet, thumb: thumbOf(e.store, e.active),
+    },
+    anchors: anchorsPart(e),
+    frames: framesPart(e),
+    history: {
+      frame: e.frame, onJump: menus.jumpHistory, steps: setSteps(e.store), onJumpAt: (targets) => jumpAt(e, targets),
+      onUndo: selecting.undo, onRedo: selecting.redo, canUndo: canStep(e, -1), canRedo: canStep(e, 1),
+    },
+  };
+}
+
+export function panelDots(e: Editor): PanelDots {
+  const { frame } = e;
+  return {
+    selection: frame && frame.selection ? ["info", "pixels selected on this frame"] : null,
+    anchors: frame && countOf(e.held, "all", e.active) === 0 ? ["warn", "this frame has no anchors"] : null,
+  };
+}
+
+export function panelFoot(e: Editor): PanelFoot {
+  return {
+    canReset: touched(e.frame), onReset: e.work.selecting.reset, busy: e.busy, saved: e.saved, keep: e.kept.keep,
+    onSaveAndContinue: e.work.menus.saveAndContinue,
+  };
+}

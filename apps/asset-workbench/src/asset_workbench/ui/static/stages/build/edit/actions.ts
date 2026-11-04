@@ -1,0 +1,122 @@
+// The editor's actions on frames: remove the background (in place, or as a new set through the
+// host's onDerive), resize the set as a new one, and the size report copied as markdown.
+
+import { routes } from "./routes.js";
+import { percent } from "../sizes.js";
+import { imageDataOf } from "./pixels.js";
+import { t } from "../../../lib/i18n.js";
+import { applyKey, ensureLoaded, exportStore } from "./store.js";
+import { bgKnobs, resizeKnobs } from "./settings.js";
+import type { EditStore } from "./store.js";
+import type { BgSettings } from "./settings.js";
+import type { Live, Survey } from "./live.js";
+import type { Toaster } from "../../../ui/banner.js";
+import type { Frame } from "./model/types.js";
+
+// What a host's onDerive is handed: the op and its knobs, with the hand work and the revision.
+export type DeriveAsk = { op: string; [knob: string]: unknown };
+export type OnDerive = (body: DeriveAsk) => Promise<unknown> | void;
+
+export type ActionsEnv = {
+  finishOps: (frames: Frame[]) => void;
+  folder: string;
+  keepWork: () => Promise<void>;
+  live: Live;
+  onDerive?: OnDerive | null;
+  setBusy: StateSetter<boolean>;
+  showBanner: Toaster;
+  stage: { revision: string };
+  store: EditStore;
+  survey: Survey | null;
+  targetIndices: () => number[];
+};
+
+export type Actions = {
+  removeBackground: (patch?: Partial<BgSettings>, only?: number[] | null) => Promise<void>;
+  derive: (body: DeriveAsk) => Promise<void>;
+  resizeSet: () => Promise<void>;
+  report: () => Promise<void>;
+};
+
+// Keys every frame of `indices` in place, under one op each.
+async function keyInPlace(env: ActionsEnv, indices: number[], knobs: ReturnType<typeof bgKnobs>): Promise<void> {
+  const changed: Frame[] = [];
+  for (const index of indices) {
+    const f = await ensureLoaded(env.folder, index);
+    // The key is made of the original; a turned frame is keyed as a new set (the host's derive).
+    if (f.sourceOp && f.sourceOp.op === "transform") throw new Error(t("frame {n} is turned; remove the background before turning it", { n: index + 1 }));
+    const keyed = await imageDataOf(await routes.keyed(index, knobs));
+    applyKey(f, keyed, knobs);
+    changed.push(f);
+  }
+  env.finishOps(changed);
+}
+
+// ``patch`` is a change to the panel's knobs that a caller has just set and
+// that React may not have applied yet: compare's "use this".
+// `only` keys those frames instead of this one and the checked (a filmstrip tile's menu).
+async function removeBackground(env: ActionsEnv, patch: Partial<BgSettings> = {}, only: number[] | null = null): Promise<void> {
+  const indices = only || env.targetIndices();
+  const knobs = bgKnobs({ ...env.live.current.settings.bg, ...patch });
+  if (env.onDerive) {
+    await derive(env, { op: "remove-background", knobs, indices });
+    return;
+  }
+  env.setBusy(true);
+  try {
+    await keyInPlace(env, indices, knobs);
+  } catch (error) {
+    env.showBanner.error(error as Error); // whatever a key throws is shown as it is
+  } finally {
+    env.setBusy(false);
+  }
+}
+
+// A new set made from this one by the host; this page is made again on it,
+// so nothing here changes. It stays busy until then: the new set's stage comes a
+// moment later, and a look sent before it carries this set's revision (a 409).
+async function derive(env: ActionsEnv, body: DeriveAsk): Promise<void> {
+  env.setBusy(true);
+  try {
+    await env.keepWork();
+    await env.onDerive!({ ...body, frames: exportStore(env.store), revision: env.stage.revision }); // derive runs only with a host's onDerive
+  } catch (error) {
+    env.showBanner.error(error as Error); // whatever the host throws is shown as it is
+    env.setBusy(false);
+  }
+}
+
+// The sizes as a markdown table, for a note or an issue; the page keeps no file of it.
+function reportText(survey: Survey): { text: string; rows: number } {
+  const rows = survey.frames.map(
+    (f, i) => `| ${String(i + 1).padStart(3, "0")} | ${f.height} px | ${f.off ? percent(f.drift) : "within " + survey.flag + "%"} |`
+  );
+  const text = [
+    `character height, ${survey.frames.length} frames · median ${survey.median} px · ${survey.min}–${survey.max} px`,
+    "",
+    "| frame | height | against the median |",
+    "| ----- | ------ | ------------------ |",
+    ...rows,
+  ].join("\n");
+  return { text, rows: rows.length };
+}
+
+async function report(env: ActionsEnv): Promise<void> {
+  if (!env.survey) return;
+  const { text, rows } = reportText(env.survey);
+  try {
+    await navigator.clipboard.writeText(text);
+    env.showBanner.done(`copied the size report (${rows} rows)`);
+  } catch (error) {
+    env.showBanner.error("could not copy the report: " + ((error as Error).message || error)); // the clipboard refuses with a DOMException
+  }
+}
+
+export function makeActions(env: ActionsEnv): Actions {
+  return {
+    removeBackground: (patch, only) => removeBackground(env, patch, only),
+    derive: (body) => derive(env, body),
+    resizeSet: () => derive(env, { op: "resize", size: resizeKnobs(env.live.current.settings.resize) }),
+    report: () => report(env),
+  };
+}

@@ -19,8 +19,8 @@ PNG per frame, which pack and animate read next.
   into the picker, `[ ]` resize the brush. The colour brush paints on the layer picked in the
   layers strip; the eraser and the restore brush fade every paint layer as well as changing the
   mask, so what is erased is gone from the frame (F1), whichever layer is picked.
-- **Transform** (canvas 2026-10-30, 11A + 11B; `transforming.js`, the arithmetic in
-  `model/transform.js`): flip across `shift+H`, flip down `shift+V`, turn left 90° `ctrl+[`, turn
+- **Transform** (canvas 2026-10-30, 11A + 11B; `transforming.ts`, the arithmetic in
+  `model/transform.ts`): flip across `shift+H`, flip down `shift+V`, turn left 90° `ctrl+[`, turn
   right 90° `ctrl+]`, keys of the edit scope heard with any tool in hand. With the tool in hand they
   act on its *apply to*; otherwise on the selection when this frame has one, else on this frame and
   the checked. Flips and quarter turns land at once. A free angle (typed in the options bar, or
@@ -36,7 +36,7 @@ PNG per frame, which pack and animate read next.
   original side's parity, never smaller); when any frame's size changes, the whole set is loaded
   and every frame grows to the largest width and height, centred, in the same step. *crop* keeps
   every size. Several frames turned at once are one undo step on all of them.
-- **Layers strip** (left of the picture, next to the rail; `layers_strip.js`, canvas 2026-10-25,
+- **Layers strip** (left of the picture, next to the rail; `layers_strip.tsx`, canvas 2026-10-25,
   B2; the strip itself is the shared `LayersStrip`, `shared/layers_strip.tsx` (its rows `shared/layers_row.tsx`; with the build stages' opacity, `stages/build/layers_strip.js`),
   which compose's layers use too, and edit's file gives it edit's rows): one row per layer of the set's layout, top drawn on top, the source locked at the bottom.
   Each row has a thumbnail of the layer on this frame, its name (double-click or F2 renames), its
@@ -47,7 +47,7 @@ PNG per frame, which pack and animate read next.
   the row's menu: new paint layer / mask above, duplicate, rename, merge down, show only this,
   hide, clear on this frame or on the checked frames, delete (a set keeps one mask and one paint
   layer). `+` in the head adds a paint layer, `‹` folds the strip to a tab (remembered). Keys
-  (the `edit` scope of the keymap, `editkeys.js`; every key of the editor is rebound in
+  (the `edit` scope of the keymap, `editkeys.ts`; every key of the editor is rebound in
   settings › keys, the tool rail's and the menus' kbd read it): `shift+N` new layer, `ctrl+J`
   duplicate, `ctrl+E` merge down, `/` hide or show, `alt+[ ]` the layer below or above, F2 rename.
   The tools' shortcuts are the `edit.tools` scope, one action per tool (`tool.pencil`…, the
@@ -60,7 +60,7 @@ PNG per frame, which pack and animate read next.
   draw / erase), with a straight line between the pointer's samples; a right drag erases (a still
   right click is the frame's menu). The picker takes the colour of a pixel. Their pointer is a square on the pixel they act on.
 - **Nearby shades**: while the picker is in hand, the options bar shows the shades around the
-  pointer (`pixels.js` `nearbyShades`: every distinct colour in a `window` x `window` square, kept
+  pointer (`pixels.ts` `nearbyShades`: every distinct colour in a `window` x `window` square, kept
   when within `close` of the pixel's own, a CIE Lab distance, about a percent of the lightness
   range). The ten most common are chips in the bar (the pixel's own ringed, the current colour
   edged); `+N more` opens a tray of all of them, lightest first with the hex under each. A click on a
@@ -68,12 +68,12 @@ PNG per frame, which pack and animate read next.
   `pickerWindow` (3-31, odd) and `pickerClose` (1-30 %).
 - **Colour**: every colour (pencil, picker, colour brush, the background's key colour) is a
   `ColorBox`: a swatch that opens a square, H/S/V or R/G/B sliders with numbers, the hex, *in
-  this frame* (its ten most used colours, `pixels.js` `topColours`, read as it opens) and the
+  this frame* (its ten most used colours, `pixels.ts` `topColours`, read as it opens) and the
   last ten picked anywhere (browser storage). A pipette beside the hex (`onSample`) takes the colour
   from the frame without leaving the tool in hand: armed, the picker stays open and follows the pixel
   under the pointer, a click takes it (a see-through pixel keeps it armed, a click off the frame gives
   up), Esc puts the colour back.
-- **Right-click menus** (`menus.js`, the shared `ContextMenu`), each only a way in to what edit
+- **Right-click menus** (`menus.tsx`, the shared `ContextMenu`), each only a way in to what edit
   already does:
   - *on the frame*: the pixel under the press (swatch, hex, x and y), then *use as the colour*,
     *key this colour out* (sets the key colour and removes the background, not for `checker` or
@@ -95,7 +95,7 @@ PNG per frame, which pack and animate read next.
   drawn from 8x). HUD chips for frame number, size, the saved size, batch size, the character's
   height and a readout of the pixel under the pointer (x, y, colour). The
   *saved size / source* toggle swaps the canvas for the frame at the size a save would write
-  (`resized.js`).
+  (`resized.tsx`).
 - **Panel** (right), docks of tabs (`ui/panel_tabs.tsx` `PanelTabs`, canvas 2026-10-31 9B): the
   tabs **background**, **selection**, **size**, **anchors**, **frames**, **history** sit in docks
   stacked down the panel, each dock showing its one active tab, so two are on screen at once. They
@@ -162,7 +162,7 @@ PNG per frame, which pack and animate read next.
   or the set bar's *character size…*, and opened once after a pick saved with *normalise on save*.
 
 ## Selection
-`select.js`, pure functions over the frame as it shows (base, mask and paint composited); a pixel
+`select.ts`, pure functions over the frame as it shows (base, mask and paint composited); a pixel
 with any alpha is part of the sprite. Rules, each `width` (1-8) steps wide, 4-neighbour:
 - **band**: opaque pixels within `width` of see-through; the image's edge counts as see-through.
 - **mismatch**: band pixels unlike *every* pixel one step further in (Lab distance over
@@ -179,14 +179,14 @@ Two tools select too, as in Photoshop:
 - **lasso** `l`: drag a loop; pixels whose centre it encloses (even-odd) are selected.
 
 Each is worked out again on every checked frame. A new pick replaces the selection, shift adds to
-it and alt takes from it (or set the default in the options bar, `selectHow`); `select.js`
+it and alt takes from it (or set the default in the options bar, `selectHow`); `select.ts`
 `combine`. With either tool in hand the arrows nudge the selection (shift = 8 px); with no selection
 they step frames as before.
 
 The selection is a 0/1 array on the frame record (`frame.selection`), drawn as marching ants (an SVG
 of its outline, `antsPath`, over the canvas; still under reduced motion), with a `N px selected ✕`
 chip in the HUD: the count shows the selection tab, the ✕ drops it. It stays through every tool and colour
-change, and while it is held every tool paints inside it only (`paint.js` `inside`; there is no
+change, and while it is held every tool paints inside it only (`paint.ts` `inside`; there is no
 switch). Making, inverting or dropping it is not a history step; every action on it is one
 (`recordPixels`, both layers). Erase clears mask and paint as the pencil does; fill, recolour, darker
 and lighter write the paint layer at the pixel's own alpha (the mask is cleared under a pixel that
@@ -216,13 +216,13 @@ and named **points** (up to 16, `[a-z][a-z0-9_-]{0,23}`).
 - **The frame model** (`model/`, the same on the server in `layers.py`): a frame is a read-only
   **source** (the original, or what a source operation made of it: the key, `sourceOp`) and an
   ordered **stack of layers** over it, each `{id, kind, data, visible, opacity}`. A layer kind is a
-  record (`model/layers.js` `KINDS`): `mask` (one channel, replaces the alpha under it; starts
+  record (`model/layers.ts` `KINDS`): `mask` (one channel, replaces the alpha under it; starts
   again from a new source's alpha) and `pixels` (RGBA, laid over). `composite` folds the stack
   generically (a layer shown alone is a view of it: a mask as a tint, pixels as they are). Tools
   never name a layer: they ask for a **role** (`ROLES`: `cut` and `paint`, the active layer when it
   is of the kind, else the topmost of it; `paints`, every pixels layer), so the strip moves what
-  they paint on. The selection is a mask (`model/mask.js`).
-- **The set's layout** (`model/layout.js`, the store entry's `layout`): which layers every frame
+  they paint on. The selection is a mask (`model/mask.ts`).
+- **The set's layout** (`model/layout.ts`, the store entry's `layout`): which layers every frame
   of the set has, bottom first, `{id, kind, name, visible, opacity}`, and `active`, the one painted
   on. It starts as `mask` ("cut") then `paint`. Every frame held is laid out by it (`conform`: its
   order, visibility and opacity, a layer it no longer has left out, one it lacks started as its
@@ -231,14 +231,14 @@ and named **points** (up to 16, `[a-z][a-z0-9_-]{0,23}`).
   the frames' ops, so ctrl+Z takes back whichever came last. Duplicating and merging load the
   whole set first, since they change every frame's pixels; deleting keeps the held frames'
   pixels in the op, and a frame not held keeps its own on disk, where the layout leaves them out.
-- **History** (`model/history.js`): per frame, ops with a cursor (cap 40). An op type is a
+- **History** (`model/history.ts`): per frame, ops with a cursor (cap 40). An op type is a
   record in `OPS`; there are three: `patch` (a rect of some layers, before and after: a stroke, a
   pencil line, an action on the selection), `swap` (the whole source and stack: a key, a reset,
   kept work laid on) and `transform` (a swap that changes the frame's size too, and carries its
   anchors and selection with it). An op may carry a `group`: undo and redo step every frame holding
-  that group at once (`stepGroup`), so a transform of several frames is one step. A tool records through an **edit session** (`model/session.js`): it keeps
+  that group at once (`stepGroup`), so a transform of several frames is one step. A tool records through an **edit session** (`model/session.ts`): it keeps
   each target's before, grows the rect it touched, draws it and commits one patch per frame.
-- Per-folder frame store (`store.js`), module state on purpose, so a stage switch remounts the
+- Per-folder frame store (`store.ts`), module state on purpose, so a stage switch remounts the
   component without losing work. Dropped when the folder's revision moves on. Tool settings
   survive remounts (`SETTINGS`) and are remembered between visits.
 - **Kept work** (`work.py`): the hand work is kept on disk as it goes, so a reload, a restart or
@@ -289,28 +289,43 @@ and `edit/work` (the kept work), `edit/save`.
 Host: `/build/frames/derive`. All writes carry the stage `revision`; stale frames get 409.
 
 ## Code map
-- `static/stages/build/edit/`: `index.js` (`EditStage`: its state, effects and layout; the only file
-  the host imports). Each concern is a `make<Name>(env)` called where its section was (a name made
-  further down comes through `env.late()`): `pointer.js` (pointer, wheel, readout, `finishOps`),
-  `keptwork.js` (`useKeptWork`), `selecting.js` (the selection's actions, undo, redo, reset),
-  `frame_menus.js` (the right-click menus, save), `editkeys.js`, `actions.js` (remove background,
-  resize as a new set, the report), `view.js` (zoom and pan), `placing.js` (the anchors tool's
-  placing work), `overlays.js` (freehand popover, size guides). Also `store.js` (frame store,
-  loading, kept-work bookkeeping, settings), `pixels.js` (raw RGBA, rects, colours), `select.js`
-  (the selection's rules and actions + the ants), `toolbars.js`, `panel.js`, `filmstrip.js`,
-  `sizestrip.js`, `resized.js`, `compare.js`, `menus.js` (the right-click menus' items),
-  `anchors.js` (the marks' arithmetic + the overlay), `pills.js` (a captioned `Segmented`),
-  `layers_strip.js` (edit's rows for the shared `../layers_strip.js`, props only), `layering.js` (its actions, `makeLayering(env)`),
-  `transforming.js` (flips and turns, `makeTransforming(env)`), `transform_dialog.js` (`TurnDialog`)
-- `static/stages/build/edit/model/`: `layers.js` (kinds, roles, composite, the wire), `history.js`
-  (op types, the cursor, the op count), `layout.js` (the set's layout, `conform`, its ops),
-  `session.js` (a tool's edit), `mask.js` (mask arithmetic), `transform.js` (flip and turn
-  geometry, resampling, the anchors' mapping)
-- `static/stages/build/edit/tools/`: one record per tool (`hand.js`, `brush.js` for restore / eraser /
-  colour, `wand.js`, `lasso.js` (and the arrows' nudge), `pencil.js`, `picker.js`, `anchors.js`, `transform.js`), `paint.js` (the maths), `options.js`
-  (swatch, hint) and `index.js` (`TOOLS` in rail order; the record's fields are documented there)
-- `panel.js` `EditPanel`: the tabs are one list (`TABS`, with `DEFAULT_DOCKS`) and one part each
-  (`PARTS`); `index.js` hands each its props as `parts[id]`, the dots as `dots`, the layout and the
+- `static/stages/build/edit/` (strict TypeScript): `index.tsx` (`EditStage`, the only module the
+  host imports, lays the workspace out). Its state is `editor_state.ts` (`useEditorState`, a hook
+  per part in `state_parts.ts`), its effects `editor_effects.ts`, and `editor.ts` (`useEditor`)
+  wires the work: each concern is a `make<Name>(env)` (`useView`, `useKeptWork`, `useEditKeys` for
+  the hooks), its functions taking a typed env, and a name made further down comes through
+  `env.late()`. The concerns: `pointer.ts` (press, drag, wheel, `finishOps`; what it reads off the
+  canvas `pointer_reads.ts`), `keptwork.ts`, `selecting.ts` (the selection's actions, undo, redo,
+  reset), `frame_menus.ts` (the right-click menus opened and answered, save; what their items do
+  `frame_menu_acts.ts`), `editkeys.ts`, `actions.ts` (remove background, resize as a new set, the
+  report), `view.ts` (zoom and pan), `placing.ts` (the anchors tool's placing work; the marks held
+  and `put` `placing_marks.ts`, the anchors section's buttons `placing_acts.ts`), `layering.ts`,
+  `transforming.ts` (flips and turns; its preview `turn_preview.ts`). `editor_ctx.ts` is the tools'
+  `ctx`, `editor_derived.ts` and `editor_panel.ts` what the layout reads off the editor.
+  Rendering, props only (`{ editor }` for the workspace's own parts): `viewport.tsx` (the frame and
+  what is drawn over it, compare, the saved size), `hud.tsx` (the corner chips), `dialogs.tsx`,
+  `toolbars.tsx`, `panel.tsx` (`EditPanel`) with a file per tab (`panel_background.tsx`,
+  `panel_selection.tsx`, `panel_size.tsx`, `panel_anchors.tsx`, `panel_marks.tsx`, `panel_frames.tsx`,
+  shared rows `panel_parts.tsx`), `filmstrip.tsx`, `sizestrip.tsx`, `resized.tsx`, `compare.tsx`,
+  `overlays.tsx` (freehand popover, size guides, transform box), `anchor_layer.tsx` (the marks over
+  the frame), `select_ants.tsx` (the ants), `pills.tsx` (a captioned `Segmented`), `layers_strip.tsx`
+  (edit's rows for the shared `../layers_strip.js`), `transform_dialog.tsx` (`TurnDialog`); the
+  menus' items `menus.tsx` (frame, tile), `mark_menu.tsx`, `layer_menu.tsx`. Also `store.ts` (frame
+  store, loading, kept-work bookkeeping), `settings.ts` (`SETTINGS`, the knobs), `live.ts` (the
+  `live` ref's shape), `routes.ts` (`api.edit`, typed), `pixels.ts` (raw RGBA, rects, colours),
+  `select.ts` (the selection's rules; what is done to the picked pixels `select_paint.ts`),
+  `anchors.ts` with `anchor_shapes.ts` (the marks' arithmetic), `set_steps.ts`, and typed wrappers
+  `slider.tsx`, `zoom_box.tsx`, `inputs.ts`
+- `static/stages/build/edit/model/`: `types.ts` (the frame record and its layers), `layers.ts`
+  (kinds, roles, composite, the wire), `history.ts` (op types, the cursor, the op count), `layout.ts`
+  (the set's layout, `conform`, its ops), `session.ts` (a tool's edit), `mask.ts` (mask arithmetic),
+  `transform.ts` (flip and turn geometry, resampling, the anchors' mapping)
+- `static/stages/build/edit/tools/`: one record per tool (`hand.ts`, `brush.tsx` for restore /
+  eraser / colour, `wand.tsx`, `lasso.ts` (and the arrows' nudge), `pencil.tsx`, `picker.tsx`,
+  `anchors.tsx`, `transform.tsx`), `paint.ts` (the maths), `options.tsx` (swatch, hint), `types.ts`
+  (the record and its `ctx`, documented there) and `index.ts` (`TOOLS` in rail order)
+- `panel.tsx` `EditPanel`: the tabs are one list (`TABS`, with `DEFAULT_DOCKS`) and one part each;
+  `editor_panel.ts` hands each its props as `parts[id]`, the dots as `dots`, the layout and the
   save row as `foot`, so a new tab is one entry and one part. The docks themselves are
   `ui/panel_tabs.tsx` (`PanelTabs`, `ScopeRow`, and the layout's arithmetic: `conformDocks`,
   `moveTab`, `showTab`, `shownTabs`); the size anchor is `ui/anchor_grid.tsx`
@@ -327,30 +342,30 @@ Host: `/build/frames/derive`. All writes carry the stage `revision`; stale frame
 
 ## Adding a tool
 A tool is one record in `tools/`: its name, glyph, key and hint, its options-bar part, and what a
-press, a drag, a key and an undo do (`down` returns a gesture that follows the drag). `index.js`
+press, a drag, a key and an undo do (`down` returns a gesture that follows the drag). The editor
 knows tools only through these records, and a tool imports nothing from the editor or the store:
-it gets a `ctx` in groups (`tools/index.js` says what each holds): `doc` (the frame, the targets,
+it gets a `ctx` in groups (`tools/types.ts` says what each holds): `doc` (the frame, the targets,
 `edit(frames, roles)` and `commit(session, label)`), `view`, `settings`, `selection`, `anchors`,
 `ui`. A painting tool opens an edit session on the roles it changes (`cut`, `paint`, `paints`), writes the
 target layers' pixels, says where with `touched`, and commits one step; a selecting tool goes
 through `ctx.selection` (`pick`, `nudge`, `loop`). A new tool is a file there, a line in `TOOLS`,
-its defaults in `store.js` `SETTINGS`, and a test in `tests/e2e/frames/`. The server never sees a
+its defaults in `settings.ts` `SETTINGS`, and a test in `tests/e2e/frames/`. The server never sees a
 tool, only the layers it leaves.
 
 ## Adding a layer kind
-An entry in `model/layers.js` `KINDS` (channels, how one pixel is laid over what is under it,
+An entry in `model/layers.ts` `KINDS` (channels, how one pixel is laid over what is under it,
 how it starts, when it reads as untouched, whether a new source resets it) and the same kind in
 `layers.py` `KINDS` (PIL mode, how it is folded, `follows_source`, and in `conform` what a frame
 with no pixels for it starts as), plus its name in the `LayerWork` and `EditLayout` enums of the
 schema. A page test pins its composite to the server's fold. The strip's `+` buttons and
-`freshId`/`freshName` (`model/layout.js`) name the kinds a person can add.
+`freshId`/`freshName` (`model/layout.ts`) name the kinds a person can add.
 
 ## Adding an operation
 A set operation (a new set made from this one, through the host's derive) is a record in
 `operations.py`: its scope (`frame` or `set`), how it runs over the hand work, how the new set is
 named and described, its source's role in the lineage and the derive field its knobs come in.
 `Studio.derive` and `frameset.DERIVED` read the registry. A frame's source operation (the key) is
-also in `edit.py` `SOURCE_OPS`; one op type more in the history is an entry in `model/history.js`
+also in `edit.py` `SOURCE_OPS`; one op type more in the history is an entry in `model/history.ts`
 `OPS`.
 
 ## Decisions and open
@@ -360,8 +375,12 @@ also in `edit.py` `SOURCE_OPS`; one op type more in the history is an entry in `
   layers panel later. Built in steps: operations as a registry, a source and a layer stack on the
   server and the page (both wire formats read), two generic op types, edit sessions and roles
   behind a narrow tool `ctx`, the anchors' placing work out of `index.js` (`placing.js`) and
-  `index.js` split by concern (1642 -> 766 lines). Open: the op history kept across reloads,
-  moving `EditStage`'s remaining state into a store hook.
+  `index.js` split by concern (1642 -> 766 lines). Open: the op history kept across reloads.
+- TypeScript (2026-11-04): the folder is strict `.ts`/`.tsx`. `EditStage` (935 lines) became
+  `useEditorState` + `useEditor` and props-only parts taking `{ editor }`; each `make<Name>(env)`
+  became module functions over a typed env; no function is over 50 lines. Known and kept as it was:
+  `doLayout` stamps an op's `at` with the time, which overwrites a remove's or a merge's insert
+  index, so an undone remove or merge puts the layer back on top.
 - Layers strip (canvas 2026-10-25): placements A (a fold in the sidebar), B (a strip between the
   picture and the sidebar), C (a chip on the options bar) and B2 (B on the left, asked for by the
   user) were drawn; **B2** picked, with one layout for the whole set (picked before the canvas) and

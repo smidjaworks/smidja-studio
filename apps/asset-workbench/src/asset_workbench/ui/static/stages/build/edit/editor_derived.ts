@@ -1,0 +1,97 @@
+// What the edit stage's render reads off its state: the batch and what it is called, whether undo
+// and redo can go, a frame's thumb, which frames are cleaned, the scope row of the tabs that act on
+// frames, and a history row's jump.
+
+import { routes } from "./routes.js";
+import { bgKnobs } from "./settings.js";
+import type { EditSettings } from "./settings.js";
+import { canRedo, canUndo, jumpTo, touched } from "./store.js";
+import type { EditStore } from "./store.js";
+import { redoable, undoable } from "./model/layout.js";
+import { toolById } from "./tools/index.js";
+import type { Editor } from "./editor.js";
+import type { Scope } from "./panel_parts.js";
+import type { StepTarget } from "./set_steps.js";
+import type { Frame } from "./model/types.js";
+
+// The frames a stroke lands on beyond this one, and what the buttons call them.
+export function batchOf(e: Editor): { isBatch: boolean; batchCount: number; target: string } {
+  const { checked, active } = e;
+  const batchCount = e.work.pointer.targetIndices().length;
+  return {
+    isBatch: checked.size > 1 || (checked.size === 1 && !checked.has(active)),
+    batchCount,
+    target: batchCount > 1 ? `${batchCount} frames` : "this frame",
+  };
+}
+
+// Whether undo (dir -1) or redo (1) has a step to take: the frame's, the layout's or the tool's own.
+export function canStep(e: Editor, dir: number): boolean {
+  const own = toolById(e.settings.tool).history;
+  const frameCan = dir < 0 ? canUndo(e.frame) : canRedo(e.frame);
+  const layoutCan = dir < 0 ? !!undoable(e.store.layout) : !!redoable(e.store.layout);
+  return frameCan || layoutCan || (!!own && own.can(e.work.ctx, dir));
+}
+
+// Compare keys the frame under the panel's knobs, each method and grid in turn.
+export const compareKeyOf = (settings: EditSettings): string => JSON.stringify({ ...bgKnobs(settings.bg), method: null, grid: null });
+
+// A frame's picture as the filmstrip shows it: its edited pixels once touched, else the server's.
+export function thumbOf(store: EditStore, index: number): string {
+  const loaded = store.frames.get(index);
+  return loaded && loaded.thumb ? loaded.thumb : routes.sourceUrl(index, 128, store.revision);
+}
+
+// Whether the frame as it came has no see-through pixel: only then is there a background to key
+// for the method tiles (a cut frame is refused). Worked out once per frame.
+export function opaqueSource(f: Frame): boolean {
+  if (f.opaqueSource === undefined) {
+    f.opaqueSource = true;
+    for (let i = 3; i < f.orig.length; i += 4) {
+      if (f.orig[i] < 255) {
+        f.opaqueSource = false;
+        break;
+      }
+    }
+  }
+  return f.opaqueSource;
+}
+
+// Cleaned: a frame held with a key or hand work.
+export const cleanedOf = (store: EditStore): Set<number> =>
+  new Set([...store.frames.values()].filter((f) => f.sourceOp || touched(f)).map((f) => f.index));
+
+// The scope row of background and selection is the batch itself (this frame and the checked ones,
+// as the filmstrip's checks say): "this frame" unchecks, "checked" puts back the last partial batch,
+// "all" checks every frame. It reads the checks, as the filmstrip's count does.
+export function frameScope(e: Editor): Scope {
+  const { checked, frames, setChecked } = e;
+  const lastBatch = checked.size > 0 && checked.size < frames.length ? checked : e.lastChecked.current;
+  return {
+    label: "work on",
+    lead: "on",
+    value: frames.length > 0 && checked.size === frames.length ? "all" : checked.size > 0 ? "checked" : "frame",
+    options: [
+      ["frame", "this frame"],
+      { value: "checked", label: `checked ${lastBatch.size}`, disabled: lastBatch.size === 0 },
+      ["all", `all ${frames.length}`],
+    ],
+    onChange: (to) => {
+      if (to === "frame") setChecked(new Set());
+      else if (to === "all") e.work.pointer.checkAll();
+      else setChecked(new Set(lastBatch));
+    },
+  };
+}
+
+// Every frame of a step to it, the first of them shown.
+export function jumpAt(e: Editor, targets: StepTarget[]): void {
+  const moved = targets.flatMap((t) => {
+    const f = e.store.frames.get(t.index);
+    return f ? [{ f, cursor: t.cursor }] : [];
+  });
+  if (!moved.length) return;
+  moved.forEach(({ f, cursor }) => jumpTo(f, cursor));
+  e.work.pointer.finishOps(moved.map(({ f }) => f));
+  e.setActive(targets[0].index);
+}

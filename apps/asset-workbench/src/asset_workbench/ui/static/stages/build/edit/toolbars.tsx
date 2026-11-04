@@ -1,0 +1,76 @@
+// The two bars around the canvas: the options bar along the top, which
+// follows the tool in hand, and the tool rail down the left. Both are
+// props-only; index.tsx owns the settings they show, and each tool its own
+// options (tools/).
+
+import { Fragment } from "preact";
+import type { JSX } from "preact";
+import { IconRedo, IconUndo } from "../../../ui/icons.js";
+import { TOOLS } from "./tools/index.js";
+import type { OnSample, Tool, TransformBar } from "./tools/index.js";
+import { keyOf } from "../../../lib/keymap.js";
+import type { EditSettings, SettingsPatch } from "./settings.js";
+import type { NearbyShades } from "./pixels.js";
+
+type OptionsBarProps = {
+  tool: Tool;
+  settings: EditSettings;
+  setSettings: (patch: SettingsPatch) => void;
+  canUndo: boolean;
+  canRedo: boolean;
+  onUndo: () => void;
+  onRedo: () => void;
+  checkedCount?: number;
+  palette: () => string[];
+  sample?: OnSample | null;
+  shades?: NearbyShades | null;
+  transform?: TransformBar | null;
+};
+
+// `tool` is the record of the tool in effect -- the hand while space is
+// held, the restore brush while alt is -- not just the one selected.
+export function OptionsBar({
+  tool, settings, setSettings, canUndo, canRedo, onUndo, onRedo, checkedCount = 0, palette, sample = null, shades = null, transform = null,
+}: OptionsBarProps): JSX.Element {
+  const Options = tool.Options;
+  return (
+    <div class="edit-options">
+      <span class="tool-name">
+        <span class="tool-glyph"><tool.Icon size="sm" /></span>
+        {tool.label}
+      </span>
+      <span class="vsep"></span>
+      {Options &&
+        <Options tool={tool} settings={settings} setSettings={setSettings} checkedCount={checkedCount} palette={palette} sample={sample} shades={shades} transform={transform} />}
+      <span class="grow"></span>
+      <button class="square-btn" title="undo (ctrl+z)" disabled={!canUndo} onClick={onUndo}>
+        <IconUndo size="md" />
+      </button>
+      <button class="square-btn" title="redo (ctrl+shift+z)" disabled={!canRedo} onClick={onRedo}>
+        <IconRedo size="md" />
+      </button>
+    </div>
+  );
+}
+
+type ToolRailProps = { current: string; onPick: (id: string) => void };
+
+export function ToolRail({ current, onPick }: ToolRailProps): JSX.Element {
+  return (
+    <div class="tool-rail">
+      {TOOLS.map((tool) => (
+        <Fragment key={tool.id}>
+          {tool.sep && <span class="rail-sep"></span>}
+          <button
+            class={"tool" + (tool.id === current ? " on" : "")}
+            title={tool.label + " (" + keyOf("edit.tools", "tool." + tool.id) + ")"}
+            onClick={() => onPick(tool.id)}
+          >
+            <tool.Icon size="lg" />
+            <span class="tool-key">{keyOf("edit.tools", "tool." + tool.id)}</span>
+          </button>
+        </Fragment>
+      ))}
+    </div>
+  );
+}

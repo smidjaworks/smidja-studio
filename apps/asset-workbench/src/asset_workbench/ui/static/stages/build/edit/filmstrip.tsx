@@ -1,0 +1,83 @@
+// The filmstrip under the workspace: one tile per frame in the folder,
+// showing the edited pixels once the frame has been touched and the
+// server's thumbnail until then, with a check to put it in the batch.
+// Select all and clear lead the strip, so the batch is one click away
+// whichever panel section is open. A right click on a tile is its menu (`onMenu`, menus.tsx).
+
+import type { JSX } from "preact";
+import { routes } from "./routes.js";
+import { IconCheck, IconDiamond } from "../../../ui/icons.js";
+import type { FrameEntry, Survey } from "./live.js";
+import type { HeldFrames, Point } from "./model/types.js";
+
+type SizeEntry = Survey["frames"][number];
+// The layer painted on, and the indices held that have something on it.
+type Painted = { name: string; frames: Set<number> };
+
+type FilmstripProps = {
+  frames: FrameEntry[];
+  held: HeldFrames;
+  revision: string | undefined;
+  active: number;
+  checked: Set<number>;
+  sizes?: SizeEntry[] | null;
+  marks?: Set<number> | null;
+  painted?: Painted | null;
+  onSelect: (index: number) => void;
+  onToggleChecked: (index: number) => void;
+  onCheckAll: () => void;
+  onClearChecked: () => void;
+  onMenu?: ((index: number, at: Point) => void) | null;
+};
+
+type FilmTileProps = Omit<FilmstripProps, "frames" | "onCheckAll" | "onClearChecked"> & { frame: FrameEntry };
+
+function FilmTile({ frame: f, held, revision, active, checked, sizes = null, marks = null, painted = null, onSelect, onToggleChecked, onMenu = null }: FilmTileProps): JSX.Element {
+  const loaded = held.get(f.index);
+  const isOn = f.index === active;
+  const isChecked = checked.has(f.index);
+  const isDim = checked.size > 0 && !isChecked && !isOn;
+  const size = sizes && sizes[f.index];
+  const handleMenu = onMenu && ((event: MouseEvent) => { event.preventDefault(); onMenu(f.index, { x: event.clientX, y: event.clientY }); });
+  const handleCheck = (event: MouseEvent) => {
+    event.stopPropagation();
+    onToggleChecked(f.index);
+  };
+  return (
+    <div class={"film-tile" + (isOn ? " on" : "") + (isDim ? " dim" : "") + (size && size.off ? " off" : "")}
+      title={f.name} onClick={() => onSelect(f.index)} onContextMenu={handleMenu || undefined}>
+      <img src={loaded && loaded.thumb ? loaded.thumb : routes.sourceUrl(f.index, 128, revision)}
+        alt={f.name} draggable={false} loading="lazy" />
+      {loaded && loaded.sourceOp && <span class="keyed-mark" title="keyed"><IconCheck size="xs" /></span>}
+      {size && size.height > 0 && <span class="film-height" title="the character's height in this frame">{size.height}</span>}
+      {marks && <span class={"film-marks" + (marks.has(f.index) ? " on" : "")}
+        title={marks.has(f.index) ? "this frame carries anchors" : "no anchors on this frame"}><IconDiamond size="xs" filled={marks.has(f.index)} /></span>}
+      <button class={"tile-check" + (isChecked ? " on" : "")} title={isChecked ? "uncheck" : "check for a batch"}
+        aria-pressed={isChecked} onClick={handleCheck}>
+        {isChecked && <IconCheck size="xs" />}
+      </button>
+      <span class="tile-num">{String(f.index + 1).padStart(3, "0")}</span>
+      {painted && painted.frames.has(f.index) && <span class="film-painted" title={`${painted.name} has pixels on this frame`}></span>}
+    </div>
+  );
+}
+
+// `held` is the store's map of loaded frames, read for thumbs and key marks.
+// `sizes` is the size survey's frames ([{height, off}] by index) or null while it is measured.
+// `painted` is the layer painted on ({ name, frames }: the indices held that have something on it),
+// marked under each such tile.
+export function Filmstrip({ frames, checked, onCheckAll, onClearChecked, ...tile }: FilmstripProps): JSX.Element {
+  const isAll = frames.length > 0 && frames.every((f) => checked.has(f.index));
+  return (
+    <div class="filmstrip">
+      <div class="film-batch" role="group" aria-label="batch">
+        <span class="film-count">{checked.size}/{frames.length} checked</span>
+        <button type="button" class="btn tonal small" title="check every frame (ctrl+A)"
+          disabled={isAll} onClick={onCheckAll}>select all</button>
+        <button type="button" class="btn text small" disabled={checked.size === 0}
+          onClick={onClearChecked}>clear</button>
+      </div>
+      {frames.map((f) => <FilmTile key={f.index} frame={f} checked={checked} {...tile} />)}
+    </div>
+  );
+}

@@ -1,0 +1,127 @@
+// The properties panel at the right of the edit workspace, as docks of tabs (ui/panel_tabs.tsx,
+// canvas 2026-10-31 9B): background removal as an explicit action with its knobs, the selection,
+// the size the whole set is resized to (or saved at when the host keeps no sets), the anchors,
+// the batch of checked frames and the history. Each dock shows its one tab, so two are on screen
+// at once; where they sit is the person's (a pref). A tab that acts on frames says on which at its
+// head (the scope row), and one that holds something live has a dot (9C). The save foot stays
+// under every dock. Props only; the arithmetic behind every button lives in index.tsx and store.ts.
+// Each tab is a panel_*.tsx of its own.
+
+import type { JSX } from "preact";
+import { IconAnchor, IconCheck, IconClock, IconContrast, IconExpand, IconFilm, IconLasso } from "../../../ui/icons.js";
+import { PanelTabs } from "../../../ui/panel_tabs.js";
+import type { DockLayout, PanelTab } from "../../../ui/panel_tabs.js";
+import { BackgroundTab, bgSummary } from "./panel_background.js";
+import type { BackgroundTabProps } from "./panel_background.js";
+import { SelectionTab } from "./panel_selection.js";
+import type { SelectionTabProps } from "./panel_selection.js";
+import { SizeTab, sizeSummary } from "./panel_size.js";
+import type { SizeTabProps } from "./panel_size.js";
+import { AnchorsTab, anchorsSummary } from "./panel_anchors.js";
+import type { AnchorsTabProps } from "./panel_anchors.js";
+import { FramesTab, HistoryTab } from "./panel_frames.js";
+import type { FramesTabProps, HistoryTabProps } from "./panel_frames.js";
+import { clock } from "./panel_parts.js";
+import type { KeepState } from "./keptwork.js";
+
+// The tabs, and the docks they start in: what acts on the pixels above, what reads the set below.
+export const TABS: PanelTab[] = [
+  { id: "background", label: "background", Icon: IconContrast },
+  { id: "selection", label: "selection", Icon: IconLasso },
+  { id: "size", label: "size", Icon: IconExpand },
+  { id: "anchors", label: "anchors", Icon: IconAnchor },
+  { id: "frames", label: "frames", Icon: IconFilm },
+  { id: "history", label: "history", Icon: IconClock },
+];
+export const TAB_IDS = TABS.map((tab) => tab.id);
+export const DEFAULT_DOCKS: DockLayout = {
+  docks: [
+    { tabs: ["background", "selection"], active: "background", folded: false, grow: 1 },
+    { tabs: ["size", "anchors", "frames", "history"], active: "size", folded: false, grow: 1 },
+  ],
+  folded: false,
+};
+
+// Each tab's props, by its id.
+export type PanelParts = {
+  background: BackgroundTabProps;
+  selection: SelectionTabProps;
+  size: SizeTabProps;
+  anchors: AnchorsTabProps;
+  frames: FramesTabProps;
+  history: HistoryTabProps;
+};
+type TabId = keyof PanelParts;
+
+// A tab holding something live: the dot's kind and why.
+export type PanelDots = Partial<Record<TabId, ["info" | "warn", string] | null>>;
+
+// The save foot: reset, save and what the hand work's keeping says.
+export type PanelFoot = { canReset: boolean; onReset: () => void; busy: boolean; saved: boolean; keep: KeepState; onSaveAndContinue: () => void };
+
+// What each tab is set to, in the few words its title has room for (a tab says it on hover).
+function titles(parts: PanelParts): Record<TabId, string> {
+  const { selection: sel, frames: fr, history: hist } = parts;
+  return {
+    background: bgSummary(parts.background.bg),
+    selection: sel.count ? `${sel.count} px · ${sel.select.mode}` : `none · ${sel.select.mode} ${sel.select.width}px`,
+    size: sizeSummary(parts.size.resize, parts.size.info),
+    anchors: anchorsSummary(parts.anchors.held, parts.anchors.active, parts.anchors.frameCount),
+    frames: `${fr.cleaned.size}/${fr.frames.length} cleaned`,
+    history: hist.frame ? `${hist.frame.cursor}/${hist.frame.ops.length} steps` : "",
+  };
+}
+
+type PanelPartProps = { id: TabId; parts: PanelParts };
+
+// One tab's body, by its id, with its props.
+function PanelPart({ id, parts }: PanelPartProps): JSX.Element {
+  if (id === "background") return <BackgroundTab {...parts.background} />;
+  if (id === "selection") return <SelectionTab {...parts.selection} />;
+  if (id === "size") return <SizeTab {...parts.size} />;
+  if (id === "anchors") return <AnchorsTab {...parts.anchors} />;
+  if (id === "frames") return <FramesTab {...parts.frames} />;
+  return <HistoryTab {...parts.history} />;
+}
+
+type KeepNoteProps = { keep: KeepState };
+
+// The line over the save buttons: when the hand work was last kept on the server (work.py).
+function KeepNote({ keep }: KeepNoteProps): JSX.Element | null {
+  if (!keep) return null;
+  if (keep.state === "failed") {
+    return <span class="keep-note failed" role="status" title={keep.error}>work not kept: {keep.error}</span>;
+  }
+  return (
+    <span class="keep-note" role="status" title="your edits are kept on disk as you go; save writes the cutouts">
+      {keep.state === "keeping" ? "keeping work…" : `work kept · ${clock(keep.at)}`}
+    </span>
+  );
+}
+
+type EditPanelProps = { layout: DockLayout; onLayout: (layout: DockLayout) => void; parts: PanelParts; dots: PanelDots; foot: PanelFoot };
+
+// `layout` is where the tabs sit (ui/panel_tabs.tsx), `onLayout` hears a change; `parts[id]` are each
+// tab's props; `dots` ({ id: [kind, why] }) the tabs holding something live; `foot` is
+// {canReset, onReset, busy, saved, keep, onSaveAndContinue}.
+export function EditPanel({ layout, onLayout, parts, dots, foot }: EditPanelProps): JSX.Element {
+  const words = titles(parts);
+  const tabs = TABS.map((tab) => {
+    const dot = dots[tab.id as TabId]; // TABS lists the parts' ids
+    return { ...tab, title: words[tab.id as TabId], dot: dot ? dot[0] : null, dotTitle: dot ? dot[1] : undefined }; // the same
+  });
+  const save = foot.saved ? "continue to sheet →" : "save & continue to sheet →";
+  return <PanelTabs className="edit-panel" label="properties" tabs={tabs} layout={layout} onLayout={onLayout}
+    render={(id) => <PanelPart key={id} id={id as TabId} parts={parts} />} // the dock renders the tabs TABS lists
+    foot={<div class="panel-foot">
+      <KeepNote keep={foot.keep} />
+      <button class="btn tonal small" disabled={!foot.canReset} onClick={foot.onReset}>
+        reset frame
+      </button>
+      <button class="btn filled" disabled={foot.busy} onClick={foot.onSaveAndContinue}>{save}</button>
+    </div>}
+    footFolded={<div class="panel-foot folded">
+      <button type="button" class="btn filled square" disabled={foot.busy} title={save} aria-label={save}
+        onClick={foot.onSaveAndContinue}><IconCheck size="sm" /></button>
+    </div>} />;
+}
