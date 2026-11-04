@@ -310,7 +310,8 @@ packed by `workbench_export.zip_files`), in one of the formats below, each a mod
 - `board.py` (clean, `Board`, the `@kind` cleaners), `vectors.py` (`Vectors`: put, get, unused;
   the stroke cleaner), `exports/board/` (`formats.py`: the
   `@board_format` registry; `board_zip.py`: `board`, `read_board_zip`; `markdown.py`: `to_markdown`), `studio.py` (`studio.boards`, `studio.vectors`), `services/prune.py` (`board-pictures`, `board-vectors`),
-  `services/board_writer.py` (start from a sentence), `services/saves.py` (`library_files`).
+  `services/board_writer.py` (start from a sentence; what the writer is told is the model prompts
+  `model_prompts/board/board.writer.*`, see `docs/spec/model-prompts.md`), `services/saves.py` (`library_files`).
 - `static/panels/board/` (TypeScript; the rest of the page imports only `board.js`, compiled from
   `board.tsx`): `board.tsx` (`BoardPlace` holds the list and shows the active board in a
   `BoardEditor` keyed by its id, which wires the hooks below to the parts), `board_parts.tsx` (the

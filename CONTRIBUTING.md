@@ -65,6 +65,10 @@ and `web/app.py` mounts each area's routers from there. `frames` has moved; `cor
 rules and the recipe for moving the next area are in `apps/asset-workbench/tests/README.md`
 (What may import what).
 
+What the server says to a model is a model prompt, a file under `model_prompts/` in the base
+(`docs/spec/model-prompts.md`), never a string in an area's code: a new writer adds its files
+there and takes a `Render` (`model_prompts.render` from its route, a fake in its test).
+
 ## Style: ruff
 
 Every project's Python is linted and formatted by [ruff](https://docs.astral.sh/ruff/), with

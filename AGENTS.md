@@ -27,6 +27,8 @@ libs/
                           what was edited there, bundles (stdlib only)
   workbench-flags/        feature flags: a registry of features, the switches a
                           settings file holds, what is enabled (stdlib only)
+  workbench-prompts/      model prompts as files: a registry checked at load,
+                          templates, override layers (stdlib only)
 docs/                     design/ (design system), spec/ (conventions), demos/
 samples/                  fox-girl.mp4, the clip the documented runs use;
                           workflows/, real ComfyUI exports the tests load
@@ -43,7 +45,7 @@ site/                     the public project page: static HTML + CSS, no build
   records its saves as workbench-events.
 - `apps/asset-workbench` consumes prompt-forge, comfy-batch, contact-sheet,
   sprite-workbench, workbench-core, workbench-events, workbench-audit,
-  workbench-export and workbench-flags, all through uv path sources. It repeats
+  workbench-export, workbench-flags and workbench-prompts, all through uv path sources. It repeats
   sprite-workbench's own path sources, since uv reads those from the root
   project only.
 - Only asset-workbench depends on workbench-core, and only it takes `sqlmodel`
@@ -69,6 +71,14 @@ site/                     the public project page: static HTML + CSS, no build
   accessor answers it filtered (`lib/flags.ts` `withFeatures`, or
   `FeatureState.filter`). `tests/ui/test_flags_boundary.py` holds who may
   import the flags. See `docs/spec/sections/shell.md`.
+- *Model prompts* (what the server sends a model in its own words: system prompts,
+  message parts, JSON reply contracts, the words added to an image prompt) live in
+  `src/asset_workbench/model_prompts/<group>/<id>.md` as files, never inline; a
+  builder takes a `Render` as it takes the completer. workbench-prompts knows nothing
+  of the app; prompt-forge does not depend on it and takes the app's words as `parts=`.
+  A change to what a model reads rewrites the golden file on purpose, and
+  `tests/core/test_no_inline_prompts.py` keeps new literals out. See
+  `docs/spec/model-prompts.md`.
 - An activity event kind lives in `libs/workbench-events/.../kinds.py`. Adding
   or changing one also needs a `SHAPES` entry in the activity rail and a
   regenerated `events.yaml` in workbench-api (see that lib's README);
@@ -88,7 +98,8 @@ site/                     the public project page: static HTML + CSS, no build
 - `docs/spec/`: `cli-conventions.md` (CLI contract), `preact-conventions.md` and
   `preact-structure.md` (frontend), `ui-components.md` and `component-catalog.md`
   (which shared component a control must be), `catalog.md` (the catalog),
-  `errors.md` and `i18n.md` (refusals and the page's languages).
+  `errors.md` and `i18n.md` (refusals and the page's languages), `model-prompts.md` (what
+  the server sends a model, as files).
 - `docs/spec/sections/`: one short spec per asset-workbench section (shell, board, prompts,
   generate, gallery, pickers, build, framesets, game, disk, pick, edit, pack, animate, compose,
   catalog, level, log): what it is,

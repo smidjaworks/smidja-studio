@@ -135,7 +135,8 @@ per setup, shown on every generate step.
   takes five from a held picture) and three separate deliveries, since they differ in how far a model
   obeys them (`services/palette_use.py`):
   - **in the prompt** (on by default): `colour palette: crimson (#b3262e), ...` after every prompt
-    (`prompt_suffix`; the nearest everyday name plus the hex).
+    (`prompt_suffix`; the nearest everyday name plus the hex; the words are the model prompt
+    `palette.clause`).
   - **as a picture**: a strip of square swatches fills the pipeline's source picture whose title
     contains "palette" (a Qwen-Image-Edit style graph with a spare LoadImage). That slot is not one
     the person chooses a picture for; a pipeline with such a slot is refused until the palette is on
@@ -204,7 +205,8 @@ per-prompt actions), `comfy.py`. Contract: `schemas/workbench-api/schema/`.
   `job_model.ts`'s), `row_render.tsx` (with `row_render_model.ts`), `imagetile.tsx` (with `pick_tile.tsx`), `pipeline_kind.tsx`, `param_kinds.tsx`, `static/state/progress.js`,
   `static/ui/fold_section.tsx` (`FoldSection`, `useFolds`)
 - `tabs.py`, `generate_stage.py`, `services/{render_queue,sweep,comfy_service,media_knobs,references,palette_use}.py`,
-  `web/render_jobs.py`; `tools/comfy-batch` runs the graph.
+  `web/render_jobs.py`; `tools/comfy-batch` runs the graph. `model_prompts/palette/` holds the
+  palette's words (`docs/spec/model-prompts.md`).
 - Tests: `tests/make/` (`test_generate_tabs`, `test_kept_sources`, `test_music_pipeline`), `tests/e2e/make/` (`test_generate_tabs`, `test_source_well`, `test_render_controls`, `test_generate_sweep`,
   `test_generate_character`, `test_generate_palette`, `test_pipeline_kind`, `test_comfy_status`,
   `test_track_card`, `test_render_step`, `test_reference_slot`); `tests/make/test_source_images.py`.
