@@ -9,6 +9,7 @@ import json
 import pytest
 from conftest import Answers, get_json, post_json
 
+from asset_workbench.model_prompts import render
 from asset_workbench.services import story
 from asset_workbench.services.story_writer import resolved, steps_from_sentence
 
@@ -323,6 +324,7 @@ def test_free_text_becomes_steps_with_the_catalogs_names_turned_into_ids():
             "characters": ["Fox Girl", "Old Tinker"],
             "areas": ["mill yard"],
         },
+        prompts=render,
     )
     assert written == {
         "steps": [
@@ -364,7 +366,7 @@ def test_a_reply_without_steps_is_refused_not_guessed_at(reply):
     from sprite_workbench.web.errors import Invalid
 
     with pytest.raises(Invalid) as refused:
-        steps_from_sentence(Answers(reply), "a quest")
+        steps_from_sentence(Answers(reply), "a quest", prompts=render)
     assert refused.value.code in ("story.writer.no_answer", "story.writer.no_steps")
 
 
@@ -373,10 +375,10 @@ def test_an_empty_or_overlong_text_is_refused_before_the_model_is_asked():
 
     answers = Answers(_reply([{"goal": "x"}]))
     with pytest.raises(Invalid) as refused:
-        steps_from_sentence(answers, "   ")
+        steps_from_sentence(answers, "   ", prompts=render)
     assert refused.value.code == "story.sentence.empty" and answers.messages is None
     with pytest.raises(Invalid) as refused:
-        steps_from_sentence(answers, "x" * 2001)
+        steps_from_sentence(answers, "x" * 2001, prompts=render)
     assert refused.value.code == "story.sentence.too_long"
 
 

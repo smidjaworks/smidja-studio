@@ -27,6 +27,7 @@ from comfy_batch import media_of
 from sprite_workbench.web.errors import Invalid, Missing
 from workbench_export import zip_files
 
+from ... import model_prompts
 from ...exports.board import board_files, file_name, read_board_zip
 from ...services.board_writer import MAX_CONTEXT, MAX_SENTENCE, start_from_sentence
 from ...services.gallery_service import GalleryService
@@ -253,4 +254,6 @@ def from_sentence(body: SentenceBody, llm: LlmService = Depends(get_llm)) -> dic
     """{notes: [{title, text}], colours} written from one sentence. Places nothing: the page does."""
     completer = llm.completer()
     with llm.explaining():
-        return start_from_sentence(completer, body.sentence, body.context)
+        return start_from_sentence(
+            completer, body.sentence, body.context, prompts=model_prompts.render
+        )

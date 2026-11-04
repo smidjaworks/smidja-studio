@@ -15,6 +15,7 @@ from pydantic import BaseModel, Field
 
 from sprite_workbench.web.errors import Invalid, Missing
 
+from ... import model_prompts
 from ...services.catalog_service import CatalogService
 from ...services.character_use import resolved_body
 from ...services.comfy_service import ComfyService
@@ -89,7 +90,14 @@ def submit(
     comfy.require_reachable()
     render = body.body
     if body.kind == "queue":
-        render = resolved_body(render, studio=studio, comfy=comfy, catalog=catalog, gallery=gallery)
+        render = resolved_body(
+            render,
+            studio=studio,
+            comfy=comfy,
+            catalog=catalog,
+            gallery=gallery,
+            prompts=model_prompts.render,
+        )
     return {"render": studio.renders.submit(body.kind, render, body.label, entry_id=body.id)}
 
 
@@ -104,7 +112,14 @@ def submit_sweep(
     """Put one render per combination of the axes' values in line (see services/sweep.py); answers
     at once with the entries, which the page follows as it follows any render."""
     comfy.require_reachable()
-    queue = resolved_body(body.body, studio=studio, comfy=comfy, catalog=catalog, gallery=gallery)
+    queue = resolved_body(
+        body.body,
+        studio=studio,
+        comfy=comfy,
+        catalog=catalog,
+        gallery=gallery,
+        prompts=model_prompts.render,
+    )
     made = cells(queue, body.axes)
     waiting = sum(e["state"] == "waiting" for e in studio.renders.state()["entries"])
     if waiting + len(made) > MAX_WAITING:

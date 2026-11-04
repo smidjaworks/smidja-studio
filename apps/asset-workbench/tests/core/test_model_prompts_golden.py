@@ -19,6 +19,7 @@ from pathlib import Path
 
 import pytest
 
+from asset_workbench.model_prompts import render
 from asset_workbench.prompts_stage import PromptsStage
 from asset_workbench.services import (
     board_writer,
@@ -52,6 +53,7 @@ def _stage_messages(tmp_path: Path, **asked) -> list[dict[str, str]]:
             model="stub",
             base_url="http://x/v1",
             temperature=0.9,
+            prompts=render,
             **asked,
         )
     return recorder.messages
@@ -79,29 +81,38 @@ def _cases(tmp_path: Path) -> dict[str, object]:
         "axes": [],
     }
     return {
-        "board.plain": board_writer.build_messages("a cozy platformer about a fox"),
+        "board.plain": board_writer.build_messages("a cozy platformer about a fox", prompts=render),
         "board.context": board_writer.build_messages(
-            "a cozy platformer", "NOTE hero: a fox\npalette: #aabbcc, #112233"
+            "a cozy platformer", "NOTE hero: a fox\npalette: #aabbcc, #112233", prompts=render
         ),
         "chat.first": prompt_chat.build_messages(
-            prompt=" a deer ", ask=" make it red ", turns=[], target="qwen"
+            prompt=" a deer ", ask=" make it red ", turns=[], target="qwen", prompts=render
         ),
         "chat.turns_rules_h3": prompt_chat.build_messages(
-            prompt="a deer runs", ask="slower", turns=TURNS, target="h3", rules="under 40 words"
+            prompt="a deer runs",
+            ask="slower",
+            turns=TURNS,
+            target="h3",
+            rules="under 40 words",
+            prompts=render,
         ),
         "chat.music": prompt_chat.build_messages(
-            prompt="a calm song", ask="add drums", turns=[], target="music"
+            prompt="a calm song", ask="add drums", turns=[], target="music", prompts=render
         ),
         "chat.no_target": prompt_chat.build_messages(
-            prompt="a deer", ask="bigger", turns=[], target=""
+            prompt="a deer", ask="bigger", turns=[], target="", prompts=render
         ),
-        "story.plain": story_writer.build_messages("the hero finds a key", {}),
-        "story.context": story_writer.build_messages("the hero finds a key", STORY_CONTEXT),
-        "motion.plain": motion_service.build_messages(still_prompt=" a fox girl "),
+        "story.plain": story_writer.build_messages("the hero finds a key", {}, prompts=render),
+        "story.context": story_writer.build_messages(
+            "the hero finds a key", STORY_CONTEXT, prompts=render
+        ),
+        "motion.plain": motion_service.build_messages(still_prompt=" a fox girl ", prompts=render),
         "motion.note_rules": motion_service.build_messages(
-            still_prompt="a fox girl", note=" she runs ", rules=" no wings "
+            still_prompt="a fox girl", note=" she runs ", rules=" no wings ", prompts=render
         ),
-        "palette.clause": palette_use.palette_clause(["#b3262e", "#000000", "#aabbcc"]),
+        "palette.clause": palette_use.palette_clause(
+            ["#b3262e", "#000000", "#aabbcc"], prompts=render
+        ),
         "stage.qwen_rules_nudge": _stage_messages(
             tmp_path / "a",
             **{**stage, "axes": ["element"]},

@@ -17,6 +17,7 @@ from comfy_batch import load_workflow, media_of
 from sprite_workbench.web.errors import Gone, Invalid
 from workbench_events import Deleted
 
+from ... import model_prompts
 from ...exports.bundle import contact_sheet, export_folder, export_zip
 from ...services.backgrounds import BackgroundCheck
 from ...services.catalog_service import CatalogService
@@ -411,7 +412,12 @@ def queue(
 ) -> dict:
     """Render every prompt: put in the project's render line and answered when it is over."""
     plain = resolved_body(
-        body.model_dump(), studio=studio, comfy=comfy, catalog=catalog, gallery=gallery
+        body.model_dump(),
+        studio=studio,
+        comfy=comfy,
+        catalog=catalog,
+        gallery=gallery,
+        prompts=model_prompts.render,
     )
     return render_and_wait(studio, comfy, "queue", plain, watch)
 

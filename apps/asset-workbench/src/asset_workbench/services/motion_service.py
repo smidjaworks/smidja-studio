@@ -6,7 +6,9 @@ another. The picture's own prompt is the best account of it there is; the writer
 to keep everything it says and add what moves, the camera and the sound, in MiniMax H3's
 structured form (prompt-forge's ``h3`` contract). One picture, one call, one prompt.
 
-Pure, like ``refine_service``: a completer in, a dict out, checked with a fake completer.
+Pure, like ``refine_service``: a completer in, a dict out, checked with a fake completer. What
+the writer is told is the ``motion.*`` model prompts (``model_prompts/motion/``), and prompt-forge's
+system prompt with the ``forge.*`` ones as its parts.
 """
 
 from __future__ import annotations
@@ -14,47 +16,35 @@ from __future__ import annotations
 from prompt_forge import parse_variations, system_prompt
 from sprite_workbench.web.errors import Invalid
 
+from ..model_prompts import Render, forge_parts
+
 MAX_STILL = 4000
 MAX_NOTE = 2000
 MAX_RULES = 2000
 
 
-def build_messages(*, still_prompt: str, note: str = "", rules: str = "") -> list[dict[str, str]]:
-    lines = [
-        "This clip is image-to-video: its first frame is a finished still picture, made from "
-        "the image prompt below. Write the prompt for the clip that starts from that picture.",
-        "Keep the subject, outfit, palette, art style and framing the image prompt describes, "
-        "word for word where you can; the clip must open on exactly that picture. Add what moves, "
-        "how the camera moves and what is heard.",
-        "",
-        "Image prompt of the still:",
-        "",
-        still_prompt.strip(),
-    ]
+def build_messages(
+    *, still_prompt: str, note: str = "", rules: str = "", prompts: Render
+) -> list[dict[str, str]]:
+    parts = [prompts("motion.still", still=still_prompt.strip())]
     if note.strip():
-        lines += [
-            "",
-            "What should happen in the clip (from the user; it wins over your own ideas):",
-            "",
-            note.strip(),
-        ]
+        parts.append(prompts("motion.note", note=note.strip()))
     if rules.strip():
-        lines += [
-            "",
-            "Rules from the user. Follow them; if a rule excludes something, leave it out "
-            'entirely rather than writing it as a negation (not "no wings").',
-            "",
-            rules.strip(),
-        ]
-    lines += ["", "Produce exactly 1 variation prompt."]
+        parts.append(prompts("motion.rules", rules=rules.strip()))
+    parts.append(prompts("motion.count"))
     return [
-        {"role": "system", "content": system_prompt("h3", count=1)},
-        {"role": "user", "content": "\n".join(lines)},
+        {"role": "system", "content": system_prompt("h3", count=1, parts=forge_parts(prompts))},
+        {"role": "user", "content": "\n\n".join(parts)},
     ]
 
 
-def write_motion(completer, *, still_prompt: str, note: str = "", rules: str = "") -> dict:
-    """``{label, prompt}``: the clip prompt for a picture made from ``still_prompt``."""
+def write_motion(
+    completer, *, still_prompt: str, note: str = "", rules: str = "", prompts: Render
+) -> dict:
+    """``{label, prompt}``: the clip prompt for a picture made from ``still_prompt``.
+
+    ``prompts`` renders the model prompts (``motion.*``, and ``forge.*`` for the system prompt).
+    """
     if not still_prompt.strip():
         raise Invalid("motion.no_prompt", "the picture has no prompt to start from")
     if len(still_prompt) > MAX_STILL:
@@ -71,7 +61,9 @@ def write_motion(completer, *, still_prompt: str, note: str = "", rules: str = "
         raise Invalid(
             "motion.rules_too_long", "the rules are longer than {max} characters", max=MAX_RULES
         )
-    reply = completer.complete(build_messages(still_prompt=still_prompt, note=note, rules=rules))
+    reply = completer.complete(
+        build_messages(still_prompt=still_prompt, note=note, rules=rules, prompts=prompts)
+    )
     try:
         written = parse_variations(reply, expected=1)
     except ValueError:

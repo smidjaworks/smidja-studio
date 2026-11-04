@@ -3,13 +3,15 @@ only that changed, and keep going. Each answer is the whole prompt as it now sta
 can show it against the text it started from and use it as it is.
 
 The thread lives on the page; every call carries it, so nothing is kept here. Pure, like
-refine_service: a completer in, a dict out, checked with a fake completer.
+refine_service: a completer in, a dict out, checked with a fake completer. What the writer is
+told is the ``chat.*`` model prompts (``model_prompts/chat/``).
 """
 
 from __future__ import annotations
 
 from sprite_workbench.web.errors import Invalid
 
+from ..model_prompts import Render, json_reply
 from .llm_reply import reply_object, same_words
 from .refine_service import MAX_PROMPT
 
@@ -17,36 +19,21 @@ MAX_ASK = 1000
 MAX_TURNS = 12
 MAX_RULES = 2000
 
-SYSTEM = (
-    "You edit one prompt for {target}, {kind} generator, exactly as the user asks. "
-    "You are given the prompt, the changes asked for so far with the prompt each produced, "
-    "and the change asked for now.\n"
-    "Rules:\n"
-    "- Change only what the user asks for now. Every other word stays as it is in the latest "
-    "prompt, in the same order; do not reword, shorten, reorder or improve anything else.\n"
-    "- Keep the prompt's style and form; do not add commentary, quotes or labels to it.\n"
-    "- Respect the RULES the user gave, if any.\n"
-    "- If the change cannot be made or is already there, return the latest prompt unchanged and "
-    "say why in the note.\n"
-    "Answer with one JSON object and nothing else: "
-    '{{"prompt": "<the whole edited prompt>", "note": "<one short sentence: what you changed>"}}'
-)
-
-_KIND = {"h3": "a video", "music": "a music"}
-
 
 def build_messages(
-    *, prompt: str, ask: str, turns: list[dict], target: str, rules: str = ""
+    *, prompt: str, ask: str, turns: list[dict], target: str, rules: str = "", prompts: Render
 ) -> list[dict[str, str]]:
-    parts = [f"PROMPT:\n{prompt.strip()}"]
+    parts = [prompts("chat.prompt", prompt=prompt.strip())]
     for at, turn in enumerate(turns, start=1):
         parts.append(
-            f"CHANGE {at} ASKED:\n{turn['ask'].strip()}\nPROMPT AFTER CHANGE {at}:\n{turn['prompt'].strip()}"
+            prompts("chat.turn", at=at, ask=turn["ask"].strip(), prompt=turn["prompt"].strip())
         )
     if rules.strip():
-        parts.append(f"RULES (apply to every prompt):\n{rules.strip()}")
-    parts.append(f"CHANGE ASKED NOW:\n{ask.strip()}")
-    system = SYSTEM.format(target=target or "the model", kind=_KIND.get(target, "an image"))
+        parts.append(prompts("chat.rules", rules=rules.strip()))
+    parts.append(prompts("chat.ask", ask=ask.strip()))
+    # The generator's kind is a variant per target model: an image unless the target has its own.
+    system = prompts("chat.system", target=target or "the model", kind=prompts("chat.kind", target))
+    system += "\n" + json_reply(prompts, "chat.reply")
     return [{"role": "system", "content": system}, {"role": "user", "content": "\n\n".join(parts)}]
 
 
@@ -95,17 +82,21 @@ def edit(
     turns: list[dict] | None = None,
     target: str = "",
     rules: str = "",
+    prompts: Render,
 ) -> dict:
     """``{prompt, note, unchanged, format_note}``: the prompt with the asked change made.
 
     ``turns`` are the earlier changes of this thread, ``{ask, prompt}`` each, oldest first; the
     answer builds on the last of them. ``unchanged`` compares it with that latest prompt.
+    ``prompts`` renders the model prompts (``chat.*``).
     """
     turns = turns or []
     _check(prompt=prompt, ask=ask, turns=turns, rules=rules)
     latest = turns[-1]["prompt"] if turns else prompt
     reply = completer.complete(
-        build_messages(prompt=prompt, ask=ask, turns=turns, target=target, rules=rules)
+        build_messages(
+            prompt=prompt, ask=ask, turns=turns, target=target, rules=rules, prompts=prompts
+        )
     )
     loaded = reply_object(reply)
     format_note = ""
