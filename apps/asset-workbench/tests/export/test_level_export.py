@@ -201,15 +201,18 @@ def test_the_live_link_writes_the_level_on_every_save(workbench, tmp_path):
     )
     (game / "project.godot").unlink()
     _, lost = post_json(workbench.base, "/levels/save", {"area_id": area, "markers": []})
-    assert "project.godot" in lost["exported"]["error"]["message"]
+    assert lost["exported"]["error"]["code"] == "export.not_engine_project"
+    assert lost["exported"]["error"]["params"]["engine"] == "Godot"
 
 
 def test_a_folder_that_is_not_a_godot_game_is_refused(workbench, tmp_path):
     area = _level(workbench)
+    game = _game(tmp_path)
     for body, why in (
-        ({"folder": str(tmp_path)}, "project.godot"),
+        ({"folder": str(tmp_path)}, "is not a Godot project's folder"),
+        ({"folder": str(game), "engine": "unity"}, "engine must be one of godot"),
         ({"folder": ""}, "choose the game's folder"),
-        ({"folder": str(_game(tmp_path)), "conflicts": "maybe"}, "conflicts is one of"),
+        ({"folder": str(game), "conflicts": "maybe"}, "conflicts is one of"),
     ):
         status, answer = post_json(workbench.base, "/levels/export", {"area_id": area, **body})
         assert status == 400 and why in json.dumps(answer), answer

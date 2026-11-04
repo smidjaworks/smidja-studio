@@ -518,8 +518,7 @@ ErrorCode:
     - export.which_unknown
     - export.conflicts_unknown
     - export.no_folder
-    - export.no_godot_folder
-    - export.not_godot
+    - export.not_engine_project
     - frameset.bad_name
     - frameset.name_reserved
     - frameset.order_unknown

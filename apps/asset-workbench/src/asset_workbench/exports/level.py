@@ -42,27 +42,37 @@ from ..services.catalog_assign import manifest_of
 from ..services.catalog_links import known_project, set_named
 from .engines import ENGINES
 
-# The engine a level is written for, until the page offers another.
+# The engine a level is written for when none is named (the live link's, too).
 LEVEL_ENGINE = "godot"
 
 
-def _writer() -> LevelWriter:
-    return ENGINES.writer(LEVEL_ENGINE, "level")
+def level_engines() -> tuple[str, ...]:
+    """The engines whose adapter writes levels."""
+    return ENGINES.names("level")
 
 
-def game_folder(folder: str) -> Path:
+def _writer(engine: str) -> LevelWriter:
+    if engine not in level_engines():
+        raise Invalid(
+            "export.engine_unknown",
+            "engine must be one of {allowed}",
+            allowed=", ".join(level_engines()),
+        )
+    return ENGINES.writer(engine, "level")
+
+
+def game_folder(folder: str, engine: str = LEVEL_ENGINE) -> Path:
     """The game's folder, which must be the engine's project (for Godot: hold ``project.godot``)."""
     text = (folder or "").strip()
     if not text:
-        raise Invalid(
-            "export.no_godot_folder", "choose the game's folder: the one holding project.godot"
-        )
+        raise Invalid("export.no_folder", "choose the game's folder")
     root = Path(text).expanduser()
-    if not ENGINES[LEVEL_ENGINE].recognises(root):
+    if not ENGINES[engine].recognises(root):
         raise Invalid(
-            "export.not_godot",
-            "{path} has no project.godot: choose a Godot project's folder",
+            "export.not_engine_project",
+            "{path} is not a {engine} project's folder",
             path=root,
+            engine=ENGINES[engine].label,
         )
     return root
 
@@ -312,31 +322,35 @@ def files_for(
     area_id: str,
     picture_of: Callable[[dict | None], Path | None],
     entry_of: Callable[[str], dict | None],
+    engine: str = LEVEL_ENGINE,
 ) -> FileSet:
     """The level as files under the game folder, the scene first, and what was held back."""
-    writer = _writer()
+    writer = _writer(engine)
     neutral, pictures = gather(snapshot, level, area_id, picture_of, entry_of, writer.pictures)
     written = writer.render(neutral)
     files = {**pictures.files, **{p: text.encode() for p, text in written.files.items()}}
     return FileSet(files=files, held=pictures.held, primary=written.primary)
 
 
-def _target(folder: str, files: FileSet) -> GameFolder:
+def _target(folder: str, files: FileSet, engine: str) -> GameFolder:
     """The game's folder, with the level's ledger beside its scene."""
     return GameFolder(
-        game_folder(folder), ledger=f"{files.primary.rsplit('/', 1)[0]}/.workbench.json"
+        game_folder(folder, engine), ledger=f"{files.primary.rsplit('/', 1)[0]}/.workbench.json"
     )
 
 
-def plan(folder: str, files: FileSet) -> dict:
+def plan(folder: str, files: FileSet, engine: str = LEVEL_ENGINE) -> dict:
     """What a write would do to each file, without writing."""
-    return {**_target(folder, files).plan(files), "scene": _writer().reference(files.primary)}
+    return {
+        **_target(folder, files, engine).plan(files),
+        "scene": _writer(engine).reference(files.primary),
+    }
 
 
-def write(folder: str, files: FileSet, conflicts: str = "ask") -> dict:
+def write(folder: str, files: FileSet, conflicts: str = "ask", engine: str = LEVEL_ENGINE) -> dict:
     """Write the level into the game. A file changed in the game stops the write (``ask``), is left
     as it is (``keep``) or is written over (``replace``). Answers the plan and what was written."""
     return {
-        **_target(folder, files).write(files, conflicts),
-        "scene": _writer().reference(files.primary),
+        **_target(folder, files, engine).write(files, conflicts),
+        "scene": _writer(engine).reference(files.primary),
     }
