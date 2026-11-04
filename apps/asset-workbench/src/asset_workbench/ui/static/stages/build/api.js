@@ -28,12 +28,14 @@ export function onExists(fn) {
   exists = fn;
   return () => { if (exists === fn) exists = null; };
 }
-async function post(url, payload, headers = {}) {
+// `signal` aborts a request whose answer the page no longer wants (a preview it has moved past).
+async function post(url, payload, headers = {}, signal = undefined) {
   const send = (more) =>
     fetch(url, {
       method: "POST",
       headers: { "Content-Type": "application/json", ...extraHeaders(), ...headers, ...more },
       body: JSON.stringify(payload),
+      signal,
     });
   let response = await send({});
   if (response.ok) return response;
@@ -61,8 +63,8 @@ export function askFirst(question) {
   return ask ? Promise.resolve(ask(question)) : Promise.resolve(true);
 }
 
-export async function postJson(url, payload, headers) {
-  return (await post(url, payload, headers)).json();
+export async function postJson(url, payload, headers = {}, signal = undefined) {
+  return (await post(url, payload, headers, signal)).json();
 }
 
 async function putJson(url, payload) {
@@ -111,11 +113,12 @@ export const edit = {
   // `layout` is the set's layer layout, sent when it changed (null leaves the kept one).
   keep: (frames, revision = null, layout = null) =>
     postJson(BUILD + "/edit/work", layout ? { frames, revision, layout } : { frames, revision }),
-  resized: (index, frames, size, revision = null) =>
-    postJson(BUILD + "/edit/resize", { index, frames, size, revision }),
+  // The two looks below are dropped when the page moves past them: `signal` aborts the request.
+  resized: (index, frames, size, revision = null, signal = undefined) =>
+    postJson(BUILD + "/edit/resize", { index, frames, size, revision }, {}, signal),
   // The character's height in every frame, and with `normalise` knobs the scale each would get.
-  size: (frames, normalise = null, revision = null) =>
-    postJson(BUILD + "/edit/size", { frames, normalise, revision }),
+  size: (frames, normalise = null, revision = null, signal = undefined) =>
+    postJson(BUILD + "/edit/size", { frames, normalise, revision }, {}, signal),
   sourceUrl: (index, w, v) => `${BUILD}/edit/source/${index}${query({ w, v })}`,
 };
 
