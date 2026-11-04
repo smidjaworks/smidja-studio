@@ -92,3 +92,33 @@ def test_the_grid_sheet_offers_cell_sizes_and_draws_its_cells(workbench, page, t
     page.get_by_role("option", name=re.compile("a size of mine")).click()
     page.get_by_label("size").fill("100x110")
     expect(page.locator(".stats").first).to_contain_text("100×110 cells")
+
+
+def test_the_strip_menu_stays_open_until_the_page_is_scrolled(workbench, page, tmp_path):
+    dot_sheet(workbench, tmp_path, [14 + 9 * i for i in range(6)], "slide")
+    open_stage(page, workbench, "animate")
+    tiles = page.locator(".sheet-strip .tile")
+    expect(tiles).to_have_count(6)
+    menu = page.get_by_role("menu", name="the frames picked")
+
+    # Opening it may settle the page under it; it stays.
+    tiles.nth(2).click(button="right")
+    expect(menu).to_be_visible()
+    page.wait_for_timeout(300)
+    expect(menu).to_be_visible()
+
+    # The wheel outside it closes it (beside the menu: it opens left of the press near the edge).
+    box = menu.bounding_box()
+    width = page.viewport_size["width"]
+    page.mouse.move(5 if box["x"] > 20 else width - 5, box["y"] + box["height"] / 2)
+    page.mouse.wheel(0, 200)
+    expect(menu).to_have_count(0)
+
+    # So does the page scrolling once it is open.
+    tiles.nth(2).click(button="right")
+    expect(menu).to_be_visible()
+    page.wait_for_timeout(300)
+    page.evaluate(
+        "() => { const main = document.querySelector('.work-main'); main.scrollTop = main.scrollTop > 0 ? 0 : 50; }"
+    )
+    expect(menu).to_have_count(0)
