@@ -73,6 +73,9 @@ dependencies = [
     { name = "alembic" },
     { name = "comfy-batch" },
     { name = "contact-sheet" },
+    { name = "export-godot" },
+    { name = "export-model" },
+    { name = "export-unity" },
     { name = "fastapi" },
     { name = "keyring" },
     { name = "pillow" },
@@ -103,6 +106,9 @@ requires-dist = [
     { name = "alembic", specifier = ">=1.13" },
     { name = "comfy-batch", editable = "../../tools/comfy-batch" },
     { name = "contact-sheet", editable = "../../tools/contact-sheet" },
+    { name = "export-godot", editable = "../../libs/export-godot" },
+    { name = "export-model", editable = "../../libs/export-model" },
+    { name = "export-unity", editable = "../../libs/export-unity" },
     { name = "fastapi", specifier = ">=0.121.0,<0.140" },
     { name = "keyring", specifier = ">=25.0.0" },
     { name = "pillow", specifier = ">=11.0.0" },
@@ -541,6 +547,61 @@ sdist = { url = "https://files.pythonhosted.org/packages/bf/89/780e11f9588d9e712
 wheels = [
     { url = "https://files.pythonhosted.org/packages/ab/84/02fc1827e8cdded4aa65baef11296a9bbe595c474f0d6d758af082d849fd/execnet-2.1.2-py3-none-any.whl", hash = "sha256:67fba928dd5a544b783f6056f449e5e3931a5c378b128bc18501f7ea79e296ec", size = 40708 },
 ]
+
+[[package]]
+name = "export-aseprite"
+version = "1.0.0"
+source = { editable = "../../libs/export-aseprite" }
+dependencies = [
+    { name = "export-model" },
+]
+
+[package.metadata]
+requires-dist = [{ name = "export-model", editable = "../../libs/export-model" }]
+
+[package.metadata.requires-dev]
+dev = [{ name = "pytest", specifier = ">=8.3.0" }]
+
+[[package]]
+name = "export-godot"
+version = "1.0.0"
+source = { editable = "../../libs/export-godot" }
+dependencies = [
+    { name = "export-model" },
+]
+
+[package.metadata]
+requires-dist = [{ name = "export-model", editable = "../../libs/export-model" }]
+
+[package.metadata.requires-dev]
+dev = [{ name = "pytest", specifier = ">=8.3.0" }]
+
+[[package]]
+name = "export-model"
+version = "1.0.0"
+source = { editable = "../../libs/export-model" }
+
+[package.metadata]
+
+[package.metadata.requires-dev]
+dev = [
+    { name = "jsonschema", specifier = ">=4.23.0" },
+    { name = "pytest", specifier = ">=8.3.0" },
+]
+
+[[package]]
+name = "export-unity"
+version = "1.0.0"
+source = { editable = "../../libs/export-unity" }
+dependencies = [
+    { name = "export-model" },
+]
+
+[package.metadata]
+requires-dist = [{ name = "export-model", editable = "../../libs/export-model" }]
+
+[package.metadata.requires-dev]
+dev = [{ name = "pytest", specifier = ">=8.3.0" }]
 
 [[package]]
 name = "fastapi"
@@ -1784,6 +1845,10 @@ name = "sprite-packer"
 version = "1.0.0"
 source = { editable = "../../tools/sprite-packer" }
 dependencies = [
+    { name = "export-aseprite" },
+    { name = "export-godot" },
+    { name = "export-model" },
+    { name = "export-unity" },
     { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
     { name = "numpy", version = "2.5.3", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
     { name = "pillow" },
@@ -1791,6 +1856,10 @@ dependencies = [
 
 [package.metadata]
 requires-dist = [
+    { name = "export-aseprite", editable = "../../libs/export-aseprite" },
+    { name = "export-godot", editable = "../../libs/export-godot" },
+    { name = "export-model", editable = "../../libs/export-model" },
+    { name = "export-unity", editable = "../../libs/export-unity" },
     { name = "numpy", specifier = ">=2.1.0" },
     { name = "pillow", specifier = ">=11.0.0" },
 ]

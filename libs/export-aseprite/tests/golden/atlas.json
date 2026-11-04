@@ -1,0 +1,135 @@
+{
+  "sheet": {
+    "file": "fox.png",
+    "width": 96,
+    "height": 64,
+    "layout": "packed"
+  },
+  "frames": [
+    {
+      "name": "walk_1",
+      "file": "walk_1.png",
+      "index": 0,
+      "x": 0,
+      "y": 0,
+      "w": 32,
+      "h": 32,
+      "source": {
+        "w": 32,
+        "h": 32,
+        "offset_x": 0,
+        "offset_y": 0
+      }
+    },
+    {
+      "name": "walk_2",
+      "file": "walk_2.png",
+      "index": 1,
+      "x": 32,
+      "y": 0,
+      "w": 20,
+      "h": 28,
+      "source": {
+        "w": 32,
+        "h": 32,
+        "offset_x": 6,
+        "offset_y": 2
+      },
+      "data": {
+        "pivot": [
+          16,
+          30
+        ]
+      }
+    },
+    {
+      "name": "walk_3",
+      "file": "walk_3.png",
+      "index": 2,
+      "x": 52,
+      "y": 0,
+      "w": 32,
+      "h": 32,
+      "source": {
+        "w": 32,
+        "h": 32,
+        "offset_x": 0,
+        "offset_y": 0
+      }
+    },
+    {
+      "name": "walk_3",
+      "file": "walk_3.png",
+      "index": 3,
+      "x": 0,
+      "y": 32,
+      "w": 30,
+      "h": 32,
+      "source": {
+        "w": 32,
+        "h": 32,
+        "offset_x": 1,
+        "offset_y": 0
+      }
+    },
+    {
+      "name": "walk_2~h",
+      "file": "walk_2~h.png",
+      "index": 4,
+      "x": 32,
+      "y": 32,
+      "w": 20,
+      "h": 28,
+      "source": {
+        "w": 32,
+        "h": 32,
+        "offset_x": 6,
+        "offset_y": 2
+      },
+      "mirror_of": 1,
+      "flip": "h"
+    }
+  ],
+  "animations": [
+    {
+      "name": "idle",
+      "frames": [
+        0,
+        1,
+        2
+      ],
+      "durations": [
+        125,
+        125,
+        125
+      ],
+      "loop": 0
+    },
+    {
+      "name": "run",
+      "frames": [
+        3,
+        4,
+        2,
+        4
+      ],
+      "durations": [
+        80,
+        80,
+        120,
+        80
+      ],
+      "loop": 0
+    },
+    {
+      "name": "hurt",
+      "frames": [
+        1
+      ],
+      "durations": [
+        300
+      ],
+      "loop": 2
+    }
+  ]
+}

@@ -1,0 +1,76 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://smidja.studio/schema/export-model/1/sheet.schema.json",
+  "title": "Sheet",
+  "description": "A packed sprite sheet in no engine's words: the atlas sprite-packer writes beside its png. Pixels, y down, origin at the sheet's top left. Other keys (settings, a frame's data, a mirrored copy's mirror_of) are kept and ignored by the adapters.",
+  "type": "object",
+  "required": ["sheet", "frames"],
+  "properties": {
+    "sheet": {
+      "type": "object",
+      "required": ["file", "width", "height"],
+      "properties": {
+        "file": { "type": "string", "minLength": 1, "description": "The png's name, beside the atlas." },
+        "width": { "type": "integer", "minimum": 1 },
+        "height": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "frames": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/frame" }
+    },
+    "animations": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/animation" }
+    }
+  },
+  "$defs": {
+    "frame": {
+      "type": "object",
+      "required": ["name", "x", "y", "w", "h", "source"],
+      "properties": {
+        "name": { "type": "string" },
+        "file": { "type": "string" },
+        "x": { "type": "integer", "minimum": 0 },
+        "y": { "type": "integer", "minimum": 0 },
+        "w": { "type": "integer", "minimum": 1 },
+        "h": { "type": "integer", "minimum": 1 },
+        "source": {
+          "type": "object",
+          "description": "The frame it was cut from: its full size, and where the trimmed rectangle sat in it.",
+          "required": ["w", "h", "offset_x", "offset_y"],
+          "properties": {
+            "w": { "type": "integer", "minimum": 1 },
+            "h": { "type": "integer", "minimum": 1 },
+            "offset_x": { "type": "integer", "minimum": 0 },
+            "offset_y": { "type": "integer", "minimum": 0 }
+          }
+        }
+      }
+    },
+    "animation": {
+      "type": "object",
+      "required": ["name", "frames", "durations", "loop"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "frames": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "integer", "minimum": 0 },
+          "description": "Indices into frames, in the order they play; one may repeat."
+        },
+        "durations": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "integer", "minimum": 1 },
+          "description": "Milliseconds, one per played frame."
+        },
+        "loop": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "How many times it plays; 0 is forever."
+        }
+      }
+    }
+  }
+}

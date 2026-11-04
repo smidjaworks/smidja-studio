@@ -1,0 +1,86 @@
+[gd_scene load_steps=9 format=3]
+
+[ext_resource type="Texture2D" path="res://bg/sky.png" id="1"]
+[ext_resource type="Texture2D" path="res://bg/near.png" id="2"]
+[ext_resource type="TileSet" path="res://tilesets/woods.tres" id="3"]
+[ext_resource type="Texture2D" path="res://props/crate.png" id="4"]
+[ext_resource type="SpriteFrames" path="res://moss_imp/idle.tres" id="5"]
+[ext_resource type="Texture2D" path="res://props/vines.png" id="6"]
+[ext_resource type="Texture2D" path="res://bg/mist.png" id="7"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_1"]
+size = Vector2(20.0, 15.0)
+
+[node name="WhisperingWoods1-1" type="Node2D"]
+
+[node name="Sky" type="Parallax2D" parent="."]
+scroll_scale = Vector2(0.05, 1.0)
+repeat_size = Vector2(320.0, 0.0)
+repeat_times = 3
+
+[node name="Picture" type="Sprite2D" parent="Sky"]
+texture = ExtResource("1")
+centered = false
+scale = Vector2(0.5, 0.5)
+
+[node name="NearTrees" type="Parallax2D" parent="."]
+scroll_scale = Vector2(0.8, 1.0)
+
+[node name="Picture" type="Sprite2D" parent="NearTrees"]
+texture = ExtResource("2")
+centered = false
+
+[node name="Ground" type="TileMapLayer" parent="."]
+tile_map_data = PackedByteArray(0, 0, 0, 0, 21, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 21, 0, 0, 0, 2, 0, 0, 0, 0, 0)
+tile_set = ExtResource("3")
+scale = Vector2(2.0, 2.0)
+
+[node name="Crate" type="StaticBody2D" parent="."]
+position = Vector2(100.0, 288.0)
+
+[node name="Shape" type="CollisionShape2D" parent="Crate"]
+position = Vector2(0.0, -7.5)
+shape = SubResource("RectangleShape2D_1")
+
+[node name="Picture" type="Sprite2D" parent="Crate"]
+texture = ExtResource("4")
+offset = Vector2(0.0, -15.0)
+scale = Vector2(0.5, 0.5)
+
+[node name="MossImp" type="AnimatedSprite2D" parent="."]
+position = Vector2(300.0, 296.0)
+scale = Vector2(0.08, 0.08)
+sprite_frames = ExtResource("5")
+animation = &"idle"
+autoplay = "idle"
+offset = Vector2(0.0, -306.0)
+flip_h = true
+
+[node name="MossImp2" type="AnimatedSprite2D" parent="."]
+position = Vector2(600.0, 296.0)
+scale = Vector2(1.0, 1.0)
+sprite_frames = ExtResource("5")
+animation = &"idle"
+autoplay = "idle"
+
+[node name="Vines" type="Sprite2D" parent="."]
+position = Vector2(50.0, 100.0)
+texture = ExtResource("6")
+offset = Vector2(0.0, -30.0)
+flip_h = true
+
+[node name="Mist" type="Parallax2D" parent="."]
+scroll_scale = Vector2(1.0, 1.0)
+
+[node name="Picture" type="Sprite2D" parent="Mist"]
+texture = ExtResource("7")
+centered = false
+
+[node name="Spawn" type="Marker2D" parent="."]
+position = Vector2(32.0, 288.0)
+
+[node name="Camera2D" type="Camera2D" parent="."]
+limit_left = 0
+limit_top = 0
+limit_right = 1920
+limit_bottom = 360

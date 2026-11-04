@@ -4,11 +4,13 @@ workbench-export writes it.
 - ``bundle.py``: chosen images as a zip or into a folder, and the contact sheet.
 - ``handoff.py``: the catalog's work items for an artist, as Markdown or CSV.
 - ``game.py``: the catalog's finished animations, packed into a game's folder.
-- ``level.py``: a level as a Godot scene and every file it loads.
+- ``level.py``: a level gathered in no engine's words, written by its engine's adapter (Godot).
 - ``board/``: a board as one zip, a module per format (``@board_format``).
+- ``engines.py``: the engines the exports write for, a registry of export adapters.
 
 A new export is a module here that reads what it needs (the snapshot, the registry, the
-gallery), makes each file's bytes (the engine formats are sprite-packer's), and answers a
+gallery), makes each file's bytes (an engine's format is its adapter's, ``libs/export-<engine>``,
+an ``export_model.Adapter``), and answers a
 ``workbench_export.FileSet``: the files and what it held back, and why. Writing into a game's
 folder goes through ``workbench_export.GameFolder``, which plans each file first and keeps
 what its owner changed there; never write into a user's folder by hand. Give it a route pair,

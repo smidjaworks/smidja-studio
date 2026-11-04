@@ -1,0 +1,27 @@
+[project]
+name = "export-model"
+version = "1.0.0"
+description = "What an export says in no engine's words: a packed sheet as a versioned model with a JSON Schema, and the adapter an engine plugs in through"
+license = "MIT"
+readme = "README.md"
+authors = [
+    { name = "ppincak", email = "peter.pincak@hotmail.com" }
+]
+requires-python = ">=3.11"
+# Standard library only: the schema is checked in the tests, never at run time.
+dependencies = []
+
+[dependency-groups]
+dev = [
+    "jsonschema>=4.23.0",
+    "pytest>=8.3.0",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.uv]
+# This machine sits behind a TLS-inspecting proxy, so uv must trust the
+# system certificate store rather than its own bundled roots.
+native-tls = true

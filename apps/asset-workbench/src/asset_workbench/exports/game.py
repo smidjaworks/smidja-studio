@@ -33,7 +33,7 @@ from pathlib import Path
 
 from PIL import Image
 
-from sprite_packer import whole_sheet
+from export_model import whole_sheet
 from sprite_workbench import anchors
 from sprite_workbench.pack import PackStage
 from sprite_workbench.size import DEFAULT_FLAG
@@ -46,8 +46,8 @@ from ..services.catalog_assign import fps_of
 from ..services.catalog_links import known_project, set_named
 from ..services.character_sizes import measures
 from ..services.registry import Registry
+from .engines import PLAIN, sheet_engines, sheet_suffixes
 
-ENGINES = {"godot": (".tres",), "unity": (".png.meta",), "plain": ()}
 # Which statuses a sheet must have reached, by the dialog's "which".
 WHICH = {
     "approved": ("approved",),
@@ -66,9 +66,11 @@ _STATE = {
 
 def _options(body: dict) -> dict:
     engine = body.get("engine") or "godot"
-    if engine not in ENGINES:
+    if engine not in sheet_engines():
         raise Invalid(
-            "export.engine_unknown", "engine must be one of {allowed}", allowed=", ".join(ENGINES)
+            "export.engine_unknown",
+            "engine must be one of {allowed}",
+            allowed=", ".join(sheet_engines()),
         )
     which = body.get("which") or "approved"
     if which not in WHICH:
@@ -240,7 +242,7 @@ def plan(
             "owner": owner,
             "animation": kind.get("name", ""),
             "direction": animation.get("direction", ""),
-            "files": [".png", ".json", *ENGINES[opts["engine"]]],
+            "files": sheet_suffixes(opts["engine"], sheet_id),
             "size": "",
             "frames": 0,
             "state": _STATE.get(animation["status"], animation["status"]),
@@ -465,7 +467,7 @@ def export(
             knobs = {
                 "mode": "grid",
                 "frame_data": opts["frame_data"],
-                "exports": [] if opts["engine"] == "plain" else [opts["engine"]],
+                "exports": [] if opts["engine"] == PLAIN else [opts["engine"]],
             }
             stage = PackStage(row["folder"])
             stage.save(knobs, output, force=True, animations=_animations(row, stage.paths))

@@ -1,0 +1,115 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://smidja.studio/schema/export-model/1/level.schema.json",
+  "title": "Level",
+  "description": "A 2D level in no engine's words. Pixels, y down, origin at the level's top left. Every file it names (picture, sheet) is a '/' path under the game's folder the host has chosen and writes; the adapter adds its own files under folder.",
+  "type": "object",
+  "required": ["version", "name", "folder", "size", "layers", "tiles", "sheets", "sprites", "props"],
+  "properties": {
+    "version": { "const": 1 },
+    "name": { "type": "string", "description": "The level's name as a person reads it." },
+    "folder": { "$ref": "#/$defs/path", "description": "Where the level's files live under the game's folder." },
+    "size": { "$ref": "#/$defs/pair" },
+    "layers": {
+      "type": "array",
+      "description": "The drawn backgrounds, back to front; front ones are drawn over the sprites.",
+      "items": {
+        "type": "object",
+        "required": ["name", "picture", "width", "scroll", "scale", "repeat", "front"],
+        "properties": {
+          "name": { "type": "string" },
+          "picture": { "$ref": "#/$defs/path" },
+          "width": { "type": "integer", "minimum": 1, "description": "The picture's width before scale." },
+          "scroll": { "type": "number", "description": "How fast it scrolls against the camera: 0 stands still, 1 moves with the level." },
+          "scale": { "type": "number", "exclusiveMinimum": 0 },
+          "repeat": { "type": "boolean" },
+          "front": { "type": "boolean" }
+        }
+      }
+    },
+    "tiles": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "id", "picture", "tile", "grid", "solid", "one_way", "scale", "cells"],
+        "properties": {
+          "name": { "type": "string" },
+          "id": { "type": "string", "pattern": "^[a-z0-9_-]+$", "description": "A file-safe name the host gave the layer." },
+          "picture": { "$ref": "#/$defs/path" },
+          "tile": { "$ref": "#/$defs/pair", "description": "One tile's width and height on the picture." },
+          "grid": { "$ref": "#/$defs/pair", "description": "Columns and rows of tiles on the picture." },
+          "solid": { "type": "array", "items": { "$ref": "#/$defs/pair0" }, "description": "The tiles that collide, as [atlas_x, atlas_y]." },
+          "one_way": { "type": "boolean", "description": "Solid tiles are stood on from above only." },
+          "scale": { "type": "number", "exclusiveMinimum": 0 },
+          "cells": {
+            "type": "array",
+            "items": { "type": "array", "items": { "type": "integer" }, "minItems": 4, "maxItems": 4 },
+            "description": "[x, y, atlas_x, atlas_y], in tiles."
+          }
+        }
+      }
+    },
+    "sheets": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["picture", "atlas", "fps"],
+        "properties": {
+          "picture": { "$ref": "#/$defs/path" },
+          "atlas": { "$ref": "sheet.schema.json" },
+          "fps": { "type": "number", "exclusiveMinimum": 0, "description": "The rate a sheet without animations plays at." }
+        }
+      }
+    },
+    "sprites": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "sheet", "animation", "x", "y", "scale", "flip", "pivot", "frame"],
+        "properties": {
+          "name": { "type": "string" },
+          "sheet": { "$ref": "#/$defs/path", "description": "A sheet's picture." },
+          "animation": { "type": ["string", "null"], "description": "The animation it plays; one the sheet lacks, or none, plays its first." },
+          "x": { "type": "number" },
+          "y": { "type": "number" },
+          "scale": { "type": "number", "exclusiveMinimum": 0 },
+          "flip": { "type": "boolean" },
+          "pivot": { "type": "array", "items": { "type": "number" }, "minItems": 2, "maxItems": 2, "description": "The point of the first frame that stands on (x, y)." },
+          "frame": { "$ref": "#/$defs/pair", "description": "The first frame's full size." }
+        }
+      }
+    },
+    "props": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "picture", "x", "y", "w", "h", "scale", "flip", "front", "solid"],
+        "properties": {
+          "name": { "type": "string" },
+          "picture": { "$ref": "#/$defs/path" },
+          "x": { "type": "number" },
+          "y": { "type": "number" },
+          "w": { "type": "integer", "minimum": 1 },
+          "h": { "type": "integer", "minimum": 1 },
+          "scale": { "type": "number", "exclusiveMinimum": 0 },
+          "flip": { "type": "boolean" },
+          "front": { "type": "boolean" },
+          "solid": { "type": "boolean" }
+        }
+      }
+    },
+    "markers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "x", "y"],
+        "properties": { "name": { "type": "string" }, "x": { "type": "number" }, "y": { "type": "number" } }
+      }
+    }
+  },
+  "$defs": {
+    "path": { "type": "string", "minLength": 1, "pattern": "^[^/\\\\:][^\\\\:]*$", "description": "A '/' path under the game's folder." },
+    "pair": { "type": "array", "items": { "type": "integer", "minimum": 1 }, "minItems": 2, "maxItems": 2 },
+    "pair0": { "type": "array", "items": { "type": "integer", "minimum": 0 }, "minItems": 2, "maxItems": 2 }
+  }
+}

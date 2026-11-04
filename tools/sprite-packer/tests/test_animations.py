@@ -4,8 +4,9 @@ import re
 import pytest
 from PIL import Image
 
+from export_aseprite import sheet_json as aseprite_json
+from export_godot import sprite_frames as godot_sprite_frames
 from sprite_packer import check_animations, set_animations, whole_sheet
-from sprite_packer.engines import aseprite_json, godot_sprite_frames
 from sprite_packer.sheet import write_sheet
 
 IDLE = {"name": "idle", "frames": [0, 1, 2], "durations": [125, 125, 125], "loop": 0}

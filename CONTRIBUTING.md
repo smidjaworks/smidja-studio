@@ -168,7 +168,10 @@ Copy the shape above. The details that are easy to miss:
 - The chain tools stay standalone: no tool depends on a sibling. The two
   exceptions are the workbenches, which point at the libraries they drive
   with `[tool.uv.sources]` path entries — a new tool does not get to do that
-  unless it, too, is a consumer rather than a stage.
+  unless it, too, is a consumer rather than a stage. The one library a tool may
+  take is an export adapter (`libs/export-model` and `libs/export-<engine>`):
+  sprite-packer's `--export` writes through them, so an engine's format lives
+  in one place. Nothing else.
 - `examples/` holds `README.md`, an `input/` of committed sample images, a
   `run.ps1` and a matching `run.sh` that run every command in that README, and a
   `result/` only where the output is a picture worth looking at. The runners

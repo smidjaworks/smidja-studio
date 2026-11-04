@@ -29,6 +29,11 @@ libs/
                           settings file holds, what is enabled (stdlib only)
   workbench-prompts/      model prompts as files: a registry checked at load,
                           templates, override layers (stdlib only)
+  export-model/           what an export says in no engine's words (a sheet, with
+                          its JSON Schema), the Adapter an engine plugs in through
+  export-godot/           the engine adapters, one lib each: Godot (SpriteFrames,
+  export-unity/           level .tscn, TileSet), Unity (.png.meta), Aseprite JSON;
+  export-aseprite/        they read the model and answer text (stdlib only)
 docs/                     design/ (design system), spec/ (conventions), demos/
 samples/                  fox-girl.mp4, the clip the documented runs use;
                           workflows/, real ComfyUI exports the tests load
@@ -39,15 +44,17 @@ site/                     the public project page: static HTML + CSS, no build
 ## Dependencies
 
 - Tools stand alone and know nothing about their consumers. `images.py` is
-  copied between tools on purpose; never factor it into a shared package.
+  copied between tools on purpose; never factor it into a shared package. The one
+  exception: sprite-packer takes the export adapters (`libs/export-*`), so an
+  engine's format lives in one place; no tool takes any other lib.
 - `libs/sprite-workbench` consumes frame-extractor, frame-picker,
   background-remover, sprite-packer and animation-builder as libraries, and
   records its saves as workbench-events.
 - `apps/asset-workbench` consumes prompt-forge, comfy-batch, contact-sheet,
   sprite-workbench, workbench-core, workbench-events, workbench-audit,
-  workbench-export, workbench-flags and workbench-prompts, all through uv path sources. It repeats
-  sprite-workbench's own path sources, since uv reads those from the root
-  project only.
+  workbench-export, workbench-flags, workbench-prompts, export-model and export-godot, all through
+  uv path sources. It repeats sprite-workbench's and sprite-packer's own path sources (the
+  export adapters too), since uv reads those from the root project only.
 - Only asset-workbench depends on workbench-core, and only it takes `sqlmodel`
   and `alembic` (the catalog, `src/asset_workbench/catalog/`). Changing an
   entity needs a new alembic revision; a test fails when they disagree.
@@ -55,8 +62,11 @@ site/                     the public project page: static HTML + CSS, no build
   holds and answers a `workbench_export.FileSet`; anything written into a
   user's game folder goes through `workbench_export.GameFolder` (it plans each
   file and keeps what was changed there), never by hand. workbench-export knows
-  nothing of the app: catalog words and engine formats stay out of it (the
-  formats are sprite-packer's). See `exports/__init__.py`.
+  nothing of the app: catalog words and engine formats stay out of it. An
+  engine's format is its adapter's (`libs/export-<engine>`, an `export_model.Adapter`):
+  pure, model in and text out, knowing nothing of the app or the catalog, with
+  golden files of its output (a game folder's ledger hashes it). What is exported
+  and what is held back stays the app's. See `exports/__init__.py`.
 - What the audit trail records is marked in the code with `workbench_audit`'s
   `@audited` (or `audited_calls` on a tool's client where the app hands it
   out); never mark a tool itself. The trail is kept in `audit.sqlite3`, apart

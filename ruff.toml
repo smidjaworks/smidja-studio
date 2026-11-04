@@ -94,7 +94,7 @@ ignore = [
 "tools/comfy-batch/tests/conftest.py" = ["C901"]  # baseline 2026-11-03, split pending
 "tools/prompt-forge/src/prompt_forge/parse.py" = ["C901"]  # baseline 2026-11-03, split pending
 "tools/sprite-packer/src/sprite_packer/animations.py" = ["C901"]  # baseline 2026-11-03, split pending
-"tools/sprite-packer/src/sprite_packer/godot_scene.py" = ["C901", "PLR0915"]  # baseline 2026-11-03, split pending
+"libs/export-godot/src/export_godot/scene.py" = ["C901", "PLR0915"]  # baseline 2026-11-03 (moved from sprite-packer), split pending
 "tools/sprite-packer/src/sprite_packer/mirror.py" = ["PLR0915"]  # baseline 2026-11-03, split pending
 "tools/sprite-packer/src/sprite_packer/sheet.py" = ["C901"]  # baseline 2026-11-03, split pending
 
@@ -120,6 +120,10 @@ known-first-party = [
     "background_remover",
     "comfy_batch",
     "contact_sheet",
+    "export_aseprite",
+    "export_godot",
+    "export_model",
+    "export_unity",
     "frame_extractor",
     "frame_picker",
     "prompt_forge",

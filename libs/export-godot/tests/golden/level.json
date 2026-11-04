@@ -1,0 +1,100 @@
+{
+  "name": "Whispering Woods 1-1",
+  "size": [
+    1920,
+    360
+  ],
+  "parallax": [
+    {
+      "name": "sky",
+      "texture": "res://bg/sky.png",
+      "scroll": 0.05,
+      "width": 640,
+      "scale": 0.5,
+      "repeat": true
+    },
+    {
+      "name": "near trees",
+      "texture": "res://bg/near.png",
+      "scroll": 0.8
+    },
+    {
+      "name": "mist",
+      "texture": "res://bg/mist.png",
+      "scroll": 1,
+      "front": true
+    }
+  ],
+  "tiles": [
+    {
+      "name": "ground",
+      "tileset": "res://tilesets/woods.tres",
+      "cells": [
+        [
+          0,
+          21,
+          1,
+          0
+        ],
+        [
+          1,
+          21,
+          2,
+          0
+        ]
+      ],
+      "scale": 2
+    }
+  ],
+  "sprites": [
+    {
+      "name": "Moss Imp",
+      "frames": "res://moss_imp/idle.tres",
+      "animation": "idle",
+      "x": 300,
+      "y": 296,
+      "scale": 0.08,
+      "flip": true,
+      "offset": [
+        0,
+        -306
+      ]
+    },
+    {
+      "name": "Moss Imp",
+      "frames": "res://moss_imp/idle.tres",
+      "animation": "idle",
+      "x": 600,
+      "y": 296
+    }
+  ],
+  "props": [
+    {
+      "name": "crate",
+      "texture": "res://props/crate.png",
+      "x": 100,
+      "y": 288,
+      "w": 40,
+      "h": 30,
+      "scale": 0.5,
+      "solid": true
+    },
+    {
+      "name": "vines",
+      "texture": "res://props/vines.png",
+      "x": 50,
+      "y": 100,
+      "w": 20,
+      "h": 60,
+      "flip": true,
+      "front": true
+    }
+  ],
+  "markers": [
+    {
+      "name": "spawn",
+      "x": 32,
+      "y": 288
+    }
+  ]
+}

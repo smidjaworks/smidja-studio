@@ -1,22 +1,24 @@
-"""A level written into a Godot 4.3+ game: its scene, and every file the scene loads.
+"""A level written into a game: its scene, and every file the scene loads.
 
-Under the game's folder (the one holding ``project.godot``), a level lives in a folder of its own::
+The app gathers the level in no engine's words (``export_model.Level``): which layers, tiles,
+sprites and props go, what is held back and why, how big each is drawn, and the pictures, copied
+under the level's folder. The engine's adapter (``exports/engines.py``; Godot 4.3+ is the one that
+writes levels) adds its own files beside them. Under the game's folder, a level lives in a folder
+of its own::
 
-    levels/<level>/<level>.tscn              Parallax2D layers, TileMapLayers, Sprite2D props (in a
-                                             StaticBody2D when solid), AnimatedSprite2Ds, Marker2Ds
-                                             and a Camera2D held inside the level
     levels/<level>/backgrounds/<layer>.png   the drawn backgrounds, back to front
     levels/<level>/props/<prop>.png          the props' pictures, one file per picture
-    levels/<level>/tiles/<layer>.png, .tres  a tile layer's tileset and its TileSet
-    levels/<level>/sprites/<sheet>.png, .tres  an approved slot's sheet and its SpriteFrames
+    levels/<level>/tiles/<layer>.png         a tile layer's tileset picture
+    levels/<level>/sprites/<sheet>.png       an approved slot's sheet
+    levels/<level>/...                       the adapter's: for Godot the .tscn, a TileSet per tile
+                                             layer and a SpriteFrames per sheet
     levels/<level>/.workbench.json           what was written here, by hash
 
-The scene and the TileSets come from ``sprite_packer`` (``godot_level_scene``, ``godot_tileset``,
-``godot_sprite_frames``); the pictures are copied as they are, but for a kind Godot does not import (a
-gif, a bmp), which becomes a png of its first frame. A file is *new*, *unchanged* (the same
-bytes are there), an *update* (what is there is what the workbench wrote last time) or *changed*
-(edited in Godot since, or never the workbench's): a changed file is never written over unless asked.
-Godot skips the dot-file, so the ledger stays out of the game.
+A picture is copied as it is, but for a kind the engine does not import (a gif, a bmp), which
+becomes a png of its first frame. A file is *new*, *unchanged* (the same bytes are there), an
+*update* (what is there is what the workbench wrote last time) or *changed* (edited in the game
+since, or never the workbench's): a changed file is never written over unless asked. Godot skips
+the dot-file, so the ledger stays out of the game.
 
 A sprite whose slot is not approved, has no sheet or is gone is held back and said so, as is a layer
 or a prop without a picture.
@@ -30,7 +32,7 @@ from pathlib import Path
 
 from PIL import Image
 
-from sprite_packer import godot_level_scene, godot_sprite_frames, godot_tileset
+from export_model import LEVEL_VERSION, Level, LevelWriter
 from sprite_workbench.web.errors import Invalid, Missing
 from workbench_export import FileSet, GameFolder, Held, slug, unique
 
@@ -38,20 +40,25 @@ from .. import frameset
 from ..services import levels
 from ..services.catalog_assign import manifest_of
 from ..services.catalog_links import known_project, set_named
+from .engines import ENGINES
 
-# The picture files Godot imports as they are.
-GODOT_PICTURES = (".png", ".jpg", ".jpeg", ".webp")
+# The engine a level is written for, until the page offers another.
+LEVEL_ENGINE = "godot"
+
+
+def _writer() -> LevelWriter:
+    return ENGINES.writer(LEVEL_ENGINE, "level")
 
 
 def game_folder(folder: str) -> Path:
-    """The game's folder, which must hold a ``project.godot``."""
+    """The game's folder, which must be the engine's project (for Godot: hold ``project.godot``)."""
     text = (folder or "").strip()
     if not text:
         raise Invalid(
             "export.no_godot_folder", "choose the game's folder: the one holding project.godot"
         )
     root = Path(text).expanduser()
-    if not (root / "project.godot").is_file():
+    if not ENGINES[LEVEL_ENGINE].recognises(root):
         raise Invalid(
             "export.not_godot",
             "{path} has no project.godot: choose a Godot project's folder",
@@ -80,183 +87,179 @@ def picture_files(registry, gallery) -> Callable[[dict | None], Path | None]:
     return find
 
 
-def _picture(path: Path) -> tuple[bytes, str]:
-    """A picture's bytes as Godot takes them, and their suffix."""
-    if path.suffix.lower() in GODOT_PICTURES:
-        return path.read_bytes(), path.suffix.lower()
-    with Image.open(path) as img:
-        out = io.BytesIO()
-        img.convert("RGBA").save(out, "PNG")
-    return out.getvalue(), ".png"
-
-
 def _size(path: Path) -> tuple[int, int]:
     with Image.open(path) as img:
         return img.size
 
 
-def files_for(
-    snapshot: dict,
-    level: dict,
-    area_id: str,
-    picture_of: Callable[[dict | None], Path | None],
-    entry_of: Callable[[str], dict | None],
-) -> FileSet:
-    """The level as files under the game folder, the scene first, and what was held back."""
-    area = next((a for a in snapshot["areas"] if a["id"] == area_id), None)
-    if area is None:
-        raise Missing("catalog.area_missing", "no such area")
-    name = slug(area["name"])
-    base = f"levels/{name}"
-    files: dict[str, bytes] = {}
-    held: list[Held] = []
-    copied: dict[tuple[str, str], str] = {}
+class _Gathering:
+    """The level's pictures as files under its folder, one per (group, picture), and what was held
+    back; the pictures in a kind the engine does not import become pngs."""
 
-    def copy(folder: str, label: str, path: Path) -> str:
-        key = (folder, str(path))
-        if key not in copied:
+    def __init__(self, base: str, pictures: tuple[str, ...]):
+        self.base = base
+        self.pictures = pictures
+        self.files: dict[str, bytes] = {}
+        self.held: list[Held] = []
+        self._copied: dict[tuple[str, str], str] = {}
+
+    def hold(self, name: str, why: str) -> None:
+        self.held.append(Held(name, why))
+
+    def copy(self, group: str, label: str, path: Path) -> str:
+        """The picture's path under the game's folder, copied there the first time."""
+        key = (group, str(path))
+        if key not in self._copied:
+            prefix = f"{self.base}/{group}/"
             taken = {
-                p.rsplit("/", 1)[-1].rsplit(".", 1)[0]
-                for p in files
-                if p.startswith(f"{base}/{folder}/")
+                p.rsplit("/", 1)[-1].rsplit(".", 1)[0] for p in self.files if p.startswith(prefix)
             }
-            data, suffix = _picture(path)
-            rel = f"{base}/{folder}/{unique(taken, slug(label, folder))}{suffix}"
-            files[rel] = data
-            copied[key] = rel
-        return copied[key]
+            data, suffix = self._picture(path)
+            rel = f"{prefix}{unique(taken, slug(label, group))}{suffix}"
+            self.files[rel] = data
+            self._copied[key] = rel
+        return self._copied[key]
 
+    def _picture(self, path: Path) -> tuple[bytes, str]:
+        if path.suffix.lower() in self.pictures:
+            return path.read_bytes(), path.suffix.lower()
+        with Image.open(path) as img:
+            out = io.BytesIO()
+            img.convert("RGBA").save(out, "PNG")
+        return out.getvalue(), ".png"
+
+
+def _layers(snapshot, level, area_id, picture_of, gathering: _Gathering) -> list[dict]:
     backgrounds = {b["id"]: b for b in snapshot["backgrounds"]}
-    parallax = []
+    layers = []
     for layer in levels.layers(snapshot, area_id):
         if not layer["drawn"]:
             continue
         path = picture_of(backgrounds[layer["id"]].get("source"))
         if path is None:
-            held.append(Held(layer["name"], "no picture"))
+            gathering.hold(layer["name"], "no picture")
             continue
         w, h = _size(path)
-        parallax.append(
+        layers.append(
             {
                 "name": layer["name"],
-                "texture": "res://" + copy("backgrounds", layer["name"], path),
-                "scroll": layer["suggested"] if layer["scroll"] is None else layer["scroll"],
+                "picture": gathering.copy("backgrounds", layer["name"], path),
                 "width": w,
+                "scroll": layer["suggested"] if layer["scroll"] is None else layer["scroll"],
                 "scale": level["h"] / h,
                 "repeat": layer["tileable"],
                 "front": layer["front"],
             }
         )
+    return layers
 
+
+def _tile_layer(layer: dict, background: dict, path: Path, level: dict, gathering) -> dict:
+    src = layer["src"]
+    w, h = _size(path)
+    columns, rows = max(1, w // src), max(1, h // src)
+    solid = (
+        []
+        if layer["collision"] == "none"
+        else [t for t in layer["solid"] if t[0] < columns and t[1] < rows]
+    )
+    return {
+        "name": layer["name"],
+        "id": slug(layer["name"]),
+        "picture": gathering.copy("tiles", background["name"], path),
+        "tile": [src, src],
+        "grid": [columns, rows],
+        "solid": solid,
+        "one_way": layer["collision"] == "one_way",
+        "scale": level["tile"] / src,
+        "cells": [c for c in layer["cells"] if c[2] < columns and c[3] < rows],
+    }
+
+
+def _tiles(snapshot, level, picture_of, gathering: _Gathering) -> list[dict]:
+    backgrounds = {b["id"]: b for b in snapshot["backgrounds"]}
     tiles = []
     for layer in level["tiles"]:
         background = backgrounds.get(layer.get("tileset_id"))
         path = picture_of(background.get("source")) if background else None
         if path is None:
-            held.append(Held(layer["name"], "its tileset has no picture"))
-            continue
-        if not layer["cells"]:
-            held.append(Held(layer["name"], "nothing painted"))
-            continue
-        src = layer["src"]
-        w, h = _size(path)
-        columns, rows = max(1, w // src), max(1, h // src)
-        picture = copy("tiles", background["name"], path)
-        tres = f"{picture.rsplit('.', 1)[0]}_{slug(layer['name'])}.tres"
-        solid = (
-            []
-            if layer["collision"] == "none"
-            else [t for t in layer["solid"] if t[0] < columns and t[1] < rows]
-        )
-        files[tres] = godot_tileset(
-            "res://" + picture,
-            (src, src),
-            (columns, rows),
-            solid=solid,
-            one_way=layer["collision"] == "one_way",
-        ).encode()
-        tiles.append(
-            {
-                "name": layer["name"],
-                "tileset": "res://" + tres,
-                "scale": level["tile"] / src,
-                "cells": [c for c in layer["cells"] if c[2] < columns and c[3] < rows],
-            }
-        )
+            gathering.hold(layer["name"], "its tileset has no picture")
+        elif not layer["cells"]:
+            gathering.hold(layer["name"], "nothing painted")
+        else:
+            tiles.append(_tile_layer(layer, background, path, level, gathering))
+    return tiles
 
+
+def _why_held(info: dict | None) -> str | None:
+    if info is None:
+        return "its slot is gone"
+    if info["status"] != "approved":
+        return "not approved"
+    return "no sheet" if info["draw"] is None else None
+
+
+def _sheet(slot: dict, info: dict, entry_of, gathering: _Gathering) -> dict | None:
+    """The slot's sheet under the level's folder with its atlas; None when it is gone."""
+    entry = entry_of(slot["sheet_ref"])
+    atlas = manifest_of(entry) if entry else {}
+    if not isinstance(atlas.get("sheet"), dict):  # gone since the slot was read
+        return None
+    picture = gathering.copy("sprites", f"{info['owner']} {info['animation']}", Path(entry["file"]))
+    return {"picture": picture, "atlas": atlas, "fps": slot.get("fps") or 12}
+
+
+def _sprites(snapshot, level, entry_of, gathering: _Gathering) -> tuple[list[dict], list[dict]]:
+    """The sprites that go, and the sheets they play (one per sheet, the first slot's rate)."""
     slots = {s["id"]: s for s in snapshot["animations"]}
-    sheets: dict[str, tuple[str, list[str]]] = {}
+    sheets: dict[str, dict] = {}
     sprites = []
     for sprite in level["sprites"]:
         slot = slots.get(sprite.get("animation_id"))
         info = levels.slot_info(snapshot, slot, entry_of) if slot else None
         label = sprite.get("name") or (info["owner"] if info else "sprite")
-        why = (
-            "its slot is gone"
-            if info is None
-            else "not approved"
-            if info["status"] != "approved"
-            else "no sheet"
-            if info["draw"] is None
-            else None
-        )
+        why = _why_held(info)
+        if why is None and slot["sheet_ref"] not in sheets:
+            sheet = _sheet(slot, info, entry_of, gathering)
+            why = "no sheet" if sheet is None else None
+            if sheet is not None:
+                sheets[slot["sheet_ref"]] = sheet
         if why:
-            held.append(Held(label, why))
+            gathering.hold(label, why)
             continue
-        ref = slot["sheet_ref"]
-        if ref not in sheets:
-            entry = entry_of(ref)
-            atlas = manifest_of(entry) if entry else {}
-            if not isinstance(atlas.get("sheet"), dict):  # gone since the slot was read
-                held.append(Held(label, "no sheet"))
-                continue
-            png = copy("sprites", f"{info['owner']} {info['animation']}", Path(entry["file"]))
-            exported = {**atlas, "sheet": {**atlas["sheet"], "file": "res://" + png}}
-            if atlas.get("animations"):
-                text, names = (
-                    godot_sprite_frames(exported),
-                    [a["name"] for a in atlas["animations"]],
-                )
-            else:
-                text, names = (
-                    godot_sprite_frames(exported, animation="default", fps=slot.get("fps") or 12),
-                    ["default"],
-                )
-            tres = png.rsplit(".", 1)[0] + ".tres"
-            files[tres] = text.encode()
-            sheets[ref] = (tres, names)
-        tres, names = sheets[ref]
         first = info["draw"]["frames"][0]
-        ox = first["sw"] / 2 - first["pivot"][0]
         sprites.append(
             {
                 "name": label,
-                "frames": "res://" + tres,
-                "animation": slot.get("anim_name") if slot.get("anim_name") in names else names[0],
+                "sheet": sheets[slot["sheet_ref"]]["picture"],
+                "animation": slot.get("anim_name"),
                 "x": sprite["x"],
                 "y": sprite["y"],
                 "scale": round(
                     level["actor_h"] / (info["standing"] or first["sh"]) * sprite["scale"], 4
                 ),
                 "flip": sprite["flip"],
-                # Godot centres a frame on its node: move it so the pivot is on the node (mirrored when flipped).
-                "offset": [-ox if sprite["flip"] else ox, first["sh"] / 2 - first["pivot"][1]],
+                "pivot": list(first["pivot"]),
+                "frame": [first["sw"], first["sh"]],
             }
         )
+    return sprites, list(sheets.values())
 
+
+def _props(level, entry_of, gathering: _Gathering) -> list[dict]:
     props = []
     for prop in level.get("props") or []:
         label = prop.get("name") or "prop"
         entry = entry_of(prop["picture"]) if prop.get("picture") else None
         path = Path(entry["file"]) if entry and entry.get("file") else None
         if path is None or not path.is_file():
-            held.append(Held(label, "its picture is gone"))
+            gathering.hold(label, "its picture is gone")
             continue
         w, h = _size(path)
         props.append(
             {
                 "name": label,
-                "texture": "res://" + copy("props", label, path),
+                "picture": gathering.copy("props", label, path),
                 "x": prop["x"],
                 "y": prop["y"],
                 "w": w,
@@ -267,20 +270,55 @@ def files_for(
                 "solid": prop["solid"],
             }
         )
+    return props
 
-    scene = f"{base}/{name}.tscn"
-    files[scene] = godot_level_scene(
-        {
-            "name": area["name"],
-            "size": [level["w"], level["h"]],
-            "parallax": parallax,
-            "tiles": tiles,
-            "sprites": sprites,
-            "props": props,
-            "markers": level["markers"],
-        }
-    ).encode()
-    return FileSet(files=files, held=held, primary=scene)
+
+def gather(
+    snapshot: dict,
+    level: dict,
+    area_id: str,
+    picture_of: Callable[[dict | None], Path | None],
+    entry_of: Callable[[str], dict | None],
+    pictures: tuple[str, ...],
+) -> tuple[Level, FileSet]:
+    """The level in no engine's words, and its pictures under the game's folder with what was held
+    back. ``pictures`` are the endings the engine imports as they are."""
+    area = next((a for a in snapshot["areas"] if a["id"] == area_id), None)
+    if area is None:
+        raise Missing("catalog.area_missing", "no such area")
+    base = f"levels/{slug(area['name'])}"
+    gathering = _Gathering(base, pictures)
+    layers = _layers(snapshot, level, area_id, picture_of, gathering)
+    tiles = _tiles(snapshot, level, picture_of, gathering)
+    sprites, sheets = _sprites(snapshot, level, entry_of, gathering)
+    neutral: Level = {
+        "version": LEVEL_VERSION,
+        "name": area["name"],
+        "folder": base,
+        "size": [level["w"], level["h"]],
+        "layers": layers,
+        "tiles": tiles,
+        "sheets": sheets,
+        "sprites": sprites,
+        "props": _props(level, entry_of, gathering),
+        "markers": level["markers"],
+    }
+    return neutral, FileSet(files=dict(gathering.files), held=gathering.held)
+
+
+def files_for(
+    snapshot: dict,
+    level: dict,
+    area_id: str,
+    picture_of: Callable[[dict | None], Path | None],
+    entry_of: Callable[[str], dict | None],
+) -> FileSet:
+    """The level as files under the game folder, the scene first, and what was held back."""
+    writer = _writer()
+    neutral, pictures = gather(snapshot, level, area_id, picture_of, entry_of, writer.pictures)
+    written = writer.render(neutral)
+    files = {**pictures.files, **{p: text.encode() for p, text in written.files.items()}}
+    return FileSet(files=files, held=pictures.held, primary=written.primary)
 
 
 def _target(folder: str, files: FileSet) -> GameFolder:
@@ -292,10 +330,13 @@ def _target(folder: str, files: FileSet) -> GameFolder:
 
 def plan(folder: str, files: FileSet) -> dict:
     """What a write would do to each file, without writing."""
-    return {**_target(folder, files).plan(files), "scene": "res://" + files.primary}
+    return {**_target(folder, files).plan(files), "scene": _writer().reference(files.primary)}
 
 
 def write(folder: str, files: FileSet, conflicts: str = "ask") -> dict:
-    """Write the level into the game. A file changed in Godot stops the write (``ask``), is left as it
-    is (``keep``) or is written over (``replace``). Answers the plan and what was written."""
-    return {**_target(folder, files).write(files, conflicts), "scene": "res://" + files.primary}
+    """Write the level into the game. A file changed in the game stops the write (``ask``), is left
+    as it is (``keep``) or is written over (``replace``). Answers the plan and what was written."""
+    return {
+        **_target(folder, files).write(files, conflicts),
+        "scene": _writer().reference(files.primary),
+    }

@@ -50,7 +50,7 @@ Built since the ideas were written, so gone from here: 13A ctrl+K, 4A make the m
 | **pipeline**    | a ComfyUI workflow plus its knobs (`media_knobs`), run through `comfy_service` and comfy-batch |
 | **writer**      | `llm_service` with prompt-forge's output contracts                                             |
 | **describe**    | `describe_service`; `likeness_service` compares pictures on top of it                          |
-| **game export** | `exports/` through `workbench_export`, engine files from sprite-packer's `engines.py`          |
+| **game export** | `exports/` through `workbench_export`, engine files from the `libs/export-<engine>` adapters    |
 
 Pixel work a command-line tool could do goes in that tool as a function with a CLI flag, called
 from the app; a tool never learns about the app.
