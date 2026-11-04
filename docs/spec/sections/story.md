@@ -145,7 +145,8 @@ one with no picture, a jump to a dialog that is not there.
   the saves, removes and reorders), `services/story.py` (`step_owed`, `line_owed`,
   `quest_status`, `overview`, `quest_view`, `map_view`, `dialog_view`, `flags`),
   `services/dialog_script.py` (`parse`, `format_line`, `flow`), `services/story_writer.py`
-  (`steps_from_sentence`, `resolved`).
+  (`steps_from_sentence`, `resolved`; what the writer is told is the model prompts
+  `model_prompts/story/story.writer.*`, see `docs/spec/model-prompts.md`).
 - Tests: `tests/catalog/test_story.py` (the routes, owed, order and status, neighbours, the map's
   edges and lonely flags, relations, the dump, the writer), `tests/catalog/test_dialog.py` (the
   grammar both ways, the flow's blocks and edges, dialogs and lines over HTTP, what a line owes),

@@ -151,11 +151,15 @@ refine loops (`/refine`, run, stop, resume, discard, improve-again).
   `refine_want.tsx`); `static/stages/clip_sources.tsx` (shared with generate); `static/shared/{prompt_panes,prompt_chat,prompt_row,prompt_parts,prompt_item_dialogs}.tsx`; `static/state/{refine,
   prompt_offer}.js`; `static/panels/{prompts_place,prompts_browser}.js`
 - `prompts_stage.py` (drives `tools/prompt-forge`), `services/{prompt_library,refine_service,
-  describe_service,llm_service,prompt_chat}.py`, `catalog/db/prompts.py`,
+  describe_service,llm_service,prompt_chat,motion_service}.py`, `catalog/db/prompts.py`,
   `catalog/repository/prompts.py`
 - `features/refine/`: `refine_runner.py` (`RefineLoops`, the loops on the server),
   `refine_steps.py` (`RefineSteps`, the render, describe and improve a round calls),
   `routes/refine.py`
+- What the writer is told (`docs/spec/model-prompts.md`): `model_prompts/forge/` (prompt-forge's
+  method, axes and model rules, passed as its `parts=`), `song/` (`song.rules`, a variant per song
+  mode), `chat/` (chat edit), `motion/` (a clip from a picture). The refine loop's improve step
+  and describe's questions are still in their modules.
 - Prompt-writing skills: `minimax-h3-prompt`, `minimax-music3-prompt`, `qwen-image-prompt`,
   `sprite-prompt-variations`. prompt-forge's `music` target (`resources/music.md`) is the last's contract.
 - Tests: `tests/e2e/make/test_prompts_table.py`, `tests/e2e/make/test_prompt_matrix.py`, `tests/make/` (`test_prompt_chat.py`), `tests/refine/`, `tests/llm/`, `tests/catalog/test_prompt_query.py`,

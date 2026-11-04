@@ -1,0 +1,112 @@
+# Model prompts
+
+What asset-workbench sends a model in its own words: the writer's system prompts, the user
+messages its builders put together, the JSON reply contracts, and the words it adds to an image
+prompt. They are *model prompts*, since "prompts" is already the make stage, the prompt library
+and the place. They are kept as files, never as literals in the code.
+
+- The library: `libs/workbench-prompts` (stdlib only; it knows nothing of the app or of models).
+  Its README has the API.
+- The app: `src/asset_workbench/model_prompts/` (base, not an area). `__init__.py` holds
+  `PROMPTS` (a `Registry` over the files beside it), `render`, `json_reply` and `forge_parts`; the
+  files are `<group>/<id>.md`.
+
+## A file
+
+```text
++++
+id = "story.writer.system"
+kind = "system"
+target = "writer"
+title = "quest steps: what the writer is asked"
+hint = "The writer breaks a paragraph about a quest into steps."
+
+[vars.max_steps]
+type = "int"
+sample = 12
++++
+You help someone plan a video game's story. ... At most $max_steps steps; ...
+```
+
+- TOML front matter between `+++` lines: `id`, `kind`, `target`, `title` (required), `hint`,
+  `editable` (default true), and `[vars.<name>]` with `type` (`str`, `int`, `list` with a
+  `separator`), `sample` (required) and `required` (default true).
+- The body is a `string.Template`: `$name`, `${name}`, `$$` for a dollar. Braces are plain text,
+  so a JSON shape needs no escaping. Exactly one trailing newline is taken off, so a body is the
+  literal it replaced, byte for byte.
+- At load the body's variables must be the declared ones and every sample must render; a broken
+  file fails the import of `model_prompts`, so the server does not start with one.
+- No conditionals. An optional section is a prompt of its own (`motion.note`, `chat.rules`), and
+  the builder decides whether to add it and how to join the parts.
+
+## Ids, kinds, targets
+
+- An id is dotted by what it belongs to: `board.writer.system`, `chat.turn`,
+  `story.writer.characters`, `motion.still`, `song.rules`, `palette.clause`, `forge.method`.
+  The group folder is the first part (`writer/` holds what several writers share).
+- `kind` says what the piece is: `system`, `message` (part of a user message), `contract` (a
+  reply's shape the code parses), `fragment` (words added to an image prompt), `rules`, `word`,
+  and for prompt-forge's pieces `method`, `axes`, `model rules`.
+- `target` says what reads it: `writer` (the writer's text model) or `image` (an image model).
+- A **contract** is `editable = false`, and only a contract is (`test_model_prompts.py`). The
+  three JSON replies share one lead-in, `writer.answer_json` (`Answer with one JSON object and
+  nothing else: $shape`), and each has its shape (`board.writer.reply`, `chat.reply`,
+  `story.writer.reply`); `json_reply(render, shape_id)` puts them together.
+
+## Variants
+
+A variant is the same prompt for one case, its own file `<id>@<variant>.md`, with the same kind,
+variables and `editable`. A render asks for a variant and gets the prompt itself when there is
+none: `render("chat.kind", target)` is "a video" for `h3`, "a music" for `music`, "an image"
+otherwise; `render("song.rules", song)` is the lyrics or instrumental mode's rules, and nothing
+for an idea. Variant names are the caller's (a target model, a mode); the library never reads
+them.
+
+## Rendering
+
+A builder takes a `Render` (`model_prompts.render`, or a fake) as it takes the model client, never
+`PROMPTS` itself: `start_from_sentence(completer, sentence, context, prompts=render)`. The route
+passes `model_prompts.render`. A render checks the values: every one declared, every required
+one given, each of its type; a list is joined with its separator.
+
+prompt-forge stands alone and does not know the library. Its `system_prompt`, `build_messages`
+and `generate_variations` take `parts=` (`{"method": text, ...}`, the names in
+`prompt_forge.system.PARTS`); the app passes `forge_parts(render)`, its `forge.*` prompts. They are
+copies of prompt-forge's `resources/` today, and `test_model_prompts.py` fails when they drift.
+
+## Layers (not wired yet)
+
+The library's `PromptState` lays any number of override layers over the defaults
+(`PROMPTS.state(user_layer, game_layer)`, each `{id or id@variant: text}`, the last on top). The
+order a text is found in: the variant in the layers, the variant's default, the prompt in the
+layers, the prompt's default. A layer is read as it is (a locked prompt's text, an unknown id's
+and a text that does not check are ignored); `overrides_after(changes)` checks the changes, keeps
+unknown ids (a newer version's) and keeps only what differs from what is under it. An override
+may leave out a variable that is not required, never use one not declared.
+
+## Tests
+
+- `tests/core/test_model_prompts_golden.py`: the messages every migrated builder sends for fixed
+  inputs, against `model_prompts_golden.json`, written before the move and never edited by hand.
+  A change meant to alter what a model reads rewrites it (`AW_GOLDEN_WRITE=1`), and the diff is the
+  review.
+- `tests/core/test_model_prompts.py`: every file loads and renders, each id is used by the code
+  (no orphans), contracts are locked, `forge.*` equals prompt-forge's resources.
+- `tests/core/test_no_inline_prompts.py`: no `.py` of the app holds a system prompt constant, a
+  system message with a literal, a JSON contract, "You are a" or a vision question constant. The
+  modules not moved yet are in `NOT_YET`, by name and with why; it only shrinks.
+- The e2e tests that pin exact strings (`test_song_prompts.py`, the board writer's) still pass.
+
+## Still to move
+
+- The refine loop and the gallery's services, while those areas move into `features/`:
+  `refine_service` (the improve step's system prompt and its WANTED / PROMPT USED / KEEP / RULES
+  headers), `refine_runner` (`FALLBACK_QUESTION`), `likeness_service` (three system prompts and the
+  likeness question), `tag_suggest` (the map prompt and the tag questions), `describe_service`
+  (the built-in presets, already editable through `describe_presets.json`; fold them in or leave
+  them is open).
+- The page's fragments (views, cameras, edit presets, motions, keeps, rotate, nudges, the board's
+  describe question), after the TypeScript waves: a `lib/model_prompts.ts` that reads them from
+  the server.
+- Overrides wired (a `prompts` setting, maybe a per-game layer), the routes, error codes and the
+  UI, behind a design canvas first.

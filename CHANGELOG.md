@@ -18,6 +18,15 @@ What changes before 1.0.0 is tagged is folded into it when it is.
   `task workbench:page:watch` on every save, and the installer before it packs, so an install
   still needs no node. The switches, tick boxes, tabs, setting rows, the check grid and
   settings › programs are the first converted; the rest stay `.js` until touched.
+- **What the server sends a model is kept as files** (asset-workbench, *model prompts*): the
+  board writer, chat edit, the story writer, the clip-from-a-picture writer, the song modes, the
+  palette's words and prompt-forge's method, axes and model rules are `.md` files under
+  `src/asset_workbench/model_prompts/`, each with its variables declared and checked when the
+  server starts. Nothing a model reads has changed (a golden test pins every message byte for
+  byte). New library `libs/workbench-prompts` (1.0.0, standard library only): the registry, the
+  template checks, variants and override layers (not wired to settings yet). prompt-forge's
+  `system_prompt`, `build_messages` and `generate_variations` take `parts=`, a caller's own words
+  for its embedded pieces.
 
 ### Fixed
 
