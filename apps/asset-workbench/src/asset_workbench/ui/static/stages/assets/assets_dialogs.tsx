@@ -10,7 +10,6 @@ import { AssignDialog } from "../../shared/assign_dialog.js";
 import { BuildSheet } from "../../shared/handoff.js";
 import { MakeDialog, fromLibrary, fromRenders } from "../../shared/make_dialog.js";
 import { RotateDialog } from "../../shared/rotate_dialog.js";
-import type { RotateSource } from "../../shared/rotate_model.js";
 import { EditPicturesDialog } from "../../shared/edit_pictures.js";
 import { ImportSheet } from "../build/framesource.js";
 import { MovesDialog } from "../build/moves.js";
@@ -18,17 +17,9 @@ import { CompareView } from "../gallery_compare.js";
 import { pictureSource } from "./assets_model.js";
 import { removeWhat } from "./use_states.js";
 import { asRender } from "./use_handoffs.js";
-import type { AssetsWays, Handoffs, RenderRow } from "./use_handoffs.js";
+import type { AssetsWays, Handoffs } from "./use_handoffs.js";
 import type { AssetsList } from "./use_assets_list.js";
 import type { States } from "./use_states.js";
-
-type BuiltResult = { name: string; notes?: string[] };
-// build/framesource.js and build/moves.js are still JavaScript: their defaults (`render = null`,
-// `onOpen = null`) read as null, so their props are named here.
-type ImportSheetProps = { render: RenderRow; onClose: () => void; onDone: (result: BuiltResult, stage?: string) => void };
-type MovesProps = { source: RotateSource; onClose: () => void; onOpen: ((result: BuiltResult, stage: string) => void) | null };
-const Extract = ImportSheet as unknown as (props: ImportSheetProps) => JSX.Element;
-const Moves = MovesDialog as unknown as (props: MovesProps) => JSX.Element;
 
 type AssetsDialogsProps = { list: AssetsList; states: States; handoffs: Handoffs; ways: AssetsWays };
 
@@ -66,7 +57,7 @@ function HandoffDialogs({ list, handoffs, ways }: AssetsDialogsProps): JSX.Eleme
     <>
       {building && <BuildSheet images={building} onClose={() => handoffs.setBuilding(null)}
         onBuilt={(result, then) => { handoffs.setBuilding(null); onBuilt(result, then); }} />}
-      {extracting && <Extract render={extracting} onClose={() => handoffs.setExtracting(null)}
+      {extracting && <ImportSheet render={extracting} onClose={() => handoffs.setExtracting(null)}
         onDone={(result, stage = "pick") => { handoffs.setExtracting(null); onBuilt(result, stage); }} />}
       {makingFor && <MakeDialog pictures={[
           ...fromRenders(makingFor.filter(isHeldRender).map(asRender)),
@@ -87,8 +78,8 @@ function PictureDialogs({ list, handoffs, ways }: AssetsDialogsProps): JSX.Eleme
   return (
     <>
       {rotating && <RotateDialog onClose={() => handoffs.setRotating(null)} source={pictureSource(rotating, list.isHere(rotating))} />}
-      {moving && <Moves onClose={() => handoffs.setMoving(null)}
-        onOpen={onBuilt ? (result, stage) => { handoffs.setMoving(null); onBuilt({ notes: [], ...result }, stage); } : null}
+      {moving && <MovesDialog onClose={() => handoffs.setMoving(null)}
+        onOpen={onBuilt ? (result, stage) => { handoffs.setMoving(null); onBuilt(result, stage); } : null}
         source={pictureSource(moving, list.isHere(moving))} />}
     </>
   );

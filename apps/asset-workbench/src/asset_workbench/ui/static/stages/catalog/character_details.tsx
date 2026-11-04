@@ -26,10 +26,6 @@ import { FromBoard, References } from "./character_links.js";
 import type { Act, CatalogData, Character, OpenBoard, OpenSet } from "./state.js";
 
 type MoveResult = { name: string };
-type MovesCharacter = { id: string; name: string; directions: number; owed: string[] };
-type MovesDialogProps = { source: RotateSource; character: MovesCharacter; onClose: () => void; onOpen: (result: MoveResult, stage: string) => unknown };
-// build/moves.js is still JavaScript: its defaults (`character = null`) read as null, so its props are named here.
-const Moves = MovesDialog as unknown as (props: MovesDialogProps) => JSX.Element;
 
 const roleOf = (value: string): Character["role"] => value as Character["role"]; // the role box offers ROLES, the schema's roles
 
@@ -61,7 +57,7 @@ function PortraitMake({ live, owed, act, onOpenSet }: PortraitMakeProps): JSX.El
         onPick={(id) => (id === "views" ? setRotating(true) : setMoving(true))} />
       {isRotating && <RotateDialog character={{ id: live.id, name: live.name }} onClose={() => setRotating(false)}
         source={source} onAdded={() => act(Promise.resolve(), null)} />}
-      {isMoving && <Moves onClose={() => { setMoving(false); act(Promise.resolve(), null); }}
+      {isMoving && <MovesDialog onClose={() => { setMoving(false); act(Promise.resolve(), null); }}
         character={{ id: live.id, name: live.name, directions: live.directions, owed }}
         onOpen={openSheet} source={source} />}
     </>
