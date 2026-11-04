@@ -2,8 +2,9 @@
 
 A level is an area of the catalog plus its own row (``catalog/db/level.py``); its parallax layers are
 the area's backgrounds, saved through ``/catalog/backgrounds/save`` like anywhere else. Reads answer
-for the whole catalog; no project needs to be open. A level goes into a Godot game through
-``/levels/export`` (``exports/level.py``), or on every save once its live link is on.
+for the whole catalog; no project needs to be open. A level goes into a game through
+``/levels/export`` (``exports/level.py``, written by the engine's export adapter; Godot is the one
+that writes levels), or on every save once its live link is on.
 """
 
 from __future__ import annotations
@@ -82,7 +83,13 @@ def level(
     return levels.view(snapshot, service.level(area), area, gallery.entry)
 
 
-def _files(service: CatalogService, registry: Registry, gallery: GalleryService, area_id: str):
+def _files(
+    service: CatalogService,
+    registry: Registry,
+    gallery: GalleryService,
+    area_id: str,
+    engine: str = level_export.LEVEL_ENGINE,
+):
     snapshot = service.snapshot()
     return level_export.files_for(
         snapshot,
@@ -90,6 +97,7 @@ def _files(service: CatalogService, registry: Registry, gallery: GalleryService,
         area_id,
         level_export.picture_files(registry, gallery),
         gallery.entry,
+        engine,
     )
 
 
@@ -142,7 +150,8 @@ def export_plan(
     gallery: GalleryService = Depends(get_gallery),
 ) -> dict:
     """What writing the level into the game would do to each file, and what is held back. Writes nothing."""
-    return level_export.plan(body.folder, _files(service, registry, gallery, body.area_id))
+    files = _files(service, registry, gallery, body.area_id, body.engine)
+    return level_export.plan(body.folder, files, body.engine)
 
 
 @router.post("/export")
@@ -155,7 +164,10 @@ def export(
     """Write the level into the game, and remember the folder. A file changed in Godot since it was
     written stops the write (``ask``), is left (``keep``) or is written over (``replace``)."""
     done = level_export.write(
-        body.folder, _files(service, registry, gallery, body.area_id), conflicts=body.conflicts
+        body.folder,
+        _files(service, registry, gallery, body.area_id, body.engine),
+        conflicts=body.conflicts,
+        engine=body.engine,
     )
     if not done["stopped"]:
         live = service.level(body.area_id)["export"]["live"]

@@ -23,7 +23,7 @@ def is_project(root: Path) -> bool:
 
 ADAPTER = Adapter(
     name="godot",
-    label="Godot 4",
+    label="Godot",
     sheet=SheetWriter(file_of=sheet_file, render=sprite_frames),
     level=LevelWriter(pictures=PICTURES, render=render_level, reference=reference),
     recognises=is_project,

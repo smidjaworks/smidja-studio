@@ -258,7 +258,10 @@ Contract: `schemas/workbench-api/schema/` (`levels.yaml`, the `Levels` tag).
   (`exports/level.py` `gather` -> an `export_model.Level`: what goes, what is held back, sizes,
   scales, pivots, the pictures copied under `levels/<level>/`, a gif as a png), and the engine's
   adapter (`export_godot.render_level`) adds the scene, the TileSets and the SpriteFrames and says
-  `res://`. Another engine is another adapter with a `level` writer; the page still offers Godot only.
+  `res://`. Another engine is another adapter with a `level` writer. `/levels/export` and its plan take
+  an `engine` (an enum the adapters that write levels make, Godot only for now; the page sends none and
+  the live link writes Godot), and a folder that is not the engine's project is
+  `export.not_engine_project` with the engine's name.
 - Play (L6, step 4): the game runs in the page (`requestAnimationFrame`), not in Godot, on the
   level as it is; the try-it room of 6A is this mode, not a page of its own. Not built from L6: the
   feet-slide measure (it needs the stride read from the run's frames), *taller than planned* (drawn

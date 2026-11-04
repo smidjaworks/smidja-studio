@@ -572,7 +572,12 @@ LevelWriteBody:
   type: object
   properties:
     area_id: {type: string}
-    folder: {type: string, description: "The Godot project's folder, the one holding project.godot."}
+    folder: {type: string, description: "The game's project folder (for Godot, the one holding project.godot)."}
+    engine:
+      type: string
+      enum: [godot]
+      default: godot
+      description: The engine whose export adapter writes the level; its project's folder is the one asked for.
     conflicts:
       type: string
       enum: [ask, keep, replace]

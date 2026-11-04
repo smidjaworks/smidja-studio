@@ -463,5 +463,7 @@ class LineOrderBody(BaseModel):
 class LevelWriteBody(BaseModel):
     area_id: str
     folder: str
+    # The engine whose adapter writes the level (exports/level.py level_engines).
+    engine: str = "godot"
     # What to do with a file changed in Godot since the workbench wrote it: write nothing (ask), leave it (keep), or replace it.
     conflicts: str = "ask"
