@@ -18,7 +18,7 @@ import type { JSX } from "preact";
 import { useState } from "../../vendor/hooks.module.js";
 import { t, tn } from "../../lib/i18n.js";
 import { setHashParams, useHashParam } from "../../lib/route.js";
-import { useAnswer } from "../../lib/hooks.js";
+import { useAnswer, useInOrder } from "../../lib/hooks.js";
 import * as api from "../../lib/api.js";
 import { useBanner } from "../../ui/banner.js";
 import { Segmented } from "../../ui/toggles.js";
@@ -72,6 +72,8 @@ function useDialogPage({ dialogId, version, onChanged, onBack }: DialogPageProps
   const [editing, setEditing] = useState<string | null>(null);
   const [adding, setAdding] = useState<{ after: string } | null>(null);
   const [picked, setPicked] = useState<string | null>(null);
+  // Lines typed quickly are saved one after another, so they keep the order they were typed in.
+  const inOrder = useInOrder();
   const failed = (e: Error): void => { showBanner.error(e); load(); };
   const shown = (e: Error) => showBanner.error(e);
   const landAt = (lineId: string, blockId: string | null): void => {
@@ -81,10 +83,10 @@ function useDialogPage({ dialogId, version, onChanged, onBack }: DialogPageProps
   };
   return {
     data, editing, setEditing, adding, setAdding, picked, setPicked, landAt,
-    keepLine: (id: string, text: string) => api.story.lines.save({ id, text }).then(() => { setEditing(null); setAdding({ after: id }); onChanged(); }).catch(shown),
-    addLine: (text: string, after: string | null) => api.story.lines.save({ dialog_id: dialogId, text, ...(after ? { after } : {}) })
+    keepLine: (id: string, text: string) => inOrder(() => api.story.lines.save({ id, text })).then(() => { setEditing(null); setAdding({ after: id }); onChanged(); }).catch(shown),
+    addLine: (text: string, after: string | null) => inOrder(() => api.story.lines.save({ dialog_id: dialogId, text, ...(after ? { after } : {}) }))
       .then((made) => { setAdding(after ? { after: made.id } : null); onChanged(); }).catch(shown),
-    removeLine: (line: DialogLine) => api.story.lines.remove(line.id).then(() => { if (editing === line.id) setEditing(null); onChanged(); }).catch(failed),
+    removeLine: (line: DialogLine) => inOrder(() => api.story.lines.remove(line.id)).then(() => { if (editing === line.id) setEditing(null); onChanged(); }).catch(failed),
     rename: (name: string) => api.story.dialogs.save({ id: dialogId, name }).then(() => onChanged()).catch(failed),
     removeDialog: () => api.story.dialogs.remove(dialogId).then(() => { showBanner.done(t("removed the dialog")); onBack(); }).catch((e) => { showBanner.error(e); return false; }),
   };

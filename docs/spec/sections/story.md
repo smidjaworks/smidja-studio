@@ -91,6 +91,8 @@ one with no picture, a jump to a dialog that is not there.
   sluice open`. Enter keeps the row and opens a new row under it, Escape leaves it, leaving the
   field keeps a change; a row the grammar does not read is refused with `story.line.unknown` and
   stays open. The row at the foot adds lines at the end; × on a row takes it out, with no asking.
+  Rows typed quickly are saved one after another (`useInOrder`), so a second save never lands
+  before the first and the lines keep the order they were typed in.
   A speaker is matched to a character by name (case and spacing aside), a jump to a dialog by
   name, on the server, each time the row is saved.
 - The **flow** (3E, `panels/story/flow.tsx`): read from the rows, never drawn by hand. A node is a
