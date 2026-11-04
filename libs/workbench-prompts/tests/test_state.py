@@ -5,6 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
+
 from workbench_prompts import LockedPrompt, Registry, UnknownPrompt
 
 REGISTRY = Registry.from_directory(Path(__file__).parent / "prompts")
