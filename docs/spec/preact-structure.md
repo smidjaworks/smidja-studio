@@ -69,7 +69,7 @@ first one has, it moves down to `shared/`.
    stage; when a stage passes about 300 lines or three parts, make it a folder
    (`stages/build/` plus its parts) and let one entry file be the only one the
    rest of the app imports (`build/build.js`, `catalog/catalog.js`,
-   `panels/board/board.js`). Generate's, the prompts step's and the levels' parts
+   `panels/board/board.tsx`). Generate's, the prompts step's and the levels' parts
    predate the rule and sit flat as `stages/generate_*.js`, `stages/prompt_*.js` (with
    `batch_row.js`) and `panels/level_*.js`.
 

@@ -45,10 +45,11 @@ PATTERNS = {
             "app:shared/track_player.tsx",  # a track's waveform, a chart
             "app:stages/build/edit/anchors.js",  # the anchor marks drawn over the frame
             "app:stages/build/edit/select.js",  # the selection's marching ants over the frame
-            "app:panels/board/canvas.js",  # the relations drawn between the board's things
+            "app:panels/board/canvas_edges.tsx",  # the relations drawn between the board's things
+            "app:panels/board/canvas.tsx",  # the stroke being drawn, before it is let go
             "app:panels/story_map.js",  # the edges drawn between the quests
             "app:panels/story_flow.js",  # the edges drawn between a dialog's blocks
-            "app:panels/board/ink.js",  # a drawing's strokes
+            "app:panels/board/ink.tsx",  # a drawing's strokes
         },
     ),
     # a fold's ▾ ▴ ▸, a menu's ⋯, a drag handle's ⋮, a close's ✕, a mark's ⌖ ◆ outside a comment;
@@ -121,7 +122,7 @@ PATTERNS = {
     "an empty sentence as a hint line (EmptyState inline)": (
         r'<(p|div|span) class="[^"]*hint[^"]*">\s*(No |Nothing |nothing |None |no \w+ yet)',
         {
-            "app:panels/board/kinds.js",  # a colours thing with none: its value, not a section
+            "app:panels/board/kind_parts.tsx",  # a colours thing with none: its value, not a section
         },
     ),
     "an empty sentence of its own (EmptyState: a title, then the line)": (

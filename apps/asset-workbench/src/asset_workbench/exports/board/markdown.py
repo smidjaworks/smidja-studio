@@ -38,7 +38,7 @@ def _title(text: str) -> str:
 
 
 def name_of(item: dict | None) -> str:
-    """What the page calls a thing in a relation: board/kinds.js nameOf, for the kinds there are."""
+    """What the page calls a thing in a relation: board/kinds.tsx nameOf, for the kinds there are."""
     if item is None:
         return "?"
     if item["kind"] == "note":

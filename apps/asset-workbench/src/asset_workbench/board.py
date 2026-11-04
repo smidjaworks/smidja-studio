@@ -17,7 +17,7 @@ stored as a vector when the board is written, and when it is read. A drawing who
 is left out.
 
 What an item of each kind keeps of its own is its ``@kind`` cleaner below; the page knows the
-same kinds in ui/static/panels/board/kinds.js.
+same kinds in ui/static/panels/board/kinds.tsx.
 
 An item belongs to a group by its ``group`` field; the page sets it when the item is dropped inside
 the group's frame and moves a group's items with it.
@@ -115,7 +115,7 @@ def _made(value) -> list[dict]:
 
 
 # What each kind of item keeps of its own, beside the fields every item has. Adding a kind is one
-# ``@kind`` function here and its entry in the page's ui/static/panels/board/kinds.js.
+# ``@kind`` function here and its entry in the page's ui/static/panels/board/kinds.tsx.
 Cleaner = Callable[[dict, dict], dict | None]
 _KINDS: dict[str, Cleaner] = {}
 # Kinds that hold others (a group): an item's ``group`` names one, and one is never in another.

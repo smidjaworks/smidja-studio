@@ -1,0 +1,49 @@
+// The board's "a picture" (board.tsx): the shared picture picker in a dialog, which puts the
+// picture chosen on the board's server side before the board places it.
+
+import type { JSX } from "preact";
+import { useState } from "../../vendor/hooks.module.js";
+import * as api from "../../lib/api.js";
+import { useBanner } from "../../ui/banner.js";
+import { Dialog, DialogHeader } from "../../ui/dialog.js";
+import { PicturePicker, rememberPicture } from "../../shared/picturepicker.js";
+import type { PictureChoice } from "../../shared/picturepicker.js";
+import { isSendable, sourceOf } from "../../shared/sources.js";
+import { t } from "../../lib/i18n.js";
+
+export type BoardPicture = Answer<"chooseBoardPicture">;
+
+type BoardPictureDialogProps = { onPicked: (answer: BoardPicture) => void; onClose: () => void };
+
+// What the server is sent for a choice: a render or library entry by its id, else the file itself.
+function bodyOf(choice: PictureChoice): BodyOf<"chooseBoardPicture"> {
+  if (isSendable(choice.kind)) return { [sourceOf(choice).field as string]: choice.id }; // a sendable source always names its field
+  return { upload: { name: choice.name, data: choice.data as string } }; // a choice that is not sendable is a file read, which carries its data
+}
+
+// The picture dialog: the shared picker; `onPicked(answer)` once the board has the picture.
+export function BoardPictureDialog({ onPicked, onClose }: BoardPictureDialogProps): JSX.Element {
+  const showBanner = useBanner();
+  const [picked, setPicked] = useState<PictureChoice | null>(null);
+  const [isBusy, setBusy] = useState(false);
+  const put = (choice: PictureChoice | null) => {
+    if (!choice || isBusy) return;
+    setBusy(true);
+    api.board.picture(bodyOf(choice))
+      .then((answer) => { rememberPicture(choice); onPicked(answer); })
+      .catch((e) => { showBanner.error(e); setBusy(false); });
+  };
+  return (
+    <Dialog size="large" className="bd-picture" label={t("a picture for the board")} locked={isBusy} onClose={onClose}>
+      <DialogHeader title={t("a picture for the board")} disabled={isBusy} onClose={onClose} />
+      <div class="dialog-body">
+        <PicturePicker picked={picked} onPick={setPicked} onUse={(choice) => { setPicked(choice); put(choice); }} />
+      </div>
+      <div class="dialog-footer">
+        <button type="button" class="btn text" disabled={isBusy} onClick={onClose}>{t("cancel")}</button>
+        <button type="button" class="btn filled" disabled={!picked || isBusy} onClick={() => put(picked)}>
+          {isBusy ? t("putting it on…") : t("put it on the board")}</button>
+      </div>
+    </Dialog>
+  );
+}

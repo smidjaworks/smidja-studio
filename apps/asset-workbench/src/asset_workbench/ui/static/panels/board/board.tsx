@@ -1,0 +1,209 @@
+// The board place: the open game's ideas before anything is made (idea board canvas 2026-10-25:
+// R2 + A + N + E). An endless plane of pictures (dropped, pasted, or chosen from the renders, the
+// library or the disk), markdown notes (a long one is a page), colour swatches and groups, with
+// named relations drawn between them (Fox Girl → favourite weapon → the sword).
+//
+// A game has one or more boards (multiple boards canvas 2026-10-26, A + D-F), a tab each on a
+// strip like generate's (boards.tsx); things are moved or copied between them (board_others.ts). A
+// board is read once and kept whole as it changes, with undo and redo (board_doc.ts). Where a board
+// is looked at from is remembered per board (board_view.ts). The canvas (canvas.tsx) draws it and
+// takes the pointer; the verbs are board_edits.ts's, the menus board_menus.ts's, what the controls
+// do board_actions.ts's and the keys board_keys.ts's; the bar over the selection is selection_bar.tsx.
+// What can be put on it, and the zoom, are in the dock at its foot (dock.tsx); while the pen is
+// held (board_pen.ts) the dock is the pen's bar, and what is drawn becomes drawings (ink.tsx).
+// "on to generate" at its foot goes on to the next place of the flow, as generate's goes to compose.
+// A group or a selection is made into things from its right-click menu (board_making.ts, make.tsx,
+// canvas M): a character, prompts in a generate tab, a tab's palette; each is kept on it as a link.
+// This file wires them together; the editor's parts are board_parts.tsx.
+
+import type { JSX } from "preact";
+import { useEffect, useState } from "../../vendor/hooks.module.js";
+import * as api from "../../lib/api.js";
+import { useBanner } from "../../ui/banner.js";
+import { Loading } from "../../ui/empty.js";
+import { errorText, t } from "../../lib/i18n.js";
+import type { BoardDoc } from "./model.js";
+import { BoardCanvas, Minimap } from "./canvas.js";
+import { BoardDock } from "./dock.js";
+import { kindFor, nameOf, reading } from "./kinds.js";
+import { PageEditor } from "./page.js";
+import { SwatchSheet } from "./swatch.js";
+import { boardColours } from "./swatch_model.js";
+import { PenBar } from "./ink.js";
+import { SentenceDialog } from "./sentence_dialog.js";
+import type { BoardList as BoardListAnswer } from "./boards.js";
+import { Relations, SelectionBar } from "./selection_bar.js";
+import { BoardList } from "./list.js";
+import { handoffLine, openPageOf, regroup } from "./board_model.js";
+import type { OnList, Start } from "./board_others.js";
+import { useBoardState } from "./board_state.js";
+import type { BoardEditorProps, BoardState, PlaceProps } from "./board_state.js";
+import { oneSelected, putAt, useBoardActions } from "./board_actions.js";
+import { useBoardKeys } from "./board_keys.js";
+import { BoardDialogs, BoardEmpty, BoardHead, BoardHints, addOnDoubleClick, allowDrop, dropOn, savingText } from "./board_parts.js";
+import type { PartProps } from "./board_parts.js";
+
+// Set where the catalog opens a character's board, so the place opens on it with its things selected.
+let wanted: { boardId: string; ids: string[] } | null = null;
+export const showOnBoard = (boardId: string, ids: string[]): void => { wanted = { boardId, ids }; };
+
+// The place holds the game's boards and shows the active one; a board is opened afresh (its own
+// undo, its own view) each time it is switched to.
+export function BoardPlace(props: PlaceProps): JSX.Element {
+  const showBanner = useBanner();
+  const [list, setList] = useState<BoardListAnswer | null>(null);
+  const [failed, setFailed] = useState<string | null>(null);
+  // What a board starts with: "sentence" opens the sentence dialog on a board just made,
+  // {select: ids} selects those things and frames them (a character's *open on the board*).
+  const [start, setStart] = useState<Start>(() => (wanted ? { select: wanted.ids } : null));
+  useEffect(() => {
+    const opening = wanted;
+    wanted = null;
+    (opening ? api.board.open(opening.boardId) : api.board.boards()).then(setList).catch((e) => setFailed(errorText(e)));
+  }, []);
+  // A change to the list: its answer, once it comes; `then` is what a new board starts with.
+  const onList: OnList = (answer, then = null) => answer.then((next) => { setStart(then); setList(next); return next; })
+    .catch((e) => { showBanner.error(e); return false as const; });
+  if (failed) return <div class="bd-place"><p class="hint">{t("the boards could not be read: {why}", { why: failed })}</p></div>;
+  if (!list) return <Loading>{t("reading the boards…")}</Loading>;
+  return <BoardEditor key={list.active} {...props} boardId={list.active} list={list} onList={onList}
+    start={start} onStarted={() => setStart(null)} />;
+}
+
+function BoardEditor(props: BoardEditorProps): JSX.Element {
+  const board = useBoardState(props);
+  const actions = useBoardActions(board);
+  useBoardKeys(board, actions);
+  const { doc, failed } = board.docs;
+  if (failed) return <div class="bd-place"><p class="hint">{t("the board could not be read: {why}", { why: failed })}</p></div>;
+  if (!doc) return <Loading>{t("reading the board…")}</Loading>;
+  return (
+    <div class="bd-place">
+      <BoardHead board={board} actions={actions} doc={doc} />
+      <div class="bd-body">
+        <BoardRows board={board} actions={actions} doc={doc} />
+        <div class="bd-holder" ref={board.views.holderRef} onDragOver={allowDrop} onDrop={(e) => dropOn(board, e)}>
+          <BoardPlane board={board} actions={actions} doc={doc} />
+          {!doc.items.length && <BoardEmpty board={board} actions={actions} doc={doc} />}
+          <BoardOver board={board} actions={actions} doc={doc} />
+          <BoardSheets board={board} actions={actions} doc={doc} />
+        </div>
+      </div>
+      <BoardHints board={board} />
+      <BoardDialogs board={board} actions={actions} doc={doc} />
+    </div>
+  );
+}
+
+// Things are being ticked for the sentence writer: the board's own clicks, bar and menus wait.
+const tickingOf = (board: BoardState): boolean => board.making.making?.what === "sentence" && board.making.making.picking;
+
+// What the list and the canvas show selected: the writer's ticks while it picks.
+function shownSelection(board: BoardState): ReadonlySet<string> {
+  const asked = board.making.making;
+  return asked?.what === "sentence" && asked.picking ? asked.reads : board.sel.selection;
+}
+
+// The list of what is on the board, beside it.
+function BoardRows({ board, actions, doc }: PartProps): JSX.Element {
+  const { sel, docs, lists, pen, edits, setMenu } = board;
+  const handleMenu = (id: string, at: { x: number; y: number }) => {
+    if (tickingOf(board) || pen.pen) return;
+    if (!sel.selection.has(id)) sel.select(new Set([id]));
+    setMenu({ kind: "item", id, at, fromList: true });
+  };
+  return (
+    <BoardList doc={doc} selection={shownSelection(board)} open={lists.isListOpen} onOpen={lists.openList}
+      onPick={actions.pickRow} onShow={actions.frameRow} onHover={lists.setHover} nameAsk={lists.nameAsk} waiting={!!pen.pen}
+      onRename={(id, name) => docs.patchItem(id, { name: name.slice(0, 120) })} onMenu={handleMenu}
+      onMoveInto={edits.moveInto} onRelation={sel.selectEdge} />
+  );
+}
+
+// The canvas, with what each of its gestures does to the board.
+function BoardPlane({ board, actions, doc }: PartProps): JSX.Element {
+  const { sel, docs, views, edits, pen, making, lists, setMenu } = board;
+  const isTicking = tickingOf(board);
+  const handleSelect = (ids: ReadonlySet<string>, edge: string | null) => {
+    if (isTicking) { if (!edge) making.sentenceReads(ids); return; }
+    sel.setSelection(ids); sel.setSelEdge(edge);
+    if (sel.editing && !ids.has(sel.editing)) sel.setEditing(null);
+    if (sel.noteEdit && edge !== sel.noteEdit) sel.setNoteEdit(null);
+  };
+  return (
+    <BoardCanvas doc={doc} view={views.view} onView={views.setView} selection={shownSelection(board)} selEdge={isTicking ? null : sel.selEdge}
+      hover={lists.hover} ticking={isTicking} onSelect={handleSelect}
+      editing={sel.editing} onEdit={edits.startEdit} mdFor={actions.mdFor}
+      onNoteText={(id, text) => docs.patchItem(id, { text: text.slice(0, 20000) }, { history: false })}
+      onBegin={docs.remember}
+      onItems={(frames) => docs.setDoc((was) => (was ? { ...was, items: was.items.map((it) => (frames[it.id] ? { ...it, ...frames[it.id] } : it)) } : was))}
+      onDone={() => docs.setDoc((was) => (was ? { ...was, items: regroup(was.items) } : was))}
+      onRelate={edits.relate} onMenu={setMenu} onAddNote={(p) => addOnDoubleClick(board, p)}
+      onRename={(id) => { sel.select(new Set([id])); sel.focusName(); }}
+      onEdgeLabel={(id) => { sel.selectEdge(id); sel.focusName(); }}
+      noteEdit={sel.noteEdit} onNoteEdit={edits.startEdgeNote}
+      onEdgeNote={(id, note) => docs.patchEdge(id, { note: note.slice(0, 4000) }, { history: false })}
+      onMade={actions.followMade}
+      pen={pen.pen} onStroke={pen.drawn} onErase={pen.rubbed} onDraw={(id) => pen.startPen(id)} />
+  );
+}
+
+// What floats over the canvas: the selection's bar and relations, the dock or the pen's bar, the map.
+function BoardOver({ board, actions, doc }: PartProps): JSX.Element {
+  const { sel, docs, views, pen, making, lists } = board;
+  const isFree = !tickingOf(board) && !pen.pen;
+  const one = oneSelected(board);
+  return (
+    <>
+      {isFree && <SelectionBar doc={doc} selection={sel.selection} selEdge={sel.selEdge} focusTick={sel.focusTick}
+        onItem={docs.patchItem} onEdge={docs.patchEdge} onAction={actions.action} boardColours={pen.penColours} />}
+      {one && isFree && !lists.isListOpen && <Relations doc={doc} item={one} onPick={sel.selectEdge} />}
+      {pen.pen
+        ? <PenBar pen={pen.pen} colours={pen.penColours} onPen={pen.penWith} onDone={pen.stopPen} />
+        : <BoardDock onAdd={(id) => putAt(board, id, views.centreOfView())} onSentence={() => making.startSentence()}
+          zoom={views.view.zoom} onZoom={views.zoomBy} onFit={() => views.fit(doc.items)} canFit={doc.items.length > 0} />}
+      <Minimap doc={doc} view={views.view} size={views.size} onView={views.setView} />
+    </>
+  );
+}
+
+// What opens over the board: a page in its drawer, a swatch in its sheet, the sentence writer, and
+// "on to generate" at the foot.
+function BoardSheets({ board, actions, doc }: PartProps): JSX.Element {
+  const { making, props } = board;
+  const opened = making.making;
+  return (
+    <>
+      <OpenSheet board={board} actions={actions} doc={doc} />
+      {opened?.what === "sentence" && <SentenceDialog doc={doc} reads={opened.reads} onReads={making.sentenceReads}
+        picking={opened.picking} onPicking={making.sentencePicking} onStarted={making.started} onClose={() => making.setMaking(null)} />}
+      {props.onGenerate && <button type="button" class="bd-handoff" onClick={props.onGenerate} title={t("go on to generate")}>
+        <span class="bd-handoff-title">{t("on to generate →")}</span><span class="hint">{handoffLine(doc, props.handoffNote)}</span>
+      </button>}
+    </>
+  );
+}
+
+// The page open in its drawer, or the swatch open in its sheet, while it is still one on this board
+// (undo or "make it a note" closes it).
+function OpenSheet({ board, actions, doc }: PartProps): JSX.Element | null {
+  const { sel, docs, edits, others, props } = board;
+  const close = () => sel.setPageOpen(null);
+  const page = openPageOf(doc, sel.pageOpen);
+  if (page) {
+    return <PageEditor item={page} mdOpts={actions.mdFor(page)} where={others.boardRow(props.boardId)?.name || ""}
+      names={[...actions.named.values()].filter((it) => it.id !== page.id).map((it) => nameOf(it).trim())}
+      colours={boardColours(doc.items)} saving={savingText(board)}
+      onText={(text) => docs.patchItem(page.id, { text: text.slice(0, 20000) }, { history: false })} onClose={close} />;
+  }
+  const swatch = swatchOf(doc, sel.pageOpen);
+  if (!swatch) return null;
+  return <SwatchSheet key={swatch.id} item={swatch} pictures={reading(doc.items, "pictures")} coloursOf={edits.pictureColours}
+    saving={savingText(board)} onPatch={(patch) => docs.patchItem(swatch.id, patch, { history: false })} onClose={close} />;
+}
+
+// The swatch `id` names, when it opens in a sheet.
+function swatchOf(doc: BoardDoc, id: string | null) {
+  const found = id ? doc.items.find((it) => it.id === id && kindFor(it).opens) : undefined;
+  return found?.kind === "swatch" ? found : undefined;
+}
