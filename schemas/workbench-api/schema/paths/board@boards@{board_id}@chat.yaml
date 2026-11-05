@@ -1,0 +1,75 @@
+get:
+  tags:
+  - Board
+  summary: A board's chat
+  description: The messages kept for this board's chat, and whether ask first is on.
+  operationId: readBoardChat
+  parameters:
+  - $ref: ../components/parameters/parameters.yaml#/BoardId
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/board.yaml#/BoardChat
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/NoProject
+post:
+  tags:
+  - Board
+  summary: Say something to the board's chat
+  description: >-
+    One turn: the writer's model reads the board and the chat so far, and answers and calls the
+    agent tools (`GET /agent/tools`, all but `new_board`) until it is done, at most 12 calls.
+    Each call is its own batch on the board, so its own undo. A refused call goes back to the model,
+    which may try again. Watched through `X-Progress-Id`, the calls are the job's items as they are
+    made, and stopping it ends the turn after the call that is running. With ask first on, the
+    tools change a copy of the board and the last message holds the proposal; a proposal still
+    waiting from the turn before is discarded.
+  operationId: talkToBoardChat
+  parameters:
+  - $ref: ../components/parameters/parameters.yaml#/BoardId
+  - $ref: ../components/parameters/parameters.yaml#/ProgressId
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/board.yaml#/BoardChatTurnBody
+  responses:
+    '200':
+      description: The chat as kept after the turn.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/board.yaml#/BoardChat
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/ChatConflict
+    '502':
+      $ref: ../components/responses/errors.yaml#/Upstream
+delete:
+  tags:
+  - Board
+  summary: Clear a board's chat
+  description: Its messages go; ask first stays as it is. The board is not changed.
+  operationId: clearBoardChat
+  parameters:
+  - $ref: ../components/parameters/parameters.yaml#/BoardId
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/board.yaml#/BoardChat
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/NoProject

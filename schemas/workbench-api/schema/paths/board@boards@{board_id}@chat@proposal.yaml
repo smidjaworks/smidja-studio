@@ -1,0 +1,19 @@
+delete:
+  tags:
+  - Board
+  summary: Discard a board chat's waiting proposal
+  description: Nothing reaches the board; the proposal is kept as discarded.
+  operationId: discardBoardChatProposal
+  parameters:
+  - $ref: ../components/parameters/parameters.yaml#/BoardId
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/board.yaml#/BoardChat
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/NoProject

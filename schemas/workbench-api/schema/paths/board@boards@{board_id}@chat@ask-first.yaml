@@ -1,0 +1,26 @@
+put:
+  tags:
+  - Board
+  summary: Turn ask first on or off for a board's chat
+  operationId: setBoardChatAskFirst
+  parameters:
+  - $ref: ../components/parameters/parameters.yaml#/BoardId
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/board.yaml#/BoardChatAskFirstBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/board.yaml#/BoardChat
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/NoProject

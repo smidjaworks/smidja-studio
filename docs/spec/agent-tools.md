@@ -4,8 +4,9 @@
 (`schema/agent-tools/`, `components/schemas/agent-tools.yaml`), written into asset-workbench's
 `agent_tools.json` by `scripts/agent_tools.py`; the server's registry (`agent_tools.py`) and the
 13 board tools in Python (`features/core/board_tools/`), served at `GET /agent/tools` and `POST
-/agent/tools/{name}`; workbench-mcp as a relay of those routes (`docs/spec/mcp.md`). Not yet:
-the chat loop and the page. The plan is `.claude/plans/agent-tools.md`.
+/agent/tools/{name}`; workbench-mcp as a relay of those routes (`docs/spec/mcp.md`); the chat
+loop and its routes (`features/core/board_chat.py`, `/board/boards/{id}/chat…`), ask first
+included. Not yet: the page. The plan is `.claude/plans/agent-tools.md`.
 
 The user asked for the board's sentence dialog to grow into a chat whose model has a tool list
 and can add things to the board, done generically. They also asked that the MCP server and the
@@ -56,15 +57,15 @@ flowchart LR
   end
   agent -- "MCP over stdio" --> relay["workbench-mcp (Go)<br/>relay: list + call,<br/>no board code"]
   relay -- "GET /agent/tools<br/>POST /agent/tools/{name}" --> surface
-  chatui -- "POST /board/chat/{board}<br/>(SSE: text, tool calls, done)" --> loop
+  chatui -- "POST /board/boards/{id}/chat<br/>(watched: X-Progress-Id, a row per call)" --> loop
 
   subgraph server["asset-workbench (Python)"]
     direction TB
-    loop["chat loop (being built)<br/>features/core/board_chat.py<br/>model ↔ tools, turn limit"]
+    loop["chat loop<br/>features/core/board_chat.py<br/>model ↔ tools, turn limit"]
     surface["tool registry<br/>agent_tools.py<br/>name → schema + handler"]
     handlers["board tools<br/>features/core/board_tools/<br/>placement, groups, ops"]
     sync["docsync · workbench_sync"]
-    chats[("board/N.chat.json")]
+    chats[(".asset-workbench/chats/N.json")]
     llm["LlmService completer<br/>tools= (OpenAI shape)"]
     loop --> llm
     loop -- "same calls" --> surface
@@ -92,7 +93,13 @@ flowchart LR
   unchanged. A tool added on the server reaches agents without rebuilding Go. `view_picture`'s
   image comes back as `{image: {data, mime}}` and the relay turns it into `ImageContent`.
 - **The chat** runs in the server, not the page, so a model's key never reaches the browser and
-  a chat goes on when the page reloads.
+  a chat goes on when the page reloads. A turn is one request, watched like any long one
+  (`X-Progress-Id`): each call is a row of the job as it is made, and *stop* ends the turn after
+  the call that is running. The model is offered every tool but `new_board` (a chat runs on its
+  own board, the default for a tool that names none). A refused call goes back to the model as
+  `refused: …` and counts toward the 12. One turn at a time per board (`board.chat.busy`); the
+  chat keeps its last 200 messages, and the model reads the last 40 of their words each turn,
+  not the calls (the board as text says what they did).
 
 ## A chat turn
 
@@ -103,7 +110,7 @@ sequenceDiagram
   participant M as model (LlmService)
   participant T as tool registry
   participant S as docsync + /sync/stream
-  P->>L: POST /board/chat/3 {text}
+  P->>L: POST /board/boards/3/chat {text, reads}
   L->>M: history + board as text + tools
   M-->>L: tool_calls: add_note, relate
   loop each call, at most 12 per turn
@@ -111,12 +118,12 @@ sequenceDiagram
     T->>S: one ops batch (client "chat-3")
     S-->>P: change event (ringed, undo)
     T-->>L: {id, rev}
-    L-->>P: SSE tool: add_note → n7
+    L-->>P: progress item: add_note → n7
   end
   L->>M: the tools' answers
   M-->>L: text
-  L-->>P: SSE text … done
-  L->>L: append the turn to board/3.chat.json
+  L->>L: append the turn to chats/3.json
+  L-->>P: the chat as kept
 ```
 
 ## Ask first: a turn proposed, then applied
@@ -147,14 +154,17 @@ sequenceDiagram
 ```
 
 - The model reads its own proposed changes, since the tools answer from the copy.
-- A change needs the earlier changes whose new ids it names; unticking one unticks those.
-- Nothing reaches the board, other pages or the undo stack until *apply*.
+- A change needs the earlier changes whose new ids it names; unticking one unticks those, and
+  applying one without them is refused (`board.chat.needs`).
+- Nothing reaches the board, other pages or the undo stack until *apply*. A new turn, or
+  `DELETE …/chat/proposal`, discards a waiting proposal; it stays in the chat as discarded.
+- A new board cannot be proposed (`agent.not_proposed`), and is not offered to the chat anyway.
 
 ## What it entails
 
 1. **Schema** (`schemas/workbench-api`): the 13 tools' inputs and answers move from
    `schemas/workbench-mcp/schema/tools/board.yaml` into `components/schemas/agent_tools.yaml`,
-   with the paths `agent@tools.yaml`, `agent@tools@{name}.yaml` and `board@chat@{board_id}.yaml`.
+   with the paths `agent@tools.yaml`, `agent@tools@{name}.yaml` and `board@boards@{board_id}@chat*.yaml`.
    `schemas/workbench-mcp` is reduced to the relay's slice, or retired.
 2. **Server tools** (`features/agent/`, a new area): a `ToolRegistry` (name → schema, handler),
    and the board tools ported from Go (`place.go`, `board/*.go`, `text.go`, `picture.go` with
@@ -163,9 +173,9 @@ sequenceDiagram
    answers the text and the tool calls. A backend that does not support tools is refused with a
    coded error (`llm.no_tools`). What the chat model is told lives in
    `model_prompts/board/board.chat.*`.
-4. **The loop** (`services/agent_chat.py`, pure, tested with a fake completer): history and the
-   board as text in, at most 12 tool calls per turn, a turn streamed as SSE, kept in
-   `board/N.chat.json` (the last 200 messages), cleared on request.
+4. **The loop** (`features/core/board_chat.py`, tested with a fake completer): history and the
+   board as text in, at most 12 tool calls per turn, a turn watched through the progress board,
+   kept in `.asset-workbench/chats/<board>.json` (the last 200 messages), cleared on request.
 5. **The page**: the sentence dialog becomes the board chat. It has a message list, the tool
    calls shown as rows, the selection read as context as it is today, and a stop button. This
    needs a design canvas first (CLAUDE.md, Design).

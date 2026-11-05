@@ -1,0 +1,30 @@
+post:
+  tags:
+  - Board
+  summary: Apply the changes kept of a board chat's proposal
+  description: >-
+    Each kept change is sent as its own batch, in the order the model made them, so each is its own
+    undo. A change kept without one it needs is refused (`board.chat.needs`) and nothing is sent.
+    The proposal is settled: what was applied and what was skipped.
+  operationId: applyBoardChatProposal
+  parameters:
+  - $ref: ../components/parameters/parameters.yaml#/BoardId
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/board.yaml#/BoardChatApplyBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/board.yaml#/BoardChat
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/NoProject

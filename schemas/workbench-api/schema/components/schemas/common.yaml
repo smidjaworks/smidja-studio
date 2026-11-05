@@ -256,6 +256,9 @@ ErrorCode:
     - board.picture.render_not_image
     - library.missing
     - board.picture.library_not_image
+    - board.chat.busy
+    - board.chat.no_proposal
+    - board.chat.needs
     - board.sentence.empty
     - board.sentence.too_long
     - board.writer.no_answer

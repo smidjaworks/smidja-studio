@@ -9,6 +9,8 @@ put on a board is a library entry pointed at, or a file of the
 board's own: a dropped or pasted file, or a render copied so the gallery can let go of it.
 A board can be started from a sentence, which the writer turns into notes and a palette, reading
 what the page chose of the board too.
+Each board has a chat (``board_chat.py``): the writer's model changes the board with the agent
+tools, at once or, with ask first on, as a proposal the person applies.
 A board is exported as a zip (``exports/board/``, a module per format: the board and its pictures,
 or Markdown), and
 a board zip brought back as a new board.
@@ -35,10 +37,13 @@ from ....docsync import BUS
 from ....exports.board import board_files, file_name, read_board_zip
 from ....services.gallery_service import GalleryService
 from ....services.llm_service import LlmService
+from ....services.progress import ProgressBoard
 from ....studio import Studio
-from ....web.deps import get_gallery, get_llm, get_studio
+from ....web.deps import get_gallery, get_llm, get_progress_board, get_studio, progress_id
 from ....web.wire import MAX_UPLOAD_BYTES, zip_response
 from .. import board_pictures
+from ..board_chat import MAX_READS, MAX_TEXT, Talk, chat_of
+from ..board_tools import Live
 from ..board_writer import MAX_CONTEXT, MAX_SENTENCE, start_from_sentence
 
 # A board zip carries its pictures, so it may be far larger than one dropped picture.
@@ -96,6 +101,23 @@ class BoardZipBody(BaseModel):
 
     name: str = Field("", max_length=200)
     data: str
+
+
+class ChatTurnBody(BaseModel):
+    """What the person said, and the things they chose on the board (by id) when they said it."""
+
+    text: str = Field(min_length=1, max_length=MAX_TEXT, pattern=r"\S")
+    reads: list[str] = Field(default_factory=list, max_length=MAX_READS)
+
+
+class AskFirstBody(BaseModel):
+    on: bool
+
+
+class ApplyBody(BaseModel):
+    """The calls (by id) whose changes the person kept."""
+
+    keep: list[str] = Field(default_factory=list, max_length=100)
 
 
 class SentenceBody(BaseModel):
@@ -279,3 +301,64 @@ def from_sentence(body: SentenceBody, llm: LlmService = Depends(get_llm)) -> dic
         return start_from_sentence(
             completer, body.sentence, body.context, prompts=model_prompts.render
         )
+
+
+# ---- the board's chat ---------------------------------------------------------------------------
+
+
+def _chat(studio: Studio, board_id: str):
+    studio.boards.board(board_id)  # a board the game never had is refused
+    return chat_of(studio.folder)
+
+
+@router.get("/boards/{board_id}/chat")
+def read_chat(board_id: str, studio: Studio = Depends(get_studio)) -> dict:
+    return _chat(studio, board_id).chats.read(board_id)
+
+
+@router.post("/boards/{board_id}/chat")
+def chat_turn(
+    board_id: str,
+    body: ChatTurnBody,
+    studio: Studio = Depends(get_studio),
+    gallery: GalleryService = Depends(get_gallery),
+    llm: LlmService = Depends(get_llm),
+    board: ProgressBoard = Depends(get_progress_board),
+    watch: str | None = Depends(progress_id),
+) -> dict:
+    """One turn: the model answers and calls tools until it is done. Each call is a row on the
+    watched job as it is made. The chat as kept comes back; with ask first on, its last message
+    holds the proposal."""
+    chat = _chat(studio, board_id)
+    completer = llm.completer()
+    live = Live(studio, gallery, f"chat-{board_id}", board=board_id)
+    talk = Talk(board_id, body.text.strip(), body.reads)
+    with llm.explaining(), board.job(watch, "talking to the board") as job:
+        return chat.turn(completer, live, talk, job, prompts=model_prompts.render)
+
+
+@router.delete("/boards/{board_id}/chat")
+def clear_chat(board_id: str, studio: Studio = Depends(get_studio)) -> dict:
+    return _chat(studio, board_id).clear(board_id)
+
+
+@router.put("/boards/{board_id}/chat/ask-first")
+def chat_ask_first(board_id: str, body: AskFirstBody, studio: Studio = Depends(get_studio)) -> dict:
+    return _chat(studio, board_id).ask_first(board_id, body.on)
+
+
+@router.post("/boards/{board_id}/chat/apply")
+def chat_apply(
+    board_id: str,
+    body: ApplyBody,
+    studio: Studio = Depends(get_studio),
+    gallery: GalleryService = Depends(get_gallery),
+) -> dict:
+    """The waiting proposal's kept changes, each its own batch (its own undo), in order."""
+    live = Live(studio, gallery, f"chat-{board_id}", board=board_id)
+    return _chat(studio, board_id).apply(live, board_id, body.keep)
+
+
+@router.delete("/boards/{board_id}/chat/proposal")
+def chat_discard(board_id: str, studio: Studio = Depends(get_studio)) -> dict:
+    return _chat(studio, board_id).discard(board_id)
