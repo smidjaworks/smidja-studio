@@ -11,6 +11,9 @@ import { useBanner } from "../ui/banner.js";
 import * as api from "../lib/api.js";
 import { paramKind, sweepable } from "../shared/param_kinds.js";
 import { useAnswer } from "../lib/hooks.js";
+import { t, tn } from "../lib/i18n.js";
+import { UNITS } from "../shared/pipeline_kind.js";
+import type { Unit } from "../shared/pipeline_kind.js";
 
 type Field = Schema<"RenderField">;
 export type SweepAxis = Schema<"SweepAxis">;
@@ -54,9 +57,9 @@ function planOf(axes: ReadonlyArray<AxisDraft>, byKey: Record<string, Field>): S
   });
   const complete = built.filter((axis): axis is SweepAxis & { label: string } => !!axis && axis.values.length >= 2);
   const cells = complete.reduce((count, axis) => count * axis.values.length, 1);
-  const problem = complete.length === 0 ? "pick a setting and two or more values"
-    : complete.length < axes.length ? "give every setting two or more values"
-    : cells > MAX_CELLS ? `at most ${MAX_CELLS} combinations` : "";
+  const problem = complete.length === 0 ? t("pick a setting and two or more values")
+    : complete.length < axes.length ? t("give every setting two or more values")
+    : cells > MAX_CELLS ? t("at most {n} combinations", { n: MAX_CELLS }) : "";
   return { complete, cells, problem };
 }
 
@@ -83,13 +86,13 @@ function AxisRow({ axis, index, axes, fields, onSetting, onText, onRemove }: Axi
   const choices = fields.filter((field) => keyOf(field) === axis.key || !axes.some((other) => other.key === keyOf(field)))
     .map((field): Choice => [keyOf(field), field.label]);
   return <div class="char-line">
-    <span class="knob-label">{index === 0 ? "vary" : "and"}</span>
-    <div class="char-pick"><SelectBox label={`sweep setting ${index + 1}`} value={axis.key}
+    <span class="knob-label">{index === 0 ? t("vary") : t("and")}</span>
+    <div class="char-pick"><SelectBox label={t("sweep setting {n}", { n: index + 1 })} value={axis.key}
       onChange={(event) => onSetting(event.currentTarget.value)}
-      options={[["", "choose…"], ...choices]} /></div>
-    <TextField label={`sweep values ${index + 1}`} value={axis.text} placeholder="3, 5, 7"
+      options={[["", t("choose…")], ...choices]} /></div>
+    <TextField label={t("sweep values {n}", { n: index + 1 })} value={axis.text} placeholder="3, 5, 7"
       onInput={(event) => onText(event.currentTarget.value)} />
-    {index === 1 && <button type="button" class="btn text small" onClick={onRemove}>remove</button>}
+    {index === 1 && <button type="button" class="btn text small" onClick={onRemove}>{t("remove")}</button>}
   </div>;
 }
 
@@ -99,14 +102,14 @@ type SweepPanelProps = {
   axes: AxisDraft[];
   onAxes: (axes: AxisDraft[]) => void;
   renders: number;
-  unit?: string;
+  unit?: Unit;
   disabled: boolean;
   onSweep: (axes: SweepAxis[]) => void;
 };
 
 // `onSweep(axes)` runs it; `renders` is what one cell makes, for the cost line. The pipeline's
 // settings are read only while the fold is open (`open`).
-export function SweepPanel({ pipeline, open, axes, onAxes, renders, unit = "images", disabled, onSweep }: SweepPanelProps): JSX.Element {
+export function SweepPanel({ pipeline, open, axes, onAxes, renders, unit = UNITS.image, disabled, onSweep }: SweepPanelProps): JSX.Element {
   const fields = useSweepFields(pipeline, open);
   const byKey = Object.fromEntries(fields.map((field) => [keyOf(field), field]));
   const { complete, cells, problem } = planOf(axes, byKey);
@@ -114,18 +117,18 @@ export function SweepPanel({ pipeline, open, axes, onAxes, renders, unit = "imag
   const chooseSetting = (at: number, key: string) => setAxis(at, { key, label: byKey[key] ? byKey[key].label : "" });
 
   return <div class="sweep-bar">
-    <span class="hint">the same seeds over a few values of CFG, steps…</span>
+    <span class="hint">{t("the same seeds over a few values of CFG, steps…")}</span>
     {axes.map((axis, i) => <AxisRow key={i} axis={axis} index={i} axes={axes} fields={fields}
       onSetting={(key) => chooseSetting(i, key)} onText={(text) => setAxis(i, { text })} onRemove={() => onAxes(axes.slice(0, 1))} />)}
     <div class="char-line">
       {axes.length < MAX_AXES && <button type="button" class="btn text small"
-        onClick={() => onAxes([...axes, { key: "", label: "", text: "" }])}>+ second setting</button>}
+        onClick={() => onAxes([...axes, { key: "", label: "", text: "" }])}>{t("+ second setting")}</button>}
       {(axes.length > 1 || axes[0].key || axes[0].text) && <button type="button" class="btn text small"
-        onClick={() => onAxes(NO_SWEEP)}>clear</button>}
+        onClick={() => onAxes(NO_SWEEP)}>{t("clear")}</button>}
       <span class="grow"></span>
-      <span class="hint">{problem || `${cells} combinations × ${renders} ${unit} = ${cells * renders} renders, same seeds in each`}</span>
+      <span class="hint">{problem || `${tn(cells, "{n} combination", "{n} combinations")} × ${unit.count(renders)} = ${tn(cells * renders, "{n} render", "{n} renders")} · ${t("same seeds in each")}`}</span>
       <button type="button" class="btn filled" disabled={disabled || !!problem}
-        onClick={() => onSweep(complete)}>sweep {problem ? "" : cells}</button>
+        onClick={() => onSweep(complete)}>{problem ? t("sweep") : t("sweep {n}", { n: cells })}</button>
     </div>
   </div>;
 }

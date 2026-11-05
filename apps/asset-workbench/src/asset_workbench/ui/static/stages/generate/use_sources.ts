@@ -13,6 +13,7 @@ import { isPaletteSlot } from "../generate_palette.js";
 import type { Prompt, Slot, SlotPicture, Source } from "../generate_sources.js";
 import { gapsOf, slotIn, withMany, withMode, withOne, withPicked, withSwapped, without } from "./generate_model.js";
 import type { Chosen, Picking, Render } from "./generate_model.js";
+import { t } from "../../lib/i18n.js";
 
 const isReference = (source: Source): boolean => source.role === "reference";
 
@@ -76,7 +77,7 @@ export function useSources({ pipeline, prompts, images, setImages }: UseSourcesO
   const toGallery = (picture: KeptPicture) => api.generate.sourceToGallery(picture.id, picture.label).then((answer) => {
     setImages((now) => (now.some((image) => image.id === answer.image.id) ? now : [...now, answer.image]));
     setChosen((all) => withSwapped(all, picture.id, answer.image.id));
-    showBanner(`${picture.label} is in assets now`);
+    showBanner(t("{name} is in assets now", { name: picture.label }));
   }).catch(showError);
   return {
     ...slots, ...fromPrompts, chosen, picking, setPicking, keep, imageOf, slot, showError, chooseId, toGallery,

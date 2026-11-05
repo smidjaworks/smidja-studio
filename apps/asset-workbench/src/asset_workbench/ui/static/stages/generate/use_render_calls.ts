@@ -13,6 +13,7 @@ import type { Params } from "./use_settings.js";
 import type { Settings } from "./use_settings.js";
 import type { Run } from "./use_run.js";
 import type { Sources } from "./use_sources.js";
+import { t, tn } from "../../lib/i18n.js";
 
 type QueueBody = Schema<"QueueBody">;
 type RetryItem = { prompt_index: number; image_index: number; seed?: number | null };
@@ -65,7 +66,7 @@ function retryBody(parts: BodyParts, picked: ReadonlyArray<RetryItem>): Schema<"
 type RenderEnd = { run_image_ids?: string[]; failed_count?: number } | null;
 const renderOutcome = (answer: RenderEnd): string | null => {
   const made = ((answer && answer.run_image_ids) || []).length;
-  return answer && answer.failed_count ? `Rendered ${made} of ${made + answer.failed_count}: ${answer.failed_count} failed` : null;
+  return answer && answer.failed_count ? t("Rendered {n} of {count}: {failed} failed", { n: made, count: made + answer.failed_count, failed: answer.failed_count }) : null;
 };
 
 export function useRenderCalls(parts: Omit<BodyParts, "pipeline"> & { pipeline: string | null | undefined }, onChanged?: (() => void) | null) {
@@ -95,7 +96,7 @@ export function useRenderCalls(parts: Omit<BodyParts, "pipeline"> & { pipeline: 
   const sweep = (axes: SweepAxis[]) => {
     setBusy((n) => n + 1);
     api.renders.sweep(queueBody(whole), axes).then((answer) => {
-      showBanner(`Sweeping ${answer.renders.length} renders; they wait their turn in the line.`);
+      showBanner(tn(answer.renders.length, "Sweeping {n} render; it waits its turn in the line.", "Sweeping {n} renders; they wait their turn in the line."));
       onChanged && onChanged();
     }).catch((error) => showBanner.error(error)).finally(done);
   };

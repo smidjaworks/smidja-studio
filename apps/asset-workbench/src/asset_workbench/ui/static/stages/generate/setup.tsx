@@ -8,6 +8,7 @@ import { Combo, Select } from "../../ui/select.js";
 import { NumberField } from "../../ui/fields.js";
 import { IconArrowRight, IconDice } from "../../ui/icons.js";
 import { KindTag, PipelineIcon, isPicture } from "../../shared/pipeline_kind.js";
+import type { Unit } from "../../shared/pipeline_kind.js";
 import { SourceField } from "../generate_sources.js";
 import type { Prompt } from "../generate_sources.js";
 import { CharacterBar } from "../generate_character.js";
@@ -31,12 +32,12 @@ function SourceHints({ sources, prompts, missing }: { sources: Sources; prompts:
         {t("+ add a reference picture")}</button>
       {" " + tn(hiddenRefs.length, "this pipeline takes {n} more · without it the render uses only the picture to edit",
         "this pipeline takes {n} more · without them the render uses only the picture to edit")}</p>}
-    {missing.length > 0 && <p class="hint">{"this workflow starts from a picture; choose "
-      + (missing.some((source) => sources.slot(source.node).mode === "each") ? "an image for every prompt" : "one")
-      + ": from the assets, or drop or paste a picture"}{promptPictures > 0 && promptPictures < prompts.length
-        ? " · the prompts written from words have no picture of their own" : ""}</p>}
-    {toEdit.length > 1 && promptPictures > 0 && <p class="hint">the prompts' own pictures are not filled in: this
-      pipeline takes {toEdit.length} pictures, and which one each is for cannot be told</p>}
+    {missing.length > 0 && <p class="hint">{missing.some((source) => sources.slot(source.node).mode === "each")
+      ? t("this workflow starts from a picture; choose an image for every prompt: from the assets, or drop or paste a picture")
+      : t("this workflow starts from a picture; choose one: from the assets, or drop or paste a picture")}{promptPictures > 0 && promptPictures < prompts.length
+        ? " · " + t("the prompts written from words have no picture of their own") : ""}</p>}
+    {toEdit.length > 1 && promptPictures > 0 && <p class="hint">{t("the prompts' own pictures are not filled in: this pipeline takes {n} pictures, and which one each is for cannot be told",
+      { n: toEdit.length })}</p>}
   </>;
 }
 
@@ -57,34 +58,34 @@ function SourceSlots({ sources, prompts, images, blocking, missing }: SourcesPro
   </div>;
 }
 
-type KnobFieldsProps = { settings: Settings; unit: readonly [string, string] };
+type KnobFieldsProps = { settings: Settings; unit: Unit };
 
 // How many per prompt, the size (unless the aspect ratio sets it, or a track has none), the seed and its use.
 function KnobFields({ settings, unit }: KnobFieldsProps): JSX.Element {
   const { knobs, kind, isAudio } = settings;
   return <div class="fields render-knobs">
-    <NumberField label={unit[1] + " per prompt"} min="1" max="64" unit={unit[1]} value={settings.perPrompt}
+    <NumberField label={unit.perPrompt} min="1" max="64" unit={unit.many} value={settings.perPrompt}
       onInput={(event) => settings.choosePerPrompt(event.currentTarget.value)} />
     {isAudio ? null : settings.isAspectSized && knobs?.size
-      ? <div class="knob"><span class="knob-label">size</span>
-          <span class="hint">set by the aspect ratio and megapixels above ({knobs.size.source})</span></div>
-      : <Combo label="size (optional, WxH)" value={settings.size}
+      ? <div class="knob"><span class="knob-label">{t("size")}</span>
+          <span class="hint">{t("set by the aspect ratio and megapixels above ({source})", { source: knobs.size.source })}</span></div>
+      : <Combo label={t("size (optional, WxH)")} value={settings.size}
           placeholder={knobs && knobs.size && knobs.size.mode === "wh" ? `${knobs.size.width}x${knobs.size.height}` : kind === "video" ? "832x480" : "768x768"}
           options={kind === "video" ? VIDEO_SIZES : SIZES} onInput={(event) => settings.chooseSize(event.currentTarget.value)} />}
-    <NumberField label="seed" min="0" stepper={false} value={settings.seed}
-      title="the seed the first image starts from; the dice picks a random one"
-      action={{ icon: IconDice, label: "random seed", disabled: false, onClick: () => settings.setSeed(String(randomSeed())) }}
+    <NumberField label={t("seed")} min="0" stepper={false} value={settings.seed}
+      title={t("the seed the first image starts from; the dice picks a random one")}
+      action={{ icon: IconDice, label: t("random seed"), disabled: false, onClick: () => settings.setSeed(String(randomSeed())) }}
       onInput={(event) => settings.setSeed(event.currentTarget.value)} />
-    <Select label="seed strategy" value={settings.strategy} options={STRATEGIES}
+    <Select label={t("seed strategy")} value={settings.strategy} options={STRATEGIES}
       onChange={(event) => settings.setStrategy(event.currentTarget.value)} />
-    {!isAudio && <Select label="seed scope" value={settings.scope} options={SCOPES}
+    {!isAudio && <Select label={t("seed scope")} value={settings.scope} options={SCOPES}
       onChange={(event) => settings.setScope(event.currentTarget.value)} />}
   </div>;
 }
 
 type RenderSetupProps = {
   pipeline: string; preset: Workflow | null; settings: Settings; sources: Sources; prompts: Prompt[]; images: Render[];
-  blocking: Set<string>; missing: Sources["sources"]; unit: readonly [string, string]; goPipeline?: (() => void) | null;
+  blocking: Set<string>; missing: Sources["sources"]; unit: Unit; goPipeline?: (() => void) | null;
 };
 
 export function RenderSetup({ pipeline, preset, settings, sources, prompts, images, blocking, missing, unit, goPipeline }: RenderSetupProps): JSX.Element {

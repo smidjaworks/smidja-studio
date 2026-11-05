@@ -6,6 +6,7 @@ import { pad } from "../../lib/format.js";
 import { paramKind } from "../../shared/param_kinds.js";
 import type { Prompt, Slot, SlotPicture, Source } from "../generate_sources.js";
 import type { Overrides } from "../generate_track.js";
+import { t } from "../../lib/i18n.js";
 
 export type Render = Schema<"Render">;
 export type Field = Schema<"RenderField">;
@@ -17,14 +18,14 @@ export type Picking = { node: string; index: number | null; onChosen?: (id: stri
 // Suggestions only: the size box accepts any WxH.
 export const SIZES = ["512x512", "768x768", "1024x1024", "768x1152", "1152x768"];
 export const STRATEGIES: Choice[] = [
-  ["increment", "increment", "seed + 1 per image"],
-  ["fixed", "fixed", "same seed every image"],
-  ["random", "random", "new seed each time"],
+  ["increment", t("increment"), t("seed + 1 per image")],
+  ["fixed", t("fixed"), t("same seed every image")],
+  ["random", t("random"), t("new seed each time")],
 ];
 export const SCOPES: Choice[] = [
-  ["image", "image", "a seed per image"],
-  ["prompt", "prompt", "one seed per prompt"],
-  ["batch", "batch", "one seed for all"],
+  ["image", t("image"), t("a seed per image")],
+  ["prompt", t("prompt"), t("one seed per prompt")],
+  ["batch", t("batch"), t("one seed for all")],
 ];
 export const among = (list: ReadonlyArray<Choice>) => (value: unknown): boolean => list.some((choice) => Array.isArray(choice) && choice[0] === value);
 // A tab keeps its knobs under its own keys (lib/prefs.ts tabKey). A tab that never chose one starts
@@ -98,12 +99,13 @@ type BlockerInput = { pipeline: string | null | undefined; prompts: number; pale
 
 // What stops render, in words, or null.
 export function blockerOf({ pipeline, prompts, paletteBlock, missing, numbers }: BlockerInput): string | null {
-  if (!pipeline) return "choose a pipeline in the pipeline step first";
-  if (prompts === 0) return "write prompts in the prompts step first";
+  if (!pipeline) return t("choose a pipeline in the pipeline step first");
+  if (prompts === 0) return t("write prompts in the prompts step first");
   if (paletteBlock) return paletteBlock;
   if (missing === 0) return null;
-  if (!numbers.length) return "choose a source image";
-  return `${numbers.length === 1 ? "prompt " + numbers[0] + " still needs" : "prompts " + numbers.join(", ") + " still need"} a source image`;
+  if (!numbers.length) return t("choose a source image");
+  return numbers.length === 1 ? t("prompt {n} still needs a source image", { n: numbers[0] })
+    : t("prompts {list} still need a source image", { list: numbers.join(", ") });
 }
 
 export const paramKey = (field: { node: string; widget: string }): string => `${field.node}::${field.widget}`;

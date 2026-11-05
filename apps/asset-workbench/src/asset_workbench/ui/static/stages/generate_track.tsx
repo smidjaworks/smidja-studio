@@ -8,6 +8,7 @@
 import type { JSX } from "preact";
 import { Segmented, Switch } from "../ui/toggles.js";
 import { NumberField } from "../ui/fields.js";
+import { t } from "../lib/i18n.js";
 
 export type Track = Schema<"TrackKnobs">;
 type LengthKnob = NonNullable<Track["length"]>;
@@ -52,7 +53,7 @@ export function trackOverrides(track: Track | null | undefined, values: TrackVal
 export function trackEach(track: Track | null | undefined, values: TrackValues): string {
   const seconds = track && track.length ? num(values.length) : null;
   if (!track || !track.length || !isPositive(seconds)) return "";
-  return seconds >= track.length.max ? "as long as each song's lyrics" : `≤ ${seconds} s each`;
+  return seconds >= track.length.max ? t("as long as each song's lyrics") : t("≤ {n} s each", { n: seconds });
 }
 
 const minutes = (seconds: number): string => (seconds % 60 === 0 && seconds >= 60 ? `${seconds / 60} min` : `${seconds} s`);
@@ -65,17 +66,17 @@ function LengthKnobs({ length, value, disabled, onLength }: LengthKnobsProps): J
   const chosen = seconds !== null && seconds >= length.max ? FIT : seconds !== null && LENGTHS.includes(seconds) ? seconds : null;
   return <>
     <div class="knob wide">
-      <span class="knob-label">length</span>
-      <Segmented label="length" value={chosen} disabled={disabled}
-        options={[[FIT, "fit the lyrics"], ...LENGTHS.map((s): Segment => [s, minutes(s)])]}
+      <span class="knob-label">{t("length")}</span>
+      <Segmented label={t("length")} value={chosen} disabled={disabled}
+        options={[[FIT, t("fit the lyrics")], ...LENGTHS.map((s): Segment => [s, minutes(s)])]}
         onChange={(picked) => onLength(String(picked === FIT ? length.max : picked))} />
     </div>
-    <NumberField label="cap" min="1" max={length.max} step="1" unit="s" value={value} disabled={disabled}
+    <NumberField label={t("cap")} min="1" max={length.max} step="1" unit="s" value={value} disabled={disabled}
       onInput={(event) => onLength(event.currentTarget.value)} />
     <div class="knob-readout wide">
       <span class="hint">{chosen === FIT
-        ? "each song ends when its lyrics run out; an instrumental one may run to the cap"
-        : "the song ends at the cap, or sooner when its lyrics run out; longer takes more time and memory"}
+        ? t("each song ends when its lyrics run out; an instrumental one may run to the cap")
+        : t("the song ends at the cap, or sooner when its lyrics run out; longer takes more time and memory")}
         · {length.source}</span>
     </div>
   </>;
@@ -85,14 +86,14 @@ type TrackKnobsProps = { track: Track; values: TrackValues; onChange: (values: T
 
 export function TrackKnobs({ track, values, onChange, disabled }: TrackKnobsProps): JSX.Element {
   const set = (change: TrackValues) => onChange({ ...values, ...change });
-  return <div class="clip-knobs track-knobs" role="group" aria-label="the track">
+  return <div class="clip-knobs track-knobs" role="group" aria-label={t("the track")}>
     {track.length && <LengthKnobs length={track.length} value={values.length} disabled={disabled}
       onLength={(length) => set({ length })} />}
     {track.tiled && <div class="knob-readout wide">
-      <Switch label="tiled decode" checked={!!values.tiled} ariaLabel="tiled decode"
-        title="decode the audio in overlapping tiles: much less memory for a long song, a small risk of seams"
+      <Switch label={t("tiled decode")} checked={!!values.tiled} ariaLabel={t("tiled decode")}
+        title={t("decode the audio in overlapping tiles: much less memory for a long song, a small risk of seams")}
         onChange={(event) => set({ tiled: (event.currentTarget as HTMLInputElement).checked })} />
-      <span class="hint">less memory for long songs · {track.tiled.source}</span>
+      <span class="hint">{t("less memory for long songs")} · {track.tiled.source}</span>
     </div>}
   </div>;
 }

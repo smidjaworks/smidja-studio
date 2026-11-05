@@ -15,8 +15,7 @@ import { IconPencil, IconRing, IconX } from "../ui/icons.js";
 import { PipelineIcon, kindOf } from "../shared/pipeline_kind.js";
 import type { PipelineKind } from "../shared/pipeline_kind.js";
 import { NameDialog } from "../shared/name_dialog.js";
-import { plural } from "../lib/format.js";
-import { t } from "../lib/i18n.js";
+import { t, tn } from "../lib/i18n.js";
 
 export type Workflow = Schema<"Workflow">;
 export type GenerateTab = Schema<"GenerateTab">;
@@ -79,7 +78,7 @@ function newTabItems(here: { name: string }, workflows: ReadonlyArray<Workflow>,
     })),
     { id: "every", label: t("every pipeline…"), desc: t("the pipeline dialog") },
     ...(closed.length ? ["divider" as const, ...closed.slice(0, 4).map((tab) => ({
-      id: "reopen:" + tab.id, label: t("reopen {name}", { name: names[tab.id].name }), desc: plural(tab.prompts, "prompt"),
+      id: "reopen:" + tab.id, label: t("reopen {name}", { name: names[tab.id].name }), desc: tn(tab.prompts, "{n} prompt", "{n} prompts"),
     }))] : []),
   ];
 }
@@ -109,7 +108,7 @@ function shownTab(tab: GenerateTab, names: Record<string, TabName>, line: Render
       : t("{name}: no pipeline chosen yet; double-click to rename", { name }),
     lead: tabLead(status, kind),
     tail: tabTail(status),
-    count: tab.prompts, countTitle: plural(tab.prompts, "prompt"),
+    count: tab.prompts, countTitle: tn(tab.prompts, "{n} prompt", "{n} prompts"),
   };
 }
 
@@ -158,7 +157,7 @@ export function GenerateTabs({ tabs, closed, active, workflows, line, onOpen, on
   const renamed = renaming && names[renaming];
   const end = <LineEnd line={line} />;
   return <>
-    <TabStrip label="generate tabs" tabs={tabs.map((tab) => shownTab(tab, names, line))} active={active} onOpen={onOpen}
+    <TabStrip label={t("generate tabs")} tabs={tabs.map((tab) => shownTab(tab, names, line))} active={active} onOpen={onOpen}
       onClose={onClose} closeTitle={t("close this tab; its renders stay in assets")}
       onRename={setRenaming} onMenu={(id, at) => setMenu({ id, at })}
       newLabel={t("new tab")} newTitle={t("open another tab: a run setup of its own")}
