@@ -4,7 +4,7 @@ workbench-export writes it.
 - ``bundle.py``: chosen images as a zip or into a folder, and the contact sheet.
 - ``handoff.py``: the catalog's work items for an artist, as Markdown or CSV.
 - ``game.py``: the catalog's finished animations, packed into a game's folder.
-- ``level.py``: a level gathered in no engine's words, written by its engine's adapter (Godot).
+- ``level.py``: a level gathered in no engine's words, written by its engine's adapter (Godot, Tiled, JSON).
 - ``board/``: a board as one zip, a module per format (``@board_format``).
 - ``engines.py``: the engines the exports write for, a registry of export adapters.
 

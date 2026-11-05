@@ -3,8 +3,8 @@
 A level is an area of the catalog plus its own row (``catalog/db/level.py``); its parallax layers are
 the area's backgrounds, saved through ``/catalog/backgrounds/save`` like anywhere else. Reads answer
 for the whole catalog; no project needs to be open. A level goes into a game through
-``/levels/export`` (``exports/level.py``, written by the engine's export adapter; Godot is the one
-that writes levels), or on every save once its live link is on.
+``/levels/export`` (``exports/level.py``, written by the engine's export adapter: Godot, Tiled or
+JSON, ``/levels/engines.json``), or on every save once its live link is on (with the engine it remembers).
 """
 
 from __future__ import annotations

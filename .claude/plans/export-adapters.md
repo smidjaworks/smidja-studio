@@ -68,13 +68,14 @@ and split the app's exports into *gather* (the app) and *write* (the adapter).
   - A level remembers `export.engine` (in its doc JSON, so no migration was needed); the export
     saves it and the live link writes with it. `GET /levels/engines.json` lists the engines.
   - `export_godot/scene.py` is split into a `_Scene` builder; its ruff excuses are gone.
+  - The dialog picks the engine in its head ("export level to [engine]", a SelectBox; canvas
+    https://claude.ai/artifact/9q9BgYuRRND4oqjMk8HyvR, pick C), its words follow the engine, and
+    the level head's button names it. The dialog and the button speak Czech (`cs/level.js`).
 
 ## Left for later
 
-- The engine picker in the level export dialog: canvas
-  https://claude.ai/artifact/9q9BgYuRRND4oqjMk8HyvR (A Segmented like the game export, B choice
-  rows, C a SelectBox in the head; Tiled state and the level head's button). Waits for a pick; the
-  dialog sends `godot` until then.
+- Nobody has opened an exported `.tmx` in Tiled or a level scene in Godot by hand yet; the goldens
+  only prove the output did not drift.
 - Unity and Aseprite level adapters are new features, not part of the refactor.
 - One naming edge case changed: the app no longer counts the Godot `.tres` names in a folder when it
   picks a new picture's name. A picture named like an existing TileSet could get a different name
