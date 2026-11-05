@@ -40,6 +40,12 @@ RUN npm install -g esbuild@0.24.2 typescript@5.6.3 \
 RUN ln -s /ms-playwright/chromium-*/chrome-linux*/chrome /usr/local/bin/chromium \
     && chromium --version
 
+# Go for apps/workbench-mcp, at the version its go.mod names. Its module and build caches live in
+# the cache volume, so a run only fetches what changed. WORKBENCH_MCP_E2E: here its tests start a
+# real workbench too (never on the host).
+COPY --from=golang:1.27.3-bookworm /usr/local/go /usr/local/go
+ENV PATH=/usr/local/go/bin:$PATH     GOPATH=/cache/go     GOMODCACHE=/cache/go/mod     GOCACHE=/cache/go/build     GOFLAGS=-modcacherw     GOTOOLCHAIN=local     WORKBENCH_MCP_E2E=1
+
 # The projects' Python (.python-version), so a run does not download it.
 RUN uv python install 3.11
 

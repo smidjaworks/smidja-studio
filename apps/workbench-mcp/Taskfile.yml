@@ -1,0 +1,30 @@
+# workbench-mcp, the MCP server for the boards (Go); run from the root as `task mcp:<name>`.
+# The scripts need sh, on Windows the one Git brings (found beside `git --exec-path`).
+
+version: "3"
+
+vars:
+  SH:
+    sh: '{{if eq OS "windows"}}echo "$(git --exec-path)/../../../bin/sh.exe"{{else}}echo sh{{end}}'
+  EXE: '{{if eq OS "windows"}}workbench-mcp.exe{{else}}workbench-mcp{{end}}'
+
+tasks:
+  contract:
+    desc: Generate internal/contract (tools.json, types_gen.go) from schemas/workbench-mcp
+    sources: [../../schemas/workbench-mcp/schema/**/*, ../../schemas/workbench-api/schema/**/*.yaml]
+    generates: [internal/contract/tools.json, internal/contract/types_gen.go]
+    cmds:
+      - '"{{.SH}}" ../../schemas/workbench-mcp/generate.sh'
+
+  build:
+    desc: Build workbench-mcp (64-bit) into this folder
+    deps: [contract]
+    env:
+      GOARCH: amd64
+    cmds:
+      - go build -o {{.EXE}} ./cmd/workbench-mcp
+
+  test:
+    desc: Generate the contract and run go test (against a real workbench only in Docker)
+    cmds:
+      - '"{{.SH}}" ./test.sh {{.CLI_ARGS}}'

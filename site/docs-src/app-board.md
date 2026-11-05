@@ -76,6 +76,23 @@ changes to different things, or to different parts of one thing, are both kept.
 - If another window removes the board you are looking at, the active board is shown, with a
   toast that can **bring it back**.
 
+## Let an agent work on it
+
+`workbench-mcp` is an MCP server through which an agent such as Claude Code reads your boards and
+works on them while you watch. It can add notes, pages, swatches and groups, relate things, move
+them into groups, edit and remove them. Its changes arrive like any change made elsewhere: ringed,
+with **undo**, one undo per thing it did.
+
+Build it with `task mcp:build`, then add it to Claude Code:
+
+```
+claude mcp add smidja -- J:/path/to/apps/workbench-mcp/workbench-mcp.exe
+```
+
+It finds the running desktop app by itself. For a workbench started from the command line, add
+`--url http://127.0.0.1:<port>`. It places things for you, never asks for coordinates, and cannot
+remove a board, add pictures or drawings, or make anything.
+
 ## Keys
 
 **Ctrl+Z** / **Ctrl+Shift+Z** undo and redo, **Ctrl+G** groups, **F** fits the board, **L** links the two selected things, **N** adds a note, **P** picks up the pen, **F2** renames, **Alt+1** shows or folds the list, **Delete** removes.

@@ -11,6 +11,9 @@ includes:
   schema:
     taskfile: schemas/workbench-api/Taskfile.yml
     dir: schemas/workbench-api
+  mcp:
+    taskfile: apps/workbench-mcp/Taskfile.yml
+    dir: apps/workbench-mcp
 
 vars:
   RUFF: uvx ruff@0.17.3
