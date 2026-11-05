@@ -1,9 +1,10 @@
 """Every feature the workbench can turn on and off, listed once (settings › features).
 
-A feature is one thing the page shows: today each place of the rail (``lib/nav.json``), one
-``Feature`` each, with the same id and label (``tests/ui/test_nav.py`` holds them together).
-Only the catalog, the levels and the story can be turned off; every other place is locked on,
-since the flow runs through it. The levels and the story are experimental. A switch is kept in
+A feature is one thing the page shows: each place of the rail (``lib/nav.json``), one
+``Feature`` each, with the same id and label (``tests/ui/test_nav.py`` holds them together), and a
+part of a place (kind ``part``, under its place): the board's chat. Only the catalog, the levels,
+the story and the board's chat can be turned off; every other place is locked on, since the flow
+runs through it. The levels, the story and the board's chat are experimental. A switch is kept in
 ``settings.json`` under ``features`` only while it differs from the default
 (``services/feature_service.py``).
 
@@ -41,5 +42,14 @@ FEATURES = Registry(
         _place("levels", "each area of the catalog as a level", experimental=True),
         _place("story", "acts, quests and their steps", experimental=True),
         _place("game", "the open game: its disk, pipelines and footage", locked=True),
+        Feature(
+            "board-chat",
+            "part",
+            "the board's chat",
+            FIRST,
+            hint="its model adds, relates and groups things on the board with you",
+            parent="board",
+            experimental=True,
+        ),
     ]
 )

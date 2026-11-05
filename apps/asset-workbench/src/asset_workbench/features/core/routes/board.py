@@ -334,7 +334,9 @@ def chat_turn(
     live = Live(studio, gallery, f"chat-{board_id}", board=board_id)
     talk = Talk(board_id, body.text.strip(), body.reads)
     with llm.explaining(), board.job(watch, "talking to the board") as job:
-        return chat.turn(completer, live, talk, job, prompts=model_prompts.render)
+        return chat.turn(
+            completer, live, talk, job, prompts=model_prompts.render, explaining=llm.explaining
+        )
 
 
 @router.delete("/boards/{board_id}/chat")

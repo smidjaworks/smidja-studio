@@ -22,6 +22,8 @@ from __future__ import annotations
 import json
 import threading
 import time
+from collections.abc import Callable
+from contextlib import AbstractContextManager, nullcontext
 from dataclasses import dataclass, field
 
 from sprite_workbench.web.errors import Conflict, Invalid, Missing
@@ -210,12 +212,32 @@ def _step(turn: Turn, tools: ToolRegistry, caller: Caller, call, job: Job, promp
         turn.limited = True
         return prompts("board.chat.limited", max_calls=MAX_CALLS)
     before = len(getattr(caller.target, "proposed", []))
+    asked = {"id": call.id, "tool": call.name, "args": call.args or {}, "status": "done"}
+    job.set_items(_items(turn.calls, running=asked))
     row, told = _run(tools, caller, call, prompts)
     if len(getattr(caller.target, "proposed", [])) > before:
         turn.changes[len(turn.calls)] = before
     turn.calls.append(row)
-    job.set_items(turn.calls)
+    job.set_items(_items(turn.calls))
     return told
+
+
+def _items(rows: list[dict], running: dict | None = None) -> list[dict]:
+    """The calls as the progress board's items: each row as ``call``, and the one running."""
+    items = [
+        {
+            "index": at,
+            "status": "failed" if row["status"] == "refused" else "done",
+            "label": row["tool"],
+            "call": row,
+        }
+        for at, row in enumerate(rows)
+    ]
+    if running is not None:
+        items.append(
+            {"index": len(rows), "status": "running", "label": running["tool"], "call": running}
+        )
+    return items
 
 
 # ---- proposals (ask first) ----------------------------------------------------------------------
@@ -276,16 +298,29 @@ class BoardChat:
         self.chats = chats
         self.tools = tools
 
-    def turn(self, completer, live: Live, talk: Talk, job: Job, *, prompts: Render) -> dict:
+    def turn(
+        self,
+        completer,
+        live: Live,
+        talk: Talk,
+        job: Job,
+        *,
+        prompts: Render,
+        explaining: Callable[[], AbstractContextManager] = nullcontext,
+    ) -> dict:
+        """One turn. ``explaining`` turns the model's failures into the one error shape (the
+        LlmService's), inside, so a failed turn is kept with the error the page is answered."""
         lock = self.chats.turn_lock(talk.board)
         if not lock.acquire(blocking=False):
             raise Conflict("board.chat.busy", "this board's chat is still answering")
         try:
-            return self._turn(completer, live, talk, job, prompts)
+            return self._turn(completer, live, talk, job, prompts, explaining)
         finally:
             lock.release()
 
-    def _turn(self, completer, live: Live, talk: Talk, job: Job, prompts: Render) -> dict:
+    def _turn(
+        self, completer, live: Live, talk: Talk, job: Job, prompts: Render, explaining
+    ) -> dict:
         chat = _settled(self.chats.read(talk.board))
         doc, _ = live.read(talk.board)
         listed = live.boards()
@@ -301,7 +336,8 @@ class BoardChat:
         )
         turn = Turn()
         try:
-            run_turn(completer, self.tools, caller, messages, job, turn, prompts=prompts)
+            with explaining():
+                run_turn(completer, self.tools, caller, messages, job, turn, prompts=prompts)
         except Exception as failed:
             chat["messages"].append(_said(turn, failed))
             self.chats.write(chat)
@@ -364,8 +400,11 @@ def _said(turn: Turn, failed: Exception | None = None) -> dict:
     if turn.limited:
         said["limited"] = True
     if failed is not None:
-        code = getattr(failed, "code", "upstream.llm")
-        said["error"] = {"code": code, "message": str(failed)}
+        said["error"] = {
+            "code": getattr(failed, "code", "upstream.llm"),
+            "message": getattr(failed, "message", str(failed)),
+            "params": getattr(failed, "params", {}),
+        }
     return said
 
 

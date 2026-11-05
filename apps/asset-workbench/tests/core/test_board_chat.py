@@ -199,7 +199,7 @@ def test_a_stop_ends_the_turn_and_says_so(tmp_path):
     said = kept["messages"][-1]
     assert said["stopped"] is True and [c["id"] for c in said["calls"]] == ["c1"]
     assert things(live) == ["# A"]
-    assert job.items[0]["id"] == "c1"
+    assert [(i["status"], i["call"]["id"]) for i in job.items] == [("done", "c1")]
 
 
 def test_a_model_that_fails_part_way_keeps_what_it_did(tmp_path):

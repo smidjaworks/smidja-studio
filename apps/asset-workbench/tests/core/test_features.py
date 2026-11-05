@@ -10,7 +10,7 @@ from conftest import get_json, post_json
 from asset_workbench import settings
 from asset_workbench.feature_registry import FEATURES
 
-SWITCHABLE = {"catalog", "levels", "story"}
+SWITCHABLE = {"catalog", "levels", "story", "board-chat"}
 
 
 def rows(answer: dict) -> dict[str, dict]:
@@ -21,7 +21,7 @@ def kept() -> dict:
     return json.loads(settings.default_path().read_text(encoding="utf-8")).get("features")
 
 
-def test_every_place_starts_on_and_only_three_can_be_turned(bare_workbench):
+def test_every_feature_starts_on_and_only_four_can_be_turned(bare_workbench):
     answer = get_json(bare_workbench.base, "/features.json")
     assert answer["version"]
     found = rows(answer)
@@ -30,7 +30,12 @@ def test_every_place_starts_on_and_only_three_can_be_turned(bare_workbench):
         row["on"] and row["enabled"] and row["added_in"] == "1.0.0" for row in found.values()
     )
     assert {id for id, row in found.items() if not row["locked"]} == SWITCHABLE
-    assert {id for id, row in found.items() if row["experimental"]} == {"levels", "story"}
+    assert {id for id, row in found.items() if row["experimental"]} == {
+        "levels",
+        "story",
+        "board-chat",
+    }
+    assert found["board-chat"]["kind"] == "part" and found["board-chat"]["parent"] == "board"
 
 
 def test_turning_one_off_keeps_only_what_differs(bare_workbench):

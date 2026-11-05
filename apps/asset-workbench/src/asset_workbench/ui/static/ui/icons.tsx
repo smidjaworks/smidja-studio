@@ -533,6 +533,10 @@ export function IconSliders(props: IconProps): JSX.Element {
 }
 
 // Lucide "sticky-note": a note on the board.
+export function IconChat(props: IconProps): JSX.Element {
+  return <Icon {...props}><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2Z" /></Icon>;
+}
+
 export function IconNote(props: IconProps): JSX.Element {
   return <Icon {...props}><path d="M16 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8Z" /><path d="M15 3v4a2 2 0 0 0 2 2h4" /></Icon>;
 }

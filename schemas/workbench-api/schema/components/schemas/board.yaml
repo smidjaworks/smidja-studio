@@ -353,7 +353,7 @@ BoardChatTurnBody:
 BoardChatAskFirstBody:
   type: object
   properties:
-    'on': {type: boolean, description: With it on, a turn proposes its changes instead of making them.}
+    'on': {type: boolean, description: 'With it on, a turn proposes its changes instead of making them.'}
   required: ['on']
 
 BoardChatApplyBody:
@@ -385,7 +385,7 @@ BoardChatMessage:
   properties:
     role: {type: string, enum: [you, model]}
     text: {type: string}
-    at: {type: integer, description: When, in seconds since 1970.}
+    at: {type: integer, description: 'When, in seconds since 1970.'}
     reads:
       type: array
       items: {type: string}
@@ -396,10 +396,11 @@ BoardChatMessage:
     limited: {type: boolean, description: The turn reached its 12 calls.}
     error:
       type: object
-      description: The model failed part-way; what it did before is kept.
+      description: The model failed part-way (the one error shape's code, message and params); what it did before is kept.
       properties:
         code: {type: string}
         message: {type: string}
+        params: {type: object}
     proposal: {$ref: '#/BoardChatProposal'}
   required: [role, text, at]
 
@@ -411,7 +412,7 @@ BoardChatCall:
     tool: {type: string, description: An agent tool's name (`GET /agent/tools`).}
     args: {type: object}
     status: {type: string, enum: [done, refused]}
-    result: {description: The tool's answer, as its outputSchema says.}
+    result: {description: 'The tool''s answer, as its outputSchema says.'}
     error:
       type: object
       properties:

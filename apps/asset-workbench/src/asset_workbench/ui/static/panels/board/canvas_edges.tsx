@@ -25,18 +25,25 @@ export const placed = (edges: ReadonlyArray<BoardEdge>, byId: Map<string, BoardI
     return a && b ? [[edge, edgeLine(a, b)]] : [];
   });
 
-const edgeClass = (base: string, edge: BoardEdge, selEdge: string | null): string =>
-  base + (edge.loose ? " loose" : "") + (selEdge === edge.id ? " on" : "");
+// `proposed`: relations the board's chat proposes, drawn as ghosts (canvas.tsx).
+const edgeClass = (base: string, edge: BoardEdge, selEdge: string | null, proposed?: ReadonlySet<string>): string =>
+  base + (edge.loose ? " loose" : "") + (selEdge === edge.id ? " on" : "") + (proposed?.has(edge.id) ? " proposed" : "");
 
-type EdgeLinesProps = { lines: [BoardEdge, EdgeLine][]; selEdge: string | null; ghost: Ghost | null; handlers: EdgeHandlers };
+type EdgeLinesProps = {
+  lines: [BoardEdge, EdgeLine][];
+  selEdge: string | null;
+  ghost: Ghost | null;
+  handlers: EdgeHandlers;
+  proposed?: ReadonlySet<string>;
+};
 
-export function EdgeLines({ lines, selEdge, ghost, handlers }: EdgeLinesProps): JSX.Element {
+export function EdgeLines({ lines, selEdge, ghost, handlers, proposed }: EdgeLinesProps): JSX.Element {
   return (
     <svg class="bd-edges" aria-hidden="true">
       <defs><marker id="bd-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
         <path d="M0 0L10 5L0 10z" /></marker></defs>
       {lines.map(([edge, line]) => (
-        <g key={edge.id} class={edgeClass("bd-edge", edge, selEdge)}>
+        <g key={edge.id} class={edgeClass("bd-edge", edge, selEdge, proposed)}>
           <line x1={line.x1} y1={line.y1} x2={line.x2} y2={line.y2} class="bd-edge-hit"
             onPointerDown={handlers.onPress(edge.id)} onContextMenu={handlers.onMenu(edge.id)} />
           <line x1={line.x1} y1={line.y1} x2={line.x2} y2={line.y2} marker-end={edge.loose ? undefined : "url(#bd-arrow)"} />
@@ -47,14 +54,20 @@ export function EdgeLines({ lines, selEdge, ghost, handlers }: EdgeLinesProps): 
   );
 }
 
-type EdgeLabelsProps = { lines: [BoardEdge, EdgeLine][]; selEdge: string | null; noteEdit: string | null; handlers: EdgeHandlers };
+type EdgeLabelsProps = {
+  lines: [BoardEdge, EdgeLine][];
+  selEdge: string | null;
+  noteEdit: string | null;
+  handlers: EdgeHandlers;
+  proposed?: ReadonlySet<string>;
+};
 
 // A chip at the middle of each relation that has a name or a note (or a note being written).
-export function EdgeLabels({ lines, selEdge, noteEdit, handlers }: EdgeLabelsProps): JSX.Element {
+export function EdgeLabels({ lines, selEdge, noteEdit, handlers, proposed }: EdgeLabelsProps): JSX.Element {
   return (
     <>
       {lines.filter(([edge]) => edge.label || edge.note || noteEdit === edge.id).map(([edge, line]) => (
-        <button type="button" key={"l" + edge.id} data-id={edge.id} class={edgeClass("bd-edge-label", edge, selEdge)}
+        <button type="button" key={"l" + edge.id} data-id={edge.id} class={edgeClass("bd-edge-label", edge, selEdge, proposed)}
           style={`left:${line.mx}px;top:${line.my}px`} onPointerDown={handlers.onPress(edge.id)}
           title={edge.note ? t("this relation has a note; select it to read it") : undefined} onContextMenu={handlers.onMenu(edge.id)}>
           {edge.note && <IconNote size="xs" />}{edge.label || (edge.note || noteEdit === edge.id ? "note" : "")}</button>

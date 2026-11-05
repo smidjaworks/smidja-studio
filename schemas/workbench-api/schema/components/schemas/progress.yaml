@@ -120,6 +120,11 @@ JobItem:
       $ref: './renders.yaml#/Media'
     error:
       type: [string, 'null']
+    call:
+      $ref: './board.yaml#/BoardChatCall'
+      description: >-
+        A board chat's tool call (`label` is its tool): `running` while it runs, then `done`, or
+        `failed` when the tool refused it.
   required:
     - index
     - status

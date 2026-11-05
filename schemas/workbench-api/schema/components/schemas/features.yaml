@@ -30,7 +30,7 @@ Feature:
         - story
     kind:
       type: string
-      description: What the feature is; `place` is a place of the rail.
+      description: What the feature is; `place` is a place of the rail, `part` a part of one (under its `parent`).
       examples:
         - place
     label:

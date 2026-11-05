@@ -47,6 +47,9 @@ You help someone plan a video game's story. ... At most $max_steps steps; ...
   The group folder is the first part (`writer/` holds what several writers share:
   `writer.answer_json`, and `writer.rules`, the user's rules as chat edit and the improve step
   both give them).
+- What a tool says back to a model is a prompt too, since the model reads it: the board's chat
+  (`board.chat.*`) has its system prompt, the turn with the board (`.turn`, `.with_selection`),
+  and a call refused or not run (`.refused`, `.stopped`, `.limited`).
 - `kind` says what the piece is: `system`, `message` (part of a user message), `question` (what
   a vision model is asked), `contract` (a reply's shape the code parses), `fragment` (words
   added to an image prompt), `rules`, `word`, and for prompt-forge's pieces `method`, `axes`,

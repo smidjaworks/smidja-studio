@@ -1,7 +1,8 @@
 // Settings › features (canvas "Features on and off" 2026-11-03, F1): every place of the rail, in
 // the rail's order, each a row with the rail's icon and words, the version it came in and its
-// switch. Only the catalog, the levels and the story can be turned off (the levels and the story
-// are experimental); every other place is locked on, its switch drawn disabled with a lock, since
+// switch; then the parts of a place (the board's chat), each under its place's icon. Only the
+// catalog, the levels, the story and the board's chat can be turned off (those last three are
+// experimental); every other place is locked on, its switch drawn disabled with a lock, since
 // the flow runs through it. Turning one goes to the server (state/flags.tsx), and the page
 // reloads, drawn afresh from the new switches.
 //
@@ -25,10 +26,16 @@ type Place = (typeof NAV_ITEMS)[number];
 // A feature as settings' search reads it: its words, under the features section.
 export type FeatureSearchRow = { id: string; section: "features"; label: string; hint: string; feature: Feature };
 
-// The rail's own entry for a place, which names its icon and its words.
+// The rail's own entry for a place (a part's: its parent's), which names its icon and its words.
 function placeOf(feature: Feature): Place | undefined {
   return NAV_ITEMS.find((item) => (item.feature ?? item.id) === feature.id);
 }
+
+const iconPlaceOf = (feature: Feature): Place | undefined =>
+  feature.kind === "part" ? NAV_ITEMS.find((item) => (item.feature ?? item.id) === feature.parent) : placeOf(feature);
+
+// The parts of a place the server describes, in its order.
+const partsOf = (features: ReadonlyArray<Feature>): Feature[] => features.filter((feature) => feature.kind === "part");
 
 // The places the server describes, in the rail's order.
 function placesInRailOrder(features: ReadonlyArray<Feature>): Feature[] {
@@ -42,7 +49,8 @@ const hintOf = (feature: Feature): string => placeOf(feature)?.title ?? feature.
 // Every place as a row the settings search can find.
 export function useFeatureSearchRows(): FeatureSearchRow[] {
   const { answer } = useFlags();
-  return placesInRailOrder(answer?.features ?? []).map((feature) => ({
+  const features = answer?.features ?? [];
+  return [...placesInRailOrder(features), ...partsOf(features)].map((feature) => ({
     id: "feature:" + feature.id, section: "features", label: nameOf(feature), hint: hintOf(feature), feature,
   }));
 }
@@ -64,7 +72,7 @@ type FeatureNameProps = { feature: Feature };
 
 // The rail's icon, the place's name, and "experimental" when it is.
 function FeatureName({ feature }: FeatureNameProps): JSX.Element {
-  const Icon = iconOf(placeOf(feature)?.icon ?? "");
+  const Icon = iconOf(iconPlaceOf(feature)?.icon ?? "");
   return (
     <>
       {Icon && <Icon size={20} className="set-row-icon" />}
@@ -91,7 +99,7 @@ export function FeatureRow({ feature, crumb = null }: FeatureRowProps): JSX.Elem
   );
 }
 
-// The section's body under its head: one group, every place.
+// The section's body under its head: every place, then every part of one.
 export function FeaturesSection(): JSX.Element {
   const { answer } = useFlags();
   if (!answer) return <p class="set-quiet">{t("the features could not be read")}</p>;
@@ -101,6 +109,9 @@ export function FeaturesSection(): JSX.Element {
       <SettingGroup label={t("places")} title={t("places")}>
         {placesInRailOrder(answer.features).map((feature) => <FeatureRow key={feature.id} feature={feature} />)}
       </SettingGroup>
+      {partsOf(answer.features).length > 0 && <SettingGroup label={t("parts of a place")} title={t("parts of a place")}>
+        {partsOf(answer.features).map((feature) => <FeatureRow key={feature.id} feature={feature} />)}
+      </SettingGroup>}
     </>
   );
 }

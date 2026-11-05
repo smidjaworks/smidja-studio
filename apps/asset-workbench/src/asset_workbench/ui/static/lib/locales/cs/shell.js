@@ -28,6 +28,7 @@ export default {
   "game": "hra",
   "the open game: what it takes on disk, its pipelines, the footage it reads": "otevřená hra: kolik zabírá na disku, její pipeline, záběry, které čte",
   "places": "místa",
+  "parts of a place": "části míst",
   "pipeline": "pipeline",
   "render": "render",
   "pick": "výběr",

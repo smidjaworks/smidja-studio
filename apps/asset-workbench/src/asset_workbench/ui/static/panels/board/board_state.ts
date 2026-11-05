@@ -18,6 +18,7 @@ import { useBoardEdits } from "./board_edits.js";
 import { useBoardPen } from "./board_pen.js";
 import { useBoardMaking } from "./board_making.js";
 import { useOtherBoards } from "./board_others.js";
+import { useBoardChat } from "./use_board_chat.js";
 import type { OnList, Start } from "./board_others.js";
 import type { BoardMenu } from "./board_menus.js";
 
@@ -65,6 +66,13 @@ function useStartFocus(start: Start, docs: DocState, sel: Selection, views: View
   }, [docs.doc, views.size.w]);
 }
 
+// The board's chat in its drawer (chat.tsx): open or not, and the chat, read while it is open.
+function useTalk(boardId: string) {
+  const [isOpen, setOpen] = useState(false);
+  const chat = useBoardChat(boardId, isOpen);
+  return { isOpen, setOpen, chat };
+}
+
 export function useBoardState(props: BoardEditorProps) {
   const { boardId, list, onList, start, onStarted, tabs = null, onTabs, onOpenTab } = props;
   useEffect(() => { if (start) onStarted(); }, []);
@@ -78,8 +86,9 @@ export function useBoardState(props: BoardEditorProps) {
   const [picking, setPicking] = useState<Point | null>(null);
   const [menu, setMenu] = useState<BoardMenu | null>(null);
   const lists = useListState();
+  const talk = useTalk(boardId);
   useStartFocus(start, docs, sel, views);
-  return { props, docs, sel, views, edits, pen, making, others, picking, setPicking, menu, setMenu, lists };
+  return { props, docs, sel, views, edits, pen, making, others, picking, setPicking, menu, setMenu, lists, talk };
 }
 
 export type BoardState = ReturnType<typeof useBoardState>;
