@@ -1,0 +1,5 @@
+# Generated from schemas/workbench-mcp (generate.sh there), never tracked
+internal/contract/tools.json
+internal/contract/types_gen.go
+# Built
+*.exe

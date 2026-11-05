@@ -1,0 +1,1 @@
+Add a note to a board in Smidja Studio's workbench, where a game's ideas are collected before anything is made. The note is markdown; start it with `# Title`. It is placed for you: below what is on the board, beside `near`, or inside `group`. The person sees it appear on the open board and can undo it. Answers the new note's id.
