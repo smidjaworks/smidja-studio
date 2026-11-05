@@ -260,6 +260,9 @@ def plan(paths):
             continue
         project, rest = found.groups()
         name = project.split("/", 1)[1]
+        if not (ROOT / project).is_dir():
+            notes.append(f"ignored (its project is gone): {path}")
+            continue
 
         if project.startswith("tools/"):
             whole(project)
