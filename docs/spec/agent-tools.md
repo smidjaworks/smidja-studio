@@ -1,8 +1,11 @@
 # Agent tools: one tool list for the MCP server and the board chat
 
-**Status: proposed (2026-11-05), not built.** What is built today is the first diagram:
-`workbench-mcp` (`docs/spec/mcp.md`). This page is the architecture both diagrams are drawn
-from, and the plan for the second.
+**Status: being built (2026-11-05).** Built: the tools described once in workbench-api
+(`schema/agent-tools/`, `components/schemas/agent-tools.yaml`), written into asset-workbench's
+`agent_tools.json` by `scripts/agent_tools.py`; the server's registry (`agent_tools.py`) and the
+13 board tools in Python (`features/core/board_tools/`), served at `GET /agent/tools` and `POST
+/agent/tools/{name}`. Not yet: workbench-mcp as a relay (it still runs its own Go tools), the
+chat loop and the page. The plan is `.claude/plans/agent-tools.md`.
 
 The user asked for the board's sentence dialog to grow into a chat whose model has a tool list
 and can add things to the board, done generically. They also asked that the MCP server and the

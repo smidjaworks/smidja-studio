@@ -1,7 +1,7 @@
 """Turn the two Redocly bundles (build/tools.yaml, build/slice.yaml) into what workbench-mcp
 builds from:
 
-- ``tools.json``: each tool of ``schema/tools.yaml`` with its description and its input and output
+- ``tools.json``: each tool of workbench-api's ``schema/agent-tools/tools.yaml`` with its description and its input and output
   schemas, every $ref resolved, as the MCP server hands them to the SDK and a model reads them;
 - ``types.schema.json``: one JSON Schema whose ``$defs`` are the tools' inputs and outputs and the
   slice's object components, for go-jsonschema to write Go types from.
@@ -23,6 +23,8 @@ import yaml
 PROJECT = Path(__file__).resolve().parent
 BUILD = PROJECT / "build"
 REF = "#/components/schemas/"
+# The tool list and each tool's words, which the server serves too (GET /agent/tools).
+LISTED = PROJECT.parent / "workbench-api" / "schema" / "agent-tools"
 
 
 def components(bundle: Path) -> dict:
@@ -54,10 +56,10 @@ def resolve(node, schemas: dict, *, keep_objects: bool, seen: tuple = ()):
 
 
 def tools_json(tools: dict) -> list[dict]:
-    listed = yaml.safe_load((PROJECT / "schema" / "tools.yaml").read_text(encoding="utf-8"))
+    listed = yaml.safe_load((LISTED / "tools.yaml").read_text(encoding="utf-8"))
     out = []
     for tool in listed:
-        words = PROJECT / "schema" / "descriptions" / f"{tool['name']}.md"
+        words = LISTED / f"{tool['name']}.md"
         out.append(
             {
                 "name": tool["name"],

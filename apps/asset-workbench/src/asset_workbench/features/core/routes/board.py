@@ -23,16 +23,14 @@ from pathlib import Path
 
 from fastapi import APIRouter, Depends, Query
 from fastapi.responses import FileResponse, Response
-from PIL import Image
 from pydantic import BaseModel, Field
 
-from comfy_batch import media_of
-from sprite_workbench.web.errors import Invalid, Missing
+from sprite_workbench.web.errors import Invalid
 from workbench_export import zip_files
 from workbench_sync import Batch, OpError
 
 from .... import model_prompts
-from ....board import Board
+from ....board import Board, sync_refusal
 from ....docsync import BUS
 from ....exports.board import board_files, file_name, read_board_zip
 from ....services.gallery_service import GalleryService
@@ -40,6 +38,7 @@ from ....services.llm_service import LlmService
 from ....studio import Studio
 from ....web.deps import get_gallery, get_llm, get_studio
 from ....web.wire import MAX_UPLOAD_BYTES, zip_response
+from .. import board_pictures
 from ..board_writer import MAX_CONTEXT, MAX_SENTENCE, start_from_sentence
 
 # A board zip carries its pictures, so it may be far larger than one dropped picture.
@@ -194,20 +193,6 @@ def _write(board: Board, studio: Studio, body: BoardBody) -> dict:
     return _answer(studio, written.doc, written.rev)
 
 
-def _refused(refused: OpError) -> Invalid:
-    """workbench_sync's refusal in the app's shape, each code said here (errors.py's CODES)."""
-    params = refused.params
-    if refused.code == "sync.batch_too_large":
-        return Invalid("sync.batch_too_large", "at most {max} changes at once", max=params["max"])
-    if refused.code == "sync.bad_version":
-        return Invalid(
-            "sync.bad_version", "changes of version {v} are not understood", v=params["v"]
-        )
-    return Invalid(
-        "sync.bad_op", "change {index} is not one: {why}", index=params["index"], why=params["why"]
-    )
-
-
 @router.get("/boards/{board_id}.json")
 def read_board(board_id: str, studio: Studio = Depends(get_studio)) -> dict:
     return _read(studio.boards.board(board_id), studio)
@@ -222,7 +207,7 @@ def change_board(
     try:
         written = board.change(Batch(body.ops, body.client, body.seq, body.v))
     except OpError as refused:
-        raise _refused(refused) from None
+        raise sync_refusal(refused) from None
     return _answer(
         studio,
         written.doc,
@@ -257,14 +242,6 @@ def write(body: BoardBody, studio: Studio = Depends(get_studio)) -> dict:
     return _write(studio.boards.active(), studio, body)
 
 
-def _size(path: Path) -> tuple[int, int]:
-    try:
-        with Image.open(path) as img:
-            return img.width, img.height
-    except OSError:
-        raise Invalid("board.picture.not_on_disk", "that is no picture on disk") from None
-
-
 @router.post("/picture")
 def picture(
     body: BoardPictureBody,
@@ -283,34 +260,10 @@ def picture(
             ) from None
         if len(data) > MAX_UPLOAD_BYTES:
             raise Invalid("board.picture.too_large", "that file is too large for the board")
-        return {
-            **studio.boards.keep_picture(data),
-            "name": Path(body.upload.name).stem[:120],
-            "file": Path(body.upload.name).name,
-        }
+        return board_pictures.uploaded(studio, body.upload.name, data)
     if body.render_id is not None:
-        file = Path(studio.generate.image(body.render_id)["file"])  # KeyError: gone
-        if media_of(file.name) != "image" or not file.is_file():
-            raise Invalid("board.picture.render_not_image", "that render is no picture")
-        return {
-            **studio.boards.keep_picture(file.read_bytes()),
-            "name": file.stem[:120],
-            "file": file.name,
-        }
-    entry = gallery.entry(body.library_id)
-    if entry is None:
-        raise Missing("library.missing", "no library entry {id}", id=body.library_id)
-    file = Path(entry["file"])
-    if media_of(file.name) != "image" or not file.is_file():
-        raise Invalid("board.picture.library_not_image", "that library entry is no picture")
-    w, h = _size(file)
-    return {
-        "source": {"kind": "library", "ref": entry["id"]},
-        "w": w,
-        "h": h,
-        "name": file.stem[:120],
-        "file": file.name,
-    }
+        return board_pictures.rendered(studio, body.render_id)
+    return board_pictures.from_library(gallery, body.library_id)
 
 
 @router.get("/picture/{name}")

@@ -12,40 +12,40 @@ paths: {}
 components:
   schemas:
     ListBoardsInput:
-      $ref: 'tools/board.yaml#/ListBoardsInput'
+      $ref: '../../workbench-api/schema/components/schemas/agent-tools.yaml#/ListBoardsInput'
     ReadBoardInput:
-      $ref: 'tools/board.yaml#/ReadBoardInput'
+      $ref: '../../workbench-api/schema/components/schemas/agent-tools.yaml#/ReadBoardInput'
     NewBoardInput:
-      $ref: 'tools/board.yaml#/NewBoardInput'
+      $ref: '../../workbench-api/schema/components/schemas/agent-tools.yaml#/NewBoardInput'
     AddNoteInput:
-      $ref: 'tools/board.yaml#/AddNoteInput'
+      $ref: '../../workbench-api/schema/components/schemas/agent-tools.yaml#/AddNoteInput'
     AddSwatchInput:
-      $ref: 'tools/board.yaml#/AddSwatchInput'
+      $ref: '../../workbench-api/schema/components/schemas/agent-tools.yaml#/AddSwatchInput'
     AddGroupInput:
-      $ref: 'tools/board.yaml#/AddGroupInput'
+      $ref: '../../workbench-api/schema/components/schemas/agent-tools.yaml#/AddGroupInput'
     EditNoteInput:
-      $ref: 'tools/board.yaml#/EditNoteInput'
+      $ref: '../../workbench-api/schema/components/schemas/agent-tools.yaml#/EditNoteInput'
     RelateInput:
-      $ref: 'tools/board.yaml#/RelateInput'
+      $ref: '../../workbench-api/schema/components/schemas/agent-tools.yaml#/RelateInput'
     MoveIntoGroupInput:
-      $ref: 'tools/board.yaml#/MoveIntoGroupInput'
+      $ref: '../../workbench-api/schema/components/schemas/agent-tools.yaml#/MoveIntoGroupInput'
     RemoveInput:
-      $ref: 'tools/board.yaml#/RemoveInput'
+      $ref: '../../workbench-api/schema/components/schemas/agent-tools.yaml#/RemoveInput'
     BoardsAnswer:
-      $ref: 'tools/board.yaml#/BoardsAnswer'
+      $ref: '../../workbench-api/schema/components/schemas/agent-tools.yaml#/BoardsAnswer'
     BoardText:
-      $ref: 'tools/board.yaml#/BoardText'
+      $ref: '../../workbench-api/schema/components/schemas/agent-tools.yaml#/BoardText'
     NewBoardAnswer:
-      $ref: 'tools/board.yaml#/NewBoardAnswer'
+      $ref: '../../workbench-api/schema/components/schemas/agent-tools.yaml#/NewBoardAnswer'
     Added:
-      $ref: 'tools/board.yaml#/Added'
+      $ref: '../../workbench-api/schema/components/schemas/agent-tools.yaml#/Added'
     Changed:
-      $ref: 'tools/board.yaml#/Changed'
+      $ref: '../../workbench-api/schema/components/schemas/agent-tools.yaml#/Changed'
     AddPictureInput:
-      $ref: 'tools/board.yaml#/AddPictureInput'
+      $ref: '../../workbench-api/schema/components/schemas/agent-tools.yaml#/AddPictureInput'
     AddDrawingInput:
-      $ref: 'tools/board.yaml#/AddDrawingInput'
+      $ref: '../../workbench-api/schema/components/schemas/agent-tools.yaml#/AddDrawingInput'
     ViewPictureInput:
-      $ref: 'tools/board.yaml#/ViewPictureInput'
+      $ref: '../../workbench-api/schema/components/schemas/agent-tools.yaml#/ViewPictureInput'
     PictureSeen:
-      $ref: 'tools/board.yaml#/PictureSeen'
+      $ref: '../../workbench-api/schema/components/schemas/agent-tools.yaml#/PictureSeen'

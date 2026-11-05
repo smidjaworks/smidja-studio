@@ -52,6 +52,8 @@ dependencies = [
     "pyyaml>=6.0",
     # The installed app's tray icon (asset-workbench-desktop); draws with Pillow, no toolkit.
     "pystray>=0.19",
+    # The agent tools' arguments are checked against their JSON Schemas (agent_tools.py).
+    "jsonschema>=4.23.0",
 ]
 
 [project.scripts]

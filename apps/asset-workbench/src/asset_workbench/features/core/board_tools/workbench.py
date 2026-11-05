@@ -1,0 +1,153 @@
+"""What the board tools act on: the open game's boards (:class:`Live`), or a copy of them a chat
+turn proposes its changes to (:class:`Scratch`, the chat's *ask first*).
+
+Both answer the same calls, so a tool never knows which it changes: the model reads its own
+proposed changes back as if they were made.
+"""
+
+from __future__ import annotations
+
+import itertools
+import threading
+from dataclasses import dataclass, field
+from pathlib import Path
+
+from sprite_workbench.web.errors import Invalid
+from workbench_sync import Batch, OpError, Shape, apply, validate
+
+from ....board import clean, sync_refusal
+from ....services.gallery_service import GalleryService
+from ....studio import Studio
+from .. import board_pictures
+
+# Each client's batches are numbered in the order sent: the store takes a (client, seq) it has
+# seen as a resend and answers it without applying it again.
+_SEQS: dict[str, itertools.count] = {}
+_SEQ_GUARD = threading.Lock()
+
+
+def _next_seq(client: str) -> int:
+    with _SEQ_GUARD:
+        return next(_SEQS.setdefault(client, itertools.count(1)))
+
+
+@dataclass(frozen=True)
+class Kept:
+    """A board after a change: as kept, its rev, and how many operations named something no
+    longer there."""
+
+    doc: dict
+    rev: int
+    ignored: int = 0
+
+
+class Live:
+    """The open game's boards, changed in batches sent as ``client``. ``board`` is the one a tool
+    acts on when it names none (the chat's own); else the one the workbench shows."""
+
+    def __init__(
+        self, studio: Studio, gallery: GalleryService, client: str, board: str | None = None
+    ) -> None:
+        self.studio = studio
+        self.gallery = gallery
+        self.client = client
+        self.pinned = board
+
+    def default_board(self) -> str:
+        return self.pinned or self.studio.boards.active_id
+
+    def boards(self) -> dict:
+        return self.studio.boards.payload()
+
+    def new_board(self, name: str) -> dict:
+        return self.studio.boards.create(name)
+
+    def read(self, board_id: str) -> tuple[dict, int]:
+        return self.studio.boards.board(board_id).snapshot()
+
+    def change(self, board_id: str, ops: list[dict]) -> Kept:
+        board = self.studio.boards.board(board_id)
+        try:
+            written = board.change(Batch(ops, self.client, _next_seq(self.client)))
+        except OpError as refused:
+            raise sync_refusal(refused) from None
+        return Kept(written.doc, written.rev, len(written.ignored))
+
+    def picture_from_file(self, name: str, data: bytes) -> dict:
+        return board_pictures.uploaded(self.studio, name, data)
+
+    def picture_from_render(self, render_id: str) -> dict:
+        return board_pictures.rendered(self.studio, render_id)
+
+    def picture_from_library(self, library_id: str) -> dict:
+        return board_pictures.from_library(self.gallery, library_id)
+
+    def picture_file(self, source: dict) -> Path:
+        return board_pictures.file_of(self.studio, self.gallery, source)
+
+
+_SHAPE = Shape(("items", "edges"), clean)
+
+
+@dataclass
+class Proposed:
+    """One batch a turn proposed: the board it is for and its operations, as checked."""
+
+    board: str
+    ops: list[dict]
+
+
+@dataclass
+class Scratch:
+    """The boards as a turn proposes to change them: each batch applied to a copy (workbench_sync's
+    apply, then the board's clean), kept in ``proposed`` and never written. Pictures are still
+    kept as board files, since a proposal names them; one never applied is unused and pruned."""
+
+    live: Live
+    proposed: list[Proposed] = field(default_factory=list)
+    _copies: dict[str, tuple[dict, int]] = field(default_factory=dict)
+
+    @property
+    def client(self) -> str:
+        return self.live.client
+
+    def default_board(self) -> str:
+        return self.live.default_board()
+
+    def boards(self) -> dict:
+        return self.live.boards()
+
+    def new_board(self, name: str) -> dict:
+        raise Invalid(
+            "agent.not_proposed",
+            "a new board cannot be proposed; ask for it with ask first off",
+        )
+
+    def read(self, board_id: str) -> tuple[dict, int]:
+        if board_id not in self._copies:
+            self._copies[board_id] = self.live.read(board_id)
+        return self._copies[board_id]
+
+    def change(self, board_id: str, ops: list[dict]) -> Kept:
+        doc, rev = self.read(board_id)
+        try:
+            checked = validate(ops, _SHAPE)
+        except OpError as refused:
+            raise sync_refusal(refused) from None
+        changed, ignored = apply(doc, checked, _SHAPE)
+        kept = clean(changed)
+        self._copies[board_id] = (kept, rev + 1)
+        self.proposed.append(Proposed(board_id, checked))
+        return Kept(kept, rev + 1, len(ignored))
+
+    def picture_from_file(self, name: str, data: bytes) -> dict:
+        return self.live.picture_from_file(name, data)
+
+    def picture_from_render(self, render_id: str) -> dict:
+        return self.live.picture_from_render(render_id)
+
+    def picture_from_library(self, library_id: str) -> dict:
+        return self.live.picture_from_library(library_id)
+
+    def picture_file(self, source: dict) -> Path:
+        return self.live.picture_file(source)

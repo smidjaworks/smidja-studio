@@ -113,6 +113,8 @@ SOURCE_AREAS = [
         r"|ui/static/stages/build/|ui/static/panels/frame_sets\.(js|tsx?)|ui/static/shared/removeset\.(js|tsx?)",
         {"frames"},
     ),
+    # The agent tools' registry and their list (written from workbench-api): the board tools'.
+    (r"agent_tools\.(py|json)", {"core"}),
     (
         r"(server|cli|projects|projectdir|board|events|settings|preferences|keystore|activity_days|migrate)\.py"
         r"|services/(registry|settings_service|progress)\.py"

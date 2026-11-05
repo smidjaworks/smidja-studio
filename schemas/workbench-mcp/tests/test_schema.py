@@ -14,6 +14,7 @@ import yaml
 PROJECT = Path(__file__).resolve().parents[1]
 SCHEMA = PROJECT / "schema"
 API = PROJECT.parent / "workbench-api" / "schema"
+LISTED = API / "agent-tools"
 
 
 def load(path: Path):
@@ -21,7 +22,7 @@ def load(path: Path):
 
 
 def listed() -> list[dict]:
-    return load(SCHEMA / "tools.yaml")
+    return load(LISTED / "tools.yaml")
 
 
 def test_every_tool_has_its_schemas_and_its_words():
@@ -31,9 +32,9 @@ def test_every_tool_has_its_schemas_and_its_words():
     for tool in listed():
         assert tool["input"] in components, tool["name"]
         assert tool["output"] in components, tool["name"]
-        words = SCHEMA / "descriptions" / f"{tool['name']}.md"
+        words = LISTED / f"{tool['name']}.md"
         assert words.is_file() and words.read_text(encoding="utf-8").strip(), tool["name"]
-    described = {p.stem for p in (SCHEMA / "descriptions").glob("*.md")}
+    described = {p.stem for p in LISTED.glob("*.md")}
     assert described == set(names), "a description with no tool, or a tool with none"
 
 

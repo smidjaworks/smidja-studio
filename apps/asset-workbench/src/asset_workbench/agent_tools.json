@@ -1,0 +1,807 @@
+{
+  "tools": [
+    {
+      "name": "list_boards",
+      "description": "List the boards of the game open in Smidja Studio's workbench: each one's id, name and how many things it holds, and which board the workbench shows (`active`). Boards are where a game's ideas are collected before anything is made: notes, pages, colour swatches, pictures and groups, with relations between them.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {}
+      },
+      "outputSchema": {
+        "type": "object",
+        "description": "The open game's boards; `active` is the one the workbench shows.",
+        "properties": {
+          "active": {
+            "type": "string"
+          },
+          "boards": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^[0-9]+$"
+                },
+                "name": {
+                  "type": "string",
+                  "maxLength": 60
+                },
+                "things": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "description": "How many things are on it; a group counts, a relation does not."
+                },
+                "removed_at": {
+                  "type": "string",
+                  "description": "When it was removed; only on a removed board."
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "things"
+              ]
+            }
+          }
+        },
+        "required": [
+          "active",
+          "boards"
+        ]
+      }
+    },
+    {
+      "name": "read_board",
+      "description": "Read a board as text: its groups and what each holds, its notes and pages (title and text), swatches, pictures and drawings, and its relations, every one with its id. Read a board before changing it, to know the ids to relate, group, edit or remove.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "board": {
+            "type": "string",
+            "pattern": "^[0-9]+$",
+            "description": "The board (list_boards names them); the one open in the workbench when left out."
+          }
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "board": {
+            "type": "string",
+            "pattern": "^[0-9]+$"
+          },
+          "rev": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "How many times the board has changed; one more with every change kept. Answered on a read and a write, never taken from a body.\n"
+          },
+          "text": {
+            "type": "string",
+            "description": "The board as lines a model reads, every thing and relation with its id."
+          }
+        },
+        "required": [
+          "board",
+          "rev",
+          "text"
+        ]
+      }
+    },
+    {
+      "name": "new_board",
+      "description": "Make a new board in the open game and show it in the workbench. Answers its id.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 60,
+            "default": "",
+            "description": "Its name; `board N` when left out, and a number after a name another board has."
+          }
+        },
+        "required": [
+          "name"
+        ]
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "board": {
+            "type": "string",
+            "pattern": "^[0-9]+$"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "board",
+          "name"
+        ]
+      }
+    },
+    {
+      "name": "add_note",
+      "description": "Add a note to a board in Smidja Studio's workbench, where a game's ideas are collected before anything is made. The note is markdown; start it with `# Title`. It is placed for you: below what is on the board, beside `near`, or inside `group`. The person sees it appear on the open board and can undo it. Answers the new note's id.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "board": {
+            "type": "string",
+            "pattern": "^[0-9]+$",
+            "description": "The board (list_boards names them); the one open in the workbench when left out."
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 20000,
+            "description": "The note in markdown. Its first line, as `# Title`, is the title the board shows."
+          },
+          "page": {
+            "type": "boolean",
+            "description": "A page (a long document, shown as a card with an excerpt) rather than a sticky note."
+          },
+          "group": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,24}$",
+            "description": "The id of a group to put it in (read_board names them)."
+          },
+          "near": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,24}$",
+            "description": "The id of a thing to place it beside."
+          }
+        },
+        "required": [
+          "text"
+        ]
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "board": {
+            "type": "string",
+            "pattern": "^[0-9]+$"
+          },
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,24}$",
+            "description": "The new thing's or relation's id."
+          },
+          "rev": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "How many times the board has changed; one more with every change kept. Answered on a read and a write, never taken from a body.\n"
+          }
+        },
+        "required": [
+          "board",
+          "id",
+          "rev"
+        ]
+      }
+    },
+    {
+      "name": "add_swatch",
+      "description": "Add a colour swatch (a palette of up to 16 colours, each with an optional name) to a board. It is placed for you, like a note. Answers its id.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "board": {
+            "type": "string",
+            "pattern": "^[0-9]+$",
+            "description": "The board (list_boards names them); the one open in the workbench when left out."
+          },
+          "colours": {
+            "type": "array",
+            "maxItems": 16,
+            "items": {
+              "type": "string",
+              "pattern": "^#[0-9a-f]{6}$"
+            },
+            "minItems": 1,
+            "description": "The colours, as lowercase `#rrggbb`."
+          },
+          "names": {
+            "type": "array",
+            "maxItems": 16,
+            "description": "A name for each colour (coat, outline), at its colour's place; \"\" for none.",
+            "items": {
+              "type": "string",
+              "maxLength": 40
+            }
+          },
+          "group": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,24}$",
+            "description": "The id of a group to put it in."
+          },
+          "near": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,24}$",
+            "description": "The id of a thing to place it beside."
+          }
+        },
+        "required": [
+          "colours"
+        ]
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "board": {
+            "type": "string",
+            "pattern": "^[0-9]+$"
+          },
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,24}$",
+            "description": "The new thing's or relation's id."
+          },
+          "rev": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "How many times the board has changed; one more with every change kept. Answered on a read and a write, never taken from a body.\n"
+          }
+        },
+        "required": [
+          "board",
+          "id",
+          "rev"
+        ]
+      }
+    },
+    {
+      "name": "add_picture",
+      "description": "Add a picture to a board: an image file on this computer (`file`, a path), a library entry (`library_id`) or a render of the open game (`render_id`), exactly one. It is placed for you, like a note, its long side 240 board pixels unless `size` says otherwise. Answers its id.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "Exactly one of `file`, `library_id` and `render_id`.",
+        "properties": {
+          "board": {
+            "type": "string",
+            "pattern": "^[0-9]+$",
+            "description": "The board (list_boards names them); the one open in the workbench when left out."
+          },
+          "file": {
+            "type": "string",
+            "maxLength": 1024,
+            "description": "The path of an image file on this computer (PNG, JPEG, WebP, GIF or BMP, 12 MB at most); it is copied into the board's own folder."
+          },
+          "library_id": {
+            "type": "string",
+            "description": "A library entry's id; the board points at it rather than copying it."
+          },
+          "render_id": {
+            "type": "string",
+            "description": "A render's id in the open game; it is copied into the board's own folder."
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 120,
+            "description": "Its name on the board; the file's name when left out."
+          },
+          "size": {
+            "type": "integer",
+            "minimum": 16,
+            "maximum": 2000,
+            "description": "Its long side on the board, in board pixels; 240 when left out, as the page places one."
+          },
+          "group": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,24}$",
+            "description": "The id of a group to put it in."
+          },
+          "near": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,24}$",
+            "description": "The id of a thing to place it beside."
+          }
+        },
+        "oneOf": [
+          {
+            "required": [
+              "file"
+            ]
+          },
+          {
+            "required": [
+              "library_id"
+            ]
+          },
+          {
+            "required": [
+              "render_id"
+            ]
+          }
+        ]
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "board": {
+            "type": "string",
+            "pattern": "^[0-9]+$"
+          },
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,24}$",
+            "description": "The new thing's or relation's id."
+          },
+          "rev": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "How many times the board has changed; one more with every change kept. Answered on a read and a write, never taken from a body.\n"
+          }
+        },
+        "required": [
+          "board",
+          "id",
+          "rev"
+        ]
+      }
+    },
+    {
+      "name": "add_drawing",
+      "description": "Add a drawing to a board: strokes of a pen, marker or highlighter, each a colour, a width and its points as flat x, y pairs in a box of your own (y downwards). Use it for a sketch, a diagram, an arrow or a map of where things are. It is placed for you and sized on the board by `size`. Answers its id.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "board": {
+            "type": "string",
+            "pattern": "^[0-9]+$",
+            "description": "The board (list_boards names them); the one open in the workbench when left out."
+          },
+          "strokes": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 500,
+            "description": "The strokes, as the board keeps them: each a `pen` (pen, marker; a highlighter is see-through and drawn under the rest), a `colour` (#rrggbb), a `size` (its width) and `points`, flat x, y pairs ([x1, y1, x2, y2, …]) in any box of your own, y downwards. The drawing is moved to its own corner and sized on the board by `size`.",
+            "items": {
+              "type": "object",
+              "description": "One stroke of a drawing: the pen it was drawn with (a highlighter is see-through and drawn under the rest), its colour, its width and its points, x and y pairs in the drawing's own box, to a tenth. `pressure` (0-1, one per point) is there only when the pen sent one.\n",
+              "properties": {
+                "pen": {
+                  "type": "string",
+                  "enum": [
+                    "pen",
+                    "marker",
+                    "highlighter"
+                  ]
+                },
+                "colour": {
+                  "type": "string",
+                  "pattern": "^#[0-9a-f]{6}$"
+                },
+                "size": {
+                  "type": "number",
+                  "minimum": 1,
+                  "maximum": 64
+                },
+                "points": {
+                  "type": "array",
+                  "minItems": 2,
+                  "maxItems": 4000,
+                  "items": {
+                    "type": "number"
+                  }
+                },
+                "pressure": {
+                  "type": "array",
+                  "maxItems": 2000,
+                  "items": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  }
+                }
+              },
+              "required": [
+                "pen",
+                "colour",
+                "size",
+                "points"
+              ]
+            }
+          },
+          "size": {
+            "type": "integer",
+            "minimum": 16,
+            "maximum": 2000,
+            "description": "Its long side on the board, in board pixels; as drawn (at most 480) when left out."
+          },
+          "group": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,24}$",
+            "description": "The id of a group to put it in."
+          },
+          "near": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,24}$",
+            "description": "The id of a thing to place it beside."
+          }
+        },
+        "required": [
+          "strokes"
+        ]
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "board": {
+            "type": "string",
+            "pattern": "^[0-9]+$"
+          },
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,24}$",
+            "description": "The new thing's or relation's id."
+          },
+          "rev": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "How many times the board has changed; one more with every change kept. Answered on a read and a write, never taken from a body.\n"
+          }
+        },
+        "required": [
+          "board",
+          "id",
+          "rev"
+        ]
+      }
+    },
+    {
+      "name": "add_group",
+      "description": "Add a named group to a board. Given `holding`, its frame is drawn round those things where they are and they belong to it; else an empty group is placed below what is on the board, to put things into later. Answers its id.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "board": {
+            "type": "string",
+            "pattern": "^[0-9]+$",
+            "description": "The board (list_boards names them); the one open in the workbench when left out."
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 120,
+            "description": "The group's title."
+          },
+          "holding": {
+            "type": "array",
+            "maxItems": 200,
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,24}$"
+            },
+            "description": "Things already on the board for the group to hold; its frame is drawn round them where they are. An empty group is placed below what is on the board."
+          }
+        },
+        "required": [
+          "name"
+        ]
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "board": {
+            "type": "string",
+            "pattern": "^[0-9]+$"
+          },
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,24}$",
+            "description": "The new thing's or relation's id."
+          },
+          "rev": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "How many times the board has changed; one more with every change kept. Answered on a read and a write, never taken from a body.\n"
+          }
+        },
+        "required": [
+          "board",
+          "id",
+          "rev"
+        ]
+      }
+    },
+    {
+      "name": "edit_note",
+      "description": "Replace a note's or a page's text (markdown; the first line `# Title` is its title).",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "board": {
+            "type": "string",
+            "pattern": "^[0-9]+$",
+            "description": "The board (list_boards names them); the one open in the workbench when left out."
+          },
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,24}$",
+            "description": "The note's or page's id."
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 20000,
+            "description": "Its whole new text, in markdown."
+          }
+        },
+        "required": [
+          "id",
+          "text"
+        ]
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "board": {
+            "type": "string",
+            "pattern": "^[0-9]+$"
+          },
+          "rev": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "How many times the board has changed; one more with every change kept. Answered on a read and a write, never taken from a body.\n"
+          },
+          "ignored": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "How many changes named something no longer there (removed meanwhile)."
+          }
+        },
+        "required": [
+          "board",
+          "rev",
+          "ignored"
+        ]
+      }
+    },
+    {
+      "name": "relate",
+      "description": "Draw a relation from one thing to another, with a label (rivals, lives in, made from). Two things have at most one relation each way. Answers the relation's id.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "board": {
+            "type": "string",
+            "pattern": "^[0-9]+$",
+            "description": "The board (list_boards names them); the one open in the workbench when left out."
+          },
+          "from": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,24}$"
+          },
+          "to": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,24}$"
+          },
+          "label": {
+            "type": "string",
+            "maxLength": 80,
+            "description": "What the relation is (rivals, lives in, made from); may be \"\"."
+          },
+          "loose": {
+            "type": "boolean",
+            "description": "A loose relation (reminds me of), drawn dashed."
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 4000,
+            "description": "Why the two are related, in markdown; shown under the label while the relation is selected. Left out when blank."
+          }
+        },
+        "required": [
+          "from",
+          "to",
+          "label"
+        ]
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "board": {
+            "type": "string",
+            "pattern": "^[0-9]+$"
+          },
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,24}$",
+            "description": "The new thing's or relation's id."
+          },
+          "rev": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "How many times the board has changed; one more with every change kept. Answered on a read and a write, never taken from a body.\n"
+          }
+        },
+        "required": [
+          "board",
+          "id",
+          "rev"
+        ]
+      }
+    },
+    {
+      "name": "move_into_group",
+      "description": "Move things into a group (they are placed inside its frame, which grows to hold them), or out of their groups when `group` is left out (they are placed below what is on the board).",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "board": {
+            "type": "string",
+            "pattern": "^[0-9]+$",
+            "description": "The board (list_boards names them); the one open in the workbench when left out."
+          },
+          "ids": {
+            "type": "array",
+            "maxItems": 200,
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,24}$"
+            },
+            "minItems": 1,
+            "description": "The things to move."
+          },
+          "group": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,24}$",
+            "description": "The group to move them into; left out, they are taken out of their groups."
+          }
+        },
+        "required": [
+          "ids"
+        ]
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "board": {
+            "type": "string",
+            "pattern": "^[0-9]+$"
+          },
+          "rev": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "How many times the board has changed; one more with every change kept. Answered on a read and a write, never taken from a body.\n"
+          },
+          "ignored": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "How many changes named something no longer there (removed meanwhile)."
+          }
+        },
+        "required": [
+          "board",
+          "rev",
+          "ignored"
+        ]
+      }
+    },
+    {
+      "name": "remove",
+      "description": "Take things or relations off a board. A thing's relations go with it; a group's things stay on the board, out of it. The person can undo it on the board.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "board": {
+            "type": "string",
+            "pattern": "^[0-9]+$",
+            "description": "The board (list_boards names them); the one open in the workbench when left out."
+          },
+          "ids": {
+            "type": "array",
+            "maxItems": 200,
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,24}$"
+            },
+            "minItems": 1,
+            "description": "Things or relations to take off. A thing's relations go with it; a group's things stay, out of it."
+          }
+        },
+        "required": [
+          "ids"
+        ]
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "board": {
+            "type": "string",
+            "pattern": "^[0-9]+$"
+          },
+          "rev": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "How many times the board has changed; one more with every change kept. Answered on a read and a write, never taken from a body.\n"
+          },
+          "ignored": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "How many changes named something no longer there (removed meanwhile)."
+          }
+        },
+        "required": [
+          "board",
+          "rev",
+          "ignored"
+        ]
+      }
+    },
+    {
+      "name": "view_picture",
+      "description": "See a picture on a board: the image itself, at most `size` pixels on its long side (1024 when left out), with its name. Use it to know what a picture shows before writing about it or relating it.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "board": {
+            "type": "string",
+            "pattern": "^[0-9]+$",
+            "description": "The board (list_boards names them); the one open in the workbench when left out."
+          },
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,24}$",
+            "description": "The picture's id (read_board names it)."
+          },
+          "size": {
+            "type": "integer",
+            "minimum": 64,
+            "maximum": 2048,
+            "description": "The longest side it is answered at, in pixels; 1024 when left out."
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "outputSchema": {
+        "type": "object",
+        "description": "What the picture is; the picture itself comes as an image beside this.",
+        "properties": {
+          "board": {
+            "type": "string",
+            "pattern": "^[0-9]+$"
+          },
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,24}$"
+          },
+          "name": {
+            "type": "string"
+          },
+          "width": {
+            "type": "integer",
+            "description": "Its width as answered, in pixels."
+          },
+          "height": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "board",
+          "id",
+          "name",
+          "width",
+          "height"
+        ]
+      }
+    }
+  ]
+}

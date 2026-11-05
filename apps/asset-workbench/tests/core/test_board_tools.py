@@ -1,0 +1,523 @@
+"""The board tools (docs/spec/agent-tools.md): where a thing goes, what one call sends, what a
+model reads, and the registry's checks. Most run on an in-memory board through ``Scratch``, the
+copy a chat turn proposes to, so each call's batch is there to look at; the last ones call the
+routes of a real workbench.
+
+The placement and tool cases are workbench-mcp's Go tests, ported by name.
+"""
+
+from __future__ import annotations
+
+import base64
+import io
+from pathlib import Path
+
+import pytest
+from conftest import get_json, post_json
+from jsonschema import Draft202012Validator
+from PIL import Image
+
+from asset_workbench.agent_tools import Caller, ToolRegistry, described
+from asset_workbench.board import clean
+from asset_workbench.features.core.board_tools import TOOLS, Scratch, place
+from asset_workbench.features.core.board_tools.media import drawn, fit, fitted
+from asset_workbench.features.core.board_tools.workbench import Kept
+from sprite_workbench.web.errors import Invalid, Missing
+
+# ---- an in-memory workbench ------------------------------------------------------------------
+
+
+def note(item_id, text="", x=0, y=0, group=None):
+    item = {"id": item_id, "kind": "note", "x": x, "y": y, "w": 220, "h": 140, "text": text}
+    if group:
+        item["group"] = group
+    return item
+
+
+def group(item_id, name, x, y, w, h):
+    return {"id": item_id, "kind": "group", "x": x, "y": y, "w": w, "h": h, "name": name}
+
+
+def png(w, h, colour=(200, 75, 44)) -> bytes:
+    out = io.BytesIO()
+    Image.new("RGB", (w, h), colour).save(out, "PNG")
+    return out.getvalue()
+
+
+class FakeLive:
+    """One board, "ideas", at rev 3; pictures answered from what the test sets."""
+
+    client = "test"
+
+    def __init__(self, *items, edges=()):
+        self.doc = clean({"items": list(items), "edges": list(edges)})
+        self.made = []
+        self.asked = []
+        self.file: Path | None = None
+
+    def default_board(self):
+        return "1"
+
+    def boards(self):
+        rows = [{"id": "1", "name": "ideas", "things": len(self.doc["items"])}]
+        rows += [{"id": str(i + 2), "name": n, "things": 0} for i, n in enumerate(self.made)]
+        return {"active": rows[-1]["id"] if self.made else "1", "boards": rows, "removed": []}
+
+    def new_board(self, name):
+        self.made.append(name)
+        return self.boards()
+
+    def read(self, board_id):
+        return self.doc, 3
+
+    def picture_from_file(self, name, data):
+        self.asked.append(("file", name))
+        with Image.open(io.BytesIO(data)) as img:
+            w, h = img.size
+        return {
+            "source": {"kind": "board", "ref": "0123456789ab.png"},
+            "w": w,
+            "h": h,
+            "name": name,
+        }
+
+    def picture_from_library(self, library_id):
+        self.asked.append(("library", library_id))
+        return {"source": {"kind": "library", "ref": library_id}, "w": 400, "h": 200, "name": "e"}
+
+    def picture_from_render(self, render_id):
+        self.asked.append(("render", render_id))
+        return {
+            "source": {"kind": "board", "ref": "0123456789ab.png"},
+            "w": 64,
+            "h": 64,
+            "name": "r",
+        }
+
+    def picture_file(self, source):
+        return self.file
+
+
+class Board:
+    """A fake board and the scratch copy the tools change; ``batches`` are what each call sent."""
+
+    def __init__(self, *items, edges=(), reads_files=True):
+        self.live = FakeLive(*items, edges=edges)
+        self.target = Scratch(self.live)
+        self.reads_files = reads_files
+
+    def call(self, tool_name, /, **args):
+        answer = TOOLS.call(tool_name, args, Caller("test", self.target, self.reads_files))
+        tool = next(t for t in described() if t["name"] == tool_name)
+        Draft202012Validator(tool["outputSchema"]).validate(answer.result)
+        return answer
+
+    @property
+    def batches(self):
+        return [p.ops for p in self.target.proposed]
+
+    @property
+    def doc(self):
+        return self.target.read("1")[0]
+
+    def item(self, item_id):
+        return next(i for i in self.doc["items"] if i["id"] == item_id)
+
+
+def centre_in(item, frame):
+    cx, cy = item["x"] + item["w"] / 2, item["y"] + item["h"] / 2
+    return place.of(frame).holds(cx, cy)
+
+
+def refused(code, call, *args, **kwargs):
+    with pytest.raises((Invalid, Missing)) as caught:
+        call(*args, **kwargs)
+    assert caught.value.code == code, caught.value.message
+    return caught.value.message
+
+
+# ---- placement (place_test.go) -------------------------------------------------------------
+
+
+def test_an_empty_board_takes_the_first_thing_at_its_origin():
+    assert place.below([], 220, 140) == place.Rect(0, 0, 220, 140)
+
+
+def test_a_new_thing_goes_below_everything_at_the_left_edge():
+    items = [note("a", x=100, y=0), note("b", x=400, y=300)]
+    got = place.below(items, 220, 140)
+    assert (got.x, got.y) == (100, 440 + place.GAP)
+    assert not any(place.of(item).overlaps(got) for item in items)
+
+
+def test_beside_moves_down_past_what_is_in_the_way():
+    near, in_the_way = note("a"), note("b", x=220 + place.GAP)
+    got = place.beside([near, in_the_way], near, 220, 140)
+    assert got.x == 220 + place.GAP and got.y >= 140
+    assert not place.of(in_the_way).overlaps(got)
+
+
+def test_beside_a_thing_in_a_group_may_overlap_that_group_only():
+    near = note("a", group="g")
+    got = place.beside([group("g", "", -24, -44, 800, 400), near], near, 220, 140)
+    assert got.y == 0
+
+
+def test_into_a_group_goes_under_what_it_holds_and_the_frame_grows():
+    g = group("g", "", 0, 0, 300, 250)
+    at, grown = place.into([g, note("a", x=24, y=44, group="g")], g, 220, 140)
+    assert (at.x, at.y) == (24, 44 + 140 + place.GAP)
+    assert grown.holds(at.x + at.w / 2, at.y + at.h / 2) and grown.bottom >= at.bottom
+    assert (grown.x, grown.y) == (0, 0)
+
+
+def test_into_an_empty_group_goes_under_its_title():
+    g = group("g", "", 100, 100, 400, 260)
+    at, _ = place.into([g], g, 220, 140)
+    assert (at.x, at.y) == (124, 144)
+
+
+def test_regroup_agrees_with_the_frames():
+    got = place.regroup(
+        [
+            group("outer", "", 0, 0, 1000, 1000),
+            group("inner", "", 0, 0, 400, 400),
+            note("a", x=50, y=50),  # the smaller group wins
+            note("b", x=600, y=600, group="outer"),  # already right: not answered
+            note("c", x=2000, y=2000, group="inner"),  # claims a group it is outside of
+        ]
+    )
+    assert got == {"a": "inner", "c": ""}
+
+
+def test_around_leaves_room_for_the_title():
+    assert place.around(place.Rect(100, 100, 200, 100)) == place.Rect(76, 56, 248, 168)
+
+
+# ---- the tools (board_test.go) --------------------------------------------------------------
+
+
+def test_a_note_goes_on_the_open_board_below_what_is_there_in_one_batch():
+    board = Board(note("a", "# Fox Girl"))
+    added = board.call("add_note", text="# Lantern").result
+    assert added["board"] == "1" and added["rev"] == 4 and len(board.batches) == 1
+    got = board.item(added["id"])
+    assert got["text"] == "# Lantern" and got["y"] > 140 and got["w"] == 220
+
+
+def test_a_page_is_a_page_sized():
+    board = Board()
+    got = board.item(board.call("add_note", text="# Lore", page=True).result["id"])
+    assert got["page"] is True and got["w"] == 520
+
+
+def test_a_note_into_a_group_is_inside_its_frame_which_grows():
+    board = Board(group("g", "heroes", 0, 0, 300, 250), note("a", "# Fox Girl", 24, 44, "g"))
+    got = board.item(board.call("add_note", text="# Rival", group="g").result["id"])
+    grown = board.item("g")
+    assert got["group"] == "g" and centre_in(got, grown) and grown["h"] > 250
+    assert board.item("a")["group"] == "g"
+
+
+def test_a_note_beside_a_thing_in_a_group_joins_that_group():
+    member = note("a", "# Fox Girl", 0, 0, "g")
+    board = Board(group("g", "heroes", -24, -44, 268, 208), member)
+    got = board.item(board.call("add_note", text="# Rival", near="a").result["id"])
+    assert got["x"] > member["x"] + member["w"]
+    assert got["group"] == "g" and centre_in(got, board.item("g"))
+
+
+def test_an_id_not_on_the_board_is_refused_with_what_to_do():
+    board = Board(note("a", "# Fox Girl"))
+    said = refused("agent.no_thing", board.call, "add_note", text="# x", near="zz")
+    assert "read_board" in said
+    refused("agent.not_group", board.call, "add_note", text="# x", group="a")
+    assert board.batches == []
+
+
+def test_a_swatch_is_sized_for_its_colours_and_names_each_one():
+    board = Board()
+    colours = ["#c84b2c", "#222222", "#f2e6d0", "#7a8c5a", "#30343f"]
+    got = board.item(board.call("add_swatch", colours=colours, names=["coat"]).result["id"])
+    assert got["w"] == 166 and got["names"] == ["coat", "", "", "", ""]
+    refused("agent.too_many_names", board.call, "add_swatch", colours=["#000000"], names=["a", "b"])
+
+
+def test_a_group_holding_things_is_drawn_round_them_where_they_are():
+    board = Board(note("a", "# Fox Girl"), note("b", "# Lantern", 300), note("c", "# far", 0, 900))
+    g = board.item(board.call("add_group", name="heroes", holding=["a", "b"]).result["id"])
+    assert board.item("a")["group"] == g["id"] and board.item("b")["group"] == g["id"]
+    assert "group" not in board.item("c")
+    assert board.item("a")["x"] == 0 and g["x"] < 0 and g["name"] == "heroes"
+
+
+def test_an_empty_group_is_placed_below_everything():
+    board = Board(note("a", "# Fox Girl"))
+    g = board.item(board.call("add_group", name="later").result["id"])
+    assert g["y"] > 140 and g["w"] == 400
+    assert "group" not in board.item("a")
+
+
+def test_editing_sends_only_the_text():
+    board = Board(note("a", "# Fox Girl", 10, 20), group("g", "heroes", 0, 400, 300, 200))
+    board.call("edit_note", id="a", text="# Vixen")
+    [ops] = board.batches
+    assert len(ops) == 1 and ops[0]["op"] == "set" and ops[0]["fields"] == {"text": "# Vixen"}
+    assert board.item("a")["text"] == "# Vixen" and board.item("a")["x"] == 10
+    refused("agent.not_note", board.call, "edit_note", id="g", text="x")
+
+
+def test_a_relation_is_drawn_once_each_way():
+    board = Board(note("a", "# Fox Girl"), note("b", "# Lantern", 300))
+    added = board.call("relate", **{"from": "a", "to": "b", "label": "rivals", "loose": True})
+    [edge] = board.doc["edges"]
+    assert edge["id"] == added.result["id"] and edge["label"] == "rivals" and edge["loose"]
+    said = refused("agent.related", board.call, "relate", **{"from": "a", "to": "b", "label": "x"})
+    assert added.result["id"] in said
+    board.call("relate", **{"from": "b", "to": "a", "label": "back"})
+    refused("agent.same_ends", board.call, "relate", **{"from": "a", "to": "a", "label": "self"})
+
+
+def test_moving_into_a_group_places_them_inside_and_out_takes_them_out():
+    board = Board(
+        group("g", "heroes", 0, 0, 300, 250), note("a", "# Fox Girl", 600), note("b", "# L", 900)
+    )
+    board.call("move_into_group", ids=["a", "b"], group="g")
+    g, a, b = board.item("g"), board.item("a"), board.item("b")
+    assert a["group"] == "g" and b["group"] == "g" and centre_in(a, g) and centre_in(b, g)
+    assert a["y"] != b["y"]
+    board.call("move_into_group", ids=["a"])
+    a = board.item("a")
+    assert "group" not in a and not centre_in(a, board.item("g"))
+
+
+def test_removing_a_group_leaves_its_things_out_of_it_and_takes_relations_by_id():
+    board = Board(
+        group("g", "heroes", 0, 0, 300, 250),
+        note("a", "# Fox Girl", 24, 44, "g"),
+        note("b", "# Lantern", 600),
+        edges=[{"id": "r1", "from": "a", "to": "b", "label": "rivals"}],
+    )
+    board.call("remove", ids=["g", "r1"])
+    assert "group" not in board.item("a")
+    assert board.doc["edges"] == [] and len(board.doc["items"]) == 2
+    refused("agent.no_row", board.call, "remove", ids=["zz"])
+
+
+def test_a_board_reads_as_text_with_its_ids():
+    swatch = {
+        "id": "s",
+        "kind": "swatch",
+        "x": 0,
+        "y": 600,
+        "w": 120,
+        "h": 46,
+        "colours": ["#c84b2c", "#222222"],
+        "names": ["coat", ""],
+    }
+    board = Board(
+        group("g", "heroes", 0, 0, 300, 250),
+        note("a", "# Fox Girl\nquick, red", 24, 44, "g"),
+        note("b", "# Lantern", 600),
+        swatch,
+        edges=[{"id": "r1", "from": "a", "to": "b", "label": "rivals"}],
+    )
+    read = board.call("read_board")
+    for wanted in (
+        'board 1 · "ideas" · 4 things, 1 relations · open in the workbench',
+        'group g "heroes"',
+        "  note a:\n      # Fox Girl\n      quick, red",
+        "note b:\n    # Lantern",
+        "swatch s: #c84b2c coat, #222222",
+        "r1: a (Fox Girl) —rivals→ b (Lantern)",
+    ):
+        assert wanted in read.text
+    assert read.result["rev"] == 3 and read.result["text"] == read.text
+
+
+def test_a_new_board_is_answered_by_id_and_name_and_is_never_proposed():
+    board = Board()
+    made = TOOLS.call("new_board", {"name": "the world"}, Caller("t", board.live)).result
+    assert made == {"board": "2", "name": "the world"}
+    refused("agent.not_proposed", board.call, "new_board", name="later")
+
+
+# ---- pictures and drawings (media_test.go, picture_test.go) ----------------------------------
+
+
+def test_a_picture_from_a_file_is_uploaded_and_fitted_like_the_page_fits_one(tmp_path):
+    file = tmp_path / "lantern.png"
+    file.write_bytes(png(480, 240))
+    board = Board(note("a", "# Fox Girl"))
+    got = board.item(board.call("add_picture", file=str(file), near="a").result["id"])
+    assert board.live.asked == [("file", "lantern.png")]
+    assert got["kind"] == "picture" and (got["w"], got["h"]) == (240, 120)
+    assert got["x"] >= 220
+
+
+def test_a_picture_from_the_library_takes_the_name_and_size_asked():
+    board = Board()
+    got = board.item(
+        board.call("add_picture", library_id="e7", name="hero", size=1000).result["id"]
+    )
+    assert board.live.asked == [("library", "e7")]
+    assert got["name"] == "hero" and (got["w"], got["h"]) == (1000, 500)
+
+
+def test_a_picture_needs_exactly_one_source_and_a_picture_file(tmp_path):
+    board = Board()
+    refused("agent.bad_args", board.call, "add_picture")
+    refused("agent.bad_args", board.call, "add_picture", library_id="e7", render_id="r1")
+    refused("agent.file.not_image", board.call, "add_picture", file="notes.txt")
+    refused("agent.file.unreadable", board.call, "add_picture", file=str(tmp_path / "gone.png"))
+
+
+def test_the_boards_own_model_may_not_name_a_file(tmp_path):
+    file = tmp_path / "lantern.png"
+    file.write_bytes(png(4, 2))
+    board = Board(reads_files=False)
+    refused("agent.no_files", board.call, "add_picture", file=str(file))
+    board.call("add_picture", render_id="r1")
+
+
+def test_a_drawing_is_moved_to_its_corner_with_room_for_the_pen():
+    board = Board()
+    stroke = {"pen": "pen", "colour": "#202020", "size": 6, "points": [100, 50, 300.04, 150]}
+    added = board.call("add_drawing", strokes=[stroke]).result
+    [ops] = board.batches
+    put = next(op for op in ops if op["op"] == "put")["entity"]
+    # A margin of 3 + 2 round a 200×100 box.
+    assert 210 <= put["vw"] <= 210.1 and put["vh"] == 110 and (put["w"], put["h"]) == (210, 110)
+    assert put["strokes"][0]["points"] == [5, 5, 205, 105]
+    assert board.item(added["id"])["kind"] == "ink"
+
+
+def test_a_large_drawing_is_shrunk_and_odd_points_are_refused():
+    board = Board()
+    stroke = {"pen": "pen", "colour": "#202020", "size": 2, "points": [0, 0, 2000, 1000]}
+    got = board.item(board.call("add_drawing", strokes=[stroke]).result["id"])
+    assert got["w"] == 480 and 240 <= got["h"] <= 242
+    with pytest.raises(Invalid) as caught:
+        drawn([{**stroke, "points": [1, 2, 3]}])
+    assert caught.value.code == "agent.stroke"
+
+
+def test_what_the_workbench_left_out_is_an_error():
+    class LeavesOut(Scratch):
+        def change(self, board_id, ops):
+            kept = super().change(board_id, ops)
+            return Kept({**kept.doc, "items": []}, kept.rev)
+
+    target = LeavesOut(FakeLive())
+    stroke = {"pen": "pen", "colour": "#202020", "size": 2, "points": [0, 0, 10, 10]}
+    said = refused(
+        "agent.not_kept", TOOLS.call, "add_drawing", {"strokes": [stroke]}, Caller("t", target)
+    )
+    assert "did not keep" in said
+
+
+def test_a_picture_is_viewed_shrunk_to_the_size_asked(tmp_path):
+    picture = {
+        "id": "p",
+        "kind": "picture",
+        "x": 0,
+        "y": 0,
+        "w": 240,
+        "h": 120,
+        "name": "lantern",
+        "source": {"kind": "board", "ref": "0123456789ab.png"},
+    }
+    board = Board(picture, note("a", "# Fox Girl", 0, 400))
+    board.live.file = tmp_path / "big.png"
+    board.live.file.write_bytes(png(2000, 1000))
+    seen = board.call("view_picture", id="p", size=500)
+    assert seen.result == {"board": "1", "id": "p", "name": "lantern", "width": 500, "height": 250}
+    assert seen.image["mime"] == "image/png"
+    with Image.open(io.BytesIO(base64.b64decode(seen.image["data"]))) as img:
+        assert img.size == (500, 250)
+        assert img.convert("RGB").getpixel((100, 100)) == (200, 75, 44)
+    said = refused("agent.not_picture", board.call, "view_picture", id="a")
+    assert "not a picture" in said
+
+
+def test_a_small_picture_is_answered_as_it_is():
+    data = png(64, 32, (255, 255, 255))
+    assert fitted(data, 1024) == (data, "image/png", 64, 32)
+
+
+def test_what_cannot_be_read_is_sent_as_it_is_only_when_small():
+    riff = b"RIFF\x00\x00\x00\x00WEBPVP8 " + bytes(64)
+    assert fitted(riff, 1024)[1] == "image/webp"
+    with pytest.raises(Invalid):
+        fitted(riff + bytes(4 << 20), 1024)
+
+
+def test_fit_never_enlarges_unless_asked():
+    assert fit(4, 2, 240, False) == (16, 16)
+    assert fit(4, 2, 240, True) == (240, 120)
+
+
+# ---- the registry --------------------------------------------------------------------------
+
+
+def test_arguments_are_checked_against_the_tools_schema_before_it_runs():
+    board = Board(note("a", "# Fox Girl"))
+    with pytest.raises(Invalid) as caught:
+        board.call("add_note", text=5, colour="red")
+    assert caught.value.code == "agent.bad_args"
+    assert {e["field"] for e in caught.value.errors if "field" in e} == {"text"}
+    assert len(caught.value.errors) == 2  # and the field it does not take
+    assert board.batches == []
+
+
+def test_an_unknown_tool_is_missing():
+    refused("agent.no_tool", TOOLS.call, "paint", {}, Caller("t", None))
+
+
+def test_every_described_tool_has_a_handler_and_none_more():
+    assert [t["name"] for t in TOOLS.tools()] == [t["name"] for t in described()]
+    lonely = ToolRegistry([*described(), {**described()[0], "name": "undescribed_one"}])
+    with pytest.raises(ValueError):
+        lonely.check()
+    with pytest.raises(ValueError):
+        ToolRegistry().register("not_described", lambda args, caller: None)
+
+
+def test_a_proposal_leaves_the_board_as_it_was():
+    board = Board(note("a", "# Fox Girl"))
+    board.call("add_note", text="# Moths", near="a")
+    assert len(board.doc["items"]) == 2
+    assert len(board.live.doc["items"]) == 1
+
+
+# ---- over HTTP, on a real workbench ------------------------------------------------------------
+
+
+def _call(base, name, args, headers=None):
+    status, body = post_json(base, f"/agent/tools/{name}", args, headers=headers)
+    assert status == 200, body
+    return body
+
+
+def test_the_tools_are_listed_and_called_over_http(workbench, tmp_path):
+    listed = get_json(workbench.base, "/agent/tools")["tools"]
+    assert [t["name"] for t in listed] == [t["name"] for t in described()]
+    added = _call(workbench.base, "add_note", {"text": "# Lantern"}, {"X-Agent-Client": "mcp-1"})
+    board = get_json(workbench.base, "/board/board.json")
+    assert [i["id"] for i in board["items"]] == [added["result"]["id"]]
+    file = tmp_path / "moths.png"
+    file.write_bytes(png(40, 20))
+    picture = _call(
+        workbench.base, "add_picture", {"file": str(file), "near": added["result"]["id"]}
+    )
+    seen = _call(workbench.base, "view_picture", {"id": picture["result"]["id"]})
+    assert seen["result"]["width"] == 40 and seen["image"]["mime"] == "image/png"
+    read = _call(workbench.base, "read_board", {})
+    assert "# Lantern" in read["text"] and "picture" in read["text"]
+
+
+def test_a_bad_call_over_http_is_the_one_error_shape(workbench):
+    status, body = post_json(workbench.base, "/agent/tools/add_note", {"text": 5})
+    assert status == 400 and body["code"] == "agent.bad_args" and body["errors"]
+    status, body = post_json(workbench.base, "/agent/tools/paint", {})
+    assert status == 404 and body["code"] == "agent.no_tool"

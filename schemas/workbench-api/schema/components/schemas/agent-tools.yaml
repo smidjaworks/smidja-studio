@@ -1,5 +1,6 @@
-# The board tools' inputs and answers. A field the API describes is a $ref into workbench-api
-# (API below), so its limits are the API's.
+# The agent tools' inputs and answers (agent-tools/tools.yaml lists the tools). A field the API
+# describes is a $ref into its component (board.yaml), so its limits are the API's. Read by
+# scripts/agent_tools.py, which writes asset-workbench's agent_tools.json; not bundled.
 
 # ---- inputs ----------------------------------------------------------------------------------
 
@@ -20,7 +21,7 @@ NewBoardInput:
   additionalProperties: false
   properties:
     name:
-      $ref: '../../../workbench-api/schema/components/schemas/board.yaml#/NewBoardBody/properties/name'
+      $ref: 'board.yaml#/NewBoardBody/properties/name'
       description: Its name; `board N` when left out, and a number after a name another board has.
   required: [name]
 
@@ -31,7 +32,7 @@ AddNoteInput:
     board:
       $ref: '#/BoardChoice'
     text:
-      $ref: '../../../workbench-api/schema/components/schemas/board.yaml#/BoardItem/properties/text'
+      $ref: 'board.yaml#/BoardItem/properties/text'
       description: >-
         The note in markdown. Its first line, as `# Title`, is the title the board shows.
     page:
@@ -52,11 +53,11 @@ AddSwatchInput:
     board:
       $ref: '#/BoardChoice'
     colours:
-      $ref: '../../../workbench-api/schema/components/schemas/board.yaml#/BoardItem/properties/colours'
+      $ref: 'board.yaml#/BoardItem/properties/colours'
       minItems: 1
       description: The colours, as lowercase `#rrggbb`.
     names:
-      $ref: '../../../workbench-api/schema/components/schemas/board.yaml#/BoardItem/properties/names'
+      $ref: 'board.yaml#/BoardItem/properties/names'
       description: A name for each colour (coat, outline), at its colour's place; "" for none.
     group:
       $ref: '#/ThingId'
@@ -73,7 +74,7 @@ AddGroupInput:
     board:
       $ref: '#/BoardChoice'
     name:
-      $ref: '../../../workbench-api/schema/components/schemas/board.yaml#/BoardItem/properties/name'
+      $ref: 'board.yaml#/BoardItem/properties/name'
       description: The group's title.
     holding:
       $ref: '#/ThingIds'
@@ -92,7 +93,7 @@ EditNoteInput:
       $ref: '#/ThingId'
       description: The note's or page's id.
     text:
-      $ref: '../../../workbench-api/schema/components/schemas/board.yaml#/BoardItem/properties/text'
+      $ref: 'board.yaml#/BoardItem/properties/text'
       description: Its whole new text, in markdown.
   required: [id, text]
 
@@ -107,13 +108,13 @@ RelateInput:
     to:
       $ref: '#/ThingId'
     label:
-      $ref: '../../../workbench-api/schema/components/schemas/board.yaml#/BoardEdge/properties/label'
+      $ref: 'board.yaml#/BoardEdge/properties/label'
       description: What the relation is (rivals, lives in, made from); may be "".
     loose:
       type: boolean
       description: A loose relation (reminds me of), drawn dashed.
     note:
-      $ref: '../../../workbench-api/schema/components/schemas/board.yaml#/BoardEdge/properties/note'
+      $ref: 'board.yaml#/BoardEdge/properties/note'
   required: [from, to, label]
 
 MoveIntoGroupInput:
@@ -159,13 +160,13 @@ AddPictureInput:
         The path of an image file on this computer (PNG, JPEG, WebP, GIF or BMP, 12 MB at most); it
         is copied into the board's own folder.
     library_id:
-      $ref: '../../../workbench-api/schema/components/schemas/board.yaml#/BoardPictureBody/properties/library_id'
+      $ref: 'board.yaml#/BoardPictureBody/properties/library_id'
       description: A library entry's id; the board points at it rather than copying it.
     render_id:
-      $ref: '../../../workbench-api/schema/components/schemas/board.yaml#/BoardPictureBody/properties/render_id'
+      $ref: 'board.yaml#/BoardPictureBody/properties/render_id'
       description: A render's id in the open game; it is copied into the board's own folder.
     name:
-      $ref: '../../../workbench-api/schema/components/schemas/board.yaml#/BoardItem/properties/name'
+      $ref: 'board.yaml#/BoardItem/properties/name'
       description: Its name on the board; the file's name when left out.
     size:
       $ref: '#/LongSide'
@@ -197,7 +198,7 @@ AddDrawingInput:
         pairs ([x1, y1, x2, y2, …]) in any box of your own, y downwards. The drawing is moved to its
         own corner and sized on the board by `size`.
       items:
-        $ref: '../../../workbench-api/schema/components/schemas/board.yaml#/BoardStroke'
+        $ref: 'board.yaml#/BoardStroke'
     size:
       $ref: '#/LongSide'
       description: Its long side on the board, in board pixels; as drawn (at most 480) when left out.
@@ -232,9 +233,9 @@ BoardsAnswer:
   description: The open game's boards; `active` is the one the workbench shows.
   properties:
     active:
-      $ref: '../../../workbench-api/schema/components/schemas/board.yaml#/BoardList/properties/active'
+      $ref: 'board.yaml#/BoardList/properties/active'
     boards:
-      $ref: '../../../workbench-api/schema/components/schemas/board.yaml#/BoardList/properties/boards'
+      $ref: 'board.yaml#/BoardList/properties/boards'
   required: [active, boards]
 
 BoardText:
@@ -303,14 +304,14 @@ PictureSeen:
 # ---- pieces ----------------------------------------------------------------------------------
 
 BoardChoice:
-  $ref: '../../../workbench-api/schema/components/schemas/board.yaml#/BoardRow/properties/id'
+  $ref: 'board.yaml#/BoardRow/properties/id'
   description: The board (list_boards names them); the one open in the workbench when left out.
 
 BoardRef:
-  $ref: '../../../workbench-api/schema/components/schemas/board.yaml#/BoardRow/properties/id'
+  $ref: 'board.yaml#/BoardRow/properties/id'
 
 ThingId:
-  $ref: '../../../workbench-api/schema/components/schemas/board.yaml#/BoardItem/properties/id'
+  $ref: 'board.yaml#/BoardItem/properties/id'
 
 ThingIds:
   type: array
@@ -319,7 +320,7 @@ ThingIds:
     $ref: '#/ThingId'
 
 Rev:
-  $ref: '../../../workbench-api/schema/components/schemas/board.yaml#/Board/properties/rev'
+  $ref: 'board.yaml#/Board/properties/rev'
 
 LongSide:
   type: integer

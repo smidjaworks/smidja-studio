@@ -1,0 +1,16 @@
+get:
+  tags:
+  - Agent tools
+  summary: List the agent tools
+  description: >-
+    The tools a model may call on the open game's boards (add a note, relate two things, read a
+    board), each with its arguments' and answer's JSON Schema. workbench-mcp offers these to an
+    agent, and the board's chat to its model.
+  operationId: listAgentTools
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/agent.yaml#/AgentToolList

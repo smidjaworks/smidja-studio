@@ -96,6 +96,10 @@ tags:
     description: >
       The open game's boards, one or more: pictures, markdown notes, colour swatches and groups, and the
       relations drawn between them, the game's ideas before anything is made.
+  - name: Agent tools
+    description: >
+      What a model may do on the open game's boards (read one, add a note, relate two things), each
+      tool with its arguments' JSON Schema: workbench-mcp offers them to an agent.
   - name: Vectors
     description: >
       The open game's vector drawings, kept by their content: stored once, read by a ref that never
@@ -315,6 +319,10 @@ paths:
     $ref: ./paths/comfy@health.yaml
   /generate/pipeline:
     $ref: ./paths/generate@pipeline.yaml
+  /agent/tools:
+    $ref: ./paths/agent@tools.yaml
+  /agent/tools/{name}:
+    $ref: ./paths/agent@tools@{name}.yaml
   /board/board.json:
     $ref: ./paths/board@board.json.yaml
   /board/boards:

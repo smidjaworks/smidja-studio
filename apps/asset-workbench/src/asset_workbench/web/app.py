@@ -18,6 +18,7 @@ from ..audit import AuditLog
 from ..features.catalog.routes import catalog, levels, story
 from ..features.core.editors import EditorService
 from ..features.core.routes import (
+    agent,
     audit,
     board,
     browse,
@@ -79,6 +80,7 @@ ROUTERS = (
     comfy.router,
     tabs.router,
     board.router,
+    agent.router,
     vectors.router,
     preferences.router,
     browse.router,

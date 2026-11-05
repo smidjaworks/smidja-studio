@@ -10,10 +10,8 @@ workbench-api, never copies. So a limit changed there reaches the tools and the 
 next generation.
 
 ```
-schema/mcp.yaml               OpenAPI 3.1, components only: what Redocly lints and bundles
-schema/tools/*.yaml           the tools' inputs and outputs
-schema/tools.yaml             which tools there are, in order
-schema/descriptions/<tool>.md what a model reads about each tool
+schema/mcp.yaml               OpenAPI 3.1, components only: what Redocly lints and bundles; it
+                              names workbench-api's agent tools (components/schemas/agent-tools.yaml)
 redocly.yaml                  the two bundles: `tools`, and `slice` (filter-in by operationId)
 generate.py, generate.sh      bundles -> apps/workbench-mcp/internal/contract/
 ```
@@ -39,9 +37,9 @@ and untracked, like asset-workbench's `types/api.d.ts`.
 
 ## Adding a tool
 
-1. Write its input and output in `schema/tools/<area>.yaml`, referencing workbench-api for any
-   field the API has.
-2. Name them in `schema/mcp.yaml`'s components.
-3. List the tool in `schema/tools.yaml` and write `schema/descriptions/<name>.md`.
+1. Describe it in workbench-api (`schema/agent-tools/`, see `docs/spec/agent-tools.md`): its
+   input and output, its place in `tools.yaml`, its words in `<name>.md`.
+2. Name its input and output in `schema/mcp.yaml`'s components.
+3. Give it a handler in asset-workbench's `features/core/board_tools/`.
 4. Run `generate.sh`, then register the tool in `apps/workbench-mcp/internal/tools/`.
 5. If the server calls a route the slice lacks, add its operationId to `redocly.yaml`.
