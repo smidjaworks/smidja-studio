@@ -68,6 +68,25 @@ func (c *Client) Board(ctx context.Context, id string) (contract.Board, error) {
 	return board, c.call(ctx, http.MethodGet, "board/boards/"+url.PathEscape(id)+".json", nil, &board)
 }
 
+// Picture chooses a picture for the board (an upload, a render or a library entry): the
+// workbench keeps it in the board's folder or points at the library, and answers its source and
+// its own size. It places nothing.
+func (c *Client) Picture(ctx context.Context, body contract.BoardPictureBody) (contract.BoardPicture, error) {
+	var picture contract.BoardPicture
+	return picture, c.call(ctx, http.MethodPost, "board/picture", body, &picture)
+}
+
+// PictureFile answers a picture's bytes and their media type, wherever its source says it is.
+func (c *Client) PictureFile(ctx context.Context, source contract.BoardSource) ([]byte, string, error) {
+	path := "board/picture/" + url.PathEscape(source.Ref)
+	if source.Kind == contract.BoardSourceKindLibrary {
+		path = "library/image/" + url.PathEscape(source.Ref)
+	}
+	var data []byte
+	mime, err := c.fetch(ctx, http.MethodGet, path, nil, &data)
+	return data, mime, err
+}
+
 // Change sends ops to a board as one batch and answers the board as kept. A batch whose answer
 // was lost (the connection failed) is sent once more, unchanged.
 func (c *Client) Change(ctx context.Context, id string, ops []contract.BoardOp) (contract.BoardChanged, error) {
@@ -82,36 +101,48 @@ func (c *Client) Change(ctx context.Context, id string, ops []contract.BoardOp) 
 }
 
 func (c *Client) call(ctx context.Context, method, path string, body, answer any) error {
+	_, err := c.fetch(ctx, method, path, body, answer)
+	return err
+}
+
+// fetch sends body (as JSON, when not nil) and reads the answer into answer: JSON, or the bytes
+// themselves when answer is a *[]byte. It answers the answer's media type.
+func (c *Client) fetch(ctx context.Context, method, path string, body, answer any) (string, error) {
 	base, err := c.base(ctx)
 	if err != nil {
-		return err
+		return "", err
 	}
 	var sent io.Reader
 	if body != nil {
 		data, err := json.Marshal(body)
 		if err != nil {
-			return err
+			return "", err
 		}
 		sent = bytes.NewReader(data)
 	}
 	req, err := http.NewRequestWithContext(ctx, method, base+path, sent)
 	if err != nil {
-		return err
+		return "", err
 	}
 	req.Header.Set("Content-Type", "application/json")
 	res, err := c.http.Do(req)
 	if err != nil {
-		return err
+		return "", err
 	}
 	defer res.Body.Close()
 	data, err := io.ReadAll(res.Body)
 	if err != nil {
-		return err
+		return "", err
 	}
 	if res.StatusCode >= 400 {
-		return refusal(res.StatusCode, data)
+		return "", refusal(res.StatusCode, data)
 	}
-	return json.Unmarshal(data, answer)
+	mime := res.Header.Get("Content-Type")
+	if raw, ok := answer.(*[]byte); ok {
+		*raw = data
+		return mime, nil
+	}
+	return mime, json.Unmarshal(data, answer)
 }
 
 // lostAnswer is whether err is a request that got no answer (the connection failed or dropped),

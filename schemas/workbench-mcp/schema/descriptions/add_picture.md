@@ -1,0 +1,1 @@
+Add a picture to a board: an image file on this computer (`file`, a path), a library entry (`library_id`) or a render of the open game (`render_id`), exactly one. It is placed for you, like a note, its long side 240 board pixels unless `size` says otherwise. Answers its id.

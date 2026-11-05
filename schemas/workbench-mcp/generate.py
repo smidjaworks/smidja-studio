@@ -83,12 +83,24 @@ def flattened(schema: dict, schemas: dict) -> dict:
     return {**merged, **{k: v for k, v in schema.items() if k != "allOf"}}
 
 
+def without_choice(schema: dict) -> dict:
+    """``schema`` less a ``oneOf`` that only says which field is required (add_picture's one of
+    file, library_id and render_id): a check for the SDK, which go-jsonschema would turn into an
+    ``interface{}``; the handler checks it again."""
+    branches = schema.get("oneOf")
+    if branches and all(set(b) == {"required"} for b in branches):
+        return {k: v for k, v in schema.items() if k != "oneOf"}
+    return schema
+
+
 def types_schema(tools: dict, slice_: dict) -> dict:
     defs = {}
     for schemas in (slice_, tools):
         for name, schema in schemas.items():
             if is_object(schema):
-                defs[name] = resolve(flattened(schema, schemas), schemas, keep_objects=True)
+                defs[name] = resolve(
+                    without_choice(flattened(schema, schemas)), schemas, keep_objects=True
+                )
     return {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "title": "Contract",

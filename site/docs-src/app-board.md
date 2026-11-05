@@ -79,8 +79,9 @@ changes to different things, or to different parts of one thing, are both kept.
 ## Let an agent work on it
 
 `workbench-mcp` is an MCP server through which an agent such as Claude Code reads your boards and
-works on them while you watch. It can add notes, pages, swatches and groups, relate things, move
-them into groups, edit and remove them. Its changes arrive like any change made elsewhere: ringed,
+works on them while you watch. It can add notes, pages, swatches, pictures (from a file, the library or a
+render), drawings and groups, look at the pictures, relate things, move them into groups, edit
+and remove them. Its changes arrive like any change made elsewhere: ringed,
 with **undo**, one undo per thing it did.
 
 Build it with `task mcp:build`, then add it to Claude Code:
@@ -91,7 +92,7 @@ claude mcp add smidja -- J:/path/to/apps/workbench-mcp/workbench-mcp.exe
 
 It finds the running desktop app by itself. For a workbench started from the command line, add
 `--url http://127.0.0.1:<port>`. It places things for you, never asks for coordinates, and cannot
-remove a board, add pictures or drawings, or make anything.
+remove a board or make anything.
 
 ## Keys
 

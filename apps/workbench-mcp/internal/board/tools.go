@@ -100,7 +100,16 @@ func (s *Service) add(ctx context.Context, o opened, item contract.BoardItem, gr
 	}
 	ops = append(ops, putOp(contract.BoardOpCollItems, item.Id, item))
 	kept, err := s.send(ctx, o, replaced(after, item), ops)
-	return contract.Added{Board: o.id, Id: item.Id, Rev: rev(kept)}, err
+	if err != nil {
+		return contract.Added{}, err
+	}
+	// The workbench cleans what it is sent: a drawing past the board's ink, say, is left out.
+	for _, there := range kept.Items {
+		if there.Id == item.Id {
+			return contract.Added{Board: o.id, Id: item.Id, Rev: rev(kept)}, nil
+		}
+	}
+	return contract.Added{}, fmt.Errorf("the workbench did not keep the %s (a drawing past the board's ink limit, or a picture it cannot read)", item.Kind)
 }
 
 // AddNote adds a note or a page.

@@ -6,9 +6,12 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
+	"image"
+	"image/png"
 	"net"
 	"net/http"
 	"os"
@@ -233,5 +236,43 @@ func TestTheDesktopAppIsFoundByItsLockAndANewBoardIsMade(t *testing.T) {
 	call(t, s, "add_note", map[string]any{"text": "# The World", "board": "2"})
 	if b := keptBoard(t, wb.base, "2"); len(b.Items) != 1 {
 		t.Fatalf("%+v", b)
+	}
+}
+
+func TestAnAgentPutsAPictureAndADrawingOnTheBoardAndLooksAtThePicture(t *testing.T) {
+	wb := startWorkbench(t)
+	s := session(t, wb.bin, nil, "--url", wb.base)
+	img := image.NewNRGBA(image.Rect(0, 0, 1600, 800))
+	for i := range img.Pix {
+		img.Pix[i] = 200
+	}
+	var file bytes.Buffer
+	png.Encode(&file, img)
+	path := filepath.Join(t.TempDir(), "lantern.png")
+	os.WriteFile(path, file.Bytes(), 0o644)
+
+	pic := call(t, s, "add_picture", map[string]any{"file": path})["id"].(string)
+	stroke := map[string]any{"pen": "pen", "colour": "#202020", "size": 4, "points": []float64{0, 0, 80, 40, 160, 0}}
+	ink := call(t, s, "add_drawing", map[string]any{"strokes": []any{stroke}, "near": pic})["id"].(string)
+
+	kinds := map[string]string{}
+	for _, item := range keptBoard(t, wb.base, "1").Items {
+		kinds[item.ID] = item.Kind
+	}
+	if kinds[pic] != "picture" || kinds[ink] != "ink" {
+		t.Fatalf("kept: %v", kinds)
+	}
+
+	done, err := s.CallTool(context.Background(), &mcp.CallToolParams{Name: "view_picture", Arguments: map[string]any{"id": pic, "size": 400}})
+	if err != nil || done.IsError {
+		t.Fatalf("%v %s", err, text(done))
+	}
+	seen, ok := done.Content[0].(*mcp.ImageContent)
+	if !ok {
+		t.Fatalf("%+v", done.Content)
+	}
+	shown, _, err := image.Decode(bytes.NewReader(seen.Data))
+	if err != nil || shown.Bounds().Dx() != 400 || shown.Bounds().Dy() != 200 {
+		t.Fatalf("%v %v", err, shown.Bounds())
 	}
 }

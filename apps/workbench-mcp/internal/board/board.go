@@ -37,6 +37,8 @@ type Workbench interface {
 	NewBoard(ctx context.Context, name string) (contract.BoardList, error)
 	Board(ctx context.Context, id string) (contract.Board, error)
 	Change(ctx context.Context, id string, ops []contract.BoardOp) (contract.BoardChanged, error)
+	Picture(ctx context.Context, body contract.BoardPictureBody) (contract.BoardPicture, error)
+	PictureFile(ctx context.Context, source contract.BoardSource) ([]byte, string, error)
 }
 
 // Service answers the tools over one workbench.

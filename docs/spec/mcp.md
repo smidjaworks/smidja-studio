@@ -40,11 +40,14 @@ Code:
 | `new_board`       | a board, named; it becomes the active one                           | (`POST /board/boards`) |
 | `add_note`        | a note or a page, below everything, beside `near`, or into `group`  | `put` (+ group `set`)  |
 | `add_swatch`      | colours with optional names                                         | `put`                  |
+| `add_picture`     | a picture from a `file` (uploaded), a `library_id` or a `render_id`; 240 on its long side unless `size` | `POST /board/picture`, `put` |
+| `add_drawing`     | a drawing of the strokes given (`pen`, `colour`, `size`, `points` as x, y pairs) | `put` (the server stores the strokes as a vector) |
 | `add_group`       | a named group round `holding` where they are, or empty below        | `put` + `set group`s   |
 | `edit_note`       | a note's or page's whole text                                       | `set text`             |
 | `relate`          | a relation from → to with a label (one each way)                    | `put` on edges         |
 | `move_into_group` | things into a group, or out of their groups                         | `set`s                 |
 | `remove`          | things or relations; a thing's relations go too, a group's things stay | `drop`s             |
+| `view_picture`    | a picture on the board as an image the model sees, shrunk to `size` (1024) on its long side | (read) |
 
 - **One call is one change.** Each tool call is one batch, so it is one rev and one undo on the
   page.
@@ -111,9 +114,17 @@ All of these are the tool's error text, which a model can act on.
   - finding the workbench through the lock, else `--url`;
   - the contract generated from a schema project of its own that references workbench-api's
     components rather than copying them.
+- 2026-11-05. Pictures and drawings were added (the user: "we dont need the generating things as
+  we can do that"):
+  - `add_picture` takes a file path, a library entry or a render, never generates; a file is read
+    here and uploaded, so the agent and the workbench need not share a folder;
+  - `add_drawing` takes strokes in any coordinates; they are moved to their own corner with room
+    for the widest pen, and the drawing's frame is that box up to 480 on its long side (or `size`);
+  - `view_picture` answers the picture itself (`ImageContent`), shrunk here by averaging; a format
+    Go cannot decode (WebP) is sent as it is when under 4 MB;
+  - an add the workbench's clean leaves out (ink past the board's limit) is an error, not an id.
 - **Left out:**
-  - pictures (an upload or a library pick);
-  - drawings;
+  - generating pictures (an agent has its own ways);
   - make…;
   - export;
   - removing a board, which the page asks about first.
