@@ -424,6 +424,7 @@ export default {
   "llm.no_key": "{provider} potřebuje API klíč a žádný není zadaný ani uložený",
   "llm.no_model": "není nastavený model LLM; vyberte ho výše",
   "llm.no_model_set": "není nastavený model LLM; vyberte ho v nastavení",
+  "llm.no_tools": "{model} neumí volat nástroje; v nastavení vyberte model, který to umí (Qwen 3, Llama 3.1 nebo novější, GPT-4.1)",
   "looks.all_placed": "tyto rendery už všechny ve vzhledu jsou",
   "looks.count": "kontrolujte {low} až {high} obrázků naráz",
   "looks.merge_same": "vyberte ke sloučení dvě různé skupiny",

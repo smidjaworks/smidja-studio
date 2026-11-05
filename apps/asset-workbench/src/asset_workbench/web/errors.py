@@ -331,6 +331,7 @@ CODES: dict[str, tuple[str, ...]] = {
     "describe.no_pipeline_set": (),
     "prompts.nothing_to_save": (),
     "llm.no_model_set": (),
+    "llm.no_tools": ("model",),
     "catalog.directions_unknown": ("allowed",),
     "catalog.view_unknown": ("allowed",),
     "export.sheet_no_pictures": (),

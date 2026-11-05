@@ -533,6 +533,7 @@ ErrorCode:
     - describe.no_pipeline_set
     - prompts.nothing_to_save
     - llm.no_model_set
+    - llm.no_tools
     - catalog.directions_unknown
     - catalog.view_unknown
     - export.sheet_no_pictures
