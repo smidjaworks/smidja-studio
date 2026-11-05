@@ -14,6 +14,20 @@ Picks (2026-11-05):
 - the server runs every tool, and workbench-mcp becomes a relay with no board code;
 - a chat is kept per board.
 
+Canvas picks (https://claude.ai/artifact/DxaLvjiFaimFh66whLULgq, 2026-11-05):
+- **1B**: the chat is a right drawer (`.cat-drawer`, 400 px); the board stays live beside it;
+- **3A** empty chat with quick starts, **3B** a model that cannot call tools, **3C** a refused
+  call and a stopped turn;
+- **4B**: with *ask first* on (a switch in the drawer head, kept per board), a turn proposes. The
+  tools run against a scratch copy of the board; proposed things are drawn dashed on the board
+  (ghosts); the turn ends with a tick list; *apply N changes* or *discard*. Unticking a change
+  also unticks those that need it. Each kept change lands as its own batch, so its own undo;
+- row 2's *undo this turn* is not built (4B covers checking a turn first); 4A is not built.
+
+Since the plan was written, main moved the core area to `features/core/` (routes under
+`features/core/routes/`). Paths below that said `services/board_*` or `web/routes/board.py`
+mean `features/core/…` now.
+
 Today the 13 tools live in Go (`apps/workbench-mcp/internal/{board,place,picture}`, about 1100
 lines without tests). Their contract is `schemas/workbench-mcp`, which `$ref`s workbench-api.
 
@@ -23,7 +37,7 @@ Outcome:
 - each tool call is one ops batch, so one undo on the page;
 - a new tool is one schema entry plus one Python handler, and both callers have it.
 
-## Phase 0. Design canvas (the page waits for it; phases 1–5 go on meanwhile)
+## Phase 0. Design canvas (done; picks above)
 
 Use Artifact quickstart `intent: "design"`, the Asset Workbench design system, and real
 screenshots of the board with the sentence dialog open. Boards to draw:
@@ -166,8 +180,23 @@ New modules. Each goes in a list of `tests/core/test_boundaries.py`, with `affec
   with it (`Boards.remove`/`bring_back`), but not exported in the `.smidjaboard` (decide at the
   canvas). It is not a synced document: one writer per turn, and the page rereads after a turn.
   A second turn on the same board while one runs gets `Conflict("board.chat.busy")`.
-- **Routes** in `web/routes/board.py` (`getBoardChat`, `sendBoardChat`, `clearBoardChat`). Only
-  `sendBoardChat` and `clearBoardChat` are `@audited`.
+- **Routes** in `features/core/routes/board.py` (`getBoardChat`, `sendBoardChat`,
+  `clearBoardChat`). Only the changing ones are `@audited`.
+- **Propose mode (4B).** The chat file holds `ask_first` (`PUT …/chat/ask-first {on}`).
+  With it on:
+  - the registry is called with a `Scratch` target instead of the live board: the tools' `send`
+    applies each batch to an in-memory copy with `workbench_sync.ops.apply` (pure) and records
+    it, so the model reads its own changes and goes on;
+  - the turn's message ends with `proposal: [{call, tool, summary, ops, needs: [call ids]}]`;
+    `needs` lists the earlier changes whose new ids this one's ops name (a relation to a
+    proposed note needs that note);
+  - the page draws the proposal's ops over its copy of the board as ghosts (dashed, faded);
+  - `POST …/chat/apply {keep: [call ids]}` sends each kept change's ops as its own batch to the
+    live board, in order, with the client `chat-<board>`; a change whose `needs` were not kept is
+    refused before anything is sent (`board.chat.needs`); a change the board no longer takes
+    (its thing was removed meanwhile) is reported in the answer and the rest still land;
+  - `DELETE …/chat/proposal` discards; a new turn while a proposal waits discards it first;
+  - the message records what was applied and what was discarded.
 - **Model prompts**: `board.chat.system.md` and `board.chat.with_selection.md`. Run
   `tests/core/test_model_prompts_golden.py` (rewrite the golden file on purpose), and
   `test_no_inline_prompts.py` must stay clean.
@@ -205,8 +234,10 @@ New modules. Each goes in a list of `tests/core/test_boundaries.py`, with `affec
   - clear.
   - Components stay near 50 lines (`tests/ui/test_shape.py`), and names say what a value is.
 - The sentence dialog's chips and *pick on the board…* move into the chat's *reads* (shared,
-  not copied). The sentence dialog is either kept as the empty chat's quick start or retired,
-  per the pick.
+  not copied). The sentence dialog is kept as the empty chat's quick start (3A).
+- The drawer (1B) holds the head (*ask first* switch, clear, close), the log, and the compose
+  row. With a proposal waiting, the log ends with its tick list and *discard* / *apply N
+  changes*, and the board draws the ghosts; pointing at a row rings its thing (live or ghost).
 - Things the chat's tools change arrive through `/sync/stream` like any other writer's: ringed,
   one undo each. With `chat-<board>` as the client, the toast can later name the writer (the
   open item in `mcp.md`).
