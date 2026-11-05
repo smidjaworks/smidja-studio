@@ -293,6 +293,7 @@ export default {
   "export.images_gone": "žádný z těch obrázků už na disku není",
   "export.no_folder": "vyberte složku hry",
   "export.not_engine_project": "{path} není složka projektu {engine}",
+  "export.folder_missing": "{path} není složka",
   "export.sheet_no_pictures": "kontaktní arch je z obrázků; žádné z vybraných obrázky nejsou",
   "export.which_unknown": "which musí být jedno z: {allowed}",
   "extract.no_video": "takový soubor není: {path}",

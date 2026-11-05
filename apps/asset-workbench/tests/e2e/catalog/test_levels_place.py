@@ -142,9 +142,9 @@ def test_a_level_is_exported_into_a_godot_game_and_its_live_link_turned_on(
     )
     page.goto(workbench.base + f"/#/levels?level={area_id}")
 
-    page.get_by_role("button", name="export to Godot").click()
-    dialog = page.get_by_role("dialog", name="export to Godot")
-    expect(dialog.get_by_text("needs a Godot game folder")).to_be_visible()
+    page.get_by_role("button", name="export…").click()
+    dialog = page.get_by_role("dialog", name="export level")
+    expect(dialog.get_by_text("needs the game's folder")).to_be_visible()
     dialog.get_by_placeholder("paste a path, or browse").fill(str(game))
     rows = dialog.get_by_role("table", name="files to write").locator("tbody tr")
     expect(rows.first).to_contain_text("levels/moss_cave/moss_cave.tscn")
@@ -156,7 +156,7 @@ def test_a_level_is_exported_into_a_godot_game_and_its_live_link_turned_on(
     )
 
     # The live link writes each save straight into the game.
-    page.get_by_role("button", name="export to Godot").click()
+    page.get_by_role("button", name="export to Godot…").click()
     dialog.get_by_text("write every save into the game").click()
     expect(page.locator(".lv-head").get_by_role("button", name="live · Godot")).to_be_visible()
     dialog.get_by_role("button", name="cancel").click()
@@ -166,6 +166,31 @@ def test_a_level_is_exported_into_a_godot_game_and_its_live_link_turned_on(
     assert 'name="Exit" type="Marker2D"' in (game / "levels/moss_cave/moss_cave.tscn").read_text(
         encoding="utf-8"
     )
+
+
+def test_a_level_is_exported_as_a_tiled_map_into_any_folder_and_keeps_its_engine(
+    workbench, page, tmp_path
+):
+    built(workbench)
+    folder = tmp_path / "moss-runner"
+    folder.mkdir()
+    _, made = post_json(workbench.base, "/levels/new", {"name": "Moss Cave"})
+    area_id = made["area_id"]
+    page.goto(workbench.base + f"/#/levels?level={area_id}")
+
+    page.get_by_role("button", name="export…").click()
+    dialog = page.get_by_role("dialog", name="export level")
+    dialog.get_by_role("combobox", name="engine").click()
+    page.get_by_role("option", name="Tiled").click()
+    expect(dialog.get_by_text("a .tmx map, which most engines import")).to_be_visible()
+    dialog.get_by_placeholder("paste a path, or browse").fill(str(folder))
+    rows = dialog.get_by_role("table", name="files to write").locator("tbody tr")
+    expect(rows.first).to_contain_text("levels/moss_cave/moss_cave.tmx")
+    dialog.get_by_role("button", name="export 1 file").click()
+    expect(dialog).to_be_hidden()
+    assert "<map " in (folder / "levels/moss_cave/moss_cave.tmx").read_text(encoding="utf-8")
+    expect(page.locator(".lv-head").get_by_role("button", name="export to Tiled…")).to_be_visible()
+    assert saved_level(workbench, area_id)["export"]["engine"] == "tiled"
 
 
 def test_play_mode_drops_the_character_on_solid_tiles_runs_it_and_says_what_it_found(

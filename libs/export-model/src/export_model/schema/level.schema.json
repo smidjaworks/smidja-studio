@@ -10,6 +10,7 @@
     "name": { "type": "string", "description": "The level's name as a person reads it." },
     "folder": { "$ref": "#/$defs/path", "description": "Where the level's files live under the game's folder." },
     "size": { "$ref": "#/$defs/pair" },
+    "tile": { "type": "integer", "minimum": 1, "description": "The level's cell, in px: what a tile layer's tiles are drawn at (tile × scale)." },
     "layers": {
       "type": "array",
       "description": "The drawn backgrounds, back to front; front ones are drawn over the sprites.",

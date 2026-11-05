@@ -5,6 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import yaml
+from conftest import get_json
 
 from asset_workbench.exports.engines import ENGINES, sheet_engines, sheet_suffixes
 from asset_workbench.exports.level import level_engines
@@ -27,7 +28,18 @@ def test_the_api_offers_the_same_engines():
         return tuple(schema[body]["properties"]["engine"]["enum"])
 
     assert engines("catalog.yaml", "GameExportBody") == sheet_engines()
-    assert engines("levels.yaml", "LevelWriteBody") == level_engines() == ("godot",)
+    assert engines("levels.yaml", "LevelWriteBody") == level_engines() == ("godot", "tiled", "json")
+
+
+def test_the_level_engines_listed_are_those_that_write_levels(workbench):
+    listed = get_json(workbench.base, "/levels/engines.json")
+    assert [e["name"] for e in listed] == list(level_engines())
+    assert {e["name"]: e["project"] for e in listed} == {
+        "godot": True,
+        "tiled": False,
+        "json": False,
+    }
+    assert listed[1]["label"] == "Tiled"
 
 
 def test_a_sheet_s_files_end_as_its_engine_names_them():

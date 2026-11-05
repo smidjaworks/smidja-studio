@@ -3,6 +3,7 @@
   "name": "Moss Cave",
   "folder": "levels/moss_cave",
   "size": [640, 320],
+  "tile": 32,
   "layers": [
     {"name": "sky", "picture": "levels/moss_cave/backgrounds/sky.png", "width": 320, "scroll": 0.1, "scale": 2.0, "repeat": true, "front": false},
     {"name": "mist", "picture": "levels/moss_cave/backgrounds/mist.png", "width": 640, "scroll": 1, "scale": 1.0, "repeat": false, "front": true}

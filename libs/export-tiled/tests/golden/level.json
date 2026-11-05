@@ -1,0 +1,57 @@
+{
+  "version": 1,
+  "name": "Moss Cave",
+  "folder": "levels/moss_cave",
+  "size": [640, 320],
+  "tile": 32,
+  "layers": [
+    {"name": "sky", "picture": "levels/moss_cave/backgrounds/sky.png", "width": 320, "scroll": 0.1, "scale": 2.0, "repeat": true, "front": false},
+    {"name": "mist", "picture": "levels/moss_cave/backgrounds/mist.png", "width": 640, "scroll": 1, "scale": 1.0, "repeat": false, "front": true}
+  ],
+  "tiles": [
+    {
+      "name": "ground",
+      "id": "ground",
+      "picture": "levels/moss_cave/tiles/cave_tiles.png",
+      "tile": [16, 16],
+      "grid": [4, 2],
+      "solid": [[0, 0]],
+      "one_way": true,
+      "scale": 2.0,
+      "cells": [[0, 9, 0, 0], [1, 9, 1, 0]]
+    }
+  ],
+  "sheets": [
+    {
+      "picture": "levels/moss_cave/sprites/moss_imp_idle.png",
+      "atlas": {
+        "sheet": {"file": "moss_imp_idle.png", "width": 64, "height": 32},
+        "frames": [
+          {"name": "a", "x": 0, "y": 0, "w": 32, "h": 32, "source": {"w": 32, "h": 32, "offset_x": 0, "offset_y": 0}},
+          {"name": "b", "x": 32, "y": 0, "w": 32, "h": 32, "source": {"w": 32, "h": 32, "offset_x": 0, "offset_y": 0}}
+        ],
+        "animations": [{"name": "idle", "frames": [0, 1], "durations": [100, 100], "loop": 0}]
+      },
+      "fps": 10
+    },
+    {
+      "picture": "levels/moss_cave/sprites/bat.png",
+      "atlas": {
+        "sheet": {"file": "bat.png", "width": 32, "height": 16},
+        "frames": [
+          {"name": "a", "x": 0, "y": 0, "w": 16, "h": 16, "source": {"w": 16, "h": 16, "offset_x": 0, "offset_y": 0}},
+          {"name": "b", "x": 16, "y": 0, "w": 16, "h": 16, "source": {"w": 16, "h": 16, "offset_x": 0, "offset_y": 0}}
+        ]
+      },
+      "fps": 8
+    }
+  ],
+  "sprites": [
+    {"name": "Moss Imp", "sheet": "levels/moss_cave/sprites/moss_imp_idle.png", "animation": "idle", "x": 300, "y": 288, "scale": 1.5, "flip": true, "pivot": [12, 30], "frame": [32, 32]},
+    {"name": "Bat", "sheet": "levels/moss_cave/sprites/bat.png", "animation": "fly", "x": 400, "y": 100, "scale": 1, "flip": false, "pivot": [8, 8], "frame": [16, 16]}
+  ],
+  "props": [
+    {"name": "crate", "picture": "levels/moss_cave/props/crate.png", "x": 100, "y": 288, "w": 40, "h": 30, "scale": 0.5, "flip": false, "front": false, "solid": true}
+  ],
+  "markers": [{"name": "spawn", "x": 32, "y": 288}]
+}

@@ -58,21 +58,24 @@ and split the app's exports into *gather* (the app) and *write* (the adapter).
   - A folder that is not the engine's project is `export.not_engine_project`, naming the engine.
   - A test keeps the API's engine enums, the app's registry and sprite-packer's engines agreeing.
 
+- 2026-11-05, two more level engines (the user picked Tiled + plain JSON):
+  - `libs/export-tiled`: a level as a Tiled 1.10 `.tmx` (image layers, embedded tilesets with a box
+    on solid tiles, sprites and props as tile objects, markers as points), with a golden map.
+  - `libs/export-json`: the neutral `Level` itself, naming its schema, valid against it.
+  - The model's `Level` gained `tile` (the level's cell), which Tiled needs.
+  - The app's registry holds godot, unity, tiled and json. An engine with no project folder takes
+    any folder that is there (`export.folder_missing` otherwise).
+  - A level remembers `export.engine` (in its doc JSON, so no migration was needed); the export
+    saves it and the live link writes with it. `GET /levels/engines.json` lists the engines.
+  - `export_godot/scene.py` is split into a `_Scene` builder; its ruff excuses are gone.
+
 ## Left for later
 
-Deferred until a second engine can write levels:
-
-- An engine picker in the level export dialog; it would have one option now, and needs a design
-  canvas first.
-- An API endpoint listing the engines; the page would not call it yet.
-- The engine remembered per level, so the live link writes it (the live link writes Godot today).
-  This needs a catalog migration.
-
-Other open items:
-
+- The engine picker in the level export dialog: canvas
+  https://claude.ai/artifact/9q9BgYuRRND4oqjMk8HyvR (A Segmented like the game export, B choice
+  rows, C a SelectBox in the head; Tiled state and the level head's button). Waits for a pick; the
+  dialog sends `godot` until then.
 - Unity and Aseprite level adapters are new features, not part of the refactor.
-- `export_godot/scene.py` `level_scene` is still too long (C901 and PLR0915 are excused in
-  `ruff.toml`, carried over from sprite-packer).
 - One naming edge case changed: the app no longer counts the Godot `.tres` names in a folder when it
   picks a new picture's name. A picture named like an existing TileSet could get a different name
   than before; no two files can share a path.

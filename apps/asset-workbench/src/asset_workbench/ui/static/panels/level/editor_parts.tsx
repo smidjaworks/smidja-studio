@@ -17,6 +17,7 @@ import { PlayPanel, findings } from "./play.js";
 import { LayerInspector, LevelInspector, MarkerInspector, PropInspector, SpriteInspector } from "./inspectors.js";
 import { TileInspector } from "./tile_inspector.js";
 import { checkedOf } from "./model.js";
+import { engineLabel } from "./export.js";
 import type { Layer, Level, Marker, Prop, Sprite } from "./model.js";
 import type { EditorMode } from "./editor_keys.js";
 import type { EditorState } from "./editor_state.js";
@@ -26,6 +27,13 @@ const MODES: Segment[] = [["edit", "edit"], ["play", <><IconPlay size="sm" /> pl
 
 type HeadProps = { editor: EditorState; level: Level; onBack: () => void };
 
+// "export…" until the level has a game, then its engine: "export to Tiled…", or "live · Tiled".
+function exportButton(level: Level): string {
+  const label = engineLabel(level.export.engine);
+  if (level.export.live) return `live · ${label}`;
+  return level.export.folder ? `export to ${label}…` : "export…";
+}
+
 // The live link's button: off, on, or on with the last write refused.
 function LiveButton({ editor, level }: Omit<HeadProps, "onBack">): JSX.Element {
   const { written } = editor.doc;
@@ -34,7 +42,7 @@ function LiveButton({ editor, level }: Omit<HeadProps, "onBack">): JSX.Element {
   return (
     <button type="button" class={"btn tonal small" + (isLive ? " lv-live" + (failed ? " warn" : "") : "")}
       title={isLive ? (failed ? `not written: ${errorText(failed)}` : `every save is written into ${level.export.folder}`) : ""}
-      onClick={() => editor.ui.setExporting(true)}>{isLive ? "live · Godot" : "export to Godot"}</button>
+      onClick={() => editor.ui.setExporting(true)}>{exportButton(level)}</button>
   );
 }
 

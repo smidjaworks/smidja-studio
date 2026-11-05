@@ -25,7 +25,12 @@ def _imports(path: Path) -> set[str]:
 
 
 def test_the_model_and_its_adapters_are_found():
-    assert {p.name for p in SOURCES} >= {"export_model", "export_godot"}
+    assert {p.name for p in SOURCES} >= {
+        "export_model",
+        "export_godot",
+        "export_tiled",
+        "export_json",
+    }
 
 
 @pytest.mark.parametrize("package", SOURCES, ids=lambda p: p.name)

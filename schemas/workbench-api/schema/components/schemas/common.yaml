@@ -522,6 +522,7 @@ ErrorCode:
     - export.conflicts_unknown
     - export.no_folder
     - export.not_engine_project
+    - export.folder_missing
     - frameset.bad_name
     - frameset.name_reserved
     - frameset.order_unknown

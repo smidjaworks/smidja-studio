@@ -111,12 +111,25 @@ Level:
 LevelExport:
   type: object
   description: >-
-    Where the level goes in the game: the Godot project's folder (blank until chosen or exported
-    to), and whether every save writes it there (the live link; never on without a folder).
+    Where the level goes in the game: the game's folder (blank until chosen or exported to; for
+    Godot, the project's), the engine whose adapter writes it (the last one exported with), and
+    whether every save writes it there (the live link; never on without a folder).
   properties:
     folder: {type: string}
+    engine: {type: string, enum: [godot, tiled, json]}
     live: {type: boolean}
-  required: [folder, live]
+  required: [folder, engine, live]
+
+LevelEngine:
+  type: object
+  description: An engine a level can be written for, as the export dialog offers it.
+  properties:
+    name: {type: string, description: "What the API calls it (LevelWriteBody.engine)."}
+    label: {type: string, description: "What a person reads; a proper name, not translated."}
+    project:
+      type: boolean
+      description: The game folder must be the engine's project (Godot's holds project.godot); else any folder that is there.
+  required: [name, label, project]
 
 LevelSaved:
   allOf:
@@ -533,6 +546,7 @@ LevelBody:
       type: object
       properties:
         folder: {type: string}
+        engine: {type: string, enum: [godot, tiled, json]}
         live: {type: boolean}
     budget_mb: {type: integer, minimum: 1, maximum: 65536}
   required: [area_id]
@@ -575,7 +589,7 @@ LevelWriteBody:
     folder: {type: string, description: "The game's project folder (for Godot, the one holding project.godot)."}
     engine:
       type: string
-      enum: [godot]
+      enum: [godot, tiled, json]
       default: godot
       description: The engine whose export adapter writes the level; its project's folder is the one asked for.
     conflicts:

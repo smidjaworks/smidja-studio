@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<map version="1.10" tiledversion="1.11.0" orientation="orthogonal" renderorder="right-down" width="20" height="10" tilewidth="32" tileheight="32" infinite="0" nextlayerid="7" nextobjectid="5">
+ <properties>
+  <property name="name" value="Moss Cave"/>
+ </properties>
+ <tileset firstgid="1" name="ground" tilewidth="16" tileheight="16" tilecount="8" columns="4" tilerendersize="grid" fillmode="stretch">
+  <image source="tiles/cave_tiles.png" width="64" height="32"/>
+  <tile id="0">
+   <properties>
+    <property name="solid" type="bool" value="true"/>
+    <property name="one_way" type="bool" value="true"/>
+   </properties>
+   <objectgroup draworder="index">
+    <object id="1" x="0" y="0" width="16" height="16"/>
+   </objectgroup>
+  </tile>
+ </tileset>
+ <tileset firstgid="9" name="pictures" tilewidth="40" tileheight="32" tilecount="3" columns="0">
+  <grid orientation="orthogonal" width="1" height="1"/>
+  <tile id="0">
+   <image source="props/crate.png" width="40" height="30"/>
+  </tile>
+  <tile id="1" x="0" y="0" width="32" height="32">
+   <image source="sprites/moss_imp_idle.png" width="64" height="32"/>
+  </tile>
+  <tile id="2" x="0" y="0" width="16" height="16">
+   <image source="sprites/bat.png" width="32" height="16"/>
+  </tile>
+ </tileset>
+ <imagelayer id="1" name="sky" parallaxx="0.1" parallaxy="1" repeatx="1">
+  <properties>
+   <property name="scale" type="float" value="2"/>
+  </properties>
+  <image source="backgrounds/sky.png"/>
+ </imagelayer>
+ <layer id="2" name="ground" width="20" height="10">
+  <data encoding="csv">
+   0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+   0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+   0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+   0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+   0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+   0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+   0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+   0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+   0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+   1,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+  </data>
+ </layer>
+ <objectgroup id="3" name="props">
+  <object id="1" name="crate" gid="9" x="90" y="288" width="20" height="15">
+   <properties>
+    <property name="solid" type="bool" value="true"/>
+   </properties>
+  </object>
+ </objectgroup>
+ <objectgroup id="4" name="sprites">
+  <object id="2" name="Moss Imp" gid="2147483658" x="270" y="291" width="48" height="48">
+   <properties>
+    <property name="sheet" value="sprites/moss_imp_idle.png"/>
+    <property name="animation" value="idle"/>
+    <property name="scale" type="float" value="1.5"/>
+   </properties>
+  </object>
+  <object id="3" name="Bat" gid="11" x="392" y="108" width="16" height="16">
+   <properties>
+    <property name="sheet" value="sprites/bat.png"/>
+    <property name="animation" value="fly"/>
+    <property name="scale" type="float" value="1"/>
+   </properties>
+  </object>
+ </objectgroup>
+ <imagelayer id="5" name="mist" parallaxx="1" parallaxy="1" repeatx="0">
+  <properties>
+   <property name="scale" type="float" value="1"/>
+  </properties>
+  <image source="backgrounds/mist.png"/>
+ </imagelayer>
+ <objectgroup id="6" name="markers">
+  <object id="4" name="spawn" x="32" y="288">
+   <point/>
+  </object>
+ </objectgroup>
+</map>

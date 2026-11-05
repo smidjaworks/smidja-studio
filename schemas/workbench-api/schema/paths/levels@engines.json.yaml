@@ -1,0 +1,18 @@
+get:
+  tags:
+  - Levels
+  summary: The engines a level can be written for
+  description: >-
+    Each engine whose export adapter writes levels, in the order the export dialog offers them:
+    Godot (a scene in its project), Tiled (a .tmx map in any folder) and JSON (the level model
+    itself, valid against its own schema).
+  operationId: listLevelEngines
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            type: array
+            items:
+              $ref: ../components/schemas/levels.yaml#/LevelEngine

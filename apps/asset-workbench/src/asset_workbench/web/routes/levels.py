@@ -28,6 +28,7 @@ from ...catalog.models import (
 )
 from ...catalog.repository import CatalogRepository
 from ...exports import level as level_export
+from ...exports.engines import engine_list
 from ...services import level_budget, level_layers, levels
 from ...services.catalog_database import CatalogDatabase
 from ...services.catalog_links import link_check
@@ -128,18 +129,32 @@ def save(
     """Make or change an area's level: the numbers sent, and each list sent (replaced whole). With
     its live link on, the level is then written into the game, leaving any file changed in Godot;
     ``exported`` says what was written, or why nothing could be."""
+    if body.export is not None and body.export.engine is not None:
+        level_export.check_engine(body.export.engine)
     saved = service.save_level(body.model_dump(exclude_unset=True))
     if not saved["export"]["live"]:
         return saved
+    engine = saved["export"]["engine"]
     try:
         done = level_export.write(
             saved["export"]["folder"],
-            _files(service, registry, gallery, body.area_id),
+            _files(service, registry, gallery, body.area_id, engine),
             conflicts="keep",
+            engine=engine,
         )
     except (OSError, ValueError) as error:
         return {**saved, "exported": {"error": error_of(error, "export.failed")}}
     return {**saved, "exported": done}
+
+
+@router.get("/engines.json")
+def engines() -> list[dict]:
+    """The engines a level can be written for, as the export dialog offers them."""
+    return [
+        {key: entry[key] for key in ("name", "label", "project")}
+        for entry in engine_list()
+        if "level" in entry["writes"]
+    ]
 
 
 @router.post("/export/plan")
@@ -161,7 +176,7 @@ def export(
     registry: Registry = Depends(get_registry),
     gallery: GalleryService = Depends(get_gallery),
 ) -> dict:
-    """Write the level into the game, and remember the folder. A file changed in Godot since it was
+    """Write the level into the game, and remember the folder and the engine. A file changed in Godot since it was
     written stops the write (``ask``), is left (``keep``) or is written over (``replace``)."""
     done = level_export.write(
         body.folder,
@@ -172,7 +187,10 @@ def export(
     if not done["stopped"]:
         live = service.level(body.area_id)["export"]["live"]
         service.save_level(
-            {"area_id": body.area_id, "export": {"folder": done["folder"], "live": live}}
+            {
+                "area_id": body.area_id,
+                "export": {"folder": done["folder"], "engine": body.engine, "live": live},
+            }
         )
     return done
 

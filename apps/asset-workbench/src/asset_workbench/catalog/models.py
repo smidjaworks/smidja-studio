@@ -321,8 +321,10 @@ class LevelTileLayerBody(BaseModel):
 
 
 class LevelExportBody(BaseModel):
-    # The Godot game's folder (the one holding project.godot); `live` writes the level there on every save.
+    # The game's folder (Godot's holds project.godot); `engine` writes it (left out, kept);
+    # `live` writes the level there on every save.
     folder: str = ""
+    engine: str | None = None
     live: bool = False
 
 
