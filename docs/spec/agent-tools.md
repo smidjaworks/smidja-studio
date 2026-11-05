@@ -1,0 +1,140 @@
+# Agent tools: one tool list for the MCP server and the board chat
+
+**Status: proposed (2026-11-05), not built.** What is built today is the first diagram:
+`workbench-mcp` (`docs/spec/mcp.md`). This page is the architecture both diagrams are drawn
+from, and the plan for the second.
+
+The user asked for the board's sentence dialog to grow into a chat whose model has a tool list
+and can add things to the board, done generically. They also asked that the MCP server and the
+chat use the same schema. They picked (2026-11-05):
+- **the server runs every tool**: the tools become operations in workbench-api's OpenAPI, and the
+  MCP server becomes a relay with no board code;
+- **a chat is kept per board** (it survives a reload, and can be cleared).
+
+## Today: workbench-mcp
+
+```mermaid
+flowchart LR
+  agent["agent<br/>(Claude Code, …)"] -- "MCP over stdio" --> mcp
+  subgraph mcp["workbench-mcp (Go)"]
+    direction TB
+    tools["internal/tools<br/>13 tools, schemas from tools.json"]
+    board["internal/board + place<br/>placement, groups, ops"]
+    api["internal/api<br/>HTTP client"]
+    tools --> board --> api
+  end
+  find["internal/find<br/>desktop.lock / --url"] -.-> api
+  api -- "GET/PATCH /board/boards/{id}.json<br/>POST /board/picture" --> server
+  subgraph server["asset-workbench (Python)"]
+    direction TB
+    routes["web/routes/board.py"]
+    sync["docsync · workbench_sync<br/>ops, merge, rev"]
+    file[("board/N.json")]
+    routes --> sync --> file
+  end
+  sync -- "/sync/stream" --> page["the board page<br/>(ringed change, undo)"]
+
+  contract["schemas/workbench-mcp<br/>tools.yaml, board.yaml, descriptions"] -. "generate.sh:<br/>tools.json, types_gen.go" .-> mcp
+  wapi["schemas/workbench-api<br/>components"] -. "$ref" .-> contract
+```
+
+Every tool's work happens in Go: where a thing goes, which group it falls in, the ops. The
+server sees only ops batches. That is why the chat cannot simply reuse it: a model running inside
+the server would need either the Go binary or a second copy of that logic.
+
+## Proposed: one tool surface on the server
+
+```mermaid
+flowchart LR
+  subgraph clients["callers of the tools"]
+    direction TB
+    agent["agent (Claude Code, …)"]
+    chatui["board chat<br/>(panels/board, the page)"]
+  end
+  agent -- "MCP over stdio" --> relay["workbench-mcp (Go)<br/>relay: list + call,<br/>no board code"]
+  relay -- "GET /agent/tools<br/>POST /agent/tools/{name}" --> surface
+  chatui -- "POST /board/chat/{board}<br/>(SSE: text, tool calls, done)" --> loop
+
+  subgraph server["asset-workbench (Python)"]
+    direction TB
+    loop["agent loop<br/>services/agent_chat.py<br/>model ↔ tools, turn limit"]
+    surface["tool registry<br/>features/agent/<br/>name → schema + handler"]
+    handlers["board tools<br/>placement, groups, ops<br/>(ported from Go)"]
+    sync["docsync · workbench_sync"]
+    chats[("board/N.chat.json")]
+    llm["LlmService completer<br/>tools= (OpenAI shape)"]
+    loop --> llm
+    loop -- "same calls" --> surface
+    surface --> handlers --> sync
+    loop --> chats
+  end
+  sync -- "/sync/stream" --> page["every open board page"]
+
+  schema["schemas/workbench-api<br/>paths/agent@tools*.yaml<br/>components/schemas/agent_tools.yaml"] -. "one source" .-> surface
+  schema -. "generate: tool list<br/>embedded as fallback" .-> relay
+```
+
+- **One schema.** Each tool is a component in workbench-api (`components/schemas/agent_tools.yaml`:
+  input, answer, description), listed under `x-agent-tools` in the order a model sees them.
+  `GET /agent/tools` answers the list in MCP's shape (`name`, `description`, `inputSchema`,
+  `outputSchema`) with every `$ref` resolved. The OpenAI `tools=` shape the chat sends is derived
+  from the same list (`{type: "function", function: {name, description, parameters}}`).
+- **One executor.** `POST /agent/tools/{name}` checks the arguments against the schema
+  (`jsonschema`), runs the handler, and answers the tool's structured result or the one error
+  shape. Each call is one ops batch with its own `client`, so it is one undo on the page. It is
+  `@audited` like any changing request.
+- **The relay.** workbench-mcp asks the server for its tools at start and forwards each call
+  unchanged. A tool added on the server reaches agents without rebuilding Go. `view_picture`'s
+  image comes back as `{image: {data, mime}}` and the relay turns it into `ImageContent`.
+- **The chat** runs in the server, not the page, so a model's key never reaches the browser and
+  a chat goes on when the page reloads.
+
+## A chat turn
+
+```mermaid
+sequenceDiagram
+  participant P as board page (chat)
+  participant L as agent loop (server)
+  participant M as model (LlmService)
+  participant T as tool registry
+  participant S as docsync + /sync/stream
+  P->>L: POST /board/chat/3 {text}
+  L->>M: history + board as text + tools
+  M-->>L: tool_calls: add_note, relate
+  loop each call, at most 12 per turn
+    L->>T: add_note {text, near}
+    T->>S: one ops batch (client "chat-3")
+    S-->>P: change event (ringed, undo)
+    T-->>L: {id, rev}
+    L-->>P: SSE tool: add_note → n7
+  end
+  L->>M: the tools' answers
+  M-->>L: text
+  L-->>P: SSE text … done
+  L->>L: append the turn to board/3.chat.json
+```
+
+## What it entails
+
+1. **Schema** (`schemas/workbench-api`): the 13 tools' inputs and answers move from
+   `schemas/workbench-mcp/schema/tools/board.yaml` into `components/schemas/agent_tools.yaml`,
+   with the paths `agent@tools.yaml`, `agent@tools@{name}.yaml` and `board@chat@{board_id}.yaml`.
+   `schemas/workbench-mcp` is reduced to the relay's slice, or retired.
+2. **Server tools** (`features/agent/`, a new area): a `ToolRegistry` (name → schema, handler),
+   and the board tools ported from Go (`place.go`, `board/*.go`, `text.go`, `picture.go` with
+   Pillow). The Go tests become pytest cases with the same names.
+3. **Model tool calls**: prompt-forge's `Client` gains `complete_tools(messages, tools)`, which
+   answers the text and the tool calls. A backend that does not support tools is refused with a
+   coded error (`llm.no_tools`). What the chat model is told lives in
+   `model_prompts/board/board.chat.*`.
+4. **The loop** (`services/agent_chat.py`, pure, tested with a fake completer): history and the
+   board as text in, at most 12 tool calls per turn, a turn streamed as SSE, kept in
+   `board/N.chat.json` (the last 200 messages), cleared on request.
+5. **The page**: the sentence dialog becomes the board chat. It has a message list, the tool
+   calls shown as rows, the selection read as context as it is today, and a stop button. This
+   needs a design canvas first (CLAUDE.md, Design).
+6. **The relay**: workbench-mcp drops `internal/board`, `place` and the generated types, lists
+   tools from `GET /agent/tools`, and forwards calls. Its integration test stays as it is, as the
+   proof that nothing an agent sees changed.
+7. **Docs**: this page becomes the spec; `mcp.md`, `sections/board.md`, the site's board page and
+   the error codes are updated.
