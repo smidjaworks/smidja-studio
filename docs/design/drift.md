@@ -61,20 +61,9 @@ move with every edit, so search for the selector.
 The stylesheets use 6 and 10 as often as 8 and 12, so the scale in
 [`foundations/layout.md`](foundations/layout.md#spacing) is the 2px grid they use.
 `18px` is between the drawer's parts, its own step (see layout.md); elsewhere take
-16 or 20. The odd values left, counted as values in `gap`, `padding` and `margin`
-(a `padding: 13px 14px 13px` counts 13 twice); the test fails when a count grows:
-
-| value | count        | do                                                         |
-| ----- | ------------ | ---------------------------------------------------------- |
-| 3px   | aw 31, sw 17 | 2 or 4; a chip's `2px 7px` padding keeps its height with 2 |
-| 5px   | aw 30, sw 4  | 4 or 6                                                     |
-| 7px   | aw 23, sw 8  | 6 or 8 (a pill's side padding is 8)                        |
-| 9px   | aw 16, sw 3  | 8 or 10                                                    |
-| 11px  | aw 2         | 10 or 12                                                   |
-| 13px  | aw 3         | 12 or 14 (`.prow`, 581)                                    |
-| 21px  | aw 1         | 20                                                         |
-| 22px  | aw 10        | 20 or 24                                                   |
-| 26px  | aw 2         | 24 or 28                                                   |
+16 or 20. No odd value is left in `gap`, `padding` or `margin` (2026-11-05: each one went
+to the even step below it, 22 to 20 and 26 to 24, so nothing grew); the test fails when one
+comes back (a value let back in is a row here, `| 3px | aw N | why |`).
 
 ## Stacking and motion
 
