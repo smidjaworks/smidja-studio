@@ -147,5 +147,6 @@ export played once through as one; exporting its parts to the game folder, chain
   gallery's viewer replaces the lineage drawer). It no longer rebases (library.js, lightbox.js,
   style.css and two e2e tests conflict with 20 later commits); port it by hand onto today's
   library. `frame-pick-methods` was dropped on 2026-10-28.
-- Model prompts (`docs/spec/model-prompts.md`, Still to move): the page's fragments after the
-  TypeScript waves, then overrides, routes and a settings UI, behind a design canvas.
+- Model prompts (`docs/spec/model-prompts.md`, Still to move): the block heads of the builders'
+  data lists, then overrides, routes and a settings UI, behind a design canvas. (The page's own
+  pieces are model prompts since b1618f7e.)
