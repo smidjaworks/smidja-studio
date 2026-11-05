@@ -11,6 +11,9 @@ Code:
   tool's work), `internal/tools` (registration).
 - `schemas/workbench-mcp`: the contract, generated into `internal/contract`.
 
+The architecture is drawn in `docs/spec/agent-tools.md`. That page also holds the proposed move
+of the tools into the server, shared with the board chat.
+
 ## The contract
 
 `schemas/workbench-mcp` holds the contract as schemas.
