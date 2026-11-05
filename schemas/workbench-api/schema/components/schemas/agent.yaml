@@ -1,0 +1,53 @@
+# The agent tools as the server offers them (GET /agent/tools) and answers a call. Each tool's own
+# input and answer are in agent-tools.yaml, listed by agent-tools/tools.yaml.
+
+AgentTool:
+  type: object
+  description: One tool, as an MCP tool is described.
+  properties:
+    name:
+      type: string
+      pattern: '^[a-z_]{1,64}$'
+    description:
+      type: string
+      description: The words a model reads about it.
+    inputSchema:
+      type: object
+      description: Its arguments, as one JSON Schema with nothing left to resolve.
+    outputSchema:
+      type: object
+      description: Its answer's `result`, as one JSON Schema.
+  required: [name, description, inputSchema, outputSchema]
+
+AgentToolList:
+  type: object
+  properties:
+    tools:
+      type: array
+      description: In the order a model sees them.
+      items:
+        $ref: '#/AgentTool'
+  required: [tools]
+
+AgentToolAnswer:
+  type: object
+  description: What a tool answered.
+  properties:
+    result:
+      type: object
+      description: The answer, as the tool's `outputSchema` describes it.
+    text:
+      type: string
+      description: What a model reads, when that is not the result itself (a board as text).
+    image:
+      type: object
+      description: A picture as the tool sees it (view_picture).
+      properties:
+        data:
+          type: string
+          description: The picture, base64.
+        mime:
+          type: string
+          examples: [image/png]
+      required: [data, mime]
+  required: [result]

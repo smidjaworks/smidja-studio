@@ -1,5 +1,6 @@
-# The tools workbench-mcp offers, in the order a model sees them: each one's name, its input and
-# answer (components of mcp.yaml) and the words it is introduced with (descriptions/<name>.md).
+# The agent tools, in the order a model sees them (GET /agent/tools; workbench-mcp relays them):
+# each one's name, its input and answer (components/schemas/agent-tools.yaml) and the words it is
+# introduced with (<name>.md beside this file).
 
 - name: list_boards
   input: ListBoardsInput

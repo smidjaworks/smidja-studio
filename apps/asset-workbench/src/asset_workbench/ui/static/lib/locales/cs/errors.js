@@ -34,6 +34,28 @@ export default {
   "validation.not_object": "chybný požadavek: tělo musí být objekt",
   "write.failed": null,
 
+  // ---- agent tools ------------------------------------------------------------
+  "agent.no_tool": "nástroj {name} není",
+  "agent.bad_args": "{tool}: {why}",
+  "agent.no_thing": "na nástěnce {board} není věc {id}; read_board je vyjmenuje",
+  "agent.no_row": "na nástěnce {board} není věc ani vztah {id}; read_board je vyjmenuje",
+  "agent.not_group": "{id} je {kind}, ne skupina",
+  "agent.not_note": "{id} je {kind}; text má jen poznámka nebo stránka",
+  "agent.not_picture": "{id} je {kind}, ne obrázek",
+  "agent.not_kept": "workbench {kind} neponechal (kresba přes limit nástěnky, nebo obrázek, který nejde přečíst)",
+  "agent.too_many_names": "{names} názvů pro {colours} barev; dejte jeden název na barvu",
+  "agent.group_in_group": "{id} je skupina; skupina nikdy není v jiné",
+  "agent.same_ends": "vztah vede mezi dvěma věcmi; {id} je oba konce",
+  "agent.related": "{start} už souvisí s {end} (vztah {edge}); nejdřív ho odstraňte",
+  "agent.not_proposed": "novou nástěnku nejde navrhnout; požádejte o ni s vypnutým „nejdřív se zeptat“",
+  "agent.no_files": "soubory z tohoto počítače tu nejsou k dispozici; použijte library_id nebo render_id",
+  "agent.picture.choose_one": "zadejte právě jedno z file, library_id a render_id",
+  "agent.picture.unshrinkable": "formát tohoto obrázku tu nejde zmenšit a na poslání tak, jak je, je příliš velký",
+  "agent.file.not_image": "{path} není obrázek, který nástěnka bere (PNG, JPEG, WebP, GIF nebo BMP)",
+  "agent.file.too_large": "{path} má {mb} MB; nástěnka bere nejvýš 12 MB",
+  "agent.file.unreadable": "{path} nejde přečíst: {why}",
+  "agent.stroke": "tah {index}: body jsou dvojice x, y, aspoň jedna",
+
   // ---- anchors ----------------------------------------------------------------
   "anchors.area_malformed": "{field} musí být [x, y, š, v] nebo tvar",
   "anchors.bad_point_name": "název bodu „{name}“ smí mít jen malá písmena, číslice, - nebo _ a začínat písmenem",

@@ -1,0 +1,204 @@
+"""The board tools for pictures and drawings: put a picture on a board (a file, a library entry,
+a render), draw strokes, and look at a picture on a board."""
+
+from __future__ import annotations
+
+import base64
+import math
+from io import BytesIO
+from pathlib import Path
+
+from PIL import Image, UnidentifiedImageError
+
+from sprite_workbench.web.errors import Invalid
+
+from ....agent_tools import Answer, Caller
+from ....web.wire import MAX_UPLOAD_BYTES
+from .opened import new_id, opened
+from .text import title
+from .tools import add
+
+# A picture's long side as the page places one (model.ts fitted), and the smallest side.
+PICTURE_SIDE = 240
+MIN_SIDE = 16
+# A drawing's long side when no size is asked: as drawn, up to this.
+DRAWING_SIDE = 480
+# What a picture is answered at for a model to see, when no size is asked.
+VIEW_SIDE = 1024
+# The most an image that cannot be shrunk here may weigh to be answered as it is.
+MAX_RAW = 4 << 20
+IMAGE_FILES = {".png", ".jpg", ".jpeg", ".webp", ".gif", ".bmp"}
+
+
+def fit(w: float, h: float, side: float, grow: bool) -> tuple[float, float]:
+    """w×h scaled so its long side is ``side``; never enlarged unless ``grow``."""
+    scale = side / max(w, h, 1)
+    if not grow:
+        scale = min(1, scale)
+    return max(MIN_SIDE, _round(w * scale)), max(MIN_SIDE, _round(h * scale))
+
+
+def _round(value: float) -> float:
+    """Half away from zero, as Go's math.Round."""
+    return float(math.floor(value + 0.5))
+
+
+def _read_file(path: str) -> tuple[str, bytes]:
+    file = Path(path)
+    if file.suffix.lower() not in IMAGE_FILES:
+        raise Invalid(
+            "agent.file.not_image",
+            "{path} is not a picture the board takes (PNG, JPEG, WebP, GIF or BMP)",
+            path=path,
+        )
+    try:
+        size = file.stat().st_size
+        if size > MAX_UPLOAD_BYTES:
+            raise Invalid(
+                "agent.file.too_large",
+                "{path} is {mb} MB; the board takes 12 MB at most",
+                path=path,
+                mb=size >> 20,
+            )
+        return file.name, file.read_bytes()
+    except OSError as failed:
+        raise Invalid(
+            "agent.file.unreadable", "cannot read {path}: {why}", path=path, why=failed.strerror
+        ) from None
+
+
+def _chosen(args: dict, caller: Caller) -> dict:
+    """{source, w, h, name, file} for exactly one of a file, a library entry and a render."""
+    given = [key for key in ("file", "library_id", "render_id") if args.get(key)]
+    if len(given) != 1:
+        raise Invalid(
+            "agent.picture.choose_one", "give exactly one of file, library_id and render_id"
+        )
+    target = caller.target
+    if args.get("library_id"):
+        return target.picture_from_library(args["library_id"])
+    if args.get("render_id"):
+        return target.picture_from_render(args["render_id"])
+    if not caller.reads_files:
+        raise Invalid(
+            "agent.no_files",
+            "files on this computer are not offered here; use a library_id or a render_id",
+        )
+    return target.picture_from_file(*_read_file(args["file"]))
+
+
+def add_picture(args: dict, caller: Caller) -> Answer:
+    chosen = _chosen(args, caller)
+    board = opened(caller.target, args.get("board"))
+    side, grow = (args["size"], True) if args.get("size") else (PICTURE_SIDE, False)
+    w, h = fit(chosen["w"], chosen["h"], side, grow)
+    item = {
+        "id": new_id(board),
+        "kind": "picture",
+        "w": w,
+        "h": h,
+        "source": chosen["source"],
+        "name": args.get("name") or chosen["name"],
+    }
+    if chosen.get("file"):
+        item["file"] = chosen["file"]
+    return add(caller.target, board, item, args.get("group"), args.get("near"))
+
+
+def drawn(strokes: list[dict]) -> tuple[list[dict], float, float]:
+    """The strokes moved to their own corner (a margin of half the widest pen round them), their
+    points to a tenth, and the box they are in."""
+    xs, ys, widest = [], [], 1.0
+    for index, stroke in enumerate(strokes, 1):
+        points = stroke["points"]
+        if len(points) < 2 or len(points) % 2:
+            raise Invalid(
+                "agent.stroke", "stroke {index}: points are x, y pairs, at least one", index=index
+            )
+        widest = max(widest, stroke["size"])
+        xs += points[0::2]
+        ys += points[1::2]
+    left, top = min(xs), min(ys)
+    margin = math.ceil(widest / 2) + 2
+    out = []
+    for stroke in strokes:
+        shifted = [
+            _round((value - (top if i % 2 else left) + margin) * 10) / 10
+            for i, value in enumerate(stroke["points"])
+        ]
+        out.append({**stroke, "points": shifted})
+    return out, max(xs) - left + 2 * margin, max(ys) - top + 2 * margin
+
+
+def add_drawing(args: dict, caller: Caller) -> Answer:
+    strokes, vw, vh = drawn(args["strokes"])
+    board = opened(caller.target, args.get("board"))
+    side, grow = (args["size"], True) if args.get("size") else (DRAWING_SIDE, False)
+    w, h = fit(vw, vh, side, grow)
+    item = {
+        "id": new_id(board),
+        "kind": "ink",
+        "w": w,
+        "h": h,
+        "vw": vw,
+        "vh": vh,
+        "strokes": strokes,
+    }
+    return add(caller.target, board, item, args.get("group"), args.get("near"))
+
+
+def fitted(data: bytes, longest: int) -> tuple[bytes, str, int, int]:
+    """The picture with its long side at most ``longest``: (bytes, mime, width, height). A PNG or
+    JPEG small enough is answered as it is; one this cannot read is answered as it is when small
+    enough, since a model reads those too."""
+    try:
+        img = Image.open(BytesIO(data))
+        img.load()
+    except (UnidentifiedImageError, OSError):
+        if len(data) > MAX_RAW:
+            raise Invalid(
+                "agent.picture.unshrinkable",
+                "this picture's format cannot be shrunk here and it is too large to send as it is",
+            ) from None
+        return data, _sniffed(data), 0, 0
+    fmt = (img.format or "").lower()
+    if max(img.size) <= longest and fmt in ("png", "jpeg"):
+        return data, f"image/{fmt}", img.width, img.height
+    img.thumbnail((longest, longest), Image.Resampling.LANCZOS)
+    out = BytesIO()
+    if fmt == "jpeg":
+        img.convert("RGB").save(out, "JPEG", quality=85)
+        return out.getvalue(), "image/jpeg", img.width, img.height
+    if img.mode not in ("RGB", "RGBA", "L", "LA"):
+        img = img.convert("RGBA")
+    img.save(out, "PNG")
+    return out.getvalue(), "image/png", img.width, img.height
+
+
+def _sniffed(data: bytes) -> str:
+    """An image's media type by its first bytes, for one Pillow cannot read."""
+    if data[:4] == b"RIFF" and data[8:12] == b"WEBP":
+        return "image/webp"
+    if data[4:12] in (b"ftypavif", b"ftypavis"):
+        return "image/avif"
+    return "application/octet-stream"
+
+
+def view_picture(args: dict, caller: Caller) -> Answer:
+    board = opened(caller.target, args.get("board"))
+    item = board.thing(args["id"])
+    if item["kind"] != "picture":
+        raise Invalid(
+            "agent.not_picture", "{id} is a {kind}, not a picture", id=args["id"], kind=item["kind"]
+        )
+    path = caller.target.picture_file(item["source"])
+    data, mime, width, height = fitted(path.read_bytes(), args.get("size") or VIEW_SIDE)
+    seen = {
+        "board": board.id,
+        "id": item["id"],
+        "name": title(item),
+        "width": width,
+        "height": height,
+    }
+    image = {"data": base64.b64encode(data).decode("ascii"), "mime": mime}
+    return Answer(seen, image=image)

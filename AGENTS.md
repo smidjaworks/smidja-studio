@@ -92,10 +92,15 @@ site/                     the public project page: static HTML + CSS, no build
   server, through `workbench_sync` (`docsync.py`): the page sends operations and hears
   changes on `/sync/stream`, never puts the whole document back. See `docs/spec/sync.md`.
 - `apps/workbench-mcp` (Go, the official MCP SDK) depends on no project's code: it calls the
-  running app's board routes and builds from `schemas/workbench-mcp`, whose tools `$ref`
-  workbench-api's components; `generate.sh` there writes its untracked `internal/contract/`.
-  A tool's words live in `schema/descriptions/`, never in Go. Its tests run through `test.sh`
-  (against a real workbench in Docker only). See `docs/spec/mcp.md`.
+  running app's board routes and builds from `schemas/workbench-mcp`; `generate.sh` there writes
+  its untracked `internal/contract/`. Its tests run through `test.sh` (against a real workbench in
+  Docker only). See `docs/spec/mcp.md`.
+- *Agent tools* (what a model may do on a board: workbench-mcp's tools, and the server's own
+  `/agent/tools`) are described once in workbench-api: `schema/agent-tools/` lists them with
+  their words (never in code), `components/schemas/agent-tools.yaml` holds their inputs and
+  answers. `scripts/agent_tools.py` there writes asset-workbench's tracked `agent_tools.json`
+  (a test fails while it is stale); `agent_tools.py` checks a call against it and the board tools
+  (`features/core/board_tools/`) answer it. See `docs/spec/agent-tools.md`.
 - *Model prompts* (what the server sends a model in its own words: system prompts,
   message parts, JSON reply contracts, the words added to an image prompt) live in
   `src/asset_workbench/model_prompts/<group>/<id>.md` as files, never inline; a

@@ -1,0 +1,37 @@
+post:
+  tags:
+  - Agent tools
+  summary: Call an agent tool
+  description: >-
+    Runs one tool with the arguments given, checked against its `inputSchema` first. A tool that
+    changes a board sends one batch of changes, so one undo on the page; the batch's client is the
+    `X-Agent-Client` header when it is letters, digits and dashes (workbench-mcp sends `mcp-…`),
+    else `agent`.
+  operationId: callAgentTool
+  parameters:
+  - name: name
+    in: path
+    required: true
+    schema:
+      type: string
+      pattern: '^[a-z_]{1,64}$'
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          type: object
+          description: The tool's arguments.
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/agent.yaml#/AgentToolAnswer
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/NoProject

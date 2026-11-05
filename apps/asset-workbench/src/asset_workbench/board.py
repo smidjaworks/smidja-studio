@@ -41,7 +41,7 @@ from PIL import Image, UnidentifiedImageError
 
 from sprite_workbench.web.errors import Invalid, Missing
 from workbench_core.jsonstore import JsonFile
-from workbench_sync import Batch, DocStore, Shape, Written
+from workbench_sync import Batch, DocStore, OpError, Shape, Written
 
 from . import clock
 from .docsync import STORE, tell
@@ -268,6 +268,20 @@ def clean(data) -> dict:
         if len(edges) >= MAX_EDGES:
             break
     return {"items": items, "edges": edges}
+
+
+def sync_refusal(refused: OpError) -> Invalid:
+    """workbench_sync's refusal of a batch in the app's shape, each code said here (errors.py's CODES)."""
+    params = refused.params
+    if refused.code == "sync.batch_too_large":
+        return Invalid("sync.batch_too_large", "at most {max} changes at once", max=params["max"])
+    if refused.code == "sync.bad_version":
+        return Invalid(
+            "sync.bad_version", "changes of version {v} are not understood", v=params["v"]
+        )
+    return Invalid(
+        "sync.bad_op", "change {index} is not one: {why}", index=params["index"], why=params["why"]
+    )
 
 
 class Board:

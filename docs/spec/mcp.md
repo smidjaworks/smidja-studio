@@ -18,9 +18,10 @@ of the tools into the server, shared with the board chat.
 
 `schemas/workbench-mcp` holds the contract as schemas.
 
-- **Tools.** `schema/tools.yaml` lists the tools in the order a model sees them.
-  `schema/tools/board.yaml` holds their inputs and answers, and `schema/descriptions/<tool>.md`
-  holds what a model reads about each one.
+- **Tools.** They are described in workbench-api (since 2026-11-05, `docs/spec/agent-tools.md`):
+  `schema/agent-tools/tools.yaml` lists them in the order a model sees them, `<tool>.md` beside it
+  holds what a model reads about each one, and `components/schemas/agent-tools.yaml` holds their
+  inputs and answers.
 - **Fields come from the API.** A field the API already has is a `$ref` into workbench-api, so
   the API's limits (a note's 20 000 characters, the id patterns, 16 colours) are the tools'.
 - **The slice.** The routes the server calls are cut from workbench-api by operationId (Redocly's

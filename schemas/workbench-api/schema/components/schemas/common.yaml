@@ -267,6 +267,26 @@ ErrorCode:
     - board.import.unreadable
     - board.import.newer
     - board.import.too_large
+    - agent.no_tool
+    - agent.bad_args
+    - agent.no_thing
+    - agent.no_row
+    - agent.not_group
+    - agent.not_note
+    - agent.not_picture
+    - agent.not_kept
+    - agent.too_many_names
+    - agent.group_in_group
+    - agent.same_ends
+    - agent.related
+    - agent.not_proposed
+    - agent.no_files
+    - agent.picture.choose_one
+    - agent.picture.unshrinkable
+    - agent.file.not_image
+    - agent.file.too_large
+    - agent.file.unreadable
+    - agent.stroke
     - vector.invalid
     - vector.missing
     - catalog.no_name

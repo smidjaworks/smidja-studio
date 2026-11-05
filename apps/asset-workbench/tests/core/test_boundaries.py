@@ -43,6 +43,8 @@ BASE = [
     "features/__init__",
     "ui/*",
     "activity_days",
+    # The agent tools' registry: described in workbench-api, handlers registered by an area.
+    "agent_tools",
     "board",
     "busy",
     "docsync",

@@ -1,0 +1,72 @@
+"""The agent tools: each listed one is described in full, and asset-workbench's agent_tools.json
+says what the schema says (scripts/agent_tools.py writes it)."""
+
+from __future__ import annotations
+
+import importlib.util
+import json
+from pathlib import Path
+
+import pytest
+import yaml
+from jsonschema import Draft202012Validator
+
+PROJECT = Path(__file__).resolve().parents[1]
+SCRIPT = PROJECT / "scripts" / "agent_tools.py"
+
+
+def _script():
+    spec = importlib.util.spec_from_file_location("agent_tools_script", SCRIPT)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+agent_tools = _script()
+
+
+def _refs(node) -> list[str]:
+    if isinstance(node, dict):
+        found = [node["$ref"]] if "$ref" in node else []
+        return found + [r for v in node.values() for r in _refs(v)]
+    if isinstance(node, list):
+        return [r for v in node for r in _refs(v)]
+    return []
+
+
+def test_every_listed_tool_has_an_input_an_answer_and_its_words():
+    listed = yaml.safe_load((agent_tools.LISTED / "tools.yaml").read_text(encoding="utf-8"))
+    components = yaml.safe_load(agent_tools.COMPONENTS.read_text(encoding="utf-8"))
+    names = [tool["name"] for tool in listed]
+    assert len(names) == len(set(names))
+    for tool in listed:
+        assert tool["input"] in components, tool["name"]
+        assert tool["output"] in components, tool["name"]
+    described = {p.stem for p in agent_tools.LISTED.glob("*.md")}
+    assert described == set(names), "a description with no tool, or a tool with none"
+
+
+def test_each_tool_is_a_whole_schema_with_nothing_to_resolve():
+    for tool in agent_tools.tools():
+        assert tool["description"], tool["name"]
+        for key in ("inputSchema", "outputSchema"):
+            assert _refs(tool[key]) == [], (tool["name"], key)
+            Draft202012Validator.check_schema(tool[key])
+        assert tool["inputSchema"]["type"] == "object", tool["name"]
+
+
+def test_a_ref_keeps_the_words_and_limits_laid_over_it():
+    tools = {t["name"]: t for t in agent_tools.tools()}
+    colours = tools["add_swatch"]["inputSchema"]["properties"]["colours"]
+    assert colours["minItems"] == 1
+    assert colours["description"].startswith("The colours")
+    assert colours["items"]["pattern"]  # from board.yaml's BoardItem
+
+
+@pytest.mark.skipif(not agent_tools.OUT.parent.is_dir(), reason="asset-workbench not in ../../apps")
+def test_asset_workbench_has_the_tools_as_the_schema_says():
+    kept = agent_tools.OUT.read_text(encoding="utf-8") if agent_tools.OUT.is_file() else ""
+    assert kept == agent_tools.text(), (
+        "agent_tools.json is stale: run `uv run python scripts/agent_tools.py` in schemas/workbench-api"
+    )
+    assert json.loads(kept)["tools"][0]["name"] == "list_boards"
