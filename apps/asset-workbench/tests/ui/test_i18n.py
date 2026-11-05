@@ -7,10 +7,10 @@ from __future__ import annotations
 import json
 import re
 
+from asset_workbench.features.core.routes.static import STATIC
 from asset_workbench.settings_registry import described
 from asset_workbench.ui.pagebuild import page_modules
 from asset_workbench.web.errors import CODES
-from asset_workbench.web.routes.static import STATIC
 
 LOCALES = STATIC / "lib" / "locales"
 LANGUAGES = ("cs",)

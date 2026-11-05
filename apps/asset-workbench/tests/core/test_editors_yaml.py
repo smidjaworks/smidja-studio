@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from asset_workbench.services.editors import (
+from asset_workbench.features.core.editors import (
     ANY,
     BY_ID,
     PICTURES,

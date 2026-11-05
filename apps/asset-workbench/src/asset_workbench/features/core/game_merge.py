@@ -28,11 +28,11 @@ from pathlib import Path
 from sprite_workbench.web.errors import Invalid, Missing
 from workbench_core.jsonstore import JsonFile
 
-from .. import clock, sources
-from ..busy import Busy
-from ..studio import project_sets
-from .catalog_database import FILENAME, CatalogDatabase, for_project
-from .registry import Registry
+from ... import clock, sources
+from ...busy import Busy
+from ...services.catalog_database import FILENAME, CatalogDatabase, for_project
+from ...services.registry import Registry
+from ...studio import project_sets
 
 MARKER = "games.json"
 
@@ -153,6 +153,38 @@ class GameMerge:
         listed project (the first game when None). Answers ``{games, footage, backup}``."""
         entries = {e["id"]: e for e in self._registry.entries()}
         choice = {i: becomes.get(i) for i in entries}
+        self._check_choice(entries, choice)
+        games = [entries[i] for i, g in choice.items() if g is None]
+        if not games:
+            raise Invalid("game.merge_none_left", "at least one project stays a game")
+        rest = entries[rest_to] if rest_to in entries and choice.get(rest_to) is None else games[0]
+        self._check_idle(entries, choice)
+
+        backup = self._backup()
+        game_of_label = {e["label"]: entries[choice[i] or i]["path"] for i, e in entries.items()}
+        folders_of = {
+            g["path"]: [g["path"], *(entries[i]["path"] for i, c in choice.items() if c == g["id"])]
+            for g in games
+        }
+        if self._file.is_file():
+            self._split(games, rest["path"], game_of_label, folders_of)
+        footage = self._fold_footage(entries, choice)
+        _marker(self._home).write(
+            {
+                "merged": clock.now(),
+                "games": [g["path"] for g in games],
+                "backup": str(backup) if backup else None,
+            }
+        )
+        return {
+            "games": [g["id"] for g in games],
+            "footage": footage,
+            "backup": str(backup) if backup else None,
+        }
+
+    @staticmethod
+    def _check_choice(entries: dict[str, dict], choice: dict[str, str | None]) -> None:
+        """Each project joins a known game that stays one, never itself."""
         for entry_id, game_id in choice.items():
             if game_id is None:
                 continue
@@ -164,10 +196,9 @@ class GameMerge:
                     "{name} can only join a game that stays one",
                     name=entries[entry_id]["label"],
                 )
-        games = [entries[i] for i, g in choice.items() if g is None]
-        if not games:
-            raise Invalid("game.merge_none_left", "at least one project stays a game")
-        rest = entries[rest_to] if rest_to in entries and choice.get(rest_to) is None else games[0]
+
+    def _check_idle(self, entries: dict[str, dict], choice: dict[str, str | None]) -> None:
+        """A project that becomes footage must have nothing running."""
         for entry_id, game_id in choice.items():
             studio = self._registry.studio_at(entries[entry_id]["path"]) if game_id else None
             reason = studio.busy() if studio is not None else None
@@ -176,15 +207,8 @@ class GameMerge:
                     f"{reason} in {entries[entry_id]['label']}; wait for it before making games"
                 )
 
-        backup = self._backup()
-        game_of_label = {e["label"]: entries[choice[i] or i]["path"] for i, e in entries.items()}
-        folders_of = {
-            g["path"]: [g["path"], *(entries[i]["path"] for i, c in choice.items() if c == g["id"])]
-            for g in games
-        }
-        if self._file.is_file():
-            self._split(games, rest["path"], game_of_label, folders_of)
-
+    def _fold_footage(self, entries: dict[str, dict], choice: dict[str, str | None]) -> list[str]:
+        """Add each joining project's frames to its game as a source and forget the project."""
         footage = []
         for entry_id, game_id in choice.items():
             if game_id is None:
@@ -198,18 +222,7 @@ class GameMerge:
             footage.append(entry_id)
         if footage:
             self._registry.forget(footage)
-        _marker(self._home).write(
-            {
-                "merged": clock.now(),
-                "games": [g["path"] for g in games],
-                "backup": str(backup) if backup else None,
-            }
-        )
-        return {
-            "games": [g["id"] for g in games],
-            "footage": footage,
-            "backup": str(backup) if backup else None,
-        }
+        return footage
 
     def _backup(self) -> Path | None:
         """A copy of the home's catalog beside it, taken with SQLite's backup (safe while open)."""

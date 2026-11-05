@@ -16,12 +16,13 @@ from fastapi.responses import Response
 
 from sprite_workbench.web.errors import answer
 
-from ...ui.pagebuild import COMPILED
-from ..wire import file_inside, serve_file
+from .... import ui
+from ....ui.pagebuild import COMPILED
+from ....web.wire import file_inside, serve_file
 
 router = APIRouter()
 
-STATIC = Path(__file__).resolve().parents[2] / "ui" / "static"
+STATIC = Path(ui.__file__).resolve().parent / "static"
 
 
 def _static_file(url_path: str) -> Path | None:

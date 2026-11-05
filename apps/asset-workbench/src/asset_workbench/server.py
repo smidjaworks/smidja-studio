@@ -20,12 +20,12 @@ from . import lineage, projects, settings
 from .audit import FILENAME as AUDIT_FILENAME
 from .audit import AuditLog
 from .catalog.repository import CatalogRepository
+from .features.core.editors import EditorService
 from .keystore import KeyringStore, KeyStore
 from .services.catalog_database import FILENAME as CATALOG_FILENAME
 from .services.catalog_database import GameDatabase
 from .services.catalog_database import shared as shared_catalog
 from .services.comfy_service import ComfyService
-from .services.editors import EditorService
 from .services.file_facts import SizeBackfill
 from .services.gallery_service import GalleryService
 from .services.llm_service import LlmService

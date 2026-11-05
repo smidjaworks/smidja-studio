@@ -10,7 +10,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from asset_workbench.web.routes.static import STATIC
+from asset_workbench.features.core.routes.static import STATIC
 
 REPO = Path(__file__).resolve().parents[4]
 DESIGN = REPO / "docs" / "design"

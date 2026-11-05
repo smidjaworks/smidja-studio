@@ -21,7 +21,7 @@ room went.
   one source when opened from that source's row.
 
 ## Prune rules (the part meant to grow)
-A rule is one `@rule(id, label, hint, risk)` function in `services/prune.py`. It only *scans*: it
+A rule is one `@rule(id, label, hint, risk)` function in `features/core/prune.py`. It only *scans*: it
 answers `Candidate`s (key, owning set, paths, bytes, `whole` when the candidate is a set). The page,
 the plan route and the event need no change for a new rule. `risk` is `safe` (redrawn on use),
 `costly` (redo takes a run) or `way-back` (the only copy of a step); only `way-back` starts unticked.
@@ -43,7 +43,7 @@ Nothing of its own. Bytes are read from disk on each load (`services/set_admin.b
 (`services/catalog_links.sets_of`, `services/set_admin.project_root`).
 
 ## Routes
-`web/routes/disk.py`, prefix `/disk`: `overview.json` (`?project=<folder>` narrows it; otherwise the
+`features/core/routes/disk.py`, prefix `/disk`: `overview.json` (`?project=<folder>` narrows it; otherwise the
 open game and its sources, `registry.known()`), `prune-plan` (same narrowing; rules that found something, with
 their items), `POST prune {items: [{project, rule, key}]}`. Nothing but those three comes from the
 request: the server scans again and deletes only candidates the rule finds under that key, and
@@ -54,8 +54,8 @@ per project (`freed`, `rules`) and drops the open project's cached stages for th
 
 ## Code map
 - `static/panels/disk.tsx`, `static/shared/prunesheet.tsx`, `static/lib/api.ts` (`disk`)
-- `services/prune.py` (rules, `scan`, `prune`), `services/set_admin.py` (`breakdown`, `path_bytes`),
-  `web/routes/disk.py`
+- `features/core/prune.py` (rules, `scan`, `prune`), `services/set_admin.py` (`breakdown`, `path_bytes`),
+  `features/core/routes/disk.py`
 - `libs/workbench-events/.../kinds.py` (`Pruned`), `static/panels/activity/shapes.ts` (`pruned` shape)
 - Tests: `tests/frames/test_disk.py` (each rule's finds, prune deleting only those and never a
   root, registering, the three routes and the `pruned` event).

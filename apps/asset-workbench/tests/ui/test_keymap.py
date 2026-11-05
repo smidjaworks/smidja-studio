@@ -8,8 +8,8 @@ from __future__ import annotations
 
 import re
 
+from asset_workbench.features.core.routes.static import STATIC
 from asset_workbench.ui.pagebuild import page_modules
-from asset_workbench.web.routes.static import STATIC
 
 # The layers that may call useKeys by hand, and why.
 USE_KEYS_ALLOWED = {

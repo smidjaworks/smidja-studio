@@ -11,14 +11,20 @@ from pydantic import BaseModel
 
 from sprite_workbench.web.errors import Invalid, Missing
 
-from ...catalog.repository import PromptRepository
-from ...services.catalog_database import for_project
-from ...services.gallery_service import GalleryService
-from ...services.prompt_library import PromptLibrary
-from ...services.registry import Registry
-from ...services.thumbs_cache import ThumbCache
-from ..deps import get_gallery, get_home, get_prompt_library_writer, get_registry, get_thumb_cache
-from ..imaging import thumb_response
+from ....catalog.repository import PromptRepository
+from ....services.catalog_database import for_project
+from ....services.gallery_service import GalleryService
+from ....services.prompt_library import PromptLibrary
+from ....services.registry import Registry
+from ....services.thumbs_cache import ThumbCache
+from ....web.deps import (
+    get_gallery,
+    get_home,
+    get_prompt_library_writer,
+    get_registry,
+    get_thumb_cache,
+)
+from ....web.imaging import thumb_response
 
 router = APIRouter()
 

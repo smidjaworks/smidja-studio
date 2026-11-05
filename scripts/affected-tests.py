@@ -113,9 +113,8 @@ SOURCE_AREAS = [
         {"frames"},
     ),
     (
-        r"(server|cli|projects|projectdir|board|events|settings|preferences|keystore|activity_days|migrate|summary)\.py"
-        r"|services/(registry|settings_service|progress|fsbrowse|editors)\.py"
-        r"|web/routes/(projects|board|state|events|progress|settings|preferences|editors|browse|quit|static)\.py"
+        r"(server|cli|projects|projectdir|board|events|settings|preferences|keystore|activity_days|migrate)\.py"
+        r"|services/(registry|settings_service|progress)\.py"
         r"|ui/static/(app\.(js|tsx?)|index\.html|style\.css|lib/|state/|vendor/|ui/)"
         r"|ui/static/panels/(activity|settings|editors|places|stepper)\.(js|tsx?)|ui/static/panels/board/",
         {"core"},

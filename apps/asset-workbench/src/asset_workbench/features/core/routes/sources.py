@@ -7,10 +7,10 @@ from pathlib import Path
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, field_validator
 
-from ... import sources
-from ...studio import Studio
-from ..deps import get_studio
-from ..wire import IdBody
+from .... import sources
+from ....studio import Studio
+from ....web.deps import get_studio
+from ....web.wire import IdBody
 
 router = APIRouter(prefix="/sources")
 

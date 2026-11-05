@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from asset_workbench.services.editors import BY_ID, KEEP_COPIES, EditorService, find
+from asset_workbench.features.core.editors import BY_ID, KEEP_COPIES, EditorService, find
 
 
 def _exe(path: Path) -> Path:

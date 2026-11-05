@@ -6,7 +6,7 @@ import json
 import re
 
 from asset_workbench.feature_registry import FEATURES
-from asset_workbench.web.routes.static import STATIC
+from asset_workbench.features.core.routes.static import STATIC
 
 FIELDS = {
     "id",

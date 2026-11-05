@@ -3,7 +3,7 @@ import json
 import pytest
 from conftest import PNG_1x1, get_bytes, get_json, post_json
 
-from asset_workbench.summary import summarize
+from asset_workbench.features.core.summary import summarize
 
 
 def _render(folder, name):

@@ -246,64 +246,74 @@ def _opens(value) -> tuple[str, ...] | None:
 def read_config(path: Path) -> tuple[list[EditorSpec], list[str], list[str]]:
     """``(programs, search_dirs, problems)`` from the user's yaml. Never raises: a missing
     file is empty, and what cannot be read is skipped and said in ``problems``."""
-    name = Path(path).name
-    try:
-        text = Path(path).read_text(encoding="utf-8")
-    except FileNotFoundError:
-        return [], [], []
-    except OSError as error:
-        return [], [], [f"{name}: {error}"]
-    try:
-        data = yaml.safe_load(text)
-    except yaml.YAMLError as error:
-        return [], [], [f"{name} is not valid yaml: {error}"]
+    data, problems = _load_yaml(Path(path))
     if data is None:
-        return [], [], []
-    if not isinstance(data, dict):
-        return [], [], [f"{name}: expected search_dirs and programs at the top"]
-    problems: list[str] = []
+        return [], [], problems
     dirs = _strings(data.get("search_dirs"))
     if dirs is None:
         problems.append("search_dirs must be a list of directories")
         dirs = ()
-    programs: list[EditorSpec] = []
     entries = data.get("programs")
     if entries is not None and not isinstance(entries, list):
         problems.append("programs must be a list")
         entries = []
+    programs: list[EditorSpec] = []
     for number, entry in enumerate(entries or [], start=1):
-        if not isinstance(entry, dict):
-            problems.append(f"programs[{number}] must be a mapping")
-            continue
-        label, exe = entry.get("name"), entry.get("exe")
-        if not isinstance(label, str) or not _slug(label):
-            problems.append(f"programs[{number}] needs a name")
-            continue
-        if not isinstance(exe, str) or not exe.strip():
-            problems.append(f"{label} needs an exe")
-            continue
-        where, steam, args = (_strings(entry.get(k)) for k in ("search_dirs", "steam", "args"))
-        if where is None or steam is None or args is None:
-            problems.append(f"{label}: search_dirs, steam and args must be lists of text")
-            continue
-        opens = _opens(entry.get("opens"))
-        if opens is None:
-            problems.append(f'{label}: opens must be a list of extensions (png, jpg) or "*"')
-            continue
-        mark = entry.get("mark")
-        programs.append(
-            EditorSpec(
-                _slug(label),
-                label.strip(),
-                exe.strip(),
-                where,
-                steam,
-                args or ("{file}",),
-                mark.strip() if isinstance(mark, str) else "",
-                opens=opens,
-            )
-        )
+        spec, problem = _program(number, entry)
+        if problem:
+            problems.append(problem)
+        if spec is not None:
+            programs.append(spec)
     return programs, list(dirs), problems
+
+
+def _load_yaml(path: Path) -> tuple[dict | None, list[str]]:
+    """The yaml's top mapping, or ``None`` and why not (nothing said for a missing or empty file)."""
+    name = path.name
+    try:
+        text = path.read_text(encoding="utf-8")
+    except FileNotFoundError:
+        return None, []
+    except OSError as error:
+        return None, [f"{name}: {error}"]
+    try:
+        data = yaml.safe_load(text)
+    except yaml.YAMLError as error:
+        return None, [f"{name} is not valid yaml: {error}"]
+    if data is None:
+        return None, []
+    if not isinstance(data, dict):
+        return None, [f"{name}: expected search_dirs and programs at the top"]
+    return data, []
+
+
+def _program(number: int, entry: object) -> tuple[EditorSpec | None, str | None]:
+    """One ``programs`` entry as a spec, or ``None`` and what is wrong with it."""
+    if not isinstance(entry, dict):
+        return None, f"programs[{number}] must be a mapping"
+    label, exe = entry.get("name"), entry.get("exe")
+    if not isinstance(label, str) or not _slug(label):
+        return None, f"programs[{number}] needs a name"
+    if not isinstance(exe, str) or not exe.strip():
+        return None, f"{label} needs an exe"
+    where, steam, args = (_strings(entry.get(k)) for k in ("search_dirs", "steam", "args"))
+    if where is None or steam is None or args is None:
+        return None, f"{label}: search_dirs, steam and args must be lists of text"
+    opens = _opens(entry.get("opens"))
+    if opens is None:
+        return None, f'{label}: opens must be a list of extensions (png, jpg) or "*"'
+    mark = entry.get("mark")
+    spec = EditorSpec(
+        _slug(label),
+        label.strip(),
+        exe.strip(),
+        where,
+        steam,
+        args or ("{file}",),
+        mark.strip() if isinstance(mark, str) else "",
+        opens=opens,
+    )
+    return spec, None
 
 
 def merge(user: list[EditorSpec]) -> list[EditorSpec]:
@@ -403,31 +413,30 @@ def find(
         return recorded
     roots = _roots(env)
     extra = [Path(_expand(d, env)) for d in extra_dirs]
+    for pattern in _patterns(spec, env, roots, extra):
+        hit = _newest(pattern)
+        if hit:
+            return hit
+    on_path = None if _wild(spec.exe) else which(spec.exe)
+    return Path(on_path) if on_path else None
+
+
+def _patterns(spec: EditorSpec, env: dict, roots: list[Path], extra: list[Path]):
+    """The globs ``find`` tries, in order: the spec's folders under each root, its absolute
+    folders, the user's own roots and what is directly in them, then Steam's libraries."""
     for root in [*roots, *extra]:
         for entry in spec.search_dirs:
-            hit = _newest(_candidate(root, entry, spec.exe))
-            if hit:
-                return hit
+            yield _candidate(root, entry, spec.exe)
     for entry in spec.search_dirs:
         expanded = _expand(entry, env)
         if Path(expanded).is_absolute():
-            hit = _newest(
-                expanded if expanded.lower().endswith(".exe") else str(Path(expanded) / spec.exe)
-            )
-            if hit:
-                return hit
+            yield expanded if expanded.lower().endswith(".exe") else str(Path(expanded) / spec.exe)
     for root in extra:
         for inside in ("", "*", "*/bin"):
-            hit = _newest(str(root / inside / spec.exe))
-            if hit:
-                return hit
+            yield str(root / inside / spec.exe)
     for common in _steam_commons(roots):
         for folder in spec.steam:
-            hit = _newest(str(common / folder / spec.exe))
-            if hit:
-                return hit
-    on_path = None if _wild(spec.exe) else which(spec.exe)
-    return Path(on_path) if on_path else None
+            yield str(common / folder / spec.exe)
 
 
 def find_all(specs=BUILTIN, extra_dirs=()) -> dict[str, Path]:

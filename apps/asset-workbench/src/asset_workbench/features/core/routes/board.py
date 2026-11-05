@@ -31,16 +31,16 @@ from sprite_workbench.web.errors import Invalid, Missing
 from workbench_export import zip_files
 from workbench_sync import Batch, OpError
 
-from ... import model_prompts
-from ...board import Board
-from ...docsync import BUS
-from ...exports.board import board_files, file_name, read_board_zip
-from ...services.board_writer import MAX_CONTEXT, MAX_SENTENCE, start_from_sentence
-from ...services.gallery_service import GalleryService
-from ...services.llm_service import LlmService
-from ...studio import Studio
-from ..deps import get_gallery, get_llm, get_studio
-from ..wire import MAX_UPLOAD_BYTES, zip_response
+from .... import model_prompts
+from ....board import Board
+from ....docsync import BUS
+from ....exports.board import board_files, file_name, read_board_zip
+from ....services.gallery_service import GalleryService
+from ....services.llm_service import LlmService
+from ....studio import Studio
+from ....web.deps import get_gallery, get_llm, get_studio
+from ....web.wire import MAX_UPLOAD_BYTES, zip_response
+from ..board_writer import MAX_CONTEXT, MAX_SENTENCE, start_from_sentence
 
 # A board zip carries its pictures, so it may be far larger than one dropped picture.
 MAX_BOARD_ZIP_BYTES = 200 * 1024 * 1024

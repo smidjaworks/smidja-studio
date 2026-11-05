@@ -6,7 +6,7 @@ The page is migrating from `.js` with JSDoc to `.ts` / `.tsx` one module at a ti
 else: no bundle, so every module still imports the others by the `.js` URL it always
 did, and an untouched `.js` keeps working beside a converted one. The static route
 serves a source `.js` first and the compiled one when there is none
-(web/routes/static.py), so `import { Switch } from "../ui/toggles.js"` reaches
+(features/core/routes/static.py), so `import { Switch } from "../ui/toggles.js"` reaches
 toggles.tsx's output. TSX uses Preact's automatic runtime: esbuild writes
 ``import { jsx } from "preact/jsx-runtime"``, which index.html's import map resolves to
 ``vendor/jsx-runtime.module.js``.

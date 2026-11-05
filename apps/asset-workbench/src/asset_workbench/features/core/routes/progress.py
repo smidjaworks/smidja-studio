@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from fastapi import APIRouter, Depends
 
-from ...services.progress import ProgressBoard
-from ..deps import get_progress_board
+from ....services.progress import ProgressBoard
+from ....web.deps import get_progress_board
 
 router = APIRouter()
 

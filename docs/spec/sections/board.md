@@ -301,17 +301,17 @@ packed by `workbench_export.zip_files`), in one of the formats below, each a mod
   offers each format by hand.
 
 ## Routes
-`web/routes/board.py`: `GET /board/boards` (`{active, boards: [{id, name, things}], removed}`),
+`features/core/routes/board.py`: `GET /board/boards` (`{active, boards: [{id, name, things}], removed}`),
 `POST /board/boards` (`{name?, copy_of?}`), `PUT /board/boards/active`, `PATCH` / `DELETE
 /board/boards/{id}`, `POST /board/boards/{id}/bring-back`, `POST /board/boards/import` (`{name, data}`, a board file or zip as base64)
 (each answers the list), `GET /board/boards/{id}/export?format=smidjaboard|board|markdown` (a zip), `GET` / `PUT
 /board/boards/{id}.json` (one board with its `rev`, `epoch`, `scope`; `PUT` replaces it whole, for
 imports), `PATCH /board/boards/{id}.json` (`{v, client, seq, ops}` → the board kept, `rev`,
-`ignored`, `repeated`; `sync.*` codes), `GET /sync/stream` (`web/routes/sync.py`, server-sent
+`ignored`, `repeated`; `sync.*` codes), `GET /sync/stream` (`features/core/routes/sync.py`, server-sent
 events: `hello`, `reset`, `doc`, `list`), `GET` / `PUT /board/board.json`
 (the active board), `POST /board/picture` (`{source, w, h, name, file}` for one of `render_id`,
 `library_id`, `upload`), `GET /board/picture/{name}`, `POST /vectors` (`{vw, vh, strokes}` → `{ref}`),
-`GET /vectors/{ref}` (`web/routes/vectors.py`, cached for good), `POST /board/from-sentence` (`{sentence, context?}` →
+`GET /vectors/{ref}` (`features/core/routes/vectors.py`, cached for good), `POST /board/from-sentence` (`{sentence, context?}` →
 `{notes: [{title, text}], colours}`, nothing placed; a colour `context` names is not offered). Making uses routes that were there:
 `POST /prompts/describe` (`board`: a board picture's file name), `POST /catalog/characters/from-images`
 (`board_pictures`), `POST /generate/tabs`, `PUT /generate/tabs/active`, `POST /prompts/generate`,
@@ -322,8 +322,8 @@ events: `hello`, `reset`, `doc`, `list`), `GET` / `PUT /board/board.json`
 - `board.py` (clean, `Board` over `docsync.STORE` with its `Shape`, the `@kind` cleaners),
   `docsync.py` (the process's `DocStore` and `ChangeBus`; `libs/workbench-sync`), `vectors.py` (`Vectors`: put, get, unused;
   the stroke cleaner), `exports/board/` (`formats.py`: the
-  `@board_format` registry; `board_zip.py`: `board`, `read_board_zip`; `markdown.py`: `to_markdown`), `studio.py` (`studio.boards`, `studio.vectors`), `services/prune.py` (`board-pictures`, `board-vectors`),
-  `services/board_writer.py` (start from a sentence; what the writer is told is the model prompts
+  `@board_format` registry; `board_zip.py`: `board`, `read_board_zip`; `markdown.py`: `to_markdown`), `studio.py` (`studio.boards`, `studio.vectors`), `features/core/prune.py` (`board-pictures`, `board-vectors`),
+  `features/core/board_writer.py` (start from a sentence; what the writer is told is the model prompts
   `model_prompts/board/board.writer.*`, see `docs/spec/model-prompts.md`), `services/saves.py` (`library_files`).
 - `static/panels/board/` (TypeScript; the rest of the page imports only `board.js`, compiled from
   `board.tsx`): `board.tsx` (`BoardPlace` holds the list and shows the active board in a

@@ -7,8 +7,8 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
+from asset_workbench.features.core.routes.static import STATIC
 from asset_workbench.ui.pagebuild import page_modules
-from asset_workbench.web.routes.static import STATIC
 
 CATALOGUE = Path(__file__).resolve().parents[4] / "docs" / "spec" / "component-catalog.md"
 # the rest of a tag after its name: anything but its closing >, a ${…} (html) or {…} (TSX, where an

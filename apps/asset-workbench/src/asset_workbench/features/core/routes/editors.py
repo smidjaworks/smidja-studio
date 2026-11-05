@@ -13,9 +13,9 @@ from typing import Literal
 from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel, ConfigDict, model_validator
 
-from ...services.editors import EditorService
-from ...services.gallery_service import GalleryService
-from ..deps import get_bench, get_editors, get_gallery, get_studio
+from ....services.gallery_service import GalleryService
+from ....web.deps import get_bench, get_editors, get_gallery, get_studio
+from ..editors import EditorService
 
 router = APIRouter()
 

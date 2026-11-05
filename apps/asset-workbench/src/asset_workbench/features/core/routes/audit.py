@@ -13,8 +13,8 @@ from starlette.concurrency import run_in_threadpool
 from sprite_workbench.web.errors import Invalid
 from workbench_audit import LEVELS, SOURCES
 
-from ...audit import AuditLog
-from ..deps import get_audit
+from ....audit import AuditLog
+from ....web.deps import get_audit
 
 router = APIRouter()
 

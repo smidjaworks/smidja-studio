@@ -9,7 +9,7 @@ from conftest import get_json, post_json
 from PIL import Image
 
 from asset_workbench import frameset
-from asset_workbench.services import prune
+from asset_workbench.features.core import prune
 from frames.test_framesets_place import make_set
 
 

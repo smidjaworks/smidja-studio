@@ -7,8 +7,8 @@ import json
 import pytest
 from conftest import Answers, post_json
 
+from asset_workbench.features.core.board_writer import MAX_NOTES, start_from_sentence
 from asset_workbench.model_prompts import render
-from asset_workbench.services.board_writer import MAX_NOTES, start_from_sentence
 
 
 def _reply(notes, colours=()):

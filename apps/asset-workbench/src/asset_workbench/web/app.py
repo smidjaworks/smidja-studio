@@ -15,6 +15,30 @@ from workbench_audit import AuditHandler, AuditMiddleware, install, uninstall
 from workbench_core import JsonFile, install_middleware
 
 from ..audit import AuditLog
+from ..features.core.editors import EditorService
+from ..features.core.routes import (
+    audit,
+    board,
+    browse,
+    disk,
+    editors,
+    events,
+    features,
+    games,
+    health,
+    preferences,
+    progress,
+    projects,
+    quit,
+    search,
+    settings,
+    sources,
+    state,
+    static,
+    sync,
+    updates,
+    vectors,
+)
 from ..features.frames.build_flow import BuildFlow
 from ..features.frames.routes import build, build_ui, framesets
 from ..features.gallery.assets import AssetsService
@@ -27,7 +51,6 @@ from ..services.backgrounds import BackgroundCheck
 from ..services.catalog_database import CatalogDatabase
 from ..services.comfy_service import ComfyService
 from ..services.describe_service import DescribeService
-from ..services.editors import EditorService
 from ..services.feature_service import FeatureService
 from ..services.gallery_service import GalleryService
 from ..services.llm_service import LlmService
@@ -39,38 +62,7 @@ from ..services.thumbs_cache import ThumbCache
 from ..services.updates import Updates
 from . import errors
 from .deps import get_bench, get_build_flow, get_layers
-from .routes import (
-    audit,
-    board,
-    browse,
-    catalog,
-    comfy,
-    describe,
-    disk,
-    editors,
-    events,
-    features,
-    games,
-    generate,
-    health,
-    levels,
-    preferences,
-    progress,
-    projects,
-    prompts,
-    quit,
-    renders,
-    search,
-    settings,
-    sources,
-    state,
-    static,
-    story,
-    sync,
-    tabs,
-    updates,
-    vectors,
-)
+from .routes import catalog, comfy, describe, generate, levels, prompts, renders, story, tabs
 from .routes import (
     prompt_library as prompt_library_routes,
 )

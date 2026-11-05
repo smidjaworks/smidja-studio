@@ -15,8 +15,8 @@ import re
 
 from sprite_workbench.web.errors import Invalid
 
-from ..model_prompts import Render, json_reply
-from .llm_reply import reply_object
+from ...model_prompts import Render, json_reply
+from ...services.llm_reply import reply_object
 
 MAX_SENTENCE = 600
 MAX_NOTES = 6
