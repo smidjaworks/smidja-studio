@@ -13,6 +13,7 @@ import type { Undo } from "./prompts_model.js";
 import { renumbered } from "./rows_model.js";
 import type { BatchRows } from "./use_batch.js";
 import type { Writing, WriterLine } from "./use_writer.js";
+import { t } from "../../lib/i18n.js";
 
 // Which picker is open: "clips" picks the list, a number re-picks that row's picture.
 export type Picking = "clips" | number | null;
@@ -74,14 +75,14 @@ export function useWriteClips({ batch, clips, writing, line, isReplacing, tab, s
       bases: Object.keys(edited).length ? edited : null, labels: clips.labelsOf(ids),
     };
     const options = { stage: "prompts", tab,
-      outcome: (answer: Schema<"WrittenBatch"> | null) => (answer && answer.incomplete ? `Wrote ${answer.added} of ${ids.length} clip prompts` : null) };
-    writing.track("writing clip prompts", (id) => api.prompts.fromSources(body, id), options)
+      outcome: (answer: Schema<"WrittenBatch"> | null) => (answer && answer.incomplete ? t("Wrote {n} of {count} clip prompts", { n: answer.added, count: ids.length }) : null) };
+    writing.track(t("writing clip prompts"), (id) => api.prompts.fromSources(body, id), options)
       .then((answer) => {
         const written = writtenOf(answer);
         setRows((now) => renumbered(replacing ? marked(written) : [...now, ...marked(written)]));
         writing.setIncomplete(answer.incomplete ? { ...answer.incomplete, wanted: ids.length } : null);
         if (!answer.incomplete) { clips.setClipPics([]); clips.setBases({}); }
-        if (replacing) setUndo({ rows: previous, sync: true, message: `Replaced ${previous.length} prompts with ${answer.added} clip prompts` });
+        if (replacing) setUndo({ rows: previous, sync: true, message: t("Replaced {n} prompts with {count} clip prompts", { n: previous.length, count: answer.added }) });
         onChanged && onChanged();
       })
       .catch((error) => showBanner.error(error))

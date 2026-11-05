@@ -4,7 +4,7 @@
 // clip prompts from above it.
 
 import type { JSX } from "preact";
-import { t, tn } from "../../lib/i18n.js";
+import { t, tn, tw, tx } from "../../lib/i18n.js";
 import { Segmented } from "../../ui/toggles.js";
 import { SelectBox } from "../../ui/select.js";
 import { NumberField, TextArea, TextField } from "../../ui/fields.js";
@@ -29,14 +29,16 @@ export function KindNote({ shape, rows, clips, isWriting }: KindNoteProps): JSX.
   if (!shape.fromPictures || clips.isKindNoteShut || !rows.some((row) => !row.culled) || rows.some((row) => row.source)) return null;
   const pictures = picturesOf(rows, clips.images);
   const kept = rows.filter((row) => !row.culled).length;
+  const pipeline = <b>{(shape.preset?.name || "").replace(/\.json$/, "")}</b>;
   return <div class="kind-note" role="status">
     <IconImage size="lg" />
-    <span>These {kept} prompts were written for pictures. <b>{(shape.preset?.name || "").replace(/\.json$/, "")}</b> makes a clip from a picture{
-      pictures.length ? `, and ${pictures.length} of their renders are here to start from` : ""}.</span>
+    <span>{pictures.length
+      ? tx("These {kept} prompts were written for pictures. {pipeline} makes a clip from a picture, and {n} of their renders are here to start from.", { kept, n: pictures.length, pipeline })
+      : tx("These {kept} prompts were written for pictures. {pipeline} makes a clip from a picture.", { kept, pipeline })}</span>
     <span class="grow"></span>
     <button type="button" class="btn tonal small" disabled={isWriting}
-      onClick={() => { clips.setWordsOpen(false); clips.setClipPics(picturesOf(rows, clips.images)); clips.setPicking("clips"); }}>turn them into clip prompts</button>
-    <button type="button" class="btn text small" onClick={() => clips.setKindNoteShut(true)}>keep them as they are</button>
+      onClick={() => { clips.setWordsOpen(false); clips.setClipPics(picturesOf(rows, clips.images)); clips.setPicking("clips"); }}>{t("turn them into clip prompts")}</button>
+    <button type="button" class="btn text small" onClick={() => clips.setKindNoteShut(true)}>{t("keep them as they are")}</button>
   </div>;
 }
 
@@ -63,13 +65,13 @@ export function MadeFrom({ fromPrompt, reference, isReferenceGone, describeUndo,
   if (!fromPrompt && !reference) return null;
   return <div class="writer-from">
     {fromPrompt
-      ? <span class="hint">made from <b>{fromPrompt}</b></span>
+      ? <span class="hint">{tx("made from {source}", { source: <b>{fromPrompt}</b> })}</span>
       : reference && <>{!isReferenceGone && <Thumb src={api.prompts.referenceUrl(reference.file, 64)} lazy={false} onError={onGone} />}
-        <span class="hint">made from <b>{reference.name}</b>{reference.origin ? ` · ${reference.origin}` : ""}</span>
+        <span class="hint">{tx("made from {source}", { source: <b>{reference.name}</b> })}{reference.origin ? ` · ${reference.origin}` : ""}</span>
         {isReferenceGone
-          ? <span class="hint">image no longer stored</span>
-          : <button type="button" class="btn text small" onClick={onAskAgain}>ask again</button>}</>}
-    {describeUndo && <button type="button" class="btn text small" onClick={onUndo}>undo insert</button>}
+          ? <span class="hint">{t("image no longer stored")}</span>
+          : <button type="button" class="btn text small" onClick={onAskAgain}>{t("ask again")}</button>}</>}
+    {describeUndo && <button type="button" class="btn text small" onClick={onUndo}>{t("undo insert")}</button>}
   </div>;
 }
 
@@ -81,7 +83,7 @@ function IdeaField({ line, cue, anchorRef, onDescribe }: IdeaFieldProps): JSX.El
     <span class="writer-cue">{cue}</span>
     <TextArea bare inputRef={anchorRef} rows="1" value={line.anchor} label={cue === t("write about") ? t("anchor prompt (or a rough idea)") : cue}
       onInput={(event) => line.setAnchor(event.currentTarget.value)}
-      placeholder={line.isMusic ? "a calm temple theme for a fox spirit platformer, female alto, koto and soft strings"
+      placeholder={line.isMusic ? t("a calm temple theme for a fox spirit platformer, female alto, koto and soft strings")
         : t("a deer, side view, pixel art")} />
     <button type="button" class="btn text small" onClick={onDescribe}>
       <IconImage size="sm" /> {t("from an image")}</button>
@@ -125,17 +127,17 @@ export function Writer({ line, idea, anchorRef, onDescribe, isFromPictures, clip
     {shape.fromPictures && clips.isWordsOpen && <button type="button" class="btn text small words-fold"
       onClick={() => clips.setWordsOpen(false)}>{t("back to pictures")}</button>}
     {line.isMusic && <div class="knob song-mode">
-      <span class="knob-label">what the writer is given</span>
-      <Segmented label="what the writer is given" value={line.song} onChange={line.setSong}
-        options={SONG_MODES.map(([value, label, title]) => ({ value, label, title }))} />
+      <span class="knob-label">{t("what the writer is given")}</span>
+      <Segmented label={t("what the writer is given")} value={line.song} onChange={line.setSong}
+        options={SONG_MODES.map(([value, label, title]) => ({ value, label: tw(label), title: tw(title) }))} />
     </div>}
     {madeFrom}
     <FoldSection title={t("rules and axes")} summary={foldSummary(line.rules, axes)} changed={!!(line.rules.trim() || axes.length)} {...fold}>
-      <TextArea label="rules for the writer (optional)" value={line.rules} onInput={(event) => line.setRules(event.currentTarget.value)}
-        placeholder="keep each prompt under 40 words, no background description, no wings"
-        hint="length, style, things to leave out; applied to every variation" />
-      <TextField label="axes (optional, comma-separated)" value={line.axes}
-        placeholder="element, rarity tier"
+      <TextArea label={t("rules for the writer (optional)")} value={line.rules} onInput={(event) => line.setRules(event.currentTarget.value)}
+        placeholder={t("keep each prompt under 40 words, no background description, no wings")}
+        hint={t("length, style, things to leave out; applied to every variation")} />
+      <TextField label={t("axes (optional, comma-separated)")} value={line.axes}
+        placeholder={t("element, rarity tier")}
         onInput={(event) => line.setAxes(event.currentTarget.value)} />
     </FoldSection>
   </section>;

@@ -40,7 +40,7 @@ export default {
   "downloading {version}": "stahuji {version}",
   "{done} / {total} MB": "{done} / {total} MB",
   "try again": "zkusit znovu",
-  "{version} is downloaded. Smidja Studio closes, the setup runs, and it opens again; your games and settings stay.": "{version} je stažena. Smidja Studio se zavře, proběhne instalace a znovu se otevře; vaše hry i nastavení zůstanou.",
+  "{version} is downloaded. Smidja Studio closes, the setup runs, and it opens again; your games and settings stay.": "{version} je stažena. Smidja Studio se zavře, proběhne instalace a znovu se otevře; tvoje hry i nastavení zůstanou.",
   "later": "později",
   "close and install": "zavřít a nainstalovat",
   "installing {version}… Smidja Studio opens again in a new tab when the setup is done; this one can be closed.": "instaluji {version}… Smidja Studio se po instalaci otevře v nové kartě; tuto můžete zavřít.",

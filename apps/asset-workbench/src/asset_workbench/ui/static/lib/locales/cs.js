@@ -38,6 +38,7 @@ import editStep from "./cs/edit_step.js";
 import catalog from "./cs/catalog.js";
 import shared from "./cs/shared.js";
 import levelEditor from "./cs/level_editor.js";
+import promptsStep from "./cs/prompts_step.js";
 import shell from "./cs/shell.js";
 import story from "./cs/story.js";
 import tags from "./cs/tags.js";
@@ -46,5 +47,5 @@ import updates from "./cs/updates.js";
 /** @type {import("../i18n.js").Catalog} */
 export default {
   errors,
-  ui: { ...shell, ...board, ...catalogMake, ...catalogPlay, ...rotate, ...moves, ...edit, ...editTransform, ...generate, ...prompts, ...gallery, ...updates, ...lineup, ...catalogSides, ...story, ...lane, ...tags, ...compose, ...level, ...sheet, ...build, ...editStep, ...catalog, ...shared, ...levelEditor },
+  ui: { ...shell, ...board, ...catalogMake, ...catalogPlay, ...rotate, ...moves, ...edit, ...editTransform, ...generate, ...prompts, ...gallery, ...updates, ...lineup, ...catalogSides, ...story, ...lane, ...tags, ...compose, ...level, ...sheet, ...build, ...editStep, ...catalog, ...shared, ...levelEditor, ...promptsStep },
 };

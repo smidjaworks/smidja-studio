@@ -17,6 +17,7 @@ import { isSendable, sourceOf } from "../../shared/sources.js";
 import { Thumb } from "../../shared/thumb.js";
 import { AskForm, Result } from "./describe_parts.js";
 import type { AnswerLine, AskSettings, DescribePreset, DescribeState, Description } from "./describe_parts.js";
+import { t, tx } from "../../lib/i18n.js";
 
 type SourcePicture = Schema<"SourcePicture">;
 // What "insert" hands the stage: the ticked lines for the anchor and the rules, and the picture.
@@ -126,7 +127,7 @@ function useDescribe(initial: SourcePicture | null) {
   const run = () => {
     if (!picked) return;
     setRunning(true);
-    track("describing image", (id) => api.describe.run(describeBody(question, settings, picked), id), { stage: "describe" })
+    track(t("describing image"), (id) => api.describe.run(describeBody(question, settings, picked), id), { stage: "describe" })
       .then((answer) => {
         rememberPicture(picked);
         setUsed({ reference: answer.reference, workflow: answer.workflow });
@@ -174,20 +175,20 @@ function AnswerFoot({ describe, onInsert }: AnswerFootProps): JSX.Element {
     const name = (styleName || "").trim();
     if (!name) return;
     api.promptLibrary.saveStyle(name, ruleLines.join("; "))
-      .then(() => { showBanner.done(`saved style “${name}”`); setStyleName(null); })
+      .then(() => { showBanner.done(t("saved style “{name}”", { name })); setStyleName(null); })
       .catch((error) => showBanner.error(error));
   };
   return <>
-    <span class="hint grow">{ticked.length} of {items.length} ticked{
-      anchorLines.length || ruleLines.length ? ` · ${anchorLines.length} to anchor, ${ruleLines.length} to rules` : ""}</span>
-    <button class="btn text" onClick={describe.askAgain}>edit & ask again</button>
+    <span class="hint grow">{t("{n} of {count} ticked", { n: ticked.length, count: items.length })}{
+      anchorLines.length || ruleLines.length ? " · " + t("{anchor} to anchor, {rules} to rules", { anchor: anchorLines.length, rules: ruleLines.length }) : ""}</span>
+    <button class="btn text" onClick={describe.askAgain}>{t("edit & ask again")}</button>
     {styleName === null
-      ? <button class="btn tonal" disabled={!ruleLines.length} onClick={() => setStyleName("")}>save style as…</button>
-      : <><TextField bare className="" label="style name" placeholder="style name" value={styleName}
+      ? <button class="btn tonal" disabled={!ruleLines.length} onClick={() => setStyleName("")}>{t("save style as…")}</button>
+      : <><TextField bare className="" label={t("style name")} placeholder={t("style name")} value={styleName}
           onInput={(event) => setStyleName(event.currentTarget.value)} />
-        <button class="btn tonal" disabled={!styleName.trim()} onClick={handleSaveStyle}><IconCheck size="sm" /> save</button></>}
-    <button class="btn tonal" disabled={!ticked.length} onClick={() => onInsert(true)}>replace anchor</button>
-    <button class="btn filled" disabled={!ticked.length} onClick={() => onInsert(false)}>insert {ticked.length}</button>
+        <button class="btn tonal" disabled={!styleName.trim()} onClick={handleSaveStyle}><IconCheck size="sm" /> {t("save")}</button></>}
+    <button class="btn tonal" disabled={!ticked.length} onClick={() => onInsert(true)}>{t("replace anchor")}</button>
+    <button class="btn filled" disabled={!ticked.length} onClick={() => onInsert(false)}>{t("insert {n}", { n: ticked.length })}</button>
   </>;
 }
 
@@ -199,16 +200,16 @@ function DescribeFoot({ describe, phase, onInsert, onClose }: FootProps): JSX.El
   if (result) return <div class="dialog-footer dsc-foot"><AnswerFoot describe={describe} onInsert={onInsert} /></div>;
   if (isChoosing) {
     return <div class="dialog-footer dsc-foot">
-      <span class="hint grow">{picked ? <>picked: <b>{picked.name}</b> · {picked.detail}</> : "choose a picture, or double-click one to use it"}</span>
-      <button class="btn text" onClick={onClose}>cancel</button>
-      <button class="btn filled" disabled={!picked} onClick={() => describe.setChoosing(false)}>use this picture</button>
+      <span class="hint grow">{picked ? <>{tx("picked: {name}", { name: <b>{picked.name}</b> })} · {picked.detail}</> : t("choose a picture, or double-click one to use it")}</span>
+      <button class="btn text" onClick={onClose}>{t("cancel")}</button>
+      <button class="btn filled" disabled={!picked} onClick={() => describe.setChoosing(false)}>{t("use this picture")}</button>
     </div>;
   }
   return <div class="dialog-footer dsc-foot">
-    <span class="hint grow">{isRunning ? (phase ? phase + "…" : "starting…") : ""}</span>
-    <button class="btn text" disabled={isRunning} onClick={onClose}>cancel</button>
+    <span class="hint grow">{isRunning ? (phase ? phase + "…" : t("starting…")) : ""}</span>
+    <button class="btn text" disabled={isRunning} onClick={onClose}>{t("cancel")}</button>
     <button class="btn filled" disabled={isRunning || !picked || !question.trim() || isWithoutPipeline} onClick={describe.run}>
-      {isRunning ? "describing…" : "describe"}</button>
+      {isRunning ? t("describing…") : t("describe")}</button>
   </div>;
 }
 
@@ -218,7 +219,7 @@ function PickedStrip({ describe }: { describe: Describe }): JSX.Element | null {
   return <div class="dsc-picked">
     <Thumb src={picked.preview} lazy={false} />
     <span class="hint grow"><b>{picked.name}</b><br />{picked.detail}</span>
-    <button type="button" class="btn tonal small" disabled={isRunning} onClick={() => describe.setChoosing(true)}>change picture</button></div>;
+    <button type="button" class="btn tonal small" disabled={isRunning} onClick={() => describe.setChoosing(true)}>{t("change picture")}</button></div>;
 }
 
 type DescribeDialogProps = { onInsert: (described: Described) => void; onClose: () => void; initial?: SourcePicture | null };
@@ -237,9 +238,9 @@ export function DescribeDialog({ onInsert, onClose, initial = null }: DescribeDi
     });
     onClose();
   };
-  return <Dialog size="large" className="dsc" label="describe an image" locked={isRunning} onClose={onClose}>
-    <DialogHeader title={result ? "what the model saw" : "describe an image"} disabled={isRunning} onClose={onClose}
-      step={!result && (isChoosing ? "1 of 2 · choose a picture" : "2 of 2 · ask")} />
+  return <Dialog size="large" className="dsc" label={t("describe an image")} locked={isRunning} onClose={onClose}>
+    <DialogHeader title={result ? t("what the model saw") : t("describe an image")} disabled={isRunning} onClose={onClose}
+      step={!result && (isChoosing ? t("1 of 2 · choose a picture") : t("2 of 2 · ask"))} />
     {!result && isChoosing && <div class="dialog-body">
       <PicturePicker picked={picked} onPick={describe.setPicked}
         onUse={(choice) => { describe.setPicked(choice); describe.setChoosing(false); }} /></div>}

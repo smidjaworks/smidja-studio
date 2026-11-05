@@ -8,8 +8,8 @@
 
 import { modelPrompt } from "../../lib/model_prompts.js";
 import type { JSX } from "preact";
-import { t } from "../../lib/i18n.js";
-import { pad, plural } from "../../lib/format.js";
+import { t, tn } from "../../lib/i18n.js";
+import { pad } from "../../lib/format.js";
 import { Segmented, Check } from "../../ui/toggles.js";
 import { TextArea, TextField } from "../../ui/fields.js";
 import { IconBookmark, IconCheck, IconCopy, IconRefine, IconRefresh, IconSparkles, IconTrash } from "../../ui/icons.js";
@@ -86,9 +86,9 @@ function RowUnder({ row, at, rows, loop, isMusic, shape, isWriting, acts }: RowP
   return <div class="prow-under">
     {row.rewriting && <span class="hint">{t("rewriting…")}</span>}
     {row.rewritten && !row.rewriting && <span class="newtag">{t("rewritten")}</span>}
-    {row.rewritten && row.old && <button type="button" class="btn text small" onClick={() => acts.keepOld(at)}>keep old</button>}
-    {isRefined && row.refine && <button type="button" class="btn text small" title="open the refine panel for this prompt"
-      onClick={() => acts.openRefine(at)}>refined · {plural(row.refine.rounds.length, "round")}</button>}
+    {row.rewritten && row.old && <button type="button" class="btn text small" onClick={() => acts.keepOld(at)}>{t("keep old")}</button>}
+    {isRefined && row.refine && <button type="button" class="btn text small" title={t("open the refine panel for this prompt")}
+      onClick={() => acts.openRefine(at)}>{tn(row.refine.rounds.length, "refined · {n} round", "refined · {n} rounds")}</button>}
     {isSong && !row.editing && <SongLine lyrics={row.lyrics} />}
     {row.source && !row.editing && <RowSource source={row.source} rows={rows}
       used={shape.needsPicture} pipelineName={shape.preset && shape.preset.name.replace(/\.json$/, "")}
@@ -100,22 +100,22 @@ function RowUnder({ row, at, rows, loop, isMusic, shape, isWriting, acts }: RowP
 function RowActions({ row, at, rr, isMusic, isWriting, acts }: RowProps): JSX.Element {
   return <td class="rowacts">
     <RowRender rr={rr} at={at} compact />
-    {!isSongOf(row, isMusic) && <button type="button" class="icon-btn" title="refine this prompt: render it, see what came out, improve it"
-      aria-label="refine this prompt" disabled={isWriting || !rr.isReady || rr.states[at].slot == null}
+    {!isSongOf(row, isMusic) && <button type="button" class="icon-btn" title={t("refine this prompt: render it, see what came out, improve it")}
+      aria-label={t("refine this prompt")} disabled={isWriting || !rr.isReady || rr.states[at].slot == null}
       onClick={() => acts.openRefine(at)}><IconRefine size="sm" /></button>}
-    <button type="button" class="icon-btn" title="rewrite this prompt" aria-label="rewrite this prompt" disabled={isWriting}
+    <button type="button" class="icon-btn" title={t("rewrite this prompt")} aria-label={t("rewrite this prompt")} disabled={isWriting}
       onClick={() => acts.toggle(at, "regen")}><IconRefresh size="sm" /></button>
     {(row.yours || row.from_library) && <button type="button" class="icon-btn" disabled={isWriting}
       title={t("write variations of this one")} aria-label={t("write variations of this one")}
       onClick={() => acts.variationsOf(at)}><IconSparkles size="sm" /></button>}
-    <button type="button" class="icon-btn" title="copy" aria-label={t("copy prompt {n}", { n: at + 1 })}
+    <button type="button" class="icon-btn" title={t("copy")} aria-label={t("copy prompt {n}", { n: at + 1 })}
       onClick={() => acts.copyRow(row.prompt)}><IconCopy size="sm" /></button>
-    <button type="button" class="icon-btn" title="add to saved prompts" aria-label="add to saved prompts"
+    <button type="button" class="icon-btn" title={t("add to saved prompts")} aria-label={t("add to saved prompts")}
       onClick={() => acts.saveToLibrary([row])}><IconBookmark size="sm" /></button>
-    <button type="button" class={"icon-btn pkeep" + (row.culled ? "" : " kept")} title="keep / cull"
+    <button type="button" class={"icon-btn pkeep" + (row.culled ? "" : " kept")} title={t("keep / cull")}
       aria-label={row.culled ? t("keep this prompt") : t("cull this prompt")} aria-pressed={!row.culled}
       onClick={() => acts.toggle(at, "culled")}><IconCheck size="sm" /></button>
-    <button type="button" class="icon-btn" title="remove this prompt" aria-label="remove this prompt"
+    <button type="button" class="icon-btn" title={t("remove this prompt")} aria-label={t("remove this prompt")}
       onClick={() => acts.removeRow(at)}><IconTrash size="sm" /></button>
   </td>;
 }
@@ -165,9 +165,9 @@ function RowEditor({ row, at, isMusic, knownTags, acts }: RowProps): JSX.Element
       onRemove={(tag) => acts.tagRow(at, (tags) => tags.filter((x) => x !== tag))} />
     {(row.axes?.length ?? 0) > 0 && <div class="paxes">{row.axes.map((axis) => <span class="chip" key={axis}>{axis}</span>)}</div>}
     <div class="peditor-foot">
-      <span class="mono">{row.prompt.length} chars</span>
+      <span class="mono">{t("{n} chars", { n: row.prompt.length })}</span>
       {row.old && <><span class="hint">· {t("an earlier version")}</span>
-        <button type="button" class="btn text small" onClick={() => acts.keepOld(at)}>keep old</button></>}
+        <button type="button" class="btn text small" onClick={() => acts.keepOld(at)}>{t("keep old")}</button></>}
       <span class="hint">· <kbd>Enter</kbd> {t("saves")} · <kbd>Shift Enter</kbd> {t("a new line")} · <kbd>Esc</kbd> {t("leaves it as it was")}</span>
       <span class="grow"></span>
       <button type="button" class="btn text small" onClick={() => acts.leaveEdit(at, false)}>{t("cancel")}</button>
@@ -178,25 +178,25 @@ function RowEditor({ row, at, isMusic, knownTags, acts }: RowProps): JSX.Element
 
 // The rewrite box: a new variation (with what should change), or edit this one by talking to the writer.
 function RowRewrite({ row, at, target, rules, isWriting, acts }: RowProps): JSX.Element {
-  const cancel = <button type="button" class="btn text small" onClick={() => acts.toggle(at, "regen")}>cancel</button>;
+  const cancel = <button type="button" class="btn text small" onClick={() => acts.toggle(at, "regen")}>{t("cancel")}</button>;
   return <div class="regen">
-    <Segmented label="how to rewrite" value={row.regenMode || "variation"}
-      options={[["variation", "new variation"], ["edit", "edit this one"]]}
+    <Segmented label={t("how to rewrite")} value={row.regenMode || "variation"}
+      options={[["variation", t("new variation")], ["edit", t("edit this one")]]}
       onChange={(mode) => acts.editRow(at, row.prompt, { regenMode: mode })} />
     {row.regenMode === "edit"
       ? <><PromptChat key={row.rid} prompt={row.prompt} target={target} rules={rules.trim()}
             quick={quickNudges()} onUse={(text) => acts.applyEdited(at, text)}>
             {cancel}
           </PromptChat>
-          <span class="hint">Keeps your wording and changes only what you ask. Keep asking until it is right, then use it.</span></>
-      : <><AskField label="what should change? (optional)" value={row.nudge || ""}
-            placeholder="no wings, a calmer pose" onInput={(nudge) => acts.editRow(at, row.prompt, { nudge })}
+          <span class="hint">{t("Keeps your wording and changes only what you ask. Keep asking until it is right, then use it.")}</span></>
+      : <><AskField label={t("what should change? (optional)")} value={row.nudge || ""}
+            placeholder={t("no wings, a calmer pose")} onInput={(nudge) => acts.editRow(at, row.prompt, { nudge })}
             quick={quickNudges()} onQuick={(nudge) => acts.editRow(at, row.prompt, { nudge })}>
             {cancel}
             <button type="button" class="btn tonal small" disabled={isWriting}
-              onClick={() => acts.rewrite(at)}>rewrite this one</button>
+              onClick={() => acts.rewrite(at)}>{t("rewrite this one")}</button>
           </AskField>
-          <span class="hint">Only this prompt changes. The writer sees the others so the new one stays distinct.</span></>}
+          <span class="hint">{t("Only this prompt changes. The writer sees the others so the new one stays distinct.")}</span></>}
   </div>;
 }
 

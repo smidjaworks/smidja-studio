@@ -9,6 +9,7 @@ import { takeOfferedPrompt } from "../../state/prompt_offer.js";
 import { keptPlain, snapshot } from "./prompts_model.js";
 import type { BatchRow, SourcePicture } from "./prompts_model.js";
 import { loadedRows, resynced, withOffer } from "./rows_model.js";
+import { t } from "../../lib/i18n.js";
 
 // How long the list rests after a change before it is saved.
 const SAVE_MS = 600;
@@ -73,7 +74,7 @@ export function useBatchSync(batch: BatchRows, { isWriting, onChanged, onRead }:
       const offer = takeOfferedPrompt();
       const held = withOffer(asRows(state.prompts), offer);
       setRows((early) => loadedRows(held, early));
-      if (offer) showBanner.done("added the prompt from the details view; render it from its row");
+      if (offer) showBanner.done(t("added the prompt from the details view; render it from its row"));
       onRead(state);
     }).catch((error) => showBanner.error(error));
   }, []);

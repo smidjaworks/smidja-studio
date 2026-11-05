@@ -3,7 +3,7 @@
 // table, what the anchor was made from, and the dialogs open.
 
 import { useRef, useState } from "../../vendor/hooks.module.js";
-import { tn } from "../../lib/i18n.js";
+import { t, tn } from "../../lib/i18n.js";
 import { useBanner } from "../../ui/banner.js";
 import { useFolds } from "../../ui/fold_section.js";
 import { useJob } from "../../state/progress.js";
@@ -43,7 +43,7 @@ export function useAnchorFrom(line: WriterLine, batch: BatchRows, openRules: () 
   const takeRow = (row: BatchRow) => {
     keepUndo();
     line.setAnchor(row.prompt);
-    setFromPrompt(`your prompt “${row.label}”`);
+    setFromPrompt(t("your prompt “{name}”", { name: row.label }));
     setFromLibrary(row.from_library || null);
   };
   const insertDescribed = ({ anchor: forAnchor, rules: forRules, replaceAnchor, source }: Described) => {
@@ -56,7 +56,7 @@ export function useAnchorFrom(line: WriterLine, batch: BatchRows, openRules: () 
     if (forRules.length) { line.setRules([line.rules.trim(), ...forRules].filter(Boolean).join("\n")); openRules(); }
     if (source.image) { batch.setReference(source.image); batch.setReferenceGone(false); }
     setFromPrompt(null);
-    showBanner.done(`inserted ${forAnchor.length + forRules.length} lines from ${source.name}`);
+    showBanner.done(tn(forAnchor.length + forRules.length, "inserted {n} line from {name}", "inserted {n} lines from {name}", { name: source.name }));
   };
   const undoDescribe = () => {
     if (!describeUndo) return;
@@ -105,10 +105,10 @@ function useGenerate(core: StageCore, mode: WriteMode, tab: string, onChanged?: 
   const writeClips = useWriteClips({ batch, clips, writing, line, isReplacing: effective === "replace", tab, setUndo, onChanged });
   const generate = () => {
     const previous = rows;
-    const label = effective === "replace" ? "writing prompts" : effective === "refill" ? "refilling culled prompts" : "adding prompts";
+    const label = effective === "replace" ? t("writing prompts") : effective === "refill" ? t("refilling culled prompts") : t("adding prompts");
     writing.write({ asked: toWrite, keep: effective !== "replace", label, place: placeFor(effective),
       after: effective !== "replace" ? undefined : () => {
-        if (previous.length) setUndo({ rows: previous, sync: true, message: `Replaced ${previous.length} prompts with a new batch` });
+        if (previous.length) setUndo({ rows: previous, sync: true, message: t("Replaced {n} prompts with a new batch", { n: previous.length }) });
       } });
   };
   const runWrite = () => (clips.isFromPictures ? writeClips(clips.clipPics) : generate());
@@ -186,15 +186,15 @@ export function usePromptsStage({ pipeline, tabs, onChanged }: UsePromptsStageOp
   const variationsOf = (at: number) => {
     core.from.takeRow(batch.rows[at]);
     setMode("add");
-    showBanner("your prompt is now the anchor; say how many and press add");
+    showBanner(t("your prompt is now the anchor; say how many and press add"));
     if (anchorRef.current) { anchorRef.current.scrollIntoView({ block: "center" }); anchorRef.current.focus(); }
   };
-  const copyRow = (prompt: string) => { copyText(prompt).then((isCopied) => isCopied && showBanner.done("prompt copied")); };
+  const copyRow = (prompt: string) => { copyText(prompt).then((isCopied) => isCopied && showBanner.done(t("prompt copied"))); };
   const acts = rowActsOf({ core, table, refine, saved, rewrite, variationsOf }, copyRow);
   // Edits are sent first so the file is what the page shows.
   const exportFile = () => sync.apply()
     .then(() => api.prompts.exportFile())
-    .then((blob) => { saveBlob(blob, "prompts.json"); showBanner.done("exported prompts.json"); })
+    .then((blob) => { saveBlob(blob, "prompts.json"); showBanner.done(t("exported {file}", { file: "prompts.json" })); })
     .catch((error) => showBanner.error(error));
   const isKept = (row: BatchRow) => !row.culled && saved.keptTexts.has(folded(row.prompt));
   // Tags offered when typing one: those in the library and those on this batch.

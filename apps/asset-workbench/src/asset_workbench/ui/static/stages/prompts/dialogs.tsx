@@ -57,7 +57,7 @@ function Pictures({ stage }: StageProps): JSX.Element | null {
   if (typeof picking !== "number" || !batch.rows[picking]) return null;
   const take = (id: string) => { dialogs.changePicture(picking, id); setPicking(null); };
   return <ImagePicker images={images.filter(isPicture)}
-    title={"choose the picture prompt " + (picking + 1) + " starts from"}
+    title={t("choose the picture prompt {n} starts from", { n: picking + 1 })}
     current={batch.rows[picking].source && batch.rows[picking].source?.render_id}
     onPick={take}
     onLibrary={(item) => keep.keepLibrary(item).then((picture) => take(picture.id)).catch(showError)}

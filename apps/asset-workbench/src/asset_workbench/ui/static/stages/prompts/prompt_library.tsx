@@ -8,6 +8,7 @@ import { useState } from "../../vendor/hooks.module.js";
 import { PromptsPane, StylesPane } from "../../shared/prompt_panes.js";
 import { ChipGroup } from "../../ui/chip.js";
 import { Drawer } from "../../ui/drawer.js";
+import { t } from "../../lib/i18n.js";
 
 type PromptsPaneProps = Parameters<typeof PromptsPane>[0];
 type StylesPaneProps = Parameters<typeof StylesPane>[0];
@@ -37,9 +38,9 @@ export function PromptLibrary({
   onInsert, onReplace, onRemove, onUntag, onSaveStyle, onAddToRules, onAppendToAll, onRemoveStyle, onClose,
 }: PromptLibraryProps): JSX.Element {
   const [tab, setTab] = useState("prompts");
-  return <Drawer className="plib" label="saved prompts" title="saved prompts" scrim onClose={onClose}
-    hint="prompts and styles saved in this game">
-    <ChipGroup className="plib-tabs" kind="tab" label="prompts or styles" value={tab} onChange={setTab}
+  return <Drawer className="plib" label={t("saved prompts")} title={t("saved prompts")} scrim onClose={onClose}
+    hint={t("prompts and styles saved in this game")}>
+    <ChipGroup className="plib-tabs" kind="tab" label={t("prompts or styles")} value={tab} onChange={setTab}
       options={[["prompts", "prompts", count], ["styles", "styles", styles.length]]} />
     {tab === "prompts"
       ? <PromptsPane revision={revision} prefKey="prompts_drawer.query" replaceable={replaceable} onInsert={onInsert}
