@@ -3,6 +3,7 @@
 // and its thumbnail in the list. A drawing's body is ink.tsx's `Ink`.
 
 import type { JSX } from "preact";
+import { useLayoutEffect, useRef, useState } from "../../vendor/hooks.module.js";
 import { Markdown } from "../../lib/markdown.js";
 import { keyOf } from "../../lib/keymap.js";
 import { knob } from "../../lib/knobs.js";
@@ -29,13 +30,49 @@ export const asPage = (item: NoteItem, isOn: boolean): ItemPatch => {
   return { page: isOn || undefined, ...(isOn && item.w < w * 0.8 ? { w, h } : {}) };
 };
 
-// Wheel and press inside a note stay the note's: the board neither zooms nor drags.
+// Wheel and press inside a note being written stay the note's: the board neither zooms nor drags.
 const keep = (e: Event) => e.stopPropagation();
+
+const wordsIn = (text: string | null): number => (text ?? "").split(/\s+/).filter(Boolean).length;
+
+// How many words of a note lie under its frame's foot: a block wholly below it counts whole, the
+// one it cuts by the part of it hidden. 0 when the text fits.
+function hiddenWords(read: HTMLElement): number {
+  if (read.scrollHeight <= read.clientHeight + 1) return 0;
+  const foot = read.getBoundingClientRect().bottom;
+  let hidden = 0;
+  for (const block of read.querySelectorAll(".md > *")) {
+    const box = block.getBoundingClientRect();
+    const under = Math.min(1, Math.max(0, (box.bottom - foot) / (box.height || 1)));
+    hidden += wordsIn(block.textContent) * under;
+  }
+  return Math.max(1, Math.round(hidden));
+}
+
+// What a sticky cannot show of its text, measured once it is drawn and when the text or frame changes.
+function useHiddenWords(item: NoteItem) {
+  const readRef = useRef<HTMLDivElement | null>(null);
+  const [hidden, setHidden] = useState(0);
+  useLayoutEffect(() => { if (readRef.current) setHidden(hiddenWords(readRef.current)); }, [item.text, item.w, item.h]);
+  return { readRef, hidden };
+}
+
+// A sticky read: it never scrolls (note scrollbar canvas 2026-11-05, D). Text past its frame fades
+// out at the foot, with how many words are left; a long text is what a page is for.
+function NoteRead({ item, mdOpts }: Pick<BodyProps<NoteItem>, "item" | "mdOpts">): JSX.Element {
+  const { readRef, hidden } = useHiddenWords(item);
+  return (
+    <>
+      <div ref={readRef} class={"bd-note-read" + (hidden ? " more" : "")}><Markdown text={item.text} opts={mdOpts ?? undefined} /></div>
+      {hidden > 0 && <span class="bd-note-more mono">{tn(hidden, "{n} more word", "{n} more words")}</span>}
+    </>
+  );
+}
 
 // A sticky is written in place; a page is a card here and is written in its drawer (page.tsx).
 export function NoteBody({ item, editing, zoom, onText, onDone, mdOpts }: BodyProps<NoteItem>): JSX.Element {
   if (item.page) return <PageCard item={item} zoom={zoom} mdOpts={mdOpts} />;
-  if (!editing) return <div class="bd-note-read" onWheel={keep}><Markdown text={item.text} opts={mdOpts ?? undefined} /></div>;
+  if (!editing) return <NoteRead item={item} mdOpts={mdOpts} />;
   return <TextArea bare autoFocus className="bd-note-text" value={item.text} spellcheck={false}
     label={t("the note, in markdown")} onInput={(e) => onText(e.currentTarget.value)}
     onPointerDown={keep} onWheel={keep}

@@ -21,6 +21,11 @@ What changes before 1.0.0 is tagged is folded into it when it is.
 
 ### Changed
 
+- **A note on the board never scrolls.** A sticky longer than its frame showed a scrollbar
+  all the time; now its text fades out at the foot with how many words are left, and the
+  wheel over a note zooms the board. Long or formatted text is a page's. The agent tools
+  (`add_note`, `edit_note`) and the chat's model are told the same: a note is a short
+  comment, a page a document.
 - **The board's chat works on a model that cannot call tools.** Where the backend refuses
   tools, the model is told them as text and writes the calls it wants as JSON, which are
   made for it like any call (checked, one undo each, proposed under ask first); the turn

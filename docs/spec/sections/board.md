@@ -47,7 +47,11 @@ it into characters, prompts and palettes).
   - **notes** drawn as markdown (`lib/markdown.tsx`: headings, lists, to-dos that tick in place,
     quotes, code, a rule, bold, italic, struck, links, `#hex` shown with its colour, and `[[name]]`
     that selects and shows the thing of that name, dim when nothing has it). A note is a sticky,
-    written in place: double-click or Enter writes, Escape stops. A **page** (`panels/board/page.tsx`)
+    a thought or a comment in a few lines, written in place: double-click or Enter writes, Escape
+    stops. It never scrolls: text past its frame fades out at the foot (`.bd-note-read.more`) with
+    how many words are left (`.bd-note-more`, *38 more words*: a block wholly under the foot counts
+    whole, the one it cuts by the part hidden), and the wheel over it zooms the board; a long
+    text is what a page is for (the bar's *page*). The textarea it is written in scrolls. A **page** (`panels/board/page.tsx`)
     is a document card: a head (page icon, its title, that is its first heading, else *untitled
     page*; its words), the rendered text fading out at the foot, a foot of counts (*1 / 3 to-dos*,
     *2 links*, *double-click to open*); empty, an `EmptySlot` says *nothing written yet*; below 45%
@@ -535,6 +539,13 @@ items. `test_board.py` fails when the server's kinds, the page's and the schema'
   filled button is *talk to the board…*, there only while the chat is on; the chat stays an
   experimental feature. The sentence dialog's canvases (2026-10-27) are history. The story
   place's *steps from writing…* is its own writer and stays.
+- 2026-11-05, note scrollbar canvas (https://claude.ai/artifact/GXL1s7EF3joYZmJaj5rDT8): a long
+  sticky always showed a scrollbar, selected or not. Picked **D, a sticky never scrolls**, over
+  A (clipped until selected), B (A with a fade) and C (a thin scrollbar under the pointer): a
+  note is short and a page is the place for long text, so a scrolling sticky was a third thing
+  between them. The wheel over a note now zooms the board. The same meaning is said to models:
+  the `add_note` and `edit_note` tools, their schema and the chat's system prompt say a note is
+  a short comment and long or formatted text is a page; nothing is refused for being long.
 - 2026-11-05: `useBoardDoc`'s `setDoc` sets `docRef` at once, not at the next render. The sync
   sends what the page holds straight after an outside change lands, and the stale copy sent that
   change taken back (a `drop`, then the `put` again a render later); the chat's apply showed it.

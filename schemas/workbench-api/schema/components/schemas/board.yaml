@@ -38,8 +38,9 @@ BoardItem:
   type: object
   description: >
     One thing on the board: its frame (`x`, `y` its top left, `w`, `h`) and what it holds by its
-    `kind`. A picture has `source`, `name` and, when known, `file`; a note `text` (markdown, 20 000 characters at most)
-    and `page` when it is a long note; a swatch `colours` and, when any is named, `names` (one per
+    `kind`. A picture has `source`, `name` and, when known, `file`; a note `text` (markdown, 20 000 characters at most):
+    a short sticky, a thought or a comment, shown as far as its frame goes and never scrolled; with
+    `page` it is a page, a document for long or formatted text; a swatch `colours` and, when any is named, `names` (one per
     colour, "" for none); a drawing (`ink`) `vw`, `vh` and `vector`; a group `name`. Any but a group may name the group it belongs to. Anything may carry `made`: what it was made into (*make…*).
   properties:
     id: {type: string, pattern: '^[A-Za-z0-9_-]{1,24}$'}

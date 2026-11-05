@@ -161,7 +161,7 @@
     },
     {
       "name": "add_note",
-      "description": "Add a note to a board in Smidja Studio's workbench, where a game's ideas are collected before anything is made. The note is markdown; start it with `# Title`. It is placed for you: below what is on the board, beside `near`, or inside `group`. The person sees it appear on the open board and can undo it. Answers the new note's id.",
+      "description": "Add a note to a board in Smidja Studio's workbench, where a game's ideas are collected before anything is made. A note is a short sticky: a thought, or a comment on something beside it, in a few lines; the board shows only what fits its frame and never scrolls it. For anything longer or formatted (a design doc, sections, long lists) pass `page: true`: a page is a document, shown as a card and opened to read. Both are markdown; start with `# Title`. It is placed for you: below what is on the board, beside `near`, or inside `group`. The person sees it appear on the open board and can undo it. Answers the new note's id.",
       "inputSchema": {
         "type": "object",
         "additionalProperties": false,
@@ -174,11 +174,11 @@
           "text": {
             "type": "string",
             "maxLength": 20000,
-            "description": "The note in markdown. Its first line, as `# Title`, is the title the board shows."
+            "description": "The text in markdown. Its first line, as `# Title`, is the title the board shows. A note is short, a thought or a comment in a few lines (about 40 words fit its frame); longer or formatted text belongs on a page."
           },
           "page": {
             "type": "boolean",
-            "description": "A page (a long document, shown as a card with an excerpt) rather than a sticky note."
+            "description": "true for a page: a document for long or formatted text (headings, lists, sections), shown as a card with an excerpt and opened to read. Left out, it is a note: a short sticky."
           },
           "group": {
             "type": "string",
@@ -624,7 +624,7 @@
     },
     {
       "name": "edit_note",
-      "description": "Replace a note's or a page's text (markdown; the first line `# Title` is its title).",
+      "description": "Replace a note's or a page's text (markdown; the first line `# Title` is its title). A note stays short, a few lines: the board shows only what fits its frame. A page holds long or formatted text.",
       "inputSchema": {
         "type": "object",
         "additionalProperties": false,
@@ -642,7 +642,7 @@
           "text": {
             "type": "string",
             "maxLength": 20000,
-            "description": "Its whole new text, in markdown."
+            "description": "Its whole new text, in markdown. A note stays a few lines; a page may be long."
           }
         },
         "required": [
