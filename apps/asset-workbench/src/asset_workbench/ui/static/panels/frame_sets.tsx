@@ -7,7 +7,6 @@
 
 import type { JSX } from "preact";
 import { useRef, useState } from "../vendor/hooks.module.js";
-import { plural } from "../lib/format.js";
 import { useHashParam } from "../lib/route.js";
 import { gridActions, useGridCursor } from "../lib/gridcursor.js";
 import { defineKeys } from "../lib/keymap.js";
@@ -26,12 +25,13 @@ import { RemoveSelected, SelectionBar } from "../shared/selection_bar.js";
 import { countLine, filterTest, keyOf, listedSets, matchingSets, removable } from "./frame_sets_model.js";
 import type { ListedSet, RemovableSet, SetToRemove } from "./frame_sets_model.js";
 import { SetDrawer, SetTile, SetTools } from "./frame_sets_parts.js";
+import { t, tn, w } from "../lib/i18n.js";
 
 // The frame sets' keys (lib/keymap.js), under the grid, as in the library; a click opens the drawer.
 defineKeys("framesets", gridActions({
-  select: { keys: ["x"], label: "select" },
-  remove: { keys: ["delete", "backspace"], label: "remove" },
-  details: { keys: ["enter"], label: "details", fixed: true },
+  select: { keys: ["x"], label: w("select") },
+  remove: { keys: ["delete", "backspace"], label: w("remove") },
+  details: { keys: ["enter"], label: w("details"), fixed: true },
   ...TILE_SIZE_ACTIONS,
 }));
 
@@ -91,7 +91,7 @@ function useSetActions(state: FrameSetsState, { onOpenSet, onChanged }: Pick<Fra
     if (next) setViewing(keyOf(next));
   };
   const done = (results: unknown[]): void => {
-    showBanner.done(`removed ${plural(results.length, "set")} and what was built from ${results.length === 1 ? "it" : "them"}`);
+    showBanner.done(tn(results.length, "removed {n} set and what was built from it", "removed {n} sets and what was built from them"));
     setRemoving(null);
     setSelected(new Set());
     setFocus(null);
@@ -154,10 +154,9 @@ function SetGrid({ state, actions, cursor, gridRef, bulkBar }: SetGridProps): JS
   const { all, shown, query, focus, setFocus, selected } = state;
   if (shown.length === 0) {
     return <>{bulkBar}{all.length === 0
-      ? <EmptyState icon={IconFilm} title="no frame sets from this source">Pick all sources.</EmptyState>
-      : <NoMatch title={query.trim() ? `no set matches “${query.trim()}”` : "no set matches"}
-        clear={`clear filters, show all ${all.length}`} onClear={() => { state.setQuery(""); state.setFilter("all"); }}>The
-        search and the filter above hide every set.</NoMatch>}</>;
+      ? <EmptyState icon={IconFilm} title={t("no frame sets from this source")}>{t("Pick all sources.")}</EmptyState>
+      : <NoMatch title={query.trim() ? t("no set matches “{query}”", { query: query.trim() }) : t("no set matches")}
+        clear={t("clear filters, show all {n}", { n: all.length })} onClear={() => { state.setQuery(""); state.setFilter("all"); }}>{t("The search and the filter above hide every set.")}</NoMatch>}</>;
   }
   return (
     <>
@@ -174,10 +173,9 @@ function SetGrid({ state, actions, cursor, gridRef, bulkBar }: SetGridProps): JS
 
 // The page's body: reading, nothing yet, or the toolbar over the grid.
 function SetsBody({ game, state, actions, cursor, gridRef, bulkBar }: SetGridProps & { game: string | null }): JSX.Element {
-  if (state.overview === null) return <Loading>reading the frame sets…</Loading>;
+  if (state.overview === null) return <Loading>{t("reading the frame sets…")}</Loading>;
   if (state.all.length === 0 && !state.narrowed) {
-    return <EmptyState icon={IconFilm} title="no frame sets yet">Build one from kept renders in
-      assets, import a folder or a video, or add footage to the game from its tab.</EmptyState>;
+    return <EmptyState icon={IconFilm} title={t("no frame sets yet")}>{t("Build one from kept renders in assets, import a folder or a video, or add footage to the game from its tab.")}</EmptyState>;
   }
   return (
     <>
@@ -198,15 +196,15 @@ export function FrameSetsPlace({ game, version, onChanged, onOpenSet, onBack }: 
   const chosen = all.filter((set) => selected.has(keyOf(set)));
   const { cursor, gridRef } = useFrameSetKeys(state, chosen, focused, viewed !== null, actions);
   // Floats over the grid, docked above the key hints, so selecting never moves a tile.
-  const bulkBar = chosen.length > 0 && <SelectionBar count={chosen.length} label="selected frame sets" onClear={() => setSelected(new Set())}>
+  const bulkBar = chosen.length > 0 && <SelectionBar count={chosen.length} label={t("selected frame sets")} onClear={() => setSelected(new Set())}>
     <span class="grow"></span>
     <RemoveSelected count={chosen.length} onClick={() => actions.ask(chosen)} />
   </SelectionBar>;
   return (
     <div class="stage library">
-      <PageHead title="frame sets" hint={`the sets of ${game || "this game"}, from every source`}
+      <PageHead title={t("frame sets")} hint={game ? t("the sets of {game}, from every source", { game }) : t("the sets of this game, from every source")}
         count={overview !== null && countLine(all, state.projects, state.narrowed)}>
-        {overview && overview.active && overview.active.set && <button type="button" class="btn text small" onClick={onBack}><IconChevronLeft size="md" /> back to {overview.active.set}</button>}
+        {overview && overview.active && overview.active.set && <button type="button" class="btn text small" onClick={onBack}><IconChevronLeft size="md" /> {t("back to {name}", { name: overview.active.set })}</button>}
       </PageHead>
       <div class="lib-split">
         <div class="stage-body">

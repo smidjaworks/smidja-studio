@@ -37,9 +37,9 @@ export function AboutTab({ game, folder }: AboutTabProps): JSX.Element {
   const { hasCatalog, shown, isSaved, error, choose } = useGameView(folder);
   return (
     <div class="game-about">
-      <Facts label="the game" columns={1} items={[
-        ["name", game],
-        ["folder", folder, { mono: true }],
+      <Facts label={t("the game")} columns={1} items={[
+        [t("name"), game],
+        [t("folder"), folder, { mono: true }],
       ]} />
       <SettingGroup label={t("how the game is seen")}>
         <SettingRow label={t("view")} saved={isSaved} error={error}

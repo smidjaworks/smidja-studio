@@ -19,6 +19,7 @@ import { EmptyState } from "../ui/empty.js";
 import { Drawer } from "../ui/drawer.js";
 import { FILTERS, SORTS, countOf, keyOf, sizeLine } from "./frame_sets_model.js";
 import type { FrameSource, ListedSet } from "./frame_sets_model.js";
+import { t, tw } from "../lib/i18n.js";
 
 type SetDrawerProps = {
   set: ListedSet;
@@ -32,23 +33,23 @@ type SetDrawerProps = {
 // what it was made from), the catalog entries using it, and the ways on.
 export function SetDrawer({ set, onClose, onOpen, onShow, onRemove }: SetDrawerProps): JSX.Element {
   return (
-    <Drawer className="lib-drawer" label="about this frame set" scrim onClose={onClose}
+    <Drawer className="lib-drawer" label={t("about this frame set")} scrim onClose={onClose}
       lead={<Thumb item={{ kind: "frameset", ref: set.name, project: set.project_path }} lazy={false} />}
       title={set.name} titleTip={set.path}
       meta={[
         <span class="mono">{sizeLine(set)}</span>,
-        `${set.project}${set.updated ? ` · ${dayText(set.updated)}` : ""}${set.external ? " · a folder opened as it is" : ""}`,
+        `${set.project}${set.updated ? ` · ${dayText(set.updated)}` : ""}${set.external ? ` · ${t("a folder opened as it is")}` : ""}`,
       ]}
       foot={<div class="lib-drawer-actions">
-        {!set.external && <button class="btn text small remove" onClick={() => onRemove([set])}>remove…</button>}
-        <button class="btn tonal small" onClick={() => onShow(set)}>show frames</button>
-        <button class="btn filled small" onClick={() => onOpen(set)}>open in pick <IconArrowRight size="sm" /></button>
+        {!set.external && <button class="btn text small remove" onClick={() => onRemove([set])}>{t("remove…")}</button>}
+        <button class="btn tonal small" onClick={() => onShow(set)}>{t("show frames")}</button>
+        <button class="btn filled small" onClick={() => onOpen(set)}>{t("open in pick")} <IconArrowRight size="sm" /></button>
       </div>}>
       {!set.external && <History key={keyOf(set)} kind="frameset" id={set.name} project={set.project_path}
-        empty="Not made from another set, and nothing has been made from it yet." />}
-      <div class="cap">used by</div>
+        empty={t("Not made from another set, and nothing has been made from it yet.")} />}
+      <div class="cap">{t("used by")}</div>
       {set.used_by.length === 0
-        ? <EmptyState inline icon={IconChecklist} title="nothing links to this set">A catalog slot that links it shows here.</EmptyState>
+        ? <EmptyState inline icon={IconChecklist} title={t("nothing links to this set")}>{t("A catalog slot that links it shows here.")}</EmptyState>
         : <ul class="fs-used">{set.used_by.map((use) => <li key={use}>{use}</li>)}</ul>}
     </Drawer>
   );
@@ -73,24 +74,24 @@ type SetToolsProps = {
 export function SetTools({ game, matched, filter, onFilter, query, onQuery, projects, narrowed, sort, onSort, tiles, onTiles }: SetToolsProps): JSX.Element {
   return (
     <>
-      <ChipGroup className="lib-kinds" label="which sets" value={filter} onChange={onFilter}
-        options={FILTERS.map((each) => ({ value: each.id, label: each.label, count: countOf(matched, each) }))} />
+      <ChipGroup className="lib-kinds" label={t("which sets")} value={filter} onChange={onFilter}
+        options={FILTERS.map((each) => ({ value: each.id, label: tw(each.label), count: countOf(matched, each) }))} />
       <div class="lib-tools">
         <div class="lib-search">
-          <QueryInput label="search frame sets" value={query} onChange={onQuery} keys={[]} suggestions={[]}
-            placeholder="search a name, source or the set it was made from" />
+          <QueryInput label={t("search frame sets")} value={query} onChange={onQuery} keys={[]} suggestions={[]}
+            placeholder={t("search a name, source or the set it was made from")} />
         </div>
-        {projects.length > 1 && <div class="lib-pick"><span>source</span>
-          <Dropdown label="source" value={narrowed ? narrowed.id : "all"}
+        {projects.length > 1 && <div class="lib-pick"><span>{t("source")}</span>
+          <Dropdown label={t("source")} value={narrowed ? narrowed.id : "all"}
             onChange={(event) => setHashParams({ project: event.currentTarget.value === "all" ? null : event.currentTarget.value })}
             options={[
-              { value: "all", label: "all sources", detail: `everything in ${game || "this game"}` },
-              ...projects.map((source, index) => ({ value: source.id, label: source.label, detail: index === 0 ? "the main folder" : "footage folder" })),
+              { value: "all", label: t("all sources"), detail: game ? t("everything in {game}", { game }) : t("everything in this game") },
+              ...projects.map((source, index) => ({ value: source.id, label: source.label, detail: index === 0 ? t("the main folder") : t("footage folder") })),
             ]} /></div>}
-        <div class="lib-pick"><span>sort</span>
-          <Dropdown label="sort" value={sort} onChange={(event) => onSort(event.currentTarget.value)}
-            options={SORTS.map((each) => [each.id, each.label])} /></div>
-        <div class="lib-pick"><span>size</span><TileSize value={tiles} onChange={onTiles} /></div>
+        <div class="lib-pick"><span>{t("sort")}</span>
+          <Dropdown label={t("sort")} value={sort} onChange={(event) => onSort(event.currentTarget.value)}
+            options={SORTS.map((each) => [each.id, tw(each.label)])} /></div>
+        <div class="lib-pick"><span>{t("size")}</span><TileSize value={tiles} onChange={onTiles} /></div>
       </div>
     </>
   );
@@ -99,8 +100,8 @@ export function SetTools({ game, matched, filter, onFilter, query, onQuery, proj
 // A set's badge: what it was made from, or that it is a folder opened as it is.
 // (Called, not drawn as a component, so a set with neither passes no badge at all.)
 function badgeOf(set: ListedSet): JSX.Element | null {
-  if (set.from) return <span class="kind-badge fs-badge" title={`made from ${set.from}`}>↩ {set.from}</span>;
-  return set.external ? <span class="kind-badge fs-badge" title={set.path}>folder</span> : null;
+  if (set.from) return <span class="kind-badge fs-badge" title={t("made from {name}", { name: set.from })}>↩ {set.from}</span>;
+  return set.external ? <span class="kind-badge fs-badge" title={set.path}>{t("folder")}</span> : null;
 }
 
 type SetTileProps = {
@@ -119,11 +120,11 @@ type SetTileProps = {
 // One set's card. Its ItemMenu: show frames, open in pick, and remove… last unless the set is a
 // folder opened as it is.
 export function SetTile({ set, at, isCursor, isFocus, isSelected, onFocus, onShow, onOpen, onSelect, onRemove }: SetTileProps): JSX.Element {
-  const menu = <ItemMenu label={`${set.name}: show frames, open in pick or remove`}
-    title="show frames, open in pick, or remove" onRemove={set.external ? null : () => onRemove([set])}
+  const menu = <ItemMenu label={t("{name}: show frames, open in pick or remove", { name: set.name })}
+    title={t("show frames, open in pick, or remove")} onRemove={set.external ? null : () => onRemove([set])}
     items={[
-      { id: "show", label: "show frames", icon: <IconExpand size="md" />, onPick: () => onShow(set) },
-      { id: "open", label: "open in pick", icon: <IconArrowRight size="md" />, onPick: () => onOpen(set) },
+      { id: "show", label: t("show frames"), icon: <IconExpand size="md" />, onPick: () => onShow(set) },
+      { id: "open", label: t("open in pick"), icon: <IconArrowRight size="md" />, onPick: () => onOpen(set) },
     ]} />;
   return (
     <ImageTile item={{ prompt: set.name }} at={at} cursor={isCursor}
@@ -131,10 +132,10 @@ export function SetTile({ set, at, isCursor, isFocus, isSelected, onFocus, onSho
       className={"static" + (isFocus ? " focus" : "")}
       selected={isSelected}
       onClick={onFocus}
-      onOpen={() => onShow(set)} dblOpen={false} openLabel="show every frame" openTitle="show frames"
+      onOpen={() => onShow(set)} dblOpen={false} openLabel={t("show every frame")} openTitle={t("show frames")}
       onSelect={set.external ? undefined : () => onSelect(set)}
       caption={<span class="fs-cap" title={`${set.name}
-${set.project}${set.from ? ` · made from ${set.from}` : ""}`}>
+${set.project}${set.from ? ` · ${t("made from {name}", { name: set.from })}` : ""}`}>
         <span class="name">{set.name}</span><span class="mono lib-date">{sizeLine(set)}</span></span>}
       tools={menu} />
   );

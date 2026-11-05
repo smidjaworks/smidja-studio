@@ -30,6 +30,7 @@ import { PromptRow } from "../shared/prompt_row.js";
 import { ItemMenu } from "../shared/item_menu.js";
 import { RemoveDialog } from "../shared/remove_dialog.js";
 import { TagEditor } from "../shared/tag_editor.js";
+import { t } from "../lib/i18n.js";
 
 type TagChange = Omit<BodyOf<"tagLibraryPrompt">, "id">;
 
@@ -51,7 +52,7 @@ export function PromptsBrowser({ revision, onChanged }: PromptsBrowserProps): JS
     <div class="pbrowse">
       <div class="pbrowse-list">
         <PromptSearch search={search} />
-        <div class="pbrowse-items" role="listbox" aria-label="saved prompts">
+        <div class="pbrowse-items" role="listbox" aria-label={t("saved prompts")}>
           <SearchEmpty search={search} />
           {entries.map((entry) => <PromptRow key={entry.id} className="pitem" render={entry.render}
             title={nameOf(entry)} text={entry.prompt} meta={historyOf(entry)}
@@ -62,8 +63,7 @@ export function PromptsBrowser({ revision, onChanged }: PromptsBrowserProps): JS
       {picked
         ? <PromptDetail key={picked.id} entry={picked} facets={search.facets} revision={revision + search.tick}
           onChanged={handleChanged} onPick={setPickedId} />
-        : <div class="pdetail pdetail-empty"><EmptyState icon={IconBookmark} title="no prompt picked">Pick a saved
-          prompt to see its text, versions and variations.</EmptyState></div>}
+        : <div class="pdetail pdetail-empty"><EmptyState icon={IconBookmark} title={t("no prompt picked")}>{t("Pick a saved prompt to see its text, versions and variations.")}</EmptyState></div>}
     </div>
   );
 }
@@ -93,12 +93,12 @@ function DetailHead({ entry, onEdit, onRemove }: DetailHeadProps): JSX.Element {
   const showBanner = useBanner();
   return (
     <PageHead className="pdetail-head" title={nameOf(entry)}
-      hint={`${entry.project || ""}${entry.project ? " · " : ""}saved ${savedOn(entry.created)}`}>
-      <button type="button" class="icon-btn" aria-label="copy the prompt" title="copy"
-        onClick={() => copyText(entry.prompt).then((ok) => ok && showBanner.done("prompt copied"))}><IconCopy size="md" /></button>
-      <button type="button" class="icon-btn" aria-label="edit the text" title="edit; the old text is kept as a version"
+      hint={`${entry.project || ""}${entry.project ? " · " : ""}${t("saved {when}", { when: savedOn(entry.created) })}`}>
+      <button type="button" class="icon-btn" aria-label={t("copy the prompt")} title={t("copy")}
+        onClick={() => copyText(entry.prompt).then((ok) => ok && showBanner.done(t("prompt copied")))}><IconCopy size="md" /></button>
+      <button type="button" class="icon-btn" aria-label={t("edit the text")} title={t("edit; the old text is kept as a version")}
         onClick={onEdit}><IconPencil size="md" /></button>
-      <ItemMenu label={"more for " + nameOf(entry)} onRemove={onRemove} />
+      <ItemMenu label={t("more for {name}", { name: nameOf(entry) })} onRemove={onRemove} />
     </PageHead>
   );
 }
@@ -109,10 +109,10 @@ function VersionsColumn({ versionPick }: { versionPick: PromptVersions }): JSX.E
   const chosen = versionPick.chosen;
   return (
     <div>
-      <div class="cap">versions</div>
-      {versions.length <= 1 && <div class="hint">One text so far. Editing keeps the old one here.</div>}
+      <div class="cap">{t("versions")}</div>
+      {versions.length <= 1 && <div class="hint">{t("One text so far. Editing keeps the old one here.")}</div>}
       {versions.length > 1 && <><VersionList versionPick={versionPick} line={true} />
-        {chosen && !chosen.current && versionPick.now && <><PromptDiff before={chosen.prompt} after={versionPick.now.prompt} className="pdiff" /><div class="plib-meta"><button type="button" class="btn tonal small" onClick={versionPick.restore}>restore this version</button></div></>}</>}
+        {chosen && !chosen.current && versionPick.now && <><PromptDiff before={chosen.prompt} after={versionPick.now.prompt} className="pdiff" /><div class="plib-meta"><button type="button" class="btn tonal small" onClick={versionPick.restore}>{t("restore this version")}</button></div></>}</>}
     </div>
   );
 }
@@ -121,9 +121,8 @@ function VersionsColumn({ versionPick }: { versionPick: PromptVersions }): JSX.E
 function VariationsColumn({ kids, onPick }: { kids: LibraryPrompt[]; onPick: (id: string) => void }): JSX.Element {
   return (
     <div>
-      <div class="cap">variations {kids.length > 0 && <span class="mono">{kids.length}</span>}</div>
-      {kids.length === 0 && <EmptyState inline icon={IconCopy} title="no variations">Write variations of it on the
-        prompts step, or file another saved prompt here.</EmptyState>}
+      <div class="cap">{t("variations")} {kids.length > 0 && <span class="mono">{kids.length}</span>}</div>
+      {kids.length === 0 && <EmptyState inline icon={IconCopy} title={t("no variations")}>{t("Write variations of it on the prompts step, or file another saved prompt here.")}</EmptyState>}
       <div class="pkids">
         {kids.map((kid) => <PromptRow key={kid.id} className="pitem" role={null} render={kid.render}
           title={nameOf(kid)} text={kid.prompt} onPick={() => onPick(kid.id)} />)}
@@ -145,12 +144,12 @@ function PromptDetail({ entry, facets, revision, onChanged, onPick }: PromptDeta
   const [isAsking, setAsking] = useState(false);
   const { versionPick, kids, retag, remove, makeRoot } = usePromptDetail(entry, revision, onChanged);
   return (
-    <section class="pdetail" aria-label={"saved prompt " + nameOf(entry)}>
+    <section class="pdetail" aria-label={t("saved prompt {name}", { name: nameOf(entry) })}>
       <DetailHead entry={entry} onEdit={() => setDraft(entry.prompt)} onRemove={() => setAsking(true)} />
-      {isAsking && <RemoveDialog what="this saved prompt" kind="prompt" stays="Renders made from it stay."
+      {isAsking && <RemoveDialog what={t("this saved prompt")} kind="prompt" stays={t("Renders made from it stay.")}
         onConfirm={remove} onClose={() => setAsking(false)} />}
-      {entry.parent_id && <div class="hint">a variation of another saved prompt ·
-        <Chip onClick={makeRoot}>make it a prompt of its own</Chip></div>}
+      {entry.parent_id && <div class="hint">{t("a variation of another saved prompt")} ·
+        <Chip onClick={makeRoot}>{t("make it a prompt of its own")}</Chip></div>}
       <PromptText entry={entry} draft={draft} setDraft={setDraft} onSaved={onChanged} className="pdetail-text" rows="4" chat={true} />
       <TagEditor tags={entry.tags || []} suggestions={(facets?.tags ?? []).map(([tag]) => tag)}
         onAdd={(tag) => retag({ add_tags: [tag] })} onRemove={(tag) => retag({ remove_tags: [tag] })} />
