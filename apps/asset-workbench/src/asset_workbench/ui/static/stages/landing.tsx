@@ -5,11 +5,12 @@
 
 import type { JSX } from "preact";
 import { useEffect, useState } from "../vendor/hooks.module.js";
-import { agoText, folderName, plural } from "../lib/format.js";
+import { agoText, folderName } from "../lib/format.js";
 import * as api from "../lib/api.js";
 import { ActivityGrid, KindBar, activityStats, dayLabel, kindTotals } from "../ui/activity.js";
 import { IconFilm, IconText } from "../ui/icons.js";
 import { Thumb } from "../shared/thumb.js";
+import { t, tn, tw, w } from "../lib/i18n.js";
 
 type ProjectEntry = Schema<"ProjectEntry">;
 type Summary = Schema<"ProjectSummary">;
@@ -20,7 +21,7 @@ const PREVIEW_SLOTS = 4;
 // "opened 3 days ago"; a project never opened since it was added says so.
 function ago(stamp: string | null): string {
   const text = agoText(stamp);
-  return text ? `opened ${text}` : "not opened yet";
+  return text ? t("opened {when}", { when: text }) : t("not opened yet");
 }
 
 type SummaryProps = { summary: Summary };
@@ -38,10 +39,10 @@ function Previews({ entry, summary }: { entry: ProjectEntry; summary: Summary | 
 
 function Counts({ summary }: SummaryProps): JSX.Element {
   const cells: Array<[string, number]> = [
-    ["prompts", summary.prompts],
-    ["renders", summary.renders],
-    ["frames", summary.frames],
-    ...(summary.sources ? [["footage", summary.sources] as [string, number]] : []),
+    [t("prompts"), summary.prompts],
+    [t("renders"), summary.renders],
+    [t("frames"), summary.frames],
+    ...(summary.sources ? [[t("footage"), summary.sources] as [string, number]] : []),
   ];
   return <span class="proj-counts">
     {cells.map(([label, count]) => <span key={label} class={count === 0 ? "none" : ""}>
@@ -50,10 +51,13 @@ function Counts({ summary }: SummaryProps): JSX.Element {
   </span>;
 }
 
+// The milestones the server names (features/core/summary.py), in the page's words.
+const MILESTONE_WORDS: Record<string, string> = { prompts: w("prompts"), renders: w("renders"), frames: w("frames"), sheet: w("sheet") };
+
 function Milestones({ summary }: SummaryProps): JSX.Element {
   return <span class="proj-miles">
     {summary.milestones.map((milestone) => <span key={milestone.name} class={milestone.state}>
-      <i></i>{milestone.name}
+      <i></i>{tw(MILESTONE_WORDS[milestone.name] ?? milestone.name)}
     </span>)}
   </span>;
 }
@@ -69,18 +73,18 @@ function Activity({ days, picked, onPick }: ActivityProps): JSX.Element {
   const day = days.find((d) => d.date === picked);
   const kinds = kindTotals(day ? day.kinds : days);
   return <div class="activity-card">
-    <div class="landing-label">activity</div>
+    <div class="landing-label">{t("activity")}</div>
     <div class="activity-stats">
-      <div><b>{stats.total}</b><span>events in {ACTIVITY_WEEKS} weeks</span></div>
-      <div><b>{plural(stats.streak, "day")}</b><span>current streak</span></div>
-      <div><b>{stats.busiest ? dayLabel(stats.busiest.date) : "-"}</b><span>busiest day</span></div>
+      <div><b>{stats.total}</b><span>{tn(stats.total, "event in {weeks} weeks", "events in {weeks} weeks", { weeks: ACTIVITY_WEEKS })}</span></div>
+      <div><b>{tn(stats.streak, "{n} day", "{n} days")}</b><span>{t("current streak")}</span></div>
+      <div><b>{stats.busiest ? dayLabel(stats.busiest.date) : "-"}</b><span>{t("busiest day")}</span></div>
     </div>
     <div class="activity-panel">
       <ActivityGrid days={days} weeks={ACTIVITY_WEEKS} selected={picked} onPick={onPick} />
       <div class="activity-day">
         {day && <div class="activity-day-head">
-          <div>{dayLabel(day.date)} <span>· {day.total} events in {plural(day.projects.length, "project")}</span></div>
-          <button type="button" class="btn text small" onClick={() => onPick(null)}>clear</button>
+          <div>{dayLabel(day.date)} <span>· {tn(day.projects.length, "{events} events in {n} project", "{events} events in {n} projects", { events: day.total })}</span></div>
+          <button type="button" class="btn text small" onClick={() => onPick(null)}>{t("clear")}</button>
         </div>}
         <KindBar kinds={kinds} />
       </div>
@@ -99,21 +103,21 @@ function ProjectCard({ entry, summary, isFirst, lit, onOpen }: ProjectCardProps)
     {summary && <Milestones summary={summary} />}
     <span class="proj-foot">
       <span class="proj-when">{ago(entry.last_opened)}</span>
-      <span class="proj-go">{isFirst ? "continue" : "open"} →</span>
+      <span class="proj-go">{isFirst ? t("continue") : t("open")} →</span>
     </span>
   </button>;
 }
 
 function NewGameCard({ onNew }: { onNew: (door: string) => void }): JSX.Element {
   return <div class="proj-card new">
-    <span class="proj-name">start a new game</span>
+    <span class="proj-name">{t("start a new game")}</span>
     <button class="door" onClick={() => onNew("idea")}>
       <span class="proj-icon"><IconText size="lg" /></span>
-      <span class="door-text"><b>from an idea</b><span>prompts, then renders</span></span>
+      <span class="door-text"><b>{t("from an idea")}</b><span>{t("prompts, then renders")}</span></span>
     </button>
     <button class="door" onClick={() => onNew("frames")}>
       <span class="proj-icon"><IconFilm size="lg" /></span>
-      <span class="door-text"><b>from footage</b><span>a video or a folder of frames</span></span>
+      <span class="door-text"><b>{t("from footage")}</b><span>{t("a video or a folder of frames")}</span></span>
     </button>
   </div>;
 }
@@ -144,13 +148,13 @@ export function Landing({ entries, onOpen, onNew }: LandingProps): JSX.Element {
   return <div class="landing">
     <div class="hero">
       <img class="hero-mark" src="./logo.svg" alt="" />
-      <h1>{recent.length ? "pick up where you left off" : "make something worth animating"}</h1>
-      <p>write prompts, render them, then turn the keepers into sprite sheets and animations.</p>
+      <h1>{recent.length ? t("pick up where you left off") : t("make something worth animating")}</h1>
+      <p>{t("write prompts, render them, then turn the keepers into sprite sheets and animations.")}</p>
     </div>
 
     {days.length > 0 && <Activity days={days} picked={picked} onPick={setPicked} />}
 
-    {recent.length > 0 && <div class="landing-label">your games</div>}
+    {recent.length > 0 && <div class="landing-label">{t("your games")}</div>}
     <div class="proj-grid">
       {recent.map((entry, i) => <ProjectCard key={entry.id} entry={entry} summary={summaries[entry.id]}
         isFirst={i === 0} lit={litOf(entry.id)} onOpen={onOpen} />)}

@@ -1,7 +1,7 @@
 // Small text and number helpers the pages share. Dates and times are written the way the
 // page's language writes them (lib/i18n.js).
 
-import { locale } from "./i18n.js";
+import { locale, t } from "./i18n.js";
 
 // A moment as the server or a Date gives it: an ISO string, a millisecond count, a Date.
 type Moment = string | number | Date | null | undefined;
@@ -90,9 +90,10 @@ export function agoText(at: Moment, { short = false }: { short?: boolean } = {})
   const when = dateOf(at);
   if (!when) return "";
   const seconds = Math.max(0, Math.round((Date.now() - when.getTime()) / 1000));
-  if (seconds < 45) return short ? "now" : "just now";
+  if (seconds < 45) return short ? t("now") : t("just now");
   const minutes = Math.max(1, Math.round(seconds / 60));
   const hours = Math.round(minutes / 60);
-  const [count, unit] = minutes < 60 ? [minutes, "minute"] : hours < 24 ? [hours, "hour"] : [Math.round(hours / 24), "day"];
-  return short ? `${count}${unit[0]}` : `${plural(count, unit)} ago`;
+  const [count, unit]: [number, "minute" | "hour" | "day"] = minutes < 60 ? [minutes, "minute"] : hours < 24 ? [hours, "hour"] : [Math.round(hours / 24), "day"];
+  // The language writes "3 days ago" its own way; English stays "3 days ago".
+  return short ? `${count}${unit[0]}` : new Intl.RelativeTimeFormat(locale ?? "en", { numeric: "always" }).format(-count, unit);
 }
