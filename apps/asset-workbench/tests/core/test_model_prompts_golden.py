@@ -20,7 +20,7 @@ from pathlib import Path
 import pytest
 
 from asset_workbench.features.catalog import story_writer
-from asset_workbench.features.core import board_writer
+from asset_workbench.features.core import board_chat, board_writer
 from asset_workbench.features.gallery import likeness_service, tag_suggest
 from asset_workbench.features.make import motion_service, palette_use, prompt_chat, refine_service
 from asset_workbench.features.make.prompts_stage import PromptsStage
@@ -138,6 +138,34 @@ def _moved_cases() -> dict[str, object]:
         ),
         "describe.presets": [dict(p) for p in describe_service.BUILTIN_PRESETS],
         "describe.labelled": describe_service.build_instruction("list the palette", "labelled"),
+        **_chat_cases(),
+    }
+
+
+BOARD_TEXT = (
+    'board 1 · "ideas" · 2 things, 0 relations\n\nnote a1:\n    # Fox Girl\nnote b2:\n    # Lantern'
+)
+CHAT_SO_FAR = [
+    {"role": "you", "text": "add a note about her lantern", "at": 1},
+    {"role": "model", "text": "I added a note about the lantern.", "calls": [], "at": 2},
+    {"role": "model", "text": "", "calls": [], "at": 3},
+]
+
+
+def _chat_cases() -> dict[str, object]:
+    """The board's chat: a turn, a turn with a selection, and what a call that did not run says."""
+    return {
+        "board.chat.turn": board_chat.build_messages(
+            BOARD_TEXT, CHAT_SO_FAR, "add a note about the moths", "", prompts=render
+        ),
+        "board.chat.selection": board_chat.build_messages(
+            BOARD_TEXT, [], "relate these two", "a1 (Fox Girl)\nb2 (Lantern)", prompts=render
+        ),
+        "board.chat.told": [
+            render("board.chat.refused", why="no thing a9 on board 1 (agent.no_thing)"),
+            render("board.chat.stopped"),
+            render("board.chat.limited", max_calls=board_chat.MAX_CALLS),
+        ],
     }
 
 

@@ -76,3 +76,11 @@ Upstream:
     application/json:
       schema:
         $ref: '../schemas/common.yaml#/Error'
+
+ChatConflict:
+  description: >
+    No project is open, or this board's chat is still answering a turn (`board.chat.busy`).
+  content:
+    application/json:
+      schema:
+        $ref: '../schemas/common.yaml#/Error'

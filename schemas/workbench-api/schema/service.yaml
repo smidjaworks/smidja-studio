@@ -335,6 +335,14 @@ paths:
     $ref: ./paths/board@boards@{board_id}@bring-back.yaml
   /board/boards/{board_id}/export:
     $ref: ./paths/board@boards@{board_id}@export.yaml
+  /board/boards/{board_id}/chat:
+    $ref: ./paths/board@boards@{board_id}@chat.yaml
+  /board/boards/{board_id}/chat/ask-first:
+    $ref: ./paths/board@boards@{board_id}@chat@ask-first.yaml
+  /board/boards/{board_id}/chat/apply:
+    $ref: ./paths/board@boards@{board_id}@chat@apply.yaml
+  /board/boards/{board_id}/chat/proposal:
+    $ref: ./paths/board@boards@{board_id}@chat@proposal.yaml
   /board/boards/import:
     $ref: ./paths/board@boards@import.yaml
   /board/boards/{board_id}.json:

@@ -335,3 +335,120 @@ ActiveBoardBody:
   properties:
     id: {type: string}
   required: [id]
+
+BoardChatTurnBody:
+  type: object
+  properties:
+    text: {type: string, minLength: 1, maxLength: 4000, pattern: '\S', description: What the person said.}
+    reads:
+      type: array
+      maxItems: 50
+      default: []
+      items: {type: string}
+      description: >-
+        The things the person chose on the board when they said it, by id; the model reads them as
+        "this" and "these".
+  required: [text]
+
+BoardChatAskFirstBody:
+  type: object
+  properties:
+    'on': {type: boolean, description: With it on, a turn proposes its changes instead of making them.}
+  required: ['on']
+
+BoardChatApplyBody:
+  type: object
+  properties:
+    keep:
+      type: array
+      maxItems: 100
+      default: []
+      items: {type: string}
+      description: The calls (by id) whose changes the person kept; the others are dropped.
+
+BoardChat:
+  type: object
+  description: One board's chat as kept, its last 200 messages.
+  properties:
+    board: {type: string}
+    ask_first: {type: boolean}
+    messages:
+      type: array
+      items: {$ref: '#/BoardChatMessage'}
+  required: [board, ask_first, messages]
+
+BoardChatMessage:
+  type: object
+  description: >-
+    One message: the person's (`you`, with the things they chose) or the model's (`model`, its
+    words and a row per tool call; why it ended early, if it did; with ask first on, the proposal).
+  properties:
+    role: {type: string, enum: [you, model]}
+    text: {type: string}
+    at: {type: integer, description: When, in seconds since 1970.}
+    reads:
+      type: array
+      items: {type: string}
+    calls:
+      type: array
+      items: {$ref: '#/BoardChatCall'}
+    stopped: {type: boolean, description: The person stopped the turn.}
+    limited: {type: boolean, description: The turn reached its 12 calls.}
+    error:
+      type: object
+      description: The model failed part-way; what it did before is kept.
+      properties:
+        code: {type: string}
+        message: {type: string}
+    proposal: {$ref: '#/BoardChatProposal'}
+  required: [role, text, at]
+
+BoardChatCall:
+  type: object
+  description: One tool call the model made, as a row.
+  properties:
+    id: {type: string}
+    tool: {type: string, description: An agent tool's name (`GET /agent/tools`).}
+    args: {type: object}
+    status: {type: string, enum: [done, refused]}
+    result: {description: The tool's answer, as its outputSchema says.}
+    error:
+      type: object
+      properties:
+        code: {type: string}
+        message: {type: string}
+  required: [id, tool, args, status]
+
+BoardChatProposal:
+  type: object
+  description: >-
+    What an ask-first turn changed on a copy of the board. `waiting` until the person applies or
+    discards it, or starts another turn (which discards it).
+  properties:
+    state: {type: string, enum: [waiting, applied, discarded]}
+    changes:
+      type: array
+      items: {$ref: '#/BoardChatChange'}
+    applied:
+      type: array
+      items: {type: string}
+    skipped:
+      type: array
+      items: {type: string}
+    ignored: {type: integer, description: Operations that named something gone by the time they were applied.}
+  required: [state]
+
+BoardChatChange:
+  type: object
+  description: One call's change, proposed.
+  properties:
+    call: {type: string}
+    board: {type: string}
+    ops:
+      type: array
+      items: {$ref: '#/BoardOp'}
+    needs:
+      type: array
+      items: {type: string}
+      description: Earlier changes (by call id) that make what this one names; keeping it keeps them.
+  required: [call, board, ops, needs]

@@ -250,5 +250,38 @@
       "text": "List everything the character wears or carries, one item per line, with its colour and material where visible."
     }
   ],
-  "describe.labelled": "list the palette\n\nAnswer with one line per item, each starting with a short lowercase label that names the item, then a colon, then the text (for example `size: small`). Add nothing before or after the lines."
+  "describe.labelled": "list the palette\n\nAnswer with one line per item, each starting with a short lowercase label that names the item, then a colon, then the text (for example `size: small`). Add nothing before or after the lines.",
+  "board.chat.turn": [
+    {
+      "role": "system",
+      "content": "You work on a video game's idea board together with the person who made it. The board holds notes and pages (markdown), colour swatches, pictures, drawings and named groups, and relations drawn between them. You change it with the tools you are given; what you do lands on the board the person is looking at.\nRules:\n- Read before you change: the board as it is now comes with each message, every thing with its id. Call read_board again after changes when you need the new ids or layout.\n- Never place anything by coordinates. Put a new thing near a related one (near), or into a group (group); the board places it.\n- Use only ids the board names. Make a group round things that belong together, and draw a relation when one thing is about another.\n- A note's first line is its title, as \"# Title\"; keep notes short unless asked for a page.\n- Do what was asked and no more. At most 12 tool calls in one turn.\n- When a tool refuses, read why, and fix the call or say what stopped you.\n- When you are done, say in one or two plain sentences what you changed."
+    },
+    {
+      "role": "user",
+      "content": "add a note about her lantern"
+    },
+    {
+      "role": "assistant",
+      "content": "I added a note about the lantern."
+    },
+    {
+      "role": "user",
+      "content": "add a note about the moths\n\nThe board as it is now:\n\nboard 1 · \"ideas\" · 2 things, 0 relations\n\nnote a1:\n    # Fox Girl\nnote b2:\n    # Lantern"
+    }
+  ],
+  "board.chat.selection": [
+    {
+      "role": "system",
+      "content": "You work on a video game's idea board together with the person who made it. The board holds notes and pages (markdown), colour swatches, pictures, drawings and named groups, and relations drawn between them. You change it with the tools you are given; what you do lands on the board the person is looking at.\nRules:\n- Read before you change: the board as it is now comes with each message, every thing with its id. Call read_board again after changes when you need the new ids or layout.\n- Never place anything by coordinates. Put a new thing near a related one (near), or into a group (group); the board places it.\n- Use only ids the board names. Make a group round things that belong together, and draw a relation when one thing is about another.\n- A note's first line is its title, as \"# Title\"; keep notes short unless asked for a page.\n- Do what was asked and no more. At most 12 tool calls in one turn.\n- When a tool refuses, read why, and fix the call or say what stopped you.\n- When you are done, say in one or two plain sentences what you changed."
+    },
+    {
+      "role": "user",
+      "content": "relate these two\n\nThe person chose these on the board; \"this\", \"these\" and \"them\" mean them:\n\na1 (Fox Girl)\nb2 (Lantern)\n\nThe board as it is now:\n\nboard 1 · \"ideas\" · 2 things, 0 relations\n\nnote a1:\n    # Fox Girl\nnote b2:\n    # Lantern"
+    }
+  ],
+  "board.chat.told": [
+    "refused: no thing a9 on board 1 (agent.no_thing)",
+    "not run: the person stopped the turn",
+    "not run: a turn makes at most 12 calls"
+  ]
 }
