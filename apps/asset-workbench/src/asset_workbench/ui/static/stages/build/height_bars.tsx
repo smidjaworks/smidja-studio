@@ -2,6 +2,7 @@
 // normalise dialog read it. A chart, so it is drawn as an svg of its own (ui/icons.js is icons).
 
 import type { JSX } from "preact";
+import { t } from "../../lib/i18n.js";
 
 type HeightBarsProps = {
   frames: { height: number; off: boolean }[];
@@ -19,7 +20,7 @@ const WIDTH = 267;
 // One bar per frame, as tall as the character in it, against the set's median
 // (dashed) and the band a frame may drift in. A frame past the band is amber;
 // `active` outlines one. `frames` is the survey's frames: [{height, off}].
-export function HeightBars({ frames, median, flag, active, onPick, height = 64, label = "character height of each frame against the set median" }: HeightBarsProps): JSX.Element {
+export function HeightBars({ frames, median, flag, active, onPick, height = 64, label = t("character height of each frame against the set median") }: HeightBarsProps): JSX.Element {
   const floor = height - 3.5;
   const top = 4;
   const most = Math.max(median, ...frames.map((f) => f.height), 1);

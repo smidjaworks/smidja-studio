@@ -23,7 +23,7 @@ _VERBATIM = re.compile(r"<(code|kbd|pre)\b[^>]*>[^<]*</\1>")
 _ATTR = re.compile(r'\b(?:title|aria-label|placeholder|label|alt|hint)="([^"]*[A-Za-z]{2,}[^"]*)"')
 # What a type's <…> leaves between its brackets (Promise<X>, Set<Y>): code, not words.
 _CODE = re.compile(
-    r"[=;|&]|=>|\?\.|\w\(|\)\s*[:{]|^[,)(:?]|:\s*[A-Z]\w*$|\b(?:return|void|const|Promise|Set|Map)\b"
+    r"[=|&]|=>|;\s*$|^\s*;|\b(?:let|if)\b|\?\.|\w\(|\)\s*[:{]|^[,)(:?]|:\s*[A-Z]\w*$|\b(?:return|void|const|Promise|Set|Map)\b"
 )
 _COMMENT = re.compile(r"/\*.*?\*/", re.S)
 _LINE_COMMENT = re.compile(r"^\s*//.*$", re.M)

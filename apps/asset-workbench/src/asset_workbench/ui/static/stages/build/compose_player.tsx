@@ -11,6 +11,7 @@ import { IconFilm } from "../../ui/icons.js";
 import * as api from "./api.js";
 import { BASE, fitScale, offsetOf } from "./compose_model.js";
 import type { ComposeBase, ComposeLayout, Layer, Offset, PlanRow } from "./compose_model.js";
+import { t } from "../../lib/i18n.js";
 
 const MAX_W = 640;
 const MAX_H = 300;
@@ -130,7 +131,7 @@ type ComposePlayerProps = {
 };
 
 export function ComposePlayer(props: ComposePlayerProps): JSX.Element {
-  if (!props.layout) return <EmptySlot className="stage-slot" icon={IconFilm}>nothing to show yet</EmptySlot>;
+  if (!props.layout) return <EmptySlot className="stage-slot" icon={IconFilm}>{t("nothing to show yet")}</EmptySlot>;
   return <PlayerCanvas {...props} layout={props.layout} />;
 }
 
@@ -163,11 +164,11 @@ function PlayerCanvas({
            style={`width: ${size[0] * scale}px; height: ${size[1] * scale}px; image-rendering: ${resample === "nearest" ? "pixelated" : "auto"}`}
            onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
         {behind.map((item, i) => image(item, i))}
-        {showBase && <img class="cp-img cp-base" draggable={false} alt="frame"
+        {showBase && <img class="cp-img cp-base" draggable={false} alt={t("frame")}
              src={api.compose.baseUrl(index, v)}
              style={`left: ${origin[0] * scale}px; top: ${origin[1] * scale}px; width: ${base.sizes[index][0] * scale}px; z-index: ${behind.length}`} />}
         {front.map((item, i) => image(item, behind.length + 1 + i))}
-        {hand && <span class="cp-point hand" title="the point it rides"
+        {hand && <span class="cp-point hand" title={t("the point it rides")}
           style={`left: ${(hand[0] + origin[0]) * scale}px; top: ${(hand[1] + origin[1]) * scale}px`}></span>}
       </div>
     </div>

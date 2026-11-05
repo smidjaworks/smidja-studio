@@ -26,6 +26,7 @@ import { ReplaceAsk, SetBar } from "./build_setbar.js";
 import type { BuildState } from "./build_setbar.js";
 import { setActions, useBuildCommands } from "./build_actions.js";
 import { ImportFor, SetSheets, StartBuild } from "./build_sheets.js";
+import { t } from "../../lib/i18n.js";
 
 export type BuildStageProps = {
   name: string; version: number; animationsAsk?: number; game?: string | null;
@@ -64,7 +65,7 @@ function useBuildState({ name, version, onSaved }: BuildStageProps) {
     let isCurrent = true;
     const isWatched = fresh.current;
     fresh.current = false;
-    (isWatched ? track("measuring frames", (id: string) => api.build.state(id), { stage: "build" }) : api.build.state())
+    (isWatched ? track(t("measuring frames"), (id: string) => api.build.state(id), { stage: "build" }) : api.build.state())
       .then((data: BuildState) => {
         if (!isCurrent) return;
         // A set was built before this page was opened (a restart forgets which
@@ -173,7 +174,7 @@ function useBuild(props: BuildStageProps) {
 export function BuildStage(props: BuildStageProps): JSX.Element {
   const build = useBuild(props);
   const { state, asks, actions } = build;
-  if (state === null) return <Loading>reading the frame sets…</Loading>;
+  if (state === null) return <Loading>{t("reading the frame sets…")}</Loading>;
   if (state.sets.length === 0) return <StartBuild build={build} />;
   return (
     <div class="project">
@@ -207,9 +208,9 @@ function StepPage({ build, state }: { build: Build; state: BuildState }): JSX.El
   const pageKey = `${name}:${stage ? stage.input : ""}:${stage ? stage.revision : ""}:${sheets.added}` +
     (name === "pack" ? `:${props.animationsAsk || 0}` : "");
   if (!stages || !(stages.pick.count || stages.pack.count)) {
-    return <div class="host-ui"><EmptyState icon={IconFilm} title="no frames in this set">Import frames into it, or open another set.</EmptyState></div>;
+    return <div class="host-ui"><EmptyState icon={IconFilm} title={t("no frames in this set")}>{t("Import frames into it, or open another set.")}</EmptyState></div>;
   }
-  if (!Page) return <Loading>reading the set…</Loading>;
+  if (!Page) return <Loading>{t("reading the set…")}</Loading>;
   if (name === "pick") {
     return <LikenessProvider value={like}><Page key={pageKey} stage={stage}
       marks={like.marks} only={like.only} Toolbar={HostLikenessBar} CellAction={HostOpenIn} standing={standing}

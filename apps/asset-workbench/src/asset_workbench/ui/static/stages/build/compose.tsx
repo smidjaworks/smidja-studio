@@ -35,8 +35,8 @@ import type { ComposeKnobs, ComposeStageInfo } from "./compose_state.js";
 import { layerMenu, menuRun, stripRows } from "./compose_rows.js";
 import type { LayerRowData } from "../../shared/layers_strip.js";
 import "./stage_keys.js";
-import { t } from "../../lib/i18n.js";
-import { folderName, plural } from "../../lib/format.js";
+import { t, tn } from "../../lib/i18n.js";
+import { folderName } from "../../lib/format.js";
 import { NumberField, TextField } from "../../ui/fields.js";
 import { Select } from "../../ui/select.js";
 import { Switch } from "../../ui/toggles.js";
@@ -56,11 +56,11 @@ function HoldField({ position, held: ms, own, onHold }: HoldFieldProps): JSX.Ele
   };
   return (
     <>
-      <NumberField label={`position ${position + 1} plays`} unit="ms" min="10" max={MAX_HOLD_MS} step="10"
+      <NumberField label={t("position {n} plays", { n: position + 1 })} unit="ms" min="10" max={MAX_HOLD_MS} step="10"
         stepper={false} placeholder={String(own)} value={text}
-        title="hold this position longer in the composed animation only; empty plays it as the base does"
+        title={t("hold this position longer in the composed animation only; empty plays it as the base does")}
         onInput={(e) => typed(e.currentTarget.value)} />
-      <button type="button" class="btn text small" title="hold it twice as long (h)"
+      <button type="button" class="btn text small" title={t("hold it twice as long (h)")}
         onClick={() => onHold(Math.min(MAX_HOLD_MS, (ms ?? own) * 2))}>×2</button>
     </>
   );
@@ -77,12 +77,10 @@ type ComposeStageProps = {
 export function ComposeStage({ stage, onSaved, Gallery, onStep = null }: ComposeStageProps): JSX.Element {
   const composed = useComposeDoc(stage);
   const { data } = composed;
-  if (!data) return <div class="stage"><Loading>reading the set…</Loading></div>;
+  if (!data) return <div class="stage"><Loading>{t("reading the set…")}</Loading></div>;
   if (!data.sheet) {
-    return <div class="stage compose"><EmptyState needs title="a scene is made on a sheet"
-      action={onStep && <button type="button" class="btn filled" onClick={() => onStep("pack")}>back to the sheet</button>}>This
-      set has no saved sheet yet. Save the sheet first; the layers then ride one of its animations, with its frames and timing as
-      the game gets them.</EmptyState></div>;
+    return <div class="stage compose"><EmptyState needs title={t("a scene is made on a sheet")}
+      action={onStep && <button type="button" class="btn filled" onClick={() => onStep("pack")}>{t("back to the sheet")}</button>}>{t("This set has no saved sheet yet. Save the sheet first; the layers then ride one of its animations, with its frames and timing as the game gets them.")}</EmptyState></div>;
   }
   return <ComposeEditor stage={stage} composed={composed} data={data} onSaved={onSaved} Gallery={Gallery} onStep={onStep} />;
 }
@@ -144,7 +142,7 @@ function ComposeEditor({ stage, composed, data, onSaved, Gallery, onStep }: Comp
   const save = async () => {
     try {
       const saved = await api.compose.save(payload(knobs));
-      showBanner.done(`written to ${saved.output} and ${saved.layers_file}`);
+      showBanner.done(t("written to {output} and {atlas}", { output: saved.output, atlas: saved.layers_file }));
       if (onSaved) onSaved();
     } catch (error) {
       showBanner.error(error as Error);
@@ -165,7 +163,7 @@ function ComposeEditor({ stage, composed, data, onSaved, Gallery, onStep }: Comp
         </div>
       </div>
       {layout && <div class="card compose-timeline">
-        <div class="card-label">timeline · {layout.length} positions</div>
+        <div class="card-label">{tn(layout.length, "timeline · {n} position", "timeline · {n} positions")}</div>
         <Timeline layout={layout} layer={editor.layer} position={editor.playback.position}
           ms={editor.holds.msAt} held={(p) => String(p) in editor.holds.holds} onSeek={editor.playback.seek}
           onOrder={editor.placing.orderAt} v={stage.revision} />
@@ -182,12 +180,13 @@ function ComposeHead({ stage, composed, data, sheet, onSave }: ComposeHeadProps)
   const { doc, plan, commit } = composed;
   const animations = data.base.animations;
   const count = plan
-    ? `${plan.animate.played} positions · ${plan.animate.total_ms} ms · ${plan.animate.size[0]}×${plan.animate.size[1]} · ${plural(doc.layers.length, "layer")}`
-    : `${stage.count} frames`;
+    ? [tn(plan.animate.played, "{n} position", "{n} positions"), `${plan.animate.total_ms} ms`,
+      `${plan.animate.size[0]}×${plan.animate.size[1]}`, tn(doc.layers.length, "{n} layer", "{n} layers")].join(" · ")
+    : tn(stage.count, "{n} frame", "{n} frames");
   return (
-    <StageHead title="compose" count={count} folder={stage.input}
-      actions={<button class="btn filled" disabled={!plan} onClick={onSave}>save composed animation</button>}>
-      {animations.length > 0 && <Select label={`on ${sheet} ›`} title="the sheet animation the layers ride"
+    <StageHead title={t("compose")} count={count} folder={stage.input}
+      actions={<button class="btn filled" disabled={!plan} onClick={onSave}>{t("save composed animation")}</button>}>
+      {animations.length > 0 && <Select label={`on ${sheet} ›`} title={t("the sheet animation the layers ride")}
         value={data.base.animation} options={animations.map((a) => [a.name, a.name, pace(a)])}
         onChange={(e) => commit({ ...doc, base: e.currentTarget.value })} />}
     </StageHead>
@@ -205,21 +204,21 @@ function ComposeKnobs({ composed, data, sheet, layout, onStep }: ComposeKnobsPro
   const on = data.base.animation;
   const chosen = data.base.animations.find((a) => a.name === on) || null;
   const heldCount = Object.keys(holds).filter((p) => Number(p) < (layout ? layout.length : 0)).length;
-  const heldNote = heldCount ? <> · <span class="compose-held">{plural(heldCount, "position")} held here</span></> : null;
+  const heldNote = heldCount ? <> · <span class="compose-held">{tn(heldCount, "{n} position held here", "{n} positions held here")}</span></> : null;
   const set = <N extends keyof ComposeKnobs>(name: N, value: ComposeKnobs[N]) => setKnob(name, value);
   return (
     <div class="knobs">
-      <Select label="format" value={knobs.format} options={["gif", "apng", "webp"]}
+      <Select label={t("format")} value={knobs.format} options={["gif", "apng", "webp"]}
         onChange={(e) => set("format", e.currentTarget.value)} />
       {chosen
-        ? <div class="compose-timing">timing <b>{on}'s own · {pace(chosen)} · {chosen.loop ? `plays ${chosen.loop + 1}×` : "loops"}</b>{heldNote}
-            {onStep && <button class="btn text small" onClick={() => onStep("animate")}>change it on the sheet →</button>}</div>
+        ? <div class="compose-timing">{t("timing")} <b>{t("{name}'s own", { name: on })} · {pace(chosen)} · {chosen.loop ? t("plays {n}×", { n: chosen.loop + 1 }) : t("loops")}</b>{heldNote}
+            {onStep && <button class="btn text small" onClick={() => onStep("animate")}>{t("change it on the sheet →")}</button>}</div>
         : <OwnTiming knobs={knobs} set={set} sheet={sheet} heldNote={heldNote} onStep={onStep} />}
-      <NumberField label="scale" step="0.1" value={knobs.scale} placeholder="1"
+      <NumberField label={t("scale")} step="0.1" value={knobs.scale} placeholder="1"
         onInput={(e) => set("scale", e.currentTarget.value)} />
-      <Select label="resample" value={knobs.resample} options={["nearest", "bilinear", "bicubic"]}
+      <Select label={t("resample")} value={knobs.resample} options={["nearest", "bilinear", "bicubic"]}
         onChange={(e) => set("resample", e.currentTarget.value)} />
-      <TextField label="background" value={knobs.background}
+      <TextField label={t("background")} value={knobs.background}
         onInput={(e) => set("background", e.currentTarget.value)} />
     </div>
   );
@@ -235,14 +234,14 @@ function OwnTiming({ knobs, set, sheet, heldNote, onStep }: OwnTimingProps): JSX
   const isChecked = (event: Event) => (event.currentTarget as HTMLInputElement).checked;
   return (
     <>
-      <NumberField label="fps" min="0.1" step="0.5" value={knobs.fps}
+      <NumberField label={t("fps")} min="0.1" step="0.5" value={knobs.fps}
         onInput={(e) => set("fps", e.currentTarget.value)} />
-      <NumberField label="loop" title="times to repeat, 0 for forever" min="0" value={knobs.loop}
+      <NumberField label={t("loop")} title={t("times to repeat, 0 for forever")} min="0" value={knobs.loop}
         onInput={(e) => set("loop", e.currentTarget.value)} />
-      <Switch label="reverse" checked={knobs.reverse} onChange={(e) => set("reverse", isChecked(e))} />
-      <Switch label="boomerang" checked={knobs.boomerang} onChange={(e) => set("boomerang", isChecked(e))} />
-      <span class="compose-timing">every frame of {sheet}, timed here{heldNote}
-        {onStep && <button class="btn text small" onClick={() => onStep("animate")}>make an animation on the sheet →</button>}</span>
+      <Switch label={t("reverse")} checked={knobs.reverse} onChange={(e) => set("reverse", isChecked(e))} />
+      <Switch label={t("boomerang")} checked={knobs.boomerang} onChange={(e) => set("boomerang", isChecked(e))} />
+      <span class="compose-timing">{t("every frame of {sheet}, timed here", { sheet })}{heldNote}
+        {onStep && <button class="btn text small" onClick={() => onStep("animate")}>{t("make an animation on the sheet →")}</button>}</span>
     </>
   );
 }
@@ -314,13 +313,13 @@ function PreviewCard({ editor, composed, data, stage }: PreviewProps): JSX.Eleme
         {layout && <HoldField position={position} held={holds.holds[String(position)] ?? null} own={holds.ownMs(position)}
           onHold={(ms) => holds.hold(position, ms, `hold-${position}`)} />}
         <Pills label="" value={view.tool} options={[["move", "move"], ["turn", "turn"]]} onPick={view.setTool} />
-        <Switch label="show the point" checked={view.showPoints} onChange={(e) => view.setShowPoints((e.currentTarget as HTMLInputElement).checked)} />
+        <Switch label={t("show the point")} checked={view.showPoints} onChange={(e) => view.setShowPoints((e.currentTarget as HTMLInputElement).checked)} />
       </div>
       <p class="note compose-hint">{layer
         ? layer.lock
           ? t("{name} is locked: unlock it in the layers to move it here", { name: nameOf(layer) })
-          : "drag to move it on this frame (or turn it, with the turn tool) · arrows nudge, shift 5 px · Del follows the hand again · ctrl+d copies the previous frame · h holds this position twice as long, shift+h lets it go"
-        : "add a layer, or drop a picture here, to begin · h holds this position twice as long, shift+h lets it go"}</p>
+          : t("drag to move it on this frame (or turn it, with the turn tool) · arrows nudge, shift 5 px · Del follows the hand again · ctrl+d copies the previous frame · h holds this position twice as long, shift+h lets it go")
+        : t("add a layer, or drop a picture here, to begin · h holds this position twice as long, shift+h lets it go")}</p>
       {notes.length ? <div class="notes">{notes.map((note) => <p class="note">{note}</p>)}</div> : null}
     </div>
   );
@@ -333,7 +332,7 @@ function PreviewLabel({ view, layer, doc, format }: PreviewLabelProps): JSX.Elem
   const { solo, setSolo } = view;
   const soloName = solo === BASE ? t("base") : solo && nameOf(doc.find((l) => l.id === solo) || { id: solo });
   return (
-    <div class="card-label">preview · {format}{layer ? ` · ${t("{name} selected", { name: nameOf(layer) })}` : ""}
+    <div class="card-label">{t("preview · {format}", { format })}{layer ? ` · ${t("{name} selected", { name: nameOf(layer) })}` : ""}
       {soloName && <> · <span class="compose-solo">{t("showing only {name}", { name: soloName })}</span>
         <button type="button" class="btn text small" onClick={() => setSolo(null)}>{t("show all")}</button></>}</div>
   );
@@ -344,7 +343,7 @@ type InspectorCardProps = { editor: Editor; data: ComposeData; sheet: string };
 // The selected layer's inspector, or what selecting one does.
 function InspectorCard({ editor, data, sheet }: InspectorCardProps): JSX.Element {
   const { layer, row, view, playback, placing, sources } = editor;
-  if (!layer) return <p class="note">Select a layer to set where it is held and how it moves.</p>;
+  if (!layer) return <p class="note">{t("Select a layer to set where it is held and how it moves.")}</p>;
   const { position } = playback;
   const at = layer.pin[String(position)];
   const count = framesOf(layer, data.sets.find((s) => s.name === layer.set) || { count: 1 });

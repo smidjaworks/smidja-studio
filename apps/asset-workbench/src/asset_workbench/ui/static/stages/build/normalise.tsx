@@ -15,10 +15,11 @@ import { Check, Segmented } from "../../ui/toggles.js";
 import { Select } from "../../ui/select.js";
 import { NumberField } from "../../ui/fields.js";
 import * as api from "../../lib/api.js";
-import { pad, plural } from "../../lib/format.js";
+import { pad } from "../../lib/format.js";
 import { useAnswer } from "../../lib/hooks.js";
 import { toggled } from "../../lib/collections.js";
 import { percent } from "./sizes.js";
+import { t, tn } from "../../lib/i18n.js";
 
 const CELL = 96; // px: the height one frame is drawn at in the strips
 
@@ -39,10 +40,10 @@ export type CharacterKnobs = {
 type Knobs = Omit<CharacterKnobs, "target" | "grow"> & { which: Which; grow: boolean };
 type Standing = { name: string; height: number };
 
-const ANCHORS: [Anchor, string][] = [["feet", "feet"], ["centre", "centre"], ["top", "top"]];
-const RESAMPLES: Choice[] = [
-  { value: "nearest", label: "nearest (pixel art)" },
-  { value: "smooth", label: "smooth (Lanczos)" },
+const anchors = (): [Anchor, string][] => [["feet", t("feet")], ["centre", t("centre")], ["top", t("top")]];
+const resamples = (): Choice[] => [
+  { value: "nearest", label: t("nearest (pixel art)") },
+  { value: "smooth", label: t("smooth (Lanczos)") },
 ];
 
 // Where the box's anchor line is in a frame, for the anchor in force.
@@ -70,7 +71,7 @@ function Figure({ index, frame, survey, revision, after, isBare = false }: Figur
     ? `transform-origin:${centre * ratio}px ${anchorAt * ratio}px;transform:translateY(${(survey.line - anchorAt) * ratio}px) scale(${scale});`
     : "";
   const src = api.build.editSourceUrl(index, Math.min(640, survey.cell[0]), revision);
-  const img = <img src={src} alt={`frame ${index + 1}, ${frame.height} px`} draggable={false}
+  const img = <img src={src} alt={t("frame {n}, {height} px", { n: index + 1, height: frame.height })} draggable={false}
     style={`width:${survey.cell[0] * ratio}px;height:${CELL}px;${move}`} />;
   return isBare
     ? img
@@ -86,7 +87,7 @@ function Strip({ label, survey, revision, after, isOnion }: StripProps): JSX.Ele
   return (
     <div class="norm-row">
       <span class="norm-label">{label}</span>
-      <div class={"norm-strip" + (isOnion ? " onion" : "")} aria-label={`${label}, feet aligned`}>
+      <div class={"norm-strip" + (isOnion ? " onion" : "")} aria-label={t("{label}, feet aligned", { label })}>
         {isOnion ? <div class="norm-fig" style={`width:${width}px;height:${CELL}px`}>{figures}</div> : figures}
         <span class="norm-line" style={`top:${survey.line * (CELL / survey.cell[1])}px`}></span>
       </div>
@@ -166,18 +167,19 @@ export function NormaliseDialog(props: NormaliseDialogProps): JSX.Element {
   const { survey, changing } = state;
   const goal = survey ? survey.median : "?";
   return (
-    <Dialog label="normalise character size" size="large" locked={busy} onClose={onClose} className="norm-dialog">
+    <Dialog label={t("normalise character size")} size="large" locked={busy} onClose={onClose} className="norm-dialog">
       <DialogHeader onClose={onClose} disabled={busy}
-        title={<>normalise character size <span class="hint norm-sub">{frames.length} frames · opens from the size strip and from “this set”</span></>} />
+        title={<>{t("normalise character size")} <span class="hint norm-sub">{tn(frames.length, "{n} frame · opens from the size strip and from “this set”",
+          "{n} frames · opens from the size strip and from “this set”")}</span></>} />
       <div class="dialog-body norm-body">
         <NormaliseSide state={state} standing={props.standing} goal={goal} />
         <NormaliseMain state={state} revision={props.revision} goal={goal} />
       </div>
       <div class="dialog-footer">
-        <span class="hint norm-foot">makes a new linked frame set at {goal} px; the original stays, as with resize and remove background.</span>
-        <button type="button" class="btn text" onClick={onClose}>cancel</button>
+        <span class="hint norm-foot">{t("makes a new linked frame set at {goal} px; the original stays, as with resize and remove background.", { goal })}</span>
+        <button type="button" class="btn text" onClick={onClose}>{t("cancel")}</button>
         <button type="button" class="btn filled" disabled={busy || !survey || !changing}
-          onClick={() => onNormalise(state.sent).catch(() => {})}>{busy ? "normalising…" : `normalise ${plural(changing, "frame")} · new set`}</button>
+          onClick={() => onNormalise(state.sent).catch(() => {})}>{busy ? t("normalising…") : tn(changing, "normalise {n} frame · new set", "normalise {n} frames · new set")}</button>
       </div>
     </Dialog>
   );
@@ -190,28 +192,28 @@ function NormaliseSide({ state, standing, goal }: NormaliseSideProps): JSX.Eleme
   const { knobs, set, survey } = state;
   const cell = survey && survey.cell;
   const standingTarget: [Which, string][] = standing ? [["standing", `${standing.name} ${standing.height}`]] : [];
-  const targets: [Which, string][] = [["median", "set median"], ...standingTarget, ["custom", "custom"]];
+  const targets: [Which, string][] = [["median", t("set median")], ...standingTarget, ["custom", t("custom")]];
   return (
     <div class="norm-side">
-      <div class="cap">target</div>
-      <Segmented label="target" wide value={knobs.which} options={targets} onChange={(which: Which) => set({ which })} />
+      <div class="cap">{t("target")}</div>
+      <Segmented label={t("target")} wide value={knobs.which} options={targets} onChange={(which: Which) => set({ which })} />
       {knobs.which === "custom"
-        ? <NumberField label="height" unit="px" min="1" max="4096" value={knobs.height}
+        ? <NumberField label={t("height")} unit="px" min="1" max="4096" value={knobs.height}
             onInput={(e) => set({ height: e.currentTarget.value })} />
         : knobs.which === "standing"
         // "standing" is offered only when there is a standing height
-        ? <p class="hint">{standing!.name}'s standing height from the catalog. Every set of that character lands on the same number.</p>
-        : <p class="hint">the median of the frames that have a character in them: {goal} px</p>}
-      <div class="cap">place</div>
-      <Segmented label="anchor" wide value={knobs.anchor} options={ANCHORS} onChange={(anchor: Anchor) => set({ anchor })} />
-      <NumberField label="flag past" unit="%" min="1" max="100" value={knobs.flag}
-        title="a frame this far from the target is rescaled"
+        ? <p class="hint">{t("{name}'s standing height from the catalog. Every set of that character lands on the same number.", { name: standing!.name })}</p>
+        : <p class="hint">{t("the median of the frames that have a character in them: {goal} px", { goal })}</p>}
+      <div class="cap">{t("place")}</div>
+      <Segmented label={t("anchor")} wide value={knobs.anchor} options={anchors()} onChange={(anchor: Anchor) => set({ anchor })} />
+      <NumberField label={t("flag past")} unit="%" min="1" max="100" value={knobs.flag}
+        title={t("a frame this far from the target is rescaled")}
         onInput={(e) => set({ flag: e.currentTarget.value })} />
-      <Select label="resample" value={knobs.resample} options={RESAMPLES}
+      <Select label={t("resample")} value={knobs.resample} options={resamples()}
         onChange={(e) => set({ resample: e.currentTarget.value as Resample })} /* the options are the Resample values */ />
-      <Check label={cell ? `grow the cell to fit the largest (now ${cell[0]}×${cell[1]})` : "grow the cell to fit the largest"}
+      <Check label={cell ? t("grow the cell to fit the largest (now {width}×{height})", { width: cell[0], height: cell[1] }) : t("grow the cell to fit the largest")}
         checked={knobs.grow} onChange={(e) => set({ grow: (e.currentTarget as HTMLInputElement).checked })} /* its change comes from its checkbox */ />
-      <p class="hint">Frames inside the band keep their pixels. Ticking a row forces it either way, which is how a crouch stays short.</p>
+      <p class="hint">{t("Frames inside the band keep their pixels. Ticking a row forces it either way, which is how a crouch stays short.")}</p>
     </div>
   );
 }
@@ -226,15 +228,15 @@ function NormaliseMain({ state, revision, goal }: NormaliseMainProps): JSX.Eleme
   return (
     <div class="norm-main">
       <div class="norm-bar">
-        <span class="cap">before and after, feet aligned</span>
-        <Segmented label="view" value={view} options={[["side", "side by side"], ["onion", "onion skin"]]} onChange={setView} />
+        <span class="cap">{t("before and after, feet aligned")}</span>
+        <Segmented label={t("view")} value={view} options={[["side", t("side by side")], ["onion", t("onion skin")]]} onChange={setView} />
       </div>
       {drawn
         ? <div class="norm-strips">
-            <Strip label="before" survey={drawn} revision={revision} after={false} isOnion={isOnion} />
-            <Strip label="after" survey={drawn} revision={revision} after={true} isOnion={isOnion} />
+            <Strip label={t("before")} survey={drawn} revision={revision} after={false} isOnion={isOnion} />
+            <Strip label={t("after")} survey={drawn} revision={revision} after={true} isOnion={isOnion} />
           </div>
-        : <Loading inline>measuring the frames…</Loading>}
+        : <Loading inline>{t("measuring the frames…")}</Loading>}
       {survey && <FrameTable state={state} survey={survey} goal={goal} />}
     </div>
   );
@@ -247,8 +249,8 @@ function FrameTable({ state, survey, goal }: FrameTableProps): JSX.Element {
   const { isApplied, toggle } = state;
   const goalPx = Number(goal); // the survey has answered, so the goal is its median
   return (
-    <table class="norm-table" aria-label="frames">
-      <thead><tr><th>frame</th><th>height</th><th>vs {goal} px</th><th>scale</th><th class="norm-apply">apply</th></tr></thead>
+    <table class="norm-table" aria-label={t("frames")}>
+      <thead><tr><th>{t("frame")}</th><th>{t("height")}</th><th>{t("vs {goal} px", { goal })}</th><th>{t("scale")}</th><th class="norm-apply">{t("apply")}</th></tr></thead>
       <tbody>
         {survey.frames.map((frame, i) => {
           const scale = survey.scales ? survey.scales[i] : null;
@@ -256,8 +258,8 @@ function FrameTable({ state, survey, goal }: FrameTableProps): JSX.Element {
             <td class="mono">{pad(i + 1, 3)}</td>
             <td class="mono">{frame.height} px</td>
             <td><span class={"badge" + (frame.off ? " warn" : "")}>{percent((frame.height - goalPx) / goalPx)}</span></td>
-            <td class="mono muted">{scale != null ? "×" + scale.toFixed(2) : isApplied(i) ? "…" : "kept"}</td>
-            <td class="norm-apply"><Check ariaLabel={`rescale frame ${i + 1}`}
+            <td class="mono muted">{scale != null ? "×" + scale.toFixed(2) : isApplied(i) ? "…" : t("kept")}</td>
+            <td class="norm-apply"><Check ariaLabel={t("rescale frame {n}", { n: i + 1 })}
               checked={isApplied(i)} onChange={() => toggle(i)} /></td>
           </tr>;
         })}

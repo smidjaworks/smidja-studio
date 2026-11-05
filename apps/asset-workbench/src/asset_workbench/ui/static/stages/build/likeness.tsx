@@ -18,6 +18,7 @@ import { describeOption } from "../../shared/pipeline_kind.js";
 import * as api from "../../lib/api.js";
 import { Thumb } from "../../shared/thumb.js";
 import { toggled } from "../../lib/collections.js";
+import { t, tn } from "../../lib/i18n.js";
 
 const MIN = 3;
 const MAX = 32;
@@ -49,7 +50,7 @@ export function useLikeness(set: string | null) {
 
   const run = (indices: number[], workflow: string) => {
     setRunning(true);
-    return track("checking likeness", (id: string) => api.build.likeness({ indices, workflow: workflow || null }, id), { stage: "likeness" })
+    return track(t("checking likeness"), (id: string) => api.build.likeness({ indices, workflow: workflow || null }, id), { stage: "likeness" })
       .then((data: Answer<"checkFrameLikeness">) => {
         if ("cancelled" in data) return;
         setResult(data);
@@ -62,7 +63,7 @@ export function useLikeness(set: string | null) {
 
   const odd = result ? result.odd.filter((frame) => !fine.includes(frame.index)) : [];
   const marks: Record<number, FrameMark> | null = odd.length
-    ? Object.fromEntries(odd.map((frame) => [frame.index, { text: "odd", title: frame.reason }]))
+    ? Object.fromEntries(odd.map((frame) => [frame.index, { text: t("odd"), title: frame.reason }]))
     : null;
   const only = filter === "odd" && odd.length ? odd.map((frame) => frame.index) : null;
   return {
@@ -81,11 +82,18 @@ function useDescribePipelines() {
   return { pipelines, workflow, setWorkflow };
 }
 
+// The check button's words: again or not, and how many frames go in (none while it cannot run).
+function checkLabel(isAgain: boolean, count: number | null, isPicked: boolean): string {
+  if (count == null) return isAgain ? t("check again") : t("check likeness");
+  if (isAgain) return isPicked ? t("check again · {n} picked", { n: count }) : t("check again · {n} frames", { n: count });
+  return isPicked ? t("check likeness of {n} picked", { n: count }) : t("check likeness of {n} frames", { n: count });
+}
+
 // Why the check cannot run yet, or "".
 function blockedBy(count: number, pipelines: Pipelines | null): string {
-  if (pipelines !== null && pipelines.length === 0) return "no describe pipeline is set up; import one on the pipeline step";
-  if (count > MAX) return `pick at most ${MAX} frames to check`;
-  if (count < MIN) return `there must be at least ${MIN} frames to compare`;
+  if (pipelines !== null && pipelines.length === 0) return t("no describe pipeline is set up; import one on the pipeline step");
+  if (count > MAX) return t("pick at most {n} frames to check", { n: MAX });
+  if (count < MIN) return t("there must be at least {n} frames to compare", { n: MIN });
   return "";
 }
 
@@ -107,15 +115,15 @@ export function LikenessBar({ frames, selected, setSelected }: LikenessBarProps)
   const progress = job && job.running ? jobLine(job) : "";
 
   return (
-    <div class="likeness" role="region" aria-label="likeness">
+    <div class="likeness" role="region" aria-label={t("likeness")}>
       <div class="likeness-row">
         <button type="button" class="btn tonal small" disabled={running || !!why} title={why}
           onClick={() => like.run(indices, workflow)}>
-          {result ? "check again" : "check likeness"}{why ? "" : `${result ? " ·" : " of"} ${indices.length} ${isPicked ? "picked" : "frames"}`}</button>
-        {pipelines && pipelines.length > 1 && <Select label="describe pipeline" value={workflow} disabled={running}
+          {checkLabel(!!result, why ? null : indices.length, isPicked)}</button>
+        {pipelines && pipelines.length > 1 && <Select label={t("describe pipeline")} value={workflow} disabled={running}
           options={pipelines.map(describeOption)} onChange={(e) => setWorkflow(e.currentTarget.value)} />}
-        {running && <><span class="hint">{progress || "describing the frames…"}</span>
-          <button type="button" class="btn text small" onClick={() => cancel()}>stop</button></>}
+        {running && <><span class="hint">{progress || t("describing the frames…")}</span>
+          <button type="button" class="btn text small" onClick={() => cancel()}>{t("stop")}</button></>}
         {!running && result && <LikenessSummary like={like} result={result} count={frames.length} />}
       </div>
       {!running && filter === "odd" && odd.length > 0 && <div class="likeness-cards">
@@ -133,12 +141,12 @@ function LikenessSummary({ like, result, count }: LikenessSummaryProps): JSX.Ele
   const { odd, filter, setFilter } = like;
   return (
     <>
-      <Segmented className="likeness-filter" label="show" value={filter} onChange={setFilter} options={[
-        { value: "all", label: `all ${count}` },
-        { value: "odd", label: `odd ones out ${odd.length}`, disabled: !odd.length }]} />
+      <Segmented className="likeness-filter" label={t("show")} value={filter} onChange={setFilter} options={[
+        { value: "all", label: t("all {n}", { n: count }) },
+        { value: "odd", label: t("odd ones out {n}", { n: odd.length }), disabled: !odd.length }]} />
       <span class="hint">{odd.length
-        ? `${odd.length} of ${result.checked.length} checked look${odd.length === 1 ? "s" : ""} different from the rest`
-        : `the ${result.checked.length} checked look like the same character`}{result.agree ? ` · they agree on ${result.agree}` : ""}</span>
+        ? tn(odd.length, "{n} of {checked} checked looks different from the rest", "{n} of {checked} checked look different from the rest", { checked: result.checked.length })
+        : t("the {n} checked look like the same character", { n: result.checked.length })}{result.agree ? " · " + t("they agree on {what}", { what: result.agree }) : ""}</span>
     </>
   );
 }
@@ -149,17 +157,17 @@ type OddCardProps = { frame: OddFrame; selected: Selected; setSelected: SetSelec
 function OddCard({ frame, selected, setSelected, onFine }: OddCardProps): JSX.Element {
   const isPicked = selected.has(frame.index);
   return (
-    <div class="likeness-card" role="group" aria-label={`frame ${frame.index + 1}`}>
+    <div class="likeness-card" role="group" aria-label={t("frame {n}", { n: frame.index + 1 })}>
       <Thumb src={api.build.pickThumbUrl(frame.index, 96)} alt={frame.name} lazy={false} />
       <div class="likeness-text">
-        <b>#{frame.index + 1} looks different from the rest</b>
-        <span>{frame.reason || "the model did not say why"}</span>
+        <b>{t("#{n} looks different from the rest", { n: frame.index + 1 })}</b>
+        <span>{frame.reason || t("the model did not say why")}</span>
       </div>
-      <button type="button" class="btn text small" onClick={onFine}>it is fine</button>
+      <button type="button" class="btn text small" onClick={onFine}>{t("it is fine")}</button>
       <button type="button" class="btn filled small" disabled={!isPicked}
-        title={isPicked ? "" : "it is not picked"}
+        title={isPicked ? "" : t("it is not picked")}
         onClick={() => setSelected((now) => toggled(now, frame.index, false))}>
-        {isPicked ? "unpick it" : "not picked"}</button>
+        {isPicked ? t("unpick it") : t("not picked")}</button>
     </div>
   );
 }

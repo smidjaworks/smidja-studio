@@ -10,13 +10,14 @@ import { TextField } from "../../ui/fields.js";
 import * as api from "../../lib/api.js";
 import { usePref } from "../../lib/prefs.js";
 import { useAction } from "../../ui/action.js";
+import { t, tw, w } from "../../lib/i18n.js";
 
 type Flip = BodyOf<"mirrorFrameSet">["flip"];
 
 // Each flip: its id, its label, and the suffix the suggested name takes.
 const FLIPS: [Flip, string, string][] = [
-  ["horizontal", "left ↔ right", "-left"],
-  ["vertical", "upside down", "-flipped"],
+  ["horizontal", w("left ↔ right"), "-left"],
+  ["vertical", w("upside down"), "-flipped"],
 ];
 
 const suffixOf = (flip: Flip): string => FLIPS.find(([id]) => id === flip)![2]; // every Flip is in FLIPS
@@ -50,24 +51,23 @@ export function MirrorSheet({ set, taken, onClose, onDone }: MirrorSheetProps): 
   const make = () => run(() => api.build.mirror({ name: name.trim(), flip, mode: isClash && replace ? "replace" : "new" }), { onDone });
 
   return (
-    <Dialog label="mirrored copy" locked={busy} onClose={onClose}>
-      <DialogHeader title={`a mirrored copy of ${set}`} onClose={onClose} />
+    <Dialog label={t("mirrored copy")} locked={busy} onClose={onClose}>
+      <DialogHeader title={t("a mirrored copy of {set}", { set })} onClose={onClose} />
       <div class="dialog-body mirror-body">
-        <Segmented label="flip" value={flip} onChange={(id: Flip) => choose(id)}
-          options={FLIPS.map(([id, label]) => [id, label])} />
-        <TextField label="new frame set" title="the mirrored copy's name" value={name}
+        <Segmented label={t("flip")} value={flip} onChange={(id: Flip) => choose(id)}
+          options={FLIPS.map(([id, label]) => [id, tw(label)])} />
+        <TextField label={t("new frame set")} title={t("the mirrored copy's name")} value={name}
           onInput={(e) => type(e.currentTarget.value)} />
-        {isClash && <Switch label={`replace the set called ${name.trim()}`}
-          title="the old set stays until the new one is complete"
+        {isClash && <Switch label={t("replace the set called {name}", { name: name.trim() })}
+          title={t("the old set stays until the new one is complete")}
           checked={replace} onChange={(e) => setReplace((e.currentTarget as HTMLInputElement).checked)} />}
-        <p class="hint">Every frame is flipped and keeps its render, seed, prompt and marks. The copy
-          opens with picks, cutouts and sheets of its own; {set} is left as it is.</p>
+        <p class="hint">{t("Every frame is flipped and keeps its render, seed, prompt and marks. The copy opens with picks, cutouts and sheets of its own; {set} is left as it is.", { set })}</p>
       </div>
       <div class="dialog-footer">
-        <button type="button" class="btn text" onClick={onClose}>cancel</button>
+        <button type="button" class="btn text" onClick={onClose}>{t("cancel")}</button>
         <button type="button" class="btn filled" disabled={busy || !name.trim() || (isClash && !replace)}
-          title={isClash && !replace ? "that name is taken; pick another or replace it" : ""}
-          onClick={make}>{busy ? "mirroring…" : `make ${name.trim() || "it"}`}</button>
+          title={isClash && !replace ? t("that name is taken; pick another or replace it") : ""}
+          onClick={make}>{busy ? t("mirroring…") : name.trim() ? t("make {name}", { name: name.trim() }) : t("make it")}</button>
       </div>
     </Dialog>
   );

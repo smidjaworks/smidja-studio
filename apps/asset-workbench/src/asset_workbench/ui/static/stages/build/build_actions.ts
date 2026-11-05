@@ -3,8 +3,9 @@
 
 import * as api from "../../lib/api.js";
 import { useCommands } from "../../lib/commands.js";
-import { IMPORTS, SAVED, THIS_SET } from "./build_setbar.js";
+import { SAVED, THIS_SET, imports } from "./build_setbar.js";
 import type { BuildBase } from "./build.js";
+import { t } from "../../lib/i18n.js";
 
 // What a derive made, said in the banner: its new size, or its height and how many were rescaled.
 // (The answer's resize and normalise are open objects in the schema; these are their fields.)
@@ -12,9 +13,9 @@ function derivedSize(built: Answer<"deriveFrameSet">): string {
   const resize = built.resize as { to: number[] } | null;
   const normalise = built.normalise as { median: number; scales: (number | null)[] } | null;
   return resize
-    ? ` at ${resize.to[0]}×${resize.to[1]}`
+    ? t(" at {width}×{height}", { width: resize.to[0], height: resize.to[1] })
     : normalise
-    ? ` at ${normalise.median} px tall (${normalise.scales.filter((scale) => scale != null).length} rescaled)`
+    ? t(" at {median} px tall ({n} rescaled)", { median: normalise.median, n: normalise.scales.filter((scale) => scale != null).length })
     : "";
 }
 
@@ -24,7 +25,7 @@ export function setActions(build: BuildBase) {
   const failed = (error: unknown) => showBanner.error(error as Error); // what an api call throws
   const addNewer = () => api.build.make({ render_ids: newer, name: state!.active!, mode: "add" } as BodyOf<"buildFrameSet">) // the bar offers it only on an open set; the order has the server's default
     .then((result) => {
-      showBanner.done(`added ${newer.length} to ${result.name}: now ${result.frames.length} frames`);
+      showBanner.done(t("added {n} to {set}: now {count} frames", { n: newer.length, set: result.name, count: result.frames.length }));
       sheets.setAdded((count: number) => count + 1);
       reread();
     }).catch(failed);
@@ -33,7 +34,7 @@ export function setActions(build: BuildBase) {
   const derive = (body: BodyOf<"deriveFrameSet">) => api.build.derive(body).then((built) => {
     const notes = built.notes && built.notes.length ? ` · ${built.notes.join("; ")}` : "";
     const from = built.source!.set; // a derived set always names the one it was made from
-    showBanner.done(`made ${built.name}${derivedSize(built)} from ${from}; ${from} is unchanged${notes}`);
+    showBanner.done(t("made {name}{size} from {from}; {from} is unchanged", { name: built.name, size: derivedSize(built), from }) + notes);
     reread();
     return built;
   });
@@ -59,7 +60,7 @@ function duplicate({ state, showBanner, reread }: BuildBase, failed: (error: unk
   for (let count = 2; taken.has(copy); count++) copy = `${open.active}-copy-${count}`;
   api.build.duplicate({ name: copy }).then((built) => {
     const from = built.source!.set; // a copy always names the set it copied
-    showBanner.done(`made ${built.name}: a copy of ${from}; ${from} is unchanged`);
+    showBanner.done(t("made {name}: a copy of {from}; {from} is unchanged", { name: built.name, from }));
     reread();
   }).catch(failed);
 }
@@ -72,7 +73,7 @@ function assignSaved({ props, state, showBanner, sheets }: BuildBase, failed: (e
     const saved = answer.entries.filter((entry) => entry.kind === kind && entry.exists !== false && (entry.provenance || {}).set === active)
       .sort((a, b) => String(b.created).localeCompare(String(a.created)))[0];
     if (saved) sheets.setAssigning(saved);
-    else showBanner(`save the ${kind} first: nothing from ${active} is in assets yet`);
+    else showBanner(t("save the sheet first: nothing from {set} is in assets yet", { set: active }));
   }).catch(failed);
 }
 
@@ -80,12 +81,12 @@ function assignSaved({ props, state, showBanner, sheets }: BuildBase, failed: (e
 export function useBuildCommands({ props, state }: BuildBase, { thisSet, importFrom }: Pick<ReturnType<typeof setActions>, "thisSet" | "importFrom">) {
   const active = state && state.active;
   const activeSet = state && state.sets.find((set) => set.name === state.active);
-  useCommands(active ? `on ${active}` : "frames", active
+  useCommands(active ? t("on {set}", { set: active }) : t("frames"), active
     ? [
       ...THIS_SET(active, !!(activeSet && activeSet.external), props.name)
         .flatMap((item) => (item === "divider" ? [] : [item]))
-        .map((item) => ({ id: item.id, label: item.label, detail: "this set · " + item.desc, disabled: item.disabled, run: () => thisSet(item.id) })),
-      ...IMPORTS.map((item) => ({ id: "import:" + item.id, label: "import " + item.label, detail: "+ import… · " + item.desc, run: () => importFrom(item.id) })),
+        .map((item) => ({ id: item.id, label: item.label, detail: t("this set · {what}", { what: item.desc }), disabled: item.disabled, run: () => thisSet(item.id) })),
+      ...imports().map((item) => ({ id: "import:" + item.id, label: t("import {what}", { what: item.label }), detail: t("+ import… · {what}", { what: item.desc }), run: () => importFrom(item.id) })),
     ]
     : []);
 }
