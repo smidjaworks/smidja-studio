@@ -14,20 +14,20 @@ from comfy_batch import media_of
 from sprite_workbench.web.errors import Invalid, Missing
 from workbench_events import Described
 
-from ...services.comfy_service import ComfyService
-from ...services.describe_service import (
+from ....services.comfy_service import ComfyService
+from ....services.describe_service import (
     DescribeService,
     chosen_pipeline,
     describe_pipeline,
     text_workflows,
 )
-from ...services.gallery_service import GalleryService
-from ...services.progress import ProgressBoard
-from ...services.references import resolve_reference, store_reference
-from ...services.settings_service import SettingsService
-from ...services.thumbs_cache import ThumbCache
-from ...studio import Studio
-from ..deps import (
+from ....services.gallery_service import GalleryService
+from ....services.progress import ProgressBoard
+from ....services.references import resolve_reference, store_reference
+from ....services.settings_service import SettingsService
+from ....services.thumbs_cache import ThumbCache
+from ....studio import Studio
+from ....web.deps import (
     get_comfy,
     get_describe,
     get_gallery,
@@ -37,8 +37,8 @@ from ..deps import (
     get_thumb_cache,
     progress_id,
 )
-from ..imaging import image_response, thumb_response
-from ..wire import MAX_UPLOAD_BYTES, Upload
+from ....web.imaging import image_response, thumb_response
+from ....web.wire import MAX_UPLOAD_BYTES, Upload
 
 router = APIRouter()
 

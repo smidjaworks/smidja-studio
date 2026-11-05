@@ -17,19 +17,15 @@ from comfy_batch import load_workflow, media_of
 from sprite_workbench.web.errors import Gone, Invalid
 from workbench_events import Deleted
 
-from ... import model_prompts
-from ...exports.bundle import contact_sheet, export_folder, export_zip
-from ...features.catalog.catalog_service import CatalogService
-from ...services.backgrounds import BackgroundCheck
-from ...services.character_use import CharacterUse, resolved_body
-from ...services.comfy_service import ComfyService
-from ...services.gallery_service import GalleryService
-from ...services.media_knobs import media_knobs
-from ...services.palette_use import PaletteUse, extract
-from ...services.references import resolve_reference, store_reference
-from ...services.thumbs_cache import ThumbCache
-from ...studio import Studio
-from ..deps import (
+from .... import model_prompts
+from ....exports.bundle import contact_sheet, export_folder, export_zip
+from ....services.comfy_service import ComfyService
+from ....services.gallery_service import GalleryService
+from ....services.media_knobs import media_knobs
+from ....services.references import resolve_reference, store_reference
+from ....services.thumbs_cache import ThumbCache
+from ....studio import Studio
+from ....web.deps import (
     get_backgrounds,
     get_catalog,
     get_comfy,
@@ -38,9 +34,14 @@ from ..deps import (
     get_thumb_cache,
     progress_id,
 )
-from ..imaging import clip_response, frame_response, image_response, peaks_response, thumb_response
-from ..render_jobs import MoreBody, PromptsBody, QueueBody, RetryBody, prompt_texts
-from ..wire import (
+from ....web.imaging import (
+    clip_response,
+    frame_response,
+    image_response,
+    peaks_response,
+    thumb_response,
+)
+from ....web.wire import (
     MAX_UPLOAD_BYTES,
     FolderExportBody,
     IdsBody,
@@ -49,6 +50,11 @@ from ..wire import (
     attachment,
     zip_response,
 )
+from ...catalog.catalog_service import CatalogService
+from ..backgrounds import BackgroundCheck
+from ..character_use import CharacterUse, resolved_body
+from ..palette_use import PaletteUse, extract
+from ..render_jobs import MoreBody, PromptsBody, QueueBody, RetryBody, prompt_texts
 
 router = APIRouter()
 
@@ -394,10 +400,10 @@ def export_to_folder(body: FolderExportBody, studio: Studio = Depends(get_studio
 
 class CharacterQueueBody(QueueBody):
     # A catalog character to render for: its description before every prompt and/or its
-    # references as the pipeline's source pictures (see services/character_use.py).
+    # references as the pipeline's source pictures (see features/make/character_use.py).
     use_character: CharacterUse | None = None
     # A colour palette to put in the prompts, a "palette" source picture and/or snap the results to
-    # (see services/palette_use.py).
+    # (see features/make/palette_use.py).
     use_palette: PaletteUse | None = None
 
 

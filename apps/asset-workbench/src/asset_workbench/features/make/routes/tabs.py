@@ -9,9 +9,9 @@ from __future__ import annotations
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
 
-from ...services.comfy_service import ComfyService
-from ...studio import Studio
-from ..deps import get_comfy, get_studio
+from ....services.comfy_service import ComfyService
+from ....studio import Studio
+from ....web.deps import get_comfy, get_studio
 
 router = APIRouter()
 

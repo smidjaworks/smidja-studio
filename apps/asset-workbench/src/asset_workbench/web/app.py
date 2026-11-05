@@ -45,10 +45,12 @@ from ..features.frames.routes import build, build_ui, framesets
 from ..features.gallery.assets import AssetsService
 from ..features.gallery.lineage_service import LineageService
 from ..features.gallery.routes import assets, gallery, lineage, looks, tags
+from ..features.make.backgrounds import BackgroundCheck
+from ..features.make.routes import comfy, describe, generate, prompts, renders, tabs
+from ..features.make.routes import prompt_library as prompt_library_routes
 from ..features.refine.refine_steps import RefineSteps
 from ..features.refine.routes import refine
 from ..preferences import Preferences
-from ..services.backgrounds import BackgroundCheck
 from ..services.catalog_database import CatalogDatabase
 from ..services.comfy_service import ComfyService
 from ..services.describe_service import DescribeService
@@ -63,10 +65,6 @@ from ..services.thumbs_cache import ThumbCache
 from ..services.updates import Updates
 from . import errors
 from .deps import get_bench, get_build_flow, get_layers
-from .routes import comfy, describe, generate, prompts, renders, tabs
-from .routes import (
-    prompt_library as prompt_library_routes,
-)
 
 # Static's catch-all answers for everything unmatched, so it mounts last.
 ROUTERS = (

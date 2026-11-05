@@ -4,7 +4,7 @@ from pathlib import Path
 import pytest
 
 from asset_workbench import projects
-from asset_workbench.generate_stage import Busy
+from asset_workbench.features.make.generate_stage import Busy
 from asset_workbench.services.registry import Registry
 
 

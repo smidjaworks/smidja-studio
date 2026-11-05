@@ -160,7 +160,7 @@ def test_listed_images_carry_the_parameters_they_were_rendered_with(workbench):
 
 
 def test_a_reopened_project_still_lists_and_serves_its_earlier_renders(workbench):
-    from asset_workbench.generate_stage import GenerateStage
+    from asset_workbench.features.make.generate_stage import GenerateStage
 
     post_json(workbench.base, "/prompts/generate", {"anchor": "a deer", "count": 8})
     post_json(workbench.base, "/generate/queue", {"workflow": "flux.json"})

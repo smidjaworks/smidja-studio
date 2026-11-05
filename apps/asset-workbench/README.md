@@ -440,7 +440,7 @@ many images there are. Jobs run side by side: writing more prompts mid-render
 leaves the render's progress and result alone.
 
 **The render line.** Every render of a project goes into one line on the server
-(`services/render_queue.py`, `/renders`), and a thread of the project's own runs them one at a
+(`features/make/render_queue.py`, `/renders`), and a thread of the project's own runs them one at a
 time, in the order they were asked for: the Generate step's, a prompt row's, **more like this**
 and a refine round's. A render asked for while another runs waits its turn instead of being
 refused; the Generate step lists the ones waiting, each with a way off the line, and **cancel all

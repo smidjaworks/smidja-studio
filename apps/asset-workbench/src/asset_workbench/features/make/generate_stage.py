@@ -31,12 +31,12 @@ from comfy_batch import (
 from sprite_workbench.web.errors import Invalid
 from workbench_core.jsonstore import JsonFile
 
-from . import lineage
-from .busy import Busy
-from .marks import apply_marks, clean_tags, marks_of
-from .projectdir import project_file
-from .services.file_facts import file_facts
-from .services.references import resolve_reference
+from ... import lineage
+from ...busy import Busy
+from ...marks import apply_marks, clean_tags, marks_of
+from ...projectdir import project_file
+from ...services.file_facts import file_facts
+from ...services.references import resolve_reference
 from .tabs import MAIN
 
 # The index keeps the newest this many images; older run folders stay on disk.

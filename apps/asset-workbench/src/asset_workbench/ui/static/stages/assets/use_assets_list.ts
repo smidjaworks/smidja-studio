@@ -42,7 +42,7 @@ function useAssetsQuery(address: Address, revision: number, fail: (error: unknow
   };
 }
 
-// Each of this project's renders' border check (services/backgrounds.py), by render id: a busy
+// Each of this project's renders' border check (features/make/backgrounds.py), by render id: a busy
 // one keys badly in edit, so its tile says so. Asked again as the renders change.
 function useBackgrounds(all: Entry[], isHere: (item: Entry) => boolean) {
   const [backgrounds, setBackgrounds] = useState<Answer<"checkBackgrounds">["backgrounds"]>({});

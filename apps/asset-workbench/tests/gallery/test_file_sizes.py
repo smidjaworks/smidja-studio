@@ -8,7 +8,7 @@ from conftest import WORKFLOW, FakeComfyClient
 from PIL import Image
 
 from asset_workbench import gallery
-from asset_workbench.generate_stage import GenerateStage
+from asset_workbench.features.make.generate_stage import GenerateStage
 from asset_workbench.services.catalog_database import CatalogDatabase
 from asset_workbench.services.file_facts import SizeBackfill, file_facts
 from asset_workbench.services.gallery_service import GalleryService

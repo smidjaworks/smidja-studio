@@ -23,14 +23,14 @@ from workbench_events import Built, Removed
 from . import frameset, lineage, sources
 from .board import Boards
 from .events import EventLog
+from .features.make.generate_stage import GenerateStage
+from .features.make.prompts_stage import PromptsStage
+from .features.make.render_queue import RenderQueue
+from .features.make.tabs import GenerateTabs
 from .features.refine.refine_runner import RefineLoops
-from .generate_stage import GenerateStage
 from .preferences import Preferences
 from .projectdir import adopt_legacy, project_file
-from .prompts_stage import PromptsStage
 from .services import set_admin
-from .services.render_queue import RenderQueue
-from .tabs import GenerateTabs
 
 IMAGE_SUFFIXES = frameset.IMAGE_SUFFIXES
 

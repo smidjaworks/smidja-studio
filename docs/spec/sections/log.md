@@ -72,7 +72,7 @@ The marks live in `libs/workbench-audit`. The store is asset-workbench's (`audit
   | -------------------------------------------------------- | ------ | --------------------------------------------------------------------------------- |
   | `ComfyService.client()` (`COMFY_AUDITED`)                | comfy  | `queue`, `await_prompt`, `interrupt`, `upload_image` on the comfy-batch client    |
   | `LlmService.completer()`                                 | llm    | `complete` and `stream` on the prompt-forge client: model, chars in, tokens       |
-  | `RenderJobs.run` (`web/render_jobs.py`)                  | job    | each render, started and ended (`8 made`, `stopped, 3 made`), as job `<entry id>` |
+  | `RenderJobs.run` (`features/make/render_jobs.py`)                  | job    | each render, started and ended (`8 made`, `stopped, 3 made`), as job `<entry id>` |
   | `RefineLoops._step` (`features/refine/refine_runner.py`) | job    | each refine step (render, describe, improve), filed under the loop's id           |
 
   The tools themselves are never marked. The app marks the clients it hands out

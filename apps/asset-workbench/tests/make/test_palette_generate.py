@@ -7,8 +7,8 @@ from pathlib import Path
 from conftest import WORKFLOW, capture_comfy, get_json, post_json
 from PIL import Image
 
+from asset_workbench.features.make.palette_use import colour_name, palette_clause, swatch_strip
 from asset_workbench.model_prompts import render
-from asset_workbench.services.palette_use import colour_name, palette_clause, swatch_strip
 
 COLOURS = ["#b3262e", "#f0c27a", "#2e2a3b"]
 

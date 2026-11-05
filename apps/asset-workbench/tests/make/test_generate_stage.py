@@ -4,7 +4,7 @@ from pathlib import Path
 import pytest
 from conftest import WORKFLOW, FakeComfyClient
 
-from asset_workbench.generate_stage import GenerateStage
+from asset_workbench.features.make.generate_stage import GenerateStage
 
 
 def _workflow_file(tmp_path):
@@ -124,7 +124,7 @@ def test_an_indexed_image_whose_file_is_gone_is_skipped_on_load_but_stays_in_the
 
 
 def test_the_index_keeps_only_the_newest_images(tmp_path, monkeypatch):
-    monkeypatch.setattr("asset_workbench.generate_stage.MAX_IMAGES", 2)
+    monkeypatch.setattr("asset_workbench.features.make.generate_stage.MAX_IMAGES", 2)
     stage = GenerateStage(tmp_path / "project")
     for _ in range(3):
         _queue(stage, tmp_path)

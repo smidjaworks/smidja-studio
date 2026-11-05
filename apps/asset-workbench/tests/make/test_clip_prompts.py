@@ -8,7 +8,7 @@ from types import SimpleNamespace
 import pytest
 from conftest import MediaComfyClient, get_json, post_json, render
 
-from asset_workbench.web.routes import prompts as prompt_routes
+from asset_workbench.features.make.routes import prompts as prompt_routes
 
 
 def _renders(workbench, count=3):

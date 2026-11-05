@@ -16,8 +16,8 @@ from ..catalog.repository import CatalogRepository, PromptRepository
 from ..features.catalog.catalog_service import CatalogService
 from ..features.core.editors import EditorService
 from ..features.gallery.lineage_service import LineageService
+from ..features.make.backgrounds import BackgroundCheck
 from ..preferences import Preferences
-from ..services.backgrounds import BackgroundCheck
 from ..services.catalog_database import CatalogDatabase
 from ..services.comfy_service import ComfyService
 from ..services.describe_service import DescribeService
@@ -172,7 +172,7 @@ def get_studio(request: Request) -> Studio:
 def bind_renders(state, studio: Studio) -> None:
     """Give the project's render line what renders, the first time it is reached; its
     worker starts then. Cheap after that, so every route that opens the studio does it."""
-    from .render_jobs import RenderJobs  # the routes import deps; this imports what they share
+    from ..features.make.render_jobs import RenderJobs
 
     studio.renders.bind(RenderJobs(state, studio), state.progress)
 

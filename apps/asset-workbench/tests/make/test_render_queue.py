@@ -9,9 +9,9 @@ import time
 import pytest
 from conftest import capture_comfy, get_json, post_json
 
+from asset_workbench.features.make.render_queue import RenderQueue
 from asset_workbench.projectdir import state_file
 from asset_workbench.services.progress import ProgressBoard
-from asset_workbench.services.render_queue import RenderQueue
 
 
 def _prompts(workbench):

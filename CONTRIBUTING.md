@@ -57,13 +57,11 @@ the host. `--host` runs everything on the host. One file or test:
 
 `apps/asset-workbench/src/asset_workbench/` is a base (the models, the stores, the clients,
 the web plumbing: the top-level modules, `services/`, `web/`, `catalog/`, `exports/`,
-`audit/`) and the areas that stand on it. An area is moving into its own folder,
+`audit/`) and the areas that stand on it. Each area is its own folder,
 `features/<area>/`: its services at the top of it, its routes in `features/<area>/routes/`,
-and `web/app.py` mounts each area's routers from there. `frames` has moved; `core`,
-`catalog`, `gallery`, `make` and `refine` are still lists of paths in
-`tests/core/test_boundaries.py` until theirs. That test holds the import rules either way; the
-rules and the recipe for moving the next area are in `apps/asset-workbench/tests/README.md`
-(What may import what).
+and `web/app.py` mounts each area's routers from there. Every area has its folder.
+`tests/core/test_boundaries.py` holds the import rules; they, and how to add an area, are in
+`apps/asset-workbench/tests/README.md` (What may import what).
 
 What the server says to a model is a model prompt, a file under `model_prompts/` in the base
 (`docs/spec/model-prompts.md`), never a string in an area's code: a new writer adds its files

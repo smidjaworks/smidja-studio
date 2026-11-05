@@ -5,8 +5,8 @@ import json
 import pytest
 from conftest import Answers, post_json
 
+from asset_workbench.features.make.prompt_chat import edit
 from asset_workbench.model_prompts import render
-from asset_workbench.services.prompt_chat import edit
 
 PROMPT = "chibi fox girl, black kimono, small golden crown, nine fluffy tails, white background"
 

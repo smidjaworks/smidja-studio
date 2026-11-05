@@ -6,8 +6,8 @@ from __future__ import annotations
 import pytest
 from conftest import FakeCompleter
 
+from asset_workbench.features.make.motion_service import build_messages, write_motion
 from asset_workbench.model_prompts import render
-from asset_workbench.services.motion_service import build_messages, write_motion
 
 
 class Recording(FakeCompleter):

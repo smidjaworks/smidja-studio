@@ -14,9 +14,9 @@ from prompt_forge import generate_variations
 from sprite_workbench.web.errors import Invalid, error_body
 from workbench_core.jsonstore import write_atomic
 
-from .model_prompts import Render, forge_parts
-from .projectdir import state_file
-from .services.comfy_service import SEED_LIMIT
+from ...model_prompts import Render, forge_parts
+from ...projectdir import state_file
+from ...services.comfy_service import SEED_LIMIT
 
 # "No image was sent", as opposed to None, which clears it.
 KEEP = object()

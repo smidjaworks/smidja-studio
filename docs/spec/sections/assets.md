@@ -73,7 +73,7 @@ step and the library place of before are this one place.
   catalog, assign to catalog… (a kept sheet or animation), drop / restore, then a red *remove…* last; remove is offered
   only there). Every row has an icon (wand, compass, film, checklist, ✕ / undo, trash). Kept and star state,
   tags, a busy-background warning (the border is not one flat colour, so removing the background
-  will leave fringes; measured once per render by `services/backgrounds.py`).
+  will leave fringes; measured once per render by `features/make/backgrounds.py`).
 - **Tracks** (`shared/track_player.tsx`, players canvas 2026-10-23, A2 + A3). The waveform is
   drawn by the page from the track's peaks (`GET /generate/peaks/{id}`, `GET /library/peaks/{id}`;
   any other file is decoded in the browser): the part heard in the accent, the rest grey, never

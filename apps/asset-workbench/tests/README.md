@@ -109,36 +109,20 @@ pytest skips folders called that.
 `core/test_boundaries.py` reads the source with `ast` and holds the backend's import rules. Every
 module is base (the models, the stores, the clients, the web plumbing) or in one area (`catalog
 core frames gallery make refine`, the test areas, owning a file rather than testing it). An area
-that has moved is its folder, `features/<area>/` (its services, its routes under `routes/`): a
-new module goes in the folder and the test knows it. An area not moved yet is a list of paths
-in `AREAS`, and a new module of it goes in that list. Base
+is its folder, `features/<area>/` (its services, its routes under `routes/`): a new module goes
+in the folder and the test knows it. Base
 never imports an area, except the few `ROOTS` that wire them together (`web/app`, `web/deps`,
 `server`, `studio`, `__init__`); an area imports another only along an `ALLOWED` edge, which says
 why and may not close a cycle; a route never imports another route; a `_name` stays in its module.
 `uv run python tests/core/test_boundaries.py` prints how many modules each side has and the
 imports between them. `affected-tests.py` runs it for any change to the source.
 
-### Moving an area to its folder
+### A new area
 
-One area per commit, with no behaviour change and no shim left at the old path:
-
-1. `git mv` each of the area's modules (its list in `AREAS`) to
-   `src/asset_workbench/features/<area>/`: a route to `features/<area>/routes/`, the rest beside
-   it. Give `features/<area>/` and its `routes/` an `__init__.py`. Check that `git status`
-   shows every moved file (the root `.gitignore` ignores output folders only at a project's
-   top level, so `features/frames/` is tracked).
-2. Fix the relative imports in the moved files (base is now `...` from a service and `....` from
-   a route), then every importer: `web/app.py` (import the routers from the new place, keep
-   their order in `ROUTERS`, which is the order of the API schema), `web/deps.py`, other areas,
-   and the tests. A path counted from `__file__` gains a level.
-3. Delete the area's list from `AREAS`. Take its moved paths out of `SOURCE_AREAS` in
-   `scripts/affected-tests.py` unless a narrower rule there must still name them (a path in
-   `features/<area>/` maps to that area by itself).
-4. Split any moved function over about sixty lines into small, named ones, and take the moved
-   files off `ruff.toml`'s complexity baseline once they pass.
-5. Update the code maps in `docs/spec/sections/`. Check that the API did not change: the
-   operation ids come from the function names and paths, not the modules, so
-   `schemas/workbench-api`'s tests pass unchanged. Then run the whole suite (`--all`).
+Every area is its folder. A new one is a folder `features/<area>/` with an `__init__.py` that says
+what it holds (its routes under `routes/`, with their own `__init__.py`), its name in `AREA_NAMES`,
+its test folder and marker, and its `ALLOWED` edges with their reasons. A path counted from
+`__file__` is anchored on a package (`ui`), never on a count of `.parents`.
 
 ## Which one a new test belongs in
 

@@ -6,8 +6,8 @@ import json
 import pytest
 from conftest import Answers, get_json, post_json, render
 
+from asset_workbench.features.make.refine_service import build_messages, improve
 from asset_workbench.model_prompts import render as model_prompt
-from asset_workbench.services.refine_service import build_messages, improve
 
 SEEN = [[{"label": "palette", "text": "teal and grey"}, {"label": "pose", "text": "side view"}]]
 

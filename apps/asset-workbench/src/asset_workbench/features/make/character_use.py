@@ -15,9 +15,9 @@ from pydantic import BaseModel, Field, ValidationError
 
 from sprite_workbench.web.errors import Invalid
 
-from ..model_prompts import Render
+from ...model_prompts import Render
+from ...services.references import store_reference
 from .palette_use import SLOT, resolved_palette
-from .references import store_reference
 
 REF_PREFIX = "ref:"
 

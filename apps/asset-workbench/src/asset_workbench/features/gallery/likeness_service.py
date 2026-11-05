@@ -21,7 +21,7 @@ from sprite_workbench.web.errors import Invalid
 
 from ...model_prompts import Render, json_reply
 from ...services.llm_reply import reply_object
-from ...services.refine_service import MAX_LINE_TEXT, MAX_LINES
+from ..make.refine_service import MAX_LINE_TEXT, MAX_LINES
 
 MIN_FRAMES = 3
 MAX_FRAMES = 32

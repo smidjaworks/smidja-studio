@@ -165,10 +165,8 @@ site/                     the public project page: static HTML + CSS, no build
 - asset-workbench's Python is base plus areas (`catalog core frames gallery make refine`), listed
   in `tests/core/test_boundaries.py`: base never imports an area, an area imports another only
   along an `ALLOWED` edge with its reason, a route never imports another route, and nobody
-  imports a `_name`. An area that has moved is its folder, `src/asset_workbench/features/<area>/`
-  (routes under `routes/`), and a new module of it goes there; an area not moved yet is a list,
-  and a new module goes in one list (moving the next area: `tests/README.md`). What two areas
-  share moves into base.
+  imports a `_name`. An area is its folder, `src/asset_workbench/features/<area>/` (routes under
+  `routes/`), and a new module of it goes there. What two areas share moves into base.
 - Shared CLI flags keep their spelling: `-o/--output`, `--dry-run`, `--force`,
   `-q/--quiet`, `--recursive`, `--sort`.
 - Examples must be real: run the command and paste what it printed. Change a
