@@ -20,6 +20,7 @@ from .opened import (
     with_frame,
 )
 from .text import board_text
+from .workbench import boards_of
 
 # The size of what is added, as the page makes it (board_keys.ts knobs, kinds.tsx).
 NOTE_W, NOTE_H = 220, 140
@@ -33,13 +34,13 @@ def _changed(board: Opened, kept) -> Answer:
 
 
 def list_boards(args: dict, caller: Caller) -> Answer:
-    listed = caller.target.boards()
+    listed = boards_of(caller).boards()
     rows = [{"id": b["id"], "name": b["name"], "things": b["things"]} for b in listed["boards"]]
     return Answer({"active": listed["active"], "boards": rows})
 
 
 def read_board(args: dict, caller: Caller) -> Answer:
-    target = caller.target
+    target = boards_of(caller)
     board = opened(target, args.get("board"))
     listed = target.boards()
     name = next((b["name"] for b in listed["boards"] if b["id"] == board.id), "")
@@ -48,7 +49,7 @@ def read_board(args: dict, caller: Caller) -> Answer:
 
 
 def new_board(args: dict, caller: Caller) -> Answer:
-    listed = caller.target.new_board(args["name"])
+    listed = boards_of(caller).new_board(args["name"])
     name = next((b["name"] for b in listed["boards"] if b["id"] == listed["active"]), "")
     return Answer({"board": listed["active"], "name": name})
 
@@ -94,11 +95,11 @@ def add(target, board: Opened, item: dict, group: str | None, near: str | None) 
 
 
 def add_note(args: dict, caller: Caller) -> Answer:
-    board = opened(caller.target, args.get("board"))
+    board = opened(boards_of(caller), args.get("board"))
     item = {"id": new_id(board), "kind": "note", "w": NOTE_W, "h": NOTE_H, "text": args["text"]}
     if args.get("page"):
         item.update(page=True, w=PAGE_W, h=PAGE_H)
-    return add(caller.target, board, item, args.get("group"), args.get("near"))
+    return add(boards_of(caller), board, item, args.get("group"), args.get("near"))
 
 
 def add_swatch(args: dict, caller: Caller) -> Answer:
@@ -110,17 +111,17 @@ def add_swatch(args: dict, caller: Caller) -> Answer:
             names=len(names),
             colours=len(colours),
         )
-    board = opened(caller.target, args.get("board"))
+    board = opened(boards_of(caller), args.get("board"))
     # The page's swatchWidth: room for each chip.
     w = max(120, len(colours) * 30 + 16)
     item = {"id": new_id(board), "kind": "swatch", "w": w, "h": SWATCH_H, "colours": colours}
     if names:
         item["names"] = names + [""] * (len(colours) - len(names))
-    return add(caller.target, board, item, args.get("group"), args.get("near"))
+    return add(boards_of(caller), board, item, args.get("group"), args.get("near"))
 
 
 def add_group(args: dict, caller: Caller) -> Answer:
-    board = opened(caller.target, args.get("board"))
+    board = opened(boards_of(caller), args.get("board"))
     group = {"id": new_id(board), "kind": "group", "name": args["name"]}
     holding = args.get("holding", [])
     if not holding:
@@ -137,12 +138,12 @@ def add_group(args: dict, caller: Caller) -> Answer:
                 )
             held.append(place.of(item))
         group = with_frame(group, place.around(place.bounds(held)))
-    kept = send(caller.target, board, replaced(board.items, group), [put_op("items", group)])
+    kept = send(boards_of(caller), board, replaced(board.items, group), [put_op("items", group)])
     return Answer({"board": board.id, "id": group["id"], "rev": kept.rev})
 
 
 def edit_note(args: dict, caller: Caller) -> Answer:
-    board = opened(caller.target, args.get("board"))
+    board = opened(boards_of(caller), args.get("board"))
     item = board.thing(args["id"])
     if item["kind"] != "note":
         raise Invalid(
@@ -151,12 +152,12 @@ def edit_note(args: dict, caller: Caller) -> Answer:
             id=args["id"],
             kind=item["kind"],
         )
-    kept = caller.target.change(board.id, [set_op(args["id"], {"text": args["text"]})])
+    kept = boards_of(caller).change(board.id, [set_op(args["id"], {"text": args["text"]})])
     return _changed(board, kept)
 
 
 def relate(args: dict, caller: Caller) -> Answer:
-    board = opened(caller.target, args.get("board"))
+    board = opened(boards_of(caller), args.get("board"))
     start, end = args["from"], args["to"]
     board.thing(start)
     board.thing(end)
@@ -179,12 +180,12 @@ def relate(args: dict, caller: Caller) -> Answer:
         edge["note"] = args["note"]
     if args.get("loose"):
         edge["loose"] = True
-    kept = caller.target.change(board.id, [put_op("edges", edge)])
+    kept = boards_of(caller).change(board.id, [put_op("edges", edge)])
     return Answer({"board": board.id, "id": edge["id"], "rev": kept.rev})
 
 
 def move_into_group(args: dict, caller: Caller) -> Answer:
-    board = opened(caller.target, args.get("board"))
+    board = opened(boards_of(caller), args.get("board"))
     items = board.items
     group = board.group_named(args["group"]) if args.get("group") else None
     ops = []
@@ -208,11 +209,11 @@ def move_into_group(args: dict, caller: Caller) -> Answer:
         ops.append(set_op(item_id, at.fields()))
     if group is not None:
         ops.insert(0, set_op(group["id"], place.of(group).fields()))
-    return _changed(board, send(caller.target, board, items, ops))
+    return _changed(board, send(boards_of(caller), board, items, ops))
 
 
 def remove(args: dict, caller: Caller) -> Answer:
-    board = opened(caller.target, args.get("board"))
+    board = opened(boards_of(caller), args.get("board"))
     edges = {edge["id"] for edge in board.edges}
     gone, ops = set(), []
     for row_id in args["ids"]:
@@ -229,4 +230,4 @@ def remove(args: dict, caller: Caller) -> Answer:
         gone.add(row_id)
         ops.append(drop_op("items", row_id))
     left = [item for item in board.items if item["id"] not in gone]
-    return _changed(board, send(caller.target, board, left, ops))
+    return _changed(board, send(boards_of(caller), board, left, ops))

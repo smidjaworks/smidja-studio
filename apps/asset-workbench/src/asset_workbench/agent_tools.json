@@ -51,6 +51,17 @@
           "active",
           "boards"
         ]
+      },
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "says": {
+        "lines": [
+          {
+            "say": "list the boards"
+          }
+        ],
+        "fills": {}
       }
     },
     {
@@ -89,6 +100,17 @@
           "rev",
           "text"
         ]
+      },
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "says": {
+        "lines": [
+          {
+            "say": "read the board"
+          }
+        ],
+        "fills": {}
       }
     },
     {
@@ -124,6 +146,17 @@
           "board",
           "name"
         ]
+      },
+      "annotations": {
+        "readOnlyHint": false
+      },
+      "says": {
+        "lines": [
+          {
+            "say": "make board “{name}”"
+          }
+        ],
+        "fills": {}
       }
     },
     {
@@ -185,6 +218,26 @@
           "id",
           "rev"
         ]
+      },
+      "annotations": {
+        "readOnlyHint": false
+      },
+      "says": {
+        "lines": [
+          {
+            "when": "page",
+            "say": "add page “{title}”"
+          },
+          {
+            "say": "add note “{title}”"
+          }
+        ],
+        "fills": {
+          "title": {
+            "arg": "text",
+            "as": "title"
+          }
+        }
       }
     },
     {
@@ -256,6 +309,23 @@
           "id",
           "rev"
         ]
+      },
+      "annotations": {
+        "readOnlyHint": false
+      },
+      "says": {
+        "lines": [
+          {
+            "one": "add a swatch of {n} colour",
+            "say": "add a swatch of {n} colours"
+          }
+        ],
+        "fills": {
+          "n": {
+            "arg": "colours",
+            "as": "count"
+          }
+        }
       }
     },
     {
@@ -347,6 +417,21 @@
           "id",
           "rev"
         ]
+      },
+      "annotations": {
+        "readOnlyHint": false
+      },
+      "says": {
+        "lines": [
+          {
+            "when": "name",
+            "say": "add picture “{name}”"
+          },
+          {
+            "say": "add a picture"
+          }
+        ],
+        "fills": {}
       }
     },
     {
@@ -457,6 +542,17 @@
           "id",
           "rev"
         ]
+      },
+      "annotations": {
+        "readOnlyHint": false
+      },
+      "says": {
+        "lines": [
+          {
+            "say": "add a drawing"
+          }
+        ],
+        "fills": {}
       }
     },
     {
@@ -513,6 +609,17 @@
           "id",
           "rev"
         ]
+      },
+      "annotations": {
+        "readOnlyHint": false
+      },
+      "says": {
+        "lines": [
+          {
+            "say": "make group “{name}”"
+          }
+        ],
+        "fills": {}
       }
     },
     {
@@ -566,6 +673,22 @@
           "rev",
           "ignored"
         ]
+      },
+      "annotations": {
+        "readOnlyHint": false
+      },
+      "says": {
+        "lines": [
+          {
+            "say": "rewrite {thing}"
+          }
+        ],
+        "fills": {
+          "thing": {
+            "arg": "id",
+            "as": "name"
+          }
+        }
       }
     },
     {
@@ -632,6 +755,27 @@
           "id",
           "rev"
         ]
+      },
+      "annotations": {
+        "readOnlyHint": false
+      },
+      "says": {
+        "lines": [
+          {
+            "say": "relate {from} → {to}"
+          }
+        ],
+        "fills": {
+          "from": {
+            "arg": "from",
+            "as": "name"
+          },
+          "to": {
+            "arg": "to",
+            "as": "name"
+          }
+        },
+        "detail": "“{label}”"
       }
     },
     {
@@ -689,6 +833,30 @@
           "rev",
           "ignored"
         ]
+      },
+      "annotations": {
+        "readOnlyHint": false
+      },
+      "says": {
+        "lines": [
+          {
+            "when": "group",
+            "say": "move {things} into {group}"
+          },
+          {
+            "say": "take {things} out of their group"
+          }
+        ],
+        "fills": {
+          "things": {
+            "arg": "ids",
+            "as": "names"
+          },
+          "group": {
+            "arg": "group",
+            "as": "name"
+          }
+        }
       }
     },
     {
@@ -741,6 +909,22 @@
           "rev",
           "ignored"
         ]
+      },
+      "annotations": {
+        "readOnlyHint": false
+      },
+      "says": {
+        "lines": [
+          {
+            "say": "remove {things}"
+          }
+        ],
+        "fills": {
+          "things": {
+            "arg": "ids",
+            "as": "names"
+          }
+        }
       }
     },
     {
@@ -801,6 +985,22 @@
           "width",
           "height"
         ]
+      },
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "says": {
+        "lines": [
+          {
+            "say": "look at {thing}"
+          }
+        ],
+        "fills": {
+          "thing": {
+            "arg": "id",
+            "as": "name"
+          }
+        }
       }
     }
   ]

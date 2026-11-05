@@ -7,7 +7,8 @@
 /agent/tools/{name}`; workbench-mcp as a relay of those routes (`docs/spec/mcp.md`); the chat
 loop and its routes (`features/core/board_chat.py`, `/board/boards/{id}/chat…`), ask first
 included; the page's chat drawer (`panels/board/chat.tsx`, `docs/spec/sections/board.md`). The plan
-is `.claude/plans/agent-tools.md`.
+is `.claude/plans/agent-tools.md`. Since then the parts that know no board are a library,
+`libs/workbench-agent` (*The library* below).
 
 The user asked for the board's sentence dialog to grow into a chat whose model has a tool list
 and can add things to the board, done generically. They also asked that the MCP server and the
@@ -62,8 +63,8 @@ flowchart LR
 
   subgraph server["asset-workbench (Python)"]
     direction TB
-    loop["chat loop<br/>features/core/board_chat.py<br/>model ↔ tools, turn limit"]
-    surface["tool registry<br/>agent_tools.py<br/>name → schema + handler"]
+    loop["chat loop<br/>features/core/board_chat.py<br/>on workbench_agent.run_turn"]
+    surface["tool registry<br/>agent_tools.py (workbench_agent)<br/>name → schema + handler"]
     handlers["board tools<br/>features/core/board_tools/<br/>placement, groups, ops"]
     sync["docsync · workbench_sync"]
     chats[(".asset-workbench/chats/N.json")]
@@ -84,7 +85,7 @@ flowchart LR
   order a model sees them and `<name>.md` beside it holds each one's words. `scripts/agent_tools.py`
   resolves every `$ref` into asset-workbench's tracked `agent_tools.json` (the installed app has
   no `schemas/`; a test fails while it is stale), and `GET /agent/tools` answers it in MCP's shape
-  (`name`, `description`, `inputSchema`, `outputSchema`). The OpenAI `tools=` shape the chat sends is derived
+  (`name`, `description`, `inputSchema`, `outputSchema`, `annotations`), with `says` beside. The OpenAI `tools=` shape the chat sends is derived
   from the same list (`{type: "function", function: {name, description, parameters}}`).
 - **One executor.** `POST /agent/tools/{name}` checks the arguments against the schema
   (`jsonschema`), runs the handler, and answers the tool's structured result or the one error
@@ -101,6 +102,47 @@ flowchart LR
   `refused: …` and counts toward the 12. One turn at a time per board (`board.chat.busy`); the
   chat keeps its last 200 messages, and the model reads the last 40 of their words each turn,
   not the calls (the board as text says what they did).
+
+## The library: what knows no board
+
+`libs/workbench-agent` (`workbench_agent`, `jsonschema` its one dependency) holds what any place's
+tools and chat need, and nothing of the app:
+
+| It holds                | What it is                                                                                   |
+| ----------------------- | -------------------------------------------------------------------------------------------- |
+| `ToolRegistry`          | the described tools, each with its handler; a call is checked against its schema, then run   |
+| `Caller`                | who calls: `client`, the `parts` of the workbench it reaches by name, what it `may`          |
+| `Refused` and its kinds | `NoTool`, `NoPart`, `BadArgs` (every `Problem`), each with a `code`, `message`, `params`     |
+| `run_turn`, `Table`     | a model and the tools in turn, to a limit or a stop; `Words` are the host's, a `Watcher` hears the rows |
+| `ChatLog`               | a chat's last messages per key over the host's `Store`, a lock per key; `you`, `said`, `history` |
+
+The app's side:
+
+- `agent_tools.py`: the described list (`agent_tools.json`) and `Tools`, the registry whose
+  refusals are the app's coded errors (`agent.no_tool`, `agent.bad_args`, `agent.no_part`).
+- **Parts.** A handler is registered with the parts it acts on (`TOOLS.register(name, handler,
+  needs=("board",))`) and takes its own from the caller (`boards_of(caller)`). A caller is
+  offered only the tools whose parts it carries, and a call without one is `agent.no_part`. The
+  board's is `board`: the live boards, or the scratch copy of ask first (`caller_on(boards)`). A
+  tool of another place (the library, a level) registers with that place's part and reaches
+  agents through the same routes; the board's chat is not offered it until its caller carries
+  the part.
+- `may`: what else a caller is allowed, in the app's words. `files` is naming a file on this
+  computer (an agent may, a chat's model may not).
+- `features/core/board_chat.py`: the board's side of a turn. It builds what the model is sent,
+  gives the turn its words (`model_prompts/board/board.chat.*`), shows the calls as the job's
+  rows (`Watch`, a `Watcher`) and makes ask first's proposal from what the scratch copy was sent.
+- **What a call is called.** `tools.yaml` gives each tool `says`: its sentence in English where a
+  person watches (`add note “{title}”`), the first line whose `when` argument was given, a
+  plural with `one`, and `fills` for a {name} that is not an argument as it is (`title`, `name`,
+  `names`, `count`). `reads: true` is a tool that changes nothing; it is listed as MCP's
+  `annotations.readOnlyHint`, which the relay passes to an agent. The page words a chat's row
+  from these (`lib/agent_tools.ts`, the Czech in `lib/locales/cs/`), so a new tool needs no page
+  code; `says` is not a part of the MCP tool and the relay leaves it out.
+
+A new tool is: its line in `tools.yaml` (with `says`), its words in `<name>.md`, its input and
+answer in `agent-tools.yaml`, `scripts/agent_tools.py`, a handler registered with its part, and
+the Czech of its sentence.
 
 ## A chat turn
 

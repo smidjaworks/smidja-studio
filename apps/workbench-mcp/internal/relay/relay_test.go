@@ -68,6 +68,10 @@ func TestTheEmbeddedListIsTheWorkbenchsTools(t *testing.T) {
 			t.Errorf("%s is not whole", tool.Name)
 		}
 	}
+	// list_boards only reads, and an agent is told so.
+	if tools[0].Annotations == nil || !tools[0].Annotations.ReadOnlyHint {
+		t.Errorf("list_boards is not marked read only: %+v", tools[0].Annotations)
+	}
 }
 
 func TestACallIsForwardedAndItsAnswerMapped(t *testing.T) {

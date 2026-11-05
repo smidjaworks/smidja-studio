@@ -4,19 +4,20 @@ Each tool's arguments and answer are described in workbench-api (``schema/agent-
 is what each does. :data:`TOOLS` is the registry the routes (``/agent/tools``) and the board's
 chat call: every described tool has its handler here, or the server does not start.
 
-A tool acts on a ``caller.target`` (``workbench.py``): the live boards, whose changes go out as one
-batch per call (one undo on the page), or a scratch copy a chat turn proposes to.
+A tool acts on the caller's boards (``workbench.py``, its part ``board``): the live ones, whose
+changes go out as one batch per call (one undo on the page), or a scratch copy a chat turn
+proposes to. A caller with no boards is not offered these.
 """
 
 from __future__ import annotations
 
-from ....agent_tools import ToolRegistry
+from ....agent_tools import Tools
 from . import media, tools
-from .workbench import Kept, Live, Proposed, Scratch
+from .workbench import PART, Kept, Live, Proposed, Scratch, boards_of, caller_on
 
-__all__ = ["TOOLS", "Kept", "Live", "Proposed", "Scratch"]
+__all__ = ["PART", "TOOLS", "Kept", "Live", "Proposed", "Scratch", "boards_of", "caller_on"]
 
-TOOLS = ToolRegistry()
+TOOLS = Tools()
 for _handler in (
     tools.list_boards,
     tools.read_board,
@@ -32,5 +33,5 @@ for _handler in (
     tools.remove,
     media.view_picture,
 ):
-    TOOLS.register(_handler.__name__, _handler)
+    TOOLS.register(_handler.__name__, _handler, needs=(PART,))
 TOOLS.check()

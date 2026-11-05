@@ -24,7 +24,9 @@ import type { TrackedJob } from "../../state/progress.js";
 import type { BoardDoc } from "./model.js";
 import { ChipIcon } from "./sentence_dialog.js";
 import { chipName, readsSummary, scopeOf } from "./making.js";
-import { callDetail, callText, isReading, namesOf, ringOf } from "./chat_words.js";
+import { callText, detailOf, isReading, ringOf, wordsOf } from "./chat_words.js";
+import type { RowWords } from "./chat_words.js";
+import { NO_TOOLS } from "../../lib/agent_tools.js";
 import { CHAT_STAGE } from "./use_board_chat.js";
 import type { Asked, BoardChatState, ChatCall, ChatChange, ChatMessage } from "./use_board_chat.js";
 
@@ -32,8 +34,6 @@ const MAX_TEXT = 4000;
 
 // What the empty chat offers to start with; a start other than the sentence fills the line.
 const STARTS = [w("group what belongs together"), w("relate the things that are about each other"), w("a note for each character")];
-
-type Names = ReadonlyMap<string, string>;
 
 export type ChatDrawerProps = {
   chat: BoardChatState;
@@ -84,15 +84,15 @@ function ChatLog(props: ChatLogProps): JSX.Element {
   const endRef = useRef<HTMLDivElement | null>(null);
   const messages = chat.chat?.messages ?? [];
   useEffect(() => { endRef.current?.scrollIntoView({ block: "end" }); }, [messages.length, job?.items.length, !!chat.asked]);
-  if (!chat.chat && !chat.problem) return <Loading inline>{t("reading the chat…")}</Loading>;
+  if ((!chat.chat || !chat.tools) && !chat.problem) return <Loading inline>{t("reading the chat…")}</Loading>;
   if (!messages.length && !chat.asked) return <><ChatEmpty {...props} /><ChatProblem {...props} /></>;
-  const names = namesOf(doc);
+  const words = wordsOf(chat.tools ?? NO_TOOLS, doc);
   return (
     <div class="bd-chat-log">
       {messages.map((message, at) => (message.role === "you"
         ? <div key={at} class="bd-chat-msg you">{message.text}</div>
-        : <ModelSaid key={at} message={message} names={names} props={props} />))}
-      {chat.asked && <TurnRunning asked={chat.asked} job={job} names={names} onHover={props.onHover} />}
+        : <ModelSaid key={at} message={message} words={words} props={props} />))}
+      {chat.asked && <TurnRunning asked={chat.asked} job={job} words={words} onHover={props.onHover} />}
       <ChatProblem {...props} />
       <div ref={endRef}></div>
     </div>
@@ -124,34 +124,34 @@ function ChatProblem({ chat, onSentence }: ChatLogProps): JSX.Element | null {
   );
 }
 
-type ModelSaidProps = { message: ChatMessage; names: Names; props: ChatLogProps };
+type ModelSaidProps = { message: ChatMessage; words: RowWords; props: ChatLogProps };
 
 // The model's turn: its calls (or, waiting, the proposal to tick), its words, and how it ended.
-function ModelSaid({ message, names, props }: ModelSaidProps): JSX.Element {
+function ModelSaid({ message, words, props }: ModelSaidProps): JSX.Element {
   const isWaiting = message.proposal?.state === "waiting";
   return (
     <>
-      {!isWaiting && !!message.calls?.length && <CallRows calls={message.calls} names={names} onHover={props.onHover} />}
+      {!isWaiting && !!message.calls?.length && <CallRows calls={message.calls} words={words} onHover={props.onHover} />}
       {message.text && <div class="bd-chat-msg">{message.text}</div>}
-      {isWaiting ? <Proposal chat={props.chat} message={message} names={names} onHover={props.onHover} /> : <TurnFoot message={message} />}
+      {isWaiting ? <Proposal chat={props.chat} message={message} words={words} onHover={props.onHover} /> : <TurnFoot message={message} words={words} />}
     </>
   );
 }
 
-type CallRowsProps = { calls: ReadonlyArray<ChatCall>; names: Names; onHover: (id: string | null) => void; runningAt?: number };
+type CallRowsProps = { calls: ReadonlyArray<ChatCall>; words: RowWords; onHover: (id: string | null) => void; runningAt?: number };
 
-function CallRows({ calls, names, onHover, runningAt = -1 }: CallRowsProps): JSX.Element {
+function CallRows({ calls, words, onHover, runningAt = -1 }: CallRowsProps): JSX.Element {
   return (
     <ul class="bd-chat-calls">
       {calls.map((call, at) => {
         const status = at === runningAt ? "running" : call.status;
         return (
           <li key={call.id + at} class={"bd-chat-call " + status} onPointerEnter={() => onHover(ringOf(call))} onPointerLeave={() => onHover(null)}>
-            <span class="bd-chat-mark">{callMark(call, status)}</span>
-            <span class="bd-chat-what"><span>{callText(call, names)}</span>
+            <span class="bd-chat-mark">{callMark(call, status, words)}</span>
+            <span class="bd-chat-what"><span>{callText(call, words)}</span>
               {status === "refused" && call.error
                 ? <span class="hint">{errorText(call.error)}</span>
-                : callDetail(call) && <span class="bd-chat-id">{callDetail(call)}</span>}</span>
+                : detailOf(call, words) && <span class="bd-chat-id">{detailOf(call, words)}</span>}</span>
           </li>
         );
       })}
@@ -159,22 +159,22 @@ function CallRows({ calls, names, onHover, runningAt = -1 }: CallRowsProps): JSX
   );
 }
 
-function callMark(call: ChatCall, status: string): JSX.Element {
+function callMark(call: ChatCall, status: string, words: RowWords): JSX.Element {
   if (status === "running") return <IconSpinner size="sm" />;
   if (status === "refused") return <IconX size="sm" />;
-  return isReading(call) ? <IconEye size="sm" /> : <IconCheck size="sm" />;
+  return isReading(call, words) ? <IconEye size="sm" /> : <IconCheck size="sm" />;
 }
 
-type TurnRunningProps = { asked: Asked; job: TrackedJob | null; names: Names; onHover: (id: string | null) => void };
+type TurnRunningProps = { asked: Asked; job: TrackedJob | null; words: RowWords; onHover: (id: string | null) => void };
 
 // The line asked and the calls made so far, the last one running.
-function TurnRunning({ asked, job, names, onHover }: TurnRunningProps): JSX.Element {
+function TurnRunning({ asked, job, words, onHover }: TurnRunningProps): JSX.Element {
   const calls = (job?.items ?? []).flatMap((item) => (item.call ? [item.call] : []));
   const runningAt = (job?.items ?? []).findIndex((item) => item.status === "running");
   return (
     <>
       <div class="bd-chat-msg you">{asked.text}</div>
-      {calls.length > 0 && <CallRows calls={calls} names={names} onHover={onHover} runningAt={runningAt} />}
+      {calls.length > 0 && <CallRows calls={calls} words={words} onHover={onHover} runningAt={runningAt} />}
       <div class="bd-chat-msg"><span class="hint">{job?.cancelling ? t("stopping after this change…") : t("working…")}</span></div>
     </>
   );
@@ -182,8 +182,8 @@ function TurnRunning({ asked, job, names, onHover }: TurnRunningProps): JSX.Elem
 
 // How a turn ended, when it says more than its words: stopped, at its limit, failed, or its
 // proposal applied or discarded.
-function TurnFoot({ message }: { message: ChatMessage }): JSX.Element | null {
-  const changes = (message.calls ?? []).filter((call) => call.status === "done" && !isReading(call)).length;
+function TurnFoot({ message, words }: { message: ChatMessage; words: RowWords }): JSX.Element | null {
+  const changes = (message.calls ?? []).filter((call) => call.status === "done" && !isReading(call, words)).length;
   const proposal = message.proposal;
   const said = proposal?.state === "applied" ? t("applied {n} of {all} changes", { n: proposal.applied?.length ?? 0, all: (proposal.applied?.length ?? 0) + (proposal.skipped?.length ?? 0) })
     : proposal?.state === "discarded" ? t("discarded · nothing changed")
@@ -198,17 +198,17 @@ function TurnFoot({ message }: { message: ChatMessage }): JSX.Element | null {
   );
 }
 
-type ProposalProps = { chat: BoardChatState; message: ChatMessage; names: Names; onHover: (id: string | null) => void };
+type ProposalProps = { chat: BoardChatState; message: ChatMessage; words: RowWords; onHover: (id: string | null) => void };
 
 // 4B: the proposal, a ticked row per change; apply sends the ticked ones, each its own undo.
-function Proposal({ chat, message, names, onHover }: ProposalProps): JSX.Element {
+function Proposal({ chat, message, words, onHover }: ProposalProps): JSX.Element {
   const changes = message.proposal?.changes ?? [];
   const kept = changes.filter((change) => !chat.off.has(change.call)).length;
   return (
     <>
       <ul class="bd-chat-calls" aria-label={t("the changes proposed")}>
         {changes.map((change) => <ProposedRow key={change.call} change={change} call={callOf(message, change.call)}
-          textOf={(id) => callText(callOf(message, id), names)} isOff={chat.off.has(change.call)} onFlip={() => chat.flip(change.call)} onHover={onHover} />)}
+          textOf={(id) => callText(callOf(message, id), words)} isOff={chat.off.has(change.call)} onFlip={() => chat.flip(change.call)} onHover={onHover} />)}
       </ul>
       <div class="bd-chat-turn-foot"><span class="hint grow">{t("{kept} of {all} changes · each lands as its own undo", { kept, all: changes.length })}</span>
         <button type="button" class="btn text small" onClick={chat.discard}>{t("discard")}</button>

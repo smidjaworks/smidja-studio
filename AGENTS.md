@@ -22,6 +22,8 @@ libs/
                           middleware, atomic JSON writes)
   workbench-events/       the activity log's events: one typed, versioned
                           model per kind, old rows upgraded on read
+  workbench-agent/        tools a model may call: a registry that checks each call,
+                          a model's turn with them, the chat kept (jsonschema only)
   workbench-audit/        the audit trail's marks: @audited, the call's
                           context, request middleware, the sink (stdlib only)
   workbench-export/       writing exports out: names, a game folder that keeps
@@ -56,7 +58,7 @@ site/                     the public project page: static HTML + CSS, no build
   background-remover, sprite-packer and animation-builder as libraries, and
   records its saves as workbench-events.
 - `apps/asset-workbench` consumes prompt-forge, comfy-batch, contact-sheet,
-  sprite-workbench, workbench-core, workbench-events, workbench-audit,
+  sprite-workbench, workbench-core, workbench-events, workbench-agent, workbench-audit,
   workbench-export, workbench-flags, workbench-prompts, workbench-sync, export-model, export-godot, export-unity, export-tiled and export-json, all through
   uv path sources. It repeats sprite-workbench's and sprite-packer's own path sources (the
   export adapters too), since uv reads those from the root project only.
@@ -99,8 +101,14 @@ site/                     the public project page: static HTML + CSS, no build
   `/agent/tools`) are described once in workbench-api: `schema/agent-tools/` lists them with
   their words (never in code), `components/schemas/agent-tools.yaml` holds their inputs and
   answers. `scripts/agent_tools.py` there writes asset-workbench's tracked `agent_tools.json`
-  (a test fails while it is stale); `agent_tools.py` checks a call against it and the board tools
-  (`features/core/board_tools/`) answer it. See `docs/spec/agent-tools.md`.
+  (a test fails while it is stale). The registry that checks a call, a model's turn with the
+  tools and the chat kept of it are `workbench_agent`'s, which knows nothing of the app or of
+  boards; `agent_tools.py` gives it the described list and says its refusals with the app's
+  codes. An area registers its handlers (`features/core/board_tools/`), each naming the *part*
+  of the workbench it acts on, and a caller is offered only the tools whose parts it carries.
+  What a call is called on the page (`says` in `tools.yaml`) is the tool's too: the page
+  words a row from it (`lib/agent_tools.ts`) and knows no tool by name. See
+  `docs/spec/agent-tools.md`.
 - *Model prompts* (what the server sends a model in its own words: system prompts,
   message parts, JSON reply contracts, the words added to an image prompt) live in
   `src/asset_workbench/model_prompts/<group>/<id>.md` as files, never inline; a

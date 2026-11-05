@@ -12,11 +12,12 @@ from PIL import Image, UnidentifiedImageError
 
 from sprite_workbench.web.errors import Invalid
 
-from ....agent_tools import Answer, Caller
+from ....agent_tools import FILES, Answer, Caller
 from ....web.wire import MAX_UPLOAD_BYTES
 from .opened import new_id, opened
 from .text import title
 from .tools import add
+from .workbench import boards_of
 
 # A picture's long side as the page places one (model.ts fitted), and the smallest side.
 PICTURE_SIDE = 240
@@ -74,12 +75,12 @@ def _chosen(args: dict, caller: Caller) -> dict:
         raise Invalid(
             "agent.picture.choose_one", "give exactly one of file, library_id and render_id"
         )
-    target = caller.target
+    target = boards_of(caller)
     if args.get("library_id"):
         return target.picture_from_library(args["library_id"])
     if args.get("render_id"):
         return target.picture_from_render(args["render_id"])
-    if not caller.reads_files:
+    if not caller.allows(FILES):
         raise Invalid(
             "agent.no_files",
             "files on this computer are not offered here; use a library_id or a render_id",
@@ -89,7 +90,7 @@ def _chosen(args: dict, caller: Caller) -> dict:
 
 def add_picture(args: dict, caller: Caller) -> Answer:
     chosen = _chosen(args, caller)
-    board = opened(caller.target, args.get("board"))
+    board = opened(boards_of(caller), args.get("board"))
     side, grow = (args["size"], True) if args.get("size") else (PICTURE_SIDE, False)
     w, h = fit(chosen["w"], chosen["h"], side, grow)
     item = {
@@ -102,7 +103,7 @@ def add_picture(args: dict, caller: Caller) -> Answer:
     }
     if chosen.get("file"):
         item["file"] = chosen["file"]
-    return add(caller.target, board, item, args.get("group"), args.get("near"))
+    return add(boards_of(caller), board, item, args.get("group"), args.get("near"))
 
 
 def drawn(strokes: list[dict]) -> tuple[list[dict], float, float]:
@@ -132,7 +133,7 @@ def drawn(strokes: list[dict]) -> tuple[list[dict], float, float]:
 
 def add_drawing(args: dict, caller: Caller) -> Answer:
     strokes, vw, vh = drawn(args["strokes"])
-    board = opened(caller.target, args.get("board"))
+    board = opened(boards_of(caller), args.get("board"))
     side, grow = (args["size"], True) if args.get("size") else (DRAWING_SIDE, False)
     w, h = fit(vw, vh, side, grow)
     item = {
@@ -144,7 +145,7 @@ def add_drawing(args: dict, caller: Caller) -> Answer:
         "vh": vh,
         "strokes": strokes,
     }
-    return add(caller.target, board, item, args.get("group"), args.get("near"))
+    return add(boards_of(caller), board, item, args.get("group"), args.get("near"))
 
 
 def fitted(data: bytes, longest: int) -> tuple[bytes, str, int, int]:
@@ -185,13 +186,13 @@ def _sniffed(data: bytes) -> str:
 
 
 def view_picture(args: dict, caller: Caller) -> Answer:
-    board = opened(caller.target, args.get("board"))
+    board = opened(boards_of(caller), args.get("board"))
     item = board.thing(args["id"])
     if item["kind"] != "picture":
         raise Invalid(
             "agent.not_picture", "{id} is a {kind}, not a picture", id=args["id"], kind=item["kind"]
         )
-    path = caller.target.picture_file(item["source"])
+    path = boards_of(caller).picture_file(item["source"])
     data, mime, width, height = fitted(path.read_bytes(), args.get("size") or VIEW_SIDE)
     seen = {
         "board": board.id,

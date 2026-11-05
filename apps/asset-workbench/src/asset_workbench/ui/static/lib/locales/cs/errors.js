@@ -37,6 +37,7 @@ export default {
   // ---- agent tools ------------------------------------------------------------
   "agent.no_tool": "nástroj {name} není",
   "agent.bad_args": "{tool}: {why}",
+  "agent.no_part": "{tool} potřebuje {part}, kam tento volající nedosáhne",
   "agent.no_thing": "na nástěnce {board} není věc {id}; read_board je vyjmenuje",
   "agent.no_row": "na nástěnce {board} není věc ani vztah {id}; read_board je vyjmenuje",
   "agent.not_group": "{id} je {kind}, ne skupina",

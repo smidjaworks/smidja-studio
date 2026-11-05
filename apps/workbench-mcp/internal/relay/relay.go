@@ -23,12 +23,14 @@ import (
 //go:embed tools.json
 var embedded []byte
 
-// Tool is one tool as the workbench lists it.
+// Tool is one tool as the workbench lists it. What else the workbench says of it (the words the
+// page shows of a call) is not an agent's to read and is left out.
 type Tool struct {
-	Name         string          `json:"name"`
-	Description  string          `json:"description"`
-	InputSchema  json.RawMessage `json:"inputSchema"`
-	OutputSchema json.RawMessage `json:"outputSchema"`
+	Name         string               `json:"name"`
+	Description  string               `json:"description"`
+	InputSchema  json.RawMessage      `json:"inputSchema"`
+	OutputSchema json.RawMessage      `json:"outputSchema"`
+	Annotations  *mcp.ToolAnnotations `json:"annotations,omitempty"`
 }
 
 // Image is a picture a tool answered, base64.
@@ -70,6 +72,7 @@ func Register(server *mcp.Server, wb Workbench, tools []Tool) {
 			Description:  tool.Description,
 			InputSchema:  tool.InputSchema,
 			OutputSchema: tool.OutputSchema,
+			Annotations:  tool.Annotations,
 		}, forward(wb, tool.Name))
 	}
 }

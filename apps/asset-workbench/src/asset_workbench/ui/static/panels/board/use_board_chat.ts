@@ -11,6 +11,8 @@
 import { useEffect, useRef, useState } from "../../vendor/hooks.module.js";
 import * as api from "../../lib/api.js";
 import { t } from "../../lib/i18n.js";
+import { NO_TOOLS, agentTools } from "../../lib/agent_tools.js";
+import type { AgentTools } from "../../lib/agent_tools.js";
 import { useProgress } from "../../state/progress.js";
 import { applyOps } from "../../lib/sync/ops.js";
 import type { Op } from "../../lib/sync/ops.js";
@@ -60,9 +62,20 @@ export function proposedOf(doc: BoardDoc, boardId: string, changes: ReadonlyArra
   return { doc: applyOps(doc, ops, BOARD_SHAPE).doc, ghosts };
 }
 
+// The agent tools' descriptions, read once the drawer opens: null until they are (a row is
+// worded from its tool's); none when they cannot be read, and a row then says its tool's name.
+function useAgentTools(isOpen: boolean): AgentTools | null {
+  const [tools, setTools] = useState<AgentTools | null>(null);
+  useEffect(() => {
+    if (isOpen && !tools) agentTools().then(setTools, () => setTools(NO_TOOLS));
+  }, [isOpen]);
+  return tools;
+}
+
 // A board's chat, read while the drawer is open, and every way it changes.
 export function useBoardChat(boardId: string, isOpen: boolean) {
   const track = useProgress();
+  const tools = useAgentTools(isOpen);
   const [chat, setChat] = useState<Chat | null>(null);
   const [asked, setAsked] = useState<Asked | null>(null);
   const [problem, setProblem] = useState<unknown>(null);
@@ -97,7 +110,7 @@ export function useBoardChat(boardId: string, isOpen: boolean) {
   const changes = waitingOf(chat)?.proposal?.changes ?? [];
   const flip = (call: string): void => setOff(off.has(call) ? withNeeded(changes, off, call) : withNeeding(changes, new Set([...off, call])));
   return {
-    chat, asked, problem, off, changes, send, flip,
+    chat, tools, asked, problem, off, changes, send, flip,
     isAskFirst: !!chat?.ask_first,
     setAskFirst: (on: boolean) => changed(api.board.chat.askFirst(boardId, on)),
     clear: () => changed(api.board.chat.clear(boardId)),

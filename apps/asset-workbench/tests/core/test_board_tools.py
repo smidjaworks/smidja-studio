@@ -17,9 +17,9 @@ from conftest import get_json, post_json
 from jsonschema import Draft202012Validator
 from PIL import Image
 
-from asset_workbench.agent_tools import Caller, ToolRegistry, described
+from asset_workbench.agent_tools import Caller, Tools, described
 from asset_workbench.board import clean
-from asset_workbench.features.core.board_tools import TOOLS, Scratch, place
+from asset_workbench.features.core.board_tools import TOOLS, Scratch, caller_on, place
 from asset_workbench.features.core.board_tools.media import drawn, fit, fitted
 from asset_workbench.features.core.board_tools.workbench import Kept
 from sprite_workbench.web.errors import Invalid, Missing
@@ -107,7 +107,7 @@ class Board:
         self.reads_files = reads_files
 
     def call(self, tool_name, /, **args):
-        answer = TOOLS.call(tool_name, args, Caller("test", self.target, self.reads_files))
+        answer = TOOLS.call(tool_name, args, caller_on(self.target, files=self.reads_files))
         tool = next(t for t in described() if t["name"] == tool_name)
         Draft202012Validator(tool["outputSchema"]).validate(answer.result)
         return answer
@@ -337,7 +337,7 @@ def test_a_board_reads_as_text_with_its_ids():
 
 def test_a_new_board_is_answered_by_id_and_name_and_is_never_proposed():
     board = Board()
-    made = TOOLS.call("new_board", {"name": "the world"}, Caller("t", board.live)).result
+    made = TOOLS.call("new_board", {"name": "the world"}, caller_on(board.live)).result
     assert made == {"board": "2", "name": "the world"}
     refused("agent.not_proposed", board.call, "new_board", name="later")
 
@@ -411,7 +411,7 @@ def test_what_the_workbench_left_out_is_an_error():
     target = LeavesOut(FakeLive())
     stroke = {"pen": "pen", "colour": "#202020", "size": 2, "points": [0, 0, 10, 10]}
     said = refused(
-        "agent.not_kept", TOOLS.call, "add_drawing", {"strokes": [stroke]}, Caller("t", target)
+        "agent.not_kept", TOOLS.call, "add_drawing", {"strokes": [stroke]}, caller_on(target)
     )
     assert "did not keep" in said
 
@@ -471,16 +471,18 @@ def test_arguments_are_checked_against_the_tools_schema_before_it_runs():
 
 
 def test_an_unknown_tool_is_missing():
-    refused("agent.no_tool", TOOLS.call, "paint", {}, Caller("t", None))
+    refused("agent.no_tool", TOOLS.call, "paint", {}, Caller("t"))
+    refused("agent.no_part", TOOLS.call, "read_board", {}, Caller("t"))
+    assert TOOLS.tools(Caller("t")) == []
 
 
 def test_every_described_tool_has_a_handler_and_none_more():
     assert [t["name"] for t in TOOLS.tools()] == [t["name"] for t in described()]
-    lonely = ToolRegistry([*described(), {**described()[0], "name": "undescribed_one"}])
+    lonely = Tools([*described(), {**described()[0], "name": "undescribed_one"}])
     with pytest.raises(ValueError):
         lonely.check()
     with pytest.raises(ValueError):
-        ToolRegistry().register("not_described", lambda args, caller: None)
+        Tools().register("not_described", lambda args, caller: None)
 
 
 def test_a_proposal_leaves_the_board_as_it_was():

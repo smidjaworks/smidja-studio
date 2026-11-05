@@ -15,92 +15,95 @@ before.
 
 A chat is kept per board in ``.asset-workbench/chats/<id>.json``, its last :data:`KEPT` messages;
 only the server writes it, one turn at a time per board.
+
+The turn itself, the registry and the chat's log are ``workbench_agent``'s, which knows no board.
+This module is the board's side: what the model is sent (the board as text, what was chosen), the
+model's words (``model_prompts/board/board.chat.*``), the job's rows and ask first's proposal.
 """
 
 from __future__ import annotations
 
-import json
 import threading
-import time
 from collections.abc import Callable
 from contextlib import AbstractContextManager, nullcontext
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 
 from sprite_workbench.web.errors import Conflict, Invalid, Missing
+from workbench_agent import (
+    MAX_CALLS,
+    ChatLog,
+    Table,
+    ToolRegistry,
+    Turn,
+    Watcher,
+    Words,
+    history,
+    run_turn,
+    said,
+    you,
+)
 from workbench_core.jsonstore import JsonFile
 
-from ...agent_tools import Caller, ToolRegistry
 from ...model_prompts import Render
 from ...projectdir import state_dir
 from ...services.progress import Job
-from .board_tools import TOOLS, Live, Scratch
+from .board_tools import TOOLS, Live, Scratch, caller_on
 from .board_tools.text import board_text, title
 
-MAX_CALLS = 12
+__all__ = ["KEPT", "MAX_CALLS", "MAX_READS", "MAX_TEXT", "BoardChat", "Chats", "Talk", "chat_of"]
+
 # What a chat keeps, and how much of it the model reads again each turn.
 KEPT = 200
 SENT = 40
 MAX_TEXT = 4000
 MAX_READS = 50
 # A chat runs on its own board: a new board is the page's to make.
-NOT_OFFERED = {"new_board"}
+NOT_OFFERED = frozenset({"new_board"})
+# A handler's no: told to the model, which may try again.
+REFUSALS = (Invalid, Missing, Conflict)
 CHATS = "chats"
-
-
-def _now() -> int:
-    return int(time.time())
 
 
 # ---- the store ----------------------------------------------------------------------------------
 
 
-class Chats:
-    """A game's chats, one file per board; a board's turns one at a time."""
+class _Files:
+    """A game's chats as files, one per board (the log's store)."""
 
     def __init__(self, folder) -> None:
         self.folder = state_dir(folder) / CHATS
-        self._busy: dict[str, threading.Lock] = {}
-        self._guard = threading.Lock()
 
-    def _file(self, board_id: str) -> JsonFile:
-        return JsonFile(self.folder / f"{board_id}.json")
+    def read(self, key: str) -> dict:
+        return JsonFile(self.folder / f"{key}.json").read()
+
+    def write(self, key: str, value: dict) -> None:
+        JsonFile(self.folder / f"{key}.json").write(value)
+
+
+class Chats:
+    """A game's chats, one per board, each with its *ask first* switch; a board's turns one at a
+    time."""
+
+    def __init__(self, folder) -> None:
+        self.log = ChatLog(_Files(folder), KEPT)
 
     def read(self, board_id: str) -> dict:
-        kept = self._file(board_id).read()
-        messages = kept.get("messages") if isinstance(kept.get("messages"), list) else []
+        kept = self.log.read(board_id)
         return {
             "board": board_id,
             "ask_first": kept.get("ask_first") is True,
-            "messages": [m for m in messages if isinstance(m, dict)][-KEPT:],
+            "messages": kept["messages"],
         }
 
     def write(self, chat: dict) -> dict:
-        kept = {"ask_first": chat["ask_first"], "messages": chat["messages"][-KEPT:]}
-        self._file(chat["board"]).write(kept)
-        return {"board": chat["board"], **kept}
+        kept = {"ask_first": chat["ask_first"], "messages": chat["messages"]}
+        return {"board": chat["board"], **self.log.write(chat["board"], kept)}
 
     def turn_lock(self, board_id: str) -> threading.Lock:
-        with self._guard:
-            return self._busy.setdefault(board_id, threading.Lock())
+        return self.log.turn_lock(board_id)
 
 
 # ---- what the model is sent ---------------------------------------------------------------------
-
-
-def offered(tools: ToolRegistry) -> list[dict]:
-    """The tools in OpenAI's shape, as prompt-forge's ``complete_tools`` sends them."""
-    return [
-        {
-            "type": "function",
-            "function": {
-                "name": tool["name"],
-                "description": tool["description"],
-                "parameters": tool["inputSchema"],
-            },
-        }
-        for tool in tools.tools()
-        if tool["name"] not in NOT_OFFERED
-    ]
 
 
 def selected(doc: dict, reads: list[str]) -> str:
@@ -111,115 +114,52 @@ def selected(doc: dict, reads: list[str]) -> str:
 
 
 def build_messages(
-    board: str, history: list[dict], text: str, chosen: str, *, prompts: Render
+    board: str, kept: list[dict], text: str, chosen: str, *, prompts: Render
 ) -> list[dict]:
     """The system prompt, the chat so far (its words only), then this turn's line with the board."""
-    messages = [{"role": "system", "content": prompts("board.chat.system", max_calls=MAX_CALLS)}]
-    for said in history[-SENT:]:
-        if said.get("text"):
-            role = "user" if said["role"] == "you" else "assistant"
-            messages.append({"role": role, "content": said["text"]})
+    system = {"role": "system", "content": prompts("board.chat.system", max_calls=MAX_CALLS)}
     if chosen:
         line = prompts("board.chat.with_selection", text=text, board=board, selected=chosen)
     else:
         line = prompts("board.chat.turn", text=text, board=board)
-    messages.append({"role": "user", "content": line})
-    return messages
+    return [system, *history(kept, SENT), {"role": "user", "content": line}]
 
 
-# ---- a turn ----------------------------------------------------------------------------------
+def words(prompts: Render) -> Words:
+    """What the model is told of a call that was not made."""
+    return Words(
+        refused=lambda why: prompts("board.chat.refused", why=why),
+        stopped=lambda: prompts("board.chat.stopped"),
+        limited=lambda max_calls: prompts("board.chat.limited", max_calls=max_calls),
+    )
 
 
-@dataclass
-class Turn:
-    """What a turn did: the model's words, a row per call, and why it ended early, if it did."""
-
-    text: str = ""
-    calls: list[dict] = field(default_factory=list)
-    stopped: bool = False
-    limited: bool = False
-    # For each call that proposed a change: its row index -> the change's index in the scratch.
-    changes: dict[int, int] = field(default_factory=dict)
+# ---- a turn's rows ------------------------------------------------------------------------------
 
 
-def _told(answer) -> str:
-    """A tool's answer as the model reads it."""
-    return answer.text if answer.text is not None else json.dumps(answer.result)
+class Watch(Watcher):
+    """A turn as its job shows it: each call a row as it is made, and the job's stop. With ask
+    first (``scratch``), also which call proposed which change: its row's index -> the change's
+    index in the scratch."""
 
+    def __init__(self, job: Job, scratch: Scratch | None = None) -> None:
+        self.job = job
+        self.scratch = scratch
+        self.changes: dict[int, int] = {}
+        self._seen = 0
 
-def _run(tools: ToolRegistry, caller: Caller, call, prompts: Render) -> tuple[dict, str]:
-    """One call's row, and what the model is told of it."""
-    row = {"id": call.id, "tool": call.name, "args": call.args or {}, "status": "done"}
-    if call.args is None:
-        row.update(status="refused", error={"code": "agent.bad_args", "message": call.error})
-        return row, prompts("board.chat.refused", why=call.error)
-    try:
-        answer = tools.call(call.name, call.args, caller)
-    except (Invalid, Missing, Conflict) as refused:
-        row.update(status="refused", error={"code": refused.code, "message": refused.message})
-        return row, prompts("board.chat.refused", why=f"{refused.message} ({refused.code})")
-    row["result"] = answer.result
-    return row, _told(answer)
+    def should_stop(self) -> bool:
+        return self.job.should_stop()
 
+    def calling(self, rows: list[dict], asked: dict) -> None:
+        self.job.set_items(_items(rows, running=asked))
 
-def _asked(reply) -> dict:
-    """The model's reply as the next request carries it back."""
-    calls = [
-        {"id": c.id, "type": "function", "function": {"name": c.name, "arguments": c.raw or "{}"}}
-        for c in reply.calls
-    ]
-    return {"role": "assistant", "content": reply.text or None, "tool_calls": calls}
-
-
-def run_turn(
-    completer,
-    tools: ToolRegistry,
-    caller: Caller,
-    messages: list[dict],
-    job: Job,
-    turn: Turn,
-    *,
-    prompts: Render,
-) -> Turn:
-    """The model and the tools in turn, each call's row on ``job`` (and in ``turn``) as it is
-    made, so a turn the model fails part-way still says what it did."""
-    said = []
-    menu = offered(tools)
-    while not turn.stopped and not turn.limited:
-        if job.should_stop():
-            turn.stopped = True
-            break
-        reply = completer.complete_tools(messages, menu)
-        if reply.text.strip():
-            said.append(reply.text.strip())
-        if not reply.calls:
-            break
-        messages.append(_asked(reply))
-        for call in reply.calls:
-            told = _step(turn, tools, caller, call, job, prompts)
-            messages.append({"role": "tool", "tool_call_id": call.id, "content": told})
-        turn.text = "\n\n".join(said)
-    turn.text = "\n\n".join(said)
-    return turn
-
-
-def _step(turn: Turn, tools: ToolRegistry, caller: Caller, call, job: Job, prompts: Render) -> str:
-    """One call made (or not: stopped, past the limit), its row added; what the model is told."""
-    if turn.stopped or job.should_stop():
-        turn.stopped = True
-        return prompts("board.chat.stopped")
-    if len(turn.calls) >= MAX_CALLS:
-        turn.limited = True
-        return prompts("board.chat.limited", max_calls=MAX_CALLS)
-    before = len(getattr(caller.target, "proposed", []))
-    asked = {"id": call.id, "tool": call.name, "args": call.args or {}, "status": "done"}
-    job.set_items(_items(turn.calls, running=asked))
-    row, told = _run(tools, caller, call, prompts)
-    if len(getattr(caller.target, "proposed", [])) > before:
-        turn.changes[len(turn.calls)] = before
-    turn.calls.append(row)
-    job.set_items(_items(turn.calls))
-    return told
+    def called(self, rows: list[dict]) -> None:
+        proposed = len(self.scratch.proposed) if self.scratch is not None else 0
+        if proposed > self._seen:
+            self.changes[len(rows) - 1] = self._seen
+            self._seen = proposed
+        self.job.set_items(_items(rows))
 
 
 def _items(rows: list[dict], running: dict | None = None) -> list[dict]:
@@ -259,12 +199,12 @@ def _named(ops: list[dict]) -> set[str]:
     return {i for i in named if isinstance(i, str)}
 
 
-def proposal(turn: Turn, scratch: Scratch) -> list[dict]:
+def proposal(turn: Turn, watch: Watch) -> list[dict]:
     """The turn's changes, in order: the call, its board, its operations and the earlier changes
     (by call id) whose new things it names, so keeping it keeps them."""
     changes = []
-    for row_index, change_index in sorted(turn.changes.items()):
-        proposed = scratch.proposed[change_index]
+    for row_index, change_index in sorted(watch.changes.items()):
+        proposed = watch.scratch.proposed[change_index]
         made_before = [(c["call"], _created(c["ops"])) for c in changes]
         names = _named(proposed.ops)
         needs = [call for call, made in made_before if made & names]
@@ -329,23 +269,29 @@ class BoardChat:
         messages = build_messages(
             board, chat["messages"], talk.text, selected(doc, talk.reads), prompts=prompts
         )
-        target = Scratch(live) if chat["ask_first"] else live
-        caller = Caller(live.client, target, reads_files=False)
-        chat["messages"].append(
-            {"role": "you", "text": talk.text, "reads": talk.reads, "at": _now()}
+        scratch = Scratch(live) if chat["ask_first"] else None
+        watch = Watch(job, scratch)
+        table = Table(
+            self.tools,
+            caller_on(scratch or live),
+            words(prompts),
+            watch,
+            skip=NOT_OFFERED,
+            refusals=REFUSALS,
         )
+        chat["messages"].append(you(talk.text, reads=talk.reads))
         turn = Turn()
         try:
             with explaining():
-                run_turn(completer, self.tools, caller, messages, job, turn, prompts=prompts)
+                run_turn(completer, table, messages, turn)
         except Exception as failed:
-            chat["messages"].append(_said(turn, failed))
+            chat["messages"].append(said(turn, _error(failed)))
             self.chats.write(chat)
             raise
-        said = _said(turn)
-        if chat["ask_first"] and turn.changes:
-            said["proposal"] = {"state": "waiting", "changes": proposal(turn, target)}
-        chat["messages"].append(said)
+        answered = said(turn)
+        if watch.changes:
+            answered["proposal"] = {"state": "waiting", "changes": proposal(turn, watch)}
+        chat["messages"].append(answered)
         return self.chats.write(chat)
 
     def apply(self, live: Live, board_id: str, keep: list[str]) -> dict:
@@ -393,19 +339,13 @@ class BoardChat:
         return self.chats.write(chat)
 
 
-def _said(turn: Turn, failed: Exception | None = None) -> dict:
-    said = {"role": "model", "text": turn.text, "calls": turn.calls, "at": _now()}
-    if turn.stopped:
-        said["stopped"] = True
-    if turn.limited:
-        said["limited"] = True
-    if failed is not None:
-        said["error"] = {
-            "code": getattr(failed, "code", "upstream.llm"),
-            "message": getattr(failed, "message", str(failed)),
-            "params": getattr(failed, "params", {}),
-        }
-    return said
+def _error(failed: Exception) -> dict:
+    """What a turn failed on, in the one error shape's words."""
+    return {
+        "code": getattr(failed, "code", "upstream.llm"),
+        "message": getattr(failed, "message", str(failed)),
+        "params": getattr(failed, "params", {}),
+    }
 
 
 def _waiting(chat: dict) -> dict | None:

@@ -12,6 +12,15 @@ What changes before 1.0.0 is tagged is folded into it when it is.
 
 ### Changed
 
+- **The agent tools and a chat's turn are a library** (`libs/workbench-agent`, 1.0.0,
+  `jsonschema` only): the registry that checks a call against its tool's schema, a model's
+  turn with the tools (its limit, a stop, a row per call) and the chat kept of it, knowing
+  nothing of boards. A tool names the part of the workbench it acts on and a caller is
+  offered only the tools whose parts it carries (`agent.no_part` otherwise), so a tool of
+  another place reaches agents and chats the same way. Each tool's description now says what
+  a call to it is called on the page (`says`) and whether it only reads (MCP's
+  `readOnlyHint`, which workbench-mcp passes on); the board chat's rows are worded from
+  that, so a new tool needs no page code.
 - **The page is moving to TypeScript** (asset-workbench): a module may be `.ts` or `.tsx`,
   strictly type-checked with its props checked where it is used. esbuild compiles each one
   alone (no bundle) into `ui/compiled/`; the server compiles on start when a source changed,

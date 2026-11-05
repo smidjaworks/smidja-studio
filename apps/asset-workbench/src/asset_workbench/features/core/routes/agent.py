@@ -11,11 +11,10 @@ import re
 
 from fastapi import APIRouter, Body, Depends, Request
 
-from ....agent_tools import Caller
 from ....services.gallery_service import GalleryService
 from ....studio import Studio
 from ....web.deps import get_gallery, get_studio
-from ..board_tools import TOOLS, Live
+from ..board_tools import TOOLS, Live, caller_on
 
 router = APIRouter(prefix="/agent")
 
@@ -39,5 +38,5 @@ def call_tool(
     asked = request.headers.get("x-agent-client", "")
     client = asked if CLIENT.match(asked) else "agent"
     # An agent on this computer may name a file on it; the routes answer loopback only.
-    caller = Caller(client, Live(studio, gallery, client), reads_files=True)
+    caller = caller_on(Live(studio, gallery, client), files=True)
     return TOOLS.call(name, args, caller).body()

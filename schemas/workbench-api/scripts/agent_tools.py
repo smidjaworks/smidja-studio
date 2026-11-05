@@ -2,9 +2,10 @@
 them, from ``schema/agent-tools/tools.yaml`` (which tools, in order), ``<name>.md`` beside it (the
 words each is introduced with) and ``components/schemas/agent-tools.yaml`` (inputs and answers).
 
-Each tool is ``{name, description, inputSchema, outputSchema}`` (an MCP tool), every ``$ref``
-inlined, so the server checks arguments with no resolver and a model reads one plain schema. A
-``$ref``'s sibling keys (a description, a tighter limit) are laid over what it names.
+Each tool is ``{name, description, inputSchema, outputSchema, annotations}`` (an MCP tool), every
+``$ref`` inlined, so the server checks arguments with no resolver and a model reads one plain
+schema. A ``$ref``'s sibling keys (a description, a tighter limit) are laid over what it names.
+Beside those, ``says`` is what a call is called where a person watches (tools.yaml says how).
 
 The file is tracked, as ``tokens.json`` is: the server reads it at start, and the installed app has
 no ``schemas/``. ``tests/test_agent_tools.py`` fails while it is stale.
@@ -73,9 +74,19 @@ def tools() -> list[dict]:
                 "description": words,
                 "inputSchema": resolve(components[tool["input"]], COMPONENTS),
                 "outputSchema": resolve(components[tool["output"]], COMPONENTS),
+                "annotations": {"readOnlyHint": tool.get("reads") is True},
+                "says": says(tool),
             }
         )
     return out
+
+
+def says(tool: dict) -> dict:
+    """What a call to ``tool`` is called: its lines, what fills their {names}, its small line."""
+    said = {"lines": tool["says"], "fills": tool.get("fills", {})}
+    if "detail" in tool:
+        said["detail"] = tool["detail"]
+    return said
 
 
 def text() -> str:

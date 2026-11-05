@@ -1,43 +1,104 @@
 # The agent tools, in the order a model sees them (GET /agent/tools; workbench-mcp relays them):
 # each one's name, its input and answer (components/schemas/agent-tools.yaml) and the words it is
 # introduced with (<name>.md beside this file).
+#
+# `reads: true` is a tool that changes nothing (MCP's readOnlyHint). `says` is what a call to it
+# is called where a person watches (a row of the board's chat), in English; the page translates
+# it. The first line whose `when` argument was given is the one said; a line with `one` beside
+# `say` changes with the count `n`. A {name} is the argument of that name, or what `fills` makes
+# of one: `title` (a text's first line), `name` (the thing an id names), `names` (the things a
+# list of ids names) or `count` (how many a list holds). `detail` is the row's small line, said
+# when its arguments were given.
 
 - name: list_boards
   input: ListBoardsInput
   output: BoardsAnswer
+  reads: true
+  says:
+    - say: list the boards
 - name: read_board
   input: ReadBoardInput
   output: BoardText
+  reads: true
+  says:
+    - say: read the board
 - name: new_board
   input: NewBoardInput
   output: NewBoardAnswer
+  says:
+    - say: make board “{name}”
 - name: add_note
   input: AddNoteInput
   output: Added
+  says:
+    - when: page
+      say: add page “{title}”
+    - say: add note “{title}”
+  fills:
+    title: {arg: text, as: title}
 - name: add_swatch
   input: AddSwatchInput
   output: Added
+  says:
+    - one: add a swatch of {n} colour
+      say: add a swatch of {n} colours
+  fills:
+    n: {arg: colours, as: count}
 - name: add_picture
   input: AddPictureInput
   output: Added
+  says:
+    - when: name
+      say: add picture “{name}”
+    - say: add a picture
 - name: add_drawing
   input: AddDrawingInput
   output: Added
+  says:
+    - say: add a drawing
 - name: add_group
   input: AddGroupInput
   output: Added
+  says:
+    - say: make group “{name}”
 - name: edit_note
   input: EditNoteInput
   output: Changed
+  says:
+    - say: rewrite {thing}
+  fills:
+    thing: {arg: id, as: name}
 - name: relate
   input: RelateInput
   output: Added
+  says:
+    - say: relate {from} → {to}
+  fills:
+    from: {arg: from, as: name}
+    to: {arg: to, as: name}
+  detail: “{label}”
 - name: move_into_group
   input: MoveIntoGroupInput
   output: Changed
+  says:
+    - when: group
+      say: move {things} into {group}
+    - say: take {things} out of their group
+  fills:
+    things: {arg: ids, as: names}
+    group: {arg: group, as: name}
 - name: remove
   input: RemoveInput
   output: Changed
+  says:
+    - say: remove {things}
+  fills:
+    things: {arg: ids, as: names}
 - name: view_picture
   input: ViewPictureInput
   output: PictureSeen
+  reads: true
+  says:
+    - say: look at {thing}
+  fills:
+    thing: {arg: id, as: name}

@@ -2,7 +2,8 @@
 turn proposes its changes to (:class:`Scratch`, the chat's *ask first*).
 
 Both answer the same calls, so a tool never knows which it changes: the model reads its own
-proposed changes back as if they were made.
+proposed changes back as if they were made. A caller carries one of them as its :data:`PART`
+(``workbench_agent.Caller.parts``), the part of the workbench every board tool needs.
 """
 
 from __future__ import annotations
@@ -15,6 +16,7 @@ from pathlib import Path
 from sprite_workbench.web.errors import Invalid
 from workbench_sync import Batch, OpError, Shape, apply, validate
 
+from ....agent_tools import FILES, Caller
 from ....board import clean, sync_refusal
 from ....services.gallery_service import GalleryService
 from ....studio import Studio
@@ -29,6 +31,20 @@ _SEQ_GUARD = threading.Lock()
 def _next_seq(client: str) -> int:
     with _SEQ_GUARD:
         return next(_SEQS.setdefault(client, itertools.count(1)))
+
+
+# The part of the workbench the board tools act on, as a caller carries it.
+PART = "board"
+
+
+def caller_on(boards: Live | Scratch, *, files: bool = False) -> Caller:
+    """A caller that reaches ``boards`` (and nothing else), named as their client; ``files`` is
+    whether it may name a file on this computer."""
+    return Caller(boards.client, {PART: boards}, frozenset({FILES}) if files else frozenset())
+
+
+def boards_of(caller: Caller) -> Live | Scratch:
+    return caller.part(PART)
 
 
 @dataclass(frozen=True)
