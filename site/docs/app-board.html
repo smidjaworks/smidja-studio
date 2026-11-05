@@ -141,8 +141,9 @@
 </ul>
 <h2 id="let-an-agent-work-on-it">Let an agent work on it</h2>
 <p><code>workbench-mcp</code> is an MCP server through which an agent such as Claude Code reads your boards and works on them while you watch. It can add notes, pages, swatches, pictures (from a file, the library or a render), drawings and groups, look at the pictures, relate things, move them into groups, edit and remove them. Its changes arrive like any change made elsewhere: ringed, with <strong>undo</strong>, one undo per thing it did.</p>
-<p>Build it with <code>task mcp:build</code>, then add it to Claude Code:</p>
-<pre><code>claude mcp add smidja -- J:/path/to/apps/workbench-mcp/workbench-mcp.exe</code></pre>
+<p>Install it with <code>task mcp:install</code> (it lands on your PATH as <code>workbench-mcp</code>), then add it to Claude Code:</p>
+<pre><code>claude mcp add smidja -- workbench-mcp</code></pre>
+<p>Claude Code started in the repo finds it by itself, through the repo's <code>.mcp.json</code>.</p>
 <p>It finds the running desktop app by itself. For a workbench started from the command line, add <code>--url http://127.0.0.1:&lt;port&gt;</code>. It places things for you, never asks for coordinates, and cannot remove a board or make anything.</p>
 <h2 id="keys">Keys</h2>
 <p><strong>Ctrl+Z</strong> / <strong>Ctrl+Shift+Z</strong> undo and redo, <strong>Ctrl+G</strong> groups, <strong>F</strong> fits the board, <strong>L</strong> links the two selected things, <strong>N</strong> adds a note, <strong>P</strong> picks up the pen, <strong>F2</strong> renames, <strong>Alt+1</strong> shows or folds the list, <strong>Delete</strong> removes.</p>

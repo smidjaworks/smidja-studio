@@ -84,11 +84,14 @@ render), drawings and groups, look at the pictures, relate things, move them int
 and remove them. Its changes arrive like any change made elsewhere: ringed,
 with **undo**, one undo per thing it did.
 
-Build it with `task mcp:build`, then add it to Claude Code:
+Install it with `task mcp:install` (it lands on your PATH as `workbench-mcp`), then add it to
+Claude Code:
 
 ```
-claude mcp add smidja -- J:/path/to/apps/workbench-mcp/workbench-mcp.exe
+claude mcp add smidja -- workbench-mcp
 ```
+
+Claude Code started in the repo finds it by itself, through the repo's `.mcp.json`.
 
 It finds the running desktop app by itself. For a workbench started from the command line, add
 `--url http://127.0.0.1:<port>`. It places things for you, never asks for coordinates, and cannot
