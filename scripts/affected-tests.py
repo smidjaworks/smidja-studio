@@ -3,7 +3,7 @@
 
 Reads what differs from main (commits, uncommitted and untracked files), maps each
 path to the projects and asset-workbench test areas it can break, and prints one
-`uv run pytest` per project. `--run` runs them. Standard library only: there is no
+`uv run pytest` per project (a Go project's `sh test.sh`). `--run` runs them. Standard library only: there is no
 root environment, so run it with any Python 3.11+.
 
     python scripts/affected-tests.py            # print the plan
@@ -37,6 +37,9 @@ from docker_tests import docker_image, docker_ready, in_docker, tree_tar
 
 ROOT = Path(__file__).resolve().parent.parent
 WB = "apps/asset-workbench"
+# The MCP server (Go) and its contract: what the board's API answers is what it builds from.
+MCP = "apps/workbench-mcp"
+MCP_SCHEMA = "schemas/workbench-mcp"
 SRC = f"{WB}/src/asset_workbench/"
 
 # asset-workbench's test areas are the folders of tests/ and tests/e2e/ (and the
@@ -188,7 +191,8 @@ LIB_DEPENDENTS = {
     # The model prompts load through it; every writer and describe question reads them.
     "workbench-prompts": (set(), {"core", "make", "catalog", "gallery", "refine", "frames"}),
     # The board's store and the page's sync stream; the page's ops copy is checked against it.
-    "workbench-sync": (set(), {"core", "ui"}),
+    # workbench-mcp changes boards through it, against a real workbench.
+    "workbench-sync": ({MCP}, {"core", "ui"}),
 }
 
 # Which part of asset-workbench may import which: any Python change under src/ can break
@@ -271,6 +275,11 @@ def plan(paths):
             whole(project)
             if rest.startswith("schema/"):
                 areas(WB, {"ui"})  # the page's API types are generated from it
+                whole(MCP_SCHEMA)  # its tools reference these components, and its slice is cut
+                whole(MCP)  # from them; the Go types are generated from both
+        elif project == MCP_SCHEMA:
+            whole(project)
+            whole(MCP)
         elif project == WB:
             if rest in ("pyproject.toml", "uv.lock") or rest in ("tests/conftest.py",):
                 whole(project)
@@ -296,6 +305,11 @@ def plan(paths):
                 # A route, a body or an answer changed: the schema test checks the contract.
                 if ROUTE.match(inner) or inner == "catalog/models.py":
                     whole("schemas/workbench-api")
+                # What workbench-mcp calls and finds the app by: its tests drive a real one.
+                if re.match(
+                    r"(board|docsync|desktop|settings|cli)\.py|web/routes/board\.py", inner
+                ):
+                    whole(MCP)
             else:
                 whole(project)
         else:
@@ -345,6 +359,8 @@ def docs_check(paths):
 
 
 def command(project, wanted, docker=False):
+    if (ROOT / project / "go.mod").is_file() and not (ROOT / project / "pyproject.toml").is_file():
+        return ["sh", "test.sh"]  # a Go project: its contract generated, then go test
     cmd = ["uv", "run", "pytest", "-q"]
     if project == WB:
         cmd += ["-n", WORKERS]
@@ -367,7 +383,10 @@ def main():
     if args.all:
         runs = {
             p.parent.as_posix(): None
-            for p in (q.relative_to(ROOT) for q in ROOT.glob("*/*/pyproject.toml"))
+            for p in (
+                q.relative_to(ROOT)
+                for q in [*ROOT.glob("*/*/pyproject.toml"), *ROOT.glob("*/*/go.mod")]
+            )
             if p.parts[0] in ("apps", "tools", "libs", "schemas")
         }
         notes = []

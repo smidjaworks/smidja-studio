@@ -11,7 +11,33 @@ info:
 paths: {}
 components:
   schemas:
+    ListBoardsInput:
+      $ref: 'tools/board.yaml#/ListBoardsInput'
+    ReadBoardInput:
+      $ref: 'tools/board.yaml#/ReadBoardInput'
+    NewBoardInput:
+      $ref: 'tools/board.yaml#/NewBoardInput'
     AddNoteInput:
       $ref: 'tools/board.yaml#/AddNoteInput'
-    AddNoteOutput:
-      $ref: 'tools/board.yaml#/AddNoteOutput'
+    AddSwatchInput:
+      $ref: 'tools/board.yaml#/AddSwatchInput'
+    AddGroupInput:
+      $ref: 'tools/board.yaml#/AddGroupInput'
+    EditNoteInput:
+      $ref: 'tools/board.yaml#/EditNoteInput'
+    RelateInput:
+      $ref: 'tools/board.yaml#/RelateInput'
+    MoveIntoGroupInput:
+      $ref: 'tools/board.yaml#/MoveIntoGroupInput'
+    RemoveInput:
+      $ref: 'tools/board.yaml#/RemoveInput'
+    BoardsAnswer:
+      $ref: 'tools/board.yaml#/BoardsAnswer'
+    BoardText:
+      $ref: 'tools/board.yaml#/BoardText'
+    NewBoardAnswer:
+      $ref: 'tools/board.yaml#/NewBoardAnswer'
+    Added:
+      $ref: 'tools/board.yaml#/Added'
+    Changed:
+      $ref: 'tools/board.yaml#/Changed'

@@ -1,0 +1,1 @@
+Add a named group to a board. Given `holding`, its frame is drawn round those things where they are and they belong to it; else an empty group is placed below what is on the board, to put things into later. Answers its id.

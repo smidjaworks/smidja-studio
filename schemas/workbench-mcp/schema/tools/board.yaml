@@ -1,12 +1,35 @@
-# The board tools' inputs and answers. A field the API describes is a $ref into workbench-api.
+# The board tools' inputs and answers. A field the API describes is a $ref into workbench-api
+# (API below), so its limits are the API's.
+
+# ---- inputs ----------------------------------------------------------------------------------
+
+ListBoardsInput:
+  type: object
+  additionalProperties: false
+  properties: {}
+
+ReadBoardInput:
+  type: object
+  additionalProperties: false
+  properties:
+    board:
+      $ref: '#/BoardChoice'
+
+NewBoardInput:
+  type: object
+  additionalProperties: false
+  properties:
+    name:
+      $ref: '../../../workbench-api/schema/components/schemas/board.yaml#/NewBoardBody/properties/name'
+      description: Its name; `board N` when left out, and a number after a name another board has.
+  required: [name]
 
 AddNoteInput:
   type: object
   additionalProperties: false
   properties:
     board:
-      $ref: '../../../workbench-api/schema/components/schemas/board.yaml#/BoardRow/properties/id'
-      description: The board to add it to (list_boards names them); the one open in the workbench when left out.
+      $ref: '#/BoardChoice'
     text:
       $ref: '../../../workbench-api/schema/components/schemas/board.yaml#/BoardItem/properties/text'
       description: >-
@@ -15,21 +38,188 @@ AddNoteInput:
       type: boolean
       description: A page (a long document, shown as a card with an excerpt) rather than a sticky note.
     group:
-      $ref: '../../../workbench-api/schema/components/schemas/board.yaml#/BoardItem/properties/id'
+      $ref: '#/ThingId'
       description: The id of a group to put it in (read_board names them).
     near:
-      $ref: '../../../workbench-api/schema/components/schemas/board.yaml#/BoardItem/properties/id'
+      $ref: '#/ThingId'
       description: The id of a thing to place it beside.
   required: [text]
 
-AddNoteOutput:
+AddSwatchInput:
+  type: object
+  additionalProperties: false
+  properties:
+    board:
+      $ref: '#/BoardChoice'
+    colours:
+      $ref: '../../../workbench-api/schema/components/schemas/board.yaml#/BoardItem/properties/colours'
+      minItems: 1
+      description: The colours, as lowercase `#rrggbb`.
+    names:
+      $ref: '../../../workbench-api/schema/components/schemas/board.yaml#/BoardItem/properties/names'
+      description: A name for each colour (coat, outline), at its colour's place; "" for none.
+    group:
+      $ref: '#/ThingId'
+      description: The id of a group to put it in.
+    near:
+      $ref: '#/ThingId'
+      description: The id of a thing to place it beside.
+  required: [colours]
+
+AddGroupInput:
+  type: object
+  additionalProperties: false
+  properties:
+    board:
+      $ref: '#/BoardChoice'
+    name:
+      $ref: '../../../workbench-api/schema/components/schemas/board.yaml#/BoardItem/properties/name'
+      description: The group's title.
+    holding:
+      $ref: '#/ThingIds'
+      description: >-
+        Things already on the board for the group to hold; its frame is drawn round them where they
+        are. An empty group is placed below what is on the board.
+  required: [name]
+
+EditNoteInput:
+  type: object
+  additionalProperties: false
+  properties:
+    board:
+      $ref: '#/BoardChoice'
+    id:
+      $ref: '#/ThingId'
+      description: The note's or page's id.
+    text:
+      $ref: '../../../workbench-api/schema/components/schemas/board.yaml#/BoardItem/properties/text'
+      description: Its whole new text, in markdown.
+  required: [id, text]
+
+RelateInput:
+  type: object
+  additionalProperties: false
+  properties:
+    board:
+      $ref: '#/BoardChoice'
+    from:
+      $ref: '#/ThingId'
+    to:
+      $ref: '#/ThingId'
+    label:
+      $ref: '../../../workbench-api/schema/components/schemas/board.yaml#/BoardEdge/properties/label'
+      description: What the relation is (rivals, lives in, made from); may be "".
+    loose:
+      type: boolean
+      description: A loose relation (reminds me of), drawn dashed.
+    note:
+      $ref: '../../../workbench-api/schema/components/schemas/board.yaml#/BoardEdge/properties/note'
+  required: [from, to, label]
+
+MoveIntoGroupInput:
+  type: object
+  additionalProperties: false
+  properties:
+    board:
+      $ref: '#/BoardChoice'
+    ids:
+      $ref: '#/ThingIds'
+      minItems: 1
+      description: The things to move.
+    group:
+      $ref: '#/ThingId'
+      description: The group to move them into; left out, they are taken out of their groups.
+  required: [ids]
+
+RemoveInput:
+  type: object
+  additionalProperties: false
+  properties:
+    board:
+      $ref: '#/BoardChoice'
+    ids:
+      $ref: '#/ThingIds'
+      minItems: 1
+      description: >-
+        Things or relations to take off. A thing's relations go with it; a group's things stay, out
+        of it.
+  required: [ids]
+
+# ---- answers ---------------------------------------------------------------------------------
+
+BoardsAnswer:
+  type: object
+  description: The open game's boards; `active` is the one the workbench shows.
+  properties:
+    active:
+      $ref: '../../../workbench-api/schema/components/schemas/board.yaml#/BoardList/properties/active'
+    boards:
+      $ref: '../../../workbench-api/schema/components/schemas/board.yaml#/BoardList/properties/boards'
+  required: [active, boards]
+
+BoardText:
   type: object
   properties:
     board:
-      $ref: '../../../workbench-api/schema/components/schemas/board.yaml#/BoardRow/properties/id'
-    id:
-      $ref: '../../../workbench-api/schema/components/schemas/board.yaml#/BoardItem/properties/id'
-      description: The new note's id, to relate, group or edit it later.
+      $ref: '#/BoardRef'
     rev:
-      $ref: '../../../workbench-api/schema/components/schemas/board.yaml#/Board/properties/rev'
+      $ref: '#/Rev'
+    text:
+      type: string
+      description: The board as lines a model reads, every thing and relation with its id.
+  required: [board, rev, text]
+
+NewBoardAnswer:
+  type: object
+  properties:
+    board:
+      $ref: '#/BoardRef'
+    name:
+      type: string
+  required: [board, name]
+
+Added:
+  type: object
+  properties:
+    board:
+      $ref: '#/BoardRef'
+    id:
+      $ref: '#/ThingId'
+      description: The new thing's or relation's id.
+    rev:
+      $ref: '#/Rev'
   required: [board, id, rev]
+
+Changed:
+  type: object
+  properties:
+    board:
+      $ref: '#/BoardRef'
+    rev:
+      $ref: '#/Rev'
+    ignored:
+      type: integer
+      minimum: 0
+      description: How many changes named something no longer there (removed meanwhile).
+  required: [board, rev, ignored]
+
+# ---- pieces ----------------------------------------------------------------------------------
+
+BoardChoice:
+  $ref: '../../../workbench-api/schema/components/schemas/board.yaml#/BoardRow/properties/id'
+  description: The board (list_boards names them); the one open in the workbench when left out.
+
+BoardRef:
+  $ref: '../../../workbench-api/schema/components/schemas/board.yaml#/BoardRow/properties/id'
+
+ThingId:
+  $ref: '../../../workbench-api/schema/components/schemas/board.yaml#/BoardItem/properties/id'
+
+ThingIds:
+  type: array
+  maxItems: 200
+  items:
+    $ref: '#/ThingId'
+
+Rev:
+  $ref: '../../../workbench-api/schema/components/schemas/board.yaml#/Board/properties/rev'

@@ -7,6 +7,7 @@ environment and no shared package.
 ```
 apps/
   asset-workbench/        browser app that drives everything below (FastAPI + Preact)
+  workbench-mcp/          MCP server for the boards (Go): a client of the running app
 tools/                    command-line tools, each importable and runnable
   frame-extractor -> frame-picker -> background-remover -> cutouts/
                                                              |-> sprite-packer
@@ -14,6 +15,7 @@ tools/                    command-line tools, each importable and runnable
   prompt-forge -> comfy-batch -> renders/ -> contact-sheet
 schemas/
   workbench-api/          OpenAPI schema of asset-workbench's HTTP API
+  workbench-mcp/          workbench-mcp's contract: its tools, and the API slice it calls
 libs/
   sprite-workbench/       pick, edit, pack and animate stages and routes (their pages
                           are asset-workbench's, under ui/static/stages/build/)
@@ -88,6 +90,11 @@ site/                     the public project page: static HTML + CSS, no build
 - A document more than one writer changes (the board first) is written only by the
   server, through `workbench_sync` (`docsync.py`): the page sends operations and hears
   changes on `/sync/stream`, never puts the whole document back. See `docs/spec/sync.md`.
+- `apps/workbench-mcp` (Go, the official MCP SDK) depends on no project's code: it calls the
+  running app's board routes and builds from `schemas/workbench-mcp`, whose tools `$ref`
+  workbench-api's components; `generate.sh` there writes its untracked `internal/contract/`.
+  A tool's words live in `schema/descriptions/`, never in Go. Its tests run through `test.sh`
+  (against a real workbench in Docker only). See `docs/spec/mcp.md`.
 - *Model prompts* (what the server sends a model in its own words: system prompts,
   message parts, JSON reply contracts, the words added to an image prompt) live in
   `src/asset_workbench/model_prompts/<group>/<id>.md` as files, never inline; a

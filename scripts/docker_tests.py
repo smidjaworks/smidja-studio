@@ -5,7 +5,9 @@
     python scripts/docker_tests.py libs/workbench-export
     python scripts/docker_tests.py --host apps/asset-workbench -m ui     # here, not in Docker
 
-Everything after the project goes to `uv run pytest` untouched. The runner is
+Everything after the project goes to `uv run pytest` untouched; a Go project (a go.mod, no
+pyproject.toml, such as apps/workbench-mcp) runs its `test.sh` instead, which hands them to
+`go test`. The runner is
 docker/tests/Dockerfile: built once (with the host's root certificates), then each run is a
 fresh container with the working tree streamed in (tracked and untracked files, not ignored
 ones), so the host's antivirus never sees what the tests make. Without a Docker engine it runs
@@ -99,11 +101,18 @@ def in_docker(image, project, cmd, workers="2"):
     ]  # fmt: skip
 
 
+def test_command(project, args):
+    """How `project`'s tests run: pytest for a uv project, its test.sh for a Go one."""
+    if (ROOT / project / "pyproject.toml").is_file():
+        return ["uv", "run", "pytest", *args]
+    if (ROOT / project / "go.mod").is_file() and (ROOT / project / "test.sh").is_file():
+        return ["sh", "test.sh", *args]
+    raise SystemExit(f"[docker] no project at {project} (a folder like apps/asset-workbench)")
+
+
 def run(project, args, host=False):
-    """`uv run pytest args` for `project`, in the runner unless `host`; pytest's exit code."""
-    cmd = ["uv", "run", "pytest", *args]
-    if not (ROOT / project / "pyproject.toml").is_file():
-        raise SystemExit(f"[docker] no project at {project} (a folder like apps/asset-workbench)")
+    """`project`'s tests with `args`, in the runner unless `host`; their exit code."""
+    cmd = test_command(project, args)
     if not host and not docker_ready():
         print("[docker] no Docker engine answers: the tests run on this machine", flush=True)
         host = True

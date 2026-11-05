@@ -1,6 +1,33 @@
 # The tools workbench-mcp offers, in the order a model sees them: each one's name, its input and
 # answer (components of mcp.yaml) and the words it is introduced with (descriptions/<name>.md).
 
+- name: list_boards
+  input: ListBoardsInput
+  output: BoardsAnswer
+- name: read_board
+  input: ReadBoardInput
+  output: BoardText
+- name: new_board
+  input: NewBoardInput
+  output: NewBoardAnswer
 - name: add_note
   input: AddNoteInput
-  output: AddNoteOutput
+  output: Added
+- name: add_swatch
+  input: AddSwatchInput
+  output: Added
+- name: add_group
+  input: AddGroupInput
+  output: Added
+- name: edit_note
+  input: EditNoteInput
+  output: Changed
+- name: relate
+  input: RelateInput
+  output: Added
+- name: move_into_group
+  input: MoveIntoGroupInput
+  output: Changed
+- name: remove
+  input: RemoveInput
+  output: Changed

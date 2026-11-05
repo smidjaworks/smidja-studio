@@ -111,4 +111,5 @@ The page's own copy changes freely.
   - an outside change is a toast with undo and one undo step.
 - Not built: a per-document operation journal, so that a page that missed a few changes could
   catch up without rereading. Documents are small and a reread is always correct.
-- Agents (an MCP server) are meant to use the same `PATCH`. That is not built yet.
+- Agents write through the same `PATCH`: workbench-mcp (`docs/spec/mcp.md`) is one more writer,
+  with its own client id.
