@@ -1,13 +1,8 @@
 {
   "lib/markdown.tsx": 1,
-  "panels/activity/activity.tsx": 11,
-  "panels/activity/batchview.tsx": 3,
-  "panels/activity/rows.tsx": 2,
   "panels/board/canvas_edges.tsx": 1,
   "panels/board/dock.tsx": 1,
   "panels/editors.tsx": 1,
-  "panels/log/log.tsx": 17,
-  "panels/log/log_rows.tsx": 5,
   "shared/filter_bar.tsx": 1,
   "shared/jobpanel.tsx": 1,
   "shared/layers_strip.tsx": 1,

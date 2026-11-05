@@ -21,6 +21,7 @@ import { FILTERS, countsOf, groupsByDay, inFilter } from "./shapes.js";
 import type { ActivityEvent, Counts, DayGroup, Shape } from "./shapes.js";
 import { EventRow, LiveCard } from "./rows.js";
 import type { LiveJob } from "./rows.js";
+import { t, tw } from "../../lib/i18n.js";
 
 type ActivityRailProps = {
   version: number;
@@ -81,10 +82,10 @@ function DayList({ groups, expanded, onExpand, onActivate }: DayListProps): JSX.
 
 function FilterCounts({ counts, filter, onFilter }: { counts: Counts; filter: string; onFilter: (filter: string) => void }): JSX.Element {
   return (
-    <Segmented className="rl-filter" label="filter activity" value={filter} onChange={onFilter}
+    <Segmented className="rl-filter" label={t("filter activity")} value={filter} onChange={onFilter}
       options={FILTERS.map((each) => ({ value: each.id, className: "rl-count", label: <>
         <span class={"mono" + (each.id === "kept" ? " ok" : "")}>{counts[each.id]}</span>
-        <span>{each.label}</span></> }))} />
+        <span>{tw(each.label)}</span></> }))} />
   );
 }
 
@@ -99,17 +100,17 @@ function RailBody({ activity, live, onCancel, onJump }: RailBodyProps): JSX.Elem
       {events.length > 0 && <FilterCounts counts={activity.counts} filter={filter} onFilter={activity.setFilter} />}
       {live && <LiveCard job={live} onCancel={onCancel} />}
       {events.length === 0
-        ? <EmptyState inline className="rail-empty" icon={IconActivity} title="nothing yet"
-          action={<button class="rl-open" onClick={() => onJump("prompts")}>start with prompts <IconArrowRight size="xs" /></button>}>Write
-          prompts, render a batch or keep an image and each step lands here, newest first.</EmptyState>
+        ? <EmptyState inline className="rail-empty" icon={IconActivity} title={t("nothing yet")}
+          action={<button class="rl-open" onClick={() => onJump("prompts")}>{t("start with prompts")} <IconArrowRight size="xs" /></button>}>
+          {t("Write prompts, render a batch or keep an image and each step lands here, newest first.")}</EmptyState>
         : <div class="rail-list">
           {shown.length === 0 && <EmptyState inline className="rail-empty" icon={IconActivity}
-            title={`no ${FILTERS.find((each) => each.id === filter)?.label} yet`} />}
+            title={t("no {what} yet", { what: tw(FILTERS.find((each) => each.id === filter)?.label ?? "") })} />}
           <DayList groups={groupsByDay(shown)} expanded={activity.expanded} onExpand={activity.setExpanded} onActivate={activity.activate} />
         </div>}
       <div class="rail-foot">
         <IconClock size="sm" />
-        <span>this session · kept items live in assets</span>
+        <span>{t("this session · kept items live in assets")}</span>
       </div>
       {batch && <BatchView event={batch as BatchEvent} onClose={() => activity.setBatch(null)} />}
     </>
@@ -119,8 +120,8 @@ function RailBody({ activity, live, onCancel, onJump }: RailBodyProps): JSX.Elem
 function PinButton({ isPinned, onPin }: { isPinned: boolean; onPin: () => void }): JSX.Element {
   return (
     <button class={"icon-btn rail-pin" + (isPinned ? " on" : "")} aria-pressed={isPinned}
-      title={isPinned ? "unpin: show it only when opened" : "pin beside the page"}
-      aria-label={isPinned ? "unpin activity" : "pin activity beside the page"} onClick={onPin}>
+      title={isPinned ? t("unpin: show it only when opened") : t("pin beside the page")}
+      aria-label={isPinned ? t("unpin activity") : t("pin activity beside the page")} onClick={onPin}>
       <IconPin size="md" filled={isPinned} /></button>
   );
 }
@@ -137,20 +138,20 @@ export function ActivityRail(props: ActivityRailProps): JSX.Element | null {
   const body = <RailBody activity={activity} live={live} onCancel={cancel} onJump={onJump} />;
   if (!pinned) {
     return (
-      <Drawer open={open} scrim scrimCloses escape={false} autoFocus closeLabel="close activity" className="rail rail-drawer"
-        label="recent activity" title={<><span class="rail-title">activity</span>{count}</>} actions={<PinButton isPinned={pinned} onPin={onPin} />} onClose={onClose}>
+      <Drawer open={open} scrim scrimCloses escape={false} autoFocus closeLabel={t("close activity")} className="rail rail-drawer"
+        label={t("recent activity")} title={<><span class="rail-title">{t("activity")}</span>{count}</>} actions={<PinButton isPinned={pinned} onPin={onPin} />} onClose={onClose}>
         {body}
       </Drawer>
     );
   }
   return (
-    <aside class="rail docked" aria-label="recent activity">
+    <aside class="rail docked" aria-label={t("recent activity")}>
       <div class="rail-head">
-        <span class="rail-title">activity</span>
+        <span class="rail-title">{t("activity")}</span>
         {count}
         <span class="grow"></span>
         <PinButton isPinned={pinned} onPin={onPin} />
-        <button class="icon-btn" title="close activity" aria-label="close activity" onClick={onClose}>
+        <button class="icon-btn" title={t("close activity")} aria-label={t("close activity")} onClick={onClose}>
           <IconX size="md" /></button>
       </div>
       {body}

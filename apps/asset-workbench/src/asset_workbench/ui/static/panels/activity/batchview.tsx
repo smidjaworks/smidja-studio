@@ -14,6 +14,7 @@ import { EmptyState, Loading } from "../../ui/empty.js";
 import { IconImage } from "../../ui/icons.js";
 import { tagsOf } from "../../shared/filter_bar.js";
 import { useMarked } from "../../shared/marks.js";
+import { t } from "../../lib/i18n.js";
 
 type Image = Answer<"listRenders">["images"][number];
 // The rendered event's fields the viewer reads.
@@ -36,11 +37,10 @@ function useBatchImages(event: BatchEvent) {
 type BatchGridProps = { images: Image[] | null; onOpen: (index: number) => void; onStar: (image: Image) => void };
 
 function BatchGrid({ images, onOpen, onStar }: BatchGridProps): JSX.Element {
-  if (images === null) return <Loading inline>reading the renders…</Loading>;
+  if (images === null) return <Loading inline>{t("reading the renders…")}</Loading>;
   if (images.length === 0) {
     return (
-      <EmptyState inline icon={IconImage} title="these renders are no longer in memory">The images are held only while the
-        workbench is running. Anything you kept is in assets.</EmptyState>
+      <EmptyState inline icon={IconImage} title={t("these renders are no longer in memory")}>{t("The images are held only while the workbench is running. Anything you kept is in assets.")}</EmptyState>
     );
   }
   return (
@@ -60,8 +60,8 @@ export function BatchView({ event, onClose }: BatchViewProps): JSX.Element {
   const [openIndex, setOpenIndex] = useState<number | null>(null);
   const total = (event.image_ids || []).length;
   return (
-    <Dialog label={`rendered ${total}`} onClose={onClose}>
-      <DialogHeader title={`rendered ${total} · ${event.workflow || ""}`} onClose={onClose} />
+    <Dialog label={t("rendered {n}", { n: total })} onClose={onClose}>
+      <DialogHeader title={`${t("rendered {n}", { n: total })} · ${event.workflow || ""}`} onClose={onClose} />
       <div class="dialog-body">
         <BatchGrid images={images} onOpen={setOpenIndex}
           onStar={(image) => marked.apply([image.id], { starred: !image.starred })} />

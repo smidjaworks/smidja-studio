@@ -23,6 +23,7 @@ import { LEVELS, SOURCES, many, tailAudit } from "./log_model.js";
 import type { AuditEntry } from "./log_model.js";
 import { CollapsedLog, LogRow } from "./log_rows.js";
 import { useHeld, useLogFilters, useLogRows, useTokensToday } from "./log_state.js";
+import { t, tw } from "../../lib/i18n.js";
 
 const MIN_HEIGHT = 140;
 
@@ -70,34 +71,42 @@ function LogBar({ filters, project, today, isHeld, isLive, onHold, onCollapse, o
   const counted = filters.filters.project || "";
   return (
     <div class="log-bar">
-      <span class="log-title"><IconTerminal size="sm" />log</span>
-      <span class={"log-live" + (isHeld ? " held" : isLive ? " on" : "")}>{isHeld ? "held" : isLive ? "live" : "…"}</span>
-      <Segmented label="level" value={filters.level} onChange={filters.setLevel}
-        options={LEVELS.map(([value, label]) => ({ value, label }))} />
-      <ChipGroup label="sources" className="log-sources" value={filters.sources}
+      <span class="log-title"><IconTerminal size="sm" />{t("log")}</span>
+      <span class={"log-live" + (isHeld ? " held" : isLive ? " on" : "")}>{isHeld ? t("held") : isLive ? t("live") : "…"}</span>
+      <Segmented label={t("level")} value={filters.level} onChange={filters.setLevel}
+        options={LEVELS.map(([value, label]) => ({ value, label: tw(label) }))} />
+      <ChipGroup label={t("sources")} className="log-sources" value={filters.sources}
         options={SOURCES.map((source) => ({ value: source, label: source, className: "log-chip log-src-" + source }))}
         onChange={(next) => filters.setSources(next.length ? next : SOURCES)} />
-      <Segmented label="which project" value={filters.scope} onChange={filters.setScope}
-        options={[{ value: "project", label: "this project", disabled: !project }, { value: "all", label: "all" }]} />
+      <Segmented label={t("which project")} value={filters.scope} onChange={filters.setScope}
+        options={[{ value: "project", label: t("this project"), disabled: !project }, { value: "all", label: t("all") }]} />
       <span class="log-search">
-        <TextField label="" title="search the log" value={filters.typed} placeholder="search action, target, error, id"
+        <TextField label="" title={t("search the log")} value={filters.typed} placeholder={t("search action, target, error, id")}
           onInput={(e) => filters.setTyped(e.currentTarget.value)} />
       </span>
-      {today && <span class="log-tokens" title={`tokens the writer's model used today${counted ? " on this project" : ""}: ${today.calls} calls`}>
-        {many(today.tokens_in)} in · {many(today.tokens_out)} out <span class="dim">tokens today</span>
+      {today && <span class="log-tokens" title={counted
+        ? t("tokens the writer's model used today on this project: {n} calls", { n: today.calls })
+        : t("tokens the writer's model used today: {n} calls", { n: today.calls })}>
+        {t("{in} in · {out} out", { in: many(today.tokens_in), out: many(today.tokens_out) })} <span class="dim">{t("tokens today")}</span>
       </span>}
       <button type="button" class="btn tonal small" aria-pressed={isHeld}
-        title={isHeld ? "follow the newest again" : "hold the tail where it is"} onClick={onHold}>
-        {isHeld ? <><IconPlay size="sm" /> follow</> : <><IconPause size="sm" /> hold</>}
+        title={isHeld ? t("follow the newest again") : t("hold the tail where it is")} onClick={onHold}>
+        {isHeld ? <><IconPlay size="sm" /> {t("follow")}</> : <><IconPause size="sm" /> {t("hold")}</>}
       </button>
-      <button type="button" class="icon-btn" title="collapse to one line" aria-label="collapse the log" onClick={onCollapse}>
+      <button type="button" class="icon-btn" title={t("collapse to one line")} aria-label={t("collapse the log")} onClick={onCollapse}>
         <IconChevronDown size="md" />
       </button>
-      <button type="button" class="icon-btn" title="close the log" aria-label="close the log" onClick={onClose}>
+      <button type="button" class="icon-btn" title={t("close the log")} aria-label={t("close the log")} onClick={onClose}>
         <IconX size="md" />
       </button>
     </div>
   );
+}
+
+// Why the list is empty: nothing at all, or nothing in this project, or nothing that the filters let through.
+function emptyTitle(isProject: boolean, isNarrowed: boolean): string {
+  if (isProject) return isNarrowed ? t("nothing logged for this project that matches yet.") : t("nothing logged for this project yet.");
+  return isNarrowed ? t("nothing logged that matches yet.") : t("nothing logged yet.");
 }
 
 type LogEntriesProps = { rows: AuditEntry[]; filters: Filters; openId: number | null; onOpen: (id: number | null) => void };
@@ -106,11 +115,11 @@ type LogEntriesProps = { rows: AuditEntry[]; filters: Filters; openId: number | 
 function LogEntries({ rows, filters, openId, onOpen }: LogEntriesProps): JSX.Element {
   const { level, sources, filters: asked } = filters;
   if (rows.length === 0) {
+    const isNarrowed = !!(asked.q || level !== "info" || sources.length < SOURCES.length);
     return (
-      <EmptyState className="log-empty" icon={IconTerminal}
-        title={`nothing logged${asked.project ? " for this project" : ""}${asked.q || level !== "info" || sources.length < SOURCES.length ? " that matches" : ""} yet.`}
-        action={asked.project && <button type="button" class="btn tonal small" onClick={() => filters.setScope("all")}>show all projects</button>}>Saves,
-        renders, ComfyUI and LLM calls show here as they happen. Reads are not logged.</EmptyState>
+      <EmptyState className="log-empty" icon={IconTerminal} title={emptyTitle(!!asked.project, isNarrowed)}
+        action={asked.project && <button type="button" class="btn tonal small" onClick={() => filters.setScope("all")}>{t("show all projects")}</button>}>
+        {t("Saves, renders, ComfyUI and LLM calls show here as they happen. Reads are not logged.")}</EmptyState>
     );
   }
   return <>{rows.map((entry) => <LogRow key={entry.id} entry={entry} isOpen={openId === entry.id}
@@ -161,14 +170,14 @@ function Dock({ project, onClose, isLeaving, isStill }: DockProps): JSX.Element 
   const motion = (isLeaving ? " leaving" : "") + (isStill ? " still" : "");
   if (isCollapsed) return <CollapsedLog rows={rows} isLive={isLive} className={motion} onOpen={() => setCollapsed(false)} />;
   return (
-    <section class={"log-dock" + motion} aria-label="log" style={{ height: height + "px" }}>
-      <div class="log-grip" role="separator" aria-orientation="horizontal" aria-label="resize the log" onPointerDown={handleGrip}></div>
+    <section class={"log-dock" + motion} aria-label={t("log")} style={{ height: height + "px" }}>
+      <div class="log-grip" role="separator" aria-orientation="horizontal" aria-label={t("resize the log")} onPointerDown={handleGrip}></div>
       <LogBar filters={filters} project={project} today={today} isHeld={isHeld} isLive={isLive}
         onHold={() => (isHeld ? resume() : setHeld(true))} onCollapse={() => setCollapsed(true)} onClose={onClose} />
       <div class="log-list mono" ref={listRef} onScroll={handleScroll} role="log" aria-live="off">
         <LogEntries rows={rows} filters={filters} openId={openId} onOpen={setOpenId} />
       </div>
-      {isHeld && waiting > 0 && <button type="button" class="log-more" onClick={resume}>{waiting} new <IconArrowDown size="sm" /></button>}
+      {isHeld && waiting > 0 && <button type="button" class="log-more" onClick={resume}>{t("{n} new", { n: waiting })} <IconArrowDown size="sm" /></button>}
     </section>
   );
 }
