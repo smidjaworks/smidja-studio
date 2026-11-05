@@ -170,6 +170,8 @@ LIB_DEPENDENTS = {
             "libs/export-godot",
             "libs/export-unity",
             "libs/export-aseprite",
+            "libs/export-tiled",
+            "libs/export-json",
             "tools/sprite-packer",
             "libs/sprite-workbench",
         },
@@ -178,6 +180,9 @@ LIB_DEPENDENTS = {
     "export-godot": ({"tools/sprite-packer", "libs/sprite-workbench"}, {"frames", "export"}),
     "export-unity": ({"tools/sprite-packer", "libs/sprite-workbench"}, {"frames", "export"}),
     "export-aseprite": ({"tools/sprite-packer", "libs/sprite-workbench"}, {"frames", "export"}),
+    # Level adapters the level export writes through.
+    "export-tiled": (set(), {"export"}),
+    "export-json": (set(), {"export"}),
     # The rail, the router and the palette are drawn from what is enabled; settings answer it.
     "workbench-flags": (set(), {"core", "ui"}),
     # The model prompts load through it; every writer and describe question reads them.

@@ -320,6 +320,7 @@ CODES: dict[str, tuple[str, ...]] = {
     "export.conflicts_unknown": ("allowed",),
     "export.no_folder": (),
     "export.not_engine_project": ("path", "engine"),
+    "export.folder_missing": ("path",),
     "frameset.bad_name": (),
     "frameset.name_reserved": ("name",),
     "frameset.order_unknown": ("allowed",),

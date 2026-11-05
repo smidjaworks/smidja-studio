@@ -523,6 +523,8 @@ paths:
     $ref: ./paths/levels@save.yaml
   /levels/new:
     $ref: ./paths/levels@new.yaml
+  /levels/engines.json:
+    $ref: ./paths/levels@engines.json.yaml
   /levels/export/plan:
     $ref: ./paths/levels@export@plan.yaml
   /levels/export:

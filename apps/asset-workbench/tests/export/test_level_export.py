@@ -127,6 +127,7 @@ def test_a_level_is_planned_then_written_as_a_scene_with_what_it_loads(workbench
     # The folder is remembered on the level.
     assert get_json(workbench.base, f"/levels/level.json?area={area}")["level"]["export"] == {
         "folder": str(game),
+        "engine": "godot",
         "live": False,
     }
 
@@ -210,12 +211,60 @@ def test_a_folder_that_is_not_a_godot_game_is_refused(workbench, tmp_path):
     game = _game(tmp_path)
     for body, why in (
         ({"folder": str(tmp_path)}, "is not a Godot project's folder"),
-        ({"folder": str(game), "engine": "unity"}, "engine must be one of godot"),
+        ({"folder": str(game), "engine": "unity"}, "engine must be one of godot, tiled, json"),
         ({"folder": ""}, "choose the game's folder"),
         ({"folder": str(game), "conflicts": "maybe"}, "conflicts is one of"),
     ):
         status, answer = post_json(workbench.base, "/levels/export", {"area_id": area, **body})
         assert status == 400 and why in json.dumps(answer), answer
+
+
+def test_tiled_and_json_take_any_folder_and_the_level_keeps_its_engine(workbench, tmp_path):
+    area = _level(workbench)
+    plain = tmp_path / "my-game"
+    plain.mkdir()
+    for engine, primary in (
+        ("tiled", "levels/moss_cave/moss_cave.tmx"),
+        ("json", "levels/moss_cave/moss_cave.level.json"),
+    ):
+        status, done = post_json(
+            workbench.base,
+            "/levels/export",
+            {"area_id": area, "folder": str(plain), "engine": engine},
+        )
+        assert status == 200 and primary in done["written"], done
+        assert not any(path.endswith((".tscn", ".tres")) for path in done["written"])
+        kept = get_json(workbench.base, f"/levels/level.json?area={area}")["level"]["export"]
+        assert kept["engine"] == engine
+    level = json.loads((plain / "levels/moss_cave/moss_cave.level.json").read_text("utf-8"))
+    assert level["folder"] == "levels/moss_cave" and level["tile"] == 32
+
+    # The live link writes with the engine last exported with.
+    _, saved = post_json(
+        workbench.base,
+        "/levels/save",
+        {"area_id": area, "export": {"folder": str(plain), "live": True}},
+    )
+    assert saved["export"]["engine"] == "json"
+    _, moved = post_json(
+        workbench.base,
+        "/levels/save",
+        {"area_id": area, "markers": [{"name": "exit", "x": 600, "y": 288}]},
+    )
+    assert moved["exported"]["written"] == ["levels/moss_cave/moss_cave.level.json"]
+
+    status, answer = post_json(
+        workbench.base,
+        "/levels/export",
+        {"area_id": area, "folder": str(tmp_path / "nowhere"), "engine": "tiled"},
+    )
+    assert status == 400 and answer["code"] == "export.folder_missing", answer
+    status, answer = post_json(
+        workbench.base,
+        "/levels/save",
+        {"area_id": area, "export": {"folder": str(plain), "engine": "unity"}},
+    )
+    assert status == 400 and answer["code"] == "export.engine_unknown", answer
 
 
 def test_props_go_as_sprites_one_file_a_picture_and_a_gone_picture_is_held(workbench, tmp_path):

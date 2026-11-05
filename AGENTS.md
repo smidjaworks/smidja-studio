@@ -32,8 +32,10 @@ libs/
   export-model/           what an export says in no engine's words (a sheet, a
                           level, JSON Schemas), the Adapter an engine plugs in through
   export-godot/           the engine adapters, one lib each: Godot (SpriteFrames,
-  export-unity/           level .tscn, TileSet), Unity (.png.meta), Aseprite JSON;
-  export-aseprite/        they read the model and answer text (stdlib only)
+  export-unity/           level .tscn, TileSet), Unity (.png.meta), Aseprite JSON,
+  export-aseprite/        Tiled (a level's .tmx), plain JSON (the level model
+  export-tiled/           itself); they read the model and answer text
+  export-json/            (stdlib only)
   workbench-sync/         documents only the server writes: operations and their
                           merge, a store per path, a change bus (stdlib only)
 docs/                     design/ (design system), spec/ (conventions), demos/
@@ -54,7 +56,7 @@ site/                     the public project page: static HTML + CSS, no build
   records its saves as workbench-events.
 - `apps/asset-workbench` consumes prompt-forge, comfy-batch, contact-sheet,
   sprite-workbench, workbench-core, workbench-events, workbench-audit,
-  workbench-export, workbench-flags, workbench-prompts, workbench-sync, export-model, export-godot and export-unity, all through
+  workbench-export, workbench-flags, workbench-prompts, workbench-sync, export-model, export-godot, export-unity, export-tiled and export-json, all through
   uv path sources. It repeats sprite-workbench's and sprite-packer's own path sources (the
   export adapters too), since uv reads those from the root project only.
 - Only asset-workbench depends on workbench-core, and only it takes `sqlmodel`

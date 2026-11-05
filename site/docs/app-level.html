@@ -60,7 +60,7 @@
 </ul>
 <p class="side-head">Game</p><ul class="side-list">
 <li><a href="app-catalog.html">Catalog</a></li>
-<li><a href="app-level.html" aria-current="page">Levels</a><ul class="toc"><li class="lvl2"><a href="#the-list">The list</a></li><li class="lvl2"><a href="#the-editor">The editor</a></li><li class="lvl2"><a href="#tiles">Tiles</a></li><li class="lvl2"><a href="#play">Play</a></li><li class="lvl2"><a href="#split-a-picture-into-layers">Split a picture into layers</a></li><li class="lvl2"><a href="#budget">Budget</a></li><li class="lvl2"><a href="#export-to-godot">Export to Godot</a></li></ul></li>
+<li><a href="app-level.html" aria-current="page">Levels</a><ul class="toc"><li class="lvl2"><a href="#the-list">The list</a></li><li class="lvl2"><a href="#the-editor">The editor</a></li><li class="lvl2"><a href="#tiles">Tiles</a></li><li class="lvl2"><a href="#play">Play</a></li><li class="lvl2"><a href="#split-a-picture-into-layers">Split a picture into layers</a></li><li class="lvl2"><a href="#budget">Budget</a></li><li class="lvl2"><a href="#export">Export</a></li></ul></li>
 <li><a href="app-story.html">Story</a></li>
 </ul>
 <p class="side-head">Tools</p><ul class="side-list">
@@ -81,7 +81,7 @@
   <main class="doc">
 <h1 id="levels">Levels</h1>
 <p class="note">Full detail: <a href="https://github.com/ppincak/smidja-studio/blob/main/docs/spec/sections/level.md">the section spec</a>.</p>
-<p>Each catalog area as a level of the game: its parallax layers, the sprites and props placed in it, tile layers and markers. It exports as a Godot scene.</p>
+<p>Each catalog area as a level of the game: its parallax layers, the sprites and props placed in it, tile layers and markers. It exports as a Godot scene, a Tiled map or plain JSON.</p>
 <h2 id="the-list">The list</h2>
 <p>Each level has a card with its layers, size and what stands in it. <strong>+ level</strong> makes a new area from a name, kind, layer preset, size and tile size.</p>
 <h2 id="the-editor">The editor</h2>
@@ -99,8 +99,8 @@
 <p>Run a picture through a layered-image workflow and send each layer it returns to a background layer of the level.</p>
 <h2 id="budget">Budget</h2>
 <p>How much memory the level's pictures take in the game, by kind, against a budget you set (32 MB by default). It also lists sheets drawn much smaller than they were packed.</p>
-<h2 id="export-to-godot">Export to Godot</h2>
-<p>Writes the level as a scene into your Godot project and lists every file first. Files you changed in Godot are kept unless you choose to replace them. With the live link on, every save writes the level again.</p>
+<h2 id="export">Export</h2>
+<p>Pick the engine in the dialog's title: <strong>Godot</strong> writes a scene into your Godot project, <strong>Tiled</strong> a <code>.tmx</code> map (most engines import one), <strong>JSON</strong> the level itself for a game that reads it; Tiled and JSON take any folder. Every file is listed first. Files you changed since they were written are kept unless you choose to replace them. The level remembers its engine, and with the live link on, every save writes the level again.</p>
 <p><strong>Ctrl+Z</strong> / <strong>Ctrl+Shift+Z</strong> undo and redo up to 100 steps.</p>
 <p class="source">Made from <a href="https://github.com/ppincak/smidja-studio/blob/main/site/docs-src/app-level.md"><code>site/docs-src/app-level.md</code></a>.</p>
   </main>

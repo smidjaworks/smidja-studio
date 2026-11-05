@@ -103,6 +103,8 @@ class Level(TypedDict):
     name: str
     folder: str
     size: list[int]
+    # The level's cell, in px: what a tile layer's tiles are drawn at (tile × scale).
+    tile: NotRequired[int]
     layers: list[Layer]
     tiles: list[TileLayer]
     sheets: list[LevelSheet]

@@ -1120,7 +1120,12 @@ class CatalogRepository(StoryRepository):
             doc = {}
         for key in ("sprites", "props", "markers", "tiles"):
             data[key] = doc.get(key) or []
-        data["export"] = {"folder": "", "live": False, **(doc.get("export") or {})}
+        data["export"] = {
+            "folder": "",
+            "engine": "godot",
+            "live": False,
+            **(doc.get("export") or {}),
+        }
         data["budget_mb"] = int(doc.get("budget_mb") or LEVEL_BUDGET_MB)
         return data
 
@@ -1191,8 +1196,10 @@ class CatalogRepository(StoryRepository):
                 raise Invalid(
                     "level.folder_too_long", "the game folder is at most {max} characters", max=1024
                 )
+            engine = str(data["export"].get("engine") or "").strip()
             doc["export"] = {
                 "folder": folder,
+                "engine": engine or (doc.get("export") or {}).get("engine") or "godot",
                 "live": bool(data["export"].get("live")) and bool(folder),
             }
         item.doc = json.dumps(doc, separators=(",", ":"))

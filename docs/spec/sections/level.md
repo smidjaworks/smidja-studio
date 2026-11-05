@@ -20,8 +20,8 @@ catalog's Scene (sprites + sound cues, a sword swing); a level is never called a
   background per layer, status missing) and saves its level; the editor opens on it.
 - The **editor** (`panels/level/editor.tsx`, `?level=<area id>`): a head (back to *levels*, the name,
   size, screens, tile, *saved* / *saving…* / *not saved*, a `Segmented` *edit* / *▶ play* / *budget*, and
-  *export to Godot*, which reads
-  *live · Godot* (a tonal button) in green while the live link is on, amber when its last write failed), then three
+  *export…* (*export to Tiled…* once the level has a game, naming its engine), which reads
+  *live · Tiled* (a tonal button) in green while the live link is on, amber when its last write failed), then three
   columns.
   - Left: **the list** (`panels/level/list.tsx`), a `Segmented` of three views with their counts, a
     bare `TextField` *find* (only rows whose name has it, every group open), a tree of foldable groups
@@ -102,11 +102,15 @@ catalog's Scene (sprites + sound cues, a sword swing); a level is never called a
   a step across the edge much bigger than the steps just inside either tile is a seam, outlined amber
   on the selected layer (on every layer when none is) and counted in the inspector. A tileset whose
   pixels cannot be read is painted without the check.
-- **Export to Godot** (`panels/level/export.tsx`, a wide `Dialog` in the catalog game export's
-  layout): the game folder (`FolderField`; the level's own, else the catalog game export's), the scene
-  it makes, the **live link** (`Switch`, shown once the folder is a Godot game), and *what will be
-  written*: a row per file (path, size, *new*, *update*, *unchanged*, *changed in Godot*), the scene
-  first. Files changed in Godot are said so with a `Segmented` *keep Godot's* / *replace*; *not going*
+- **Export level** (`panels/level/export.tsx`, a wide `Dialog` in the catalog game export's
+  layout): its head reads *export level to [engine]* with the engine a `SelectBox` (Godot, Tiled, JSON,
+  from `/levels/engines.json`; the level's remembered one) and a hint of what that engine is written
+  as; the game folder (`FolderField`; the level's own, else the catalog game export's; Godot's holds
+  project.godot, the others take any folder), the file it makes (the scene, the map, the level file),
+  the **live link** (`Switch`, shown once the folder is taken), and *what will be
+  written*: a row per file (path, size, *new*, *update*, *unchanged*, *changed in Godot* / *changed
+  since written*), that file first. Changed files are said so with a `Segmented` *keep Godot's* (*keep
+  the game's*) / *replace*; the foot names what the engine needs (Godot 4.3, Tiled 1.10); *not going*
   lists what stays behind and why. *export N files* writes; *nothing to write* when all is unchanged.
   With the link on, every save writes the level, never over a file changed in Godot; a failed live
   write is a warning toast.
@@ -154,8 +158,9 @@ catalog's Scene (sprites + sound cues, a sword swing); a level is never called a
   tileset, its own pixels; drawn `tile` px in the level), `collision` (`solid`, `one_way`, `none`),
   `cells` (`[x, y, tile x, tile y]`, once per cell, kept row by row; the last sent for a cell wins)
   and `solid` (`[tile x, tile y]`). At most 16 layers and 200 000 cells in a level.
-- `export` is `{folder, live}`: the Godot game's folder (remembered by an export) and the live link,
-  never on without a folder.
+- `export` is `{folder, engine, live}`: the game's folder and the engine (both remembered by an
+  export; `godot` until another is exported with) and the live link, never on without a folder; the
+  live link writes with the remembered engine.
 - A sprite keeps `animation_id`, `name`, `x`, `y`, `scale`, `flip`. A slot removed later leaves the
   sprite where it was, pointing at nothing (a save turns an unknown slot into null; it is not refused).
 - A prop keeps `picture` (a library entry's id), `name`, `x`, `y`, `scale` (0.01 to 20, of the
@@ -187,7 +192,8 @@ every slot with a sheet, props with their pictures), `POST save` (numbers sent c
 `props` / `markers` / `tiles` sent replace
 the list; with the live link on, the level is then written and `exported` says what was written or
 the error), `POST new` (area + preset + level), `POST export/plan` (each file's state, what is held
-back; writes nothing), `POST export` (writes, `conflicts` ask / keep / replace; remembers the folder),
+back; writes nothing), `GET engines.json` (the engines that write levels), `POST export` (writes, `conflicts` ask / keep /
+replace; remembers the folder and the engine),
 `budget.json?area=` (what the level keeps in memory, biggest first; `budget_mb` goes through `save`),
 `seam.json?background=` (whether its picture wraps), `POST mend` (a new library picture with the edges
 blended, linked to the background), `split.json` (the workflows a split can run), `POST split` (one
@@ -252,16 +258,21 @@ Contract: `schemas/workbench-api/schema/` (`levels.yaml`, the `Levels` tag).
   solid; after the sprites when in front), `Marker2D`, a `Camera2D` held to the level. An overlay's
   `Parallax2D` comes after the sprites and props. Only approved
   slots go. A changed file is never overwritten without *replace*; L8's *add mine as _2* became
-  *keep Godot's*. Not built from L8: *open in Godot*, packing per budget, a Tiled `.tmx`, writing
+  *keep Godot's*. Not built from L8: *open in Godot*, packing per budget, writing
   when a slot the level uses is approved in the catalog (only the level's own saves write).
 - The export is two halves (2026-11-04): the app gathers the level in no engine's words
   (`exports/level.py` `gather` -> an `export_model.Level`: what goes, what is held back, sizes,
   scales, pivots, the pictures copied under `levels/<level>/`, a gif as a png), and the engine's
   adapter (`export_godot.render_level`) adds the scene, the TileSets and the SpriteFrames and says
   `res://`. Another engine is another adapter with a `level` writer. `/levels/export` and its plan take
-  an `engine` (an enum the adapters that write levels make, Godot only for now; the page sends none and
-  the live link writes Godot), and a folder that is not the engine's project is
-  `export.not_engine_project` with the engine's name.
+  an `engine` (an enum the adapters that write levels make), and a folder that is not the engine's
+  project is `export.not_engine_project` with the engine's name.
+- Tiled and JSON (2026-11-05): two more level adapters. `export_tiled` writes `<level>.tmx` (Tiled
+  1.10 maps: image layers that scroll and repeat, embedded tilesets with a box on solid tiles, sprites
+  and props as tile objects showing their first frame, markers as points; the cell is the level's
+  `tile`); `export_json` writes `<level>.level.json`, the neutral model itself naming its schema.
+  Neither needs a project, so any folder that is there takes them (else `export.folder_missing`).
+  `GET /levels/engines.json` lists the engines (name, label, `project`) for the dialog's picker.
 - Play (L6, step 4): the game runs in the page (`requestAnimationFrame`), not in Godot, on the
   level as it is; the try-it room of 6A is this mode, not a page of its own. Not built from L6: the
   feet-slide measure (it needs the stride read from the run's frames), *taller than planned* (drawn

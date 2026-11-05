@@ -9,12 +9,28 @@ through the same adapters; this list must stay within sprite-packer's ``ENGINES`
 from __future__ import annotations
 
 from export_godot import ADAPTER as GODOT
+from export_json import ADAPTER as JSON
 from export_model import Registry
+from export_tiled import ADAPTER as TILED
 from export_unity import ADAPTER as UNITY
 
-ENGINES = Registry([GODOT, UNITY])
+ENGINES = Registry([GODOT, UNITY, TILED, JSON])
 # No engine's file: the png and its atlas, for a game that reads the atlas itself.
 PLAIN = "plain"
+
+
+def engine_list() -> list[dict]:
+    """Each engine as the page offers it: its name, what a person reads, what it writes, and
+    whether its game folder must be its project (Godot's holds project.godot)."""
+    return [
+        {
+            "name": adapter.name,
+            "label": adapter.label,
+            "writes": [kind for kind in ("sheet", "level") if adapter.writes(kind)],
+            "project": adapter.recognises is not None,
+        }
+        for adapter in ENGINES
+    ]
 
 
 def sheet_engines() -> tuple[str, ...]:

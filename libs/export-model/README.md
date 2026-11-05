@@ -5,7 +5,7 @@ library only: no command, no pages, and no dependencies outside the standard lib
 schema is checked in the tests, with `jsonschema`, never at run time).
 
 The engines are libraries of their own, each an `Adapter`: `libs/export-godot`,
-`libs/export-unity`, `libs/export-aseprite`. A host (sprite-packer, asset-workbench) lists the
+`libs/export-unity`, `libs/export-aseprite`, `libs/export-tiled`, `libs/export-json`. A host (sprite-packer, asset-workbench) lists the
 ones it offers in a `Registry`. An adapter knows nothing of its host, and the host's policy
 (which things are exported, what is held back and why, where the files go, what is kept of a
 file changed in the game) stays the host's; writing into a game's folder is workbench-export's

@@ -51,23 +51,34 @@ def level_engines() -> tuple[str, ...]:
     return ENGINES.names("level")
 
 
-def _writer(engine: str) -> LevelWriter:
+def check_engine(engine: str) -> str:
+    """The engine, when its adapter writes levels; else refused with the ones that do."""
     if engine not in level_engines():
         raise Invalid(
             "export.engine_unknown",
             "engine must be one of {allowed}",
             allowed=", ".join(level_engines()),
         )
-    return ENGINES.writer(engine, "level")
+    return engine
+
+
+def _writer(engine: str) -> LevelWriter:
+    return ENGINES.writer(check_engine(engine), "level")
 
 
 def game_folder(folder: str, engine: str = LEVEL_ENGINE) -> Path:
-    """The game's folder, which must be the engine's project (for Godot: hold ``project.godot``)."""
+    """The game's folder: the engine's project when it has one (for Godot, the folder holding
+    ``project.godot``), else any folder that is there."""
     text = (folder or "").strip()
     if not text:
         raise Invalid("export.no_folder", "choose the game's folder")
     root = Path(text).expanduser()
-    if not ENGINES[engine].recognises(root):
+    recognises = ENGINES[engine].recognises
+    if recognises is None:  # any folder takes it, once it is there
+        if not root.is_dir():
+            raise Invalid("export.folder_missing", "{path} is not a folder", path=root)
+        return root
+    if not recognises(root):
         raise Invalid(
             "export.not_engine_project",
             "{path} is not a {engine} project's folder",
@@ -306,6 +317,7 @@ def gather(
         "name": area["name"],
         "folder": base,
         "size": [level["w"], level["h"]],
+        "tile": level["tile"],
         "layers": layers,
         "tiles": tiles,
         "sheets": sheets,

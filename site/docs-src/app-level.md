@@ -1,6 +1,6 @@
 # Levels
 
-Each catalog area as a level of the game: its parallax layers, the sprites and props placed in it, tile layers and markers. It exports as a Godot scene.
+Each catalog area as a level of the game: its parallax layers, the sprites and props placed in it, tile layers and markers. It exports as a Godot scene, a Tiled map or plain JSON.
 
 ## The list
 
@@ -30,8 +30,8 @@ Run a picture through a layered-image workflow and send each layer it returns to
 
 How much memory the level's pictures take in the game, by kind, against a budget you set (32 MB by default). It also lists sheets drawn much smaller than they were packed.
 
-## Export to Godot
+## Export
 
-Writes the level as a scene into your Godot project and lists every file first. Files you changed in Godot are kept unless you choose to replace them. With the live link on, every save writes the level again.
+Pick the engine in the dialog's title: **Godot** writes a scene into your Godot project, **Tiled** a `.tmx` map (most engines import one), **JSON** the level itself for a game that reads it; Tiled and JSON take any folder. Every file is listed first. Files you changed since they were written are kept unless you choose to replace them. The level remembers its engine, and with the live link on, every save writes the level again.
 
 **Ctrl+Z** / **Ctrl+Shift+Z** undo and redo up to 100 steps.
