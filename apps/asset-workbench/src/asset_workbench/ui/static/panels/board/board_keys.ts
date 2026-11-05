@@ -137,7 +137,7 @@ function usePaste(board: BoardState) {
 }
 
 export function useBoardKeys(board: BoardState, actions: BoardActions) {
-  const { docs, views, edits, pen, making } = board;
+  const { docs, views, edits, pen } = board;
   const act = actWhenFree(board);
   useBoardScope(board, actions, act);
   usePenScope(board, act);
@@ -146,7 +146,6 @@ export function useBoardKeys(board: BoardState, actions: BoardActions) {
     { id: "note", label: t("a note"), key: "board.note", run: () => edits.addNote(views.centreOfView()) },
     { id: "page", label: t("a page"), run: () => edits.addNote(views.centreOfView(), true) },
     { id: "draw", label: t("draw"), key: "board.draw", run: () => pen.startPen() },
-    { id: "sentence", label: t("start from a sentence…"), run: () => making.startSentence() },
     { id: "chat", label: t("talk to the board…"), feature: "board-chat", run: () => openChat(board) },
     { id: "fit", label: t("fit the board"), key: "board.fit", disabled: !docs.doc.items.length, run: () => views.fit(docs.current().items) },
   ] : []);

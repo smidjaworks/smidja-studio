@@ -355,8 +355,6 @@ paths:
     $ref: ./paths/vectors.yaml
   /vectors/{ref}:
     $ref: ./paths/vectors@{ref}.yaml
-  /board/from-sentence:
-    $ref: ./paths/board@from-sentence.yaml
   /generate/tabs:
     $ref: ./paths/generate@tabs.yaml
   /generate/tabs/active:

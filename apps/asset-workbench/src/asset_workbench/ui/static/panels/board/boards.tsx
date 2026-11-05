@@ -1,5 +1,5 @@
 // The game's boards (multiple boards canvas 2026-10-26, A + D-F): a tab each, as in generate (new,
-// from a sentence, duplicate, rename, bring back, remove),
+// duplicate, rename, bring back, remove),
 // where a selection is moved or copied to. A board keeps its own
 // relations, links and made chips: what is carried to another board takes the relations among
 // itself, and those to things left behind stay behind.
@@ -22,13 +22,12 @@ export type SendTarget = { id: string; name?: undefined } | { id?: undefined; na
 
 type BoardTabsProps = { list: BoardList; onPick: (id: string) => void; onMenu: (id: string, at: Point) => void };
 
-// "+ new board ▾": blank, from a sentence, a duplicate of this one, one from a board zip, or a
+// "+ new board ▾": blank, a duplicate of this one, one from a board zip, or a
 // removed board brought back.
 function newItems(list: BoardList): MenuItem[] {
   const here = list.boards.find((b) => b.id === list.active);
   return [
     { id: "new", label: t("blank"), desc: t("an empty board") },
-    { id: "sentence", label: t("from a sentence…"), desc: t("the writer starts it with a few notes") },
     { id: "duplicate", label: t("duplicate {name}", { name: here?.name ?? "" }), desc: t("its things and relations") },
     { id: "import", label: t("from a board file…"), desc: t("a .smidjaboard or board zip, brought back") },
     ...(list.removed.length ? ["divider" as const, ...list.removed.map((r) => ({
@@ -39,7 +38,7 @@ function newItems(list: BoardList): MenuItem[] {
 
 // The game's boards as tabs, like generate's: each board with how many things it holds, × to
 // remove one (asked first), a double-click or right-click to rename it, and "+ new board ▾".
-// `onPick(id)` hears `open:<id>`, `back:<id>`, `rename:<id>`, `remove:<id>`, new, sentence, duplicate or import;
+// `onPick(id)` hears `open:<id>`, `back:<id>`, `rename:<id>`, `remove:<id>`, new, duplicate or import;
 // `onMenu(id, at)` the right-click on a tab.
 export function BoardTabs({ list, onPick, onMenu }: BoardTabsProps): JSX.Element {
   const tabs = list.boards.map((b) => ({

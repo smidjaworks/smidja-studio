@@ -79,7 +79,7 @@ def test_a_reply_contract_is_locked_and_only_a_contract_is():
 
 
 def test_every_json_reply_shares_the_lead_in():
-    reply = json_reply(render, "board.writer.reply")
+    reply = json_reply(render, "board.chat.written.reply")
     assert reply.startswith("Answer with one JSON object and nothing else: {")
     assert not [
         spec.key

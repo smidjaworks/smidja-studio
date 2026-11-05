@@ -81,7 +81,7 @@ export function useBoardState(props: BoardEditorProps) {
   const views = useBoardView(boardId, docs.doc !== null);
   const edits = useBoardEdits({ docs, sel, views });
   const pen = useBoardPen(docs, sel);
-  const making = useBoardMaking({ docs, sel, views, tabs, isSentenceFirst: start === "sentence", onTabs, onOpenTab });
+  const making = useBoardMaking({ docs, tabs, onTabs, onOpenTab });
   const others = useOtherBoards({ boardId, list, onList, docs, sel });
   const [picking, setPicking] = useState<Point | null>(null);
   const [menu, setMenu] = useState<BoardMenu | null>(null);

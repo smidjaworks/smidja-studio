@@ -20,7 +20,7 @@ from pathlib import Path
 import pytest
 
 from asset_workbench.features.catalog import story_writer
-from asset_workbench.features.core import board_chat, board_writer
+from asset_workbench.features.core import board_chat
 from asset_workbench.features.gallery import likeness_service, tag_suggest
 from asset_workbench.features.make import motion_service, palette_use, prompt_chat, refine_service
 from asset_workbench.features.make.prompts_stage import PromptsStage
@@ -187,10 +187,6 @@ def _cases(tmp_path: Path) -> dict[str, object]:
         "axes": [],
     }
     return {
-        "board.plain": board_writer.build_messages("a cozy platformer about a fox", prompts=render),
-        "board.context": board_writer.build_messages(
-            "a cozy platformer", "NOTE hero: a fox\npalette: #aabbcc, #112233", prompts=render
-        ),
         "chat.first": prompt_chat.build_messages(
             prompt=" a deer ", ask=" make it red ", turns=[], target="qwen", prompts=render
         ),

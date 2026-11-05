@@ -379,10 +379,6 @@ def session(s: Session, root: Path) -> None:
     s.call("GET", "/board/picture/{name}", "/board/picture/" + kept["source"]["ref"])
     s.call("GET", "/board/picture/{name}", "/board/picture/000000000000.png")  # 404
     s.call(
-        "POST", "/board/from-sentence", body={"sentence": "a fox who carries lanterns"}
-    )  # no writer here
-    s.call("POST", "/board/from-sentence", body={"sentence": ""})  # 400
-    s.call(
         "POST", "/prompts/describe", body={"board": "000000000000.png", "question": "what is it?"}
     )  # 404
     s.call(

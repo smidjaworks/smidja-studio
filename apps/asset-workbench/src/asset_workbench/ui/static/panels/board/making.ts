@@ -2,8 +2,8 @@
 // a group or a selection is (its things, and the things it is kept on), the parts the writer can
 // read of it (the notes' text, the pictures to describe, the swatches' colours and their names,
 // the firm relations; a loose one is a "reminds me of" and is left out), and the idea the writer
-// is given. The dialogs are prompts_dialog.tsx and sentence_dialog.tsx; what talks to the server
-// is make.tsx.
+// is given. The dialog is prompts_dialog.tsx; what talks to the server is make.tsx. The chat's
+// chips name a thing as these do (chat.tsx).
 
 import { titleOf } from "../../lib/markdown.js";
 import { membersOf, ownName } from "./model.js";

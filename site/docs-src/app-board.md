@@ -4,7 +4,7 @@ A free canvas where a game starts: reference pictures, notes, colour swatches an
 
 ## Boards
 
-A game can have several boards, each a tab. **+ new board** makes a blank one, one written from a sentence, a copy, or one from a board file. A board can be renamed, duplicated, exported as a board file (`.smidjaboard`, with its pictures under the names they came with; also offered as a plain `.zip`) or as markdown, and removed (removed boards can be brought back).
+A game can have several boards, each a tab. **+ new board** makes a blank one, a copy, or one from a board file. A board can be renamed, duplicated, exported as a board file (`.smidjaboard`, with its pictures under the names they came with; also offered as a plain `.zip`) or as markdown, and removed (removed boards can be brought back).
 
 ## What goes on a board
 
@@ -46,10 +46,6 @@ Everything on the board is listed in a strip at its left, the way the editor lis
 
 A markdown export writes each drawing as an SVG beside the page.
 
-## Start from a sentence
-
-Write one line about the game and the LLM writes up to six notes and a palette. You tick what to keep before anything lands. On a full board it also reads the things you select.
-
 ## Make…
 
 From a group or a selection:
@@ -79,8 +75,8 @@ changes to different things, or to different parts of one thing, are both kept.
 ## Talk to the board
 
 **talk to the board…** in the dock (or the palette, ctrl+K) opens a chat at the board's right,
-with the board still there beside it. Say what you want ("group what belongs together", "add a
-note for each character"); the LLM reads the board and changes it while you watch, each change a
+with the board still there beside it. Say what you want ("a few notes and a palette for a game about a fox who carries lanterns",
+"group what belongs together", "add a note for each character"); the LLM reads the board and changes it while you watch, each change a
 row in the chat and one undo on the board, ringed as it lands. Point at a row to see its thing.
 Select things on the board first and the LLM reads them as "this". **stop after this change**
 ends a turn.
@@ -89,8 +85,12 @@ Turn on **ask first** in the chat's head and the LLM only proposes: its changes 
 board dashed and listed with tick boxes. Untick what you do not want (what depends on it goes too)
 and **apply**, or **discard** them all. The chat is kept per board; **clear** empties it.
 
-The LLM has to be one that can call tools (Qwen 3, Llama 3.1 or newer, GPT-4.1); another one
-says so and points to settings › LLM. The chat is experimental: settings › features turns it off.
+An empty board offers the chat as its first button: say what the game is about and the LLM
+starts the board with a few notes and a palette.
+
+The chat works best with an LLM that can call tools (Qwen 3, Llama 3.1 or newer, GPT-4.1). One
+that cannot writes down the changes it wants and the workbench makes them for it, which is
+less sure; the turn says so. The chat is experimental: settings › features turns it off.
 
 ## Let an agent work on it
 

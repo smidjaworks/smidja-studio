@@ -41,7 +41,7 @@ You help someone plan a video game's story. ... At most $max_steps steps; ...
 
 ## Ids, kinds, targets
 
-- An id is dotted by what it belongs to: `board.writer.system`, `chat.turn`,
+- An id is dotted by what it belongs to: `board.chat.system`, `chat.turn`,
   `story.writer.characters`, `motion.still`, `song.rules`, `palette.clause`, `forge.method`,
   `refine.improve.system`, `likeness.question`, `tags.map.system`, `describe.preset.all`.
   The group folder is the first part (`writer/` holds what several writers share:
@@ -61,7 +61,7 @@ You help someone plan a video game's story. ... At most $max_steps steps; ...
   pipeline's model) or `image` (an image model).
 - A **contract** is `editable = false`, and only a contract is (`test_model_prompts.py`). The
   JSON replies share one lead-in, `writer.answer_json` (`Answer with one JSON object and
-  nothing else: $shape`), and each has its shape (`board.writer.reply`, `chat.reply`,
+  nothing else: $shape`), and each has its shape (`board.chat.written.reply`, `chat.reply`,
   `story.writer.reply`, `refine.improve.reply`, `likeness.{compare,groups,add}.reply`,
   `tags.map.reply`); `json_reply(render, shape_id)` puts them together, and the builder joins it
   to its system prompt. The other contracts are `tags.format` (tags split on commas) and
@@ -79,7 +79,7 @@ them.
 ## Rendering
 
 A builder takes a `Render` (`model_prompts.render`, or a fake) as it takes the model client, never
-`PROMPTS` itself: `start_from_sentence(completer, sentence, context, prompts=render)`. The route
+`PROMPTS` itself: `board_chat.build_messages(board, kept, text, chosen, prompts=render)`. The route
 passes `model_prompts.render`. A render checks the values: every one declared, every required
 one given, each of its type; a list is joined with its separator.
 

@@ -32,7 +32,6 @@ import { PageEditor } from "./page.js";
 import { SwatchSheet } from "./swatch.js";
 import { boardColours } from "./swatch_model.js";
 import { PenBar } from "./ink.js";
-import { SentenceDialog } from "./sentence_dialog.js";
 import { ChatDrawer } from "./chat.js";
 import { proposedOf } from "./use_board_chat.js";
 import type { BoardList as BoardListAnswer } from "./boards.js";
@@ -58,8 +57,8 @@ export function BoardPlace(props: PlaceProps): JSX.Element {
   const showBanner = useBanner();
   const [list, setList] = useState<BoardListAnswer | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
-  // What a board starts with: "sentence" opens the sentence dialog on a board just made,
-  // {select: ids} selects those things and frames them (a character's *open on the board*).
+  // What a board starts with: {select: ids} selects those things and frames them (a character's
+  // *open on the board*).
   const [start, setStart] = useState<Start>(() => (wanted ? { select: wanted.ids } : null));
   useEffect(() => {
     const opening = wanted;
@@ -101,25 +100,16 @@ function BoardEditor(props: BoardEditorProps): JSX.Element {
   );
 }
 
-// Things are being ticked for the sentence writer: the board's own clicks, bar and menus wait.
-const tickingOf = (board: BoardState): boolean => board.making.making?.what === "sentence" && board.making.making.picking;
-
-// What the list and the canvas show selected: the writer's ticks while it picks.
-function shownSelection(board: BoardState): ReadonlySet<string> {
-  const asked = board.making.making;
-  return asked?.what === "sentence" && asked.picking ? asked.reads : board.sel.selection;
-}
-
 // The list of what is on the board, beside it.
 function BoardRows({ board, actions, doc }: PartProps): JSX.Element {
   const { sel, docs, lists, pen, edits, setMenu } = board;
   const handleMenu = (id: string, at: { x: number; y: number }) => {
-    if (tickingOf(board) || pen.pen) return;
+    if (pen.pen) return;
     if (!sel.selection.has(id)) sel.select(new Set([id]));
     setMenu({ kind: "item", id, at, fromList: true });
   };
   return (
-    <BoardList doc={doc} selection={shownSelection(board)} open={lists.isListOpen} onOpen={lists.openList}
+    <BoardList doc={doc} selection={sel.selection} open={lists.isListOpen} onOpen={lists.openList}
       onPick={actions.pickRow} onShow={actions.frameRow} onHover={lists.setHover} nameAsk={lists.nameAsk} waiting={!!pen.pen}
       onRename={(id, name) => docs.patchItem(id, { name: name.slice(0, 120) })} onMenu={handleMenu}
       onMoveInto={edits.moveInto} onRelation={sel.selectEdge} />
@@ -128,18 +118,16 @@ function BoardRows({ board, actions, doc }: PartProps): JSX.Element {
 
 // The canvas, with what each of its gestures does to the board.
 function BoardPlane({ board, actions, doc }: PartProps): JSX.Element {
-  const { sel, docs, views, edits, pen, making, lists, talk, setMenu } = board;
-  const isTicking = tickingOf(board);
+  const { sel, docs, views, edits, pen, lists, talk, setMenu } = board;
   const shown = proposedOf(doc, board.props.boardId, talk.chat.changes, talk.chat.off);
   const handleSelect = (ids: ReadonlySet<string>, edge: string | null) => {
-    if (isTicking) { if (!edge) making.sentenceReads(ids); return; }
     sel.setSelection(ids); sel.setSelEdge(edge);
     if (sel.editing && !ids.has(sel.editing)) sel.setEditing(null);
     if (sel.noteEdit && edge !== sel.noteEdit) sel.setNoteEdit(null);
   };
   return (
-    <BoardCanvas doc={shown.doc} proposed={shown.ghosts} view={views.view} onView={views.setView} selection={shownSelection(board)} selEdge={isTicking ? null : sel.selEdge}
-      hover={lists.hover} changed={docs.changed} ticking={isTicking} onSelect={handleSelect}
+    <BoardCanvas doc={shown.doc} proposed={shown.ghosts} view={views.view} onView={views.setView} selection={sel.selection} selEdge={sel.selEdge}
+      hover={lists.hover} changed={docs.changed} onSelect={handleSelect}
       editing={sel.editing} onEdit={edits.startEdit} mdFor={actions.mdFor}
       onNoteText={(id, text) => docs.patchItem(id, { text: text.slice(0, 20000) }, { history: false })}
       onBegin={docs.remember}
@@ -157,8 +145,8 @@ function BoardPlane({ board, actions, doc }: PartProps): JSX.Element {
 
 // What floats over the canvas: the selection's bar and relations, the dock or the pen's bar, the map.
 function BoardOver({ board, actions, doc }: PartProps): JSX.Element {
-  const { sel, docs, views, pen, making, lists } = board;
-  const isFree = !tickingOf(board) && !pen.pen;
+  const { sel, docs, views, pen, lists } = board;
+  const isFree = !pen.pen;
   const one = oneSelected(board);
   return (
     <>
@@ -167,26 +155,23 @@ function BoardOver({ board, actions, doc }: PartProps): JSX.Element {
       {one && isFree && !lists.isListOpen && <Relations doc={doc} item={one} onPick={sel.selectEdge} />}
       {pen.pen
         ? <PenBar pen={pen.pen} colours={pen.penColours} onPen={pen.penWith} onDone={pen.stopPen} />
-        : <BoardDock onAdd={(id) => putAt(board, id, views.centreOfView())} onMake={(id) => (id === "chat" ? openChat(board) : making.startSentence())}
+        : <BoardDock onAdd={(id) => putAt(board, id, views.centreOfView())} onMake={() => openChat(board)}
           zoom={views.view.zoom} onZoom={views.zoomBy} onFit={() => views.fit(doc.items)} canFit={doc.items.length > 0} />}
       <Minimap doc={doc} view={views.view} size={views.size} onView={views.setView} />
     </>
   );
 }
 
-// What opens over the board: a page in its drawer, a swatch in its sheet, the chat, the sentence
-// writer, and "on to generate" at the foot.
+// What opens over the board: a page in its drawer, a swatch in its sheet, the chat, and "on to
+// generate" at the foot.
 function BoardSheets({ board, actions, doc }: PartProps): JSX.Element {
-  const { making, props, talk, sel, lists } = board;
-  const opened = making.making;
+  const { props, talk, sel, lists } = board;
   return (
     <>
       {talk.isOpen && !sel.pageOpen
         ? <ChatDrawer chat={talk.chat} doc={proposedOf(doc, props.boardId, talk.chat.changes, talk.chat.off).doc} selection={sel.selection}
-          onSelection={sel.setSelection} onHover={lists.setHover} onSentence={() => making.startSentence()} onClose={() => talk.setOpen(false)} />
+          onSelection={sel.setSelection} onHover={lists.setHover} onClose={() => talk.setOpen(false)} />
         : <OpenSheet board={board} actions={actions} doc={doc} />}
-      {opened?.what === "sentence" && <SentenceDialog doc={doc} reads={opened.reads} onReads={making.sentenceReads}
-        picking={opened.picking} onPicking={making.sentencePicking} onStarted={making.started} onClose={() => making.setMaking(null)} />}
       {props.onGenerate && <button type="button" class="bd-handoff" onClick={props.onGenerate} title={t("go on to generate")}>
         <span class="bd-handoff-title">{t("on to generate →")}</span><span class="hint">{handoffLine(doc, props.handoffNote)}</span>
       </button>}
