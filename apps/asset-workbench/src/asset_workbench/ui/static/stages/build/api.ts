@@ -7,6 +7,7 @@ import { ServerError, failure, getBlob, getJson, query } from "../../lib/api.js"
 import type { QueryValue } from "../../lib/api.js";
 import type { Plan } from "./animate/animate_model.js";
 import type { Layout } from "./pack/pack_model.js";
+import { t } from "../../lib/i18n.js";
 
 export { ServerError, getBlob, getJson };
 
@@ -49,7 +50,7 @@ async function post(url: string, payload: unknown, headers: Headers = {}, signal
   const refusal = await failure(response);
   const ask = exists;
   if (response.status === 409 && ask && IN_THE_WAY.has(refusal.code)) {
-    if (!(await ask(refusal))) throw new Error("kept the earlier file; nothing was written");
+    if (!(await ask(refusal))) throw new Error(t("kept the earlier file; nothing was written"));
     response = await send({ "X-Overwrite": "1" });
     if (response.ok) return response;
     throw await failure(response);

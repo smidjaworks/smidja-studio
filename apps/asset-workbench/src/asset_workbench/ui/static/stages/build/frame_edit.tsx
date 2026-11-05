@@ -19,9 +19,10 @@ import { EDIT_PRESETS, EditTiles, presetText, SNAP_COLOURS, canEdit, forgetEdit,
 import type { EditRunState } from "../../shared/edit_render.js";
 import { useProgress } from "../../state/progress.js";
 import { usePref } from "../../lib/prefs.js";
-import { clamp, plural } from "../../lib/format.js";
+import { clamp } from "../../lib/format.js";
 import * as api from "../../lib/api.js";
 import type { Toaster } from "../../ui/banner.js";
+import { t, tn, tw } from "../../lib/i18n.js";
 
 type Pipeline = Answer<"listWorkflows">["workflows"][number];
 type Slot = Answer<"getSourceFields">["sources"][number];
@@ -98,8 +99,8 @@ function EditAsk({ set, count, onClose, onBanner, onAsk }: EditAskProps): JSX.El
     one: mode === "one", name: `${set}-${ask.suffix}`, total,
   });
   return (
-    <Dialog label="edit with a pipeline" size="medium" className="fedit" onClose={onClose}>
-      <DialogHeader title="edit with a pipeline" step={set} onClose={onClose} />
+    <Dialog label={t("edit with a pipeline")} size="medium" className="fedit" onClose={onClose}>
+      <DialogHeader title={t("edit with a pipeline")} step={set} onClose={onClose} />
       <div class="dialog-body fedit-body">
         <FrameIn set={set} count={count} ask={ask} />
         <div class="fedit-form">
@@ -108,11 +109,13 @@ function EditAsk({ set, count, onClose, onBanner, onAsk }: EditAskProps): JSX.El
         </div>
       </div>
       <div class="dialog-footer">
-        <span class="hint grow">{plural(total, "render")} on the render line · {mode === "one" ? "you pick one · " : ""}a new set</span>
-        <button type="button" class="btn text" onClick={onClose}>cancel</button>
+        <span class="hint grow">{mode === "one"
+          ? tn(total, "{n} render on the render line · you pick one · a new set", "{n} renders on the render line · you pick one · a new set")
+          : tn(total, "{n} render on the render line · a new set", "{n} renders on the render line · a new set")}</span>
+        <button type="button" class="btn text" onClick={onClose}>{t("cancel")}</button>
         <button type="button" class="btn filled" disabled={!isReady}
-          title={!isReady ? "choose a pipeline and write an instruction" : ""}
-          onClick={send}>render {total}</button>
+          title={!isReady ? t("choose a pipeline and write an instruction") : ""}
+          onClick={send}>{t("render {n}", { n: total })}</button>
       </div>
     </Dialog>
   );
@@ -123,10 +126,10 @@ function FrameIn({ set, count, ask }: { set: string; count: number; ask: Ask }):
   const { frame, setFrame, mode } = ask;
   return (
     <div class="fedit-in">
-      <span class="fedit-cap">what goes in</span>
-      <img class="fedit-big" src={api.build.pickThumbUrl(frame, 320)} alt={`frame ${frame + 1} of ${set}`} />
-      <span class="hint">frame {frame + 1} of {set}</span>
-      {mode === "one" && <div class="fedit-strip" role="listbox" aria-label="the frame to send">
+      <span class="fedit-cap">{t("what goes in")}</span>
+      <img class="fedit-big" src={api.build.pickThumbUrl(frame, 320)} alt={t("frame {n} of {set}", { n: frame + 1, set })} />
+      <span class="hint">{t("frame {n} of {set}", { n: frame + 1, set })}</span>
+      {mode === "one" && <div class="fedit-strip" role="listbox" aria-label={t("the frame to send")}>
         {[...Array(count).keys()].map((i) => <button type="button" key={i} role="option" aria-selected={i === frame}
           class={"fedit-frame" + (i === frame ? " on" : "")} title={`frame ${i + 1}`} onClick={() => setFrame(i)}>
           <img src={api.build.pickThumbUrl(i, 96)} alt={`frame ${i + 1}`} loading="lazy" /></button>)}
@@ -141,18 +144,16 @@ function PipelineFields({ pipelines }: { pipelines: Pipelines }): JSX.Element {
   return (
     <>
       {workflows && !workflows.length
-        ? <EmptyState inline needs title="needs a pipeline that takes a picture"
-            action={<GoTo href="#/game?tab=pipelines">pipelines</GoTo>}>Import an edit workflow, one with a Load Image
-            node, like Qwen-Image edit.</EmptyState>
-        : <SelectBox label="pipeline" value={workflow}
-            options={(workflows || []).map((pipeline) => ({ value: pipeline.ref, label: pipelineLabel(pipeline), detail: `image · ${plural(pipeline.needs.length, "picture")}` }))}
+        ? <EmptyState inline needs title={t("needs a pipeline that takes a picture")}
+            action={<GoTo href="#/game?tab=pipelines">{t("pipelines")}</GoTo>}>{t("Import an edit workflow, one with a Load Image node, like Qwen-Image edit.")}</EmptyState>
+        : <SelectBox label={t("pipeline")} value={workflow}
+            options={(workflows || []).map((pipeline) => ({ value: pipeline.ref, label: pipelineLabel(pipeline), detail: tn(pipeline.needs.length, "image · {n} picture", "image · {n} pictures") }))}
             onChange={(e) => setWorkflow(e.currentTarget.value)} />}
       {slots.length > 0 && <div class="fedit-slots">
-        <span class="fedit-cap">pictures</span>
+        <span class="fedit-cap">{t("pictures")}</span>
         {slots.map((slot) => <div class="fedit-slot" key={slot.node}>
-          <span>{slot.label} · {slot.node}</span><span class="fedit-gets">← the frame</span></div>)}
-        {slots.length > 1 && <span class="hint">every picture the workflow takes gets the frame; take a slot
-          you do not want out of the workflow</span>}
+          <span>{slot.label} · {slot.node}</span><span class="fedit-gets">{t("← the frame")}</span></div>)}
+        {slots.length > 1 && <span class="hint">{t("every picture the workflow takes gets the frame; take a slot you do not want out of the workflow")}</span>}
       </div>}
     </>
   );
@@ -165,25 +166,25 @@ function AskFields({ ask, count, isEnhanced }: { ask: Ask; count: number; isEnha
   const isChecked = (event: Event) => (event.currentTarget as HTMLInputElement).checked;
   return (
     <>
-      <TextArea label="instruction" rows="3" value={instruction} maxLength={4000}
-        placeholder="the same character seen from behind, same pose…"
+      <TextArea label={t("instruction")} rows="3" value={instruction} maxLength={4000}
+        placeholder={t("the same character seen from behind, same pose…")}
         onInput={(e) => setInstruction(e.currentTarget.value)} />
-      <div class="fedit-presets" role="group" aria-label="presets">
-        {EDIT_PRESETS.map((preset) => <Chip key={preset.label} title={presetText(preset)} onClick={() => choose(preset)}>{preset.label}</Chip>)}
+      <div class="fedit-presets" role="group" aria-label={t("presets")}>
+        {EDIT_PRESETS.map((preset) => <Chip key={preset.label} title={presetText(preset)} onClick={() => choose(preset)}>{tw(preset.label)}</Chip>)}
       </div>
       <div class="fedit-row">
-        <Segmented label="frames" value={mode} onChange={setMode}
-          options={[["one", "this frame"], ["all", `every frame (${count})`]]} />
-        {mode === "one" && <NumberField label="seeds" value={seeds} min={1} max={8}
+        <Segmented label={t("frames")} value={mode} onChange={setMode}
+          options={[["one", t("this frame")], ["all", t("every frame ({n})", { n: count })]]} />
+        {mode === "one" && <NumberField label={t("seeds")} value={seeds} min={1} max={8}
           onInput={(e) => setSeeds(e.currentTarget.value)} />}
       </div>
       <span class="hint">{mode === "one"
-        ? "one frame: you pick from the seeds"
-        : "every frame: one seed for all, so they stay alike; the set is made from them in order"}</span>
-      <Check label={`snap to the set's colours (${SNAP_COLOURS}, from the frame sent first)`} checked={snap}
+        ? t("one frame: you pick from the seeds")
+        : t("every frame: one seed for all, so they stay alike; the set is made from them in order")}</span>
+      <Check label={t("snap to the set's colours ({n}, from the frame sent first)", { n: SNAP_COLOURS })} checked={snap}
         onChange={(e) => setSnap(isChecked(e))} />
-      {isEnhanced && <Check label="skip the prompt enhancer (faster)" checked={skipEnhancer}
-        title="the instruction goes to the model as written" onChange={(e) => setSkipEnhancer(isChecked(e))} />}
+      {isEnhanced && <Check label={t("skip the prompt enhancer (faster)")} checked={skipEnhancer}
+        title={t("the instruction goes to the model as written")} onChange={(e) => setSkipEnhancer(isChecked(e))} />}
     </>
   );
 }
@@ -226,27 +227,28 @@ function EditResults({ set, asked, taken, onClose, onMade, onBanner }: EditResul
       .catch((error) => { setBusy(false); onBanner.error(error); });
   };
   return (
-    <Dialog label="edit with a pipeline" size="medium" className="fedit" locked={busy} onClose={onClose}>
-      <DialogHeader title={asked.one ? "edit with a pipeline · pick one" : "edit with a pipeline"} step={set} onClose={onClose} />
+    <Dialog label={t("edit with a pipeline")} size="medium" className="fedit" locked={busy} onClose={onClose}>
+      <DialogHeader title={asked.one ? t("edit with a pipeline · pick one") : t("edit with a pipeline")} step={set} onClose={onClose} />
       <div class="dialog-body fedit-picking">
         <ResultsLine set={set} asked={asked} run={run} />
         <EditTiles run={run} chosen={chosen} onChoose={asked.one ? setChosen : undefined} />
         {/* a done run has its list of what it made */}
-        {asked.one && done && run.made!.length > 0 && !chosen && <p class="hint">click the one to keep</p>}
+        {asked.one && done && run.made!.length > 0 && !chosen && <p class="hint">{t("click the one to keep")}</p>}
         <div class="fedit-make">
-          <TextField label="new frame set" value={name} onInput={(e) => setName(e.currentTarget.value)} />
+          <TextField label={t("new frame set")} value={name} onInput={(e) => setName(e.currentTarget.value)} />
           {/* the Switch's change event comes from its checkbox input */}
-          {isClash && <Switch label={`replace the set called ${name.trim()}`} checked={replace}
+          {isClash && <Switch label={t("replace the set called {name}", { name: name.trim() })} checked={replace}
             onChange={(e) => setReplace((e.currentTarget as HTMLInputElement).checked)} />}
-          <span class="hint">{plural(use.length, "frame")}, linked: edited from {set}. The rest stay in assets.</span>
+          <span class="hint">{tn(use.length, "{n} frame, linked: edited from {set}. The rest stay in assets.",
+            "{n} frames, linked: edited from {set}. The rest stay in assets.", { set })}</span>
         </div>
       </div>
       <div class="dialog-footer">
-        <button type="button" class="btn text" onClick={onClose}>close</button>
+        <button type="button" class="btn text" onClick={onClose}>{t("close")}</button>
         <button type="button" class="btn filled"
           disabled={busy || !done || !use.length || !name.trim() || (isClash && !replace)}
-          title={!done ? "wait for the edit to finish" : !use.length ? "choose a result first" : isClash && !replace ? "that name is taken" : ""}
-          onClick={make}>{busy ? "making…" : `make ${name.trim() || "it"}`}</button>
+          title={!done ? t("wait for the edit to finish") : !use.length ? t("choose a result first") : isClash && !replace ? t("that name is taken") : ""}
+          onClick={make}>{busy ? t("making…") : name.trim() ? t("make {name}", { name: name.trim() }) : t("make it")}</button>
       </div>
     </Dialog>
   );
@@ -258,10 +260,12 @@ function ResultsLine({ set, asked, run }: { set: string; asked: Asked; run: Edit
   return (
     <>
       <p class="fedit-asked">“{asked.body.instruction}”</p>
-      <p class="hint">{failed ? `the edit did not run: ${failed}`
+      <p class="hint">{failed ? t("the edit did not run: {why}", { why: failed })
         // a done run has its list of what it made
-        : done ? `${plural(made!.length, "result")}${lost ? `, ${lost} not made` : ""} · kept in assets as edits of ${set}`
-        : `${ids.length} of ${asked.total} · on the render line; closing this leaves it running`}</p>
+        : done ? (lost
+          ? tn(made!.length, "{n} result, {lost} not made · kept in assets as edits of {set}", "{n} results, {lost} not made · kept in assets as edits of {set}", { lost, set })
+          : tn(made!.length, "{n} result · kept in assets as edits of {set}", "{n} results · kept in assets as edits of {set}", { set }))
+        : t("{n} of {total} · on the render line; closing this leaves it running", { n: ids.length, total: asked.total })}</p>
     </>
   );
 }

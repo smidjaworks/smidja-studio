@@ -3,6 +3,7 @@
 // stage can hand the old one to undo.
 
 import { indexById } from "../../lib/collections.js";
+import { t } from "../../lib/i18n.js";
 
 const SLUG = /[^a-z0-9_-]+/g;
 
@@ -61,7 +62,7 @@ export function held(doc: ComposeDoc, position: number, ms: number | null): Comp
 // What a layer's source is called on the page: a sheet animation as "sheet › animation" (the
 // open sheet's as `sheet`'s), pictures by their name, a frame set by its own.
 export function sourceLabel(set: string, sheet = ""): string {
-  if (set === SHADOW) return "a shadow under the base";
+  if (set === SHADOW) return t("a shadow under the base");
   if (set.startsWith("image:")) return set.slice("image:".length);
   if (!set.startsWith("anim:")) return set;
   const rest = set.slice("anim:".length);

@@ -4,6 +4,7 @@
 // later frame closest to the first and ends the move's range there.
 
 import * as api from "../../lib/api.js";
+import { t } from "../../lib/i18n.js";
 
 // Past this a looping move is said to jump.
 export const SEAM_FLAG = 10;
@@ -29,7 +30,7 @@ function pixels(url: string): Promise<Uint8ClampedArray> {
       ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
       resolve(ctx.getImageData(0, 0, canvas.width, canvas.height).data);
     };
-    img.onerror = () => reject(new Error("could not read a frame of the clip"));
+    img.onerror = () => reject(new Error(t("could not read a frame of the clip")));
     img.src = url;
   });
 }

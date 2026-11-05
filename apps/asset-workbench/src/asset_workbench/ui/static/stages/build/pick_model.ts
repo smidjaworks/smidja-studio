@@ -3,6 +3,7 @@
 
 import { surveyOf } from "./sizes.js";
 import type { Survey } from "./sizes.js";
+import { t, w } from "../../lib/i18n.js";
 
 export type PickKnobs = Schema<"PickKnobs">;
 export type PickFrame = Schema<"PickFrames">["frames"][number];
@@ -23,12 +24,12 @@ export function fmt(sharp: number): string {
 }
 
 export const KEYS =
-  "arrows move · space or click picks · shift-click takes a range · l or double-click enlarges · ctrl+z undoes";
+  w("arrows move · space or click picks · shift-click takes a range · l or double-click enlarges · ctrl+z undoes");
 
 // "runs: t 5 · vs last · no cuts": the folded grouping knobs, said in one line.
 export function groupingSummary(knobs: PickKnobs): string {
-  const cuts = knobs.scenes ? `cuts at ${knobs.scene_threshold}` : "no cuts";
-  return `runs: t ${knobs.threshold} · vs ${knobs.compare} · ${cuts}`;
+  const cuts = knobs.scenes ? t("cuts at {n}", { n: knobs.scene_threshold }) : t("no cuts");
+  return t("runs: t {threshold} · vs {compare} · {cuts}", { threshold: knobs.threshold, compare: knobs.compare, cuts });
 }
 
 export function suggestedOf(frames: PickFrame[]): Set<number> {

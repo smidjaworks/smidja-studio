@@ -139,9 +139,7 @@ export function SheetAnimations({ version, onSaved, onPack }: SheetAnimationsPro
   if (!sheet) return <Loading slot className="stage-slot">{t("reading the sheet…")}</Loading>;
   if (!sheet.sheet) {
     return <EmptyState needs title={t("animations are made on a sheet")}
-      action={onPack && <button type="button" class="btn filled" onClick={onPack}>{t("back to the sheet")}</button>}>This set has
-      no saved sheet yet. Save the sheet first; every animation then plays the sheet's own frames, trimmed and snapped the way
-      the game gets them.</EmptyState>;
+      action={onPack && <button type="button" class="btn filled" onClick={onPack}>{t("back to the sheet")}</button>}>{t("This set has no saved sheet yet. Save the sheet first; every animation then plays the sheet's own frames, trimmed and snapped the way the game gets them.")}</EmptyState>;
   }
   const { rows, names, item, open, draftKey, copy, stored, removed, storedFlip, reorderRows: onMove } = sheetActions(view, sheet, onSaved);
   return (

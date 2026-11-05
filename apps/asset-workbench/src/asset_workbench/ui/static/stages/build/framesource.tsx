@@ -23,20 +23,20 @@ import { useAction } from "../../ui/action.js";
 import { folderName } from "../../lib/format.js";
 import { NumberField, TextField } from "../../ui/fields.js";
 import { Check } from "../../ui/toggles.js";
-import { t } from "../../lib/i18n.js";
+import { t, tw, w } from "../../lib/i18n.js";
 import { ClipLane } from "./clip_lane.js";
 
 type Source = "folder" | "video";
 type Mode = "new" | "add" | "replace";
 
 const SOURCES: { id: Source; label: string; pick: Source; hint: string }[] = [
-  { id: "folder", label: "a folder of images", pick: "folder", hint: "every image in it, in natural order (frame_2 before frame_10)" },
-  { id: "video", label: "a video", pick: "video", hint: "decoded into frames; set a range or a cap to keep it small" },
+  { id: "folder", label: w("a folder of images"), pick: "folder", hint: w("every image in it, in natural order (frame_2 before frame_10)") },
+  { id: "video", label: w("a video"), pick: "video", hint: w("decoded into frames; set a range or a cap to keep it small") },
 ];
 const MODES: { id: Mode; label: string }[] = [
-  { id: "new", label: "new set" },
-  { id: "add", label: "add to it" },
-  { id: "replace", label: "replace it" },
+  { id: "new", label: w("new set") },
+  { id: "add", label: w("add to it") },
+  { id: "replace", label: w("replace it") },
 ];
 
 // A rendered clip to extract: its id, prompt and seed, and the range its player handed over.
@@ -135,9 +135,9 @@ function useImport({ source: first = "folder", sets: given, render = null, onDon
       ...(render ? { render_id: render.id } : { path: target }),
     };
     act(() => (source === "video"
-      ? track("decoding video", (id: string) => api.build.importFrames(body, id), { stage: "import" })
+      ? track(t("decoding video"), (id: string) => api.build.importFrames(body, id), { stage: "import" })
       : api.build.importFrames(body)), {
-      onDone: (result: Answer<"importFrameSet">) => ("cancelled" in result ? showBanner("stopped: nothing was added")
+      onDone: (result: Answer<"importFrameSet">) => ("cancelled" in result ? showBanner(t("stopped: nothing was added"))
         : render && fields.lane ? setMade(result) : onDone(result)),
     });
   };
@@ -163,8 +163,8 @@ export function ImportSheet(props: ImportSheetProps): JSX.Element {
   const isBlocked = busy || !target || !clean || (isTaken && fields.mode === "new");
   const isRunning = !!(job && job.running);
   return (
-    <Dialog wide label="import frames" locked={busy} onClose={onClose}>
-      <DialogHeader title={render ? "extract frames from the clip" : "import frames"} disabled={busy} onClose={onClose} />
+    <Dialog wide label={t("import frames")} locked={busy} onClose={onClose}>
+      <DialogHeader title={render ? t("extract frames from the clip") : t("import frames")} disabled={busy} onClose={onClose} />
       <div class="dialog-body handoff">
         <div class="handoff-main">
           {render ? <ClipFrom render={render} /> : <SourceFrom state={state} />}
@@ -174,12 +174,12 @@ export function ImportSheet(props: ImportSheetProps): JSX.Element {
       {isRunning && job && <ImportJob job={job} />}
       <div class="dialog-footer">
         <span class="hint grow">{isRunning
-          ? "nothing is added to the project until the decode finishes"
-          : isTaken && fields.mode === "new" ? "that name is taken: pick add or replace, or another name" : ""}</span>
+          ? t("nothing is added to the project until the decode finishes")
+          : isTaken && fields.mode === "new" ? t("that name is taken: pick add or replace, or another name") : ""}</span>
         {isRunning
-          ? <button class="btn tonal" disabled={job.cancelling} onClick={cancel}>{job.cancelling ? "stopping…" : "stop"}</button>
-          : <button class="btn text" disabled={busy} onClick={onClose}>cancel</button>}
-        <button class="btn filled" disabled={isBlocked} onClick={state.run}>{busy ? "importing…" : render && fields.lane ? t("extract and run on") : "import"}</button>
+          ? <button class="btn tonal" disabled={job.cancelling} onClick={cancel}>{job.cancelling ? t("stopping…") : t("stop")}</button>
+          : <button class="btn text" disabled={busy} onClick={onClose}>{t("cancel")}</button>}
+        <button class="btn filled" disabled={isBlocked} onClick={state.run}>{busy ? t("importing…") : render && fields.lane ? t("extract and run on") : t("import")}</button>
       </div>
     </Dialog>
   );
@@ -191,15 +191,15 @@ type ImportState = ReturnType<typeof useImport>;
 function ClipFrom({ render }: { render: ImportRender }): JSX.Element {
   return (
     <div class="handoff-field">
-      <span class="card-label">from the clip</span>
+      <span class="card-label">{t("from the clip")}</span>
       <div class="import-clip">
         <Thumb item={renderRef(render.id)} lazy={false} />
         <div class="handoff-frame-text">
-          <span class="hint" title={render.prompt || undefined}>{render.prompt || "no prompt recorded"}</span>
-          {render.seed != null && <span class="mono hint">seed {render.seed}</span>}
+          <span class="hint" title={render.prompt || undefined}>{render.prompt || t("no prompt recorded")}</span>
+          {render.seed != null && <span class="mono hint">{t("seed {seed}", { seed: render.seed })}</span>}
         </div>
       </div>
-      <span class="hint">{SOURCES[1].hint}</span>
+      <span class="hint">{tw(SOURCES[1].hint)}</span>
     </div>
   );
 }
@@ -211,13 +211,13 @@ function SourceFrom({ state }: { state: ImportState }): JSX.Element {
   return (
     <>
       <div class="handoff-field">
-        <span class="card-label">from</span>
-        <ChipGroup className="handoff-choices" label="from" value={source} onChange={setSource}
-          options={SOURCES.map((entry) => [entry.id, entry.label])} />
-        <span class="hint">{kind.hint}</span>
+        <span class="card-label">{t("from")}</span>
+        <ChipGroup className="handoff-choices" label={t("from")} value={source} onChange={setSource}
+          options={SOURCES.map((entry) => [entry.id, tw(entry.label)])} />
+        <span class="hint">{tw(kind.hint)}</span>
       </div>
       <FolderField folder={folder} open className="import-list" chosen={chosen} onFile={setChosen}
-        empty={source === "video" ? "no videos or subfolders here" : "no subfolders here"} />
+        empty={source === "video" ? t("no videos or subfolders here") : t("no subfolders here")} />
     </>
   );
 }
@@ -233,13 +233,13 @@ function ImportSide({ state, render, isTaken }: ImportSideProps): JSX.Element {
       <div class="handoff-field">
         <span class="card-label">frame set name
           <span class={"handoff-free" + (isTaken ? " taken" : "")}>{clean ? (isTaken ? "taken" : "free") : ""}</span></span>
-        <TextField bare label="frame set name" value={shownName}
+        <TextField bare label={t("frame set name")} value={shownName}
           onInput={(e) => fields.typeName(e.currentTarget.value)} />
       </div>
       <div class="handoff-field">
-        <span class="card-label">if the name is taken</span>
-        <ChipGroup className="handoff-choices" label="if the name is taken" value={fields.mode} onChange={fields.setMode}
-          options={MODES.map((entry) => [entry.id, entry.label])} />
+        <span class="card-label">{t("if the name is taken")}</span>
+        <ChipGroup className="handoff-choices" label={t("if the name is taken")} value={fields.mode} onChange={fields.setMode}
+          options={MODES.map((entry) => [entry.id, tw(entry.label)])} />
       </div>
       {source === "video" && <RangeFields fields={fields} />}
       {render && <div class="handoff-field">
@@ -249,7 +249,7 @@ function ImportSide({ state, render, isTaken }: ImportSideProps): JSX.Element {
           // Check's change event comes from its checkbox input
           onChange={(e) => fields.setLane((e.currentTarget as HTMLInputElement).checked)} />
       </div>}
-      {!render && <div class="path" title={target}>{target || (source === "video" ? "choose a video" : "open the folder to use")}</div>}
+      {!render && <div class="path" title={target}>{target || (source === "video" ? t("choose a video") : t("open the folder to use"))}</div>}
     </div>
   );
 }
@@ -258,13 +258,13 @@ function ImportSide({ state, render, isTaken }: ImportSideProps): JSX.Element {
 function RangeFields({ fields }: { fields: Fields }): JSX.Element {
   return (
     <div class="handoff-field">
-      <span class="card-label">range (optional)</span>
+      <span class="card-label">{t("range (optional)")}</span>
       <div class="handoff-choices handoff-range">
-        <NumberField label="start" unit="s" min={0} step={0.1} stepper={false} placeholder="0"
+        <NumberField label={t("start")} unit="s" min={0} step={0.1} stepper={false} placeholder="0"
           value={fields.start} onInput={(e) => fields.setStart(e.currentTarget.value)} />
-        <NumberField label="end" unit="s" min={0} step={0.1} stepper={false} placeholder="the end"
+        <NumberField label={t("end")} unit="s" min={0} step={0.1} stepper={false} placeholder={t("the end")}
           value={fields.end} onInput={(e) => fields.setEnd(e.currentTarget.value)} />
-        <NumberField label="max frames" min={1} stepper={false} placeholder="all"
+        <NumberField label={t("max frames")} min={1} stepper={false} placeholder={t("all")}
           value={fields.cap} onInput={(e) => fields.setCap(e.currentTarget.value)} />
       </div>
     </div>
@@ -278,7 +278,7 @@ function ImportJob({ job }: { job: TrackedJob }): JSX.Element {
       <div class="import-job-row"><span class="jdot"></span><b>{job.label}</b><span class="grow"></span>
         <span class="mono">{clock(job.elapsed_ms)}</span></div>
       <ProgressBar job={job} />
-      <div class="import-job-row hint"><span>{job.done}{job.total ? ` of up to ${job.total}` : ""} frames kept</span></div>
+      <div class="import-job-row hint"><span>{job.total ? t("{done} of up to {total} frames kept", { done: job.done, total: job.total }) : t("{done} frames kept", { done: job.done })}</span></div>
     </div>
   );
 }

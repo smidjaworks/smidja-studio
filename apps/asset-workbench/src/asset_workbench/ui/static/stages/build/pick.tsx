@@ -19,6 +19,7 @@ import { FrameLightbox } from "./frame_lightbox.js";
 import { EMPTY_KNOBS, heldSelection, sameSet, sizeLineOf, suggestedOf } from "./pick_model.js";
 import type { PickFrame, PickKnobs, Standing } from "./pick_model.js";
 import { PickGrid, PickHead, PickKnobsRow, SizeNote, usePickGrid } from "./pick_parts.js";
+import { t, tn } from "../../lib/i18n.js";
 
 export { EMPTY_KNOBS } from "./pick_model.js";
 
@@ -200,7 +201,7 @@ export function PickStage(props: PickStageProps): JSX.Element {
   const save = async () => {
     try {
       const data = await api.pick.save([...selected].sort((a, b) => a - b));
-      showBanner.done(`written to ${data.output} (${data.written} frames)`);
+      showBanner.done(tn(data.written, "written to {output} ({n} frame)", "written to {output} ({n} frames)", { output: data.output }));
       // Edit opens on its normalise dialog once, for the picks just saved.
       remember("size.arm", { armed: settings.isNormalising && size.offIndices.length > 0 });
       if (onSaved) onSaved();
@@ -219,15 +220,15 @@ export function PickStage(props: PickStageProps): JSX.Element {
       <PickGrid pick={pick} revision={stage.revision} marks={props.marks || null} CellAction={props.CellAction || null} />
       {frames.length > 0 && <PicksTray picks={[...selected].sort((a, b) => a - b)} frames={frames} revision={stage.revision}
         onFind={grid.find} onUnpick={(i) => pick.choose((set) => toggled(set, i, false))}
-        onSave={save} saveLabel={`save ${count || ""} ${count === 1 ? "pick" : "picks"}${onContinue ? " →" : ""}`}
-        saveTitle={onContinue ? "save the picks and go on to edit" : "save the picks"}
+        onSave={save} saveLabel={(count ? tn(count, "save {n} pick", "save {n} picks") : t("save picks")) + (onContinue ? " →" : "")}
+        saveTitle={onContinue ? t("save the picks and go on to edit") : t("save the picks")}
         // an off-size index is in the size line's scope, so it has a drift
         drifts={Object.fromEntries(size.offIndices.filter((i) => selected.has(i)).map((i) => [i, percent(size.driftOf(i)!.drift)]))}
-        next={onContinue ? settings.isNormalising && size.survey ? `all picks at ${size.survey.target} px, then edit` : "then edit: cut them out" : ""} />}
+        next={onContinue ? settings.isNormalising && size.survey ? t("all picks at {n} px, then edit", { n: size.survey.target }) : t("then edit: cut them out") : ""} />}
       {grid.isEnlarged && focused
         ? <FrameLightbox src={api.pick.frameUrl(grid.focus, stage.revision)}
-            caption={focused.name + " - run " + focused.group + " of " + focused.group_size + " - sharpness " + focused.sharpness +
-              "  (arrows step, space picks, esc closes)"}
+            caption={t("{name} - run {group} of {size} - sharpness {sharpness}  (arrows step, space picks, esc closes)",
+              { name: focused.name, group: focused.group, size: focused.group_size, sharpness: focused.sharpness })}
             step={(by) => grid.setFocus((at: number) => Math.max(0, Math.min(frames.length - 1, at + by)))}
             onToggle={() => pick.toggle(grid.focus)}
             onClose={() => grid.setEnlarged(false)} />

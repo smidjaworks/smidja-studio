@@ -18,6 +18,7 @@ import { Switch } from "../../ui/toggles.js";
 import { KEYS, cellClass, fmt, groupingSummary, sameSet, suggestedOf } from "./pick_model.js";
 import type { PickFrame, Standing } from "./pick_model.js";
 import type { CellActionProps, Mark, PickPage, ToolbarProps } from "./pick.js";
+import { t, tw } from "../../lib/i18n.js";
 
 type Selection = Set<number>;
 type GridAsk = {
@@ -108,14 +109,14 @@ export function PickHead({ pick, folder, standing }: PickHeadProps): JSX.Element
   const isOffSuggestions = frames.length > 0 && !sameSet(selected, suggested);
   return (
     <StageHead
-      title="pick candidates"
-      count={<><span title={KEYS}>{count} of {frames.length} picked</span>{size.survey && <> <SizeChip survey={size.survey}
+      title={t("pick candidates")}
+      count={<><span title={tw(KEYS)}>{t("{n} of {count} picked", { n: count, count: frames.length })}</span>{size.survey && <> <SizeChip survey={size.survey}
         offCount={size.offIndices.length} isPicked={count > 0} standing={standing} /></>}</>}
       folder={folder}
       actions={<>{isOffSuggestions && <button class="btn text"
-          title="pick the frame each run would give up, and follow the knobs again"
-          onClick={() => choose(suggested, true)}>back to suggestions</button>}
-        <button class="btn tonal" disabled={!count} onClick={() => choose(new Set())}>clear</button></>}
+          title={t("pick the frame each run would give up, and follow the knobs again")}
+          onClick={() => choose(suggested, true)}>{t("back to suggestions")}</button>}
+        <button class="btn tonal" disabled={!count} onClick={() => choose(new Set())}>{t("clear")}</button></>}
     />
   );
 }
@@ -123,13 +124,14 @@ export function PickHead({ pick, folder, standing }: PickHeadProps): JSX.Element
 type SizeChipProps = { survey: Survey; offCount: number; isPicked: boolean; standing: Standing | null };
 
 function SizeChip({ survey, offCount, isPicked, standing }: SizeChipProps): JSX.Element {
-  const which = isPicked ? "the picks" : "every frame";
+  const which = isPicked ? t("the picks") : t("every frame");
+  const span = survey.min === survey.max ? String(survey.min) : `${survey.min}–${survey.max}`;
   return (
     <span class={"size-chip" + (offCount ? " warn" : "")}
       title={standing
-        ? `the character's height in ${which}, against ${standing.name}'s ${standing.height} px`
-        : `the character's height in ${which}, against their median of ${survey.target} px`}>
-      height {survey.min === survey.max ? survey.min : `${survey.min}–${survey.max}`} px{offCount ? ` · ${offCount} off size` : ""}{standing ? ` · ${standing.name} ${standing.height}` : ""}
+        ? t("the character's height in {which}, against {name}'s {height} px", { which, name: standing.name, height: standing.height })
+        : t("the character's height in {which}, against their median of {n} px", { which, n: survey.target })}>
+      {t("height {span} px", { span })}{offCount ? " · " + t("{n} off size", { n: offCount }) : ""}{standing ? ` · ${standing.name} ${standing.height}` : ""}
     </span>
   );
 }
@@ -140,20 +142,20 @@ export function PickKnobsRow({ pick, Toolbar }: { pick: PickPage; Toolbar: Compo
   const isOpen = view.grouping && knobs.unique;
   return (
     <div class="knobs">
-      <Switch label="near-duplicates" title="end a run when the picture stops looking the same" checked={knobs.unique}
+      <Switch label={t("near-duplicates")} title={t("end a run when the picture stops looking the same")} checked={knobs.unique}
         // the Switch's change comes from its checkbox
         onChange={(e) => setKnob("unique", (e.currentTarget as HTMLInputElement).checked)} />
-      <Select label="keep" title="which frame of a run to keep" value={knobs.pick} options={["first", "middle", "sharpest"]}
+      <Select label={t("keep")} title={t("which frame of a run to keep")} value={knobs.pick} options={["first", "middle", "sharpest"]}
         onChange={(e) => setKnob("pick", e.currentTarget.value as typeof knobs.pick)} /* the options are the knob's values */ />
-      <button type="button" class="btn text grouping-toggle" aria-label="run grouping"
+      <button type="button" class="btn text grouping-toggle" aria-label={t("run grouping")}
         aria-expanded={isOpen} disabled={!knobs.unique}
-        title={knobs.unique ? "what ends a run" : "frames are not grouped into runs while near-duplicates is off"}
+        title={knobs.unique ? t("what ends a run") : t("frames are not grouped into runs while near-duplicates is off")}
         onClick={() => setView("grouping", !view.grouping)}>
         {groupingSummary(knobs)} {isOpen ? <IconChevronUp size="sm" /> : <IconChevronDown size="sm" />}
       </button>
       {Toolbar && <Toolbar frames={frames} selected={selected} setSelected={choose} />}
       <span class="grow"></span>
-      <Slider label="size" title="thumbnail size" min="80" max="320"
+      <Slider label={t("size")} title={t("thumbnail size")} min="80" max="320"
         value={view.zoom} onInput={(e) => setView("zoom", Number(e.currentTarget.value))} />
       {isOpen && <GroupingKnobs pick={pick} />}
     </div>
@@ -164,18 +166,18 @@ export function PickKnobsRow({ pick, Toolbar }: { pick: PickPage; Toolbar: Compo
 function GroupingKnobs({ pick }: { pick: PickPage }): JSX.Element {
   const { knobs, set: setKnob } = pick.knobs;
   return (
-    <div class="knobs-more" role="group" aria-label="run grouping knobs">
-      <Slider label="t" title="hash distance that ends a run" min="0" max="64"
+    <div class="knobs-more" role="group" aria-label={t("run grouping knobs")}>
+      <Slider label="t" title={t("hash distance that ends a run")} min="0" max="64"
         value={knobs.threshold}
         onInput={(e) => setKnob("threshold", Number(e.currentTarget.value))} />
-      <Select label="compare" title="what each frame is measured against"
+      <Select label={t("compare")} title={t("what each frame is measured against")}
         value={knobs.compare} options={["last", "first", "all"]}
         onChange={(e) => setKnob("compare", e.currentTarget.value as typeof knobs.compare)} /* the options are the knob's values */ />
-      <Switch label="scenes" title="end a run on a scene cut"
+      <Switch label={t("scenes")} title={t("end a run on a scene cut")}
         checked={knobs.scenes}
         // the Switch's change comes from its checkbox
         onChange={(e) => setKnob("scenes", (e.currentTarget as HTMLInputElement).checked)} />
-      <NumberField label="cut" title="histogram distance that counts as a cut"
+      <NumberField label={t("cut")} title={t("histogram distance that counts as a cut")}
         min="0" max="1" step="0.01" value={knobs.scene_threshold}
         onInput={(e) => setKnob("scene_threshold", Number(e.currentTarget.value))} />
     </div>
@@ -188,12 +190,17 @@ function SizeAdvice({ survey, offIndices, picked, standing }: { survey: Survey; 
   if (offIndices.length === 1) {
     const at = picked.indexOf(offIndices[0]);
     const frame = survey.frames[at];
-    const way = frame.drift < 0 ? "shorter" : "taller";
-    return <><b>Pick {at + 1} is {Math.abs(Math.round(frame.drift * 100))}% {way} than the rest.</b>
-      In the animation the character would {frame.drift < 0 ? "shrink" : "grow"} for one frame. The picks as a group span {spread}.</>;
+    const params = { n: at + 1, pct: Math.abs(Math.round(frame.drift * 100)), spread };
+    return frame.drift < 0
+      ? <><b>{t("Pick {n} is {pct}% shorter than the rest.", params)}</b>{" "}
+        {t("In the animation the character would shrink for one frame. The picks as a group span {spread}.", params)}</>
+      : <><b>{t("Pick {n} is {pct}% taller than the rest.", params)}</b>{" "}
+        {t("In the animation the character would grow for one frame. The picks as a group span {spread}.", params)}</>;
   }
-  return <><b>{offIndices.length} picks are off size.</b>
-    In the animation the character would change size between frames. The picks as a group span {spread}, against {standing ? `${standing.name}'s ${survey.target} px` : `a median of ${survey.target} px`}.</>;
+  return <><b>{t("{n} picks are off size.", { n: offIndices.length })}</b>{" "}
+    {standing
+      ? t("In the animation the character would change size between frames. The picks as a group span {spread}, against {name}'s {n} px.", { spread, name: standing.name, n: survey.target })
+      : t("In the animation the character would change size between frames. The picks as a group span {spread}, against a median of {n} px.", { spread, n: survey.target })}</>;
 }
 
 // The note on the picks that are off size: what it means, the filter, and normalising on save.
@@ -205,11 +212,11 @@ export function SizeNote({ pick, standing }: { pick: PickPage; standing: Standin
       {/* the note shows only with a survey */}
       <div class="grow"><SizeAdvice survey={size.survey!} offIndices={size.offIndices} picked={size.scope} standing={standing} /></div>
       <button type="button" class={"size-chip filter" + (settings.isOffOnly ? " on" : "")} aria-pressed={settings.isOffOnly}
-        title="show only the frames that are off size" onClick={() => settings.setOffOnly(!settings.isOffOnly)}>
+        title={t("show only the frames that are off size")} onClick={() => settings.setOffOnly(!settings.isOffOnly)}>
         off size <b>{size.offIndices.length}</b>
       </button>
-      <Switch label="normalise on save"
-        title="after the picks are saved, edit opens on the normalise dialog for them"
+      <Switch label={t("normalise on save")}
+        title={t("after the picks are saved, edit opens on the normalise dialog for them")}
         // the Switch's change comes from its checkbox
         checked={settings.isNormalising} onChange={(e) => settings.setNormalising((e.currentTarget as HTMLInputElement).checked)} />
     </div>
@@ -221,11 +228,10 @@ type PickGridProps = { pick: PickPage; revision: string; marks: Record<number, M
 export function PickGrid({ pick, revision, marks, CellAction }: PickGridProps): JSX.Element {
   const { frames, grid, view } = pick;
   if (!frames.length) {
-    return <EmptyState icon={IconFilm} title="no frames found in this folder">Pick reads the PNGs in the set's folder; this
-      one has none. Import frames or a video into the set.</EmptyState>;
+    return <EmptyState icon={IconFilm} title={t("no frames found in this folder")}>{t("Pick reads the PNGs in the set's folder; this one has none. Import frames or a video into the set.")}</EmptyState>;
   }
   return (
-    <div class="grid" ref={grid.grid} tabIndex={0} onKeyDown={grid.onGridKey} title={KEYS} style={`--cell: ${view.zoom}px`}>
+    <div class="grid" ref={grid.grid} tabIndex={0} onKeyDown={grid.onGridKey} title={tw(KEYS)} style={`--cell: ${view.zoom}px`}>
       {frames.map((frame, i) => <PickCell key={i} pick={pick} index={i} frame={frame} revision={revision}
         mark={marks && marks[i]} CellAction={CellAction} />)}
     </div>
@@ -240,19 +246,19 @@ function PickCell({ pick, index: i, frame, revision, mark, CellAction }: PickCel
   return (
     <div class={cellClass(frame, selected.has(i), !!mark, !!shown && !shown.includes(i))}
       tabIndex={-1}
-      title={`${frame.name} - run ${frame.group} of ${frame.group_size} - sharpness ${frame.sharpness}`}
+      title={t("{name} - run {group} of {size} - sharpness {sharpness}", { name: frame.name, group: frame.group, size: frame.group_size, sharpness: frame.sharpness })}
       onClick={(event) => grid.onClick(event, i)}
       onDblClick={() => { grid.setFocus(i); grid.setEnlarged(true); }}>
       <img loading="lazy" draggable={false} alt={frame.name}
         src={api.pick.thumbUrl(i, Math.min(640, Math.round(view.zoom * 2)), revision)} />
       <span class="badge">
-        run {frame.group} ×{frame.group_size} · {fmt(frame.sharpness)}
+        {t("run {group} ×{size} · {sharpness}", { group: frame.group, size: frame.group_size, sharpness: fmt(frame.sharpness) })}
       </span>
-      <span class="mark" title="suggested, not picked"></span>
+      <span class="mark" title={t("suggested, not picked")}></span>
       {selected.has(i) && <span class="cell-tick" aria-hidden="true"><IconCheck size="xs" stroke={3} /></span>}
       {/* a frame with a drift is in a survey */}
       {drift && drift.off &&
-        <span class="size-chip warn size-badge" title={`${size.heights[i]} px against a median of ${size.survey!.target} px`}>
+        <span class="size-chip warn size-badge" title={t("{height} px against a median of {n} px", { height: size.heights[i], n: size.survey!.target })}>
           {size.heights[i]} px · {percent(drift.drift)}</span>}
       {mark && <span class="flag" title={mark.title || ""}>{mark.text}</span>}
       {CellAction && <span class="cell-open"><CellAction index={i} frame={frame} /></span>}

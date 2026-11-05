@@ -13,6 +13,7 @@ import { useKeys } from "../../lib/keys.js";
 import { folderName, plural } from "../../lib/format.js";
 import { IconChevronDown } from "../../ui/icons.js";
 import { useClickAway } from "../../lib/hooks.js";
+import { t, tn } from "../../lib/i18n.js";
 
 // A set in the list; a footage set also says which footage folder it is from, and a folder of
 // frames opened as it is is `external` (fields the server adds to the schema's summary).
@@ -21,10 +22,10 @@ export type BuildState = Omit<Answer<"getBuildState">, "sets"> & { sets: SetRow[
 
 // Two buttons, two kinds of action: "+ import…" brings frames in from outside, "this set"
 // acts on the open one (a copy, a flipped copy, removing it).
-export const IMPORTS = [
-  { id: "folder", label: "from a folder of images", desc: "every image in it, in natural order" },
-  { id: "video", label: "from a video", desc: "decoded into frames" },
-  { id: "renders", label: "from your renders", desc: "choose kept renders in assets" },
+export const imports = () => [
+  { id: "folder", label: t("from a folder of images"), desc: t("every image in it, in natural order") },
+  { id: "video", label: t("from a video"), desc: t("decoded into frames") },
+  { id: "renders", label: t("from your renders"), desc: t("choose kept renders in assets") },
 ];
 // The library kind a step's save makes, which "add to catalog…" offers.
 export const SAVED: Record<string, string> = { pack: "sheet" };
@@ -33,14 +34,14 @@ type SetAction = { id: string; label: string; desc: string; disabled?: boolean; 
 
 // A folder of frames opened as it is was not made here: it can be mirrored, not copied or removed.
 export const THIS_SET = (set: string | null, external: boolean, step: string): (SetAction | "divider")[] => [
-  ...(step === "edit" ? [{ id: "size", label: "character size…", desc: "the heights of the frames, and a new set at one height" }] : []),
-  { id: "duplicate", label: "duplicate", desc: external ? "import the folder first" : `${set}-copy, the same frames`, disabled: external },
-  { id: "mirror", label: "mirrored copy…", desc: "every frame flipped, as a set of its own" },
-  { id: "qwen-edit", label: "edit with a pipeline…", desc: "an instruction for one frame or all of them, as a new set" },
-  ...(SAVED[step] ? [{ id: "assign", label: "add to catalog…", desc: `this set's saved ${SAVED[step]} as a character's anim type` }] : []),
+  ...(step === "edit" ? [{ id: "size", label: t("character size…"), desc: t("the heights of the frames, and a new set at one height") }] : []),
+  { id: "duplicate", label: t("duplicate"), desc: external ? t("import the folder first") : t("{set}-copy, the same frames", { set }), disabled: external },
+  { id: "mirror", label: t("mirrored copy…"), desc: t("every frame flipped, as a set of its own") },
+  { id: "qwen-edit", label: t("edit with a pipeline…"), desc: t("an instruction for one frame or all of them, as a new set") },
+  ...(SAVED[step] ? [{ id: "assign", label: t("add to catalog…"), desc: t("this set's saved sheet as a character's anim type") }] : []),
   "divider",
-  { id: "manage", label: "manage sets…", desc: "every set of this project: sizes, what uses them, remove" },
-  { id: "remove", label: "remove set…", desc: external ? "a folder of yours; nothing here to delete" : "asks first, and says what goes with it", danger: true, disabled: external },
+  { id: "manage", label: t("manage sets…"), desc: t("every set of this project: sizes, what uses them, remove") },
+  { id: "remove", label: t("remove set…"), desc: external ? t("a folder of yours; nothing here to delete") : t("asks first, and says what goes with it"), danger: true, disabled: external },
 ];
 
 // "+ add footage…" at the foot of the set list: a row that opens the sources dialog, not a set.
@@ -53,12 +54,12 @@ function setOptions(sets: SetRow[], game: string | null | undefined, onFootage: 
   const footage = sets.filter((set) => set.source);
   const isHeaded = footage.length > 0;
   const row = (set: SetRow): Choice => ({
-    value: set.name, label: `${set.name} · ${set.count} frames`, detail: set.from ? `made from ${set.from}` : undefined,
-    group: isHeaded ? (set.source ? `${set.source} · footage` : game || "this game") : "",
+    value: set.name, label: `${set.name} · ${tn(set.count, "{n} frame", "{n} frames")}`, detail: set.from ? t("made from {set}", { set: set.from }) : undefined,
+    group: isHeaded ? (set.source ? t("{source} · footage", { source: set.source }) : game || t("this game")) : "",
   });
   return [
     ...own.map(row), ...footage.map(row),
-    ...(onFootage ? [{ value: ADD_FOOTAGE, label: `+ add footage to ${game || "this game"}…`, action: true }] : []),
+    ...(onFootage ? [{ value: ADD_FOOTAGE, label: t("+ add footage to {game}…", { game: game || t("this game") }), action: true }] : []),
   ];
 }
 
@@ -72,23 +73,23 @@ export function SetBar({ step, state, game, replace, onReplace, onOpen, onNewSet
   const active = state.sets.find((set) => set.name === state.active);
   return (
     <div class="setbar">
-      <span class="setbar-label">frame set</span>
-      <SelectBox className="setbar-select" label="frame set" value={state.active || ""}
+      <span class="setbar-label">{t("frame set")}</span>
+      <SelectBox className="setbar-select" label={t("frame set")} value={state.active || ""}
         options={setOptions(state.sets, game, onFootage)}
         onChange={(e) => (e.currentTarget.value === ADD_FOOTAGE ? onFootage!() : onOpen(e.currentTarget.value))} /* the row is offered only with onFootage */ />
-      {active && active.external && <span class="setbar-note">{active.source ? `footage from ${active.source}` : "a folder of frames, not built from renders"}</span>}
+      {active && active.external && <span class="setbar-note">{active.source ? t("footage from {source}", { source: active.source }) : t("a folder of frames, not built from renders")}</span>}
       {active && active.from && state.sets.some((set) => set.name === active.from) &&
-        <button type="button" class="btn text small setbar-from" title={`open ${active.from}, the set this one was made from; it was not changed`}
-          onClick={() => onOpen(active.from!)}>↩ from {active.from}</button> /* checked just above */}
+        <button type="button" class="btn text small setbar-from" title={t("open {set}, the set this one was made from; it was not changed", { set: active.from })}
+          onClick={() => onOpen(active.from!)}>{t("↩ from {set}", { set: active.from })}</button> /* checked just above */}
       <NewerRenders ids={newer} set={state.active} onAdd={onAddNewer} onChoose={onNewSet} />
       <span class="grow"></span>
-      <Switch label="replace without asking"
-        title="let every save overwrite what an earlier save wrote, without asking first"
+      <Switch label={t("replace without asking")}
+        title={t("let every save overwrite what an earlier save wrote, without asking first")}
         // the Switch's change comes from its checkbox
         checked={replace} onChange={(e) => onReplace((e.currentTarget as HTMLInputElement).checked)} />
-      <MenuButton label="+ import…" title="frames from a folder, a video or your renders" items={IMPORTS}
+      <MenuButton label={t("+ import…")} title={t("frames from a folder, a video or your renders")} items={imports()}
         onPick={onImport} />
-      <MenuButton label="this set" caret title="copy, flip or remove the open set" items={THIS_SET(state.active, !!(active && active.external), step)}
+      <MenuButton label={t("this set")} caret title={t("copy, flip or remove the open set")} items={THIS_SET(state.active, !!(active && active.external), step)}
         disabled={!state.active} onPick={onThisSet} />
     </div>
   );
@@ -106,8 +107,8 @@ export function ReplaceAsk({ path, onAnswer }: { path: unknown; onAnswer: (yes: 
         <b>{leaf} already exists</b>
         <span>{what === leaf ? "" : "in " + what.slice(0, what.length - leaf.length).replace(/[\\/]+$/, "") + ", "}from an earlier save. Replace it?</span>
       </div>
-      <button class="btn tonal small" onClick={() => onAnswer(false)}>keep the old one</button>
-      <button class="btn filled small" autofocus onClick={() => onAnswer(true)}>replace</button>
+      <button class="btn tonal small" onClick={() => onAnswer(false)}>{t("keep the old one")}</button>
+      <button class="btn filled small" autofocus onClick={() => onAnswer(true)}>{t("replace")}</button>
     </div>
   );
 }
@@ -140,19 +141,19 @@ function NewerRenders({ ids, set, onAdd, onChoose }: NewerRendersProps): JSX.Ele
   return (
     <span class="newer" ref={wrapRef}>
       <button type="button" ref={chipRef} class="newer-chip" aria-expanded={isShown} onClick={() => setShown(!isShown)}>
-        +{plural(ids.length, "kept render")} not in the set <IconChevronDown size="sm" /></button>
-      {isShown && <div class="newer-pop" role="dialog" aria-label="kept renders not in the frame set">
-        <span class="newer-label">kept, and not in {set}</span>
+        {tn(ids.length, "+{n} kept render not in the set", "+{n} kept renders not in the set")} <IconChevronDown size="sm" /></button>
+      {isShown && <div class="newer-pop" role="dialog" aria-label={t("kept renders not in the frame set")}>
+        <span class="newer-label">{t("kept, and not in {set}", { set })}</span>
         <div class="newer-thumbs">
-          {ids.slice(0, 8).map((id) => <Thumb key={id} item={renderRef(id)} w={96} alt="a kept render" lazy={false} />)}
-          {ids.length > 8 && <span class="hint">+{ids.length - 8} more</span>}
+          {ids.slice(0, 8).map((id) => <Thumb key={id} item={renderRef(id)} w={96} alt={t("a kept render")} lazy={false} />)}
+          {ids.length > 8 && <span class="hint">{t("+{n} more", { n: ids.length - 8 })}</span>}
         </div>
         <div class="newer-actions">
-          <button type="button" class="btn tonal small" onClick={onChoose}>choose in assets</button>
+          <button type="button" class="btn tonal small" onClick={onChoose}>{t("choose in assets")}</button>
           <button type="button" class="btn filled small" disabled={busy} onClick={add}>
-            add {ids.length} to {set}</button>
+            {t("add {n} to {set}", { n: ids.length, set })}</button>
         </div>
-        <span class="hint">added at the end of the set; the set is not changed until you click.</span>
+        <span class="hint">{t("added at the end of the set; the set is not changed until you click.")}</span>
       </div>}
     </span>
   );

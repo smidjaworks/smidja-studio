@@ -13,11 +13,11 @@ import * as api from "./api.js";
 import { FrameStrip } from "./compose_strip.js";
 import { sourceLabel } from "./compose_model.js";
 import type { ComposeData, ComposeSet } from "./compose_model.js";
-import { plural } from "../../lib/format.js";
 import { Select } from "../../ui/select.js";
 import { Tabs } from "../../ui/tabs.js";
+import { t, tn } from "../../lib/i18n.js";
 
-const TABS: [string, string][] = [["sheets", "sheets"], ["gallery", "assets"], ["sets", "frame sets"], ["file", "file"]];
+const tabs = (): [string, string][] => [["sheets", t("sheets")], ["gallery", t("assets")], ["sets", t("frame sets")], ["file", t("file")]];
 
 // A picture picked for a layer: from the gallery (a URL) or from disk (a File).
 export type PicturePick = { key: string; label: string; src: string | File };
@@ -66,11 +66,18 @@ type Picks = ReturnType<typeof useSourcePicks>;
 
 // Pictures win over a set when both were picked on the way; the footer says which it will use.
 function summaryOf({ tab, animation, set, range, pictures }: Picks, sheet: string): string {
-  if (tab === "sheets") return animation ? `${sourceLabel(animation.name, sheet)}: its own frames and timing, over the base` : "pick a sheet animation";
-  if (tab === "sets") {
-    return set ? `${set.name}${range ? `, frames ${range[0] + 1}–${range[1] + 1} of ${set.count}` : `, all ${set.count} frames`}` : "pick a frame set";
+  if (tab === "sheets") {
+    return animation ? t("{name}: its own frames and timing, over the base", { name: sourceLabel(animation.name, sheet) }) : t("pick a sheet animation");
   }
-  return pictures.length ? `${plural(pictures.length, "picture")}: one layer, frames in this order` : "pick one or more pictures";
+  if (tab === "sets") {
+    if (!set) return t("pick a frame set");
+    return range
+      ? t("{name}, frames {first}–{last} of {count}", { name: set.name, first: range[0] + 1, last: range[1] + 1, count: set.count })
+      : t("{name}, all {count} frames", { name: set.name, count: set.count });
+  }
+  return pictures.length
+    ? tn(pictures.length, "{n} picture: one layer, frames in this order", "{n} pictures: one layer, frames in this order")
+    : t("pick one or more pictures");
 }
 
 // The source the picks make, or null while there is none to add.
@@ -86,31 +93,31 @@ export function SourceDrawer({ data, sheet, Gallery, replacing, onAdd, onClose }
   const { tab, setTab, pictures, toggle, addFiles } = picks;
   const source = sourceOf(picks);
   return (
-    <div class="cs-drawer" role="region" aria-label={replacing ? "replace the source" : "add a layer"}
+    <div class="cs-drawer" role="region" aria-label={replacing ? t("replace the source") : t("add a layer")}
         onDragOver={(e) => { if (dragsFiles(e)) { e.preventDefault(); setOver(true); } }}
         onDragLeave={() => setOver(false)}
         onDrop={(e) => { e.preventDefault(); setOver(false); setTab("file"); addFiles(e.dataTransfer!.files); }}>
-      <div class="cs-head"><b>{replacing ? "replace the source" : "add a layer"}</b>
-        <button class="btn text small" onClick={onClose}>close</button></div>
-      <Tabs label="where the pictures come from" className="cs-tabs" value={tab} tabs={TABS.filter(([key]) => key !== "gallery" || Gallery)} onChange={setTab} />
+      <div class="cs-head"><b>{replacing ? t("replace the source") : t("add a layer")}</b>
+        <button class="btn text small" onClick={onClose}>{t("close")}</button></div>
+      <Tabs label={t("where the pictures come from")} className="cs-tabs" value={tab} tabs={tabs().filter(([key]) => key !== "gallery" || Gallery)} onChange={setTab} />
       {tab === "sheets" && <SheetsTab picks={picks} sheet={sheet} />}
       {tab === "gallery" && Gallery && <Gallery picked={new Set(pictures.map((p) => p.key))} onToggle={toggle} />}
       {tab === "sets" && <SetsTab picks={picks} />}
       {tab === "file" && <div class={"cs-drop" + (isOver ? " over" : "")}>
-        <label class="btn tonal small">choose files…
+        <label class="btn tonal small">{t("choose files…")}
           <input type="file" accept="image/*" multiple hidden onChange={(e) => { addFiles(e.currentTarget.files!); e.currentTarget.value = ""; }} />
         </label>
-        <span class="note">or drop them anywhere on this panel</span>
+        <span class="note">{t("or drop them anywhere on this panel")}</span>
       </div>}
-      {(tab === "gallery" || tab === "file") && pictures.length > 0 && <div class="cs-picked" aria-label="picked pictures">
-        {pictures.map((p, i) => <button key={p.key} type="button" class="cs-pic" title={`${p.label} — click to leave it out`}
+      {(tab === "gallery" || tab === "file") && pictures.length > 0 && <div class="cs-picked" aria-label={t("picked pictures")}>
+        {pictures.map((p, i) => <button key={p.key} type="button" class="cs-pic" title={t("{name} — click to leave it out", { name: p.label })}
             onClick={() => toggle(p)}><span class="tl-num">{i + 1}</span><span class="cs-name">{p.label}</span></button>)}
       </div>}
       <div class="cs-foot">
         <span class="note">{summaryOf(picks, sheet)}</span>
-        {!replacing && <Select label="ride" title="the point of the base it rides" value={picks.point}
+        {!replacing && <Select label={t("ride")} title={t("the point of the base it rides")} value={picks.point}
           options={data.base.points.length ? data.base.points : [picks.point || "hand"]} onChange={(e) => picks.setPoint(e.currentTarget.value)} />}
-        <button class="btn filled" disabled={!source} onClick={() => { if (source) onAdd(source); }}>{replacing ? "replace" : "add layer"}</button>
+        <button class="btn filled" disabled={!source} onClick={() => { if (source) onAdd(source); }}>{replacing ? t("replace") : t("add layer")}</button>
       </div>
     </div>
   );
@@ -121,9 +128,8 @@ function SheetsTab({ picks, sheet }: { picks: Picks; sheet: string }): JSX.Eleme
   const { animations, chosen, setChosen } = picks;
   const owners = [...new Set(animations.map((entry) => entry.sheet))];
   return (
-    <div class="cs-anims" role="listbox" aria-label="sheet animations">
-      {animations.length === 0 ? <EmptyState inline icon={IconFilm} title="no sheet animations yet">Make one on a set's sheet, and it
-        will be here.</EmptyState> : null}
+    <div class="cs-anims" role="listbox" aria-label={t("sheet animations")}>
+      {animations.length === 0 ? <EmptyState inline icon={IconFilm} title={t("no sheet animations yet")}>{t("Make one on a set's sheet, and it will be here.")}</EmptyState> : null}
       {owners.map((owner) => <div key={owner} class="cs-group" role="group" aria-label={owner || sheet}>
         <span class="cs-owner">{owner || sheet}</span>
         {animations.filter((entry) => entry.sheet === owner).map((entry) => <AnimationOption key={entry.name} entry={entry}
@@ -152,13 +158,12 @@ function SetsTab({ picks }: { picks: Picks }): JSX.Element {
   return (
     <>
       <div class="cs-sets">
-        {sets.length === 0 ? <EmptyState inline icon={IconFilm} title="no other frame set">Make or import one, and it will be
-          here.</EmptyState> : null}
+        {sets.length === 0 ? <EmptyState inline icon={IconFilm} title={t("no other frame set")}>{t("Make or import one, and it will be here.")}</EmptyState> : null}
         {sets.map((entry) => <button key={entry.name} type="button" class={"cs-tile" + (entry.name === chosen ? " on" : "")}
             aria-pressed={entry.name === chosen} onClick={() => { setChosen(entry.name); setRange(null); }}>
           <img src={api.compose.layerUrl(entry.name, 0)} alt="" loading="lazy" draggable={false} />
           <span class="cs-name">{sourceLabel(entry.name)}</span>
-          <span class="count">{plural(entry.count, "frame")}{entry.points.length ? ` · ${entry.points.join(", ")}` : ""}</span>
+          <span class="count">{tn(entry.count, "{n} frame", "{n} frames")}{entry.points.length ? ` · ${entry.points.join(", ")}` : ""}</span>
         </button>)}
       </div>
       {set && set.count > 1 && <FrameStrip set={set.name} count={set.count}
