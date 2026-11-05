@@ -94,7 +94,6 @@ ignore = [
 "tools/comfy-batch/tests/conftest.py" = ["C901"]  # baseline 2026-11-03, split pending
 "tools/prompt-forge/src/prompt_forge/parse.py" = ["C901"]  # baseline 2026-11-03, split pending
 "tools/sprite-packer/src/sprite_packer/animations.py" = ["C901"]  # baseline 2026-11-03, split pending
-"libs/export-godot/src/export_godot/scene.py" = ["C901", "PLR0915"]  # baseline 2026-11-03 (moved from sprite-packer), split pending
 "tools/sprite-packer/src/sprite_packer/mirror.py" = ["PLR0915"]  # baseline 2026-11-03, split pending
 "tools/sprite-packer/src/sprite_packer/sheet.py" = ["C901"]  # baseline 2026-11-03, split pending
 

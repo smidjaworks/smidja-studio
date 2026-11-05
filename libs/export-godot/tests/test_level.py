@@ -55,3 +55,17 @@ def test_the_adapter_writes_levels_from_pictures_godot_imports():
     writer = ADAPTER.level
     assert ".png" in writer.pictures and ".gif" not in writer.pictures
     assert writer.reference("levels/a/a.tscn") == "res://levels/a/a.tscn"
+
+
+def test_two_tile_layers_never_share_a_tile_set():
+    level = _level()
+    ground = level["tiles"][0]
+    level["tiles"] = [
+        {**ground, "picture": "levels/moss_cave/tiles/a_b.png", "id": "c"},
+        {**ground, "picture": "levels/moss_cave/tiles/a.png", "id": "b_c"},
+    ]
+    written = render_level(level)
+    sets = sorted(p for p in written.files if "/tiles/" in p)
+    assert sets == ["levels/moss_cave/tiles/a_b_c.tres", "levels/moss_cave/tiles/a_b_c_2.tres"]
+    scene = written.files[written.primary]
+    assert "res://levels/moss_cave/tiles/a_b_c_2.tres" in scene

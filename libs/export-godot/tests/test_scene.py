@@ -189,3 +189,11 @@ def test_props_are_sprites_a_solid_one_a_static_body_and_front_ones_after_the_ch
         and "offset = Vector2(0.0, -15.0)" in lines
     )
     assert "offset = Vector2(0.0, -30.0)" in lines and "flip_h = true" in lines
+
+
+def test_shapes_keep_the_ids_the_scenes_already_in_games_have():
+    """The second box is _4, not _2: numbered by the lines before it, as the first scenes were.
+    A game's ledger hashes the scene, so the numbering stays."""
+    crate = {"name": "crate", "texture": "res://c.png", "w": 8, "h": 8, "solid": True}
+    text = level_scene({"name": "l", "props": [crate, {**crate, "name": "box"}]})
+    assert 'id="RectangleShape2D_1"' in text and 'id="RectangleShape2D_4"' in text
