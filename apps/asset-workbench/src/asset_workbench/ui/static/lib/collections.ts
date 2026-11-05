@@ -1,10 +1,20 @@
-// Small list and set helpers the pages share: a list indexed by id, a row moved in a copy of a
-// list, a set with one key flipped. Each answers a new value and leaves what it was given alone,
+// Small list and set helpers the pages share: a list indexed by id, a shift-click's range, a row
+// moved in a copy of a list, a set with one key flipped. Each answers a new value and leaves what it was given alone,
 // so a state setter can take the answer as it is.
 
 // A map from `id` to item, for a list looked up by id more than once.
 export const indexById = <T extends { id: unknown }>(list: ReadonlyArray<T>): Map<T["id"], T> =>
   new Map(list.map((item) => [item.id, item]));
+
+// What a shift-click takes: the items from the one keyed `from` to the one keyed `to`, both in,
+// in the list's order whichever came first; null when either is not in the list (or no `from`).
+export function rangeBetween<T, K>(list: ReadonlyArray<T>, keyOf: (item: T) => K, from: K | null, to: K): T[] | null {
+  if (from === null) return null;
+  const start = list.findIndex((item) => keyOf(item) === from);
+  const end = list.findIndex((item) => keyOf(item) === to);
+  if (start < 0 || end < 0) return null;
+  return list.slice(Math.min(start, end), Math.max(start, end) + 1);
+}
 
 // The item at `from` moved to `to`, in a copy of `list`.
 export function moved<T>(list: ReadonlyArray<T>, from: number, to: number): T[] {

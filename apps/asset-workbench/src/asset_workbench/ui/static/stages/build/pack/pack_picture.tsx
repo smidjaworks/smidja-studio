@@ -20,11 +20,9 @@ type Choice = { kind: string; name?: string; preview?: string; [more: string]: u
 
 // The picture picked, as the bytes the server keeps: a render or a library file is read from
 // where the page shows it, a file from disk is already here (its data URL).
-async function blobOf(choice: Choice): Promise<Blob> {
+function blobOf(choice: Choice): Promise<Blob> {
   const url: string = isSendable(choice.kind) ? sourceOf(choice.kind).imageUrl(choice) : choice.preview || "";
-  const response = await fetch(url);
-  if (!response.ok) throw new Error("the picture could not be read");
-  return response.blob();
+  return api.getBlob(url);
 }
 
 // A picture file dropped on the list, kept.

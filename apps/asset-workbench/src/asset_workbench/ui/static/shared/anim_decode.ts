@@ -4,6 +4,7 @@
 // it is. A sheet's animation is cut from the sheet's picture instead, and then plays as a file does.
 
 import { useEffect, useState } from "../vendor/hooks.module.js";
+import { getBlob } from "../lib/api.js";
 
 export type AnimFrame = { bitmap: ImageBitmap; ms: number };
 // Inclusive, in the file's pixels.
@@ -121,9 +122,7 @@ export function sheetAnimUrl(draw: SheetDraw): string {
 }
 
 async function cut(draw: SheetDraw): Promise<Anim> {
-  const response = await fetch(draw.image);
-  if (!response.ok) throw new Error(`could not read ${draw.image}`);
-  const sheet = await createImageBitmap(await response.blob());
+  const sheet = await createImageBitmap(await getBlob(draw.image));
   const width = Math.max(...draw.frames.map((cell) => cell.sw));
   const height = Math.max(...draw.frames.map((cell) => cell.sh));
   const frames = draw.frames.map((cell, at) => {

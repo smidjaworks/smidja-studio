@@ -3,6 +3,7 @@
 // what follows an op: new thumbs, a fresh draw and the kept work sent a moment later (keepSoon).
 
 import type { RefObject } from "preact";
+import { wheelStep } from "../../../lib/view.js";
 import { thumbOf, topColours } from "./pixels.js";
 import { colourAt, pixelAt, readPixel, viewportOf, viewportPoint } from "./pointer_reads.js";
 import { toolById } from "./tools/index.js";
@@ -240,7 +241,7 @@ export function makePointer(env: PointerEnv): Pointer {
     onPointerUp: (event) => onPointerUp(env, event),
     onWheel: (event) => {
       event.preventDefault();
-      env.zoomBy(event.deltaY < 0 ? 1.25 : 0.8, viewportPoint(env, event));
+      env.zoomBy(wheelStep(event), viewportPoint(env, event));
     },
   };
 }

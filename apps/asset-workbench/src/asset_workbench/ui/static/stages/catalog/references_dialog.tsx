@@ -11,6 +11,7 @@ import type { JSX } from "preact";
 import { useEffect, useRef, useState } from "../../vendor/hooks.module.js";
 import * as api from "../../lib/api.js";
 import { plural } from "../../lib/format.js";
+import { rangeBetween } from "../../lib/collections.js";
 import { useAction } from "../../ui/action.js";
 import { IconStar, IconX } from "../../ui/icons.js";
 import { PickerBody, PickerDialog, nameOf, readImageFile } from "../../shared/picker.js";
@@ -73,10 +74,9 @@ function usePicks(have: Set<string>) {
   const last = useRef<string | null>(null);
   const toggle = (item: PickerItem) => setPicked((now) => (now.some((p) => p.key === item.key) ? now.filter((p) => p.key !== item.key) : [...now, item]));
   const pickRange = (item: PickerItem, flat: PickerItem[]): boolean => {
-    const from = flat.findIndex((one) => one.key === last.current);
-    const to = flat.findIndex((one) => one.key === item.key);
-    if (from < 0 || to < 0) return false;
-    const range = flat.slice(Math.min(from, to), Math.max(from, to) + 1).filter((one) => !have.has(one.key));
+    const between = rangeBetween(flat, (one) => one.key, last.current, item.key);
+    if (!between) return false;
+    const range = between.filter((one) => !have.has(one.key));
     setPicked((now) => [...now, ...range.filter((one) => !now.some((p) => p.key === one.key))]);
     return true;
   };

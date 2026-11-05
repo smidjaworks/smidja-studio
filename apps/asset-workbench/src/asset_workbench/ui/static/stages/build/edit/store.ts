@@ -16,6 +16,7 @@
 // The set's layer layout (model/layout.ts) is the entry's `layout`: every frame
 // held is laid out by it, and it is kept on the server with the work.
 
+import { getBlob } from "../api.js";
 import { routes } from "./routes.js";
 import { imageDataOf } from "./pixels.js";
 import { KINDS, layerData, layerOf, setSource, workOf } from "./model/layers.js";
@@ -136,7 +137,7 @@ export function resetFrame(frame: Frame): void {
 type KeptEntry = Schema<"FrameWork">;
 type KeptLayer = Schema<"LayerWork"> & { data: Pixels };
 
-const decode = async (url: string): Promise<ImageData> => imageDataOf(await (await fetch(url)).blob());
+const decode = async (url: string): Promise<ImageData> => imageDataOf(await getBlob(url));
 
 // The source the kept work names: a turned frame's picture (at its own size), or the key again.
 async function keptSource(frame: Frame, entry: KeptEntry): Promise<{ turned: ImageData | null; source: Pixels | null }> {

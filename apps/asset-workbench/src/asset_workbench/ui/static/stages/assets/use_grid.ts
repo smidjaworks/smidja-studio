@@ -4,6 +4,7 @@
 import type { RefObject } from "preact";
 import { useRef } from "../../vendor/hooks.module.js";
 import { useNearEnd } from "../../lib/hooks.js";
+import { rangeBetween } from "../../lib/collections.js";
 import { useGridCursor } from "../../lib/gridcursor.js";
 import { toggleTrack } from "../../shared/track_player.js";
 import { tileSizeActions } from "../../shared/tilesize.js";
@@ -68,11 +69,9 @@ export function useAssetsGrid(list: AssetsList, viewer: Viewer, states: States, 
   });
   const lastClicked = useRef<string | null>(null);
   const clickTile = (event: MouseEvent, item: Entry, i: number) => {
-    const from = lastClicked.current === null ? -1 : ordered.findIndex((x) => x.id === lastClicked.current);
-    if (event.shiftKey && from >= 0) {
-      const [lo, hi] = from < i ? [from, i] : [i, from];
-      marked.selectMany(ordered.slice(lo, hi + 1).map((x) => x.id));
-    } else marked.toggleSelected(item.id);
+    const range = event.shiftKey ? rangeBetween(ordered, (entry) => entry.id, lastClicked.current, item.id) : null;
+    if (range) marked.selectMany(range.map((entry) => entry.id));
+    else marked.toggleSelected(item.id);
     lastClicked.current = item.id;
     setCursor(i);
   };
