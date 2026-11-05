@@ -5,6 +5,7 @@
 // it (the results are in the gallery all the same). Also what every edit dialog shares: which
 // pipelines can edit, how one is named, and the instructions to start from.
 
+import { modelPrompt } from "../lib/model_prompts.js";
 import type { JSX } from "preact";
 import { useEffect, useState } from "../vendor/hooks.module.js";
 import { useJobs } from "../state/progress.js";
@@ -27,14 +28,18 @@ export const SEED_LIMIT = 2 ** 32;
 // Instructions to start from (the model reads English), and the name each suggests for what it
 // makes. `label` is a word of the page, marked for the catalogs and drawn with tw.
 export const EDIT_PRESETS = [
-  { label: w("seen from behind"), text: "the same character seen from behind, same pose, same outfit, colours and pixel size, plain white background", name: "back" },
-  { label: w("seen from the front"), text: "the same character seen from the front, same pose, same outfit, colours and pixel size, plain white background", name: "front" },
-  { label: w("3/4 view"), text: "the same character in a three-quarter view, same pose, same outfit, colours and pixel size, plain white background", name: "3q" },
-  { label: w("change what it holds…"), text: "the same character holding a , same pose, same outfit and colours, plain white background", name: "holds" },
-  { label: w("recolour…"), text: "recolour the ", name: "recolour" },
-  { label: w("remove…"), text: "remove the ", name: "edit" },
-  { label: w("fix hands"), text: "fix the hands so each has five fingers; change nothing else", name: "fixed" },
+  { label: w("seen from behind"), prompt: "edit.back", name: "back" },
+  { label: w("seen from the front"), prompt: "edit.front", name: "front" },
+  { label: w("3/4 view"), prompt: "edit.three_quarter", name: "3q" },
+  { label: w("change what it holds…"), prompt: "edit.holds", name: "holds" },
+  { label: w("recolour…"), prompt: "edit.recolour", name: "recolour" },
+  { label: w("remove…"), prompt: "edit.remove", name: "edit" },
+  { label: w("fix hands"), prompt: "edit.fix_hands", name: "fixed" },
 ];
+export type EditPreset = (typeof EDIT_PRESETS)[number];
+
+// The words a preset puts in the instruction (its model prompt, edit.*).
+export const presetText = (preset: EditPreset): string => modelPrompt(preset.prompt);
 
 // One image of a run, as the render line says it.
 export type EditItem = CompactItem & { index: number; status: string; image_id?: string; seed?: number | null; error?: string };

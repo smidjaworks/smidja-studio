@@ -1,0 +1,17 @@
+get:
+  tags:
+  - Server
+  summary: Every model prompt's text and variables
+  description: >-
+    The words the workbench sends a model, one prompt a file under `model_prompts/`: their ids,
+    variants, default texts (a `string.Template`: `$name` for a variable) and variables. The page
+    reads them once as it starts and builds its own pieces from them (a side's view, a move, an
+    edit preset). Needs no open project.
+  operationId: listModelPrompts
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/model-prompts.yaml#/ModelPrompts

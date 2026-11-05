@@ -105,6 +105,22 @@ may leave out a variable that is not required, never use one not declared.
   `NOT_YET` names a module not moved yet, with why; it is empty, and only shrinks.
 - The e2e tests that pin exact strings (`test_song_prompts.py`, the board writer's) still pass.
 
+## The page's own pieces
+
+The page builds some of what a model reads itself: a side's view and the instruction for it, the
+game's camera, the edit presets, a move's words, its ways and what its clip keeps, the missing
+directions' clip note, what a clip's motion is drafted from, the board's describe question and
+make's kind line, and the quick nudges (`view.*`, `edit.*`, `move.*`, `rotate.still`,
+`board.describe`, `make.kind_line`, `nudge.*`). They are model prompts like the server's, and
+`GET /model-prompts` hands every prompt's text and variables to the page. `lib/model_prompts.ts`
+reads them once as the page starts (`app.tsx` waits for `loadModelPrompts()`) and
+`modelPrompt(id, values, variant)` fills a text as the server does: `$name`, `$$`, a list joined by
+its separator, a variable that is not required left empty. A value the prompt does not declare is
+passed over (a move without a way is asked with one). A module-level list names a prompt's id
+(`EDIT_PRESETS`' `prompt`, `KEEPS`' `prompt`) and reads its text when it is used, since every
+import runs before the page's start has read them. `tests/core/test_page_prompts.py` pins each to
+what the page wrote before they moved; the orphan check reads the page's `.ts`/`.tsx` too.
+
 ## Still to move
 
 - The server is done. Describe's built-in presets take their default texts from
@@ -112,8 +128,5 @@ may leave out a variable that is not required, never use one not declared.
   fallback question was the `all` preset again, and is that preset now). The small block heads of
   the data lists a builder writes (`image 1:`, `frame 2:`, `picture 3:`, `look 1:`, `(nothing)`)
   are still in the code.
-- The page's fragments (views, cameras, edit presets, motions, keeps, rotate, nudges, the board's
-  describe question), after the TypeScript waves: a `lib/model_prompts.ts` that reads them from
-  the server.
 - Overrides wired (a `prompts` setting, maybe a per-game layer), the routes, error codes and the
   UI, behind a design canvas first.

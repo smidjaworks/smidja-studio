@@ -1,6 +1,7 @@
 // What make moves (moves.tsx) works out: the moves' words, the instruction a clip is rendered
 // with, a clip's length as overrides, the dialog's session, and the catalog's directions.
 
+import { modelPrompt } from "../../lib/model_prompts.js";
 import { w } from "../../lib/i18n.js";
 import type { RotateSource } from "../../shared/rotate_model.js";
 import type { Workflow } from "../../shared/pipelines_model.js";
@@ -12,29 +13,29 @@ export const MAX_FRAMES = 48;
 
 // Which way the picture faces, the words a move takes for it, and the catalog direction it is.
 export const FACES = [
-  { value: "right", label: w("right"), way: "to the right", direction: "right" },
-  { value: "left", label: w("left"), way: "to the left", direction: "left" },
-  { value: "front", label: w("front"), way: "towards the camera", direction: "down" },
-  { value: "back", label: w("back"), way: "away from the camera", direction: "up" },
+  { value: "right", label: w("right"), way: "move.way.right", direction: "right" },
+  { value: "left", label: w("left"), way: "move.way.left", direction: "left" },
+  { value: "front", label: w("front"), way: "move.way.down", direction: "down" },
+  { value: "back", label: w("back"), way: "move.way.up", direction: "up" },
 ];
 
-// What each common move does, in the words a video model reads (English, never translated).
+// What each common move does, in the words a video model reads (model prompts move.*).
 const MOTIONS: Record<string, string> = {
-  idle: "stands still, breathes slowly and blinks once; ends as it began",
-  walk: "walks {way} at an easy pace, two full steps, arms swinging",
-  run: "runs {way}, leaning forward, a steady stride",
-  jump: "crouches, jumps straight up and lands where it started",
-  attack: "strikes {way} in one quick motion, then stands again",
-  hurt: "flinches back from a hit, then recovers",
-  death: "staggers, sinks down and falls to the side",
+  idle: "move.idle",
+  walk: "move.walk",
+  run: "move.run",
+  jump: "move.jump",
+  attack: "move.attack",
+  hurt: "move.hurt",
+  death: "move.death",
 };
 
 // What every move's words end with, so its clip makes good sprites; each can be left off.
 export const KEEPS = [
-  { id: "camera", label: w("the camera does not move"), text: "fixed camera that does not move" },
-  { id: "place", label: w("in place, does not travel"), text: "the character moves in place and stays where it is in the frame" },
-  { id: "whole", label: w("whole body in frame"), text: "the whole body stays in the frame" },
-  { id: "plain", label: w("plain white background"), text: "plain white background" },
+  { id: "camera", label: w("the camera does not move"), prompt: "move.keep.camera" },
+  { id: "place", label: w("in place, does not travel"), prompt: "move.keep.place" },
+  { id: "whole", label: w("whole body in frame"), prompt: "move.keep.whole" },
+  { id: "plain", label: w("plain white background"), prompt: "move.keep.plain" },
 ];
 
 // The picture every move starts from (as change view's), and the catalog character it is, if any.
@@ -75,17 +76,18 @@ export const newSession = (): MovesSession => ({
 
 export const canClip = (workflow: Workflow): boolean => workflow.type === "video" && (workflow.needs || []).length > 0;
 export const faceOf = (faces: string) => FACES.find((face) => face.value === faces) || FACES[0];
-export const wayOf = (faces: string): string => faceOf(faces).way;
+export const wayOf = (faces: string): string => modelPrompt(faceOf(faces).way);
 
 /** The words a move starts from. */
 export function motionOf(name: string, faces: string): string {
-  return (MOTIONS[name] || `does its ${name} move`).replace("{way}", wayOf(faces));
+  const motion = MOTIONS[name];
+  return motion ? modelPrompt(motion, { way: wayOf(faces) }) : modelPrompt("move.other", { name });
 }
 
 /** The instruction a move's clip is rendered with: its words, then what keeps it a sprite. */
 export function instructionOf(text: string, keeps: Record<string, boolean>): string {
-  const ends = KEEPS.filter((keep) => keeps[keep.id] !== false).map((keep) => keep.text);
-  return [`the character ${text.trim()}`, ...ends].join(", ");
+  const ends = KEEPS.filter((keep) => keeps[keep.id] !== false).map((keep) => modelPrompt(keep.prompt));
+  return [modelPrompt("move.character", { motion: text.trim() }), ...ends].join(", ");
 }
 
 type LengthKnobs = Pick<Schema<"MediaKnobs">, "duration" | "frames" | "fps">;

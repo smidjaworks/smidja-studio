@@ -20,10 +20,19 @@ SRC = Path(__file__).resolve().parents[2] / "src" / "asset_workbench"
 FILES = SRC / "model_prompts"
 
 
+PAGE = SRC / "ui" / "static"
+
+
 def _source() -> str:
-    return "\n".join(
-        p.read_text(encoding="utf-8") for p in SRC.rglob("*.py") if "__pycache__" not in p.parts
-    )
+    """The server's code and the page's: its own pieces (a view, a move, an edit preset) are model
+    prompts too, which lib/model_prompts.ts reads."""
+    server = [p for p in SRC.rglob("*.py") if "__pycache__" not in p.parts]
+    page = [
+        p
+        for p in PAGE.rglob("*")
+        if p.suffix in {".ts", ".tsx"} and not {"compiled", "vendor"} & set(p.parts)
+    ]
+    return "\n".join(p.read_text(encoding="utf-8") for p in [*server, *page])
 
 
 def test_every_prompt_is_a_file_named_after_it_under_a_group():

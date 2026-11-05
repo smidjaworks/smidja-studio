@@ -11,6 +11,7 @@ import { loadKeymap } from "./lib/keymaps.js";
 import { defineKnobs } from "./lib/knobs.js";
 import { w } from "./lib/i18n.js";
 import { FlagsProvider, loadFlags } from "./state/flags.js";
+import { loadModelPrompts } from "./lib/model_prompts.js";
 import { BannerProvider } from "./ui/banner.js";
 import { ProgressProvider } from "./state/progress.js";
 import { RefineProvider } from "./state/refine.js";
@@ -20,9 +21,10 @@ import { ServerHealthProvider } from "./state/server.js";
 import { App } from "./app/app_shell.js";
 import { readStart } from "./app/start.js";
 
-// Which features are on (settings › features), before anything reads the places or the address:
-// the router, the rail, the palette and the keys are drawn from the places turned on.
-await loadFlags();
+// The words the page builds what a model reads from (lib/model_prompts.ts), and which features
+// are on (settings › features), before anything reads the places or the address: the router, the
+// rail, the palette and the keys are drawn from the places turned on.
+await Promise.all([loadFlags(), loadModelPrompts()]);
 
 // The shell's keys (lib/keymap.ts), heard in every place: no place may reuse them.
 defineKeys("shell", {

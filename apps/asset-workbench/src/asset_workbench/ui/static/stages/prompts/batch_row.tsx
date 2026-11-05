@@ -6,6 +6,7 @@
 // stays with it.
 // What it does is the step's: `acts` hands over the step's handlers by name.
 
+import { modelPrompt } from "../../lib/model_prompts.js";
 import type { JSX } from "preact";
 import { t } from "../../lib/i18n.js";
 import { pad, plural } from "../../lib/format.js";
@@ -27,7 +28,9 @@ import type { BatchRow as Row } from "./prompts_model.js";
 
 export { tagsOf } from "./prompts_model.js";
 
-const QUICK_NUDGES = ["shorter", "different pose", "more detail", "change the element"];
+// The one-click nudges a row's rewrite offers, in the words the writer reads (nudge.*).
+const QUICK_NUDGES = ["nudge.shorter", "nudge.pose", "nudge.detail", "nudge.element"];
+const quickNudges = (): string[] => QUICK_NUDGES.map((id) => modelPrompt(id));
 export const COLUMNS = 7;
 
 // What a row does, by name: the step's handlers, each taking the row's place in the batch.
@@ -182,13 +185,13 @@ function RowRewrite({ row, at, target, rules, isWriting, acts }: RowProps): JSX.
       onChange={(mode) => acts.editRow(at, row.prompt, { regenMode: mode })} />
     {row.regenMode === "edit"
       ? <><PromptChat key={row.rid} prompt={row.prompt} target={target} rules={rules.trim()}
-            quick={QUICK_NUDGES} onUse={(text) => acts.applyEdited(at, text)}>
+            quick={quickNudges()} onUse={(text) => acts.applyEdited(at, text)}>
             {cancel}
           </PromptChat>
           <span class="hint">Keeps your wording and changes only what you ask. Keep asking until it is right, then use it.</span></>
       : <><AskField label="what should change? (optional)" value={row.nudge || ""}
             placeholder="no wings, a calmer pose" onInput={(nudge) => acts.editRow(at, row.prompt, { nudge })}
-            quick={QUICK_NUDGES} onQuick={(nudge) => acts.editRow(at, row.prompt, { nudge })}>
+            quick={quickNudges()} onQuick={(nudge) => acts.editRow(at, row.prompt, { nudge })}>
             {cancel}
             <button type="button" class="btn tonal small" disabled={isWriting}
               onClick={() => acts.rewrite(at)}>rewrite this one</button>

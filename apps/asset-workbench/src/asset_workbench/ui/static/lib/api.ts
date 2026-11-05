@@ -401,6 +401,9 @@ export const editors = {
 // Whether this server answers at all (state/server.tsx).
 export const health = (): Promise<Answer<"checkServer">> => getJson("/health");
 
+// Every model prompt's text and variables (lib/model_prompts.ts reads them as the page starts).
+export const modelPrompts = (): Promise<Answer<"listModelPrompts">> => getJson("/model-prompts");
+
 // Whether ComfyUI answers; `force` asks it now instead of reusing an answer a few seconds old.
 export const comfy = {
   health: (force = false): Promise<Answer<"checkComfy">> => getJson(`/comfy/health${force ? "?force=true" : ""}`),
