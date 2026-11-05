@@ -12,6 +12,7 @@ import { Chip } from "../../ui/chip.js";
 import { Thumb } from "../../shared/thumb.js";
 import { COUNTS } from "./refine_model.js";
 import type { PanelPicture } from "./refine_model.js";
+import { t } from "../../lib/i18n.js";
 
 // The panel's fields and their setters (refine_panel.tsx's useWantForm).
 export type WantForm = {
@@ -39,13 +40,13 @@ type WantProps = { want: WantForm; isBusy: boolean };
 // The lines to keep, as chips that stop keeping one, and a field to type another.
 function KeepLines({ want, isBusy }: WantProps): JSX.Element {
   return <>
-    <div class="dsc-lbl">keep these</div>
-    <div class="tag-row" aria-label="lines to keep">
-      {want.keep.map((line) => <Chip key={line} on={true} title="stop keeping this"
+    <div class="dsc-lbl">{t("keep these")}</div>
+    <div class="tag-row" aria-label={t("lines to keep")}>
+      {want.keep.map((line) => <Chip key={line} on={true} title={t("stop keeping this")}
         disabled={isBusy} onClick={() => want.toggleKeep(line)}><IconCheck size="xs" /> {line.length > 40 ? line.slice(0, 40) + "…" : line}</Chip>)}
-      {want.keep.length === 0 && <EmptyState inline icon={IconCheck} title="nothing kept yet">Press keep on a line the model saw, or type one below.</EmptyState>}
+      {want.keep.length === 0 && <EmptyState inline icon={IconCheck} title={t("nothing kept yet")}>{t("Press keep on a line the model saw, or type one below.")}</EmptyState>}
     </div>
-    <TextField bare label="add a line to keep" placeholder="type one and press Enter, or press keep on a line the model saw"
+    <TextField bare label={t("add a line to keep")} placeholder={t("type one and press Enter, or press keep on a line the model saw")}
       value={want.typedKeep} disabled={isBusy} onInput={(event) => want.setTypedKeep(event.currentTarget.value)} onEnter={want.addKeep} />
   </>;
 }
@@ -53,33 +54,32 @@ function KeepLines({ want, isBusy }: WantProps): JSX.Element {
 // How each round runs: images per round, the seed, and the describe pipeline when there is a choice.
 function RoundOptions({ want, isBusy }: WantProps): JSX.Element {
   return <div class="rf-opts">
-    <div class="dsc-seg-field"><div class="dsc-lbl">images per round</div>
-      <Segmented label="images per round" value={want.per} disabled={isBusy} onChange={want.setPer} options={COUNTS.map((count): Segment => [count, count])} /></div>
-    <div class="dsc-seg-field"><div class="dsc-lbl">seed</div>
-      <Segmented label="seed" value={want.sameSeed} disabled={isBusy} onChange={want.setSameSeed}
-        options={[[true, "same every round"], [false, "new each round"]]} /></div>
-    {want.pipelines && want.pipelines.length > 1 && <Select label="describe pipeline" value={want.workflow} disabled={isBusy}
-      title="the vision model that describes the renders and the picture to match"
+    <div class="dsc-seg-field"><div class="dsc-lbl">{t("images per round")}</div>
+      <Segmented label={t("images per round")} value={want.per} disabled={isBusy} onChange={want.setPer} options={COUNTS.map((count): Segment => [count, count])} /></div>
+    <div class="dsc-seg-field"><div class="dsc-lbl">{t("seed")}</div>
+      <Segmented label={t("seed")} value={want.sameSeed} disabled={isBusy} onChange={want.setSameSeed}
+        options={[[true, t("same every round")], [false, t("new each round")]]} /></div>
+    {want.pipelines && want.pipelines.length > 1 && <Select label={t("describe pipeline")} value={want.workflow} disabled={isBusy}
+      title={t("the vision model that describes the renders and the picture to match")}
       options={want.pipelines.map(describeOption)} onChange={(event) => want.setWorkflow(event.currentTarget.value)} />}
   </div>;
 }
 
 export function WantColumn({ want, isBusy, onChoose }: WantProps & { onChoose: () => void }): JSX.Element {
   return <div class="rf-want">
-    <div class="dsc-lbl">what you want</div>
-    <TextArea label="target" ariaLabel="what you want" rows="4" value={want.target} disabled={isBusy}
-      placeholder="a hooded deer carrying a lantern, muted forest-green palette, side view"
+    <div class="dsc-lbl">{t("what you want")}</div>
+    <TextArea label={t("target")} ariaLabel={t("what you want")} rows="4" value={want.target} disabled={isBusy}
+      placeholder={t("a hooded deer carrying a lantern, muted forest-green palette, side view")}
       onInput={(event) => want.setTarget(event.currentTarget.value)} />
     <div class="rf-pic">
       {want.picture
-        ? <><Thumb src={want.picture.preview} lazy={false} /><span class="hint grow"><b>{want.picture.name}</b><br />the picture to match</span>
-            <button type="button" class="btn text small" disabled={isBusy} onClick={() => want.setPicture(null)}>remove</button></>
-        : <button type="button" class="btn tonal small" disabled={isBusy} onClick={onChoose}>or choose a picture to match</button>}
+        ? <><Thumb src={want.picture.preview} lazy={false} /><span class="hint grow"><b>{want.picture.name}</b><br />{t("the picture to match")}</span>
+            <button type="button" class="btn text small" disabled={isBusy} onClick={() => want.setPicture(null)}>{t("remove")}</button></>
+        : <button type="button" class="btn tonal small" disabled={isBusy} onClick={onChoose}>{t("or choose a picture to match")}</button>}
     </div>
     <KeepLines want={want} isBusy={isBusy} />
     <RoundOptions want={want} isBusy={isBusy} />
-    <p class="hint">The same seed means a change in the picture comes from the prompt, not the dice.</p>
-    {want.isWithoutPipeline && <p class="note-warn" role="alert">No describe pipeline is set up. Import a workflow with a
-      Generate Text node from the pipeline step, or use the bundled starter.</p>}
+    <p class="hint">{t("The same seed means a change in the picture comes from the prompt, not the dice.")}</p>
+    {want.isWithoutPipeline && <p class="note-warn" role="alert">{t("No describe pipeline is set up. Import a workflow with a Generate Text node from the pipeline step, or use the bundled starter.")}</p>}
   </div>;
 }

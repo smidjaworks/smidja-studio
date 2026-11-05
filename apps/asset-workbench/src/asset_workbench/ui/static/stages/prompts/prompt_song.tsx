@@ -7,17 +7,17 @@ import type { JSX } from "preact";
 import { useRef, useState } from "../../vendor/hooks.module.js";
 import { Segmented } from "../../ui/toggles.js";
 import { sectionsOf, sungLines } from "../../shared/song.js";
-import { plural } from "../../lib/format.js";
 import { TextArea } from "../../ui/fields.js";
+import { t, tn, w } from "../../lib/i18n.js";
 
 // The section tags Music 3 knows, in the order a song usually runs.
 export const SONG_TAGS = ["intro", "verse", "pre-chorus", "chorus", "bridge", "hook", "inst", "solo", "outro"];
 
 // What the writer is given for a music target: an idea, the person's own lyrics, or nothing to sing.
 export const SONG_MODES: Array<[string, string, string]> = [
-  ["idea", "an idea", "the writer makes up the words"],
-  ["lyrics", "my lyrics", "the anchor is your lyrics: kept word for word, only their tags repaired"],
-  ["instrumental", "instrumental", "no singing: lyrics of section tags only"],
+  ["idea", w("an idea"), w("the writer makes up the words")],
+  ["lyrics", w("my lyrics"), w("the anchor is your lyrics: kept word for word, only their tags repaired")],
+  ["instrumental", w("instrumental"), w("no singing: lyrics of section tags only")],
 ];
 
 // The line under a song's caption: its sections as chips, and whether anything is sung.
@@ -27,7 +27,7 @@ export function SongLine({ lyrics }: { lyrics: string | null | undefined }): JSX
   if (!sections.length && !sung) return null;
   return <div class="song-line">
     {sections.map((section, i) => <span class="song-sec" key={i}>{section}</span>)}
-    <span class="hint">{sung ? `${plural(sung, "line")} sung` : "instrumental"}</span>
+    <span class="hint">{sung ? tn(sung, "{n} line sung", "{n} lines sung") : t("instrumental")}</span>
   </div>;
 }
 
@@ -61,15 +61,15 @@ export function SongEditor({ caption, lyrics, onCaption, onLyrics }: SongEditorP
     });
   };
   return <div class="song-editor">
-    <Segmented label="caption or lyrics" value={tab} onChange={setTab}
+    <Segmented label={t("caption or lyrics")} value={tab} onChange={setTab}
       options={[["caption", "caption"], ["lyrics", "lyrics"]]} />
     {tab === "caption"
-      ? <TextArea bare label="caption" value={caption} onInput={(event) => onCaption(event.currentTarget.value)}
-          placeholder="genre and mood, then the voice, then the instruments and how it builds" />
-      : <><div class="song-tags" role="group" aria-label="insert a section">
+      ? <TextArea bare label={t("caption")} value={caption} onInput={(event) => onCaption(event.currentTarget.value)}
+          placeholder={t("genre and mood, then the voice, then the instruments and how it builds")} />
+      : <><div class="song-tags" role="group" aria-label={t("insert a section")}>
           {SONG_TAGS.map((tag) => <button type="button" class="btn text small" key={tag} onClick={() => handleInsert(tag)}>[{tag}]</button>)}
         </div>
-        <TextArea bare inputRef={area} label="lyrics" className="song-lyrics" value={lyrics || ""} onInput={(event) => onLyrics(event.currentTarget.value)}
-          placeholder={"[verse]\nthe words, a line each\n[chorus]\n…"} /></>}
+        <TextArea bare inputRef={area} label={t("lyrics")} className="song-lyrics" value={lyrics || ""} onInput={(event) => onLyrics(event.currentTarget.value)}
+          placeholder={t("[verse]\nthe words, a line each\n[chorus]\n…")} /></>}
   </div>;
 }

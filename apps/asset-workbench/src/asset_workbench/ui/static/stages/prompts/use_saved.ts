@@ -5,11 +5,11 @@
 import { useEffect, useState } from "../../vendor/hooks.module.js";
 import * as api from "../../lib/api.js";
 import { useBanner } from "../../ui/banner.js";
-import { plural } from "../../lib/format.js";
 import { folded, tagsOf } from "./prompts_model.js";
 import type { BatchRow, Undo } from "./prompts_model.js";
 import { withSaved, withStyleOnAll } from "./rows_model.js";
 import type { BatchRows } from "./use_batch.js";
+import { t, tn } from "../../lib/i18n.js";
 
 type Style = Schema<"PromptStyle">;
 type LibraryPrompt = Schema<"LibraryPrompt">;
@@ -48,27 +48,28 @@ export function useSaved({ batch, rules, setRules, setUndo }: UseSavedOptions) {
     .add(chosen.map((row) => ({ label: row.label, prompt: row.prompt, lyrics: row.lyrics || undefined, tags: tagsOf(row),
       parent_id: row.from_library || null })))
     .then((answer) => {
-      showBanner.done(`added ${plural(answer.added.length, "prompt")} to saved prompts` + (answer.already ? ` · ${answer.already} already there` : ""));
+      showBanner.done(tn(answer.added.length, "added {n} prompt to saved prompts", "added {n} prompts to saved prompts")
+        + (answer.already ? " · " + t("{n} already there", { n: answer.already }) : ""));
       return library.loadSaved();
     })
     .catch(fail);
   const saveStyle = (name: string) => api.promptLibrary.saveStyle(name, rules)
     .then((answer) => {
-      showBanner(answer.replaced ? `replaced the style “${answer.style.name}”` : `saved the style “${answer.style.name}”`);
+      showBanner(answer.replaced ? t("replaced the style “{name}”", { name: answer.style.name }) : t("saved the style “{name}”", { name: answer.style.name }));
       return library.loadStyles().then(() => true);
     })
     .catch((error) => { showBanner.error(error); return false; });
   const addToRules = (style: Style) => {
     setRules((now) => (now.includes(style.line) ? now : now.trim() ? `${now.trimEnd()}\n${style.line}` : style.line));
-    showBanner.done(`added “${style.name}” to the rules; the next prompts written follow it`);
+    showBanner.done(t("added “{name}” to the rules; the next prompts written follow it", { name: style.name }));
   };
   // Every prompt not culled gets the style's line after it, with an undo.
   const appendToAll = (style: Style) => {
     const next = withStyleOnAll(rows, style.line);
     const changed = next.filter((row, i) => row.prompt !== rows[i].prompt).length;
-    if (changed === 0) { showBanner(`every prompt already says “${style.line}”`); return; }
+    if (changed === 0) { showBanner(t("every prompt already says “{line}”", { line: style.line })); return; }
     setRows(next);
-    setUndo({ rows, sync: false, message: `Added “${style.name}” to ${plural(changed, "prompt")}` });
+    setUndo({ rows, sync: false, message: tn(changed, "Added “{name}” to {n} prompt", "Added “{name}” to {n} prompts", { name: style.name }) });
   };
   return {
     ...library, saveToLibrary, saveStyle, addToRules, appendToAll,

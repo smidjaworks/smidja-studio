@@ -3,6 +3,7 @@
 
 import { nextIndex, oldOf, plain, tagsOf, withStyle } from "./prompts_model.js";
 import type { BatchRow, Refine } from "./prompts_model.js";
+import { t } from "../../lib/i18n.js";
 
 type Rows = ReadonlyArray<BatchRow>;
 
@@ -44,13 +45,13 @@ export const withOld = (rows: Rows, at: number): BatchRow[] => updateAt(rows, at
 export function withOwn(rows: Rows, items: ReadonlyArray<{ label?: string; prompt: string; axes?: string[] }>, tags: ReadonlyArray<string> = []): BatchRow[] {
   const first = nextIndex(rows);
   return [...rows, ...items.map(({ label, prompt, axes }, k) => ({
-    index: first + k, label: label || `Variation ${rows.length + k + 1}`, prompt, axes: axes || [], tags: [...tags], yours: true, fresh: true,
+    index: first + k, label: label || t("Variation {n}", { n: rows.length + k + 1 }), prompt, axes: axes || [], tags: [...tags], yours: true, fresh: true,
   }))];
 }
 
 // A saved prompt from the library, after the batch.
 export const withSaved = (rows: Rows, entry: Schema<"LibraryPrompt">): BatchRow[] => [...rows, {
-  index: nextIndex(rows), label: entry.label || "From saved prompts",
+  index: nextIndex(rows), label: entry.label || t("From saved prompts"),
   prompt: entry.prompt, lyrics: entry.lyrics, axes: [], tags: entry.tags || [], from_library: entry.id, fresh: true,
 }];
 

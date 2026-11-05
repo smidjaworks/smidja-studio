@@ -3,16 +3,16 @@
 
 import type { JSX } from "preact";
 import * as api from "../../lib/api.js";
-import { plural } from "../../lib/format.js";
 import { useBanner } from "../../ui/banner.js";
 import { MenuButton } from "../../ui/menus.js";
 import { IconChevronDown } from "../../ui/icons.js";
 import { PipelineIcon } from "../../shared/pipeline_kind.js";
 import { tabNames } from "../generate_tabs.js";
 import type { GenerateTab, TabName, Workflow } from "../generate_tabs.js";
+import { t, tn, tw, w } from "../../lib/i18n.js";
 
 // What a pipeline of each kind wants of a prompt copied to it, beside the tab's name.
-const WANTS: Record<string, string> = { image: "", video: "needs a start picture each", audio: "needs lyrics" };
+const WANTS: Record<string, string> = { image: "", video: w("needs a start picture each"), audio: w("needs lyrics") };
 
 // The fields of a prompt that travel to another tab.
 export type CopiedPrompt = { prompt: string; label?: string; axes?: unknown; lyrics?: string | null; source?: unknown };
@@ -26,12 +26,12 @@ function copyItems(others: ReadonlyArray<GenerateTab>, names: Record<string, Tab
     ...others.map((tab) => {
       const kind = names[tab.id].kind;
       return {
-        id: tab.id, label: names[tab.id].name, desc: (kind && WANTS[kind]) || plural(tab.prompts, "prompt"),
+        id: tab.id, label: names[tab.id].name, desc: (kind && tw(WANTS[kind])) || tn(tab.prompts, "{n} prompt", "{n} prompts"),
         icon: kind && <span class={"k-icon k-" + kind}><PipelineIcon type={kind} size="sm" /></span>,
       };
     }),
     ...(others.length ? ["divider" as const] : []),
-    { id: "new", label: "a new tab with these prompts…", desc: "choose its pipeline next" },
+    { id: "new", label: t("a new tab with these prompts…"), desc: t("choose its pipeline next") },
   ];
 }
 
@@ -58,9 +58,9 @@ export function CopyToTab({ tabs, workflows, prompts, onDone }: CopyToTabProps):
       return;
     }
     api.generate.copyPrompts(id, body)
-      .then((answer) => { onDone(answer); showBanner.done(`copied ${plural(count, "prompt")} to ${names[id].name}`); })
+      .then((answer) => { onDone(answer); showBanner.done(tn(count, "copied {n} prompt to {tab}", "copied {n} prompts to {tab}", { tab: names[id].name })); })
       .catch(fail);
   };
-  return <MenuButton title={`copy ${count < 1 ? "the" : "these " + count} prompts to another tab`} disabled={count === 0}
-    label={<>copy to tab <IconChevronDown size="sm" /></>} items={copyItems(others, names)} onPick={handlePick} />;
+  return <MenuButton title={count < 1 ? t("copy the prompts to another tab") : tn(count, "copy this prompt to another tab", "copy these {n} prompts to another tab")}
+    disabled={count === 0} label={<>{t("copy to tab")} <IconChevronDown size="sm" /></>} items={copyItems(others, names)} onPick={handlePick} />;
 }

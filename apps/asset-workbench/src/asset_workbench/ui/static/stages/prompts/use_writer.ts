@@ -13,6 +13,7 @@ import { axesOf, marked, plain, writtenOf } from "./prompts_model.js";
 import type { BatchRow, Incomplete, SongMode, Undo, Written } from "./prompts_model.js";
 import { markRewriting, placeClipRewrite, placeRewrite, renumbered } from "./rows_model.js";
 import type { BatchRows } from "./use_batch.js";
+import { t } from "../../lib/i18n.js";
 
 // What generate does once a batch exists. "replace" is the only one that throws
 // work away, so it alone leaves an undo behind.
@@ -64,7 +65,7 @@ export function useUndo(setRows: BatchRows["setRows"]) {
   };
   useEffect(() => {
     if (!undo) return undefined;
-    const close = showBanner.done(undo.message, { ms: UNDO_MS, action: { label: "undo", onClick: undoReplace } });
+    const close = showBanner.done(undo.message, { ms: UNDO_MS, action: { label: t("undo"), onClick: undoReplace } });
     const timer = setTimeout(() => setUndo(null), UNDO_MS);
     return () => { clearTimeout(timer); close(); };
   }, [undo]);
@@ -101,7 +102,7 @@ export function useWriting({ batch, line, tab, parent, onChanged }: UseWritingOp
     } as BodyOf<"writePrompts">; // `temperature` has a server default the schema marks as required
     setIncomplete(null);
     const options = { stage: "prompts", tab,
-      outcome: (answer: Written | null) => (answer && answer.incomplete ? `Wrote ${answer.added} of ${asked} prompts` : null) };
+      outcome: (answer: Written | null) => (answer && answer.incomplete ? t("Wrote {n} of {count} prompts", { n: answer.added, count: asked }) : null) };
     track(label, (id) => api.prompts.generate(body, id), options)
       .then((answer) => {
         // Rows are keyed by position, so renumber after merging.
@@ -140,7 +141,7 @@ export function useRewrite({ batch, writing, line, motion, tab }: UseRewriteOpti
       rules: line.rules.trim() || null, existing: rows.map(plain),
       labels: source.label ? { [source.render_id]: source.label } : null,
     };
-    writing.track("rewriting a clip prompt", (id) => api.prompts.fromSources(body, id), { stage: "prompts", tab })
+    writing.track(t("rewriting a clip prompt"), (id) => api.prompts.fromSources(body, id), { stage: "prompts", tab })
       .then((answer) => setRows((now) => placeClipRewrite(now, uid, writtenOf(answer))))
       .catch((error) => {
         showBanner.error(error);
@@ -153,7 +154,7 @@ export function useRewrite({ batch, writing, line, motion, tab }: UseRewriteOpti
     if (row.source) { rewriteClip(at, row.source); return; }
     const uid = `rw${++rewriteSeq}`;
     setRows((now) => markRewriting(now, at, uid));
-    writing.write({ asked: 1, keep: true, nudge: row.nudge, label: "rewriting a prompt",
+    writing.write({ asked: 1, keep: true, nudge: row.nudge, label: t("rewriting a prompt"),
       place: (written, now) => placeRewrite(now, uid, written, row) });
   };
 }

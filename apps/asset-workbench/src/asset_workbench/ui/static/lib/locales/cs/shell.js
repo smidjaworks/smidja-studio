@@ -349,7 +349,7 @@ export default {
   "loading…": "načítám…",
   "clear the search": "vymazat hledání",
   "opening the game…": "otevírám hru…",
-  "reading your games…": "načítám vaše hry…",
+  "reading your games…": "načítám tvoje hry…",
   "clear {what}": "vymazat {what}",
   "remove tag {tag}": "odstranit štítek {tag}",
   "close {name}": "zavřít {name}",

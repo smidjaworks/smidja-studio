@@ -8,6 +8,7 @@ import type { TrackedJob } from "../../state/progress.js";
 import { useRefineLoops } from "../../state/refine.js";
 import type { ChosenPicture, FormPicture, RefineForm, RefineLoop, RefineLoops, RefineRound, RoundSettings } from "../../state/refine.js";
 import * as api from "../../lib/api.js";
+import { t, tw, w } from "../../lib/i18n.js";
 
 export type Refine = Schema<"Refine">;
 export type { RefineRound };
@@ -26,10 +27,16 @@ export type { RefineLoops };
 export const useLoops = (): RefineLoops => useRefineLoops();
 
 export const COUNTS = [1, 2, 4];
-export const STEPS: Array<[string, string]> = [["render", "1 · render"], ["describe", "2 · describe"], ["improve", "3 · improve the prompt"]];
-// What the server says while a round's render waits for another render to finish.
+// The steps' names and what each is doing, marked words drawn with tw().
+export const STEPS: Array<[string, string]> = [["render", w("1 · render")], ["describe", w("2 · describe")], ["improve", w("3 · improve the prompt")]];
+// What the server says while a round's render waits for another render to finish (compared, not shown).
 export const QUEUED = "waiting for the render queue";
-export const STEP_TEXT: Record<string, string> = { render: "rendering", describe: "describing the renders", improve: "improving the prompt" };
+export const STEP_TEXT: Record<string, string> = { render: w("rendering"), describe: w("describing the renders"), improve: w("improving the prompt") };
+// What a step is doing, in the page's language.
+export const stepText = (step: string): string => tw(STEP_TEXT[step] ?? step);
+const STEP_NAME: Record<string, string> = { render: w("render"), describe: w("describe"), improve: w("improve") };
+// A step's name, as a failure says where it stopped.
+export const stepName = (step: string): string => tw(STEP_NAME[step] ?? step);
 export const stepIndex = (step: string): number => STEPS.findIndex(([id]) => id === step);
 
 // Which image of how many, the sampler's step and the time so far, so a render of minutes does not look stuck.
@@ -72,9 +79,9 @@ export function mergeSeen(seen: RefineRound["seen"]): SeenRow[] {
 // Which images a line came from, said the short way.
 export const whereSaid = (row: SeenRow, total: number): string => {
   if (total === 1) return "";
-  if (!row.agree) return "they differ";
-  if (row.everywhere) return total === 2 ? "both" : `all ${total}`;
-  return row.said.length === 1 ? `image ${row.said[0].at + 1} only` : `images ${row.said.map((said) => said.at + 1).join(", ")}`;
+  if (!row.agree) return t("they differ");
+  if (row.everywhere) return total === 2 ? t("both") : t("all {n}", { n: total });
+  return row.said.length === 1 ? t("image {n} only", { n: row.said[0].at + 1 }) : t("images {list}", { list: row.said.map((said) => said.at + 1).join(", ") });
 };
 
 // The stored copy of a picture, as a choice the describe step understands.
