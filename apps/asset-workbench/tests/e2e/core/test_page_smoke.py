@@ -725,9 +725,9 @@ def test_the_cost_line_reads_plainly_and_only_guesses_a_time_from_earlier_images
     )
 
     assert cost(8, 2, 14)["line"] == "8 prompts × 2 images = 16 renders"
-    assert cost(8, 2, 14)["note"] == "about 4 min, from the last images' 14 s each"
+    assert cost(8, 2, 14)["note"] == "about 4 min, from 14 s each so far"
     assert cost(1, 1, 20)["line"] == "1 prompt × 1 image = 1 render"
-    assert cost(1, 1, 20)["note"] == "about 20 s, from the last images' 20 s each"
+    assert cost(1, 1, 20)["note"] == "about 20 s, from 20 s each so far"
     assert cost(8, 2, None)["note"] == ""
 
 
