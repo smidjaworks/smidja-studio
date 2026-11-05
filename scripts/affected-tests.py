@@ -157,6 +157,9 @@ TOOL_DEPENDENTS = {
     "contact-sheet": (set(), {"gallery"}),
 }
 LIB_DEPENDENTS = {
+    # The agent tools' registry and a chat's turn: the board tools and the board's chat run on
+    # it, and workbench-mcp relays what it answers.
+    "workbench-agent": ({MCP}, {"core"}),
     "workbench-core": (set(), {"core"}),
     "sprite-workbench": (set(), {"frames"}),
     # Every area that records an event, and the API schema generated from it.

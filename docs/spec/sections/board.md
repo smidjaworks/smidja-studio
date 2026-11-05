@@ -349,7 +349,8 @@ items; clear), `PUT …/chat/ask-first` (`{on}`), `POST …/chat/apply` (`{keep}
   `@board_format` registry; `board_zip.py`: `board`, `read_board_zip`; `markdown.py`: `to_markdown`), `studio.py` (`studio.boards`, `studio.vectors`), `features/core/prune.py` (`board-pictures`, `board-vectors`),
   `features/core/board_writer.py` (start from a sentence; what the writer is told is the model prompts
   `model_prompts/board/board.writer.*`, see `docs/spec/model-prompts.md`), `features/core/board_chat.py` (the chat:
-  `Chats`, a turn, the proposal; its words `model_prompts/board/board.chat.*`), `features/core/board_tools/`
+  `Chats`, a turn's rows, the proposal; its words `model_prompts/board/board.chat.*`; the turn, the
+  registry and the log are `libs/workbench-agent`'s), `features/core/board_tools/`
   (the agent tools, `docs/spec/agent-tools.md`), `services/saves.py` (`library_files`).
 - `static/panels/board/` (TypeScript; the rest of the page imports only `board.js`, compiled from
   `board.tsx`): `board.tsx` (`BoardPlace` holds the list and shows the active board in a
@@ -378,7 +379,7 @@ items; clear), `PUT …/chat/ask-first` (`{on}`), `POST …/chat/apply` (`{keep}
   picture), `making.ts` (scope, what the writer reads), `make.tsx` (`CatalogDialog`, the palette
   hand-over, describe), `prompts_dialog.tsx` (`PromptsDialog`), `sentence_dialog.tsx`
   (`SentenceDialog`), `chat.tsx` (`ChatDrawer`) with `use_board_chat.ts` (`useBoardChat`, `proposedOf`, the
-  ticks) and `chat_words.ts` (a call's row words), `dock_makes.ts` (the dock's makes, filtered by feature),
+  ticks) and `chat_words.ts` (a call's row words, from its tool's `says` through `lib/agent_tools.ts`), `dock_makes.ts` (the dock's makes, filtered by feature),
   `lib/markdown.tsx`, `lib/view.ts` (`useWheelZoom`, the wheel at the pointer).
 - Tests: `tests/core/test_board.py`, `tests/core/test_board_writer.py`, `tests/core/test_board_chat.py`,
   `tests/core/test_board_tools.py`, `tests/export/test_board_export.py`,
@@ -528,6 +529,12 @@ items. `test_board.py` fails when the server's kinds, the page's and the schema'
   on the board…* (the board is live beside the drawer, so the selection is what the model reads).
   The model's name in the compose row is left out. It is an experimental feature, the first
   *part* of a place in settings › features.
+- 2026-11-05: the chat's parts that know no board became `libs/workbench-agent` (the registry,
+  the turn, the log), so another place's chat brings only its tools and its words. A tool names
+  the *part* of the workbench it acts on and a caller carries its parts, in place of one
+  `caller.target`; ask first hands the board's part as the scratch copy, so a tool of another
+  part cannot be proposed by mistake. A row's sentence moved from a table in `chat_words.ts`
+  into the tool's description (`says`), so a new tool needs no page code.
 - 2026-11-05: `useBoardDoc`'s `setDoc` sets `docRef` at once, not at the next render. The sync
   sends what the page holds straight after an outside change lands, and the stale copy sent that
   change taken back (a `drop`, then the `put` again a render later); the chat's apply showed it.

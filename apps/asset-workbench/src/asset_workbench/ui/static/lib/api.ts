@@ -528,6 +528,12 @@ export const board = {
   importZip: (name: string, data: string): Promise<Answer<"importBoard">> => postJson("/board/boards/import", { name, data }),
 };
 
+// The agent tools as a model is offered them (docs/spec/agent-tools.md); a chat's rows are
+// worded from them (lib/agent_tools.ts).
+export const agent = {
+  tools: (): Promise<Answer<"listAgentTools">> => getJson("/agent/tools"),
+};
+
 export const levels = {
   overview: (): Promise<Answer<"getLevelsOverview">> => getJson("/levels/overview.json"),
   level: (area: string): Promise<Answer<"getLevel">> => getJson("/levels/level.json" + query({ area })),

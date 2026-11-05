@@ -272,6 +272,7 @@ ErrorCode:
     - board.import.too_large
     - agent.no_tool
     - agent.bad_args
+    - agent.no_part
     - agent.no_thing
     - agent.no_row
     - agent.not_group

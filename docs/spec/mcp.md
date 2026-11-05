@@ -10,16 +10,19 @@ Code:
 - `apps/workbench-mcp`: `cmd/workbench-mcp` (stdio), `internal/find` (where the workbench is),
   `internal/api` (the two tool routes), `internal/relay` (each listed tool registered, each call
   forwarded, the answer mapped to MCP content).
-- The tools themselves: asset-workbench's `features/core/board_tools/` and `agent_tools.py`,
-  described in workbench-api's `schema/agent-tools/`.
+- The tools themselves: asset-workbench's `features/core/board_tools/`, registered in
+  `agent_tools.py`'s registry (`libs/workbench-agent`), described in workbench-api's
+  `schema/agent-tools/`.
 
 The architecture is drawn in `docs/spec/agent-tools.md`.
 
 ## The tool list
 
 - **The workbench's.** At start the relay asks `GET /agent/tools` and offers each tool as it is
-  listed (name, words, input and output schema), through the SDK's raw `AddTool`. A tool added in
-  the workbench reaches an agent without rebuilding Go.
+  listed (name, words, input and output schema, and `annotations`: a tool that only reads is
+  `readOnlyHint`), through the SDK's raw `AddTool`. A tool added in the workbench reaches an
+  agent without rebuilding Go. What the workbench lists beside those (`says`, the page's words
+  for a call) is left out.
 - **When the workbench is not running at start,** the list built in is offered:
   `internal/relay/tools.json`, a copy of asset-workbench's `agent_tools.json` made by `test.sh`
   and `task mcp:tools` (untracked) and embedded. A call then says the workbench is not running.

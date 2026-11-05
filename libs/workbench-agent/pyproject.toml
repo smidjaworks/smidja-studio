@@ -1,0 +1,29 @@
+[project]
+name = "workbench-agent"
+version = "1.0.0"
+description = "Tools a workbench offers a model: a registry that checks each call, the turn of a model and its tools, and the chat kept of it"
+license = "MIT"
+readme = "README.md"
+authors = [
+    { name = "ppincak", email = "peter.pincak@hotmail.com" }
+]
+requires-python = ">=3.11"
+# jsonschema checks a call's arguments against the tool's schema; nothing else. The host brings
+# the tools, the model, the words a model is told and where a chat is kept.
+dependencies = [
+    "jsonschema>=4.23.0",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3.0",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.uv]
+# This machine sits behind a TLS-inspecting proxy, so uv must trust the
+# system certificate store rather than its own bundled roots.
+native-tls = true

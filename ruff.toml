@@ -102,6 +102,7 @@ max-statements = 50
 known-first-party = [
     "asset_workbench",
     "sprite_workbench",
+    "workbench_agent",
     "workbench_audit",
     "workbench_core",
     "workbench_events",

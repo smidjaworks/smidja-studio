@@ -7,6 +7,7 @@ from __future__ import annotations
 import json
 import re
 
+from asset_workbench.agent_tools import described as agent_tools
 from asset_workbench.feature_registry import FEATURES
 from asset_workbench.features.core.routes.static import STATIC
 from asset_workbench.settings_registry import described
@@ -105,6 +106,11 @@ def sentences() -> tuple[dict[str, set[str]], list[str]]:
             for words in (feature.label, feature.hint):
                 if words:
                     asked.setdefault(words, names(words))
+    # What a call to an agent tool is called (a chat's row): the tool's own sentence.
+    for tool in agent_tools():
+        for line in tool["says"]["lines"]:
+            counted = names(line.get("one", "")) | ({"n"} if "one" in line else set())
+            asked.setdefault(line["say"], names(line["say"]) | counted)
     return asked, problems
 
 

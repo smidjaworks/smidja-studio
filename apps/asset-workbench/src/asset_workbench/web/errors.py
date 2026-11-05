@@ -72,6 +72,7 @@ CODES: dict[str, tuple[str, ...]] = {
     "board.import.too_large": (),
     "agent.no_tool": ("name",),
     "agent.bad_args": ("tool", "why"),
+    "agent.no_part": ("tool", "part"),
     "agent.no_thing": ("id", "board"),
     "agent.no_row": ("id", "board"),
     "agent.not_group": ("id", "kind"),

@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import re
 from pathlib import Path
 
 import pytest
@@ -53,6 +54,32 @@ def test_each_tool_is_a_whole_schema_with_nothing_to_resolve():
             assert _refs(tool[key]) == [], (tool["name"], key)
             Draft202012Validator.check_schema(tool[key])
         assert tool["inputSchema"]["type"] == "object", tool["name"]
+
+
+def _names(sentence: str) -> set[str]:
+    return set(re.findall(r"\{(\w+)\}", sentence))
+
+
+def test_what_a_call_says_names_only_its_arguments_and_its_fills():
+    for tool in agent_tools.tools():
+        args = set(tool["inputSchema"]["properties"])
+        said = tool["says"]
+        fills = said["fills"]
+        assert "when" not in said["lines"][-1], (tool["name"], "the last line is said always")
+        for line in said["lines"]:
+            assert line.get("when", next(iter(args), None)) in args | {None}, tool["name"]
+            asked = _names(line["say"]) | _names(line.get("one", ""))
+            assert asked <= args | set(fills), (tool["name"], line["say"])
+            assert ("one" in line) == ("n" in asked), (tool["name"], "a count is {n}, with `one`")
+        for name, fill in fills.items():
+            assert fill["arg"] in args, (tool["name"], name)
+            assert fill["as"] in {"title", "name", "names", "count"}, (tool["name"], name)
+        assert _names(said.get("detail", "")) <= args, tool["name"]
+
+
+def test_a_tool_that_only_reads_says_so():
+    reads = {t["name"] for t in agent_tools.tools() if t["annotations"]["readOnlyHint"]}
+    assert reads == {"list_boards", "read_board", "view_picture"}
 
 
 def test_a_ref_keeps_the_words_and_limits_laid_over_it():
