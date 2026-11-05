@@ -416,31 +416,20 @@ class GenerateStage:
         # Forget the last outcome first: a run that dies before finishing must not
         # leave the page (and retry) showing the previous run's failures.
         self._last_run = None
-        graph = without_unfilled_references(load_workflow(workflow_path), prompt_overrides)
-        run_ids: list[str] = []
-        # Worked out up front: images are held as each one lands, before the
-        # manifest exists, so the batch's settings can't come from it.
-        batch_params = _batch_params(
-            graph, node_map_overrides, overrides, Path(workflow_path).name, size
+        graph, batch_params, roles = _render_setup(
+            workflow_path, prompt_overrides, node_map_overrides, overrides, size, sweep
         )
-        if sweep:
-            # Which cell of a sweep every image of this render is: the gallery lays them out by it.
-            batch_params["sweep"] = sweep
-        roles = _source_roles(graph)
-
-        def made_from(image: dict) -> list[tuple[str, str]]:
-            at = image.get("prompt_index")
-            if not source_renders or at is None or not 0 <= at < len(source_renders):
-                return []
-            return [
-                (render_id, roles.get(node, "source image"))
-                for node, render_id in source_renders[at].items()
-            ]
+        run_ids: list[str] = []
 
         def hold(event: dict) -> None:
             if event["event"] == "done":
                 ids = [
-                    self._hold(image, batch_params, made_from(image)) for image in event["images"]
+                    self._hold(
+                        image,
+                        batch_params,
+                        _made_from(source_renders, roles, image.get("prompt_index")),
+                    )
+                    for image in event["images"]
                 ]
                 run_ids.extend(ids)
                 event = {**event, "image_ids": ids}
@@ -468,21 +457,12 @@ class GenerateStage:
             should_stop=should_stop,
             gate=gate,
         )
+        return self._finish_run(manifest, run_ids, prompts, lyrics, sweep)
+
+    def _finish_run(self, manifest: dict, run_ids: list[str], prompts, lyrics, sweep) -> dict:
+        """Keep the run's outcome (for the page and a retry) and answer it."""
         self._skipped = manifest["settings"].get("overrides_skipped", [])
-        # The text goes with each failure: the prompt list can be edited before a
-        # retry, and the retry must render what actually failed.
-        failures = [
-            {
-                **f,
-                "prompt": prompts[f["prompt_index"]],
-                **(
-                    {"lyrics": lyrics[f["prompt_index"]]}
-                    if lyrics and lyrics[f["prompt_index"]] is not None
-                    else {}
-                ),
-            }
-            for f in manifest.get("failures", [])
-        ]
+        failures = _failures(manifest, prompts, lyrics)
         self._last_run = {
             "image_ids": list(run_ids),
             "failed": failures,
@@ -579,151 +559,44 @@ class GenerateStage:
         sweep,
         merge=True,
     ) -> dict:
-        graph = without_unfilled_references(load_workflow(workflow_path), prompt_overrides)
-        batch_params = _batch_params(
-            graph, node_map_overrides, overrides, Path(workflow_path).name, size
+        run = _Retry(
+            self,
+            client,
+            workflow_path,
+            size,
+            node_map_overrides,
+            overrides,
+            prompt_overrides,
+            source_renders,
+            on_event,
+            should_stop,
+            sweep,
         )
-        if sweep:
-            # Which cell of a sweep every image of this render is: the gallery lays them out by it.
-            batch_params["sweep"] = sweep
-        roles = _source_roles(graph)
-
-        def made_from(item: dict) -> list[tuple[str, str]]:
-            links = []
-            at = item.get("slot", item["prompt_index"])
-            if source_renders and 0 <= at < len(source_renders):
-                links = [
-                    (render_id, roles.get(node, "source image"))
-                    for node, render_id in source_renders[at].items()
-                ]
-            if item.get("from_id"):
-                links.append((item["from_id"], "more like"))
-            return links
-
-        run_ids: list[str] = []
-        outcomes: list[dict] = []
-        stopped = False
-        aborted = 0
-        passed_over = 0
-        finished = 0
-
-        def emit(event: dict, at: int) -> None:
-            # run_batch counts from 0 within its one-image batch; the job's items
-            # are numbered across the whole retry.
-            if on_event is not None:
-                on_event({**event, "index": at})
-
         # Each item is its own batch, so the gate is asked here, by the prompt the item belongs
         # to; a held prompt's items wait behind the others' as they do in one batch.
         todo = list(enumerate(items))
+        stopped = False
         while todo:
-            if should_stop is not None and should_stop():
+            stop, picked = run.next_item(todo, gate)
+            if stop:
                 stopped = True
                 break
-            if gate is not None:
-                pick, verdict = _next_to_run(todo, lambda pair: gate(pair[1]["prompt_index"]))
-                if verdict == "stop":
-                    stopped = True
-                    break
-                at, item = todo.pop(pick)
-                if verdict == "skip":
-                    passed_over += 1
-                    emit(
-                        {
-                            "event": "skipped",
-                            "seed": item["seed"],
-                            "prompt_index": item["prompt_index"],
-                            "image_index": item["image_index"],
-                        },
-                        at,
-                    )
-                    continue
-            else:
-                at, item = todo.pop(0)
-            ids: list[str] = []
-            interrupted: list[bool] = []
-
-            def hold(event: dict, at=at, item=item, ids=ids, interrupted=interrupted) -> None:
-                if event["event"] == "done":
-                    made = [
-                        self._hold(
-                            {**image, "prompt_index": item["prompt_index"]},
-                            batch_params,
-                            made_from(item),
-                            extra=item.get("hold"),
-                        )
-                        for image in event["images"]
-                    ]
-                    ids.extend(made)
-                    event = {**event, "image_ids": made}
-                elif event["event"] == "aborted":
-                    interrupted.append(True)
-                # The one-prompt batch numbers its prompt 0; the listener wants the item's own.
-                emit(
-                    {
-                        **event,
-                        "prompt_index": item["prompt_index"],
-                        "image_index": item["image_index"],
-                    },
-                    at,
-                )
-
-            error = None
-            try:
-                run_batch(
-                    graph=graph,
-                    prompts=[item["prompt"]],
-                    lyrics=[item["lyrics"]] if item.get("lyrics") is not None else None,
-                    node_map_overrides=node_map_overrides,
-                    overrides=overrides,
-                    # This prompt's own entry: the item is a one-prompt batch.
-                    prompt_overrides=(
-                        [prompt_overrides[item.get("slot", item["prompt_index"])]]
-                        if prompt_overrides
-                        else None
-                    ),
-                    client=client,
-                    base_seed=item["seed"],
-                    seed_strategy="fixed",
-                    seed_scope="image",
-                    images_per_prompt=1,
-                    size=size,
-                    output_dir=self._new_run_dir(),
-                    workflow_name=Path(workflow_path).name,
-                    on_event=hold,
-                    continue_on_error=True,
-                    should_stop=should_stop,
-                )
-            except Exception as exc:  # run_batch re-raises a first failure
-                error = str(exc)
-                emit({"event": "failed", "error": error}, at)
-                # ComfyUI stopped answering: the items after this one would only fail the same way.
-                if isinstance(exc, Unreachable):
-                    raise
-            run_ids.extend(ids)
-            aborted += len(interrupted)
-            outcomes.append(
-                {
-                    "prompt_index": item["prompt_index"],
-                    "image_index": item["image_index"],
-                    "image_id": ids[0] if ids else None,
-                    "error": error,
-                }
-            )
-            finished += 1
+            if picked is None:
+                break
+            run.render(*picked)
             if on_progress is not None:
-                on_progress(finished, len(items))
+                on_progress(len(run.outcomes), len(items))
         # A stop asked for during the last image is still a stop.
         stopped = stopped or (should_stop is not None and should_stop())
         if merge:
-            self._merge_retry(run_ids, outcomes, stopped)
+            self._merge_retry(run.run_ids, run.outcomes, stopped)
         return {
             **self.payload(),
-            "retried": outcomes,
+            "retried": run.outcomes,
             "stopped": stopped,
-            "aborted": aborted,
-            "not_rendered": passed_over,
-            "run_image_ids": run_ids,
+            "aborted": run.aborted,
+            "not_rendered": run.passed_over,
+            "run_image_ids": run.run_ids,
         }
 
     def failed_item(self, prompt_index: int, image_index: int) -> dict | None:
@@ -1144,3 +1017,195 @@ class GenerateStage:
             "never": sum(row["state"] == "never" for row in rows),
             "moved": any(row["moved"] for row in rows),
         }
+
+
+class _Retry:
+    """One retry under way: each item is its own one-image batch, and the job's items are
+    numbered across the whole retry (``run_batch`` counts from 0 within its batch)."""
+
+    def __init__(
+        self,
+        stage,
+        client,
+        workflow_path,
+        size,
+        node_map_overrides,
+        overrides,
+        prompt_overrides,
+        source_renders,
+        on_event,
+        should_stop,
+        sweep,
+    ):
+        self.stage = stage
+        self.client = client
+        self.workflow_name = Path(workflow_path).name
+        self.graph, self.batch_params, self.roles = _render_setup(
+            workflow_path, prompt_overrides, node_map_overrides, overrides, size, sweep
+        )
+        self.size = size
+        self.node_map_overrides = node_map_overrides
+        self.overrides = overrides
+        self.prompt_overrides = prompt_overrides
+        self.source_renders = source_renders
+        self.on_event = on_event
+        self.should_stop = should_stop
+        self.run_ids: list[str] = []
+        self.outcomes: list[dict] = []
+        self.aborted = 0
+        self.passed_over = 0
+
+    def made_from(self, item: dict) -> list[tuple[str, str]]:
+        """The renders the item was made from, each with the role it played."""
+        links = _made_from(self.source_renders, self.roles, item.get("slot", item["prompt_index"]))
+        if item.get("from_id"):
+            links.append((item["from_id"], "more like"))
+        return links
+
+    def emit(self, event: dict, at: int) -> None:
+        if self.on_event is not None:
+            self.on_event({**event, "index": at})
+
+    def next_item(self, todo: list, gate) -> tuple[bool, tuple[int, dict] | None]:
+        """``(stop, (at, item))``: the next item to render, taken off ``todo``. Items whose prompt
+        the gate skips are said and passed over; ``(True, None)`` when the run is to stop, and
+        ``(False, None)`` when nothing is left."""
+        while todo:
+            if self.should_stop is not None and self.should_stop():
+                return True, None
+            if gate is None:
+                return False, todo.pop(0)
+            pick, verdict = _next_to_run(todo, lambda pair: gate(pair[1]["prompt_index"]))
+            if verdict == "stop":
+                return True, None
+            at, item = todo.pop(pick)
+            if verdict != "skip":
+                return False, (at, item)
+            self.passed_over += 1
+            self.emit(
+                {
+                    "event": "skipped",
+                    "seed": item["seed"],
+                    "prompt_index": item["prompt_index"],
+                    "image_index": item["image_index"],
+                },
+                at,
+            )
+        return False, None
+
+    def render(self, at: int, item: dict) -> None:
+        """Render one item as its own batch, and keep what it made or why it failed."""
+        ids: list[str] = []
+        interrupted: list[bool] = []
+        error = None
+        try:
+            self._run_one(item, self._listener(at, item, ids, interrupted))
+        except Exception as exc:  # run_batch re-raises a first failure
+            error = str(exc)
+            self.emit({"event": "failed", "error": error}, at)
+            # ComfyUI stopped answering: the items after this one would only fail the same way.
+            if isinstance(exc, Unreachable):
+                raise
+        self.run_ids.extend(ids)
+        self.aborted += len(interrupted)
+        self.outcomes.append(
+            {
+                "prompt_index": item["prompt_index"],
+                "image_index": item["image_index"],
+                "image_id": ids[0] if ids else None,
+                "error": error,
+            }
+        )
+
+    def _listener(self, at: int, item: dict, ids: list[str], interrupted: list[bool]):
+        """What hears the item's batch: its images are held as they come, and every event is
+        passed on numbered as the item."""
+
+        def hear(event: dict) -> None:
+            if event["event"] == "done":
+                made = [
+                    self.stage._hold(
+                        {**image, "prompt_index": item["prompt_index"]},
+                        self.batch_params,
+                        self.made_from(item),
+                        extra=item.get("hold"),
+                    )
+                    for image in event["images"]
+                ]
+                ids.extend(made)
+                event = {**event, "image_ids": made}
+            elif event["event"] == "aborted":
+                interrupted.append(True)
+            # The one-prompt batch numbers its prompt 0; the listener wants the item's own.
+            self.emit(
+                {**event, "prompt_index": item["prompt_index"], "image_index": item["image_index"]},
+                at,
+            )
+
+        return hear
+
+    def _run_one(self, item: dict, hear) -> None:
+        run_batch(
+            graph=self.graph,
+            prompts=[item["prompt"]],
+            lyrics=[item["lyrics"]] if item.get("lyrics") is not None else None,
+            node_map_overrides=self.node_map_overrides,
+            overrides=self.overrides,
+            # This prompt's own entry: the item is a one-prompt batch.
+            prompt_overrides=(
+                [self.prompt_overrides[item.get("slot", item["prompt_index"])]]
+                if self.prompt_overrides
+                else None
+            ),
+            client=self.client,
+            base_seed=item["seed"],
+            seed_strategy="fixed",
+            seed_scope="image",
+            images_per_prompt=1,
+            size=self.size,
+            output_dir=self.stage._new_run_dir(),
+            workflow_name=self.workflow_name,
+            on_event=hear,
+            continue_on_error=True,
+            should_stop=self.should_stop,
+        )
+
+
+def _render_setup(workflow_path, prompt_overrides, node_map_overrides, overrides, size, sweep):
+    """``(graph, batch_params, roles)`` for a render. The batch's settings are worked out up
+    front: images are held as each one lands, before the manifest exists."""
+    graph = without_unfilled_references(load_workflow(workflow_path), prompt_overrides)
+    batch_params = _batch_params(
+        graph, node_map_overrides, overrides, Path(workflow_path).name, size
+    )
+    if sweep:
+        # Which cell of a sweep every image of this render is: the gallery lays them out by it.
+        batch_params["sweep"] = sweep
+    return graph, batch_params, _source_roles(graph)
+
+
+def _made_from(source_renders, roles: dict, at: int | None) -> list[tuple[str, str]]:
+    """The renders prompt ``at`` started from, each with the role it played."""
+    if not source_renders or at is None or not 0 <= at < len(source_renders):
+        return []
+    return [
+        (render_id, roles.get(node, "source image"))
+        for node, render_id in source_renders[at].items()
+    ]
+
+
+def _failures(manifest: dict, prompts: list[str], lyrics) -> list[dict]:
+    """The run's failures, each with its text: the prompt list can be edited before a retry,
+    and the retry must render what actually failed."""
+    return [
+        {
+            **f,
+            "prompt": prompts[f["prompt_index"]],
+            **(
+                {"lyrics": lyrics[f["prompt_index"]]}
+                if lyrics and lyrics[f["prompt_index"]] is not None
+                else {}
+            ),
+        }
+        for f in manifest.get("failures", [])
+    ]

@@ -365,136 +365,108 @@ class RenderJobs:
 
     def _prepare(self, kind: str, body: BaseModel, *, dry: bool) -> dict:
         """What the render will make, read from the project as it is now."""
-        studio, comfy = self.studio, self.comfy
         if kind == "edit":
             return self._prepare_edit(body, dry=dry)
         if kind == "queue":
-            prompts = prompt_texts(studio)
-            if not prompts:
-                raise Invalid(
-                    "render.no_prompts", "there are no prompts to render; write some first"
-                )
-            comfy.resolve_workflow(body.workflow, studio.folder)
-            parse_size(body.size)
-            if body.images_per_prompt < 1:
-                raise Invalid(
-                    "render.images_per_prompt_too_small", "images_per_prompt must be at least 1"
-                )
-            if body.prompt_prefix:
-                prompts = [f"{body.prompt_prefix}, {p}" for p in prompts]
-            if body.prompt_suffix:
-                prompts = [f"{p}, {body.prompt_suffix}" for p in prompts]
-            return {"body": body, "prompts": prompts, "lyrics": _sung(prompt_lyrics(studio))}
-        if kind == "retry":
-            if not body.items:
-                raise Invalid("render.nothing_to_retry", "there is nothing to retry")
-            prompts = prompt_texts(studio)
-            lyrics = prompt_lyrics(studio)
-            items = []
-            for item in body.items:
-                # What failed is what is retried, even if the list was edited since.
-                failed = studio.generate.failed_item(item.prompt_index, item.image_index)
-                if failed is None:
-                    if not 0 <= item.prompt_index < len(prompts):
-                        raise Invalid(
-                            "render.prompt_gone",
-                            "prompt {number} is no longer in the list",
-                            number=item.prompt_index + 1,
-                        )
-                    failed = {
-                        "prompt": prompts[item.prompt_index],
-                        "lyrics": lyrics[item.prompt_index],
-                    }
-                items.append(
-                    {
-                        **item.model_dump(),
-                        "prompt": failed["prompt"],
-                        "lyrics": failed.get("lyrics"),
-                    }
-                )
-            plan = {
-                "workflow": body.workflow,
-                "size": body.size,
-                "node_map": body.node_map,
-                "overrides": body.overrides,
-                "sources": body.sources,
-                "snap": body.snap,
-            }
-            # What failed is retried as the cell it was a part of.
-            if studio.generate.last_sweep():
-                plan["sweep"] = studio.generate.last_sweep()
-        elif kind == "more":
-            source = studio.generate.image(body.image_id)
-            if source.get("prompt_index") is None or not source.get("prompt"):
-                raise Invalid(
-                    "render.no_prompt_known", "this image does not say which prompt made it"
-                )
-            recipe = reused_recipe(studio, comfy, [source["prompt_index"]])
-            base = secrets.randbelow(SEED_LIMIT - body.count)
-            items = [
-                {
-                    "prompt_index": source["prompt_index"],
-                    "image_index": MORE_IMAGE_INDEX + k,
-                    "seed": base + k,
-                    "prompt": source["prompt"],
-                    "lyrics": source.get("lyrics"),
-                    "from_id": source["id"],
-                }
-                for k in range(body.count)
-            ]
-            plan = _plan_of(recipe)
-        elif kind == "prompts":
-            prompts = prompt_texts(studio)
-            lyrics = prompt_lyrics(studio)
-            wanted = sorted(set(body.indices))
-            recipe = reused_recipe(studio, comfy, wanted)
-            for index in wanted:
-                if not 0 <= index < len(prompts):
-                    raise Invalid(
-                        "render.prompt_not_listed",
-                        "prompt {number} is not in the list",
-                        number=index + 1,
-                    )
-            if body.text is not None and (len(wanted) != 1 or not body.text.strip()):
-                raise Invalid(
-                    "render.text_for_one", "text replaces the words of exactly one prompt"
-                )
-            spread = len(wanted) * body.count
-            if body.seed is not None and body.seed + spread > SEED_LIMIT:
-                # Each image takes the next seed, so the last one must still fit a seed's range.
-                raise Invalid(
-                    "render.seed_too_high",
-                    "seed is too high for {count} {things}; the highest is {highest}",
-                    count=spread,
-                    things="images",
-                    highest=SEED_LIMIT - spread,
-                )
-            base = body.seed if body.seed is not None else secrets.randbelow(SEED_LIMIT - spread)
-            items = [
-                {
-                    "prompt_index": index,
-                    "image_index": MORE_IMAGE_INDEX + k,
-                    "seed": base + at * body.count + k,
-                    "prompt": body.text.strip() if body.text is not None else prompts[index],
-                    "lyrics": lyrics[index],
-                }
-                for at, index in enumerate(wanted)
-                for k in range(body.count)
-            ]
-            plan = _plan_of(recipe)
-        else:  # items
-            items = [item.model_dump() for item in body.items]
-            plan = {
-                "workflow": body.workflow,
-                "size": body.size,
-                "node_map": body.node_map,
-                "overrides": body.overrides,
-                "sources": body.sources,
-                "snap": body.snap,
-            }
-        comfy.resolve_workflow(plan["workflow"], studio.folder)
+            return self._prepare_queue(body)
+        readers = {
+            "retry": self._retry_items,
+            "more": self._more_items,
+            "prompts": self._prompt_items,
+        }
+        items, plan = readers.get(kind, _given_items)(body)
+        self.comfy.resolve_workflow(plan["workflow"], self.studio.folder)
         parse_size(plan.get("size"))
         return {"items": items, "plan": plan, "kind": kind}
+
+    def _prepare_queue(self, body: BaseModel) -> dict:
+        """Every prompt of the list, with the run's prefix and suffix."""
+        studio = self.studio
+        prompts = prompt_texts(studio)
+        if not prompts:
+            raise Invalid("render.no_prompts", "there are no prompts to render; write some first")
+        self.comfy.resolve_workflow(body.workflow, studio.folder)
+        parse_size(body.size)
+        if body.images_per_prompt < 1:
+            raise Invalid(
+                "render.images_per_prompt_too_small", "images_per_prompt must be at least 1"
+            )
+        if body.prompt_prefix:
+            prompts = [f"{body.prompt_prefix}, {p}" for p in prompts]
+        if body.prompt_suffix:
+            prompts = [f"{p}, {body.prompt_suffix}" for p in prompts]
+        return {"body": body, "prompts": prompts, "lyrics": _sung(prompt_lyrics(studio))}
+
+    def _retry_items(self, body: BaseModel) -> tuple[list[dict], dict]:
+        """The failed images asked for, each with the text that failed, even if the list was
+        edited since; retried as the sweep cell it was a part of."""
+        studio = self.studio
+        if not body.items:
+            raise Invalid("render.nothing_to_retry", "there is nothing to retry")
+        prompts = prompt_texts(studio)
+        lyrics = prompt_lyrics(studio)
+        items = []
+        for item in body.items:
+            failed = studio.generate.failed_item(item.prompt_index, item.image_index)
+            if failed is None:
+                if not 0 <= item.prompt_index < len(prompts):
+                    raise Invalid(
+                        "render.prompt_gone",
+                        "prompt {number} is no longer in the list",
+                        number=item.prompt_index + 1,
+                    )
+                failed = {"prompt": prompts[item.prompt_index], "lyrics": lyrics[item.prompt_index]}
+            items.append(
+                {**item.model_dump(), "prompt": failed["prompt"], "lyrics": failed.get("lyrics")}
+            )
+        plan = _body_plan(body)
+        if studio.generate.last_sweep():
+            plan["sweep"] = studio.generate.last_sweep()
+        return items, plan
+
+    def _more_items(self, body: BaseModel) -> tuple[list[dict], dict]:
+        """More like one image: its prompt again at new seeds, rendered the way it was."""
+        studio = self.studio
+        source = studio.generate.image(body.image_id)
+        if source.get("prompt_index") is None or not source.get("prompt"):
+            raise Invalid("render.no_prompt_known", "this image does not say which prompt made it")
+        recipe = reused_recipe(studio, self.comfy, [source["prompt_index"]])
+        base = secrets.randbelow(SEED_LIMIT - body.count)
+        items = [
+            {
+                "prompt_index": source["prompt_index"],
+                "image_index": MORE_IMAGE_INDEX + k,
+                "seed": base + k,
+                "prompt": source["prompt"],
+                "lyrics": source.get("lyrics"),
+                "from_id": source["id"],
+            }
+            for k in range(body.count)
+        ]
+        return items, _plan_of(recipe)
+
+    def _prompt_items(self, body: BaseModel) -> tuple[list[dict], dict]:
+        """``count`` more of each prompt asked for, each image taking the next seed."""
+        studio = self.studio
+        prompts = prompt_texts(studio)
+        lyrics = prompt_lyrics(studio)
+        wanted = sorted(set(body.indices))
+        recipe = reused_recipe(studio, self.comfy, wanted)
+        _check_prompts_body(body, wanted, len(prompts))
+        spread = len(wanted) * body.count
+        base = body.seed if body.seed is not None else secrets.randbelow(SEED_LIMIT - spread)
+        items = [
+            {
+                "prompt_index": index,
+                "image_index": MORE_IMAGE_INDEX + k,
+                "seed": base + at * body.count + k,
+                "prompt": body.text.strip() if body.text is not None else prompts[index],
+                "lyrics": lyrics[index],
+            }
+            for at, index in enumerate(wanted)
+            for k in range(body.count)
+        ]
+        return items, _plan_of(recipe)
 
     def _run_queue(self, entry_id: str, prepared: dict, keep) -> dict:
         studio, comfy, board = self.studio, self.comfy, self.board
@@ -522,40 +494,8 @@ class RenderJobs:
             job.attach(getattr(client, "interrupt", None))
             # One item per generation, all queued up front so the page can lay out every
             # prompt's tiles before the first image exists.
-            job.set_items(
-                [
-                    {
-                        "index": p * per + i,
-                        "prompt_index": p,
-                        "image_index": i,
-                        "status": "queued",
-                        "step": None,
-                        "steps": None,
-                        "node": None,
-                        "image_id": None,
-                        "error": None,
-                        "seed": seeds[p][i],
-                        "prompt": prompts[p],
-                        **({"lyrics": prepared["lyrics"][p]} if prepared["lyrics"] else {}),
-                    }
-                    for p in range(len(prompts))
-                    for i in range(per)
-                ]
-            )
-            keep(
-                plan={
-                    "workflow": body.workflow,
-                    "size": body.size,
-                    "node_map": body.node_map,
-                    "overrides": body.overrides,
-                    "sources": body.sources,
-                    "images_per_prompt": per,
-                    **({"character": body.character} if body.character else {}),
-                    **({"snap": body.snap} if body.snap else {}),
-                    **({"sweep": body.sweep} if body.sweep else {}),
-                },
-                items=job.items(),
-            )
+            job.set_items(_queued_items(prompts, prepared["lyrics"], seeds, per))
+            keep(plan=_queue_plan(body), items=job.items())
             result = studio.generate.queue(
                 client,
                 workflow_path=workflow_path,
@@ -570,17 +510,7 @@ class RenderJobs:
                 overrides=body.overrides,
                 prompt_overrides=prompt_overrides,
                 # "More like this" later renders the way this run did.
-                recipe={
-                    "workflow": body.workflow,
-                    "size": body.size,
-                    "node_map": body.node_map,
-                    "overrides": body.overrides,
-                    "sources": body.sources,
-                    "images_per_prompt": per,
-                    **({"character": body.character} if body.character else {}),
-                    **({"palette": body.palette} if body.palette else {}),
-                    **({"snap": body.snap} if body.snap else {}),
-                },
+                recipe=_queue_recipe(body),
                 source_renders=source_ids(body.sources, len(prompts)),
                 sweep=body.sweep,
                 on_progress=lambda done, total: job.counts(done, total),
@@ -622,55 +552,26 @@ class RenderJobs:
             raise Invalid("render.edit_nothing_sent", "send a set and its frames, or images")
         if body.images is not None:
             return self._prepare_pictures(body, wanted, dry=dry)
-        try:
-            files = studio.frame_files(body.set)
-        except KeyError:
-            raise Invalid(
-                "render.no_such_set", "there is no frame set {set}", set=body.set
-            ) from None
-        frames = list(dict.fromkeys(body.frames))
-        outside = [i for i in frames if not 0 <= i < len(files)]
-        if outside:
-            raise Invalid(
-                "render.no_such_frame",
-                "{set} has {count} frames; there is no frame {number}",
-                set=body.set,
-                count=len(files),
-                number=outside[0] + 1,
-            )
+        files, frames = self._edit_frames(body)
         parse_size(body.size)
-        if body.seed is not None and body.seed + body.seeds > SEED_LIMIT:
-            raise Invalid(
-                "render.seed_too_high",
-                "seed is too high for {count} {things}; the highest is {highest}",
-                count=body.seeds,
-                things="seeds",
-                highest=SEED_LIMIT - body.seeds,
-            )
+        _check_edit_seeds(body)
         if dry:
             return {}
         refs = []
         for index in frames:
             stored = store_reference(studio.folder, files[index].read_bytes(), files[index].suffix)
             refs.append("ref:" + stored.split("/", 1)[1])
-        base = body.seed if body.seed is not None else secrets.randbelow(SEED_LIMIT - body.seeds)
         instruction = body.instruction.strip()
-        items = [
-            {
-                "prompt_index": None,
-                "image_index": at * body.seeds + k,
-                "slot": at,
-                "seed": base + k,
-                "prompt": instruction,
-                "hold": {
-                    "label": body.label or f"{body.set} · frame {index + 1} · edited",
-                    **({"tags": list(body.tags)} if body.tags else {}),
-                    "edit": {"set": body.set, "frame": index, "instruction": instruction},
-                },
-            }
-            for at, index in enumerate(frames)
-            for k in range(body.seeds)
-        ]
+        items = _edit_items(
+            body,
+            [
+                (
+                    f"{body.set} · frame {index + 1} · edited",
+                    {"set": body.set, "frame": index, "instruction": instruction},
+                )
+                for index in frames
+            ],
+        )
         colors = extract(files[frames[0]], body.snap) if body.snap else None
         return {
             "items": items,
@@ -698,17 +599,9 @@ class RenderJobs:
                     "render.not_held", "{id} is not a picture held in this project", id=image_id
                 ) from None
         parse_size(body.size)
-        if body.seed is not None and body.seed + body.seeds > SEED_LIMIT:
-            raise Invalid(
-                "render.seed_too_high",
-                "seed is too high for {count} {things}; the highest is {highest}",
-                count=body.seeds,
-                things="seeds",
-                highest=SEED_LIMIT - body.seeds,
-            )
+        _check_edit_seeds(body)
         if dry:
             return {}
-        base = body.seed if body.seed is not None else secrets.randbelow(SEED_LIMIT - body.seeds)
         instruction = body.instruction.strip()
 
         # A render is named by its own label (a picture held with one), else by its prompt's.
@@ -722,22 +615,16 @@ class RenderJobs:
             label = image.get("label") or labels.get(image.get("prompt") or "") or ""
             return f"{label} · edited" if label else "edited"
 
-        items = [
-            {
-                "prompt_index": None,
-                "image_index": at * body.seeds + k,
-                "slot": at,
-                "seed": base + k,
-                "prompt": instruction,
-                "hold": {
-                    "label": body.label or edited(image_id),
-                    **({"tags": list(body.tags)} if body.tags else {}),
-                    "edit": {"image": image_id, "instruction": instruction},
-                },
-            }
-            for at, image_id in enumerate(images)
-            for k in range(body.seeds)
-        ]
+        items = _edit_items(
+            body,
+            [
+                (
+                    None if body.label else edited(image_id),
+                    {"image": image_id, "instruction": instruction},
+                )
+                for image_id in images
+            ],
+        )
         colors = None
         if body.snap:
             colors = extract(studio.generate.source_file(images[0]), body.snap)
@@ -766,40 +653,23 @@ class RenderJobs:
         prompt_overrides = studio.generate.use_sources(
             client, workflow_path, plan["sources"], prepared["frames"]
         )
-        overrides = {node: dict(values) for node, values in (body.overrides or {}).items()}
-        enhancer = prompt_enhancer(workflow_path) if body.skip_enhancer else None
-        if enhancer:
-            overrides.setdefault(enhancer["node"], {}).update(
-                {
-                    enhancer["widget"]: enhancer["bypass"],
-                    enhancer["text"]: body.instruction.strip(),
-                }
-            )
-        overrides = overrides or None
+        overrides = _edit_overrides(body, workflow_path)
         job = board.job(entry_id, "editing", total=len(items))
         try:
             job.phase("editing")
             job.attach(getattr(client, "interrupt", None))
             job.set_items(
                 [
-                    {
-                        "index": at,
-                        "prompt_index": None,
-                        "image_index": item["image_index"],
-                        "status": "queued",
-                        "step": None,
-                        "steps": None,
-                        "node": None,
-                        "image_id": None,
-                        "error": None,
-                        "seed": item["seed"],
-                        "prompt": item["prompt"],
+                    _job_row(
+                        at,
+                        None,
+                        item,
                         **(
                             {"frame": item["hold"]["edit"]["frame"]}
                             if "frame" in item["hold"]["edit"]
                             else {}
                         ),
-                    }
+                    )
                     for at, item in enumerate(items)
                 ]
             )
@@ -824,15 +694,7 @@ class RenderJobs:
             if body.set is not None:
                 # Pictures are linked as they are held (`source_renders`); frames of a set here.
                 self._link_edits(body.set, made)
-            if made:
-                studio.events.record(
-                    Rendered(
-                        count=len(made),
-                        seed=items[0]["seed"],
-                        workflow=plan["workflow"],
-                        image_ids=made,
-                    )
-                )
+            self._record(made, items[0]["seed"], plan["workflow"])
             return result
         finally:
             job.done()
@@ -850,6 +712,35 @@ class RenderJobs:
                 )
             except (KeyError, OSError):
                 continue  # the history is a record beside the image; the image stands without it
+
+    def _edit_frames(self, body: EditBody) -> tuple[list[Path], list[int]]:
+        """The set's frame files and the frames asked for, each once; refused when the set or a
+        frame is not there."""
+        try:
+            files = self.studio.frame_files(body.set)
+        except KeyError:
+            raise Invalid(
+                "render.no_such_set", "there is no frame set {set}", set=body.set
+            ) from None
+        frames = list(dict.fromkeys(body.frames))
+        outside = [i for i in frames if not 0 <= i < len(files)]
+        if outside:
+            raise Invalid(
+                "render.no_such_frame",
+                "{set} has {count} frames; there is no frame {number}",
+                set=body.set,
+                count=len(files),
+                number=outside[0] + 1,
+            )
+        return files, frames
+
+    def _record(self, image_ids: list[str], seed: int, workflow: str) -> None:
+        """A row in the activity log for what a render made; one that made nothing (failed again,
+        or stopped) is worth no row."""
+        if image_ids:
+            self.studio.events.record(
+                Rendered(count=len(image_ids), seed=seed, workflow=workflow, image_ids=image_ids)
+            )
 
     def _snap(self, colors: list[str] | None, image_ids: list[str]) -> None:
         """Move the pictures a render made to the palette, when it asked for that."""
@@ -882,21 +773,13 @@ class RenderJobs:
             job.attach(getattr(client, "interrupt", None))
             job.set_items(
                 [
-                    {
-                        "index": at,
-                        "prompt_index": item["prompt_index"],
-                        "image_index": item["image_index"],
-                        "status": "queued",
-                        "step": None,
-                        "steps": None,
-                        "node": None,
-                        "image_id": None,
-                        "error": None,
-                        "seed": item["seed"],
-                        "prompt": item["prompt"],
-                        "lyrics": item.get("lyrics"),
-                        "from_id": item.get("from_id"),
-                    }
+                    _job_row(
+                        at,
+                        item["prompt_index"],
+                        item,
+                        lyrics=item.get("lyrics"),
+                        from_id=item.get("from_id"),
+                    )
                     for at, item in enumerate(items)
                 ]
             )
@@ -909,14 +792,7 @@ class RenderJobs:
                 node_map_overrides=plan.get("node_map"),
                 overrides=plan.get("overrides"),
                 prompt_overrides=prompt_overrides,
-                recipe={
-                    "workflow": workflow,
-                    "size": plan.get("size"),
-                    "node_map": plan.get("node_map"),
-                    "overrides": plan.get("overrides"),
-                    "sources": sources,
-                    **({"snap": plan["snap"]} if plan.get("snap") else {}),
-                },
+                recipe=_items_recipe(plan),
                 source_renders=source_ids(sources, count),
                 sweep=plan.get("sweep"),
                 on_progress=lambda done, total: job.counts(done, total),
@@ -925,16 +801,7 @@ class RenderJobs:
                 gate=job.gate,
             )
             self._snap(plan.get("snap"), result["run_image_ids"])
-            # A render that failed again (or was stopped) made nothing worth a row.
-            if result["run_image_ids"]:
-                studio.events.record(
-                    Rendered(
-                        count=len(result["run_image_ids"]),
-                        seed=items[0]["seed"],
-                        workflow=workflow,
-                        image_ids=result["run_image_ids"],
-                    )
-                )
+            self._record(result["run_image_ids"], items[0]["seed"], workflow)
             return result
         finally:
             job.done()
@@ -944,4 +811,171 @@ def _plan_of(recipe: dict) -> dict:
     return {
         key: recipe.get(key)
         for key in ("workflow", "size", "node_map", "overrides", "sources", "snap")
+    }
+
+
+def _body_plan(body: BaseModel) -> dict:
+    """The plan a request names itself: its workflow, size, nodes, overrides and sources."""
+    return {
+        "workflow": body.workflow,
+        "size": body.size,
+        "node_map": body.node_map,
+        "overrides": body.overrides,
+        "sources": body.sources,
+        "snap": body.snap,
+    }
+
+
+def _given_items(body: BaseModel) -> tuple[list[dict], dict]:
+    """The items a request lists, rendered by the plan it names."""
+    return [item.model_dump() for item in body.items], _body_plan(body)
+
+
+def _check_prompts_body(body: BaseModel, wanted: list[int], prompt_count: int) -> None:
+    """Every prompt asked for is listed, a text replaces exactly one, and the last image's
+    seed (each takes the next) still fits a seed's range."""
+    for index in wanted:
+        if not 0 <= index < prompt_count:
+            raise Invalid(
+                "render.prompt_not_listed", "prompt {number} is not in the list", number=index + 1
+            )
+    if body.text is not None and (len(wanted) != 1 or not body.text.strip()):
+        raise Invalid("render.text_for_one", "text replaces the words of exactly one prompt")
+    spread = len(wanted) * body.count
+    if body.seed is not None and body.seed + spread > SEED_LIMIT:
+        raise Invalid(
+            "render.seed_too_high",
+            "seed is too high for {count} {things}; the highest is {highest}",
+            count=spread,
+            things="images",
+            highest=SEED_LIMIT - spread,
+        )
+
+
+def _queued_items(prompts: list[str], lyrics, seeds, per: int) -> list[dict]:
+    """One item per generation, all queued up front so the page can lay out every prompt's
+    tiles before the first image exists."""
+    return [
+        {
+            "index": p * per + i,
+            "prompt_index": p,
+            "image_index": i,
+            "status": "queued",
+            "step": None,
+            "steps": None,
+            "node": None,
+            "image_id": None,
+            "error": None,
+            "seed": seeds[p][i],
+            "prompt": prompts[p],
+            **({"lyrics": lyrics[p]} if lyrics else {}),
+        }
+        for p in range(len(prompts))
+        for i in range(per)
+    ]
+
+
+def _queue_common(body: BaseModel) -> dict:
+    return {
+        "workflow": body.workflow,
+        "size": body.size,
+        "node_map": body.node_map,
+        "overrides": body.overrides,
+        "sources": body.sources,
+        "images_per_prompt": body.images_per_prompt,
+        **({"character": body.character} if body.character else {}),
+    }
+
+
+def _queue_plan(body: BaseModel) -> dict:
+    """What a queued render keeps of how it runs, so an interrupted one can resume."""
+    return {
+        **_queue_common(body),
+        **({"snap": body.snap} if body.snap else {}),
+        **({"sweep": body.sweep} if body.sweep else {}),
+    }
+
+
+def _queue_recipe(body: BaseModel) -> dict:
+    """The project's recipe after a queued render: how "more like this" renders later."""
+    return {
+        **_queue_common(body),
+        **({"palette": body.palette} if body.palette else {}),
+        **({"snap": body.snap} if body.snap else {}),
+    }
+
+
+def _check_edit_seeds(body: EditBody) -> None:
+    """Each seed of an edit takes the next, so the last one must still fit a seed's range."""
+    if body.seed is not None and body.seed + body.seeds > SEED_LIMIT:
+        raise Invalid(
+            "render.seed_too_high",
+            "seed is too high for {count} {things}; the highest is {highest}",
+            count=body.seeds,
+            things="seeds",
+            highest=SEED_LIMIT - body.seeds,
+        )
+
+
+def _edit_items(body: EditBody, pictures: list[tuple[str | None, dict]]) -> list[dict]:
+    """One exact image per picture and seed, held under no prompt: each picture is
+    ``(the name its edits get, its edit)``, and ``body.label`` names them all when given."""
+    base = body.seed if body.seed is not None else secrets.randbelow(SEED_LIMIT - body.seeds)
+    return [
+        {
+            "prompt_index": None,
+            "image_index": at * body.seeds + k,
+            "slot": at,
+            "seed": base + k,
+            "prompt": edit["instruction"],
+            "hold": {
+                "label": body.label or name,
+                **({"tags": list(body.tags)} if body.tags else {}),
+                "edit": edit,
+            },
+        }
+        for at, (name, edit) in enumerate(pictures)
+        for k in range(body.seeds)
+    ]
+
+
+def _edit_overrides(body: EditBody, workflow_path: Path) -> dict | None:
+    """The body's overrides, and the prompt enhancer bypassed with the instruction as its text
+    when the edit asks to skip it."""
+    overrides = {node: dict(values) for node, values in (body.overrides or {}).items()}
+    enhancer = prompt_enhancer(workflow_path) if body.skip_enhancer else None
+    if enhancer:
+        overrides.setdefault(enhancer["node"], {}).update(
+            {enhancer["widget"]: enhancer["bypass"], enhancer["text"]: body.instruction.strip()}
+        )
+    return overrides or None
+
+
+def _job_row(index: int, prompt_index: int | None, item: dict, **extra) -> dict:
+    """A job's row for an item, queued before it starts."""
+    return {
+        "index": index,
+        "prompt_index": prompt_index,
+        "image_index": item["image_index"],
+        "status": "queued",
+        "step": None,
+        "steps": None,
+        "node": None,
+        "image_id": None,
+        "error": None,
+        "seed": item["seed"],
+        "prompt": item["prompt"],
+        **extra,
+    }
+
+
+def _items_recipe(plan: dict) -> dict:
+    """The project's recipe after a render of items: how "more like this" renders later."""
+    return {
+        "workflow": plan["workflow"],
+        "size": plan.get("size"),
+        "node_map": plan.get("node_map"),
+        "overrides": plan.get("overrides"),
+        "sources": plan.get("sources"),
+        **({"snap": plan["snap"]} if plan.get("snap") else {}),
     }
