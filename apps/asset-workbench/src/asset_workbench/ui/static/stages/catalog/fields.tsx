@@ -8,10 +8,10 @@ import { SelectBox } from "../../ui/select.js";
 import { PRIORITIES, STATUS_OPTIONS } from "../../shared/catalog_status.js";
 import { IconChecklist, IconPlus } from "../../ui/icons.js";
 import { EmptyState } from "../../ui/empty.js";
-import { plural } from "../../lib/format.js";
 import { RemoveDialog } from "../../shared/remove_dialog.js";
 import { TextArea } from "../../ui/fields.js";
 import { TagEditor } from "../../shared/tag_editor.js";
+import { t, tn } from "../../lib/i18n.js";
 
 type FieldProps = { label?: ComponentChildren; hint?: string; as?: "div" | "label"; children?: ComponentChildren };
 
@@ -28,8 +28,8 @@ type StatusFieldProps = { value: string; onChange: (status: string) => void; non
 // `none` adds a first option for no status of its own (an asset falls back to its type's).
 export function StatusField({ value, onChange, none = null }: StatusFieldProps): JSX.Element {
   return (
-    <Field label="status">
-      <SelectBox label="status" value={value} placeholder={none || undefined}
+    <Field label={t("status")}>
+      <SelectBox label={t("status")} value={value} placeholder={none || undefined}
         options={none ? [{ value: "", label: none }, ...STATUS_OPTIONS] : STATUS_OPTIONS}
         onChange={(e) => onChange(e.currentTarget.value)} /></Field>
   );
@@ -39,8 +39,8 @@ type PriorityFieldProps = { value: string; onChange: (priority: string) => void;
 
 export function PriorityField({ value, onChange, wide = false }: PriorityFieldProps): JSX.Element {
   return (
-    <Field label="priority">
-      <Segmented wide={wide} label="priority" value={value} onChange={onChange} options={PRIORITIES.map((p) => [p.id, p.label])} /></Field>
+    <Field label={t("priority")}>
+      <Segmented wide={wide} label={t("priority")} value={value} onChange={onChange} options={PRIORITIES.map((p) => [p.id, p.label])} /></Field>
   );
 }
 
@@ -66,43 +66,46 @@ export function TagsField({ tags, onChange, clean = (tag) => tag }: TagsFieldPro
   );
 }
 
-type ConfirmButtonProps = { what?: string; used?: string; also?: string; onConfirm: () => unknown };
+type ConfirmButtonProps = { what?: string; kind?: string; used?: string; also?: string; onConfirm: () => unknown };
 
 const sentence = (words: string): string => (words ? words[0].toUpperCase() + words.slice(1) + "." : "");
 
 // remove… for a catalog item (canvas 2026-10-23, 4A): red text at the start of a drawer's foot or
 // after a form's save and cancel, asking with the shared RemoveDialog (canvas 2026-10-24, 1A).
-// `what` names it in the question ("this character") and without its "this" is the button's
-// ("remove character"); `used` says what uses it and `also` what goes with it.
-export function ConfirmButton({ what = "this", used = "", also = "", onConfirm }: ConfirmButtonProps): JSX.Element {
+// `what` names it in the question ("this character") and `kind` on the button ("remove character";
+// without one, `what` less its "this"); `used` says what uses it and `also` what goes with it.
+export function ConfirmButton({ what = "this", kind, used = "", also = "", onConfirm }: ConfirmButtonProps): JSX.Element {
   const [isAsking, setAsking] = useState(false);
   const stays = [sentence(used), sentence(also)].filter(Boolean).join(" ");
   return (
     <>
-      <button type="button" class="btn text remove" onClick={() => setAsking(true)}>remove…</button>
-      {isAsking && <RemoveDialog what={what} kind={what.replace(/^(this|the) /, "")} stays={stays || undefined}
+      <button type="button" class="btn text remove" onClick={() => setAsking(true)}>{t("remove…")}</button>
+      {isAsking && <RemoveDialog what={what} kind={kind ?? what.replace(/^(this|the) /, "")} stays={stays || undefined}
         onConfirm={onConfirm} onClose={() => setAsking(false)} />}
     </>
   );
 }
 
+// A count and how it is said, for usedBy: `say(n)` is its tn().
+export const counted = (count: number, say: (n: number) => string): readonly [number, string] => [count, say(count)];
+
 // What uses a catalog item, as the confirm says it ("3 animations use it"), or "" when nothing
-// does: `counts` is [[n, noun], ...].
+// does: `counts` is [[n, "{n} thing" said for n], ...].
 export function usedBy(counts: ReadonlyArray<readonly [number, string]>): string {
   const some = counts.filter(([count]) => count > 0);
   if (some.length === 0) return "";
-  const isOne = some.length === 1 && some[0][0] === 1;
-  return `${some.map(([count, noun]) => plural(count, noun)).join(" and ")} ${isOne ? "uses" : "use"} it`;
+  const things = some.map(([, words]) => words).join(" " + t("and") + " ");
+  return some.length === 1 && some[0][0] === 1 ? t("{things} uses it", { things }) : t("{things} use it", { things });
 }
 
 type FormActionsProps = { canSave?: boolean; saveLabel?: string; onSave: () => unknown; onCancel: () => void; children?: ComponentChildren };
 
 // Save and cancel under an inline form; `children` (its delete) after them.
-export function FormActions({ canSave = true, saveLabel = "save", onSave, onCancel, children }: FormActionsProps): JSX.Element {
+export function FormActions({ canSave = true, saveLabel, onSave, onCancel, children }: FormActionsProps): JSX.Element {
   return (
     <div class="cat-row">
-      <button type="button" class="btn filled" disabled={!canSave} onClick={onSave}>{saveLabel}</button>
-      <button type="button" class="btn text" onClick={onCancel}>cancel</button>
+      <button type="button" class="btn filled" disabled={!canSave} onClick={onSave}>{saveLabel ?? t("save")}</button>
+      <button type="button" class="btn text" onClick={onCancel}>{t("cancel")}</button>
       {children}
     </div>
   );
@@ -115,6 +118,7 @@ type EditableListProps<Item extends { id: string }, Extra> = {
   title: ComponentChildren;
   hint: ComponentChildren;
   add: string;
+  none: string;
   items: ReadonlyArray<Item>;
   empty?: ComponentChildren;
   Form: (props: ListFormProps<Item, Extra>) => JSX.Element;
@@ -129,7 +133,7 @@ type EditableListProps<Item extends { id: string }, Extra> = {
 // `formProps`), with "+ add" opening an empty one on top. `line(item, i)` is a row's text, `tools(item, i)`
 // what sits before its edit button; `actions` go before the add button, `children` under the head.
 export function EditableList<Item extends { id: string }, Extra>({
-  title, hint, add, items, empty = null, Form, formProps, line, tools = null, actions = null, children,
+  title, hint, add, none, items, empty = null, Form, formProps, line, tools = null, actions = null, children,
 }: EditableListProps<Item, Extra>): JSX.Element {
   const [editing, setEditing] = useState<string | null>(null);
   const done = () => setEditing(null);
@@ -147,10 +151,10 @@ export function EditableList<Item extends { id: string }, Extra>({
               <span>{line(item, i)}</span>
               <span class="grow"></span>
               {tools && tools(item, i)}
-              <button type="button" class="btn text small" onClick={() => setEditing(item.id)}>edit</button>
+              <button type="button" class="btn text small" onClick={() => setEditing(item.id)}>{t("edit")}</button>
             </div>
           ))}
-        {items.length === 0 && editing !== "new" && empty && <EmptyState inline icon={IconChecklist} title={`no ${add}s yet`}>{empty}</EmptyState>}
+        {items.length === 0 && editing !== "new" && empty && <EmptyState inline icon={IconChecklist} title={none}>{empty}</EmptyState>}
       </div>
     </section>
   );

@@ -167,7 +167,7 @@ function CheckTable({ lines, type, onSetFromFile }: CheckTableProps): JSX.Elemen
     <table class="disk-table lineup-table" aria-label={t("heights and pace")}>
       <thead><tr>
         <th>{t("character")}</th><th class="num">{t("stands")}</th><th class="num">{t("set")}</th>
-        <th class="num">fps</th><th class="num">{t("frames")}</th><th aria-label={t("set from file")}></th>
+        <th class="num">{t("fps")}</th><th class="num">{t("frames")}</th><th aria-label={t("set from file")}></th>
       </tr></thead>
       <tbody>
         {lines.map((line) => <tr key={line.character.id}>

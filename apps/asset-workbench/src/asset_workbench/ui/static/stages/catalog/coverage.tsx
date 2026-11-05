@@ -17,6 +17,7 @@ import { Chip } from "../../ui/chip.js";
 import { EmptyState, GoTo, NoMatch } from "../../ui/empty.js";
 import { PageHead } from "../../ui/page_head.js";
 import type { AnimType, CatalogAnimation, CatalogContext, CatalogDrawer, Character, CoverageMatrix } from "./state.js";
+import { t } from "../../lib/i18n.js";
 
 type CoverageRow = Schema<"CoverageRow">;
 type Filters = { role: string; isMustOnly: boolean; isHidingDone: boolean };
@@ -44,29 +45,27 @@ export function CoverageTab({ data, matrix, open, onGo }: CoverageTabProps): JSX
   const rows = matrix.rows.filter((row) => isShown(row, characters.get(row.character_id), { role, isMustOnly, isHidingDone }));
   if (data.characters.length === 0) {
     return (
-      <div class="cat-page"><EmptyState icon={IconPlus} title="no characters yet"
-        action={<button type="button" class="btn filled" onClick={() => onGo("characters")}>add a character</button>}>Add
-        the characters the game needs, say what each should have, and see which animations an artist still owes you.</EmptyState></div>
+      <div class="cat-page"><EmptyState icon={IconPlus} title={t("no characters yet")}
+        action={<button type="button" class="btn filled" onClick={() => onGo("characters")}>{t("add a character")}</button>}>{t("Add the characters the game needs, say what each should have, and see which animations an artist still owes you.")}</EmptyState></div>
     );
   }
   return (
     <div class="cat-page">
-      <PageHead title="coverage" hint="which animations each character has, and which it lacks">
-        <Segmented label="role" value={role} onChange={setRole} options={["all", ...ROLES].map((name) => [name, name])} />
-        <Chip on={isMustOnly} onClick={() => setMustOnly(!isMustOnly)}>must only</Chip>
-        <Chip on={isHidingDone} onClick={() => setHidingDone(!isHidingDone)}>hide complete</Chip>
+      <PageHead title={t("coverage")} hint={t("which animations each character has, and which it lacks")}>
+        <Segmented label={t("role")} value={role} onChange={setRole} options={["all", ...ROLES].map((name) => [name, name])} />
+        <Chip on={isMustOnly} onClick={() => setMustOnly(!isMustOnly)}>{t("must only")}</Chip>
+        <Chip on={isHidingDone} onClick={() => setHidingDone(!isHidingDone)}>{t("hide complete")}</Chip>
         <span class="grow"></span>
         <MenuButton className="cat-export-menu" label={<>export <IconChevronDown size="sm" /></>}
-          title="hand the catalog on: a list for an artist, or the sheets for the game"
+          title={t("hand the catalog on: a list for an artist, or the sheets for the game")}
           items={[
-            { id: "hand-off", label: "hand-off markdown…", desc: "what is still to do, for an artist" },
-            { id: "game", label: "game assets…", desc: "approved sheets, into the game's folder" },
+            { id: "hand-off", label: t("hand-off markdown…"), desc: t("what is still to do, for an artist") },
+            { id: "game", label: t("game assets…"), desc: t("approved sheets, into the game's folder") },
           ]}
           onPick={setExporting} />
       </PageHead>
       {matrix.anim_types.length === 0
-        ? <EmptyState inline needs title="needs a template" action={<GoTo href="#/catalog/characters">characters</GoTo>}>Give
-            a character a template, or any animation, in characters.</EmptyState>
+        ? <EmptyState inline needs title={t("needs a template")} action={<GoTo href="#/catalog/characters">{t("characters")}</GoTo>}>{t("Give a character a template, or any animation, in characters.")}</EmptyState>
         : <Matrix matrix={matrix} rows={rows} characters={characters} slotRows={new Map(data.animations.map((a) => [a.id, a]))} byId={byId} open={open}
             onClear={() => { setRole("all"); setMustOnly(false); setHidingDone(false); }} />}
       {exporting === "hand-off" && <ExportCatalog data={data} onClose={() => setExporting(null)} />}
@@ -91,24 +90,24 @@ function Matrix({ matrix, rows, characters, slotRows, byId, open, onClear }: Mat
   const grid = `grid-template-columns: 250px repeat(${columns.length}, minmax(0, 1fr)) 150px; min-width: ${250 + columns.length * 112 + 190}px`;
   return (
     <>
-      <div class="cat-mx-wrap"><div class="cat-mx" role="table" aria-label="coverage">
+      <div class="cat-mx-wrap"><div class="cat-mx" role="table" aria-label={t("coverage")}>
         <div class="cat-r head" role="row" style={grid}>
-          <span role="columnheader">character</span>
+          <span role="columnheader">{t("character")}</span>
           {columns.map((a) => <span key={a.id} role="columnheader" title={a.category}>{a.name}</span>)}
-          <span role="columnheader">done</span>
+          <span role="columnheader">{t("done")}</span>
         </div>
         {rows.map((row) => {
           const character = characters.get(row.character_id) as Character; // every row of the matrix is a character's
           return <MatrixRow key={row.character_id} row={row} character={character} columns={columns} grid={grid} slotRows={slotRows} byId={byId} open={open} />;
         })}
       </div></div>
-      {rows.length === 0 && <NoMatch inline title="no character matches these filters"
-        clear={`clear filters, show all ${matrix.rows.length}`}
-        onClear={onClear}>The role and the switches above hide every row.</NoMatch>}
+      {rows.length === 0 && <NoMatch inline title={t("no character matches these filters")}
+        clear={t("clear filters, show all {n}", { n: matrix.rows.length })}
+        onClear={onClear}>{t("The role and the switches above hide every row.")}</NoMatch>}
       <div class="cat-legend">
         {STATUSES.map((s) => <StatusTag key={s.id} status={s.id} />)}
         <span class="grow"></span>
-        <span class="hint">a cell shows the lowest status among its directions; a square is one direction; the five marks are the stages of its linked frame set (frames, picked, cutout, sheet, animation)</span>
+        <span class="hint">{t("a cell shows the lowest status among its directions; a square is one direction; the five marks are the stages of its linked frame set (frames, picked, cutout, sheet, animation)")}</span>
       </div>
     </>
   );
@@ -153,15 +152,15 @@ function MatrixCell({ cell, type, character, slotRows, onOpen }: MatrixCellProps
   // A slot as the matrix has it is the row without its stages: they come from the catalog read.
   const stages = stagesOf(cell.slots.map((slot) => (slot.animation_id && slotRows.get(slot.animation_id)) || slot));
   const isMust = cell.slots.some((s) => s.priority === "must" && s.status === "missing");
-  const extra = cell.extra ? " (not required)" : "";
+  const extra = cell.extra ? " " + t("(not required)") : "";
   return (
     <div role="cell"><button type="button"
       class={"cat-cell " + statusMeta(cell.status).cls + (isMust && cell.status === "missing" ? " must" : "") + (cell.extra ? " extra" : "")}
       title={`${character.name} · ${type.name}${extra}`}
-      aria-label={`${character.name} ${type.name}: ${statusMeta(cell.status).label}, ${cell.done} of ${cell.total} approved${cell.extra ? ", not required" : ""}`}
+      aria-label={`${character.name} ${type.name}: ${statusMeta(cell.status).label}, ` + t("{n} of {count} approved", { n: cell.done, count: cell.total }) + (cell.extra ? ", " + t("not required") : "")}
       onClick={onOpen}>
       <StatusTag status={cell.status} />
-      <span class="cat-cell-foot"><DirectionSquares slots={cell.slots} />{cell.extra && <span class="hint">extra</span>}
+      <span class="cat-cell-foot"><DirectionSquares slots={cell.slots} />{cell.extra && <span class="hint">{t("extra")}</span>}
         <StagePips stages={stages} /></span>
     </button></div>
   );

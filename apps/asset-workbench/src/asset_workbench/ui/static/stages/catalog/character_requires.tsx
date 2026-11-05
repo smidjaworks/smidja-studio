@@ -7,11 +7,11 @@ import { NumberField } from "../../ui/fields.js";
 import { IconX } from "../../ui/icons.js";
 import { Chip } from "../../ui/chip.js";
 import * as api from "../../lib/api.js";
-import { plural } from "../../lib/format.js";
 import { useAnswer } from "../../lib/hooks.js";
 import { NO_TEMPLATE } from "./character_model.js";
 import type { CharacterDraft } from "./character_model.js";
 import type { Act, AnimType, CatalogData, Character } from "./state.js";
+import { t, tn } from "../../lib/i18n.js";
 
 // How far a linked set may stand from the height before the chip turns amber: edit's default flag.
 const DRIFT = 0.1;
@@ -34,26 +34,26 @@ export function SpriteSize({ draft, set, character, inherited }: SpriteSizeProps
   const sets = sizes ? sizes.sets : [];
   const isDrifting = stands > 0 && sets.some((s) => Math.abs(s.median - stands) > stands * DRIFT);
   const spread = sizes && sets.length ? (sizes.min === sizes.max ? `${sizes.min} px` : `${sizes.min}–${sizes.max} px`) : "";
-  const title = sets.map((s) => `${s.name}: ${s.median} px (${s.frames} frames)`).join("\n");
+  const title = sets.map((s) => t("{name}: {median} px ({n} frames)", { name: s.name, median: s.median, n: s.frames })).join("\n");
   return (
     <div class="cat-sprite-size">
-      <NumberField label="standing height" unit="px tall" min="1" max="4096" value={draft.standing_height}
+      <NumberField label={t("standing height")} unit={t("px tall")} min="1" max="4096" value={draft.standing_height}
         placeholder={inherited ? String(inherited) : ""}
-        title="how tall the character stands in the game's own pixels; pick, edit and normalise bring frames to it"
+        title={t("how tall the character stands in the game's own pixels; pick, edit and normalise bring frames to it")}
         onInput={(e) => set({ standing_height: e.currentTarget.value })} />
-      {id && <span class={"badge" + (isDrifting ? " warn" : sets.length ? " ok" : "")} title={title || "no linked frame set has been measured yet"}>
-        {sets.length ? `${plural(sets.length, "set")} · ${spread}` : "no linked sets measured"}</span>}
+      {id && <span class={"badge" + (isDrifting ? " warn" : sets.length ? " ok" : "")} title={title || t("no linked frame set has been measured yet")}>
+        {sets.length ? tn(sets.length, "{n} set · {spread}", "{n} sets · {spread}", { spread }) : t("no linked sets measured")}</span>}
       {id && <button type="button" class="btn tonal small" disabled={!sets.length}
-        title="set the standing height to the median of the linked sets"
-        onClick={() => { if (sizes) set({ standing_height: String(sizes.median) }); }}>use median</button>}
-      {!draft.standing_height && inherited ? <span class="hint">stands as tall as its original: {inherited} px</span> : null}
+        title={t("set the standing height to the median of the linked sets")}
+        onClick={() => { if (sizes) set({ standing_height: String(sizes.median) }); }}>{t("use median")}</button>}
+      {!draft.standing_height && inherited ? <span class="hint">{t("stands as tall as its original: {n} px", { n: inherited })}</span> : null}
     </div>
   );
 }
 
 // The template choice: no template, or one of the catalog's with how many animations it holds.
 export const templateOptions = (data: CatalogData): Choice[] =>
-  [{ value: NO_TEMPLATE, label: "no template" }, ...data.templates.map((one) => ({ value: one.id, label: one.name, detail: `${one.anim_type_ids.length} animations` }))];
+  [{ value: NO_TEMPLATE, label: t("no template") }, ...data.templates.map((one) => ({ value: one.id, label: one.name, detail: `${one.anim_type_ids.length} animations` }))];
 
 type RequirementChipProps = { kind: "" | "added" | "removed"; label: string; onClick: () => void; children: Children };
 
@@ -79,21 +79,21 @@ export function Requirements({ data, character, act }: RequirementsProps): JSX.E
   const addable = data.anim_types.filter((a) => !(base.has(a.id) && extras[a.id] !== "remove") && extras[a.id] !== "add");
   return (
     <div class="cat-section">
-      <div class="cat-row"><h3>requires</h3>
-        <SelectBox label="template" value={character.template_id || NO_TEMPLATE} placeholder="no template" options={templateOptions(data)}
+      <div class="cat-row"><h3>{t("requires")}</h3>
+        <SelectBox label={t("template")} value={character.template_id || NO_TEMPLATE} placeholder={t("no template")} options={templateOptions(data)}
           onChange={(e) => act(api.catalog.applyTemplate({ character_id: character.id, template_id: e.currentTarget.value || null, clear_overrides: false }))} />
-        <span class="hint">{template ? "a template is live: changing it in Setup changes every character that uses it" : "pick a template, or add animations one by one"}</span>
+        <span class="hint">{template ? t("a template is live: changing it in Setup changes every character that uses it") : t("pick a template, or add animations one by one")}</span>
       </div>
       <div class="cat-chips">
         {typesOf(base).map((a) => extras[a.id] === "remove"
-          ? <RequirementChip key={a.id + "removed"} kind="removed" label={`bring back ${a.name}`} onClick={() => set(a.id, "default")}>{a.name + " (removed)"}</RequirementChip>
-          : <RequirementChip key={a.id} kind="" label={`stop requiring ${a.name}`} onClick={() => set(a.id, "remove")}>{a.name}</RequirementChip>)}
+          ? <RequirementChip key={a.id + "removed"} kind="removed" label={t("bring back {name}", { name: a.name })} onClick={() => set(a.id, "default")}>{t("{name} (removed)", { name: a.name })}</RequirementChip>
+          : <RequirementChip key={a.id} kind="" label={t("stop requiring {name}", { name: a.name })} onClick={() => set(a.id, "remove")}>{a.name}</RequirementChip>)}
         {typesOf(added).map((a) =>
-          <RequirementChip key={a.id + "added"} kind="added" label={`remove the added ${a.name}`} onClick={() => set(a.id, "default")}>{a.name + " (added)"}</RequirementChip>)}
-        {addable.length > 0 && <SelectBox label="add an animation" placeholder="add an animation…" value=""
+          <RequirementChip key={a.id + "added"} kind="added" label={t("remove the added {name}", { name: a.name })} onClick={() => set(a.id, "default")}>{t("{name} (added)", { name: a.name })}</RequirementChip>)}
+        {addable.length > 0 && <SelectBox label={t("add an animation")} placeholder={t("add an animation…")} value=""
           options={addable.map((a) => ({ value: a.id, label: a.name }))} onChange={(e) => set(e.currentTarget.value, "add")} />}
       </div>
-      <p class="hint">A removed requirement keeps any work already done: that row stays in the matrix, marked extra.</p>
+      <p class="hint">{t("A removed requirement keeps any work already done: that row stays in the matrix, marked extra.")}</p>
     </div>
   );
 }

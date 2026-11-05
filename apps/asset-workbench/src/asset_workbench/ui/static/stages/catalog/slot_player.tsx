@@ -60,12 +60,12 @@ function slotFacts(slot: Slot, url: string | null, byId: LibraryById): Fact[] {
   const ref = slot && slot.anim_ref && slot.anim_ok !== false ? slot.anim_ref : null;
   const source = frameSetOf(slot);
   const facts: Fact[] = [
-    ["animation", ref ? <span class="mono">{fileName(byId.get(ref)) || ref}</span>
-      : url ? <><span class="mono">{slot?.anim_name || "all frames"}</span> on the sheet</> : "none"],
+    [t("animation"), ref ? <span class="mono">{fileName(byId.get(ref)) || ref}</span>
+      : url ? <><span class="mono">{slot?.anim_name || t("all frames")}</span> {t("on the sheet")}</> : t("none")],
   ];
-  if (slot && slot.sheet_ref) facts.push(["sheet", <span class="mono">{fileName(byId.get(slot.sheet_ref)) || slot.sheet_ref}</span>]);
-  if (slot && slot.fps) facts.push(["the slot says", `${slot.frames ? slot.frames + " frames at " : ""}${slot.fps} fps`]);
-  if (source) facts.push(["made from", `${source.ref}${source.ok === false ? " (gone)" : ""}`]);
+  if (slot && slot.sheet_ref) facts.push([t("sheet"), <span class="mono">{fileName(byId.get(slot.sheet_ref)) || slot.sheet_ref}</span>]);
+  if (slot && slot.fps) facts.push([t("the slot says"), slot.frames ? t("{n} frames at {fps} fps", { n: slot.frames, fps: slot.fps }) : t("{fps} fps", { fps: slot.fps })]);
+  if (source) facts.push([t("made from"), `${source.ref}${source.ok === false ? " " + t("(gone)") : ""}`]);
   return facts;
 }
 
@@ -125,9 +125,9 @@ function SlotHead({ choice }: SlotHeadProps): JSX.Element {
   const { typeId, direction, names, isPlayable, types } = choice;
   return (
     <>
-      <ChipGroup label="animation" value={typeId} className="cat-chips" onChange={choice.pickType}
+      <ChipGroup label={t("animation")} value={typeId} className="cat-chips" onChange={choice.pickType}
         options={types.map((a) => ({ value: a.id, label: a.name }))} />
-      {names.length > 1 && <Segmented label="direction" value={direction} onChange={choice.setDirection}
+      {names.length > 1 && <Segmented label={t("direction")} value={direction} onChange={choice.setDirection}
         options={names.map((side) => ({ value: side, label: directionLabel(side), disabled: !isPlayable(typeId, side) }))} />}
     </>
   );

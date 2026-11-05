@@ -18,11 +18,12 @@ import { ScenesView } from "./scenes.js";
 import { ReelView } from "./reel.js";
 import { SidesView } from "./sides.js";
 import * as api from "../../lib/api.js";
-import { ConfirmButton, usedBy } from "./fields.js";
+import { ConfirmButton, counted, usedBy } from "./fields.js";
 import { blank, bodyOf, castOrder, draftOf, owedOf } from "./character_model.js";
 import type { CharacterDraft } from "./character_model.js";
 import { CharacterDetails } from "./character_details.js";
 import type { Act, CatalogData, CatalogDrawer, Character, CoverageMatrix, OpenBoard, OpenSet } from "./state.js";
+import { t, tn } from "../../lib/i18n.js";
 
 type CoverageRow = CoverageMatrix["rows"][number];
 type View = "details" | "sheets" | "scenes" | "reel" | "sides";
@@ -37,7 +38,7 @@ function views(data: CatalogData, character: Character, row: CoverageRow | undef
   const slots = data.animations.filter((a) => a.character_id === character.id && (a.sheet_ref || a.anim_ref)).length;
   const scenes = data.scenes.filter((s) => s.character_id === character.id).length;
   return [["details", "details"], ["sheets", <>sheets <span class="n">{slots}{row && row.total ? "/" + row.total : ""}</span></>],
-    ["scenes", <>scenes <span class="n">{scenes}</span></>], ["reel", <><IconPlay size="sm" /> reel</>], ["sides", "sides"]];
+    ["scenes", <>scenes <span class="n">{scenes}</span></>], ["reel", <><IconPlay size="sm" /> {t("reel")}</>], ["sides", "sides"]];
 }
 
 type CatalogWays = { open: (drawer: CatalogDrawer) => void; onOpenSet?: OpenSet; onOpenBoard?: OpenBoard };
@@ -109,16 +110,16 @@ type CharacterHeadProps = {
 function CharacterHead({ data, draft, live, row, view, onView, onVariant, isSaving, onSave, onRemove }: CharacterHeadProps): JSX.Element {
   const isFresh = !draft.id;
   const used = usedBy([
-    [data.animations.filter((a) => a.character_id === draft.id).length, "animation"],
-    [data.characters.filter((c) => c.variant_of === draft.id).length, "variant"],
+    counted(data.animations.filter((a) => a.character_id === draft.id).length, (n) => tn(n, "{n} animation", "{n} animations")),
+    counted(data.characters.filter((c) => c.variant_of === draft.id).length, (n) => tn(n, "{n} variant", "{n} variants")),
   ]);
   return (
     <div class="cat-row head">
-      <div class="grow"><h2>{isFresh ? (draft.variant_of ? "New variant" : "New character") : draft.name || "Character"}</h2>
-        {!isFresh && <div class="hint">{draft.role} · {draft.directions === 1 ? "1 direction" : draft.directions + " directions"}{row && row.total ? ` · ${row.done} of ${row.total} approved` : ""}</div>}</div>
-      {live && <Segmented label="show" className="cat-views" value={view} onChange={onView} options={views(data, live, row)} />}
-      {draft.id && !draft.variant_of && <button type="button" class="btn tonal" onClick={() => { if (draft.id) onVariant(draft.id); }}>make a variant</button>}
-      {!isFresh && <ConfirmButton what="this character" also="Its animations go with it" onConfirm={onRemove} used={used} />}
+      <div class="grow"><h2>{isFresh ? (draft.variant_of ? t("New variant") : t("New character")) : draft.name || t("Character")}</h2>
+        {!isFresh && <div class="hint">{draft.role} · {tn(draft.directions, "{n} direction", "{n} directions")}{row && row.total ? " · " + t("{n} of {count} approved", { n: row.done, count: row.total }) : ""}</div>}</div>
+      {live && <Segmented label={t("show")} className="cat-views" value={view} onChange={onView} options={views(data, live, row)} />}
+      {draft.id && !draft.variant_of && <button type="button" class="btn tonal" onClick={() => { if (draft.id) onVariant(draft.id); }}>{t("make a variant")}</button>}
+      {!isFresh && <ConfirmButton what={t("this character")} kind={t("character")} also={t("Its animations go with it")} onConfirm={onRemove} used={used} />}
       <button type="button" class="btn filled" disabled={!draft.name.trim() || isSaving} onClick={onSave}>{isFresh ? "add" : "save"}</button>
     </div>
   );
@@ -175,9 +176,9 @@ function CharacterList({ data, matrix, chosen, onChoose }: CharacterListProps): 
   const order = castOrder(data.characters);
   return (
     <div class="cat-list">
-      <div class="cat-row"><h2>characters</h2><span class="grow"></span>
-        <button type="button" class="btn tonal" onClick={() => onChoose("new")}><IconPlus size="md" /> character</button></div>
-      {order.length === 0 ? <EmptyState inline icon={IconChecklist} title="no characters yet">Fill in the form and add the first.</EmptyState> : <div class="panel">
+      <div class="cat-row"><h2>{t("characters")}</h2><span class="grow"></span>
+        <button type="button" class="btn tonal" onClick={() => onChoose("new")}><IconPlus size="md" /> {t("character")}</button></div>
+      {order.length === 0 ? <EmptyState inline icon={IconChecklist} title={t("no characters yet")}>{t("Fill in the form and add the first.")}</EmptyState> : <div class="panel">
         {order.map((c) => <CharacterItem key={c.id} data={data} character={c} byId={byId} isOn={c.id === chosen}
           percent={matrix.rows.find((r) => r.character_id === c.id)?.percent ?? 0} onChoose={() => onChoose(c.id)} />)}</div>}
     </div>

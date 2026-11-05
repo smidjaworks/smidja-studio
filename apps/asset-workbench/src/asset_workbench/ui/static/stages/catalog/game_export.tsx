@@ -19,9 +19,10 @@ import type { Folder } from "../../shared/folder_browser.js";
 import { usePref } from "../../lib/prefs.js";
 import * as api from "../../lib/api.js";
 import { useAction } from "../../ui/action.js";
-import { folderName, plural } from "../../lib/format.js";
+import { folderName } from "../../lib/format.js";
 import { EmptyState, Loading } from "../../ui/empty.js";
 import { IconChecklist } from "../../ui/icons.js";
+import { t, tn, tw, w } from "../../lib/i18n.js";
 
 type Plan = Answer<"planGameExport">;
 type PlanRow = Plan["rows"][number];
@@ -31,9 +32,12 @@ type Options = Pick<Body, "engine" | "folder" | "pattern" | "which" | "frame_dat
 type Ticks = Record<string, boolean>;
 type Conflicts = "keep" | "replace";
 
-const ENGINES: Segment[] = [["godot", "Godot"], ["unity", "Unity"], ["plain", "plain"]];
-const WHICH: Segment[] = [["approved", "approved"], ["review", "+ review"], ["all", "all"]];
-const CONFLICTS = conflictChoices("the game's");
+type Choice = [string, string];
+const ENGINES: Choice[] = [["godot", "Godot"], ["unity", "Unity"], ["plain", w("plain")]];
+const WHICH: Choice[] = [["approved", w("approved")], ["review", w("+ review")], ["all", w("all")]];
+const conflictOptions = (): Segment[] => conflictChoices(t("keep the game's"));
+// A list's choices with their words in the page's language.
+const inWords = (list: Choice[]): Segment[] => list.map(([id, label]) => [id, tw(label)]);
 const DEFAULTS: Options = {
   engine: "godot", folder: "", pattern: "{character}/{animation}_{direction}", which: "approved",
   frame_data: true, manifest: true, hold_drift: true,
@@ -86,9 +90,9 @@ function useGameExport(onClose: () => void) {
   const go = () =>
     run(() => api.catalog.gameExport({ ...body, only: planned.chosen, conflicts }), {
       say: (done) => {
-        const also = done.manifest ? ` and ${folderName(done.manifest)}` : "";
-        const left = done.skipped.length ? `; skipped ${done.skipped.map((s) => `${s.id} (${s.why})`).join(", ")}` : "";
-        return `wrote ${plural(done.written.length, "sheet")}${also} to ${body.folder}${left}`;
+        const also = done.manifest ? " " + t("and {file}", { file: folderName(done.manifest) }) : "";
+        const left = done.skipped.length ? "; " + t("skipped {what}", { what: done.skipped.map((s) => `${s.id} (${s.why})`).join(", ") }) : "";
+        return tn(done.written.length, "wrote {n} sheet{also} to {folder}", "wrote {n} sheets{also} to {folder}", { also, folder: body.folder }) + left;
       },
       onDone: onClose,
     });
@@ -103,21 +107,22 @@ export function GameExport({ onClose }: GameExportProps): JSX.Element {
   const { plan, chosen, busy, body } = exporting;
   const counts = plan?.counts;
   const foot = counts && body.folder
-    ? `${counts.new} new · ${counts.update} to update · ${counts.changed} changed in the game; what is the same is not written again`
-    : "nothing outside the game's folder is written";
+    ? t("{new} new · {update} to update · {changed} changed in the game; what is the same is not written again",
+      { new: counts.new, update: counts.update, changed: counts.changed })
+    : t("nothing outside the game's folder is written");
   return (
-    <Dialog wide label="export game assets" locked={busy} onClose={onClose} className="game-export">
+    <Dialog wide label={t("export game assets")} locked={busy} onClose={onClose} className="game-export">
       <DialogHeader disabled={busy} onClose={onClose}
-        title={<>export game assets <span class="hint">approved sheets of the catalog, written into the game's folder</span></>} />
+        title={<>{t("export game assets")} <span class="hint">{t("approved sheets of the catalog, written into the game's folder")}</span></>} />
       <div class="dialog-body game-body">
         <GameSide options={exporting.options} where={exporting.where} set={exporting.set} />
         <GameMain exporting={exporting} />
       </div>
       <div class="dialog-footer">
         <span class="hint game-foot">{foot}</span>
-        <button type="button" class="btn text" onClick={onClose}>cancel</button>
+        <button type="button" class="btn text" onClick={onClose}>{t("cancel")}</button>
         <button type="button" class="btn filled" disabled={busy || !body.folder || chosen.length === 0} onClick={exporting.go}>
-          export {plural(chosen.length, "sheet")}</button>
+          {tn(chosen.length, "export {n} sheet", "export {n} sheets")}</button>
       </div>
     </Dialog>
   );
@@ -129,21 +134,21 @@ type GameSideProps = { options: Options; where: Folder; set: (patch: Partial<Opt
 function GameSide({ options, where, set }: GameSideProps): JSX.Element {
   return (
     <div class="game-side">
-      <span class="cap">where</span>
-      <Segmented wide label="engine" value={options.engine} options={ENGINES} onChange={(engine) => set({ engine })} />
-      <FolderField folder={where} label="game folder"
-        hint="The game's folder, already there. Nothing outside it is written." />
-      <TextField label="id pattern" value={options.pattern} placeholder="{character}/{animation}_{direction}"
+      <span class="cap">{t("where")}</span>
+      <Segmented wide label={t("engine")} value={options.engine} options={inWords(ENGINES)} onChange={(engine) => set({ engine })} />
+      <FolderField folder={where} label={t("game folder")}
+        hint={t("The game's folder, already there. Nothing outside it is written.")} />
+      <TextField label={t("id pattern")} value={options.pattern} placeholder="{character}/{animation}_{direction}"
         onInput={(e) => set({ pattern: e.currentTarget.value })} />
-      <span class="hint">{"{character} {animation} {direction} · the id the game loads a sheet by"}</span>
-      <span class="cap">which</span>
-      <Segmented wide label="which sheets" value={options.which} options={WHICH} onChange={(which) => set({ which })} />
-      <span class="cap">also</span>
-      <Check label="frame data: pivots, boxes, points" checked={options.frame_data}
+      <span class="hint">{"{character} {animation} {direction} · " + t("the id the game loads a sheet by")}</span>
+      <span class="cap">{t("which")}</span>
+      <Segmented wide label={t("which sheets")} value={options.which} options={inWords(WHICH)} onChange={(which) => set({ which })} />
+      <span class="cap">{t("also")}</span>
+      <Check label={t("frame data: pivots, boxes, points")} checked={options.frame_data}
         onChange={(e) => set({ frame_data: checkedOf(e) })} />
-      <Check label="assets.json manifest" checked={options.manifest}
+      <Check label={t("assets.json manifest")} checked={options.manifest}
         onChange={(e) => set({ manifest: checkedOf(e) })} />
-      <Check label="hold back sets whose height drifts" checked={options.hold_drift}
+      <Check label={t("hold back sets whose height drifts")} checked={options.hold_drift}
         onChange={(e) => set({ hold_drift: checkedOf(e) })} />
     </div>
   );
@@ -155,24 +160,24 @@ type GameMainProps = { exporting: ReturnType<typeof useGameExport> };
 function GameMain({ exporting }: GameMainProps): JSX.Element {
   const { plan, ticks, conflicts } = exporting;
   const held = plan ? plan.rows.filter((r) => !r.on && r.exportable && !(r.animation_id in ticks)) : [];
-  const summary = plan ? `${plan.rows.filter((r) => r.on).length} ready · ${plan.rows.filter((r) => !r.on).length} held back` : "";
+  const summary = plan ? t("{ready} ready · {held} held back", { ready: plan.rows.filter((r) => r.on).length, held: plan.rows.filter((r) => !r.on).length }) : "";
   const changed = plan?.counts ? plan.counts.changed : 0;
   return (
     <div class="game-main">
-      <div class="game-head"><span class="cap">what will be written</span><span class="hint">{summary}</span></div>
+      <div class="game-head"><span class="cap">{t("what will be written")}</span><span class="hint">{summary}</span></div>
       {plan === null
-        ? <Loading inline>reading the catalog…</Loading>
+        ? <Loading inline>{t("reading the catalog…")}</Loading>
         : plan.rows.length === 0
-        ? <EmptyState inline icon={IconChecklist} title="nothing at this status">Link a frame set to an animation in the
-            coverage matrix, or choose “+ review” or “all”.</EmptyState>
+        ? <EmptyState inline icon={IconChecklist} title={t("nothing at this status")}>{t("Link a frame set to an animation in the coverage matrix, or choose “+ review” or “all”.")}</EmptyState>
         : <PlanTable rows={plan.rows} isTicked={exporting.isTicked} onTick={exporting.tick} />}
-      {held.length > 0 && <p class="hint">{held[0].id} is held back{held[0].note ? `: ${held[0].note}` : ""}.
-        Tick it to export it anyway{held.length > 1 ? ` (${held.length - 1} more held back)` : ""}.</p>}
-      {changed > 0 && <><p class="hint warn">{plural(changed, "file")} in the game's folder changed since the workbench
-          wrote {changed === 1 ? "it" : "them"}, or {changed === 1 ? "was" : "were"} never written by it.</p>
-        <Segmented label="files changed in the game" value={conflicts} options={CONFLICTS} onChange={exporting.setConflicts} /></>}
-      <span class="cap">assets.json</span>
-      <pre class="cat-preview" aria-label="assets.json">{plan ? plan.manifest : "…"}</pre>
+      {held.length > 0 && <p class="hint">{held[0].note
+        ? t("{id} is held back: {why}.", { id: held[0].id, why: held[0].note }) : t("{id} is held back.", { id: held[0].id })}{" "}
+        {held.length > 1 ? t("Tick it to export it anyway ({n} more held back).", { n: held.length - 1 }) : t("Tick it to export it anyway.")}</p>}
+      {changed > 0 && <><p class="hint warn">{tn(changed, "{n} file in the game's folder changed since the workbench wrote it, or was never written by it.",
+          "{n} files in the game's folder changed since the workbench wrote them, or were never written by it.")}</p>
+        <Segmented label={t("files changed in the game")} value={conflicts} options={conflictOptions()} onChange={exporting.setConflicts} /></>}
+      <span class="cap">{t("assets.json")}</span>
+      <pre class="cat-preview" aria-label={t("assets.json")}>{plan ? plan.manifest : "…"}</pre>
     </div>
   );
 }
@@ -181,8 +186,8 @@ type PlanTableProps = { rows: PlanRow[]; isTicked: (row: PlanRow) => boolean; on
 
 function PlanTable({ rows, isTicked, onTick }: PlanTableProps): JSX.Element {
   return (
-    <div class="game-table-wrap"><table class="game-table" aria-label="sheets to export">
-      <thead><tr><th></th><th>id</th><th>files</th><th>size</th><th>state</th></tr></thead>
+    <div class="game-table-wrap"><table class="game-table" aria-label={t("sheets to export")}>
+      <thead><tr><th></th><th>{t("id")}</th><th>{t("files")}</th><th>{t("size")}</th><th>{t("state")}</th></tr></thead>
       <tbody>
         {rows.map((row) => (
           <tr key={row.animation_id}>

@@ -16,9 +16,9 @@ import type { FieldLink } from "./link_field.js";
 import { useLibrary } from "./portrait.js";
 import type { LibraryById } from "./portrait.js";
 import * as api from "../../lib/api.js";
-import { plural } from "../../lib/format.js";
 import { ConfirmButton, Field, NotesField, PriorityField, StatusField } from "./fields.js";
 import type { Act, CatalogData, Character } from "./state.js";
+import { t, tn } from "../../lib/i18n.js";
 
 type Scene = Schema<"Scene">;
 type SceneCue = Schema<"SceneCue">;
@@ -51,25 +51,25 @@ function SceneDrawer({ data, scene, character, act, onClose }: SceneDrawerProps)
     source: form.source || null, notes: form.notes, layers: form.layers,
   }), `${scene.name} saved`).then((saved) => saved && onClose());
   const remove = () => act(api.catalog.scenes.remove(scene.id), `removed ${scene.name}`).then((removed) => removed && onClose());
-  const facts = [scene.length_ms && ms(scene.length_ms), `${plural(scene.layers.length, "layer")}`,
-    `${plural(scene.cues.length, "sound")}`].filter(Boolean).join(" · ");
+  const facts = [scene.length_ms && ms(scene.length_ms), tn(scene.layers.length, "{n} layer", "{n} layers"),
+    tn(scene.cues.length, "{n} sound", "{n} sounds")].filter(Boolean).join(" · ");
   return (
     <Drawer label={`${character.name} ${scene.name}`} title={`${character.name} · ${scene.name}`} hint={`scene · ${facts}`}
       lead={<Avatar name={character.name} />} onClose={onClose}
-      foot={<><ConfirmButton what="this scene" onConfirm={remove}
-          used={scene.layers.length + scene.cues.length > 0 ? `it holds ${facts}` : ""} />
-        <button type="button" class="btn filled" disabled={!form.name.trim()} onClick={save}>save</button></>}>
-      <TextField label="name" value={form.name} onInput={(e) => set({ name: e.currentTarget.value })} />
+      foot={<><ConfirmButton what={t("this scene")} kind={t("scene")} onConfirm={remove}
+          used={scene.layers.length + scene.cues.length > 0 ? t("it holds {what}", { what: facts }) : ""} />
+        <button type="button" class="btn filled" disabled={!form.name.trim()} onClick={save}>{t("save")}</button></>}>
+      <TextField label={t("name")} value={form.name} onInput={(e) => set({ name: e.currentTarget.value })} />
       <div class="cat-grid2">
         <StatusField value={form.status} onChange={(status) => set({ status })} />
         <PriorityField wide value={form.priority} onChange={(priority) => set({ priority })} />
       </div>
-      <LinkField label="composed file" kinds={["animation"]} title="choose the composed file" value={form.source}
+      <LinkField label={t("composed file")} kinds={["animation"]} title={t("choose the composed file")} value={form.source}
         onChange={(source) => set({ source })} />
       <LayersField data={data} layers={form.layers} onChange={(layers) => set({ layers })} />
-      <Field label="sound cues" hint="written by compose's save; the file is the truth">
+      <Field label={t("sound cues")} hint={t("written by compose's save; the file is the truth")}>
         {scene.cues.length === 0
-          ? <EmptyState inline icon={IconAudio} title="no sounds yet">Add them on compose's sound row and save it into this scene.</EmptyState>
+          ? <EmptyState inline icon={IconAudio} title={t("no sounds yet")}>{t("Add them on compose's sound row and save it into this scene.")}</EmptyState>
           : <CueTable cues={scene.cues} />}
       </Field>
       <NotesField rows={2} value={form.notes} onChange={(notes) => set({ notes })} />
@@ -85,22 +85,22 @@ function LayersField({ data, layers, onChange }: LayersFieldProps): JSX.Element 
   const options = slotOptions(data);
   const named = new Map(options.map((option) => [option.value, option.label]));
   return (
-    <Field label="layers" hint="bottom to top">
+    <Field label={t("layers")} hint={t("bottom to top")}>
       <div class="cat-scene-list">
         {layers.map((layer, i) => (
           <div key={i} class="cat-scene-layer">
             <span class="grow">{layer.animation_id ? named.get(layer.animation_id) || "a slot" : layer.label}</span>
-            {!layer.animation_id && <span class="badge">no slot</span>}
-            <button type="button" class="icon-btn" aria-label="remove this layer" title="remove this layer (kept until save)"
+            {!layer.animation_id && <span class="badge">{t("no slot")}</span>}
+            <button type="button" class="icon-btn" aria-label={t("remove this layer")} title={t("remove this layer (kept until save)")}
               onClick={() => onChange(layers.filter((_, j) => j !== i))}><IconTrash size="sm" /></button>
           </div>
         ))}
         <div class="cat-row">
-          <SelectBox label="add a slot as a layer" placeholder="add a slot…" value="" searchable={options.length > 8} options={options}
+          <SelectBox label={t("add a slot as a layer")} placeholder={t("add a slot…")} value="" searchable={options.length > 8} options={options}
             onChange={(e) => onChange([...layers, { animation_id: e.currentTarget.value, label: "" }])} />
-          <TextField label="" placeholder="or a name, for a sprite with no slot" value={label} onInput={(e) => setLabel(e.currentTarget.value)} />
+          <TextField label="" placeholder={t("or a name, for a sprite with no slot")} value={label} onInput={(e) => setLabel(e.currentTarget.value)} />
           <button type="button" class="btn tonal small" disabled={!label.trim()}
-            onClick={() => { onChange([...layers, { animation_id: null, label: label.trim() }]); setLabel(""); }}>add</button>
+            onClick={() => { onChange([...layers, { animation_id: null, label: label.trim() }]); setLabel(""); }}>{t("add")}</button>
         </div>
       </div>
     </Field>
@@ -111,9 +111,9 @@ type CueTableProps = { cues: SceneCue[] };
 
 function CueTable({ cues }: CueTableProps): JSX.Element {
   return (
-    <div class="cat-cues" role="table" aria-label="sound cues">
-      <div class="cat-cue head" role="row"><span role="columnheader">at</span><span role="columnheader">frame</span>
-        <span role="columnheader">track</span><span role="columnheader">gain</span></div>
+    <div class="cat-cues" role="table" aria-label={t("sound cues")}>
+      <div class="cat-cue head" role="row"><span role="columnheader">{t("at")}</span><span role="columnheader">{t("frame")}</span>
+        <span role="columnheader">{t("track")}</span><span role="columnheader">{t("gain")}</span></div>
       {cues.map((cue) => (
         <div key={cue.id} class="cat-cue" role="row">
           <span role="cell" class="mono">{ms(cue.at_ms)}</span><span role="cell" class="mono">{cue.frame == null ? "" : "#" + cue.frame}</span>
@@ -132,7 +132,7 @@ function SceneCard({ scene, byId, onOpen }: SceneCardProps): JSX.Element {
   return (
     <button type="button" class={"cat-scene-card " + meta.cls} onClick={onOpen}>
       {file ? <span class="cat-sheet-pic checker"><img class="px" src={api.library.imageUrl(file.id)} alt={scene.name} /></span>
-        : <EmptySlot className="cat-sheet-pic">no picture</EmptySlot>}
+        : <EmptySlot className="cat-sheet-pic">{t("no picture")}</EmptySlot>}
       <span class="grow cat-scene-facts">
         <span class="cat-row"><b class="grow">{scene.name}</b><StatusTag status={scene.status} /></span>
         <span class="cat-chips">{scene.layers.map((layer, i) => <span key={i} class="badge">{layer.label || "slot"}</span>)}
@@ -156,12 +156,12 @@ export function ScenesView({ data, character, act }: ScenesViewProps): JSX.Eleme
   const shown = scenes.find((s) => s.id === open);
   return (
     <div class="cat-section cat-scenes">
-      <p class="hint">Several sprites animated together, with sounds along the way. A scene counts on its own, beside the slots.</p>
+      <p class="hint">{t("Several sprites animated together, with sounds along the way. A scene counts on its own, beside the slots.")}</p>
       {scenes.map((scene) => <SceneCard key={scene.id} scene={scene} byId={byId} onOpen={() => setOpen(scene.id)} />)}
       <div class="cat-row cat-scene-add">
-        <TextField label="" placeholder="a new scene's name, like sword swing" value={name} onInput={(e) => setName(e.currentTarget.value)} />
-        <button type="button" class="btn tonal" disabled={!name.trim()} onClick={add}><IconPlus size="md" /> scene</button>
-        <span class="hint">or save one from compose: it offers to add itself here</span>
+        <TextField label="" placeholder={t("a new scene's name, like sword swing")} value={name} onInput={(e) => setName(e.currentTarget.value)} />
+        <button type="button" class="btn tonal" disabled={!name.trim()} onClick={add}><IconPlus size="md" /> {t("scene")}</button>
+        <span class="hint">{t("or save one from compose: it offers to add itself here")}</span>
       </div>
       {shown && <SceneDrawer key={shown.id + shown.updated} data={data} scene={shown} character={character} act={act} onClose={() => setOpen(null)} />}
     </div>
