@@ -48,7 +48,7 @@ def test_a_picture_to_video_pipeline_starts_from_pictures_and_generate_starts_ea
     _choose(workbench, tmp_path, "wan-i2v.json")
     open_stage(page, workbench, "prompts")
 
-    expect(page.locator(".stage-head .kind-chip")).to_contain_text("a clip from a picture")
+    expect(page.locator(".stage-head .kind-chip")).to_contain_text("a clip from a source image")
     expect(page.get_by_role("combobox", name="target model")).to_have_text(re.compile("h3"))
     panel = page.get_by_role("region", name="source pictures")
     expect(panel).to_be_visible()
