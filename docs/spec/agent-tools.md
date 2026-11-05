@@ -114,6 +114,37 @@ sequenceDiagram
   L->>L: append the turn to board/3.chat.json
 ```
 
+## Ask first: a turn proposed, then applied
+
+Picked on the canvas (https://claude.ai/artifact/DxaLvjiFaimFh66whLULgq, 4B). A switch in the
+chat drawer's head, kept per board, makes a turn propose instead of change.
+
+```mermaid
+sequenceDiagram
+  participant P as board page (chat)
+  participant L as agent loop (server)
+  participant T as tool registry
+  participant X as scratch copy of the board
+  participant S as docsync + /sync/stream
+  P->>L: POST /board/boards/3/chat {text} (ask first on)
+  loop each call
+    L->>T: add_note / relate …
+    T->>X: ops applied to the copy (workbench_sync.ops.apply, pure)
+    T-->>L: answer, as if live
+  end
+  L-->>P: message with proposal [{call, tool, ops, needs}]
+  P->>P: ghosts drawn dashed; the user unticks
+  P->>L: POST /board/boards/3/chat/apply {keep}
+  loop each kept change
+    L->>S: one ops batch (client "chat-3")
+    S-->>P: change event (ringed, its own undo)
+  end
+```
+
+- The model reads its own proposed changes, since the tools answer from the copy.
+- A change needs the earlier changes whose new ids it names; unticking one unticks those.
+- Nothing reaches the board, other pages or the undo stack until *apply*.
+
 ## What it entails
 
 1. **Schema** (`schemas/workbench-api`): the 13 tools' inputs and answers move from
