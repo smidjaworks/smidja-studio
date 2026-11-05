@@ -64,7 +64,8 @@ site/                     the public project page: static HTML + CSS, no build
 - Only asset-workbench depends on workbench-core, and only it takes `sqlmodel`
   and `alembic` (the catalog, `src/asset_workbench/catalog/`). Changing an
   entity needs a new alembic revision; a test fails when they disagree.
-- An export is a module in `src/asset_workbench/exports/` that gathers what it
+- An export is a module in `src/asset_workbench/exports/` (an area's own exports in
+  its `features/<area>/exports/`, the catalog's game and level) that gathers what it
   holds and answers a `workbench_export.FileSet`; anything written into a
   user's game folder goes through `workbench_export.GameFolder` (it plans each
   file and keeps what was changed there), never by hand. workbench-export knows

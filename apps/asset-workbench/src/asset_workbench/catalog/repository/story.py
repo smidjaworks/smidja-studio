@@ -3,7 +3,7 @@
 Mixed into ``CatalogRepository`` (it uses the session, ``_get`` and ``_flush`` from there), so the
 story is read with the rest of the catalog in one ``load()`` and saved in the same transaction.
 Nothing here derives anything: what a step owes, a quest's status and the map's edges are
-``services/story.py``'s, worked out from the plain rows.
+``features/catalog/story.py``'s, worked out from the plain rows.
 """
 
 from __future__ import annotations

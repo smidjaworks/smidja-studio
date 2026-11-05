@@ -7,8 +7,8 @@ from pathlib import Path
 import yaml
 from conftest import get_json
 
-from asset_workbench.exports.engines import ENGINES, sheet_engines, sheet_suffixes
-from asset_workbench.exports.level import level_engines
+from asset_workbench.features.catalog.exports.engines import ENGINES, sheet_engines, sheet_suffixes
+from asset_workbench.features.catalog.exports.level import level_engines
 from sprite_packer import ENGINES as PACKED
 
 SCHEMAS = Path(__file__).resolve().parents[4] / "schemas/workbench-api/schema/components/schemas"

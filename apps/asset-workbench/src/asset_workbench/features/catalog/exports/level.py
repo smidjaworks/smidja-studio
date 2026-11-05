@@ -2,7 +2,7 @@
 
 The app gathers the level in no engine's words (``export_model.Level``): which layers, tiles,
 sprites and props go, what is held back and why, how big each is drawn, and the pictures, copied
-under the level's folder. The engine's adapter (``exports/engines.py``; Godot 4.3+ is the one that
+under the level's folder. The engine's adapter (``features/catalog/exports/engines.py``; Godot 4.3+ is the one that
 writes levels) adds its own files beside them. Under the game's folder, a level lives in a folder
 of its own::
 
@@ -36,10 +36,10 @@ from export_model import LEVEL_VERSION, Level, LevelWriter
 from sprite_workbench.web.errors import Invalid, Missing
 from workbench_export import FileSet, GameFolder, Held, slug, unique
 
-from .. import frameset
-from ..services import levels
-from ..services.catalog_assign import manifest_of
-from ..services.catalog_links import known_project, set_named
+from .... import frameset
+from .. import levels
+from ..catalog_assign import manifest_of
+from ..catalog_links import known_project, set_named
 from .engines import ENGINES
 
 # The engine a level is written for when none is named (the live link's, too).

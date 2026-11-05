@@ -186,7 +186,7 @@ catalog's Scene (sprites + sound cues, a sword swing); a level is never called a
   page's only, not kept.
 
 ## Routes
-`web/routes/levels.py`, prefix `/levels`: `overview.json` (cards and the presets), `level.json?area=`
+`features/catalog/routes/levels.py`, prefix `/levels`: `overview.json` (cards and the presets), `level.json?area=`
 (the area, the level or its defaults with `id` null, layers, sprites with their slots and drawings,
 every slot with a sheet, props with their pictures), `POST save` (numbers sent change; `sprites` /
 `props` / `markers` / `tiles` sent replace
@@ -219,10 +219,10 @@ Contract: `schemas/workbench-api/schema/` (`levels.yaml`, the `Levels` tag).
   (`LevelExportDialog`, `exportFolder`), `play.tsx` (`usePlay`, `PlayPanel`) and `play_model.ts`
   (`slotFor`, `playable`, `findings`, the physics), `budget.tsx` (`useBudget`, `BudgetMain`,
   `BudgetPanel`), `split.tsx` (`LevelSplitDialog`, `placements`); `static/lib/api.ts` (`levels`), `IconLevel`
-- `services/levels.py` (`drawing`, `picture`, `slot_info`, `layers`, `view`, `overview`),
-  `exports/level.py` (`gather`, `files_for`, `plan`, `write`, `picture_files`, `game_folder`; the writing is
+- `features/catalog/levels.py` (`drawing`, `picture`, `slot_info`, `layers`, `view`, `overview`),
+  `features/catalog/exports/level.py` (`gather`, `files_for`, `plan`, `write`, `picture_files`, `game_folder`; the writing is
   workbench-export's `GameFolder`),
-  `services/level_budget.py` (`budget`), `services/level_layers.py` (`seam`, `mended`, `split`,
+  `features/catalog/level_budget.py` (`budget`), `features/catalog/level_layers.py` (`seam`, `mended`, `split`,
   `keep`, `folder_for`, `cover`), and in
   export-godot `level.py` (`render_level`) over `scene.py` (`level_scene`, `tileset`, `tile_map_data`), the
   neutral level in export-model (`Level`, `schema/level.schema.json`), `catalog/repository/
@@ -261,7 +261,7 @@ Contract: `schemas/workbench-api/schema/` (`levels.yaml`, the `Levels` tag).
   *keep Godot's*. Not built from L8: *open in Godot*, packing per budget, writing
   when a slot the level uses is approved in the catalog (only the level's own saves write).
 - The export is two halves (2026-11-04): the app gathers the level in no engine's words
-  (`exports/level.py` `gather` -> an `export_model.Level`: what goes, what is held back, sizes,
+  (`features/catalog/exports/level.py` `gather` -> an `export_model.Level`: what goes, what is held back, sizes,
   scales, pivots, the pictures copied under `levels/<level>/`, a gif as a png), and the engine's
   adapter (`export_godot.render_level`) adds the scene, the TileSets and the SpriteFrames and says
   `res://`. Another engine is another adapter with a `level` writer. `/levels/export` and its plan take

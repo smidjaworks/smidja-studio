@@ -168,7 +168,7 @@ parts by the animation its parts are of, else `animate.order_mismatch`; `SheetSt
   player's range parts, see `docs/design/decisions.md`), plus a typed **runs** field the user asked
   for. Godot's SpriteFrames has one frame list and one loop flag, so ×N is the run written out and
   a loop until the game says is its own animation, chained by the game on `animation_finished`.
-  Game export plays an animation in parts as one, start, loop once and end (`exports/game.py`
+  Game export plays an animation in parts as one, start, loop once and end (`features/catalog/exports/game.py`
   `_joined_parts`); exporting the three to the game folder as parts is open.
 - 2026-10-23, canvas *pack · animate · compose*: 0B (one sheet page) + B1 (list + player) picked;
   animate needs a saved sheet ("pack first"); many animations per sheet.

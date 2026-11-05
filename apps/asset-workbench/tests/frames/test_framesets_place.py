@@ -8,7 +8,7 @@ from conftest import get_json, post_json
 from PIL import Image
 
 from asset_workbench import frameset
-from asset_workbench.services.catalog_links import used_by
+from asset_workbench.features.catalog.catalog_links import used_by
 
 
 def make_set(project: Path, name: str, count: int = 3) -> None:

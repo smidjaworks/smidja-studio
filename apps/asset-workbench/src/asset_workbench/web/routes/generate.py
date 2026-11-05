@@ -19,8 +19,8 @@ from workbench_events import Deleted
 
 from ... import model_prompts
 from ...exports.bundle import contact_sheet, export_folder, export_zip
+from ...features.catalog.catalog_service import CatalogService
 from ...services.backgrounds import BackgroundCheck
-from ...services.catalog_service import CatalogService
 from ...services.character_use import CharacterUse, resolved_body
 from ...services.comfy_service import ComfyService
 from ...services.gallery_service import GalleryService

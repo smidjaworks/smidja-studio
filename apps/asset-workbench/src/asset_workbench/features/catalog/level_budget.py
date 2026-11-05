@@ -39,8 +39,24 @@ def budget(
     entry_of: Callable[[str], dict | None],
 ) -> dict:
     """The level's costs, biggest first: {budget_mb, total, items: [{kind, name, w, h, bytes, ...}]}."""
-    items = []
     backgrounds = {b["id"]: b for b in snapshot["backgrounds"]}
+    items = [
+        *_background_items(snapshot, area_id, backgrounds, picture_of),
+        *_tileset_items(level, backgrounds, picture_of),
+        *_sheet_items(snapshot, level, entry_of),
+        *_prop_items(level, entry_of),
+    ]
+    for item in items:
+        _cost(item)
+    items.sort(key=lambda i: -i["bytes"])
+    total = sum(i["bytes"] for i in items)
+    mb = level["budget_mb"]
+    return {"budget_mb": mb, "total": total, "left": mb * MB - total, "items": items}
+
+
+def _background_items(snapshot: dict, area_id: str, backgrounds: dict, picture_of) -> list[dict]:
+    """Each drawn layer of the area's background, at its picture's size."""
+    items = []
     for layer in levels.layers(snapshot, area_id):
         if not layer["drawn"]:
             continue
@@ -55,6 +71,12 @@ def budget(
                     "uses": [],
                 }
             )
+    return items
+
+
+def _tileset_items(level: dict, backgrounds: dict, picture_of) -> list[dict]:
+    """Each tile set the level's tile layers paint with, once, named by the first layer using it."""
+    items = []
     seen_sets: set[str] = set()
     for tiles in level["tiles"]:
         background = backgrounds.get(tiles.get("tileset_id"))
@@ -72,6 +94,11 @@ def budget(
                     "uses": [tiles["name"]],
                 }
             )
+    return items
+
+
+def _sheet_items(snapshot: dict, level: dict, entry_of) -> list[dict]:
+    """Each sheet the level's sprites play, once, with the largest scale the game draws it at."""
     slots = {s["id"]: s for s in snapshot["animations"]}
     sheets: dict[str, dict] = {}
     for sprite in level["sprites"]:
@@ -97,7 +124,11 @@ def budget(
             }
         held["uses"].append(sprite.get("name") or info["owner"])
         held["game_scale"] = max(held["game_scale"], scale)
-    items += sheets.values()
+    return list(sheets.values())
+
+
+def _prop_items(level: dict, entry_of) -> list[dict]:
+    """Each picture the level's props show, once."""
     pictures: dict[str, dict] = {}
     for prop in level.get("props") or []:
         ref = prop.get("picture")
@@ -115,19 +146,18 @@ def budget(
                 "uses": [],
             }
         pictures[ref]["uses"].append(prop.get("name") or "prop")
-    items += pictures.values()
-    for item in items:
-        item["bytes"] = item["w"] * item["h"] * 4
-        scale = item.get("game_scale")
-        if scale and scale * PACK_AT < 1:
-            factor = scale * PACK_AT
-            item["smaller"] = int(round(item["w"] * factor)) * int(round(item["h"] * factor)) * 4
-            item["drawn_h"] = round(item["frame_h"] * scale)
-        else:
-            item["smaller"] = None
-        if "game_scale" in item:
-            item["game_scale"] = round(item["game_scale"], 4)
-    items.sort(key=lambda i: -i["bytes"])
-    total = sum(i["bytes"] for i in items)
-    mb = level["budget_mb"]
-    return {"budget_mb": mb, "total": total, "left": mb * MB - total, "items": items}
+    return list(pictures.values())
+
+
+def _cost(item: dict) -> None:
+    """The item's bytes in memory, and what a sheet drawn smaller than it is packed would cost."""
+    item["bytes"] = item["w"] * item["h"] * 4
+    scale = item.get("game_scale")
+    if scale and scale * PACK_AT < 1:
+        factor = scale * PACK_AT
+        item["smaller"] = int(round(item["w"] * factor)) * int(round(item["h"] * factor)) * 4
+        item["drawn_h"] = round(item["frame_h"] * scale)
+    else:
+        item["smaller"] = None
+    if "game_scale" in item:
+        item["game_scale"] = round(item["game_scale"], 4)

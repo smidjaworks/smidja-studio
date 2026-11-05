@@ -16,9 +16,9 @@ from pydantic import BaseModel
 
 from sprite_workbench.web.errors import Invalid, Missing
 
-from ... import frameset
-from ...catalog.db import Character
-from ...catalog.models import (
+from .... import frameset
+from ....catalog.db import Character
+from ....catalog.models import (
     AnimationBody,
     AnimTypeBody,
     ApplyPresetBody,
@@ -42,19 +42,14 @@ from ...catalog.models import (
     TagRuleBody,
     TemplateBody,
 )
-from ...catalog.repository import CatalogRepository
-from ...exports import game as game_export
-from ...services import catalog_assign, levels
-from ...services.catalog_database import CatalogDatabase
-from ...services.catalog_links import known_project, link_check, same_path, set_named, sets_of
-from ...services.catalog_service import CatalogService
-from ...services.character_sizes import character_sizes, standing_for
-from ...services.gallery_service import GalleryService
-from ...services.registry import Registry
-from ...services.saves import SaveFlow
-from ...services.thumbs_cache import ThumbCache
-from ...studio import Studio
-from ..deps import (
+from ....catalog.repository import CatalogRepository
+from ....services.catalog_database import CatalogDatabase
+from ....services.gallery_service import GalleryService
+from ....services.registry import Registry
+from ....services.saves import SaveFlow
+from ....services.thumbs_cache import ThumbCache
+from ....studio import Studio
+from ....web.deps import (
     get_catalog,
     get_catalog_db,
     get_catalog_writer,
@@ -64,8 +59,13 @@ from ..deps import (
     get_studio,
     get_thumb_cache,
 )
-from ..imaging import thumb_response
-from ..wire import IdBody, IdsBody, attachment
+from ....web.imaging import thumb_response
+from ....web.wire import IdBody, IdsBody, attachment
+from .. import catalog_assign, levels
+from ..catalog_links import known_project, link_check, same_path, set_named, sets_of
+from ..catalog_service import CatalogService
+from ..character_sizes import character_sizes, standing_for
+from ..exports import game as game_export
 
 router = APIRouter()
 

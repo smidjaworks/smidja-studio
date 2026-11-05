@@ -19,6 +19,7 @@ from pathlib import Path
 
 import pytest
 
+from asset_workbench.features.catalog import story_writer
 from asset_workbench.features.core import board_writer
 from asset_workbench.features.gallery import likeness_service, tag_suggest
 from asset_workbench.model_prompts import render
@@ -29,7 +30,6 @@ from asset_workbench.services import (
     palette_use,
     prompt_chat,
     refine_service,
-    story_writer,
 )
 
 GOLDEN = Path(__file__).with_name("model_prompts_golden.json")

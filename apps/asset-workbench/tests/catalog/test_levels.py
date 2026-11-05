@@ -9,7 +9,7 @@ import json
 from conftest import get_json, post_json, render
 from PIL import Image
 
-from asset_workbench.services import levels
+from asset_workbench.features.catalog import levels
 
 
 def _preset(wb):

@@ -1,6 +1,6 @@
 // Split a picture into layers: a picture (a render, the library's, or a file from disk) goes through
 // a ComfyUI workflow that answers several pictures (Qwen-Image-Layered), and the server keeps each
-// as a library picture (services/level_layers.py). Then each is placed, back to front, on a layer of
+// as a library picture (features/catalog/level_layers.py). Then each is placed, back to front, on a layer of
 // the area: a background it has (whose picture it becomes; the old one stays in the library), a new
 // parallax layer, or nowhere. Nothing is placed until *place* is pressed.
 

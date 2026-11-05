@@ -7,7 +7,7 @@ from __future__ import annotations
 import pytest
 from conftest import get_json, post_json
 
-from asset_workbench.services.dialog_script import flow, format_line, parse
+from asset_workbench.features.catalog.dialog_script import flow, format_line, parse
 from sprite_workbench.web.errors import Invalid
 
 

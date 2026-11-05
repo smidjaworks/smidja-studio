@@ -12,8 +12,8 @@ from __future__ import annotations
 
 from sprite_workbench.web.errors import Invalid
 
-from ..model_prompts import Render, json_reply
-from .llm_reply import reply_object
+from ...model_prompts import Render, json_reply
+from ...services.llm_reply import reply_object
 
 MAX_SENTENCE = 2000
 MAX_STEPS = 12

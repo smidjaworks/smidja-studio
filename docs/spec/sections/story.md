@@ -84,7 +84,7 @@ one with no picture, a jump to a dialog that is not there.
   across the column (`== name`); a jump (→ the dialog, *open* when it is there); the end (*ends ·
   gives …*). What a row owes rides on it as a warn chip (*no such character*, *no portrait*, *no
   picture*, *no such area*, *no such dialog*). A click on a row turns it into its text, the one
-  **grammar** (`services/dialog_script.py`): `Name (expression) [cue]: words`; `♪ tense theme`,
+  **grammar** (`features/catalog/dialog_script.py`): `Name (expression) [cue]: words`; `♪ tense theme`,
   `▣ mill yard`, `🔊 door creak` (or `music:`, `background:` / `bg:`, `sound:` / `sfx:`); `‣ "I'll
   clear them." → clear if imps cleared` (`>` and `-` start an option too; no → falls through to
   the next block); `== clear`; `→ the water runs if imps cleared`; `ends · gives miller's favour,
@@ -124,11 +124,11 @@ one with no picture, a jump to a dialog that is not there.
   read again, like the catalog; the page keeps only what is unfolded or being edited, the planes'
   views and a drag in flight, and whether the flow is beside the script.
 - Owed, a quest's status, the map's edges and a dialog's flow are derived on the server from the
-  plain rows (`services/story.py`, `services/dialog_script.py`), never stored. The first quest
+  plain rows (`features/catalog/story.py`, `features/catalog/dialog_script.py`), never stored. The first quest
   made makes *act 1* when there is none; a dialog made is named after its step's goal.
 
 ## Routes
-`web/routes/story.py` (`/story/overview.json`, `/story/quest.json?quest=`, `/story/map.json`,
+`features/catalog/routes/story.py` (`/story/overview.json`, `/story/quest.json?quest=`, `/story/map.json`,
 `/story/dialog.json?dialog=`; `acts`, `quests`, `steps` each `save`, `remove`, `reorder`;
 `steps/from-sentence`; `relations` `save`, `remove`; `dialogs` `save`, `remove`; `lines` `save`
 (from `text`, read on the server; `after` places it; `map_x`/`map_y` move its block), `remove`,
@@ -144,9 +144,9 @@ one with no picture, a jump to a dialog that is not there.
   `story-`, `owed-`, `script-` classes of `style.css`.
 - `catalog/db/story.py`, migrations `0019_story.py` and `0020_dialogs.py`,
   `catalog/repository/story.py` (a mixin of `CatalogRepository`: `story_rows`, `dialog_rows`,
-  the saves, removes and reorders), `services/story.py` (`step_owed`, `line_owed`,
+  the saves, removes and reorders), `features/catalog/story.py` (`step_owed`, `line_owed`,
   `quest_status`, `overview`, `quest_view`, `map_view`, `dialog_view`, `flags`),
-  `services/dialog_script.py` (`parse`, `format_line`, `flow`), `services/story_writer.py`
+  `features/catalog/dialog_script.py` (`parse`, `format_line`, `flow`), `features/catalog/story_writer.py`
   (`steps_from_sentence`, `resolved`; what the writer is told is the model prompts
   `model_prompts/story/story.writer.*`, see `docs/spec/model-prompts.md`).
 - Tests: `tests/catalog/test_story.py` (the routes, owed, order and status, neighbours, the map's

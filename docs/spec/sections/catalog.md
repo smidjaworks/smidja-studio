@@ -81,7 +81,7 @@ chip that opens the gap list. The tab is remembered (`catalog.tab`) and is in th
     (*Make N more*). Beside it, a line per side: made, *right, mirrored* or missing. A click
     opens the player. Its words are in `cs/catalog_sides.js`.
   A slot plays its animation file (`anim_ref`) when it has one, else the animation its
-    sheet names: `GET /catalog.json` gives such a slot `draw` (`services/levels.py` `drawing`, what a
+    sheet names: `GET /catalog.json` gives such a slot `draw` (`features/catalog/levels.py` `drawing`, what a
     level draws), and `shared/anim_decode.ts` cuts the frames from the sheet (`sheetAnimUrl`), so the
     reel, the line-up and the player play it as they play a file. Until 2026-10-28 they played
     `anim_ref` only, and a sheet assigned by hand showed under *sheets* but never in the reel.
@@ -215,7 +215,7 @@ written here*; the dialog then counts them and asks *keep the game's* (the defau
 as the level's export to Godot does (`conflictChoices` in `shared/exportdialog.tsx`). The foot counts
 the ticked files: new, to update, changed. A sheet whose bytes are the same is not written again.
 Nothing outside the game folder is written (an id is `a-z 0-9 _ -` parts). Plan and write both
-run on the server (`POST /catalog/export/game/plan`, `/catalog/export/game`, `exports/game.py`). A slot that names
+run on the server (`POST /catalog/export/game/plan`, `/catalog/export/game`, `features/catalog/exports/game.py`). A slot that names
 one of its sheet's animations exports that animation (its frames in its order, its milliseconds
 and loop, read from the library sheet's atlas), and `assets.json` names it (`"animation": "walk"`);
 one that names none plays every frame at the slot's fps. Each exported sheet carries one animation,
@@ -236,7 +236,7 @@ added.
   Prompt-library tables share the file but are outside the catalog dump.
 
 ## Routes
-`web/routes/catalog.py` (reads: `catalog.json`, `framesets.json`, `frameset/thumb`, `characters/{id}/
+`features/catalog/routes/catalog.py` (reads: `catalog.json`, `framesets.json`, `frameset/thumb`, `characters/{id}/
 sizes.json`, `standing.json`, `coverage.json`, `gaps.json`, `history.json`; `export`, `export/game[/plan]`,
 `dump`, `restore`, `sheet-animations`; a `save` and `remove` per kind: anim-types (and `reorder`),
 templates, characters (and `from-images`, `add-references`), animations (and `assign`), scenes, areas, layer-presets

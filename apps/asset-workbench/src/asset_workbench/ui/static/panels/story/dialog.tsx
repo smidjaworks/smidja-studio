@@ -8,7 +8,7 @@
 // the column; a jump; the end with what it gives. What a row owes rides on it as a warn chip (a
 // speaker the catalog has no character for, no portrait, a background with no picture, an area or
 // a dialog the catalog lacks). A click on a row turns it into its text (`Name (expression) [cue]:
-// words` and the rest of the grammar; services/dialog_script.py reads it): Enter keeps it and
+// words` and the rest of the grammar; features/catalog/dialog_script.py reads it): Enter keeps it and
 // opens a new row under it, Escape leaves it, leaving the field keeps a change. The row at the foot
 // adds lines at the end; × on a row takes it out. The flow view is the Segmented *script · flow*
 // (kept in the address, `?view=flow`); *flow beside* keeps the flow at the script's side, the block

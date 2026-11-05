@@ -34,25 +34,6 @@ FEATURES = "features"
 # The areas not moved yet: paths relative to src/asset_workbench/, without .py; fnmatch
 # patterns. Moving one deletes its list (see the recipe in tests/README.md).
 AREAS = {
-    "catalog": [
-        # The catalog's own exports: its finished sheets to a game, a level to Godot.
-        "exports/engines",
-        "exports/game",
-        "exports/level",
-        "services/catalog_service",
-        "services/catalog_assign",
-        "services/catalog_links",
-        "services/character_sizes",
-        "services/levels",
-        "services/level_budget",
-        "services/level_layers",
-        "services/dialog_script",
-        "services/story",
-        "services/story_writer",
-        "web/routes/catalog",
-        "web/routes/levels",
-        "web/routes/story",
-    ],
     "make": [
         "generate_stage",
         "prompts_stage",

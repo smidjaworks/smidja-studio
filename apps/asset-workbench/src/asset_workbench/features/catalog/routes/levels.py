@@ -3,7 +3,7 @@
 A level is an area of the catalog plus its own row (``catalog/db/level.py``); its parallax layers are
 the area's backgrounds, saved through ``/catalog/backgrounds/save`` like anywhere else. Reads answer
 for the whole catalog; no project needs to be open. A level goes into a game through
-``/levels/export`` (``exports/level.py``, written by the engine's export adapter: Godot, Tiled or
+``/levels/export`` (``features/catalog/exports/level.py``, written by the engine's export adapter: Godot, Tiled or
 JSON, ``/levels/engines.json``), or on every save once its live link is on (with the engine it remembers).
 """
 
@@ -18,7 +18,7 @@ from fastapi import APIRouter, Depends
 from comfy_batch import load_workflow, media_of
 from sprite_workbench.web.errors import Invalid, Missing, error_of
 
-from ...catalog.models import (
+from ....catalog.models import (
     LevelBody,
     LevelMendBody,
     LevelPictureBody,
@@ -26,19 +26,14 @@ from ...catalog.models import (
     LevelWriteBody,
     NewLevelBody,
 )
-from ...catalog.repository import CatalogRepository
-from ...exports import level as level_export
-from ...exports.engines import engine_list
-from ...services import level_budget, level_layers, levels
-from ...services.catalog_database import CatalogDatabase
-from ...services.catalog_links import link_check
-from ...services.catalog_service import CatalogService
-from ...services.comfy_service import ComfyService
-from ...services.gallery_service import GalleryService
-from ...services.progress import ProgressBoard
-from ...services.registry import Registry
-from ...services.settings_service import SettingsService
-from ..deps import (
+from ....catalog.repository import CatalogRepository
+from ....services.catalog_database import CatalogDatabase
+from ....services.comfy_service import ComfyService
+from ....services.gallery_service import GalleryService
+from ....services.progress import ProgressBoard
+from ....services.registry import Registry
+from ....services.settings_service import SettingsService
+from ....web.deps import (
     get_catalog,
     get_catalog_db,
     get_catalog_writer,
@@ -50,7 +45,12 @@ from ..deps import (
     get_settings,
     progress_id,
 )
-from ..wire import MAX_UPLOAD_BYTES
+from ....web.wire import MAX_UPLOAD_BYTES
+from .. import level_budget, level_layers, levels
+from ..catalog_links import link_check
+from ..catalog_service import CatalogService
+from ..exports import level as level_export
+from ..exports.engines import engine_list
 
 router = APIRouter(prefix="/levels")
 

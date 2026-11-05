@@ -10,9 +10,9 @@ from collections.abc import Callable
 
 from sprite_workbench.web.errors import Exists, Invalid, Missing
 
-from ..catalog import coverage, seed
-from ..catalog.repository import CatalogRepository
-from ..exports import handoff
+from ...catalog import coverage, seed
+from ...catalog.repository import CatalogRepository
+from ...exports import handoff
 
 # Does this link still point at something? link -> bool; the route knows the library and the frame sets.
 LinkCheck = Callable[[dict], bool]

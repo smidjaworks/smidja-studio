@@ -29,8 +29,8 @@ from sprite_workbench.web.errors import Invalid
 from workbench_core.jsonstore import write_atomic_bytes
 from workbench_export import UNSAFE_IN_NAMES
 
-from .. import gallery, lineage
-from .comfy_service import SEED_LIMIT
+from ... import gallery, lineage
+from ...services.comfy_service import SEED_LIMIT
 
 # Mean ΔE down the seam under which the edges read as one: about where a difference starts to show.
 SEAM_DELTA = 5.0
