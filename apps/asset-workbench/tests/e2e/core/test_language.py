@@ -75,7 +75,7 @@ def test_a_toast_shows_a_refusal_in_czech(workbench, page):
       }));
     }""")
     expect(page.locator("#toast-probe .toast.error")).to_contain_text(
-        "hra má nejvýš 8 nástěnek; nejdřív jednu odstraňte"
+        "hra má nejvýš 8 nástěnek; nejdřív jednu odstraň"
     )
 
 

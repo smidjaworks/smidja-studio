@@ -10,7 +10,7 @@
 // English can never be missing. A plural is { one, few, other } (CLDR's categories, as ICU and
 // gettext's ngettext use them), keyed by the English "other" form, like gettext's msgid_plural.
 // A word one place says differently (tc("level", "play")) is keyed "level|play", like gettext's
-// msgctxt.
+// msgctxt. The Czech says "ty" (vyber, napiš), never "vy", the errors too.
 // Changing an English sentence changes its key: move its Czech with it (tests/ui/test_i18n.py
 // fails on a sentence with no Czech and on Czech nothing asks for). The keys are one flat list;
 // the files under cs/ only split it by the area that first needed a sentence. Another language
