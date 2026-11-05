@@ -8,6 +8,7 @@
 // something, null when it names nothing (drawn dim).
 
 import type { JSX } from "preact";
+import { t } from "./i18n.js";
 
 export type LinkTarget = { title?: string; onOpen: () => void };
 export type MarkdownOptions = {
@@ -45,7 +46,7 @@ function codeToken(code: string, key: string): JSX.Element {
 // [[a name]]: a button when it names something on the board, else dim text.
 function linkToken(name: string, opts: MarkdownOptions, key: string): JSX.Element {
   const found = opts.link ? opts.link(name) : null;
-  if (!found) return <span key={key} class="md-link none" title="nothing on the board has this name">{name}</span>;
+  if (!found) return <span key={key} class="md-link none" title={t("nothing on the board has this name")}>{name}</span>;
   return (
     <button type="button" key={key} class="md-link" title={found.title || name} onPointerDown={stopPress}
       onClick={(event) => { event.stopPropagation(); found.onOpen(); }}>{name}</button>

@@ -71,7 +71,7 @@ export function TableHead({ rows, rendered, kept, table, savedCount, isLibraryOp
       placeholder={t("filter")} value={table.filter} onInput={(event) => table.setFilter(event.currentTarget.value)} />}
     <button type="button" class="btn tonal small" onClick={onOwn}><IconPlus size="sm" /> {t("my own")}</button>
     <button type="button" class={"btn tonal small" + (isLibraryOpen ? " on" : "")} aria-expanded={isLibraryOpen}
-      onClick={onLibrary}><IconBookmark size="sm" /> saved prompts
+      onClick={onLibrary}><IconBookmark size="sm" /> {t("saved prompts")}
       <span class="pcount">{savedCount}</span></button>
     <MenuButton label={t("more for the prompts")} icon={<IconMore size="md" />} items={moreItems} onPick={onMore} />
   </div>;

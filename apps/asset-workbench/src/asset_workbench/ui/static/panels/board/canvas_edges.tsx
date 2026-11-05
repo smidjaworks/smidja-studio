@@ -98,7 +98,7 @@ export function EdgeNote({ lines, selEdge, noteEdit, handlers, onNoteEdit, onEdg
       onPointerDown={keep} onWheel={keep} onContextMenu={handlers.onMenu(edge.id)}>
       {isWriting
         ? <EdgeNoteText value={edge.note || ""} onText={(text) => onEdgeNote(edge.id, text)} onDone={() => onNoteEdit(null)} />
-        : <div class="bd-edge-note-read" title="click to write" onClick={() => onNoteEdit(edge.id)}><Markdown text={edge.note} /></div>}
+        : <div class="bd-edge-note-read" title={t("click to write")} onClick={() => onNoteEdit(edge.id)}><Markdown text={edge.note} /></div>}
     </div>
   );
 }

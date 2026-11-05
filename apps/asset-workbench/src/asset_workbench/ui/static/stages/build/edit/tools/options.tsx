@@ -18,7 +18,7 @@ type SwatchProps = {
 // `palette` gives the frame's own colours as the picker opens; `sample` arms its pipette (ColorBox onSample).
 export function Swatch({ settings, setSettings, palette, sample = null }: SwatchProps): JSX.Element {
   return (
-    <span class="option">colour
+    <span class="option">{t("colour")}
       <ColorBox label={t("colour")} value={settings.colour} palette={palette} onSample={sample}
         onInput={(e) => setSettings({ colour: e.currentTarget.value })} />
     </span>

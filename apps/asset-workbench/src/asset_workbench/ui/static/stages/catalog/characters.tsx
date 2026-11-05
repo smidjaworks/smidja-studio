@@ -37,8 +37,8 @@ export const showCharacter = (id: string): void => { wanted = id; };
 function views(data: CatalogData, character: Character, row: CoverageRow | undefined): Segment[] {
   const slots = data.animations.filter((a) => a.character_id === character.id && (a.sheet_ref || a.anim_ref)).length;
   const scenes = data.scenes.filter((s) => s.character_id === character.id).length;
-  return [["details", "details"], ["sheets", <>sheets <span class="n">{slots}{row && row.total ? "/" + row.total : ""}</span></>],
-    ["scenes", <>scenes <span class="n">{scenes}</span></>], ["reel", <><IconPlay size="sm" /> {t("reel")}</>], ["sides", "sides"]];
+  return [["details", t("details")], ["sheets", <>{t("sheets")} <span class="n">{slots}{row && row.total ? "/" + row.total : ""}</span></>],
+    ["scenes", <>{t("scenes")} <span class="n">{scenes}</span></>], ["reel", <><IconPlay size="sm" /> {t("reel")}</>], ["sides", t("sides")]];
 }
 
 type CatalogWays = { open: (drawer: CatalogDrawer) => void; onOpenSet?: OpenSet; onOpenBoard?: OpenBoard };

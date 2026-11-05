@@ -34,7 +34,7 @@ function ToDo({ data, onGaps }: ToDoProps): JSX.Element | null {
   if (summary.gaps > 0) {
     return (
       <button type="button" class="cat-todo" title={t("open the gap list")} onClick={onGaps}>
-        <b>{summary.gaps}</b> to do <span class="sep-dot">·</span> <b>{summary.must}</b> {t("must")}</button>
+        <b>{summary.gaps}</b> {t("to do")} <span class="sep-dot">·</span> <b>{summary.must}</b> {t("must")}</button>
     );
   }
   return summary.characters + summary.backgrounds + summary.assets > 0 ? <span class="cat-todo quiet">{t("nothing is missing")}</span> : null;

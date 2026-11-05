@@ -1,6 +1,4 @@
 {
-  "lib/markdown.tsx": 1,
-  "panels/board/canvas_edges.tsx": 1,
   "panels/board/dock.tsx": 1,
   "panels/editors.tsx": 1,
   "shared/filter_bar.tsx": 1,
@@ -8,23 +6,10 @@
   "shared/layers_strip.tsx": 1,
   "shared/make_parts.tsx": 1,
   "shared/picker_parts.tsx": 1,
-  "stages/build/edit/layers_strip.tsx": 1,
-  "stages/build/edit/panel_anchors.tsx": 1,
-  "stages/build/edit/panel_frames.tsx": 3,
-  "stages/build/edit/tools/brush.tsx": 3,
-  "stages/build/edit/tools/options.tsx": 1,
-  "stages/build/framesource.tsx": 1,
-  "stages/build/pick_parts.tsx": 1,
-  "stages/catalog/characters.tsx": 4,
-  "stages/catalog/coverage.tsx": 1,
+  "stages/catalog/characters.tsx": 2,
   "stages/catalog/game_export.tsx": 1,
-  "stages/catalog/row.tsx": 2,
+  "stages/catalog/row.tsx": 1,
   "stages/gallery_compare.tsx": 1,
-  "stages/generate/run_view.tsx": 1,
   "stages/generate_filmstrip.tsx": 1,
-  "stages/prompts/describe_parts.tsx": 1,
-  "stages/prompts/table.tsx": 1,
-  "state/jobs_pill.tsx": 6,
-  "ui/color_box.tsx": 1,
-  "ui/fields.tsx": 2
+  "stages/prompts/describe_parts.tsx": 1
 }

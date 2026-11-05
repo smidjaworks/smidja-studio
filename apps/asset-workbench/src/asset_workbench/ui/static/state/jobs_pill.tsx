@@ -11,6 +11,7 @@ import { useClickAway } from "../lib/hooks.js";
 import { JobContext } from "./progress_context.js";
 import { clock, pillOf, stripDetail } from "./progress_model.js";
 import type { TrackedJob } from "./progress_model.js";
+import { t } from "../lib/i18n.js";
 
 // The pill's popover: open or not, closed by a click away, Escape, or the last strip going.
 function usePillPopover(stripCount: number) {
@@ -35,13 +36,13 @@ export function JobsPill(): JSX.Element | null {
   return (
     <span class="jobs" ref={box}>
       <button type="button" class={"jobs-pill" + (isBad ? " bad" : first.paused ? " held" : "")} aria-expanded={isOpen}
-        aria-haspopup="true" aria-label={`running jobs: ${text}` + (more ? `, ${more} more` : "")}
+        aria-haspopup="true" aria-label={t("running jobs: {text}", { text }) + (more ? ", " + t("{n} more", { n: more }) : "")}
         title={first.problem || first.label} onClick={() => setOpen(!isOpen)}>
         <IconRing className="jobs-ring" percent={first.running ? percent : 100} spin={first.running && !isKnown} />
         <span class="jobs-text">{text}</span>
         {more > 0 && <span class="jobs-more">+{more}</span>}
       </button>
-      {isOpen && <div class="jobs-pop" role="region" aria-label="running jobs">
+      {isOpen && <div class="jobs-pop" role="region" aria-label={t("running jobs")}>
         {strips.map((job) => <Strip key={job.id} job={job} waiting={job.render ? waiting : 0}
           onView={viewOf(job)}
           onCancel={() => cancel(job.id)}
@@ -83,9 +84,9 @@ function Strip({ job, waiting, onView, onCancel, onPause, onAbort, onDismiss }: 
       </div>
       <div class="jstrip-row">
         <span class="jdot"></span>
-        <span class="jstrip-title">{job.problem || (job.paused ? `${job.label} · paused` : job.label)}</span>
-        <span class="jstrip-detail">{job.queued ? "waiting for the one before" : detail}</span>
-        {waiting > 0 && isLive && <span class="jstrip-detail">+ {waiting} waiting</span>}
+        <span class="jstrip-title">{job.problem || (job.paused ? `${job.label} · ${t("paused")}` : job.label)}</span>
+        <span class="jstrip-detail">{job.queued ? t("waiting for the one before") : detail}</span>
+        {waiting > 0 && isLive && <span class="jstrip-detail">{t("+ {n} waiting", { n: waiting })}</span>}
         <span class="grow"></span>
         {isLive && <span class="mono">{clock(job.elapsed_ms)}</span>}
         <StripButtons job={job} isLive={isLive} onCancel={onCancel} onView={onView} onPause={onPause}
@@ -105,11 +106,11 @@ function StripButtons({ job, isLive, onView, onCancel, onPause, onAbort, onDismi
       {isLive && onPause && <button type="button" class="icon-btn" title={job.paused ? "resume" : "pause after this image"}
         aria-label={job.paused ? "resume rendering" : "pause rendering"} onClick={onPause}>
         {job.paused ? <IconPlay size="sm" /> : <IconPause size="sm" />}</button>}
-      {isLive && onAbort && <button type="button" class="icon-btn danger" title="stop now" aria-label="stop rendering now"
+      {isLive && onAbort && <button type="button" class="icon-btn danger" title={t("stop now")} aria-label={t("stop rendering now")}
         disabled={job.cancelling} onClick={onAbort}><IconStop size="sm" /></button>}
-      {job.queued && <button class="btn tonal small" onClick={onCancel}>cancel</button>}
-      {onView && <button class="btn text small" onClick={onView}>view</button>}
-      {!job.running && <button class="btn tonal small" onClick={onDismiss}>dismiss</button>}
+      {job.queued && <button class="btn tonal small" onClick={onCancel}>{t("cancel")}</button>}
+      {onView && <button class="btn text small" onClick={onView}>{t("view")}</button>}
+      {!job.running && <button class="btn tonal small" onClick={onDismiss}>{t("dismiss")}</button>}
     </>
   );
 }

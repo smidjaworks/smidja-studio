@@ -47,7 +47,7 @@ export function FramesTab({ frames, cleaned, checked, active, thumbOf, onToggle,
       </div>
       <div class="pair">
         <button type="button" class="btn tonal small" title={t("check every frame (ctrl+A)")} disabled={checked.size === frames.length}
-          onClick={onCheckAll}>check all <kbd class="sel-key">^A</kbd></button>
+          onClick={onCheckAll}>{t("check all")} <kbd class="sel-key">^A</kbd></button>
         <button type="button" class="btn tonal small" disabled={checked.size === 0} onClick={onCheckNone}>{t("check none")}</button>
       </div>
       <div class="pair">
@@ -105,8 +105,8 @@ export function HistoryTab({ frame, steps, onJump, onJumpAt, onUndo, onRedo, can
       </div>
       <p class="panel-hint">{isSet ? t("every frame held and the set's layers, oldest first; a click jumps that frame") : t("click a step to go back to it; the steps after it fade until you draw again")}</p>
       <div class="pair tab-foot">
-        <button type="button" class="btn tonal small" disabled={!canUndo} title={t("undo (ctrl+z)")} onClick={onUndo}>undo <kbd class="sel-key">^Z</kbd></button>
-        <button type="button" class="btn tonal small" disabled={!canRedo} title={t("redo (ctrl+shift+z)")} onClick={onRedo}>redo <kbd class="sel-key">^⇧Z</kbd></button>
+        <button type="button" class="btn tonal small" disabled={!canUndo} title={t("undo (ctrl+z)")} onClick={onUndo}>{t("undo")} <kbd class="sel-key">^Z</kbd></button>
+        <button type="button" class="btn tonal small" disabled={!canRedo} title={t("redo (ctrl+shift+z)")} onClick={onRedo}>{t("redo")} <kbd class="sel-key">^⇧Z</kbd></button>
       </div>
     </Body>
   );

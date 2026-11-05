@@ -84,12 +84,12 @@ export function NumberField({
       <span class="knob-label">{label}</span>
       <div class="dd">
         <div class={"dd-box num" + (isBad ? " err" : "")} aria-disabled={disabled} style={disabled ? "opacity:.5;pointer-events:none" : ""}>
-          {stepper && <StepButton label="decrease" disabled={typed !== null && typed <= low} onClick={() => nudge(-1, false)}><IconMinus size="sm" /></StepButton>}
+          {stepper && <StepButton label={t("decrease")} disabled={typed !== null && typed <= low} onClick={() => nudge(-1, false)}><IconMinus size="sm" /></StepButton>}
           <input type="text" inputmode="decimal" class={"num-input" + (stepper ? "" : " left")}
             value={text} placeholder={placeholder} aria-label={label as string} aria-invalid={isBad} disabled={disabled}
             onInput={(event) => onInput(changed(event.currentTarget.value))} onBlur={handleBlur} onKeyDown={handleKeyDown} />
           {unit && <span class="num-unit">{unit}</span>}
-          {stepper && <StepButton label="increase" disabled={typed !== null && typed >= high} onClick={() => nudge(1, false)}><IconPlus size="sm" /></StepButton>}
+          {stepper && <StepButton label={t("increase")} disabled={typed !== null && typed >= high} onClick={() => nudge(1, false)}><IconPlus size="sm" /></StepButton>}
           {action && (
             <button type="button" class="num-btn" title={action.label} aria-label={action.label}
               disabled={action.disabled} onClick={action.onClick}><action.icon size="md" /></button>

@@ -105,7 +105,7 @@ export function LayersStrip({ layout, frame, solo, acts, stamp, open, onOpen, na
   const buttons = <>
     <button type="button" class="btn tonal small" onClick={() => acts.add("mask")}>{t("+ mask")}</button>
     <button type="button" class="btn tonal small" disabled={!active || !acts.canMerge(active.id)}
-      title={t("lay this layer onto the one under it (ctrl+E)")} onClick={() => active && acts.mergeDown(active.id)}>merge <IconArrowDown size="sm" /></button>
+      title={t("lay this layer onto the one under it (ctrl+E)")} onClick={() => active && acts.mergeDown(active.id)}>{t("merge")} <IconArrowDown size="sm" /></button>
   </>;
   return <Strip rows={rowsOf({ layout, frame, acts, stamp })} solo={solo} open={open} onOpen={onOpen} nameAsk={nameAsk}
     addLabel={t("new paint layer")} addTitle={t("new paint layer (shift+N)")} onAdd={() => acts.add("pixels")}
