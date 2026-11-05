@@ -31,6 +31,15 @@ def _stem(path: str) -> str:
     return path.rsplit(".", 1)[0]
 
 
+def _free(files: dict[str, str], wanted: str) -> str:
+    """``wanted``, or ``<stem>_2.tres`` ... when another of the level's files already has it (a
+    tileset ``a_b`` with layer ``c`` and a tileset ``a`` with layer ``b_c``)."""
+    path, n = wanted, 2
+    while path in files:
+        path, n = f"{_stem(wanted)}_{n}.tres", n + 1
+    return path
+
+
 def _sheet_frames(sheet: LevelSheet) -> tuple[str, list[str]]:
     """The sheet's SpriteFrames and the animations it holds: the atlas's own, else every frame
     as ``default`` at the sheet's rate."""
@@ -61,7 +70,7 @@ def render_level(level: Level) -> LevelFiles:
     files: dict[str, str] = {}
     tiles = []
     for layer in level["tiles"]:
-        tres = f"{_stem(layer['picture'])}_{layer['id']}.tres"
+        tres = _free(files, f"{_stem(layer['picture'])}_{layer['id']}.tres")
         files[tres] = tileset(
             reference(layer["picture"]),
             tuple(layer["tile"]),
@@ -79,7 +88,7 @@ def render_level(level: Level) -> LevelFiles:
         )
     sheets: dict[str, tuple[str, list[str]]] = {}
     for sheet in level["sheets"]:
-        tres = _stem(sheet["picture"]) + ".tres"
+        tres = _free(files, _stem(sheet["picture"]) + ".tres")
         files[tres], names = _sheet_frames(sheet)
         sheets[sheet["picture"]] = (tres, names)
     folder = level["folder"]

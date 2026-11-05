@@ -107,143 +107,146 @@ def tileset(
     return "\n".join(lines)
 
 
+class _Scene:
+    """A ``.tscn`` being written: the resources it loads (numbered as first used), the collision
+    shapes it holds, and its nodes in the order Godot draws them."""
+
+    def __init__(self) -> None:
+        self.resources: dict[tuple[str, str], str] = {}
+        self.shapes: list[str] = []
+        self.nodes: list[str] = []
+        self.taken: set[str] = set()
+
+    def resource(self, kind: str, path: str) -> str:
+        key = (kind, path)
+        if key not in self.resources:
+            self.resources[key] = str(len(self.resources) + 1)
+        return self.resources[key]
+
+    def name(self, text, fallback: str) -> str:
+        """A node name under the root no other node has."""
+        return _unique(self.taken, node_name(text, fallback))
+
+    def node(self, name: str, kind: str, parent: str, props: list[str]) -> None:
+        self.nodes += ["", f'[node name="{name}" type="{kind}" parent="{parent}"]', *props]
+
+    def shape(self, w: float, h: float) -> str:
+        """A rectangle collision shape of w by h, as a sub-resource; its id."""
+        # Numbered by the lines written before it, as the scenes already in games were.
+        shape = f"RectangleShape2D_{len(self.shapes) + 1}"
+        self.shapes += [
+            "",
+            f'[sub_resource type="RectangleShape2D" id="{shape}"]',
+            f"size = {_vec(w, h)}",
+        ]
+        return shape
+
+    def text(self, root: str) -> str:
+        load_steps = len(self.resources) + len(self.shapes) // 3 + 1
+        head = [f"[gd_scene load_steps={load_steps} format=3]", ""]
+        for (kind, path), rid in self.resources.items():
+            head.append(f'[ext_resource type="{kind}" path={quoted(path)} id="{rid}"]')
+        head += self.shapes if self.resources else self.shapes[1:]
+        if self.resources or self.shapes:
+            head.append("")
+        head.append(f'[node name="{root}" type="Node2D"]')
+        return "\n".join(head + self.nodes + [""])
+
+
+def _scaled(props: list[str], scale: float) -> list[str]:
+    return props if scale == 1 else [*props, f"scale = {_vec(scale, scale)}"]
+
+
+def _parallax(scene: _Scene, layer: dict) -> None:
+    """A ``Parallax2D`` holding its picture, repeating when the background repeats."""
+    name = scene.name(layer.get("name"), "Layer")
+    scale = float(layer.get("scale") or 1)
+    props = [f"scroll_scale = {_vec(float(layer.get('scroll', 1)), 1)}"]
+    if layer.get("repeat") and layer.get("width"):
+        props += [f"repeat_size = {_vec(float(layer['width']) * scale, 0)}", "repeat_times = 3"]
+    scene.node(name, "Parallax2D", ".", props)
+    texture = scene.resource("Texture2D", layer["texture"])
+    picture = [f'texture = ExtResource("{texture}")', "centered = false"]
+    scene.node("Picture", "Sprite2D", name, _scaled(picture, scale))
+
+
+def _tiles(scene: _Scene, layer: dict) -> None:
+    name = scene.name(layer.get("name"), "Tiles")
+    data = ", ".join(str(b) for b in tile_map_data(layer.get("cells") or []))
+    props = [
+        f"tile_map_data = PackedByteArray({data})",
+        f'tile_set = ExtResource("{scene.resource("TileSet", layer["tileset"])}")',
+    ]
+    scene.node(name, "TileMapLayer", ".", _scaled(props, float(layer.get("scale") or 1)))
+
+
+def _prop(scene: _Scene, item: dict) -> None:
+    """A picture on its bottom centre: a ``Sprite2D``, in a ``StaticBody2D`` with a box when solid."""
+    name = scene.name(item.get("name"), "Prop")
+    scale = float(item.get("scale") or 1)
+    w, h = float(item.get("w") or 0), float(item.get("h") or 0)
+    at = f"position = {_vec(item.get('x', 0), item.get('y', 0))}"
+    texture = scene.resource("Texture2D", item["texture"])
+    picture = _scaled([f'texture = ExtResource("{texture}")', f"offset = {_vec(0, -h / 2)}"], scale)
+    if item.get("flip"):
+        picture.append("flip_h = true")
+    if not item.get("solid"):
+        scene.node(name, "Sprite2D", ".", [at, *picture])
+        return
+    shape = scene.shape(w * scale, h * scale)
+    scene.node(name, "StaticBody2D", ".", [at])
+    box = [f"position = {_vec(0, -h * scale / 2)}", f'shape = SubResource("{shape}")']
+    scene.node("Shape", "CollisionShape2D", name, box)
+    scene.node("Picture", "Sprite2D", name, picture)
+
+
+def _sprite(scene: _Scene, sprite: dict) -> None:
+    name = scene.name(sprite.get("name"), "Sprite")
+    scale = float(sprite.get("scale") or 1)
+    animation = sprite.get("animation") or "default"
+    frames = scene.resource("SpriteFrames", sprite["frames"])
+    props = [
+        f"position = {_vec(sprite.get('x', 0), sprite.get('y', 0))}",
+        f"scale = {_vec(scale, scale)}",
+        f'sprite_frames = ExtResource("{frames}")',
+        f"animation = &{quoted(animation)}",
+        f"autoplay = {quoted(animation)}",
+    ]
+    if sprite.get("offset"):
+        props.append(f"offset = {_vec(*sprite['offset'])}")
+    if sprite.get("flip"):
+        props.append("flip_h = true")
+    scene.node(name, "AnimatedSprite2D", ".", props)
+
+
+def _camera(scene: _Scene, size: list) -> None:
+    limits = ["limit_left = 0", "limit_top = 0"]
+    limits += [f"limit_right = {int(size[0])}", f"limit_bottom = {int(size[1])}"]
+    scene.node(scene.name("Camera2D", "Camera2D"), "Camera2D", ".", limits)
+
+
 def level_scene(scene: dict) -> str:
     """The level as a ``.tscn``: a ``Node2D`` root holding its parallax layers (back to front), tile
-    layers, props, sprites and markers, and a ``Camera2D`` held inside the level's size."""
-    resources: dict[tuple[str, str], str] = {}
-
-    def resource(kind: str, path: str) -> str:
-        key = (kind, path)
-        if key not in resources:
-            resources[key] = str(len(resources) + 1)
-        return resources[key]
-
-    shapes: list[str] = []
-    nodes: list[str] = []
-    taken: set[str] = set()
+    layers, props, sprites and markers, and a ``Camera2D`` held inside the level's size. What is
+    marked ``front`` comes after the sprites, so it is drawn over them."""
     root = node_name(scene.get("name") or "Level", "Level")
-
-    def node(name: str, kind: str, parent: str, props: list[str]) -> str:
-        nodes.append("")
-        nodes.append(f'[node name="{name}" type="{kind}" parent="{parent}"]')
-        nodes.extend(props)
-        return name
-
-    def parallax(layer: dict) -> None:
-        name = _unique(taken, node_name(layer.get("name"), "Layer"))
-        scale = float(layer.get("scale") or 1)
-        props = [f"scroll_scale = {_vec(float(layer.get('scroll', 1)), 1)}"]
-        if layer.get("repeat") and layer.get("width"):
-            props += [f"repeat_size = {_vec(float(layer['width']) * scale, 0)}", "repeat_times = 3"]
-        node(name, "Parallax2D", ".", props)
-        picture = [
-            f'texture = ExtResource("{resource("Texture2D", layer["texture"])}")',
-            "centered = false",
-        ]
-        if scale != 1:
-            picture.append(f"scale = {_vec(scale, scale)}")
-        node("Picture", "Sprite2D", name, picture)
-
-    def prop(item: dict) -> None:
-        name = _unique(taken, node_name(item.get("name"), "Prop"))
-        scale = float(item.get("scale") or 1)
-        w, h = float(item.get("w") or 0), float(item.get("h") or 0)
-        at = _vec(item.get("x", 0), item.get("y", 0))
-        picture = [
-            f'texture = ExtResource("{resource("Texture2D", item["texture"])}")',
-            f"offset = {_vec(0, -h / 2)}",
-        ]
-        if scale != 1:
-            picture.append(f"scale = {_vec(scale, scale)}")
-        if item.get("flip"):
-            picture.append("flip_h = true")
-        if not item.get("solid"):
-            node(name, "Sprite2D", ".", [f"position = {at}", *picture])
-            return
-        shape = f"RectangleShape2D_{len(shapes) + 1}"
-        shapes.extend(
-            [
-                "",
-                f'[sub_resource type="RectangleShape2D" id="{shape}"]',
-                f"size = {_vec(w * scale, h * scale)}",
-            ]
-        )
-        node(name, "StaticBody2D", ".", [f"position = {at}"])
-        node(
-            "Shape",
-            "CollisionShape2D",
-            name,
-            [f"position = {_vec(0, -h * scale / 2)}", f'shape = SubResource("{shape}")'],
-        )
-        node("Picture", "Sprite2D", name, picture)
-
-    for layer in scene.get("parallax") or []:
-        if not layer.get("front"):
-            parallax(layer)
-
+    written = _Scene()
+    layers, props = scene.get("parallax") or [], scene.get("props") or []
+    for layer in (layer for layer in layers if not layer.get("front")):
+        _parallax(written, layer)
     for layer in scene.get("tiles") or []:
-        name = _unique(taken, node_name(layer.get("name"), "Tiles"))
-        data = ", ".join(str(b) for b in tile_map_data(layer.get("cells") or []))
-        props = [
-            f"tile_map_data = PackedByteArray({data})",
-            f'tile_set = ExtResource("{resource("TileSet", layer["tileset"])}")',
-        ]
-        scale = float(layer.get("scale") or 1)
-        if scale != 1:
-            props.append(f"scale = {_vec(scale, scale)}")
-        node(name, "TileMapLayer", ".", props)
-
-    for item in scene.get("props") or []:
-        if not item.get("front"):
-            prop(item)
-
+        _tiles(written, layer)
+    for item in (item for item in props if not item.get("front")):
+        _prop(written, item)
     for sprite in scene.get("sprites") or []:
-        name = _unique(taken, node_name(sprite.get("name"), "Sprite"))
-        scale = float(sprite.get("scale") or 1)
-        animation = sprite.get("animation") or "default"
-        props = [
-            f"position = {_vec(sprite.get('x', 0), sprite.get('y', 0))}",
-            f"scale = {_vec(scale, scale)}",
-            f'sprite_frames = ExtResource("{resource("SpriteFrames", sprite["frames"])}")',
-            f"animation = &{quoted(animation)}",
-            f"autoplay = {quoted(animation)}",
-        ]
-        if sprite.get("offset"):
-            props.append(f"offset = {_vec(*sprite['offset'])}")
-        if sprite.get("flip"):
-            props.append("flip_h = true")
-        node(name, "AnimatedSprite2D", ".", props)
-
-    for item in scene.get("props") or []:
-        if item.get("front"):
-            prop(item)
-    for layer in scene.get("parallax") or []:
-        if layer.get("front"):
-            parallax(layer)
-
+        _sprite(written, sprite)
+    for item in (item for item in props if item.get("front")):
+        _prop(written, item)
+    for layer in (layer for layer in layers if layer.get("front")):
+        _parallax(written, layer)
     for marker in scene.get("markers") or []:
-        name = _unique(taken, node_name(marker.get("name"), "Marker"))
-        node(name, "Marker2D", ".", [f"position = {_vec(marker.get('x', 0), marker.get('y', 0))}"])
-
-    size = scene.get("size")
-    if size:
-        node(
-            _unique(taken, "Camera2D"),
-            "Camera2D",
-            ".",
-            [
-                "limit_left = 0",
-                "limit_top = 0",
-                f"limit_right = {int(size[0])}",
-                f"limit_bottom = {int(size[1])}",
-            ],
-        )
-
-    head = [f"[gd_scene load_steps={len(resources) + len(shapes) // 3 + 1} format=3]", ""]
-    for (kind, path), rid in resources.items():
-        head.append(f'[ext_resource type="{kind}" path={quoted(path)} id="{rid}"]')
-    head += shapes if resources else shapes[1:]
-    if resources or shapes:
-        head.append("")
-    head.append(f'[node name="{root}" type="Node2D"]')
-    return "\n".join(head + nodes + [""])
+        at = f"position = {_vec(marker.get('x', 0), marker.get('y', 0))}"
+        written.node(written.name(marker.get("name"), "Marker"), "Marker2D", ".", [at])
+    if scene.get("size"):
+        _camera(written, scene["size"])
+    return written.text(root)
