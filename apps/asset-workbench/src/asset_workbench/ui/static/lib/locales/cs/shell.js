@@ -267,7 +267,7 @@ export default {
   "viewer": "prohlížeč",
   "players": "přehrávače",
   "lists": "seznamy",
-  "level": "level",
+  "level": "úroveň",
   "level play": "hraní levelu",
   "edit tools": "nástroje úpravy",
   "board page": "stránka nástěnky",

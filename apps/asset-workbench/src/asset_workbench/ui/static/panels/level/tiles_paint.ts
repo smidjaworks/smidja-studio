@@ -8,11 +8,12 @@
 // outlined amber on the level and counted in the inspector.
 
 import type { Cell, Stamp } from "./model.js";
+import { w } from "../../lib/i18n.js";
 
 // The tools by id; their keys are the level scope's actions of the same ids (editor.tsx).
-export const TILE_TOOLS = [["brush", "brush"], ["box", "box"], ["fill", "fill"], ["erase", "erase"]] as const;
+export const TILE_TOOLS = [["brush", w("brush")], ["box", w("box")], ["fill", w("fill")], ["erase", w("erase")]] as const;
 export type TileTool = (typeof TILE_TOOLS)[number][0];
-export const COLLISIONS: [TileCollision, string][] = [["solid", "solid"], ["one_way", "one way"], ["none", "none"]];
+export const COLLISIONS: [TileCollision, string][] = [["solid", w("solid")], ["one_way", w("one way")], ["none", w("none")]];
 export type TileCollision = Schema<"LevelTileLayer">["collision"];
 // How much bigger than the steps inside the two tiles the step across their edge may be.
 const SEAM = 28;

@@ -20,6 +20,7 @@ import type { ListView } from "./list.js";
 import type { TileTool } from "./tiles_paint.js";
 import { isThing, itemsOf } from "./model.js";
 import type { ItemKind, Level, Point, Selection, Stamp, ThingKind } from "./model.js";
+import { t, tw, w } from "../../lib/i18n.js";
 
 // A menu open at a point of the page.
 export type OpenMenu = Menu & { at: Point };
@@ -108,13 +109,18 @@ function useMenus(doc: LevelDoc, ui: EditorView, edits: LevelEdits) {
   return { canvasMenu, listMenu };
 }
 
+// The palette's words for each thing to add.
+const COMMAND_WORDS: Record<string, string> = {
+  prop: w("add a prop…"), character: w("add a character…"), layer: w("add a background layer…"), marker: w("add a marker"), tiles: w("add a tile layer"),
+};
+
 // Ctrl+K: each thing to add, in the middle of the camera, and the split.
 function useLevelCommands(doc: LevelDoc, ui: EditorView, edits: LevelEdits): void {
   const isOn = !!doc.level && ui.mode === "edit";
-  useCommands(doc.data ? `in ${doc.data.area.name}` : "level", isOn
+  useCommands(doc.data ? t("in {name}", { name: doc.data.area.name }) : t("level"), isOn
     ? [...addItems(edits.acts, middleOf(doc.level as Level, ui.cameraX)).map((item) => ({ id: `level-add-${item.id}`, // isOn says there is a level
-        label: `add a ${String(item.label).replace(/^character or NPC/, "character")}`, detail: "in the middle of the camera", run: item.run })),
-      { id: "level-split", label: "split a picture into layers…", detail: "through ComfyUI", run: () => ui.setSplitting(true) }]
+        label: tw(COMMAND_WORDS[item.id] ?? item.label), detail: t("in the middle of the camera"), run: item.run })),
+      { id: "level-split", label: t("split a picture into layers…"), detail: t("through ComfyUI"), run: () => ui.setSplitting(true) }]
     : []);
 }
 

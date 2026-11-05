@@ -8,21 +8,22 @@ import { isThing, itemsOf } from "./model.js";
 import type { Item, Level, Point, Selection, Sprite, ThingKind } from "./model.js";
 import type { TileTool } from "./tiles_paint.js";
 import type { LevelEdits } from "./editor_acts.js";
+import { t } from "../../lib/i18n.js";
 
 defineKeys("level", {
-  undo: { keys: ["ctrl+z"], label: "undo" },
-  redo: { keys: ["ctrl+shift+z", "ctrl+y"], label: "redo", hint: false },
-  brush: { keys: ["b"], label: "brush" },
-  box: { keys: ["r"], label: "box" },
-  fill: { keys: ["f"], label: "fill" },
-  erase: { keys: ["e"], label: "erase" },
-  nudge: { keys: ["arrowleft", "arrowright", "arrowup", "arrowdown"], label: "nudge, shift a tile", fixed: true },
-  back: { keys: ["["], label: "back" },
-  forward: { keys: ["]"], label: "forward" },
-  flip: { keys: ["h"], label: "flip", hint: false },
-  duplicate: { keys: ["ctrl+d"], label: "duplicate" },
-  remove: { keys: ["delete", "backspace"], label: "remove" },
-  deselect: { keys: ["escape"], label: "deselect", fixed: true },
+  undo: { keys: ["ctrl+z"], label: t("undo") },
+  redo: { keys: ["ctrl+shift+z", "ctrl+y"], label: t("redo"), hint: false },
+  brush: { keys: ["b"], label: t("brush") },
+  box: { keys: ["r"], label: t("box") },
+  fill: { keys: ["f"], label: t("fill") },
+  erase: { keys: ["e"], label: t("erase") },
+  nudge: { keys: ["arrowleft", "arrowright", "arrowup", "arrowdown"], label: t("nudge, shift a tile"), fixed: true },
+  back: { keys: ["["], label: t("back") },
+  forward: { keys: ["]"], label: t("forward") },
+  flip: { keys: ["h"], label: t("flip"), hint: false },
+  duplicate: { keys: ["ctrl+d"], label: t("duplicate") },
+  remove: { keys: ["delete", "backspace"], label: t("remove") },
+  deselect: { keys: ["escape"], label: t("deselect"), fixed: true },
 });
 
 export type EditorMode = "edit" | "play" | "budget";

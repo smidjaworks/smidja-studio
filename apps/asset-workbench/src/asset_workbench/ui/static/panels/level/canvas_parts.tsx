@@ -12,6 +12,7 @@ import { clamp } from "../../lib/format.js";
 import { TileLayerCanvas } from "./tiles.js";
 import type { Paint, Player } from "./canvas.js";
 import type { Layer, Level, Prop, Slot, SlotDraw, TileLayer } from "./model.js";
+import { t } from "../../lib/i18n.js";
 
 export type Rect = { left: number; top: number; width: number; height: number };
 // What a sprite is drawn from: a placed one, or the body being played.
@@ -62,10 +63,10 @@ function SpriteFrame({ draw, ms, scale }: { draw: SlotDraw; ms: number; scale: n
 export function SpriteView({ level, sprite, slot, ms, isSelected = false, onDown, onMenu }: SpriteViewProps): JSX.Element {
   const draw = slot?.draw;
   const box = spriteRect(level, sprite, slot);
-  const label = `${sprite.name || slot?.owner || "sprite"}${slot ? ` · ${slot.animation}` : ""}`;
+  const label = `${sprite.name || slot?.owner || t("sprite")}${slot ? ` · ${slot.animation}` : ""}`;
   const cls = "lv-sprite" + (isSelected ? " on" : "") + (draw ? "" : " none") + (slot && slot.status !== "approved" ? " unapproved" : "");
   if (!draw) {
-    return <div class={cls} title={slot ? `${label}: no sheet yet` : `${label}: its slot is gone`}
+    return <div class={cls} title={slot ? t("{name}: no sheet yet", { name: label }) : t("{name}: its slot is gone", { name: label })}
       style={boxStyle(box)} onPointerDown={onDown} onContextMenu={onMenu}></div>;
   }
   const scale = spriteScale(level, sprite, slot);
@@ -90,7 +91,7 @@ type PropViewProps = { prop: Prop; isSelected: boolean; onDown: PointerHandler; 
 
 export function PropView({ prop, isSelected, onDown, onMenu }: PropViewProps): JSX.Element {
   const cls = "lv-prop" + (isSelected ? " on" : "") + (prop.draw ? "" : " none");
-  return <div class={cls} title={prop.draw ? prop.name || "prop" : `${prop.name || "prop"}: its picture is gone`}
+  return <div class={cls} title={prop.draw ? prop.name || t("prop") : t("{name}: its picture is gone", { name: prop.name || t("prop") })}
     style={boxStyle(propRect(prop)) + ";" + (prop.draw ? `background-image:url("${prop.draw.image}");` : "") + (prop.flip ? "transform:scaleX(-1);" : "")}
     onPointerDown={onDown} onContextMenu={onMenu}></div>;
 }
@@ -141,7 +142,7 @@ export function ScreenStrip({ level, layers, cameraX, onCamera }: ScreenStripPro
   };
   const back = layers.find((layer) => layer.drawn && layer.image);
   return (
-    <div class="lv-strip" ref={ref} role="slider" tabindex={0} aria-label="camera" aria-valuemin={0}
+    <div class="lv-strip" ref={ref} role="slider" tabindex={0} aria-label={t("camera")} aria-valuemin={0}
       aria-valuemax={max} aria-valuenow={cameraX} style={back ? `background-image:url("${back.image}")` : ""}
       onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); moveTo(e); }}
       onPointerMove={(e) => e.buttons & 1 && moveTo(e)} onKeyDown={handleKeyDown}>
