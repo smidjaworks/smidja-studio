@@ -24,11 +24,11 @@ from sprite_workbench.web.errors import Invalid
 from workbench_audit import audited
 from workbench_events import Rendered
 
-from .. import lineage
-from ..generate_stage import source_ids
-from ..services.comfy_service import SEED_LIMIT, prompt_enhancer
-from ..services.palette_use import extract, snap_file
-from ..services.references import store_reference
+from ... import lineage
+from ...services.comfy_service import SEED_LIMIT, prompt_enhancer
+from ...services.references import store_reference
+from .generate_stage import source_ids
+from .palette_use import extract, snap_file
 
 # Far above any images-per-prompt, so a new tile never shares an (prompt, image) slot
 # with a failed one from the original run that a later retry is waiting to fill.

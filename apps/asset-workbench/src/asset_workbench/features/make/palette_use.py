@@ -20,8 +20,8 @@ from pydantic import BaseModel, Field, field_validator
 from sprite_packer.pixelsnap import apply_palette, shared_palette
 from sprite_workbench.web.errors import Invalid
 
-from ..model_prompts import Render
-from .references import store_reference
+from ...model_prompts import Render
+from ...services.references import store_reference
 
 REF_PREFIX = "ref:"
 MAX_COLOURS = 16

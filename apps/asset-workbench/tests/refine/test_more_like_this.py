@@ -1,6 +1,6 @@
 from conftest import get_json, post_json, render
 
-from asset_workbench.generate_stage import GenerateStage
+from asset_workbench.features.make.generate_stage import GenerateStage
 
 
 def _render(workbench):
@@ -74,7 +74,7 @@ def test_a_damaged_recipe_reads_as_no_recipe(tmp_path):
 def test_a_render_refused_as_busy_leaves_the_running_renders_recipe_alone(tmp_path):
     import pytest
 
-    from asset_workbench.generate_stage import Busy
+    from asset_workbench.features.make.generate_stage import Busy
 
     stage = GenerateStage(tmp_path)
     stage.save_recipe({"workflow": "running.json", "size": "512x512"})

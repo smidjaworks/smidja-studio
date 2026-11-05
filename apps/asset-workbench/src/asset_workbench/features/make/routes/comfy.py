@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from fastapi import APIRouter, Depends
 
-from ...services.comfy_service import ComfyService
-from ..deps import get_comfy
+from ....services.comfy_service import ComfyService
+from ....web.deps import get_comfy
 
 router = APIRouter()
 

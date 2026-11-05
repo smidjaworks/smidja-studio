@@ -133,7 +133,7 @@ per setup, shown on every generate step.
   switched on, and while off it changes nothing and its fold holds only the switch. On, it is a list
   of up to 16 colours (a `ColorBox` each, add, remove, or "from an image": `POST /generate/palette/extract`
   takes five from a held picture) and three separate deliveries, since they differ in how far a model
-  obeys them (`services/palette_use.py`):
+  obeys them (`features/make/palette_use.py`):
   - **in the prompt** (on by default): `colour palette: crimson (#b3262e), ...` after every prompt
     (`prompt_suffix`; the nearest everyday name plus the hex; the words are the model prompt
     `palette.clause`).
@@ -169,7 +169,7 @@ per setup, shown on every generate step.
   active one on a request, or the one a render or a refine loop was asked in on its thread
   (`GenerateTabs.using`). A line entry carries its `tab`, and so does every image it makes; the
   last run, the recipe and the coverage are per tab.
-- Renders run on the **server**, in a line that belongs to the project (`services/render_queue.py`,
+- Renders run on the **server**, in a line that belongs to the project (`features/make/render_queue.py`,
   kept in `render_queue.json`); a worker takes them in order. A reload, a project switch or a
   server restart loses nothing: a render cut short comes back as `interrupted` with the images it
   made, the line opens paused, and *resume* continues with exactly the images still to make.
@@ -204,8 +204,8 @@ per-prompt actions), `comfy.py`. Contract: `schemas/workbench-api/schema/`.
 - `static/shared/jobpanel.tsx` (with `job_render.tsx`, `job_result.tsx`, `job_parts.tsx`; what they say is
   `job_model.ts`'s), `row_render.tsx` (with `row_render_model.ts`), `imagetile.tsx` (with `pick_tile.tsx`), `pipeline_kind.tsx`, `param_kinds.tsx`, `static/state/progress.tsx`,
   `static/ui/fold_section.tsx` (`FoldSection`, `useFolds`)
-- `tabs.py`, `generate_stage.py`, `services/{render_queue,sweep,comfy_service,media_knobs,references,palette_use}.py`,
-  `web/render_jobs.py`; `tools/comfy-batch` runs the graph. `model_prompts/palette/` holds the
+- `tabs.py`, `features/make/generate_stage.py`, `services/{render_queue,sweep,comfy_service,media_knobs,references,palette_use}.py`,
+  `features/make/render_jobs.py`; `tools/comfy-batch` runs the graph. `model_prompts/palette/` holds the
   palette's words (`docs/spec/model-prompts.md`).
 - Tests: `tests/make/` (`test_generate_tabs`, `test_kept_sources`, `test_music_pipeline`), `tests/e2e/make/` (`test_generate_tabs`, `test_source_well`, `test_render_controls`, `test_generate_sweep`,
   `test_generate_character`, `test_generate_palette`, `test_pipeline_kind`, `test_comfy_status`,

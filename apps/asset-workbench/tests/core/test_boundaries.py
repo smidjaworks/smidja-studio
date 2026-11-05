@@ -1,16 +1,15 @@
 """Which part of the package may import which: the areas and the base under them.
 
 Every module under src/asset_workbench/ is either base (what every area stands on) or in
-exactly one area (the test areas: core, catalog, frames, gallery, make, refine). An area that
-has moved is its folder, features/<area>/ (its services, and its routes under routes/); one
-not moved yet is still a list of paths in AREAS, until its move empties it. Base never
+exactly one area (the test areas: core, catalog, frames, gallery, make, refine). An area is
+its folder, features/<area>/ (its services, and its routes under routes/). Base never
 imports an area; an area imports another only along an ALLOWED edge; a route never imports
 another route; nobody imports another module's _private name. Read with `ast`, so imports
 inside functions count too.
 
     uv run python tests/core/test_boundaries.py     # print the measured area graph
 
-AREAS and FEATURES follow SOURCE_AREAS in scripts/affected-tests.py (that one maps a file to the tests it
+FEATURES follows SOURCE_AREAS in scripts/affected-tests.py (that one maps a file to the tests it
 can break, which may be several areas; this one names the one area that owns it).
 """
 
@@ -30,33 +29,6 @@ AREA_NAMES = ("core", "catalog", "frames", "gallery", "make", "refine")
 
 # An area moved to features/<area>/ owns everything under it; features/__init__ is base.
 FEATURES = "features"
-
-# The areas not moved yet: paths relative to src/asset_workbench/, without .py; fnmatch
-# patterns. Moving one deletes its list (see the recipe in tests/README.md).
-AREAS = {
-    "make": [
-        "generate_stage",
-        "prompts_stage",
-        "tabs",
-        "services/render_queue",
-        "services/sweep",
-        "services/prompt_chat",
-        # Improving a prompt: /prompts/improve, and the refine loop's improve step.
-        "services/refine_service",
-        "services/palette_use",
-        "services/character_use",
-        "services/backgrounds",
-        "services/motion_service",
-        "web/render_jobs",
-        "web/routes/comfy",
-        "web/routes/describe",
-        "web/routes/generate",
-        "web/routes/prompt_library",
-        "web/routes/prompts",
-        "web/routes/renders",
-        "web/routes/tabs",
-    ],
-}
 
 # What every area stands on: the project's models, the stores, the clients, the web plumbing.
 BASE = [
@@ -159,17 +131,15 @@ def _folder_area(path: str) -> str | None:
 
 
 def _is_route(path: str) -> bool:
-    """web/routes/x, or features/<area>/routes/x; a routes/__init__ is not a route."""
+    """features/<area>/routes/x; a routes/__init__ is not a route."""
     parts = path.split("/")
     if parts[-1] == "__init__":
         return False
-    return parts[:2] == ["web", "routes"] or (
-        parts[0] == FEATURES and len(parts) > 3 and parts[2] == "routes"
-    )
+    return parts[0] == FEATURES and len(parts) > 3 and parts[2] == "routes"
 
 
 def _owner(path: str) -> list[str]:
-    found = [area for area, patterns in AREAS.items() if any(fnmatch(path, p) for p in patterns)]
+    found = []
     if _folder_area(path):
         found.append(_folder_area(path))
     if any(fnmatch(path, p) for p in BASE):
@@ -249,14 +219,10 @@ def _side(path: str) -> str:
     return "root" if path in ROOTS else _area(path)
 
 
-def test_an_area_is_its_folder_or_its_list():
+def test_every_area_is_its_folder():
     moved = _moved()
     assert set(moved) <= set(AREA_NAMES), f"features/ holds a folder that is no area: {moved}"
-    both = set(moved) & set(AREAS)
-    assert not both, f"a moved area keeps no list in AREAS: {both}"
-    assert set(moved) | set(AREAS) == set(AREA_NAMES), (
-        f"every area is a folder or a list: {set(AREA_NAMES) - set(moved) - set(AREAS)}"
-    )
+    assert set(moved) == set(AREA_NAMES), f"an area with no folder: {set(AREA_NAMES) - set(moved)}"
 
 
 def test_every_module_has_one_owner():
@@ -266,7 +232,7 @@ def test_every_module_has_one_owner():
         owners = _owner(key)
         if len(owners) != 1:
             wrong[key] = owners or "none"
-    assert not wrong, f"each module is in BASE or exactly one area of AREAS: {wrong}"
+    assert not wrong, f"each module is in BASE or exactly one area's folder: {wrong}"
     assert not set(ROOTS) - set(modules), f"ROOTS names no module: {set(ROOTS) - set(modules)}"
 
 

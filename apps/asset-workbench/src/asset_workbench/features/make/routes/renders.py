@@ -15,16 +15,16 @@ from pydantic import BaseModel, Field
 
 from sprite_workbench.web.errors import Invalid, Missing
 
-from ... import model_prompts
-from ...features.catalog.catalog_service import CatalogService
-from ...services.character_use import resolved_body
-from ...services.comfy_service import ComfyService
-from ...services.gallery_service import GalleryService
-from ...services.progress import ProgressBoard
-from ...services.render_queue import KINDS, MAX_WAITING
-from ...services.sweep import SweepAxis, cells
-from ...studio import Studio
-from ..deps import get_catalog, get_comfy, get_gallery, get_progress_board, get_studio
+from .... import model_prompts
+from ....services.comfy_service import ComfyService
+from ....services.gallery_service import GalleryService
+from ....services.progress import ProgressBoard
+from ....studio import Studio
+from ....web.deps import get_catalog, get_comfy, get_gallery, get_progress_board, get_studio
+from ...catalog.catalog_service import CatalogService
+from ..character_use import resolved_body
+from ..render_queue import KINDS, MAX_WAITING
+from ..sweep import SweepAxis, cells
 
 router = APIRouter()
 
@@ -109,7 +109,7 @@ def submit_sweep(
     catalog: CatalogService = Depends(get_catalog),
     gallery: GalleryService = Depends(get_gallery),
 ) -> dict:
-    """Put one render per combination of the axes' values in line (see services/sweep.py); answers
+    """Put one render per combination of the axes' values in line (see features/make/sweep.py); answers
     at once with the entries, which the page follows as it follows any render."""
     comfy.require_reachable()
     queue = resolved_body(

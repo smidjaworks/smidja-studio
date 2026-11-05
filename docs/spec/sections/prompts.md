@@ -111,7 +111,7 @@ written for from pictures; a video pipeline without one takes words written for 
 ## State
 - The batch is the active generate tab's ([generate](generate.md), Tabs): the first tab's is
   `prompts.json` in the project's `.asset-workbench/`, another's `tabs/<id>/prompts.json`
-  (`prompts_stage.py`), including the picture it was made from. Every edit writes it
+  (`features/make/prompts_stage.py`), including the picture it was made from. Every edit writes it
   (`PromptsStage.keep`); `POST /prompts/save` (the board's make, a new tab with prompts) also records a
   `prompts` activity event, which the step no longer does. A refine loop belongs to its tab's prompt (`tab` on the session) and runs as that tab's.
 - **While the writer works** the list stays on screen, with the live job under it where added
@@ -150,7 +150,7 @@ refine loops (`/refine`, run, stop, resume, discard, improve-again).
   `refine_panel.tsx` (with `refine_model.ts`, `refine_parts.tsx`, `refine_round.tsx`,
   `refine_want.tsx`); `static/stages/clip_sources.tsx` (shared with generate); `static/shared/{prompt_panes,prompt_chat,prompt_row,prompt_parts,prompt_item_dialogs}.tsx`; `static/state/{refine,
   prompt_offer}.js`; `static/panels/{prompts_place,prompts_browser}.js`
-- `prompts_stage.py` (drives `tools/prompt-forge`), `services/{prompt_library,refine_service,
+- `features/make/prompts_stage.py` (drives `tools/prompt-forge`), `services/{prompt_library,refine_service,
   describe_service,llm_service,prompt_chat,motion_service}.py`, `catalog/db/prompts.py`,
   `catalog/repository/prompts.py`
 - `features/refine/`: `refine_runner.py` (`RefineLoops`, the loops on the server),

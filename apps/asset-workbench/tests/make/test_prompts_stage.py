@@ -3,8 +3,8 @@ import json
 import pytest
 from conftest import FakeCompleter
 
+from asset_workbench.features.make.prompts_stage import PromptsStage
 from asset_workbench.model_prompts import render
-from asset_workbench.prompts_stage import PromptsStage
 
 
 class _RecordingCompleter(FakeCompleter):

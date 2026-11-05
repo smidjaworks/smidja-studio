@@ -3,7 +3,7 @@ import threading
 import pytest
 
 from asset_workbench.events import EventLog
-from asset_workbench.generate_stage import Busy, GenerateStage
+from asset_workbench.features.make.generate_stage import Busy, GenerateStage
 from asset_workbench.services.catalog_database import CatalogDatabase
 from asset_workbench.services.gallery_service import GalleryService
 from asset_workbench.services.registry import Registry

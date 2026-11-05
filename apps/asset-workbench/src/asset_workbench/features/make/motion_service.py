@@ -16,7 +16,7 @@ from __future__ import annotations
 from prompt_forge import parse_variations, system_prompt
 from sprite_workbench.web.errors import Invalid
 
-from ..model_prompts import Render, forge_parts
+from ...model_prompts import Render, forge_parts
 
 MAX_STILL = 4000
 MAX_NOTE = 2000

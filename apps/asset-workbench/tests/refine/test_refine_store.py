@@ -3,7 +3,12 @@ read back, and cleaned so a hand-edited file cannot name another file or bloat t
 
 import json
 
-from asset_workbench.prompts_stage import MAX_KEEP, MAX_ROUNDS, PromptsStage, clean_refine
+from asset_workbench.features.make.prompts_stage import (
+    MAX_KEEP,
+    MAX_ROUNDS,
+    PromptsStage,
+    clean_refine,
+)
 
 
 def _round(n=1, **extra):

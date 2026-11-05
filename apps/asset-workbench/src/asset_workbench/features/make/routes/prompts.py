@@ -12,18 +12,15 @@ from pydantic import BaseModel, Field, model_validator
 from sprite_workbench.web.errors import Gone, Invalid, Missing, error_of
 from workbench_events import Prompts
 
-from ... import model_prompts
-from ...services import prompt_chat
-from ...services.comfy_service import ComfyService
-from ...services.describe_service import DescribeService, describe_pipeline
-from ...services.llm_service import LlmService
-from ...services.motion_service import MAX_NOTE, MAX_STILL, write_motion
-from ...services.progress import ProgressBoard
-from ...services.references import resolve_reference
-from ...services.refine_service import improve
-from ...services.settings_service import SettingsService
-from ...studio import Studio
-from ..deps import (
+from .... import model_prompts
+from ....services.comfy_service import ComfyService
+from ....services.describe_service import DescribeService, describe_pipeline
+from ....services.llm_service import LlmService
+from ....services.progress import ProgressBoard
+from ....services.references import resolve_reference
+from ....services.settings_service import SettingsService
+from ....studio import Studio
+from ....web.deps import (
     get_comfy,
     get_describe,
     get_llm,
@@ -32,7 +29,10 @@ from ..deps import (
     get_studio,
     progress_id,
 )
-from ..wire import json_attachment
+from ....web.wire import json_attachment
+from .. import prompt_chat
+from ..motion_service import MAX_NOTE, MAX_STILL, write_motion
+from ..refine_service import improve
 
 router = APIRouter()
 

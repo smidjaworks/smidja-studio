@@ -25,8 +25,8 @@ from pathlib import Path
 from sprite_workbench.web.errors import Invalid
 from workbench_core.jsonstore import JsonFile
 
-from . import clock
-from .projectdir import project_file, state_dir
+from ... import clock
+from ...projectdir import project_file, state_dir
 from .prompts_stage import PromptsStage
 
 MAIN = "1"

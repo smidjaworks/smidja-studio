@@ -6,8 +6,8 @@ import os
 
 from PIL import Image, ImageDraw
 
-from asset_workbench.services import backgrounds
-from asset_workbench.services.backgrounds import BackgroundCheck, check_file
+from asset_workbench.features.make import backgrounds
+from asset_workbench.features.make.backgrounds import BackgroundCheck, check_file
 
 
 def flat(path, colour=(250, 250, 250)):

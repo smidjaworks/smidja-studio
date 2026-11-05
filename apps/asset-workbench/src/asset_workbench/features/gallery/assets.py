@@ -36,10 +36,10 @@ from ...catalog import library_query, tag_rules
 from ...catalog.repository import LibraryRepository
 from ...marks import apply_marks
 from ...projectdir import project_file
-from ...services.backgrounds import BackgroundCheck
 from ...services.gallery_service import GalleryService
 from ...services.saves import Report, SaveFlow
 from ...studio import Studio
+from ..make.backgrounds import BackgroundCheck
 from . import looks
 
 STATES = library_query.STATES

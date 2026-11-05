@@ -12,10 +12,10 @@ from sprite_workbench.web.errors import Invalid
 
 from ...services.describe_service import BUILTIN_PRESETS, chosen_pipeline
 from ...web.deps import bind_renders
-from ...web.routes.describe import DescribeBody, describe_picture
-from ...web.routes.generate import render_and_wait
-from ...web.routes.prompts import improve_prompt
 from ...web.wire import Upload
+from ..make.routes.describe import DescribeBody, describe_picture
+from ..make.routes.generate import render_and_wait
+from ..make.routes.prompts import improve_prompt
 
 
 def _named(picture: dict) -> dict:

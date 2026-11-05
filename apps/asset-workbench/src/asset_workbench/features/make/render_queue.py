@@ -37,8 +37,8 @@ from pathlib import Path
 from comfy_batch import Unreachable
 from sprite_workbench.web.errors import Invalid
 
-from .. import clock
-from ..projectdir import project_file
+from ... import clock
+from ...projectdir import project_file
 
 # What the runner knows how to render. ``items`` is a list of exact images (prompt, words,
 # seed): what an interrupted render resumes as.

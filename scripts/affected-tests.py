@@ -88,20 +88,21 @@ SOURCE_AREAS = [
     (r"catalog/(prompt_query|db/prompts|repository/prompts)", {"catalog", "make", "refine"}),
     (r"catalog/|ui/static/stages/catalog/", {"catalog"}),
     (r"features/catalog/catalog_links\.py", {"catalog", "frames"}),
+    # Chat edits, palettes and motion: what they tell the model is pinned by core's golden test.
+    (r"features/make/(prompt_chat|palette_use|motion_service)\.py", {"core", "make"}),
     (r"llm|providers\.py|services/llm_service\.py", {"llm", "make", "refine"}),
     (
         r"gallery\.py|marks\.py|lineage\.py|catalog/(library_query|repository/library|db/library)"
-        r"|services/(gallery_service|backgrounds|file_facts)\.py"
+        r"|services/(gallery_service|file_facts)\.py|features/make/backgrounds\.py"
         r"|ui/static/stages/(gallery|assets)\w*\.(js|tsx?)|ui/static/shared/assets_search\.(js|tsx?)"
         r"|ui/static/shared/(marks|lightbox|history|imagetile|thumb|gallery_scope)\.(js|tsx?)",
         {"gallery"},
     ),
     (
-        r"generate_stage\.py|prompts_stage\.py"
-        r"|services/(render_queue|sweep|comfy_service|media_knobs|references|prompt_library"
-        r"|refine_\w+|describe_service)\.py"
-        r"|web/render_jobs\.py|features/refine/"
-        r"|web/routes/(generate|renders|comfy|prompts|prompt_library|describe)\.py"
+        r"features/make/(generate_stage|prompts_stage|render_queue|sweep|refine_service|render_jobs"
+        r"|routes/(generate|renders|comfy|prompts|prompt_library|describe))\.py"
+        r"|services/(comfy_service|media_knobs|references|prompt_library|refine_\w+|describe_service)\.py"
+        r"|features/refine/"
         r"|ui/static/stages/(generate|prompt|batch_row|own_prompts|pipeline|describe_dialog|refine_panel|clip_sources)"
         r"|ui/static/panels/(prompts|batchview)"
         r"|ui/static/shared/(prompt_|pipeline_kind|sources|param_kinds|describe_pick|comfy_status)",
@@ -126,7 +127,7 @@ SOURCE_AREAS = [
 FEATURE = re.compile(r"features/(\w+)/")
 
 # A route module, where the API's contract lives.
-ROUTE = re.compile(r"web/routes/|features/\w+/routes/")
+ROUTE = re.compile(r"features/\w+/routes/")
 
 
 def source_areas(inner):
@@ -306,7 +307,8 @@ def plan(paths):
                     whole("schemas/workbench-api")
                 # What workbench-mcp calls and finds the app by: its tests drive a real one.
                 if re.match(
-                    r"(board|docsync|desktop|settings|cli)\.py|web/routes/board\.py", inner
+                    r"(board|docsync|desktop|settings|cli)\.py|features/core/routes/board\.py",
+                    inner,
                 ):
                     whole(MCP)
             else:
