@@ -14,6 +14,7 @@ import type { KeptSources } from "./kept_sources.js";
 import { PickerBody, PickerDialog } from "./picker.js";
 import type { PickerItem } from "./picker.js";
 import { plural } from "../lib/format.js";
+import { rangeBetween } from "../lib/collections.js";
 
 // A choice: the tile's key in the picker (a library picture's own key, so its tile wears its
 // number) and the source id sent on (a render's id, or a kept picture's `ref:` id).
@@ -35,10 +36,9 @@ function useSourceChoice({ images, initial, keep, onError }: ChoiceOptions) {
     ? now.filter((each) => each.key !== choice.key) : [...now, choice]));
   // Shift-click takes every picture between the last one clicked and this one, in view order.
   const takeRange = (item: PickerItem, view: PickerItem[]): boolean => {
-    const from = view.findIndex((each) => each.key === last);
-    const to = view.findIndex((each) => each.key === item.key);
-    if (from < 0 || to < 0) return false;
-    const range = view.slice(Math.min(from, to), Math.max(from, to) + 1).filter(isPicture).map((each) => ofRender(each.id));
+    const between = rangeBetween(view, (each) => each.key, last, item.key);
+    if (!between) return false;
+    const range = between.filter(isPicture).map((each) => ofRender(each.id));
     setChosen((now) => [...now, ...range.filter((choice) => !now.some((each) => each.key === choice.key))]);
     return true;
   };

@@ -1,6 +1,7 @@
 // What the right-click menus' items do (frame_menus.ts opens the menus and answers them with
 // these): the frame's, a filmstrip tile's and a mark's, and copying a frame as a PNG.
 
+import { getBlob } from "../api.js";
 import { routes } from "./routes.js";
 import { fullRect } from "./pixels.js";
 import { composite } from "./model/layers.js";
@@ -108,7 +109,7 @@ async function pngOf(f: Frame): Promise<Blob> {
 export async function copyPng(env: MenusEnv, index: number): Promise<void> {
   try {
     const f = env.store.frames.get(index);
-    const blob = f ? await pngOf(f) : await (await fetch(routes.sourceUrl(index, null, env.store.revision))).blob();
+    const blob = f ? await pngOf(f) : await getBlob(routes.sourceUrl(index, null, env.store.revision));
     await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
     env.showBanner.done(`copied frame ${index + 1} as a PNG`);
   } catch (error) {

@@ -9,6 +9,7 @@
 
 import type { JSX, RefObject } from "preact";
 import { useEffect, useLayoutEffect, useRef, useState } from "../../../vendor/hooks.module.js";
+import { wheelStep } from "../../../lib/view.js";
 import { routes } from "./routes.js";
 import { imageDataOf } from "./pixels.js";
 import { ZoomBox } from "./zoom_box.js";
@@ -102,7 +103,7 @@ function useCompareSpot(frame: Size, grid: RefObject<HTMLDivElement | null>) {
     const r = (event.currentTarget as HTMLElement).getBoundingClientRect(); // the tile's view the handler is on
     const dx = event.clientX - r.left - r.width / 2;
     const dy = event.clientY - r.top - r.height / 2;
-    const factor = event.deltaY < 0 ? 1.25 : 0.8;
+    const factor = wheelStep(event);
     // Keep the pixel under the pointer where it is.
     setView((v) => {
       const z = clampZoom(v.z * factor);

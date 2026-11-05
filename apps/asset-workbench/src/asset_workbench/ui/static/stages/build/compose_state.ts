@@ -156,7 +156,7 @@ async function keepPictures(data: ComposeData, pictures: PicturePick[]): Promise
   const taken = data.sets.map((s) => s.name.replace(/^image:/, ""));
   const name = freeId(pictures[0].label.replace(/\.[^.]+$/, ""), taken.map((id) => ({ id })));
   for (const picture of pictures) {
-    const blob = typeof picture.src === "string" ? await (await fetch(picture.src)).blob() : picture.src;
+    const blob = typeof picture.src === "string" ? await api.getBlob(picture.src) : picture.src;
     await api.compose.addImage(name, blob);
   }
   return "image:" + name;

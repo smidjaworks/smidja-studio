@@ -103,6 +103,11 @@ Assigned by index, so the same character keeps its colour. Plum dusk uses dark's
 | `--shadow-snackbar` | the lift of what floats: a toast, a dialog, a menu, the log    |
 | `--shadow-thumb`    | a switch thumb's shadow; none in the dark themes               |
 
+The see-through squares behind a picture with no background are two named gradients, sized
+where used (`background: var(--checker-ground) 0 0 / 12px 12px`): `--checker-ground` in
+`--bg-panel-raised` and `--bg-app`, `--checker-panel` in `--bg-panel-hover` and `--bg-panel` for
+a small swatch on a panel. Edit's canvas keeps its own (`--checker-dark`, `--checker-base`).
+
 ### The edit stage
 
 Defined in sprite-workbench's stylesheet, used only by the edit workspace.

@@ -793,7 +793,7 @@ canvas.pixels {
 .frames-cell.current { box-shadow: 0 0 0 1px var(--text-primary); }
 .frames-cell:focus-visible { outline: 2px solid var(--accent-info); outline-offset: 1px; }
 .frames-thumb { position: relative; height: 56px; display: flex; align-items: center; justify-content: center;
-  background: repeating-conic-gradient(var(--bg-panel-hover) 0 25%, var(--bg-panel) 0 50%) 0 0 / 8px 8px; }
+  background: var(--checker-panel) 0 0 / 8px 8px; }
 .frames-thumb img { max-width: 100%; max-height: 100%; image-rendering: pixelated; }
 .frames-check { position: absolute; left: 4px; top: 4px; width: 14px; height: 14px; display: inline-flex; align-items: center; justify-content: center;
   border: 1px solid var(--border-strong); border-radius: 3px; background: var(--bg-bar); color: var(--bg-app); }
@@ -855,7 +855,7 @@ canvas.pixels {
   outline: 2px solid transparent;
   outline-offset: -2px;
   background-color: var(--bg-panel-raised);
-  background-image: repeating-conic-gradient(var(--bg-panel-raised) 0% 25%, var(--bg-app) 0% 50%);
+  background-image: var(--checker-ground);
   background-size: 12px 12px;
 }
 .film-tile.on { outline-color: var(--accent-brand); }
@@ -1641,13 +1641,13 @@ button.size-chip:hover { color: var(--text-primary); }
   align-items: center; gap: 4px; padding: 6px; border-radius: var(--radius-sm); background: var(--bg-panel); border: 1px solid var(--border-strong);
   box-shadow: var(--shadow-panel); font-size: 11px; color: var(--text-secondary); white-space: nowrap; pointer-events: none; }
 .seq-peek img { width: 72px; height: 72px; object-fit: contain;
-  background: repeating-conic-gradient(var(--bg-panel-raised) 0% 25%, var(--bg-app) 0% 50%) 0 0 / 12px 12px; }
+  background: var(--checker-ground) 0 0 / 12px 12px; }
 .seq-scale { display: flex; justify-content: space-between; font: 10.5px var(--font-mono); color: var(--text-tertiary); }
 .seq-pics { display: flex; align-items: flex-end; gap: 6px; overflow-x: auto; padding: 2px 2px 4px; }
 .seq-pic { flex: none; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 2px; border: 2px solid transparent;
   border-radius: var(--radius-sm); background: var(--bg-panel); cursor: pointer; font: inherit; color: var(--text-tertiary); }
 .seq-pic img { width: 40px; height: 40px; object-fit: contain;
-  background: repeating-conic-gradient(var(--bg-panel-raised) 0% 25%, var(--bg-app) 0% 50%) 0 0 / 10px 10px; }
+  background: var(--checker-ground) 0 0 / 10px 10px; }
 .seq-pic .mono { font: 10px var(--font-mono); }
 .seq-pic:hover { border-color: var(--border-input); }
 .seq-pic.now { border-color: var(--accent-warn); }
@@ -1685,7 +1685,7 @@ button.size-chip:hover { color: var(--text-primary); }
    "a picture" before its count; picture files dropped on the list outline it (the source well's
    .source-drop.over, style.css) and say what the drop does. */
 .pack-set-pic { width: 18px; height: 18px; flex: none; object-fit: contain; border-radius: 2px;
-  background: repeating-conic-gradient(var(--bg-panel-raised) 0% 25%, var(--bg-app) 0% 50%) 0 0 / 8px 8px; }
+  background: var(--checker-ground) 0 0 / 8px 8px; }
 .pack-set-kind { font-size: 11px; color: var(--text-tertiary); white-space: nowrap; }
 .pack-drop-hint { margin: 2px 0 6px; color: var(--text-secondary); }
 /* The frames dragged on the sheet into another order (F2a, useReorder's `before`): a cell takes the
