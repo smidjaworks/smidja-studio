@@ -1,0 +1,1 @@
+Add a drawing to a board: strokes of a pen, marker or highlighter, each a colour, a width and its points as flat x, y pairs in a box of your own (y downwards). Use it for a sketch, a diagram, an arrow or a map of where things are. It is placed for you and sized on the board by `size`. Answers its id.

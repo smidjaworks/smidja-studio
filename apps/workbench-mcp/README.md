@@ -20,11 +20,14 @@ The spec is `docs/spec/mcp.md`.
 | `new_board`       | a new board, made the active one                                |
 | `add_note`        | a note or a page: below everything, beside `near`, or into `group` |
 | `add_swatch`      | colours with optional names                                     |
+| `add_picture`     | a picture from a file, a library entry or a render              |
+| `add_drawing`     | a drawing of strokes, in any coordinates                        |
 | `add_group`       | a named group round things where they are, or an empty one      |
 | `edit_note`       | a note's or page's whole text                                   |
 | `relate`          | a relation between two things, labelled                         |
 | `move_into_group` | things into a group, or out of their groups                     |
 | `remove`          | things or relations                                             |
+| `view_picture`    | a picture on the board, as an image the agent sees              |
 
 The agent never names coordinates: placement and group membership are worked out here, the way
 the page reckons them.

@@ -16,6 +16,12 @@
 - name: add_swatch
   input: AddSwatchInput
   output: Added
+- name: add_picture
+  input: AddPictureInput
+  output: Added
+- name: add_drawing
+  input: AddDrawingInput
+  output: Added
 - name: add_group
   input: AddGroupInput
   output: Added
@@ -31,3 +37,6 @@
 - name: remove
   input: RemoveInput
   output: Changed
+- name: view_picture
+  input: ViewPictureInput
+  output: PictureSeen

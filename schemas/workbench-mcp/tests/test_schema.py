@@ -87,6 +87,9 @@ def test_the_limits_are_the_apis(generated):
     )
 
 
+STROKE = {"pen": "pen", "colour": "#202020", "size": 4, "points": [0, 0, 10, 10]}
+
+
 @pytest.mark.parametrize(
     ("tool", "args", "ok"),
     [
@@ -101,6 +104,16 @@ def test_the_limits_are_the_apis(generated):
         ("relate", {"from": "a", "to": "b", "label": "rivals"}, True),
         ("relate", {"from": "a", "to": "b"}, False),
         ("list_boards", {}, True),
+        ("add_picture", {"file": "J:/art/lantern.png", "size": 320}, True),
+        ("add_picture", {"library_id": "e7", "name": "hero"}, True),
+        ("add_picture", {"name": "hero"}, False),
+        ("add_picture", {"file": "a.png", "render_id": "r1"}, False),
+        ("add_picture", {"upload": {"name": "a.png", "data": ""}}, False),
+        ("add_drawing", {"strokes": [STROKE]}, True),
+        ("add_drawing", {"strokes": []}, False),
+        ("add_drawing", {"strokes": [{**STROKE, "pen": "brush"}]}, False),
+        ("view_picture", {"id": "p1"}, True),
+        ("view_picture", {"id": "p1", "size": 8}, False),
     ],
 )
 def test_a_call_is_judged_as_the_api_would(generated, tool, args, ok):

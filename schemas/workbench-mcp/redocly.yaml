@@ -15,5 +15,12 @@ apis:
     decorators:
       filter-in:
         property: operationId
-        value: [listBoards, newBoard, getBoardById, changeBoardById]
+        value:
+          - listBoards
+          - newBoard
+          - getBoardById
+          - changeBoardById
+          - chooseBoardPicture
+          - getBoardPicture
+          - getLibraryFile
       remove-unused-components: on

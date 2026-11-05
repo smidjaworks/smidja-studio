@@ -41,3 +41,11 @@ components:
       $ref: 'tools/board.yaml#/Added'
     Changed:
       $ref: 'tools/board.yaml#/Changed'
+    AddPictureInput:
+      $ref: 'tools/board.yaml#/AddPictureInput'
+    AddDrawingInput:
+      $ref: 'tools/board.yaml#/AddDrawingInput'
+    ViewPictureInput:
+      $ref: 'tools/board.yaml#/ViewPictureInput'
+    PictureSeen:
+      $ref: 'tools/board.yaml#/PictureSeen'

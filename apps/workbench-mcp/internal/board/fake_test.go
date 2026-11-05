@@ -16,6 +16,24 @@ type fakeWorkbench struct {
 	names   map[string]string
 	boards  map[string]*contract.Board
 	batches [][]contract.BoardOp
+	// The picture bodies asked for, the picture file answered, and whether a put is left out
+	// (as the workbench's clean leaves out ink past the board's limit).
+	asked    []contract.BoardPictureBody
+	file     []byte
+	leaveOut bool
+}
+
+func (f *fakeWorkbench) Picture(_ context.Context, body contract.BoardPictureBody) (contract.BoardPicture, error) {
+	f.asked = append(f.asked, body)
+	return contract.BoardPicture{W: 800, H: 400, Name: "lantern.png", File: "b1.png",
+		Source: contract.BoardSource{Kind: contract.BoardSourceKindBoard, Ref: "b1.png"}}, nil
+}
+
+func (f *fakeWorkbench) PictureFile(_ context.Context, source contract.BoardSource) ([]byte, string, error) {
+	if source.Ref != "b1.png" {
+		return nil, "", fmt.Errorf("no picture %s (board.picture_missing)", source.Ref)
+	}
+	return f.file, "image/png", nil
 }
 
 func newFake(items ...contract.BoardItem) *fakeWorkbench {
@@ -56,6 +74,9 @@ func (f *fakeWorkbench) Change(_ context.Context, id string, ops []contract.Boar
 	board := f.boards[id]
 	ignored := 0
 	for _, op := range ops {
+		if f.leaveOut && op.Op == contract.BoardOpOpPut {
+			continue
+		}
 		if !apply(board, op) {
 			ignored++
 		}

@@ -10,6 +10,7 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
 	"github.com/ppincak/smidja-studio/apps/workbench-mcp/internal/contract"
+	"github.com/ppincak/smidja-studio/apps/workbench-mcp/internal/picture"
 )
 
 // fakeBoard answers every tool, keeping the add_note calls it was handed.
@@ -30,6 +31,16 @@ func (b *fakeBoard) AddNote(_ context.Context, in contract.AddNoteInput) (contra
 }
 func (b *fakeBoard) AddSwatch(context.Context, contract.AddSwatchInput) (contract.Added, error) {
 	return contract.Added{}, nil
+}
+func (b *fakeBoard) AddPicture(context.Context, contract.AddPictureInput) (contract.Added, error) {
+	return contract.Added{Board: "1", Id: "p1", Rev: 8}, nil
+}
+func (b *fakeBoard) AddDrawing(context.Context, contract.AddDrawingInput) (contract.Added, error) {
+	return contract.Added{Board: "1", Id: "d1", Rev: 9}, nil
+}
+func (b *fakeBoard) ViewPicture(context.Context, contract.ViewPictureInput) (contract.PictureSeen, picture.Fitted, error) {
+	return contract.PictureSeen{Board: "1", Id: "p1", Name: "lantern", Width: 2, Height: 1},
+		picture.Fitted{Data: []byte("png!"), MIME: "image/png", Width: 2, Height: 1}, nil
 }
 func (b *fakeBoard) AddGroup(context.Context, contract.AddGroupInput) (contract.Added, error) {
 	return contract.Added{}, nil
