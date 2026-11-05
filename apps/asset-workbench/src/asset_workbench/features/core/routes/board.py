@@ -7,8 +7,6 @@ the change on ``/sync/stream`` (docs/spec/sync.md). A game has one or more (``Bo
 and brought back here; ``board.json`` is the active one, ``boards/{id}.json`` any one. A picture
 put on a board is a library entry pointed at, or a file of the
 board's own: a dropped or pasted file, or a render copied so the gallery can let go of it.
-A board can be started from a sentence, which the writer turns into notes and a palette, reading
-what the page chose of the board too.
 Each board has a chat (``board_chat.py``): the writer's model changes the board with the agent
 tools, at once or, with ask first on, as a proposal the person applies.
 A board is exported as a zip (``exports/board/``, a module per format: the board and its pictures,
@@ -44,7 +42,6 @@ from ....web.wire import MAX_UPLOAD_BYTES, zip_response
 from .. import board_pictures
 from ..board_chat import MAX_READS, MAX_TEXT, Talk, chat_of
 from ..board_tools import Live
-from ..board_writer import MAX_CONTEXT, MAX_SENTENCE, start_from_sentence
 
 # A board zip carries its pictures, so it may be far larger than one dropped picture.
 MAX_BOARD_ZIP_BYTES = 200 * 1024 * 1024
@@ -118,12 +115,6 @@ class ApplyBody(BaseModel):
     """The calls (by id) whose changes the person kept."""
 
     keep: list[str] = Field(default_factory=list, max_length=100)
-
-
-class SentenceBody(BaseModel):
-    sentence: str = Field(min_length=1, max_length=MAX_SENTENCE)
-    # What the writer reads from the board, as the page wrote it.
-    context: str = Field("", max_length=MAX_CONTEXT)
 
 
 @router.get("/boards")
@@ -291,16 +282,6 @@ def picture(
 @router.get("/picture/{name}")
 def picture_file(name: str, studio: Studio = Depends(get_studio)) -> FileResponse:
     return FileResponse(studio.boards.picture_file(name))
-
-
-@router.post("/from-sentence")
-def from_sentence(body: SentenceBody, llm: LlmService = Depends(get_llm)) -> dict:
-    """{notes: [{title, text}], colours} written from one sentence. Places nothing: the page does."""
-    completer = llm.completer()
-    with llm.explaining():
-        return start_from_sentence(
-            completer, body.sentence, body.context, prompts=model_prompts.render
-        )
 
 
 # ---- the board's chat ---------------------------------------------------------------------------

@@ -7,11 +7,11 @@ import type { ComponentType } from "preact";
 import { enabledOnly, withMarks } from "../../lib/flags.js";
 import type { FeatureMark } from "../../lib/flags.js";
 import { w } from "../../lib/i18n.js";
-import { IconChat, IconSparkles } from "../../ui/icons.js";
+import { IconChat } from "../../ui/icons.js";
 import type { IconProps } from "../../ui/icons.js";
 
 export type DockMake = {
-  id: "sentence" | "chat";
+  id: "chat";
   label: string;
   desc: string;
   icon: ComponentType<IconProps>;
@@ -19,7 +19,6 @@ export type DockMake = {
 };
 
 const MAKES: ReadonlyArray<DockMake> = [
-  { id: "sentence", label: w("from a sentence…"), desc: w("the writer turns one line into a few notes and a palette"), icon: IconSparkles },
   { id: "chat", label: w("talk to the board…"), desc: w("its model adds, relates and groups things with you"), icon: IconChat, feature: "board-chat" },
 ];
 

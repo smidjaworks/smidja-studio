@@ -97,19 +97,6 @@ export function withMade(doc: BoardDoc, owners: ReadonlyArray<BoardItem>, link: 
   return { ...doc, items: doc.items.map((it) => (ids.has(it.id) ? { ...it, made: [...(it.made || []), link].slice(-12) } : it)) };
 }
 
-// "start from a sentence": the writer's notes three to a row round `centre`, its palette under them.
-export function placedSentence(centre: Point, { notes, colours }: { notes: ReadonlyArray<{ title: string; text: string }>; colours: string[] }): BoardItem[] {
-  const width = 260;
-  const across = Math.min(3, notes.length);
-  const left = Math.round(centre.x - (across * (width + 24)) / 2);
-  const top = Math.round(centre.y - 160);
-  const placed = notes.map((note, i) => KINDS.note.create({ x: left + (i % 3) * (width + 24), y: top + Math.floor(i / 3) * 200 },
-    { w: width, h: 176, text: (note.title ? `## ${note.title}\n\n` : "") + note.text }));
-  const rows = Math.ceil(notes.length / 3);
-  const swatch = colours.length ? [KINDS.swatch.create({ x: left, y: top + rows * 200 }, { colours })] : [];
-  return [...placed, ...swatch];
-}
-
 // "describe the pictures": what the describe pipeline said of each, as a note under it.
 export const describedNotes = (pictures: ReadonlyArray<BoardItem>, said: Record<string, string>): BoardItem[] =>
   pictures.filter((p) => said[p.id])

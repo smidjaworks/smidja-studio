@@ -45,7 +45,7 @@
 <li><a href="app-log.html">Log</a></li>
 </ul>
 <p class="side-head">Make</p><ul class="side-list">
-<li><a href="app-board.html" aria-current="page">Idea board</a><ul class="toc"><li class="lvl2"><a href="#boards">Boards</a></li><li class="lvl2"><a href="#what-goes-on-a-board">What goes on a board</a></li><li class="lvl2"><a href="#working-on-the-canvas">Working on the canvas</a></li><li class="lvl2"><a href="#the-list-beside-the-board">The list beside the board</a></li><li class="lvl2"><a href="#drawing">Drawing</a></li><li class="lvl2"><a href="#start-from-a-sentence">Start from a sentence</a></li><li class="lvl2"><a href="#make">Make…</a></li><li class="lvl2"><a href="#changed-elsewhere">Changed elsewhere</a></li><li class="lvl2"><a href="#talk-to-the-board">Talk to the board</a></li><li class="lvl2"><a href="#let-an-agent-work-on-it">Let an agent work on it</a></li><li class="lvl2"><a href="#keys">Keys</a></li></ul></li>
+<li><a href="app-board.html" aria-current="page">Idea board</a><ul class="toc"><li class="lvl2"><a href="#boards">Boards</a></li><li class="lvl2"><a href="#what-goes-on-a-board">What goes on a board</a></li><li class="lvl2"><a href="#working-on-the-canvas">Working on the canvas</a></li><li class="lvl2"><a href="#the-list-beside-the-board">The list beside the board</a></li><li class="lvl2"><a href="#drawing">Drawing</a></li><li class="lvl2"><a href="#make">Make…</a></li><li class="lvl2"><a href="#changed-elsewhere">Changed elsewhere</a></li><li class="lvl2"><a href="#talk-to-the-board">Talk to the board</a></li><li class="lvl2"><a href="#let-an-agent-work-on-it">Let an agent work on it</a></li><li class="lvl2"><a href="#keys">Keys</a></li></ul></li>
 <li><a href="app-prompts.html">Prompts</a></li>
 <li><a href="app-generate.html">Generate</a></li>
 <li><a href="app-assets.html">Assets</a></li>
@@ -83,7 +83,7 @@
 <p class="note">Full detail: <a href="https://github.com/ppincak/smidja-studio/blob/main/docs/spec/sections/board.md">the section spec</a>.</p>
 <p>A free canvas where a game starts: reference pictures, notes, colour swatches and groups, with named links between them ("Fox Girl → favourite weapon → Lantern blade"). What is on it can be turned into characters, prompts and palettes.</p>
 <h2 id="boards">Boards</h2>
-<p>A game can have several boards, each a tab. <strong>+ new board</strong> makes a blank one, one written from a sentence, a copy, or one from a board file. A board can be renamed, duplicated, exported as a board file (<code>.smidjaboard</code>, with its pictures under the names they came with; also offered as a plain <code>.zip</code>) or as markdown, and removed (removed boards can be brought back).</p>
+<p>A game can have several boards, each a tab. <strong>+ new board</strong> makes a blank one, a copy, or one from a board file. A board can be renamed, duplicated, exported as a board file (<code>.smidjaboard</code>, with its pictures under the names they came with; also offered as a plain <code>.zip</code>) or as markdown, and removed (removed boards can be brought back).</p>
 <h2 id="what-goes-on-a-board">What goes on a board</h2>
 <ul>
 <li><strong>Pictures</strong>: from the library, a render, or a file dropped or pasted.</li>
@@ -121,8 +121,6 @@
 <li><strong>P</strong>, <strong>M</strong>, <strong>H</strong> and <strong>E</strong> switch tools, <strong>[</strong> and <strong>]</strong> change the width, <strong>Ctrl+Z</strong> takes back a stroke.</li>
 </ul>
 <p>A markdown export writes each drawing as an SVG beside the page.</p>
-<h2 id="start-from-a-sentence">Start from a sentence</h2>
-<p>Write one line about the game and the LLM writes up to six notes and a palette. You tick what to keep before anything lands. On a full board it also reads the things you select.</p>
 <h2 id="make">Make…</h2>
 <p>From a group or a selection:</p>
 <ul>
@@ -140,9 +138,10 @@
 <li>If another window removes the board you are looking at, the active board is shown, with a toast that can <strong>bring it back</strong>.</li>
 </ul>
 <h2 id="talk-to-the-board">Talk to the board</h2>
-<p><strong>talk to the board…</strong> in the dock (or the palette, ctrl+K) opens a chat at the board's right, with the board still there beside it. Say what you want ("group what belongs together", "add a note for each character"); the LLM reads the board and changes it while you watch, each change a row in the chat and one undo on the board, ringed as it lands. Point at a row to see its thing. Select things on the board first and the LLM reads them as "this". <strong>stop after this change</strong> ends a turn.</p>
+<p><strong>talk to the board…</strong> in the dock (or the palette, ctrl+K) opens a chat at the board's right, with the board still there beside it. Say what you want ("a few notes and a palette for a game about a fox who carries lanterns", "group what belongs together", "add a note for each character"); the LLM reads the board and changes it while you watch, each change a row in the chat and one undo on the board, ringed as it lands. Point at a row to see its thing. Select things on the board first and the LLM reads them as "this". <strong>stop after this change</strong> ends a turn.</p>
 <p>Turn on <strong>ask first</strong> in the chat's head and the LLM only proposes: its changes are drawn on the board dashed and listed with tick boxes. Untick what you do not want (what depends on it goes too) and <strong>apply</strong>, or <strong>discard</strong> them all. The chat is kept per board; <strong>clear</strong> empties it.</p>
-<p>The LLM has to be one that can call tools (Qwen 3, Llama 3.1 or newer, GPT-4.1); another one says so and points to settings › LLM. The chat is experimental: settings › features turns it off.</p>
+<p>An empty board offers the chat as its first button: say what the game is about and the LLM starts the board with a few notes and a palette.</p>
+<p>The chat works best with an LLM that can call tools (Qwen 3, Llama 3.1 or newer, GPT-4.1). One that cannot writes down the changes it wants and the workbench makes them for it, which is less sure; the turn says so. The chat is experimental: settings › features turns it off.</p>
 <h2 id="let-an-agent-work-on-it">Let an agent work on it</h2>
 <p><code>workbench-mcp</code> is an MCP server through which an agent such as Claude Code reads your boards and works on them while you watch. It can add notes, pages, swatches, pictures (from a file, the library or a render), drawings and groups, look at the pictures, relate things, move them into groups, edit and remove them (the same tools the board's chat uses). Its changes arrive like any change made elsewhere: ringed, with <strong>undo</strong>, one undo per thing it did.</p>
 <p>Install it with <code>task mcp:install</code> (it lands on your PATH as <code>workbench-mcp</code>), then add it to Claude Code:</p>

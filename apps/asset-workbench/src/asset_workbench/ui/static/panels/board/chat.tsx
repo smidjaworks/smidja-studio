@@ -18,11 +18,12 @@ import { EmptyState, Loading } from "../../ui/empty.js";
 import { Chip } from "../../ui/chip.js";
 import { TextArea } from "../../ui/fields.js";
 import { Check, Switch } from "../../ui/toggles.js";
-import { IconChat, IconCheck, IconEye, IconSpinner, IconStop, IconX } from "../../ui/icons.js";
+import { IconChat, IconCheck, IconEye, IconNote, IconPage, IconPalette, IconRectDashed, IconSpinner, IconStop, IconX } from "../../ui/icons.js";
 import { useJob } from "../../state/progress.js";
 import type { TrackedJob } from "../../state/progress.js";
-import type { BoardDoc } from "./model.js";
-import { ChipIcon } from "./sentence_dialog.js";
+import { pictureUrl } from "./model.js";
+import type { BoardDoc, BoardItem } from "./model.js";
+import { isContainer, kindFor } from "./kinds.js";
 import { chipName, readsSummary, scopeOf } from "./making.js";
 import { callText, detailOf, isReading, ringOf, wordsOf } from "./chat_words.js";
 import type { RowWords } from "./chat_words.js";
@@ -32,8 +33,9 @@ import type { Asked, BoardChatState, ChatCall, ChatChange, ChatMessage } from ".
 
 const MAX_TEXT = 4000;
 
-// What the empty chat offers to start with; a start other than the sentence fills the line.
-const STARTS = [w("group what belongs together"), w("relate the things that are about each other"), w("a note for each character")];
+// What the empty chat offers to start with: a start fills the line, and one that ends in … is for
+// the person to finish.
+const STARTS = [w("a few notes and a palette for a game about …"), w("group what belongs together"), w("relate the things that are about each other"), w("a note for each character")];
 
 export type ChatDrawerProps = {
   chat: BoardChatState;
@@ -41,7 +43,6 @@ export type ChatDrawerProps = {
   selection: ReadonlySet<string>;
   onSelection: (ids: ReadonlySet<string>) => void;
   onHover: (id: string | null) => void;
-  onSentence: () => void;
   onClose: () => void;
 };
 
@@ -100,11 +101,10 @@ function ChatLog(props: ChatLogProps): JSX.Element {
 }
 
 // 3A: what the chat is, and a few ways to start.
-function ChatEmpty({ onSentence, onStart }: ChatLogProps): JSX.Element {
+function ChatEmpty({ onStart }: ChatLogProps): JSX.Element {
   return (
     <EmptyState icon={IconChat} title={t("talk to the board")} action={<div class="bd-chat-starts">
-      <Chip onClick={onSentence}>{t("start from a sentence…")}</Chip>
-      {STARTS.map((start) => <Chip key={start} onClick={() => onStart(tw(start))}>{tw(start)}</Chip>)}
+      {STARTS.map((start) => <Chip key={start} onClick={() => onStart(tw(start).replace(/…$/, ""))}>{tw(start)}</Chip>)}
     </div>}>
       {t("The board's model reads what is on it and adds, relates, groups and edits things. Each change it makes is one undo.")}
     </EmptyState>
@@ -261,6 +261,14 @@ function ChatCompose(props: ChatComposeProps): JSX.Element {
       </div>
     </div>
   );
+}
+
+// A chip's icon for what it names: a picture's thumbnail, a group, a swatch, a page or a note.
+function ChipIcon({ item }: { item: BoardItem }): JSX.Element {
+  if (item.kind === "picture") return <img class="bd-reads-thumb" src={pictureUrl(item, 40)} alt="" />;
+  if (isContainer(item)) return <IconRectDashed size="sm" />;
+  if (kindFor(item).reads === "colours") return <IconPalette size="sm" />;
+  return item.kind === "note" && item.page ? <IconPage size="sm" /> : <IconNote size="sm" />;
 }
 
 // The things selected on the board, which the model reads as "this": a chip each, and none.

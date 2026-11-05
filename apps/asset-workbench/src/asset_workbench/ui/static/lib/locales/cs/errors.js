@@ -141,10 +141,6 @@ export default {
   "board.chat.busy": "chat této nástěnky ještě odpovídá",
   "board.chat.needs": "změna {call} potřebuje {needs}, a ty nejsou ponechány",
   "board.chat.no_proposal": "nic nečeká na použití",
-  "board.sentence.empty": "nejdřív napište o hře větu",
-  "board.sentence.too_long": "věta je delší než {max} znaků",
-  "board.writer.no_answer": "pisatel neodpověděl poznámkami; zkuste to znovu nebo jiný model v nastavení",
-  "board.writer.no_notes": "pisatel nenapsal žádné poznámky; zkuste to znovu nebo jiný model v nastavení",
   "browse.no_folder": "taková složka není: {path}",
   "browse.pick_unknown": "pick musí být „folder“, „workflow“, „video“ nebo „program“",
 

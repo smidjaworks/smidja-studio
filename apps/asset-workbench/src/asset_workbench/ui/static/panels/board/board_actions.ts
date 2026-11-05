@@ -36,13 +36,11 @@ function useAction(board: BoardState) {
 
 // Picking a row of the list, framing one, and showing a thing in the middle of the view.
 function useListRows(board: BoardState) {
-  const { docs, sel, views, pen, making } = board;
+  const { docs, sel, views, pen } = board;
   const show = (item: BoardItem) => { sel.select(new Set([item.id])); views.centreOn(item); };
   // A row picked: the thing selected (shift or ctrl: added or taken off) and, when it is off
-  // screen, brought into view at the same zoom. While the writer's things are ticked, it ticks.
+  // screen, brought into view at the same zoom.
   const pickRow = (id: string, e: MouseEvent) => {
-    const asked = making.making;
-    if (asked?.what === "sentence" && asked.picking) { making.sentenceReads(toggled(asked.reads, id)); return; }
     if (pen.pen) return;
     sel.setSelEdge(null);
     sel.setNoteEdit(null);

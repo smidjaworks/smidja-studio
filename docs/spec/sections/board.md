@@ -22,16 +22,16 @@ it into characters, prompts and palettes).
   *remove…*. × on a tab (none when there is one board) removes it after a
   `RemoveDialog` (its things and relations go, its pictures stay on disk until the disk place prunes
   them, what was made from it stays; "It can be brought back from the + new board menu.").
-  **+ new board ▾**: *blank*, *from a sentence…* (a blank board that opens the sentence dialog),
+  **+ new board ▾**: *blank*,
   *duplicate <name>* (its things, named `<name> copy`), *from a board file…* (a `.smidjaboard` or board zip chosen, brought
   back as a new board), and *bring back <name>* for each removed board.
 - A `PageHead` on one line: *board* with its count, and *saved* / *saving…* / *not saved* at its
   right (`aside`).
 - **The dock** at the canvas' foot (`panels/board/dock.tsx`, `BoardDock`), centred between the
   relations panel and the minimap: each kind's adds (`adds` in `board/kinds.tsx`, each with its icon:
-  note, page, pictures…, colours, draw), put in the middle of the view; *from a sentence…*; then the zoom:
+  note, page, pictures…, colours, draw), put in the middle of the view; *talk to the board…* (the makes, `dock_makes.ts`); then the zoom:
   zoom out / percent / zoom in (magnifier icons, so no + reads as an add) and *fit*. The empty board's
-  buttons are the same adds (`AddButtons`) and *start from a sentence…*, the one filled button.
+  buttons are the same adds (`AddButtons`) and *talk to the board…*, the one filled button.
 - **Move / copy to board…** on a thing's and a selection's right-click menu: a dialog lists the
   other boards (and a field for a new one). What goes is the selection with what its groups hold;
   it takes the relations among itself, and a relation to a thing left behind stays behind (moved:
@@ -144,8 +144,8 @@ it into characters, prompts and palettes).
   it) keeps what its name or words match, with its group's row; *nothing here is called that*.
   - one selection with the board: a click selects (shift, ctrl or ⌘ add or take off) and, when the
     thing is off screen, centres it at the same zoom; selected on the board, its row is lit; the
-    pointer over a row rings the thing in `--accent-info` (`hover`); while the sentence writer's
-    things are ticked a click ticks; while the pen is held the rows wait (dimmed, no pointer);
+    pointer over a row rings the thing in `--accent-info` (`hover`);
+    while the pen is held the rows wait (dimmed, no pointer);
   - a double-click on a picture or a group types its name over (the strip's field, 120
     characters), F2 does it for the one selected (the bar's name field when the list is folded);
     on anything else it frames the thing (a group with what it holds);
@@ -164,22 +164,9 @@ it into characters, prompts and palettes).
   generate →** with what waits there (prompts, or "write prompts there").
 - Right-click menus (`ContextMenu`) on the plane, a thing, a selection and a relation; the empty
   board asks *What is the game about?* with the dock's adds (`AddButtons`: note, page, pictures…,
-  colours) and **start from a sentence…** (the writer's model turns one line into up to six notes, titled, and a palette).
-  The dialog lists what it wrote under the line first: a ticked row per note, the palette last with each colour
-  pressed to stay; *write again* asks once more with the line kept; the yes counts what lands (*add 3 notes and the
-  palette*), placed three to a row and left selected. Nothing reaches the board until then. `KeyHints` at the foot.
-  On a board with things, the writer **also reads** what was selected when the dialog opened: under the line
-  *the writer also reads 2 notes · a picture* with *none* and *pick on the board…*, and a `Chip` per thing (its
-  thumb or kind's icon, its name, a note without a title by its first words; a group with its count), × leaving it
-  out. *pick on the board…* folds the dialog into a bar where the selection bar was (*the writer reads 3 things*,
-  what they are, *none*, *done*, its keys in its tooltip); the canvas is `ticking`: a click ticks or unticks a thing (ringed in
-  `--accent-info`), a box adds what it touches, a group's tick takes what it holds, and nothing moves, resizes,
-  relates, opens or has a menu; the board's keys, bar and relations panel wait. *done*, Enter or Escape brings the
-  dialog back as it was. What is read is make…'s scope and parts (`scopeOf`, `partsOf`): the notes and pages, the
-  pictures described first (the yes reads *describe 2 pictures, then write*; a description is kept for *write
-  again*), the swatches' colours with their names and the firm relations touching them, written by `ideaOf` and
-  sent as `context` (12000 characters at most). The writer is told to build on it and never repeat a note, and a
-  colour the context names is dropped from its palette on the server.
+  colours) and, while the chat is on, **talk to the board…** as the one filled button, with a hint
+  of what it does for a board that holds nothing (the makes of `dock_makes.ts`, so nothing is
+  offered while the feature is off). `KeyHints` at the foot.
 - **Make…** (canvas M, `panels/board/board_making.ts`, `make.tsx`, `prompts_dialog.tsx`): a thing's or a selection's menu opens with what can
   be made of it. Its *scope* is a group's things (with the things of the groups inside it), or the
   things selected (a selected group counts as its things); what is made is kept on the group, or on
@@ -206,7 +193,7 @@ it into characters, prompts and palettes).
   ctrl+shift+G ungroup, ctrl+A, Delete, F fit, L relate the two selected, N a note; fixed: Escape,
   Enter (write a note, open a page), space held (pan, the canvas's own layer). The hints under the
   board, the bar's and menus' kbd read the scope. Paste: files become pictures, text a note. The
-  palette offers *a note*, *a page*, *start from a sentence…* and *fit the board* under *on the
+  palette offers *a note*, *a page*, *talk to the board…* and *fit the board* under *on the
   board*, with their keys. P picks the pen up (`draw`); the pen's own keys are the `board.pen` scope
   (P pen, M marker, H highlighter, E eraser, [ thinner, ] thicker), heard only while it is held.
   The list's: alt+1 shows or folds it (`list`), F2 names the picture or group selected (`rename`).
@@ -222,8 +209,9 @@ it into characters, prompts and palettes).
   (kept per board) and *clear*. With *ask first* on, a turn proposes: its changes are drawn on the
   canvas faint and dashed (`.proposed`, not to be touched) and listed as ticked rows; unticking
   one unticks those that need it, *apply N changes* sends the ticked ones, each its own undo,
-  *discard* none; a new turn discards a proposal still waiting. An empty chat offers *start from a
-  sentence…* and a few lines to start from; a model that cannot call tools writes its calls
+  *discard* none; a new turn discards a proposal still waiting. An empty chat offers a few lines to
+  start from (one that ends in … fills the line for the person to finish: *a few notes and a
+  palette for a game about …*); a model that cannot call tools writes its calls
   as JSON instead (`docs/spec/agent-tools.md`), and its turn says so in a hint under it. A chat opens in place of a page's drawer.
 
 ## State
@@ -332,8 +320,7 @@ imports), `PATCH /board/boards/{id}.json` (`{v, client, seq, ops}` → the board
 events: `hello`, `reset`, `doc`, `list`), `GET` / `PUT /board/board.json`
 (the active board), `POST /board/picture` (`{source, w, h, name, file}` for one of `render_id`,
 `library_id`, `upload`), `GET /board/picture/{name}`, `POST /vectors` (`{vw, vh, strokes}` → `{ref}`),
-`GET /vectors/{ref}` (`features/core/routes/vectors.py`, cached for good), `POST /board/from-sentence` (`{sentence, context?}` →
-`{notes: [{title, text}], colours}`, nothing placed; a colour `context` names is not offered), `GET` / `POST` / `DELETE
+`GET /vectors/{ref}` (`features/core/routes/vectors.py`, cached for good), `GET` / `POST` / `DELETE
 /board/boards/{id}/chat` (the chat; a turn `{text, reads}`, watched through `X-Progress-Id`, its calls the job's
 items; clear), `PUT …/chat/ask-first` (`{on}`), `POST …/chat/apply` (`{keep}`), `DELETE …/chat/proposal`
 (`board.chat.busy`, `board.chat.no_proposal`, `board.chat.needs`; a kept model message says `written` when its calls were written). Making uses routes that were there:
@@ -347,8 +334,7 @@ items; clear), `PUT …/chat/ask-first` (`{on}`), `POST …/chat/apply` (`{keep}
   `docsync.py` (the process's `DocStore` and `ChangeBus`; `libs/workbench-sync`), `vectors.py` (`Vectors`: put, get, unused;
   the stroke cleaner), `exports/board/` (`formats.py`: the
   `@board_format` registry; `board_zip.py`: `board`, `read_board_zip`; `markdown.py`: `to_markdown`), `studio.py` (`studio.boards`, `studio.vectors`), `features/core/prune.py` (`board-pictures`, `board-vectors`),
-  `features/core/board_writer.py` (start from a sentence; what the writer is told is the model prompts
-  `model_prompts/board/board.writer.*`, see `docs/spec/model-prompts.md`), `features/core/board_chat.py` (the chat:
+  `features/core/board_chat.py` (the chat:
   `Chats`, a turn's rows, the proposal; its words `model_prompts/board/board.chat.*`; the turn, the
   registry and the log are `libs/workbench-agent`'s), `features/core/board_tools/`
   (the agent tools, `docs/spec/agent-tools.md`), `services/saves.py` (`library_files`).
@@ -360,7 +346,7 @@ items; clear), `PUT …/chat/ask-first` (`{on}`), `POST …/chat/apply` (`{keep}
   (`useBoardSync` over `lib/sync/`'s `SyncedDoc`: the outside change's ring and toast, the offline
   toast; `useFollowedList`, the list as other windows change it), `board_view.ts`
   (the view, fit, zoom), `board_edits.ts` (add, upload, group, relate, remove, move into),
-  `board_pen.ts` (the pen held), `board_making.ts` (make…, the sentence writer), `board_others.ts`
+  `board_pen.ts` (the pen held), `board_making.ts` (make…), `board_others.ts`
   (the other boards: tabs' doings, move / copy and its undo, export, bring back),
   `board_menus.ts` (the right-click menus' entries), `board_actions.ts` (what the bar, the menus and
   the list's rows do), `board_keys.ts` (the knobs, the `board` and `board.pen` keys, the palette's
@@ -377,11 +363,11 @@ items; clear), `PUT …/chat/ask-first` (`{on}`), `POST …/chat/apply` (`{keep}
   `kinds.tsx` (`KINDS`: what each kind is, see *Kinds*) with `kind_parts.tsx` (each kind's body,
   bar and thumb), `model.ts` (the board's types, geometry, relation suggestions, colours of a
   picture), `making.ts` (scope, what the writer reads), `make.tsx` (`CatalogDialog`, the palette
-  hand-over, describe), `prompts_dialog.tsx` (`PromptsDialog`), `sentence_dialog.tsx`
-  (`SentenceDialog`), `chat.tsx` (`ChatDrawer`) with `use_board_chat.ts` (`useBoardChat`, `proposedOf`, the
+  hand-over, describe), `prompts_dialog.tsx` (`PromptsDialog`),
+  `chat.tsx` (`ChatDrawer`) with `use_board_chat.ts` (`useBoardChat`, `proposedOf`, the
   ticks) and `chat_words.ts` (a call's row words, from its tool's `says` through `lib/agent_tools.ts`), `dock_makes.ts` (the dock's makes, filtered by feature),
   `lib/markdown.tsx`, `lib/view.ts` (`useWheelZoom`, the wheel at the pointer).
-- Tests: `tests/core/test_board.py`, `tests/core/test_board_writer.py`, `tests/core/test_board_chat.py`,
+- Tests: `tests/core/test_board.py`, `tests/core/test_board_chat.py`,
   `tests/core/test_board_tools.py`, `tests/export/test_board_export.py`,
   `tests/e2e/core/test_board_place.py`, `tests/e2e/core/test_board_drawing.py`,
   `tests/e2e/core/test_board_sync.py` (changes from elsewhere, offline, parity) (the list: `test_the_list_beside_the_board_holds_everything_on_it` in `test_board_place.py`) (`BOARD_SHOTS=<folder>`
@@ -540,6 +526,15 @@ items. `test_board.py` fails when the server's kinds, the page's and the schema'
   (`workbench_agent.Written` behind a `Fallback`), so the chat works on any model the writer
   does. Less sure than real tool calls, so the turn says it was written. Only a refusal
   starts it; a backend that silently ignores tools is not detected.
+- 2026-11-05: *start from a sentence…* is gone (the user's call, once the chat ran on a real
+  model): the chat adds notes and a palette, reads the selection, sees pictures and, with ask
+  first, lists what it would add to tick, so the dialog was a second way to do one thing. With
+  it went `POST /board/from-sentence`, `board_writer.py`, the `board.writer.*` prompts, the
+  codes `board.sentence.*` and `board.writer.*`, *pick on the board…* with the canvas's
+  ticking mode and its key scope, and *from a sentence…* under + new board. The empty board's
+  filled button is *talk to the board…*, there only while the chat is on; the chat stays an
+  experimental feature. The sentence dialog's canvases (2026-10-27) are history. The story
+  place's *steps from writing…* is its own writer and stays.
 - 2026-11-05: `useBoardDoc`'s `setDoc` sets `docRef` at once, not at the next render. The sync
   sends what the page holds straight after an outside change lands, and the stale copy sent that
   change taken back (a `drop`, then the `put` again a render later); the chat's apply showed it.

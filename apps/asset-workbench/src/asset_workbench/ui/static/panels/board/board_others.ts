@@ -1,5 +1,5 @@
 // The game's other boards, from the board shown (board.tsx, multiple boards canvas 2026-10-26):
-// a tab's doings (open, bring back, new, from a sentence, duplicate, rename, remove, export,
+// a tab's doings (open, bring back, new, duplicate, rename, remove, export,
 // import), and what is selected moved or copied to another board, or a new one. The toast's undo
 // takes it off there and, moved, puts it back here.
 
@@ -26,9 +26,9 @@ const FILE_OF: Record<string, string> = { smidjaboard: ".smidjaboard", board: ".
 
 // A change to the list: its answer, once it comes; `then` is what a new board starts with.
 export type OnList = (answer: Promise<BoardList>, then?: Start) => Promise<BoardList | false>;
-// What a board starts with: "sentence" opens the sentence dialog on a board just made,
-// {select: ids} selects those things and frames them (a character's *open on the board*).
-export type Start = "sentence" | { select: string[] } | null;
+// What a board starts with: {select: ids} selects those things and frames them (a character's
+// *open on the board*).
+export type Start = { select: string[] } | null;
 
 // A question about the boards: rename or remove a board, or send things to another.
 export type Asking = { what: "rename" | "remove"; id: string } | { what: "send"; copy: boolean; ids: ReadonlySet<string> };
@@ -140,7 +140,6 @@ export function useOtherBoards(options: OthersOptions) {
     if (what === "open") onList(api.board.open(of));
     else if (what === "back") onList(api.board.bringBack(of));
     else if (what === "new") onList(newBoard({}));
-    else if (what === "sentence") onList(newBoard({}), "sentence");
     else if (what === "duplicate") onList(newBoard({ copy_of: of || boardId }));
     else if (what === "rename" || what === "remove") setAsking({ what, id: of });
     else if (what in FILE_OF) files.exportBoard(of, what);

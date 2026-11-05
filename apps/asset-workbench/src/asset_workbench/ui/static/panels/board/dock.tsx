@@ -1,10 +1,10 @@
 // The board's dock (board add canvas 2026-10-26, D): one bar floating at the canvas' foot with what
-// can be put on the board (each kind's adds, kinds.tsx), the model's makes ("from a sentence…",
-// "talk to the board…"; dock_makes.ts), then the zoom.
-// The empty board's buttons are the same adds (AddButtons).
+// can be put on the board (each kind's adds, kinds.tsx), the model's makes ("talk to the board…";
+// dock_makes.ts), then the zoom.
+// The empty board's buttons are the same adds and makes (AddButtons).
 
 import type { JSX } from "preact";
-import { IconSparkles, IconZoomIn, IconZoomOut } from "../../ui/icons.js";
+import { IconZoomIn, IconZoomOut } from "../../ui/icons.js";
 import { ExperimentalMark } from "../../ui/experimental_mark.js";
 import { dockMakes } from "./dock_makes.js";
 import type { DockMake } from "./dock_makes.js";
@@ -24,7 +24,7 @@ type BoardDockProps = {
   canFit: boolean;
 };
 
-// onAdd(id) puts an add in the middle of the view; onMake(id) opens the sentence dialog or the chat.
+// onAdd(id) puts an add in the middle of the view; onMake(id) opens the chat.
 export function BoardDock({ onAdd, onMake, zoom, onZoom, onFit, canFit }: BoardDockProps): JSX.Element {
   const step = () => knob<number>("canvas", "zoom_step");
   return (
@@ -47,15 +47,21 @@ export function BoardDock({ onAdd, onMake, zoom, onZoom, onFit, canFit }: BoardD
   );
 }
 
-type AddButtonsProps = { onAdd: (id: string) => void; onSentence: () => void };
+type AddButtonsProps = { onAdd: (id: string) => void; onMake: (id: DockMake["id"]) => void };
 
-// The empty board's buttons: the dock's adds, then "start from a sentence…" as the one filled button.
-export function AddButtons({ onAdd, onSentence }: AddButtonsProps): JSX.Element {
+// The empty board's buttons: the dock's adds, then the model's makes ("talk to the board…") as the
+// filled button, with what it does for a board that holds nothing yet. No make is on: only the adds.
+export function AddButtons({ onAdd, onMake }: AddButtonsProps): JSX.Element {
+  const makes = dockMakes();
   return (
-    <span class="bd-empty-actions">
-      {ADDS.map((add) => <button key={add.id} type="button" class="btn tonal" title={tipOf(add)} onClick={() => onAdd(add.id)}>
-        <add.icon size="md" />{tw(add.label)}</button>)}
-      <button type="button" class="btn filled" onClick={onSentence}><IconSparkles size="md" />{t("start from a sentence…")}</button>
-    </span>
+    <>
+      <span class="bd-empty-actions">
+        {ADDS.map((add) => <button key={add.id} type="button" class="btn tonal" title={tipOf(add)} onClick={() => onAdd(add.id)}>
+          <add.icon size="md" />{tw(add.label)}</button>)}
+        {makes.map((make) => <button key={make.id} type="button" class="btn filled" title={tw(make.desc)} onClick={() => onMake(make.id)}>
+          <make.icon size="md" />{tw(make.label)}</button>)}
+      </span>
+      {makes.length > 0 && <span class="hint">{t("talk to the board: say what the game is about, and its model starts the board with a few notes and a palette")}</span>}
+    </>
   );
 }

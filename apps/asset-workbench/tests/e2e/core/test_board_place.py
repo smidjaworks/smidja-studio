@@ -5,12 +5,11 @@ from __future__ import annotations
 
 import base64
 import io
-import json
 import os
 import re
 from pathlib import Path
 
-from conftest import Answers, get_json, post_json, put_json
+from conftest import get_json, post_json, put_json
 from PIL import Image
 from playwright.sync_api import expect
 
@@ -609,130 +608,6 @@ def test_a_group_is_made_into_a_character_and_its_palette_handed_to_generate(wor
     expect(page.locator(".bd-group.on")).to_contain_text("Ember")
 
 
-def test_an_empty_board_starts_from_a_sentence(workbench, page):
-    reply = json.dumps(
-        {
-            "notes": [
-                {"title": "The hero", "text": "A shy fox with a lantern."},
-                {"title": "The world", "text": "A forest at dusk."},
-            ],
-            "colours": ["#c84b2c", "#2e5c46"],
-        }
-    )
-    workbench.fakes.llm = lambda: Answers(reply)
-    page.goto(workbench.base + "/#/board")
-    page.get_by_role("button", name="start from a sentence…").click()
-    page.get_by_label("the game in a sentence").fill("a cozy platformer about a fox")
-    dialog = page.locator(".dialog[aria-label='start from a sentence']")
-    dialog.get_by_role("button", name="write notes").click()
-    # What the writer wrote is listed first: one note and one colour are left out.
-    expect(dialog.locator(".bd-start-row")).to_have_count(3)
-    dialog.get_by_label("The world").uncheck()
-    dialog.get_by_role("button", name="#2e5c46").click()
-    expect(dialog).to_contain_text("1 of 2 colours")
-    expect(page.locator(".bd-note")).to_have_count(0)
-    dialog.get_by_role("button", name="add 1 note and the palette").click()
-    expect(page.locator(".bd-note")).to_have_count(1)
-    expect(page.locator(".bd-note h4, .bd-note h3").first).to_contain_text("The hero")
-    board = _saved(workbench.base, lambda b: len(b["items"]) == 2)
-    assert sorted(i["kind"] for i in board["items"]) == ["note", "swatch"]
-    assert next(i for i in board["items"] if i["kind"] == "swatch")["colours"] == ["#c84b2c"]
-
-
-def test_the_sentence_writer_reads_what_is_picked_on_the_board(workbench, page):
-    """Sentence context canvas 2026-10-27, B: the selection is read; pick on the board changes it."""
-    answers = Answers(
-        json.dumps(
-            {
-                "notes": [{"title": "Moths", "text": "They follow the lantern."}],
-                "colours": ["#f0bb5a", "#7a9cf5"],
-            }
-        )
-    )
-    workbench.fakes.llm = lambda: answers
-    put_json(
-        workbench.base,
-        "/board/board.json",
-        {
-            "items": [
-                {
-                    "id": "hero",
-                    "kind": "note",
-                    "x": 40,
-                    "y": 40,
-                    "w": 220,
-                    "h": 120,
-                    "text": "# The hero\na shy fox",
-                },
-                {
-                    "id": "mood",
-                    "kind": "note",
-                    "x": 300,
-                    "y": 40,
-                    "w": 220,
-                    "h": 120,
-                    "text": "quiet, nothing hunts you",
-                },
-                {
-                    "id": "world",
-                    "kind": "note",
-                    "x": 40,
-                    "y": 220,
-                    "w": 220,
-                    "h": 120,
-                    "text": "# The world\nbirches at dusk",
-                },
-                {
-                    "id": "sw",
-                    "kind": "swatch",
-                    "x": 300,
-                    "y": 220,
-                    "w": 160,
-                    "h": 46,
-                    "colours": ["#f0bb5a"],
-                    "names": ["lantern"],
-                },
-            ],
-            "edges": [],
-        },
-    )
-    page.goto(workbench.base + "/#/board")
-    page.locator('[data-id="hero"]').click()
-    page.locator('[data-id="mood"]').click(modifiers=["Shift"])
-    page.locator(".bd-dock").get_by_role("button", name="from a sentence…").click()
-    dialog = page.locator(".dialog[aria-label='start from a sentence']")
-    chips = dialog.get_by_role("list", name="what the writer reads")
-    expect(chips.locator(".fchip")).to_have_count(2)
-    expect(dialog).to_contain_text("the writer also reads 2 notes")
-    dialog.get_by_role("button", name="leave quiet, nothing hunts you out").click()
-    expect(chips.locator(".fchip")).to_have_count(1)
-
-    # Folded into a bar: a click ticks a thing, another unticks it, Enter brings the dialog back.
-    dialog.get_by_role("button", name="pick on the board…").click()
-    bar = page.get_by_role("toolbar", name="what the writer reads")
-    expect(bar).to_contain_text("1 thing")
-    expect(dialog).to_have_count(0)
-    page.locator('[data-id="world"]').click()
-    page.locator('[data-id="sw"]').click()
-    page.locator('[data-id="hero"]').click()
-    expect(bar).to_contain_text("2 things")
-    expect(page.locator('[data-id="world"]')).to_have_class(re.compile(r"\bon\b"))
-    _shot(page, "sentence-picking")
-    page.keyboard.press("Enter")
-    expect(chips.locator(".fchip")).to_have_count(2)
-    dialog.get_by_label("the game in a sentence").fill("a fox with a lantern")
-    dialog.get_by_role("button", name="write notes").click()
-    expect(dialog.locator(".bd-start-row")).to_have_count(2)
-    said = answers.messages[1]["content"]
-    assert "The board already holds" in said
-    assert "birches at dusk" in said and "lantern #f0bb5a" in said
-    assert "a shy fox" not in said and "nothing hunts" not in said
-    # The board's own colour is not offered again.
-    expect(dialog.get_by_role("button", name="#f0bb5a")).to_have_count(0)
-    expect(dialog.get_by_role("button", name="#7a9cf5")).to_have_count(1)
-    _shot(page, "sentence-reads")
-
-
 # ---- several boards (multiple boards canvas 2026-10-26, A + D-F) -----------------------------
 
 
@@ -863,19 +738,6 @@ def test_a_board_is_removed_and_brought_back(workbench, page):
     _new(page, re.compile("^bring back pixel look"))
     expect(_active(page)).to_have_text("pixel look")
     expect(page.locator(".bd-note")).to_contain_text("squares")
-
-
-def test_a_new_board_starts_from_a_sentence(workbench, page):
-    reply = json.dumps({"notes": [{"title": "The tune", "text": "Slow and warm."}], "colours": []})
-    workbench.fakes.llm = lambda: Answers(reply)
-    page.goto(workbench.base + "/#/board")
-    _new(page, re.compile("^from a sentence…"))
-    page.get_by_label("the game in a sentence").fill("the music mood")
-    page.get_by_role("button", name="write notes").click()
-    page.get_by_role("button", name="add 1 note", exact=True).click()
-    expect(page.locator(".bd-note")).to_have_count(1)
-    assert get_json(workbench.base, "/board/boards")["active"] == "2"
-    _saved(workbench.base, lambda b: len(b["items"]) == 1)
 
 
 def _related(base):

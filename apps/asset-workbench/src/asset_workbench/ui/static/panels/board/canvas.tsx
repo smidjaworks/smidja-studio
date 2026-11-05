@@ -87,7 +87,7 @@ type Pointer = ReturnType<typeof useCanvasPointer>;
 // is written (a page: opened) or named, a group's title or a relation's name chip named, and the
 // plane (or a group's frame) gets a note.
 function doubleClickOn(e: MouseEvent, props: BoardCanvasProps, pointer: Pointer): void {
-  if (props.ticking || props.pen) return;
+  if (props.pen) return;
   const under = document.elementFromPoint(e.clientX, e.clientY);
   const item = under?.closest<HTMLElement>(".bd-item");
   if (item) {
@@ -107,11 +107,11 @@ function doubleClickOn(e: MouseEvent, props: BoardCanvasProps, pointer: Pointer)
 
 // The right-click handlers: a thing's selects it first, a relation's selects that alone.
 function useMenus(props: BoardCanvasProps, pointer: Pointer) {
-  const { ticking, pen, selection, onSelect, onMenu } = props;
+  const { pen, selection, onSelect, onMenu } = props;
   const menu = (kind: CanvasMenu["kind"], id: string | null) => (e: MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    if (ticking || pen) return;
+    if (pen) return;
     if (kind === "item" && id && !selection.has(id)) onSelect(new Set([id]), null);
     if (kind === "edge") onSelect(new Set(), id);
     onMenu({ kind, id, point: pointer.point(e), at: { x: e.clientX, y: e.clientY } });
@@ -194,19 +194,17 @@ function Handles({ props, pointer }: PartsProps): JSX.Element | null {
   );
 }
 
-// `ticking`: things are picked rather than worked on (the sentence dialog's pick on the board): a
-// click ticks or unticks one, a box adds what it touches, and nothing moves, opens or relates.
 export function BoardCanvas(props: BoardCanvasProps): JSX.Element {
-  const { doc, view, onView, ticking = false, pen = null } = props;
+  const { doc, view, onView, pen = null } = props;
   const isPanning = usePanKey();
-  const pointer = useCanvasPointer({ ...props, ticking, pen, isPanning });
+  const pointer = useCanvasPointer({ ...props, pen, isPanning });
   const { menu, edges } = useMenus(props, pointer);
   // The wheel zooms at the pointer.
   useWheelZoom(pointer.stageRef, { view, onView, min: ZOOM_MIN, max: ZOOM_MAX });
   const lines = placed(doc.edges, pointer.byId);
   const parts = { props, pointer, menu };
   return (
-    <div ref={pointer.stageRef} class={"bd-stage" + (isPanning ? " panning" : "") + (ticking ? " ticking" : "") + (pen ? " drawing " + pen.tool : "")} tabindex={-1}
+    <div ref={pointer.stageRef} class={"bd-stage" + (isPanning ? " panning" : "") + (pen ? " drawing " + pen.tool : "")} tabindex={-1}
       style={`background-position:${view.x}px ${view.y}px;background-size:${24 * view.zoom}px ${24 * view.zoom}px`}
       onPointerDown={pointer.pressPlane} onPointerMove={pointer.move} onPointerUp={pointer.up} onPointerCancel={pointer.up}
       onDblClick={(e) => doubleClickOn(e, props, pointer)} onContextMenu={menu("board", null)}>

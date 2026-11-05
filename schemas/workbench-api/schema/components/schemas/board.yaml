@@ -255,38 +255,6 @@ BoardPicture:
     file: {type: string, description: "The file's own name, its extension too, kept on the item as `file`."}
   required: [source, w, h, name, file]
 
-BoardSentenceBody:
-  type: object
-  properties:
-    sentence: {type: string, minLength: 1, maxLength: 600, description: One line about the game.}
-    context:
-      type: string
-      maxLength: 12000
-      default: ''
-      description: >-
-        What the writer reads from the board, as the page wrote it (notes, pictures as described,
-        relations, the palette). The writer builds on it, and a colour named in it is not offered.
-  required: [sentence]
-
-BoardStart:
-  type: object
-  description: What the writer made of the sentence, for the page to place; nothing is placed yet.
-  properties:
-    notes:
-      type: array
-      maxItems: 6
-      items:
-        type: object
-        properties:
-          title: {type: string, maxLength: 80}
-          text: {type: string, maxLength: 600}
-        required: [title, text]
-    colours:
-      type: array
-      maxItems: 8
-      items: {type: string, pattern: '^#[0-9a-f]{6}$'}
-  required: [notes, colours]
-
 BoardList:
   type: object
   description: >

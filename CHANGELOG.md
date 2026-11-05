@@ -10,6 +10,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 What changes before 1.0.0 is tagged is folded into it when it is.
 
+### Removed
+
+- **The board's *start from a sentence…*.** The chat does what it did (notes and a palette
+  from a line, reading what is selected, ticking before anything lands with ask first), so
+  the dialog, *pick on the board…*, *from a sentence…* under + new board and
+  `POST /board/from-sentence` are gone, with the codes `board.sentence.*` and
+  `board.writer.*`. An empty board offers *talk to the board…* as its filled button while
+  the chat is on.
+
 ### Changed
 
 - **The board's chat works on a model that cannot call tools.** Where the backend refuses

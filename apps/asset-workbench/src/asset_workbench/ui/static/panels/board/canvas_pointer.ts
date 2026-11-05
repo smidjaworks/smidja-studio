@@ -23,7 +23,6 @@ export type PointerOptions = {
   selection: ReadonlySet<string>;
   onSelect: (ids: ReadonlySet<string>, edge: string | null) => void;
   editing: string | null;
-  ticking: boolean;
   pen: PenState | null;
   isPanning: boolean;
   onBegin: () => void;
@@ -58,7 +57,7 @@ function hit(items: ReadonlyArray<BoardItem>, p: Point, except: string): BoardIt
 const touchedBy = (items: ReadonlyArray<BoardItem>, box: Frame): BoardItem[] =>
   items.filter((it) => (isContainer(it) ? inside({ x: it.x, y: it.y }, box) && inside({ x: it.x + it.w, y: it.y + it.h }, box) : overlaps(it, box)));
 
-// The selection after a press on `id`: shift or ticking toggles it, else it alone unless already in.
+// The selection after a press on `id`: shift toggles it, else it alone unless already in.
 function chosenAfter(selection: ReadonlySet<string>, id: string, isAdding: boolean): ReadonlySet<string> {
   if (isAdding) {
     const chosen = new Set(selection);
@@ -125,7 +124,7 @@ export function useCanvasPointer(options: PointerOptions) {
 
 // A press on the plane: a pan, the eraser, the pen, or a box that selects.
 function pressOnPlane({ options, dragRef, point, capture, setWet, setBox }: DragParts, e: PointerEvent): void {
-  const { view, selection, onSelect, ticking, pen, isPanning } = options;
+  const { view, selection, onSelect, pen, isPanning } = options;
   if (e.button === 2) return;
   capture(e);
   if (isPanning || e.button === 1) {
@@ -143,7 +142,7 @@ function pressOnPlane({ options, dragRef, point, capture, setWet, setBox }: Drag
     setWet({ pen: pen.tool, colour: pen.colour, size: SIZES[pen.tool][pen.size], points: [p.x, p.y] });
     return;
   }
-  const isAdding = e.shiftKey || ticking;
+  const isAdding = e.shiftKey;
   dragRef.current = { mode: "box", p, add: isAdding, before: isAdding ? selection : new Set() };
   if (!isAdding) onSelect(new Set(), null);
   setBox({ x: p.x, y: p.y, w: 0, h: 0 });
@@ -152,27 +151,24 @@ function pressOnPlane({ options, dragRef, point, capture, setWet, setBox }: Drag
 // The presses: on the plane, on a thing, on a thing's corner handle and on its relation dot.
 function usePresses(parts: DragParts, byId: Map<string, BoardItem>) {
   const { options, dragRef, point, capture, setGhost } = parts;
-  const { doc, selection, onSelect, editing, ticking, pen, isPanning } = options;
+  const { doc, selection, onSelect, editing, pen, isPanning } = options;
   const pressPlane = (e: PointerEvent) => pressOnPlane(parts, e);
   const pressItem = (item: BoardItem) => (e: PointerEvent) => {
     if (e.button === 2 || editing === item.id) return;
     e.stopPropagation();
     if (isPanning || e.button === 1 || pen) { pressPlane(e); return; }
     capture(e);
-    const chosen = chosenAfter(selection, item.id, e.shiftKey || ticking);
+    const chosen = chosenAfter(selection, item.id, e.shiftKey);
     onSelect(chosen, null);
-    if (ticking) return;
     dragRef.current = { mode: "move", p: point(e), from: movingOf(doc.items, byId, chosen), moved: false };
   };
   const pressResize = (item: BoardItem) => (e: PointerEvent) => {
     e.stopPropagation();
-    if (ticking) return;
     capture(e);
     dragRef.current = { mode: "resize", p: point(e), item: { ...item }, moved: false };
   };
   const pressRelate = (item: BoardItem) => (e: PointerEvent) => {
     e.stopPropagation();
-    if (ticking) return;
     capture(e);
     dragRef.current = { mode: "relate", from: item.id };
     setGhost({ from: item, to: point(e) });

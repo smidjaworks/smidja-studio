@@ -511,8 +511,6 @@ export const board = {
   change: (id: string, body: BodyOf<"changeBoardById">): Promise<Answer<"changeBoardById">> => sendJson("PATCH", `/board/boards/${encodeURIComponent(id)}.json`, body),
   picture: (body: BodyOf<"chooseBoardPicture">): Promise<Answer<"chooseBoardPicture">> => postJson("/board/picture", body),
   pictureUrl: (ref: string): string => "/board/picture/" + encodeURIComponent(ref),
-  // `context`: what the writer reads of the board, as ideaOf writes it ("" for nothing).
-  fromSentence: (sentence: string, context = ""): Promise<Answer<"startBoardFromSentence">> => postJson("/board/from-sentence", context ? { sentence, context } : { sentence }),
   // A board's chat: its model changes the board with the agent tools (docs/spec/agent-tools.md).
   chat: {
     read: (id: string): Promise<Answer<"readBoardChat">> => getJson(chatPath(id)),

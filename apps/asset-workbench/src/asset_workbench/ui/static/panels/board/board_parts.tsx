@@ -23,7 +23,7 @@ import { CatalogDialog } from "./make.js";
 import { PromptsDialog } from "./prompts_dialog.js";
 import { BoardPictureDialog } from "./picture_dialog.js";
 import { menuItems } from "./board_menus.js";
-import { putAt } from "./board_actions.js";
+import { openChat, putAt } from "./board_actions.js";
 import type { BoardActions } from "./board_actions.js";
 import { tabItems } from "./board_others.js";
 import type { BoardState } from "./board_state.js";
@@ -53,13 +53,12 @@ export function BoardHead({ board, doc }: PartProps): JSX.Element {
   );
 }
 
-// The empty board: what it is about, the adds, and start from a sentence.
+// The empty board: what it is about, the adds, and the chat while it is on.
 export function BoardEmpty({ board }: PartProps): JSX.Element {
   return (
     <EmptyState className="bd-empty" icon={IconBoard} title={t("What is the game about?")}
       action={<>
-        <AddButtons onAdd={(id) => putAt(board, id, board.views.centreOfView())} onSentence={() => board.making.startSentence()} />
-        <span class="hint">{t("start from a sentence: the writer turns one line into a few notes and a palette to begin with")}</span>
+        <AddButtons onAdd={(id) => putAt(board, id, board.views.centreOfView())} onMake={() => openChat(board)} />
       </>}>
       {t("Drop pictures here, paste one, or double-click anywhere to write a note.")}<br />
       {t("Nothing here is a prompt yet; any of it can become one later.")}

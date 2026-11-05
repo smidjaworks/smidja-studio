@@ -30,7 +30,6 @@ export const SCOPES: ReadonlyArray<KeyScope> = [
   scope("shell", w("shell")),
   scope("board", w("board")),
   scope("board.page", w("board page")),
-  scope("board.pick", w("board: what the writer reads")),
   scope("prompts", w("prompts")),
   scope("assets", w("assets")),
   scope("review", w("review")),

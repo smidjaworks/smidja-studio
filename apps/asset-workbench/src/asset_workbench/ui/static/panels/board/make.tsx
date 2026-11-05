@@ -1,11 +1,10 @@
 // Making things from the board (idea board canvas 2026-10-25, M): what a group or a selection holds
 // becomes a character, an asset or a background in the catalog, prompts in a generate tab, or the palette of a tab. Each is
-// remembered on the thing it was made from (`made`, drawn as chips the person can follow). Also the
-// empty board's "start from a sentence" (R1): the writer turns one line into notes and a palette.
+// remembered on the thing it was made from (`made`, drawn as chips the person can follow).
 //
 // This module holds what goes to the server and the catalog's dialog: each picture described in
 // turn, the palette handed to a tab, the catalog's make. What is read from the board is
-// making.ts's; the prompts dialog is prompts_dialog.tsx, the sentence dialog sentence_dialog.tsx.
+// making.ts's; the prompts dialog is prompts_dialog.tsx.
 
 import { modelPrompt } from "../../lib/model_prompts.js";
 import type { JSX } from "preact";

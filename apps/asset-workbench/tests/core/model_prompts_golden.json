@@ -1,24 +1,4 @@
 {
-  "board.plain": [
-    {
-      "role": "system",
-      "content": "You help someone start a video game's idea board. They give you one sentence about the game. Write a few short notes that open the idea up, the way an art director would pin them on a board: the hero, the world, the mood, the look, what the player does. Each note has a short title and one to three sentences; plain words, no lists. Then choose a palette of 4 to 6 colours that fit the game's look, as #rrggbb hex.\nRules:\n- At most 6 notes. Do not invent a name for the game.\n- Stay with what the sentence says; add detail, never a different game.\nAnswer with one JSON object and nothing else: {\"notes\": [{\"title\": \"<a few words>\", \"text\": \"<one to three sentences>\"}], \"colours\": [\"#rrggbb\", ...]}"
-    },
-    {
-      "role": "user",
-      "content": "a cozy platformer about a fox"
-    }
-  ],
-  "board.context": [
-    {
-      "role": "system",
-      "content": "You help someone start a video game's idea board. They give you one sentence about the game. Write a few short notes that open the idea up, the way an art director would pin them on a board: the hero, the world, the mood, the look, what the player does. Each note has a short title and one to three sentences; plain words, no lists. Then choose a palette of 4 to 6 colours that fit the game's look, as #rrggbb hex.\nRules:\n- At most 6 notes. Do not invent a name for the game.\n- Stay with what the sentence says; add detail, never a different game.\nAnswer with one JSON object and nothing else: {\"notes\": [{\"title\": \"<a few words>\", \"text\": \"<one to three sentences>\"}], \"colours\": [\"#rrggbb\", ...]}"
-    },
-    {
-      "role": "user",
-      "content": "a cozy platformer\n\nThe board already holds what follows. Build on it: stay consistent with it, add what it does not say, and never repeat a note it has. Where it has a palette, keep it and choose only colours that go with it and that it does not have yet.\n\nNOTE hero: a fox\npalette: #aabbcc, #112233"
-    }
-  ],
   "chat.first": [
     {
       "role": "system",
