@@ -14,6 +14,7 @@ import editTransform from "./cs/edit_transform.js";
 import errors from "./cs/errors.js";
 import gallery from "./cs/gallery.js";
 import lane from "./cs/lane.js";
+import level from "./cs/level.js";
 import lineup from "./cs/lineup.js";
 import moves from "./cs/moves.js";
 import generate from "./cs/generate.js";
@@ -27,5 +28,5 @@ import updates from "./cs/updates.js";
 /** @type {import("../i18n.js").Catalog} */
 export default {
   errors,
-  ui: { ...shell, ...board, ...catalogMake, ...catalogPlay, ...rotate, ...moves, ...edit, ...editTransform, ...generate, ...prompts, ...gallery, ...updates, ...lineup, ...catalogSides, ...story, ...lane, ...tags, ...compose },
+  ui: { ...shell, ...board, ...catalogMake, ...catalogPlay, ...rotate, ...moves, ...edit, ...editTransform, ...generate, ...prompts, ...gallery, ...updates, ...lineup, ...catalogSides, ...story, ...lane, ...tags, ...compose, ...level },
 };

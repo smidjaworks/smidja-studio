@@ -86,7 +86,7 @@ function makeWork(s: EditorState, view: View, kept: KeptWork, frame: Frame | nul
     if ((angle ?? 0) % 360) transforming.apply(turnBy(angle), s.live.current.settings.transform.on);
   };
   const actions = makeActions({ ...s, finishOps, keepWork: kept.keepWork, survey: s.survey, targetIndices });
-  const selecting = makeSelecting({ ...s, ctx, finishOps, frame, targetFrames });
+  const selecting = makeSelecting({ ...s, ctx, finishOps, frame, targetFrames, targetIndices });
   const toggleChecked = (index: number) => s.setChecked((was) => toggled(was, index));
   const menus = makeMenus({
     ...s, ...placing, ...selecting, actualSize: view.actualSize, fit: view.fit, anchorActs: placing.anchorActs, checkAll: pointer.checkAll,

@@ -115,6 +115,8 @@ PNG per frame, which pack and animate read next.
   - A **scope row** (`ScopeRow`) heads a tab that acts on frames. Background and selection: *on
     this frame / checked N / all N*, which is the batch itself (the filmstrip's checks): "this
     frame" unchecks, "all" checks every frame, "checked" puts back the last partial batch.
+    A selection made, inverted or acted on waits for the checked frames to load first
+    (`selecting.ts` `onTargets`), so a frame checked a moment before is never left out.
     Anchors: the anchors tool's *apply to* (`anchors.apply`, the same state as the options bar's
     pills). History: *this frame / the set*.
   - *background* (9C): method as **method tiles** (a `Segmented` `tiles`, each the active frame
