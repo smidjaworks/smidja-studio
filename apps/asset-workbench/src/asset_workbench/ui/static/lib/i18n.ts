@@ -76,6 +76,13 @@ export function t(english: string, params: Params = {}): string {
   return fill(words == null ? english : form(words, Number(params.n ?? 1)), params);
 }
 
+// t() for an English word that says two things: `context` (a place, "level") picks which. The
+// catalog keys it "context|english"; English reads the word as it is. gettext's pgettext.
+export function tc(context: string, english: string, params: Params = {}): string {
+  const words = catalog.ui[`${context}|${english}`];
+  return fill(words == null ? english : form(words, Number(params.n ?? 1)), params);
+}
+
 // A word kept in a list (a step's name, a menu's label) rather than said where it is drawn:
 // answers the English as it is, and marks it for the catalogs. Draw it with tw().
 export const w = (english: string): string => english;

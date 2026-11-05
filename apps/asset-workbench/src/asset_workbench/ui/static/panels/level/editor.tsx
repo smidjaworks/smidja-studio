@@ -32,12 +32,13 @@ import { useEditor } from "./editor_state.js";
 import type { EditorState } from "./editor_state.js";
 import { EditTools, EditorHead, Inspector, LevelHints, PlayTools } from "./editor_parts.js";
 import type { Layer, Level, TileLayer } from "./model.js";
+import { t, tw, w } from "../../lib/i18n.js";
 
 const PICTURE_TITLES = {
-  prop: ["a picture for a prop", "add a prop"],
-  layer: ["a picture for a background layer", "add a layer"],
-  replace: ["another picture for the prop", "replace"],
-  "layer-picture": ["a picture for the layer", "replace"],
+  prop: [w("a picture for a prop"), w("add a prop")],
+  layer: [w("a picture for a background layer"), w("add a layer")],
+  replace: [w("another picture for the prop"), w("replace")],
+  "layer-picture": [w("a picture for the layer"), w("replace")],
 } as const;
 
 // The zoom that fits `width` game pixels into the view.
@@ -90,8 +91,7 @@ function LevelStage({ editor, level, paint, zoom, tileImage }: StageProps): JSX.
           return { ...current, [key]: (current[key] as { x: number; y: number }[]).map((item, at) => (at === index ? { ...item, x, y } : item)) };
         })}
         onDone={() => { doc.setSaved("saving…"); doc.store(doc.latest.current as Level); }} />
-      {isEmpty && !isPlaying && <EmptyState className="lv-empty" icon={IconLevel} title="an empty level">Right-click it to add a
-        background layer, a character or a prop where you pressed, or use + add at the foot of the list.</EmptyState>}
+      {isEmpty && !isPlaying && <EmptyState className="lv-empty" icon={IconLevel} title={t("an empty level")}>{t("Right-click it to add a background layer, a character or a prop where you pressed, or use + add at the foot of the list.")}</EmptyState>}
     </div>
   );
 }
@@ -107,7 +107,7 @@ function LevelMain({ editor, level, paint, zoom, tileImage }: MainProps): JSX.El
       {isPlaying ? <PlayTools editor={editor} level={level} owner={editor.play.owner} /> : <EditTools editor={editor} level={level} paint={paint} />}
       <LevelStage editor={editor} level={level} paint={paint} zoom={zoom} tileImage={tileImage} />
       {!isPlaying && <div class="lv-strip-row">
-        <span class="cap">camera</span>
+        <span class="cap">{t("camera")}</span>
         <ScreenStrip level={level} layers={editor.doc.layers} cameraX={ui.cameraX} onCamera={ui.setCameraX} />
         <span class="hint mono">{ui.cameraX} px</span>
       </div>}
@@ -123,7 +123,7 @@ function EditorDialogs({ editor, areaId, level }: { editor: EditorState; areaId:
   return (
     <>
       {ui.adding && <SlotDrawer slots={doc.slots} onPick={edits.addSprite} onClose={() => ui.setAdding(null)} />}
-      {picking && <LevelPictureDialog areaId={areaId} title={PICTURE_TITLES[picking.mode][0]} step={PICTURE_TITLES[picking.mode][1]}
+      {picking && <LevelPictureDialog areaId={areaId} title={tw(PICTURE_TITLES[picking.mode][0])} step={tw(PICTURE_TITLES[picking.mode][1])}
         onPlaced={edits.placed} onClose={() => ui.setPicking(null)} />}
       {menu && <ContextMenu at={menu.at} label={menu.label} head={menu.head} items={menu.items}
         onPick={(id) => runItem(menu.items, id)} onClose={() => ui.setMenu(null)} />}
@@ -142,7 +142,7 @@ export function LevelEditor({ areaId, version, onBack }: LevelEditorProps): JSX.
   const { doc, ui, edits } = editor;
   const { level } = doc;
   const fit = useFitZoom(editor.viewRef, level ? (ui.mode === "play" ? level.view_w : level.w) : 1);
-  if (!doc.data || !level) return <div class="stage"><Loading>reading the level…</Loading></div>;
+  if (!doc.data || !level) return <div class="stage"><Loading>{t("reading the level…")}</Loading></div>;
   const zoom = ui.zoomMode === "fit" ? fit : Number(ui.zoomMode);
   const tilesets: Layer[] = doc.layers.filter((layer) => layer.type === "tileset");
   const tileImage = (layer: TileLayer): string | null => tilesets.find((each) => each.id === layer.tileset_id)?.image || null;

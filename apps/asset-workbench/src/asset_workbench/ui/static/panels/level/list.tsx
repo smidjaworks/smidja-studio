@@ -24,10 +24,13 @@ import { useReorderDrag } from "../../lib/hooks.js";
 import type { ReorderRow } from "../../lib/hooks.js";
 import { toggled } from "../../lib/collections.js";
 import { Chevron, Group, Row } from "./list_rows.js";
+import { COLLISIONS } from "./tiles_paint.js";
 import type { ItemKind, Layer, Level, Prop, Selection, Slot, Sprite } from "./model.js";
+import { t, tw, w, tc } from "../../lib/i18n.js";
 
 export const VIEWS = ["layers", "things", "markers"] as const;
 export type ListView = (typeof VIEWS)[number];
+const VIEW_WORDS: Record<ListView, string> = { layers: w("layers"), things: w("things"), markers: w("markers") };
 
 const has = (text: string | null | undefined, needle: string): boolean => !needle || String(text || "").toLowerCase().includes(needle);
 
@@ -54,7 +57,7 @@ const groupOf = (ctx: ListContext): GroupOf => (key, label, rows, detail) => <Gr
 
 function layerRow(ctx: ListContext, layer: Layer, group: string | null, at: number): JSX.Element {
   return <Row key={layer.id} label={layer.name} isOn={ctx.isOn("layer", layer.id)} image={layer.image}
-    detail={!layer.image ? "no picture" : layer.drawn ? (layer.scroll ?? layer.suggested).toFixed(2) : layer.type} isWarn={!layer.image}
+    detail={!layer.image ? t("no picture") : layer.drawn ? (layer.scroll ?? layer.suggested).toFixed(2) : tw(layer.type)} isWarn={!layer.image}
     isHidden={ctx.hidden.has(layer.id)} onToggle={layer.drawn ? () => ctx.onToggle(layer.id) : null}
     onClick={() => ctx.onSelect({ kind: "layer", id: layer.id })} onMenu={(e) => ctx.onMenu("layer", layer.id, e)}
     drag={group && !ctx.needle ? ctx.drag(group, at) : null} />;
@@ -66,7 +69,7 @@ function tileRows(ctx: ListContext): JSX.Element[] {
   return level.tiles.map((layer, i) => [layer, i] as const).reverse().filter(([layer]) => has(layer.name, needle))
     .map(([layer, i], at) => <Row key={"t" + i} label={layer.name} isOn={ctx.isOn("tiles", i)}
       image={tilesets.get(layer.tileset_id ?? "")?.image || null} isTile={true}
-      detail={layer.cells.length === 0 ? "empty" : layer.collision === "one_way" ? "one way" : layer.collision}
+      detail={layer.cells.length === 0 ? t("empty") : tw(COLLISIONS.find(([id]) => id === layer.collision)?.[1] ?? layer.collision)}
       isHidden={ctx.hidden.has(`tiles:${i}`)} onToggle={() => ctx.onToggle(`tiles:${i}`)}
       onClick={() => ctx.onSelect({ kind: "tiles", index: i })} onMenu={(e) => ctx.onMenu("tiles", i, e)}
       drag={!needle ? ctx.drag("tiles", at) : null} />);
@@ -82,21 +85,21 @@ function LayersView({ ctx }: { ctx: ListContext }): JSX.Element {
   const placed = level.sprites.length + level.props.length + level.markers.length;
   return (
     <>
-      {group("front", "in front", front.map((layer, at) => layerRow(ctx, layer, "front", at)))}
+      {group("front", t("in front"), front.map((layer, at) => layerRow(ctx, layer, "front", at)))}
       {!needle && <button type="button" class="lv-plane" onClick={() => ctx.onView("things")}>
-        <span>play plane: things and markers</span><span class="lv-row-detail">{placed} <IconChevronRight size="xs" /></span></button>}
-      {group("tiles", "tiles", tileRows(ctx))}
-      {group("behind", "behind", behind.map((layer, at) => layerRow(ctx, layer, "behind", at)))}
-      {group("unused", "tilesets, not drawn", unused.map((layer) => layerRow(ctx, layer, null, 0)))}
+        <span>{t("play plane: things and markers")}</span><span class="lv-row-detail">{placed} <IconChevronRight size="xs" /></span></button>}
+      {group("tiles", tc("level", "tiles"), tileRows(ctx))}
+      {group("behind", t("behind"), behind.map((layer, at) => layerRow(ctx, layer, "behind", at)))}
+      {group("unused", t("tilesets, not drawn"), unused.map((layer) => layerRow(ctx, layer, null, 0)))}
     </>
   );
 }
 
 function propRows(ctx: ListContext, isFront: boolean): JSX.Element[] {
   return ctx.level.props.map((prop, i) => [prop, i] as const).filter(([prop]) => !!prop.front === isFront).reverse()
-    .filter(([prop]) => has(prop.name || "prop", ctx.needle))
-    .map(([prop, i], at) => <Row key={"p" + i} label={prop.name || "prop"} isOn={ctx.isOn("prop", i)} image={prop.draw?.image || null}
-      detail={prop.draw ? (prop.solid ? "solid" : `${prop.x}, ${prop.y}`) : "picture gone"} isWarn={!prop.draw}
+    .filter(([prop]) => has(prop.name || t("prop"), ctx.needle))
+    .map(([prop, i], at) => <Row key={"p" + i} label={prop.name || t("prop")} isOn={ctx.isOn("prop", i)} image={prop.draw?.image || null}
+      detail={prop.draw ? (prop.solid ? t("solid") : `${prop.x}, ${prop.y}`) : t("picture gone")} isWarn={!prop.draw}
       onClick={() => ctx.onSelect({ kind: "prop", index: i })} onMenu={(e) => ctx.onMenu("prop", i, e)}
       drag={!ctx.needle ? ctx.drag(isFront ? "props-front" : "props", at) : null} />);
 }
@@ -108,7 +111,7 @@ function spriteGroups(ctx: ListContext): Map<string, SpriteGroup> {
   const groups = new Map<string, SpriteGroup>();
   ctx.level.sprites.forEach((sprite, i) => {
     const slot = ctx.slotOf(sprite.animation_id);
-    if (!has(sprite.name || slot?.owner || "gone", ctx.needle) && !has(slot?.owner, ctx.needle)) return;
+    if (!has(sprite.name || slot?.owner || t("gone"), ctx.needle) && !has(slot?.owner, ctx.needle)) return;
     const key = groupKey(sprite);
     if (!groups.has(key)) groups.set(key, { slot, items: [] });
     (groups.get(key) as SpriteGroup).items.push([sprite, i]); // just set
@@ -117,8 +120,8 @@ function spriteGroups(ctx: ListContext): Map<string, SpriteGroup> {
 }
 
 function spriteRow(ctx: ListContext, [sprite, i]: [Sprite, number], depth: number, slot: Slot | null): JSX.Element {
-  return <Row key={"s" + i} depth={depth} label={sprite.name || slot?.owner || "gone"}
-    isOn={ctx.isOn("sprite", i)} detail={depth ? `${sprite.x}, ${sprite.y}` : slot ? slot.animation : "slot gone"} isWarn={!slot}
+  return <Row key={"s" + i} depth={depth} label={sprite.name || slot?.owner || t("gone")}
+    isOn={ctx.isOn("sprite", i)} detail={depth ? `${sprite.x}, ${sprite.y}` : slot ? slot.animation : t("slot gone")} isWarn={!slot}
     onClick={() => ctx.onSelect({ kind: "sprite", index: i })} onMenu={(e) => ctx.onMenu("sprite", i, e)} />;
 }
 
@@ -131,7 +134,7 @@ function ManySprites({ ctx, group, isShown, onFlip }: ManyProps): JSX.Element {
     <div>
       <button type="button" class="lv-row lv-many" aria-expanded={isShown} onClick={onFlip}>
         <Chevron isOpen={isShown} />
-        <span class="lv-row-name">{slot?.owner || "slot gone"} <span class="hint">×{items.length}</span></span>
+        <span class="lv-row-name">{slot?.owner || t("slot gone")} <span class="hint">×{items.length}</span></span>
         <span class="lv-row-detail">{slot ? slot.animation : ""}</span>
       </button>
       {isShown && items.map((item) => spriteRow(ctx, item, 2, slot))}
@@ -147,9 +150,9 @@ function ThingsView({ ctx }: { ctx: ListContext }): JSX.Element {
         isShown={!!ctx.needle || ctx.opened.has(key) || each.items.some(([, i]) => ctx.isOn("sprite", i))} />));
   return (
     <>
-      {ctx.level.props.some((prop: Prop) => prop.front) && group("props-front", "props in front", propRows(ctx, true))}
-      {group("characters", "characters", characters, ctx.level.sprites.length)}
-      {group("props", "props", propRows(ctx, false))}
+      {ctx.level.props.some((prop: Prop) => prop.front) && group("props-front", t("props in front"), propRows(ctx, true))}
+      {group("characters", t("characters"), characters, ctx.level.sprites.length)}
+      {group("props", t("props"), propRows(ctx, false))}
     </>
   );
 }
@@ -161,9 +164,9 @@ function MarkersView({ ctx }: { ctx: ListContext }): JSX.Element {
 }
 
 const EMPTY: Record<ListView, [string, string]> = {
-  layers: ["no layers yet", "Right-click the level to add a background, or drop a picture on it."],
-  things: ["nothing placed yet", "Right-click the level to add a character or a prop."],
-  markers: ["no markers yet", "Right-click the level where one goes."],
+  layers: [w("no layers yet"), w("Right-click the level to add a background, or drop a picture on it.")],
+  things: [w("nothing placed yet"), w("Right-click the level to add a character or a prop.")],
+  markers: [w("no markers yet"), w("Right-click the level where one goes.")],
 };
 
 // The find, the folds and the selection, as every view reads them.
@@ -199,16 +202,16 @@ export function LevelList(props: LevelListProps): JSX.Element {
   const isEmpty = view === "layers" ? layers.length + level.tiles.length === 0 : counts[view] === 0;
   const View = { layers: LayersView, things: ThingsView, markers: MarkersView }[view];
   return (
-    <div class="lv-side lv-list" aria-label="what is in the level">
-      <Segmented label="show" value={view} onChange={onView} wide={true} options={VIEWS.map((each) => [each, `${each} ${counts[each]}`])} />
-      <TextField bare={true} label={`find in ${view}`} value={find} placeholder={`find in ${view}…`} onInput={(e) => setFind(e.currentTarget.value)} />
+    <div class="lv-side lv-list" aria-label={t("what is in the level")}>
+      <Segmented label={t("show")} value={view} onChange={onView} wide={true} options={VIEWS.map((each) => [each, `${tw(VIEW_WORDS[each])} ${counts[each]}`])} />
+      <TextField bare={true} label={t("find in {what}", { what: tw(VIEW_WORDS[view]) })} value={find} placeholder={t("find in {what}…", { what: tw(VIEW_WORDS[view]) })} onInput={(e) => setFind(e.currentTarget.value)} />
       <div class="lv-tree">
-        {isEmpty ? <EmptyState inline icon={IconLevel} title={EMPTY[view][0]}>{EMPTY[view][1]}</EmptyState> : <View ctx={ctx} />}
+        {isEmpty ? <EmptyState inline icon={IconLevel} title={tw(EMPTY[view][0])}>{tw(EMPTY[view][1])}</EmptyState> : <View ctx={ctx} />}
       </div>
       <div class="lv-list-foot">
-        <MenuButton label="+ add" title="add to the level" items={props.addItems} onPick={props.onAdd} />
-        {view === "layers" && <MenuButton label="more for the layers" icon={<IconMore size="md" />} title="more for the layers"
-          items={[{ id: "split", label: "split a picture into layers…", icon: <IconLayers size="md" /> }]} onPick={props.onSplit} />}
+        <MenuButton label={t("+ add")} title={t("add to the level")} items={props.addItems} onPick={props.onAdd} />
+        {view === "layers" && <MenuButton label={t("more for the layers")} icon={<IconMore size="md" />} title={t("more for the layers")}
+          items={[{ id: "split", label: t("split a picture into layers…"), icon: <IconLayers size="md" /> }]} onPick={props.onSplit} />}
       </div>
     </div>
   );

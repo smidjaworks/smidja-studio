@@ -2,13 +2,12 @@
 // camera strip and the key hints under it, and the inspector on the right.
 
 import type { JSX } from "preact";
-import { plural } from "../../lib/format.js";
 import { keyOf } from "../../lib/keymap.js";
 import { Segmented, Switch } from "../../ui/toggles.js";
 import { KeyHints } from "../../ui/key_hints.js";
 import { IconChevronLeft, IconPlay, IconRedo, IconUndo } from "../../ui/icons.js";
 import * as api from "../../lib/api.js";
-import { errorText, t } from "../../lib/i18n.js";
+import { errorText, t, tn, tw, w, tc } from "../../lib/i18n.js";
 import { TILE_TOOLS } from "./tiles_paint.js";
 import type { TileTool } from "./tiles_paint.js";
 import type { Paint } from "./canvas.js";
@@ -21,9 +20,12 @@ import { engineLabel } from "./export.js";
 import type { Layer, Level, Marker, Prop, Sprite } from "./model.js";
 import type { EditorMode } from "./editor_keys.js";
 import type { EditorState } from "./editor_state.js";
+import type { SaveState } from "./editor_doc.js";
 
-const ZOOMS: Segment[] = [["fit", "fit"], ["1", "1×"], ["2", "2×"], ["4", "4×"]];
-const MODES: Segment[] = [["edit", "edit"], ["play", <><IconPlay size="sm" /> play</>], ["budget", "budget"]];
+const ZOOMS: Segment[] = [["fit", t("fit")], ["1", "1×"], ["2", "2×"], ["4", "4×"]];
+const MODES: Segment[] = [["edit", t("edit")], ["play", <><IconPlay size="sm" /> {tc("level", "play")}</>], ["budget", t("budget")]];
+// The save's state, as the head says it.
+const SAVED_WORDS: Record<SaveState, string> = { saved: w("saved"), "saving…": w("saving…"), "not saved": w("not saved") };
 
 type HeadProps = { editor: EditorState; level: Level; onBack: () => void };
 
@@ -41,7 +43,7 @@ function LiveButton({ editor, level }: Omit<HeadProps, "onBack">): JSX.Element {
   const isLive = level.export.live;
   return (
     <button type="button" class={"btn tonal small" + (isLive ? " lv-live" + (failed ? " warn" : "") : "")}
-      title={isLive ? (failed ? `not written: ${errorText(failed)}` : `every save is written into ${level.export.folder}`) : ""}
+      title={isLive ? (failed ? t("not written: {why}", { why: errorText(failed) }) : t("every save is written into {folder}", { folder: level.export.folder })) : ""}
       onClick={() => editor.ui.setExporting(true)}>{exportButton(level)}</button>
   );
 }
@@ -55,11 +57,11 @@ export function EditorHead({ editor, level, onBack }: HeadProps): JSX.Element {
   };
   return (
     <div class="lv-head">
-      <button type="button" class="btn text small" onClick={onBack}><IconChevronLeft size="md" /> levels</button>
+      <button type="button" class="btn text small" onClick={onBack}><IconChevronLeft size="md" /> {t("levels")}</button>
       <h1 class="lv-title">{area.name}</h1>
-      <span class="hint">{area.kind} · {level.w} × {level.h} · {plural(Math.ceil(level.w / level.view_w), "screen")} · {level.tile} px tiles</span>
-      <span class={"hint lv-saved" + (doc.saved === "not saved" ? " warn" : "")} role="status">{doc.saved}</span>
-      <Segmented label="mode" value={ui.mode} options={MODES} onChange={handleMode} />
+      <span class="hint">{tw(area.kind)} · {level.w} × {level.h} · {tn(Math.ceil(level.w / level.view_w), "{n} screen", "{n} screens")} · {t("{n} px tiles", { n: level.tile })}</span>
+      <span class={"hint lv-saved" + (doc.saved === "not saved" ? " warn" : "")} role="status">{tw(SAVED_WORDS[doc.saved])}</span>
+      <Segmented label={t("mode")} value={ui.mode} options={MODES} onChange={handleMode} />
       <LiveButton editor={editor} level={level} />
     </div>
   );
@@ -67,11 +69,11 @@ export function EditorHead({ editor, level, onBack }: HeadProps): JSX.Element {
 
 // Over the level in play mode: who plays, from where, and the zoom.
 export function PlayTools({ editor, level, owner }: { editor: EditorState; level: Level; owner: string }): JSX.Element {
-  const from = level.markers.find((marker: Marker) => marker.name.toLowerCase() === "spawn") ? "spawn" : level.markers[0]?.name || "the left";
+  const from = level.markers.find((marker: Marker) => marker.name.toLowerCase() === "spawn") ? "spawn" : level.markers[0]?.name || t("the left");
   return (
-    <div class="lv-tools"><span class="hint">{`${owner ? `playing as ${owner}` : "nobody to play"} from ${from}`}</span>
+    <div class="lv-tools"><span class="hint">{owner ? t("playing as {name} from {from}", { name: owner, from }) : t("nobody to play from {from}", { from })}</span>
       <span class="grow"></span>
-      <Segmented label="zoom" value={editor.ui.zoomMode} options={ZOOMS} onChange={editor.ui.setZoomMode} />
+      <Segmented label={t("zoom")} value={editor.ui.zoomMode} options={ZOOMS} onChange={editor.ui.setZoomMode} />
     </div>
   );
 }
@@ -80,9 +82,9 @@ export function PlayTools({ editor, level, owner }: { editor: EditorState; level
 function PaintTools({ editor, paint, name }: { editor: EditorState; paint: Paint; name: string }): JSX.Element {
   return (
     <>
-      <Segmented label="paint tool" value={editor.ui.tool} onChange={(tool: TileTool) => editor.ui.setTool(tool)}
-        options={TILE_TOOLS.map(([value, label]) => ({ value, label, title: `${label} (${keyOf("level", value)})` }))} />
-      <span class="hint">painting {name}{!paint.stamp && paint.tool !== "erase" ? ": pick a tile in the inspector" : ""}</span>
+      <Segmented label={t("paint tool")} value={editor.ui.tool} onChange={(tool: TileTool) => editor.ui.setTool(tool)}
+        options={TILE_TOOLS.map(([value, label]) => ({ value, label: tw(label), title: `${tw(label)} (${keyOf("level", value)})` }))} />
+      <span class="hint">{!paint.stamp && paint.tool !== "erase" ? t("painting {name}: pick a tile in the inspector", { name }) : t("painting {name}", { name })}</span>
     </>
   );
 }
@@ -93,14 +95,14 @@ export function EditTools({ editor, level, paint }: { editor: EditorState; level
   const steps = doc.history.current;
   return (
     <div class="lv-tools">
-      <button type="button" class="icon-btn" aria-label="undo" title="undo (ctrl+z)" disabled={!steps.past.length} onClick={doc.undo}><IconUndo size="md" /></button>
-      <button type="button" class="icon-btn" aria-label="redo" title="redo (ctrl+shift+z)" disabled={!steps.future.length} onClick={doc.redo}><IconRedo size="md" /></button>
+      <button type="button" class="icon-btn" aria-label={t("undo")} title={t("undo (ctrl+z)")} disabled={!steps.past.length} onClick={doc.undo}><IconUndo size="md" /></button>
+      <button type="button" class="icon-btn" aria-label={t("redo")} title={t("redo (ctrl+shift+z)")} disabled={!steps.future.length} onClick={doc.redo}><IconRedo size="md" /></button>
       {paint && <PaintTools editor={editor} paint={paint} name={level.tiles[paint.index]?.name ?? ""} />}
-      <Switch label="grid" checked={ui.hasGrid} onChange={(e) => ui.setGrid(checkedOf(e))} />
-      {!paint && <><Switch label="snap to tiles" checked={ui.isSnapped} onChange={(e) => ui.setSnap(checkedOf(e))} /><Switch label="animate" checked={ui.isAnimated} onChange={(e) => ui.setAnimate(checkedOf(e))} /></>}
-      {level.tiles.length > 0 && <Switch label="edge check" checked={ui.showSeams} onChange={(e) => ui.setShowSeams(checkedOf(e))} />}
+      <Switch label={t("grid")} checked={ui.hasGrid} onChange={(e) => ui.setGrid(checkedOf(e))} />
+      {!paint && <><Switch label={t("snap to tiles")} checked={ui.isSnapped} onChange={(e) => ui.setSnap(checkedOf(e))} /><Switch label={t("animate")} checked={ui.isAnimated} onChange={(e) => ui.setAnimate(checkedOf(e))} /></>}
+      {level.tiles.length > 0 && <Switch label={t("edge check")} checked={ui.showSeams} onChange={(e) => ui.setShowSeams(checkedOf(e))} />}
       <span class="grow"></span>
-      <Segmented label="zoom" value={ui.zoomMode} options={ZOOMS} onChange={ui.setZoomMode} />
+      <Segmented label={t("zoom")} value={ui.zoomMode} options={ZOOMS} onChange={ui.setZoomMode} />
     </div>
   );
 }
@@ -108,8 +110,8 @@ export function EditTools({ editor, level, paint }: { editor: EditorState; level
 // Under the level: the keys that work now.
 export function LevelHints({ isPlaying, isPainting }: { isPlaying: boolean; isPainting: boolean }): JSX.Element {
   if (isPlaying) return <KeyHints scope="level.play" />;
-  if (isPainting) return <KeyHints scope="level" lead={[["drag", "paint"], ["alt-click", "pick a tile"]]} only={["brush", "box", "fill", "erase", "undo", "deselect"]} />;
-  return <KeyHints scope="level" lead={[["right-click", "add here"], ["drag", "move"]]} only={["nudge", "back", "forward", "duplicate", "remove", "undo", "deselect"]} />;
+  if (isPainting) return <KeyHints scope="level" lead={[["drag", t("paint")], ["alt-click", t("pick a tile")]]} only={["brush", "box", "fill", "erase", "undo", "deselect"]} />;
+  return <KeyHints scope="level" lead={[["right-click", t("add here")], ["drag", t("move")]]} only={["nudge", "back", "forward", "duplicate", "remove", "undo", "deselect"]} />;
 }
 
 // What is selected, inspected (null when nothing is): a sprite, a prop, a marker, a tile layer or a background layer.
@@ -154,7 +156,7 @@ export function Inspector({ editor, level, tilesets }: InspectorProps): JSX.Elem
   const layer = selection?.kind === "layer" ? doc.layers.find((each) => each.id === selection.id) : null;
   const selected = selectedInspector({ editor, level, tilesets });
   return (
-    <div class="lv-side right" aria-label="inspector">
+    <div class="lv-side right" aria-label={t("inspector")}>
       {ui.mode === "budget"
         ? <BudgetPanel budget={play.budget} level={level} onChange={doc.change} />
         : ui.mode === "play"

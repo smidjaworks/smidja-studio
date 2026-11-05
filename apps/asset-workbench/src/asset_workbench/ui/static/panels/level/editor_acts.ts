@@ -13,6 +13,7 @@ import type { LevelActs, PictureMode } from "./menus.js";
 import type { PlacedPicture } from "./picture.js";
 import type { LevelDoc } from "./editor_doc.js";
 import type { ListView } from "./list.js";
+import { t } from "../../lib/i18n.js";
 
 // The picture dialog, open for one of the modes: a new prop or layer at a point, a prop's or a layer's.
 export type Picking = { mode: PictureMode; at?: Point; index?: number; id?: string };
@@ -98,7 +99,7 @@ function usePlacePicture(areaId: string, doc: LevelDoc, ui: ActsView, layerChang
   const placeLayer = (answer: PlacedPicture, picking: Picking): void => {
     const level = doc.level as Level; // a picture is placed once the level is read
     const body = picking.mode === "layer"
-      ? { area_id: areaId, name: answer.name || "layer", type: "parallax" as const, depth: Math.max(0, ...doc.layers.map((layer) => layer.depth + 1)), w: answer.w, h: answer.h, tileable: answer.w < level.w }
+      ? { area_id: areaId, name: answer.name || t("layer"), type: "parallax" as const, depth: Math.max(0, ...doc.layers.map((layer) => layer.depth + 1)), w: answer.w, h: answer.h, tileable: answer.w < level.w }
       : { id: picking.id, w: answer.w, h: answer.h };
     api.catalog.backgrounds.save({ ...body, source: { kind: "library", ref: answer.entry_id } })
       .then((made) => {
@@ -160,7 +161,7 @@ export function useLevelActs(areaId: string, doc: LevelDoc, ui: ActsView, layerC
     addMarker: adds.addMarker,
     addTiles: () => { adds.addTiles(); ui.setView("layers"); },
     cameraTo: (x) => ui.setCameraX(Math.max(0, Math.min(level.w - level.view_w, Math.round(x - level.view_w / 2)))),
-    ownerOf: (sprite) => doc.slotOf(sprite.animation_id)?.owner || "character",
+    ownerOf: (sprite) => doc.slotOf(sprite.animation_id)?.owner || t("character"),
     duplicate: items.duplicate,
     restack: items.restack,
     patch: items.patchItem,

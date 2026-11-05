@@ -7,7 +7,6 @@
 import type { JSX } from "preact";
 import { useEffect, useRef, useState } from "../../vendor/hooks.module.js";
 import { EmptyState, GoTo } from "../../ui/empty.js";
-import { plural } from "../../lib/format.js";
 import { defineKeys, useKeymap } from "../../lib/keymap.js";
 import { Switch } from "../../ui/toggles.js";
 import { SelectBox } from "../../ui/select.js";
@@ -16,17 +15,18 @@ import { ATTACK_MS, startBody, stepBody, worldOf } from "./play_model.js";
 import type { Body, Finding, PlayFrame } from "./play_model.js";
 import { checkedOf } from "./model.js";
 import type { Level, Slot } from "./model.js";
+import { t, tn, tc } from "../../lib/i18n.js";
 
 export { findings, playable, slotFor } from "./play_model.js";
 export type { PlayFrame } from "./play_model.js";
 
 // Play mode's keys (lib/keymap.js), held while the game runs.
 defineKeys("level.play", {
-  runLeft: { keys: ["arrowleft", "a"], label: "run left" },
-  runRight: { keys: ["arrowright", "d"], label: "run right" },
-  jump: { keys: ["arrowup", "w", "space"], label: "jump" },
-  attack: { keys: ["x"], label: "attack" },
-  exit: { keys: ["escape"], label: "back to edit", fixed: true },
+  runLeft: { keys: ["arrowleft", "a"], label: t("run left") },
+  runRight: { keys: ["arrowright", "d"], label: t("run right") },
+  jump: { keys: ["arrowup", "w", "space"], label: t("jump") },
+  attack: { keys: ["x"], label: t("attack") },
+  exit: { keys: ["escape"], label: t("back to edit"), fixed: true },
 });
 
 // How the character plays: its speed and jump, and whether its box shows and time runs slow.
@@ -102,8 +102,8 @@ function PlayNumbers({ settings, onSettings }: Pick<PlayPanelProps, "settings" |
   };
   return (
     <>
-      <NumberField label="run" unit="px/s" min={10} max={2000} step={10} value={String(settings.run)} onInput={num("run", 10, 2000)} />
-      <NumberField label="jump" unit="tiles" min={0.5} max={20} step={0.5} value={String(settings.jump)} onInput={num("jump", 0.5, 20)} />
+      <NumberField label={t("run")} unit="px/s" min={10} max={2000} step={10} value={String(settings.run)} onInput={num("run", 10, 2000)} />
+      <NumberField label={t("jump")} unit={tc("level", "tiles")} min={0.5} max={20} step={0.5} value={String(settings.jump)} onInput={num("jump", 0.5, 20)} />
     </>
   );
 }
@@ -112,20 +112,20 @@ function PlayNumbers({ settings, onSettings }: Pick<PlayPanelProps, "settings" |
 export function PlayPanel({ owners, owner, onOwner, settings, onSettings, found, frame }: PlayPanelProps): JSX.Element {
   return (
     <div class="lv-inspect">
-      <div class="lv-inspect-head"><b>play</b><span class="hint">a try in the page; nothing is saved</span></div>
-      <div class="knob"><span class="knob-label">as</span>
-        <SelectBox label="play as" value={owner || ""} placeholder="choose who plays…"
-          options={[...owners.keys()].map((name) => ({ value: name, label: name, detail: plural((owners.get(name) ?? []).length, "slot") }))}
+      <div class="lv-inspect-head"><b>{tc("level", "play")}</b><span class="hint">{t("a try in the page; nothing is saved")}</span></div>
+      <div class="knob"><span class="knob-label">{t("as")}</span>
+        <SelectBox label={t("play as")} value={owner || ""} placeholder={t("choose who plays…")}
+          options={[...owners.keys()].map((name) => ({ value: name, label: name, detail: tn((owners.get(name) ?? []).length, "{n} slot", "{n} slots") }))}
           onChange={(e) => onOwner(e.currentTarget.value)} /></div>
-      {owners.size === 0 && <EmptyState inline needs title="needs a character with a sheet"
-        action={<GoTo href="#/catalog">catalog</GoTo>}>A pack or animate save of a slot's frame set gives it one.</EmptyState>}
+      {owners.size === 0 && <EmptyState inline needs title={t("needs a character with a sheet")}
+        action={<GoTo href="#/catalog">{t("catalog")}</GoTo>}>{t("A pack or animate save of a slot's frame set gives it one.")}</EmptyState>}
       <PlayNumbers settings={settings} onSettings={onSettings} />
-      <Switch label="boxes" checked={settings.boxes} onChange={(e) => onSettings({ boxes: checkedOf(e) })} />
-      <Switch label="slow ×0.25" checked={settings.slow} onChange={(e) => onSettings({ slow: checkedOf(e) })} />
+      <Switch label={t("boxes")} checked={settings.boxes} onChange={(e) => onSettings({ boxes: checkedOf(e) })} />
+      <Switch label={t("slow ×0.25")} checked={settings.slow} onChange={(e) => onSettings({ slow: checkedOf(e) })} />
       {frame && <p class="hint mono" role="status">{frame.state} · {frame.x}, {frame.y}</p>}
-      <span class="cap">what playing found</span>
+      <span class="cap">{t("what playing found")}</span>
       {found.length === 0
-        ? <p class="hint">Choose who plays.</p>
+        ? <p class="hint">{t("Choose who plays.")}</p>
         : found.map((finding, i) => <div key={i} class={"lv-finding " + finding.tone}><b>{finding.title}</b><span class="hint">{finding.text}</span></div>)}
     </div>
   );

@@ -1,6 +1,6 @@
 """Every language the page speaks has a sentence for each of the server's codes, with the params
 that code is registered with, and one for each English sentence the page passes to t(), tn() or
-tx(), with the same {names}; a catalog holds no sentence nothing asks for (docs/spec/i18n.md)."""
+tx() (or tc(), keyed "context|english"), with the same {names}; a catalog holds no sentence nothing asks for (docs/spec/i18n.md)."""
 
 from __future__ import annotations
 
@@ -22,11 +22,13 @@ _ENTRY = re.compile(r"^\s*" + _STRING + r":\s*(.+?),?\s*$")
 _FORM = re.compile(r"(\w+):\s*" + _STRING)
 _NAME = re.compile(r"\{(\w+)\}")
 _IMPORTS_T = re.compile(
-    r"import\s*\{[^}]*\b(t|tn|tx|w)\b[^}]*\}\s*from\s*\"[./]*(?:lib/)?i18n\.js\""
+    r"import\s*\{[^}]*\b(t|tn|tx|tc|w)\b[^}]*\}\s*from\s*\"[./]*(?:lib/)?i18n\.js\""
 )
-# t, tx and w (a word a list keeps, drawn with tw) take their English as a literal.
-_T = re.compile(r"(?<![\w.$])(t|tx|w)\(\s*(\S)")
+# t, tx, tc and w (a word a list keeps, drawn with tw) take their English as a literal; tc takes
+# its context first, a literal too, and the catalog keys it "context|english".
+_T = re.compile(r"(?<![\w.$])(t|tx|tc|w)\(\s*(\S)")
 _T_LITERAL = re.compile(r"(?<![\w.$])(?:t|tx|w)\(\s*" + _STRING)
+_TC = re.compile(r"(?<![\w.$])tc\(\s*" + _STRING + r"\s*,\s*" + _STRING)
 _TN = re.compile(r"(?<![\w.$])tn\([^\"]*?" + _STRING + r"\s*,\s*" + _STRING)
 # Words a module draws with tw() from a file rather than a w() in the code: the rail's places,
 # and the settings rows the server's registry describes (settings.described).
@@ -86,6 +88,8 @@ def sentences() -> tuple[dict[str, set[str]], list[str]]:
                 )
         for raw in _T_LITERAL.findall(text):
             asked[_text(raw)] = names(_text(raw))
+        for context, raw in _TC.findall(text):
+            asked[f"{_text(context)}|{_text(raw)}"] = names(_text(raw))
         for one, other in _TN.findall(text):
             asked[_text(other)] = names(_text(other)) | names(_text(one)) | {"n"}
     for item in json.loads(NAV.read_text(encoding="utf-8")):

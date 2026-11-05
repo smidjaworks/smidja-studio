@@ -8,6 +8,7 @@ import { indexById } from "../../lib/collections.js";
 import { useBanner } from "../../ui/banner.js";
 import * as api from "../../lib/api.js";
 import type { Layer, Level, LevelPatch, LevelView, Slot, Sprite } from "./model.js";
+import { errorText, t } from "../../lib/i18n.js";
 
 const HISTORY = 100;
 // Changes closer together than this are one step back.
@@ -45,7 +46,7 @@ function useStore(areaId: string, setSaved: (state: SaveState) => void, setWritt
       .then((answer) => {
         setSaved("saved");
         if (answer.exported) setWritten(answer.exported);
-        if (answer.exported && "error" in answer.exported) showBanner.warn(`not written to Godot: ${answer.exported.error.message}`);
+        if (answer.exported && "error" in answer.exported) showBanner.warn(t("not written to Godot: {why}", { why: errorText(answer.exported.error) }));
       })
       .catch((error) => { setSaved("not saved"); showBanner.error(error); });
   }, 500);

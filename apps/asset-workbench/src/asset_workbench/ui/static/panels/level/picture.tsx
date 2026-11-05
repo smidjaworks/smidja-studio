@@ -10,6 +10,7 @@ import { Dialog, DialogHeader } from "../../ui/dialog.js";
 import { PicturePicker, rememberPicture } from "../../shared/picturepicker.js";
 import type { PictureChoice } from "../../shared/picturepicker.js";
 import { isSendable, sourceOf } from "../../shared/sources.js";
+import { t } from "../../lib/i18n.js";
 
 export type PlacedPicture = Answer<"chooseLevelPicture">;
 // How a chosen picture is sent: a render or library entry by its id, else the file itself.
@@ -43,9 +44,9 @@ export function LevelPictureDialog({ areaId, title, step, onPlaced, onClose }: L
         <PicturePicker picked={picked} onPick={setPicked} onUse={(choice) => { setPicked(choice); place(choice); }} />
       </div>
       <div class="dialog-footer">
-        <button type="button" class="btn text" disabled={isBusy} onClick={onClose}>cancel</button>
+        <button type="button" class="btn text" disabled={isBusy} onClick={onClose}>{t("cancel")}</button>
         <button type="button" class="btn filled" disabled={!picked || isBusy} onClick={() => place(picked)}>
-          {isBusy ? "placing…" : "place it"}</button>
+          {isBusy ? t("placing…") : t("place it")}</button>
       </div>
     </Dialog>
   );

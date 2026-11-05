@@ -9,6 +9,7 @@ import { clamp } from "../../lib/format.js";
 import { at, seams } from "./tiles_paint.js";
 import type { Seam, Tileset } from "./tiles_paint.js";
 import type { Level, Stamp, TileLayer } from "./model.js";
+import { t } from "../../lib/i18n.js";
 
 // The largest side a layer's canvas is drawn at; a bigger level is drawn smaller and stretched.
 const CANVAS_MAX = 8192;
@@ -100,7 +101,7 @@ const block = (a: [number, number], b: [number, number]): Stamp =>
 // makes a tile solid or not instead. `solid` is [[tx, ty]].
 export function TilePalette({ set, stamp, solid, isMarking, onStamp, onSolid }: TilePaletteProps): JSX.Element {
   const drag = useRef<[number, number] | null>(null);
-  if (!set) return <p class="hint">Loading the tileset…</p>;
+  if (!set) return <p class="hint">{t("Loading the tileset…")}</p>;
   const fit = Math.min(4, 248 / set.w);
   const cell = set.src * fit;
   const hard = new Set(solid.map((tile) => at(tile[0], tile[1])));
@@ -117,14 +118,14 @@ export function TilePalette({ set, stamp, solid, isMarking, onStamp, onSolid }: 
     onStamp(block(tile, tile));
   };
   return (
-    <div class="lv-palette" role="grid" aria-label="tileset"
+    <div class="lv-palette" role="grid" aria-label={t("tileset")}
       style={`width:${set.columns * cell}px;height:${set.rows * cell}px;background-image:url("${set.img.src}");` +
         `background-size:${set.w * fit}px ${set.h * fit}px;--cell:${cell}px`}
       onPointerDown={handleDown} onPointerMove={(e) => { if (drag.current) onStamp(block(drag.current, tileOf(e))); }}
       onPointerUp={() => { drag.current = null; }}>
       {[...hard].map((id) => {
         const [tx, ty] = id.split(",").map(Number);
-        return tx < set.columns && ty < set.rows && <span key={id} class="lv-pal-solid" title="solid"
+        return tx < set.columns && ty < set.rows && <span key={id} class="lv-pal-solid" title={t("solid")}
           style={`left:${tx * cell}px;top:${ty * cell}px;width:${cell}px;height:${cell}px`}></span>;
       })}
       {stamp && <span class="lv-pal-pick" style={`left:${stamp.tx * cell}px;top:${stamp.ty * cell}px;` +
