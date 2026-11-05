@@ -9,16 +9,18 @@ import { bytesText } from "../lib/format.js";
 import * as api from "../lib/api.js";
 import { RemoveDialog } from "./remove_dialog.js";
 import { useAnswer } from "../lib/hooks.js";
+import { t, tn, tw, w } from "../lib/i18n.js";
 
 type Footprint = Answer<"frameSetFootprint">;
 type Counted = "frames" | "picks" | "cutouts" | "sheets" | "animations" | "bytes";
 
+// The labels are marked words, drawn with tw().
 const ROWS: ReadonlyArray<[Counted, string]> = [
-  ["frames", "frames"],
-  ["picks", "picks"],
-  ["cutouts", "cutouts"],
-  ["sheets", "sprite sheet"],
-  ["animations", "animation"],
+  ["frames", w("frames")],
+  ["picks", w("picks")],
+  ["cutouts", w("cutouts")],
+  ["sheets", w("sprite sheet")],
+  ["animations", w("animation")],
 ];
 
 // A set to remove: the open project's when it names no `project` (its folder).
@@ -33,9 +35,14 @@ function staysLine(found: ReadonlyArray<Footprint> | null, sets: ReadonlyArray<S
   const isOne = sets.length === 1;
   const going = new Set(sets.map((set) => set.name));
   const children = found ? [...new Set(found.flatMap((each) => each.made_from))].filter((name) => !going.has(name)) : [];
-  return `Sheets and animations already kept in assets stay. ${children.length > 0
-    ? `${children.join(", ")} ${children.length === 1 ? "was" : "were"} made from ${isOne ? "this set" : "these"} and keep${children.length === 1 ? "s" : ""} working; the “↩ from” button goes away. `
-    : ""}The renders the frames came from are not touched.`;
+  const said = { names: children.join(", ") };
+  const kept = children.length === 0 ? ""
+    : isOne ? tn(children.length, "{names} was made from this set and keeps working; the “↩ from” button goes away.",
+      "{names} were made from this set and keep working; the “↩ from” button goes away.", said)
+    : tn(children.length, "{names} was made from these and keeps working; the “↩ from” button goes away.",
+      "{names} were made from these and keep working; the “↩ from” button goes away.", said);
+  return [t("Sheets and animations already kept in assets stay."), kept, t("The renders the frames came from are not touched.")]
+    .filter(Boolean).join(" ");
 }
 
 type RemoveSheetProps = { sets: ReadonlyArray<SetRef>; onClose: () => void; onDone: (results: unknown[]) => void };
@@ -60,9 +67,10 @@ export function RemoveSheet({ sets, onClose, onDone }: RemoveSheetProps): JSX.El
   };
   const total = (field: Counted) => (found || []).reduce((sum, each) => sum + each[field], 0);
   const isOne = sets.length === 1;
-  return <RemoveDialog what={isOne ? sets[0].name : `${sets.length} frame sets`}
-    action={isOne ? "remove set" : `remove ${sets.length} sets`}
-    lead={`Goes with ${isOne ? "it" : "them"}${found ? ` (${bytesText(total("bytes"))})` : ""}:`}
-    goes={found ? ROWS.map(([field, label]): [string, number] => [label, total(field)]) : null}
+  const size = found ? ` (${bytesText(total("bytes"))})` : "";
+  return <RemoveDialog what={isOne ? sets[0].name : tn(sets.length, "{n} frame set", "{n} frame sets")}
+    action={isOne ? t("remove set") : t("remove {n} sets", { n: sets.length })}
+    lead={isOne ? t("Goes with it{size}:", { size }) : t("Goes with them{size}:", { size })}
+    goes={found ? ROWS.map(([field, label]): [string, number] => [tw(label), total(field)]) : null}
     stays={staysLine(found, sets)} onConfirm={remove} onClose={onClose} />;
 }

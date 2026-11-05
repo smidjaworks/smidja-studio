@@ -3,7 +3,7 @@
 // A section with nothing to say is left out rather than shown empty.
 
 import type { JSX, RefObject } from "preact";
-import { t } from "../lib/i18n.js";
+import { t, tw, w } from "../lib/i18n.js";
 import { copyText } from "../lib/download.js";
 import { bytesText, dayText, sizeText } from "../lib/format.js";
 import { IconCheck, IconCopy } from "../ui/icons.js";
@@ -48,14 +48,14 @@ export type { SuggestTarget };
 // [key in params, label shown]; a value the render did not record reads "not recorded". The
 // size and the file's size are the file section's.
 const FIELDS: [string, string][] = [
-  ["seed", "seed"],
-  ["steps", "steps"],
+  ["seed", w("seed")],
+  ["steps", w("steps")],
   ["cfg", "cfg"],
-  ["sampler", "sampler"],
-  ["scheduler", "scheduler"],
-  ["denoise", "denoise"],
-  ["render_seconds", "render time"],
-  ["workflow", "workflow"],
+  ["sampler", w("sampler")],
+  ["scheduler", w("scheduler")],
+  ["denoise", w("denoise")],
+  ["render_seconds", w("render time")],
+  ["workflow", w("workflow")],
 ];
 const TRACK_FIELDS = FIELDS.filter(([key]) => ["seed", "steps", "cfg", "render_seconds", "workflow"].includes(key));
 
@@ -86,9 +86,9 @@ function TextBlock({ label, text, onCopy }: TextBlockProps): JSX.Element {
         <span class="lbx-label">{label}</span>
         <span class="grow"></span>
         {text && <button class="btn tonal small" onClick={() => onCopy(text)}>
-          <IconCopy size="sm" /> copy</button>}
+          <IconCopy size="sm" /> {t("copy")}</button>}
       </div>
-      <p class={"lbx-text" + (text ? "" : " none")}>{text || "not recorded"}</p>
+      <p class={"lbx-text" + (text ? "" : " none")}>{text || t("not recorded")}</p>
     </section>
   );
 }
@@ -107,13 +107,13 @@ function FileBlock({ item }: { item: LightboxItem }): JSX.Element | null {
 function ParamsBlock({ item, isTrack }: { item: LightboxItem; isTrack: boolean }): JSX.Element {
   const facts = (isTrack ? TRACK_FIELDS : FIELDS).map(([key, label]): Fact => {
     const value = paramText(item, key);
-    return [label, value == null ? null : String(value), { mono: true, wide: key === "workflow" }];
+    return [tw(label), value == null ? null : String(value), { mono: true, wide: key === "workflow" }];
   });
   return (
     <section class="lbx-block">
-      <div class="lbx-label">parameters</div>
-      <Facts className="lbx-params" none="not recorded" items={facts} />
-      {!item.params && <p class="hint">this image has no recorded parameters; only the prompt and seed were kept.</p>}
+      <div class="lbx-label">{t("parameters")}</div>
+      <Facts className="lbx-params" none={t("not recorded")} items={facts} />
+      {!item.params && <p class="hint">{t("this image has no recorded parameters; only the prompt and seed were kept.")}</p>}
     </section>
   );
 }
@@ -123,7 +123,7 @@ type KeepButtonProps = { isKept: boolean; onKeep: () => void };
 export function KeepButton({ isKept, onKeep }: KeepButtonProps): JSX.Element {
   return (
     <button class={"btn " + (isKept ? "tonal on" : "filled")} onClick={onKeep}>
-      {isKept ? <><IconCheck size="sm" /> kept</> : "keep"}</button>
+      {isKept ? <><IconCheck size="sm" /> {t("kept")}</> : t("keep")}</button>
   );
 }
 
@@ -161,8 +161,8 @@ export function DetailsTab(props: DetailsTabProps): JSX.Element {
     <>
       {shown.has("file") && <FileBlock item={item} />}
       {onMark && <MarksRow {...props} onMark={onMark} />}
-      {!isTrack && shown.has("prompt") && item.prompt && <TextBlock label="prompt" text={item.prompt} onCopy={copyText} />}
-      {!isTrack && shown.has("negative") && negative && <TextBlock label="negative prompt" text={negative} onCopy={copyText} />}
+      {!isTrack && shown.has("prompt") && item.prompt && <TextBlock label={t("prompt")} text={item.prompt} onCopy={copyText} />}
+      {!isTrack && shown.has("negative") && negative && <TextBlock label={t("negative prompt")} text={negative} onCopy={copyText} />}
       {shown.has("parameters") && <ParamsBlock item={item} isTrack={isTrack} />}
     </>
   );
@@ -175,9 +175,9 @@ type MoreCardProps = { item: LightboxItem; onMore: (item: LightboxItem) => void;
 export function MoreCard({ item, onMore, buttonRef }: MoreCardProps): JSX.Element {
   return (
     <section class="lbx-block lbx-more">
-      <p class="hint">opens the prompts step with this prompt added; you launch it from there</p>
+      <p class="hint">{t("opens the prompts step with this prompt added; you launch it from there")}</p>
       <button type="button" ref={buttonRef} class="btn filled" onClick={() => onMore(item)}>
-        add to prompts →</button>
+        {t("add to prompts →")}</button>
     </section>
   );
 }

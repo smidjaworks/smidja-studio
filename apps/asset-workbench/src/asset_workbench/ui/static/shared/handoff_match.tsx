@@ -8,6 +8,7 @@ import { useBanner } from "../ui/banner.js";
 import { jobLine, useJob, useProgress } from "../state/progress.js";
 import { pipelineName, useDescribePipelines } from "./describe_pick.js";
 import * as api from "../lib/api.js";
+import { t } from "../lib/i18n.js";
 
 export const CHECK_MIN = 3;
 const CHECK_MAX = 32;
@@ -18,9 +19,9 @@ export type OddRender = MatchResult["odd"][number];
 
 // Why the check cannot run now, or "".
 function whyNot(pick: { none: boolean }, count: number): string {
-  if (pick.none) return "no describe pipeline is set up; add one in settings";
-  if (count < CHECK_MIN) return `there must be at least ${CHECK_MIN} images to compare`;
-  if (count > CHECK_MAX) return `check at most ${CHECK_MAX} images at a time`;
+  if (pick.none) return t("no describe pipeline is set up; add one in settings");
+  if (count < CHECK_MIN) return t("there must be at least {n} images to compare", { n: CHECK_MIN });
+  if (count > CHECK_MAX) return t("check at most {n} images at a time", { n: CHECK_MAX });
   return "";
 }
 
@@ -34,7 +35,7 @@ export function useMatchCheck(ids: string[]) {
   const [isRunning, setRunning] = useState(false);
   const run = () => {
     setRunning(true);
-    track("checking likeness", (progressId: string) => api.generate.likeness({ ids, workflow: pick.workflow || null }, progressId),
+    track(t("checking likeness"), (progressId: string) => api.generate.likeness({ ids, workflow: pick.workflow || null }, progressId),
       { stage: "likeness-renders" })
       .then((answer) => { if (!("cancelled" in answer)) setResult(answer); })
       .catch((error: Error & { cancelled?: boolean }) => { if (!error.cancelled) showBanner.error(error); })
@@ -53,8 +54,8 @@ export function MatchSummary({ result }: { result: MatchResult }): JSX.Element {
   return (
     <p class="hint lk-summary" role="status">
       {result.odd.length
-        ? `${same} of ${result.checked.length} look like the same character`
-        : `all ${result.checked.length} look like the same character`}{
-        result.agree ? ` · they agree on ${result.agree}` : ""} · checked with {pipelineName(result.workflow)}</p>
+        ? t("{n} of {count} look like the same character", { n: same, count: result.checked.length })
+        : t("all {count} look like the same character", { count: result.checked.length })}{
+        result.agree ? " · " + t("they agree on {what}", { what: result.agree }) : ""} · {t("checked with {pipeline}", { pipeline: pipelineName(result.workflow) })}</p>
   );
 }

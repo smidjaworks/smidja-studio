@@ -10,11 +10,11 @@ import { useProgress } from "../state/progress.js";
 import { SelectBox } from "../ui/select.js";
 import * as api from "../lib/api.js";
 import { Thumb, renderRef } from "./thumb.js";
-import { plural } from "../lib/format.js";
 import { useAnswer } from "../lib/hooks.js";
 import { IconPlay } from "../ui/icons.js";
 import { STATE_TEXT, rowStates } from "./row_render_model.js";
 import type { PromptRow, RenderState, RowState } from "./row_render_model.js";
+import { t, tn, tw } from "../lib/i18n.js";
 
 export { rowStates } from "./row_render_model.js";
 
@@ -60,11 +60,11 @@ export function useRowRender({ rows, apply, onChanged }: RowRenderOptions) {
       // A render belongs to the generate stage, which draws its progress in full. Filed under
       // "prompts" it would be taken for the prompt writer's job and hide the list while it ran.
       // Into the project's render line, behind whatever is already in it.
-      .then(() => track("rendering", null, { stage: "generate", render: { kind: "prompts", body: { indices: slots as number[], count: per } } }))
+      .then(() => track(t("rendering"), null, { stage: "generate", render: { kind: "prompts", body: { indices: slots as number[], count: per } } }))
       .then((result) => {
         const made = (result.run_image_ids || []).length;
         const wanted = slots.length * per;
-        showBanner.done(made === wanted ? `rendered ${plural(made, "image")}` : `rendered ${made} of ${wanted} images`);
+        showBanner.done(made === wanted ? tn(made, "rendered {n} image", "rendered {n} images") : t("rendered {n} of {count} images", { n: made, count: wanted }));
         onChanged && onChanged();
       })
       .catch((error) => error.cancelled || showBanner.error(error))
@@ -100,16 +100,18 @@ export function StaleNote({ rr, primary = true }: StaleNoteProps): JSX.Element |
   return <div class="stale-note" role="status">
     <span class="stale-mark">!</span>
     <span class="stale-text">
-      <b>{[changed && `${plural(changed, "prompt")} changed`, fresh && `${fresh} never rendered`].filter(Boolean).join(", ") || "prompt order changed"}</b>
-      <span class="hint">renders use the last run's settings: {recipe.size || "the preset's size"} · {recipe.workflow} · {recipe.images_per_prompt || 1} each</span>
-      {rr.coverage.moved && <span class="hint">some prompts moved to another number; a set built from these would be ordered differently.</span>}
+      <b>{[changed && tn(changed, "{n} prompt changed", "{n} prompts changed"), fresh && t("{n} never rendered", { n: fresh })].filter(Boolean).join(", ")
+        || t("prompt order changed")}</b>
+      <span class="hint">{t("renders use the last run's settings: {size} · {pipeline} · {n} each",
+        { size: recipe.size || t("the preset's size"), pipeline: recipe.workflow, n: recipe.images_per_prompt || 1 })}</span>
+      {rr.coverage.moved && <span class="hint">{t("some prompts moved to another number; a set built from these would be ordered differently.")}</span>}
     </span>
     <span class="grow"></span>
-    <span class="hint rr-per">images each
-      <SelectBox label="images for each prompt" value={String(rr.per)} options={COUNTS.map(String)}
+    <span class="hint rr-per">{t("images each")}
+      <SelectBox label={t("images for each prompt")} value={String(rr.per)} options={COUNTS.map(String)}
         onChange={(event) => rr.setPer(Number(event.currentTarget.value))} /></span>
     <button type="button" class={"btn small " + (primary ? "filled" : "tonal")} disabled={rr.todo.length === 0}
-      onClick={rr.renderTodo}>render the {rr.todo.length}</button>
+      onClick={rr.renderTodo}>{t("render the {n}", { n: rr.todo.length })}</button>
   </div>;
 }
 
@@ -129,15 +131,15 @@ export function RowRender({ rr, at, compact = false }: RowRenderProps): JSX.Elem
   if (!rr.isReady || !row || row.state === "skipped") return null;
   if (compact) {
     return <button type="button" class="icon-btn rr-icon" disabled={rr.isRendering(at)}
-      aria-label={`render prompt ${at + 1}, ${plural(rr.per, "image")}`} title={`render ×${rr.per}`}
+      aria-label={tn(rr.per, "render prompt {at}, {n} image", "render prompt {at}, {n} images", { at: at + 1 })} title={t("render ×{n}", { n: rr.per })}
       onClick={() => rr.renderOne(at)}><IconPlay size="sm" /><span class="mono">×{rr.per}</span></button>;
   }
   return <span class="row-render">
-    <span class={"render-state " + row.state}>{STATE_TEXT[row.state]}</span>
+    <span class={"render-state " + row.state}>{tw(STATE_TEXT[row.state])}</span>
     <button type="button" class={"btn small " + (row.state === "current" ? "tonal" : "filled")}
       disabled={rr.isRendering(at)}
-      aria-label={`render prompt ${at + 1}, ${plural(rr.per, "image")}`}
-      onClick={() => rr.renderOne(at)}>render ×{rr.per}</button>
+      aria-label={tn(rr.per, "render prompt {at}, {n} image", "render prompt {at}, {n} images", { at: at + 1 })}
+      onClick={() => rr.renderOne(at)}>{t("render ×{n}", { n: rr.per })}</button>
   </span>;
 }
 
@@ -150,16 +152,17 @@ export function RowTakes({ rr, at, onOpen, compact = false }: RowTakesProps): JS
   const row: RowState | undefined = rr.states[at];
   if (!row || (row.takes.length === 0 && row.earlier === 0)) return null;
   if (compact) {
-    const said = row.takes.length ? plural(row.takes.length, "take") : "earlier takes only";
+    const said = row.takes.length ? tn(row.takes.length, "{n} take", "{n} takes") : t("earlier takes only");
     return <button type="button" class="row-takes compact" onClick={onOpen}
-      title={`${said} · open in assets`} aria-label={`${said} of prompt ${at + 1}, open in assets`}>
+      title={`${said} · ${t("open in assets")}`} aria-label={t("{takes} of prompt {at}, open in assets", { takes: said, at: at + 1 })}>
       {row.takes.slice(0, 3).map((id) => <Thumb key={id} item={renderRef(id)} w={64} />)}
       {row.takes.length === 0 && <span class="hint">{row.earlier}</span>}
     </button>;
   }
   return <div class="row-takes">
-    {row.takes.map((id) => <Thumb key={id} item={renderRef(id)} w={80} alt="a render of this prompt" />)}
+    {row.takes.map((id) => <Thumb key={id} item={renderRef(id)} w={80} alt={t("a render of this prompt")} />)}
     <button type="button" class="btn text small" onClick={onOpen}>
-      {row.takes.length ? `${plural(row.takes.length, "take")}` : "earlier takes only"}{row.earlier && row.takes.length ? ` · ${row.earlier} before the edit` : ""} · open in assets</button>
+      {row.takes.length ? tn(row.takes.length, "{n} take", "{n} takes") : t("earlier takes only")}{row.earlier && row.takes.length
+        ? " · " + t("{n} before the edit", { n: row.earlier }) : ""} · {t("open in assets")}</button>
   </div>;
 }

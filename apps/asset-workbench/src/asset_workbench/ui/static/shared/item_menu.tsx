@@ -8,6 +8,7 @@ import type { ComponentChildren, JSX } from "preact";
 import { MenuButton } from "../ui/menus.js";
 import { IconMore, IconTrash } from "../ui/icons.js";
 import { indexById } from "../lib/collections.js";
+import { t } from "../lib/i18n.js";
 
 export const REMOVE = "remove…";
 
@@ -39,7 +40,7 @@ function menuEntries(own: ItemAction[], hasRemove: boolean): MenuItem[] {
 
 // `items`: [{ id, label, onPick, icon? }]; `onRemove` adds the remove line. `label` names the
 // button for a screen reader ("more for seed 3"). With nothing to offer there is no button.
-export function ItemMenu({ label = "more actions", title = "more actions", items = [], onRemove = null }: ItemMenuProps): JSX.Element | null {
+export function ItemMenu({ label = t("more actions"), title = t("more actions"), items = [], onRemove = null }: ItemMenuProps): JSX.Element | null {
   const own = items.filter((item): item is ItemAction => !!item);
   if (own.length === 0 && !onRemove) return null;
   const byId = indexById(own);

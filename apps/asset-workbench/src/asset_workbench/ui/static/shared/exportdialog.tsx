@@ -11,20 +11,19 @@ import { Segmented } from "../ui/toggles.js";
 import { NumberField } from "../ui/fields.js";
 import { usePref } from "../lib/prefs.js";
 import { useAction } from "../ui/action.js";
-import { plural } from "../lib/format.js";
 import { FolderField, useFolder } from "./folder_browser.js";
-import { t } from "../lib/i18n.js";
+import { t, tn } from "../lib/i18n.js";
 
 type WayId = "zip" | "folder" | "contact" | "build";
 
 const WAYS: { id: WayId; title: string; body: string }[] = [
-  { id: "zip", title: "Download a zip", body: "The images and a manifest.json with prompt, seed, star and tags." },
-  { id: "folder", title: "Copy to a folder", body: "The same files and manifest, written to a folder on this computer." },
-  { id: "contact", title: "Contact sheet (PNG)", body: "One image with them in a grid, each with its prompt and seed under it." },
-  { id: "build", title: "Send to the build half", body: "Makes a frame set and opens pick, like “build sprites”." },
+  { id: "zip", title: t("Download a zip"), body: t("The images and a manifest.json with prompt, seed, star and tags.") },
+  { id: "folder", title: t("Copy to a folder"), body: t("The same files and manifest, written to a folder on this computer.") },
+  { id: "contact", title: t("Contact sheet (PNG)"), body: t("One image with them in a grid, each with its prompt and seed under it.") },
+  { id: "build", title: t("Send to the build half"), body: t("Makes a frame set and opens pick, like “build sprites”.") },
 ];
 
-const CAPTIONS: Segment[] = [["prompt", "prompt + seed"], ["seed", "seed only"], ["none", "nothing"]];
+const captions = (): Segment[] => [["prompt", t("prompt + seed")], ["seed", t("seed only")], ["none", t("nothing")]];
 
 // The contact sheet's knobs as typed (the fields hand back text), and as the caller gets them.
 type ContactKnobs = { columns: number | string; tile: number | string; caption: string };
@@ -41,15 +40,14 @@ type ContactFieldsProps = { knobs: ContactKnobs; onChange: (knobs: ContactKnobs)
 function ContactFields({ knobs, onChange }: ContactFieldsProps): JSX.Element {
   return (
     <div class="exp-contact">
-      <NumberField label="columns" min="1" max="12" value={knobs.columns}
+      <NumberField label={t("columns")} min="1" max="12" value={knobs.columns}
         onInput={(event) => onChange({ ...knobs, columns: event.currentTarget.value })} />
-      <NumberField label="tile" unit="px" min="64" max="1024" step="32" value={knobs.tile}
+      <NumberField label={t("tile")} unit="px" min="64" max="1024" step="32" value={knobs.tile}
         onInput={(event) => onChange({ ...knobs, tile: event.currentTarget.value })} />
-      <div class="exp-caption"><span class="hint">under each</span>
-        <Segmented label="under each" value={knobs.caption} options={CAPTIONS}
+      <div class="exp-caption"><span class="hint">{t("under each")}</span>
+        <Segmented label={t("under each")} value={knobs.caption} options={captions()}
           onChange={(caption: string) => onChange({ ...knobs, caption })} /></div>
-      <span class="hint">Drawn by the contact-sheet tool. Clips and tracks are left out; the manifest
-        (prompt, seed, star, tags of each) rides inside the PNG.</span>
+      <span class="hint">{t("Drawn by the contact-sheet tool. Clips and tracks are left out; the manifest (prompt, seed, star, tags of each) rides inside the PNG.")}</span>
     </div>
   );
 }
@@ -59,7 +57,7 @@ function ContactFields({ knobs, onChange }: ContactFieldsProps): JSX.Element {
 export const conflictChoices = (keep: string): Segment[] => [["keep", keep], ["replace", t("replace")]];
 
 const YES: Record<WayId, string> = {
-  zip: "download zip", folder: "copy to folder", contact: "download contact sheet", build: "build sprites →",
+  zip: t("download zip"), folder: t("copy to folder"), contact: t("download contact sheet"), build: t("build sprites →"),
 };
 
 type ExportDialogProps = {
@@ -89,16 +87,16 @@ export function ExportDialog({ count, onClose, onZip, onFolder, onBuild, onConta
       : onBuild!()), { onDone: (answer) => answer !== false && onClose() });
 
   return (
-    <Dialog size="medium" label={`export ${count} images`} locked={busy} onClose={onClose}>
-      <DialogHeader title={`export ${plural(count, "image")}`} disabled={busy} onClose={onClose} />
+    <Dialog size="medium" label={tn(count, "export {n} image", "export {n} images")} locked={busy} onClose={onClose}>
+      <DialogHeader title={tn(count, "export {n} image", "export {n} images")} disabled={busy} onClose={onClose} />
       <div class="dialog-body exp-body">
-        <OptionCards label="how to export" options={ways} value={way} onChange={setWay} />
-        {way === "folder" && <FolderField folder={where} label="folder"
-          hint="A folder that does not exist is made. A file already there keeps its name and the new one gets a number, so exporting twice loses nothing." />}
+        <OptionCards label={t("how to export")} options={ways} value={way} onChange={setWay} />
+        {way === "folder" && <FolderField folder={where} label={t("folder")}
+          hint={t("A folder that does not exist is made. A file already there keeps its name and the new one gets a number, so exporting twice loses nothing.")} />}
         {way === "contact" && <ContactFields knobs={contact} onChange={setContact} />}
       </div>
       <div class="dialog-footer">
-        <button class="btn text" onClick={onClose}>cancel</button>
+        <button class="btn text" onClick={onClose}>{t("cancel")}</button>
         <button class="btn filled" disabled={busy || (way === "folder" && !folder.trim()) || (way === "contact" && !contactFits(contact))}
           onClick={handleExport}>
           {YES[way]}</button>

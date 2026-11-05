@@ -7,6 +7,7 @@ import { useEffect, useState } from "../vendor/hooks.module.js";
 import { Select } from "../ui/select.js";
 import { describeOption } from "./pipeline_kind.js";
 import * as api from "../lib/api.js";
+import { t } from "../lib/i18n.js";
 
 type DescribeWorkflow = Answer<"getDescribeState">["workflows"][number];
 
@@ -33,7 +34,7 @@ type DescribePipelineSelectProps = { pick: DescribePipelines; disabled?: boolean
 
 export function DescribePipelineSelect({ pick, disabled }: DescribePipelineSelectProps): JSX.Element | null {
   if (!pick.pipelines || pick.pipelines.length < 2) return null;
-  return <Select label="describe pipeline" value={pick.workflow} disabled={disabled}
+  return <Select label={t("describe pipeline")} value={pick.workflow} disabled={disabled}
     options={pick.pipelines.map(describeOption)} onChange={(event) => pick.setWorkflow(event.currentTarget.value)} />;
 }
 

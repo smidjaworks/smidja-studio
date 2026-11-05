@@ -18,7 +18,7 @@ import { ChipGroup } from "../ui/chip.js";
 import { renderRef } from "./thumb.js";
 import { Thumb } from "./thumb.js";
 import { useAction } from "../ui/action.js";
-import { pad, plural } from "../lib/format.js";
+import { pad } from "../lib/format.js";
 import { TextField } from "../ui/fields.js";
 import { IconCheck } from "../ui/icons.js";
 import { StarButton } from "./star_button.js";
@@ -26,6 +26,7 @@ import { MatchSummary, useMatchCheck } from "./handoff_match.js";
 import type { MatchCheck, OddRender } from "./handoff_match.js";
 import { MODES, ORDERS, THEN, freeName, ordered, sizeNote } from "./handoff_model.js";
 import type { HandoffImage } from "./handoff_model.js";
+import { t, tn, tw, tx } from "../lib/i18n.js";
 
 export { CHECK_MIN, MatchSummary, useMatchCheck } from "./handoff_match.js";
 export { ordered, sizeNote } from "./handoff_model.js";
@@ -78,12 +79,12 @@ type VerdictProps = { odd: OddRender | null; onLeaveOut: () => void };
 
 // One frame's verdict: the same character as the rest, or what differs and a way to leave it out.
 function Verdict({ odd, onLeaveOut }: VerdictProps): JSX.Element {
-  if (!odd) return <span class="lk-same"><IconCheck size="xs" /> same</span>;
+  if (!odd) return <span class="lk-same"><IconCheck size="xs" /> {t("same")}</span>;
   return (
     <span class="lk-differs-wrap">
-      <span class="lk-differs" title={odd.reason}>differs</span>
-      <span class="lk-reason" title={odd.reason}>{odd.reason || "the model did not say why"}</span>
-      <button type="button" class="btn text small" onClick={onLeaveOut}>leave out</button>
+      <span class="lk-differs" title={odd.reason}>{t("differs")}</span>
+      <span class="lk-reason" title={odd.reason}>{odd.reason || t("the model did not say why")}</span>
+      <button type="button" class="btn text small" onClick={onLeaveOut}>{t("leave out")}</button>
     </span>
   );
 }
@@ -91,16 +92,16 @@ function Verdict({ odd, onLeaveOut }: VerdictProps): JSX.Element {
 // "Do they match": the check's button, its pipeline, its progress, and what it found.
 function MatchField({ match }: { match: MatchCheck }): JSX.Element {
   return (
-    <div class="handoff-field lk-check" role="region" aria-label="do they match">
-      <span class="cap">do they match</span>
+    <div class="handoff-field lk-check" role="region" aria-label={t("do they match")}>
+      <span class="cap">{t("do they match")}</span>
       <div class="handoff-choices">
         <button type="button" class="btn tonal small" disabled={match.running || !!match.why} title={match.why}
-          onClick={match.run}>{match.result ? "check again" : "check they match"}</button>
+          onClick={match.run}>{match.result ? t("check again") : t("check they match")}</button>
         <DescribePipelineSelect pick={match.pick} disabled={match.running} />
-        {match.running && <><span class="hint">{match.progress || "describing the images…"}</span>
-          <button type="button" class="btn text small" onClick={match.stop}>stop</button></>}
+        {match.running && <><span class="hint">{match.progress || t("describing the images…")}</span>
+          <button type="button" class="btn text small" onClick={match.stop}>{t("stop")}</button></>}
         {!match.running && !match.result && <span class="hint">{match.why ||
-          "the describe pipeline reads each image and says whether they show the same character"}</span>}
+          t("the describe pipeline reads each image and says whether they show the same character")}</span>}
       </div>
       {match.result && !match.running && <MatchSummary result={match.result} />}
     </div>
@@ -111,7 +112,7 @@ function MatchField({ match }: { match: MatchCheck }): JSX.Element {
 function FramesField({ sheet }: { sheet: Sheet }): JSX.Element {
   const { frames, match, leftOut, setLeftOut } = sheet;
   return (
-    <div class="handoff-field"><span class="cap">arrives as frames</span>
+    <div class="handoff-field"><span class="cap">{t("arrives as frames")}</span>
       <ol class="handoff-frames">
         {frames.map((image, index) => <li key={image.id}>
           <Thumb item={renderRef(image.id)} w={96} />
@@ -119,14 +120,14 @@ function FramesField({ sheet }: { sheet: Sheet }): JSX.Element {
             <span class="mono">frame_{pad(index, 3)}</span>
             <span class="hint" title={image.prompt}>{image.prompt}</span>
           </div>
-          <span class="mono hint">seed {image.seed}</span>
+          <span class="mono hint">{t("seed {seed}", { seed: image.seed ?? "" })}</span>
           <StarButton readOnly size="sm" on={!!image.starred} onClick={undefined} />
           {match.checked(image.id) && <Verdict odd={match.oddOf(image.id)}
             onLeaveOut={() => setLeftOut((now) => new Set([...now, image.id]))} />}
         </li>)}
       </ol>
-      {leftOut.size > 0 && <span class="hint lk-out">{leftOut.size} left out ·
-        {" "}<button type="button" class="btn text small" onClick={() => setLeftOut(new Set())}>put back</button></span>}
+      {leftOut.size > 0 && <span class="hint lk-out">{t("{n} left out", { n: leftOut.size })} ·
+        {" "}<button type="button" class="btn text small" onClick={() => setLeftOut(new Set())}>{t("put back")}</button></span>}
     </div>
   );
 }
@@ -136,12 +137,13 @@ function HandoffSide({ sheet }: { sheet: Sheet }): JSX.Element {
   const { then, setThen, mode, setMode, cleanName, isTaken } = sheet;
   return (
     <div class="handoff-side">
-      <span class="cap">then open</span>
-      <OptionCards label="then open" options={THEN} value={then} onChange={setThen} />
-      <span class="cap">if the name is used</span>
-      <ChipGroup className="handoff-choices" label="if the name is used" value={mode} onChange={setMode} options={MODES} />
-      <span class="hint">Copies go to <span class="mono">frames/{cleanName || "…"}/</span> in this project. The renders stay where they are.{
-        mode === "replace" && isTaken ? " The old set is kept until the new one is complete." : ""}</span>
+      <span class="cap">{t("then open")}</span>
+      <OptionCards label={t("then open")} options={THEN.map((one) => ({ id: one.id, title: tw(one.title), body: tw(one.body) }))} value={then} onChange={setThen} />
+      <span class="cap">{t("if the name is used")}</span>
+      <ChipGroup className="handoff-choices" label={t("if the name is used")} value={mode} onChange={setMode} options={MODES.map(([id, label]): Segment => [id, tw(label)])} />
+      <span class="hint">{tx("Copies go to {folder} in this project. The renders stay where they are.",
+        { folder: <span class="mono">frames/{cleanName || "…"}/</span> })}{
+        mode === "replace" && isTaken ? " " + t("The old set is kept until the new one is complete.") : ""}</span>
     </div>
   );
 }
@@ -157,30 +159,30 @@ export function BuildSheet({ images, onClose, onBuilt }: BuildSheetProps): JSX.E
   const { sets, name, setName, order, setOrder, busy, problem, frames, isTaken, mode, then } = sheet;
   const note = sizeNote(images);
   return (
-    <Dialog wide label="build sprites" locked={busy} onClose={onClose}>
-      <DialogHeader title={`build sprites from ${plural(frames.length, "image")}`} disabled={busy} onClose={onClose} />
+    <Dialog wide label={t("build sprites")} locked={busy} onClose={onClose}>
+      <DialogHeader title={tn(frames.length, "build sprites from {n} image", "build sprites from {n} images")} disabled={busy} onClose={onClose} />
       <div class="dialog-body handoff">
         <div class="handoff-main">
-          <label class="handoff-field"><span class="cap">frame set name</span>
-            <TextField bare label="frame set name" value={name} maxLength={64} onInput={(event) => setName(event.currentTarget.value)} />
-            <span class={"handoff-free" + (isTaken ? " taken" : "")}>{sets === null ? "" : isTaken ? "taken" : "free"}</span>
+          <label class="handoff-field"><span class="cap">{t("frame set name")}</span>
+            <TextField bare label={t("frame set name")} value={name} maxLength={64} onInput={(event) => setName(event.currentTarget.value)} />
+            <span class={"handoff-free" + (isTaken ? " taken" : "")}>{sets === null ? "" : isTaken ? t("taken") : t("free")}</span>
           </label>
-          <div class="handoff-field"><span class="cap">order</span>
-            <ChipGroup className="handoff-choices" label="order" value={order} onChange={setOrder}
-              options={ORDERS.map((one) => ({ value: one.id, label: one.label, title: one.hint }))} />
+          <div class="handoff-field"><span class="cap">{t("order")}</span>
+            <ChipGroup className="handoff-choices" label={t("order")} value={order} onChange={setOrder}
+              options={ORDERS.map((one) => ({ value: one.id, label: tw(one.label), title: tw(one.hint) }))} />
           </div>
           <MatchField match={sheet.match} />
           <FramesField sheet={sheet} />
-          {note && <div class="handoff-note"><b>note</b> {note}</div>}
+          {note && <div class="handoff-note"><b>{t("note")}</b> {note}</div>}
           {problem && <div class="note-error" role="alert">{problem}</div>}
         </div>
         <HandoffSide sheet={sheet} />
       </div>
       <div class="dialog-footer">
-        <span class="hint grow">{isTaken && mode === "new" ? "that name is taken: pick add or replace, or another name" : ""}</span>
-        <button class="btn text" onClick={onClose}>cancel</button>
+        <span class="hint grow">{isTaken && mode === "new" ? t("that name is taken: pick add or replace, or another name") : ""}</span>
+        <button class="btn text" onClick={onClose}>{t("cancel")}</button>
         <button class="btn filled" disabled={sheet.isBlocked} onClick={sheet.submit}>
-          {busy ? "building…" : `build and open ${then}`}</button>
+          {busy ? t("building…") : t("build and open {step}", { step: tw(THEN.find((one) => one.id === then)?.step || then) })}</button>
       </div>
     </Dialog>
   );

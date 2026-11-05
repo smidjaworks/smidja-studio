@@ -9,6 +9,7 @@ import { TextField } from "../ui/fields.js";
 import { IconX } from "../ui/icons.js";
 import { RemoveDialog } from "./remove_dialog.js";
 import { term } from "./assets_search.js";
+import { t } from "../lib/i18n.js";
 
 type Counted = [string, number];
 type QueryWords = { tags?: ReadonlyArray<Counted>; projects?: ReadonlyArray<Counted | string> };
@@ -44,9 +45,9 @@ type NameLineProps = { name: string; naming: string; onNaming: (name: string | n
 // The line a typed query is named in before it is kept.
 function NameLine({ name, naming, onNaming, onSave }: NameLineProps): JSX.Element {
   return <div class="plib-meta">
-    <TextField label={`name this ${name}`} value={naming} placeholder="name" onInput={(event) => onNaming(event.currentTarget.value)} />
-    <button type="button" class="btn filled small" disabled={naming.trim() === ""} onClick={onSave}>save {name}</button>
-    <button type="button" class="btn text small" onClick={() => onNaming(null)}>cancel</button>
+    <TextField label={t("name this {what}", { what: name })} value={naming} placeholder={t("name")} onInput={(event) => onNaming(event.currentTarget.value)} />
+    <button type="button" class="btn filled small" disabled={naming.trim() === ""} onClick={onSave}>{t("save {what}", { what: name })}</button>
+    <button type="button" class="btn text small" onClick={() => onNaming(null)}>{t("cancel")}</button>
   </div>;
 }
 
@@ -64,13 +65,13 @@ export function SavedQueries({ label, kept, query, onPick, onRemove, onSave, nou
   return <>{(kept.length > 0 || isOffered) && <div class={"tag-row" + (className ? " " + className : "")} role="group" aria-label={label}>
       {kept.map((one) => <span class="saved-query" key={one.id}>
         <Chip on={one.query === typed} title={one.query} count={one.count} onClick={() => onPick(one)}>{one.name}</Chip>
-        <button type="button" class="icon-btn" aria-label={`remove the ${noun} ${one.name}`}
-          title={`remove this ${noun}…`} onClick={() => setRemoving(one)}><IconX size="xs" /></button>
+        <button type="button" class="icon-btn" aria-label={t("remove the {what} {name}", { what: noun, name: one.name })}
+          title={t("remove this {what}…", { what: noun })} onClick={() => setRemoving(one)}><IconX size="xs" /></button>
       </span>)}
       {isOffered && <Chip onClick={() => setNaming("")}>{saveLabel}</Chip>}
     </div>}
     {naming !== null && <NameLine name={name} naming={naming} onNaming={setNaming} onSave={handleSave} />}
-    {removing && <RemoveDialog what={`the ${noun} “${removing.name}”`} kind={noun}
-      stays={`Only its name goes: what it finds stays, and ${removing.query} can be typed again.`}
+    {removing && <RemoveDialog what={t("the {what} “{name}”", { what: noun, name: removing.name })} kind={noun}
+      stays={t("Only its name goes: what it finds stays, and {query} can be typed again.", { query: removing.query })}
       onConfirm={() => onRemove(removing)} onClose={() => setRemoving(null)} />}</>;
 }

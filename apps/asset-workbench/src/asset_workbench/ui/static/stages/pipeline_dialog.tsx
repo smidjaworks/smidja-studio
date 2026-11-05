@@ -19,6 +19,7 @@ import { KINDS, PipelineIcon, kindOf, makesLine } from "../shared/pipeline_kind.
 import type { PipelineKind } from "../shared/pipeline_kind.js";
 import { LacksBadge, WHOSE, runsHere } from "../shared/pipelines_table.js";
 import type { Compat, Workflow } from "../shared/pipelines_model.js";
+import { tw } from "../lib/i18n.js";
 
 // The kinds the dialog offers, in the order its groups come.
 const OFFERED: PipelineKind[] = ["image", "video", "audio"];
@@ -67,7 +68,7 @@ function Row({ workflow, kind, compat, picked, onPick, onUse }: RowProps): JSX.E
       <span class="pp-sub">{sub}</span>
     </span>
     <LacksBadge compat={compat} wf={workflow} />
-    <span class="badge where" title={WHOSE[workflow.scope].hint}>{WHOSE[workflow.scope].word}</span>
+    <span class="badge where" title={tw(WHOSE[workflow.scope].hint)}>{tw(WHOSE[workflow.scope].word)}</span>
   </button>;
 }
 

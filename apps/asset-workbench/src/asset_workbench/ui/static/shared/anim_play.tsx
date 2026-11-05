@@ -157,13 +157,13 @@ type PlayBarProps = { playback: Playback; zooms?: Zoom[]; extra?: Children };
 export function PlayBar({ playback, zooms = ["fit", 1, 2, 4], extra = null }: PlayBarProps): JSX.Element {
   const { playing, setPlaying, speed, setSpeed, zoom, setZoom, behind, setBehind, step } = playback;
   return (
-    <div class="anim-bar" role="toolbar" aria-label="playback">
+    <div class="anim-bar" role="toolbar" aria-label={t("playback")}>
       <Transport playing={playing} onToggle={() => setPlaying(!playing)} onStep={step} />
-      <Segmented label="speed" value={speed} onChange={setSpeed} options={[[0.5, "½×"], [1, "1×"], [2, "2×"]]} />
-      <span class="hint">zoom</span>
-      <Segmented label="zoom" value={zoom} onChange={setZoom} options={zooms.map((option) => [option, option === "fit" ? "fit" : `${option}×`])} />
-      <span class="hint">behind</span>
-      <Segmented label="behind" value={behind} onChange={setBehind} options={BEHIND} />
+      <Segmented label={t("speed")} value={speed} onChange={setSpeed} options={[[0.5, "½×"], [1, "1×"], [2, "2×"]]} />
+      <span class="hint">{t("zoom")}</span>
+      <Segmented label={t("zoom")} value={zoom} onChange={setZoom} options={zooms.map((option) => [option, option === "fit" ? "fit" : `${option}×`])} />
+      <span class="hint">{t("behind")}</span>
+      <Segmented label={t("behind")} value={behind} onChange={setBehind} options={BEHIND} />
       {extra}
     </div>
   );

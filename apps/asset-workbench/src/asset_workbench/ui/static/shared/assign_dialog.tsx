@@ -19,7 +19,7 @@ import { directionLabel } from "./catalog_status.js";
 import * as api from "../lib/api.js";
 import { useAnswer } from "../lib/hooks.js";
 import { folderName } from "../lib/format.js";
-import { errorText } from "../lib/i18n.js";
+import { t, tn, errorText } from "../lib/i18n.js";
 import { DIRECTIONS, EMPTY_CATALOG, fpsOf, ownerKey, ownerOf, slotsOf, statusOf, takenSlots, usedByOf } from "./assign_model.js";
 import type { AssignEntry, Owner, Slot } from "./assign_model.js";
 
@@ -34,7 +34,7 @@ export function useAssign(act: (done: Promise<unknown>, said: string) => void) {
   const [asked, setAsked] = useState<AssignAsk | null>(null);
   const dialog = asked && <AssignDialog owner={{ character_id: asked.character.id }} animTypeId={asked.animTypeId}
     directions={asked.directions} onClose={() => setAsked(null)}
-    onDone={(slots) => { setAsked(null); act(Promise.resolve(slots), `assigned to ${asked.character.name}`); }} />;
+    onDone={(slots) => { setAsked(null); act(Promise.resolve(slots), t("assigned to {name}", { name: asked.character.name })); }} />;
   return { dialog, assign: setAsked };
 }
 
@@ -102,17 +102,17 @@ function AssignFile({ assigning, isGiven }: { assigning: Assigning; isGiven: boo
   if (!entry) {
     return (
       <div class="assign-pick"><PickerBody inline places={["library"]} keep={(item) => item.kind === "sheet"}
-        heading="sheets in assets" useLabel="use this" place="assign" onClick={choose} onUse={choose}
-        empty={{ library: "no sheets in assets yet; save one on the sheet page" }} /></div>
+        heading={t("sheets in assets")} useLabel={t("use this")} place="assign" onClick={choose} onUse={choose}
+        empty={{ library: t("no sheets in assets yet; save one on the sheet page") }} /></div>
     );
   }
   return (
     <div class="assign-file">
       <div class="assign-preview checker"><Media item={entry} src={api.library.imageUrl(entry.id)} className="px" /></div>
       <span class="hint">{entry.label || entry.id} · {entry.kind}{isSheet
-        ? ` · ${named.length === 1 ? "1 animation" : `${named.length} animations`}`
-        : entry.count ? ` · ${entry.count} frames` : ""}</span>
-      {!isGiven && <button type="button" class="btn text small" onClick={() => setEntry(null)}>choose another</button>}
+        ? ` · ${tn(named.length, "{n} animation", "{n} animations")}`
+        : entry.count ? ` · ${tn(entry.count, "{n} frame", "{n} frames")}` : ""}</span>
+      {!isGiven && <button type="button" class="btn text small" onClick={() => setEntry(null)}>{t("choose another")}</button>}
     </div>
   );
 }
@@ -121,12 +121,12 @@ function AssignFile({ assigning, isGiven }: { assigning: Assigning; isGiven: boo
 function AnimationField({ assigning }: { assigning: Assigning }): JSX.Element {
   const { entry, named, animation, setChosen, usedBy } = assigning;
   return (
-    <div class="knob cat-field assign-anims"><span class="knob-label">animation on {folderName(entry?.file || "") || entry?.label}</span>
+    <div class="knob cat-field assign-anims"><span class="knob-label">{t("animation on {sheet}", { sheet: folderName(entry?.file || "") || entry?.label || "" })}</span>
       {named.length
-        ? <ChipGroup label="animation" value={animation?.name} onChange={setChosen} className="cat-chips"
+        ? <ChipGroup label={t("animation")} value={animation?.name} onChange={setChosen} className="cat-chips"
           options={named.map((one) => ({ value: one.name, label: `${one.name} · ${one.count} · ${fpsOf(one)} fps` }))} />
-        : <span class="hint">This sheet has no animations yet: make one on its sheet page, or assign the sheet alone.</span>}
-      {usedBy.length > 0 && <span class="hint">{animation?.name} is used by {usedBy.join(", ")}.</span>}
+        : <span class="hint">{t("This sheet has no animations yet: make one on its sheet page, or assign the sheet alone.")}</span>}
+      {usedBy.length > 0 && <span class="hint">{t("{name} is used by {who}.", { name: animation?.name ?? "", who: usedBy.join(", ") })}</span>}
     </div>
   );
 }
@@ -135,23 +135,24 @@ function AnimationField({ assigning }: { assigning: Assigning }): JSX.Element {
 function SlotFields({ assigning }: { assigning: Assigning }): JSX.Element {
   const { catalog, owner, setOwner, setPicked, typeId, setTypeId, who, names, directions, taken, already, use } = assigning;
   const owners = [
-    ...catalog.characters.map((one) => ({ value: "c:" + one.id, label: one.name, detail: `${one.role} · ${one.directions === 1 ? "1 direction" : one.directions + " directions"}` })),
-    ...catalog.assets.map((one) => ({ value: "a:" + one.id, label: one.name, detail: "asset" })),
+    ...catalog.characters.map((one) => ({ value: "c:" + one.id, label: one.name, detail: `${one.role} · ${tn(one.directions, "{n} direction", "{n} directions")}` })),
+    ...catalog.assets.map((one) => ({ value: "a:" + one.id, label: one.name, detail: t("asset") })),
   ];
   return (
     <>
-      <div class="knob cat-field"><span class="knob-label">character or asset</span>
-        <SelectBox label="character or asset" value={owner} placeholder="choose…" options={owners} searchable={owners.length > 8}
+      <div class="knob cat-field"><span class="knob-label">{t("character or asset")}</span>
+        <SelectBox label={t("character or asset")} value={owner} placeholder={t("choose…")} options={owners} searchable={owners.length > 8}
           onChange={(event) => { setOwner(event.currentTarget.value); setPicked(null); }} /></div>
-      <div class="knob cat-field"><span class="knob-label">anim type</span>
-        <ChipGroup label="anim type" value={typeId} onChange={setTypeId} className="cat-chips"
+      <div class="knob cat-field"><span class="knob-label">{t("anim type")}</span>
+        <ChipGroup label={t("anim type")} value={typeId} onChange={setTypeId} className="cat-chips"
           options={catalog.anim_types.map((one) => ({ value: one.id, label: who ? `${one.name} · ${statusOf(catalog, one.id, who)}` : one.name }))} /></div>
-      {names.length > 1 && <div class="knob cat-field"><span class="knob-label">directions</span>
-        <ChipGroup label="directions" value={directions} onChange={setPicked} className="cat-chips"
+      {names.length > 1 && <div class="knob cat-field"><span class="knob-label">{t("directions")}</span>
+        <ChipGroup label={t("directions")} value={directions} onChange={setPicked} className="cat-chips"
           options={names.map((direction) => [direction, directionLabel(direction)])} /></div>}
       {(taken || already.length > 0) && <div class="assign-taken" role="status">
-        <b>{taken || `${already.map((slot) => directionLabel(slot.direction) || "the slot").join(", ")} already ${already.length === 1 ? "points" : "point"} at another ${use}`}</b>
-        <span class="hint">Replace it? The status stays as it is; frames, fps and size are read from this file where the slot has none.</span>
+        <b>{taken || tn(already.length, "{which} already points at another {use}", "{which} already point at another {use}",
+          { which: already.map((slot) => directionLabel(slot.direction) || t("the slot")).join(", "), use })}</b>
+        <span class="hint">{t("Replace it? The status stays as it is; frames, fps and size are read from this file where the slot has none.")}</span>
       </div>}
     </>
   );
@@ -163,8 +164,8 @@ export function AssignDialog(props: AssignDialogProps): JSX.Element {
   const { busy, problem, isSheet, already, taken, animation, isReady } = assigning;
   const isReplacing = already.length > 0 || !!taken;
   return (
-    <Dialog wide label="assign to the catalog" onClose={onClose} locked={busy}>
-      <DialogHeader title="assign to the catalog" onClose={onClose} disabled={busy} />
+    <Dialog wide label={t("assign to the catalog")} onClose={onClose} locked={busy}>
+      <DialogHeader title={t("assign to the catalog")} onClose={onClose} disabled={busy} />
       <div class="dialog-body assign-dialog">
         <AssignFile assigning={assigning} isGiven={!!props.entry} />
         <div class="assign-fields">
@@ -174,9 +175,9 @@ export function AssignDialog(props: AssignDialogProps): JSX.Element {
         </div>
       </div>
       <div class="dialog-footer">
-        <button type="button" class="btn text" onClick={onClose} disabled={busy}>cancel</button>
+        <button type="button" class="btn text" onClick={onClose} disabled={busy}>{t("cancel")}</button>
         <button type="button" class="btn filled" disabled={busy || !isReady} onClick={() => assigning.assign(isReplacing)}>
-          {isReplacing ? "replace and assign" : animation ? `assign ${animation.name}` : "assign"}</button>
+          {isReplacing ? t("replace and assign") : animation ? t("assign {name}", { name: animation.name }) : t("assign")}</button>
       </div>
     </Dialog>
   );

@@ -20,15 +20,16 @@ import { defineKeys, handle } from "../lib/keymap.js";
 import { usePlayerKeys } from "./player_keys.js";
 import { ClipControls, ClipFrameStrip, ClipRangeRow, ClipSeekBar, SPEEDS, ZOOMS } from "./clip_controls.js";
 import type { ClipFrames, ClipPrefs, RangeEnd } from "./clip_controls.js";
+import { t } from "../lib/i18n.js";
 
 export { along } from "./clip_controls.js";
 
 // A clip's own keys, in the players scope: step a frame, set the range.
 defineKeys("players", {
-  prevFrame: { keys: [","], label: "previous frame" },
-  nextFrame: { keys: ["."], label: "next frame" },
-  rangeStart: { keys: ["["], label: "range start" },
-  rangeEnd: { keys: ["]"], label: "range end" },
+  prevFrame: { keys: [","], label: t("previous frame") },
+  nextFrame: { keys: ["."], label: t("next frame") },
+  rangeStart: { keys: ["["], label: t("range start") },
+  rangeEnd: { keys: ["]"], label: t("range end") },
 });
 
 type VideoRef = RefObject<HTMLVideoElement | null>;
@@ -227,9 +228,9 @@ export function ClipStage({ item, src, onBuild, onSaved, onError }: ClipStagePro
     <div class="clip-stage" onClick={(event) => event.stopPropagation()}>
       <div class={"clip-view" + (scale ? " zoomed" : "")} ref={view}>
         <video ref={video} src={src} preload="auto" playsinline class="clip-video" style={size}
-          aria-label={item.prompt || "a video clip"} onClick={seek.toggle}></video>
+          aria-label={item.prompt || t("a video clip")} onClick={seek.toggle}></video>
       </div>
-      <section class="clip-player" aria-label="clip player">
+      <section class="clip-player" aria-label={t("clip player")}>
         {frames
           ? <ClipFrameStrip clip={clip} onGoFrame={seek.goFrame} onGoFraction={seek.goFraction} onSetEnd={setEnd} />
           : <ClipSeekBar time={time} seconds={seconds} onGoFraction={seek.goFraction} />}

@@ -119,7 +119,7 @@ export function MakeTop({ make }: { make: MakeState }): JSX.Element {
       <div class="handoff-main grow">
         <label class="handoff-field"><span class="cap">{t("name")}</span>
           <TextField bare label={t("name")} value={fields.name} maxLength={64} autoFocus
-            placeholder={group === "character" ? "Fox Girl" : group === "asset" ? t("Lantern") : t("Castle wall")}
+            placeholder={group === "character" ? t("Fox Girl") : group === "asset" ? t("Lantern") : t("Castle wall")}
             onInput={(event) => fields.setName(event.currentTarget.value)} /></label>
         {group === "character" && <div class="handoff-field"><span class="cap">{t("role")}</span>
           <Segmented wide label={t("role")} value={fields.role} onChange={fields.setRole} options={ROLES.map((role: string) => [role, tw(role)] as [string, string])} /></div>}

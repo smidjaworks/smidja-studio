@@ -13,11 +13,12 @@ import { Segmented } from "../ui/toggles.js";
 import { SelectBox } from "../ui/select.js";
 import { IconComfy, IconImage, IconPlus } from "../ui/icons.js";
 import { FolderField, useFolder } from "./folder_browser.js";
-import { KINDS, KindTag, PipelineIcon, kindOf } from "./pipeline_kind.js";
+import { KINDS, KindTag, PipelineIcon, kindName, kindOf } from "./pipeline_kind.js";
 import { RemoveDialog } from "./remove_dialog.js";
 import { EmptyState, Loading } from "../ui/empty.js";
 import { WHOSE, importedLine, kindCounts, lacksLine, lacksOf, lacksWord, runsHere, shownWorkflows } from "./pipelines_model.js";
 import type { Compat, Scope, Workflow, WorkflowCheck } from "./pipelines_model.js";
+import { t, tw } from "../lib/i18n.js";
 
 export { WHOSE, lacksLine, runsHere } from "./pipelines_model.js";
 
@@ -28,15 +29,15 @@ type PresetProps = { compat: Compat | null; wf: Workflow };
 export function LacksBadge({ compat, wf }: PresetProps): JSX.Element | null {
   const { nodes, values } = lacksOf(compat, wf);
   if (!nodes.length && !values.length) return null;
-  return <span class="badge warn" title={lacksLine(nodes, values)}>missing {lacksWord(nodes, values)}</span>;
+  return <span class="badge warn" title={lacksLine(nodes, values)}>{t("missing {what}", { what: lacksWord(nodes, values) })}</span>;
 }
 
 // What the ComfyUI check says about one preset, in a cell.
 function NodesCell({ compat, wf }: PresetProps): JSX.Element | null {
-  if (compat === null) return <span class="hint">checking…</span>;
-  if (!compat.live) return <span class="hint" title="ComfyUI is not reachable">not checked</span>;
+  if (compat === null) return <span class="hint">{t("checking…")}</span>;
+  if (!compat.live) return <span class="hint" title={t("ComfyUI is not reachable")}>{t("not checked")}</span>;
   return runsHere(compat, wf)
-    ? <span class="hint">all {wf.class_types.length} nodes</span>
+    ? <span class="hint">{t("all {n} nodes", { n: wf.class_types.length })}</span>
     : <LacksBadge compat={compat} wf={wf} />;
 }
 
@@ -64,12 +65,13 @@ function usePipelines({ current, onCleared, onChanged, onCopied }: PipelinesOpti
   const remove = (wf: Workflow) => api.generate.removeWorkflow(wf.ref).then((data) => {
     setWorkflows(data.workflows);
     if (current && data.pipeline == null && onCleared) onCleared();
-    showBanner.done(`removed ${wf.name}`);
+    showBanner.done(t("removed {name}", { name: wf.name }));
   }).catch((error) => showBanner.error(error));
   const setKind = (wf: Workflow, kind: string) => api.generate.setKind(wf.ref, (kind || null) as string).then((data) => {
     setWorkflows(data.workflows);
     if (onChanged) onChanged();
-    showBanner(kind ? `${wf.name} is treated as ${kind} now` : `${wf.name} is back to its guess, ${data.workflow.type}`);
+    showBanner(kind ? t("{name} is treated as {kind} now", { name: wf.name, kind: kindName(kind) })
+      : t("{name} is back to its guess, {kind}", { name: wf.name, kind: kindName(data.workflow.type) }));
   }).catch((error) => showBanner.error(error));
   return { workflows, compat, copy, remove, setKind };
 }
@@ -85,15 +87,15 @@ type ToolsProps = {
 function PipelinesTools({ workflows, only, onOnly, into, onInto, isImporting, onImport }: ToolsProps): JSX.Element {
   const counts = kindCounts(workflows);
   return <div class="game-tab-tools">
-    {counts.length > 1 && <Segmented className="pkinds" label="show" value={only} onChange={onOnly}
+    {counts.length > 1 && <Segmented className="pkinds" label={t("show")} value={only} onChange={onOnly}
       options={[["all", workflows.length] as [string, number], ...counts].map(([kind, count]) => ({ value: kind, className: kind === "all" ? "" : "k-" + kind,
-        label: <>{kind} <span class="mono">{count}</span></> }))} />}
+        label: <>{kind === "all" ? t("all") : kindName(kind)} <span class="mono">{count}</span></> }))} />}
     <span class="grow"></span>
-    <span class="hint">import into</span>
-    <Segmented label="import into" value={into} onChange={onInto}
-      options={[{ value: "project", label: "this game" }, { value: "global", label: "everywhere" }]} />
+    <span class="hint">{t("import into")}</span>
+    <Segmented label={t("import into")} value={into} onChange={onInto}
+      options={[{ value: "project", label: t("this game") }, { value: "global", label: t("everywhere") }]} />
     <button type="button" class="btn filled small" onClick={onImport}>
-      <IconPlus size="sm" /> {isImporting ? "cancel import" : "import workflow…"}</button>
+      <IconPlus size="sm" /> {isImporting ? t("cancel import") : t("import workflow…")}</button>
   </div>;
 }
 
@@ -101,17 +103,17 @@ type ActionsProps = { wf: Workflow; has: (scope: Scope, name: string) => boolean
 
 // A row's copies to the other scopes, its kind by hand and its remove.
 function PipelineActions({ wf, has, pipelines, onRemove }: ActionsProps): JSX.Element {
-  const copyTo = (scope: Scope) => pipelines.copy(wf.path, scope, () => `copied ${wf.name} ${scope === "project" ? "into this game" : "everywhere"}`);
+  const copyTo = (scope: Scope) => pipelines.copy(wf.path, scope, () => (scope === "project" ? t("copied {name} into this game", { name: wf.name }) : t("copied {name} everywhere", { name: wf.name })));
   return <td class="pipes-actions">
     {wf.scope !== "project" && !has("project", wf.name) && <button type="button" class="btn text small"
-      onClick={() => copyTo("project")}>{wf.scope === "starter" ? "add to this game" : "copy into this game"}</button>}
+      onClick={() => copyTo("project")}>{wf.scope === "starter" ? t("add to this game") : t("copy into this game")}</button>}
     {wf.scope !== "global" && !has("global", wf.name) && <button type="button" class="btn text small"
-      onClick={() => copyTo("global")}>{wf.scope === "starter" ? "add everywhere" : "copy everywhere"}</button>}
-    {wf.scope !== "starter" && <SelectBox label={`treat ${wf.name} as`} value={wf.set_by_hand ? wf.type : ""}
-      options={[["", `${wf.guessed} (the guess)`] as Choice, ...Object.keys(KINDS).map((kind): Choice => [kind, kind])]}
+      onClick={() => copyTo("global")}>{wf.scope === "starter" ? t("add everywhere") : t("copy everywhere")}</button>}
+    {wf.scope !== "starter" && <SelectBox label={t("treat {name} as", { name: wf.name })} value={wf.set_by_hand ? wf.type : ""}
+      options={[["", t("{kind} (the guess)", { kind: kindName(wf.guessed) })] as Choice, ...Object.keys(KINDS).map((kind): Choice => [kind, kindName(kind)])]}
       onChange={(event) => pipelines.setKind(wf, event.currentTarget.value)} />}
     {wf.scope !== "starter" && <button type="button" class="btn text small danger-text"
-      onClick={onRemove}>remove…</button>}
+      onClick={onRemove}>{t("remove…")}</button>}
   </td>;
 }
 
@@ -119,14 +121,14 @@ type RowProps = ActionsProps & { compat: Compat | null; current?: string | null 
 
 // One preset: its name and kind, whose it is, whether this ComfyUI runs it, what uses it.
 function PipelineRow({ wf, compat, current, ...actions }: RowProps): JSX.Element {
-  const usedFor = wf.ref === current ? <>generate <span class="hint">(chosen)</span></>
-    : kindOf(wf.type) === "text" ? "describe" : <span class="hint">–</span>;
+  const usedFor = wf.ref === current ? <>{t("generate")} <span class="hint">{t("(chosen)")}</span></>
+    : kindOf(wf.type) === "text" ? t("describe") : <span class="hint">–</span>;
   return <tr class={wf.ref === current ? "on" : ""}>
     <th scope="row"><span class="pipes-name">
       <span class={"p-icon k-" + kindOf(wf.type)}><PipelineIcon type={wf.type} /></span>
       <span title={wf.path}>{wf.name}</span></span></th>
     <td><KindTag type={wf.type} /></td>
-    <td><span class={"whose whose-" + wf.scope} title={WHOSE[wf.scope].hint}>{WHOSE[wf.scope].word}</span></td>
+    <td><span class={"whose whose-" + wf.scope} title={tw(WHOSE[wf.scope].hint)}>{tw(WHOSE[wf.scope].word)}</span></td>
     <td><NodesCell compat={compat} wf={wf} /></td>
     <td>{usedFor}</td>
     <PipelineActions wf={wf} {...actions} />
@@ -139,18 +141,17 @@ type TableProps = { rows: Workflow[]; workflows: Workflow[]; pipelines: Pipeline
 function PipelinesTable({ rows, workflows, pipelines, current, onRemove }: TableProps): JSX.Element {
   // A preset already in the other scope under the same name is not offered there again.
   const has = (scope: Scope, name: string) => workflows.some((workflow) => workflow.scope === scope && workflow.name === name);
-  return <><table class="disk-table pipes-table" aria-label="pipelines">
+  return <><table class="disk-table pipes-table" aria-label={t("pipelines")}>
       <thead><tr>
-        <th scope="col">pipeline</th><th scope="col">kind</th><th scope="col">whose</th>
-        <th scope="col">ComfyUI has it</th><th scope="col">used for</th><th scope="col"><span class="sr-only">actions</span></th>
+        <th scope="col">{t("pipeline")}</th><th scope="col">{t("kind")}</th><th scope="col">{t("whose")}</th>
+        <th scope="col">{t("ComfyUI has it")}</th><th scope="col">{t("used for")}</th><th scope="col"><span class="sr-only">{t("actions")}</span></th>
       </tr></thead>
       <tbody>
         {rows.map((wf) => <PipelineRow key={wf.ref} wf={wf} compat={pipelines.compat} current={current} has={has}
           pipelines={pipelines} onRemove={() => onRemove(wf)} />)}
       </tbody>
     </table>
-    <p class="hint disk-note">this game: its pipelines/ folder · everywhere: the workflow folder in settings › comfyui ·
-      starters: come with the workbench, read-only. Generate's pipeline step chooses among them.</p></>;
+    <p class="hint disk-note">{t("this game: its pipelines/ folder · everywhere: the workflow folder in settings › comfyui · starters: come with the workbench, read-only. Generate's pipeline step chooses among them.")}</p></>;
 }
 
 // `current` is the ref generate uses; `onCleared()` when removing it dropped the choice;
@@ -163,20 +164,19 @@ export function PipelinesTab({ current, onCleared, onChanged }: PipelinesOptions
   const [removing, setRemoving] = useState<Workflow | null>(null);
   const folder = useFolder("workflow");
   const workflows = pipelines.workflows;
-  if (workflows === null) return <Loading>reading the pipelines…</Loading>;
+  if (workflows === null) return <Loading>{t("reading the pipelines…")}</Loading>;
   const rows = shownWorkflows(workflows, only);
   const importFile = (path: string) => pipelines.copy(path, into, (wf, check) => importedLine(wf, into, check));
   return <div class="game-tab">
     <PipelinesTools workflows={workflows} only={only} onOnly={setOnly} into={into} onInto={setInto} isImporting={isImporting}
       onImport={() => { if (isImporting) setImporting(false); else { setImporting(true); folder.browse(); } }} />
     {isImporting && <div class="pipes-import">
-      <FolderField folder={folder} open fileIcon={IconImage} onFile={importFile} empty="no subfolders or workflows here" />
+      <FolderField folder={folder} open fileIcon={IconImage} onFile={importFile} empty={t("no subfolders or workflows here")} />
     </div>}
     {rows.length === 0
-      ? <EmptyState inline icon={IconComfy} title={`no ${only === "all" ? "" : only + " "}pipelines yet`}>Import a
-          ComfyUI workflow.</EmptyState>
+      ? <EmptyState inline icon={IconComfy} title={only === "all" ? t("no pipelines yet") : t("no {kind} pipelines yet", { kind: kindName(only) })}>{t("Import a ComfyUI workflow.")}</EmptyState>
       : <PipelinesTable rows={rows} workflows={workflows} pipelines={pipelines} current={current} onRemove={setRemoving} />}
-    {removing && <RemoveDialog what={removing.name} kind="pipeline"
-      stays="Renders made with it stay." onConfirm={() => pipelines.remove(removing)} onClose={() => setRemoving(null)} />}
+    {removing && <RemoveDialog what={removing.name} kind={t("pipeline")}
+      stays={t("Renders made with it stay.")} onConfirm={() => pipelines.remove(removing)} onClose={() => setRemoving(null)} />}
   </div>;
 }

@@ -15,6 +15,7 @@ import { folderName } from "../lib/format.js";
 import { useBanner } from "../ui/banner.js";
 import { MenuButton } from "../ui/menus.js";
 import { IconExternal } from "../ui/icons.js";
+import { t } from "../lib/i18n.js";
 
 const LAST = "editor.last";
 
@@ -110,7 +111,7 @@ function useOpenIn(target: OpenTarget, file: string | null | undefined) {
     rememberEditor(id);
     api.editors
       .open({ editor: id, ...target })
-      .then((answer) => showBanner.done(`opened a copy in ${answer.editor}`))
+      .then((answer) => showBanner.done(t("opened a copy in {editor}", { editor: answer.editor })))
       .catch((error) => showBanner.error(error));
   };
   return { offered, last, open };
@@ -119,7 +120,7 @@ function useOpenIn(target: OpenTarget, file: string | null | undefined) {
 // `target` says which image: { kind: "render" | "library", id } or { kind: "pick", index }; `file`
 // is its file's name or path, for which programs open it. With `wide` it is a labelled button for a panel's foot, not the bare icon of a tile. It only
 // opens: the workbench's own actions on the picture and remove are the ItemMenu beside it.
-export function OpenIn({ target, file, label = "open in another program", wide = false }: OpenInProps): JSX.Element | null {
+export function OpenIn({ target, file, label = t("open in another program"), wide = false }: OpenInProps): JSX.Element | null {
   const { offered, last, open } = useOpenIn(target, file);
   if (offered.length === 0) return null;
   // A click or double click here is about the editor, not the tile or frame under it.
@@ -127,13 +128,13 @@ export function OpenIn({ target, file, label = "open in another program", wide =
   const icon = <IconExternal size="md" />;
   if (offered.length === 1) {
     return <span class="open-in" onClick={apart} onDblClick={apart}>
-      <button type="button" class={wide ? "btn tonal" : "icon-btn"} aria-label={`open a copy in ${last.name}`}
-        title={`open a copy in ${last.name}`} onClick={() => open(last.id)}>{icon}{wide && ` open in ${last.name}`}</button>
+      <button type="button" class={wide ? "btn tonal" : "icon-btn"} aria-label={t("open a copy in {editor}", { editor: last.name })}
+        title={t("open a copy in {editor}", { editor: last.name })} onClick={() => open(last.id)}>{icon}{wide && " " + t("open in {editor}", { editor: last.name })}</button>
     </span>;
   }
   const items: MenuItem[] = offered.map((row) => ({ id: row.id, label: row.name, mark: markOf(row), on: row.id === last.id }));
   return <span class="open-in" onClick={apart} onDblClick={apart}>
     <MenuButton icon={wide ? null : icon} label={wide ? <>{icon} open in</> : label}
-      title="open a copy in another program" items={items} onPick={open} />
+      title={t("open a copy in another program")} items={items} onPick={open} />
   </span>;
 }

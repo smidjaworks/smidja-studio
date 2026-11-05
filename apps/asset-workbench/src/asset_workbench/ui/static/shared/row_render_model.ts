@@ -1,6 +1,8 @@
 // Where each prompt row stands against its renders (row_render.tsx draws it): rendered with
 // these words, edited since, never rendered, or skipped. Pure.
 
+import { w } from "../lib/i18n.js";
+
 export type Coverage = Answer<"getCoverage">;
 export type RenderState = "current" | "edited" | "never" | "skipped";
 
@@ -12,7 +14,8 @@ export type PromptRow = { prompt: string; culled?: boolean | null };
 export type RowState = { slot: number | null; state: RenderState; takes: string[]; earlier: number };
 
 // What a row's state is called, for the states that have a word.
-export const STATE_TEXT: Partial<Record<RenderState, string>> = { current: "rendered", edited: "edited, not rendered", never: "never rendered" };
+// Marked words, drawn with tw().
+export const STATE_TEXT: Partial<Record<RenderState, string>> = { current: w("rendered"), edited: w("edited, not rendered"), never: w("never rendered") };
 
 // Where each row stands. Rows are the list as the page shows it; a culled or blank
 // row is not rendered, so the numbers a render uses count only the others. A row

@@ -45,11 +45,11 @@ function BulkTagBox({ count, tags, isUntagging, onUntagging, onTag }: BulkTagBox
     }
   };
   return <span class="bulk-tag">
-    <TextField bare className="tagedit-input bulk-input" label={"tag " + count + " images"} placeholder="add a tag…"
+    <TextField bare className="tagedit-input bulk-input" label={"tag " + count + " images"} placeholder={t("add a tag…")}
       value={draft} maxLength={24} onInput={(event) => setDraft(event.currentTarget.value)}
       onKeyDown={handleKeyDown} />
     <button type="button" class="btn text small" disabled={tags.length === 0}
-      aria-expanded={isUntagging} onClick={() => onUntagging(!isUntagging)}>untag <IconChevronDown size="sm" /></button>
+      aria-expanded={isUntagging} onClick={() => onUntagging(!isUntagging)}>{t("untag")} <IconChevronDown size="sm" /></button>
   </span>;
 }
 
@@ -78,22 +78,22 @@ export function BulkBar({ count, tags, allStarred, onStar, onTag, onUntag, onCle
   const pickMore = (id: string) => byId[id]?.();
   const untag = isUntagging && tags.length > 0 && <div class="tag-row">
       {tags.map((tag) => <button type="button" class="tag-chip pick" key={tag}
-        onClick={() => onUntag(tag)}>remove {tag}</button>)}
+        onClick={() => onUntag(tag)}>{t("remove {tag}", { tag })}</button>)}
     </div>;
-  return <SelectionBar count={count} label="selected images" onClear={onClear} under={untag}>
+  return <SelectionBar count={count} label={t("selected images")} onClear={onClear} under={untag}>
       <span class="bulk-group">
         {onKeep && <button type="button" class="btn tonal small" onClick={onKeep}
-          title={allKept ? "take the selected renders out of the kept" : "keep the selected renders"}>
-          <IconCheck size="sm" /> {allKept ? "un-keep" : "keep"}</button>}
+          title={allKept ? t("take the selected renders out of the kept") : t("keep the selected renders")}>
+          <IconCheck size="sm" /> {allKept ? t("un-keep") : t("keep")}</button>}
         <button type="button" class="btn tonal small" onClick={onStar}>
-          <IconStar size="sm" filled={allStarred} /> {allStarred ? "unstar" : "star"}</button>
+          <IconStar size="sm" filled={allStarred} /> {allStarred ? t("unstar") : t("star")}</button>
       </span>
       <BulkTagBox count={count} tags={tags} isUntagging={isUntagging} onUntagging={setUntagging} onTag={onTag} />
       <span class="grow"></span>
-      {onExport && <button type="button" class="btn tonal small" onClick={onExport}>export {count}…</button>}
-      {more.length > 0 && <MenuButton label={<>more <IconChevronDown size="sm" /></>} title="more actions" items={more} onPick={pickMore} />}
+      {onExport && <button type="button" class="btn tonal small" onClick={onExport}>{t("export {n}…", { n: count })}</button>}
+      {more.length > 0 && <MenuButton label={<>{t("more")} <IconChevronDown size="sm" /></>} title={t("more actions")} items={more} onPick={pickMore} />}
       {onBuild && <button type="button" class="btn filled small bulk-build" onClick={onBuild}>
-        build sprites <IconArrowRight size="sm" /></button>}
+        {t("build sprites")} <IconArrowRight size="sm" /></button>}
       {onDelete && <RemoveSelected count={count} onClick={onDelete} />}
   </SelectionBar>;
 }

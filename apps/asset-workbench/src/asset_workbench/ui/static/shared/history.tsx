@@ -12,10 +12,9 @@ import * as api from "../lib/api.js";
 import { useAnswer } from "../lib/hooks.js";
 import { sourceOf } from "./sources.js";
 import { Thumb as Picture } from "./thumb.js";
-import { plural } from "../lib/format.js";
-import { errorText } from "../lib/i18n.js";
+import { t, tn, tw, errorText } from "../lib/i18n.js";
 import {
-  STATE_WORDS, chainOf, countMade, forward, groupsOf, kindWord, metaLine, nameOf, nounOf, roleWords, when,
+  STATE_WORDS, chainOf, countMade, forward, groupsOf, kindWord, metaLine, nameOf, countedKinds, roleWords, when,
 } from "./history_model.js";
 import type { HistoryLink, HistoryNode, MadeGroup } from "./history_model.js";
 
@@ -43,17 +42,17 @@ function Step({ node, onOpen }: { node: HistoryNode; onOpen: OpenNode }): JSX.El
   const isGone = node.state === "gone";
   return <div class={"hist-card" + (isGone ? " gone" : node.state === "on disk" ? " on-disk" : "")}>
     <button type="button" class="hist-card-main" disabled={isGone}
-      title={isGone ? "this is no longer anywhere; the snapshot is what was kept" : `open this ${kindWord(node)}`}
+      title={isGone ? t("this is no longer anywhere; the snapshot is what was kept") : t("open this {kind}", { kind: tw(kindWord(node)) })}
       onClick={() => onOpen(node)}>
       <Thumb node={node} size={40} />
       <span class="hist-card-text">
-        <span class="hist-card-title"><b>{kindWord(node)}</b> <span class="mono">{nameOf(node)}</span></span>
-        <span class="hist-card-meta">{STATE_WORDS[node.state] || metaLine(node)}</span>
+        <span class="hist-card-title"><b>{tw(kindWord(node))}</b> <span class="mono">{nameOf(node)}</span></span>
+        <span class="hist-card-meta">{tw(STATE_WORDS[node.state]) || metaLine(node)}</span>
       </span>
       <span class="hist-card-when mono">{when(node.at)}</span>
     </button>
     {node.state === "on disk" && <a class="hist-file" target="_blank" rel="noopener"
-      href={api.lineage.fileUrl(node.kind, node.id, node.project)}>open the file</a>}
+      href={api.lineage.fileUrl(node.kind, node.id, node.project)}>{t("open the file")}</a>}
   </div>;
 }
 
@@ -75,18 +74,18 @@ type ChainProps = { levels: HistoryLink[][]; shownLevels: HistoryLink[][]; isFol
 // The chain back, newest first: each level's role and its steps, folded past FOLD_AFTER, and the
 // prompt it started from.
 function Chain({ levels, shownLevels, isFolded, prompt, onUnfold, onOpen }: ChainProps): JSX.Element {
-  return <ol class="hist-chain" aria-label="made from">
+  return <ol class="hist-chain" aria-label={t("made from")}>
     {shownLevels.map((links, depth) => <li key={depth} class="hist-level">
       <span class="hist-role">{roleWords(links[0])}</span>
       {links.map((link) => <Step key={link.node.key} node={link.node} onOpen={onOpen} />)}
       {links.length > 1 && depth < shownLevels.length - 1 && <span class="hist-branch hint">
-        the chain goes on from the first; open another to see its own</span>}
+        {t("the chain goes on from the first; open another to see its own")}</span>}
     </li>)}
     {isFolded && <li class="hist-level hist-fold">
       <button type="button" class="btn text small" onClick={onUnfold}>
-        {levels.length - shownLevels.length} earlier steps</button></li>}
+        {tn(levels.length - shownLevels.length, "{n} earlier step", "{n} earlier steps")}</button></li>}
     {prompt && <li class="hist-level hist-root">
-      <span class="hist-role">from the prompt</span>
+      <span class="hist-role">{t("from the prompt")}</span>
       <p class="hist-prompt" title={prompt}>{prompt}</p></li>}
   </ol>;
 }
@@ -98,9 +97,9 @@ function MadeTile({ link, onOpen }: { link: HistoryLink; onOpen: OpenNode }): JS
   return <li>
     <button type="button" class={"hist-tile" + (isGone ? " gone" : "")}
       disabled={isGone} onClick={() => onOpen(node)}
-      title={`${kindWord(node)} ${nameOf(node)}${isGone ? " (gone)" : ""}`}>
+      title={`${tw(kindWord(node))} ${nameOf(node)}${isGone ? " " + t("(gone)") : ""}`}>
       <Thumb node={node} size={64} />
-      {countMade(node) > 0 && <span class="hist-tile-more" title="made from it in turn">+{countMade(node)}</span>}
+      {countMade(node) > 0 && <span class="hist-tile-more" title={t("made from it in turn")}>+{countMade(node)}</span>}
       <span class="hist-tile-name mono">{nameOf(node)}</span>
       <span class="hist-tile-when">{when(node.at)}</span>
     </button>
@@ -110,7 +109,7 @@ function MadeTile({ link, onOpen }: { link: HistoryLink; onOpen: OpenNode }): JS
 function Group({ group, onOpen }: { group: MadeGroup; onOpen: OpenNode }): JSX.Element {
   return <div class="hist-group">
     <span class="hist-group-label"><span class="hist-role">{forward(group.role)}</span>
-      <b>{group.links.length} {nounOf(group.links[0].node, group.links.length)}</b></span>
+      <b>{countedKinds(group.links[0].node, group.links.length)}</b></span>
     <ul class="hist-strip">
       {group.links.slice(0, MADE_SHOWN).map((link) => <MadeTile key={link.node.key} link={link} onOpen={onOpen} />)}
       {group.links.length > MADE_SHOWN && <li class="hist-tile-rest hint">and {group.links.length - MADE_SHOWN} more</li>}
@@ -121,7 +120,7 @@ function Group({ group, onOpen }: { group: MadeGroup; onOpen: OpenNode }): JSX.E
 // What was made from the item, grouped by how it was used and what it is.
 function Made({ made, onOpen }: { made: HistoryLink[]; onOpen: OpenNode }): JSX.Element {
   return <div class="hist-made">
-    <div class="lbx-label">made from this</div>
+    <div class="lbx-label">{t("made from this")}</div>
     {groupsOf(made).map((group) => <Group key={group.key} group={group} onOpen={onOpen} />)}
   </div>;
 }
@@ -147,7 +146,7 @@ type HistoryProps = {
 // `part`: "both" (the chain back and what was made from it) or "back" (the viewer's *made from*
 // tab: the chain alone).
 export function History({ kind, id, project = null, onOpen = openHistoryItem, empty, part = "both" }: HistoryProps): JSX.Element {
-  const name = part === "back" ? "made from" : "history";
+  const name = part === "back" ? t("made from") : t("history");
   const { history, isUnfolded, unfold } = useHistory(kind, id, project);
   if (history.loading)
     return <HistoryBlock name={name} isBusy={true}><div class="hist-skeleton"><span></span><span></span></div></HistoryBlock>;
@@ -158,14 +157,14 @@ export function History({ kind, id, project = null, onOpen = openHistoryItem, em
   const made = item && part !== "back" ? item.children || [] : [];
   if (!levels.length && !made.length)
     return <HistoryBlock name={name}>
-      <EmptyState inline className="hist-empty" icon={IconClock} title="no history yet">{empty
-        || "Nothing went into this but its prompt, and nothing has been made from it yet."}</EmptyState>
+      <EmptyState inline className="hist-empty" icon={IconClock} title={t("no history yet")}>{empty
+        || t("Nothing went into this but its prompt, and nothing has been made from it yet.")}</EmptyState>
     </HistoryBlock>;
   const isFolded = !isUnfolded && levels.length > FOLD_AFTER;
   const shownLevels = isFolded ? levels.slice(0, FOLD_AFTER - 1) : levels;
   const summary = [
-    levels.length ? `${plural(levels.length, "step")} back` : "",
-    made.length ? `${made.length} made from it` : "",
+    levels.length ? tn(levels.length, "{n} step back", "{n} steps back") : "",
+    made.length ? t("{n} made from it", { n: made.length }) : "",
   ].filter(Boolean).join(" · ");
   const prompt = (!isFolded && root && root !== item && root.kind === "render" && root.prompt) || "";
   return <HistoryBlock name={name} summary={summary}>

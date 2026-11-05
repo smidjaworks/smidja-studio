@@ -37,12 +37,12 @@ export type { LightboxItem, MarkChange } from "./lightbox_details.js";
 
 // The lightbox's own keys, in the viewer scope (viewer_shell.tsx has the shared ones).
 defineKeys("viewer", {
-  use: { keys: ["enter"], label: "use", fixed: true },
-  keep: { keys: ["k"], label: "keep" },
-  remove: { keys: ["delete", "backspace"], label: "delete" },
-  star: { keys: ["s"], label: "star" },
-  more: { keys: ["m"], label: "more like this" },
-  tags: { keys: ["t"], label: "tags" },
+  use: { keys: ["enter"], label: t("use"), fixed: true },
+  keep: { keys: ["k"], label: t("keep") },
+  remove: { keys: ["delete", "backspace"], label: t("delete") },
+  star: { keys: ["s"], label: t("star") },
+  more: { keys: ["m"], label: t("more like this") },
+  tags: { keys: ["t"], label: t("tags") },
 });
 
 // Every section, for a viewer no place named (the job panel's).
@@ -127,19 +127,21 @@ function useLightboxKeys(props: LightboxProps, item: LightboxItem | undefined, g
 
 // One part of the panel at a time; a tab the caller gave no way to fill is not offered.
 function tabsOf({ historyOf, onMore }: LightboxProps, shown: Set<string>): [string, string][] {
-  return [["details", "details"],
-    ...(historyOf && shown.has("history") ? [["history", "history"] as [string, string]] : []),
+  return [["details", t("details")],
+    ...(historyOf && shown.has("history") ? [["history", t("history")] as [string, string]] : []),
     ...(historyOf && shown.has("made_from") ? [["made_from", t("made from")] as [string, string]] : []),
-    ...(onMore && shown.has("more") ? [["more", "more like this"] as [string, string]] : [])];
+    ...(onMore && shown.has("more") ? [["more", t("more like this")] as [string, string]] : [])];
 }
 
 // The keys the stage answers, said under it.
-function stageHint(item: LightboxItem, { onKeep, onMark, onMore, onDelete, onUse, useLabel = "use this" }: LightboxProps): string {
+function stageHint(item: LightboxItem, { onKeep, onMark, onMore, onDelete, onUse, useLabel = t("use this") }: LightboxProps): string {
   const media = mediaOf(item);
-  return "left / right step · "
-    + (media === "video" ? "space plays · , . a frame · [ ] the range · " : media === "audio" ? "space plays · " : "")
-    + (onKeep ? "k keeps · " : "") + (onMark ? "s stars · t adds a tag · " : "") + (onMore ? "m more like this · " : "")
-    + (onDelete ? "del removes · " : "") + (onUse ? `enter: ${useLabel} · ` : "") + "esc closes";
+  return [
+    t("left / right step"),
+    media === "video" ? t("space plays · , . a frame · [ ] the range") : media === "audio" ? t("space plays") : "",
+    onKeep ? t("k keeps") : "", onMark ? t("s stars · t adds a tag") : "", onMore ? t("m more like this") : "",
+    onDelete ? t("del removes") : "", onUse ? t("enter: {action}", { action: useLabel }) : "", t("esc closes"),
+  ].filter(Boolean).join(" · ");
 }
 
 function LightboxStage({ item, props }: { item: LightboxItem; props: LightboxProps }): JSX.Element {
@@ -172,7 +174,7 @@ function LightboxStage({ item, props }: { item: LightboxItem; props: LightboxPro
 // place names the place it opens in ("assets", "pickers"): its sections are that place's choice,
 // with the eye in the head to change them; without one every section is shown.
 export function Lightbox(props: LightboxProps): JSX.Element | null {
-  const { items, index, onIndex, onClose, onKeep, kept, onMark, onUse, onMore, historyOf, knownTags = [], suggestOf = null, heading = "", useLabel = "use this", place = null } = props;
+  const { items, index, onIndex, onClose, onKeep, kept, onMark, onUse, onMore, historyOf, knownTags = [], suggestOf = null, heading = "", useLabel = t("use this"), place = null } = props;
   const item = items[index];
   const shownHere = useShown("viewer", place || "assets");
   const shown: Set<string> = place ? shownHere.on : EVERY;
@@ -183,11 +185,11 @@ export function Lightbox(props: LightboxProps): JSX.Element | null {
   const shownTab = tabs.some(([id]) => id === focus.tab) ? focus.tab : "details";
   const menu = place && <ShowSectionsMenu shown={shown} shownHere={shownHere} />;
   return (
-    <ViewerShell label="image details" main={<LightboxStage item={item} props={props} />} onClose={onClose}
+    <ViewerShell label={t("image details")} main={<LightboxStage item={item} props={props} />} onClose={onClose}
       tools={<LightboxTools item={item} menu={menu} onMark={onMark} editorOf={props.editorOf} alsoOf={props.alsoOf} onDelete={props.onDelete} />}
       foot={(onUse || (onKeep && !onMark)) && <LightboxFoot item={item} useLabel={useLabel} isKept={!!kept} onUse={onUse} onKeep={onMark ? null : onKeep} />}
       title={`${heading || unitOf(mediaOf(item), 1)} ${heading ? "· " : ""}${index + 1} of ${items.length}`}
-      tabs={tabs.length > 1 && <Tabs label="image details" tabs={tabs} value={shownTab} onChange={focus.setTab} />}>
+      tabs={tabs.length > 1 && <Tabs label={t("image details")} tabs={tabs} value={shownTab} onChange={focus.setTab} />}>
       {shownTab === "details" && <DetailsTab item={item} shown={shown} tagInput={focus.tagInput} knownTags={knownTags}
         suggestOf={suggestOf} isKept={!!kept} onKeep={onKeep} onMark={onMark} />}
       {shownTab === "history" && historyOf && <History key={item.id} {...historyOf(item)} />}
@@ -227,6 +229,6 @@ function Gone({ onClose }: { onClose: () => void }): JSX.Element {
   useKeys((_event, key) => key === "escape" && (onClose(), true), { modal: true, typing: "escape" });
   return (
     <div class="lbx-scrim" onClick={onClose}>
-      <div class="lbx-gone">these images are no longer in memory.</div></div>
+      <div class="lbx-gone">{t("these images are no longer in memory.")}</div></div>
   );
 }

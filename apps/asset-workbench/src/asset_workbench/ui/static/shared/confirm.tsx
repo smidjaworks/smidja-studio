@@ -5,6 +5,7 @@ import type { ComponentChildren, JSX } from "preact";
 import { useLayoutEffect, useRef } from "../vendor/hooks.module.js";
 import { Dialog, DialogHeader } from "../ui/dialog.js";
 import { useAction } from "../ui/action.js";
+import { t } from "../lib/i18n.js";
 
 // The yes button of a question, focused as it shows (and again whenever `refocus` changes), and
 // the dialog's `onKey`: Enter presses the focused button inside `.{boxClass}`, else `answer()`.
@@ -44,7 +45,7 @@ export function ConfirmDialog({ title, body, action, onConfirm, onClose }: Confi
       <DialogHeader title={title} onClose={onClose} />
       {body && <div class="dialog-body"><span class="hint">{body}</span></div>}
       <div class="dialog-footer">
-        <button class="btn text" onClick={onClose}>cancel</button>
+        <button class="btn text" onClick={onClose}>{t("cancel")}</button>
         <button class="btn filled danger" ref={yesRef} disabled={busy} onClick={handleYes}>{action}</button>
       </div>
     </Dialog>
