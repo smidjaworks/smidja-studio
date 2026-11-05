@@ -28,6 +28,7 @@ const GRID_FROM = 6;
 type DrawOptions = { zoom?: number; mirror?: boolean; onion?: number | null; grid?: boolean };
 
 function drawPixelGrid(context: CanvasRenderingContext2D, anim: Anim, zoom: number, width: number, height: number) {
+  // Mid-grey, not a theme colour: it has to show on whichever backdrop the viewer picked.
   context.strokeStyle = "rgba(128, 128, 128, 0.25)";
   context.lineWidth = 1;
   context.beginPath();

@@ -463,7 +463,7 @@ canvas.pixels {
 .hud.bottom-centre { left: 50%; bottom: 10px; transform: translateX(-50%); pointer-events: auto; }
 .fseg.size-toggle {
   gap: 2px;
-  background: rgba(24, 26, 31, .9);
+  background: var(--on-media-bg);
   border: 1px solid var(--border-strong);
   border-radius: 4px;
   padding: 2px;
@@ -472,7 +472,7 @@ canvas.pixels {
   background: none;
   border: none;
   border-radius: 3px;
-  color: #c7cad1;
+  color: var(--on-media-text);
   font: inherit;
   font-size: 10px;
   padding: 4px 8px;
@@ -508,9 +508,9 @@ canvas.pixels {
 .hud.bottom-right { right: 12px; bottom: 10px; pointer-events: auto; }
 .hud.centre { left: 50%; top: 50%; transform: translate(-50%, -50%); }
 .hud-chip {
-  background: rgba(24, 26, 31, .9);
+  background: var(--on-media-bg);
   border: 1px solid var(--border-strong);
-  color: #c7cad1;
+  color: var(--on-media-text);
   font-size: 10px;
   padding: 2px 6px;
   border-radius: 4px;
@@ -522,12 +522,12 @@ canvas.pixels {
    that says how many pixels it holds, with a ✕ that drops it. */
 .selection-ants { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
 .selection-ants path, .selection-ants polyline { fill: none; stroke-width: 1px; shape-rendering: crispEdges; }
-.selection-ants .ants-under { stroke: #fff; }
-.selection-ants .ants-over { stroke: #000; stroke-dasharray: 4 4; animation: ants-march .6s linear infinite; }
-.selection-ants .lasso-line { stroke: #000; stroke-dasharray: 3 3; }
+.selection-ants .ants-under { stroke: var(--on-media-text); }
+.selection-ants .ants-over { stroke: var(--on-media-bg); stroke-dasharray: 4 4; animation: ants-march .6s linear infinite; }
+.selection-ants .lasso-line { stroke: var(--on-media-bg); stroke-dasharray: 3 3; }
 @keyframes ants-march { to { stroke-dashoffset: -8; } }
 @media (prefers-reduced-motion: reduce) { .selection-ants .ants-over { animation: none; } }
-.hud-chip.selected { display: inline-flex; align-items: stretch; padding: 0; pointer-events: auto; border-color: #00aaff; color: #8fd3ff; }
+.hud-chip.selected { display: inline-flex; align-items: stretch; padding: 0; pointer-events: auto; border-color: var(--accent-info); color: var(--on-media-text); }
 .hud-chip.selected button { all: unset; cursor: pointer; padding: 2px 6px; font-size: 10px; }
 .hud-chip.selected button:hover { color: var(--text-primary); }
 .hud-chip.selected .deselect { display: inline-flex; align-items: center; border-left: 1px solid rgba(0, 170, 255, .4); }
@@ -540,7 +540,7 @@ canvas.pixels {
 .hud-hint { font-size: 10px; color: var(--text-tertiary); }
 .zoom-box {
   gap: 2px;
-  background: rgba(24, 26, 31, .9);
+  background: var(--on-media-bg);
   border: 1px solid var(--border-strong);
   border-radius: 4px;
   padding: 2px;
@@ -551,14 +551,14 @@ canvas.pixels {
   justify-content: center;
   background: none;
   border: none;
-  color: #c7cad1;
+  color: var(--on-media-text);
   width: 22px;
   height: 22px;
   cursor: pointer;
   font-size: 13px;
 }
-.zoom-box button.fit { width: auto; padding: 0 6px; font-size: 10px; color: #9aa0aa; /* on the always-dark HUD chip, in every theme */ }
-.zoom-box button.gridtoggle { font-family: var(--font-mono); font-size: 11px; color: #9aa0aa; border-radius: 3px; }
+.zoom-box button.fit { width: auto; padding: 0 6px; font-size: 10px; color: color-mix(in srgb, var(--on-media-text) 70%, transparent); /* on the always-dark HUD chip, in every theme */ }
+.zoom-box button.gridtoggle { font-family: var(--font-mono); font-size: 11px; color: color-mix(in srgb, var(--on-media-text) 70%, transparent); border-radius: 3px; }
 .zoom-box button.gridtoggle.on { background: var(--rail-on-bg); color: var(--rail-on-fg); }
 .zoom-box .vsep { height: 14px; }
 .zoom-label {
@@ -897,8 +897,8 @@ canvas.pixels {
   bottom: 0;
   left: 0;
   right: 0;
-  background: rgba(0, 0, 0, .55);
-  color: #c7cad1;
+  background: var(--on-media-bg);
+  color: var(--on-media-text);
   font-size: 9px;
   padding: 2px 4px;
   font-family: var(--font-mono);
@@ -947,7 +947,7 @@ canvas.pixels {
   bottom: 0;
   z-index: 1;
   padding: 2px 4px;
-  background: rgba(0, 0, 0, .55);
+  background: var(--on-media-bg);
   color: var(--text-body);
   font-size: 9px;
   font-family: var(--font-mono);
@@ -1293,7 +1293,7 @@ canvas.pixels {
 .sheet-play { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; }
 .sheet-mini { position: relative; flex: none; width: 200px; line-height: 0; }
 .sheet-mini img { width: 100%; height: auto; image-rendering: pixelated; }
-.sheet-now { position: absolute; outline: 2px solid var(--accent-info, #3a6ff0); outline-offset: -1px; }
+.sheet-now { position: absolute; outline: 2px solid var(--accent-info, #5e8cf5); outline-offset: -1px; }
 .sheet-stage { flex: 1 1 240px; min-height: 260px; }
 .sheet-side { flex: 0 1 240px; display: flex; flex-direction: column; gap: 8px; }
 .sheet-check { font-size: 12px; padding: 8px 10px; border-radius: 6px; line-height: 1.5; }
@@ -1320,7 +1320,7 @@ canvas.pixels {
 .size-chip.ok { border-color: transparent; background: var(--accent-ok-bg); color: var(--accent-ok); }
 button.size-chip { cursor: pointer; font-family: inherit; }
 button.size-chip:hover { color: var(--text-primary); }
-.hud-chip.size-chip { pointer-events: auto; cursor: pointer; height: auto; border-radius: 4px; padding: 2px 6px; font-size: 10px; background: rgba(24, 26, 31, .9); }
+.hud-chip.size-chip { pointer-events: auto; cursor: pointer; height: auto; border-radius: 4px; padding: 2px 6px; font-size: 10px; background: var(--on-media-bg); }
 .hud-chip.size-chip.warn { color: var(--accent-warn, #e0a93b); border-color: var(--accent-warn, #e0a93b); }
 
 .height-bars { display: block; overflow: visible; }
@@ -1348,7 +1348,7 @@ button.size-chip:hover { color: var(--text-primary); }
 .size-strip .option { font-size: 11.5px; }
 .size-bars { flex: 0 1 240px; min-width: 120px; }
 .size-bars .height-bars { display: block; }
-.film-height { position: absolute; top: 3px; right: 3px; height: 14px; padding: 0 4px; border-radius: 3px; font-size: 9px; line-height: 14px; font-family: var(--font-mono); background: rgba(0, 0, 0, .55); color: #c7cad1; }
+.film-height { position: absolute; top: 3px; right: 3px; height: 14px; padding: 0 4px; border-radius: 3px; font-size: 9px; line-height: 14px; font-family: var(--font-mono); background: var(--on-media-bg); color: var(--on-media-text); }
 .film-tile.off .film-height { background: var(--accent-warn, #e0a93b); color: #17181c; font-weight: 700; }
 .film-tile .keyed-mark + .film-height { right: 20px; }
 
@@ -1362,25 +1362,25 @@ button.size-chip:hover { color: var(--text-primary); }
 .anchor-layer .mark-box.hit { stroke: var(--accent-warn, #e0a93b); stroke-dasharray: 5 3; fill: color-mix(in srgb, var(--accent-warn, #e0a93b) 10%, transparent); }
 .anchor-layer .mark-box.draft { opacity: .7; }
 .anchor-layer .mark-box.open { fill: none; stroke-dasharray: 5 3; }
-.anchor-layer .mark-handle { fill: #fff; stroke: #1b1e24; stroke-width: 1; vector-effect: non-scaling-stroke; }
+.anchor-layer .mark-handle { fill: var(--on-media-text); stroke: var(--on-media-bg); stroke-width: 1; vector-effect: non-scaling-stroke; }
 .anchor-layer .mark-handle.first { fill: var(--accent-brand); }
 .anchor-layer .mark-ring { fill: none; stroke: var(--accent-brand); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
-.anchor-layer .mark-lasso { fill: none; stroke: #fff; stroke-width: 1.5; stroke-dasharray: 1 4; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.anchor-layer .mark-lasso { fill: none; stroke: var(--on-media-text); stroke-width: 1.5; stroke-dasharray: 1 4; stroke-linecap: round; vector-effect: non-scaling-stroke; }
 .lasso-pop { position: absolute; top: 12px; right: 12px; z-index: 5; width: 236px; display: flex; flex-direction: column; gap: 10px; padding: 12px; background: var(--bg-panel-raised); border: 1px solid var(--border-strong); border-radius: var(--radius-md, 8px); box-shadow: var(--shadow-snackbar, 0 8px 20px rgba(0, 0, 0, .25)); }
 .lasso-pop .lasso-count { font-family: var(--font-mono); font-size: 12px; color: var(--text-secondary); }
 .lasso-pop .pair { display: flex; gap: 8px; }
 .lasso-pop .pair .btn { flex: 1; }
 .mark-head .mark-tools { display: inline-flex; align-items: center; gap: 4px; }
-.anchor-layer .mark-cross path { stroke: #fff; stroke-width: 1.5; fill: none; vector-effect: non-scaling-stroke; }
-.anchor-layer .mark-cross circle { fill: none; stroke: #fff; stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.anchor-layer .mark-cross path { stroke: var(--on-media-text); stroke-width: 1.5; fill: none; vector-effect: non-scaling-stroke; }
+.anchor-layer .mark-cross circle { fill: none; stroke: var(--on-media-text); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
 .anchor-layer .mark-cross.on path, .anchor-layer .mark-cross.on circle { stroke: var(--accent-brand); }
 .anchor-layer .mark-point path { fill: var(--accent-warn, #e0a93b); stroke: #1b1e24; stroke-width: 1; vector-effect: non-scaling-stroke; }
-.anchor-layer .mark-point.on path { stroke: #fff; }
+.anchor-layer .mark-point.on path { stroke: var(--on-media-text); }
 .anchor-chips { position: absolute; inset: 0; pointer-events: none; }
-.anchor-chips .mark-chip { position: absolute; transform: translateY(-120%); background: rgba(24, 26, 31, .9); }
+.anchor-chips .mark-chip { position: absolute; transform: translateY(-120%); background: var(--on-media-bg); }
 .anchor-chips .mark-chip.below { transform: translate(8px, 8px); }
 .anchor-chips .mark-chip.side { transform: translate(10px, -50%); }
-.film-marks { position: absolute; left: 3px; top: 3px; display: inline-flex; align-items: center; height: 14px; padding: 0 2px; border-radius: 3px; background: rgba(0, 0, 0, .55); color: var(--text-tertiary); }
+.film-marks { position: absolute; left: 3px; top: 3px; display: inline-flex; align-items: center; height: 14px; padding: 0 2px; border-radius: 3px; background: var(--on-media-bg); color: var(--text-tertiary); }
 .film-marks.on { color: var(--accent-ok, #7fd18a); }
 /* The marks of a frame as a list, the selected one lit (panel.js AnchorsSection). */
 .mark-list { display: flex; flex-direction: column; gap: 2px; }

@@ -96,6 +96,9 @@ Assigned by index, so the same character keeps its colour. Plum dusk uses dark's
 | `--rail-scrim`      | the light wash behind the sliding activity rail (still clicks) |
 | `--on-media-bg`     | the wash under a mark on a picture (a tile's tick box, star)   |
 | `--on-media-text`   | a mark's ring or icon on that wash; both the same every theme  |
+| `--mark-fill`       | a level's marker (a spawn, an exit) on the level's art         |
+| `--mark-ink`        | the marker's outline and label on that fill                    |
+| `--mark-box`        | play mode's box around the player; the three alike every theme |
 | `--shadow-panel`    | a panel's shadow; none in the dark themes                      |
 | `--shadow-snackbar` | the lift of what floats: a toast, a dialog, a menu, the log    |
 | `--shadow-thumb`    | a switch thumb's shadow; none in the dark themes               |
@@ -137,8 +140,8 @@ and pasted; the shapes and fonts are listed here too because they are tokens.
 | `--text-tertiary`     | `#8a7770`                      | `#5c6068`                       | `#9a9c9c`                        |
 | `--text-faint`        | `#5e4f52`                      | `#3f434b`                       | `#c0c2c0`                        |
 | `--accent-brand`      | `#f08a4b`                      | `#e2793f`                       | `#e2793f`                        |
-| `--accent-brand-text` | `#1f1208`                      | `#1a1200`                       | `#ffffff`                        |
-| `--accent-info`       | `#7a9cf5`                      | `#3a6ff0`                       | `#2f7de0`                        |
+| `--accent-brand-text` | `#1f1208`                      | `#1a1200`                       | `#1a1200`                        |
+| `--accent-info`       | `#7a9cf5`                      | `#5e8cf5`                       | `#2f7de0`                        |
 | `--accent-info-bg`    | `#33304a`                      | `#1b2740`                       | `#e5eefb`                        |
 | `--accent-danger`     | `#f06a5f`                      | `#e2534d`                       | `#d0433c`                        |
 | `--accent-danger-bg`  | `#4a2a2a`                      | `#3a2322`                       | `#fbe8e7`                        |
@@ -160,6 +163,9 @@ and pasted; the shapes and fonts are listed here too because they are tokens.
 | `--rail-scrim`        | `rgba(20, 10, 12, .28)`        | `rgba(0, 0, 0, .28)`            | `rgba(0, 0, 0, .28)`             |
 | `--on-media-bg`       | `rgba(20, 22, 26, .66)`        | `rgba(20, 22, 26, .66)`         | `rgba(20, 22, 26, .66)`          |
 | `--on-media-text`     | `#e6e6e8`                      | `#e6e6e8`                       | `#e6e6e8`                        |
+| `--mark-fill`         | `#f6e27a`                      | `#f6e27a`                       | `#f6e27a`                        |
+| `--mark-ink`          | `#1d1a14`                      | `#1d1a14`                       | `#1d1a14`                        |
+| `--mark-box`          | `#4ad0e5`                      | `#4ad0e5`                       | `#4ad0e5`                        |
 | `--shadow-panel`      | `none`                         | `none`                          | `0 1px 2px rgba(0, 0, 0, .03)`   |
 | `--shadow-snackbar`   | `0 8px 20px rgba(0, 0, 0, .3)` | `0 8px 20px rgba(0, 0, 0, .25)` | `0 10px 24px rgba(0, 0, 0, .12)` |
 | `--shadow-thumb`      | `none`                         | `none`                          | `0 1px 2px rgba(0, 0, 0, .2)`    |
