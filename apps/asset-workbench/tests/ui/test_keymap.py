@@ -73,11 +73,15 @@ def test_the_hints_of_a_place_read_its_scope():
 def test_every_edit_tool_has_its_shortcut_in_the_tools_scope():
     # The tool's default key lives in stage_keys.ts ("tool.<id>"), the tool file only names itself.
     keys = (STATIC / "stages" / "build" / "stage_keys.ts").read_text(encoding="utf-8")
-    for path in (STATIC / "stages" / "build" / "edit" / "tools").glob("*.js"):
-        for found in re.finditer(r'^  id: "(\w+)",', path.read_text(encoding="utf-8"), re.M):
-            assert f'"tool.{found.group(1)}":' in keys, (
-                f"{path.name}: tool.{found.group(1)} has no key in stage_keys.ts"
-            )
+    tools = STATIC / "stages" / "build" / "edit" / "tools"
+    ids = [
+        (path.name, found.group(1))
+        for path in sorted(tools.glob("*.ts*"))
+        for found in re.finditer(r'^  id: "(\w+)",', path.read_text(encoding="utf-8"), re.M)
+    ]
+    assert ids, "no edit tool found: the glob no longer matches the tools' files"
+    for name, tool in ids:
+        assert f'"tool.{tool}":' in keys, f"{name}: tool.{tool} has no key in stage_keys.ts"
 
 
 def test_a_declared_action_has_keys_and_a_label():
