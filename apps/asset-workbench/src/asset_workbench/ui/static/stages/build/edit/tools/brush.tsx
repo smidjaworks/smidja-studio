@@ -43,11 +43,11 @@ function stampTo(ctx: ToolCtx, stroke: Stroke, p: Point, pressure: number): void
 function BrushOptions({ tool, settings, setSettings, palette, sample }: ToolOptionsProps): JSX.Element {
   return (
     <>
-      <Slider layout="option" label="size" min="1" max="200" value={settings.size}
+      <Slider layout="option" label={t("size")} min="1" max="200" value={settings.size}
         onInput={(e: Event) => setSettings({ size: numberOf(e) })} />
-      <Slider layout="option" label="hardness" min="0" max="100" value={settings.hardness} unit="%"
+      <Slider layout="option" label={t("hardness")} min="0" max="100" value={settings.hardness} unit="%"
         onInput={(e: Event) => setSettings({ hardness: numberOf(e) })} />
-      <Slider layout="option" label="opacity" min="1" max="100" value={settings.opacity} unit="%"
+      <Slider layout="option" label={t("opacity")} min="1" max="100" value={settings.opacity} unit="%"
         onInput={(e: Event) => setSettings({ opacity: numberOf(e) })} />
       {tool.action === "paint" && <Swatch settings={settings} setSettings={setSettings} palette={palette} sample={sample} />}
       <span class="vsep"></span>

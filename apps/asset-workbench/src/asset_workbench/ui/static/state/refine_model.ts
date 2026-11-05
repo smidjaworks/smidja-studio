@@ -3,7 +3,13 @@
 // Pure apart from the loop's own fields, which `absorb` writes in place on purpose: the panel
 // holding the object sees the change.
 
+import { t, tw, w } from "../lib/i18n.js";
+
 export const MAX_AUTO = 5;
+
+const STEP_NAME: Record<string, string> = { render: w("render"), describe: w("describe"), improve: w("improve") };
+// A step's name, as a failure says where it stopped.
+export const stepName = (step: string): string => tw(STEP_NAME[step] ?? step);
 
 // The picture a loop compares against, as the project keeps it.
 export type RefinePicture = { file: string; name: string };
@@ -126,8 +132,8 @@ export function absorb(loop: RefineLoop, server: ServerLoop): void {
 // What the toast says of a loop that ended with nobody watching.
 export function endedText(loop: RefineLoop): string {
   const last = loop.rounds[loop.rounds.length - 1];
-  const text = loop.step === "failed" && loop.failure ? `refine stopped at ${loop.failure.step}`
-    : loop.step === "interrupted" ? "refine was cut off; resume or discard it"
-    : !last || last.unchanged || !last.proposal ? "refine finished, nothing to change" : "the writer has a new prompt";
+  const text = loop.step === "failed" && loop.failure ? t("refine stopped at {step}", { step: stepName(loop.failure.step) })
+    : loop.step === "interrupted" ? t("refine was cut off; resume or discard it")
+    : !last || last.unchanged || !last.proposal ? t("refine finished, nothing to change") : t("the writer has a new prompt");
   return `${loop.label}: ${text}`;
 }

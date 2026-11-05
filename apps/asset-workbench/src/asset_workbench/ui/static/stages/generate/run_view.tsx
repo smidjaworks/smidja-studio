@@ -82,7 +82,7 @@ function ThisRun({ run, onRetry, onOpen, goGallery }: RunViewProps): JSX.Element
       <div class="stage-head section">
         <span class="stage-title">{t("this run")}</span>
         <span class="grow"></span>
-        <button class="btn tonal" onClick={goGallery}>review in assets <IconArrowRight size="md" /></button>
+        <button class="btn tonal" onClick={goGallery}>{t("review in assets")} <IconArrowRight size="md" /></button>
       </div>
       <div class="stage-body">
         {/* a run's images all carry the prompt they were rendered from */}

@@ -133,7 +133,7 @@ function ColorHexRow({ colour, sampling, mode, onMode }: ColorHexRowProps): JSX.
   const isSampling = !!sampling && sampling.isSampling;
   return (
     <div class="color-hex">
-      <TextField label="hex" value={colour.hexText} onInput={(event) => colour.typeHex(event.currentTarget.value)} />
+      <TextField label={t("hex")} value={colour.hexText} onInput={(event) => colour.typeHex(event.currentTarget.value)} />
       {sampling && (
         <button type="button" class={"icon-btn color-sample" + (isSampling ? " on" : "")} aria-pressed={isSampling}
           title={isSampling ? t("click a pixel to take its colour · esc puts the colour back") : t("pick the colour from the frame")}

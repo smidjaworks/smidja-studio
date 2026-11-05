@@ -213,7 +213,7 @@ export function SizeNote({ pick, standing }: { pick: PickPage; standing: Standin
       <div class="grow"><SizeAdvice survey={size.survey!} offIndices={size.offIndices} picked={size.scope} standing={standing} /></div>
       <button type="button" class={"size-chip filter" + (settings.isOffOnly ? " on" : "")} aria-pressed={settings.isOffOnly}
         title={t("show only the frames that are off size")} onClick={() => settings.setOffOnly(!settings.isOffOnly)}>
-        off size <b>{size.offIndices.length}</b>
+        {t("off size")} <b>{size.offIndices.length}</b>
       </button>
       <Switch label={t("normalise on save")}
         title={t("after the picks are saved, edit opens on the normalise dialog for them")}

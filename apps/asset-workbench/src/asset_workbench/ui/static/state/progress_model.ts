@@ -3,6 +3,7 @@
 // turns into the jobs the page follows. Pure, so the strip's words can be checked without a job.
 
 import { pad, percentOf } from "../lib/format.js";
+import { locale, t } from "../lib/i18n.js";
 
 export type JobItem = Schema<"JobItem">;
 export type RenderEntry = Schema<"RenderEntry">;
@@ -155,9 +156,9 @@ export function stripDetail(job: TrackedJob, idleMs: number) {
     // Only a rate worth trusting: a few seconds in, and some progress made.
     if (isCounted && job.done > 0 && job.elapsed_ms >= 3000) {
       const left = (job.elapsed_ms * ((job.total as number) - job.done)) / job.done; // known: total > 0
-      detail += ` · ${percent}% · about ${clock(left)} left`;
+      detail += " · " + t("{percent}% · about {left} left", { percent, left: clock(left) });
     }
-    if (isSlow) detail += ` · nothing new for ${Math.round(idleMs / 1000)} s`;
+    if (isSlow) detail += " · " + t("nothing new for {n} s", { n: Math.round(idleMs / 1000) });
   }
   return { detail, slow: isSlow, percent, known: isKnown };
 }
@@ -168,11 +169,11 @@ function countText(job: TrackedJob): string {
   const failed = job.items.filter((item) => item.status === "failed").length;
   const running = job.items.find((item) => item.status === "running");
   if (!job.items.some((item) => "image_index" in item)) {
-    return `${job.done.toLocaleString("en-US")} / ${total.toLocaleString("en-US")}`;
+    return `${job.done.toLocaleString(locale ?? "en-US")} / ${total.toLocaleString(locale ?? "en-US")}`;
   }
-  return (job.paused ? `paused at ${job.done} / ${total}` : `image ${Math.min(job.done + 1, total)} / ${total}` +
-    (running && running.steps ? ` · step ${running.step} / ${running.steps}` : "")) +
-    (failed ? ` · ${failed} failed` : "");
+  return (job.paused ? t("paused at {done} / {total}", { done: job.done, total }) : t("image {at} / {total}", { at: Math.min(job.done + 1, total), total }) +
+    (running && running.steps ? " · " + t("step {step} / {steps}", { step: running.step, steps: running.steps }) : "")) +
+    (failed ? " · " + t("{n} failed", { n: failed }) : "");
 }
 
 // What the title bar's pill says: the job it stands for (one that needs a look, else the one
@@ -180,8 +181,8 @@ function countText(job: TrackedJob): string {
 export function pillOf(strips: TrackedJob[]) {
   const first = strips.find((job) => job.problem) || strips.find((job) => job.running && !job.queued) || strips[0];
   const isKnown = first.total != null && first.total > 0;
-  const text = first.problem ? "needs a look" : first.queued ? `${first.label} · waiting`
-    : first.paused ? `${first.label} · paused` : isKnown ? `${first.label} ${first.done} / ${first.total}` : first.label;
+  const text = first.problem ? t("needs a look") : first.queued ? `${first.label} · ${t("waiting")}`
+    : first.paused ? `${first.label} · ${t("paused")}` : isKnown ? `${first.label} ${first.done} / ${first.total}` : first.label;
   return {
     first, text, isKnown,
     isBad: strips.some((job) => job.problem),

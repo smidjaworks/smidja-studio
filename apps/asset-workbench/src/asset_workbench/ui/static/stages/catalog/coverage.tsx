@@ -56,7 +56,7 @@ export function CoverageTab({ data, matrix, open, onGo }: CoverageTabProps): JSX
         <Chip on={isMustOnly} onClick={() => setMustOnly(!isMustOnly)}>{t("must only")}</Chip>
         <Chip on={isHidingDone} onClick={() => setHidingDone(!isHidingDone)}>{t("hide complete")}</Chip>
         <span class="grow"></span>
-        <MenuButton className="cat-export-menu" label={<>export <IconChevronDown size="sm" /></>}
+        <MenuButton className="cat-export-menu" label={<>{t("export")} <IconChevronDown size="sm" /></>}
           title={t("hand the catalog on: a list for an artist, or the sheets for the game")}
           items={[
             { id: "hand-off", label: t("hand-off markdown…"), desc: t("what is still to do, for an artist") },

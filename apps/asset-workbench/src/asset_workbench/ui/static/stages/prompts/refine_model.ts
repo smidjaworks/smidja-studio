@@ -34,9 +34,8 @@ export const QUEUED = "waiting for the render queue";
 export const STEP_TEXT: Record<string, string> = { render: w("rendering"), describe: w("describing the renders"), improve: w("improving the prompt") };
 // What a step is doing, in the page's language.
 export const stepText = (step: string): string => tw(STEP_TEXT[step] ?? step);
-const STEP_NAME: Record<string, string> = { render: w("render"), describe: w("describe"), improve: w("improve") };
-// A step's name, as a failure says where it stopped.
-export const stepName = (step: string): string => tw(STEP_NAME[step] ?? step);
+// A step's name, as a failure says where it stopped (state/refine_model.ts, whose toast says it too).
+export { stepName } from "../../state/refine_model.js";
 export const stepIndex = (step: string): number => STEPS.findIndex(([id]) => id === step);
 
 // Which image of how many, the sampler's step and the time so far, so a render of minutes does not look stuck.
