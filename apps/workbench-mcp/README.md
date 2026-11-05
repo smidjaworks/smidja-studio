@@ -3,9 +3,10 @@
 An MCP server for Smidja Studio's boards. An agent such as Claude Code uses it to read a game's
 boards and work on them while the person watches.
 
-It is a thin client of a running asset-workbench. A tool call becomes one batch of operations on
-`PATCH /board/boards/{id}.json`, so what the agent does lands on the open board as a change from
-elsewhere: ringed, with *undo*, one undo per call. It is written in Go on the official
+It relays a running asset-workbench's agent tools: it lists what `GET /agent/tools` answers and
+forwards each call to `POST /agent/tools/{name}`. The workbench runs the tool as one batch of
+operations, so what the agent does lands on the open board as a change from elsewhere: ringed,
+with *undo*, one undo per call. It is written in Go on the official
 [MCP Go SDK](https://github.com/modelcontextprotocol/go-sdk) and builds to one 64-bit binary of
 about 13 MB.
 
@@ -29,8 +30,9 @@ The spec is `docs/spec/mcp.md`.
 | `remove`          | things or relations                                             |
 | `view_picture`    | a picture on the board, as an image the agent sees              |
 
-The agent never names coordinates: placement and group membership are worked out here, the way
-the page reckons them.
+The agent never names coordinates: the workbench works out placement and group membership, the
+way the page reckons them. The tools are described in workbench-api (`schema/agent-tools/`) and
+run in asset-workbench (`features/core/board_tools/`); this relay knows no board.
 
 ## Use
 
@@ -49,22 +51,21 @@ It finds the running desktop app through `desktop.lock` in the workbench home, a
 every call. A workbench started from the command line writes no lock, so pass its address:
 `workbench-mcp --url http://127.0.0.1:31288` (or set `WORKBENCH_URL`).
 
-## Building from the contract
+## The tool list built in
 
-Each tool's words and schemas, and the Go types in `internal/contract/`, are generated from
-`schemas/workbench-mcp`, which references workbench-api's components. The generated files are not
-tracked, so run its `generate.sh` (or `task mcp:contract`) before building. It needs node, uv and
-Go.
+When the workbench is not running at start, the relay offers the list built into it,
+`internal/relay/tools.json`: a copy of asset-workbench's `agent_tools.json`, made by `test.sh` and
+`task mcp:tools` (not tracked). Once the workbench answers, its own list replaces it.
 
 ## Tests
 
 ```sh
-sh test.sh                      # generate, then go test ./...
+sh test.sh                      # copy the tool list in, then go test ./...
 python ../../scripts/docker_tests.py apps/workbench-mcp      # in Docker, against a real workbench too
 ```
 
-- **On this machine** the unit tests run: placement, each tool's batch against a fake workbench,
-  the client, and the tools as the SDK offers them.
+- **On this machine** the unit tests run: the client, and the relay over the SDK's in-memory
+  pipes. The tools' own tests are asset-workbench's (`tests/core/test_board_tools.py`).
 - **In the Docker runner** (`WORKBENCH_MCP_E2E=1`) the binary is built, asset-workbench is started
   on a new game, and the binary is driven over stdio.
 

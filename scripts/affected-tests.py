@@ -37,9 +37,8 @@ from docker_tests import docker_image, docker_ready, in_docker, tree_tar
 
 ROOT = Path(__file__).resolve().parent.parent
 WB = "apps/asset-workbench"
-# The MCP server (Go) and its contract: what the board's API answers is what it builds from.
+# The MCP server (Go): it relays the workbench's agent tools, and embeds their list.
 MCP = "apps/workbench-mcp"
-MCP_SCHEMA = "schemas/workbench-mcp"
 SRC = f"{WB}/src/asset_workbench/"
 
 # asset-workbench's test areas are the folders of tests/ and tests/e2e/ (and the
@@ -277,11 +276,9 @@ def plan(paths):
             whole(project)
             if rest.startswith("schema/"):
                 areas(WB, {"ui"})  # the page's API types are generated from it
-                whole(MCP_SCHEMA)  # its tools reference these components, and its slice is cut
-                whole(MCP)  # from them; the Go types are generated from both
-        elif project == MCP_SCHEMA:
-            whole(project)
-            whole(MCP)
+            if rest.startswith(("schema/agent-tools/", "schema/components/schemas/agent")):
+                areas(WB, {"core"})  # the board tools answer what the tools describe
+                whole(MCP)  # and the relay embeds their list
         elif project == WB:
             if rest in ("pyproject.toml", "uv.lock") or rest in ("tests/conftest.py",):
                 whole(project)
@@ -307,9 +304,10 @@ def plan(paths):
                 # A route, a body or an answer changed: the schema test checks the contract.
                 if ROUTE.match(inner) or inner == "catalog/models.py":
                     whole("schemas/workbench-api")
-                # What workbench-mcp calls and finds the app by: its tests drive a real one.
+                # What workbench-mcp relays and finds the app by: its tests drive a real one.
                 if re.match(
-                    r"(board|docsync|desktop|settings|cli)\.py|features/core/routes/board\.py",
+                    r"(board|docsync|desktop|settings|cli|agent_tools)\.(py|json)"
+                    r"|features/core/(board_tools/|board_pictures\.py|routes/(agent|board)\.py)",
                     inner,
                 ):
                     whole(MCP)

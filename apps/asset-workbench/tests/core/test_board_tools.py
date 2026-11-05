@@ -432,7 +432,7 @@ def test_a_picture_is_viewed_shrunk_to_the_size_asked(tmp_path):
     board.live.file.write_bytes(png(2000, 1000))
     seen = board.call("view_picture", id="p", size=500)
     assert seen.result == {"board": "1", "id": "p", "name": "lantern", "width": 500, "height": 250}
-    assert seen.image["mime"] == "image/png"
+    assert seen.image["mime"] == "image/png" and seen.text == 'picture p "lantern", 500×250'
     with Image.open(io.BytesIO(base64.b64decode(seen.image["data"]))) as img:
         assert img.size == (500, 250)
         assert img.convert("RGB").getpixel((100, 100)) == (200, 75, 44)

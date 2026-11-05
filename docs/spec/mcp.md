@@ -1,39 +1,35 @@
 # workbench-mcp: the boards as MCP tools
 
 An MCP server (`apps/workbench-mcp`, Go) through which an agent such as Claude Code reads and changes
-a game's boards. It is a client of the running workbench, one more writer of the kind
-`docs/spec/sync.md` describes: what it does lands on the open board as a change from elsewhere,
-ringed, with *N things changed elsewhere · undo*.
+a game's boards. It relays the running workbench's agent tools (`GET /agent/tools`, `POST
+/agent/tools/{name}`, `docs/spec/agent-tools.md`): the workbench runs every tool, and the relay
+knows no board. What an agent does lands on the open board as a change from elsewhere
+(`docs/spec/sync.md`): ringed, with *N things changed elsewhere · undo*.
 
 Code:
 - `apps/workbench-mcp`: `cmd/workbench-mcp` (stdio), `internal/find` (where the workbench is),
-  `internal/api` (its HTTP slice), `internal/place` (layout and groups), `internal/board` (each
-  tool's work), `internal/tools` (registration).
-- `schemas/workbench-mcp`: the contract, generated into `internal/contract`.
+  `internal/api` (the two tool routes), `internal/relay` (each listed tool registered, each call
+  forwarded, the answer mapped to MCP content).
+- The tools themselves: asset-workbench's `features/core/board_tools/` and `agent_tools.py`,
+  described in workbench-api's `schema/agent-tools/`.
 
-The architecture is drawn in `docs/spec/agent-tools.md`. That page also holds the proposed move
-of the tools into the server, shared with the board chat.
+The architecture is drawn in `docs/spec/agent-tools.md`.
 
-## The contract
+## The tool list
 
-`schemas/workbench-mcp` holds the contract as schemas.
-
-- **Tools.** They are described in workbench-api (since 2026-11-05, `docs/spec/agent-tools.md`):
-  `schema/agent-tools/tools.yaml` lists them in the order a model sees them, `<tool>.md` beside it
-  holds what a model reads about each one, and `components/schemas/agent-tools.yaml` holds their
-  inputs and answers.
-- **Fields come from the API.** A field the API already has is a `$ref` into workbench-api, so
-  the API's limits (a note's 20 000 characters, the id patterns, 16 colours) are the tools'.
-- **The slice.** The routes the server calls are cut from workbench-api by operationId (Redocly's
-  `filter-in`, `redocly.yaml`): `listBoards`, `newBoard`, `getBoardById` and `changeBoardById`.
-- **Generated, untracked** (`generate.sh`):
-  - `tools.json` holds each tool with every `$ref` resolved. The server hands it to the SDK as it
-    is, and the SDK checks a call's arguments against it before a handler runs.
-  - `types_gen.go` holds the Go types of the inputs, the answers and the slice (go-jsonschema).
-    Simple references are inlined, and an `allOf` of objects is flattened.
-- **Checks.** The schema project's tests check that every listed tool has its schemas and words,
-  that the slice's operations exist, and that each `inputSchema` is valid and judges calls as the
-  API would.
+- **The workbench's.** At start the relay asks `GET /agent/tools` and offers each tool as it is
+  listed (name, words, input and output schema), through the SDK's raw `AddTool`. A tool added in
+  the workbench reaches an agent without rebuilding Go.
+- **When the workbench is not running at start,** the list built in is offered:
+  `internal/relay/tools.json`, a copy of asset-workbench's `agent_tools.json` made by `test.sh`
+  and `task mcp:tools` (untracked) and embedded. A call then says the workbench is not running.
+  The relay asks again every 5 seconds; once the workbench answers, its list replaces the built-in
+  one and the client is told the list changed (`notifications/tools/list_changed`).
+- **A call** is forwarded unchanged as `POST /agent/tools/{name}` with `X-Agent-Client:
+  mcp-<hex>`, one id per process. The workbench checks the arguments against the schema. Its
+  answer is mapped: `image` to `ImageContent`, `text` to `TextContent` (the result's JSON when
+  there is neither), `result` to the structured content. A refusal is the tool's error text,
+  `message (code)`.
 
 ## Tools
 
@@ -57,15 +53,16 @@ of the tools into the server, shared with the board chat.
   page.
 - **A board is read for every call.** Nothing is cached, so a change made in between is never
   overwritten. A field set on something removed meanwhile is ignored and counted in `ignored`.
-- **Ids.** New ids are 8 characters of `[a-z0-9]`, like the page's. The client id is `mcp-<hex>`,
-  one per process, and `seq` rises with each batch. A batch whose answer was lost is sent again
-  unchanged, and the store answers it from memory.
+- **Ids.** New ids are 8 characters of `[a-z0-9]`, like the page's. The batch's client is
+  `mcp-<hex>`, one per process, and the workbench numbers each client's batches. A call whose
+  answer was lost is not sent again: a call makes new ids, so the store could not know it had
+  seen it; the agent reads the board instead.
 
 ## Placement and groups
 
 A model never names coordinates.
 
-- **Where a new thing goes** (`internal/place`):
+- **Where a new thing goes** (`board_tools/place.py`):
   - below the board's lowest thing, at its left edge;
   - or to the right of `near`, moved down until it overlaps nothing but `near`'s own group;
   - or into a group, under what it holds, with the group's frame grown to hold it.
@@ -89,24 +86,29 @@ A workbench started from the command line writes no lock, so it needs `--url`.
 
 ## Errors
 
-- A refusal by the schema (too long, a bad id, an unknown field) never reaches the workbench.
+- A call the schema refuses (too long, a bad id, an unknown field) is `agent.bad_args`, with each
+  problem in `errors`.
 - A refusal by the workbench comes back as its message with its code, for example
   `there is no board 9 (board.missing)`.
-- An id the board does not have is refused with what to do ("read_board names them").
+- An id the board does not have is refused with what to do ("read_board names them",
+  `agent.no_thing`).
 
 All of these are the tool's error text, which a model can act on.
 
 ## Tests
 
-- **Go unit tests** with a fake workbench that applies operations: placement, groups, each tool's
-  batch, and the client's sequence numbers and resend.
-- **The SDK over in-memory pipes** checks that what is offered is the contract.
+- **The tools** are asset-workbench's: `tests/core/test_board_tools.py` (placement, each tool's
+  batch, the registry's checks, the routes), ported from the Go tests by name.
+- **Go unit tests:** the client (refusal shape, the writer's name) and the relay over the SDK's
+  in-memory pipes (a call forwarded, the answer mapped, the embedded list, the workbench's list
+  replacing it).
 - **`cmd/workbench-mcp/workbench_test.go`** (Linux, `WORKBENCH_MCP_E2E=1`, so only in the Docker
   runner) builds the binary, starts asset-workbench on a new game, and drives the binary over
-  stdio.
-- **Running them:** `test.sh` generates the contract and then runs `go test`. The runner
+  stdio. It did not change when the tools moved into the workbench, as the proof that an agent
+  sees nothing different.
+- **Running them:** `test.sh` copies the tool list in and runs `go test`. The runner
   (`scripts/docker_tests.py`) calls it for a project with a `go.mod`, and `affected-tests.py` runs
-  it when the board's routes, workbench-sync or the schemas change.
+  it when the board tools, their routes or their description change.
 
 ## Decisions
 
@@ -117,16 +119,21 @@ All of these are the tool's error text, which a model can act on.
   - `apps/workbench-mcp`;
   - finding the workbench through the lock, else `--url`;
   - the contract generated from a schema project of its own that references workbench-api's
-    components rather than copying them.
+    components rather than copying them (retired the same day, below).
 - 2026-11-05. Pictures and drawings were added (the user: "we dont need the generating things as
   we can do that"):
   - `add_picture` takes a file path, a library entry or a render, never generates; a file is read
     here and uploaded, so the agent and the workbench need not share a folder;
   - `add_drawing` takes strokes in any coordinates; they are moved to their own corner with room
     for the widest pen, and the drawing's frame is that box up to 480 on its long side (or `size`);
-  - `view_picture` answers the picture itself (`ImageContent`), shrunk here by averaging; a format
-    Go cannot decode (WebP) is sent as it is when under 4 MB;
+  - `view_picture` answers the picture itself (`ImageContent`), shrunk to `size`; a format that
+    cannot be decoded is sent as it is when under 4 MB;
   - an add the workbench's clean leaves out (ink past the board's limit) is an error, not an id.
+- 2026-11-05. The tools moved into the workbench (the user, for the board chat: "can the mcp and
+  toolist use same openAPI schema?"; picked: the server runs every tool). They are described in
+  workbench-api and run in Python (`features/core/board_tools/`); this server became a relay of
+  `/agent/tools`, and `schemas/workbench-mcp`, `internal/{board,place,picture,contract,tools}` and
+  go-jsonschema went. The integration test stayed as it was and passes.
 - **Left out:**
   - generating pictures (an agent has its own ways);
   - make…;
