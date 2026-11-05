@@ -13,6 +13,7 @@ import { IconMinus, IconPlus, IconRepeat } from "../../../ui/icons.js";
 import * as api from "../api.js";
 import { runLabel, stripOrder } from "./animate_model.js";
 import type { Picking, Repeats, Run, Seam } from "./animate_model.js";
+import { t } from "../../../lib/i18n.js";
 
 type Where = { x: number; y: number };
 // A run's outline (or the frames being picked, `run` -1) over the tiles, in the strip's pixels.
@@ -67,11 +68,12 @@ function nearest(strip: HTMLElement, x: number): number | null {
 
 // What a tile says it does, by the mode and whether it is in.
 function tileTitle(src: number, inside: boolean, picksRuns: boolean, picking: Picking | null, times: number): string {
-  if (!inside) return picksRuns ? `frame ${src + 1}: not in the animation` : `frame ${src + 1}: click to put it in`;
+  const n = src + 1;
+  if (!inside) return picksRuns ? t("frame {n}: not in the animation", { n }) : t("frame {n}: click to put it in", { n });
   if (picksRuns) {
-    return picking ? `frame ${src + 1}: click to end the run here` : `frame ${src + 1}: click to start a run here`;
+    return picking ? t("frame {n}: click to end the run here", { n }) : t("frame {n}: click to start a run here", { n });
   }
-  return `frame ${src + 1}: in the animation, plays ${times}× (click to take it out, drag to play it elsewhere, shift-click to pick a run)`;
+  return t("frame {n}: in the animation, plays {times}× (click to take it out, drag to play it elsewhere, shift-click to pick a run)", { n, times });
 }
 
 type StripTileProps = {
@@ -103,12 +105,12 @@ function StripTile({ src, inside, now, times, steppers, title, it, tabbable, v, 
       {inside && times > 1 ? <span class="times">×{times}</span> : null}
       <div class="bar">
         {steppers
-          ? <button type="button" class="step-btn" title="play this frame less often" aria-label="less often" disabled={times <= 1}
+          ? <button type="button" class="step-btn" title={t("play this frame less often")} aria-label={t("less often")} disabled={times <= 1}
               onClick={(event) => { event.stopPropagation(); onCount(times - 1); }}><IconMinus size="xs" /></button>
           : null}
         <span class="src">{src + 1}</span>
         {steppers
-          ? <button type="button" class="step-btn" title="play this frame more often" aria-label="more often"
+          ? <button type="button" class="step-btn" title={t("play this frame more often")} aria-label={t("more often")}
               onClick={(event) => { event.stopPropagation(); onCount(times + 1); }}><IconPlus size="xs" /></button>
           : null}
       </div>
@@ -120,7 +122,7 @@ function StripTile({ src, inside, now, times, steppers, title, it, tabbable, v, 
 function SeamMark({ seam, title }: { seam: Seam; title: string }): JSX.Element {
   return (
     <div class="seam-mark" title={title}>
-      <span>seam</span><span>{seam.from + 1} → {seam.to + 1}</span>
+      <span>{t("seam")}</span><span>{seam.from + 1} → {seam.to + 1}</span>
     </div>
   );
 }
@@ -128,7 +130,7 @@ function SeamMark({ seam, title }: { seam: Seam; title: string }): JSX.Element {
 // A run's ×N badge: the frames too while it is the one chosen.
 function RunBadge({ run, on }: { run: Run; on: boolean }): JSX.Element {
   const label = runLabel(run.from, run.to);
-  if (run.times === 0) return <><IconRepeat size="xs" />{on ? ` ${label}` : ""} until the game says</>;
+  if (run.times === 0) return <><IconRepeat size="xs" />{on ? ` ${label}` : ""} {t("until the game says")}</>;
   return <>{on ? `${label} ×${run.times}` : `×${run.times}`}</>;
 }
 
@@ -152,14 +154,14 @@ function RunBox({ box, run, on, picksRuns, onSelectRun, onMenu, onDragEnd }: Run
         style={`left: ${box.left - 4}px; width: ${box.width + 8}px`}
         onClick={run && picksRuns ? (e) => { if (e.target === e.currentTarget) onSelectRun(run.from); } : undefined}
         onContextMenu={run && picksRuns ? (e) => { e.preventDefault(); onMenu(run.from, { x: e.clientX, y: e.clientY }); } : undefined}
-        title={run && picksRuns ? (on ? "the run chosen: click to let go" : "click to choose this run") : undefined}>
+        title={run && picksRuns ? (on ? t("the run chosen: click to let go") : t("click to choose this run")) : undefined}>
         {run && <button type="button" class="times" aria-pressed={on}
-          title={run.times === 0 ? "plays until the game says: click to set it" : `plays ${run.times} times: click to set it`}
+          title={run.times === 0 ? t("plays until the game says: click to set it") : t("plays {n} times: click to set it", { n: run.times })}
           onClick={() => onSelectRun(run.from)}><RunBadge run={run} on={on} /></button>}
       </div>
       {ends.map((end) => <span key={`${box.key}-${end}`} class="strip-run-end"
         style={`left: ${end === "from" ? box.left - 4 : box.left + box.width + 4}px`}
-        title={end === "from" ? "drag: where the run starts" : "drag: where the run ends"}
+        title={end === "from" ? t("drag: where the run starts") : t("drag: where the run ends")}
         onPointerDown={(e) => {
           e.preventDefault();
           (e.currentTarget.parentElement as HTMLElement).setPointerCapture(e.pointerId);
@@ -201,7 +203,7 @@ export function SheetStrip({ count, base, repeats, now, mode, onToggle, onPick, 
   const order = stripOrder(base, count);
   return (
     <div class={"strip sheet-strip" + (runs.length || picking ? " has-runs" : "") + (picksRuns ? " picks-runs" : "")} ref={strip}
-      role="group" aria-label="the sheet's frames"
+      role="group" aria-label={t("the sheet's frames")}
       onPointerMove={(e) => {
         if (!dragging || !(e.buttons & 1) || !strip.current) return;
         const src = nearest(strip.current, e.clientX);
@@ -218,11 +220,11 @@ export function SheetStrip({ count, base, repeats, now, mode, onToggle, onPick, 
               onClick={(e) => (e.shiftKey ? onShiftPick(src) : picksRuns ? onPick(src) : onToggle(src))}
               onContextMenu={(e) => { if (!inside) return; e.preventDefault(); onMenu(src, { x: e.clientX, y: e.clientY }); }}
               onCount={(times) => onCount(src, times)} />
-            {seam && seamAfter === src && <SeamMark seam={seam} title="the loop jumps here, back to its first frame" />}
+            {seam && seamAfter === src && <SeamMark seam={seam} title={t("the loop jumps here, back to its first frame")} />}
           </>
         );
       })}
-      {seam && seamAfter == null && <SeamMark seam={seam} title="the loop jumps here, back to the first frame" />}
+      {seam && seamAfter == null && <SeamMark seam={seam} title={t("the loop jumps here, back to the first frame")} />}
       {boxes.map((box) => {
         const run = box.run >= 0 ? runs[box.run] : null;
         return <RunBox key={box.key} box={box} run={run} on={!!run && run.from === selected} picksRuns={picksRuns}

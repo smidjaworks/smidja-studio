@@ -7,6 +7,7 @@
 import { useState } from "../../../vendor/hooks.module.js";
 import { inOrder, parseRuns, runLabel, runsText } from "./animate_model.js";
 import type { Picking, Run } from "./animate_model.js";
+import { t } from "../../../lib/i18n.js";
 
 type Commit = (runs: Run[], group: string | null) => void;
 type Change = { group?: string | null; keepDraft?: boolean };
@@ -95,7 +96,7 @@ function pickEdits(core: Core) {
       }
       if (src === picking.anchor) { core.setPicking(null); return; }
       const [from, to] = at(picking.anchor) <= at(src) ? [picking.anchor, src] : [src, picking.anchor];
-      if (core.clashes(from, to)) { core.refuse(`frames ${runLabel(from, to)} share some with another run`); return; }
+      if (core.clashes(from, to)) { core.refuse(t("frames {run} share some with another run", { run: runLabel(from, to) })); return; }
       core.make(from, to, 2);
     },
     // Escape lets go of the frames picked, then of the run chosen.
@@ -128,7 +129,7 @@ function changeEdits(core: Core) {
     // The field let go of: a draft that does not read as runs is said, then dropped.
     blur: () => {
       if (core.draft !== null && !parseRuns(core.draft, base)) {
-        core.refuse("runs are typed as frames and times, as the strip numbers them: 3-6x3, 8x2, or 4-6x0 to loop until the game says");
+        core.refuse(t("runs are typed as frames and times, as the strip numbers them: 3-6x3, 8x2, or 4-6x0 to loop until the game says"));
       }
       core.setDraft(null);
     },

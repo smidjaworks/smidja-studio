@@ -14,6 +14,7 @@ import * as api from "../api.js";
 import { keepFile } from "./pack_picture.js";
 import { A_PICTURE } from "./pack_model.js";
 import type { Joining, JoinedRow } from "./pack_model.js";
+import { t } from "../../../lib/i18n.js";
 
 // The open set's place among the rows.
 export const OWN = { own: true } as const;
@@ -85,7 +86,7 @@ export function useSheetSets(joining: RefObject<Joining>, relayout: () => void, 
   const addPicture = (kept: Kept) => {
     const rows = now().joined;
     if (rows.some((r) => r.picture === kept.picture)) {
-      showBanner.error(`${kept.picture}.png is on this sheet already`);
+      showBanner.error(t("{name}.png is on this sheet already", { name: kept.picture }));
       return;
     }
     change([...rows, { set: `picture:${kept.picture}`, picture: kept.picture, animation: "", count: 1 }]);

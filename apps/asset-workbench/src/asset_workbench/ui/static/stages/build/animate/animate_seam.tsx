@@ -5,6 +5,7 @@
 import type { JSX } from "preact";
 import * as api from "../api.js";
 import type { Seam } from "./animate_model.js";
+import { t } from "../../../lib/i18n.js";
 
 type SeamCardProps = {
   seam: Seam;
@@ -15,23 +16,26 @@ type SeamCardProps = {
   v: string;
 };
 
+// The numbers the seam's sentence says.
+const seamWords = (seam: Seam) => ({ from: seam.from + 1, to: seam.to + 1, by: seam.difference.toFixed(2), typical: seam.typical.toFixed(2) });
+
 export function SeamCard({ seam, onShow, onBoomerang, onFine, inLoop, v }: SeamCardProps): JSX.Element {
   return (
-    <div class="seam-card" role="group" aria-label="loop seam">
+    <div class="seam-card" role="group" aria-label={t("loop seam")}>
       <div class="seam-pair">
-        <img src={api.animate.thumbUrl(seam.from, 96, v)} alt={"frame " + (seam.from + 1)} />
+        <img src={api.animate.thumbUrl(seam.from, 96, v)} alt={t("frame {n}", { n: seam.from + 1 })} />
         <span aria-hidden="true">→</span>
-        <img src={api.animate.thumbUrl(seam.to, 96, v)} alt={"frame " + (seam.to + 1)} />
+        <img src={api.animate.thumbUrl(seam.to, 96, v)} alt={t("frame {n}", { n: seam.to + 1 })} />
       </div>
       <div class="seam-text">
-        <b>the loop jumps where it starts again</b>
-        <span>frame {seam.from + 1} to {seam.to + 1} differs by {seam.difference.toFixed(2)}; a typical step
-          is {seam.typical.toFixed(2)}. Frame {seam.from + 1} may be a frame too many (take it out of the
-          {" "}{inLoop ? "loop" : "animation"}){inLoop ? "." : ", or the cycle may need to play there and back."}</span>
+        <b>{t("the loop jumps where it starts again")}</b>
+        <span>{inLoop
+          ? t("frame {from} to {to} differs by {by}; a typical step is {typical}. Frame {from} may be a frame too many (take it out of the loop).", seamWords(seam))
+          : t("frame {from} to {to} differs by {by}; a typical step is {typical}. Frame {from} may be a frame too many (take it out of the animation), or the cycle may need to play there and back.", seamWords(seam))}</span>
       </div>
-      <button class="btn tonal" onClick={onShow}>show the seam</button>
-      {!inLoop && <button class="btn tonal" onClick={onBoomerang}>play there and back</button>}
-      <button class="btn text" onClick={onFine}>it is fine</button>
+      <button class="btn tonal" onClick={onShow}>{t("show the seam")}</button>
+      {!inLoop && <button class="btn tonal" onClick={onBoomerang}>{t("play there and back")}</button>}
+      <button class="btn text" onClick={onFine}>{t("it is fine")}</button>
     </div>
   );
 }

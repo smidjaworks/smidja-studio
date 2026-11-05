@@ -15,6 +15,7 @@ import { useLoopPlayer } from "./animate_play.js";
 import { useRuns } from "./animate_runs.js";
 import { FILE, FILE_KEY, baseOf, byPosition, isWhole, opened, payload, pickFile, runsAt, stripOrder } from "./animate_model.js";
 import type { AnimKnobs, AnimRow, Draft, Plan, Repeats, Run, SheetState } from "./animate_model.js";
+import { t } from "../../../lib/i18n.js";
 
 // What undo steps back to.
 type Snapshot = { knobs: AnimKnobs; repeats: Repeats; runs: Run[]; fine: Set<string>; name: string; dirty: boolean };
@@ -129,7 +130,7 @@ export function useFrameEdits(d: AnimDraft) {
   const count = d.sheet.count;
   // The animation made of `now` (sheet frames, in the order they play).
   const reframe = (now: number[]) => {
-    if (!now.length) { showBanner.error("an animation plays at least one frame"); return; }
+    if (!now.length) { showBanner.error(t("an animation plays at least one frame")); return; }
     history.record(before());
     changed();
     const next = { ...knobs, frames: isWhole(now, count) ? [] : now };

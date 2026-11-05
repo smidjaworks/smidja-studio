@@ -17,6 +17,7 @@ import { useEffect, useRef, useState } from "../../../vendor/hooks.module.js";
 import { usePref } from "../../../lib/prefs.js";
 import { Segmented } from "../../../ui/toggles.js";
 import * as api from "../api.js";
+import { t, tw, w } from "../../../lib/i18n.js";
 
 type Run = { from: number; to: number; times: number };
 type Plan = { order: number[]; effective: number[]; passes?: ([number, number] | null)[] };
@@ -24,7 +25,7 @@ type Plan = { order: number[]; effective: number[]; passes?: ([number, number] |
 // null). Positions inclusive.
 type Stretch = { run: number | null; pass: number | null; from: number; to: number };
 
-const VIEWS: [string, string][] = [["timeline", "timeline"], ["pictures", "pictures"]];
+const VIEWS: [string, string][] = [["timeline", w("timeline")], ["pictures", w("pictures")]];
 const runLabel = (run: Run) => {
   const frames = run.from === run.to ? `${run.from + 1}` : `${run.from + 1} – ${run.to + 1}`;
   return run.times === 0 ? `${frames} until` : `${frames} ×${run.times}`;
@@ -90,14 +91,14 @@ export function PlayedSequence({ plan, runs, selected, picking, base, mode, posi
   };
 
   return (
-    <div class="seq" role="group" aria-label="what plays">
+    <div class="seq" role="group" aria-label={t("what plays")}>
       <div class="seq-head">
-        <span class="seq-title">what plays</span>
-        <Segmented label="what plays, drawn as" value={view} onChange={setView} options={VIEWS} />
+        <span class="seq-title">{t("what plays")}</span>
+        <Segmented label={t("what plays, drawn as")} value={view} onChange={setView} options={VIEWS.map(([id, label]) => [id, tw(label)])} />
         <span class="grow"></span>
-        <span class="seq-caption" aria-label={`played: ${order.map((f) => f + 1).join(" ")}`}>
+        <span class="seq-caption" aria-label={t("played: {order}", { order: order.map((f) => f + 1).join(" ") })}>
           {order.map((f, p) => <Fragment key={p}>{p ? " " : ""}<span class={(passes[p] ? "run" : "") + (p === now ? " now" : "")}>{f + 1}</span></Fragment>)}
-          <span class="seq-sum"> · {order.length} played · {total} ms</span>
+          <span class="seq-sum"> · {t("{played} played · {ms} ms", { played: order.length, ms: total })}</span>
         </span>
       </div>
       {view === "timeline"
@@ -195,8 +196,8 @@ function Timeline(props: TimelineProps): JSX.Element {
             {runs[l.run] ? runLabel(runs[l.run]) : ""}</span>
         ))}
       </div>
-      <div class="seq-bar" ref={scrub.bar} role="slider" tabindex={0} aria-label="where it plays" aria-valuemin={1}
-        aria-valuemax={order.length} aria-valuenow={now + 1} aria-valuetext={`${now + 1} of ${order.length}, frame ${order[now] + 1}`}
+      <div class="seq-bar" ref={scrub.bar} role="slider" tabindex={0} aria-label={t("where it plays")} aria-valuemin={1}
+        aria-valuemax={order.length} aria-valuenow={now + 1} aria-valuetext={t("{at} of {count}, frame {n}", { at: now + 1, count: order.length, n: order[now] + 1 })}
         onKeyDown={scrub.onKeyDown} onPointerDown={scrub.onPointerDown} onPointerMove={scrub.onPointerMove}
         onPointerUp={() => scrub.setScrubbing(false)} onPointerLeave={() => scrub.setPeek(null)}>
         {parts.flatMap((part) => Array.from({ length: part.to - part.from + 1 }, (_, k) => <Segment key={part.from + k} part={part} k={k} props={props} />))}
@@ -204,7 +205,7 @@ function Timeline(props: TimelineProps): JSX.Element {
         {peek && (
           <span class="seq-peek" style={`left: ${peek.x}px`} aria-hidden="true">
             <img src={api.animate.thumbUrl(order[peek.p], 96, v)} alt="" />
-            <span>frame {order[peek.p] + 1} · {durations[peek.p]} ms</span>
+            <span>{t("frame {n} · {ms} ms", { n: order[peek.p] + 1, ms: durations[peek.p] })}</span>
           </span>
         )}
       </div>
@@ -229,7 +230,7 @@ function Pictures({ order, parts, runs, now, chosen, pickedFrames, hit, v }: Sha
   const pic = (p: number, inRun = false) => (
     <button type="button" key={p} class={"seq-pic" + (p === now ? " now" : "")
         + (pickedFrames && !inRun && pickedFrames.has(order[p]) ? " picking" : "")}
-      title={`${p + 1}: frame ${order[p] + 1}`} aria-label={`played ${p + 1}, frame ${order[p] + 1}`}
+      title={t("{at}: frame {n}", { at: p + 1, n: order[p] + 1 })} aria-label={t("played {at}, frame {n}", { at: p + 1, n: order[p] + 1 })}
       aria-current={p === now ? "true" : undefined} onClick={() => hit(p)}>
       <img loading="lazy" draggable={false} alt="" src={api.animate.thumbUrl(order[p], 96, v)} />
       <span class="mono">{p + 1} · {order[p] + 1}</span>

@@ -8,6 +8,7 @@ import * as api from "../api.js";
 import { TIMING, byPosition, payload, pickFile, runsAt } from "./animate_model.js";
 import type { SheetAnimation } from "./animate_model.js";
 import type { AnimDraft } from "./animate_draft.js";
+import { t } from "../../../lib/i18n.js";
 
 type Handlers = {
   onStored: (animations: SheetAnimation[], name: string) => void;
@@ -28,7 +29,7 @@ export function useEditorActions(d: AnimDraft, { onStored, onRemoved }: Handlers
         const data = await api.animate.save({ name: d.name.trim(), previous: item ? item.name : null, knobs: timing() });
         d.setDirty(false);
         d.live.current!.dirty = false;
-        showBanner(`"${data.name}" saved on ${folderName(data.sheet)}`);
+        showBanner(t("\"{name}\" saved on {sheet}", { name: data.name, sheet: folderName(data.sheet) }));
         onStored(data.animations, data.name!); // a save always answers the name (the schema's AnimationsStored is remove's too)
       } catch (error) {
         showBanner.error(error as Error);
@@ -39,15 +40,15 @@ export function useEditorActions(d: AnimDraft, { onStored, onRemoved }: Handlers
       try {
         // The timing comes from the atlas; the defaults only fill the fields the server reads.
         const data = await api.animate.export({ name: item.name, knobs: payload({ ...TIMING, ...pickFile(knobs) }) });
-        showBanner.done(`written to ${data.output}` + (data.note ? ` (${data.note})` : ""));
+        showBanner.done(t("written to {file}", { file: data.output }) + (data.note ? ` (${data.note})` : ""));
       } catch (error) {
         showBanner.error(error as Error);
       }
     },
     remove: async () => {
       if (!item) return;
-      const yes = await api.askFirst({ title: `remove “${item.name}” from the sheet?`,
-        body: "The animation's frames and timing are taken out of the sheet; the frames themselves stay.", action: "remove" });
+      const yes = await api.askFirst({ title: t("remove “{name}” from the sheet?", { name: item.name }),
+        body: t("The animation's frames and timing are taken out of the sheet; the frames themselves stay."), action: t("remove") });
       if (!yes) return;
       try {
         const data = await api.animate.remove({ name: item.name });

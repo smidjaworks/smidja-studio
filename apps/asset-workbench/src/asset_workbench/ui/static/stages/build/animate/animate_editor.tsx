@@ -17,6 +17,7 @@ import { useDraft, useFrameEdits } from "./animate_draft.js";
 import { useEditorActions } from "./animate_actions.js";
 import { runsText } from "./animate_model.js";
 import type { AnimRow, Draft, Plan, SheetAnimation, SheetState } from "./animate_model.js";
+import { t } from "../../../lib/i18n.js";
 
 type AnimationEditorProps = {
   sheet: SheetState;
@@ -31,9 +32,11 @@ type AnimationEditorProps = {
 // What plays, said in the head: the parts of one kept in parts, else its time and its loop.
 function planSummary(plan: Plan | null, loop: number | string): string {
   if (!plan) return "";
-  if (plan.parts) return `${plan.played} played · start ${plan.parts.start} · loop ${plan.parts.loop} · end ${plan.parts.end}`;
-  const loops = Number(loop) === 0 ? "loops forever" : `plays ${loop}×`;
-  return `${plan.played} played · ${plan.total_ms} ms · ${loops}`;
+  if (plan.parts) {
+    return t("{played} played · start {start} · loop {loop} · end {end}", { played: plan.played, ...plan.parts });
+  }
+  const loops = Number(loop) === 0 ? t("loops forever") : t("plays {n}×", { n: loop });
+  return t("{played} played · {ms} ms · {loops}", { played: plan.played, ms: plan.total_ms, loops });
 }
 
 // The loop's seam when it jumps and has not been waved through, and its key among those that were.
@@ -132,7 +135,7 @@ function EditorFoot({ editor }: { editor: Editor }): JSX.Element {
         : null}
       <PreviewFile knobs={knobs} set={draft.set} item={item} dirty={draft.dirty} onWrite={actions.writeFile} />
       {item && <div class="anim-foot">
-        <button class="btn text danger" onClick={actions.remove}>remove "{item.name}" from the sheet…</button>
+        <button class="btn text danger" onClick={actions.remove}>{t("remove \"{name}\" from the sheet…", { name: item.name })}</button>
       </div>}
     </>
   );

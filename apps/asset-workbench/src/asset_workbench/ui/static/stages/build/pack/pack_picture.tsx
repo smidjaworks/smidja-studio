@@ -11,6 +11,7 @@ import { useBanner } from "../../../ui/banner.js";
 import { PicturePicker, rememberPicture } from "../../../shared/picturepicker.js";
 import { isSendable, sourceOf } from "../../../shared/sources.js";
 import * as api from "../api.js";
+import { t } from "../../../lib/i18n.js";
 
 // What the server answers once it keeps a picture.
 export type KeptPicture = { picture: string; width: number; height: number };
@@ -50,7 +51,7 @@ export function SheetPictureDialog({ onKept, onClose }: SheetPictureDialogProps)
       setBusy(false);
     }
   };
-  const title = "a picture on the sheet";
+  const title = t("a picture on the sheet");
   return (
     <Dialog size="large" className="pack-picture" label={title} locked={busy} onClose={onClose}>
       <DialogHeader title={title} disabled={busy} onClose={onClose} />
@@ -58,11 +59,11 @@ export function SheetPictureDialog({ onKept, onClose }: SheetPictureDialogProps)
         <PicturePicker picked={picked} onPick={setPicked} onUse={(p: Choice) => { setPicked(p); keep(p); }} />
       </div>
       <div class="dialog-footer">
-        <span class="hint">one cell on the sheet, and an animation of one frame named after it</span>
+        <span class="hint">{t("one cell on the sheet, and an animation of one frame named after it")}</span>
         <span class="grow"></span>
-        <button type="button" class="btn text" disabled={busy} onClick={onClose}>cancel</button>
+        <button type="button" class="btn text" disabled={busy} onClick={onClose}>{t("cancel")}</button>
         <button type="button" class="btn filled" disabled={!picked || busy} onClick={() => keep(picked)}>
-          {busy ? "keeping it…" : "put it on the sheet"}</button>
+          {busy ? t("keeping it…") : t("put it on the sheet")}</button>
       </div>
     </Dialog>
   );

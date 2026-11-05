@@ -3,6 +3,8 @@
 // be for, the cell sizes the frames suggest and the grid drawn over the preview. pack.tsx and its
 // parts (pack_*.tsx) draw from it; the clip lane reuses DEFAULTS and payload.
 
+import { t, w } from "../../../lib/i18n.js";
+
 export const DEFAULTS = {
   mode: "grid",
   columns: "" as number | string,
@@ -27,9 +29,9 @@ export type SetKnob = <N extends keyof PackKnobs>(name: N, value: PackKnobs[N]) 
 
 // What each engine export writes beside the sheet, as pack-sprites names it.
 export const ENGINES: [string, string, string, string][] = [
-  ["godot", "Godot", ".tres", "a Godot 4 SpriteFrames: AtlasTexture regions of the sheet, one entry per animation"],
-  ["aseprite", "Aseprite", ".aseprite.json", "Aseprite's JSON export, which most engine loaders read; one tag per animation"],
-  ["unity", "Unity", ".png.meta", "Unity's importer settings: the sheet as named sprites"],
+  ["godot", "Godot", ".tres", w("a Godot 4 SpriteFrames: AtlasTexture regions of the sheet, one entry per animation")],
+  ["aseprite", "Aseprite", ".aseprite.json", w("Aseprite's JSON export, which most engine loaders read; one tag per animation")],
+  ["unity", "Unity", ".png.meta", w("Unity's importer settings: the sheet as named sprites")],
 ];
 
 // A set's tint on the sheet preview and its row, by its place on the sheet (the open set's
@@ -91,15 +93,15 @@ const pow2 = (n: number) => 2 ** Math.ceil(Math.log2(Math.max(1, n)));
 const up8 = (n: number) => Math.ceil(n / 8) * 8;
 export type CellSize = { value: string; label: string; detail: string };
 export function cellSizes(frames: LayoutFrame[] | null | undefined): CellSize[] {
-  if (!frames || !frames.length) return [{ value: "", label: "the frames' size", detail: "the largest frame's canvas" }];
+  if (!frames || !frames.length) return [{ value: "", label: t("the frames' size"), detail: t("the largest frame's canvas") }];
   const w = Math.max(...frames.map((f) => f.source.w));
   const h = Math.max(...frames.map((f) => f.source.h));
   const s = Math.max(w, h);
   const sizes: [string | null, number, number, string, string][] = [
-    ["", w, h, "the frames", "the largest frame's canvas; nothing to spare"],
-    [null, s, s, "square", "the longer side both ways"],
-    [null, pow2(w), pow2(h), "power of two", "for engines and GPUs that want 2ⁿ"],
-    [null, up8(w * 1.2), up8(h * 1.2), "with room", "a fifth more, for frames that grow later"],
+    ["", w, h, t("the frames"), t("the largest frame's canvas; nothing to spare")],
+    [null, s, s, t("square"), t("the longer side both ways")],
+    [null, pow2(w), pow2(h), t("power of two"), t("for engines and GPUs that want 2ⁿ")],
+    [null, up8(w * 1.2), up8(h * 1.2), t("with room"), t("a fifth more, for frames that grow later")],
   ];
   const seen = new Set<string>();
   return sizes.filter(([, a, b]) => !seen.has(`${a}x${b}`) && seen.add(`${a}x${b}`))
