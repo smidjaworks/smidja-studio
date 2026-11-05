@@ -4,8 +4,9 @@
 import type { JSX } from "preact";
 import { useFileDrop } from "../lib/hooks.js";
 import { SourcePicture as Shown, keptWord } from "../shared/kept_sources.js";
-import { pad, plural } from "../lib/format.js";
+import { pad } from "../lib/format.js";
 import type { Prompt, Slot, SlotPicture } from "./generate_sources.js";
+import { t, tn } from "../lib/i18n.js";
 
 type Many = Slot["many"];
 
@@ -13,7 +14,7 @@ export const padded = (index: number): string => pad(index + 1);
 
 export function Thumb({ image, text }: { image: SlotPicture | null; text?: string }): JSX.Element {
   return <div class={"source-thumb" + (image ? " has" : "")}>
-    {image ? <Shown image={image} w={128} /> : text || "none"}
+    {image ? <Shown image={image} w={128} /> : text || t("none")}
   </div>;
 }
 
@@ -27,17 +28,17 @@ export function SourceDetail({ index, prompt, image, isAsWritten }: SourceDetail
   const base = prompt.source && prompt.source.prompt;
   const isOwn = isAsWritten || (!image && !!base);
   if (!image && !base) return null;
-  return <section class="source-detail" aria-label="the selected prompt's picture">
+  return <section class="source-detail" aria-label={t("the selected prompt's picture")}>
     {image && <Shown image={image} w={260} />}
     <div class="source-detail-text">
-      <span class="source-detail-head">prompt {padded(index)}{prompt.label ? " · " + prompt.label : ""}</span>
+      <span class="source-detail-head">{t("prompt {n}", { n: padded(index) })}{prompt.label ? " · " + prompt.label : ""}</span>
       <p class="source-detail-prompt">{prompt.prompt}</p>
       {image && image.kept
-        ? <><span class="source-detail-head">picture</span>
-            <p class="source-detail-base source-kept-text">{keptWord(image)} · {image.label} (no prompt of its own)</p></>
-        : <><span class="source-detail-head">{isOwn ? "written from" : "picture's prompt"}{isOwn && image && base !== image.prompt
-            ? <> <span class="source-detail-edited">· edited on the prompts step</span></> : ""}</span>
-          <p class="source-detail-base" aria-label={isOwn ? "written from" : "picture's prompt"}>{isOwn ? base : image?.prompt}</p></>}
+        ? <><span class="source-detail-head">{t("picture")}</span>
+            <p class="source-detail-base source-kept-text">{keptWord(image)} · {image.label} {t("(no prompt of its own)")}</p></>
+        : <><span class="source-detail-head">{isOwn ? t("written from") : t("picture's prompt")}{isOwn && image && base !== image.prompt
+            ? <> <span class="source-detail-edited">{t("· edited on the prompts step")}</span></> : ""}</span>
+          <p class="source-detail-base" aria-label={isOwn ? t("written from") : t("picture's prompt")}>{isOwn ? base : image?.prompt}</p></>}
     </div>
   </section>;
 }
@@ -70,8 +71,8 @@ export function placeOn(many: Many, count: number, start: number, ids: string[])
 export type PlacedNote = { text: string; before: Many };
 
 export const placedText = (rows: number[], left: number): string =>
-  `${plural(rows.length, "picture")} from disk put on ${rows.length === 1 ? "prompt" : "prompts"} `
-  + rows.map(padded).join(", ") + (left > 0 ? ` · ${left} more than the empty rows, not used` : "");
+  tn(rows.length, "{n} picture from disk put on prompt {list}", "{n} pictures from disk put on prompts {list}", { list: rows.map(padded).join(", ") })
+  + (left > 0 ? " · " + t("{n} more than the empty rows, not used", { n: left }) : "");
 
 type FilmRowProps = {
   index: number; prompt: Prompt; image: SlotPicture | null; isOn: boolean; disabled: boolean; isAsWritten: boolean;
@@ -82,14 +83,15 @@ type FilmRowProps = {
 // several, on the empty rows after it).
 export function FilmRow({ index, prompt, image, isOn, disabled, isAsWritten, onSelect, onFiles }: FilmRowProps): JSX.Element {
   const [isOver, drop] = useFileDrop(onFiles, disabled);
-  const state = image ? (isAsWritten ? "from prompt" : image.kept ? keptWord(image) : "chosen") : isOn ? "choosing…" : "needs an image";
+  const state = image ? (isAsWritten ? t("from prompt") : image.kept ? keptWord(image) : t("chosen")) : isOn ? t("choosing…") : t("needs an image");
   return <li {...drop}>
     <button type="button" class={"source-row pick" + (isOn ? " on" : "") + (isOver ? " over" : "")} aria-pressed={isOn}
-      disabled={disabled} onClick={onSelect}
-      aria-label={`prompt ${index + 1}: ${prompt.label || prompt.prompt}, ${image ? "has an image" : "needs an image"}`}>
+      disabled={disabled} onClick={onSelect} data-needs={image ? undefined : ""}
+      aria-label={image ? t("prompt {n}: {text}, has an image", { n: index + 1, text: prompt.label || prompt.prompt })
+        : t("prompt {n}: {text}, needs an image", { n: index + 1, text: prompt.label || prompt.prompt })}>
       <span class="source-n">{padded(index)}</span>
-      <Thumb image={image} text={isOver ? "drop" : isOn ? "…" : "none"} />
-      <span class="source-text" title={prompt.prompt}>{isOver ? `drop to put on prompt ${padded(index)}` : prompt.label || prompt.prompt}</span>
+      <Thumb image={image} text={isOver ? t("drop") : isOn ? "…" : t("none")} />
+      <span class="source-text" title={prompt.prompt}>{isOver ? t("drop to put on prompt {n}", { n: padded(index) }) : prompt.label || prompt.prompt}</span>
       <span class={"source-state " + (image ? (image.kept && !isAsWritten ? "kept" : "ok") : "warn")}>{state}</span>
     </button>
   </li>;

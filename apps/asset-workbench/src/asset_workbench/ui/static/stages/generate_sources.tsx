@@ -114,18 +114,18 @@ type OneRowProps = { label: string; one: SlotPicture | null; disabled: boolean; 
 function OneRow({ label, one, disabled, field, onChoose, onToGallery }: OneRowProps): JSX.Element {
   const [isOver, drop] = useFileDrop(field.takeOne, disabled);
   return <div class={"source-row source-drop" + (isOver ? " over" : "")} {...drop}
-    aria-label={label + ": drop or paste a picture here"}>
-    <Thumb image={one} text={isOver ? "drop" : "none"} />
+    aria-label={t("{name}: drop or paste a picture here", { name: label })}>
+    <Thumb image={one} text={isOver ? t("drop") : t("none")} />
     <button class="btn tonal" disabled={disabled} onClick={onChoose}>
-      {one ? "change" : "choose from assets"}</button>
+      {one ? t("change") : t("choose from assets")}</button>
     {one && one.kept
       ? <span class="source-own">
-          <span class="source-kept" aria-label="where the picture is from">{keptWord(one)} · {one.label}</span>
+          <span class="source-kept" aria-label={t("where the picture is from")}>{keptWord(one)} · {one.label}</span>
           {/* a picture with `kept` set is one kept from disk or the library */}
-          <button type="button" class="btn text small" disabled={disabled} onClick={() => onToGallery(one as KeptPicture)}>add to assets</button></span>
+          <button type="button" class="btn text small" disabled={disabled} onClick={() => onToGallery(one as KeptPicture)}>{t("add to assets")}</button></span>
       : one && <span class="source-own" title={one.prompt}>
-          <span class="source-detail-head">picture's prompt</span>
-          <span class="source-own-text" aria-label="picture's prompt">{one.prompt}</span></span>}
+          <span class="source-detail-head">{t("picture's prompt")}</span>
+          <span class="source-own-text" aria-label={t("picture's prompt")}>{one.prompt}</span></span>}
   </div>;
 }
 
@@ -138,7 +138,7 @@ function Filmstrip({ prompts, images, imageOf, disabled, onChoose, onMany, many,
   const { at, note } = field;
   const [isOver, drop] = useFileDrop((files) => field.takeRows(at, files), disabled);
   return <div class="filmstrip">
-    <ul class="source-list" aria-label="prompts">
+    <ul class="source-list" aria-label={t("prompts")}>
       {prompts.map((prompt, index) => <FilmRow key={index} index={index} prompt={prompt} image={imageOf(many[index])}
         isOn={index === at} disabled={disabled} isAsWritten={isAsWritten(index)}
         onSelect={() => field.setSelected(index)} onFiles={(files) => field.takeRows(index, files)} />)}
@@ -146,16 +146,16 @@ function Filmstrip({ prompts, images, imageOf, disabled, onChoose, onMany, many,
     <div class={"filmstrip-side source-drop" + (isOver ? " over" : "")} {...drop}>
       <div class="source-choose">
         <button class="btn tonal" disabled={disabled || !prompts[at]} onClick={() => onChoose(at, field.assign)}>
-          {many[at] ? "change" : "choose"} prompt {padded(at)}'s picture…</button>
-        <span class="source-hint">or drop or paste pictures from disk</span>
+          {many[at] ? t("change prompt {n}'s picture…", { n: padded(at) }) : t("choose prompt {n}'s picture…", { n: padded(at) })}</button>
+        <span class="source-hint">{t("or drop or paste pictures from disk")}</span>
       </div>
       {prompts[at] && <SourceDetail index={at} prompt={prompts[at]} image={imageOf(many[at])} isAsWritten={isAsWritten(at)} />}
       {note && <div class="source-note" role="status">{note.text}
-        <button type="button" class="btn text small" onClick={() => { onMany(note.before); field.setNote(null); }}>undo</button></div>}
+        <button type="button" class="btn text small" onClick={() => { onMany(note.before); field.setNote(null); }}>{t("undo")}</button></div>}
       <div class="source-tools">
-        <button class="btn tonal small" disabled={disabled} onClick={field.fillRest}>fill the rest with this one</button>
-        <button class="btn tonal small" disabled={disabled || !images.length} onClick={field.cycle}>cycle through the renders</button>
-        <button class="btn text small" disabled={disabled} onClick={() => onMany({})}>clear all</button>
+        <button class="btn tonal small" disabled={disabled} onClick={field.fillRest}>{t("fill the rest with this one")}</button>
+        <button class="btn tonal small" disabled={disabled || !images.length} onClick={field.cycle}>{t("cycle through the renders")}</button>
+        <button class="btn text small" disabled={disabled} onClick={() => onMany({})}>{t("clear all")}</button>
       </div>
     </div>
   </div>;
@@ -177,10 +177,10 @@ export function SourceField(props: SourceFieldProps): JSX.Element {
   const filled = fromPrompts ? prompts.filter((_, i) => isAsWritten(i)).length : 0;
   return <div class={"source-field" + (warn ? " warn" : "")} data-node={source.node}>
     <div class="source-head">
-      <span class="source-label">{label}{warn && <span class="source-needed"> · needed to render</span>}</span>
-      {filled > 0 && <span class="source-from" title="the pictures the clip prompts were written from">filled from prompts · {filled} of {prompts.length}</span>}
-      <ChipGroup className="handoff-choices" label={label + ": which images"} value={field.isEach ? "each" : "all"}
-        onChange={onMode} disabled={disabled} options={[["all", "same for every prompt"], ["each", "one per prompt"]]} />
+      <span class="source-label">{label}{warn && <span class="source-needed"> {t("· needed to render")}</span>}</span>
+      {filled > 0 && <span class="source-from" title={t("the pictures the clip prompts were written from")}>{t("filled from prompts · {n} of {count}", { n: filled, count: prompts.length })}</span>}
+      <ChipGroup className="handoff-choices" label={t("{name}: which images", { name: label })} value={field.isEach ? "each" : "all"}
+        onChange={onMode} disabled={disabled} options={[["all", t("same for every prompt")], ["each", t("one per prompt")]]} />
       {onTakeOut && <><span class="grow"></span>
         <button type="button" class="btn text small" disabled={disabled} onClick={onTakeOut}>{t("take out")}</button></>}
     </div>

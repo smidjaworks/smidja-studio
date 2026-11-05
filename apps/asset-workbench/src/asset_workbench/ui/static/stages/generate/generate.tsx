@@ -16,7 +16,6 @@ import { useFolds } from "../../ui/fold_section.js";
 import { EmptyState } from "../../ui/empty.js";
 import { IconComfy } from "../../ui/icons.js";
 import { UNITS } from "../../shared/pipeline_kind.js";
-import { plural } from "../../lib/format.js";
 import { usePipelineShape } from "../clip_sources.js";
 import { RenderBar } from "../generate_bar.js";
 import { paletteBlocker } from "../generate_palette.js";
@@ -31,6 +30,7 @@ import { isRefsOn, useRenderCalls } from "./use_render_calls.js";
 import { useRenderLine, useRun } from "./use_run.js";
 import { useParams, useSettings } from "./use_settings.js";
 import { useSources } from "./use_sources.js";
+import { t, tn } from "../../lib/i18n.js";
 
 type Tabs = Answer<"getGenerateTabs">;
 
@@ -46,7 +46,7 @@ function focusBlocker(isPaletteBlock: boolean, node: string | null, openPalette:
   }
   const root = node != null && document.querySelector(`.source-field[data-node="${CSS.escape(String(node))}"]`);
   if (!root) return;
-  const target = root.querySelector<HTMLElement>('.source-row.pick[aria-label$="needs an image"]')
+  const target = root.querySelector<HTMLElement>(".source-row.pick[data-needs]")
     || root.querySelector<HTMLElement>(".source-choose .btn, .source-row .btn");
   root.scrollIntoView({ block: "center" });
   if (target) target.focus({ preventScroll: true });
@@ -83,7 +83,7 @@ function Bar({ stage }: { stage: Stage }): JSX.Element {
   const { settings, run, line, calls, preset } = stage;
   const { knobs, length } = settings;
   const each = knobs && settings.isAudio ? trackEach(knobs.track, settings.knobValues.track || {})
-    : length && length.seconds ? `≈ ${Number(length.seconds.toFixed(1))} s each` : "";
+    : length && length.seconds ? t("≈ {n} s each", { n: Number(length.seconds.toFixed(1)) }) : "";
   const isBlockerShown = stage.isSlotsBlock || !!stage.paletteBlock;
   return <RenderBar prompts={run.prompts.length} per={Math.max(1, parseInt(String(settings.perPrompt), 10) || 1)}
     seconds={averageSeconds(run.images)} blocker={stage.blocker} unit={UNITS[settings.kind]} each={each}
@@ -100,7 +100,7 @@ function Form({ stage, pipeline, goPipeline }: { stage: Stage; pipeline: string;
       images={run.images} blocking={stage.blocking} missing={stage.missing} unit={unit} goPipeline={goPipeline} />
     <RenderFolds pipeline={pipeline} settings={settings} params={stage.params} hasPaletteSlot={sources.hasPaletteSlot} images={run.images}
       fold={stage.folds.fold} sweepAxes={stage.sweepAxes} onSweepAxes={stage.setSweepAxes}
-      renders={run.prompts.length * Number(settings.perPrompt || 1)} unit={unit[1]} isBlocked={!!stage.blocker}
+      renders={run.prompts.length * Number(settings.perPrompt || 1)} unit={unit} isBlocked={!!stage.blocker}
       skipped={stage.calls.skipped} onSweep={stage.calls.sweep} />
   </>;
 }
@@ -121,13 +121,13 @@ export function GenerateStage({ pipeline, tab = "1", tabs, workflows = [], onTab
   const { run, preset, line } = stage;
   return <div class="stage">
     <div class="stage-head">
-      <span class="stage-title">render the prompts</span>
-      <span class="hint">{plural(run.prompts.length, "prompt")} ready{preset ? " · " + preset.name : ""}</span>
+      <span class="stage-title">{t("render the prompts")}</span>
+      <span class="hint">{tn(run.prompts.length, "{n} prompt ready", "{n} prompts ready")}{preset ? " · " + preset.name : ""}</span>
     </div>
     <div class="stage-body">
       <StaleNote rr={run.rr} />
       {!pipeline
-        ? <EmptyState icon={IconComfy} title="no pipeline chosen">Choose one in the pipeline step first.</EmptyState>
+        ? <EmptyState icon={IconComfy} title={t("no pipeline chosen")}>{t("Choose one in the pipeline step first.")}</EmptyState>
         : <Form stage={stage} pipeline={pipeline} goPipeline={goPipeline} />}
     </div>
     <LineView line={line} run={run} tabs={tabs} workflows={workflows} onTab={onTab} />

@@ -11,7 +11,7 @@ import { IconPlus, IconX } from "../ui/icons.js";
 import { ImagePicker } from "../shared/imagepicker.js";
 import { useBanner } from "../ui/banner.js";
 import * as api from "../lib/api.js";
-import { plural } from "../lib/format.js";
+import { t, tn } from "../lib/i18n.js";
 
 // The palette as the step holds it: whether it is on, its colours, and where they go.
 export type Palette = { on: boolean; colors: string[]; prompt: boolean; picture: boolean; snap: boolean };
@@ -39,19 +39,19 @@ export function paletteBody(palette: Palette, hasSlot: boolean): Schema<"Palette
 // Why a render cannot start for the palette, or null: a pipeline with a palette slot needs the strip.
 export function paletteBlocker(palette: Palette, hasSlot: boolean): string | null {
   if (!hasSlot) return null;
-  if (!palette.on || palette.colors.length === 0) return "this pipeline has a palette picture slot: turn the palette on and add colours";
-  if (!palette.picture) return "this pipeline has a palette picture slot: turn on 'send it as a picture'";
+  if (!palette.on || palette.colors.length === 0) return t("this pipeline has a palette picture slot: turn the palette on and add colours");
+  if (!palette.picture) return t("this pipeline has a palette picture slot: turn on 'send it as a picture'");
   return null;
 }
 
 // The palette fold's one line: "off", or how many colours and where they go. `changed` is whether
 // a render comes out any different for it.
 export function paletteSummary(palette: Palette, hasSlot: boolean): { summary: string; changed: boolean } {
-  if (!palette.on) return { summary: "off", changed: false };
-  if (palette.colors.length === 0) return { summary: "on · no colours yet", changed: false };
-  const where = [palette.prompt && "in the prompt", palette.picture && hasSlot && "as a picture", palette.snap && "snapped"].filter(Boolean);
+  if (!palette.on) return { summary: t("off"), changed: false };
+  if (palette.colors.length === 0) return { summary: t("on · no colours yet"), changed: false };
+  const where = [palette.prompt && t("in the prompt"), palette.picture && hasSlot && t("as a picture"), palette.snap && t("snapped")].filter(Boolean);
   return {
-    summary: plural(palette.colors.length, "colour") + " · " + (where.length ? where.join(", ") : "going nowhere"),
+    summary: tn(palette.colors.length, "{n} colour", "{n} colours") + " · " + (where.length ? where.join(", ") : t("going nowhere")),
     changed: where.length > 0,
   };
 }
@@ -68,18 +68,18 @@ function Colours({ value, hasPictures, onSet, onChoose }: ColoursProps): JSX.Ele
   const removeColour = (at: number) => onSet({ colors: value.colors.filter((_, i) => i !== at) });
   return <div class="palette-colours">
     {value.colors.map((colour, i) => <span class="palette-colour" key={i}>
-      <ColorBox label={`colour ${i + 1}`} value={colour} onInput={(event) => setColour(i, event.currentTarget.value)}
-        palette={() => value.colors} paletteLabel="in this palette" />
-      <button type="button" class="palette-x" aria-label={`remove colour ${i + 1}`} onClick={() => removeColour(i)}>
+      <ColorBox label={t("colour {n}", { n: i + 1 })} value={colour} onInput={(event) => setColour(i, event.currentTarget.value)}
+        palette={() => value.colors} paletteLabel={t("in this palette")} />
+      <button type="button" class="palette-x" aria-label={t("remove colour {n}", { n: i + 1 })} onClick={() => removeColour(i)}>
         <IconX size="xs" /></button>
     </span>)}
-    <button type="button" class="palette-add" aria-label="add a colour" disabled={value.colors.length >= MAX_COLOURS}
+    <button type="button" class="palette-add" aria-label={t("add a colour")} disabled={value.colors.length >= MAX_COLOURS}
       onClick={addColour}><IconPlus size="md" /></button>
     <span class="palette-tools">
       <button type="button" class="btn tonal small" disabled={!hasPictures}
-        title={!hasPictures ? "no pictures in this project yet" : "take the colours from a picture"}
-        onClick={onChoose}>from an image</button>
-      {value.colors.length > 0 && <span class="hint">{plural(value.colors.length, "colour")}</span>}
+        title={!hasPictures ? t("no pictures in this project yet") : t("take the colours from a picture")}
+        onClick={onChoose}>{t("from an image")}</button>
+      {value.colors.length > 0 && <span class="hint">{tn(value.colors.length, "{n} colour", "{n} colours")}</span>}
     </span>
   </div>;
 }
@@ -89,13 +89,13 @@ type WhereProps = { value: Palette; hasSlot: boolean; onSet: (change: Partial<Pa
 // Where the colours go: the prompt, the palette picture, the snap.
 function Where({ value, hasSlot, onSet }: WhereProps): JSX.Element {
   return <div class="palette-how">
-    <Check label="write it into the prompt" checked={value.prompt}
+    <Check label={t("write it into the prompt")} checked={value.prompt}
       onChange={(event) => onSet({ prompt: checkedOf(event) })} />
-    <Check label={<>send it as a picture{!hasSlot ? <> <span class="hint">(this pipeline has no picture titled “palette”)</span></> : ""}</>}
+    <Check label={<>{t("send it as a picture")}{!hasSlot ? <> <span class="hint">{t("(this pipeline has no picture titled “palette”)")}</span></> : ""}</>}
       checked={value.picture && hasSlot} disabled={!hasSlot}
       onChange={(event) => onSet({ picture: checkedOf(event) })} />
-    <Check label="snap the results to the palette" checked={value.snap}
-      title="every pixel moves to its nearest palette colour; the render as it was is kept beside it"
+    <Check label={t("snap the results to the palette")} checked={value.snap}
+      title={t("every pixel moves to its nearest palette colour; the render as it was is kept beside it")}
       onChange={(event) => onSet({ snap: checkedOf(event) })} />
   </div>;
 }
@@ -119,16 +119,16 @@ export function PalettePanel({ value, onChange, hasSlot, pictures }: PalettePane
       .catch((error) => showBanner.error(error));
   };
 
-  return <div class="palette-panel" role="group" aria-label="palette">
+  return <div class="palette-panel" role="group" aria-label={t("palette")}>
     <div class="palette-switch">
-      <Switch label="use a palette" checked={value.on} onChange={(event) => set({ on: checkedOf(event) })} />
-      <span class="hint">{value.on ? "its colours go where you choose below" : "off: renders ignore it completely"}</span>
+      <Switch label={t("use a palette")} checked={value.on} onChange={(event) => set({ on: checkedOf(event) })} />
+      <span class="hint">{value.on ? t("its colours go where you choose below") : t("off: renders ignore it completely")}</span>
     </div>
     {value.on && <>
       <Colours value={value} hasPictures={pictures.length > 0} onSet={set} onChoose={() => setChoosing(true)} />
       <Where value={value} hasSlot={hasSlot} onSet={set} />
     </>}
-    {isChoosing && <ImagePicker images={pictures} title="take the colours from" current={null}
+    {isChoosing && <ImagePicker images={pictures} title={t("take the colours from")} current={null}
       onPick={handleFromImage} onClose={() => setChoosing(false)} />}
   </div>;
 }

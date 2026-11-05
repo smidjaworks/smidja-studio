@@ -7,7 +7,7 @@
 import type { ComponentType, JSX } from "preact";
 import { IconAudio, IconFilm, IconImage, IconText } from "../ui/icons.js";
 import type { IconProps, IconSize } from "../ui/icons.js";
-import { t, tw, w } from "../lib/i18n.js";
+import { t, tn, tw, w } from "../lib/i18n.js";
 
 export type PipelineKind = "image" | "video" | "audio" | "text";
 
@@ -21,11 +21,16 @@ export const KINDS: Record<PipelineKind, KindWords> = {
   text: { icon: IconText, name: w("text"), one: w("a text pipeline"), makes: t("reads a picture, answers in words"), fromPicture: t("reads a picture, answers in words"), unit: w("answer") },
 };
 
-// The word for one and for many of what a kind makes, for counts and buttons.
-export const UNITS: Record<PipelineKind, [string, string]> = {
-  image: ["image", "images"], video: ["clip", "clips"], audio: ["track", "tracks"], text: ["answer", "answers"],
+// What a kind makes, in the page's language: one ("image"), many ("images"), a count ("3 images",
+// with the language's own plural) and the knob that sets how many a prompt makes.
+export type Unit = { one: string; many: string; count: (n: number) => string; perPrompt: string };
+export const UNITS: Record<PipelineKind, Unit> = {
+  image: { one: t("image"), many: t("images"), count: (n) => tn(n, "{n} image", "{n} images"), perPrompt: t("images per prompt") },
+  video: { one: t("clip"), many: t("clips"), count: (n) => tn(n, "{n} clip", "{n} clips"), perPrompt: t("clips per prompt") },
+  audio: { one: t("track"), many: t("tracks"), count: (n) => tn(n, "{n} track", "{n} tracks"), perPrompt: t("tracks per prompt") },
+  text: { one: t("answer"), many: t("answers"), count: (n) => tn(n, "{n} answer", "{n} answers"), perPrompt: t("answers per prompt") },
 };
-export const unitOf = (type: string | null | undefined, count: number): string => UNITS[kindOf(type)][count === 1 ? 0 : 1];
+export const unitOf = (type: string | null | undefined, count: number): string => (count === 1 ? UNITS[kindOf(type)].one : UNITS[kindOf(type)].many);
 
 // Whatever says what it is: a render's `media`, or a library entry's `kind`.
 export type MediaCarrier = { media?: string | null; kind?: string | null };

@@ -10,12 +10,12 @@ import { ImagePicker } from "../../shared/imagepicker.js";
 import { isPicture } from "../../shared/pipeline_kind.js";
 import { tagsOf } from "../../shared/filter_bar.js";
 import { IconArrowRight } from "../../ui/icons.js";
-import { plural } from "../../lib/format.js";
 import * as api from "../../lib/api.js";
 import { tabNames } from "../generate_tabs.js";
 import type { Workflow } from "../generate_tabs.js";
 import type { LineEntry, RenderLine, Run } from "./use_run.js";
 import type { Sources } from "./use_sources.js";
+import { t, tn, tx } from "../../lib/i18n.js";
 
 type Tabs = Answer<"getGenerateTabs">;
 
@@ -26,13 +26,13 @@ type AlsoInLineProps = { entries: LineEntry[]; tabs?: Tabs | null; workflows: Wo
 function AlsoInLine({ entries, tabs, workflows, onTab }: AlsoInLineProps): JSX.Element {
   const names = tabNames(tabs ? [...tabs.tabs, ...tabs.closed] : [], workflows);
   return <div class="also-line" role="status">
-    <span class="hint">also in the line</span>
+    <span class="hint">{t("also in the line")}</span>
     {entries.map((entry) => {
       const id = entry.tab || "1";
-      const name = names[id] ? names[id].name : "another tab";
+      const name = names[id] ? names[id].name : t("another tab");
       const items = entry.items || [];
       const done = items.filter((item) => item.status !== "queued" && item.status !== "running").length;
-      return <button key={entry.id} type="button" class="also-entry" title={"open " + name} onClick={() => onTab && onTab(id)}>
+      return <button key={entry.id} type="button" class="also-entry" title={t("open {name}", { name })} onClick={() => onTab && onTab(id)}>
         <b>{name}</b> · {entry.state === "running" ? `${done} / ${items.length || "?"}` : "waiting"}
       </button>;
     })}
@@ -47,7 +47,7 @@ export function LineView({ line, run, tabs, workflows, onTab }: LineViewProps): 
   return <>
     {others.length > 0 && <div class="stage-body"><AlsoInLine entries={others} tabs={tabs} workflows={workflows} onTab={onTab} /></div>}
     {run.isRemote && !job && others.every((entry) => entry.state !== "running") && <div class="stage-body"><div class="empty-line">
-      <span><b>rendering</b> in progress for this project; the result will show here when it ends</span>
+      <span>{tx("{rendering} in progress for this project; the result will show here when it ends", { rendering: <b>{t("rendering")}</b> })}</span>
     </div></div>}
     {job && <div class="stage-body">
       {/* A render's items always carry their prompt and image index; the schema leaves them open. */}
@@ -67,9 +67,9 @@ export function RunView(props: RunViewProps): JSX.Element | null {
     <ThisRun {...props} />
     {runImages.length === 0 && failed.length === 0 && images.length > 0 && <div class="stage-body">
       <div class="empty-line">
-        <span><b>{plural(images.length, "image")}</b> in this project</span>
+        <span>{tx("{images} in this project", { images: <b>{tn(images.length, "{n} image", "{n} images")}</b> })}</span>
         <span class="grow"></span>
-        <button class="btn tonal" onClick={props.goGallery}>review in assets <IconArrowRight size="md" /></button>
+        <button class="btn tonal" onClick={props.goGallery}>{t("review in assets")} <IconArrowRight size="md" /></button>
       </div>
     </div>}
   </>;
@@ -80,7 +80,7 @@ function ThisRun({ run, onRetry, onOpen, goGallery }: RunViewProps): JSX.Element
   if (runImages.length > 0 || failed.length > 0 || unfinished.length > 0) {
     return <>
       <div class="stage-head section">
-        <span class="stage-title">this run</span>
+        <span class="stage-title">{t("this run")}</span>
         <span class="grow"></span>
         <button class="btn tonal" onClick={goGallery}>review in assets <IconArrowRight size="md" /></button>
       </div>
@@ -101,9 +101,9 @@ export function SourcePickerDialog({ sources, images }: { sources: Sources; imag
   const { picking, keep, showError, chooseId } = sources;
   if (picking == null) return null;
   const slot = sources.slot(picking.node);
-  const label = sources.sources.find((source) => source.node === picking.node)?.label || "a source image";
+  const label = sources.sources.find((source) => source.node === picking.node)?.label || t("a source image");
   return <ImagePicker images={images.filter(isPicture)}
-    title={"choose " + label + (picking.index == null ? "" : " for prompt " + (picking.index + 1))}
+    title={picking.index == null ? t("choose {what}", { what: label }) : t("choose {what} for prompt {n}", { what: label, n: picking.index + 1 })}
     current={picking.index == null ? slot.one : slot.many[picking.index]}
     onPick={chooseId}
     onLibrary={(item) => keep.keepLibrary(item).then((picture) => chooseId(picture.id)).catch(showError)}

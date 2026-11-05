@@ -11,6 +11,7 @@ import { Chip } from "../ui/chip.js";
 import { Thumb, libraryRef } from "../shared/thumb.js";
 import { ImageTile } from "../shared/imagetile.js";
 import { useAnswer } from "../lib/hooks.js";
+import { t } from "../lib/i18n.js";
 
 export type Character = Schema<"Character">;
 export type CharacterUse = Schema<"CharacterUse">;
@@ -41,12 +42,12 @@ type ReferencesLineProps = { links: Link[]; picked: Set<string>; takesPictures: 
 
 function ReferencesLine({ links, picked, takesPictures, onToggle }: ReferencesLineProps): JSX.Element {
   return <div class="char-line">
-    <span class="knob-label">references</span>
+    <span class="knob-label">{t("references")}</span>
     {links.length === 0
-      ? <span class="hint">this character has no pictures in assets; add some in the catalog</span>
+      ? <span class="hint">{t("this character has no pictures in assets; add some in the catalog")}</span>
       : links.map((link, i) => <ImageTile pick mini key={link.ref} className="char-ref" on={picked.has(link.ref)}
           label={`reference ${i + 1}`} thumb={<Thumb item={libraryRef(link.ref)} w={96} />} onClick={() => onToggle(link.ref)} />)}
-    {links.length > 0 && !takesPictures && <span class="hint">this pipeline starts from no picture, so only the description is used</span>}
+    {links.length > 0 && !takesPictures && <span class="hint">{t("this pipeline starts from no picture, so only the description is used")}</span>}
   </div>;
 }
 
@@ -72,15 +73,15 @@ export function CharacterBar({ characters, value, takesPictures, onChange }: Cha
     onChange({ ...value, references: picked.has(ref) ? value.references.filter((r) => r !== ref) : [...value.references, ref] });
   const description = character ? (character.description || "").trim() : "";
 
-  return <section class="char-bar" aria-label="generate with a character">
+  return <section class="char-bar" aria-label={t("generate with a character")}>
     <div class="char-line">
-      <span class="knob-label">character</span>
-      <div class="char-pick"><SelectBox label="character" value={character ? character.id : NONE}
+      <span class="knob-label">{t("character")}</span>
+      <div class="char-pick"><SelectBox label={t("character")} value={character ? character.id : NONE}
         onChange={(event) => handleChoose(event.currentTarget.value)}
-        options={[[NONE, "none"], ...characters.map((c): Choice => [c.id, c.name])]} /></div>
+        options={[[NONE, t("none")], ...characters.map((c): Choice => [c.id, c.name])]} /></div>
       {character && value && <Chip on={value.describe} disabled={!description}
-        title={description || "this character has no description"}
-        onClick={() => onChange({ ...value, describe: !value.describe })}>add description</Chip>}
+        title={description || t("this character has no description")}
+        onClick={() => onChange({ ...value, describe: !value.describe })}>{t("add description")}</Chip>}
       {character && value && value.describe && <span class="hint char-desc" title={character.description}>{character.description}</span>}
     </div>
     {character && <ReferencesLine links={libraryLinks(character)} picked={picked} takesPictures={takesPictures} onToggle={handleToggle} />}

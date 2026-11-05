@@ -12,6 +12,7 @@ import * as api from "../lib/api.js";
 import { useAnswer } from "../lib/hooks.js";
 import { trackOverrides, trackValues } from "./generate_track.js";
 import type { Overrides, TrackValues } from "./generate_track.js";
+import { t, tn } from "../lib/i18n.js";
 
 type MediaKnobs = Schema<"MediaKnobs">;
 // A video pipeline's knobs, or a music pipeline's track alone.
@@ -133,14 +134,14 @@ type KnobsPartProps = { knobs: Knobs; values: KnobValues; disabled?: boolean; se
 function SizeKnobs({ size, values, disabled, set }: Omit<KnobsPartProps, "knobs"> & { size: AspectSize }): JSX.Element {
   const made = sizeFor(values.aspect, values.megapixels, size.multiple);
   return <>
-    <Select label="aspect ratio" value={values.aspect} disabled={disabled}
+    <Select label={t("aspect ratio")} value={values.aspect} disabled={disabled}
       options={size.aspect.options.includes(values.aspect) ? size.aspect.options : [values.aspect, ...size.aspect.options]}
       onChange={set("aspect")} />
-    <NumberField label="megapixels" min="0.05" max="4" step="0.05" value={values.megapixels} disabled={disabled}
+    <NumberField label={t("megapixels")} min="0.05" max="4" step="0.05" value={values.megapixels} disabled={disabled}
       onInput={set("megapixels")} />
     <div class="knob-readout">
       <b>{made ? `≈ ${made[0]} × ${made[1]}` : "—"}</b>
-      <span class="hint">{size.source}{size.multiple ? ` · multiple of ${size.multiple}` : ""}</span>
+      <span class="hint">{size.source}{size.multiple ? " · " + t("multiple of {n}", { n: size.multiple }) : ""}</span>
     </div>
   </>;
 }
@@ -150,14 +151,14 @@ function DurationKnobs({ knobs, values, disabled, set }: KnobsPartProps): JSX.El
   const length = clipLength(knobs, values);
   const snap = knobs.duration.snap;
   return <>
-    <NumberField label="duration" min="0.1" max="60" step="0.5" unit="s" value={values.duration} disabled={disabled}
+    <NumberField label={t("duration")} min="0.1" max="60" step="0.5" unit="s" value={values.duration} disabled={disabled}
       onInput={set("duration")} />
     <div class="knob-readout wide">
       <span>{length && length.frames != null
-        ? <><b>→ {length.frames} frames ≈ {secs(length.seconds as number)}</b>{knobs.fps ? <>{" "}<span class="hint">at {knobs.fps.value} fps</span></> : ""}</>
-        : <span class="hint">in seconds</span>}</span>
+        ? <><b>→ {tn(length.frames, "{n} frame", "{n} frames")} ≈ {secs(length.seconds as number)}</b>{knobs.fps ? <>{" "}<span class="hint">{t("at {n} fps", { n: knobs.fps.value })}</span></> : ""}</>
+        : <span class="hint">{t("in seconds")}</span>}</span>
       <span class="hint">{snap
-        ? `rounded to ${snap.min}, ${snap.min + snap.step}, ${snap.min + 2 * snap.step} … frames (${snap.step} apart) · `
+        ? t("rounded to {a}, {b}, {c} … frames ({step} apart)", { a: snap.min, b: snap.min + snap.step, c: snap.min + 2 * snap.step, step: snap.step }) + " · "
         : ""}{knobs.duration.source}</span>
     </div>
   </>;
@@ -167,7 +168,7 @@ function FramesKnobs({ knobs, values, disabled, set }: KnobsPartProps): JSX.Elem
   if (!knobs.frames) return null;
   const length = clipLength(knobs, values);
   return <>
-    <NumberField label="frames" min="1" max="2000" value={values.frames} disabled={disabled} onInput={set("frames")} />
+    <NumberField label={t("frames")} min="1" max="2000" value={values.frames} disabled={disabled} onInput={set("frames")} />
     <div class="knob-readout wide">
       <b>{length && length.seconds ? `≈ ${secs(length.seconds)}` : ""}</b>
       <span class="hint">{knobs.frames.source} · {knobs.frames.widget}</span>
@@ -178,14 +179,14 @@ function FramesKnobs({ knobs, values, disabled, set }: KnobsPartProps): JSX.Elem
 // The steps, and the frame rate the workflow saves at, shown but not set; then where both come from.
 function StepsAndRate({ knobs, values, disabled, set }: KnobsPartProps): JSX.Element {
   return <>
-    {knobs.steps && <NumberField label="steps" min="1" max="200" value={values.steps} disabled={disabled}
+    {knobs.steps && <NumberField label={t("steps")} min="1" max="200" value={values.steps} disabled={disabled}
       onInput={set("steps")} />}
     {knobs.fps && <div class="knob">
-      <span class="knob-label">frame rate</span>
-      <span class="knob-fixed" title="the frame rate the workflow saves at; set it in ComfyUI">{knobs.fps.value} fps · fixed</span>
+      <span class="knob-label">{t("frame rate")}</span>
+      <span class="knob-fixed" title={t("the frame rate the workflow saves at; set it in ComfyUI")}>{t("{n} fps · fixed", { n: knobs.fps.value })}</span>
     </div>}
     {(knobs.steps || knobs.fps) && <div class="knob-readout">
-      <span class="hint">{[knobs.steps && `steps on ${knobs.steps.source}`, knobs.fps && `fps from ${knobs.fps.source}`].filter(Boolean).join(" · ")}</span>
+      <span class="hint">{[knobs.steps && t("steps on {node}", { node: knobs.steps.source }), knobs.fps && t("fps from {node}", { node: knobs.fps.source })].filter(Boolean).join(" · ")}</span>
     </div>}
   </>;
 }
@@ -196,7 +197,7 @@ export function ClipKnobs({ knobs, values, onChange, disabled }: ClipKnobsProps)
   const size = aspectOf(knobs);
   const set = (key: keyof KnobValues): InputHandler => (event) => onChange({ ...values, [key]: event.currentTarget.value });
   const part = { knobs, values, disabled, set };
-  return <div class="clip-knobs" role="group" aria-label="the clip">
+  return <div class="clip-knobs" role="group" aria-label={t("the clip")}>
     {size && <SizeKnobs size={size} values={values} disabled={disabled} set={set} />}
     <DurationKnobs {...part} />
     <FramesKnobs {...part} />
