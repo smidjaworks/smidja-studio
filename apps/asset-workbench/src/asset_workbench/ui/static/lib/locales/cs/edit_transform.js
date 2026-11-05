@@ -9,7 +9,7 @@
 export default {
   // ---- the tool and its options bar ------------------------------------------------
   "transform": "transformace",
-  "drag to turn freely (shift: 15° steps) · enter applies · esc cancels": "tažením otočíte volně (shift: po 15°) · enter použije · esc zruší",
+  "drag to turn freely (shift: 15° steps) · enter applies · esc cancels": "tažením otočíš volně (shift: po 15°) · enter použije · esc zruší",
   "flip across": "převrátit vodorovně",
   "flip down": "převrátit svisle",
   "turn left 90°": "otočit doleva o 90°",
@@ -29,9 +29,9 @@ export default {
   "selection": "výběr",
   "every frame": "každý snímek",
   // ---- what it does ----------------------------------------------------------------
-  "select some pixels first, or turn the whole frame": "nejdřív vyberte nějaké pixely, nebo otočte celý snímek",
+  "select some pixels first, or turn the whole frame": "nejdřív vyber nějaké pixely, nebo otoč celý snímek",
   "canvas grown to {width}×{height}": "plátno zvětšeno na {width}×{height}",
-  "frame {n} is turned; remove the background before turning it": "snímek {n} je otočený; pozadí odstraňte před otočením",
+  "frame {n} is turned; remove the background before turning it": "snímek {n} je otočený; pozadí odstraň před otočením",
   // ---- the dialog ------------------------------------------------------------------
   "transform every frame": "transformovat každý snímek",
   "turn by…": "otočit o…",
