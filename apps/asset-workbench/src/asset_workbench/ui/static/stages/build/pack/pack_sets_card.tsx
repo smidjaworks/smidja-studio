@@ -14,6 +14,7 @@ import { A_PICTURE, rowName, tint } from "./pack_model.js";
 import type { JoinedRow } from "./pack_model.js";
 import { OWN } from "./pack_sets.js";
 import type { SetRow, useSheetSets } from "./pack_sets.js";
+import { t, tn } from "../../../lib/i18n.js";
 
 type Sets = ReturnType<typeof useSheetSets>;
 type Value = { currentTarget: { value: string } };
@@ -31,28 +32,29 @@ type SetsCardProps = {
 export function SetsCard({ sets, name, own, count, exporting }: SetsCardProps): JSX.Element {
   const { joined } = sets;
   const addItems: MenuItem[] = [
-    ...sets.available.map((o) => ({ id: o.name, label: o.name, desc: `${o.count} frames` })),
+    ...sets.available.map((o) => ({ id: o.name, label: o.name, desc: tn(o.count, "{n} frame", "{n} frames") })),
     ...(sets.available.length ? ["divider" as const] : []),
-    { id: A_PICTURE, label: "a picture…", desc: "one image from the renders, the library or disk; or drop it on this list" },
+    { id: A_PICTURE, label: t("a picture…"), desc: t("one image from the renders, the library or disk; or drop it on this list") },
   ];
   return (
     <>
-      <div class="card-label" id="pack-sets">sets on this sheet</div>
+      <div class="card-label" id="pack-sets">{t("sets on this sheet")}</div>
       <div class={"pack-sets-drop" + (sets.dropOver ? " over" : "")} {...sets.drop}>
-        <ReorderList className="pack-sets" label="sets on this sheet" items={sets.rows}
+        <ReorderList className="pack-sets" label={t("sets on this sheet")} items={sets.rows}
           keyOf={(row: SetRow) => (row === OWN ? "+own" : (row as JoinedRow).set)}
           onMove={sets.move} renderItem={(row: SetRow, at: number) => (row === OWN
             ? <OwnSetRow at={at} name={name} count={own} joining={joined.length > 0} animation={sets.own}
                 onAnimation={(value) => sets.change(joined, value)} />
             : <JoinedSetRow at={at} row={row as JoinedRow} onTakeOff={sets.takeOff}
                 onAnimation={(value) => sets.change(joined.map((r) => (r.set === (row as JoinedRow).set ? { ...r, animation: value } : r)))} />)} />
-        {sets.dropOver && <p class="hint pack-drop-hint">drop to add it as one picture: one cell, an animation of one frame</p>}
+        {sets.dropOver && <p class="hint pack-drop-hint">{t("drop to add it as one picture: one cell, an animation of one frame")}</p>}
       </div>
       <div class="pack-sets-foot">
-        <MenuButton label="+ add" caret
-          title="another frame set's frames after these, or one picture, each with an animation of its own: a character's idle, run and attack on one sheet"
+        <MenuButton label={t("+ add")} caret
+          title={t("another frame set's frames after these, or one picture, each with an animation of its own: a character's idle, run and attack on one sheet")}
           items={addItems} onPick={sets.add} />
-        {joined.length > 0 && <span class="hint">{count} frames · one sheet, one {exporting ? "set of engine files" : "atlas"}</span>}
+        {joined.length > 0 && <span class="hint">{exporting ? t("{n} frames · one sheet, one set of engine files", { n: count })
+          : t("{n} frames · one sheet, one atlas", { n: count })}</span>}
       </div>
       {sets.pickingPicture && <SheetPictureDialog onClose={() => sets.setPickingPicture(false)}
         onKept={(kept: { picture: string }) => { sets.setPickingPicture(false); sets.addPicture(kept); }} />}
@@ -77,7 +79,7 @@ function OwnSetRow({ at, name, count, joining, animation, onAnimation }: OwnSetR
       <span class="pack-set-name" title={name}>{name}</span>
       <span class="pack-set-count">{count}</span>
       {joining && <>
-        <TextField bare label={`animation ${name} brings`} className="select text pack-set-anim"
+        <TextField bare label={t("animation {name} brings", { name })} className="select text pack-set-anim"
           value={animation} placeholder={name} maxLength={64}
           onInput={(e: Value) => onAnimation(e.currentTarget.value)} />
         <span class="pack-set-gap" aria-hidden="true"></span>
@@ -96,12 +98,12 @@ function JoinedSetRow({ at, row, onAnimation, onTakeOff }: JoinedSetRowProps): J
         ? <img class="pack-set-pic" src={api.pack.pictureUrl(row.picture)} alt="" />
         : <span class="pack-set-tint"></span>}
       <span class="pack-set-name" title={shown}>{shown}</span>
-      {row.picture && <span class="pack-set-kind">a picture</span>}
+      {row.picture && <span class="pack-set-kind">{t("a picture")}</span>}
       <span class="pack-set-count">{row.count}</span>
-      <TextField bare label={`animation ${rowName(row)} brings`} className="select text pack-set-anim"
+      <TextField bare label={t("animation {name} brings", { name: rowName(row) })} className="select text pack-set-anim"
         value={row.animation} placeholder={rowName(row)} maxLength={64}
         onInput={(e: Value) => onAnimation(e.currentTarget.value)} />
-      <button type="button" class="icon-btn" aria-label={`take ${rowName(row)} off the sheet`} title="take it off the sheet"
+      <button type="button" class="icon-btn" aria-label={t("take {name} off the sheet", { name: rowName(row) })} title={t("take it off the sheet")}
         onClick={() => onTakeOff(row.set)}><IconX size="sm" /></button>
     </div>
   );

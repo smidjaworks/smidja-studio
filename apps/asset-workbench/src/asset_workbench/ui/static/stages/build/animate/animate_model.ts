@@ -5,7 +5,7 @@
 // component and no hook here: animate.tsx and its parts (animate_*.tsx) draw from it, and
 // compose reuses DEFAULTS and payload.
 
-import { plural } from "../../../lib/format.js";
+import { t, tn, w } from "../../../lib/i18n.js";
 
 // What an animation is: kept with it in the atlas.
 export const TIMING = {
@@ -213,11 +213,11 @@ export function grouped(animations: SheetAnimation[]): AnimRow[] {
 
 // A list row's line under its name.
 export function rowSummary(a: AnimRow): string {
-  if (a.flip_of) return `flip of ${a.flip_of} · ${a.flip === "v" ? "up – down" : "left – right"}`;
+  if (a.flip_of) return t("flip of {name} · {way}", { name: a.flip_of, way: a.flip === "v" ? t("up – down") : t("left – right") });
   const unique = [...new Set(a.frames)];
-  if (a.parts) return `${plural(unique.length, "frame")} · ${a.parts.map((p) => p.part).join(", ")}`;
+  if (a.parts) return `${tn(unique.length, "{n} frame", "{n} frames")} · ${a.parts.map((p) => p.part).join(", ")}`;
   const ms = a.durations.reduce((t, d) => t + d, 0);
-  return `${plural(unique.length, "frame")} · ${ms} ms · ${a.loop ? `${a.loop}×` : "loops"}`;
+  return `${tn(unique.length, "{n} frame", "{n} frames")} · ${ms} ms · ${a.loop ? `${a.loop}×` : t("loops")}`;
 }
 
 // The frames a new animation starts on: the whole sheet, or, when other sets joined it, the open
@@ -278,7 +278,7 @@ export const pickFile = (knobs: FileKnobs): FileKnobs =>
   Object.fromEntries(Object.keys(FILE).map((k) => [k, knobs[k as keyof FileKnobs]])) as FileKnobs;
 
 // The two ways a flip mirrors.
-export const FLIPS: [string, string][] = [["h", "left – right"], ["v", "up – down"]];
+export const FLIPS: [string, string][] = [["h", w("left – right")], ["v", w("up – down")]];
 
 // A name for a flip of `of` that no animation has: run -> run_left, then run_left_2.
 export function flipName(of: string, names: string[], flip = "h"): string {

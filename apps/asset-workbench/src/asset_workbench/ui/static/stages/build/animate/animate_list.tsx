@@ -6,6 +6,7 @@ import type { JSX } from "preact";
 import { ReorderList } from "../../../ui/reorder.js";
 import { rowSummary } from "./animate_model.js";
 import type { AnimRow, Draft, SheetState } from "./animate_model.js";
+import { t } from "../../../lib/i18n.js";
 
 type AnimationListProps = {
   sheet: SheetState;
@@ -21,13 +22,13 @@ type AnimationListProps = {
   onFlip: () => void;
 };
 
-const Unsaved = (): JSX.Element => <span class="unsaved-dot" title="not saved yet" aria-label="not saved yet"></span>;
+const Unsaved = (): JSX.Element => <span class="unsaved-dot" title={t("not saved yet")} aria-label={t("not saved yet")}></span>;
 
 export function AnimationList({ sheet, rows, item, chosen, flipping, drafts, onOpen, onMove, onCopy, onFlip }: AnimationListProps): JSX.Element {
   return (
     <div class="anim-list">
-      <div class="card-label sub">animations on this sheet</div>
-      <ReorderList items={rows} keyOf={(a) => a.name} onMove={onMove} label="animations on this sheet"
+      <div class="card-label sub">{t("animations on this sheet")}</div>
+      <ReorderList items={rows} keyOf={(a) => a.name} onMove={onMove} label={t("animations on this sheet")}
         role="listbox" itemRole="none" renderItem={(a) => <button type="button" role="option"
           aria-selected={a.name === chosen} class={"anim-item" + (a.name === chosen ? " on" : "")}
           onClick={() => onOpen(a.name)}>
@@ -36,17 +37,16 @@ export function AnimationList({ sheet, rows, item, chosen, flipping, drafts, onO
         </button>}>
         <button type="button" role="option" aria-selected={chosen === "+new"}
           class={"anim-item new" + (chosen === "+new" ? " on" : "")} onClick={() => onOpen("+new")}>
-          + new animation{drafts["+new"] ? <Unsaved /> : null}</button>
+          {t("+ new animation")}{drafts["+new"] ? <Unsaved /> : null}</button>
         {chosen === "+flip" && <button type="button" role="option" aria-selected="true" class="anim-item new on">
-          + flip of "{flipping}"</button>}
+          {t("+ flip of \"{name}\"", { name: flipping })}</button>}
       </ReorderList>
       {item && !item.flip_of && <>
-        <button type="button" class="btn text" onClick={onCopy}>duplicate "{item.name}"</button>
-        {!item.parts && <button type="button" class="btn text" title="the same frames mirrored, kept in step with it" onClick={onFlip}>+ flip of "{item.name}"</button>}
+        <button type="button" class="btn text" onClick={onCopy}>{t("duplicate \"{name}\"", { name: item.name })}</button>
+        {!item.parts && <button type="button" class="btn text" title={t("the same frames mirrored, kept in step with it")} onClick={onFlip}>{t("+ flip of \"{name}\"", { name: item.name })}</button>}
       </>}
-      <p class="anim-hint">Frames are the sheet's (1–{sheet.count}); one frame can play in many animations.</p>
-      {sheet.behind && <p class="note-warn" role="note">The frames changed after this sheet was saved. The
-        animations play the saved sheet; save the sheet again to play the new frames.</p>}
+      <p class="anim-hint">{t("Frames are the sheet's (1–{count}); one frame can play in many animations.", { count: sheet.count })}</p>
+      {sheet.behind && <p class="note-warn" role="note">{t("The frames changed after this sheet was saved. The animations play the saved sheet; save the sheet again to play the new frames.")}</p>}
     </div>
   );
 }

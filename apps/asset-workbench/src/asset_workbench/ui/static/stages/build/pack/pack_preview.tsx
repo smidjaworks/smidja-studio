@@ -11,6 +11,7 @@ import { FrameData } from "./pack_data.js";
 import { SheetAnimations } from "../animate/animate.js";
 import { boxStyle, tint } from "./pack_model.js";
 import type { GridCell, Layout, LayoutFrame, LayoutSheet } from "./pack_model.js";
+import { t } from "../../../lib/i18n.js";
 
 type CellDrag = { overlay: JSX.Element | null; line: JSX.Element | null; ordered: boolean };
 
@@ -40,24 +41,24 @@ export function PreviewCard({ view, onView, layout, preview, snapPair, revision,
     <div class="card wide">
       <PreviewHead view={view} onView={onView} sheet={sheet} played={!!(preview && layout)} laidOut={!!layout} />
       {view === "animations" && revision === null
-        ? <Loading slot className="stage-slot">reading the sheet…</Loading>
+        ? <Loading slot className="stage-slot">{t("reading the sheet…")}</Loading>
         : view === "animations"
         ? <SheetAnimations version={revision} onSaved={onAnimationsSaved} onPack={() => onView("sheet")} />
         : <>
             <SheetStats layout={layout} />
             {view === "sheet" && cellDrag.line && <div class="hint pack-order">{cellDrag.line}
               {cellDrag.ordered && <button type="button" class="btn text small"
-                title="every set's frames back in the order of their files" onClick={onFileOrder}>back to file order</button>}</div>}
+                title={t("every set's frames back in the order of their files")} onClick={onFileOrder}>{t("back to file order")}</button>}</div>}
             {view === "data" && layout
               ? <FrameData layout={layout} on={frameData} name={name} onTurnOn={onFrameData} />
               : view === "play" && preview && layout
               ? <SheetPlayer src={preview} layout={layout} fps={12} pixelated={!!(snapped && snapped.size > 1)} />
               : !preview
-              ? <EmptySlot className="stage-slot" icon={IconGrid}>the sheet shows here</EmptySlot>
+              ? <EmptySlot className="stage-slot" icon={IconGrid}>{t("the sheet shows here")}</EmptySlot>
               : <SheetPicture {...picture} src={preview} />}
             {snapPair && <>
-              <div class="card-label sub">first frame · before and after</div>
-              <div class="checker snap-pair"><img src={snapPair} alt="the first frame before and after pixel snap" /></div>
+              <div class="card-label sub">{t("first frame · before and after")}</div>
+              <div class="checker snap-pair"><img src={snapPair} alt={t("the first frame before and after pixel snap")} /></div>
             </>}
           </>}
     </div>
@@ -70,14 +71,14 @@ function PreviewHead({ view, onView, sheet, played, laidOut }: PreviewHeadProps)
   return (
     <div class="card-head">
       <div class="card-label">
-        {view === "animations" ? "the saved sheet's animations"
-          : `sheet preview${sheet ? ` · ${sheet.width}×${sheet.height}` : ""}`}
+        {view === "animations" ? t("the saved sheet's animations")
+          : sheet ? t("sheet preview · {width}×{height}", { width: sheet.width, height: sheet.height }) : t("sheet preview")}
       </div>
-      <Segmented label="preview" value={view} onChange={onView} options={[
-        { value: "sheet", label: "sheet" },
-        { value: "play", label: "play", disabled: !played, title: "play the sheet through the atlas the save would write" },
-        { value: "data", label: "data", disabled: !laidOut, title: "each frame's rect, pivot, boxes and points, as the atlas will carry them" },
-        { value: "animations", label: "animations", title: "the animations the saved sheet carries: idle, run, attack" },
+      <Segmented label={t("preview")} value={view} onChange={onView} options={[
+        { value: "sheet", label: t("sheet") },
+        { value: "play", label: t("play"), disabled: !played, title: t("play the sheet through the atlas the save would write") },
+        { value: "data", label: t("data"), disabled: !laidOut, title: t("each frame's rect, pivot, boxes and points, as the atlas will carry them") },
+        { value: "animations", label: t("animations"), title: t("the animations the saved sheet carries: idle, run, attack") },
       ]} />
     </div>
   );
@@ -86,18 +87,18 @@ function PreviewHead({ view, onView, sheet, played, laidOut }: PreviewHeadProps)
 // How the sheet is laid out, and how much of it the sprites cover.
 function SheetStats({ layout }: { layout: Layout | null }): JSX.Element {
   const sheet = layout && layout.sheet;
-  if (!layout || !sheet) return <div class="stats">turn the knobs to see a sheet</div>;
+  if (!layout || !sheet) return <div class="stats">{t("turn the knobs to see a sheet")}</div>;
   const used = Math.round(layout.occupancy * 100);
   return (
     <div class="stats">
       {sheet.layout === "grid"
-        ? `grid, ${sheet.columns}×${sheet.rows} of ` +
-          `${sheet.cell.width}×${sheet.cell.height} cells`
-        : "packed"}
-      <span class="occupancy" title="fraction of the sheet covered by sprites">
+        ? t("grid, {columns}×{rows} of {width}×{height} cells",
+          { columns: sheet.columns, rows: sheet.rows, width: sheet.cell.width, height: sheet.cell.height })
+        : t("packed")}
+      <span class="occupancy" title={t("fraction of the sheet covered by sprites")}>
         <span style={`width: ${used}%`}></span>
       </span>
-      {used}% used
+      {t("{used}% used", { used })}
     </div>
   );
 }
@@ -121,7 +122,7 @@ function SheetPicture({ src, sheet, imgRef, zoom, pixelated, cells, regions, ove
     <>
       <div class={"checker" + (pixelated ? " pixelated" : "")}>
         <div class="pack-sheet">
-          <img ref={imgRef} src={src} alt="sheet preview" style={sheet && zoom > 1 ? `width: ${sheet.width * zoom}px` : ""} />
+          <img ref={imgRef} src={src} alt={t("sheet preview")} style={sheet && zoom > 1 ? `width: ${sheet.width * zoom}px` : ""} />
           {overlay || sheet && cells.length > 0 && <div class="pack-grid" aria-hidden="true">
             {cells.map((c) => <span key={c.n} class="pack-cell" style={boxStyle(c, sheet)}>
               {(sheet.columns <= 16) && <span class="pack-cell-n">{c.n}</span>}</span>)}
@@ -130,7 +131,7 @@ function SheetPicture({ src, sheet, imgRef, zoom, pixelated, cells, regions, ove
             style={`${tint(at)}; ${boxStyle(frame, sheet)}`}></span>)}
         </div>
       </div>
-      {zoom > 1 && <div class="stats">drawn {zoom}× larger</div>}
+      {zoom > 1 && <div class="stats">{t("drawn {zoom}× larger", { zoom })}</div>}
     </>
   );
 }

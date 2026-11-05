@@ -10,6 +10,7 @@ import { ContextMenu } from "../../../ui/menus.js";
 import { runLabel } from "./animate_model.js";
 import type { Run } from "./animate_model.js";
 import type { Runs } from "./animate_runs.js";
+import { t } from "../../../lib/i18n.js";
 
 type Where = { x: number; y: number };
 type Menu = { at: Where; run: Run } | { at: Where; run?: undefined; from: number; to: number };
@@ -48,24 +49,24 @@ export function useRunMenu({ r, turned, pause, takeOut }: RunMenuOptions): { ope
   const shown = menu && (menu.run ? runLabel(menu.run.from, menu.run.to) : runLabel(menu.from, menu.to));
   return {
     open,
-    menu: menu && <ContextMenu at={menu.at} label="the frames picked"
+    menu: menu && <ContextMenu at={menu.at} label={t("the frames picked")}
       head={<span>{menu.run ? "run" : "frames"} <b class="mono">{shown}</b></span>}
       items={menuItems(menu, r, turned)} onPick={(id: string) => pick(menu, id)} onClose={() => setMenu(null)} />,
   };
 }
 
 function menuItems(m: Menu, r: Runs, turned: boolean): MenuItem[] {
-  if (m.run) return [{ id: "off", label: "take the run off" }];
+  if (m.run) return [{ id: "off", label: t("take the run off") }];
   const label = runLabel(m.from, m.to);
   const busy = r.clashes(m.from, m.to);
   return [
-    { id: "times", label: `play ${label} more than once`, icon: <IconRepeat size="sm" />,
-      desc: busy ? "it shares frames with another run" : "a run: ×2, ×3… where it stands", disabled: busy },
-    { id: "until", label: `loop ${label} until the game says`,
-      desc: busy ? "it shares frames with another run" : r.hasUntil ? "another run already loops until the game says"
-        : turned ? "turn reverse and boomerang off first" : "start, loop, end: three animations in Godot",
+    { id: "times", label: t("play {run} more than once", { run: label }), icon: <IconRepeat size="sm" />,
+      desc: busy ? t("it shares frames with another run") : t("a run: ×2, ×3… where it stands"), disabled: busy },
+    { id: "until", label: t("loop {run} until the game says", { run: label }),
+      desc: busy ? t("it shares frames with another run") : r.hasUntil ? t("another run already loops until the game says")
+        : turned ? t("turn reverse and boomerang off first") : t("start, loop, end: three animations in Godot"),
       disabled: busy || r.hasUntil || turned },
     "divider",
-    { id: "out", label: `take ${label} out` },
+    { id: "out", label: t("take {run} out", { run: label }) },
   ];
 }

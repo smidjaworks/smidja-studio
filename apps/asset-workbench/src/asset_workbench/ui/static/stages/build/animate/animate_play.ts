@@ -5,6 +5,7 @@
 import { useRef } from "../../../vendor/hooks.module.js";
 import { usePlayer } from "../../../lib/player.js";
 import type { Plan, Run } from "./animate_model.js";
+import { t } from "../../../lib/i18n.js";
 
 export function useLoopPlayer(plan: Plan | null) {
   const order = plan ? plan.order : [];
@@ -43,11 +44,11 @@ export function useLoopPlayer(plan: Plan | null) {
       if (!plan || !order.length) return "";
       const p = Math.min(position, order.length - 1);
       if (parts && p >= parts.start && p < parts.start + parts.loop) {
-        return `in the loop · pass ${pass.current}${ending.current ? " · the end next" : ""}`;
+        return t("in the loop · pass {n}", { n: pass.current }) + (ending.current ? t(" · the end next") : "");
       }
       const where = plan.passes && plan.passes[p];
       const run = where && runs[where[0]];
-      return run && where ? `frame ${order[p] + 1} · pass ${where[1]} of ${run.times}` : "";
+      return run && where ? t("frame {n} · pass {pass} of {times}", { n: order[p] + 1, pass: where[1], times: run.times }) : "";
     },
   };
 }

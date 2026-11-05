@@ -16,6 +16,7 @@ import * as api from "../api.js";
 import { usePlayer } from "../../../lib/player.js";
 import { FLIPS, flipName } from "./animate_model.js";
 import type { AnimRow, SheetAnimation, SheetState } from "./animate_model.js";
+import { t, tx, tw } from "../../../lib/i18n.js";
 
 type FlipEditorProps = {
   sheet: SheetState;
@@ -36,7 +37,7 @@ function useFlipEdit({ sheet, item, of, names, onStored, onRemoved }: FlipEditor
     if (!source) return;
     try {
       const data = await api.animate.save({ name: name.trim(), previous: item ? item.name : null, flip_of: source.name, flip });
-      showBanner(`"${data.name}" saved on ${folderName(data.sheet)}, mirrored from "${source.name}"`);
+      showBanner(t("\"{name}\" saved on {sheet}, mirrored from \"{source}\"", { name: data.name, sheet: folderName(data.sheet), source: source.name }));
       onStored(data.animations, data.name!); // a save always answers the name (the schema's AnimationsStored is remove's too)
     } catch (error) {
       showBanner.error(error as Error);
@@ -44,8 +45,8 @@ function useFlipEdit({ sheet, item, of, names, onStored, onRemoved }: FlipEditor
   };
   const remove = async () => {
     if (!item) return;
-    const yes = await api.askFirst({ title: `remove “${item.name}” from the sheet?`,
-      body: `Its mirrored frames are taken off the sheet; "${source ? source.name : item.flip_of}" stays.`, action: "remove" });
+    const yes = await api.askFirst({ title: t("remove “{name}” from the sheet?", { name: item.name }),
+      body: t("Its mirrored frames are taken off the sheet; \"{source}\" stays.", { source: source ? source.name : item.flip_of }), action: t("remove") });
     if (!yes) return;
     try {
       onRemoved((await api.animate.remove({ name: item.name })).animations);
@@ -59,7 +60,7 @@ function useFlipEdit({ sheet, item, of, names, onStored, onRemoved }: FlipEditor
 export function FlipEditor(props: FlipEditorProps): JSX.Element {
   const { sheet, item, names } = props;
   const { source, name, setName, flip, setFlip, store, remove } = useFlipEdit(props);
-  if (!source) return <EmptySlot className="stage-slot" icon={IconFilm}>the animation it mirrors is gone</EmptySlot>;
+  if (!source) return <EmptySlot className="stage-slot" icon={IconFilm}>{t("the animation it mirrors is gone")}</EmptySlot>;
   const trimmed = name.trim();
   const isTaken = !!trimmed && trimmed !== (item && item.name) && names.includes(trimmed);
   const isSame = !!item && trimmed === item.name && flip === item.flip;
@@ -67,24 +68,24 @@ export function FlipEditor(props: FlipEditorProps): JSX.Element {
   return (
     <div class="anim-edit">
       <div class="anim-head">
-        <TextField label="name" title="the animation's name, as the game will call it (run_left)"
+        <TextField label={t("name")} title={t("the animation's name, as the game will call it (run_left)")}
           value={name} onInput={(e: { currentTarget: { value: string } }) => setName(e.currentTarget.value)} />
-        <span class="anim-sum">{source.frames.length} played · {ms} ms · flip of "{source.name}"</span>
+        <span class="anim-sum">{t("{played} played · {ms} ms · flip of \"{source}\"", { played: source.frames.length, ms, source: source.name })}</span>
         <span class="anim-acts">
           <button class="btn filled" disabled={!trimmed || isTaken || isSame} onClick={store}
-            title={isTaken ? "another animation on this sheet has that name" : "keep it in the sheet's atlas; its mirrored frames go on the sheet"}>
-            save to sheet</button>
+            title={isTaken ? t("another animation on this sheet has that name") : t("keep it in the sheet's atlas; its mirrored frames go on the sheet")}>
+            {t("save to sheet")}</button>
         </span>
       </div>
       <div class="knobs">
-        <Segmented label="mirror" value={flip} options={FLIPS} onChange={setFlip} />
-        <span class="anim-hint">timing, holds and loop follow "{source.name}", and change when it does</span>
+        <Segmented label={t("mirror")} value={flip} options={FLIPS.map(([id, label]) => [id, tw(label)])} onChange={setFlip} />
+        <span class="anim-hint">{t("timing, holds and loop follow \"{source}\", and change when it does", { source: source.name })}</span>
       </div>
       <FlipPlayer source={source} flip={flip} v={sheet.revision} />
-      <p class="anim-hint">Godot, Aseprite and Unity get it as a plain animation: the mirrored frames are packed onto the sheet. The atlas also says
-        {" "}<code>flip_of</code> and <code>flip</code>, for an engine that would rather flip at play.</p>
+      <p class="anim-hint">{tx("Godot, Aseprite and Unity get it as a plain animation: the mirrored frames are packed onto the sheet. The atlas also says {flipOf} and {flip}, for an engine that would rather flip at play.",
+        { flipOf: <code>flip_of</code>, flip: <code>flip</code> })}</p>
       {item && <div class="anim-foot">
-        <button class="btn text danger" onClick={remove}>remove "{item.name}" from the sheet…</button>
+        <button class="btn text danger" onClick={remove}>{t("remove \"{name}\" from the sheet…", { name: item.name })}</button>
       </div>}
     </div>
   );
@@ -102,7 +103,7 @@ function FlipPlayer({ source, flip, v }: { source: SheetAnimation; flip: string 
   return (
     <div class="player">
       <div class="checker frame">
-        {frames.length ? <img src={api.animate.frameUrl(frames[Math.min(position, frames.length - 1)], v)} alt="frame"
+        {frames.length ? <img src={api.animate.frameUrl(frames[Math.min(position, frames.length - 1)], v)} alt={t("frame")}
           style={`max-width: 100%; image-rendering: pixelated; ${mirror}`} /> : null}
       </div>
       <div class="controls">

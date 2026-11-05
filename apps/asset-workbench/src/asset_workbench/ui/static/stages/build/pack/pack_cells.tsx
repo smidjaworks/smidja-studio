@@ -11,6 +11,7 @@
 import type { JSX, RefObject } from "preact";
 import { moved } from "../../../lib/collections.js";
 import { useReorder } from "../../../ui/reorder.js";
+import { t } from "../../../lib/i18n.js";
 
 type Box = { x: number; y: number; w: number; h: number };
 type Frame = Box & { file: string };
@@ -93,15 +94,15 @@ function CellsOverlay({ sheet, cells, frames, reorder }: CellsOverlayProps): JSX
     : frames.map((f, i) => ({ at: i, box: f as Box, n: i + 1 }));
   const isNumbered = isGrid && (sheet.columns ?? 0) <= 16;
   return (
-    <div class={"pack-grid movable" + (isGrid ? "" : " boxes")} role="list" aria-label="the sheet's frames, in their order">
+    <div class={"pack-grid movable" + (isGrid ? "" : " boxes")} role="list" aria-label={t("the sheet's frames, in their order")}>
       {targets.map(({ at, box, n }) => {
         const it = reorder.item(at);
         const frame = at < count ? frames[at] : null;
         return (
           <span key={n} role="listitem" class={"pack-cell" + (frame ? "" : " empty") + it.className}
             tabindex={frame ? 0 : undefined} style={boxStyle(box, sheet)} {...it.props}
-            title={frame ? `frame ${at + 1} · ${frame.file}: drag it before another, or alt+arrow` : "drop here to put a frame last"}
-            aria-label={frame ? `frame ${at + 1}, ${frame.file}` : "after the last frame"}>
+            title={frame ? t("frame {n} · {file}: drag it before another, or alt+arrow", { n: at + 1, file: frame.file }) : t("drop here to put a frame last")}
+            aria-label={frame ? t("frame {n}, {file}", { n: at + 1, file: frame.file }) : t("after the last frame")}>
             {isNumbered && <span class="pack-cell-n">{n}</span>}
           </span>
         );
@@ -113,10 +114,11 @@ function CellsOverlay({ sheet, cells, frames, reorder }: CellsOverlayProps): JSX
 // The line above the preview: where the frame held would land, or how to move one.
 function orderLine(held: number | null, over: number | null, count: number): JSX.Element {
   const where = held === null || over === null || over === held ? null
-    : over >= count ? "last"
+    : over >= count ? t("last")
     : over === held + 1 ? null
-    : `between ${over} and ${over + 1}`.replace("between 0 and 1", "first");
+    : over === 0 ? t("first")
+    : t("between {a} and {b}", { a: over, b: over + 1 });
   return held !== null
-    ? <span><b class="mono">frame {held + 1}</b>{where ? ` → ${where}` : ""} · drop to move it on the sheet; the files keep their names, saved animations follow their frames</span>
-    : <span>drag a frame on the sheet to put it before another · the files keep their names, saved animations follow their frames</span>;
+    ? <span><b class="mono">{t("frame {n}", { n: held + 1 })}</b>{where ? ` → ${where}` : ""} · {t("drop to move it on the sheet; the files keep their names, saved animations follow their frames")}</span>
+    : <span>{t("drag a frame on the sheet to put it before another · the files keep their names, saved animations follow their frames")}</span>;
 }

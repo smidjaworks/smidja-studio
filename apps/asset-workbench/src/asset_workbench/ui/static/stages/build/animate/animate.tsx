@@ -30,6 +30,7 @@ import { FlipEditor } from "./animate_flip.js";
 import { grouped, opened } from "./animate_model.js";
 import type { Draft, SheetAnimation, SheetState } from "./animate_model.js";
 import "../stage_keys.js";
+import { t } from "../../../lib/i18n.js";
 
 // Compose times its drawn frames with the same knobs.
 export { DEFAULTS, payload } from "./animate_model.js";
@@ -135,10 +136,10 @@ async function reorderRows(view: SheetView, sheet: SheetState, listed: string[],
 export function SheetAnimations({ version, onSaved, onPack }: SheetAnimationsProps): JSX.Element {
   const view = useSheetView(version);
   const { sheet, chosen, flipping, setFlipping, drafts, setDrafts, fresh } = view;
-  if (!sheet) return <Loading slot className="stage-slot">reading the sheet…</Loading>;
+  if (!sheet) return <Loading slot className="stage-slot">{t("reading the sheet…")}</Loading>;
   if (!sheet.sheet) {
-    return <EmptyState needs title="animations are made on a sheet"
-      action={onPack && <button type="button" class="btn filled" onClick={onPack}>back to the sheet</button>}>This set has
+    return <EmptyState needs title={t("animations are made on a sheet")}
+      action={onPack && <button type="button" class="btn filled" onClick={onPack}>{t("back to the sheet")}</button>}>This set has
       no saved sheet yet. Save the sheet first; every animation then plays the sheet's own frames, trimmed and snapped the way
       the game gets them.</EmptyState>;
   }

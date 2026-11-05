@@ -28,6 +28,7 @@ import { AnimationsLine, AtlasSettings, ExportSettings, SnapSettings } from "./p
 import { PreviewCard } from "./pack_preview.js";
 import { cellSizes, gridCells, joinedBody, payload, rowName } from "./pack_model.js";
 import type { Joining, Layout, PackKnobs } from "./pack_model.js";
+import { t, tn } from "../../../lib/i18n.js";
 
 // The clip lane runs the sheet with the same knobs.
 export { DEFAULTS, payload } from "./pack_model.js";
@@ -48,9 +49,9 @@ function usePackSave(knobs: PackKnobs, joining: { current: Joining }, onSaved?: 
       const data = await api.pack.save({ ...payload(knobs), ...joinedBody(joining.current) });
       const also = (data.exports || []).map((e: { file: string }) => e.file);
       const changed: string[] = data.changed || [];
-      showBanner(`written to ${data.output} and ${data.atlas}` +
-        (also.length ? `, with ${also.join(", ")}` : "") +
-        (changed.length ? `; frames these animations played are gone, check them: ${changed.join(", ")}` : ""),
+      showBanner(t("written to {output} and {atlas}", { output: data.output, atlas: data.atlas }) +
+        (also.length ? t(", with {files}", { files: also }) : "") +
+        (changed.length ? t("; frames these animations played are gone, check them: {names}", { names: changed }) : ""),
         { kind: changed.length ? "error" : "done" });
       setSaves((n) => n + 1);
       if (onSaved) onSaved();
@@ -109,7 +110,7 @@ export function PackStage({ stage, onSaved, startView = "sheet" }: PackStageProp
 
   return (
     <div class="stage">
-      <StageHead title="sheet" count={`${count} sprites`} folder={stage.input} />
+      <StageHead title={t("sheet")} count={`${count} sprites`} folder={stage.input} />
       <div class="cards">
         <div class="card">
           <SetsCard sets={sets} name={name} own={stage.count} count={count} exporting={exporting > 0} />
@@ -119,7 +120,7 @@ export function PackStage({ stage, onSaved, startView = "sheet" }: PackStageProp
           <AnimationsLine animations={saved.animations} toMake={toMakeOf(sets, name, saved.animations)} name={name}
             onEdit={view !== "animations" ? () => setView("animations") : null} />
           <button class="btn filled" disabled={!layout} onClick={save}>
-            {exporting ? `save sheet + ${exporting} export${exporting > 1 ? "s" : ""}` : "save sheet"}
+            {exporting ? tn(exporting, "save sheet + {n} export", "save sheet + {n} exports") : t("save sheet")}
           </button>
         </div>
         <PreviewCard view={view} onView={setView} layout={layout} preview={preview} snapPair={snapPair}

@@ -9,6 +9,7 @@ import { Transport } from "../../../shared/anim_play.js";
 import { usePlayer } from "../../../lib/player.js";
 import { boxStyle } from "./pack_model.js";
 import type { Layout, LayoutFrame } from "./pack_model.js";
+import { t } from "../../../lib/i18n.js";
 
 // The tallest the played frame is drawn; small frames are drawn a whole number of times larger.
 const STAGE_HEIGHT = 240;
@@ -72,26 +73,27 @@ export function SheetPlayer({ src, layout, fps, pixelated }: SheetPlayerProps): 
 
   return (
     <div class="sheet-play">
-      <div class="sheet-mini" aria-label="the cell playing now, on the sheet">
+      <div class="sheet-mini" aria-label={t("the cell playing now, on the sheet")}>
         <img src={src} alt="" />
         {frame && <span class="sheet-now" style={boxStyle(frame, layout.sheet)}></span>}
       </div>
       <div class="checker sheet-stage">
-        <canvas ref={canvas} width={w} height={h} aria-label={`frame ${at + 1} of ${count}`}
+        <canvas ref={canvas} width={w} height={h} aria-label={t("frame {n} of {count}", { n: at + 1, count })}
           style={`width: ${w * zoom}px; image-rendering: ${pixelated ? "pixelated" : "auto"}`}></canvas>
       </div>
       <div class="sheet-side">
         <div class="controls">
           <Transport playing={playing} onToggle={() => setPlaying((p) => !p)} onStep={step} disabled={count < 1}>
-            <span class="sheet-at">frame {at + 1} / {count}</span></Transport>
+            <span class="sheet-at">{t("frame {n} / {count}", { n: at + 1, count })}</span></Transport>
         </div>
-        <span class="stats">{rate} fps</span>
-        {frame && <span class="stats">box {frame.x},{frame.y} {frame.w}×{frame.h}</span>}
+        <span class="stats">{t("{rate} fps", { rate })}</span>
+        {frame && <span class="stats">{t("box {x},{y} {w}×{h}", { x: frame.x, y: frame.y, w: frame.w, h: frame.h })}</span>}
         <span class={"sheet-check " + (verdict.ok ? "ok" : "bad")}>
           {verdict.ok
-            ? `${count} of ${count} frames found in the atlas, in packing order` +
-              (verdict.trimmed ? `, ${verdict.trimmed} trimmed and put back at their offsets` : "")
-            : `${verdict.inside} of ${count} boxes lie inside the sheet${verdict.ordered ? "" : "; the frames are out of order"}`}
+            ? t("{count} of {count} frames found in the atlas, in packing order", { count }) +
+              (verdict.trimmed ? t(", {n} trimmed and put back at their offsets", { n: verdict.trimmed }) : "")
+            : t("{inside} of {count} boxes lie inside the sheet", { inside: verdict.inside, count }) +
+              (verdict.ordered ? "" : t("; the frames are out of order"))}
         </span>
       </div>
     </div>

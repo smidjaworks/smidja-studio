@@ -4,6 +4,7 @@
 
 import type { JSX } from "preact";
 import type { Layout, LayoutDrift, LayoutFrame } from "./pack_model.js";
+import { t, tx } from "../../../lib/i18n.js";
 
 type AnchorBox = Schema<"AnchorBox">;
 
@@ -21,9 +22,11 @@ function driftNote(drift: LayoutDrift | undefined): string | null {
   const [first] = drift.off;
   if (drift.off.length === 1) {
     const by = Math.abs(first.height - first.median);
-    return `frame ${first.index + 1} is ${by} px ${first.height < first.median ? "shorter" : "taller"} than its neighbours`;
+    return first.height < first.median
+      ? t("frame {n} is {by} px shorter than its neighbours", { n: first.index + 1, by })
+      : t("frame {n} is {by} px taller than its neighbours", { n: first.index + 1, by });
   }
-  return `${drift.off.length} frames stand off the set's ${drift.median} px`;
+  return t("{n} frames stand off the set's {median} px", { n: drift.off.length, median: drift.median });
 }
 
 type FrameDataProps = { layout: Layout; on: boolean; name: string; onTurnOn: () => void };
@@ -32,8 +35,8 @@ export function FrameData({ layout, on, name, onTurnOn }: FrameDataProps): JSX.E
   if (!on) {
     return (
       <div class="frame-data">
-        <p class="panel-hint">frame data is off: the atlas carries only each frame's place on the sheet.</p>
-        <button type="button" class="btn tonal small" onClick={onTurnOn}>write frame data</button>
+        <p class="panel-hint">{t("frame data is off: the atlas carries only each frame's place on the sheet.")}</p>
+        <button type="button" class="btn tonal small" onClick={onTurnOn}>{t("write frame data")}</button>
       </div>
     );
   }
@@ -42,18 +45,17 @@ export function FrameData({ layout, on, name, onTurnOn }: FrameDataProps): JSX.E
     <div class="frame-data">
       <div class="frame-data-head">
         <span class="size-chip">{name}.json</span>
-        <span class="panel-hint">written next to the png · each frame's anchors sit under its <code>data</code></span>
-        {note && <span class="size-chip warn grow-end" title="the character's height, frame to frame">{note}</span>}
+        <span class="panel-hint">{tx("written next to the png · each frame's anchors sit under its {data}", { data: <code>data</code> })}</span>
+        {note && <span class="size-chip warn grow-end" title={t("the character's height, frame to frame")}>{note}</span>}
       </div>
-      <table class="data-table" aria-label="frame data">
-        <thead><tr><th>sprite</th><th>rect</th><th>pivot</th><th>hurtbox</th><th>hitbox</th><th>points</th></tr></thead>
+      <table class="data-table" aria-label={t("frame data")}>
+        <thead><tr><th>{t("sprite")}</th><th>{t("rect")}</th><th>{t("pivot")}</th><th>{t("hurtbox")}</th><th>{t("hitbox")}</th><th>{t("points")}</th></tr></thead>
         <tbody>
           {layout.frames.map((frame) => <FrameDataRow key={frame.index} frame={frame} />)}
         </tbody>
       </table>
-      <p class="panel-hint">Pivots and boxes are in each frame's own pixels, before any trim (take away <code>source.offset</code> to
-        find one inside the sheet's rect). A frame with no anchors takes the first that has some; a set with none gets a pivot at
-        the bottom centre.</p>
+      <p class="panel-hint">{tx("Pivots and boxes are in each frame's own pixels, before any trim (take away {offset} to find one inside the sheet's rect). A frame with no anchors takes the first that has some; a set with none gets a pivot at the bottom centre.",
+        { offset: <code>source.offset</code> })}</p>
     </div>
   );
 }
