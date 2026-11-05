@@ -24,6 +24,21 @@ tasks:
     cmds:
       - go build -o {{.EXE}} ./cmd/workbench-mcp
 
+  install:
+    desc: Build workbench-mcp into Go's bin folder (on PATH), so an agent starts it as `workbench-mcp`
+    deps: [contract]
+    vars:
+      # GOBIN when set, else GOPATH/bin. Not `go install`: the host's Go may be 32-bit, and Go
+      # refuses to install a binary built for another architecture into GOBIN.
+      BIN:
+        sh: go env GOBIN
+      GOPATH:
+        sh: go env GOPATH
+    env:
+      GOARCH: amd64
+    cmds:
+      - go build -o "{{if .BIN}}{{.BIN}}{{else}}{{.GOPATH}}/bin{{end}}/{{.EXE}}" ./cmd/workbench-mcp
+
   test:
     desc: Generate the contract and run go test (against a real workbench only in Docker)
     cmds:

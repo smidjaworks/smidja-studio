@@ -35,9 +35,15 @@ the page reckons them.
 ## Use
 
 ```sh
-task mcp:build                  # or: sh ../../schemas/workbench-mcp/generate.sh && GOARCH=amd64 go build -o workbench-mcp.exe ./cmd/workbench-mcp
-claude mcp add smidja -- J:/path/to/apps/workbench-mcp/workbench-mcp.exe
+task mcp:install                # builds it into Go's bin folder, on PATH, as workbench-mcp
+claude mcp add smidja -- workbench-mcp
 ```
+
+Claude Code started in this repo needs no `claude mcp add`: the root `.mcp.json` names
+`workbench-mcp`, and Claude Code asks once whether to use it. `task mcp:install` again after a
+change; nothing has to be added again. `task mcp:build` builds it into this folder instead.
+`go install` is not used, since the host's Go may be 32-bit and will not install a 64-bit binary
+into `GOBIN`.
 
 It finds the running desktop app through `desktop.lock` in the workbench home, and looks again on
 every call. A workbench started from the command line writes no lock, so pass its address:
