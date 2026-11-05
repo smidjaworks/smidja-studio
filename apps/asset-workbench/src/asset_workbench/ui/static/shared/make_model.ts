@@ -5,6 +5,7 @@
 // A picture is {id, kind: "render" | "library" | "board", ref, name, media?, src?}: `src` draws a
 // board picture, the rest draw by their ref (fromRenders, fromLibrary).
 
+import { modelPrompt } from "../lib/model_prompts.js";
 import { tw } from "../lib/i18n.js";
 import { LAYER_TYPES } from "./catalog_status.js";
 
@@ -39,9 +40,8 @@ export function kindsOf(catalog: { asset_types?: ReadonlyArray<AssetType> } | nu
 }
 
 // The question describe is asked: the look, then the kind on a line of its own.
-export const question = (kinds: ReadonlyArray<MakeKind>): string => "Describe this picture for an image prompt: the subject, its look, colours and art style. " +
-  "One short paragraph. Leave out the background unless it is the subject. Then, on a last line of its own, write " +
-  `"kind:" and the one word from this list that fits it best: ${kinds.map((kind) => kind.name.toLowerCase()).join(", ")}.`;
+export const question = (kinds: ReadonlyArray<MakeKind>): string =>
+  `${modelPrompt("board.describe")} ${modelPrompt("make.kind_line", { kinds: kinds.map((kind) => kind.name.toLowerCase()) })}`;
 
 // The answer's look, and the kind it named (a kind of the list, or null).
 export function readKind(text: string, kinds: ReadonlyArray<MakeKind>): { look: string; kind: string | null } {

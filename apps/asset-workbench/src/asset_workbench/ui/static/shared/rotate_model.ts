@@ -4,7 +4,7 @@
 
 import { t } from "../lib/i18n.js";
 import { SNAP_COLOURS } from "./edit_render.js";
-import { SIDES, viewOf, viewText } from "./views.js";
+import { SIDES, stillText, viewOf, viewText } from "./views.js";
 import type { Workflow } from "./pipelines_model.js";
 
 export const SEEDS = [1, 2, 4, 8];
@@ -108,4 +108,4 @@ export function clipSides(session: RotateSession): ClipSide[] {
 
 // What the writer is asked to draft a clip's motion from: the picture, the side and the camera.
 export const stillOf = (source: RotateSource, session: RotateSession, id: string, camera: string): string =>
-  `${source.name}, ${id === OTHER ? session.other : viewOf(id)}${camera ? ", " + camera : ""}`;
+  stillText(source.name, id === OTHER ? session.other : viewOf(id), camera);

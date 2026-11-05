@@ -14,7 +14,8 @@ import { Check, Segmented, Switch } from "../../ui/toggles.js";
 import { SelectBox } from "../../ui/select.js";
 import { NumberField, TextArea, TextField } from "../../ui/fields.js";
 import { Chip } from "../../ui/chip.js";
-import { EDIT_PRESETS, EditTiles, SNAP_COLOURS, canEdit, forgetEdit, pipelineLabel, startEdit, useEditRun } from "../../shared/edit_render.js";
+import type { EditPreset } from "../../shared/edit_render.js";
+import { EDIT_PRESETS, EditTiles, presetText, SNAP_COLOURS, canEdit, forgetEdit, pipelineLabel, startEdit, useEditRun } from "../../shared/edit_render.js";
 import type { EditRunState } from "../../shared/edit_render.js";
 import { useProgress } from "../../state/progress.js";
 import { usePref } from "../../lib/prefs.js";
@@ -72,7 +73,7 @@ function useEditAsk() {
   // The instruction straight to the model, past a prompt enhancer: the slow part of a Qwen edit.
   const [skipEnhancer, setSkipEnhancer] = usePref("frame_edit.skip_enhancer", true);
   // A preset's name suggests the new set's.
-  const choose = ({ text, name }: { text: string; name: string }) => { setInstruction(text); setSuffix(name); };
+  const choose = (preset: EditPreset) => { setInstruction(presetText(preset)); setSuffix(preset.name); };
   return { instruction, setInstruction, suffix, mode, setMode, frame, setFrame, seeds, setSeeds, snap, setSnap, skipEnhancer, setSkipEnhancer, choose };
 }
 
@@ -168,7 +169,7 @@ function AskFields({ ask, count, isEnhanced }: { ask: Ask; count: number; isEnha
         placeholder="the same character seen from behind, same pose…"
         onInput={(e) => setInstruction(e.currentTarget.value)} />
       <div class="fedit-presets" role="group" aria-label="presets">
-        {EDIT_PRESETS.map((preset) => <Chip key={preset.label} title={preset.text} onClick={() => choose(preset)}>{preset.label}</Chip>)}
+        {EDIT_PRESETS.map((preset) => <Chip key={preset.label} title={presetText(preset)} onClick={() => choose(preset)}>{preset.label}</Chip>)}
       </div>
       <div class="fedit-row">
         <Segmented label="frames" value={mode} onChange={setMode}

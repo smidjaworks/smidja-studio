@@ -4,6 +4,7 @@
 
 import { useAnswer } from "../lib/hooks.js";
 import * as api from "../lib/api.js";
+import { modelPrompt } from "../lib/model_prompts.js";
 
 export type View = "side" | "top_down" | "isometric";
 export type Layout = "floor" | "square" | "diamond";
@@ -11,12 +12,12 @@ export type Layout = "floor" | "square" | "diamond";
 // The camera a picture of the game is drawn from, for an edit pipeline's instruction (rotate,
 // the catalog's missing directions). Nothing set says nothing.
 const CAMERA: Record<View, string> = {
-  side: "in a flat side view, the camera level with the character",
-  top_down: "in a top-down view, the camera high above looking down",
-  isometric: "in an isometric view, the camera above at a 30 degree angle",
+  side: "view.camera.side",
+  top_down: "view.camera.top_down",
+  isometric: "view.camera.isometric",
 };
 
-export const cameraOf = (view: View | null | undefined): string => (view ? CAMERA[view] : "");
+export const cameraOf = (view: View | null | undefined): string => (view ? modelPrompt(CAMERA[view]) : "");
 
 // The open game's view, read from its catalog: undefined until it is known, then a View or null.
 export function useGameView(): View | null | undefined {

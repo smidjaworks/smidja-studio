@@ -309,6 +309,8 @@ paths:
     $ref: ./paths/generate@compat.yaml
   /health:
     $ref: ./paths/health.yaml
+  /model-prompts:
+    $ref: ./paths/model-prompts.yaml
   /comfy/health:
     $ref: ./paths/comfy@health.yaml
   /generate/pipeline:

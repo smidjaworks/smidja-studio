@@ -1,0 +1,63 @@
+ModelPrompts:
+  type: object
+  description: Every model prompt, each variant on its own row.
+  properties:
+    prompts:
+      type: array
+      items:
+        $ref: '#/ModelPrompt'
+  required:
+    - prompts
+
+ModelPrompt:
+  type: object
+  description: >
+    One prompt (or one variant of it) as its file has it. `$name` in the text is a variable,
+    `$$` a dollar sign; a list variable's items are joined with its separator.
+  properties:
+    id:
+      type: string
+      examples:
+        - view.instruction
+    variant:
+      type: [string, 'null']
+      description: The case this text is for (a mode, a target model), or null for the prompt itself.
+      examples:
+        - loop
+    text:
+      type: string
+      examples:
+        - the same character $view$camera, same pose, same outfit, $keep, plain white background
+    vars:
+      type: array
+      items:
+        $ref: '#/PromptVar'
+  required:
+    - id
+    - variant
+    - text
+    - vars
+
+PromptVar:
+  type: object
+  description: A variable the text uses as `$name`.
+  properties:
+    name:
+      type: string
+    type:
+      type: string
+      enum: [str, int, list]
+    sample:
+      description: A value that shows what goes in (text, a whole number or a list of texts).
+    required:
+      type: boolean
+      description: False when it may be left out; it is then empty.
+    separator:
+      type: string
+      description: What a list's items are joined with.
+  required:
+    - name
+    - type
+    - sample
+    - required
+    - separator

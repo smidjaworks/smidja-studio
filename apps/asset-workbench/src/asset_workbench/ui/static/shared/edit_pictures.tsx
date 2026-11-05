@@ -14,7 +14,7 @@ import { SelectBox } from "../ui/select.js";
 import { NumberField, TextArea } from "../ui/fields.js";
 import { Chip } from "../ui/chip.js";
 import { useProgress } from "../state/progress.js";
-import { EDIT_PRESETS, SEED_LIMIT, SNAP_COLOURS, canEdit, forgetEdit, pipelineLabel, startEdit } from "./edit_render.js";
+import { EDIT_PRESETS, presetText, SEED_LIMIT, SNAP_COLOURS, canEdit, forgetEdit, pipelineLabel, startEdit } from "./edit_render.js";
 import { EditTiles, useEditRun } from "./edit_render.js";
 import { Thumb } from "./thumb.js";
 import type { EditRunState as EditRun } from "./edit_render.js";
@@ -113,7 +113,7 @@ function EditFields({ form, isMany }: { form: EditForm; isMany: boolean }): JSX.
         placeholder={t("the same character holding a staff, same outfit and colours…")}
         onInput={(event) => form.setInstruction(event.currentTarget.value)} />
       <div class="fedit-presets" role="group" aria-label={t("presets")}>
-        {EDIT_PRESETS.map((preset) => <Chip key={preset.label} title={preset.text} onClick={() => form.setInstruction(preset.text)}>{tw(preset.label)}</Chip>)}
+        {EDIT_PRESETS.map((preset) => <Chip key={preset.label} title={presetText(preset)} onClick={() => form.setInstruction(presetText(preset))}>{tw(preset.label)}</Chip>)}
       </div>
       <div class="fedit-row">
         <NumberField label={isMany ? t("seeds per render") : t("seeds")} value={form.seeds} min={1} max={8}

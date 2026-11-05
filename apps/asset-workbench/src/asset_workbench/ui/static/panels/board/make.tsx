@@ -7,6 +7,7 @@
 // turn, the palette handed to a tab, the catalog's make. What is read from the board is
 // making.ts's; the prompts dialog is prompts_dialog.tsx, the sentence dialog sentence_dialog.tsx.
 
+import { modelPrompt } from "../../lib/model_prompts.js";
 import type { JSX } from "preact";
 import * as api from "../../lib/api.js";
 import { pref, setPref, tabKey } from "../../lib/prefs.js";
@@ -19,8 +20,6 @@ import { MAX_PALETTE, partsOf } from "./making.js";
 import type { Scope } from "./making.js";
 import { t } from "../../lib/i18n.js";
 
-const DESCRIBE = "Describe this picture for an image prompt: the subject, its look, colours and art style. " +
-  "One short paragraph. Leave out the background unless it is the subject.";
 
 export type Track = ReturnType<typeof useProgress>;
 export type GenerateTabs = Answer<"openGenerateTab">;
@@ -31,7 +30,7 @@ export const isCancelled = (answer: object): boolean => "cancelled" in answer &&
 // A board picture as describe and the catalog take it; the server fills the rest of a describe
 // (its detail and temperature) with their defaults.
 const describeBody = (p: PictureItem): BodyOf<"describePicture"> =>
-  ({ ...(p.source.kind === "library" ? { library_id: p.source.ref } : { board: p.source.ref }), question: DESCRIBE, shape: "free" }) as BodyOf<"describePicture">;
+  ({ ...(p.source.kind === "library" ? { library_id: p.source.ref } : { board: p.source.ref }), question: modelPrompt("board.describe"), shape: "free" }) as BodyOf<"describePicture">;
 
 // What a describe said: its lines' words, else its raw answer.
 const saidOf = (answer: Answer<"describePicture">): string =>

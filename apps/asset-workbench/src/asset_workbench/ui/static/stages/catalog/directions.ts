@@ -8,11 +8,12 @@
 // This holds what the dialog asks and does (its words for the views and the clips, its session,
 // the runs it starts); directions_dialog.tsx draws it.
 
+import { modelPrompt } from "../../lib/model_prompts.js";
 import { useEffect, useState } from "../../vendor/hooks.module.js";
 import { useProgress } from "../../state/progress.js";
 import { forgetEdit, startEdit } from "../../shared/edit_render.js";
 import { directionLabel } from "../../shared/catalog_status.js";
-import { viewOf, viewText } from "../../shared/views.js";
+import { stillText, viewOf, viewText } from "../../shared/views.js";
 import { cameraOf } from "../../shared/game_view.js";
 import type { View } from "../../shared/game_view.js";
 import { usePref } from "../../lib/prefs.js";
@@ -42,16 +43,17 @@ export type DirectionsDialogProps = {
 type Workflow = Schema<"Workflow">;
 
 export const OPPOSITE: Record<string, string> = { left: "right", right: "left", up_left: "up_right", up_right: "up_left", down_left: "down_right", down_right: "down_left" };
-// Which way the character moves in the clip.
+// Which way the character moves in the clip (model prompts move.way.*).
 const MOVES: Record<string, string> = {
-  up: "away from the camera", down: "towards the camera", left: "to the left", right: "to the right",
-  up_left: "away from the camera and to the left", up_right: "away from the camera and to the right",
-  down_left: "towards the camera and to the left", down_right: "towards the camera and to the right",
+  up: "move.way.up", down: "move.way.down", left: "move.way.left", right: "move.way.right",
+  up_left: "move.way.up_left", up_right: "move.way.up_right",
+  down_left: "move.way.down_left", down_right: "move.way.down_right",
 };
 export const SEEDS = 4;
 const SNAP_COLOURS = 16;
-const viewFor = (d: string, camera: string): string => viewText(viewOf(d), "colours and pixel size", camera);
-const moveNote = (type: AnimType, d: string): string => `${type.name}, ${MOVES[d]}, in place${type.loops ? ", a steady loop" : ""}; static camera, plain white background`;
+const viewFor = (d: string, camera: string): string => viewText(viewOf(d), modelPrompt("view.keep_pixels"), camera);
+const moveNote = (type: AnimType, d: string): string =>
+  modelPrompt("move.note", { name: type.name, way: modelPrompt(MOVES[d]) }, type.loops ? "loop" : null);
 
 // What the dialog had reached, by owner and anim type: it outlives the dialog, not a reload.
 const sessions = new Map<string, Session>();
@@ -210,7 +212,7 @@ function useRuns({ owner, type, act, reload, onClose }: DirectionsDialogProps, s
 function useWriter(owner: DirectionsOwner, type: AnimType, state: DirectionsState) {
   const draft = (d: string) => {
     state.setDrafting(d);
-    api.prompts.motion({ still: `${owner.description || owner.name}, ${viewOf(d)}${state.camera ? ", " + state.camera : ""}`, note: moveNote(type, d) })
+    api.prompts.motion({ still: stillText(owner.description || owner.name, viewOf(d), state.camera), note: moveNote(type, d) })
       .then((made) => state.setRow(d, { motion: made.prompt }))
       .catch((e) => state.setProblem(errorText(e)))
       .finally(() => state.setDrafting(null));
