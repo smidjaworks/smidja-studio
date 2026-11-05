@@ -1,5 +1,4 @@
-# Generated from schemas/workbench-mcp (generate.sh there), never tracked
-internal/contract/tools.json
-internal/contract/types_gen.go
+# The workbench's tool list, copied in by test.sh and `task mcp:tools`, never tracked
+internal/relay/tools.json
 # Built
 *.exe

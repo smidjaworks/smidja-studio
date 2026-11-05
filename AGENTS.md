@@ -7,7 +7,7 @@ environment and no shared package.
 ```
 apps/
   asset-workbench/        browser app that drives everything below (FastAPI + Preact)
-  workbench-mcp/          MCP server for the boards (Go): a client of the running app
+  workbench-mcp/          MCP server for the boards (Go): relays the running app's agent tools
 tools/                    command-line tools, each importable and runnable
   frame-extractor -> frame-picker -> background-remover -> cutouts/
                                                              |-> sprite-packer
@@ -15,7 +15,6 @@ tools/                    command-line tools, each importable and runnable
   prompt-forge -> comfy-batch -> renders/ -> contact-sheet
 schemas/
   workbench-api/          OpenAPI schema of asset-workbench's HTTP API
-  workbench-mcp/          workbench-mcp's contract: its tools, and the API slice it calls
 libs/
   sprite-workbench/       pick, edit, pack and animate stages and routes (their pages
                           are asset-workbench's, under ui/static/stages/build/)
@@ -91,10 +90,11 @@ site/                     the public project page: static HTML + CSS, no build
 - A document more than one writer changes (the board first) is written only by the
   server, through `workbench_sync` (`docsync.py`): the page sends operations and hears
   changes on `/sync/stream`, never puts the whole document back. See `docs/spec/sync.md`.
-- `apps/workbench-mcp` (Go, the official MCP SDK) depends on no project's code: it calls the
-  running app's board routes and builds from `schemas/workbench-mcp`; `generate.sh` there writes
-  its untracked `internal/contract/`. Its tests run through `test.sh` (against a real workbench in
-  Docker only). See `docs/spec/mcp.md`.
+- `apps/workbench-mcp` (Go, the official MCP SDK) depends on no project's code: it relays the
+  running app's agent tools (`/agent/tools`) and knows no board; `test.sh` copies the app's
+  `agent_tools.json` into its untracked `internal/relay/tools.json`, the list it offers until the
+  app answers. Its tests run through `test.sh` (against a real workbench in Docker only). See
+  `docs/spec/mcp.md`.
 - *Agent tools* (what a model may do on a board: workbench-mcp's tools, and the server's own
   `/agent/tools`) are described once in workbench-api: `schema/agent-tools/` lists them with
   their words (never in code), `components/schemas/agent-tools.yaml` holds their inputs and

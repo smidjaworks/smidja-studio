@@ -1,0 +1,132 @@
+package relay
+
+import (
+	"context"
+	"encoding/base64"
+	"encoding/json"
+	"errors"
+	"sync/atomic"
+	"testing"
+	"time"
+
+	"github.com/modelcontextprotocol/go-sdk/mcp"
+)
+
+func ptr[T any](v T) *T { return &v }
+
+// fake is a workbench that answers each call from a table, and lists tools once it is up.
+type fake struct {
+	up      atomic.Bool
+	tools   []Tool
+	answers map[string]Answer
+	sent    map[string]string
+}
+
+func (f *fake) Tools(context.Context) ([]Tool, error) {
+	if !f.up.Load() {
+		return nil, errors.New("the workbench is not running")
+	}
+	return f.tools, nil
+}
+
+func (f *fake) Call(_ context.Context, name string, args json.RawMessage) (Answer, error) {
+	f.sent[name] = string(args)
+	answer, ok := f.answers[name]
+	if !ok {
+		return Answer{}, errors.New("there is no thing zz on board 1; read_board names them (agent.no_thing)")
+	}
+	return answer, nil
+}
+
+func tool(name string) Tool {
+	return Tool{Name: name, Description: "it " + name, InputSchema: json.RawMessage(`{"type":"object"}`), OutputSchema: json.RawMessage(`{"type":"object"}`)}
+}
+
+// connected is a client session on a server relaying to wb.
+func connected(t *testing.T, server *mcp.Server) *mcp.ClientSession {
+	t.Helper()
+	clientEnd, serverEnd := mcp.NewInMemoryTransports()
+	if _, err := server.Connect(context.Background(), serverEnd, nil); err != nil {
+		t.Fatal(err)
+	}
+	client := mcp.NewClient(&mcp.Implementation{Name: "test", Version: "test"}, nil)
+	s, err := client.Connect(context.Background(), clientEnd, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { s.Close() })
+	return s
+}
+
+func TestTheEmbeddedListIsTheWorkbenchsTools(t *testing.T) {
+	tools, err := Embedded()
+	if err != nil || len(tools) == 0 || tools[0].Name != "list_boards" {
+		t.Fatalf("%v, %v", tools, err)
+	}
+	for _, tool := range tools {
+		if tool.Description == "" || len(tool.InputSchema) == 0 {
+			t.Errorf("%s is not whole", tool.Name)
+		}
+	}
+}
+
+func TestACallIsForwardedAndItsAnswerMapped(t *testing.T) {
+	read := "board 1 · \"ideas\" · 0 things"
+	png := []byte("\x89PNG")
+	wb := &fake{sent: map[string]string{}, answers: map[string]Answer{
+		"add_note":     {Result: json.RawMessage(`{"board":"1","id":"n1","rev":4}`)},
+		"read_board":   {Result: json.RawMessage(`{"board":"1","rev":3,"text":"x"}`), Text: &read},
+		"view_picture": {Result: json.RawMessage(`{"id":"p"}`), Text: ptr("picture p"), Image: &Image{Data: base64.StdEncoding.EncodeToString(png), MIME: "image/png"}},
+	}}
+	server := mcp.NewServer(&mcp.Implementation{Name: "relay", Version: "test"}, nil)
+	Register(server, wb, []Tool{tool("add_note"), tool("read_board"), tool("view_picture")})
+	s := connected(t, server)
+
+	done, err := s.CallTool(context.Background(), &mcp.CallToolParams{Name: "add_note", Arguments: map[string]any{"text": "# Lantern"}})
+	if err != nil || done.IsError || wb.sent["add_note"] != `{"text":"# Lantern"}` {
+		t.Fatalf("%v %+v sent %q", err, done, wb.sent["add_note"])
+	}
+	if got := done.Content[0].(*mcp.TextContent).Text; got != `{"board":"1","id":"n1","rev":4}` {
+		t.Fatalf("a result with no words is read as it is: %q", got)
+	}
+
+	done, _ = s.CallTool(context.Background(), &mcp.CallToolParams{Name: "read_board", Arguments: map[string]any{}})
+	if got := done.Content[0].(*mcp.TextContent).Text; got != read {
+		t.Fatalf("%q", got)
+	}
+
+	done, _ = s.CallTool(context.Background(), &mcp.CallToolParams{Name: "view_picture", Arguments: map[string]any{"id": "p"}})
+	image, ok := done.Content[0].(*mcp.ImageContent)
+	if !ok || string(image.Data) != string(png) || image.MIMEType != "image/png" || done.Content[1].(*mcp.TextContent).Text != "picture p" {
+		t.Fatalf("%+v", done.Content)
+	}
+}
+
+func TestARefusalIsTheToolsAnswerAsText(t *testing.T) {
+	wb := &fake{sent: map[string]string{}, answers: map[string]Answer{}}
+	server := mcp.NewServer(&mcp.Implementation{Name: "relay", Version: "test"}, nil)
+	Register(server, wb, []Tool{tool("relate")})
+	done, err := connected(t, server).CallTool(context.Background(), &mcp.CallToolParams{Name: "relate", Arguments: map[string]any{}})
+	if err != nil || !done.IsError || done.Content[0].(*mcp.TextContent).Text == "" {
+		t.Fatalf("%v %+v", err, done)
+	}
+}
+
+func TestTheWorkbenchsListReplacesTheEmbeddedOneOnceItAnswers(t *testing.T) {
+	wb := &fake{sent: map[string]string{}, tools: []Tool{tool("list_boards"), tool("draw_map")}}
+	server := mcp.NewServer(&mcp.Implementation{Name: "relay", Version: "test"}, nil)
+	Register(server, wb, []Tool{tool("list_boards")})
+	s := connected(t, server)
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	go Follow(ctx, server, wb, 10*time.Millisecond)
+	time.Sleep(50 * time.Millisecond)
+	wb.up.Store(true)
+	for deadline := time.Now().Add(5 * time.Second); time.Now().Before(deadline); time.Sleep(20 * time.Millisecond) {
+		listed, err := s.ListTools(context.Background(), nil)
+		if err == nil && len(listed.Tools) == 2 {
+			return
+		}
+	}
+	t.Fatal("the workbench's new tool never reached the client")
+}

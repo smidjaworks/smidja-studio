@@ -1,7 +1,9 @@
-// Package api calls the slice of asset-workbench's HTTP API that workbench-mcp uses (the slice
-// is schemas/workbench-mcp's; its types are the contract's). A board is changed as one more
-// writer would (docs/spec/sync.md): one batch of operations per call, with this process's client
-// id and a rising seq, so a batch sent again after a lost answer is not applied twice.
+// Package api calls the workbench's agent tools (GET /agent/tools, POST /agent/tools/{name}).
+// Every call that changes a board is one batch the workbench sends as this process's client
+// (X-Agent-Client: mcp-…), so the page shows it as another writer's change, one undo each.
+//
+// A call is not sent again when its answer is lost: a tool's call is not a batch the workbench
+// could know it had seen (each makes new ids), so the agent reads the board instead.
 package api
 
 import (
@@ -10,15 +12,13 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"io"
 	"net/http"
 	"net/url"
-	"sync/atomic"
 	"time"
 
-	"github.com/ppincak/smidja-studio/apps/workbench-mcp/internal/contract"
+	"github.com/ppincak/smidja-studio/apps/workbench-mcp/internal/relay"
 )
 
 // Refusal is the workbench saying no, in its one error shape.
@@ -40,123 +40,67 @@ type Client struct {
 	base   func(context.Context) (string, error)
 	http   *http.Client
 	client string
-	seq    atomic.Int64
 }
 
 // New is a client of the workbench base answers.
 func New(base func(context.Context) (string, error)) *Client {
 	id := make([]byte, 4)
 	rand.Read(id)
-	return &Client{base: base, http: &http.Client{Timeout: 30 * time.Second}, client: "mcp-" + hex.EncodeToString(id)}
+	return &Client{base: base, http: &http.Client{Timeout: 60 * time.Second}, client: "mcp-" + hex.EncodeToString(id)}
 }
 
-// Boards answers the open game's boards.
-func (c *Client) Boards(ctx context.Context) (contract.BoardList, error) {
-	var list contract.BoardList
-	return list, c.call(ctx, http.MethodGet, "board/boards", nil, &list)
-}
-
-// NewBoard makes a board, the active one, and answers the list.
-func (c *Client) NewBoard(ctx context.Context, name string) (contract.BoardList, error) {
-	var list contract.BoardList
-	return list, c.call(ctx, http.MethodPost, "board/boards", contract.NewBoardBody{Name: name}, &list)
-}
-
-// Board answers one board as kept, with its rev.
-func (c *Client) Board(ctx context.Context, id string) (contract.Board, error) {
-	var board contract.Board
-	return board, c.call(ctx, http.MethodGet, "board/boards/"+url.PathEscape(id)+".json", nil, &board)
-}
-
-// Picture chooses a picture for the board (an upload, a render or a library entry): the
-// workbench keeps it in the board's folder or points at the library, and answers its source and
-// its own size. It places nothing.
-func (c *Client) Picture(ctx context.Context, body contract.BoardPictureBody) (contract.BoardPicture, error) {
-	var picture contract.BoardPicture
-	return picture, c.call(ctx, http.MethodPost, "board/picture", body, &picture)
-}
-
-// PictureFile answers a picture's bytes and their media type, wherever its source says it is.
-func (c *Client) PictureFile(ctx context.Context, source contract.BoardSource) ([]byte, string, error) {
-	path := "board/picture/" + url.PathEscape(source.Ref)
-	if source.Kind == contract.BoardSourceKindLibrary {
-		path = "library/image/" + url.PathEscape(source.Ref)
+// Tools answers the tools the workbench offers, in the order a model sees them.
+func (c *Client) Tools(ctx context.Context) ([]relay.Tool, error) {
+	var listed struct {
+		Tools []relay.Tool `json:"tools"`
 	}
-	var data []byte
-	mime, err := c.fetch(ctx, http.MethodGet, path, nil, &data)
-	return data, mime, err
+	return listed.Tools, c.call(ctx, http.MethodGet, "agent/tools", nil, &listed)
 }
 
-// Change sends ops to a board as one batch and answers the board as kept. A batch whose answer
-// was lost (the connection failed) is sent once more, unchanged.
-func (c *Client) Change(ctx context.Context, id string, ops []contract.BoardOp) (contract.BoardChanged, error) {
-	body := contract.BoardChangeBody{V: 1, Client: c.client, Seq: int(c.seq.Add(1)), Ops: ops}
-	path := "board/boards/" + url.PathEscape(id) + ".json"
-	var done contract.BoardChanged
-	err := c.call(ctx, http.MethodPatch, path, body, &done)
-	if lostAnswer(ctx, err) {
-		err = c.call(ctx, http.MethodPatch, path, body, &done)
-	}
-	return done, err
+// Call runs one tool with args (a JSON object) and answers what it answered.
+func (c *Client) Call(ctx context.Context, name string, args json.RawMessage) (relay.Answer, error) {
+	var answer relay.Answer
+	return answer, c.call(ctx, http.MethodPost, "agent/tools/"+url.PathEscape(name), args, &answer)
 }
 
-func (c *Client) call(ctx context.Context, method, path string, body, answer any) error {
-	_, err := c.fetch(ctx, method, path, body, answer)
-	return err
-}
-
-// fetch sends body (as JSON, when not nil) and reads the answer into answer: JSON, or the bytes
-// themselves when answer is a *[]byte. It answers the answer's media type.
-func (c *Client) fetch(ctx context.Context, method, path string, body, answer any) (string, error) {
+// call sends body (JSON, when not nil) and reads the JSON answer into answer.
+func (c *Client) call(ctx context.Context, method, path string, body json.RawMessage, answer any) error {
 	base, err := c.base(ctx)
 	if err != nil {
-		return "", err
+		return err
 	}
 	var sent io.Reader
 	if body != nil {
-		data, err := json.Marshal(body)
-		if err != nil {
-			return "", err
-		}
-		sent = bytes.NewReader(data)
+		sent = bytes.NewReader(body)
 	}
 	req, err := http.NewRequestWithContext(ctx, method, base+path, sent)
 	if err != nil {
-		return "", err
+		return err
 	}
 	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("X-Agent-Client", c.client)
 	res, err := c.http.Do(req)
 	if err != nil {
-		return "", err
+		return err
 	}
 	defer res.Body.Close()
 	data, err := io.ReadAll(res.Body)
 	if err != nil {
-		return "", err
+		return err
 	}
 	if res.StatusCode >= 400 {
-		return "", refusal(res.StatusCode, data)
+		return refusal(res.StatusCode, data)
 	}
-	mime := res.Header.Get("Content-Type")
-	if raw, ok := answer.(*[]byte); ok {
-		*raw = data
-		return mime, nil
-	}
-	return mime, json.Unmarshal(data, answer)
-}
-
-// lostAnswer is whether err is a request that got no answer (the connection failed or dropped),
-// which may or may not have landed: not a refusal, nor a call given up on.
-func lostAnswer(ctx context.Context, err error) bool {
-	var refused *Refusal
-	var transport *url.Error
-	return err != nil && ctx.Err() == nil && !errors.As(err, &refused) && errors.As(err, &transport)
+	return json.Unmarshal(data, answer)
 }
 
 func refusal(status int, data []byte) error {
-	var shaped contract.Error
+	var shaped struct {
+		Code    string `json:"code"`
+		Message string `json:"message"`
+	}
 	if json.Unmarshal(data, &shaped) == nil && shaped.Message != "" {
-		return &Refusal{Status: status, Code: string(shaped.Code), Message: shaped.Message}
+		return &Refusal{Status: status, Code: shaped.Code, Message: shaped.Message}
 	}
 	return &Refusal{Status: status, Message: http.StatusText(status)}
 }

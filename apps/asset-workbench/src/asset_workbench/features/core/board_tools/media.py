@@ -201,4 +201,6 @@ def view_picture(args: dict, caller: Caller) -> Answer:
         "height": height,
     }
     image = {"data": base64.b64encode(data).decode("ascii"), "mime": mime}
-    return Answer(seen, image=image)
+    # What the picture is, beside it: for a model that reads it, and one that cannot see images.
+    about = f'picture {item["id"]} "{seen["name"]}", {width}×{height}'
+    return Answer(seen, text=about, image=image)
