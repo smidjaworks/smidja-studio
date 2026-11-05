@@ -349,22 +349,7 @@ def from_sources(
     render as the row's ``source``."""
     # Every picture is checked before the writer is asked anything, so a clip in the list
     # costs nothing.
-    images = []
-    for render_id in body.render_ids:
-        if render_id.startswith("ref:"):
-            try:
-                file = resolve_reference(studio.folder, render_id[4:])
-            except KeyError:
-                raise Gone(
-                    "clip.picture_not_stored",
-                    "a picture you chose is no longer stored in the project",
-                ) from None
-            images.append({"id": render_id, "prompt": "", "file": str(file)})
-            continue
-        try:
-            images.append(studio.generate.picture(render_id, "a clip starts from a picture"))
-        except KeyError:
-            raise Missing("clip.render_gone", "a render you chose is no longer held") from None
+    images = [_chosen_picture(studio, render_id) for render_id in body.render_ids]
     labels = {p["prompt"]: p["label"] for p in studio.prompts.prompts}
     completer = llm.completer()
     job = board.job(watch, "writing clip prompts", total=len(images))
@@ -395,15 +380,9 @@ def from_sources(
                     rules=body.rules or "",
                     prompts=model_prompts.render,
                 )
-            # Named after the prompt that made the picture, when it is still in the batch; an
-            # edited base does not change which picture it is.
-            own = image.get("prompt") or ""
-            label = f"{labels[own]} · clip" if own in labels else made["label"]
-            source = {"render_id": image["id"], "prompt": still}
-            if (body.labels or {}).get(image["id"]):
-                source["label"] = body.labels[image["id"]]
-            written.append({"label": label, "prompt": made["prompt"], "axes": [], "source": source})
-            show(at, status="done", label=label, prompt=made["prompt"])
+            row = _clip_row(image, still, made, labels, body.labels or {})
+            written.append(row)
+            show(at, status="done", label=row["label"], prompt=row["prompt"])
             job.counts(at + 1, len(images))
     except Exception as e:
         # As /prompts/generate does: what was written is kept and the failure is said, unless
@@ -419,6 +398,35 @@ def from_sources(
     if incomplete:
         result["incomplete"] = incomplete
     return result
+
+
+def _chosen_picture(studio: Studio, render_id: str) -> dict:
+    """A picture chosen for a clip: a held render, or a reference stored in the project."""
+    if render_id.startswith("ref:"):
+        try:
+            file = resolve_reference(studio.folder, render_id[4:])
+        except KeyError:
+            raise Gone(
+                "clip.picture_not_stored",
+                "a picture you chose is no longer stored in the project",
+            ) from None
+        return {"id": render_id, "prompt": "", "file": str(file)}
+    try:
+        return studio.generate.picture(render_id, "a clip starts from a picture")
+    except KeyError:
+        raise Missing("clip.render_gone", "a render you chose is no longer held") from None
+
+
+def _clip_row(image: dict, still: str, made: dict, labels: dict, names: dict) -> dict:
+    """The clip's row, keeping its picture as the ``source``. It is named after the prompt that
+    made the picture, when that is still in the batch; an edited base does not change which
+    picture it is."""
+    own = image.get("prompt") or ""
+    label = f"{labels[own]} · clip" if own in labels else made["label"]
+    source = {"render_id": image["id"], "prompt": still}
+    if names.get(image["id"]):
+        source["label"] = names[image["id"]]
+    return {"label": label, "prompt": made["prompt"], "axes": [], "source": source}
 
 
 class MotionBody(BaseModel):

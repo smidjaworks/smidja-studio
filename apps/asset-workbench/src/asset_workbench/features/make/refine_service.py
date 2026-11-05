@@ -101,6 +101,38 @@ def improve(
     ``seen`` is one list of ``{label, text}`` per render. ``lines`` carries a
     ``matches``/``differs`` verdict per label so the page can show where the gap is.
     """
+    _check_request(target, prompt, seen, keep or [], rules, reference)
+
+    reply = completer.complete(
+        build_messages(
+            target=target,
+            prompt=prompt,
+            seen=seen,
+            keep=keep or [],
+            rules=rules,
+            reference=reference,
+            prompts=prompts,
+        )
+    )
+    proposed, reason, lines, note = _proposal(reply)
+    return {
+        "prompt": proposed,
+        "reason": reason,
+        "lines": lines,
+        "unchanged": same_words(proposed, prompt),
+        "note": note,
+    }
+
+
+def _check_request(
+    target: str,
+    prompt: str,
+    seen: list[list[dict]],
+    keep: list[str],
+    rules: str,
+    reference: list[dict] | None,
+) -> None:
+    """Refuse a request the writer cannot be asked: no target, too long, nothing described."""
     if not target.strip() and not reference:
         raise Invalid("refine.no_target", "say what you want, or choose a picture to match")
     if len(target) > MAX_TARGET:
@@ -128,7 +160,7 @@ def improve(
         )
     if reference is not None:
         _check_lines(reference, "reference")
-    if len(keep or []) > MAX_KEEP or any(len(k) > MAX_KEEP_TEXT for k in keep or []):
+    if len(keep) > MAX_KEEP or any(len(k) > MAX_KEEP_TEXT for k in keep):
         raise Invalid(
             "refine.keep_too_long",
             "keep takes at most {max} lines of {max_text} characters",
@@ -140,17 +172,10 @@ def improve(
             "prompt.rules_too_long", "the rules are longer than {max} characters", max=MAX_RULES
         )
 
-    reply = completer.complete(
-        build_messages(
-            target=target,
-            prompt=prompt,
-            seen=seen,
-            keep=keep or [],
-            rules=rules,
-            reference=reference,
-            prompts=prompts,
-        )
-    )
+
+def _proposal(reply: str) -> tuple[str, str, list[dict], str]:
+    """``(prompt, reason, lines, note)`` from the reply: its JSON when it answered in the
+    requested format, else the whole reply as the proposal and a note that says so."""
     loaded = reply_object(reply)
     note = ""
     if loaded and isinstance(loaded.get("prompt"), str) and loaded["prompt"].strip():
@@ -173,10 +198,4 @@ def improve(
             raise Invalid(
                 "writer.empty_answer", "the writer's model answered with nothing; try again"
             )
-    return {
-        "prompt": proposed,
-        "reason": reason,
-        "lines": lines,
-        "unchanged": same_words(proposed, prompt),
-        "note": note,
-    }
+    return proposed, reason, lines, note
