@@ -13,23 +13,19 @@ move with every edit, so search for the selector.
 
 ## Colour
 
-| what                                                                                                             | where                                        | do                                                                                                        |
-| ---------------------------------------------------------------------------------------------------------------- | -------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| light text on a dark wash over a picture: `#e6e6e8` on `rgba(20, 22, 26, .66–.78)` or `rgba(0, 0, 0, .45)`       | aw 836, 1994, 3040, 3042, 3334; sw 744       | the `--on-media-text` / `--on-media-bg` pair, defined now (the star, the tile tick boxes)                 |
-| `#fff` on `rgba(0, 0, 0, .55–.6)` over a picture: compare's A / B tag (`.cmp-tag`), a clip's drop (`.clip-drop`) | aw 2696, 3137                                | the same `--on-media-*` pair                                                                              |
-| `#c7cad1` (dark's `--text-body`) written out                                                                     | sw 652, 690, 732, 1072, 1523 (edit's HUD)    | the HUD is always dark: the same `--on-media-*` pair                                                      |
-| `#9aa0aa`, `#17181c`, `#00aaff`, `#8fd3ff` on edit's HUD                                                         | sw 707, 738, 739, 1264, 1524                 | `--on-media-*`, and `--accent-info` for the selected chip                                                 |
-| level markers `#f6e27a` / `#1d1a14`, boxes `#4ad0e5`                                                             | aw 3656, 3657, 3697                          | marker colours are data-like; name them `--mark-*` in every theme                                         |
-| `#e5675a` as the fallback of `--accent-danger`                                                                   | aw 2517                                      | the token is always defined in aw: drop the fallback                                                      |
-| `#101012` behind an animation's "dark" backdrop                                                                  | aw 3448 (and `#f1f1ee` 3449)                 | a chosen backdrop is data, keep; say so in a comment                                                      |
-| `#fff` on a solid accent (danger button, switch thumb, a round mark's initials on `--id-*`)                      | aw 9, sw 14                                  | allowed (see colour.md); a `--on-accent` token would make it themable                                     |
-| `var(--accent-warn, #e0a93b)` and other fallbacks                                                                | sw, 30 in 21 rules                           | allowed: the fallbacks keep the standalone sprite-workbench page whole                                    |
-| `rgba(229, 176, 74, .15)`, a warn wash written out on a level's missing sprite or prop                           | aw 3648, 3652, 3690                          | `--accent-warn-bg`                                                                                        |
-| `rgba(0, 0, 0, .18)` behind `.md code` and a code block                                                          | aw 4006, 4008                                | `--bg-panel-raised`, or a token for a code well                                                           |
-| the animation player's pixel grid drawn on its canvas in `rgba(128, 128, 128, .25)` (`shared/anim_play.tsx`)     | aw JS                                        | on a picture: the `--on-media-*` pair, read from the stylesheet as the level's seams read `--accent-warn` |
-| the selection's ants and the anchors' handles in fixed black and white                                           | sw 702–704, 1537–1550                        | on a picture, so the same `--on-media-*` pair                                                             |
-| light theme: white on brand orange is 3.0:1                                                                      | `.btn.filled` and other brand fills in light | dark text on it, or a darker light-theme brand (`#b8541f`, light's `--rail-on-fg`, reaches 4.9:1)         |
-| dark theme: `--accent-info` text on a panel is 3.7:1                                                             | links, the pin, info text in dark            | fine for rings and borders; for text, a lighter info in dark only                                         |
+Fixed 2026-11-05: pictures' washes and marks, edit's HUD, the selection's ants and the anchors'
+handles take the `--on-media-*` pair; a level's markers and play box take `--mark-*`; warn washes
+mix `--accent-warn`; code wells take `--bg-panel-raised`; light theme's brand text is dark
+(6.2:1 on the orange) and dark theme's `--accent-info` is `#5e8cf5` (4.6:1 on a hovered panel,
+5.2:1 on a panel). What is left:
+
+| what                                                                                        | where               | do                                                                                      |
+| ------------------------------------------------------------------------------------------- | ------------------- | --------------------------------------------------------------------------------------- |
+| `#fff` on a solid accent (danger button, switch thumb, a round mark's initials on `--id-*`) | aw, sw              | allowed (see colour.md); a `--on-accent` token would make it themable                   |
+| `#17181c` on the warn fill (a frame off its height, `.film-height`)                         | sw                  | allowed: text on a solid accent, as above                                               |
+| `var(--accent-warn, #e0a93b)` and other fallbacks                                           | sw                  | harmless now build.css always loads after style.css; drop them when the rule is touched |
+| `#101012` / `#f1f1ee` behind an animation                                                   | aw `.anim-behind-*` | kept: a backdrop the viewer picks, said so in a comment                                 |
+| the animation player's pixel grid, `rgba(128, 128, 128, .25)` (`shared/anim_play.tsx`)      | aw JS               | kept: it shows on any backdrop the viewer picks, which no theme token does              |
 
 ## Type
 

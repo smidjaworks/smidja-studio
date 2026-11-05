@@ -23,7 +23,7 @@
   --text-faint: #3f434b;
   --accent-brand: #e2793f;
   --accent-brand-text: #1a1200;
-  --accent-info: #3a6ff0;
+  --accent-info: #5e8cf5;
   --accent-info-bg: #1b2740;
   --accent-danger: #e2534d;
   --accent-danger-bg: #3a2322;
@@ -41,6 +41,10 @@
   /* A mark over a picture: a picture is not themed, so neither is its ground. */
   --on-media-bg: rgba(20, 22, 26, .66);
   --on-media-text: #e6e6e8;
+  /* A level's markers and boxes sit on the level's art, so they are not themed either. */
+  --mark-fill: #f6e27a;
+  --mark-ink: #1d1a14;
+  --mark-box: #4ad0e5;
   --shadow-panel: none;
   --shadow-snackbar: 0 8px 20px rgba(0, 0, 0, .25);
   --shadow-thumb: none;
@@ -67,7 +71,7 @@
   --text-tertiary: #9a9c9c;
   --text-faint: #c0c2c0;
   --accent-brand: #e2793f;
-  --accent-brand-text: #ffffff;
+  --accent-brand-text: #1a1200;
   --accent-info: #2f7de0;
   --accent-info-bg: #e5eefb;
   --accent-danger: #d0433c;
@@ -945,7 +949,7 @@ button.render-blocker:focus-visible { outline: 2px solid var(--accent-info); out
 .gallery-tile .thumb img { max-width: 100%; max-height: 100%; object-fit: contain; display: block; }
 .gallery-tile .kind-badge {
   position: absolute; top: 8px; left: 8px; z-index: 1; padding: 2px 6px; border-radius: 3px;
-  background: rgba(0, 0, 0, .45); color: #e6e6e8; font-size: 10.5px;
+  background: var(--on-media-bg); color: var(--on-media-text); font-size: 10.5px;
 }
 .gallery-tile .cap { padding: 8px 10px 2px; min-height: 22px; display: flex; justify-content: space-between; align-items: center; gap: 8px; color: var(--text-secondary); font-size: 12px; }
 .gallery-tile .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -1227,7 +1231,7 @@ button.render-blocker:focus-visible { outline: 2px solid var(--accent-info); out
 .ta-accent { align-self: flex-end; width: 36px; height: 7px; margin: 0 8px 8px 0; border-radius: 3px; background: var(--ta-brand); }
 .theme-art.dusk { --ta-app: #2a2226; --ta-bar: #2f262a; --ta-panel: #33292d; --ta-raised: #3d3135; --ta-line: #3a2f33; --ta-info: #7a9cf5; --ta-brand: #f08a4b; }
 .theme-art.light { --ta-app: #f4f4f2; --ta-bar: #ffffff; --ta-panel: #ffffff; --ta-raised: #eceeec; --ta-line: #d4d5d2; --ta-info: #2f7de0; --ta-brand: #e2793f; }
-.theme-art.dark { --ta-app: #14161a; --ta-bar: #181a1f; --ta-panel: #1b1e24; --ta-raised: #20232a; --ta-line: #24262c; --ta-info: #3a6ff0; --ta-brand: #e2793f; }
+.theme-art.dark { --ta-app: #14161a; --ta-bar: #181a1f; --ta-panel: #1b1e24; --ta-raised: #20232a; --ta-line: #24262c; --ta-info: #5e8cf5; --ta-brand: #e2793f; }
 
 /* Toasts (ui/banner.js): what was done and what went wrong, dropping from under the title
    bar in the middle, newest last. Above dialogs, so an error from one is seen. */
@@ -2796,7 +2800,7 @@ span.srow-thumb { background: var(--bg-panel-raised); border: 1px dashed var(--b
 .whose { font-size: 11.5px; border-radius: 4px; padding: 2px 6px; background: var(--bg-panel-raised); color: var(--text-body); white-space: nowrap; }
 .whose-project { color: var(--accent-brand); border: 1px solid var(--accent-brand); background: none; }
 .whose-global { background: var(--accent-info-bg); color: var(--accent-info); }
-.btn.danger-text { color: var(--accent-danger, #e5675a); }
+.btn.danger-text { color: var(--accent-danger); }
 /* The disk place: a project row, then its sets, a column per thing that holds the bytes. */
 .disk-table { border-collapse: collapse; width: 100%; font-size: 12.5px; }
 .disk-table th, .disk-table td { padding: 8px 12px; text-align: left; border-bottom: 1px solid var(--border-subtle); font-weight: 400; }
@@ -3001,7 +3005,7 @@ span.srow-thumb { background: var(--bg-panel-raised); border: 1px dashed var(--b
 .cmp-layer.diff { mix-blend-mode: difference; }
 .cmp-stack.difference { background: #000; }
 .cmp-split { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--accent-info); pointer-events: none; }
-.cmp-tag { position: absolute; top: 10px; padding: 2px 8px; border-radius: 10px; font-size: 12px; color: #fff; background: rgba(0, 0, 0, .6); }
+.cmp-tag { position: absolute; top: 10px; padding: 2px 8px; border-radius: 10px; font-size: 12px; color: var(--on-media-text); background: var(--on-media-bg); }
 .cmp-tag.a { left: 10px; }
 .cmp-tag.b { right: 10px; }
 .cmp-side { flex: 1 1 280px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
@@ -3384,9 +3388,9 @@ section:first-of-type > .cat-gh { border-top: 1px solid var(--border-subtle); }
 .bd.sm { height: 22px; left: 6px; top: 6px; }
 .bd.sm.dot { width: 22px; padding: 0; }
 .bd.big { right: 8px; top: 8px; width: 28px; height: 28px; padding: 0; border-radius: 8px; cursor: pointer;
-  background: rgba(20, 22, 26, .78); color: #e6e6e8; border: 1px solid rgba(255, 255, 255, .22); }
-.bd.big:hover { background: rgba(20, 22, 26, .95); }
-.bd.kind { left: 8px; bottom: 8px; height: 22px; padding: 0 8px; font-weight: 500; background: rgba(20, 22, 26, .78); color: #e6e6e8; border: 1px solid rgba(255, 255, 255, .18); }
+  background: var(--on-media-bg); color: var(--on-media-text); border: 1px solid rgba(255, 255, 255, .22); }
+.bd.big:hover { background: color-mix(in srgb, var(--on-media-bg), black 40%); }
+.bd.kind { left: 8px; bottom: 8px; height: 22px; padding: 0 8px; font-weight: 500; background: var(--on-media-bg); color: var(--on-media-text); border: 1px solid rgba(255, 255, 255, .18); }
 
 /* The list's round mark becomes the portrait; a small star when it is starred. */
 .avw { position: relative; display: inline-flex; flex: none; }
@@ -3481,7 +3485,7 @@ section:first-of-type > .cat-gh { border-top: 1px solid var(--border-subtle); }
 .clip-n { position: absolute; top: 4px; left: 4px; min-width: 20px; height: 20px; border-radius: 999px; font-size: 11px; font-weight: 700;
   display: flex; align-items: center; justify-content: center; background: var(--accent-brand); color: var(--accent-brand-text); }
 .clip-drop { position: absolute; top: 4px; right: 4px; width: 20px; height: 20px; padding: 0; border-radius: 999px; border: none;
-  display: flex; align-items: center; justify-content: center; cursor: pointer; background: rgba(0, 0, 0, .55); color: #fff; }
+  display: flex; align-items: center; justify-content: center; cursor: pointer; background: var(--on-media-bg); color: var(--on-media-text); }
 .clip-cap { font-size: 11px; color: var(--text-tertiary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .clip-add { width: 120px; height: 90px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
   border-radius: 6px; border: 1px dashed var(--border-input); background: none; color: var(--text-body); font: inherit; font-size: 12px; cursor: pointer; }
@@ -3690,7 +3694,7 @@ label.clip-note { flex: 1 1 260px; min-width: 0; margin: 0; } /* label.field wou
   display: flex; align-items: center; justify-content: center; background: var(--accent-brand); color: var(--accent-brand-text); }
 .ptile-zoom { position: absolute; right: 6px; bottom: 34px; width: 26px; height: 26px; padding: 0; border: none; cursor: pointer;
   display: inline-flex; align-items: center; justify-content: center; border-radius: 4px;
-  background: rgba(20, 22, 26, .7); color: #e6e6e8; opacity: 0; transition: opacity .12s; }
+  background: var(--on-media-bg); color: var(--on-media-text); opacity: 0; transition: opacity .12s; }
 .ptile:hover .ptile-zoom, .ptile:focus-within .ptile-zoom { opacity: 1; }
 .ptile-zoom:focus-visible { outline: 2px solid var(--accent-info); outline-offset: 2px; }
 @media (hover: none) { .ptile-zoom { opacity: .85; } }
@@ -3791,6 +3795,7 @@ label.clip-note { flex: 1 1 260px; min-width: 0; margin: 0; } /* label.field wou
 .anim-sprite { display: block; image-rendering: pixelated; }
 .anim-sprite.loading { display: block; width: 48px; height: 48px; padding: 0; }
 .flip { transform: scaleX(-1); }
+/* The backdrop a viewer picks behind an animation is a chosen colour, not the theme's. */
 .anim-behind-dark { background: #101012; }
 .anim-behind-light { background: #f1f1ee; }
 .anim-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
@@ -4011,16 +4016,16 @@ label.clip-note { flex: 1 1 260px; min-width: 0; margin: 0; } /* label.field wou
   background-image: linear-gradient(to right, rgba(255,255,255,.35) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,.35) 1px, transparent 1px); }
 .lv-sprite { position: absolute; cursor: grab; }
 .lv-sprite > span { position: absolute; background-repeat: no-repeat; image-rendering: pixelated; }
-.lv-sprite.none { border: 1px dashed var(--accent-warn); background: rgba(229, 176, 74, .15); }
+.lv-sprite.none { border: 1px dashed var(--accent-warn); background: color-mix(in srgb, var(--accent-warn) 15%, transparent); }
 .lv-sprite.unapproved { opacity: .75; }
 .lv-sprite.on { outline: 1px solid var(--accent-brand); outline-offset: 1px; }
 .lv-prop { position: absolute; cursor: grab; background: center / 100% 100% no-repeat; }
-.lv-prop.none { border: 1px dashed var(--accent-warn); background: rgba(229, 176, 74, .15); }
+.lv-prop.none { border: 1px dashed var(--accent-warn); background: color-mix(in srgb, var(--accent-warn) 15%, transparent); }
 .lv-prop.on { outline: 1px solid var(--accent-brand); outline-offset: 1px; }
 .lv-stage.painting .lv-prop { pointer-events: none; opacity: .55; }
 .lv-marker { position: absolute; width: 0; height: 0; cursor: grab; }
-.lv-marker::before { content: ""; position: absolute; left: -4px; top: -4px; width: 8px; height: 8px; border-radius: 50%; background: #f6e27a; border: 1px solid #1d1a14; }
-.lv-marker > span { position: absolute; left: 6px; top: -18px; font: 600 9px var(--font-mono); color: #1d1a14; background: #f6e27a; border-radius: 3px;
+.lv-marker::before { content: ""; position: absolute; left: -4px; top: -4px; width: 8px; height: 8px; border-radius: 50%; background: var(--mark-fill); border: 1px solid var(--mark-ink); }
+.lv-marker > span { position: absolute; left: 6px; top: -18px; font: 600 9px var(--font-mono); color: var(--mark-ink); background: var(--mark-fill); border-radius: 3px;
   padding: 0 4px; line-height: 13px; white-space: nowrap; }
 .lv-marker.on::before { outline: 1px solid var(--accent-brand); outline-offset: 2px; }
 .lv-camera { position: absolute; pointer-events: none; outline: 2px solid var(--accent-brand); outline-offset: -1px; }
@@ -4060,7 +4065,7 @@ label.clip-note { flex: 1 1 260px; min-width: 0; margin: 0; } /* label.field wou
 .lv-held { display: flex; flex-direction: column; gap: 4px; }
 .lv-stage.playing { cursor: default; }
 .lv-stage.playing .lv-sprite { cursor: default; }
-.lv-box { position: absolute; pointer-events: none; outline: 1px solid #4ad0e5; background: rgba(74, 208, 229, .12); }
+.lv-box { position: absolute; pointer-events: none; outline: 1px solid var(--mark-box); background: color-mix(in srgb, var(--mark-box) 12%, transparent); }
 .lv-finding { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border-radius: 6px; background: var(--bg-panel-raised);
   border-left: 3px solid var(--border-strong); font-size: 12.5px; }
 .lv-finding.warn { border-left-color: var(--accent-warn); }
@@ -4494,9 +4499,9 @@ label.clip-note { flex: 1 1 260px; min-width: 0; margin: 0; } /* label.field wou
 .md h3.md-h { font-size: 16px; }
 .md h4.md-h { font-size: 14px; }
 .md h5.md-h { font-size: 13px; }
-.md code { font-family: var(--font-mono, Consolas, monospace); font-size: .92em; background: rgba(0, 0, 0, .18); padding: 0 4px; border-radius: 3px; }
+.md code { font-family: var(--font-mono, Consolas, monospace); font-size: .92em; background: var(--bg-panel-raised); padding: 0 4px; border-radius: 3px; }
 .md .md-swatch { display: inline-block; width: 9px; height: 9px; margin-right: 4px; vertical-align: -1px; border-radius: 1px; }
-.md pre.md-code { font-family: var(--font-mono, Consolas, monospace); font-size: 12px; padding: 6px 8px; background: rgba(0, 0, 0, .18);
+.md pre.md-code { font-family: var(--font-mono, Consolas, monospace); font-size: 12px; padding: 6px 8px; background: var(--bg-panel-raised);
   border-radius: 4px; white-space: pre-wrap; }
 .md blockquote { padding-left: 10px; border-left: 2px solid var(--border-input); color: var(--text-secondary); font-style: italic; }
 .md hr { border: 0; border-top: 1px solid var(--border-strong); margin: 8px 0; }
