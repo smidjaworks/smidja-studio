@@ -1,9 +1,13 @@
 // The board's dock (board add canvas 2026-10-26, D): one bar floating at the canvas' foot with what
-// can be put on the board (each kind's adds, kinds.tsx), "from a sentence…", then the zoom.
+// can be put on the board (each kind's adds, kinds.tsx), the model's makes ("from a sentence…",
+// "talk to the board…"; dock_makes.ts), then the zoom.
 // The empty board's buttons are the same adds (AddButtons).
 
 import type { JSX } from "preact";
 import { IconSparkles, IconZoomIn, IconZoomOut } from "../../ui/icons.js";
+import { ExperimentalMark } from "../../ui/experimental_mark.js";
+import { dockMakes } from "./dock_makes.js";
+import type { DockMake } from "./dock_makes.js";
 import { knob } from "../../lib/knobs.js";
 import { ADDS } from "./kinds.js";
 import type { KindAdd } from "./kinds.js";
@@ -13,15 +17,15 @@ const tipOf = (add: KindAdd): string => tw(add.desc) + (add.key ? ` · ${add.key
 
 type BoardDockProps = {
   onAdd: (id: string) => void;
-  onSentence: () => void;
+  onMake: (id: DockMake["id"]) => void;
   zoom: number;
   onZoom: (factor: number) => void;
   onFit: () => void;
   canFit: boolean;
 };
 
-// onAdd(id) puts an add in the middle of the view; onSentence opens the sentence dialog.
-export function BoardDock({ onAdd, onSentence, zoom, onZoom, onFit, canFit }: BoardDockProps): JSX.Element {
+// onAdd(id) puts an add in the middle of the view; onMake(id) opens the sentence dialog or the chat.
+export function BoardDock({ onAdd, onMake, zoom, onZoom, onFit, canFit }: BoardDockProps): JSX.Element {
   const step = () => knob<number>("canvas", "zoom_step");
   return (
     <div class="bd-dock">
@@ -29,8 +33,8 @@ export function BoardDock({ onAdd, onSentence, zoom, onZoom, onFit, canFit }: Bo
         {ADDS.map((add) => <button key={add.id} type="button" class="bd-tool" title={tipOf(add)} onClick={() => onAdd(add.id)}>
           <add.icon size="md" />{tw(add.label)}</button>)}
         <span class="bd-dock-rule"></span>
-        <button type="button" class="bd-tool" title={t("the writer turns one line into a few notes and a palette")} onClick={onSentence}>
-          <IconSparkles size="md" />{t("from a sentence…")}</button>
+        {dockMakes().map((make) => <button key={make.id} type="button" class="bd-tool" title={tw(make.desc)} onClick={() => onMake(make.id)}>
+          <make.icon size="md" />{tw(make.label)}<ExperimentalMark item={make} size="icon" /></button>)}
       </div>
       <span class="bd-dock-rule"></span>
       <div class="bd-dock-zoom" role="group" aria-label={t("zoom")}>

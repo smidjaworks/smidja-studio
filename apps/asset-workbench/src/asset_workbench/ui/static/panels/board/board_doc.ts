@@ -41,7 +41,13 @@ export function useBoardDoc(boardId: string, onStep: () => void) {
   const docRef = useRef<BoardDoc | null>(null);
   docRef.current = doc;
   const isAliveRef = useRef(true);
-  const setDoc = (next: BoardDoc | ((was: BoardDoc | null) => BoardDoc | null)) => setDocState(next);
+  // The ref follows at once, not at the next render: the sync reads it straight after an outside
+  // change lands, and a copy from before it would send that change taken back.
+  const setDoc = (next: BoardDoc | ((was: BoardDoc | null) => BoardDoc | null)) => {
+    const value = typeof next === "function" ? next(docRef.current) : next;
+    docRef.current = value;
+    setDocState(value);
+  };
   const history = useHistory(docRef, setDoc, onStep);
   const sync = useBoardSync(boardId, { docRef, setDoc, ...history }, doc);
   // The board now; the place's handlers only run once it is read.

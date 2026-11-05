@@ -10,7 +10,7 @@ import { defineKnobs } from "../../lib/knobs.js";
 import { t, w } from "../../lib/i18n.js";
 import type { BoardItem } from "./model.js";
 import { KINDS, isContainer, kindFor } from "./kinds.js";
-import { oneSelected } from "./board_actions.js";
+import { oneSelected, openChat } from "./board_actions.js";
 import type { BoardActions } from "./board_actions.js";
 import type { BoardState } from "./board_state.js";
 
@@ -147,6 +147,7 @@ export function useBoardKeys(board: BoardState, actions: BoardActions) {
     { id: "page", label: t("a page"), run: () => edits.addNote(views.centreOfView(), true) },
     { id: "draw", label: t("draw"), key: "board.draw", run: () => pen.startPen() },
     { id: "sentence", label: t("start from a sentence…"), run: () => making.startSentence() },
+    { id: "chat", label: t("talk to the board…"), feature: "board-chat", run: () => openChat(board) },
     { id: "fit", label: t("fit the board"), key: "board.fit", disabled: !docs.doc.items.length, run: () => views.fit(docs.current().items) },
   ] : []);
   usePaste(board);

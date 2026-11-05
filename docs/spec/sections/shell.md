@@ -235,14 +235,15 @@ another branch.
   read from `navItems()` on every call, so they hold only the places turned on: an address to a
   place that is off names nothing, and the page falls back as for any unknown address (no
   redirect, no toast). `setPlace` in `app/place.ts` opens only a place the router knows (`isPlace`).
-- **Feature flags** (settings › features). `feature_registry.py` lists every feature once (today one
-  `Feature` per place, `kind` "place", added in 1.0.0), with `libs/workbench-flags`; their
+- **Feature flags** (settings › features). `feature_registry.py` lists every feature once (one
+  `Feature` per place, `kind` "place", and a part of a place, `kind` "part" under its `parent`: the
+  board's chat, `board-chat`, experimental; all added in 1.0.0), with `libs/workbench-flags`; their
   switches are `settings.json`'s `features`, only what differs from a default, changed only through
   `POST /features` (`services/feature_service.py`; the settings form refuses the key). The page reads
   `GET /features.json` once, before it reads the address (`await loadFlags()` in `app.tsx`,
   `state/flags.tsx`); until it answers, or if it does not, every feature is on. A change reloads
   the page, as a language change does. Components never know about flags: an entry of a registry
-  is tagged `feature: "<id>"` in data (nav.json's items, the palette's commands in `lib/commands.ts`,
+  is tagged `feature: "<id>"` in data (nav.json's items, the board dock's makes in `panels/board/dock_makes.ts`, the palette's commands in `lib/commands.ts`,
   `lib/keymaps.ts`'s key scopes, the server's search hits), and `withFeatures`/`enabledOnly`
   (`lib/flags.ts`) are applied once, in the registry's accessor (`navItems()`, `commandsNow()`,
   `searchHits()`, `loadKeymap()`), so the rail,

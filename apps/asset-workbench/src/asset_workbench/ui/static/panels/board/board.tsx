@@ -14,6 +14,8 @@
 // "on to generate" at its foot goes on to the next place of the flow, as generate's goes to compose.
 // A group or a selection is made into things from its right-click menu (board_making.ts, make.tsx,
 // canvas M): a character, prompts in a generate tab, a tab's palette; each is kept on it as a link.
+// The board's chat (chat.tsx) is a drawer at its right; with ask first on, what its model proposes
+// is drawn on the canvas as ghosts until it is applied (use_board_chat.ts).
 // This file wires them together; the editor's parts are board_parts.tsx.
 
 import type { JSX } from "preact";
@@ -31,6 +33,8 @@ import { SwatchSheet } from "./swatch.js";
 import { boardColours } from "./swatch_model.js";
 import { PenBar } from "./ink.js";
 import { SentenceDialog } from "./sentence_dialog.js";
+import { ChatDrawer } from "./chat.js";
+import { proposedOf } from "./use_board_chat.js";
 import type { BoardList as BoardListAnswer } from "./boards.js";
 import { Relations, SelectionBar } from "./selection_bar.js";
 import { BoardList } from "./list.js";
@@ -38,7 +42,7 @@ import { handoffLine, openPageOf, regroup } from "./board_model.js";
 import type { OnList, Start } from "./board_others.js";
 import { useBoardState } from "./board_state.js";
 import type { BoardEditorProps, BoardState, PlaceProps } from "./board_state.js";
-import { oneSelected, putAt, useBoardActions } from "./board_actions.js";
+import { oneSelected, openChat, putAt, useBoardActions } from "./board_actions.js";
 import { useBoardKeys } from "./board_keys.js";
 import { useFollowedList } from "./board_sync.js";
 import { BoardDialogs, BoardEmpty, BoardHead, BoardHints, addOnDoubleClick, allowDrop, dropOn, savingText } from "./board_parts.js";
@@ -124,8 +128,9 @@ function BoardRows({ board, actions, doc }: PartProps): JSX.Element {
 
 // The canvas, with what each of its gestures does to the board.
 function BoardPlane({ board, actions, doc }: PartProps): JSX.Element {
-  const { sel, docs, views, edits, pen, making, lists, setMenu } = board;
+  const { sel, docs, views, edits, pen, making, lists, talk, setMenu } = board;
   const isTicking = tickingOf(board);
+  const shown = proposedOf(doc, board.props.boardId, talk.chat.changes, talk.chat.off);
   const handleSelect = (ids: ReadonlySet<string>, edge: string | null) => {
     if (isTicking) { if (!edge) making.sentenceReads(ids); return; }
     sel.setSelection(ids); sel.setSelEdge(edge);
@@ -133,7 +138,7 @@ function BoardPlane({ board, actions, doc }: PartProps): JSX.Element {
     if (sel.noteEdit && edge !== sel.noteEdit) sel.setNoteEdit(null);
   };
   return (
-    <BoardCanvas doc={doc} view={views.view} onView={views.setView} selection={shownSelection(board)} selEdge={isTicking ? null : sel.selEdge}
+    <BoardCanvas doc={shown.doc} proposed={shown.ghosts} view={views.view} onView={views.setView} selection={shownSelection(board)} selEdge={isTicking ? null : sel.selEdge}
       hover={lists.hover} changed={docs.changed} ticking={isTicking} onSelect={handleSelect}
       editing={sel.editing} onEdit={edits.startEdit} mdFor={actions.mdFor}
       onNoteText={(id, text) => docs.patchItem(id, { text: text.slice(0, 20000) }, { history: false })}
@@ -162,21 +167,24 @@ function BoardOver({ board, actions, doc }: PartProps): JSX.Element {
       {one && isFree && !lists.isListOpen && <Relations doc={doc} item={one} onPick={sel.selectEdge} />}
       {pen.pen
         ? <PenBar pen={pen.pen} colours={pen.penColours} onPen={pen.penWith} onDone={pen.stopPen} />
-        : <BoardDock onAdd={(id) => putAt(board, id, views.centreOfView())} onSentence={() => making.startSentence()}
+        : <BoardDock onAdd={(id) => putAt(board, id, views.centreOfView())} onMake={(id) => (id === "chat" ? openChat(board) : making.startSentence())}
           zoom={views.view.zoom} onZoom={views.zoomBy} onFit={() => views.fit(doc.items)} canFit={doc.items.length > 0} />}
       <Minimap doc={doc} view={views.view} size={views.size} onView={views.setView} />
     </>
   );
 }
 
-// What opens over the board: a page in its drawer, a swatch in its sheet, the sentence writer, and
-// "on to generate" at the foot.
+// What opens over the board: a page in its drawer, a swatch in its sheet, the chat, the sentence
+// writer, and "on to generate" at the foot.
 function BoardSheets({ board, actions, doc }: PartProps): JSX.Element {
-  const { making, props } = board;
+  const { making, props, talk, sel, lists } = board;
   const opened = making.making;
   return (
     <>
-      <OpenSheet board={board} actions={actions} doc={doc} />
+      {talk.isOpen && !sel.pageOpen
+        ? <ChatDrawer chat={talk.chat} doc={proposedOf(doc, props.boardId, talk.chat.changes, talk.chat.off).doc} selection={sel.selection}
+          onSelection={sel.setSelection} onHover={lists.setHover} onSentence={() => making.startSentence()} onClose={() => talk.setOpen(false)} />
+        : <OpenSheet board={board} actions={actions} doc={doc} />}
       {opened?.what === "sentence" && <SentenceDialog doc={doc} reads={opened.reads} onReads={making.sentenceReads}
         picking={opened.picking} onPicking={making.sentencePicking} onStarted={making.started} onClose={() => making.setMaking(null)} />}
       {props.onGenerate && <button type="button" class="bd-handoff" onClick={props.onGenerate} title={t("go on to generate")}>

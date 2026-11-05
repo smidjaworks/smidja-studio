@@ -94,7 +94,8 @@ def test_every_icon_is_one_icons_js_has():
 
 def test_every_place_is_a_feature_of_its_own_name():
     # Settings › features: the registry lists the rail's places, and each item names its own.
-    assert [item["id"] for item in items()] == FEATURES.ids()
+    places = [id for id in FEATURES.ids() if FEATURES.get(id).kind == "place"]
+    assert [item["id"] for item in items()] == places
     for item in items():
         assert item["feature"] == item["id"]
         feature = FEATURES.get(item["id"])

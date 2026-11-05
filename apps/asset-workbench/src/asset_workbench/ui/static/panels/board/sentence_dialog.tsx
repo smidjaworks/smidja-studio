@@ -37,7 +37,8 @@ defineKeys("board.pick", {
 // What the writer wrote: notes, and the palette's colours.
 export type Started = Answer<"startBoardFromSentence">;
 
-function ChipIcon({ item }: { item: BoardItem }): JSX.Element {
+// A chip's icon for what it names: a picture's thumbnail, a group, a swatch, a page or a note (the chat's chips too).
+export function ChipIcon({ item }: { item: BoardItem }): JSX.Element {
   if (item.kind === "picture") return <img class="bd-reads-thumb" src={pictureUrl(item, 40)} alt="" />;
   if (isContainer(item)) return <IconRectDashed size="sm" />;
   if (kindFor(item).reads === "colours") return <IconPalette size="sm" />;

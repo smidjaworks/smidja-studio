@@ -76,13 +76,29 @@ changes to different things, or to different parts of one thing, are both kept.
 - If another window removes the board you are looking at, the active board is shown, with a
   toast that can **bring it back**.
 
+## Talk to the board
+
+**talk to the board…** in the dock (or the palette, ctrl+K) opens a chat at the board's right,
+with the board still there beside it. Say what you want ("group what belongs together", "add a
+note for each character"); the LLM reads the board and changes it while you watch, each change a
+row in the chat and one undo on the board, ringed as it lands. Point at a row to see its thing.
+Select things on the board first and the LLM reads them as "this". **stop after this change**
+ends a turn.
+
+Turn on **ask first** in the chat's head and the LLM only proposes: its changes are drawn on the
+board dashed and listed with tick boxes. Untick what you do not want (what depends on it goes too)
+and **apply**, or **discard** them all. The chat is kept per board; **clear** empties it.
+
+The LLM has to be one that can call tools (Qwen 3, Llama 3.1 or newer, GPT-4.1); another one
+says so and points to settings › LLM. The chat is experimental: settings › features turns it off.
+
 ## Let an agent work on it
 
 `workbench-mcp` is an MCP server through which an agent such as Claude Code reads your boards and
 works on them while you watch. It can add notes, pages, swatches, pictures (from a file, the library or a
 render), drawings and groups, look at the pictures, relate things, move them into groups, edit
-and remove them. Its changes arrive like any change made elsewhere: ringed,
-with **undo**, one undo per thing it did.
+and remove them (the same tools the board's chat uses). Its changes arrive like any change made
+elsewhere: ringed, with **undo**, one undo per thing it did.
 
 Install it with `task mcp:install` (it lands on your PATH as `workbench-mcp`), then add it to
 Claude Code:

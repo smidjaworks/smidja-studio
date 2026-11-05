@@ -52,6 +52,8 @@ export type BoardCanvasProps = Omit<PointerOptions, "isPanning"> & {
   hover?: string | null;
   // What a change made elsewhere just touched: ringed a moment (board_sync.ts).
   changed?: ReadonlySet<string>;
+  // What the chat proposes and is not on the board yet: drawn as ghosts, not to be touched.
+  proposed?: ReadonlySet<string>;
   onEdit: (id: string | null) => void;
   onNoteText: (id: string, text: string) => void;
   mdFor: (item: BoardItem) => MarkdownOptions;
@@ -143,7 +145,8 @@ function GroupFrames({ props, pointer, menu }: PartsProps): JSX.Element {
   return (
     <>
       {doc.items.filter(isContainer).map((group) => (
-        <div key={group.id} data-id={group.id} class={"bd-group" + (selection.has(group.id) ? " on" : "") + (hover === group.id ? " hover" : "")}
+        <div key={group.id} data-id={group.id} class={"bd-group" + (selection.has(group.id) ? " on" : "") + (hover === group.id ? " hover" : "")
+          + (props.proposed?.has(group.id) ? " proposed" : "")}
           style={frameStyle(group)} onContextMenu={menu("item", group.id)}>
           <button type="button" class="bd-group-title" onPointerDown={pointer.pressItem(group)}
             title={t("drag to move the group and what is in it")}>{ownName(group) || t("group")}</button>
@@ -162,7 +165,8 @@ function Things({ props, pointer, menu }: PartsProps): JSX.Element {
         const kind = kindFor(it);
         const Body = kind.Body;
         const classes = "bd-item bd-" + it.kind + (it.kind === "note" && it.page ? " page" : "") + (selection.has(it.id) ? " on" : "")
-          + (hover === it.id ? " hover" : "") + (editing === it.id ? " editing" : "") + (props.changed?.has(it.id) ? " changed" : "");
+          + (hover === it.id ? " hover" : "") + (editing === it.id ? " editing" : "") + (props.changed?.has(it.id) ? " changed" : "")
+          + (props.proposed?.has(it.id) ? " proposed" : "");
         return (
           <div key={it.id} data-id={it.id} class={classes} style={frameStyle(it)} onPointerDown={pointer.pressItem(it)} onContextMenu={menu("item", it.id)}>
             {Body && <Body item={it} zoom={view.zoom} editing={editing === it.id} mdOpts={kind.writes ? mdFor(it) : null}
@@ -208,8 +212,8 @@ export function BoardCanvas(props: BoardCanvasProps): JSX.Element {
       onDblClick={(e) => doubleClickOn(e, props, pointer)} onContextMenu={menu("board", null)}>
       <div class="bd-world" style={`transform:translate(${view.x}px, ${view.y}px) scale(${view.zoom})`}>
         <GroupFrames {...parts} />
-        <EdgeLines lines={lines} selEdge={props.selEdge} ghost={pointer.ghost} handlers={edges} />
-        <EdgeLabels lines={lines} selEdge={props.selEdge} noteEdit={props.noteEdit} handlers={edges} />
+        <EdgeLines lines={lines} selEdge={props.selEdge} ghost={pointer.ghost} handlers={edges} proposed={props.proposed} />
+        <EdgeLabels lines={lines} selEdge={props.selEdge} noteEdit={props.noteEdit} handlers={edges} proposed={props.proposed} />
         <EdgeNote lines={lines} selEdge={props.selEdge} noteEdit={props.noteEdit} handlers={edges}
           onNoteEdit={props.onNoteEdit} onEdgeNote={props.onEdgeNote} />
         <Things {...parts} />

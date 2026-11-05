@@ -497,6 +497,8 @@ export const vectors = {
   store: (body: BodyOf<"storeVector">): Promise<Answer<"storeVector">> => postJson("/vectors", body),
 };
 
+const chatPath = (id: string): string => `/board/boards/${encodeURIComponent(id)}/chat`;
+
 export const board = {
   boards: (): Promise<Answer<"listBoards">> => getJson("/board/boards"),
   create: (body: BodyOf<"newBoard">): Promise<Answer<"newBoard">> => postJson("/board/boards", body),
@@ -511,6 +513,16 @@ export const board = {
   pictureUrl: (ref: string): string => "/board/picture/" + encodeURIComponent(ref),
   // `context`: what the writer reads of the board, as ideaOf writes it ("" for nothing).
   fromSentence: (sentence: string, context = ""): Promise<Answer<"startBoardFromSentence">> => postJson("/board/from-sentence", context ? { sentence, context } : { sentence }),
+  // A board's chat: its model changes the board with the agent tools (docs/spec/agent-tools.md).
+  chat: {
+    read: (id: string): Promise<Answer<"readBoardChat">> => getJson(chatPath(id)),
+    talk: (id: string, body: BodyOf<"talkToBoardChat">, progressId?: ProgressId): Promise<Answer<"talkToBoardChat">> =>
+      postJson(chatPath(id), body, watching(progressId)),
+    clear: (id: string): Promise<Answer<"clearBoardChat">> => sendJson("DELETE", chatPath(id)),
+    askFirst: (id: string, on: boolean): Promise<Answer<"setBoardChatAskFirst">> => sendJson("PUT", chatPath(id) + "/ask-first", { on }),
+    apply: (id: string, keep: string[]): Promise<Answer<"applyBoardChatProposal">> => postJson(chatPath(id) + "/apply", { keep }),
+    discard: (id: string): Promise<Answer<"discardBoardChatProposal">> => sendJson("DELETE", chatPath(id) + "/proposal"),
+  },
   // A board as one zip: "board" (board.json and its pictures, to bring back) or "markdown".
   exportZip: (id: string, format = "board"): Promise<Blob> => getBlob(`/board/boards/${encodeURIComponent(id)}/export?format=${format}`),
   importZip: (name: string, data: string): Promise<Answer<"importBoard">> => postJson("/board/boards/import", { name, data }),

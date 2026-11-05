@@ -211,6 +211,21 @@ it into characters, prompts and palettes).
   (P pen, M marker, H highlighter, E eraser, [ thinner, ] thicker), heard only while it is held.
   The list's: alt+1 shows or folds it (`list`), F2 names the picture or group selected (`rename`).
 
+- **The board's chat** (*talk to the board…* in the dock and the palette; the experimental
+  feature `board-chat`, settings › features › parts of a place): a right `Drawer` (400 px) with the
+  board live beside it. The person writes a line; the writer's model (settings › LLM) reads the
+  board and changes it with the agent tools (`docs/spec/agent-tools.md`), a row per call as it is
+  made (a tick, a spinner while it runs, an eye for a read, red with the why when the tool
+  refused, which the model reads too); each change lands ringed, one undo. Pointing at a row rings
+  its thing. What is selected is what the model reads as "this" (chips over the line, *none*).
+  *stop after this change* ends a turn; a turn makes at most 12 calls. The head holds *ask first*
+  (kept per board) and *clear*. With *ask first* on, a turn proposes: its changes are drawn on the
+  canvas faint and dashed (`.proposed`, not to be touched) and listed as ticked rows; unticking
+  one unticks those that need it, *apply N changes* sends the ticked ones, each its own undo,
+  *discard* none; a new turn discards a proposal still waiting. An empty chat offers *start from a
+  sentence…* and a few lines to start from; a model that cannot call tools says so, with
+  *settings › LLM* and *start from a sentence instead*. A chat opens in place of a page's drawer.
+
 ## State
 - `boards.json` (`projectdir.STATE["boards"]`, `board.Boards`): `boards` (`{id, name}` in order),
   `active` and `removed` (`{id, name, removed_at}`, newest first, at most 8; an older one's file is
@@ -218,6 +233,12 @@ it into characters, prompts and palettes).
   were several, so an old game opens on it unchanged; any other is `boards/<id>.json`. Ids are never
   handed out twice. A board is opened afresh when switched to: its own undo and its own view (the
   first board's pref `board.view`, another's `board.view.<id>`).
+- **Chats** (`features/core/board_chat.py`, `Chats`): `.asset-workbench/chats/<board id>.json`,
+  `{ask_first, messages}`, the last 200 messages. A message is the person's (`role: you`, `text`,
+  `reads`, `at`) or the model's (`role: model`, `text`, `calls`: `{id, tool, args, status:
+  done|refused, result?, error?}`, `stopped?`, `limited?`, `error?`, `proposal?`: `{state:
+  waiting|applied|discarded, changes: [{call, board, ops, needs}], applied, skipped}`). Only the
+  server writes it, one turn at a time per board. The model reads the last 40 messages' words.
 - **Knobs** (settings › behaviour, `lib/knobs.ts`, the `board` scope declared in
   `board_keys.ts`): what a double-click on the plane adds (a note, a page or nothing), a new note's
   and a new page's size, and the pause before the board is written; the zoom buttons' step is
@@ -312,7 +333,10 @@ events: `hello`, `reset`, `doc`, `list`), `GET` / `PUT /board/board.json`
 (the active board), `POST /board/picture` (`{source, w, h, name, file}` for one of `render_id`,
 `library_id`, `upload`), `GET /board/picture/{name}`, `POST /vectors` (`{vw, vh, strokes}` → `{ref}`),
 `GET /vectors/{ref}` (`features/core/routes/vectors.py`, cached for good), `POST /board/from-sentence` (`{sentence, context?}` →
-`{notes: [{title, text}], colours}`, nothing placed; a colour `context` names is not offered). Making uses routes that were there:
+`{notes: [{title, text}], colours}`, nothing placed; a colour `context` names is not offered), `GET` / `POST` / `DELETE
+/board/boards/{id}/chat` (the chat; a turn `{text, reads}`, watched through `X-Progress-Id`, its calls the job's
+items; clear), `PUT …/chat/ask-first` (`{on}`), `POST …/chat/apply` (`{keep}`), `DELETE …/chat/proposal`
+(`board.chat.busy`, `board.chat.no_proposal`, `board.chat.needs`, `llm.no_tools`). Making uses routes that were there:
 `POST /prompts/describe` (`board`: a board picture's file name), `POST /catalog/characters/from-images`
 (`board_pictures`), `POST /generate/tabs`, `PUT /generate/tabs/active`, `POST /prompts/generate`,
 `POST /prompts/save`. Contract: `schemas/workbench-api/schema/` (`paths/board@*.yaml`,
@@ -324,7 +348,9 @@ events: `hello`, `reset`, `doc`, `list`), `GET` / `PUT /board/board.json`
   the stroke cleaner), `exports/board/` (`formats.py`: the
   `@board_format` registry; `board_zip.py`: `board`, `read_board_zip`; `markdown.py`: `to_markdown`), `studio.py` (`studio.boards`, `studio.vectors`), `features/core/prune.py` (`board-pictures`, `board-vectors`),
   `features/core/board_writer.py` (start from a sentence; what the writer is told is the model prompts
-  `model_prompts/board/board.writer.*`, see `docs/spec/model-prompts.md`), `services/saves.py` (`library_files`).
+  `model_prompts/board/board.writer.*`, see `docs/spec/model-prompts.md`), `features/core/board_chat.py` (the chat:
+  `Chats`, a turn, the proposal; its words `model_prompts/board/board.chat.*`), `features/core/board_tools/`
+  (the agent tools, `docs/spec/agent-tools.md`), `services/saves.py` (`library_files`).
 - `static/panels/board/` (TypeScript; the rest of the page imports only `board.js`, compiled from
   `board.tsx`): `board.tsx` (`BoardPlace` holds the list and shows the active board in a
   `BoardEditor` keyed by its id, which wires the hooks below to the parts), `board_parts.tsx` (the
@@ -351,8 +377,11 @@ events: `hello`, `reset`, `doc`, `list`), `GET` / `PUT /board/board.json`
   bar and thumb), `model.ts` (the board's types, geometry, relation suggestions, colours of a
   picture), `making.ts` (scope, what the writer reads), `make.tsx` (`CatalogDialog`, the palette
   hand-over, describe), `prompts_dialog.tsx` (`PromptsDialog`), `sentence_dialog.tsx`
-  (`SentenceDialog`), `lib/markdown.tsx`, `lib/view.ts` (`useWheelZoom`, the wheel at the pointer).
-- Tests: `tests/core/test_board.py`, `tests/core/test_board_writer.py`, `tests/export/test_board_export.py`,
+  (`SentenceDialog`), `chat.tsx` (`ChatDrawer`) with `use_board_chat.ts` (`useBoardChat`, `proposedOf`, the
+  ticks) and `chat_words.ts` (a call's row words), `dock_makes.ts` (the dock's makes, filtered by feature),
+  `lib/markdown.tsx`, `lib/view.ts` (`useWheelZoom`, the wheel at the pointer).
+- Tests: `tests/core/test_board.py`, `tests/core/test_board_writer.py`, `tests/core/test_board_chat.py`,
+  `tests/core/test_board_tools.py`, `tests/export/test_board_export.py`,
   `tests/e2e/core/test_board_place.py`, `tests/e2e/core/test_board_drawing.py`,
   `tests/e2e/core/test_board_sync.py` (changes from elsewhere, offline, parity) (the list: `test_the_list_beside_the_board_holds_everything_on_it` in `test_board_place.py`) (`BOARD_SHOTS=<folder>`
   writes screenshots).
@@ -490,3 +519,15 @@ items. `test_board.py` fails when the server's kinds, the page's and the schema'
   a warn toast brings it back); 4A (a burst is one toast with a rising count and one undo); the
   toast is info. Built generic (`libs/workbench-sync`, `lib/sync/`, `docs/spec/sync.md`) so
   dialogs, scenes and levels can follow; an MCP server for the board is parked.
+- 2026-11-05, board chat canvas (https://claude.ai/artifact/DxaLvjiFaimFh66whLULgq): the sentence
+  dialog grows into a chat whose model changes the board with the agent tools, the same ones
+  workbench-mcp relays (`docs/spec/agent-tools.md`). Picked: 1B (a right drawer, the board live
+  beside it) over a bottom sheet or a floating panel; 3A-3C (empty starts, no tools, refused
+  rows); 4B (*ask first*: a turn proposes, ghosts on the board, tick and apply) over 4A (ask at
+  each call). Not built: row 2's *undo this turn* (4B checks a turn first) and the canvas's *pick
+  on the board…* (the board is live beside the drawer, so the selection is what the model reads).
+  The model's name in the compose row is left out. It is an experimental feature, the first
+  *part* of a place in settings › features.
+- 2026-11-05: `useBoardDoc`'s `setDoc` sets `docRef` at once, not at the next render. The sync
+  sends what the page holds straight after an outside change lands, and the stale copy sent that
+  change taken back (a `drop`, then the `put` again a render later); the chat's apply showed it.

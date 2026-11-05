@@ -7,6 +7,7 @@ from __future__ import annotations
 import json
 import re
 
+from asset_workbench.feature_registry import FEATURES
 from asset_workbench.features.core.routes.static import STATIC
 from asset_workbench.settings_registry import described
 from asset_workbench.ui.pagebuild import page_modules
@@ -98,6 +99,12 @@ def sentences() -> tuple[dict[str, set[str]], list[str]]:
         ]:
             if words:
                 asked.setdefault(words, names(words))
+    # A part of a place (settings › features) is shown in its own words; a place in nav.json's.
+    for feature in FEATURES:
+        if feature.kind != "place":
+            for words in (feature.label, feature.hint):
+                if words:
+                    asked.setdefault(words, names(words))
     return asked, problems
 
 

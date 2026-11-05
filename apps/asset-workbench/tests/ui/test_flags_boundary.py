@@ -26,6 +26,7 @@ MAY_IMPORT_LIB_FLAGS = {
     "lib/route.ts",  # the places, their paths and the router's tables
     "lib/commands.ts",  # what the ctrl+K palette is offered
     "lib/keymaps.ts",  # the key and knob scopes settings lists
+    "panels/board/dock_makes.ts",  # what the board's dock offers besides the adds
     "state/flags.tsx",  # takes the server's answer in
 }
 # Who may reach the provider, and for what.
