@@ -24,7 +24,7 @@ type PickProps = { images: ReadonlyArray<ScopedImage>; scope: Scope; onChange: S
 function KeptPick({ images, scope, onChange, kept }: PickProps & { kept: ReadonlySet<string> }): JSX.Element {
   const keptCount = (id: string) =>
     id === "all" ? images.length : images.filter((image) => kept.has(image.id) === (id === "kept")).length;
-  return <Segmented label="kept" value={scope.kept} onChange={(id: string) => onChange({ ...scope, kept: id })}
+  return <Segmented label={t("kept")} value={scope.kept} onChange={(id: string) => onChange({ ...scope, kept: id })}
     options={KEPT.map(([id, text]) => ({ value: id, label: <>{text} <span class="mono">{keptCount(id)}</span></> }))} />;
 }
 
@@ -32,15 +32,15 @@ type Tab = { id: string; name: string };
 
 // Every tab, or the renders of one generate tab.
 function TabPick({ images, scope, onChange, tabs }: PickProps & { tabs: ReadonlyArray<Tab> }): JSX.Element {
-  return <Segmented label="generate tab" value={scope.tab || "every"}
+  return <Segmented label={t("generate tab")} value={scope.tab || "every"}
     onChange={(id: string) => onChange({ ...scope, tab: id === "every" ? null : id })}
-    options={[{ value: "every", label: <>every tab <span class="mono">{images.length}</span></> },
+    options={[{ value: "every", label: <>{t("every tab")} <span class="mono">{images.length}</span></> },
       ...tabs.map((tab) => ({ value: tab.id, label: <>{tab.name} <span class="mono">{images.filter((image) => tabOf(image) === tab.id).length}</span></> }))]} />;
 }
 
 // Any pipeline, or the ones picked.
 function PipelinePick({ images, scope, onChange, pipelines }: PickProps & { pipelines: Array<[string, number]> }): JSX.Element {
-  return <SelectBox variant="chip" multiple searchable label="pipeline" placeholder={t("any pipeline")} value={scope.pipelines}
+  return <SelectBox variant="chip" multiple searchable label={t("pipeline")} placeholder={t("any pipeline")} value={scope.pipelines}
     options={[
       { value: "", label: t("any pipeline"), detail: tn(images.length, "{n} image", "{n} images") },
       ...pipelines.map(([name, count]) => ({ value: name, label: name, detail: tn(count, "{n} image", "{n} images") })),
@@ -52,12 +52,12 @@ function PipelinePick({ images, scope, onChange, pipelines }: PickProps & { pipe
 // Any run, or one, each named by its time.
 function RunPick({ images, scope, onChange, runs }: PickProps & { runs: Run[] }): JSX.Element {
   const labels = runLabels(runs);
-  return <SelectBox variant="chip" searchable label="run" placeholder="any run" value={scope.run || ""}
+  return <SelectBox variant="chip" searchable label={t("run")} placeholder={t("any run")} value={scope.run || ""}
     options={[
-      { value: "", label: "any run", detail: `${images.length} images` },
+      { value: "", label: t("any run"), detail: tn(images.length, "{n} image", "{n} images") },
       ...runs.map((run, index) => ({
         value: run.id, label: labels[index], search: run.id,
-        detail: `${[...run.pipelines].join(", ") || "unknown pipeline"} · ${run.count} images · ${run.keptCount} kept`,
+        detail: `${[...run.pipelines].join(", ") || t("unknown pipeline")} · ${tn(run.count, "{n} image", "{n} images")} · ${t("{n} kept", { n: run.keptCount })}`,
       })),
     ]}
     onChange={(event) => onChange({ ...scope, run: event.currentTarget.value || null })} />;
@@ -76,19 +76,19 @@ export function ScopeBar({ images, kept, scope, onChange, showKept = true, busy 
   const pipelines = pipelinesOf(images);
   const runs = runsOf(images, kept);
   const pick = { images, scope, onChange };
-  return <div class="fbar scope" role="group" aria-label="filter by kept, pipeline and run">
+  return <div class="fbar scope" role="group" aria-label={t("filter by kept, pipeline and run")}>
     <div class="fbar-row">
       {showKept && <KeptPick {...pick} kept={kept} />}
       {tabs.length > 1 && <><span class="fbar-sep"></span><TabPick {...pick} tabs={tabs} /></>}
-      {pipelines.length > 1 && <>{showKept && <span class="fbar-sep"></span>}<span class="hint">pipeline</span>
+      {pipelines.length > 1 && <>{showKept && <span class="fbar-sep"></span>}<span class="hint">{t("pipeline")}</span>
         <PipelinePick {...pick} pipelines={pipelines} /></>}
-      {runs.length > 1 && <><span class="fbar-sep"></span><span class="hint">run</span><RunPick {...pick} runs={runs} /></>}
+      {runs.length > 1 && <><span class="fbar-sep"></span><span class="hint">{t("run")}</span><RunPick {...pick} runs={runs} /></>}
       {busy.size > 0 && <><span class="fbar-sep"></span>
         <Chip className="busy-chip" on={!!scope.busy} count={images.filter((image) => busy.has(image.id)).length}
-          title="renders whose border is not one flat colour; edit's sampled key will leave some of it"
-          onClick={() => onChange({ ...scope, busy: !scope.busy })}>busy background</Chip></>}
+          title={t("renders whose border is not one flat colour; edit's sampled key will leave some of it")}
+          onClick={() => onChange({ ...scope, busy: !scope.busy })}>{t("busy background")}</Chip></>}
       <span class="grow"></span>
-      {isScoped(scope) && <button type="button" class="btn text small" onClick={() => onChange(NO_SCOPE)}>clear</button>}
+      {isScoped(scope) && <button type="button" class="btn text small" onClick={() => onChange(NO_SCOPE)}>{t("clear")}</button>}
     </div>
   </div>;
 }

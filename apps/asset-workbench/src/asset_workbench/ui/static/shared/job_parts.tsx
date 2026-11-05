@@ -5,6 +5,7 @@ import type { JSX } from "preact";
 import { IconSpinner } from "../ui/icons.js";
 import { percentOf } from "../lib/format.js";
 import type { JobPrompt } from "./job_model.js";
+import { t } from "../lib/i18n.js";
 
 type ProgressBarProps = { job: { label: string; done?: number | null; total?: number | null } };
 
@@ -22,7 +23,7 @@ export function ProgressBar({ job }: ProgressBarProps): JSX.Element {
 // Under a clip prompt written from a picture, the prompt it was written from (its base).
 export function WrittenFrom({ prompt }: { prompt: JobPrompt | null | undefined }): JSX.Element | null {
   const base = prompt && prompt.source && prompt.source.prompt;
-  return base ? <div class="rtext-base" title={base}>written from · <span aria-label="written from">{base}</span></div> : null;
+  return base ? <div class="rtext-base" title={base}>{t("written from")} · <span aria-label={t("written from")}>{base}</span></div> : null;
 }
 
 type SegmentsProps = { states: ReadonlyArray<string>; label: string; now: number; max: number };

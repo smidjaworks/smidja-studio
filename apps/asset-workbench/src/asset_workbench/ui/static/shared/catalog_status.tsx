@@ -7,23 +7,24 @@ import type { JSX } from "preact";
 import { IconStar } from "../ui/icons.js";
 import { Thumb } from "./thumb.js";
 import { clamp } from "../lib/format.js";
+import { t } from "../lib/i18n.js";
 
 // Lowest first, as the server orders them: a cell shows the lowest among its directions.
 export type StatusInfo = { id: string; label: string; cls: string };
 
 export const STATUSES: StatusInfo[] = [
-  { id: "missing", label: "missing", cls: "missing" },
-  { id: "planned", label: "planned", cls: "planned" },
-  { id: "in_progress", label: "in progress", cls: "wip" },
-  { id: "needs_review", label: "review", cls: "review" },
-  { id: "approved", label: "approved", cls: "done" },
+  { id: "missing", label: t("missing"), cls: "missing" },
+  { id: "planned", label: t("planned"), cls: "planned" },
+  { id: "in_progress", label: t("in progress"), cls: "wip" },
+  { id: "needs_review", label: t("review"), cls: "review" },
+  { id: "approved", label: t("approved"), cls: "done" },
 ];
 
 // A character's role, and the types a background layer may be.
 export const ROLES = ["player", "npc", "enemy", "boss", "other"];
 export const LAYER_TYPES = ["parallax", "scene", "tileset", "skybox", "overlay"];
 
-export const PRIORITIES = [{ id: "must", label: "must" }, { id: "nice", label: "nice" }];
+export const PRIORITIES = [{ id: "must", label: t("must") }, { id: "nice", label: t("nice") }];
 
 export const STATUS_OPTIONS = STATUSES.map((status) => ({ value: status.id, label: status.label }));
 
@@ -50,7 +51,7 @@ type DirectionSquaresProps = { slots: ReadonlyArray<StatusSlot> };
 export function DirectionSquares({ slots }: DirectionSquaresProps): JSX.Element {
   return <span class="sq" aria-hidden="true">
     {slots.map((slot, i) => <i key={slot.direction || i} class={statusMeta(slot.status).cls}
-      title={(directionLabel(slot.direction) || "single direction") + ": " + statusMeta(slot.status).label}></i>)}
+      title={(directionLabel(slot.direction) || t("single direction")) + ": " + statusMeta(slot.status).label}></i>)}
   </span>;
 }
 
@@ -61,11 +62,11 @@ export type StageInfo = { id: string; label: string; step: string | null };
 export type Stages = Record<string, boolean>;
 
 export const STAGES: StageInfo[] = [
-  { id: "frames", label: "frames", step: null },
-  { id: "picked", label: "picked", step: "pick" },
-  { id: "cutout", label: "cutout", step: "edit" },
-  { id: "sheet", label: "sheet", step: "pack" },
-  { id: "animation", label: "anim", step: "animate" },
+  { id: "frames", label: t("frames"), step: null },
+  { id: "picked", label: t("picked"), step: "pick" },
+  { id: "cutout", label: t("cutout"), step: "edit" },
+  { id: "sheet", label: t("sheet"), step: "pack" },
+  { id: "animation", label: t("anim"), step: "animate" },
 ];
 
 // The stages of the slots a cell is made of: a stage counts as reached when every linked slot has it,
@@ -90,8 +91,9 @@ export function StagePips({ stages }: StagePipsProps): JSX.Element {
   const next = nextStage(stages);
   const reached = stages ? STAGES.filter((stage) => stages[stage.id]).map((stage) => stage.label) : [];
   return <span class="stage-pips" role="img"
-    aria-label={stages ? `stages reached: ${reached.join(", ") || "none"}` : "not linked to a frame set"}
-    title={stages ? `reached: ${reached.join(", ") || "none"}${next ? ` · next: ${next.label}` : ""}` : "no frame set linked"}>
+    aria-label={stages ? t("stages reached: {stages}", { stages: reached.join(", ") || t("none") }) : t("not linked to a frame set")}
+    title={stages ? t("reached: {stages}", { stages: reached.join(", ") || t("none") }) + (next ? " · " + t("next: {step}", { step: next.label }) : "")
+      : t("no frame set linked")}>
     {STAGES.map((stage) => <i key={stage.id}
       class={stages ? (stages[stage.id] ? "done" : next && next.id === stage.id ? "next" : "") : "off"}></i>)}
   </span>;

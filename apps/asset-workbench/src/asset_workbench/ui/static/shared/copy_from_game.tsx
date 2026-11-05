@@ -12,12 +12,12 @@ import { TextField } from "../ui/fields.js";
 import { useAction } from "../ui/action.js";
 import { useBanner } from "../ui/banner.js";
 import { useAnswer } from "../lib/hooks.js";
-import { plural } from "../lib/format.js";
 import { EmptyState, Loading, NoMatch } from "../ui/empty.js";
 import { IconBookmark, IconFolder, IconLibrary } from "../ui/icons.js";
 import { ImageTile } from "./imagetile.js";
 import { Thumb } from "./thumb.js";
 import { toggled } from "../lib/collections.js";
+import { t, tn, tw, w } from "../lib/i18n.js";
 
 type CopyKind = "library" | "prompts";
 // A picture or a prompt kept in the other game.
@@ -25,15 +25,15 @@ type CopyEntry = { id: string; label?: string; prompt?: string; kind?: string };
 type Game = Answer<"listProjects">["entries"][number];
 
 const KINDS: Record<CopyKind, {
-  noun: string; word: string;
+  count: (n: number) => string; word: string;
   ask: (game: string, query: string) => Promise<{ entries: CopyEntry[] }>;
   copy: (game: string, ids: string[]) => Promise<unknown>;
 }> = {
   library: {
-    noun: "image", word: "assets", ask: (game, query) => api.games.library(game, query), copy: (game, ids) => api.games.copyLibrary(game, ids),
+    count: (n) => tn(n, "{n} image", "{n} images"), word: w("assets"), ask: (game, query) => api.games.library(game, query), copy: (game, ids) => api.games.copyLibrary(game, ids),
   },
   prompts: {
-    noun: "prompt", word: "prompts", ask: (game, query) => api.games.prompts(game, query), copy: (game, ids) => api.games.copyPrompts(game, ids),
+    count: (n) => tn(n, "{n} prompt", "{n} prompts"), word: w("prompts"), ask: (game, query) => api.games.prompts(game, query), copy: (game, ids) => api.games.copyPrompts(game, ids),
   },
 };
 
@@ -61,21 +61,20 @@ type CopyPartProps = { kind: CopyKind; copyFrom: CopyFrom };
 function FoundEntries({ kind, copyFrom }: CopyPartProps): JSX.Element {
   const { how, game, found, query, setQuery, chosen, toggle } = copyFrom;
   const entries = found ? found.entries : [];
-  if (found === null) return <Loading inline>reading its {how.word}…</Loading>;
+  if (found === null) return <Loading inline>{t("reading its {what}…", { what: tw(how.word) })}</Loading>;
   if (entries.length === 0) {
     return query.trim()
-      ? <NoMatch inline title={`nothing matches “${query.trim()}”`} onClear={() => setQuery("")}>The search hides
-        everything saved there.</NoMatch>
-      : <EmptyState inline icon={kind === "library" ? IconLibrary : IconBookmark} title="nothing saved there yet">Its
-        {" "}{how.word} show here once that game keeps some.</EmptyState>;
+      ? <NoMatch inline title={t("nothing matches “{query}”", { query: query.trim() })} onClear={() => setQuery("")}>{t("The search hides everything saved there.")}</NoMatch>
+      : <EmptyState inline icon={kind === "library" ? IconLibrary : IconBookmark} title={t("nothing saved there yet")}>
+        {t("Its {what} show here once that game keeps some.", { what: tw(how.word) })}</EmptyState>;
   }
   if (kind === "library") {
     return (
       <div class="pkr-grid copy-grid">
         {entries.map((entry) => <ImageTile pick key={entry.id} on={chosen.has(entry.id)}
           thumb={<Thumb src={api.games.libraryThumb(game, entry.id)} alt={entry.label || entry.prompt || ""} fallback="" />}
-          caption={entry.label || entry.kind || "still"} title={entry.prompt || entry.label || ""}
-          label={`copy ${entry.label || entry.id}`} onClick={() => toggle(entry.id)} />)}
+          caption={entry.label || entry.kind || t("still")} title={entry.prompt || entry.label || ""}
+          label={t("copy {name}", { name: entry.label || entry.id })} onClick={() => toggle(entry.id)} />)}
       </div>
     );
   }
@@ -92,17 +91,17 @@ function FoundEntries({ kind, copyFrom }: CopyPartProps): JSX.Element {
 // The game to copy from and the search, over what it keeps; or why there is nothing to choose.
 function CopyBody({ kind, copyFrom }: CopyPartProps): JSX.Element {
   const { how, games, game, setGame, query, setQuery } = copyFrom;
-  if (games === null) return <Loading inline>reading the games…</Loading>;
+  if (games === null) return <Loading inline>{t("reading the games…")}</Loading>;
   if (games.length === 0) {
-    return <EmptyState inline icon={IconFolder} title="no other game">Open or make another game, and its {how.word} can be
-      copied here.</EmptyState>;
+    return <EmptyState inline icon={IconFolder} title={t("no other game")}>
+      {t("Open or make another game, and its {what} can be copied here.", { what: tw(how.word) })}</EmptyState>;
   }
   return (
     <>
       <div class="copy-tools">
-        <SelectBox label="game" value={game} options={games.map((one) => ({ value: one.id, label: one.label }))}
+        <SelectBox label={t("game")} value={game} options={games.map((one) => ({ value: one.id, label: one.label }))}
           onChange={(event) => setGame(event.currentTarget.value)} />
-        <TextField bare type="search" label={`search its ${how.word}`} placeholder={`search its ${how.word}`} value={query}
+        <TextField bare type="search" label={t("search its {what}", { what: tw(how.word) })} placeholder={t("search its {what}", { what: tw(how.word) })} value={query}
           onInput={(event) => setQuery(event.currentTarget.value)} />
       </div>
       <FoundEntries kind={kind} copyFrom={copyFrom} />
@@ -120,21 +119,21 @@ export function CopyFromGame({ kind, onCopied, onClose }: CopyFromGameProps): JS
   const { busy, run } = useAction();
   const handleCopy = () => run(() => how.copy(game, [...chosen]), {
     onDone: () => {
-      showBanner.done(`copied ${plural(chosen.size, how.noun)}`);
+      showBanner.done(t("copied {things}", { things: how.count(chosen.size) }));
       if (onCopied) onCopied();
       onClose();
     },
   });
   return (
-    <Dialog wide label={`copy ${how.word} from another game`} locked={busy} onClose={onClose}>
-      <DialogHeader title={`copy from another game`} step={how.word} disabled={busy} onClose={onClose} />
+    <Dialog wide label={t("copy {what} from another game", { what: tw(how.word) })} locked={busy} onClose={onClose}>
+      <DialogHeader title={t("copy from another game")} step={tw(how.word)} disabled={busy} onClose={onClose} />
       <div class="dialog-body copy-body"><CopyBody kind={kind} copyFrom={copyFrom} /></div>
       <div class="dialog-footer">
-        <span class="hint">{kind === "library" ? "the pictures stay where they are; the open game's assets list them too" : "kept in the open game's saved prompts"}</span>
+        <span class="hint">{kind === "library" ? t("the pictures stay where they are; the open game's assets list them too") : t("kept in the open game's saved prompts")}</span>
         <span class="grow"></span>
-        <button type="button" class="btn text" disabled={busy} onClick={onClose}>cancel</button>
+        <button type="button" class="btn text" disabled={busy} onClick={onClose}>{t("cancel")}</button>
         <button type="button" class="btn filled" disabled={busy || chosen.size === 0} onClick={handleCopy}>
-          {chosen.size ? `copy ${plural(chosen.size, how.noun)}` : "copy"}</button>
+          {chosen.size ? t("copy {things}", { things: how.count(chosen.size) }) : t("copy")}</button>
       </div>
     </Dialog>
   );

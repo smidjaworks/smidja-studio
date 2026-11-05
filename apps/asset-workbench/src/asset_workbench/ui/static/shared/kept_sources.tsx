@@ -9,6 +9,7 @@ import * as api from "../lib/api.js";
 import { readImageFile } from "./picker.js";
 import { Thumb, renderRef } from "./thumb.js";
 import { bytesText } from "../lib/format.js";
+import { t } from "../lib/i18n.js";
 
 // The largest file kept as a source picture, as the server refuses a larger one.
 const MAX_BYTES = 12 * 1024 * 1024;
@@ -21,9 +22,9 @@ export const isKeptId = (id: unknown): boolean => typeof id === "string" && id.s
 // A kept picture from its id alone, for one read back from prompts.json: the copy is named by the
 // id, and `label` (the row's source label) is what it is shown by.
 export const keptPicture = (id: string, label = "", from = "disk"): KeptPicture =>
-  ({ id, label: label || "a picture from disk", from, file: "references/" + id.slice(4), kept: true });
+  ({ id, label: label || t("a picture from disk"), from, file: "references/" + id.slice(4), kept: true });
 
-export const keptWord = (image: { from?: string | null }): string => (image.from === "library" ? "from assets" : "from disk");
+export const keptWord = (image: { from?: string | null }): string => (image.from === "library" ? t("from assets") : t("from disk"));
 
 export type KeptSources = {
   kept: Record<string, KeptPicture>;
@@ -43,7 +44,7 @@ export function useKeptSources(): KeptSources {
   };
   const keepFile = (file: File): Promise<KeptPicture> => {
     if (file.size > MAX_BYTES) {
-      return Promise.reject(new Error(`${file.name} is ${bytesText(file.size)}; a source image is at most 12 MB`));
+      return Promise.reject(new Error(t("{name} is {size}; a source image is at most 12 MB", { name: file.name, size: bytesText(file.size) })));
     }
     return readImageFile(file)
       .then((read: { name: string; data: string }) => api.generate.keepSource({ upload: { name: read.name, data: read.data } }))

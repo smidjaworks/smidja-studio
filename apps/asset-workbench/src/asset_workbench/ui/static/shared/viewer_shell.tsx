@@ -9,6 +9,7 @@ import { useEffect, useRef } from "../vendor/hooks.module.js";
 import { useKeys } from "../lib/keys.js";
 import { defineKeys } from "../lib/keymap.js";
 import { IconChevronLeft, IconChevronRight, IconX } from "../ui/icons.js";
+import { t } from "../lib/i18n.js";
 
 // A click on the element itself, not on what it holds, closes: the scrim, the stage's margin.
 export const closeOnSelf = (onClose: () => void) => (event: MouseEvent): void => {
@@ -43,7 +44,7 @@ export function ViewerShell({ label, className = "", main, panelLabel, title, ti
           <span class="lbx-title" title={titleTip}>{title}</span>
           <span class="grow"></span>
           {tools}
-          <button type="button" class="icon-btn" aria-label="close" title="close (esc)" onClick={onClose}><IconX size="md" /></button>
+          <button type="button" class="icon-btn" aria-label={t("close")} title={t("close (esc)")} onClick={onClose}><IconX size="md" /></button>
         </div>
         {tabs}
         <div class="lbx-body">{children}</div>
@@ -53,15 +54,15 @@ export function ViewerShell({ label, className = "", main, panelLabel, title, ti
   );
 }
 
-type StageNavProps = { index: number; last: number; onGo: (index: number) => void; noun?: string };
+type StageNavProps = { index: number; last: number; onGo: (index: number) => void; noun?: "image" | "frame" };
 
 // The previous and next arrows over a stage, for `index` of `last + 1`; `noun` names what they step.
 export function StageNav({ index, last, onGo, noun = "image" }: StageNavProps): JSX.Element {
   return (
     <>
-      <button type="button" class="btn tonal small lbx-nav prev" aria-label={"previous " + noun}
+      <button type="button" class="btn tonal small lbx-nav prev" aria-label={noun === "frame" ? t("previous frame") : t("previous image")}
         disabled={index <= 0} onClick={() => onGo(index - 1)}><IconChevronLeft size="lg" /></button>
-      <button type="button" class="btn tonal small lbx-nav next" aria-label={"next " + noun}
+      <button type="button" class="btn tonal small lbx-nav next" aria-label={noun === "frame" ? t("next frame") : t("next image")}
         disabled={index >= last} onClick={() => onGo(index + 1)}><IconChevronRight size="lg" /></button>
     </>
   );
@@ -70,10 +71,10 @@ export function StageNav({ index, last, onGo, noun = "image" }: StageNavProps): 
 // What every viewer answers (the `viewer` scope of lib/keymap.js, listed in settings but fixed);
 // each viewer declares its own keys in the same scope and answers them through `handle`.
 defineKeys("viewer", {
-  close: { keys: ["escape"], label: "close", fixed: true },
-  step: { keys: ["arrowleft", "arrowright"], label: "previous, next", fixed: true },
-  ends: { keys: ["home", "end"], label: "first, last", fixed: true, hint: false },
-  play: { keys: ["space"], label: "play, pause", fixed: true },
+  close: { keys: ["escape"], label: t("close"), fixed: true },
+  step: { keys: ["arrowleft", "arrowright"], label: t("previous, next"), fixed: true },
+  ends: { keys: ["home", "end"], label: t("first, last"), fixed: true, hint: false },
+  play: { keys: ["space"], label: t("play, pause"), fixed: true },
 });
 
 type ViewerKeys = {

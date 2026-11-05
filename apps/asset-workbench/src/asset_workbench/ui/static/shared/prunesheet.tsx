@@ -11,9 +11,10 @@ import { Dialog, DialogHeader } from "../ui/dialog.js";
 import { useBanner } from "../ui/banner.js";
 import { Check } from "../ui/toggles.js";
 import { useAction } from "../ui/action.js";
-import { bytesText, plural } from "../lib/format.js";
+import { bytesText } from "../lib/format.js";
 import * as api from "../lib/api.js";
 import { toggled } from "../lib/collections.js";
+import { t, tn } from "../lib/i18n.js";
 
 type Rule = Answer<"getPrunePlan">["rules"][number];
 type Pruned = Answer<"pruneIntermediates">;
@@ -44,7 +45,8 @@ function RuleRow({ rule, isOn, onToggle }: RuleRowProps): JSX.Element {
   return <li class={"prune-rule risk-" + rule.risk}>
     <Check checked={isOn} onChange={onToggle} ariaLabel={rule.label}
       label={<span class="prune-rule-text"><b>{rule.label}</b>
-        <span class="hint">{rule.hint} {plural(rule.count, "item")}{rule.risk === "way-back" ? ", off unless you tick it." : "."}</span></span>} />
+        <span class="hint">{rule.hint} {rule.risk === "way-back" ? tn(rule.count, "{n} item, off unless you tick it.", "{n} items, off unless you tick it.")
+          : tn(rule.count, "{n} item.", "{n} items.")}</span></span>} />
     <span class="mono prune-rule-size">{bytesText(rule.bytes)}</span>
   </li>;
 }
@@ -62,21 +64,21 @@ export function PruneSheet({ project, onClose, onDone }: PruneSheetProps): JSX.E
     const items = ticked.flatMap((rule) => rule.items.map((item) => ({ project: item.project, rule: rule.id, key: item.key })));
     return api.disk.prune(items).then(onDone).catch((error) => showBanner.error(error));
   });
-  return <Dialog label="prune intermediates" locked={isBusy} onClose={onClose}>
-    <DialogHeader title="prune intermediates" onClose={onClose} />
+  return <Dialog label={t("prune intermediates")} locked={isBusy} onClose={onClose}>
+    <DialogHeader title={t("prune intermediates")} onClose={onClose} />
     <div class="dialog-body remove-body">
-      <p>What can be made again from the frame sets. The sets, the renders and everything kept in assets stay.</p>
+      <p>{t("What can be made again from the frame sets. The sets, the renders and everything kept in assets stay.")}</p>
       {plan === null
-        ? <Loading inline>looking for what can be made again…</Loading>
+        ? <Loading inline>{t("looking for what can be made again…")}</Loading>
         : plan.length === 0
-        ? <EmptyState inline icon={IconDisk} title="nothing to prune">Nothing here can be made again.</EmptyState>
-        : <ul class="prune-rules" aria-label="what can be pruned">
+        ? <EmptyState inline icon={IconDisk} title={t("nothing to prune")}>{t("Nothing here can be made again.")}</EmptyState>
+        : <ul class="prune-rules" aria-label={t("what can be pruned")}>
             {plan.map((rule) => <RuleRow key={rule.id} rule={rule} isOn={!off.has(rule.id)} onToggle={() => toggle(rule.id)} />)}
           </ul>}
     </div>
     <div class="dialog-footer">
       <span class="hint grow">{plan && plan.length > 0 ? `frees ${bytesText(bytes)}` : ""}</span>
-      <button type="button" class="btn text" onClick={onClose}>cancel</button>
+      <button type="button" class="btn text" onClick={onClose}>{t("cancel")}</button>
       <button type="button" class="btn filled danger" disabled={isBusy || bytes === 0} onClick={prune}>{isBusy ? "removing…" : bytes > 0 ? `remove ${bytesText(bytes)}` : "remove"}</button>
     </div>
   </Dialog>;

@@ -2,11 +2,12 @@
 // the counts, the title, each prompt's chip, the time left, a waiting render's words. Pure, so
 // the panels (job_render.tsx, job_result.tsx, jobpanel.tsx) only draw it.
 
-import { pad, plural } from "../lib/format.js";
+import { pad } from "../lib/format.js";
+import { t, tn } from "../lib/i18n.js";
 
 // Shown when the server has stopped answering the progress poll, so a frozen bar
 // is not mistaken for a slow render.
-export const LOST = "Lost contact with the workbench…";
+export const LOST = t("Lost contact with the workbench…");
 
 // One image of a render, as the render line says it.
 export type RenderItem = {
@@ -87,11 +88,11 @@ export function renderTitle(job: Job, counts: RenderCounts): string {
   const { rendered, isPaused, isPausing } = counts;
   const total = job.items.length;
   return job.stalled ? LOST
-    : job.aborting ? "Stopping now…"
-    : job.cancelling ? "Stopping after this image…"
-    : isPausing ? `Pausing after this image: ${rendered} of ${total} rendered`
-    : isPaused ? `Paused: ${rendered} of ${total} rendered`
-    : `Rendering ${total || job.total || ""} images`;
+    : job.aborting ? t("Stopping now…")
+    : job.cancelling ? t("Stopping after this image…")
+    : isPausing ? t("Pausing after this image: {n} of {count} rendered", { n: rendered, count: total })
+    : isPaused ? t("Paused: {n} of {count} rendered", { n: rendered, count: total })
+    : tn(total || job.total || 0, "Rendering {n} image", "Rendering {n} images");
 }
 
 // How one prompt of a running render stands.
@@ -101,11 +102,11 @@ export function promptState(tiles: ReadonlyArray<RenderItem>, isHeld: boolean, i
   const isLive = tiles.some((tile) => tile.status === "running");
   const isOpen = tiles.some((tile) => tile.status === "queued" || tile.status === "running");
   const total = tiles.length;
-  const label = isStopped ? `${doneCount} / ${total}, stopped`
-    : failCount ? `${doneCount} / ${total}, ${failCount} failed`
-    : isHeld ? "held"
-    : isLive ? "rendering" : doneCount === total && total ? `${doneCount} / ${total} rendered`
-    : doneCount ? `${doneCount} / ${total}` : "waiting";
+  const label = isStopped ? t("{n} / {count}, stopped", { n: doneCount, count: total })
+    : failCount ? t("{n} / {count}, {failed} failed", { n: doneCount, count: total, failed: failCount })
+    : isHeld ? t("held")
+    : isLive ? t("rendering") : doneCount === total && total ? t("{n} / {count} rendered", { n: doneCount, count: total })
+    : doneCount ? `${doneCount} / ${total}` : t("waiting");
   const chip = failCount ? "fail" : isHeld ? "hold" : isLive ? "run" : doneCount && !isStopped ? "ok" : "";
   return { isLive, isOpen, label, chip };
 }
@@ -118,18 +119,21 @@ export type UnfinishedImage = { prompt_index: number; image_index: number; seed?
 
 // What a finished or stopped render's head says.
 export function resultTitle(images: ReadonlyArray<RunImage>, failed: number, wanted: number, isStopped: boolean): string {
-  if (isStopped) return `Stopped: ${images.length} of ${wanted} rendered`;
-  if (failed) return `Rendered ${images.length} of ${images.length + failed}: ${failed} failed`;
-  return `Rendered ${plural(images.length, "image")} from ${plural(new Set(images.map((image) => image.prompt_index)).size, "prompt")}`;
+  if (isStopped) return t("Stopped: {n} of {count} rendered", { n: images.length, count: wanted });
+  if (failed) return t("Rendered {n} of {count}: {failed} failed", { n: images.length, count: images.length + failed, failed });
+  const promptCount = new Set(images.map((image) => image.prompt_index)).size;
+  return t("Rendered {images} from {prompts}", {
+    images: tn(images.length, "{n} image", "{n} images"), prompts: tn(promptCount, "{n} prompt", "{n} prompts"),
+  });
 }
 
 // The chip on a finished prompt's row.
 export function resultChip(made: number, failed: number, left: number): string {
   const total = made + failed + left;
-  return failed ? `${made} / ${total}, ${failed} failed`
-    : left && !made ? "not started"
-    : left ? `${made} / ${total}, stopped`
-    : `${made} / ${total} rendered`;
+  return failed ? t("{n} / {count}, {failed} failed", { n: made, count: total, failed })
+    : left && !made ? t("not started")
+    : left ? t("{n} / {count}, stopped", { n: made, count: total })
+    : t("{n} / {count} rendered", { n: made, count: total });
 }
 
 // A render waiting on the line, as the provider holds it.
@@ -146,11 +150,11 @@ export function waitingLabel(job: WaitingJob): string {
   const entry = job.entry;
   if (!entry) return job.label;
   const body = entry.body || {};
-  if (entry.kind === "queue") return `Render every prompt × ${body.images_per_prompt || 1}`;
-  if (entry.kind === "retry") return `Render ${plural((body.items || []).length, "failed image")} again`;
-  if (entry.kind === "more") return `More like this × ${body.count || 8}`;
+  if (entry.kind === "queue") return t("Render every prompt × {n}", { n: body.images_per_prompt || 1 });
+  if (entry.kind === "retry") return tn((body.items || []).length, "Render {n} failed image again", "Render {n} failed images again");
+  if (entry.kind === "more") return t("More like this × {n}", { n: body.count || 8 });
   if (entry.kind === "prompts") return entry.label && entry.label.startsWith("refine")
-    ? entry.label : `Render prompt ${(body.indices || []).map((index) => pad(index + 1)).join(", ")} × ${body.count || 1}`;
-  if (entry.kind === "items") return `The rest of an interrupted render · ${(body.items || []).length} images`;
+    ? entry.label : t("Render prompt {which} × {n}", { which: (body.indices || []).map((index) => pad(index + 1)).join(", "), n: body.count || 1 });
+  if (entry.kind === "items") return t("The rest of an interrupted render · {n} images", { n: (body.items || []).length });
   return job.label;
 }

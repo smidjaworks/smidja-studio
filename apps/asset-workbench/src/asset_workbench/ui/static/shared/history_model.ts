@@ -3,7 +3,8 @@
 // things read. Pure, so the panel and a test read it the same.
 
 import { sourceOf } from "./sources.js";
-import { agoText, dayText, plural } from "../lib/format.js";
+import { agoText, dayText } from "../lib/format.js";
+import { t, tn, tw, w } from "../lib/i18n.js";
 
 export type HistoryNode = Schema<"ItemHistoryNode">;
 export type HistoryLink = Schema<"ItemHistoryLink">;
@@ -18,7 +19,7 @@ export const nameOf = (node: HistoryNode): string => sourceOf(node).name(node);
 // How a step was used, as the rail says it: "start frame", "8 frames of", "packed from · picked, cut out".
 export function roleWords(link: HistoryLink): string {
   const role = link.role || link.op || "made from";
-  const counted = link.count && role === "frames of" ? `${plural(link.count, "frame")} of` : role;
+  const counted = link.count && role === "frames of" ? tn(link.count, "{n} frame of", "{n} frames of") : role;
   return link.detail ? `${counted} · ${link.detail}` : counted;
 }
 
@@ -32,14 +33,15 @@ export function when(iso: string | undefined): string {
 export function metaLine(node: HistoryNode): string {
   const bits: string[] = [];
   if (node.workflow) bits.push(String(node.workflow).replace(/\.json$/, ""));
-  if (node.seed != null) bits.push(`seed ${node.seed}`);
+  if (node.seed != null) bits.push(t("seed {seed}", { seed: node.seed }));
   const home = sourceOf(node).home;
-  if (home) bits.push(home);
-  else if (!node.here && node.project_name) bits.push(`in ${node.project_name}`);
+  if (home) bits.push(tw(home));
+  else if (!node.here && node.project_name) bits.push(t("in {project}", { project: node.project_name }));
   return bits.join(" · ");
 }
 
-export const STATE_WORDS: Record<string, string> = { gone: "gone · from its snapshot", "on disk": "no longer held · file on disk" };
+// Drawn with tw().
+export const STATE_WORDS: Record<string, string> = { gone: w("gone · from its snapshot"), "on disk": w("no longer held · file on disk") };
 
 // The chain back from `item`: each level is the links to its parents; the walk goes on
 // through the first, the others standing beside it.
@@ -84,14 +86,23 @@ export function forward(role: string): string {
   return FORWARD[role] || `${role || "used"} of`;
 }
 
-const PLURALS: Record<string, string> = { "frame set": "frame sets", still: "stills", clip: "clips", track: "tracks", sheet: "sheets", animation: "animations" };
+const COUNTED: Record<string, (count: number) => string> = {
+  "frame set": (count) => tn(count, "{n} frame set", "{n} frame sets"),
+  still: (count) => tn(count, "{n} still", "{n} stills"),
+  clip: (count) => tn(count, "{n} clip", "{n} clips"),
+  track: (count) => tn(count, "{n} track", "{n} tracks"),
+  sheet: (count) => tn(count, "{n} sheet", "{n} sheets"),
+  animation: (count) => tn(count, "{n} animation", "{n} animations"),
+  render: (count) => tn(count, "{n} render", "{n} renders"),
+  "board picture": (count) => tn(count, "{n} board picture", "{n} board pictures"),
+};
 
-// `count` things like `node`, as a group's heading names them: "clips in the library".
-export function nounOf(node: HistoryNode, count: number): string {
+// `count` things like `node`, as a group's heading names them: "3 clips in the library".
+export function countedKinds(node: HistoryNode, count: number): string {
   const word = kindWord(node);
-  const noun = count === 1 ? word : PLURALS[word] || word + "s";
+  const said = COUNTED[word] ? COUNTED[word](count) : `${count} ${word}`;
   const home = sourceOf(node).home;
-  return home ? `${noun} in the ${home}` : noun;
+  return home ? t("{things} in the {home}", { things: said, home: tw(home) }) : said;
 }
 
 export function countMade(item: HistoryNode): number {

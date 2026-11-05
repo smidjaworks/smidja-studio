@@ -5,6 +5,7 @@
 import type { ComponentChildren, JSX } from "preact";
 import { IconExpand, IconStar } from "../ui/icons.js";
 import type { PointHandlers } from "./pickdetail.js";
+import { t } from "../lib/i18n.js";
 
 // Pick props:
 //   thumb                the picture, drawn by the picker (a Thumb)
@@ -45,9 +46,9 @@ export function PickTile({ thumb, caption, sub, on = false, order = null, refuse
       {thumb}
     </button>
     {badge}
-    {starred && <span class="ptile-star" title="starred"><IconStar size="sm" filled={true} /></span>}
+    {starred && <span class="ptile-star" title={t("starred")}><IconStar size="sm" filled={true} /></span>}
     {order !== null && <span class="ptile-n">{order}</span>}
-    {onEnlarge && !refused && <button type="button" class="ptile-zoom" aria-label="enlarge" title="enlarge (space)"
+    {onEnlarge && !refused && <button type="button" class="ptile-zoom" aria-label={t("enlarge")} title={t("enlarge (space)")}
       onClick={onEnlarge}><IconExpand size="sm" /></button>}
     <div class="ptile-cap"><span>{refused || caption}</span>{sub && <small>{sub}</small>}</div>
   </div>;

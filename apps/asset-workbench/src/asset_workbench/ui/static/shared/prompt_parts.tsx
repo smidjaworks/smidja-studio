@@ -16,6 +16,7 @@ import type { KeptQuery } from "./saved_queries.js";
 import { EmptyState, NoMatch } from "../ui/empty.js";
 import { IconBookmark } from "../ui/icons.js";
 import { TextArea } from "../ui/fields.js";
+import { t, tn, tx } from "../lib/i18n.js";
 
 const PAGE = 100; // how many saved prompts show before "show more"
 export const SEARCH_DELAY = 150; // ms of quiet after typing before the library is asked
@@ -72,14 +73,14 @@ export function PromptSearch({ search }: SearchProps): JSX.Element {
   const { query, facets, searches, asked, change, changed } = search;
   const saveSearch = (name: string) =>
     api.promptLibrary.saveSearch(name, query)
-      .then((answer) => { showBanner(`${answer.replaced ? "replaced" : "saved"} the search “${answer.search.name}”`); changed(); return true; })
+      .then((answer) => { showBanner(answer.replaced ? t("replaced the search “{name}”", { name: answer.search.name }) : t("saved the search “{name}”", { name: answer.search.name })); changed(); return true; })
       .catch(fail);
   const dropSearch = (saved: KeptQuery) => api.promptLibrary.removeSearch(saved.id).then(changed).catch(fail);
-  return <><QueryInput label="search saved prompts" value={query} onChange={change} keys={QUERY_KEYS}
-      suggestions={suggestionsOf(facets ?? {})} placeholder="search, or tag:idle project:fox-girl -tag:old" />
-    <SavedQueries label="saved searches" kept={searches} query={query} onPick={(saved) => change(saved.query)}
-      onRemove={dropSearch} onSave={saveSearch} noun="saved search" name="search" saveLabel="+ save this search" />
-    {search.found && asked && <div class="hint" role="status">{search.found.total} match{search.found.total === 1 ? "" : "es"}</div>}</>;
+  return <><QueryInput label={t("search saved prompts")} value={query} onChange={change} keys={QUERY_KEYS}
+      suggestions={suggestionsOf(facets ?? {})} placeholder={t("search, or tag:idle project:fox-girl -tag:old")} />
+    <SavedQueries label={t("saved searches")} kept={searches} query={query} onPick={(saved) => change(saved.query)}
+      onRemove={dropSearch} onSave={saveSearch} noun={t("saved search")} name={t("search")} saveLabel={t("+ save this search")} />
+    {search.found && asked && <div class="hint" role="status">{tn(search.found.total, "{n} match", "{n} matches")}</div>}</>;
 }
 
 // What the list says when the answer is empty, and its "show more".
@@ -87,16 +88,16 @@ export function SearchEmpty({ search }: SearchProps): JSX.Element | null {
   const { found, asked, query } = search;
   if (!found || found.total > 0) return null;
   return asked
-    ? <NoMatch inline title={`no saved prompt matches “${query.trim()}”`} onClear={() => search.change("")}
-        clear="clear the search">The search hides every saved prompt.</NoMatch>
-    : <EmptyState inline icon={IconBookmark} title="nothing saved yet">Use the bookmark on a prompt, or <b>add all to saved prompts</b>
-        on generate's prompts step, and it shows up here for the game.</EmptyState>;
+    ? <NoMatch inline title={t("no saved prompt matches “{query}”", { query: query.trim() })} onClear={() => search.change("")}
+        clear={t("clear the search")}>{t("The search hides every saved prompt.")}</NoMatch>
+    : <EmptyState inline icon={IconBookmark} title={t("nothing saved yet")}>{tx("Use the bookmark on a prompt, or {add} on generate's prompts step, and it shows up here for the game.",
+        { add: <b>{t("add all to saved prompts")}</b> })}</EmptyState>;
 }
 
 export function ShowMore({ search }: SearchProps): JSX.Element | null {
   const { found } = search;
   return found && found.entries.length < found.total
-    ? <button type="button" class="btn tonal small" onClick={search.more}>show more ({found.total - found.entries.length} left)</button>
+    ? <button type="button" class="btn tonal small" onClick={search.more}>{t("show more ({n} left)", { n: found.total - found.entries.length })}</button>
     : null;
 }
 
@@ -118,15 +119,15 @@ export function PromptText({ entry, draft, setDraft, onSaved, className = "plib-
   const save = () =>
     api.promptLibrary.edit(entry.id, draft).then(() => { setDraft(null); onSaved(); }).catch((error) => showBanner.error(error));
   return <><label class="field">
-      <TextArea bare label="edit the saved prompt" rows={rows} value={draft} onInput={(event) => setDraft(event.currentTarget.value)} /></label>
-    {chat && <section class="regen" aria-label="ask the writer">
-      <div class="cap">ask the writer</div>
-      <PromptChat prompt={draft} useLabel="put in the text box" onUse={setDraft} />
-      <span class="hint">Changes only what you ask. Nothing is saved until you press save, and the old text is kept as a version.</span>
+      <TextArea bare label={t("edit the saved prompt")} rows={rows} value={draft} onInput={(event) => setDraft(event.currentTarget.value)} /></label>
+    {chat && <section class="regen" aria-label={t("ask the writer")}>
+      <div class="cap">{t("ask the writer")}</div>
+      <PromptChat prompt={draft} useLabel={t("put in the text box")} onUse={setDraft} />
+      <span class="hint">{t("Changes only what you ask. Nothing is saved until you press save, and the old text is kept as a version.")}</span>
     </section>}
     <div class="plib-meta"><span class="grow"></span>
-      <button type="button" class="btn filled small" disabled={draft.trim() === ""} onClick={save}>save</button>
-      <button type="button" class="btn text small" onClick={() => setDraft(null)}>cancel</button></div></>;
+      <button type="button" class="btn filled small" disabled={draft.trim() === ""} onClick={save}>{t("save")}</button>
+      <button type="button" class="btn text small" onClick={() => setDraft(null)}>{t("cancel")}</button></div></>;
 }
 
 // The texts a saved prompt has had, newest first, the one picked to compare (an older one, unless
@@ -144,7 +145,7 @@ export function usePromptVersions(entry: { id: string }, { deps = [], skip = fal
   const restore = () => {
     if (!chosen) return;
     api.promptLibrary.restore(entry.id, chosen.id)
-      .then(() => { showBanner.done("restored that version"); setPicked(null); onRestored(); })
+      .then(() => { showBanner.done(t("restored that version")); setPicked(null); onRestored(); })
       .catch((error) => showBanner.error(error));
   };
   return { versions, now, chosen, pick: setPicked, restore };
@@ -168,7 +169,7 @@ type VersionListProps = { versionPick: PromptVersions; line?: boolean };
 export function VersionList({ versionPick, line = false }: VersionListProps): JSX.Element {
   const { versions, chosen, pick } = versionPick;
   const all = versions || [];
-  return <ol class={line ? "pline" : "plib-timeline"} aria-label="versions, newest first">
+  return <ol class={line ? "pline" : "plib-timeline"} aria-label={t("versions, newest first")}>
     {all.map((version, i) => {
       const words = <VersionWords version={version} number={all.length - i} />;
       return <li key={version.id}>

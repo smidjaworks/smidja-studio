@@ -13,13 +13,13 @@ import { TextField } from "../ui/fields.js";
 import { IconChevronDown, IconChevronRight, IconText, IconTrash } from "../ui/icons.js";
 import { PromptSearch, PromptText, SearchEmpty, ShowMore, savedOn, usePromptSearch } from "./prompt_parts.js";
 import type { LibraryPrompt } from "./prompt_parts.js";
-import { plural } from "../lib/format.js";
 import { EmptyState } from "../ui/empty.js";
 import { PromptRow } from "./prompt_row.js";
 import { ItemMenu } from "./item_menu.js";
 import { RemoveDialog } from "./remove_dialog.js";
 import type { ItemAction } from "./item_menu.js";
 import { ParentPicker, VersionsDialog } from "./prompt_item_dialogs.js";
+import { t, tn } from "../lib/i18n.js";
 
 // What a pane's caller does with a saved prompt; without `onInsert` the insert and replace go.
 type PromptHandlers = {
@@ -39,11 +39,11 @@ function useFiling(changed: () => void) {
   const fail = (error: Error) => showBanner.error(error);
   const fileUnder = (entry: LibraryPrompt, parent: LibraryPrompt) =>
     api.promptLibrary.setParent(entry.id, parent.id)
-      .then(() => { setFiling(null); changed(); showBanner.done("filed as a variation"); })
+      .then(() => { setFiling(null); changed(); showBanner.done(t("filed as a variation")); })
       .catch(fail);
   const makeRoot = (entry: LibraryPrompt) =>
     api.promptLibrary.setParent(entry.id, null)
-      .then(() => { changed(); showBanner.done("no longer a variation"); })
+      .then(() => { changed(); showBanner.done(t("no longer a variation")); })
       .catch(fail);
   return { filing, setFiling, fileUnder, makeRoot };
 }
@@ -66,7 +66,7 @@ export function PromptsPane({ revision, prefKey, replaceable, onInsert, onReplac
     </div>
     {filing && <ParentPicker entry={filing} onPick={fileUnder} onClose={() => setFiling(null)} />}
     <div class="hint plib-foot">Kept with this game.{onInsert && <><b>Insert</b> adds below the last
-      prompt; <b>replace</b> swaps the prompt you have open for editing.</>}</div></>;
+      prompt; <b>{t("replace")}</b> {t("swaps the prompt you have open for editing.")}</>}</div></>;
 }
 
 type PromptItemProps = PromptHandlers & {
@@ -92,11 +92,11 @@ type ItemMetaProps = { entry: LibraryPrompt; isNested: boolean; isExpandable: bo
 
 // The line under a saved prompt: its variations' chevron, its version, and where and when it was saved.
 function ItemMeta({ entry, isNested, isExpandable, isOpen, onOpen, onTimeline }: ItemMetaProps): JSX.Element {
-  return <>{isExpandable && <Chip expanded={isOpen} title={isOpen ? "hide the variations" : "show the variations"}
-      onClick={() => onOpen(!isOpen)}>{isOpen ? <IconChevronDown size="sm" /> : <IconChevronRight size="sm" />} {plural(entry.variations, "variation")}</Chip>}
-    {entry.versions > 0 && <Chip title="see the earlier texts of this prompt"
+  return <>{isExpandable && <Chip expanded={isOpen} title={isOpen ? t("hide the variations") : t("show the variations")}
+      onClick={() => onOpen(!isOpen)}>{isOpen ? <IconChevronDown size="sm" /> : <IconChevronRight size="sm" />} {tn(entry.variations, "{n} variation", "{n} variations")}</Chip>}
+    {entry.versions > 0 && <Chip title={t("see the earlier texts of this prompt")}
       onClick={onTimeline}>v{entry.versions + 1}</Chip>}
-    {!isNested && entry.parent_id && <span class="hint">a variation</span>}
+    {!isNested && entry.parent_id && <span class="hint">{t("a variation")}</span>}
     <span class="hint">{entry.project || ""}{entry.project && entry.created ? " · " : ""}{savedOn(entry.created)}</span></>;
 }
 
@@ -104,11 +104,11 @@ type ItemActionsProps = Pick<PromptItemProps, "entry" | "replaceable" | "onInser
 
 // Insert and replace (where there is a batch), then the ⋯ menu.
 function ItemActions({ entry, replaceable, onInsert, onReplace, menu, onAskRemove }: ItemActionsProps): JSX.Element {
-  return <>{onInsert && <><button type="button" class="btn tonal small" onClick={() => onInsert(entry)}>insert</button>
+  return <>{onInsert && <><button type="button" class="btn tonal small" onClick={() => onInsert(entry)}>{t("insert")}</button>
     <button type="button" class="btn tonal small" disabled={!replaceable}
-      title={replaceable ? "swap the prompt you are editing for this one" : "open a prompt for editing first"}
-      onClick={() => onReplace(entry)}>replace</button></>}
-    <ItemMenu label={"more for " + entry.prompt.slice(0, 40)} items={menu} onRemove={onAskRemove} /></>;
+      title={replaceable ? t("swap the prompt you are editing for this one") : t("open a prompt for editing first")}
+      onClick={() => onReplace(entry)}>{t("replace")}</button></>}
+    <ItemMenu label={t("more for {what}", { what: entry.prompt.slice(0, 40) })} items={menu} onRemove={onAskRemove} /></>;
 }
 
 // One saved prompt. With nothing searched, a prompt with variations has a chevron that opens them
@@ -121,9 +121,9 @@ function PromptItem(props: PromptItemProps): JSX.Element {
   const [isTimeline, setTimeline] = useState(false);
   const [isAsking, setAsking] = useState(false);
   const menu: ItemAction[] = [
-    { id: "edit", label: "edit", desc: "change the text; the old one is kept as a version", onPick: () => setDraft(entry.prompt) },
-    { id: "file", label: "variation of…", desc: "file it under another saved prompt", onPick: () => onFile(entry) },
-    { id: "root", label: "make a root", desc: "take it out from under its prompt", disabled: !entry.parent_id, onPick: () => onRoot(entry) },
+    { id: "edit", label: t("edit"), desc: t("change the text; the old one is kept as a version"), onPick: () => setDraft(entry.prompt) },
+    { id: "file", label: t("variation of…"), desc: t("file it under another saved prompt"), onPick: () => onFile(entry) },
+    { id: "root", label: t("make a root"), desc: t("take it out from under its prompt"), disabled: !entry.parent_id, onPick: () => onRoot(entry) },
   ];
   return <PromptRow className={"plib-item" + (isNested && entry.parent_id ? " kid" : "")} render={entry.render}
     body={<PromptText entry={entry} draft={draft} setDraft={setDraft} onSaved={onChanged} />}
@@ -132,7 +132,7 @@ function PromptItem(props: PromptItemProps): JSX.Element {
     </div>}
     meta={<ItemMeta entry={entry} isNested={isNested} isExpandable={isExpandable} isOpen={isOpen} onOpen={setOpen} onTimeline={() => setTimeline(true)} />}
     actions={<ItemActions {...props} menu={menu} onAskRemove={() => setAsking(true)} />}>
-    {isAsking && <RemoveDialog what="this saved prompt" kind="prompt" stays="Renders made from it stay."
+    {isAsking && <RemoveDialog what={t("this saved prompt")} kind={t("prompt")} stays={t("Renders made from it stay.")}
       onConfirm={() => onRemove(entry)} onClose={() => setAsking(false)} />}
     {isTimeline && <VersionsDialog entry={entry} onChanged={onChanged} onClose={() => setTimeline(false)} />}
     {isOpen && isExpandable && variations && <div class="plib-kids">
@@ -149,17 +149,17 @@ type StyleCardProps = { style: Style; hasPrompts?: boolean; onAddToRules?: ((sty
 function StyleCard({ style, hasPrompts, onAddToRules, onAppendToAll, onAskRemove }: StyleCardProps): JSX.Element {
   return <div class="plib-item">
     <div class="plib-meta"><b class="plib-name">{style.name}</b><span class="grow"></span>
-      <button type="button" class="icon-btn" aria-label={"remove the style " + style.name}
-        title="remove the style…" onClick={() => onAskRemove(style)}><IconTrash size="md" /></button></div>
+      <button type="button" class="icon-btn" aria-label={t("remove the style {name}", { name: style.name })}
+        title={t("remove the style…")} onClick={() => onAskRemove(style)}><IconTrash size="md" /></button></div>
     <div class="plib-text">{style.line}</div>
     <div class="plib-meta">
       <span class="hint">{style.project || ""}{style.project && style.created ? " · " : ""}{savedOn(style.created)}</span>
       <span class="grow"></span>
       {onAddToRules && <><button type="button" class="btn tonal small" onClick={() => onAddToRules(style)}
-        title="add this to the rules for the writer, so new prompts follow it">add to rules</button>
+        title={t("add this to the rules for the writer, so new prompts follow it")}>{t("add to rules")}</button>
       <button type="button" class="btn tonal small" disabled={!hasPrompts} onClick={() => onAppendToAll?.(style)}
-        title={hasPrompts ? "add this to the end of every prompt you have kept (undo for 30 seconds)" : "write some prompts first"}>
-        append to all</button></>}
+        title={hasPrompts ? t("add this to the end of every prompt you have kept (undo for 30 seconds)") : t("write some prompts first")}>
+        {t("append to all")}</button></>}
     </div>
   </div>;
 }
@@ -171,14 +171,14 @@ function SaveStyle({ rules, onSave }: SaveStyleProps): JSX.Element {
   const [name, setName] = useState("");
   const canSave = name.trim() !== "" && (rules || "").trim() !== "";
   return <div class="plib-save">
-    <b>save the rules as a style</b>
-    <span class="hint">{(rules || "").trim() ? "The text in “rules for the writer” is saved under this name. A name already used is replaced."
-      : "Write something in “rules for the writer” first."}</span>
+    <b>{t("save the rules as a style")}</b>
+    <span class="hint">{(rules || "").trim() ? t("The text in “rules for the writer” is saved under this name. A name already used is replaced.")
+      : t("Write something in “rules for the writer” first.")}</span>
     <div class="plib-meta">
-      <TextField bare label="style name" placeholder="style name" value={name} maxLength={60}
+      <TextField bare label={t("style name")} placeholder={t("style name")} value={name} maxLength={60}
         onInput={(event) => setName(event.currentTarget.value)} />
       <button type="button" class="btn filled small" disabled={!canSave}
-        onClick={() => Promise.resolve(onSave(name)).then((isSaved) => isSaved && setName(""))}>save rules as style</button>
+        onClick={() => Promise.resolve(onSave(name)).then((isSaved) => isSaved && setName(""))}>{t("save rules as style")}</button>
     </div>
   </div>;
 }
@@ -194,12 +194,11 @@ type StylesPaneProps = Pick<StyleCardProps, "hasPrompts" | "onAddToRules" | "onA
 // With no `onSave` and no `onAddToRules` (the prompts page) a style can only be read and removed.
 export function StylesPane({ styles, rules, hasPrompts, onSave, onAddToRules, onAppendToAll, onRemove }: StylesPaneProps): JSX.Element {
   const [removing, setRemoving] = useState<Style | null>(null);
-  return <>{removing && <RemoveDialog what={`the style “${removing.name}”`} kind="style"
-      stays="It goes from the styles of every game; prompts it was added to keep their text."
+  return <>{removing && <RemoveDialog what={t("the style “{name}”", { name: removing.name })} kind={t("style")}
+      stays={t("It goes from the styles of every game; prompts it was added to keep their text.")}
       onConfirm={() => onRemove(removing)} onClose={() => setRemoving(null)} />}
     <div class="plib-list">
-      {styles.length === 0 && <EmptyState inline icon={IconText} title="no styles yet">Write the rules for the writer
-        (the part of every prompt that stays the same), name it below, and it is kept here for the game.</EmptyState>}
+      {styles.length === 0 && <EmptyState inline icon={IconText} title={t("no styles yet")}>{t("Write the rules for the writer (the part of every prompt that stays the same), name it below, and it is kept here for the game.")}</EmptyState>}
       {styles.map((style) => <StyleCard key={style.id} style={style} hasPrompts={hasPrompts} onAddToRules={onAddToRules}
         onAppendToAll={onAppendToAll} onAskRemove={setRemoving} />)}
     </div>

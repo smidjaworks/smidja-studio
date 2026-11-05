@@ -10,6 +10,7 @@ import { pad } from "../lib/format.js";
 import { resultChip, resultTitle } from "./job_model.js";
 import type { FailedImage, JobPrompt, RunImage, UnfinishedImage } from "./job_model.js";
 import { Segments, WrittenFrom } from "./job_parts.js";
+import { t } from "../lib/i18n.js";
 
 type RetryCall = (images: ReadonlyArray<FailedImage | UnfinishedImage>) => void;
 
@@ -29,9 +30,9 @@ function ResultHead({ images, failed, unfinished, isStopped, onRetry }: ResultHe
     <span class="job-title">{resultTitle(images, failedCount, images.length + failedCount + unfinished.length, isStopped)}</span>
     <span class="grow"></span>
     {isStopped && unfinished.length > 0 && onRetry && <button class="btn tonal small" onClick={() => onRetry(unfinished)}>
-      render the other {unfinished.length}</button>}
+      {t("render the other {n}", { n: unfinished.length })}</button>}
     {failedCount > 0 && onRetry && <button class="btn filled" onClick={() => onRetry(failed)}>{failedCount === 1
-        ? "render the failed one again" : `render the ${failedCount} failed ones again`}</button>}
+        ? t("render the failed one again") : t("render the {n} failed ones again", { n: failedCount })}</button>}
   </div>;
 }
 
@@ -40,10 +41,10 @@ type ResultLegendProps = { rendered: number; failed: number; cut: number; unmade
 // What each colour of the segments counts.
 function ResultLegend({ rendered, failed, cut, unmade }: ResultLegendProps): JSX.Element {
   return <div class="legend">
-    <span><i class="seg ok"></i>{rendered} rendered</span>
-    {failed > 0 && <span><i class="seg fail"></i>{failed} failed</span>}
-    {cut > 0 && <span><i class="seg abort"></i>{cut} interrupted</span>}
-    {unmade > 0 && <span><i class="seg wait"></i>{unmade} not started</span>}
+    <span><i class="seg ok"></i>{t("{n} rendered", { n: rendered })}</span>
+    {failed > 0 && <span><i class="seg fail"></i>{t("{n} failed", { n: failed })}</span>}
+    {cut > 0 && <span><i class="seg abort"></i>{t("{n} interrupted", { n: cut })}</span>}
+    {unmade > 0 && <span><i class="seg wait"></i>{t("{n} not started", { n: unmade })}</span>}
   </div>;
 }
 
@@ -57,7 +58,7 @@ function ResultRow({ promptIndex, listed, images, failed, unfinished, onOpen, on
   // The list may have been edited since this run; only trust its label when
   // the prompt at that position is still the one the image was made from.
   const prompt = listed && (!images.length || listed.prompt === images[0].prompt) ? listed : null;
-  const name = prompt ? prompt.label : "prompt " + (promptIndex + 1);
+  const name = prompt ? prompt.label : t("prompt {n}", { n: promptIndex + 1 });
   return <div class={"rprompt" + (unfinished.length && !images.length ? " dim" : "")}>
     <div class="rhead">
       <span class="plabel"><span class="pidx">{pad(promptIndex + 1)}</span> {name}</span>
@@ -67,14 +68,14 @@ function ResultRow({ promptIndex, listed, images, failed, unfinished, onOpen, on
     <div class="rtext-col"><div class="rtext">{prompt ? prompt.prompt : images[0]?.prompt}</div><WrittenFrom prompt={prompt} /></div>
     <div class="rtiles">
       {images.map((image) => <ImageTile compact key={image.id} item={image}
-        src={api.generate.thumbUrl(image.id, 260)} playSrc={api.generate.imageUrl(image.id)} alt={image.prompt} caption={`seed ${image.seed}`}
+        src={api.generate.thumbUrl(image.id, 260)} playSrc={api.generate.imageUrl(image.id)} alt={image.prompt} caption={t("seed {seed}", { seed: image.seed ?? "" })}
         onOpen={() => onOpen(image.id)} onStar={onStar ? () => onStar(image) : undefined} />)}
       {failed.map((fail) => <ImageTile compact key={"f" + fail.index} status="failed" error={fail.error}
-        caption={`image ${fail.image_index + 1}`}
-        retryLabel={`Retry image ${fail.image_index + 1} of ${name}`}
+        caption={t("image {n}", { n: fail.image_index + 1 })}
+        retryLabel={t("Retry image {n} of {name}", { n: fail.image_index + 1, name })}
         onRetry={onRetry ? () => onRetry([fail]) : undefined} />)}
       {unfinished.map((left) => <ImageTile compact key={"u" + left.image_index} status={left.aborted ? "aborted" : "skipped"}
-        caption={`seed ${left.seed}`} />)}
+        caption={t("seed {seed}", { seed: left.seed ?? "" })} />)}
     </div>
   </div>;
 }
@@ -97,10 +98,10 @@ export function RenderResult({ images, prompts, failed, stopped, unfinished = []
     ...unfinished.map((left) => left.prompt_index)])].sort((a, b) => a - b);
   return <><div class={"job" + (failedCount && !isStopped ? " err" : isStopped ? " stopped" : "")}>
     <ResultHead images={images} failed={failed} unfinished={unfinished} isStopped={isStopped} onRetry={onRetry} />
-    <Segments states={segments} label="images rendered" now={images.length} max={segments.length} />
+    <Segments states={segments} label={t("images rendered")} now={images.length} max={segments.length} />
     {(isStopped || cut > 0) && <ResultLegend rendered={images.length} failed={failedCount} cut={cut} unmade={unfinished.length - cut} />}
-    {(failedCount > 0 || isStopped) && <p class="hint">The images that finished are kept below.{cut
-      ? " An interrupted image is not a failure and leaves nothing behind." : ""}</p>}
+    {(failedCount > 0 || isStopped) && <p class="hint">{t("The images that finished are kept below.")}{cut
+      ? " " + t("An interrupted image is not a failure and leaves nothing behind.") : ""}</p>}
   </div>
   <div class="rlist">
     {promptIndexes.map((promptIndex) => <ResultRow key={promptIndex} promptIndex={promptIndex} listed={prompts[promptIndex]}

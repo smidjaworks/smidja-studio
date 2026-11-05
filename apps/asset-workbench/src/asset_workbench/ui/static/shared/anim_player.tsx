@@ -15,11 +15,12 @@ import type { Anim, Behind, Zoom } from "./anim_play.js";
 import { FrameStrip, useViewerKeys, ViewerShell } from "./viewer_shell.js";
 import { Loading } from "../ui/empty.js";
 import { Facts } from "../ui/facts.js";
+import { t } from "../lib/i18n.js";
 
 // The animation player's own keys, in the viewer scope.
 defineKeys("viewer", {
-  onion: { keys: ["o"], label: "onion skin" },
-  grid: { keys: ["g"], label: "grid" },
+  onion: { keys: ["o"], label: t("onion skin") },
+  grid: { keys: ["g"], label: t("grid") },
 });
 
 const ZOOMS: Zoom[] = ["fit", 4, 8, 16];
@@ -77,9 +78,9 @@ function factsOf(anim: Anim | null | undefined, facts: Fact[]): Fact[] {
   const stands = standsOf(anim);
   return [
     ...facts,
-    ["frames", `${anim.frames.length}, at ${anim.fps} fps · ${(anim.total / 1000).toFixed(2)} s a loop`],
-    ["frame size", `${anim.width} × ${anim.height} px`],
-    ...(stands ? [["stands", `${stands} px of it`] as Fact] : []),
+    [t("frames"), t("{n}, at {fps} fps · {seconds} s a loop", { n: anim.frames.length, fps: anim.fps, seconds: (anim.total / 1000).toFixed(2) })],
+    [t("frame size"), `${anim.width} × ${anim.height} px`],
+    ...(stands ? [[t("stands"), t("{n} px of it", { n: stands })] as Fact] : []),
   ];
 }
 
@@ -99,10 +100,10 @@ function AnimStage({ anim, url, title, index, ms, scale, behind, stage, canvas }
   const count = anim ? anim.frames.length : 0;
   return (
     <div class={"lbx-stage anim-stage " + behindClass(behind)} ref={stage}>
-      {anim === undefined ? <Loading inline>reading the file…</Loading>
+      {anim === undefined ? <Loading inline>{t("reading the file…")}</Loading>
         : anim === null ? <Sprite url={url} alt={title} className="anim-fallback" />
-          : <canvas ref={canvas} class="anim-sprite" role="img" aria-label={`${title}, frame ${index + 1} of ${count}`}></canvas>}
-      {anim && <span class="anim-stage-say mono">frame {index + 1} / {count} · {Math.round(ms)} ms · {scale >= 1 ? scale : scale.toFixed(2)}×</span>}
+          : <canvas ref={canvas} class="anim-sprite" role="img" aria-label={t("{title}, frame {n} of {count}", { title, n: index + 1, count })}></canvas>}
+      {anim && <span class="anim-stage-say mono">{t("frame {n} / {count}", { n: index + 1, count })} · {Math.round(ms)} ms · {scale >= 1 ? scale : scale.toFixed(2)}×</span>}
     </div>
   );
 }
@@ -114,13 +115,13 @@ function AnimBar({ view, playing, isPingpong, onToggle, onStep, onPingpong }: An
   return (
     <div class="fsv-bar anim-bar">
       <Transport playing={playing} onToggle={onToggle} onStep={onStep} keys />
-      <span class="hint">zoom</span>
-      <Segmented label="zoom" value={zoom} onChange={setZoom} options={ZOOMS.map((option) => [option, option === "fit" ? "fit" : `${option}×`])} />
-      <Switch label="onion skin" checked={onion} onChange={() => setOnion(!onion)} />
-      <Switch label="pixel grid" checked={grid} onChange={() => setGrid(!grid)} />
-      <Switch label="there and back" checked={isPingpong} onChange={onPingpong} />
-      <span class="hint">behind</span>
-      <Segmented label="behind" value={behind} onChange={setBehind} options={BEHIND} />
+      <span class="hint">{t("zoom")}</span>
+      <Segmented label={t("zoom")} value={zoom} onChange={setZoom} options={ZOOMS.map((option) => [option, option === "fit" ? t("fit") : `${option}×`])} />
+      <Switch label={t("onion skin")} checked={onion} onChange={() => setOnion(!onion)} />
+      <Switch label={t("pixel grid")} checked={grid} onChange={() => setGrid(!grid)} />
+      <Switch label={t("there and back")} checked={isPingpong} onChange={onPingpong} />
+      <span class="hint">{t("behind")}</span>
+      <Segmented label={t("behind")} value={behind} onChange={setBehind} options={BEHIND} />
     </div>
   );
 }
@@ -131,7 +132,7 @@ function AnimStrip({ anim, index, behind, msOf, onPick }: AnimStripProps): JSX.E
   const zoom = Math.min(STRIP / anim.height, 1.5 * STRIP / anim.width);
   return (
     <FrameStrip className="anim-strip" count={anim.frames.length} index={index} onPick={onPick}
-      cellClass={"anim-cell " + behindClass(behind)} cellLabel={(at) => `frame ${at + 1}, ${Math.round(anim.frames[at].ms)} ms`}
+      cellClass={"anim-cell " + behindClass(behind)} cellLabel={(at) => t("frame {n}, {ms} ms", { n: at + 1, ms: Math.round(anim.frames[at].ms) })}
       cell={(at) => (
         <>
           <Sprite anim={anim} index={at} zoom={zoom} />
@@ -149,9 +150,9 @@ function AnimPanel({ anim, status, head, facts, trySpeed, onTrySpeed }: AnimPane
       {status}
       {head}
       <Facts className="anim-facts" items={factsOf(anim, facts)} />
-      <section class="lbx-block"><div class="lbx-label">try a speed</div>
-        <Segmented label="try a speed" value={trySpeed} onChange={onTrySpeed} options={TRY} />
-        <div class="hint">fps, for every frame alike; only here: the file keeps its own until it is saved again in animate</div>
+      <section class="lbx-block"><div class="lbx-label">{t("try a speed")}</div>
+        <Segmented label={t("try a speed")} value={trySpeed} onChange={onTrySpeed} options={TRY} />
+        <div class="hint">{t("fps, for every frame alike; only here: the file keeps its own until it is saved again in animate")}</div>
       </section>
     </>
   );
@@ -208,11 +209,11 @@ export function AnimPlayer({ url, title, status = null, facts = [], head = null,
       <AnimBar view={view} playing={play.playing} isPingpong={isPingpong} onToggle={play.toggle} onStep={play.step}
         onPingpong={() => { setPingpong(!isPingpong); play.setAt(0); }} />
       {anim && <AnimStrip anim={anim} index={play.index} behind={view.behind} msOf={play.msOf} onPick={play.go} />}
-      <div class="fsv-hint">← → step · space plays · home / end first and last · o onion skin · g grid · esc closes</div>
+      <div class="fsv-hint">{t("← → step · space plays · home / end first and last · o onion skin · g grid · esc closes")}</div>
     </div>
   );
   return (
-    <ViewerShell className="fsv anim-player" label={`${title}: player`} main={main} panelLabel="about this animation"
+    <ViewerShell className="fsv anim-player" label={t("{title}: player", { title })} main={main} panelLabel={t("about this animation")}
       title={title} titleTip={title} foot={actions} footClass="anim-actions" onClose={onClose}>
       <AnimPanel anim={anim} status={status} head={head} facts={facts} trySpeed={trySpeed} onTrySpeed={setTrySpeed} />
     </ViewerShell>

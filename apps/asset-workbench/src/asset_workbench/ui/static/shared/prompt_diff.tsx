@@ -3,10 +3,11 @@
 
 import type { JSX } from "preact";
 import { diffWords } from "../lib/diff.js";
+import { t } from "../lib/i18n.js";
 
 type PromptDiffProps = { before: string; after: string; className?: string; label?: string };
 
-export function PromptDiff({ before, after, className = "plib-text", label = "what changed from this version to now" }: PromptDiffProps): JSX.Element {
+export function PromptDiff({ before, after, className = "plib-text", label = t("what changed from this version to now") }: PromptDiffProps): JSX.Element {
   return <div class={className} aria-label={label}>
     {diffWords(before, after).map((part, i) => part.kind === "same"
       ? <span key={i}>{part.text} </span>

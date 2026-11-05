@@ -7,8 +7,8 @@
 import type { JSX } from "preact";
 import { clock } from "../state/progress.js";
 import { IconX } from "../ui/icons.js";
-import { pad, plural } from "../lib/format.js";
-import { errorText } from "../lib/i18n.js";
+import { pad } from "../lib/format.js";
+import { t, tn, tw, tx, w, errorText } from "../lib/i18n.js";
 import { LOST, waitingLabel } from "./job_model.js";
 import type { WaitingJob } from "./job_model.js";
 import { Segments, Spinner } from "./job_parts.js";
@@ -20,10 +20,10 @@ export { RenderResult } from "./job_result.js";
 // ---- prompts ---------------------------------------------------------------
 
 const PHASES = [
-  ["connecting", "Connecting"],
-  ["waiting", "Waiting for the model"],
-  ["writing", "Writing"],
-  ["parsing", "Parsing"],
+  ["connecting", w("Connecting")],
+  ["waiting", w("Waiting for the model")],
+  ["writing", w("Writing")],
+  ["parsing", w("Parsing")],
 ] as const;
 
 // One prompt the model is writing, as the job holds it.
@@ -39,7 +39,7 @@ function Phases({ phase }: { phase?: string | null }): JSX.Element {
   return <div class="phases">
     {PHASES.map(([id, text], index) => <span key={id}
       class={"phase " + (index < at ? "done" : index === at && phase ? "live" : "wait")}>
-      <span class="pdot"></span>{text}</span>)}
+      <span class="pdot"></span>{tw(text)}</span>)}
   </div>;
 }
 
@@ -55,7 +55,7 @@ function WrittenRow({ row, index }: { row: WrittenPrompt | null; index: number }
     <div class="pidx">{pad(index + 1)}</div>
     <div class="pbody">
       <div class="phead"><span class="plabel">{row.label || "…"}</span>
-        {isWriting && <span class="writing-tag">writing…</span>}</div>
+        {isWriting && <span class="writing-tag">{t("writing…")}</span>}</div>
       <div class="ptext">{row.prompt}{isWriting && <span class="caret"></span>}</div>
       {row.axes?.length ? <div class="paxes">{row.axes.map((axis) => <span class="chip">{axis}</span>)}</div> : ""}
     </div>
@@ -75,17 +75,17 @@ export function PromptsJob({ job, count, onStop }: PromptsJobProps): JSX.Element
   return <><div class="job">
     <div class="job-head">
       <Spinner />
-      <span class="job-title">{job.stalled ? LOST : job.cancelling ? "Stopping…" : "Writing prompts"}</span>
+      <span class="job-title">{job.stalled ? LOST : job.cancelling ? t("Stopping…") : t("Writing prompts")}</span>
       <span class="grow"></span>
       <span class="mono">{clock(job.elapsed_ms)}</span>
-      <button class="btn tonal" disabled={job.cancelling} onClick={onStop}>stop</button>
+      <button class="btn tonal" disabled={job.cancelling} onClick={onStop}>{t("stop")}</button>
     </div>
     <Phases phase={job.phase} />
     <div class="job-line">
-      <Segments states={segments} label="prompts received" now={doneCount} max={total} />
-      <span class="job-count"><b>{doneCount}</b> / {total} prompts</span>
+      <Segments states={segments} label={t("prompts received")} now={doneCount} max={total} />
+      <span class="job-count">{tx("{n} / {count} prompts", { n: <b>{doneCount}</b>, count: total })}</span>
     </div>
-    <p class="hint">Prompts appear as the model writes them.</p>
+    <p class="hint">{t("Prompts appear as the model writes them.")}</p>
   </div>
   <div class="plist jlist">
     {rows.map((row, index) => <WrittenRow key={index} row={row} index={index} />)}
@@ -102,14 +102,14 @@ export function PromptsOutcome({ incomplete, received, wanted, onKeep, onRetry }
   return <div class={"job " + (isStopped ? "" : "err")}>
     <div class="job-head">
       <span class="job-title">{isStopped
-        ? `Stopped after ${received} of ${wanted} prompts`
-        : `Stopped after ${received} of ${wanted} prompts: the model's reply was cut off`}</span>
+        ? t("Stopped after {n} of {count} prompts", { n: received, count: wanted })
+        : t("Stopped after {n} of {count} prompts: the model's reply was cut off", { n: received, count: wanted })}</span>
     </div>
     {!!incomplete.error && <div class="job-error">{errorText(incomplete.error)}</div>}
-    <p class="hint">The {received} it already wrote are kept below.</p>
+    <p class="hint">{t("The {n} it already wrote are kept below.", { n: received })}</p>
     <div class="job-actions">
-      <button class="btn filled" onClick={onRetry}>start over</button>
-      <button class="btn tonal" onClick={onKeep}>keep these {received}</button>
+      <button class="btn filled" onClick={onRetry}>{t("start over")}</button>
+      <button class="btn tonal" onClick={onKeep}>{t("keep these {n}", { n: received })}</button>
     </div>
   </div>;
 }
@@ -123,17 +123,17 @@ export function WaitingRenders({ queued, onCancel }: WaitingRendersProps): JSX.E
   if (!queued.length) return null;
   return <div class="job waiting-list">
     <div class="job-head">
-      <span class="wl-title">Waiting</span>
-      <span class="hint">{plural(queued.length, "render")} · each starts when the one before ends</span>
+      <span class="wl-title">{t("Waiting")}</span>
+      <span class="hint">{tn(queued.length, "{n} render · each starts when the one before ends", "{n} renders · each starts when the one before ends")}</span>
       <span class="grow"></span>
-      <button class="btn tonal small" onClick={() => queued.forEach((waiting) => onCancel(waiting.id))}>cancel all waiting</button>
+      <button class="btn tonal small" onClick={() => queued.forEach((waiting) => onCancel(waiting.id))}>{t("cancel all waiting")}</button>
     </div>
     <ol class="wlist">
       {queued.map((waiting, index) => <li class="wrow" key={waiting.id}>
         <span class="mono">{index + 1}</span>
         <span class="wlabel">{waitingLabel(waiting)}</span>
-        <span class="hint">{waiting.entry && waiting.entry.asked_at ? "asked " + waiting.entry.asked_at.slice(11, 16) : ""}</span>
-        <button type="button" class="icon-btn" aria-label={"take render " + (index + 1) + " off the line"}
+        <span class="hint">{waiting.entry && waiting.entry.asked_at ? t("asked {time}", { time: waiting.entry.asked_at.slice(11, 16) }) : ""}</span>
+        <button type="button" class="icon-btn" aria-label={t("take render {n} off the line", { n: index + 1 })}
           disabled={waiting.cancelling} onClick={() => onCancel(waiting.id)}><IconX size="sm" /></button>
       </li>)}
     </ol>

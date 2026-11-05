@@ -13,6 +13,7 @@ import type { PickerItem } from "./picker.js";
 import { isSendable, keyOf, sourceOf } from "./sources.js";
 import { dayText, folderName } from "../lib/format.js";
 import { indexById } from "../lib/collections.js";
+import { t } from "../lib/i18n.js";
 
 // The picture chosen: a render or a library file by its id, or a file from disk by its bytes.
 export type PictureChoice = { kind: string; id?: string; name: string; detail: string; preview: string; data?: string };
@@ -50,8 +51,8 @@ function choiceOf(item: PickerItem): PictureChoice {
 }
 
 const EMPTY = {
-  renders: "no renders held in this project yet; render something, or pick from assets",
-  library: "nothing kept in assets yet; keep some renders there first",
+  renders: t("no renders held in this project yet; render something, or pick from assets"),
+  library: t("nothing kept in assets yet; keep some renders there first"),
 };
 
 // Only pictures: a clip or a track is not something the workflow can load as one, and an animation
@@ -75,7 +76,7 @@ export function PicturePicker({ picked, onPick, onUse }: PicturePickerProps): JS
   const showBanner = useBanner();
   const handleTake = (file: File) => {
     if (!file) return;
-    readImageFile(file).then((read) => onUse({ kind: "upload", name: read.name, data: read.data, preview: read.preview, detail: "from disk" }))
+    readImageFile(file).then((read) => onUse({ kind: "upload", name: read.name, data: read.data, preview: read.preview, detail: t("from disk") }))
       .catch((error: Error) => showBanner.error(error));
   };
   return (

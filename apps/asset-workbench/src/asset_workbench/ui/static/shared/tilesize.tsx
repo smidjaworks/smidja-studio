@@ -9,6 +9,7 @@ import { usePref } from "../lib/prefs.js";
 import type { PrefScope } from "../lib/prefs.js";
 import { Segmented } from "../ui/toggles.js";
 import { clamp } from "../lib/format.js";
+import { t } from "../lib/i18n.js";
 
 export type TileSizeName = "s" | "m" | "l";
 
@@ -16,8 +17,8 @@ const SIZES: [TileSizeName, string][] = [["s", "S"], ["m", "M"], ["l", "L"]];
 const ORDER: string[] = SIZES.map(([id]) => id);
 
 export const TILE_SIZE_ACTIONS = {
-  tileSmaller: { keys: ["-"], label: "smaller tiles" },
-  tileBigger: { keys: ["=", "+"], label: "bigger tiles" },
+  tileSmaller: { keys: ["-"], label: t("smaller tiles") },
+  tileBigger: { keys: ["=", "+"], label: t("bigger tiles") },
 };
 
 // [size, setSize]; `scope` as usePref takes it ("global" for a place outside a project).
@@ -39,5 +40,5 @@ export function tileSizeActions(size: TileSizeName, setSize: (size: TileSizeName
 type TileSizeProps = { value: TileSizeName; onChange: (size: TileSizeName) => void };
 
 export function TileSize({ value, onChange }: TileSizeProps): JSX.Element {
-  return <Segmented label="tile size" value={value} onChange={onChange} options={SIZES} className="tile-size" />;
+  return <Segmented label={t("tile size")} value={value} onChange={onChange} options={SIZES} className="tile-size" />;
 }

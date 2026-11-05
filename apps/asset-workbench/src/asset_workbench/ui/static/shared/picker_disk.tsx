@@ -4,6 +4,7 @@
 import type { JSX } from "preact";
 import { useRef } from "../vendor/hooks.module.js";
 import { imageFilesOf, useFileDrop } from "../lib/hooks.js";
+import { t } from "../lib/i18n.js";
 
 // A file read for sending: its name, its base64 bytes, and a data URL to preview it by.
 export type ReadFile = { name: string; data: string; preview: string };
@@ -16,7 +17,7 @@ export function readImageFile(file: File): Promise<ReadFile> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve({ name: file.name || "pasted.png", data: String(reader.result).split(",")[1], preview: String(reader.result) });
-    reader.onerror = () => reject(new Error("the file could not be read"));
+    reader.onerror = () => reject(new Error(t("the file could not be read")));
     reader.readAsDataURL(file);
   });
 }
@@ -30,12 +31,12 @@ export function Disk({ onTake, multi }: DiskProps): JSX.Element {
   const [, dropHandlers] = useFileDrop(take);
   return (
     <div class="pkr-drop" {...dropHandlers}>
-      <strong>{multi ? "drop images here" : "drop an image here"}</strong>
-      <span class="hint">or paste {multi ? "them" : "one"}, up to 12 MB {multi ? "each" : ""}</span>
-      <button type="button" class="btn tonal" onClick={() => fileInput.current?.click()}>choose files…</button>
-      <input ref={fileInput} type="file" accept="image/*" multiple={multi} hidden aria-label={multi ? "choose image files" : "choose an image file"}
+      <strong>{multi ? t("drop images here") : t("drop an image here")}</strong>
+      <span class="hint">{multi ? t("or paste them, up to 12 MB each") : t("or paste one, up to 12 MB")}</span>
+      <button type="button" class="btn tonal" onClick={() => fileInput.current?.click()}>{t("choose files…")}</button>
+      <input ref={fileInput} type="file" accept="image/*" multiple={multi} hidden aria-label={multi ? t("choose image files") : t("choose an image file")}
         onChange={(event) => { take([...(event.currentTarget.files || [])]); event.currentTarget.value = ""; }} />
-      <span class="hint">A file from disk is used once and is not remembered.</span>
+      <span class="hint">{t("A file from disk is used once and is not remembered.")}</span>
     </div>
   );
 }

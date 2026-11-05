@@ -13,6 +13,7 @@
 //   starred                         whether it carries a star
 
 import * as api from "../lib/api.js";
+import { w } from "../lib/i18n.js";
 
 // A picture as code holds it: its source `kind` and `id`, or a catalog link's `ref` (a frame
 // set's with its `project`), and what the records read off it. Callers pass whole renders,
@@ -37,7 +38,8 @@ export type Source = {
   starred: boolean;
 };
 
-const RENDER_WORDS: Record<string, string> = { image: "still", video: "clip", audio: "track" };
+// The words are marked for tw() where they are drawn (the history panel); kept as they are here.
+const RENDER_WORDS: Record<string, string> = { image: w("still"), video: w("clip"), audio: w("track") };
 const LIBRARY_MEDIA: Record<string, string> = { still: "image", clip: "video", track: "audio" };
 
 // A link names its target `ref`; everything else `id`.
@@ -48,7 +50,7 @@ export const SOURCES: Record<string, Source> = {
   render: {
     thumbUrl: (picture, w) => api.generate.thumbUrl(idOf(picture), w),
     imageUrl: (picture) => api.generate.imageUrl(idOf(picture)),
-    word: (picture) => RENDER_WORDS[picture.media ?? ""] || "render",
+    word: (picture) => RENDER_WORDS[picture.media ?? ""] || w("render"),
     media: (picture) => picture.media || "image",
     name: (picture) => picture.label || idOf(picture),
     home: null,
@@ -58,10 +60,10 @@ export const SOURCES: Record<string, Source> = {
   library: {
     thumbUrl: (picture, w) => api.library.thumbUrl(idOf(picture), w),
     imageUrl: (picture) => api.library.imageUrl(idOf(picture)),
-    word: (picture) => picture.media || "still",
+    word: (picture) => picture.media || w("still"),
     media: (picture) => LIBRARY_MEDIA[picture.media ?? ""] || "build",
     name: (picture) => picture.label || idOf(picture),
-    home: "library",
+    home: w("library"),
     field: "library_id",
     starred: true,
   },
@@ -69,17 +71,17 @@ export const SOURCES: Record<string, Source> = {
   board: {
     thumbUrl: (picture) => api.board.pictureUrl(idOf(picture)),
     imageUrl: (picture) => api.board.pictureUrl(idOf(picture)),
-    word: () => "board picture",
+    word: () => w("board picture"),
     media: () => "image",
     name: (picture) => picture.label || idOf(picture),
-    home: "board",
+    home: w("board"),
     field: "board",
     starred: false,
   },
   frameset: {
     thumbUrl: (picture, w) => api.catalog.framesetThumbUrl(picture.project, idOf(picture), w),
     imageUrl: (picture) => api.catalog.framesetThumbUrl(picture.project, idOf(picture), 640),
-    word: () => "frame set",
+    word: () => w("frame set"),
     media: () => "frames",
     name: (picture) => idOf(picture),
     home: null,

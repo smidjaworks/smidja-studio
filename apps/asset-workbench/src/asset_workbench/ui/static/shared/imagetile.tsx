@@ -26,6 +26,7 @@ import { StarButton } from "./star_button.js";
 import { PickTick, TagChips } from "./marks.js";
 import { MiniTile, PickTile } from "./pick_tile.js";
 import type { MiniProps, PickProps } from "./pick_tile.js";
+import { t } from "../lib/i18n.js";
 
 export type { MiniProps, PickProps } from "./pick_tile.js";
 
@@ -93,7 +94,7 @@ function CardPicture({ item, src, playSrc, badge, overlay, selected = false, onO
   return <div class="thumb" onDblClick={onOpen && dblOpen ? handleDblClick : undefined}>
     {playSrc && mediaOf(item) === "audio"
       ? <TrackTile id={item.id ?? ""} src={playSrc} lyrics={item.lyrics}
-          label={item.label || (item.seed != null ? `seed ${item.seed}` : "the track")} />
+          label={item.label || (item.seed != null ? t("seed {seed}", { seed: item.seed }) : t("the track"))} />
       : <img loading="lazy" src={src} alt={item.prompt ?? undefined} />}
     {badge === undefined ? <MediaBadge item={item} /> : badge}
     {overlay}
@@ -104,7 +105,7 @@ function CardPicture({ item, src, playSrc, badge, overlay, selected = false, onO
 
 function Card({
   item, src, playSrc, caption, selected = false, kept = false, cursor = false, className = "", at,
-  badge, overlay, tools, onClick, onOpen, dblOpen = true, onSelect, onStar, onKeep, openLabel = "enlarge and show details", openTitle = "details",
+  badge, overlay, tools, onClick, onOpen, dblOpen = true, onSelect, onStar, onKeep, openLabel = t("enlarge and show details"), openTitle = t("details"),
 }: CardProps): JSX.Element {
   const classes = "gallery-tile" + (kept ? " kept" : "") + (selected ? " picked" : "") +
     (cursor ? " cursor" : "") + (className ? " " + className : "");
@@ -112,10 +113,10 @@ function Card({
   return <div class={classes} data-at={at} onClick={onClick ?? undefined}>
     <CardPicture item={item} src={src} playSrc={playSrc} badge={badge} overlay={overlay} selected={selected}
       onOpen={onOpen} dblOpen={dblOpen} onSelect={onSelect} onStar={onStar} />
-    <div class="cap">{caption || <span class="name">{item.seed != null ? "seed " + item.seed : item.label || "from disk"}</span>}
+    <div class="cap">{caption || <span class="name">{item.seed != null ? t("seed {seed}", { seed: item.seed }) : item.label || t("from disk")}</span>}
       {onKeep && <button type="button" class="kept-mark" aria-pressed={kept}
-        aria-label={kept ? "kept; click to stop keeping it" : "keep this render"}
-        onClick={stopping(onKeep)}>{kept ? <><IconCheck size="sm" /> kept</> : "keep"}</button>}</div>
+        aria-label={kept ? t("kept; click to stop keeping it") : t("keep this render")}
+        onClick={stopping(onKeep)}>{kept ? <><IconCheck size="sm" /> {t("kept")}</> : t("keep")}</button>}</div>
     {hasTools && <div class="cap tools">
       {onOpen && <button type="button" class="icon-btn" aria-label={openLabel} title={openTitle}
         onClick={stopping(onOpen)}><IconExpand size="md" /></button>}
@@ -171,12 +172,12 @@ type CompactBodyProps = Pick<CompactProps, "item" | "src" | "playSrc" | "alt" | 
 function RunningBody({ item }: { item: CompactItem }): JSX.Element {
   const step = item.step ?? 0;
   return <div class="rrun">
-    <span class="rnode">{item.node || "starting"}</span>
-    {item.steps ? <><div class="stepbar" role="progressbar" aria-label="sampling steps"
+    <span class="rnode">{item.node || t("starting")}</span>
+    {item.steps ? <><div class="stepbar" role="progressbar" aria-label={t("sampling steps")}
         aria-valuemin={0} aria-valuemax={item.steps} aria-valuenow={item.step}>
         <span class="stripe" style={`width: ${Math.round((100 * step) / item.steps)}%`}></span></div>
-      <span class="rstep">step {item.step} / {item.steps}</span></>
-      : <span class="rstep">waiting for ComfyUI</span>}
+      <span class="rstep">{t("step {n} / {count}", { n: item.step ?? 0, count: item.steps })}</span></>
+      : <span class="rstep">{t("waiting for ComfyUI")}</span>}
   </div>;
 }
 
@@ -187,12 +188,12 @@ function CompactBody({ status, item, src, playSrc, alt, skipping, error, onRetry
   }
   if (status === "running") return <RunningBody item={item} />;
   if (status === "failed") {
-    return <div class="rfail"><b>failed</b><span title={error}>{error}</span>
-      {onRetry && <button class="btn tonal" aria-label={retryLabel} onClick={onRetry}>retry</button>}</div>;
+    return <div class="rfail"><b>{t("failed")}</b><span title={error}>{error}</span>
+      {onRetry && <button class="btn tonal" aria-label={retryLabel} onClick={onRetry}>{t("retry")}</button>}</div>;
   }
-  if (status === "held") return <span class="rbox-note"><IconPause size="xl" />held</span>;
-  if (status === "aborted") return <span class="rbox-note"><IconStop size="lg" />interrupted</span>;
-  return <span class="rbox-note">{(skipping && status === "queued") || status === "skipped" ? "not rendered" : "queued"}</span>;
+  if (status === "held") return <span class="rbox-note"><IconPause size="xl" />{t("held")}</span>;
+  if (status === "aborted") return <span class="rbox-note"><IconStop size="lg" />{t("interrupted")}</span>;
+  return <span class="rbox-note">{(skipping && status === "queued") || status === "skipped" ? t("not rendered") : t("queued")}</span>;
 }
 
 function Compact({ status = "done", item = {}, src, playSrc, alt, caption, skipping = false, error, onRetry, retryLabel, onOpen, onStar }: CompactProps): JSX.Element {
@@ -207,7 +208,7 @@ function Compact({ status = "done", item = {}, src, playSrc, alt, caption, skipp
   };
   return <div class="rtile">
     {status === "done" && src && onOpen
-      ? <div class={classes + " lbx-open"} role="button" tabindex={0} aria-label="enlarge image"
+      ? <div class={classes + " lbx-open"} role="button" tabindex={0} aria-label={t("enlarge image")}
           onClick={onOpen} onKeyDown={handleKeyDown}>{body}</div>
       : <div class={classes}>{body}</div>}
     {status === "done" && src && onStar && <StarButton on={!!item.starred} onClick={onStar} />}

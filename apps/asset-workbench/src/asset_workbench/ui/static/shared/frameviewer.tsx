@@ -16,11 +16,12 @@ import { History } from "./history.js";
 import * as api from "../lib/api.js";
 import { closeOnSelf, FrameStrip, StageNav, useViewerKeys, ViewerShell } from "./viewer_shell.js";
 import { Facts } from "../ui/facts.js";
+import { t } from "../lib/i18n.js";
 
 // The frame viewer's own keys, in the viewer scope: [ and ] step between sets.
 defineKeys("viewer", {
-  prevSet: { keys: ["["], label: "previous set" },
-  nextSet: { keys: ["]"], label: "next set" },
+  prevSet: { keys: ["["], label: t("previous set") },
+  nextSet: { keys: ["]"], label: t("next set") },
 });
 
 const BIG = 640;
@@ -62,19 +63,20 @@ function FrameSetStage({ set, count, index, playing, fps, frameUrl, hasSetSteps,
   return (
     <div class="fsv-main">
       <div class="lbx-stage" onClick={closeOnSelf(onClose)}>
-        <img class="lbx-img fsv-img" src={frameUrl(index, BIG)} alt={`${set.name}, frame ${index + 1}`} />
+        <img class="lbx-img fsv-img" src={frameUrl(index, BIG)} alt={t("{name}, frame {n}", { name: set.name, n: index + 1 })} />
         <StageNav index={index} last={count - 1} onGo={onGo} noun="frame" />
       </div>
       <div class="fsv-bar">
         <Transport playing={playing} onToggle={onToggle} onStep={(by) => onGo(index + by)} keys>
-          <span class="mono fsv-at">frame {index + 1} / {count}</span></Transport>
+          <span class="mono fsv-at">{t("frame {n} / {count}", { n: index + 1, count })}</span></Transport>
         <span class="grow"></span>
-        <div class="fsv-fps"><NumberField label="fps" value={fps} min={1} max={60} step={1}
+        <div class="fsv-fps"><NumberField label={t("fps")} value={fps} min={1} max={60} step={1}
           onInput={(event) => onFps(event.currentTarget.value)} /></div>
       </div>
       <FrameStrip count={count} index={index} onPick={onGo}
         cell={(at) => <img loading="lazy" src={frameUrl(at, STRIP)} alt="" />} />
-      <div class="fsv-hint">left / right step · space plays · {hasSetSteps ? "[ ] previous / next set · " : ""}esc closes</div>
+      <div class="fsv-hint">{hasSetSteps ? t("left / right step · space plays · [ ] previous / next set · esc closes")
+        : t("left / right step · space plays · esc closes")}</div>
     </div>
   );
 }
@@ -83,15 +85,15 @@ function FrameSetDetails({ set }: { set: FrameSet }): JSX.Element {
   return (
     <>
       <Facts className="fsv-facts" items={[
-        ["frames", set.count, { mono: true }],
-        set.bytes != null && ["on disk", bytesText(set.bytes), { mono: true }],
-        ["project", set.project + (set.external ? " · a folder opened as it is" : ""), { wide: true }],
+        [t("frames"), set.count, { mono: true }],
+        set.bytes != null && [t("on disk"), bytesText(set.bytes), { mono: true }],
+        [t("project"), set.project + (set.external ? " · " + t("a folder opened as it is") : ""), { wide: true }],
       ]} />
       {!set.external && <History kind="frameset" id={set.name} project={set.project_path}
-        empty="Not made from another set, and nothing has been made from it yet." />}
-      <section class="lbx-block"><div class="lbx-label">used by</div>
+        empty={t("Not made from another set, and nothing has been made from it yet.")} />}
+      <section class="lbx-block"><div class="lbx-label">{t("used by")}</div>
         {set.used_by.length === 0
-          ? <EmptyState inline icon={IconChecklist} title="nothing links to this set">A catalog slot that links it shows here.</EmptyState>
+          ? <EmptyState inline icon={IconChecklist} title={t("nothing links to this set")}>{t("A catalog slot that links it shows here.")}</EmptyState>
           : <ul class="fs-used">{set.used_by.map((user) => <li key={user}>{user}</li>)}</ul>}</section>
     </>
   );
@@ -133,13 +135,13 @@ export function FrameSetViewer({ set, onClose, onOpen, onRemove, onStep }: Frame
     hasSetSteps={!!onStep} onGo={go} onToggle={toggle} onFps={setFps} onClose={onClose} />;
   const foot = (
     <>
-      {onRemove && <button class="btn text remove" onClick={() => onRemove(set)}>remove…</button>}
+      {onRemove && <button class="btn text remove" onClick={() => onRemove(set)}>{t("remove…")}</button>}
       <span class="grow"></span>
-      <button class="btn filled" onClick={() => onOpen(set)}>open in pick <IconArrowRight size="sm" /></button>
+      <button class="btn filled" onClick={() => onOpen(set)}>{t("open in pick")} <IconArrowRight size="sm" /></button>
     </>
   );
   return (
-    <ViewerShell className="fsv" label={`${set.name}: frames`} main={main} panelLabel="frame set details"
+    <ViewerShell className="fsv" label={t("{name}: frames", { name: set.name })} main={main} panelLabel={t("frame set details")}
       title={set.name} titleTip={set.path} foot={foot} onClose={onClose}>
       <FrameSetDetails set={set} />
     </ViewerShell>

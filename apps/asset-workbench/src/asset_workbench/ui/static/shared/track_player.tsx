@@ -19,15 +19,16 @@ import { usePlayerKeys } from "./player_keys.js";
 import { along } from "./clip_player.js";
 import { useAudio, usePeaks, useTrackToggle } from "./track_audio.js";
 import type { Audio, AudioState } from "./track_audio.js";
+import { t, tn } from "../lib/i18n.js";
 
 export { toggleTrack } from "./track_audio.js";
 
 // A track's own keys, in the players scope: the waveform's arrows seek (its own, fixed).
 defineKeys("players", {
-  seek: { keys: ["arrowleft", "arrowright"], label: "seek", fixed: true },
+  seek: { keys: ["arrowleft", "arrowright"], label: t("seek"), fixed: true },
 });
 defineKnobs("players", {
-  seek: { default: 5, label: "seek", hint: "how far the arrows move a track", kind: "number", min: 1, max: 60, step: 1, unit: "s" },
+  seek: { default: 5, label: t("seek"), hint: t("how far the arrows move a track"), kind: "number", min: 1, max: 60, step: 1, unit: "s" },
 });
 
 // The render a track is: its caption and lyrics.
@@ -59,7 +60,7 @@ function TilePlay({ label, state, isHeard, onToggle }: TilePlayProps): JSX.Eleme
   const done = state.length > 0 ? state.at / state.length : 0;
   if (!isHeard) {
     return (
-      <button type="button" class="track-btn big" aria-label={`play ${label}`} title="play here (p)"
+      <button type="button" class="track-btn big" aria-label={`play ${label}`} title={t("play here (p)")}
         onClick={(event) => { stop(event); onToggle(); }} onDblClick={stop}><IconPlay size="xl" /></button>
     );
   }
@@ -96,7 +97,7 @@ export function TrackTile({ id, src, lyrics, label }: TrackTileProps): JSX.Eleme
         <Bars peaks={found && found.peaks} bars={48} done={done} isLit={isHeard} />
       </div>
       <span class="track-len">{playText(length)}</span>
-      <span class="track-sung" title={hasSong ? `${sungLines(lyrics)} lines sung` : "nothing sung"}>{hasSong ? "sung" : "instrumental"}</span>
+      <span class="track-sung" title={hasSong ? tn(sungLines(lyrics), "{n} line sung", "{n} lines sung") : t("nothing sung")}>{hasSong ? t("sung") : t("instrumental")}</span>
       <TilePlay label={label} state={state} isHeard={isHeard} onToggle={audio.toggle} />
     </div>
   );
@@ -116,7 +117,7 @@ function SeekWave({ audio, peaks }: SeekWaveProps): JSX.Element {
     audio.nudge((event.key === "ArrowLeft" ? -1 : 1) * knob<number>("players", "seek"));
   };
   return (
-    <div class="track-wave" role="slider" tabindex={0} aria-label="position in the track"
+    <div class="track-wave" role="slider" tabindex={0} aria-label={t("position in the track")}
       aria-valuemin={0} aria-valuemax={Math.round(state.length) || 0} aria-valuenow={Math.round(state.at)}
       aria-valuetext={`${playText(state.at)} of ${playText(state.length)}`}
       onPointerDown={(event) => { event.currentTarget.setPointerCapture(event.pointerId); audio.seekTo(along(event)); }}
@@ -141,10 +142,10 @@ function TrackControls({ audio, seconds }: TrackControlsProps): JSX.Element {
         onClick={audio.toggle}>{state.isPlaying ? <IconPause size="lg" /> : <IconPlay size="lg" />}</button>
       <span class="track-time">{playText(state.at)} / {playText(state.length > 0 ? state.length : seconds)}</span>
       <span class="grow"></span>
-      <button type="button" class={"icon-btn" + (loop ? " on" : "")} aria-pressed={loop} aria-label="loop"
-        title="loop" onClick={() => setLoop(!loop)}><IconRepeat size="md" /></button>
-      <button type="button" class="btn text small track-speed" title="playback speed" onClick={audio.nextSpeed}>{audio.speed}×</button>
-      <button type="button" class={"icon-btn" + (muted ? " on" : "")} aria-pressed={muted} aria-label="mute"
+      <button type="button" class={"icon-btn" + (loop ? " on" : "")} aria-pressed={loop} aria-label={t("loop")}
+        title={t("loop")} onClick={() => setLoop(!loop)}><IconRepeat size="md" /></button>
+      <button type="button" class="btn text small track-speed" title={t("playback speed")} onClick={audio.nextSpeed}>{audio.speed}×</button>
+      <button type="button" class={"icon-btn" + (muted ? " on" : "")} aria-pressed={muted} aria-label={t("mute")}
         title={muted ? "unmute" : "mute"} onClick={() => setMuted(!muted)}>
         {muted ? <IconMute size="md" /> : <IconVolume size="md" />}</button>
     </div>
@@ -154,14 +155,14 @@ function TrackControls({ audio, seconds }: TrackControlsProps): JSX.Element {
 function SongAbout({ item }: { item: TrackItem }): JSX.Element {
   return (
     <div class="track-song-about">
-      <div class="track-song-head"><span class="lbx-label">caption</span>
-        {item.prompt && <button type="button" class="btn text small" onClick={() => copyText(item.prompt || "")}><IconCopy size="sm" /> copy</button>}</div>
-      <p class="track-caption">{item.prompt || "not recorded"}</p>
+      <div class="track-song-head"><span class="lbx-label">{t("caption")}</span>
+        {item.prompt && <button type="button" class="btn text small" onClick={() => copyText(item.prompt || "")}><IconCopy size="sm" /> {t("copy")}</button>}</div>
+      <p class="track-caption">{item.prompt || t("not recorded")}</p>
       {isSung(item.lyrics)
         ? <div class="song-line">
           {sectionsOf(item.lyrics).map((section: string, at: number) => <span class="song-sec" key={at}>{section}</span>)}
-          <span class="hint">{sungLines(item.lyrics)} lines sung</span></div>
-        : <p class="track-instrumental">instrumental: nothing is sung</p>}
+          <span class="hint">{tn(sungLines(item.lyrics), "{n} line sung", "{n} lines sung")}</span></div>
+        : <p class="track-instrumental">{t("instrumental: nothing is sung")}</p>}
     </div>
   );
 }
@@ -169,8 +170,8 @@ function SongAbout({ item }: { item: TrackItem }): JSX.Element {
 function SongLyrics({ lyrics }: { lyrics: string }): JSX.Element {
   return (
     <div class="track-lyrics">
-      <div class="track-song-head"><span class="lbx-label">lyrics</span>
-        <button type="button" class="btn text small" onClick={() => copyText(lyrics)}><IconCopy size="sm" /> copy</button></div>
+      <div class="track-song-head"><span class="lbx-label">{t("lyrics")}</span>
+        <button type="button" class="btn text small" onClick={() => copyText(lyrics)}><IconCopy size="sm" /> {t("copy")}</button></div>
       <div class="track-lyrics-text">
         {blocksOf(lyrics).map((block, at) => (
           <div class="track-block" key={at}>
@@ -196,12 +197,12 @@ export function TrackStage({ item, src, song = true }: TrackStageProps): JSX.Ele
   }));
   return (
     <div class="track-stage" onClick={(event) => event.stopPropagation()}>
-      <section class="track-player" aria-label="track player">
-        <audio ref={audioRef} src={src} preload="metadata" aria-label={item.prompt || "an audio track"}></audio>
+      <section class="track-player" aria-label={t("track player")}>
+        <audio ref={audioRef} src={src} preload="metadata" aria-label={item.prompt || t("an audio track")}></audio>
         <SeekWave audio={audio} peaks={found && found.peaks} />
         <TrackControls audio={audio} seconds={found && found.seconds} />
       </section>
-      {song && <section class="track-song" aria-label="the song">
+      {song && <section class="track-song" aria-label={t("the song")}>
         <SongAbout item={item} />
         {isSung(item.lyrics) && <SongLyrics lyrics={item.lyrics || ""} />}
       </section>}

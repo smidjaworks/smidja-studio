@@ -2,7 +2,7 @@
 // ComfyUI preset: whose it is, what this ComfyUI lacks to run it, what an import did, and the
 // rows a kind shows in order. Pure.
 
-import { plural } from "../lib/format.js";
+import { t, tn, tw, w } from "../lib/i18n.js";
 import { KINDS, becauseLine, kindOf } from "./pipeline_kind.js";
 import type { PipelineKind } from "./pipeline_kind.js";
 
@@ -13,10 +13,11 @@ export type MissingValue = Schema<"MissingValue">;
 export type Compat = { live: boolean; missing: Record<string, string[]>; values?: Record<string, MissingValue[]> };
 export type WorkflowCheck = Schema<"WorkflowCheck">;
 
+// Marked words, drawn with tw().
 export const WHOSE: Record<Scope, { word: string; hint: string }> = {
-  project: { word: "this game", hint: "kept in this game's pipelines folder" },
-  global: { word: "everywhere", hint: "kept in your workflow folder, shared by every game" },
-  starter: { word: "starter", hint: "bundled with the workbench; add it to make it yours" },
+  project: { word: w("this game"), hint: w("kept in this game's pipelines folder") },
+  global: { word: w("everywhere"), hint: w("kept in your workflow folder, shared by every game") },
+  starter: { word: w("starter"), hint: w("bundled with the workbench; add it to make it yours") },
 };
 const ORDER: Scope[] = ["project", "global", "starter"];
 
@@ -24,17 +25,18 @@ const ORDER: Scope[] = ["project", "global", "starter"];
 export function lacksLine(nodes: ReadonlyArray<string> = [], values: ReadonlyArray<MissingValue> = []): string {
   const all = [...nodes, ...values.map((value) => `${value.value} (${value.input})`)];
   if (!all.length) return "";
-  return "this ComfyUI lacks " + (all.length === 1 ? all[0] : all.slice(0, -1).join(", ") + " and " + all.at(-1));
+  return t("this ComfyUI lacks {what}", { what: all.length === 1 ? all[0] : all.slice(0, -1).join(", ") + " " + t("and") + " " + all.at(-1) });
 }
 
 // "imported wan.json into this game: a video pipeline, since it saves with VHS_VideoCombine",
 // then what this ComfyUI lacks to run it (`check`, the import's answer), or that it could not be asked.
 export function importedLine(workflow: Workflow, into: string, check: WorkflowCheck | null | undefined): string {
   const kind = kindOf(workflow.type);
-  const where = into === "project" ? "into this game" : "everywhere";
-  const line = `imported ${workflow.name} ${where}: ${kind === "image" || kind === "audio" ? "an" : "a"} ${kind} pipeline, since it ${becauseLine(workflow)}`;
+  const said = { name: workflow.name, kind: tw(KINDS[kind].one), because: becauseLine(workflow) };
+  const line = into === "project" ? t("imported {name} into this game: {kind}, since it {because}", said)
+    : t("imported {name} everywhere: {kind}, since it {because}", said);
   if (!check) return line;
-  if (!check.live) return `${line}. Not checked: ComfyUI is not reachable.`;
+  if (!check.live) return `${line}. ${t("Not checked: ComfyUI is not reachable.")}`;
   const lacks = lacksLine(check.missing, check.values);
   return lacks ? `${line}; ${lacks}.` : line;
 }
@@ -60,7 +62,7 @@ export function lacksWord(nodes: ReadonlyArray<string>, values: ReadonlyArray<Mi
   const files = values.filter(isFile).length, settings = values.length - files;
   return nodes.length + values.length === 1
     ? (nodes[0] || values[0].value)
-    : [nodes.length && plural(nodes.length, "node"), files && plural(files, "file"), settings && plural(settings, "setting")]
+    : [nodes.length && tn(nodes.length, "{n} node", "{n} nodes"), files && tn(files, "{n} file", "{n} files"), settings && tn(settings, "{n} setting", "{n} settings")]
       .filter(Boolean).join(" · ");
 }
 

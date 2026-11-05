@@ -167,7 +167,7 @@ export function PickTick({ on, onClick }: PickTickProps): JSX.Element {
     onClick();
   };
   return <button type="button" class={"sel-box" + (on ? " on" : "")} aria-pressed={on}
-    aria-label={on ? "deselect" : "select for bulk marks"}
+    aria-label={on ? t("deselect") : t("select for bulk marks")}
     onClick={handleClick}>
     {on && <IconCheck size="xs" />}</button>;
 }

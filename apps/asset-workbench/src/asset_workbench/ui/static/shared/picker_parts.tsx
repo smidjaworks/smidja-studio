@@ -18,6 +18,7 @@ import { FilterBar, FilterNoMatch, NO_FILTER } from "./filter_bar.js";
 import { TABS, nameOf, tileLabel, wordsOf } from "./picker_model.js";
 import type { CustomPlace, PickerGroup, PickerItem, PlaceId } from "./picker_model.js";
 import { Disk } from "./picker_disk.js";
+import { t } from "../lib/i18n.js";
 
 const NO_KEPT = new Set<string>();
 
@@ -81,7 +82,7 @@ export function PickerTop({ picker, options }: PickerPartProps): JSX.Element {
   const { places, side, bar, custom } = options;
   return (
     <div class="pkr-top">
-      {!side && places.length > 1 && <Tabs className="pkr-tabs" label="where the pictures are" value={picker.tab} onChange={picker.choose}
+      {!side && places.length > 1 && <Tabs className="pkr-tabs" label={t("where the pictures are")} value={picker.tab} onChange={picker.choose}
         tabs={places.map((id) => [id, <>{labelOf(id, custom)} <span class="mono">{picker.counted(id)}</span></>] as const)} />}
       <span class="grow"></span>
       {bar}
@@ -96,8 +97,8 @@ export function PickerPlaces({ picker, options }: PickerPartProps): JSX.Element 
   const { side, custom } = options;
   if (!side) return null;
   return (
-    <nav class="pkr-side" aria-label="where the pictures are">
-      <Tabs vertical label="where the pictures are" value={picker.tab} onChange={picker.choose}
+    <nav class="pkr-side" aria-label={t("where the pictures are")}>
+      <Tabs vertical label={t("where the pictures are")} value={picker.tab} onChange={picker.choose}
         tabs={side.map((entry) => (typeof entry === "object" ? entry.head : [entry, <span class="set-nav-it"><span class="set-nav-name">{labelOf(entry, custom)}</span>
           <span class="mono hint">{picker.counted(entry).trim()}</span></span>] as const))} />
     </nav>
@@ -124,9 +125,9 @@ function PickerTile({ item, picker, refuse, onUse }: PickerTileProps): JSX.Eleme
 // The pictures used before, offered again above the grid.
 function PickerRecent({ picker, onUse }: { picker: PickerView; onUse: PickerOptions["onUse"] }): JSX.Element {
   return (
-    <div class="pkr-recent"><span class="hint">used before</span>
+    <div class="pkr-recent"><span class="hint">{t("used before")}</span>
       {picker.lead.map((item) => <ImageTile pick mini key={item.key} on={picker.chosen.includes(item.key)}
-        label={"use again: " + nameOf(item)} title={item.prompt || nameOf(item)} thumb={<Thumb item={thumbRef(item)} w={120} />}
+        label={t("use again: {name}", { name: nameOf(item) })} title={item.prompt || nameOf(item)} thumb={<Thumb item={thumbRef(item)} w={120} />}
         onClick={(event: MouseEvent) => picker.handleClick(item, event)} onDblClick={onUse ? () => onUse(item) : undefined} />)}
     </div>
   );
@@ -135,8 +136,8 @@ function PickerRecent({ picker, onUse }: { picker: PickerView; onUse: PickerOpti
 // The grid: reading, nothing there, nothing matching, or the tiles under their groups.
 function PickerGrid({ picker, options }: PickerPartProps): JSX.Element {
   const { all, shown, groups, tab } = picker;
-  if (picker.isLoading) return <Loading inline>reading the pictures…</Loading>;
-  if (all.length === 0) return <EmptyState inline icon={IconImage} title={options.empty?.[tab] || "nothing here yet"} />;
+  if (picker.isLoading) return <Loading inline>{t("reading the pictures…")}</Loading>;
+  if (all.length === 0) return <EmptyState inline icon={IconImage} title={options.empty?.[tab] || t("nothing here yet")} />;
   if (shown.length === 0) {
     return (
       <FilterNoMatch filter={picker.filter} total={all.length} narrowing={isScoped(picker.scope)}

@@ -9,12 +9,13 @@ import { PickerBody, PickerDialog } from "./picker.js";
 import type { PickerItem } from "./picker.js";
 import { isPicture } from "./pipeline_kind.js";
 import type { MediaCarrier } from "./pipeline_kind.js";
+import { t } from "../lib/i18n.js";
 
 // A library picture to start from: not a clip, a track or an animation.
 export const isStartPicture = (item: MediaCarrier & { kind?: string | null }): boolean => isPicture(item) && item.kind !== "animation";
 
 // What the start picker says where a place has nothing.
-const EMPTY = { renders: "no renders yet; render something first, then come back", library: "nothing kept in assets yet" };
+const EMPTY = { renders: t("no renders yet; render something first, then come back"), library: t("nothing kept in assets yet") };
 
 type ImagePickerProps = {
   images: ReadonlyArray<Schema<"Render">>;

@@ -8,6 +8,7 @@ import { useState } from "../vendor/hooks.module.js";
 import * as api from "../lib/api.js";
 import { clamp, playText } from "../lib/format.js";
 import { Segmented } from "../ui/toggles.js";
+import { t, tn } from "../lib/i18n.js";
 import { IconFirst, IconFullscreen, IconLast, IconMute, IconPause, IconPlay, IconRepeat, IconStepBack,
   IconStepForward, IconVolume } from "../ui/icons.js";
 
@@ -79,7 +80,7 @@ export function ClipFrameStrip({ clip, onGoFrame, onGoFraction, onSetEnd }: Fram
     else onSetEnd(dragging, at);
   };
   return (
-    <div class="clip-frames" role="slider" tabindex={0} aria-label="frame"
+    <div class="clip-frames" role="slider" tabindex={0} aria-label={t("frame")}
       aria-valuemin={1} aria-valuemax={frames} aria-valuenow={frame + 1}
       onPointerDown={handleDown} onPointerMove={handleMove} onPointerUp={() => setDragging(null)}>
       {stripCells(frames, last).map((at) => <img key={at} src={api.generate.frameUrl(id || "", at, 160)} alt="" draggable={false} />)}
@@ -89,8 +90,8 @@ export function ClipFrameStrip({ clip, onGoFrame, onGoFraction, onSetEnd }: Fram
           <span class="clip-out" style={`left: ${percent(rangeEnd)}%; right: 0`}></span>
         </>
       )}
-      <span class="clip-end" data-end="a" style={`left: ${percent(rangeStart)}%`} title="range start ([)"></span>
-      <span class="clip-end b" data-end="b" style={`left: ${percent(rangeEnd)}%`} title="range end (])"></span>
+      <span class="clip-end" data-end="a" style={`left: ${percent(rangeStart)}%`} title={t("range start ([)")}></span>
+      <span class="clip-end b" data-end="b" style={`left: ${percent(rangeEnd)}%`} title={t("range end (])")}></span>
       <span class="clip-playhead" style={`left: ${percent(frame)}%`}></span>
     </div>
   );
@@ -101,7 +102,7 @@ type SeekBarProps = { time: number; seconds: number; onGoFraction: (fraction: nu
 // A clip with no frame facts (a library entry): a plain bar of where it is.
 export function ClipSeekBar({ time, seconds, onGoFraction }: SeekBarProps): JSX.Element {
   return (
-    <div class="clip-bar" role="slider" tabindex={0} aria-label="position in the clip"
+    <div class="clip-bar" role="slider" tabindex={0} aria-label={t("position in the clip")}
       aria-valuemin={0} aria-valuemax={Math.round(seconds) || 0} aria-valuenow={Math.round(time)}
       onPointerDown={(event) => { event.currentTarget.setPointerCapture(event.pointerId); onGoFraction(along(event)); }}
       onPointerMove={(event) => event.buttons & 1 && onGoFraction(along(event))}>
@@ -119,23 +120,23 @@ function ClipPlayButtons({ clip, isPlaying, time, seconds, onToggle, onGoFrame }
     <>
       {frames > 0 && (
         <>
-          <button type="button" class="icon-btn" aria-label="first frame" title="first frame"
+          <button type="button" class="icon-btn" aria-label={t("first frame")} title={t("first frame")}
             onClick={() => onGoFrame(isWhole ? 0 : rangeStart)}><IconFirst size="md" /></button>
-          <button type="button" class="icon-btn" aria-label="previous frame" title="previous frame (,)"
+          <button type="button" class="icon-btn" aria-label={t("previous frame")} title={t("previous frame (,)")}
             onClick={() => onGoFrame(frame - 1)}><IconStepBack size="md" /></button>
         </>
       )}
-      <button type="button" class="track-btn big" aria-label={isPlaying ? "pause" : "play"} title={isPlaying ? "pause (space)" : "play (space)"}
+      <button type="button" class="track-btn big" aria-label={isPlaying ? t("pause") : t("play")} title={isPlaying ? t("pause (space)") : t("play (space)")}
         onClick={onToggle}>{isPlaying ? <IconPause size="lg" /> : <IconPlay size="lg" />}</button>
       {frames > 0 && (
         <>
-          <button type="button" class="icon-btn" aria-label="next frame" title="next frame (.)"
+          <button type="button" class="icon-btn" aria-label={t("next frame")} title={t("next frame (.)")}
             onClick={() => onGoFrame(frame + 1)}><IconStepForward size="md" /></button>
-          <button type="button" class="icon-btn" aria-label="last frame" title="last frame"
+          <button type="button" class="icon-btn" aria-label={t("last frame")} title={t("last frame")}
             onClick={() => onGoFrame(isWhole ? last : rangeEnd)}><IconLast size="md" /></button>
         </>
       )}
-      <span class="clip-count">{frames ? <b>frame {frame + 1} / {frames}</b> : ""}
+      <span class="clip-count">{frames ? <b>{t("frame {n} / {count}", { n: frame + 1, count: frames })}</b> : ""}
         <span class="hint mono">{playText(time, { cents: true })}{frames ? ` · ${fps} fps` : ` / ${playText(seconds, { cents: true })}`}</span></span>
     </>
   );
@@ -148,14 +149,14 @@ function ClipOptions({ prefs, isWhole, onFullScreen }: OptionsProps): JSX.Elemen
   const { loop, setLoop, speed, setSpeed, muted, setMuted, zoom, setZoom } = prefs;
   return (
     <>
-      <Segmented label="speed" value={speed} onChange={setSpeed} options={SPEEDS} />
-      <button type="button" class={"icon-btn" + (loop ? " on" : "")} aria-pressed={loop} aria-label="loop"
-        title={isWhole ? "loop (l)" : "loop the range (l)"} onClick={() => setLoop(!loop)}><IconRepeat size="md" /></button>
-      <button type="button" class={"icon-btn" + (muted ? " on" : "")} aria-pressed={muted} aria-label="mute"
-        title={muted ? "unmute" : "mute"} onClick={() => setMuted(!muted)}>
+      <Segmented label={t("speed")} value={speed} onChange={setSpeed} options={SPEEDS} />
+      <button type="button" class={"icon-btn" + (loop ? " on" : "")} aria-pressed={loop} aria-label={t("loop")}
+        title={isWhole ? t("loop (l)") : t("loop the range (l)")} onClick={() => setLoop(!loop)}><IconRepeat size="md" /></button>
+      <button type="button" class={"icon-btn" + (muted ? " on" : "")} aria-pressed={muted} aria-label={t("mute")}
+        title={muted ? t("unmute") : t("mute")} onClick={() => setMuted(!muted)}>
         {muted ? <IconMute size="md" /> : <IconVolume size="md" />}</button>
-      <Segmented label="zoom" value={zoom} onChange={setZoom} options={ZOOMS} />
-      <button type="button" class="icon-btn" aria-label="full screen" title="full screen" onClick={onFullScreen}>
+      <Segmented label={t("zoom")} value={zoom} onChange={setZoom} options={ZOOMS} />
+      <button type="button" class="icon-btn" aria-label={t("full screen")} title={t("full screen")} onClick={onFullScreen}>
         <IconFullscreen size="md" /></button>
     </>
   );
@@ -187,14 +188,14 @@ export function ClipRangeRow({ clip, isSaving, onWhole, onSave, onBuild }: Range
   return (
     <div class="clip-range">
       <span class="hint">{isWhole
-        ? "range: the whole clip · drag the strip's ends, or [ ] at the frame shown"
-        : <>range <b class="mono">{rangeStart + 1} – {rangeEnd + 1}</b> · {rangeEnd - rangeStart + 1} frames</>}</span>
-      {!isWhole && <button type="button" class="btn text small" onClick={onWhole}>whole clip</button>}
+        ? t("range: the whole clip · drag the strip's ends, or [ ] at the frame shown")
+        : <>{t("range")} <b class="mono">{rangeStart + 1} – {rangeEnd + 1}</b> · {tn(rangeEnd - rangeStart + 1, "{n} frame", "{n} frames")}</>}</span>
+      {!isWhole && <button type="button" class="btn text small" onClick={onWhole}>{t("whole clip")}</button>}
       <span class="grow"></span>
       {onSave && <button type="button" class="btn tonal small" disabled={isSaving} onClick={onSave}>
-        {isSaving ? "saving…" : "save this frame to assets"}</button>}
+        {isSaving ? t("saving…") : t("save this frame to assets")}</button>}
       {onBuild && <button type="button" class="btn filled small" onClick={onBuild}>
-        build sprites from {isWhole ? "the clip" : `${rangeStart + 1} – ${rangeEnd + 1}`}…</button>}
+        {t("build sprites from {what}…", { what: isWhole ? t("the clip") : `${rangeStart + 1} – ${rangeEnd + 1}` })}</button>}
     </div>
   );
 }

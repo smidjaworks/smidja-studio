@@ -13,8 +13,8 @@ import { isKeptId } from "./kept_sources.js";
 import type { KeptSources } from "./kept_sources.js";
 import { PickerBody, PickerDialog } from "./picker.js";
 import type { PickerItem } from "./picker.js";
-import { plural } from "../lib/format.js";
 import { rangeBetween } from "../lib/collections.js";
+import { t, tn } from "../lib/i18n.js";
 
 // A choice: the tile's key in the picker (a library picture's own key, so its tile wears its
 // number) and the source id sent on (a render's id, or a kept picture's `ref:` id).
@@ -71,14 +71,14 @@ function SourcesFoot({ chosen, onUse, onClose }: SourcesFootProps): JSX.Element 
   const fromDisk = chosen.filter((choice) => choice.key.startsWith("ref:"));
   const count = chosen.length;
   return <><span><b>{count} chosen</b>{fromDisk.length > 0 && <> <span class="hint">· {fromDisk.length} from disk</span></>}
-      <span class="hint">· click again to take it out · shift-click a range</span></span>
+      <span class="hint">{t("· click again to take it out · shift-click a range")}</span></span>
     <span class="grow"></span>
-    <button class="btn text" onClick={onClose}>cancel</button>
+    <button class="btn text" onClick={onClose}>{t("cancel")}</button>
     <button class="btn filled" disabled={count === 0} onClick={() => onUse(chosen.map((choice) => choice.id as string))}>
-      {count === 0 ? "choose pictures…" : `use ${plural(count, "picture")}`}</button></>;
+      {count === 0 ? t("choose pictures…") : tn(count, "use {n} picture", "use {n} pictures")}</button></>;
 }
 
-const EMPTY = { renders: "no renders yet; render some pictures with an image pipeline first", library: "nothing kept in assets yet" };
+const EMPTY = { renders: t("no renders yet; render some pictures with an image pipeline first"), library: t("nothing kept in assets yet") };
 
 type SourcesPickerProps = {
   images: ReadonlyArray<Schema<"Render">>; initial?: ReadonlyArray<string>; keep?: KeptSources | null;
@@ -87,8 +87,8 @@ type SourcesPickerProps = {
 
 export function SourcesPicker({ images, initial = [], keep = null, onUse, onClose, onError = () => {} }: SourcesPickerProps): JSX.Element {
   const { chosen, keys, click, take } = useSourceChoice({ images, initial, keep, onError });
-  return <PickerDialog title="choose source pictures"
-      hint={(keep ? "renders, assets or files from disk" : "this project's renders") + " · the order you click is the prompt order"}
+  return <PickerDialog title={t("choose source pictures")}
+      hint={(keep ? t("renders, assets or files from disk") : t("this project's renders")) + " · " + t("the order you click is the prompt order")}
       className="sources-picker" onClose={onClose} footer={<SourcesFoot chosen={chosen} onUse={onUse} onClose={onClose} />}>
     <PickerBody places={keep ? ["renders", "library", "disk"] : ["renders"]} given={{ renders: [...images].reverse() }}
       multi={true} chosen={keys} onClick={click} onTake={keep ? take : null}
