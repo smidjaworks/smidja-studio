@@ -5,13 +5,14 @@
 
 import type { JSX } from "preact";
 import { useState } from "../vendor/hooks.module.js";
-import { bytesText, plural } from "../lib/format.js";
+import { bytesText } from "../lib/format.js";
 import { useBanner } from "../ui/banner.js";
 import { PruneSheet } from "../shared/prunesheet.js";
 import * as api from "../lib/api.js";
 import { useAnswer } from "../lib/hooks.js";
 import { EmptyState, Loading } from "../ui/empty.js";
 import { IconDisk } from "../ui/icons.js";
+import { t, tc, tn } from "../lib/i18n.js";
 
 type DiskSet = Schema<"DiskSet">;
 type DiskKind = keyof Schema<"DiskKinds">;
@@ -43,11 +44,11 @@ function sizedSources(overview: Answer<"getDiskOverview"> | null): SizedSource[]
 }
 
 function FreeCell({ ready, way }: { ready: number; way: number }): JSX.Element {
-  if (!ready && !way) return <span class="hint">none</span>;
+  if (!ready && !way) return <span class="hint">{tc("disk", "none")}</span>;
   return (
     <span>
       {ready > 0 && <span class="disk-free">{bytesText(ready)}</span>}
-      {way > 0 && <span class="hint">{ready > 0 ? " + " : ""}{bytesText(way)} source, not ticked</span>}
+      {way > 0 && <span class="hint">{ready > 0 ? " + " : ""}{t("{size} source, not ticked", { size: bytesText(way) })}</span>}
     </span>
   );
 }
@@ -61,8 +62,9 @@ function useDiskTab(version: number, onChanged: () => void) {
   const [pruning, setPruning] = useState<{ project?: string } | null>(null);
   const done = (answer: Pruned): void => {
     showBanner(answer.freed > 0
-      ? `freed ${bytesText(answer.freed)} from ${plural(new Set(answer.pruned.map((item) => item.project)).size, "project")}`
-      : "nothing to free");
+      ? tn(new Set(answer.pruned.map((item) => item.project)).size, "freed {size} from {n} project", "freed {size} from {n} projects",
+        { size: bytesText(answer.freed) })
+      : t("nothing to free"));
     setPruning(null);
     load();
     onChanged();
@@ -77,16 +79,16 @@ export function DiskTab({ game, version, onChanged }: DiskTabProps): JSX.Element
   return (
     <div class="game-tab">
       <div class="game-tab-tools">
-        <span class="hint">{overview !== null && `${bytesText(total)} · ${plural(sources.length, "source")} · `}what {game || "this game"} takes, and what can be made again</span>
+        <span class="hint">{overview !== null && `${bytesText(total)} · ${tn(sources.length, "{n} source", "{n} sources")} · `}{game
+          ? t("what {game} takes, and what can be made again", { game }) : t("what this game takes, and what can be made again")}</span>
         <span class="grow"></span>
-        <button type="button" class="btn filled small" disabled={overview === null} onClick={() => setPruning({})}>prune…</button>
+        <button type="button" class="btn filled small" disabled={overview === null} onClick={() => setPruning({})}>{t("prune…")}</button>
       </div>
       <div>
         {overview === null
-          ? <Loading>measuring the folders…</Loading>
+          ? <Loading>{t("measuring the folders…")}</Loading>
           : sources.length === 0
-            ? <EmptyState icon={IconDisk} title="nothing on disk yet">The game's frames, picks, cutouts and sheets
-              show here with the room they take.</EmptyState>
+            ? <EmptyState icon={IconDisk} title={t("nothing on disk yet")}>{t("The game's frames, picks, cutouts and sheets show here with the room they take.")}</EmptyState>
             : <DiskTable sources={sources} onPrune={(source) => setPruning({ project: source.path })} />}
       </div>
       {pruning && <PruneSheet project={pruning.project ?? null} onClose={() => setPruning(null)} onDone={done} />}
@@ -98,21 +100,20 @@ function DiskTable({ sources, onPrune }: { sources: SizedSource[]; onPrune: (sou
   const free = sum(sources, (source) => source.free);
   return (
     <>
-      <table class="disk-table" aria-label="disk use by source and frame set">
+      <table class="disk-table" aria-label={t("disk use by source and frame set")}>
         <thead><tr>
-          <th scope="col">source / set</th><th scope="col" class="num">frames</th><th scope="col" class="num">picks</th>
-          <th scope="col" class="num">cutouts</th><th scope="col" class="num">sheet</th><th scope="col" class="num">total</th>
-          <th scope="col">can be made again</th>
+          <th scope="col">{t("source / set")}</th><th scope="col" class="num">{t("frames")}</th><th scope="col" class="num">{t("picks")}</th>
+          <th scope="col" class="num">{t("cutouts")}</th><th scope="col" class="num">{t("sheet")}</th><th scope="col" class="num">{t("total")}</th>
+          <th scope="col">{t("can be made again")}</th>
         </tr></thead>
         <tbody>
           {sources.map((source) => <SourceRows key={source.id} source={source} onPrune={() => onPrune(source)} />)}
         </tbody>
       </table>
       {free > 0
-        ? <p class="hint disk-note">Up to {bytesText(free)} can be made again. Sets other sets were made from are listed,
-          never ticked for you.</p>
-        : <EmptyState inline icon={IconDisk} title="nothing to make again">Every folder here is a source; pruning
-          would lose work.</EmptyState>}
+        ? <p class="hint disk-note">{t("Up to {size} can be made again. Sets other sets were made from are listed, never ticked for you.",
+          { size: bytesText(free) })}</p>
+        : <EmptyState inline icon={IconDisk} title={t("nothing to make again")}>{t("Every folder here is a source; pruning would lose work.")}</EmptyState>}
     </>
   );
 }
@@ -120,12 +121,12 @@ function DiskTable({ sources, onPrune }: { sources: SizedSource[]; onPrune: (sou
 function SetRow({ set }: { set: DiskSet }): JSX.Element {
   return (
     <tr class="disk-set">
-      <th scope="row"><span title={set.from ? `made from ${set.from}` : set.name}>{set.name}</span> <span class="hint">{plural(set.count, "frame")}</span></th>
+      <th scope="row"><span title={set.from ? t("made from {name}", { name: set.from }) : set.name}>{set.name}</span> <span class="hint">{tn(set.count, "{n} frame", "{n} frames")}</span></th>
       <td class="num">{cell(kindBytes(set, "frames"))}</td>
       <td class="num">{cell(kindBytes(set, "picks"))}</td>
       <td class="num">{cell(kindBytes(set, "cutouts"))}</td>
       <td class="num">{cell(kindBytes(set, "sheets", "animations"))}</td>
-      <td class="num">{set.external ? <span class="hint">a folder</span> : bytesText(set.bytes ?? 0)}</td>
+      <td class="num">{set.external ? <span class="hint">{t("a folder")}</span> : bytesText(set.bytes ?? 0)}</td>
       <td><FreeCell {...freeable(set)} /></td>
     </tr>
   );
@@ -135,15 +136,15 @@ function SourceRows({ source, onPrune }: { source: SizedSource; onPrune: () => v
   return (
     <>
       <tr class="disk-project">
-        <th scope="row" colspan={5}><b>{source.label}</b> <span class="hint">{plural(source.sets.length, "set")}</span></th>
+        <th scope="row" colspan={5}><b>{source.label}</b> <span class="hint">{tn(source.sets.length, "{n} set", "{n} sets")}</span></th>
         <td class="num"><b>{bytesText(source.bytes)}</b></td>
         <td>{source.free > 0
-          ? <button type="button" class="btn tonal small" onClick={onPrune}>prune {bytesText(source.free)}…</button>
-          : <span class="hint">none</span>}</td>
+          ? <button type="button" class="btn tonal small" onClick={onPrune}>{t("prune {size}…", { size: bytesText(source.free) })}</button>
+          : <span class="hint">{tc("disk", "none")}</span>}</td>
       </tr>
       {source.sets.map((set) => <SetRow key={set.name} set={set} />)}
       {source.other > 0 && <tr class="disk-set">
-        <th scope="row"><span class="hint">caches the stages keep</span></th>
+        <th scope="row"><span class="hint">{t("caches the stages keep")}</span></th>
         <td class="num">–</td><td class="num">–</td><td class="num">–</td><td class="num">–</td>
         <td class="num">{bytesText(source.other)}</td>
         <td><FreeCell ready={source.other} way={0} /></td>

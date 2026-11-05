@@ -111,7 +111,7 @@ export function AskForm(props: AskFormProps): JSX.Element {
   const { config, presets, presetId, preset, question, settings, onChoose, onQuestion, onSettings, isRemoving, onRemoving } = props;
   const isWithoutPipeline = !!config && !config.workflow;
   return <div class="dialog-body dsc-form">
-    <ComfyOffline what="describing" />
+    <ComfyOffline what={t("describing")} />
     <div class="dsc-ask">
       <div class="dsc-lbl">{t("start from")}</div>
       <ChipGroup className="tag-row" label={t("question presets")} value={presetId}

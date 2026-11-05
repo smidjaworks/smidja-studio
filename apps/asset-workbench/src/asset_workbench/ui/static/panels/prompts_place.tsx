@@ -12,6 +12,7 @@ import { CopyFromGame } from "../shared/copy_from_game.js";
 import { PromptsBrowser } from "./prompts_browser.js";
 import * as api from "../lib/api.js";
 import { PageHead } from "../ui/page_head.js";
+import { t } from "../lib/i18n.js";
 
 type Style = Answer<"listStyles">["styles"][number];
 
@@ -44,11 +45,11 @@ export function PromptsPlace({ game }: PromptsPlaceProps): JSX.Element {
   const [isCopying, setCopying] = useState(false);
   const { total, revision, styles, loadSaved, removeStyle } = usePromptLibrary();
   return (
-    <section class="plib-page" aria-label="saved prompts">
-      <PageHead title="prompts" count={`${total} saved`} hint={`saved in ${game || "this game"}`}>
-        <Segmented label="what to show" value={tab} onChange={setTab}
-          options={[["prompts", "prompts"], ["styles", `styles ${styles.length}`]]} />
-        <button type="button" class="btn tonal small" onClick={() => setCopying(true)}>copy from another game…</button>
+    <section class="plib-page" aria-label={t("saved prompts")}>
+      <PageHead title={t("prompts")} count={t("{n} saved", { n: total })} hint={game ? t("saved in {game}", { game }) : t("saved in this game")}>
+        <Segmented label={t("what to show")} value={tab} onChange={setTab}
+          options={[["prompts", t("prompts")], ["styles", t("styles {n}", { n: styles.length })]]} />
+        <button type="button" class="btn tonal small" onClick={() => setCopying(true)}>{t("copy from another game…")}</button>
       </PageHead>
       {tab === "prompts"
         ? <PromptsBrowser revision={revision} onChanged={loadSaved} />

@@ -2,7 +2,8 @@
 // set of the sources shown, in the chosen order, then narrowed by the words and the filter.
 // Pure, so the place's hook only gathers.
 
-import { bytesText, plural } from "../lib/format.js";
+import { bytesText } from "../lib/format.js";
+import { tn, w } from "../lib/i18n.js";
 
 type Overview = Schema<"FrameSetsOverview">;
 export type FrameSource = Overview["projects"][number];
@@ -13,23 +14,24 @@ export type ListedSet = Schema<"SizedFrameSet"> & { project: string; project_pat
 export type RemovableSet = Pick<ListedSet, "name" | "external" | "project_path">;
 export type SetToRemove = { name: string; project: string };
 
+// `label` is a marked word, drawn with tw().
 type SetFilter = { id: string; label: string; test?: (set: ListedSet) => boolean };
 type SetSort = { id: string; label: string; by: (a: ListedSet, b: ListedSet) => number };
 
 export const FILTERS: SetFilter[] = [
-  { id: "all", label: "all" },
-  { id: "derived", label: "made from another", test: (set) => !!set.from },
-  { id: "unused", label: "unused", test: (set) => set.used_by.length === 0 && !set.parent_of },
+  { id: "all", label: w("all") },
+  { id: "derived", label: w("made from another"), test: (set) => !!set.from },
+  { id: "unused", label: w("unused"), test: (set) => set.used_by.length === 0 && !set.parent_of },
 ];
 
 export const SORTS: SetSort[] = [
-  { id: "newest", label: "newest first", by: (a, b) => (b.updated || "").localeCompare(a.updated || "") },
-  { id: "largest", label: "largest first", by: (a, b) => (b.bytes || 0) - (a.bytes || 0) },
-  { id: "name", label: "name", by: (a, b) => a.name.localeCompare(b.name) || a.project.localeCompare(b.project) },
+  { id: "newest", label: w("newest first"), by: (a, b) => (b.updated || "").localeCompare(a.updated || "") },
+  { id: "largest", label: w("largest first"), by: (a, b) => (b.bytes || 0) - (a.bytes || 0) },
+  { id: "name", label: w("name"), by: (a, b) => a.name.localeCompare(b.name) || a.project.localeCompare(b.project) },
 ];
 
 export const keyOf = (set: ListedSet): string => `${set.path}\n${set.name}`;
-export const sizeLine = (set: ListedSet): string => `${plural(set.count, "frame")}${set.bytes != null ? ` · ${bytesText(set.bytes)}` : ""}`;
+export const sizeLine = (set: ListedSet): string => `${tn(set.count, "{n} frame", "{n} frames")}${set.bytes != null ? ` · ${bytesText(set.bytes)}` : ""}`;
 // The sets of a list the remove sheet can take: not a folder opened as it is.
 export const removable = (list: RemovableSet[]): SetToRemove[] =>
   list.filter((set) => !set.external).map((set) => ({ name: set.name, project: set.project_path }));
@@ -60,6 +62,6 @@ export const countOf = (matched: ListedSet[], filter: SetFilter): number =>
 // The head's count: sets, the room they take, and sources when several are shown.
 export function countLine(all: ListedSet[], projects: FrameSource[], narrowed: FrameSource | null): string {
   const bytes = all.reduce((sum, set) => sum + (set.bytes || 0), 0);
-  return `${plural(all.length, "set")}${bytes > 0 ? ` · ${bytesText(bytes)}` : ""}${!narrowed && projects.length > 1
-    ? ` · ${plural(projects.length, "source")}` : ""}`;
+  return `${tn(all.length, "{n} set", "{n} sets")}${bytes > 0 ? ` · ${bytesText(bytes)}` : ""}${!narrowed && projects.length > 1
+    ? ` · ${tn(projects.length, "{n} source", "{n} sources")}` : ""}`;
 }

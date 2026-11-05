@@ -208,7 +208,7 @@ export function RefinePanel(props: RefinePanelProps): JSX.Element {
         {loop.rounds.length > 0 && <RoundsBar rounds={loop.rounds} shown={panel.shown} last={panel.last} onView={panel.setViewed} />}
       </DialogHeader>
       <div class="dialog-body rf-body">
-        <ComfyOffline what="refining" />
+        <ComfyOffline what={t("refining")} />
         <WantColumn want={want} isBusy={isRunning} onChoose={() => setChoosing({ picked: null })} />
         <RoundSide panel={panel} prompt={props.row.prompt} />
       </div>

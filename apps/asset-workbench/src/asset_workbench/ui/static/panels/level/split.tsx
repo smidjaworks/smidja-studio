@@ -92,7 +92,7 @@ function SplitForm({ split, picked }: { split: Split; picked: PictureChoice }): 
   const { state, workflows, chosen } = split;
   return (
     <div class="dialog-body lv-split-form">
-      <ComfyOffline what="splitting" />
+      <ComfyOffline what={t("splitting")} />
       <div class="dsc-picked">
         <Thumb src={picked.preview} lazy={false} />
         <span class="hint grow"><b>{picked.name}</b><br />{picked.detail}</span>

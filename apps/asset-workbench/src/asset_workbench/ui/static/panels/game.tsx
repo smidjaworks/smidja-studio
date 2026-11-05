@@ -15,13 +15,15 @@ import { PipelinesTab } from "../shared/pipelines_table.js";
 import { SourcesPanel } from "../shared/games.js";
 import { TagsTab } from "../shared/tags_tab.js";
 import { AboutTab } from "./game_about.js";
+import { t, tw, w } from "../lib/i18n.js";
 
+// Each tab's id and its name, a marked word drawn with tw().
 export const GAME_TABS: [string, string][] = [
-  ["disk", "disk"],
-  ["pipelines", "pipelines"],
-  ["sources", "footage sources"],
-  ["tags", "tags"],
-  ["about", "about"],
+  ["disk", w("disk")],
+  ["pipelines", w("pipelines")],
+  ["sources", w("footage sources")],
+  ["tags", w("tags")],
+  ["about", w("about")],
 ];
 
 type GamePlaceProps = {
@@ -56,12 +58,12 @@ export function GamePlace(props: GamePlaceProps): JSX.Element {
   const choose = (id: string): void => setHashParams({ tab: id === "disk" ? null : id });
   return (
     <div class="stage">
-      <PageHead title="game" hint={`${props.game || "no game open"} · what it is made of, and what it takes on disk`} />
+      <PageHead title={t("game")} hint={`${props.game || t("no game open")} · ${t("what it is made of, and what it takes on disk")}`} />
       <div class="stage-body">
         {!props.folder
-          ? <EmptyState icon={IconSliders} title="no game open">Open a game to see its disk, pipelines and footage.</EmptyState>
+          ? <EmptyState icon={IconSliders} title={t("no game open")}>{t("Open a game to see its disk, pipelines and footage.")}</EmptyState>
           : <>
-            <Tabs className="game-tabs" label="the game's settings" tabs={GAME_TABS} value={tab} onChange={choose} />
+            <Tabs className="game-tabs" label={t("the game's settings")} tabs={GAME_TABS.map(([id, name]) => [id, tw(name)] as const)} value={tab} onChange={choose} />
             <GameTabBody tab={tab} {...props} />
           </>}
       </div>
