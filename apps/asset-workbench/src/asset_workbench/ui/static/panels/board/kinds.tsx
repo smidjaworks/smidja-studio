@@ -159,9 +159,9 @@ export const KINDS = {
       return true;
     },
     adds: [
-      { id: "note", label: w("note"), here: w("note here"), icon: IconNote, key: "dbl-click", desc: w("markdown; double-click the board"),
+      { id: "note", label: w("note"), here: w("note here"), icon: IconNote, key: "dbl-click", desc: w("a short sticky: a thought or a comment; double-click the board"),
         put: (p, ctx) => ctx.add(createNote(p), { write: true }) },
-      { id: "page", label: w("page"), here: w("page here"), icon: IconPage, desc: w("a long note: the design doc"),
+      { id: "page", label: w("page"), here: w("page here"), icon: IconPage, desc: w("a document: long or formatted text, opened to read and write"),
         put: (p, ctx) => ctx.add(createNote(p, { page: true }), { write: true }) },
     ],
   },

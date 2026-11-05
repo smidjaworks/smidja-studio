@@ -34,10 +34,14 @@ AddNoteInput:
     text:
       $ref: 'board.yaml#/BoardItem/properties/text'
       description: >-
-        The note in markdown. Its first line, as `# Title`, is the title the board shows.
+        The text in markdown. Its first line, as `# Title`, is the title the board shows. A note
+        is short, a thought or a comment in a few lines (about 40 words fit its frame); longer or
+        formatted text belongs on a page.
     page:
       type: boolean
-      description: A page (a long document, shown as a card with an excerpt) rather than a sticky note.
+      description: >-
+        true for a page: a document for long or formatted text (headings, lists, sections), shown
+        as a card with an excerpt and opened to read. Left out, it is a note: a short sticky.
     group:
       $ref: '#/ThingId'
       description: The id of a group to put it in (read_board names them).
@@ -94,7 +98,7 @@ EditNoteInput:
       description: The note's or page's id.
     text:
       $ref: 'board.yaml#/BoardItem/properties/text'
-      description: Its whole new text, in markdown.
+      description: Its whole new text, in markdown. A note stays a few lines; a page may be long.
   required: [id, text]
 
 RelateInput:

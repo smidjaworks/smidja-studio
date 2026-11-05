@@ -9,8 +9,8 @@ A game can have several boards, each a tab. **+ new board** makes a blank one, a
 ## What goes on a board
 
 - **Pictures**: from the library, a render, or a file dropped or pasted.
-- **Notes**: short markdown stickies. `[[name]]` links to another thing on the board.
-- **Pages**: longer markdown documents, written in a drawer with a preview.
+- **Notes**: short markdown stickies, for a thought or a comment on something. A note does not scroll: when its text is longer than its frame it fades out and says how many words are left. `[[name]]` links to another thing on the board.
+- **Pages**: documents for long or formatted text, written in a drawer with a preview. A note's bar turns it into a page.
 - **Swatches**: a row of up to 16 named colours. They can be picked from a picture on the board.
 - **Drawings**: drawn freehand with the mouse or a touchpad (see *Drawing*).
 - **Groups**: named frames that hold other things.

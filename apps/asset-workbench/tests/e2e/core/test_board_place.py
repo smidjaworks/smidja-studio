@@ -608,6 +608,32 @@ def test_a_group_is_made_into_a_character_and_its_palette_handed_to_generate(wor
     expect(page.locator(".bd-group.on")).to_contain_text("Ember")
 
 
+def test_a_long_note_never_scrolls_and_says_how_much_more_it_holds(workbench, page):
+    """Note scrollbar canvas 2026-11-05, D: a sticky is clipped, with the words left at its foot."""
+    lines = " ".join(f"word{n}" for n in range(120))
+    items = [
+        {"id": "a", "kind": "note", "x": 0, "y": 0, "w": 220, "h": 140, "text": f"# Long\n\n{lines}"},
+        {"id": "b", "kind": "note", "x": 260, "y": 0, "w": 220, "h": 140, "text": "# Short\n\nfits."},
+    ]  # fmt: skip
+    put_json(workbench.base, "/board/board.json", {"items": items})
+    page.goto(workbench.base + "/#/board")
+    long, short = page.locator(".bd-note").nth(0), page.locator(".bd-note").nth(1)
+    expect(long.locator(".bd-note-more")).to_have_text(re.compile(r"^\d+ more words$"))
+    expect(short.locator(".bd-note-more")).to_have_count(0)
+    left = int(long.locator(".bd-note-more").inner_text().split()[0])
+    assert 60 < left < 121
+    read = long.locator(".bd-note-read")
+    assert read.evaluate("el => getComputedStyle(el).overflowY") == "hidden"
+    # The wheel over a note zooms the board; the note stays at its top, selected or not.
+    zoom = page.get_by_role("group", name="zoom")
+    before = zoom.locator(".mono").inner_text()
+    long.click()
+    long.hover()
+    page.mouse.wheel(0, -240)
+    expect(zoom.locator(".mono")).not_to_have_text(before)
+    assert read.evaluate("el => el.scrollTop") == 0
+
+
 # ---- several boards (multiple boards canvas 2026-10-26, A + D-F) -----------------------------
 
 
