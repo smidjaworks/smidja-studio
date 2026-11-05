@@ -22,6 +22,7 @@ import prompts from "./cs/prompts.js";
 import rotate from "./cs/rotate.js";
 import sheet from "./cs/sheet.js";
 import build from "./cs/build.js";
+import editStep from "./cs/edit_step.js";
 import shell from "./cs/shell.js";
 import story from "./cs/story.js";
 import tags from "./cs/tags.js";
@@ -30,5 +31,5 @@ import updates from "./cs/updates.js";
 /** @type {import("../i18n.js").Catalog} */
 export default {
   errors,
-  ui: { ...shell, ...board, ...catalogMake, ...catalogPlay, ...rotate, ...moves, ...edit, ...editTransform, ...generate, ...prompts, ...gallery, ...updates, ...lineup, ...catalogSides, ...story, ...lane, ...tags, ...compose, ...level, ...sheet, ...build },
+  ui: { ...shell, ...board, ...catalogMake, ...catalogPlay, ...rotate, ...moves, ...edit, ...editTransform, ...generate, ...prompts, ...gallery, ...updates, ...lineup, ...catalogSides, ...story, ...lane, ...tags, ...compose, ...level, ...sheet, ...build, ...editStep },
 };

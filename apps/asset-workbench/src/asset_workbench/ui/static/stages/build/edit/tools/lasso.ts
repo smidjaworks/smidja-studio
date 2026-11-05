@@ -7,6 +7,7 @@ import { knob } from "../../../../lib/knobs.js";
 import { howOf, loopSelection } from "../select.js";
 import { HowOptions } from "./options.js";
 import type { Tool, ToolCtx } from "./types.js";
+import { w } from "../../../../lib/i18n.js";
 
 const ARROWS: Record<string, [number, number]> = { arrowleft: [-1, 0], arrowright: [1, 0], arrowup: [0, -1], arrowdown: [0, 1] };
 
@@ -22,8 +23,8 @@ export function nudgeKey(ctx: ToolCtx, event: KeyboardEvent, key: string): boole
 }
 
 const lasso: Tool = {
-  id: "lasso", label: "lasso", Icon: IconLasso,
-  hint: "drag a loop to select · shift adds · alt takes away · arrows nudge · ctrl+d deselects",
+  id: "lasso", label: w("lasso"), Icon: IconLasso,
+  hint: w("drag a loop to select · shift adds · alt takes away · arrows nudge · ctrl+d deselects"),
   Options: HowOptions,
   down(ctx, event, p) {
     const how = howOf(event, ctx.settings.get().selectHow);

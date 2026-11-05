@@ -4,7 +4,7 @@
 import { routes } from "./routes.js";
 import { percent } from "../sizes.js";
 import { imageDataOf } from "./pixels.js";
-import { t } from "../../../lib/i18n.js";
+import { t, tn } from "../../../lib/i18n.js";
 import { applyKey, ensureLoaded, exportStore } from "./store.js";
 import { bgKnobs, resizeKnobs } from "./settings.js";
 import type { EditStore } from "./store.js";
@@ -89,12 +89,13 @@ async function derive(env: ActionsEnv, body: DeriveAsk): Promise<void> {
 // The sizes as a markdown table, for a note or an issue; the page keeps no file of it.
 function reportText(survey: Survey): { text: string; rows: number } {
   const rows = survey.frames.map(
-    (f, i) => `| ${String(i + 1).padStart(3, "0")} | ${f.height} px | ${f.off ? percent(f.drift) : "within " + survey.flag + "%"} |`
+    (f, i) => `| ${String(i + 1).padStart(3, "0")} | ${f.height} px | ${f.off ? percent(f.drift) : t("within {n}%", { n: survey.flag })} |`
   );
   const text = [
-    `character height, ${survey.frames.length} frames · median ${survey.median} px · ${survey.min}–${survey.max} px`,
+    t("character height, {n} frames · median {median} px · {min}–{max} px",
+      { n: survey.frames.length, median: survey.median, min: survey.min, max: survey.max }),
     "",
-    "| frame | height | against the median |",
+    t("| frame | height | against the median |"),
     "| ----- | ------ | ------------------ |",
     ...rows,
   ].join("\n");
@@ -106,9 +107,9 @@ async function report(env: ActionsEnv): Promise<void> {
   const { text, rows } = reportText(env.survey);
   try {
     await navigator.clipboard.writeText(text);
-    env.showBanner.done(`copied the size report (${rows} rows)`);
+    env.showBanner.done(tn(rows, "copied the size report ({n} row)", "copied the size report ({n} rows)"));
   } catch (error) {
-    env.showBanner.error("could not copy the report: " + ((error as Error).message || error)); // the clipboard refuses with a DOMException
+    env.showBanner.error(t("could not copy the report: {why}", { why: (error as Error).message || String(error) })); // the clipboard refuses with a DOMException
   }
 }
 

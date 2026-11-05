@@ -9,6 +9,7 @@ import { Hint, Swatch } from "./options.js";
 import type { Session } from "../model/session.js";
 import type { Point } from "../model/types.js";
 import type { Gesture, Tool, ToolCtx, ToolOptionsProps } from "./types.js";
+import { t, w } from "../../../../lib/i18n.js";
 
 const PENCIL_SIZES: [number, string][] = [[1, "1 px"], [2, "2"], [3, "3"], [4, "4"]];
 const PENCIL_MODES: [string, string][] = [["draw", "draw"], ["erase", "erase"]];
@@ -18,7 +19,7 @@ type Stroke = { size: number; last: Point | null; session: Session };
 function PencilOptions({ tool, settings, setSettings, palette, sample }: ToolOptionsProps): JSX.Element {
   return (
     <>
-      <span class="option-label">size</span>
+      <span class="option-label">{t("size")}</span>
       <Pills value={settings.pixelSize} options={PENCIL_SIZES} onPick={(pixelSize) => setSettings({ pixelSize })} />
       <Swatch settings={settings} setSettings={setSettings} palette={palette} sample={sample} />
       <span class="vsep"></span>
@@ -48,13 +49,13 @@ function start(ctx: ToolCtx, event: PointerEvent, p: Point, erase: boolean): Ges
   return {
     coalesced: true,
     move: (sample) => drawTo(stroke, ctx.view.pixelAt(sample)),
-    end: () => ctx.doc.commit(session, erase ? "pencil erase" : "pencil"),
+    end: () => ctx.doc.commit(session, erase ? t("pencil erase") : t("pencil")),
   };
 }
 
 const pencil: Tool = {
-  id: "pencil", label: "pencil", Icon: IconPencil, sep: true, alt: "picker",
-  hint: "click paints one pixel · drag draws a line · right-drag erases · right-click for the menu · alt picks a colour · [ ] resize",
+  id: "pencil", label: w("pencil"), Icon: IconPencil, sep: true, alt: "picker",
+  hint: w("click paints one pixel · drag draws a line · right-drag erases · right-click for the menu · alt picks a colour · [ ] resize"),
   cursor: "pixel",
   cursorSide: (settings) => settings.pixelSize,
   Options: PencilOptions,

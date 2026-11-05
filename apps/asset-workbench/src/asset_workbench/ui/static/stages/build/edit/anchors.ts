@@ -4,7 +4,7 @@
 // that return a new value. A box's outline is anchor_shapes.ts's; the overlay that draws a frame's
 // marks is anchor_layer.tsx; the pointer work that places them is placing.ts's.
 
-import { plural } from "../../../lib/format.js";
+import { t, tn, tw, w } from "../../../lib/i18n.js";
 import { boundsOf } from "./anchor_shapes.js";
 
 export {
@@ -26,24 +26,28 @@ export type ClearScope = "all" | "pivot" | "hurtbox" | "hitbox" | "points";
 // A mark's value, or one worked out per frame (null leaves that frame alone).
 export type MarkValue = MarkBox | ((index: number) => MarkBox | null);
 
+// Their words are marked for the catalog here and drawn in the page's language where they show.
 export const PLACES: [MarkKind, string][] = [
-  ["pivot", "pivot"],
-  ["hurtbox", "hurtbox"],
-  ["hitbox", "hitbox"],
-  ["point", "point"],
+  ["pivot", w("pivot")],
+  ["hurtbox", w("hurtbox")],
+  ["hitbox", w("hitbox")],
+  ["point", w("point")],
 ];
 export const APPLY: [string, string][] = [
-  ["frame", "this frame"],
-  ["checked", "checked"],
-  ["all", "all frames"],
+  ["frame", w("this frame")],
+  ["checked", w("checked")],
+  ["all", w("all frames")],
 ];
 export const SHAPES: [string, string][] = [
-  ["rect", "rect"],
-  ["ellipse", "ellipse"],
-  ["capsule", "capsule"],
-  ["polygon", "polygon"],
-  ["freehand", "freehand"],
+  ["rect", w("rect")],
+  ["ellipse", w("ellipse")],
+  ["capsule", w("capsule")],
+  ["polygon", w("polygon")],
+  ["freehand", w("freehand")],
 ];
+
+/** A list's choices with their words in the page's language. */
+export const inWords = (list: [string, string][]): [string, string][] => list.map(([id, label]) => [id, tw(label)]);
 
 // A frame the size survey found a character in: its box and its foot are numbers then.
 export type Measured = Schema<"SizeFrame"> & { top: number; left: number; foot: number };
@@ -224,10 +228,10 @@ export function marked(held: Marks): number {
 export function summary(held: Marks, index: number): string {
   const entry = entryOf(held, index);
   const parts: string[] = [];
-  if (entry.pivot) parts.push("pivot");
-  if (entry.hurtbox) parts.push("hurtbox");
-  if (entry.hitbox) parts.push("hitbox");
+  if (entry.pivot) parts.push(t("pivot"));
+  if (entry.hurtbox) parts.push(t("hurtbox"));
+  if (entry.hitbox) parts.push(t("hitbox"));
   const n = Object.keys(entry.points || {}).length;
-  if (n) parts.push(`${plural(n, "point")}`);
+  if (n) parts.push(tn(n, "{n} point", "{n} points"));
   return parts.join(" · ");
 }

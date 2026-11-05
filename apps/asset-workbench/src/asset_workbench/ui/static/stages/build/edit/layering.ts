@@ -13,6 +13,7 @@ import { ensureLoaded } from "./store.js";
 import type { EditStore } from "./store.js";
 import type { Toaster } from "../../../ui/banner.js";
 import type { Frame, Layer, MergedData, Pixels, Slot, SlotProps } from "./model/types.js";
+import { t } from "../../../lib/i18n.js";
 
 // How long opacity moves on one layer stay one step: a slider dragged is one change.
 const FADE_MERGE_MS = 1500;
@@ -85,7 +86,7 @@ const indexOf = (env: LayeringEnv, id: string | null): number => env.store.layou
 
 function isFull(env: LayeringEnv): boolean {
   if (env.store.layout.layers.length < MAX_LAYERS) return false;
-  env.showBanner.error(`a set holds ${MAX_LAYERS} layers at most`);
+  env.showBanner.error(t("a set holds {n} layers at most", { n: MAX_LAYERS }));
   return true;
 }
 
@@ -149,7 +150,7 @@ function fade(env: LayeringEnv, id: string, opacity: number): void {
     laidOut(env);
     return;
   }
-  setProps(env, id, { opacity }, `opacity of ${slot.name}`);
+  setProps(env, id, { opacity }, t("opacity of {name}", { name: slot.name }));
   layout.ops[layout.cursor - 1].time = Date.now();
 }
 
@@ -166,7 +167,7 @@ function remove(env: LayeringEnv, id: string): void {
   const slot = slotOf(layout, id);
   if (!slot) return;
   if (!canRemove(layout, id)) {
-    env.showBanner.error(`the set keeps one ${slot.kind === "mask" ? "mask" : "paint layer"} at least`);
+    env.showBanner.error(slot.kind === "mask" ? t("the set keeps one mask at least") : t("the set keeps one paint layer at least"));
     return;
   }
   doLayout(layout, env.store.frames, { type: "remove", label: `delete ${slot.name}`, slot: { ...slot }, at: indexOf(env, id), data: copiesOf(env, id) });
@@ -178,7 +179,7 @@ async function mergeDown(env: LayeringEnv, id: string): Promise<void> {
   const upper = slotOf(layout, id);
   const lower = upper && mergeTarget(layout, id);
   if (!upper || !lower) {
-    env.showBanner.error("merge down takes two shown layers of one kind");
+    env.showBanner.error(t("merge down takes two shown layers of one kind"));
     return;
   }
   await loadAll(env);
@@ -188,7 +189,7 @@ async function mergeDown(env: LayeringEnv, id: string): Promise<void> {
     const low = layerIn(f, lower.id);
     data.set(index, { upper: up.data.slice(), lowerBefore: low.data.slice(), lowerAfter: mergedData(f, up, low) });
   });
-  doLayout(layout, env.store.frames, { type: "merge", label: `merge ${upper.name} down`, upper: { ...upper }, at: indexOf(env, id), lower: lower.id, data });
+  doLayout(layout, env.store.frames, { type: "merge", label: t("merge {name} down", { name: upper.name }), upper: { ...upper }, at: indexOf(env, id), lower: lower.id, data });
   laidOut(env, held(env));
 }
 

@@ -11,6 +11,7 @@ import { Slider } from "../slider.js";
 import { numberOf } from "../inputs.js";
 import type { NearbyShades, Shade } from "../pixels.js";
 import type { Tool, ToolOptionsProps } from "./types.js";
+import { t, tn, w } from "../../../../lib/i18n.js";
 
 const IN_BAR = 10;
 
@@ -36,10 +37,10 @@ type ShadeTrayProps = {
 function ShadeTray({ trayRef, style, shades, colour, close, onPick }: ShadeTrayProps): JSX.Element {
   return (
     <div class="dd-list shade-tray" ref={trayRef} style={{ ...style, maxWidth: "640px" }} tabindex={-1} role="dialog"
-      aria-label="nearby shades">
+      aria-label={t("nearby shades")}>
       <div class="shade-head">
-        <b>{shades.shades.length} shades within {close}% of {shades.under.slice(1)}</b>
-        <span>lightest first</span>
+        <b>{tn(shades.shades.length, "{n} shade within {close}% of {colour}", "{n} shades within {close}% of {colour}", { close, colour: shades.under.slice(1) })}</b>
+        <span>{t("lightest first")}</span>
       </div>
       <div class="shade-grid">
         {shades.shades.map((s) => (
@@ -49,7 +50,7 @@ function ShadeTray({ trayRef, style, shades, colour, close, onPick }: ShadeTrayP
           </div>
         ))}
       </div>
-      <div class="shade-foot">click a shade to take it · esc closes</div>
+      <div class="shade-foot">{t("click a shade to take it · esc closes")}</div>
     </div>
   );
 }
@@ -73,16 +74,16 @@ function ShadeRow({ shades, colour, close, onTake }: ShadeRowProps): JSX.Element
   };
   return (
     <span class="shade-row" ref={wrapRef} onKeyDown={handleKeyDown} onFocusOut={handleFocusOut}>
-      <span class="option-label">nearby</span>
+      <span class="option-label">{t("nearby")}</span>
       {shades
         ? <>
           {common.map((s) => <ShadeChip key={s.hex} shade={s} under={shades.under} colour={colour} onPick={take} />)}
           {more > 0 && (
             <button type="button" ref={moreRef} class={"shade-more" + (isOpen ? " open" : "")}
-              aria-haspopup="dialog" aria-expanded={isOpen} onClick={() => setOpen(!isOpen)}>+{more} more {isOpen ? <IconChevronUp size="sm" /> : <IconChevronDown size="sm" />}</button>
+              aria-haspopup="dialog" aria-expanded={isOpen} onClick={() => setOpen(!isOpen)}>{t("+{n} more", { n: more })} {isOpen ? <IconChevronUp size="sm" /> : <IconChevronDown size="sm" />}</button>
           )}
         </>
-        : <span class="option-hint">point at a pixel to see the shades around it</span>}
+        : <span class="option-hint">{t("point at a pixel to see the shades around it")}</span>}
       {isOpen && shades && <ShadeTray trayRef={trayRef} style={style} shades={shades} colour={colour} close={close} onPick={take} />}
     </span>
   );
@@ -94,17 +95,17 @@ function PickerOptions({ settings, setSettings, palette, shades, sample }: ToolO
       <Swatch settings={settings} setSettings={setSettings} palette={palette} sample={sample} />
       <ShadeRow shades={shades} colour={settings.colour} close={settings.pickerClose} onTake={(colour) => setSettings({ colour })} />
       <span class="vsep"></span>
-      <Slider layout="option" label="window" min="3" max="31" step="2" value={settings.pickerWindow}
+      <Slider layout="option" label={t("window")} min="3" max="31" step="2" value={settings.pickerWindow}
         onInput={(e: Event) => setSettings({ pickerWindow: numberOf(e) })} />
-      <Slider layout="option" label="close" min="1" max="30" unit="%" value={settings.pickerClose}
+      <Slider layout="option" label={t("close")} min="1" max="30" unit="%" value={settings.pickerClose}
         onInput={(e: Event) => setSettings({ pickerClose: numberOf(e) })} />
     </>
   );
 }
 
 const picker: Tool = {
-  id: "picker", label: "picker", Icon: IconPipette,
-  hint: "click a pixel to take its colour",
+  id: "picker", label: w("picker"), Icon: IconPipette,
+  hint: w("click a pixel to take its colour"),
   cursor: "pixel",
   cursorSide: () => 1,
   Options: PickerOptions,

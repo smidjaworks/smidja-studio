@@ -10,13 +10,14 @@ import { Body, clock } from "./panel_parts.js";
 import type { FrameEntry } from "./live.js";
 import type { SetStep, StepTarget } from "./set_steps.js";
 import type { Frame } from "./model/types.js";
+import { t } from "../../../lib/i18n.js";
 
 type FrameCellProps = { index: number; isOn: boolean; isClean: boolean; isCurrent: boolean; thumb: string; onToggle: (index: number) => void };
 
 function FrameCell({ index, isOn, isClean, isCurrent, thumb, onToggle }: FrameCellProps): JSX.Element {
   return (
     <button type="button" class={"frames-cell" + (isOn ? " checked" : "") + (isCurrent ? " current" : "")}
-      aria-pressed={isOn} title={`${isOn ? "uncheck" : "check"} frame ${index + 1}`} onClick={() => onToggle(index)}>
+      aria-pressed={isOn} title={isOn ? t("uncheck frame {n}", { n: index + 1 }) : t("check frame {n}", { n: index + 1 })} onClick={() => onToggle(index)}>
       <span class="frames-thumb"><img src={thumb} alt="" draggable={false} loading="lazy" />
         <span class={"frames-check" + (isOn ? " on" : "")} aria-hidden="true">{isOn && <IconCheck size="xs" />}</span>
       </span>
@@ -38,24 +39,24 @@ export function FramesTab({ frames, cleaned, checked, active, thumbOf, onToggle,
     <Body className="frames-tab">
       <div class="tab-count">
         <b class="tab-big">{cleaned.size} / {frames.length}</b>
-        <span class="panel-hint">cleaned · {checked.size} checked</span>
+        <span class="panel-hint">{t("cleaned · {n} checked", { n: checked.size })}</span>
       </div>
-      <div class="frames-grid" role="group" aria-label="frames">
+      <div class="frames-grid" role="group" aria-label={t("frames")}>
         {frames.map((f) => <FrameCell key={f.index} index={f.index} isOn={checked.has(f.index)} isClean={cleaned.has(f.index)}
           isCurrent={f.index === active} thumb={thumbOf(f.index)} onToggle={onToggle} />)}
       </div>
       <div class="pair">
-        <button type="button" class="btn tonal small" title="check every frame (ctrl+A)" disabled={checked.size === frames.length}
+        <button type="button" class="btn tonal small" title={t("check every frame (ctrl+A)")} disabled={checked.size === frames.length}
           onClick={onCheckAll}>check all <kbd class="sel-key">^A</kbd></button>
-        <button type="button" class="btn tonal small" disabled={checked.size === 0} onClick={onCheckNone}>check none</button>
+        <button type="button" class="btn tonal small" disabled={checked.size === 0} onClick={onCheckNone}>{t("check none")}</button>
       </div>
       <div class="pair">
-        <button type="button" class="btn tonal small" title="check the frames with no key and no hand work"
-          disabled={cleaned.size === frames.length} onClick={onCheckUncleaned}>check uncleaned</button>
-        <button type="button" class="btn tonal small" title="take the hand work and the key off every checked frame (undoable, frame by frame)"
-          disabled={checked.size === 0} onClick={onResetChecked}>reset checked</button>
+        <button type="button" class="btn tonal small" title={t("check the frames with no key and no hand work")}
+          disabled={cleaned.size === frames.length} onClick={onCheckUncleaned}>{t("check uncleaned")}</button>
+        <button type="button" class="btn tonal small" title={t("take the hand work and the key off every checked frame (undoable, frame by frame)")}
+          disabled={checked.size === 0} onClick={onResetChecked}>{t("reset checked")}</button>
       </div>
-      <p class="panel-hint tab-foot">cleaned: the frame has a key or hand work · the filmstrip below moves between frames</p>
+      <p class="panel-hint tab-foot">{t("cleaned: the frame has a key or hand work · the filmstrip below moves between frames")}</p>
     </Body>
   );
 }
@@ -73,7 +74,7 @@ function StepItem({ n, label, at, className, onClick, title }: StepItemProps): J
 type FrameStepsProps = { frame: Frame | null; onJump: (cursor: number) => void };
 
 function FrameSteps({ frame, onJump }: FrameStepsProps): JSX.Element {
-  if (!frame) return <Loading inline>reading the steps…</Loading>;
+  if (!frame) return <Loading inline>{t("reading the steps…")}</Loading>;
   return (
     <>
       {frame.ops.map((op, i) => <StepItem key={i} n={i + 1} label={op.label} at={op.at}
@@ -93,19 +94,19 @@ export function HistoryTab({ frame, steps, onJump, onJumpAt, onUndo, onRedo, can
   const [scope, setScope] = useState("frame");
   const isSet = scope === "set";
   return (
-    <Body className="history-tab" scope={{ label: "history of", value: scope, options: [["frame", "this frame"], ["set", "the set"]], onChange: setScope }}>
+    <Body className="history-tab" scope={{ label: t("history of"), value: scope, options: [["frame", t("this frame")], ["set", t("the set")]], onChange: setScope }}>
       <div class="history">
         {!isSet && <FrameSteps frame={frame} onJump={onJump} />}
         {isSet && steps.map((s, i) => {
           const targets = s.targets;
           return <StepItem key={s.key} n={i + 1} label={s.label} at={s.at} className={(s.on ? " on" : "") + (s.undone ? " undone" : "")}
-            onClick={targets ? () => onJumpAt(targets) : null} title={targets ? undefined : "a change to the set's layers: undo and redo take it back"} />;
+            onClick={targets ? () => onJumpAt(targets) : null} title={targets ? undefined : t("a change to the set's layers: undo and redo take it back")} />;
         })}
       </div>
-      <p class="panel-hint">{isSet ? "every frame held and the set's layers, oldest first; a click jumps that frame" : "click a step to go back to it; the steps after it fade until you draw again"}</p>
+      <p class="panel-hint">{isSet ? t("every frame held and the set's layers, oldest first; a click jumps that frame") : t("click a step to go back to it; the steps after it fade until you draw again")}</p>
       <div class="pair tab-foot">
-        <button type="button" class="btn tonal small" disabled={!canUndo} title="undo (ctrl+z)" onClick={onUndo}>undo <kbd class="sel-key">^Z</kbd></button>
-        <button type="button" class="btn tonal small" disabled={!canRedo} title="redo (ctrl+shift+z)" onClick={onRedo}>redo <kbd class="sel-key">^⇧Z</kbd></button>
+        <button type="button" class="btn tonal small" disabled={!canUndo} title={t("undo (ctrl+z)")} onClick={onUndo}>undo <kbd class="sel-key">^Z</kbd></button>
+        <button type="button" class="btn tonal small" disabled={!canRedo} title={t("redo (ctrl+shift+z)")} onClick={onRedo}>redo <kbd class="sel-key">^⇧Z</kbd></button>
       </div>
     </Body>
   );

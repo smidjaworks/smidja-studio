@@ -8,6 +8,7 @@ import { percent } from "../sizes.js";
 import { slotOf } from "./model/layout.js";
 import { batchOf } from "./editor_derived.js";
 import type { Editor } from "./editor.js";
+import { t } from "../../../lib/i18n.js";
 
 const stop = (event: Event) => event.stopPropagation();
 
@@ -23,12 +24,12 @@ function LayerNotes({ editor: e, current }: HudProps): JSX.Element {
       {activeSlot && !activeSlot.visible && current !== "hand" &&
         <span class="hud-chip layer-note warn" onPointerDown={stop}>
           {activeSlot.name} is hidden; strokes won't show
-          <button type="button" class="hud-link" onClick={() => e.work.layering.toggle(activeSlot.id)}>show it</button>
+          <button type="button" class="hud-link" onClick={() => e.work.layering.toggle(activeSlot.id)}>{t("show it")}</button>
         </span>}
       {soloSlot &&
         <span class="hud-chip layer-note" onPointerDown={stop}>
-          showing only {soloSlot.name}
-          <button type="button" class="hud-link" onClick={() => e.setSolo(null)}>show all</button>
+          {t("showing only {name}", { name: soloSlot.name })}
+          <button type="button" class="hud-link" onClick={() => e.setSolo(null)}>{t("show all")}</button>
         </span>}
     </>
   );
@@ -39,9 +40,9 @@ type EditorProps = { editor: Editor };
 function SelectionChip({ editor: e }: EditorProps): JSX.Element {
   return (
     <span class="hud-chip selected" onPointerDown={stop}>
-      <button type="button" class="sel-count" title="pixels selected on this frame; click for the selection tab"
-        onClick={() => e.showTab("selection")}>{e.frame && e.frame.selectionCount} px selected</button>
-      <button type="button" class="deselect" title="deselect (ctrl+d)" aria-label="deselect" onClick={e.work.selecting.dropSelection}><IconX size="xs" /></button>
+      <button type="button" class="sel-count" title={t("pixels selected on this frame; click for the selection tab")}
+        onClick={() => e.showTab("selection")}>{t("{n} px selected", { n: e.frame ? e.frame.selectionCount : 0 })}</button>
+      <button type="button" class="deselect" title={t("deselect (ctrl+d)")} aria-label={t("deselect")} onClick={e.work.selecting.dropSelection}><IconX size="xs" /></button>
     </span>
   );
 }
@@ -52,9 +53,9 @@ function SizeChip({ editor: e }: EditorProps): JSX.Element | null {
   if (!here || !(here.height > 0)) return null;
   return (
     <button type="button" class={"hud-chip size-chip" + (here.off ? " warn" : "")}
-      title="how tall the character is in this frame, against the set's median; click for the guides"
+      title={t("how tall the character is in this frame, against the set's median; click for the guides")}
       onPointerDown={stop} onClick={() => e.setSettings({ guides: !e.settings.guides })}>
-      character {here.height} px{here.off ? ` · ${percent(here.drift)} of the set` : ""}
+      {t("character {n} px", { n: here.height })}{here.off ? " · " + t("{pct} of the set", { pct: percent(here.drift) }) : ""}
     </button>
   );
 }
@@ -65,12 +66,12 @@ export function HudChips({ editor: e, current }: HudProps): JSX.Element {
   const to = resizeInfo && resizeInfo.to;
   return (
     <div class="hud top-left">
-      <span class="hud-chip">frame {e.active + 1} / {e.frames.length}</span>
+      <span class="hud-chip">{t("frame {n} / {count}", { n: e.active + 1, count: e.frames.length })}</span>
       {frame && <span class="hud-chip">{frame.width}×{frame.height}</span>}
       {e.isResizeReady && resizeInfo &&
-        <button type="button" class="hud-chip saved-size" title="the size every frame is saved at"
+        <button type="button" class="hud-chip saved-size" title={t("the size every frame is saved at")}
           onPointerDown={stop} onClick={() => e.showTab("size")}>→ {to && to[0]}×{to && to[1]}</button>}
-      {isBatch && <span class="hud-chip batch">batch · {batchCount} frames</span>}
+      {isBatch && <span class="hud-chip batch">{t("batch · {n} frames", { n: batchCount })}</span>}
       <LayerNotes editor={e} current={current} />
       {frame && frame.selection && <SelectionChip editor={e} />}
       <SizeChip editor={e} />

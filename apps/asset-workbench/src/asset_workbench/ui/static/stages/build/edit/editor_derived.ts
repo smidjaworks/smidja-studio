@@ -13,6 +13,7 @@ import type { Editor } from "./editor.js";
 import type { Scope } from "./panel_parts.js";
 import type { StepTarget } from "./set_steps.js";
 import type { Frame } from "./model/types.js";
+import { t } from "../../../lib/i18n.js";
 
 // The frames a stroke lands on beyond this one, and what the buttons call them.
 export function batchOf(e: Editor): { isBatch: boolean; batchCount: number; target: string } {
@@ -21,7 +22,7 @@ export function batchOf(e: Editor): { isBatch: boolean; batchCount: number; targ
   return {
     isBatch: checked.size > 1 || (checked.size === 1 && !checked.has(active)),
     batchCount,
-    target: batchCount > 1 ? `${batchCount} frames` : "this frame",
+    target: batchCount > 1 ? t("{n} frames", { n: batchCount }) : t("this frame"),
   };
 }
 
@@ -68,13 +69,13 @@ export function frameScope(e: Editor): Scope {
   const { checked, frames, setChecked } = e;
   const lastBatch = checked.size > 0 && checked.size < frames.length ? checked : e.lastChecked.current;
   return {
-    label: "work on",
-    lead: "on",
+    label: t("work on"),
+    lead: t("on"),
     value: frames.length > 0 && checked.size === frames.length ? "all" : checked.size > 0 ? "checked" : "frame",
     options: [
-      ["frame", "this frame"],
-      { value: "checked", label: `checked ${lastBatch.size}`, disabled: lastBatch.size === 0 },
-      ["all", `all ${frames.length}`],
+      ["frame", t("this frame")],
+      { value: "checked", label: t("checked {n}", { n: lastBatch.size }), disabled: lastBatch.size === 0 },
+      ["all", t("all {n}", { n: frames.length })],
     ],
     onChange: (to) => {
       if (to === "frame") setChecked(new Set());
@@ -86,9 +87,9 @@ export function frameScope(e: Editor): Scope {
 
 // Every frame of a step to it, the first of them shown.
 export function jumpAt(e: Editor, targets: StepTarget[]): void {
-  const moved = targets.flatMap((t) => {
-    const f = e.store.frames.get(t.index);
-    return f ? [{ f, cursor: t.cursor }] : [];
+  const moved = targets.flatMap((target) => {
+    const f = e.store.frames.get(target.index);
+    return f ? [{ f, cursor: target.cursor }] : [];
   });
   if (!moved.length) return;
   moved.forEach(({ f, cursor }) => jumpTo(f, cursor));

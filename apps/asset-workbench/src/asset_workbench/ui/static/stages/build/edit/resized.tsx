@@ -5,6 +5,7 @@
 
 import type { ComponentChildren, JSX, RefObject } from "preact";
 import { useLayoutEffect, useRef, useState } from "../../../vendor/hooks.module.js";
+import { t } from "../../../lib/i18n.js";
 
 type Room = { w: number; h: number };
 
@@ -39,14 +40,14 @@ export function ResizedView({ preview, index, frameCount, children }: ResizedVie
   return (
     <div class="edit-viewport resized-view" ref={viewport}>
       {preview &&
-        <img class="resized-frame" src={preview.image} alt={`frame ${index + 1} at ${w}×${h}`}
+        <img class="resized-frame" src={preview.image} alt={t("frame {n} at {width}×{height}", { n: index + 1, width: w, height: h })}
           style={`width:${w * zoom}px;height:${h * zoom}px`} />}
       <div class="hud top-left">
-        <span class="hud-chip">frame {index + 1} / {frameCount}</span>
+        <span class="hud-chip">{t("frame {n} / {count}", { n: index + 1, count: frameCount })}</span>
         {preview && <span class="hud-chip">{w}×{h} · {zoom}×</span>}
       </div>
-      {!preview && <div class="hud centre hud-hint">sizing the set…</div>}
-      <div class="hud bottom-left hud-hint">the saved size · switch to source to edit</div>
+      {!preview && <div class="hud centre hud-hint">{t("sizing the set…")}</div>}
+      <div class="hud bottom-left hud-hint">{t("the saved size · switch to source to edit")}</div>
       {children}
     </div>
   );

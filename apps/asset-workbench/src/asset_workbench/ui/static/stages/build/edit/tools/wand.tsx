@@ -11,14 +11,15 @@ import { Check } from "../../../../ui/toggles.js";
 import { Slider } from "../slider.js";
 import { checkedOf, numberOf } from "../inputs.js";
 import type { Tool, ToolOptionsProps } from "./types.js";
+import { t, w } from "../../../../lib/i18n.js";
 
 function WandOptions(props: ToolOptionsProps): JSX.Element {
   const { settings, setSettings } = props;
   return (
     <HowOptions {...props}>
-      <Slider layout="option" label="tolerance" min="0" max="100" value={settings.tolerance}
+      <Slider layout="option" label={t("tolerance")} min="0" max="100" value={settings.tolerance}
         onInput={(e: Event) => setSettings({ tolerance: numberOf(e) })} />
-      <Check label="contiguous" checked={settings.contiguous}
+      <Check label={t("contiguous")} checked={settings.contiguous}
         onChange={(e) => setSettings({ contiguous: checkedOf(e) })} />
       <span class="vsep"></span>
     </HowOptions>
@@ -26,8 +27,8 @@ function WandOptions(props: ToolOptionsProps): JSX.Element {
 }
 
 const wand: Tool = {
-  id: "wand", label: "magic wand", Icon: IconWand, sep: true,
-  hint: "click a colour region to select it · shift adds · alt takes away · del erases · ctrl+d deselects",
+  id: "wand", label: w("magic wand"), Icon: IconWand, sep: true,
+  hint: w("click a colour region to select it · shift adds · alt takes away · del erases · ctrl+d deselects"),
   Options: WandOptions,
   down(ctx, event, p) {
     const x = Math.floor(p.x);

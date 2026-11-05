@@ -22,6 +22,7 @@ import { composite } from "./model/layers.js";
 import { antsPath, combine, countOf, rectOf, shift } from "./model/mask.js";
 import type { How } from "./model/mask.js";
 import type { Frame, Pixels } from "./model/types.js";
+import { w } from "../../../lib/i18n.js";
 
 export { antsPath, combine, countOf, rectOf, shift };
 export type { How };
@@ -33,9 +34,9 @@ export type Picked = { selection: Uint8Array; count: number; outline: string | n
 
 // The rules, as the selection section's pills offer them.
 export const MODES = [
-  { value: "band", label: "band", title: "the sprite's edge: opaque pixels this many steps from see-through" },
-  { value: "mismatch", label: "mismatch", title: "edge pixels unlike the pixel further in: a fringe or halo the key left" },
-  { value: "outside", label: "outside", title: "see-through pixels around the sprite, to draw an outline in" },
+  { value: "band", label: w("band"), title: w("the sprite's edge: opaque pixels this many steps from see-through") },
+  { value: "mismatch", label: w("mismatch"), title: w("edge pixels unlike the pixel further in: a fringe or halo the key left") },
+  { value: "outside", label: w("outside"), title: w("see-through pixels around the sprite, to draw an outline in") },
 ];
 
 // The frame's pixels as they show, RGBA.

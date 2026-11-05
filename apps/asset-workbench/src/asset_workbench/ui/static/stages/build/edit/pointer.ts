@@ -14,6 +14,7 @@ import type { Toaster } from "../../../ui/banner.js";
 import type { EditStore } from "./store.js";
 import type { Live } from "./live.js";
 import type { Frame, Point, Rect } from "./model/types.js";
+import { t } from "../../../lib/i18n.js";
 
 // A right press on the frame that has not moved yet: where it was, the frame pixel, the tool.
 export type RightPress = { x: number; y: number; p: Point | null; tool: Tool; event: PointerEvent };
@@ -152,7 +153,7 @@ function takeSample(env: PointerEnv, event: PointerEvent, p: Point | null): void
     env.sample(null);
   } else if (at) {
     event.stopPropagation();
-    env.showBanner.error("that pixel is see-through; click one with a colour, or esc");
+    env.showBanner.error(t("that pixel is see-through; click one with a colour, or esc"));
   } else {
     sampler.cancel();
     env.sample(null);

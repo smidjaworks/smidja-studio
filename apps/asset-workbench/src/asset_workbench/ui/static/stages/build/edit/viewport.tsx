@@ -21,6 +21,7 @@ import type { Editor } from "./editor.js";
 import type { Turn } from "./turn_preview.js";
 import type { Tool } from "./tools/index.js";
 import type { Frame } from "./model/types.js";
+import { t, tw } from "../../../lib/i18n.js";
 
 // From this zoom a pixel is big enough for the grid between pixels to be worth drawing.
 const GRID_ZOOM = 8;
@@ -35,8 +36,8 @@ function SizeToggle({ editor: e }: EditorProps): JSX.Element | null {
   // Inside the viewport, whose pointerdown would start a stroke and capture the click.
   return (
     <div class="hud bottom-centre" onPointerDown={stop}>
-      <Segmented className="size-toggle" label="show the frame at" value={e.sizeView} onChange={e.setSizeView}
-        options={[["saved", "saved size"], ["source", "source"]]} />
+      <Segmented className="size-toggle" label={t("show the frame at")} value={e.sizeView} onChange={e.setSizeView}
+        options={[["saved", t("saved size")], ["source", t("source")]]} />
     </div>
   );
 }
@@ -82,10 +83,10 @@ function ZoomHud({ editor: e }: EditorProps): JSX.Element {
   return (
     <ZoomBox className="hud bottom-right" zoom={e.zoom} onZoom={view.zoomBy} keys onPointerDown={stop}>
       <span class="vsep"></span>
-      <button type="button" class="fit" title="real size (1)" onClick={() => view.actualSize(frame)}>1:1</button>
-      <button type="button" class="fit" title="fit (0)" onClick={() => view.fit(frame)}>fit</button>
+      <button type="button" class="fit" title={t("real size (1)")} onClick={() => view.actualSize(frame)}>1:1</button>
+      <button type="button" class="fit" title={t("fit (0)")} onClick={() => view.fit(frame)}>{t("fit")}</button>
       <span class="vsep"></span>
-      <button type="button" class={"gridtoggle" + (settings.pixelGrid ? " on" : "")} title="pixel grid, from 8× (#)" aria-pressed={settings.pixelGrid}
+      <button type="button" class={"gridtoggle" + (settings.pixelGrid ? " on" : "")} title={t("pixel grid, from 8× (#)")} aria-pressed={settings.pixelGrid}
         onClick={() => setSettings({ pixelGrid: !settings.pixelGrid })}><IconGrid size="sm" /></button>
     </ZoomBox>
   );
@@ -112,8 +113,8 @@ function EditViewport({ editor: e, tool, turn }: ViewportProps): JSX.Element {
           onAgain={() => e.setLoop(null)} onAccept={work.placing.acceptLoop} />}
       <HudChips editor={e} current={tool.id} />
       <ZoomHud editor={e} />
-      <div class="hud bottom-left hud-hint">{tool.hint}{isSelected && !/ctrl\+d/.test(tool.hint) ? " · inside the selection · ctrl+d deselects" : ""}</div>
-      {!frame && <Loading inline className="hud centre">reading the frame…</Loading>}
+      <div class="hud bottom-left hud-hint">{tw(tool.hint)}{isSelected && !/ctrl\+d/.test(tool.hint) ? " · " + t("inside the selection · ctrl+d deselects") : ""}</div>
+      {!frame && <Loading inline className="hud centre">{t("reading the frame…")}</Loading>}
       <SizeToggle editor={e} />
     </div>
   );

@@ -12,6 +12,7 @@ import type { EditMenu } from "./menus.js";
 import type { MenuAsk } from "./frame_menus.js";
 import type { Editor } from "./editor.js";
 import type { Frame } from "./model/types.js";
+import { t } from "../../../lib/i18n.js";
 
 type EditorProps = { editor: Editor };
 
@@ -19,7 +20,7 @@ type EditorProps = { editor: Editor };
 function layerMenuOf(e: Editor, id: string): EditMenu {
   const { store, checked, active, frame, work } = e;
   const slot = slotOf(store.layout, id);
-  if (!slot) return { label: "layer menu", head: null, items: [] };
+  if (!slot) return { label: t("layer menu"), head: null, items: [] };
   const others = [...checked].filter((i) => i !== active);
   const { layering } = work;
   return layerMenu({

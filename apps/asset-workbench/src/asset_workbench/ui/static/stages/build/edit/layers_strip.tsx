@@ -11,6 +11,7 @@ import { IconArrowDown } from "../../../ui/icons.js";
 import { numberOf } from "./inputs.js";
 import type { Layering } from "./layering.js";
 import type { Frame, Layer, Layout, Point } from "./model/types.js";
+import { t } from "../../../lib/i18n.js";
 
 // The strip's actions: the layering's, the eye's alt+click and a row's menu.
 export type LayerActs = Layering & { onSolo: (id: string) => void; onMenu: (id: string, at: Point) => void };
@@ -72,7 +73,7 @@ function rowsOf({ layout, frame, acts, stamp }: Pick<LayersStripProps, "layout" 
       thumb: layer && frame && <LayerThumb frame={frame} layer={layer} stamp={stamp} />,
       visible: slot.visible,
       on: slot.id === layout.active,
-      title: `paint on ${slot.name}`,
+      title: t("paint on {name}", { name: slot.name }),
     };
   }).reverse();
   rows.push({
@@ -81,7 +82,7 @@ function rowsOf({ layout, frame, acts, stamp }: Pick<LayersStripProps, "layout" 
     kind: `${frame && frame.sourceOp ? "background removed" : "original"} · read-only`,
     thumb: frame && <LayerThumb frame={frame} source stamp={stamp} />,
     fixed: true,
-    fixedTitle: "the source is changed by remove background or reset",
+    fixedTitle: t("the source is changed by remove background or reset"),
     className: "source",
   });
   return rows;
@@ -98,16 +99,16 @@ export function LayersStrip({ layout, frame, solo, acts, stamp, open, onOpen, na
   const bottomFirst = (at: number) => count - 1 - at;
   const opacity = active && {
     value: Math.round(active.opacity * 100),
-    title: `how opaque ${active.name} is, in every frame`,
+    title: t("how opaque {name} is, in every frame", { name: active.name }),
     onInput: (e: Event) => acts.fade(active.id, numberOf(e) / 100),
   };
   const buttons = <>
-    <button type="button" class="btn tonal small" onClick={() => acts.add("mask")}>+ mask</button>
+    <button type="button" class="btn tonal small" onClick={() => acts.add("mask")}>{t("+ mask")}</button>
     <button type="button" class="btn tonal small" disabled={!active || !acts.canMerge(active.id)}
-      title="lay this layer onto the one under it (ctrl+E)" onClick={() => active && acts.mergeDown(active.id)}>merge <IconArrowDown size="sm" /></button>
+      title={t("lay this layer onto the one under it (ctrl+E)")} onClick={() => active && acts.mergeDown(active.id)}>merge <IconArrowDown size="sm" /></button>
   </>;
   return <Strip rows={rowsOf({ layout, frame, acts, stamp })} solo={solo} open={open} onOpen={onOpen} nameAsk={nameAsk}
-    addLabel="new paint layer" addTitle="new paint layer (shift+N)" onAdd={() => acts.add("pixels")}
+    addLabel={t("new paint layer")} addTitle={t("new paint layer (shift+N)")} onAdd={() => acts.add("pixels")}
     onPick={acts.choose} onRename={acts.rename} onToggle={acts.toggle} onSolo={acts.onSolo}
     onMove={(from: number, to: number) => acts.move(bottomFirst(from), bottomFirst(Math.min(to, count - 1)))}
     onMenu={acts.onMenu} onMore={acts.onMenu} opacity={opacity} buttons={buttons} />;

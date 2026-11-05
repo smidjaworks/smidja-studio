@@ -14,6 +14,7 @@ import { Body, Cap, Range } from "./panel_parts.js";
 import type { Scope } from "./panel_parts.js";
 import type { OnSample } from "./tools/index.js";
 import type { SelectionAct } from "./selecting.js";
+import { t, tw } from "../../../lib/i18n.js";
 
 type ActButtonProps = { kind: SelectionAct; label: string; keyName: string; title: string; isDanger?: boolean; isNone: boolean; onAct: (kind: SelectionAct) => void };
 
@@ -32,16 +33,16 @@ type SelectionActsProps = { shade: number; isNone: boolean; hasFrame: boolean; o
 function SelectionActs({ shade, isNone, hasFrame, onAct, onInvert, onNone }: SelectionActsProps): JSX.Element {
   const act = { isNone, onAct };
   return (
-    <div class="selection-acts" role="group" aria-label="on the selection">
-      <ActButton kind="erase" label="erase" keyName="Del" title="clear the selected pixels (Del)" isDanger {...act} />
-      <ActButton kind="fill" label="fill" keyName="" title="paint the selected pixels the colour, whole" {...act} />
-      <ActButton kind="recolour" label="recolour" keyName="" title="the colour's hue on the selected pixels, their lightness kept" {...act} />
-      <ActButton kind="darker" label="darker" keyName="" title={`${shade}% of the way to black`} {...act} />
-      <ActButton kind="lighter" label="lighter" keyName="" title={`${shade}% of the way to white`} {...act} />
-      <button type="button" class="btn tonal small sel-act" disabled={!hasFrame} title="select what is not selected (ctrl+shift+i)"
-        onClick={onInvert}><kbd class="sel-key">^⇧I</kbd><span>invert</span></button>
-      <button type="button" class="btn tonal small sel-act" disabled={isNone} title="drop the selection (ctrl+d, esc)"
-        onClick={onNone}><kbd class="sel-key">Esc</kbd><span>none</span></button>
+    <div class="selection-acts" role="group" aria-label={t("on the selection")}>
+      <ActButton kind="erase" label={t("erase")} keyName="Del" title={t("clear the selected pixels (Del)")} isDanger {...act} />
+      <ActButton kind="fill" label={t("fill")} keyName="" title={t("paint the selected pixels the colour, whole")} {...act} />
+      <ActButton kind="recolour" label={t("recolour")} keyName="" title={t("the colour's hue on the selected pixels, their lightness kept")} {...act} />
+      <ActButton kind="darker" label={t("darker")} keyName="" title={t("{n}% of the way to black", { n: shade })} {...act} />
+      <ActButton kind="lighter" label={t("lighter")} keyName="" title={t("{n}% of the way to white", { n: shade })} {...act} />
+      <button type="button" class="btn tonal small sel-act" disabled={!hasFrame} title={t("select what is not selected (ctrl+shift+i)")}
+        onClick={onInvert}><kbd class="sel-key">^⇧I</kbd><span>{t("invert")}</span></button>
+      <button type="button" class="btn tonal small sel-act" disabled={isNone} title={t("drop the selection (ctrl+d, esc)")}
+        onClick={onNone}><kbd class="sel-key">Esc</kbd><span>{t("none")}</span></button>
     </div>
   );
 }
@@ -52,11 +53,11 @@ type KeepOutlineProps = { select: SelectRule; outline: string | null; setSelect:
 function KeepOutline({ select, outline, setSelect }: KeepOutlineProps): JSX.Element {
   return (
     <div class="selection-keep">
-      <Check label="keep outline colour" checked={select.keepOutline}
-        title="never take the edge's commonest colour: a drawn outline is always unlike the fill"
+      <Check label={t("keep outline colour")} checked={select.keepOutline}
+        title={t("never take the edge's commonest colour: a drawn outline is always unlike the fill")}
         onChange={(e) => setSelect({ keepOutline: checkedOf(e) })} />
       {select.keepOutline && outline &&
-        <span class="panel-meta" title="the colour kept out"><i class="selection-swatch" style={`background:${outline}`}></i>{outline}</span>}
+        <span class="panel-meta" title={t("the colour kept out")}><i class="selection-swatch" style={`background:${outline}`}></i>{outline}</span>}
     </div>
   );
 }
@@ -77,27 +78,27 @@ export function SelectionTab({
     <Body scope={scope} className="selection-section">
       <div class="tab-count">
         <b class="tab-big">{count ? `${count} px` : "none"}</b>
-        <span class="panel-hint">{count ? `selected on frame ${active + 1} · ants on the picture` : "nothing selected on this frame"}</span>
+        <span class="panel-hint">{count ? t("selected on frame {n} · ants on the picture", { n: active + 1 }) : t("nothing selected on this frame")}</span>
       </div>
-      <Cap>pick by</Cap>
-      <Segmented className="pills" label="select" value={select.mode} options={MODES} onChange={(mode: string) => setSelect({ mode })} />
-      <Range label="width" unit="px" min="1" max="8" value={select.width} onInput={(width) => setSelect({ width })} />
+      <Cap>{t("pick by")}</Cap>
+      <Segmented className="pills" label={t("select")} value={select.mode} options={MODES.map((mode) => ({ ...mode, label: tw(mode.label), title: tw(mode.title) }))} onChange={(mode: string) => setSelect({ mode })} />
+      <Range label={t("width")} unit="px" min="1" max="8" value={select.width} onInput={(width) => setSelect({ width })} />
       {isMismatch &&
-        <Range label="tolerance" title="how unlike the pixel further in an edge pixel must be (a Lab distance)"
+        <Range label={t("tolerance")} title={t("how unlike the pixel further in an edge pixel must be (a Lab distance)")}
           min="1" max="100" value={select.tolerance} onInput={(tolerance) => setSelect({ tolerance })} />}
-      <Pills label="combine" value={how} options={HOWS} onPick={setHow} />
-      <button class="btn filled small" disabled={!hasFrame} title="shift adds to the selection, alt takes from it"
-        onClick={onSelect}>select on {target}</button>
+      <Pills label={t("combine")} value={how} options={HOWS} onPick={setHow} />
+      <button class="btn filled small" disabled={!hasFrame} title={t("shift adds to the selection, alt takes from it")}
+        onClick={onSelect}>{t("select on {target}", { target })}</button>
       {isMismatch && <KeepOutline select={select} outline={outline} setSelect={setSelect} />}
-      <Cap>do to it</Cap>
+      <Cap>{t("do to it")}</Cap>
       <SelectionActs shade={select.shade} isNone={!count} hasFrame={hasFrame} onAct={onAct} onInvert={onInvert} onNone={onNone} />
       <div class="knob-row pill-row">
-        <span class="row-label">colour</span>
-        <ColorBox label="fill and recolour colour" value={colour} palette={palette} onSample={sample} onInput={(e) => setColour(e.currentTarget.value)} />
+        <span class="row-label">{t("colour")}</span>
+        <ColorBox label={t("fill and recolour colour")} value={colour} palette={palette} onSample={sample} onInput={(e) => setColour(e.currentTarget.value)} />
       </div>
-      <Range label="step" unit="%" title="how far darker and lighter go toward black or white" min="5" max="60"
+      <Range label={t("step")} unit="%" title={t("how far darker and lighter go toward black or white")} min="5" max="60"
         value={select.shade} onInput={(shade) => setSelect({ shade })} />
-      <p class="panel-hint tab-foot">tools paint inside it · each action is one undo step; making or dropping it is not</p>
+      <p class="panel-hint tab-foot">{t("tools paint inside it · each action is one undo step; making or dropping it is not")}</p>
     </Body>
   );
 }

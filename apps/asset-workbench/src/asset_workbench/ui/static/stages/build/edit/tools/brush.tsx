@@ -11,6 +11,7 @@ import { checkedOf, numberOf } from "../inputs.js";
 import type { Session } from "../model/session.js";
 import type { Point } from "../model/types.js";
 import type { Tool, ToolCtx, ToolOptionsProps } from "./types.js";
+import { t, tw, w } from "../../../../lib/i18n.js";
 
 type Stroke = { last: Point | null; session: Session };
 
@@ -29,9 +30,9 @@ function stampTo(ctx: ToolCtx, stroke: Stroke, p: Point, pressure: number): void
   const dist = Math.hypot(cx - from.x, cy - from.y);
   const steps = stroke.last ? Math.max(1, Math.ceil(dist / Math.max(0.5, radius / 2))) : 0;
   for (let k = 0; k <= steps; k++) {
-    const t = steps ? k / steps : 1;
-    const x = from.x + (cx - from.x) * t;
-    const y = from.y + (cy - from.y) * t;
+    const along = steps ? k / steps : 1;
+    const x = from.x + (cx - from.x) * along;
+    const y = from.y + (cy - from.y) * along;
     for (const target of stroke.session.targets) {
       stroke.session.touched(target, stamp(target.frame, x, y, radius, hardness, strength, target.apply!)); // set as the stroke began
     }
@@ -50,7 +51,7 @@ function BrushOptions({ tool, settings, setSettings, palette, sample }: ToolOpti
         onInput={(e: Event) => setSettings({ opacity: numberOf(e) })} />
       {tool.action === "paint" && <Swatch settings={settings} setSettings={setSettings} palette={palette} sample={sample} />}
       <span class="vsep"></span>
-      <Check label="pen pressure" checked={settings.pressure}
+      <Check label={t("pen pressure")} checked={settings.pressure}
         onChange={(e) => setSettings({ pressure: checkedOf(e) })} />
     </>
   );
@@ -79,26 +80,26 @@ function brush({ action, stroke: strokeLabel, ...rest }: BrushSpec): Tool {
       return {
         coalesced: true,
         move: (sample) => stampTo(ctx, stroke, ctx.view.pixelAt(sample), pressureOf(ctx, sample)),
-        end: () => ctx.doc.commit(session, strokeLabel),
+        end: () => ctx.doc.commit(session, tw(strokeLabel)),
       };
     },
   };
 }
 
 export const restore = brush({
-  id: "restore", label: "restore brush", Icon: IconBrush, sep: true,
-  hint: "paint to bring back the original pixels · [ ] resize",
-  action: "restore", stroke: "restore brush",
+  id: "restore", label: w("restore brush"), Icon: IconBrush, sep: true,
+  hint: w("paint to bring back the original pixels · [ ] resize"),
+  action: "restore", stroke: w("restore brush"),
 });
 
 export const eraser = brush({
-  id: "eraser", label: "eraser", Icon: IconEraser, alt: "restore",
-  hint: "paint to erase · [ ] resize · alt restores",
-  action: "erase", stroke: "eraser stroke",
+  id: "eraser", label: w("eraser"), Icon: IconEraser, alt: "restore",
+  hint: w("paint to erase · [ ] resize · alt restores"),
+  action: "erase", stroke: w("eraser stroke"),
 });
 
 export const colour = brush({
-  id: "colour", label: "colour brush", Icon: IconPalette, alt: "picker",
-  hint: "paint a colour · [ ] resize · alt picks a colour",
-  action: "paint", stroke: "colour brush",
+  id: "colour", label: w("colour brush"), Icon: IconPalette, alt: "picker",
+  hint: w("paint a colour · [ ] resize · alt picks a colour"),
+  action: "paint", stroke: w("colour brush"),
 });

@@ -4,12 +4,12 @@
 
 import { useEffect, useRef, useState } from "../../../vendor/hooks.module.js";
 import { routes } from "./routes.js";
-import { plural } from "../../../lib/format.js";
 import { thumbOf } from "./pixels.js";
 import { dirtyWork, ensureLoaded, restoreFrame, storeFor } from "./store.js";
 import type { EditStore } from "./store.js";
 import { conform, takeLayout } from "./model/layout.js";
 import type { Toaster } from "../../../ui/banner.js";
+import { tn } from "../../../lib/i18n.js";
 
 // The hand work kept on the server, as the panel's foot says it.
 export type KeepState = { state: "kept" | "keeping" | "failed"; at?: string | null; error?: string } | null;
@@ -48,7 +48,8 @@ async function layOver(store: EditStore, folder: string, found: Answer<"getEditW
 function tellKept(env: KeptWorkEnv, found: Answer<"getEditWork">, setKeep: StateSetter<KeepState>): void {
   const { store, showBanner, setSaved } = env;
   if (found.set_aside.length) {
-    showBanner.error(`kept work on ${plural(found.set_aside.length, "frame")} not put back: the frame changed since (${found.set_aside.join(", ")})`);
+    showBanner.error(tn(found.set_aside.length, "kept work on {n} frame not put back: the frame changed since ({frames})",
+      "kept work on {n} frames not put back: the frame changed since ({frames})", { frames: found.set_aside.join(", ") }));
   }
   if (found.at) {
     store.keptAt = found.at;
