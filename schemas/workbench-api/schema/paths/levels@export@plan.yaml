@@ -1,9 +1,9 @@
 post:
   tags:
   - Levels
-  summary: Plan a level's export to Godot
+  summary: Plan a level's export into a game
   description: >-
-    What writing the level into the Godot game would do to each file, and what is held back (a
+    What writing the level into the game would do to each file, and what is held back (a
     sprite whose slot is not approved, has no sheet or is gone; a layer with no picture). Writes
     nothing. A folder that is not the engine's project (for Godot, without project.godot) is refused,
     as is an engine whose adapter writes no levels.

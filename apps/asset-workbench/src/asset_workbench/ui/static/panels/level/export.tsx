@@ -56,7 +56,7 @@ export const engineLabel = (engine: Engine): string => WORDS[engine].label;
 // The folder a level is exported to: its own, else the one the catalog's game export last used.
 export const exportFolder = (level: Level): string => level.export.folder || pref<{ folder?: string } | null>("export.game", null)?.folder || "";
 
-// The engines a level can be written for, in the server's order; Godot alone until they are read.
+// The engines a level can be written for, in the server's order; Godot alone until the list is read.
 function useEngineChoices(): Choice[] {
   const [choices, setChoices] = useState<Choice[]>([["godot", "Godot"]]);
   useEffect(() => {

@@ -1,12 +1,13 @@
 post:
   tags:
   - Levels
-  summary: Export a level to Godot
+  summary: Export a level into a game
   description: >-
-    Writes the level's scene, its backgrounds, tilesets and the approved sprites' sheets under
-    levels/<level>/ in the game, keeps a ledger of what it wrote, and remembers the folder on the
-    level. A file changed in Godot since the workbench wrote it stops the write (conflicts ask), is
-    left (keep) or is written over (replace).
+    Writes the level as its engine reads it (a Godot scene, a Tiled map or the level's JSON), with
+    its backgrounds, tilesets and the approved sprites' sheets, under levels/<level>/ in the game,
+    keeps a ledger of what it wrote, and remembers the folder and the engine on the level. A file
+    changed since the workbench wrote it stops the write (conflicts ask), is left (keep) or is
+    written over (replace).
   operationId: exportLevel
   requestBody:
     required: true
