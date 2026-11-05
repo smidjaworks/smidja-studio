@@ -9,6 +9,7 @@ import { tileInRow } from "./gridnav.js";
 import { useKeys } from "./keys.js";
 import { actionOf, chordOf, type KeyAction } from "./keymap.js";
 import { clamp } from "./format.js";
+import { w } from "./i18n.js";
 
 type CursorAt = number | null;
 type CursorUpdate = CursorAt | ((at: CursorAt) => CursorAt);
@@ -34,9 +35,9 @@ export type GridCursor = {
 // A grid's keymap scope (lib/keymap.js): the cursor's own arrows and Escape, fixed, around the
 // grid's actions. `gridActions({ keep: { keys: ["k"], label: "keep" } })`.
 export const gridActions = (own: Record<string, KeyAction>): Record<string, KeyAction> => ({
-  move: { keys: ["arrowleft", "arrowright", "arrowup", "arrowdown"], label: "move", fixed: true },
+  move: { keys: ["arrowleft", "arrowright", "arrowup", "arrowdown"], label: w("move"), fixed: true },
   ...own,
-  clear: { keys: ["escape"], label: "clear selection", fixed: true },
+  clear: { keys: ["escape"], label: w("clear selection"), fixed: true },
 });
 
 const SIDEWAYS: Record<string, number> = { ArrowLeft: -1, ArrowRight: 1 };

@@ -20,15 +20,16 @@ import { Dialog, DialogHeader } from "../ui/dialog.js";
 import { clamp } from "../lib/format.js";
 import { indexById } from "../lib/collections.js";
 import { StarButton } from "../shared/star_button.js";
+import { t, tc, tn, tw, w } from "../lib/i18n.js";
 
 // The compare view's keys (lib/keymap.ts): the columns' first, the flicker's pause, and Escape.
 defineKeys("compare", {
-  focus: { keys: ["arrowleft", "arrowright"], label: "focus a column", fixed: true },
-  keep: { keys: ["k"], label: "keep" },
-  star: { keys: ["s"], label: "star" },
-  drop: { keys: ["x"], label: "drop it from the comparison" },
-  pause: { keys: ["space"], label: "pause the flicker" },
-  close: { keys: ["escape"], label: "back to assets, selection kept", fixed: true },
+  focus: { keys: ["arrowleft", "arrowright"], label: w("focus a column"), fixed: true },
+  keep: { keys: ["k"], label: w("keep") },
+  star: { keys: ["s"], label: w("star") },
+  drop: { keys: ["x"], label: w("drop it from the comparison") },
+  pause: { keys: ["space"], label: w("pause the flicker") },
+  close: { keys: ["escape"], label: w("back to assets, selection kept"), fixed: true },
 });
 
 const COMPARE_MIN = 2;
@@ -58,7 +59,7 @@ function Prompt({ item, items }: { item: CompareItem; items: ReadonlyArray<Compa
 
 function KeepButton({ isKept, onClick, label }: { isKept: boolean; onClick: () => void; label?: string }): JSX.Element {
   return <button type="button" class={"btn small " + (isKept ? "tonal on" : "filled")} aria-pressed={isKept}
-    onClick={onClick}>{isKept ? <><IconCheck size="sm" /> kept</> : label || "keep"}</button>;
+    onClick={onClick}>{isKept ? <><IconCheck size="sm" /> {t("kept")}</> : label || t("keep")}</button>;
 }
 
 const srcOf = (item: CompareItem): string => item.src || api.generate.imageUrl(item.id);
@@ -71,15 +72,15 @@ type ColumnsProps = {
 function Columns({ items, focus, onFocus, kept, onKeep, onStar, onDrop }: ColumnsProps): JSX.Element {
   return <div class="cmp-cols" style={`grid-template-columns: repeat(${items.length}, minmax(0, 1fr))`}>
     {items.map((item, i) => <section key={item.id} class={"cmp-col" + (i === focus ? " focus" : "")}
-      aria-label={`render ${i + 1}, seed ${item.seed}`} onClick={() => onFocus(i)}>
+      aria-label={t("render {n}, seed {seed}", { n: i + 1, seed: item.seed })} onClick={() => onFocus(i)}>
       <div class="cmp-media"><Media item={item} src={srcOf(item)} className="cmp-img" /></div>
       <Prompt item={item} items={items} />
       <div class="cmp-actions">
-        <span class="mono hint">seed {item.seed}</span>
+        <span class="mono hint">{t("seed {seed}", { seed: item.seed })}</span>
         <span class="grow"></span>
-        <StarButton inline on={!!item.starred} label={"render " + (i + 1)} onClick={() => onStar(item)} />
+        <StarButton inline on={!!item.starred} label={tc("compare", "render {n}", { n: i + 1 })} onClick={() => onStar(item)} />
         {items.length > COMPARE_MIN && <button type="button" class="btn text small"
-          onClick={(event) => { event.stopPropagation(); onDrop(item); }}>remove</button>}
+          onClick={(event) => { event.stopPropagation(); onDrop(item); }}>{t("remove")}</button>}
         <KeepButton isKept={kept.has(item.id)} onClick={() => onKeep(item, !kept.has(item.id))} />
       </div>
     </section>)}
@@ -87,10 +88,11 @@ function Columns({ items, focus, onFocus, kept, onKeep, onStar, onDrop }: Column
 }
 
 type View = "slider" | "flicker" | "difference";
-const VIEWS: Array<[View, string]> = [
-  ["slider", "drag the line: A on the left, B on the right"],
-  ["flicker", "A and B swap twice a second; space pauses"],
-  ["difference", "where A and B differ is lit, the rest is dark"],
+// Each view: its id, its name and what it shows.
+const VIEWS: Array<[View, string, string]> = [
+  ["slider", w("slider"), w("drag the line: A on the left, B on the right")],
+  ["flicker", w("flicker"), w("A and B swap twice a second; space pauses")],
+  ["difference", w("difference"), w("where A and B differ is lit, the rest is dark")],
 ];
 
 // The overlay's view, the slider's split, which render is B, and the flicker (space pauses it).
@@ -135,8 +137,8 @@ function Stack({ overlay }: { overlay: Overlaid }): JSX.Element {
       <div class="cmp-split" style={`left: ${split}%`}></div></>}
     {view === "flicker" && isBShown && <img class="cmp-layer" src={srcOf(other)} alt={"B: " + (other.prompt || "")} />}
     {view === "difference" && <img class="cmp-layer diff" src={srcOf(other)} alt={"B: " + (other.prompt || "")} />}
-    <span class="cmp-tag a">A · seed {a.seed}</span>
-    <span class="cmp-tag b">{view === "flicker" ? (isBShown ? "B" : "A") + " showing" : `B · seed ${other.seed}`}</span>
+    <span class="cmp-tag a">{t("A · seed {seed}", { seed: a.seed })}</span>
+    <span class="cmp-tag b">{view === "flicker" ? t("{side} showing", { side: isBShown ? "B" : "A" }) : t("B · seed {seed}", { seed: other.seed })}</span>
   </div>;
 }
 
@@ -148,20 +150,20 @@ function Overlay({ items, kept, onKeep }: OverlayProps): JSX.Element {
   return <div class="cmp-overlay">
     <Stack overlay={overlay} />
     <div class="cmp-side">
-      <Segmented label="overlay view" value={view} onChange={overlay.setView} options={VIEWS.map(([id]) => [id, id])} />
-      <p class="hint">{VIEWS.find(([id]) => id === view)?.[1]}{view === "flicker" && overlay.isPaused ? " (paused)" : ""}</p>
-      {view === "slider" && <label class="cmp-range">split
-        <input type="range" min="0" max="100" value={split} aria-label="split between A and B"
+      <Segmented label={t("overlay view")} value={view} onChange={overlay.setView} options={VIEWS.map(([id, name]) => [id, tw(name)])} />
+      <p class="hint">{tw(VIEWS.find(([id]) => id === view)?.[2] ?? "")}{view === "flicker" && overlay.isPaused ? " " + t("(paused)") : ""}</p>
+      {view === "slider" && <label class="cmp-range">{tc("compare", "split")}
+        <input type="range" min="0" max="100" value={split} aria-label={t("split between A and B")}
           onInput={(event) => overlay.setSplit(Number(event.currentTarget.value))} /></label>}
       {([["A", a], ["B", other]] as const).map(([name, item]) => <div class="cmp-card" key={name}>
-        <b>{name}</b> <span class="mono hint">seed {item.seed}</span>
+        <b>{name}</b> <span class="mono hint">{t("seed {seed}", { seed: item.seed })}</span>
         <Prompt item={item} items={[a, other]} />
       </div>)}
       <div class="cmp-actions">
-        <KeepButton isKept={kept.has(a.id)} label="keep A" onClick={() => onKeep(a, !kept.has(a.id))} />
-        <KeepButton isKept={kept.has(other.id)} label="keep B" onClick={() => onKeep(other, !kept.has(other.id))} />
+        <KeepButton isKept={kept.has(a.id)} label={t("keep A")} onClick={() => onKeep(a, !kept.has(a.id))} />
+        <KeepButton isKept={kept.has(other.id)} label={t("keep B")} onClick={() => onKeep(other, !kept.has(other.id))} />
         <span class="grow"></span>
-        {items.length > 2 && <button type="button" class="btn tonal small" onClick={overlay.nextB}>next B</button>}
+        {items.length > 2 && <button type="button" class="btn tonal small" onClick={overlay.nextB}>{t("next B")}</button>}
       </div>
     </div>
   </div>;
@@ -205,11 +207,12 @@ function useCompare({ items: initial, kept, onKeep, onStar }: CompareViewProps) 
 export function CompareView(props: CompareViewProps): JSX.Element {
   const { kept, onKeep, onStar, onClose } = props;
   const { items, isPictures, mode, setMode, focus, setFocus, drop, handleKey } = useCompare(props);
-  return <Dialog label={`compare ${items.length} renders`} scrimClass="cmp-scrim" className="cmp-shell" onClose={onClose} onKey={handleKey}>
-    <DialogHeader title={`compare ${items.length} renders`} onClose={onClose}>
+  const title = tn(items.length, "compare {n} render", "compare {n} renders");
+  return <Dialog label={title} scrimClass="cmp-scrim" className="cmp-shell" onClose={onClose} onKey={handleKey}>
+    <DialogHeader title={title} onClose={onClose}>
       <span class="grow"></span>
-      <Segmented label="compare as" value={mode} onChange={setMode} options={[["columns", "side by side"],
-        { value: "overlay", label: "overlaid", disabled: !isPictures, title: !isPictures ? "only pictures can be laid over each other" : "" }]} />
+      <Segmented label={t("compare as")} value={mode} onChange={setMode} options={[["columns", t("side by side")],
+        { value: "overlay", label: t("overlaid"), disabled: !isPictures, title: !isPictures ? t("only pictures can be laid over each other") : "" }]} />
     </DialogHeader>
     {mode === "columns"
       ? <Columns items={items} focus={focus} onFocus={setFocus} kept={kept} onKeep={onKeep} onStar={onStar} onDrop={drop} />

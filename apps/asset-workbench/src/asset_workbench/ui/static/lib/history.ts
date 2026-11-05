@@ -5,6 +5,7 @@
 
 import { useEffect, useRef } from "../vendor/hooks.module.js";
 import { useKeymap } from "./keymap.js";
+import { w } from "./i18n.js";
 
 export type History<S> = {
   record(before: S, key?: string | null): void;
@@ -83,8 +84,8 @@ export function useHistory<S = any>(resetKey: unknown, options?: HistoryOptions)
 
 // The undo and redo actions a stage's keymap scope declares (keymap.js), and their keys.
 export const UNDO_ACTIONS = {
-  undo: { keys: ["ctrl+z"], label: "undo" },
-  redo: { keys: ["ctrl+shift+z", "ctrl+y"], label: "redo", hint: false },
+  undo: { keys: ["ctrl+z"], label: w("undo") },
+  redo: { keys: ["ctrl+shift+z", "ctrl+y"], label: w("redo"), hint: false },
 };
 
 // Ctrl+Z steps back, Ctrl+Shift+Z or Ctrl+Y forward, anywhere on the page but in a field, whose

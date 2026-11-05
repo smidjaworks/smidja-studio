@@ -8,7 +8,6 @@
 
 /** @type {Record<string, import("../../i18n.js").Words>} */
 export default {
-  "refine|kept": "ponecháno",
   "1 · render": "1 · render",
   "2 of 2 · ask": "2 ze 2 · zeptat se",
   "2 · describe": "2 · popis",

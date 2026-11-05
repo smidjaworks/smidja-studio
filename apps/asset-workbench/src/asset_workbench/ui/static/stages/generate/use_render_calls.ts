@@ -81,7 +81,7 @@ export function useRenderCalls(parts: Omit<BodyParts, "pipeline"> & { pipeline: 
   // outcome into the last run: successes join it, a second failure keeps its tile with the new error.
   const retry = (picked: ReadonlyArray<RetryItem>) => {
     setBusy((n) => n + 1);
-    track("rendering", null, { stage: "generate", render: { kind: "retry", body: retryBody(whole, picked) } })
+    track(t("rendering"), null, { stage: "generate", render: { kind: "retry", body: retryBody(whole, picked) } })
       .then(() => onChanged && onChanged()).catch(fail).finally(done);
   };
   // The body is fixed now; the page's view of "this run" is cleared only when the render starts,

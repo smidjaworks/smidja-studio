@@ -8,7 +8,7 @@
 export default {
   // ---- the rail's places (lib/nav.json) and the steps ------------------------
   "make": "výroba",
-  "kept": "uloženo",
+  "kept": "ponecháno",
   "plan": "plán",
   "board": "nástěnka",
   "the game's ideas: pictures, notes and colours, and what each became": "nápady hry: obrázky, poznámky a barvy, a co z nich vzniklo",
@@ -90,7 +90,6 @@ export default {
   "its folder and the footage it reads": "její složka a záběry, které čte",
   "close": "zavřít",
   "open a project": "otevřít projekt",
-  "open": "otevřít",
   "open a folder…": "otevřít složku…",
   "a folder becomes a project, or opens as one": "ze složky se stane projekt, nebo se jako projekt otevře",
   "start from frames or video…": "začít ze snímků nebo videa…",
@@ -255,7 +254,6 @@ export default {
   "the key for {what}": "klávesa pro {what}",
   "back to {keys}": "zpět na {keys}",
   "fixed": "pevná",
-  "none": "žádná",
   "{keys} is also “{what}” ({scope})": "{keys} je také „{what}“ ({scope})",
   "press keys…": "stiskněte klávesy…",
   "cancels": "ruší",
@@ -304,7 +302,6 @@ export default {
   "detect all": "najít všechny",
   "choose its program…": "vybrat jeho program…",
   "use this program": "použít tento program",
-  "more for {name}": "další pro {name}",
   " (set by hand)": " (nastaveno ručně)",
   "{path} is gone; ": "{path} zmizel; ",
   "still not in the usual places": "pořád není na obvyklých místech",

@@ -4,12 +4,13 @@
 
 import { useEffect, useRef } from "../vendor/hooks.module.js";
 import { defineKeys } from "../lib/keymap.js";
+import { w } from "../lib/i18n.js";
 
 // What every player answers (the `players` scope of lib/keymap.js); a clip's and a track's own
 // keys join it from their files.
 defineKeys("players", {
-  play: { keys: ["space"], label: "play, pause" },
-  loop: { keys: ["l"], label: "loop" },
+  play: { keys: ["space"], label: w("play, pause") },
+  loop: { keys: ["l"], label: w("loop") },
 });
 
 export type KeyHandler = (event: KeyboardEvent, key: string) => boolean;
