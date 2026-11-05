@@ -49,7 +49,10 @@ You help someone plan a video game's story. ... At most $max_steps steps; ...
   both give them).
 - What a tool says back to a model is a prompt too, since the model reads it: the board's chat
   (`board.chat.*`) has its system prompt, the turn with the board (`.turn`, `.with_selection`),
-  and a call refused or not run (`.refused`, `.stopped`, `.limited`).
+  a call refused or not run (`.refused`, `.stopped`, `.limited`), and what a model that
+  cannot be offered tools is told instead: the tools as text and how to write a call
+  (`.written`, with its contract `.written.reply`) and what a written call answered
+  (`.written.answer`).
 - `kind` says what the piece is: `system`, `message` (part of a user message), `question` (what
   a vision model is asked), `contract` (a reply's shape the code parses), `fragment` (words
   added to an image prompt), `rules`, `word`, and for prompt-forge's pieces `method`, `axes`,

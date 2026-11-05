@@ -114,6 +114,7 @@ tools and chat need, and nothing of the app:
 | `Caller`                | who calls: `client`, the `parts` of the workbench it reaches by name, what it `may`          |
 | `Refused` and its kinds | `NoTool`, `NoPart`, `BadArgs` (every `Problem`), each with a `code`, `message`, `params`     |
 | `run_turn`, `Table`     | a model and the tools in turn, to a limit or a stop; `Words` are the host's, a `Watcher` hears the rows |
+| `Written`, `Fallback`   | a model that cannot be offered tools writes its calls as JSON; one model asked, then another once it refuses |
 | `ChatLog`               | a chat's last messages per key over the host's `Store`, a lock per key; `you`, `said`, `history` |
 
 The app's side:
@@ -169,6 +170,25 @@ sequenceDiagram
   L-->>P: the chat as kept
 ```
 
+### A model that cannot be offered tools
+
+A backend or model that refuses tools (prompt-forge's `ToolsRefused`, a 400 that names them) does
+not end the turn. The chat's model is `Fallback(client, Written(client, words), on=llm.no_tools)`:
+the first request is offered the tools, and once that is refused the same model **writes its
+calls** for the rest of the turn.
+
+- What it is told is added to the system prompt (`board.chat.written`): the tools, one JSON object
+  a line (`tool`, `description`, `args` as a JSON Schema), and the reply's shape
+  (`board.chat.written.reply`, a contract): `{"say": "...", "calls": [{"tool": "...", "args": {...}}]}`.
+- The reply is read back as calls (`w1`, `w2`, ... in the turn) and they are made as any call is:
+  checked against the tool's schema, a row each, one batch each, ask first's scratch copy the
+  same. What a tool answered goes back as the next user line (`board.chat.written.answer`),
+  several answers as one. A reply with no such object is the model's words, and the turn ends.
+- The kept message says `written: true`, and the drawer says so under the turn.
+- The limit: a backend that ignores the tools without refusing them never falls back, and its
+  model answers in plain words with nothing called. One refused request is spent each turn;
+  that a model refused is not remembered between turns.
+
 ## Ask first: a turn proposed, then applied
 
 Picked on the canvas (https://claude.ai/artifact/DxaLvjiFaimFh66whLULgq, 4B). A switch in the
@@ -213,8 +233,9 @@ sequenceDiagram
    and the board tools ported from Go (`place.go`, `board/*.go`, `text.go`, `picture.go` with
    Pillow). The Go tests become pytest cases with the same names.
 3. **Model tool calls**: prompt-forge's `Client` gains `complete_tools(messages, tools)`, which
-   answers the text and the tool calls. A backend that does not support tools is refused with a
-   coded error (`llm.no_tools`). What the chat model is told lives in
+   answers the text and the tool calls. A backend that does not support tools raises `ToolsRefused`
+   (`llm.no_tools` where nothing catches it); the chat then has the model write its calls
+   (*A model that cannot be offered tools*). What the chat model is told lives in
    `model_prompts/board/board.chat.*`.
 4. **The loop** (`features/core/board_chat.py`, tested with a fake completer): history and the
    board as text in, at most 12 tool calls per turn, a turn watched through the progress board,

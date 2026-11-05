@@ -1,5 +1,6 @@
 """The board's chat (docs/spec/agent-tools.md): a turn of the model and the tools, its limit, a
-stop, what is kept, one turn at a time, and ask first's proposal, applied or discarded. A scripted
+stop, what is kept, one turn at a time, a model that writes its calls where it cannot be offered
+tools, and ask first's proposal, applied or discarded. A scripted
 model stands in; the board is an in-memory one, and the last tests run a real workbench."""
 
 from __future__ import annotations
@@ -216,6 +217,86 @@ def test_a_model_that_fails_part_way_keeps_what_it_did(tmp_path):
         service.turn(model, live, Talk("1", "add", []), Job(), prompts=render)
     said = service.chats.read("1")["messages"][-1]
     assert said["error"]["code"] == "upstream.llm" and said["calls"][0]["status"] == "done"
+
+
+class NoTools(Exception):
+    """What a model's client raises when it will not be offered tools."""
+
+
+class Writes(Model):
+    """A model that cannot be offered tools: it answers in text, and writes its calls there."""
+
+    def complete_tools(self, messages, tools):
+        raise NoTools
+
+    def complete(self, messages):
+        self.sent.append([dict(m) for m in messages])
+        return self.replies.pop(0) if self.replies else wrote("done.")
+
+
+def wrote(say="", *calls):
+    asked = [{"tool": tool_name, "args": args} for tool_name, args in calls]
+    return json.dumps({"say": say, "calls": asked})
+
+
+def written_turn(service, live, text, *replies):
+    model = Writes(*replies)
+    talk = Talk("1", text, [])
+    kept = service.turn(model, live, talk, Job(), prompts=render, no_tools=(NoTools,))
+    return kept, model
+
+
+def test_a_model_that_cannot_be_offered_tools_writes_its_calls(tmp_path):
+    live = ChatLive(note("a1", "# Fox Girl"))
+    kept, model = written_turn(
+        chat(tmp_path),
+        live,
+        "add a note about her moths",
+        wrote("", ("add_note", {"text": "# Moths", "near": "a1"})),
+        wrote("I added a note about the moths."),
+    )
+    assert things(live) == ["# Fox Girl", "# Moths"]
+    said = kept["messages"][-1]
+    assert said["text"] == "I added a note about the moths." and said["written"] is True
+    assert [(c["tool"], c["status"]) for c in said["calls"]] == [("add_note", "done")]
+    # The tools and how to write a call came with what the model is asked; a new board is not one.
+    system = model.sent[0][0]["content"]
+    assert '{"tool": "add_note"' in system and '{"tool": "new_board"' not in system
+    assert "Answer with one JSON object and nothing else" in system
+    # What the tool answered went back as the next line, in words.
+    told = model.sent[1][-1]
+    assert told["role"] == "user" and told["content"].startswith("add_note answered:")
+
+
+def test_a_model_offered_tools_is_not_said_to_have_written(tmp_path):
+    live = ChatLive(note("a1", "# Fox Girl"))
+    kept, _ = turn(chat(tmp_path), live, "hello", Reply("hello."))
+    assert "written" not in kept["messages"][-1]
+
+
+def test_a_model_that_refuses_tools_fails_the_turn_where_nothing_says_it_may_write(tmp_path):
+    live = ChatLive(note("a1", "# Fox Girl"))
+    service = chat(tmp_path)
+    with pytest.raises(NoTools):
+        service.turn(Writes(), live, Talk("1", "hello", []), Job(), prompts=render)
+
+
+def test_ask_first_proposes_what_a_model_wrote(tmp_path):
+    service = chat(tmp_path)
+    service.ask_first("1", True)
+    live = ChatLive(note("a1", "# Fox Girl"))
+    kept, _ = written_turn(
+        service,
+        live,
+        "add a note about her moths",
+        wrote("", ("add_note", {"text": "# Moths", "near": "a1"})),
+        wrote("proposed."),
+    )
+    assert things(live) == ["# Fox Girl"] and live.batches == []
+    proposal = kept["messages"][-1]["proposal"]
+    assert [c["call"] for c in proposal["changes"]] == ["w1"]
+    service.apply(live, "1", ["w1"])
+    assert things(live) == ["# Fox Girl", "# Moths"]
 
 
 def test_the_chat_so_far_is_sent_back_its_words_only(tmp_path):

@@ -152,8 +152,13 @@ CHAT_SO_FAR = [
 ]
 
 
+WRITTEN_TOOL = '{"tool": "add_note", "description": "Add a note.", "args": {"type": "object"}}'
+
+
 def _chat_cases() -> dict[str, object]:
-    """The board's chat: a turn, a turn with a selection, and what a call that did not run says."""
+    """The board's chat: a turn, a turn with a selection, what a call that did not run says, and
+    what a model that writes its calls is told."""
+    written = board_chat.written_words(render)
     return {
         "board.chat.turn": board_chat.build_messages(
             BOARD_TEXT, CHAT_SO_FAR, "add a note about the moths", "", prompts=render
@@ -165,6 +170,10 @@ def _chat_cases() -> dict[str, object]:
             render("board.chat.refused", why="no thing a9 on board 1 (agent.no_thing)"),
             render("board.chat.stopped"),
             render("board.chat.limited", max_calls=board_chat.MAX_CALLS),
+        ],
+        "board.chat.written": [
+            written.how(WRITTEN_TOOL),
+            written.answered("add_note", '{"id": "c3"}'),
         ],
     }
 

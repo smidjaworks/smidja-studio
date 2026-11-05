@@ -327,7 +327,8 @@ def chat_turn(
     watch: str | None = Depends(progress_id),
 ) -> dict:
     """One turn: the model answers and calls tools until it is done. Each call is a row on the
-    watched job as it is made. The chat as kept comes back; with ask first on, its last message
+    watched job as it is made; a model that cannot be offered tools writes its calls instead. The
+    chat as kept comes back; with ask first on, its last message
     holds the proposal."""
     chat = _chat(studio, board_id)
     completer = llm.completer()
@@ -335,7 +336,13 @@ def chat_turn(
     talk = Talk(board_id, body.text.strip(), body.reads)
     with llm.explaining(), board.job(watch, "talking to the board") as job:
         return chat.turn(
-            completer, live, talk, job, prompts=model_prompts.render, explaining=llm.explaining
+            completer,
+            live,
+            talk,
+            job,
+            prompts=model_prompts.render,
+            explaining=llm.explaining,
+            no_tools=llm.no_tools,
         )
 
 

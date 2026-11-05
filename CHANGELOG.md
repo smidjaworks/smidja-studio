@@ -12,6 +12,11 @@ What changes before 1.0.0 is tagged is folded into it when it is.
 
 ### Changed
 
+- **The board's chat works on a model that cannot call tools.** Where the backend refuses
+  tools, the model is told them as text and writes the calls it wants as JSON, which are
+  made for it like any call (checked, one undo each, proposed under ask first); the turn
+  says its calls were written. Before, such a model ended the chat with "choose a model
+  that can". `libs/workbench-agent` 1.1.0 holds it (`Written`, `Fallback`).
 - **The agent tools and a chat's turn are a library** (`libs/workbench-agent`, 1.0.0,
   `jsonschema` only): the registry that checks a call against its tool's schema, a model's
   turn with the tools (its limit, a stop, a row per call) and the chat kept of it, knowing

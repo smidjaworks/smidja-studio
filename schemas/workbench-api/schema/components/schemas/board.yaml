@@ -394,6 +394,10 @@ BoardChatMessage:
       items: {$ref: '#/BoardChatCall'}
     stopped: {type: boolean, description: The person stopped the turn.}
     limited: {type: boolean, description: The turn reached its 12 calls.}
+    written:
+      type: boolean
+      description: >-
+        The model could not be offered tools, so it wrote its calls as JSON and they were made for it.
     error:
       type: object
       description: The model failed part-way (the one error shape's code, message and params); what it did before is kept.
