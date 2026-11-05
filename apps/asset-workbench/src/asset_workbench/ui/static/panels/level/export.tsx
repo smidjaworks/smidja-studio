@@ -8,7 +8,7 @@
 
 import type { JSX } from "preact";
 import { useEffect, useState } from "../../vendor/hooks.module.js";
-import { bytesText, plural } from "../../lib/format.js";
+import { bytesText } from "../../lib/format.js";
 import { pref } from "../../lib/prefs.js";
 import * as api from "../../lib/api.js";
 import { useAction } from "../../ui/action.js";
@@ -16,9 +16,8 @@ import { Segmented, Switch } from "../../ui/toggles.js";
 import { SelectBox } from "../../ui/select.js";
 import { Dialog, DialogHeader } from "../../ui/dialog.js";
 import { EmptyState, Loading } from "../../ui/empty.js";
-import { conflictChoices } from "../../shared/exportdialog.js";
 import { FolderField, useFolder } from "../../shared/folder_browser.js";
-import { errorText } from "../../lib/i18n.js";
+import { errorText, t, tn } from "../../lib/i18n.js";
 import { checkedOf } from "./model.js";
 import type { Level } from "./model.js";
 
@@ -29,25 +28,27 @@ type Conflicts = "keep" | "replace";
 
 // What the dialog says of each engine; the engine's name itself is a proper noun, not translated.
 type EngineWords = {
-  label: string; what: string; folder: string; choose: string; primary: string; changed: string; whose: string; foot: string;
+  label: string; what: string; folder: string; choose: string; primary: string; changed: string; keep: string; foot: string;
 };
-const ANY_FOLDER = "Any folder that is there. Nothing outside it is written.";
+const ANY_FOLDER = t("Any folder that is there. Nothing outside it is written.");
 const WORDS: Record<Engine, EngineWords> = {
   godot: {
-    label: "Godot", what: "a scene, TileSets and SpriteFrames in its project", folder: "A Godot 4.3 or newer project: the folder holding project.godot.",
-    choose: "choose the game's folder: the one holding project.godot", primary: "the scene", changed: "changed in Godot", whose: "Godot's",
-    foot: "Godot 4.3 or newer: Parallax2D and TileMapLayer",
+    label: "Godot", what: t("a scene, TileSets and SpriteFrames in its project"), folder: t("A Godot 4.3 or newer project: the folder holding project.godot."),
+    choose: t("choose the game's folder: the one holding project.godot"), primary: t("the scene"), changed: t("changed in Godot"),
+    keep: t("keep Godot's"), foot: t("Godot 4.3 or newer: Parallax2D and TileMapLayer"),
   },
   tiled: {
-    label: "Tiled", what: "a .tmx map, which most engines import", folder: ANY_FOLDER, choose: "choose the game's folder",
-    primary: "the map", changed: "changed since written", whose: "the game's", foot: "Tiled 1.10 or newer: a .tmx map with its tilesets inside",
+    label: "Tiled", what: t("a .tmx map, which most engines import"), folder: ANY_FOLDER, choose: t("choose the game's folder"),
+    primary: t("the map"), changed: t("changed since written"), keep: t("keep the game's"), foot: t("Tiled 1.10 or newer: a .tmx map with its tilesets inside"),
   },
   json: {
-    label: "JSON", what: "the level itself, for a game that reads it", folder: ANY_FOLDER, choose: "choose the game's folder",
-    primary: "the level file", changed: "changed since written", whose: "the game's", foot: "plain JSON, valid against the level model's JSON Schema",
+    label: "JSON", what: t("the level itself, for a game that reads it"), folder: ANY_FOLDER, choose: t("choose the game's folder"),
+    primary: t("the level file"), changed: t("changed since written"), keep: t("keep the game's"), foot: t("plain JSON, valid against the level model's JSON Schema"),
   },
 };
-const STATE_LOOK: Record<Plan["rows"][number]["state"], string> = { new: "info", update: "info", unchanged: "", changed: "warn" };
+type RowState = Plan["rows"][number]["state"];
+const STATE_LOOK: Record<RowState, string> = { new: "info", update: "info", unchanged: "", changed: "warn" };
+const STATE_WORD: Record<Exclude<RowState, "changed">, string> = { new: t("new"), update: t("update"), unchanged: t("unchanged") };
 
 // What the level page's head calls an engine.
 export const engineLabel = (engine: Engine): string => WORDS[engine].label;
@@ -87,26 +88,25 @@ type SideProps = { folder: ReturnType<typeof useFolder>; words: EngineWords; pla
 function ExportSide({ folder, words, plan, problem, isLive, onLive }: SideProps): JSX.Element {
   return (
     <div class="game-side">
-      <FolderField folder={folder} label="game folder" hint={words.folder} />
+      <FolderField folder={folder} label={t("game folder")} hint={words.folder} />
       {problem ? <p class="hint warn">{problem}</p> : plan && <p class="hint">{words.primary}: <span class="mono">{plan.scene}</span></p>}
-      <span class="cap">live link</span>
+      <span class="cap">{t("live link")}</span>
       {plan || isLive
-        ? <Switch label="write every save into the game" checked={isLive} onChange={(e) => onLive(checkedOf(e))} />
-        : <p class="hint">Choose the game's folder first.</p>}
-      <p class="hint">With the link on, each save of this level is written straight into the game as {words.label} reads it.
-        A file changed there since it was written is never written over.</p>
+        ? <Switch label={t("write every save into the game")} checked={isLive} onChange={(e) => onLive(checkedOf(e))} />
+        : <p class="hint">{t("Choose the game's folder first.")}</p>}
+      <p class="hint">{t("With the link on, each save of this level is written straight into the game as {engine} reads it. A file changed there since it was written is never written over.", { engine: words.label })}</p>
     </div>
   );
 }
 
 function FileTable({ plan, words }: { plan: Plan; words: EngineWords }): JSX.Element {
   return (
-    <div class="game-table-wrap"><table class="game-table" aria-label="files to write">
-      <thead><tr><th>file</th><th>size</th><th>state</th></tr></thead>
+    <div class="game-table-wrap"><table class="game-table" aria-label={t("files to write")}>
+      <thead><tr><th>{t("file")}</th><th>{t("size")}</th><th>{t("state")}</th></tr></thead>
       <tbody>{plan.rows.map((row) => <tr key={row.path}>
         <td class="mono">{row.path}</td>
         <td class="mono dim">{bytesText(row.size)}</td>
-        <td><span class={"badge " + STATE_LOOK[row.state]}>{row.state === "changed" ? words.changed : row.state}</span></td>
+        <td><span class={"badge " + STATE_LOOK[row.state]}>{row.state === "changed" ? words.changed : STATE_WORD[row.state]}</span></td>
       </tr>)}</tbody>
     </table></div>
   );
@@ -119,16 +119,17 @@ function ExportFiles({ plan, problem, words, conflicts, onConflicts }: FilesProp
   const changed = plan ? plan.counts.changed : 0;
   return (
     <div class="game-main">
-      <div class="game-head"><span class="cap">what will be written</span>
-        <span class="hint">{plan ? `${plural(plan.rows.length, "file")} · ${plan.counts.new} new · ${plan.counts.update} to update · ` +
-          `${plan.counts.unchanged} unchanged · ${changed} ${words.changed}` : ""}</span></div>
+      <div class="game-head"><span class="cap">{t("what will be written")}</span>
+        <span class="hint">{plan ? `${tn(plan.rows.length, "{n} file", "{n} files")} · ` +
+          t("{new} new · {update} to update · {unchanged} unchanged", { new: plan.counts.new, update: plan.counts.update, unchanged: plan.counts.unchanged }) +
+          ` · ${changed} ${words.changed}` : ""}</span></div>
       {plan === null
-        ? (problem ? <EmptyState inline needs title="needs the game's folder">{words.folder}</EmptyState> : <Loading inline>reading the level…</Loading>)
+        ? (problem ? <EmptyState inline needs title={t("needs the game's folder")}>{words.folder}</EmptyState> : <Loading inline>{t("reading the level…")}</Loading>)
         : <FileTable plan={plan} words={words} />}
-      {changed > 0 && <><p class="hint warn">{plural(changed, "file")} changed since the workbench wrote {changed === 1 ? "it" : "them"}:
-          writing replaces what was added there.</p>
-        <Segmented label={"files " + words.changed} value={conflicts} options={conflictChoices(words.whose)} onChange={onConflicts} /></>}
-      {plan && plan.held.length > 0 && <div class="lv-held"><span class="cap">not going</span>
+      {changed > 0 && <><p class="hint warn">{tn(changed, "{n} file changed since the workbench wrote it: writing replaces what was added there.",
+          "{n} files changed since the workbench wrote them: writing replaces what was added there.")}</p>
+        <Segmented label={t("files changed since written")} value={conflicts} options={[["keep", words.keep], ["replace", t("replace")]]} onChange={onConflicts} /></>}
+      {plan && plan.held.length > 0 && <div class="lv-held"><span class="cap">{t("not going")}</span>
         {plan.held.map((held, i) => <span key={i} class="hint"><b>{held.name}</b>: {held.why}</span>)}</div>}
     </div>
   );
@@ -138,7 +139,7 @@ type HeadProps = { engine: Engine; choices: Choice[]; isBusy: boolean; onEngine:
 
 // The dialog's head: "export level to [engine]" and what that engine is written as.
 function ExportHead({ engine, choices, isBusy, onEngine, onClose }: HeadProps): JSX.Element {
-  const title = <>export level to <SelectBox label="engine" className="lv-engine" value={engine} options={choices} disabled={isBusy}
+  const title = <>{t("export level to")} <SelectBox label={t("engine")} className="lv-engine" value={engine} options={choices} disabled={isBusy}
     onChange={(e) => onEngine(e.currentTarget.value as Engine)} /> <span class="hint">{WORDS[engine].what}</span></>;
   return <DialogHeader disabled={isBusy} onClose={onClose} title={title} />;
 }
@@ -157,15 +158,15 @@ export function LevelExportDialog({ areaId, level, onExport, onClose }: LevelExp
   const isLive = level.export.live;
   const writes = plan ? plan.counts.new + plan.counts.update + (conflicts === "replace" ? plan.counts.changed : 0) : 0;
   const go = () => run(() => api.levels.export({ area_id: areaId, folder: folder.trim(), engine, conflicts }), {
-    say: (answer) => `wrote ${plural(answer.written.length, "file")} to ${answer.folder}`,
+    say: (answer) => tn(answer.written.length, "wrote {n} file to {folder}", "wrote {n} files to {folder}", { folder: answer.folder }),
     onDone: () => { onExport({ folder: (plan as Plan).folder, engine, live: isLive }); onClose(); }, // the button waits for a plan
   });
   const setLive = (isOn: boolean) => run(() => api.levels.save({ area_id: areaId, export: { folder: plan ? plan.folder : level.export.folder, engine, live: isOn } }), {
-    say: (saved) => (isOn ? `live: every save of this level is written into ${saved.export.folder}` : "the live link is off"),
+    say: (saved) => (isOn ? t("live: every save of this level is written into {folder}", { folder: saved.export.folder }) : t("the live link is off")),
     onDone: (saved) => onExport(saved.export),
   });
   return (
-    <Dialog wide label="export level" locked={isBusy} onClose={onClose} className="game-export">
+    <Dialog wide label={t("export level")} locked={isBusy} onClose={onClose} className="game-export">
       <ExportHead engine={engine} choices={choices} isBusy={isBusy} onEngine={setEngine} onClose={onClose} />
       <div class="dialog-body game-body">
         <ExportSide folder={where} words={words} plan={plan} problem={problem} isLive={isLive} onLive={setLive} />
@@ -173,9 +174,9 @@ export function LevelExportDialog({ areaId, level, onExport, onClose }: LevelExp
       </div>
       <div class="dialog-footer">
         <span class="hint game-foot">{words.foot}</span>
-        <button type="button" class="btn text" onClick={onClose}>cancel</button>
+        <button type="button" class="btn text" onClick={onClose}>{t("cancel")}</button>
         <button type="button" class="btn filled" disabled={isBusy || !plan || writes === 0} onClick={go}>
-          {plan && writes === 0 ? "nothing to write" : `export ${plural(writes, "file")}`}</button>
+          {plan && writes === 0 ? t("nothing to write") : tn(writes, "export {n} file", "export {n} files")}</button>
       </div>
     </Dialog>
   );

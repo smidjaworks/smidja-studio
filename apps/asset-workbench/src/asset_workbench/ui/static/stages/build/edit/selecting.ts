@@ -8,7 +8,7 @@ import * as sel from "./select.js";
 import type { How } from "./select.js";
 import { toolById } from "./tools/index.js";
 import type { ToolCtx } from "./tools/index.js";
-import { canRedo, canUndo, jumpTo, resetFrame } from "./store.js";
+import { canRedo, canUndo, ensureLoaded, jumpTo, resetFrame } from "./store.js";
 import type { EditStore } from "./store.js";
 import { redoable, stepLayout, undoable } from "./model/layout.js";
 import { stepGroup } from "./model/history.js";
@@ -23,10 +23,12 @@ export type SelectingEnv = {
   ctx: ToolCtx;
   ctxRef: RefObject<ToolCtx | null>;
   finishOps: (frames: Frame[]) => void;
+  folder: string;
   frame: Frame | null;
   live: Live;
   store: EditStore;
   targetFrames: () => Frame[];
+  targetIndices: () => number[];
 };
 
 export type Selecting = {
@@ -48,11 +50,21 @@ export function hasSelectionHere(store: EditStore, live: Live): boolean {
   return !!(f && f.selection);
 }
 
+// Runs `work` once every target frame is loaded: a frame checked a moment ago is still on its way,
+// and selecting or acting before it lands would leave it out. A frame that fails to load is left out
+// (its error is already the banner's).
+function onTargets(env: SelectingEnv, work: () => void): void {
+  Promise.allSettled(env.targetIndices().map((index) => ensureLoaded(env.folder, index))).then(work);
+}
+
 // What `pick(frame)` selects, laid onto each target frame's selection: "replace", "add" or "take".
-// The wand, the lasso and the section's rules all come here.
-function pickSelection(env: SelectingEnv, pick: (frame: Frame) => Uint8Array, how: How): void {
-  for (const f of env.targetFrames()) sel.hold(f, sel.combine(f.selection, pick(f), how));
-  env.bump();
+// The wand, the lasso and the section's rules all come here; `after` runs once it is laid on.
+function pickSelection(env: SelectingEnv, pick: (frame: Frame) => Uint8Array, how: How, after?: () => void): void {
+  onTargets(env, () => {
+    for (const f of env.targetFrames()) sel.hold(f, sel.combine(f.selection, pick(f), how));
+    after?.();
+    env.bump();
+  });
 }
 
 // The selection section's rule, run on this frame and every checked one, laid on as the combine
@@ -65,16 +77,17 @@ function selectNow(env: SelectingEnv, event?: { shiftKey?: boolean; altKey?: boo
     const picked = sel.selectBy(f, rule);
     if (f.index === live.current.active) outline = picked.outline;
     return picked.selection;
-  }, sel.howOf(event || {}, live.current.settings.selectHow));
-  store.outline = outline;
+  }, sel.howOf(event || {}, live.current.settings.selectHow), () => { store.outline = outline; });
 }
 
 // What is not selected, on the same frames; a frame with nothing selected becomes all selected.
 function invertSelection(env: SelectingEnv): void {
-  for (const f of env.targetFrames()) {
-    sel.hold(f, f.selection ? f.selection.map((bit) => 1 - bit) : new Uint8Array(f.width * f.height).fill(1));
-  }
-  env.bump();
+  onTargets(env, () => {
+    for (const f of env.targetFrames()) {
+      sel.hold(f, f.selection ? f.selection.map((bit) => 1 - bit) : new Uint8Array(f.width * f.height).fill(1));
+    }
+    env.bump();
+  });
 }
 
 // The selection moved by whole pixels on the target frames; false when this frame has none.
@@ -89,6 +102,10 @@ function nudgeSelection(env: SelectingEnv, dx: number, dy: number): boolean {
 
 // One action on the selected pixels of every target frame that has some, as one history step each.
 function onSelection(env: SelectingEnv, kind: SelectionAct): void {
+  onTargets(env, () => actOnSelection(env, kind));
+}
+
+function actOnSelection(env: SelectingEnv, kind: SelectionAct): void {
   const { ctx, live } = env;
   const set = live.current.settings;
   const rgb = hexToRgb(set.colour);

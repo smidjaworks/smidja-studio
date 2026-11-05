@@ -8,7 +8,7 @@ import { Segmented, Switch } from "../../ui/toggles.js";
 import { KeyHints } from "../../ui/key_hints.js";
 import { IconChevronLeft, IconPlay, IconRedo, IconUndo } from "../../ui/icons.js";
 import * as api from "../../lib/api.js";
-import { errorText } from "../../lib/i18n.js";
+import { errorText, t } from "../../lib/i18n.js";
 import { TILE_TOOLS } from "./tiles_paint.js";
 import type { TileTool } from "./tiles_paint.js";
 import type { Paint } from "./canvas.js";
@@ -30,8 +30,8 @@ type HeadProps = { editor: EditorState; level: Level; onBack: () => void };
 // "export…" until the level has a game, then its engine: "export to Tiled…", or "live · Tiled".
 function exportButton(level: Level): string {
   const label = engineLabel(level.export.engine);
-  if (level.export.live) return `live · ${label}`;
-  return level.export.folder ? `export to ${label}…` : "export…";
+  if (level.export.live) return t("live · {engine}", { engine: label });
+  return level.export.folder ? t("export to {engine}…", { engine: label }) : t("export…");
 }
 
 // The live link's button: off, on, or on with the last write refused.
