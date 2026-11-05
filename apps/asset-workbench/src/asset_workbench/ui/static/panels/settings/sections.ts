@@ -37,7 +37,7 @@ type KnobSearchRow = { id: string; section: "behaviour"; label: string; hint: st
 // What a search can find: a setting, a feature, a key or a knob.
 export type FoundRow = SettingRowDef | FeatureSearchRow | KeySearchRow | KnobSearchRow;
 
-// The side list; a string heads the sections after it. Each id is also a palette command (app.js).
+// The side list; a string heads the sections after it. Each id is also a palette command (app.tsx).
 export const SECTIONS: (string | Section)[] = [
   w("services"),
   { id: "comfyui", name: w("ComfyUI"), icon: IconComfy, about: w("generate, refine and describe render here") },

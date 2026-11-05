@@ -185,7 +185,7 @@ export const prompts = {
   referenceUrl: (file: string, w?: number): string => `/prompts/reference/${encodeURIComponent(String(file).split("/").pop() ?? "")}/thumb${query({ w })}`,
 };
 
-// The refine loops of the active project, which run on the server (state/refine.js watches them).
+// The refine loops of the active project, which run on the server (state/refine.tsx watches them).
 export const refine = {
   list: (): Promise<Answer<"listRefineLoops">> => getJson("/refine"),
   run: (body: BodyOf<"runRefine">): Promise<Answer<"runRefine">> => postJson("/refine/run", body),
@@ -398,7 +398,7 @@ export const editors = {
   open: (body: BodyOf<"openInEditor">): Promise<Answer<"openInEditor">> => postJson("/editors/open", body),
 };
 
-// Whether this server answers at all (state/server.js).
+// Whether this server answers at all (state/server.tsx).
 export const health = (): Promise<Answer<"checkServer">> => getJson("/health");
 
 // Whether ComfyUI answers; `force` asks it now instead of reusing an answer a few seconds old.
@@ -406,7 +406,7 @@ export const comfy = {
   health: (force = false): Promise<Answer<"checkComfy">> => getJson(`/comfy/health${force ? "?force=true" : ""}`),
 };
 
-// Which version this is and whether a newer one is out (state/updates.js); `auto` asks the
+// Which version this is and whether a newer one is out (state/updates.tsx); `auto` asks the
 // release feed first when the check setting says it is time.
 export const updates = {
   read: (auto = false): Promise<Answer<"getUpdates">> => getJson(`/updates${auto ? "?auto=true" : ""}`),

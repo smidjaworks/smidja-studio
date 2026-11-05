@@ -1,6 +1,6 @@
 // One half of the chain, the steps of the place shown, as numbered steps joined by hairlines:
 // the current one filled, a step that has left evidence ticked, the rest numbers. `steps` are the
-// half's (app.js STEPS), `place` the place that holds them, named at the start. `disabled`
+// half's (app.tsx STEPS), `place` the place that holds them, named at the start. `disabled`
 // names steps that cannot be visited yet. Generate ends on a hand-off (`handoff`: its `label`,
 // `title` and `note`, what waits there): the renders to review in the assets place.
 

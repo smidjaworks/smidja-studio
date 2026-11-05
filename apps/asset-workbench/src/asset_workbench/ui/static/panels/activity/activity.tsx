@@ -134,8 +134,7 @@ export function ActivityRail(props: ActivityRailProps): JSX.Element | null {
   const { job: live, cancel } = useLiveJob();
   const { events } = activity;
   const count = events.length > 0 && <span class="rail-count mono">{events.length}</span>;
-  // state/progress.js is not typed yet: its live job is GET /jobs's Job.
-  const body = <RailBody activity={activity} live={live as LiveJob | null} onCancel={cancel} onJump={onJump} />;
+  const body = <RailBody activity={activity} live={live} onCancel={cancel} onJump={onJump} />;
   if (!pinned) {
     return (
       <Drawer open={open} scrim scrimCloses escape={false} autoFocus closeLabel="close activity" className="rail rail-drawer"

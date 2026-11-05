@@ -1,6 +1,6 @@
 // What the page says about ComfyUI: a mark in the title bar with a dot that is green while it
 // answers and red while it does not, and a warning line in every step that renders, shown only while it does not.
-// Both read the one check (state/comfy.js), and both can ask again at once.
+// Both read the one check (state/comfy.tsx), and both can ask again at once.
 
 import type { JSX } from "preact";
 import { MenuButton } from "../ui/menus.js";

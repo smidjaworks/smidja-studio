@@ -5,6 +5,7 @@ import type { JSX } from "preact";
 import { useState } from "../../vendor/hooks.module.js";
 import { agoText, timeText } from "../../lib/format.js";
 import { clock } from "../../state/progress.js";
+import type { TrackedJob } from "../../state/progress.js";
 import { ProgressBar } from "../../shared/jobpanel.js";
 import { IconArrowRight, IconChevronDown, IconStop } from "../../ui/icons.js";
 import { Thumb, renderRef } from "../../shared/thumb.js";
@@ -17,15 +18,8 @@ const THUMBS = 4;
 // A relative "how long ago", kept short the way the stepper keeps its labels.
 const ago = (iso: string): string => agoText(iso, { short: true });
 
-// The job running now, as state/progress.js tracks it (that module is not typed yet).
-export type LiveJob = {
-  label: string;
-  done: number;
-  total: number | null;
-  elapsed_ms: number;
-  cancelling?: boolean;
-  items: { status: string; label?: string | null; prompt?: string | null }[];
-};
+// The job running now, as state/progress.tsx tracks it: what the live card shows of it.
+export type LiveJob = Pick<TrackedJob, "label" | "done" | "total" | "elapsed_ms" | "cancelling" | "items">;
 // A rendered event's fields the row reads past its shape.
 type RenderedFields = { image_ids?: string[] | null; workflow?: string | null; seed?: number | null; count?: number | null };
 

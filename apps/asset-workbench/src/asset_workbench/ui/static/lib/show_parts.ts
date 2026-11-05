@@ -53,7 +53,7 @@ const BUILT_IN: Record<ShowKind, Record<string, string[]>> = {
   },
 };
 
-// The settings' grids as last read (app.js hands them over), and who redraws when they change:
+// The settings' grids as last read (app.tsx hands them over), and who redraws when they change:
 // a grid is { place: [part, …] } under its setting's name.
 type Grids = Record<string, Record<string, unknown> | undefined>;
 let grids: Grids = {};

@@ -2,7 +2,7 @@
 "use strict";
 
 // Updates in Czech: settings › updates (panels/updates.tsx and its rows in panels/settings/),
-// the toast and the gear's dot (app.js).
+// the toast and the gear's dot (app.tsx).
 // One entry per line.
 
 /** @type {Record<string, import("../../i18n.js").Words>} */

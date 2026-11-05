@@ -1,6 +1,6 @@
 // The keymap as this app uses it: the scopes in the order settings lists them, named, and the
 // keys kept in the shared preferences (`keymap`, global: every game shares them). Every place's
-// scope is declared by the place's own module as it loads (lib/keymap.js `defineKeys`); app.js
+// scope is declared by the place's own module as it loads (lib/keymap.js `defineKeys`); app.tsx
 // imports every place, so the list is whole before settings can be opened. A scope that belongs
 // to a place names its feature; while that place is turned off (settings › features,
 // lib/flags.ts) its keys and knobs are left out of settings › keys and › behaviour.

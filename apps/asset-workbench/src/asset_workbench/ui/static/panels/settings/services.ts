@@ -14,14 +14,12 @@ import type { SettingsAnswer } from "./sections.js";
 
 // Where a connection stands: idle, testing, ok (with what it answered) or err (and why).
 export type Test = { status: "idle" | "testing" | "ok" | "err"; version?: string | null; ms?: number; model?: string; error?: string; hint?: string };
-// What state/comfy.js holds; that module is not typed yet.
-type ComfyHealth = { ok: boolean | null; host: string; version: string | null; error: unknown };
 
 // ComfyUI is asked at the host kept in settings, so a host typed and not yet kept is kept first
 // (as leaving the field would); a refused host says why under its field instead. Until a test
 // here, what the page already knows of the host kept.
 export function useComfyTest(settings: SettingsAnswer | null, keepField: SettingsFormState["keepField"]) {
-  const health = useComfyHealth() as ComfyHealth; // state/comfy.js's value, as its comment says
+  const health = useComfyHealth();
   const [comfyTest, setComfyTest] = useState<Test>({ status: "idle" });
   const runComfyTest = (): void => {
     setComfyTest({ status: "testing" });
