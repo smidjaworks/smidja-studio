@@ -263,7 +263,7 @@ button.activity-cell:hover { outline: 1px solid var(--border-input); outline-off
 .bar-icon:focus-visible { outline: 2px solid var(--accent-info); outline-offset: 2px; }
 /* Dark mode on: the moon keeps the brand colour, hovered or not. */
 .bar-icon[aria-pressed="true"], .bar-icon[aria-pressed="true"]:hover:not(:disabled) { color: var(--accent-brand); }
-/* A newer version is out and settings › updates was not looked at yet (state/updates.js). */
+/* A newer version is out and settings › updates was not looked at yet (state/updates.tsx). */
 .bar-icon { position: relative; }
 .bar-dot { position: absolute; top: 4px; right: 4px; width: 7px; height: 7px; border-radius: 50%;
   background: var(--accent-brand); box-shadow: 0 0 0 2px var(--bg-bar); }

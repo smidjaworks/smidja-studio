@@ -3,7 +3,7 @@
 // and installs it from here (the app closes, the setup runs and starts it again); a git checkout is
 // told what to type; anything else is pointed at the release page. The check's own setting and
 // "check now" are the dialog's rows (panels/settings/), so the search finds them. "Updated to …"
-// after an install is a toast (app.js).
+// after an install is a toast (app.tsx).
 
 import type { JSX } from "preact";
 import { useState } from "../vendor/hooks.module.js";
@@ -45,8 +45,7 @@ function useUpdateActions() {
 export function UpdatesSection(): JSX.Element {
   const { status, isInstalling, actions } = useUpdateActions();
   if (!status) return <p class="set-quiet">{t("asking…")}</p>;
-  // offered() is state/updates.js's, untyped: it answers the status's latest release or null.
-  const out = offered(status) as Release | null;
+  const out = offered(status);
   return (
     <>
       <SettingGroup label={t("this version")}>

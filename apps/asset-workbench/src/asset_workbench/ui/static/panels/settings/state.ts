@@ -40,7 +40,7 @@ export function useSettingsState({ settings, tab: wanted, onChanged }: UseSettin
   const { comfy, comfyTest, runComfyTest } = useComfyTest(settings, formState.keepField);
   const llm = useLlm({ settings, formState, onChanged });
   const tabState = useTab(wanted);
-  // Opening updates is looking at the newer version: the gear's dot goes (app.js).
+  // Opening updates is looking at the newer version: the gear's dot goes (app.tsx).
   const onOffer = (offered(updates.status) as { version: string } | null)?.version; // the release on offer
   useEffect(() => { if (tabState.tab === "updates" && onOffer) setPref(UPDATE_SEEN_PREF, onOffer, { scope: "global" }); }, [tabState.tab, onOffer]);
   // The keymap and the knobs: redrawn as a key or a knob changes.

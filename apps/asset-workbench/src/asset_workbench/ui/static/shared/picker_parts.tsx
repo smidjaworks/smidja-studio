@@ -14,7 +14,7 @@ import { Thumb } from "./thumb.js";
 import { TileSize } from "./tilesize.js";
 import type { TileSizeName } from "./tilesize.js";
 import { ShowMenu } from "./show_menu.js";
-import { FilterBar as UntypedFilterBar, FilterNoMatch, NO_FILTER } from "./filter_bar.js";
+import { FilterBar, FilterNoMatch, NO_FILTER } from "./filter_bar.js";
 import { TABS, nameOf, tileLabel, wordsOf } from "./picker_model.js";
 import type { CustomPlace, PickerGroup, PickerItem, PlaceId } from "./picker_model.js";
 import { Disk } from "./picker_disk.js";
@@ -23,11 +23,6 @@ const NO_KEPT = new Set<string>();
 
 export type Filter = typeof NO_FILTER;
 export type Scope = typeof NO_SCOPE;
-
-// filter_bar.tsx is not typed yet: the bar as the picker passes it props (no `totals`: it counts
-// the items it is given).
-type FilterBarProps = { items: PickerItem[]; filter: Filter; onChange: (filter: Filter) => void; shown: number; searchable: boolean };
-const FilterBar = UntypedFilterBar as unknown as (props: FilterBarProps) => JSX.Element;
 
 // A side list's row: a place's id, or a group's head.
 export type SideEntry = string | { head: string };
