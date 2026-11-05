@@ -82,12 +82,12 @@ export function CharacterDetails({ data, draft, set, live, owed, act, onOpenSet,
   return (
     <div class="cat-details">
       <div class="cat-portrait-row">
-        <LinkField portrait={true} label="portrait" subject={draft.name.trim()} value={draft.portrait} onChange={(portrait) => set({ portrait })}
+        <LinkField portrait={true} label={t("portrait")} subject={draft.name.trim()} value={draft.portrait} onChange={(portrait) => set({ portrait })}
           actions={isRotatable && live && <PortraitMake live={live} owed={owed} act={act} onOpenSet={onOpenSet} />} />
         <div class="cat-portrait-fields">
           <IdentityFields data={data} draft={draft} set={set} directions={(live ?? draft).directions} />
           <SpriteSize draft={draft} set={set} character={live} inherited={inherited} />
-          <NotesField label="description" rows={2} value={draft.description} onChange={(description) => set({ description })} />
+          <NotesField label={t("description")} rows={2} value={draft.description} onChange={(description) => set({ description })} />
           <VariantFields data={data} draft={draft} set={set} />
           <TagsField tags={draft.tags} onChange={(tags) => set({ tags })} clean={(tag) => tag.toLowerCase()} />
         </div>
@@ -108,12 +108,12 @@ type DraftFieldsProps = { data: CatalogData; draft: CharacterDraft; set: (change
 function IdentityFields({ data, draft, set, directions }: DraftFieldsProps & { directions: number }): JSX.Element {
   return (
     <div class="cat-grid3 identity">
-      <TextField label="name" value={draft.name} placeholder="Fox Girl" onInput={(e) => set({ name: e.currentTarget.value })} />
-      <Field label="role">
-        <SelectBox label="role" value={draft.role} options={ROLES}
+      <TextField label={t("name")} value={draft.name} placeholder={t("Fox Girl")} onInput={(e) => set({ name: e.currentTarget.value })} />
+      <Field label={t("role")}>
+        <SelectBox label={t("role")} value={draft.role} options={ROLES}
           onChange={(e) => set({ role: roleOf(e.currentTarget.value) })} /></Field>
-      <Field label="directions">
-        <Segmented wide label="directions" value={draft.directions} onChange={(n) => set({ directions: n })}
+      <Field label={t("directions")}>
+        <Segmented wide label={t("directions")} value={draft.directions} onChange={(n) => set({ directions: n })}
           options={countsFor(data.game && data.game.view, directions).map((n): Segment => [n, n])} /></Field>
     </div>
   );
@@ -124,12 +124,12 @@ function VariantFields({ data, draft, set }: DraftFieldsProps): JSX.Element {
   const originals = data.characters.filter((c) => !c.variant_of && c.id !== draft.id);
   return (
     <div class="cat-grid3">
-      <Field label="variant of">
-        <SelectBox label="variant of" value={draft.variant_of || ""} placeholder="not a variant"
-          options={[{ value: "", label: "not a variant" }, ...originals.map((c) => ({ value: c.id, label: c.name }))]}
+      <Field label={t("variant of")}>
+        <SelectBox label={t("variant of")} value={draft.variant_of || ""} placeholder={t("not a variant")}
+          options={[{ value: "", label: t("not a variant") }, ...originals.map((c) => ({ value: c.id, label: c.name }))]}
           onChange={(e) => set({ variant_of: e.currentTarget.value })} /></Field>
-      <TextField label="artist" value={draft.artist} onInput={(e) => set({ artist: e.currentTarget.value })} />
-      <TextField label="license" value={draft.license} onInput={(e) => set({ license: e.currentTarget.value })} />
+      <TextField label={t("artist")} value={draft.artist} onInput={(e) => set({ artist: e.currentTarget.value })} />
+      <TextField label={t("license")} value={draft.license} onInput={(e) => set({ license: e.currentTarget.value })} />
     </div>
   );
 }
@@ -137,9 +137,9 @@ function VariantFields({ data, draft, set }: DraftFieldsProps): JSX.Element {
 // A new character only picks its template; what it requires can change once it is added.
 function NewRequires({ data, draft, set }: DraftFieldsProps): JSX.Element {
   return (
-    <div class="cat-section"><div class="cat-row"><h3>requires</h3>
-      <SelectBox label="template" value={draft.template_id || NO_TEMPLATE} placeholder="no template" options={templateOptions(data)}
+    <div class="cat-section"><div class="cat-row"><h3>{t("requires")}</h3>
+      <SelectBox label={t("template")} value={draft.template_id || NO_TEMPLATE} placeholder={t("no template")} options={templateOptions(data)}
         onChange={(e) => set({ template_id: e.currentTarget.value })} />
-      <span class="hint">{draft.variant_of ? "a variant starts with its original's template unless you pick one" : "you can change what it requires once it is added"}</span></div></div>
+      <span class="hint">{draft.variant_of ? t("a variant starts with its original's template unless you pick one") : t("you can change what it requires once it is added")}</span></div></div>
   );
 }

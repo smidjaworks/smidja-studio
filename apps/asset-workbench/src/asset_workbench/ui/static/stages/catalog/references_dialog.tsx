@@ -10,7 +10,6 @@
 import type { JSX } from "preact";
 import { useEffect, useRef, useState } from "../../vendor/hooks.module.js";
 import * as api from "../../lib/api.js";
-import { plural } from "../../lib/format.js";
 import { rangeBetween } from "../../lib/collections.js";
 import { useAction } from "../../ui/action.js";
 import { IconStar, IconX } from "../../ui/icons.js";
@@ -20,6 +19,7 @@ import { isPicture } from "../../shared/pipeline_kind.js";
 import { keyOf } from "../../shared/sources.js";
 import { Thumb, thumbRef } from "../../shared/thumb.js";
 import type { Act, CatalogLink, Character } from "./state.js";
+import { t, tn } from "../../lib/i18n.js";
 
 type BoardDoc = Schema<"Board">;
 type BoardSource = Schema<"BoardSource">;
@@ -100,9 +100,9 @@ export function ReferencesDialog({ character, act, onClose }: ReferencesDialogPr
   const { picked, portrait } = picks;
   const { busy, problem, run } = useAction({ inline: true });
   const custom = {
-    ...(board ? { mine: { label: `its board: ${board.name}`, items: own } } : {}),
-    refs: { label: "its references", items: (character.references || []).map(itemOfLink) },
-    boards: { label: "boards", items: boards },
+    ...(board ? { mine: { label: t("its board: {name}", { name: board.name }), items: own } } : {}),
+    refs: { label: t("its references"), items: (character.references || []).map(itemOfLink) },
+    boards: { label: t("boards"), items: boards },
   };
   const side = [{ head: `for ${character.name}` }, ...(board ? ["mine"] : []), "refs",
     { head: "everything" }, "renders", "library", "frameset", "boards", "disk"];
@@ -114,26 +114,26 @@ export function ReferencesDialog({ character, act, onClose }: ReferencesDialogPr
   const submit = () => run(() => api.catalog.characters.addReferences({
     id: character.id, pictures: picked.map(linkOf),
     portrait: portrait ? picked.findIndex((p) => p.key === portrait) : null,
-  }), { onDone: () => { act(Promise.resolve(), `added ${plural(picked.length, "reference")}`); onClose(); } });
+  }), { onDone: () => { act(Promise.resolve(), tn(picked.length, "added {n} reference", "added {n} references")); onClose(); } });
   const footer = (
     <>
-      <span class="hint pk-keys">click picks · shift-click a range · space shows it big</span>
+      <span class="hint pk-keys">{t("click picks · shift-click a range · space shows it big")}</span>
       <span class="grow"></span>
-      <button type="button" class="btn text" disabled={busy} onClick={onClose}>cancel</button>
+      <button type="button" class="btn text" disabled={busy} onClick={onClose}>{t("cancel")}</button>
       <button type="button" class="btn filled" disabled={busy || picked.length === 0} onClick={submit}>{busy ? "adding…"
-        : picked.length ? `add ${plural(picked.length, "reference")}` : "add references"}</button>
+        : picked.length ? tn(picked.length, "add {n} reference", "add {n} references") : t("add references")}</button>
     </>
   );
   return (
-    <PickerDialog title={`choose references for ${character.name}`} label="choose references" scrimClass="cat-scrim" onClose={onClose} footer={footer}>
+    <PickerDialog title={t("choose references for {name}", { name: character.name })} label={t("choose references")} scrimClass="cat-scrim" onClose={onClose} footer={footer}>
       <PickerBody places={["renders", "library", "frameset", "disk", ...Object.keys(custom)]} side={side} custom={custom}
         first={board ? "mine" : "renders"} chosen={picked.map((p) => p.key)} multi={true} detail={false}
         aside={<PickedAside picked={picked} portrait={portrait} problem={problem} onPortrait={picks.setPortrait} onLeave={picks.leave} />}
         refuse={(item) => (have.has(item.key) ? "already a reference" : null)} starredFirst={true}
         keep={(item) => isPicture(item) && (item.from !== "library" || !item.kind || item.kind === "still")}
-        onClick={picks.click} onTake={take} heading={`references for ${character.name}`}
-        empty={{ mine: "no pictures among the things it was made of", refs: "no references yet", boards: "no pictures on the boards",
-          library: "nothing kept in assets yet", frameset: "no project has frame sets yet" }} />
+        onClick={picks.click} onTake={take} heading={t("references for {name}", { name: character.name })}
+        empty={{ mine: t("no pictures among the things it was made of"), refs: t("no references yet"), boards: t("no pictures on the boards"),
+          library: t("nothing kept in assets yet"), frameset: t("no project has frame sets yet") }} />
     </PickerDialog>
   );
 }
@@ -149,9 +149,9 @@ type PickedAsideProps = {
 // The right column: what is picked, in order, each one starrable as the portrait.
 function PickedAside({ picked, portrait, problem, onPortrait, onLeave }: PickedAsideProps): JSX.Element {
   return (
-    <aside class="pkr-picked" aria-label="picked">
-      <div class="pkr-picked-head"><b>picked</b> <span class="mono hint">{picked.length}</span></div>
-      {picked.length === 0 ? <p class="hint">click pictures to pick them; they are added in this order</p>
+    <aside class="pkr-picked" aria-label={t("picked")}>
+      <div class="pkr-picked-head"><b>{t("picked")}</b> <span class="mono hint">{picked.length}</span></div>
+      {picked.length === 0 ? <p class="hint">{t("click pictures to pick them; they are added in this order")}</p>
         : <ol class="pkr-picked-list">{picked.map((item) => <PickedRow key={item.key} item={item} isPortrait={item.key === portrait}
             onPortrait={onPortrait} onLeave={onLeave} />)}</ol>}
       {problem && <div class="note-error" role="alert">{problem}</div>}
@@ -162,7 +162,7 @@ function PickedAside({ picked, portrait, problem, onPortrait, onLeave }: PickedA
 type PickedRowProps = { item: PickerItem; isPortrait: boolean; onPortrait: (key: string | null) => void; onLeave: (key: string) => void };
 
 function PickedRow({ item, isPortrait, onPortrait, onLeave }: PickedRowProps): JSX.Element {
-  const starTitle = isPortrait ? "keep the portrait it has" : "make it the portrait";
+  const starTitle = isPortrait ? t("keep the portrait it has") : t("make it the portrait");
   return (
     <li class={isPortrait ? "portrait" : ""}>
       <Thumb item={thumbRef(item)} w={96} lazy={false} alt="" />
@@ -170,7 +170,7 @@ function PickedRow({ item, isPortrait, onPortrait, onLeave }: PickedRowProps): J
       <button type="button" class={"icon-btn" + (isPortrait ? " on" : "")} aria-pressed={isPortrait}
         aria-label={starTitle} title={starTitle}
         onClick={() => onPortrait(isPortrait ? null : item.key)}><IconStar size="sm" filled={isPortrait} /></button>
-      <button type="button" class="icon-btn" aria-label={"unpick " + nameOf(item)} title="unpick" onClick={() => onLeave(item.key)}><IconX size="sm" /></button>
+      <button type="button" class="icon-btn" aria-label={"unpick " + nameOf(item)} title={t("unpick")} onClick={() => onLeave(item.key)}><IconX size="sm" /></button>
     </li>
   );
 }

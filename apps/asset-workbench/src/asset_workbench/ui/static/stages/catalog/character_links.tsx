@@ -9,10 +9,10 @@ import { Chip } from "../../ui/chip.js";
 import { RemoveDialog } from "../../shared/remove_dialog.js";
 import { Thumb } from "../../shared/thumb.js";
 import * as api from "../../lib/api.js";
-import { plural } from "../../lib/format.js";
 import { ReferencesDialog } from "./references_dialog.js";
 import { linkThumb, useLibrary } from "./portrait.js";
 import type { Act, CatalogLink, Character, OpenBoard } from "./state.js";
+import { t, tn } from "../../lib/i18n.js";
 
 type CharacterBoard = Schema<"CharacterBoard">;
 type BoardSummary = Answer<"listBoards">["boards"][number];
@@ -35,20 +35,20 @@ export function References({ character, act }: ReferencesProps): JSX.Element {
     "cat-ref" + (character.portrait && sameLink(link, character.portrait) ? " portrait" : "") + (link.ok === false ? " broken" : "");
   return (
     <div class="cat-section">
-      <div class="cat-row"><h3>references</h3>
-        <span class="hint">{refs.length === 0 ? "none yet" : "the pictures it is drawn from, in order"}</span></div>
+      <div class="cat-row"><h3>{t("references")}</h3>
+        <span class="hint">{refs.length === 0 ? t("none yet") : t("the pictures it is drawn from, in order")}</span></div>
       <div class="cat-refs">
         {refs.map((link) => <span key={link.kind + link.ref + (link.project || "")} class={classOf(link)}>
           {linkThumb(link, byId, 160)
-            ? <Thumb className="pic" src={linkThumb(link, byId, 160)} lazy={false} /> : <span class="hint">missing</span>}
-          <button type="button" class="icon-btn" aria-label="remove this reference…" title="remove this reference…"
+            ? <Thumb className="pic" src={linkThumb(link, byId, 160)} lazy={false} /> : <span class="hint">{t("missing")}</span>}
+          <button type="button" class="icon-btn" aria-label={t("remove this reference…")} title={t("remove this reference…")}
             onClick={() => setRemoving(link)}><IconTrash size="sm" /></button>
         </span>)}
       </div>
-      <div class="cat-row"><button type="button" class="btn tonal small" onClick={() => setAdding(true)}><IconPlus size="sm" /> add references…</button></div>
+      <div class="cat-row"><button type="button" class="btn tonal small" onClick={() => setAdding(true)}><IconPlus size="sm" /> {t("add references…")}</button></div>
       {isAdding && <ReferencesDialog character={character} act={act} onClose={() => setAdding(false)} />}
-      {removing && <RemoveDialog what="this reference" kind="reference"
-        stays="The picture stays where it is; only its link to this character goes."
+      {removing && <RemoveDialog what={t("this reference")} kind={t("reference")}
+        stays={t("The picture stays where it is; only its link to this character goes.")}
         onConfirm={() => write(refs.filter((other) => other !== removing), "removed a reference")} onClose={() => setRemoving(null)} />}
     </div>
   );
@@ -69,13 +69,13 @@ export function FromBoard({ character, act, onOpenBoard }: FromBoardProps): JSX.
   const linkable = (boards || []).filter((b) => !links.some((l) => l.here && l.board_id === b.id));
   return (
     <div class="cat-section cat-boards">
-      <div class="cat-row"><h3>from the board</h3>
-        <span class="hint">{links.length === 0 ? "not linked to a board" : "the board it was made on, and its things there"}</span></div>
+      <div class="cat-row"><h3>{t("from the board")}</h3>
+        <span class="hint">{links.length === 0 ? t("not linked to a board") : t("the board it was made on, and its things there")}</span></div>
       {links.map((link) => <BoardLink key={link.project + link.board_id} link={link} onOpenBoard={onOpenBoard}
-        onUnlink={() => write(links.filter((other) => other !== link), "unlinked the board")} />)}
-      {linkable.length > 0 && <SelectBox label="link a board" placeholder="link a board…" value=""
-        options={linkable.map((b) => ({ value: b.id, label: b.name, detail: plural(b.things, "thing") }))}
-        onChange={(e) => write([...links, { project: null, board_id: e.currentTarget.value, item_ids: [] }], "linked the board")} />}
+        onUnlink={() => write(links.filter((other) => other !== link), t("unlinked the board"))} />)}
+      {linkable.length > 0 && <SelectBox label={t("link a board")} placeholder={t("link a board…")} value=""
+        options={linkable.map((b) => ({ value: b.id, label: b.name, detail: tn(b.things, "{n} thing", "{n} things") }))}
+        onChange={(e) => write([...links, { project: null, board_id: e.currentTarget.value, item_ids: [] }], t("linked the board"))} />}
     </div>
   );
 }
@@ -89,17 +89,17 @@ function BoardLink({ link, onOpenBoard, onUnlink }: BoardLinkProps): JSX.Element
   return (
     <div class={"cat-board" + (isThere ? "" : " gone")}>
       <IconBoard size="md" />
-      <b>{isThere ? link.name : link.here ? "a board no longer there" : "a board of another game"}</b>
-      {link.removed && <span class="hint">removed</span>}
+      <b>{isThere ? link.name : link.here ? t("a board no longer there") : t("a board of another game")}</b>
+      {link.removed && <span class="hint">{t("removed")}</span>}
       <span class="cat-chips">
-        {link.item_ids.length === 0 ? <span class="hint">the whole board</span>
+        {link.item_ids.length === 0 ? <span class="hint">{t("the whole board")}</span>
           : things.map((thing) => <Chip key={thing.id} className="cat-board-thing" title={thing.kind}>{thing.label}</Chip>)}
-        {isThere && things.length < link.item_ids.length && <span class="hint">{plural(link.item_ids.length - things.length, "thing")} gone</span>}
+        {isThere && things.length < link.item_ids.length && <span class="hint">{tn(link.item_ids.length - things.length, "{n} thing gone", "{n} things gone")}</span>}
       </span>
       <span class="grow"></span>
       {isThere && !link.removed && onOpenBoard && <button type="button" class="btn text small"
-        onClick={() => onOpenBoard(link.board_id, link.item_ids)}>open on the board →</button>}
-      <button type="button" class="icon-btn" aria-label="unlink this board" title="unlink this board"
+        onClick={() => onOpenBoard(link.board_id, link.item_ids)}>{t("open on the board →")}</button>}
+      <button type="button" class="icon-btn" aria-label={t("unlink this board")} title={t("unlink this board")}
         onClick={onUnlink}><IconX size="sm" /></button>
     </div>
   );

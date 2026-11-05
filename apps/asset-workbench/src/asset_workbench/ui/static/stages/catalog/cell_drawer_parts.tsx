@@ -12,6 +12,7 @@ import { Chip } from "../../ui/chip.js";
 import { PriorityField, StatusField } from "./fields.js";
 import type { CatalogAnimation, OpenSet } from "./state.js";
 import { IconChevronRight } from "../../ui/icons.js";
+import { t, tn, tx } from "../../lib/i18n.js";
 
 // A cell's slots by direction ("" for a single direction).
 export type SlotRows = Record<string, CatalogAnimation | undefined>;
@@ -36,13 +37,13 @@ type CompassProps = { name: string; layout: Array<Array<string | null>>; rows: S
 
 export function Compass({ name, layout, rows, picked, onToggle }: CompassProps): JSX.Element {
   return (
-    <div class={"cat-compass n" + layout.flat().filter(Boolean).length} role="group" aria-label="directions">
+    <div class={"cat-compass n" + layout.flat().filter(Boolean).length} role="group" aria-label={t("directions")}>
       {layout.flat().map((d, i) => (d === null
         ? <span key={i} class="center">{i === 4 && <Avatar name={name} size="s" />}</span>
         : (
           <button type="button" key={d} class={"cat-dir" + (picked.includes(d) ? " on" : "")}
             aria-pressed={picked.includes(d)} onClick={() => onToggle(d)}>
-            <span>{directionLabel(d) || "single direction"}</span>
+            <span>{directionLabel(d) || t("single direction")}</span>
             <i class={"dot " + statusMeta(rows[d] ? rows[d]?.status : "missing").cls}></i></button>
         )))}
     </div>
@@ -54,8 +55,9 @@ type MakeOfferProps = { toMake: string[]; from: string[]; onMake: () => void };
 export function MakeOffer({ toMake, from, onMake }: MakeOfferProps): JSX.Element {
   return (
     <div class="cat-stage-note dirs-offer">
-      <span>{toMake.map(directionLabel).join(", ")} {toMake.length === 1 ? "has" : "have"} no frames yet; make {toMake.length === 1 ? "it" : "them"} from {from.map(directionLabel).join(", ")}</span>
-      <button type="button" class="btn tonal small" onClick={onMake}>make {toMake.length} more <IconChevronRight size="sm" /></button></div>
+      <span>{tn(toMake.length, "{these} has no frames yet; make it from {from}", "{these} have no frames yet; make them from {from}",
+        { these: toMake.map(directionLabel).join(", "), from: from.map(directionLabel).join(", ") })}</span>
+      <button type="button" class="btn tonal small" onClick={onMake}>{t("make {n} more", { n: toMake.length })} <IconChevronRight size="sm" /></button></div>
   );
 }
 
@@ -64,11 +66,11 @@ type QuickPicksProps = { directions: string[]; notApproved: string[]; picked: st
 export function QuickPicks({ directions, notApproved, picked, onPick }: QuickPicksProps): JSX.Element {
   return (
     <div class="cat-quick">
-      <Chip onClick={() => onPick(directions)}>all {directions.length}</Chip>
+      <Chip onClick={() => onPick(directions)}>{t("all {n}", { n: directions.length })}</Chip>
       <Chip on={notApproved.length === picked.length && notApproved.every((d) => picked.includes(d))}
-        disabled={notApproved.length === 0} onClick={() => onPick(notApproved)}>not approved</Chip>
-      <Chip onClick={() => onPick([])}>none</Chip>
-      <span class="hint"><b>{picked.length}</b> of {directions.length} picked</span>
+        disabled={notApproved.length === 0} onClick={() => onPick(notApproved)}>{t("not approved")}</Chip>
+      <Chip onClick={() => onPick([])}>{t("none")}</Chip>
+      <span class="hint">{tx("{n} of {count} picked", { n: <b>{picked.length}</b>, count: directions.length })}</span>
     </div>
   );
 }
@@ -80,10 +82,10 @@ export function FormFields({ form, set }: FormFieldsProps): JSX.Element {
     <div class="cat-grid2">
       <StatusField value={form.status} onChange={(status) => set({ status })} />
       <PriorityField wide value={form.priority} onChange={(priority) => set({ priority })} />
-      <NumberField label="frames" value={form.frames} min={1} onInput={(e) => set({ frames: e.currentTarget.value })} />
-      <NumberField label="fps" value={form.fps} min={1} onInput={(e) => set({ fps: e.currentTarget.value })} />
-      <NumberField label="frame width" value={form.frame_w} min={1} unit="px" stepper={false} onInput={(e) => set({ frame_w: e.currentTarget.value })} />
-      <NumberField label="frame height" value={form.frame_h} min={1} unit="px" stepper={false} onInput={(e) => set({ frame_h: e.currentTarget.value })} />
+      <NumberField label={t("frames")} value={form.frames} min={1} onInput={(e) => set({ frames: e.currentTarget.value })} />
+      <NumberField label={t("fps")} value={form.fps} min={1} onInput={(e) => set({ fps: e.currentTarget.value })} />
+      <NumberField label={t("frame width")} value={form.frame_w} min={1} unit="px" stepper={false} onInput={(e) => set({ frame_w: e.currentTarget.value })} />
+      <NumberField label={t("frame height")} value={form.frame_h} min={1} unit="px" stepper={false} onInput={(e) => set({ frame_h: e.currentTarget.value })} />
     </div>
   );
 }
@@ -100,10 +102,10 @@ export function FileLinks({ rows, files, onChange }: FileLinksProps): JSX.Elemen
         const ok = rows.find((row) => row && row[field] === now)?.[okKey];
         // A sheet's line names which of its animations the slot is; another sheet drops the name.
         const name = field === "sheet_ref" && !("anim_name" in files) ? shared(rows, "anim_name") : null;
-        const plays = name && name !== "mixed" ? `plays its animation ${name}` : "";
+        const plays = name && name !== "mixed" ? t("plays its animation {name}", { name }) : "";
         return (
-          <LinkField key={field} label={label} kinds={kinds} title={`choose the ${label}`}
-            hint={now === "mixed" ? "the picked directions differ; choosing one sets it for all" : plays}
+          <LinkField key={field} label={label} kinds={kinds} title={t("choose the {what}", { what: label })}
+            hint={now === "mixed" ? t("the picked directions differ; choosing one sets it for all") : plays}
             value={now === "mixed" ? null : fileLink(now, ok)}
             onChange={(link) => onChange((before) => ({ ...before, [field]: link ? link.ref : "", ...(field === "sheet_ref" ? { anim_name: "" } : {}) }))} />
         );
@@ -127,19 +129,19 @@ export function StagesNote({ stages, savedRows, canApprove, isApproved, onApprov
   const isEveryStage = STAGES.every((st) => stages[st.id]);
   const source = savedRows.find((row) => row.source && row.source.stages)?.source;
   return (
-    <div class="cat-stages" role="group" aria-label="stages of the linked frame set">
+    <div class="cat-stages" role="group" aria-label={t("stages of the linked frame set")}>
       <div class="cat-stage-row">{STAGES.map((st) => <span key={st.id}
         class={"cat-stage" + (stages[st.id] ? " done" : next && next.id === st.id ? " next" : "")}>{st.label}</span>)}</div>
       {isEveryStage && !isApproved && (
         <div class="cat-stage-note">
-          <span>Every stage is done. Mark approved?</span>
-          <button type="button" class="btn filled small" disabled={!canApprove} onClick={onApprove}>mark approved</button></div>
+          <span>{t("Every stage is done. Mark approved?")}</span>
+          <button type="button" class="btn filled small" disabled={!canApprove} onClick={onApprove}>{t("mark approved")}</button></div>
       )}
       {next && next.step && source && onOpenSet && (
         <div class="cat-stage-note">
-          <span>Next: {next.label}</span>
+          <span>{t("Next: {step}", { step: next.label })}</span>
           <button type="button" class="btn tonal small"
-            onClick={() => onOpenSet({ project_path: source.project, set: source.ref }, next.step ?? undefined)}>open in {next.step}</button></div>
+            onClick={() => onOpenSet({ project_path: source.project, set: source.ref }, next.step ?? undefined)}>{t("open in {step}", { step: next.step })}</button></div>
       )}
     </div>
   );

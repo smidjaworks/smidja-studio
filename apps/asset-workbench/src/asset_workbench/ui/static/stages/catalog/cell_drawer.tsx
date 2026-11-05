@@ -13,12 +13,12 @@ import { useAnswer } from "../../lib/hooks.js";
 import { Field, NotesField } from "./fields.js";
 import { text, wholeField } from "./state.js";
 import type { AnimType, CatalogAnimation, CatalogContext, CatalogData, CatalogDrawer } from "./state.js";
-import { plural } from "../../lib/format.js";
 import { ConfirmDialog } from "../../shared/confirm.js";
 import { DirectionsDialog } from "./directions_dialog.js";
 import type { DirectionsOwner } from "./directions.js";
 import { Compass, FileLinks, FormFields, MakeOffer, QuickPicks, StagesNote } from "./cell_drawer_parts.js";
 import type { CellForm, FileChanges, SlotRows } from "./cell_drawer_parts.js";
+import { t, tn } from "../../lib/i18n.js";
 
 type Status = Schema<"Status">;
 type Priority = Schema<"Priority">;
@@ -97,40 +97,43 @@ export function CellDrawer({ data, drawer, act, reload, onClose, onOpenSet, onUs
       frames: wholeField(form.frames), fps: wholeField(form.fps),
       frame_w: wholeField(form.frame_w), frame_h: wholeField(form.frame_h), source: form.source || null, notes: form.notes,
       ...cell.files,
-    }), `${owner.name} · ${type.name} saved`).then((saved) => { if (saved) onClose(); });
+    }), t("{owner} · {type} saved", { owner: owner.name, type: type.name })).then((saved) => { if (saved) onClose(); });
   const reset = () =>
     act(Promise.all(picked.flatMap((d) => { const row = rows[d]; return row ? [api.catalog.animations.remove(row.id)] : []; })),
-      "set back to missing").then((done) => { if (done) onClose(); });
+      t("set back to missing")).then((done) => { if (done) onClose(); });
   const { toMake, from } = makeOf(directions, rows, isAsset);
-  const hint = `${isAsset ? "asset" : owner.role} · ${type.loops ? "loops" : "plays once"}${type.frames ? ` · suggested ${type.frames} frames` : ""}${type.fps ? ` at ${type.fps} fps` : ""}`;
+  const hint = [isAsset ? t("asset") : owner.role, type.loops ? t("loops") : t("plays once"),
+    type.frames && type.fps ? t("suggested {n} frames at {fps} fps", { n: type.frames, fps: type.fps })
+      : type.frames ? t("suggested {n} frames", { n: type.frames }) : type.fps ? t("{fps} fps", { fps: type.fps }) : ""].filter(Boolean).join(" · ");
   return (
     <Drawer label={`${owner.name} ${type.name}`} title={`${owner.name} · ${type.name}`} hint={hint}
       lead={<Avatar name={owner.name} />} onClose={onClose}
       foot={<>
-        <button type="button" class="btn tonal" disabled={!picked.some((d) => rows[d])} onClick={() => cell.setResetting(true)}>reset to missing…</button>
-        <button type="button" class="btn filled" disabled={picked.length === 0} onClick={() => save()}>save{picked.length > 1 ? ` ${picked.length} directions` : ""}</button></>}>
+        <button type="button" class="btn tonal" disabled={!picked.some((d) => rows[d])} onClick={() => cell.setResetting(true)}>{t("reset to missing…")}</button>
+        <button type="button" class="btn filled" disabled={picked.length === 0} onClick={() => save()}>{picked.length > 1 ? t("save {n} directions", { n: picked.length }) : t("save")}</button></>}>
       {toMake.length > 0 && onUseProject && <MakeOffer toMake={toMake} from={from} onMake={() => cell.setMaking(true)} />}
       {directions.length > 1 && <DirectionsPick name={owner.name} layout={layout} directions={directions} rows={rows} cell={cell} />}
       <FormFields form={form} set={set} />
-      <LinkField label="source" value={form.source} onChange={(source) => set({ source })} />
+      <LinkField label={t("source")} value={form.source} onChange={(source) => set({ source })} />
       <FileLinks rows={picked.map((d) => rows[d])} files={cell.files} onChange={cell.setFiles} />
       {stages && <StagesNote stages={stages} savedRows={savedRows} canApprove={picked.length > 0} isApproved={form.status === "approved"}
         onApprove={() => { set({ status: "approved" }); save("approved"); }} onOpenSet={onOpenSet} />}
       <NotesField value={form.notes} onChange={(notes) => set({ notes })} />
-      {cell.history.length > 0 && <div class="hint">history · {historyLine(cell.history)}</div>}
+      {cell.history.length > 0 && <div class="hint">{t("history · {line}", { line: historyLine(cell.history) })}</div>}
       {cell.isMaking && onUseProject && <DirectionsDialog owner={owner} type={type} rows={rows} directions={directions}
         view={data.game ? data.game.view : null}
         act={act} reload={reload} onUseProject={onUseProject} onClose={() => cell.setMaking(false)} />}
-      {cell.isResetting && <ConfirmDialog title={`reset ${owner.name} · ${type.name} to missing?`}
-        body={`The saved animation for ${plural(picked.filter((d) => rows[d]).length, "direction")} is removed: its status, notes and linked files. It cannot be undone.`}
-        action="reset" onConfirm={reset} onClose={() => cell.setResetting(false)} />}
+      {cell.isResetting && <ConfirmDialog title={t("reset {owner} · {type} to missing?", { owner: owner.name, type: type.name })}
+        body={tn(picked.filter((d) => rows[d]).length, "The saved animation for {n} direction is removed: its status, notes and linked files. It cannot be undone.",
+          "The saved animation for {n} directions is removed: its status, notes and linked files. It cannot be undone.")}
+        action={t("reset")} onConfirm={reset} onClose={() => cell.setResetting(false)} />}
     </Drawer>
   );
 }
 
 // The last four status changes, newest first.
 const historyLine = (history: Answer<"getCatalogHistory">["history"]): string =>
-  history.slice(0, 4).map((h) => `${h.at.slice(5, 10)} ${statusMeta(h.from_status).label} to ${statusMeta(h.to_status).label}`).join(" · ");
+  history.slice(0, 4).map((h) => `${h.at.slice(5, 10)} ` + t("{from} to {to}", { from: statusMeta(h.from_status).label, to: statusMeta(h.to_status).label })).join(" · ");
 
 type DirectionsPickProps = { name: string; layout: Array<Array<string | null>>; directions: string[]; rows: SlotRows; cell: ReturnType<typeof useCellDrawer> };
 
@@ -138,7 +141,7 @@ type DirectionsPickProps = { name: string; layout: Array<Array<string | null>>; 
 function DirectionsPick({ name, layout, directions, rows, cell }: DirectionsPickProps): JSX.Element {
   const notApproved = directions.filter((d) => !rows[d] || rows[d]?.status !== "approved");
   return (
-    <Field label="directions" hint="pick the ones this change is for">
+    <Field label={t("directions")} hint={t("pick the ones this change is for")}>
       <div class="cat-compass-row">
         <Compass name={name} layout={layout} rows={rows} picked={cell.picked} onToggle={cell.toggle} />
         <QuickPicks directions={directions} notApproved={notApproved} picked={cell.picked} onPick={cell.setPicked} />

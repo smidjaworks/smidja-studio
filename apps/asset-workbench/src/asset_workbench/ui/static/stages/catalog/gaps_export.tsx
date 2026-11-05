@@ -13,14 +13,15 @@ import { useAnswer } from "../../lib/hooks.js";
 import { Field } from "./fields.js";
 import { Loading } from "../../ui/empty.js";
 import type { CatalogData } from "./state.js";
+import { t } from "../../lib/i18n.js";
 
 // The scopes the list and the export both offer: the whole catalog, one character, one area, the assets.
 export function scopeOptions(data: CatalogData): Choice[] {
   return [
-    { value: "project", label: "whole catalog" },
+    { value: "project", label: t("whole catalog") },
     ...data.characters.map((c) => ({ value: `character:${c.id}`, label: c.name, detail: "character" })),
     ...data.areas.map((a) => ({ value: `area:${a.id}`, label: a.name, detail: "area" })),
-    ...(data.assets.length ? [{ value: "assets", label: "assets" }] : []),
+    ...(data.assets.length ? [{ value: "assets", label: t("assets") }] : []),
   ];
 }
 
@@ -49,25 +50,25 @@ export function ExportCatalog({ data, scope: start = "project", onClose }: Expor
     api.catalog.exportFile(params).then((blob) => { saveBlob(blob, `hand-off.${format}`); onClose(); })
       .catch((e) => showBanner.error(e));
   const copy = async () =>
-    ((await copyText(preview || "")) ? showBanner.done("copied") : showBanner.error("could not copy"));
+    ((await copyText(preview || "")) ? showBanner.done(t("copied")) : showBanner.error(t("could not copy")));
   return (
-    <Dialog wide label="export hand-off" onClose={onClose}>
-      <DialogHeader title="hand-off for the artist" onClose={onClose} />
+    <Dialog wide label={t("export hand-off")} onClose={onClose}>
+      <DialogHeader title={t("hand-off for the artist")} onClose={onClose} />
       <div class="dialog-body cat-export">
         <div class="cat-grid2">
-          <ChoiceField label="format" value={format} options={[["md", "Markdown"], ["csv", "CSV"]]} onChange={setFormat} />
-          <ChoiceField label="group by" value={group} options={[["character", "character"], ["area", "area"], ["none", "none"]]} onChange={setGroup} />
-          <ChoiceField label="include" value={include} options={[["gaps", "gaps only"], ["all", "everything"]]} onChange={setInclude} />
-          <Field label="scope">
-            <SelectBox label="export scope" value={scope} options={scopeOptions(data)} onChange={(e) => setScope(e.currentTarget.value)} /></Field>
+          <ChoiceField label={t("format")} value={format} options={[["md", "Markdown"], ["csv", "CSV"]]} onChange={setFormat} />
+          <ChoiceField label={t("group by")} value={group} options={[["character", "character"], ["area", "area"], ["none", "none"]]} onChange={setGroup} />
+          <ChoiceField label={t("include")} value={include} options={[["gaps", t("gaps only")], ["all", t("everything")]]} onChange={setInclude} />
+          <Field label={t("scope")}>
+            <SelectBox label={t("export scope")} value={scope} options={scopeOptions(data)} onChange={(e) => setScope(e.currentTarget.value)} /></Field>
         </div>
-        <Field label="preview">
-          {preview === null ? <Loading slot className="cat-preview">reading the preview…</Loading>
-            : <pre class="cat-preview" aria-label="preview">{preview}</pre>}</Field>
+        <Field label={t("preview")}>
+          {preview === null ? <Loading slot className="cat-preview">{t("reading the preview…")}</Loading>
+            : <pre class="cat-preview" aria-label={t("preview")}>{preview}</pre>}</Field>
       </div>
       <div class="dialog-footer">
-        <button type="button" class="btn tonal" disabled={!preview} onClick={copy}>copy</button>
-        <button type="button" class="btn filled" onClick={download}>download .{format}</button>
+        <button type="button" class="btn tonal" disabled={!preview} onClick={copy}>{t("copy")}</button>
+        <button type="button" class="btn filled" onClick={download}>{t("download .{format}", { format })}</button>
       </div>
     </Dialog>
   );

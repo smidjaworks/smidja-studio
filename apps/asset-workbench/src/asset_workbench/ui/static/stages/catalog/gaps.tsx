@@ -14,12 +14,12 @@ import { Avatar, PRIORITIES, Ring, STATUSES, StatusTag, directionLabel, nextStag
 import type { StageInfo } from "../../shared/catalog_status.js";
 import * as api from "../../lib/api.js";
 import { Chip } from "../../ui/chip.js";
-import { plural } from "../../lib/format.js";
 import { ExportCatalog, scopeOptions } from "./gaps_export.js";
 import { EmptyState, Loading } from "../../ui/empty.js";
 import { PageHead } from "../../ui/page_head.js";
 import { toggled } from "../../lib/collections.js";
 import type { CatalogAnimation, CatalogContext, CatalogData, CatalogDrawer, CoverageMatrix } from "./state.js";
+import { t, tn } from "../../lib/i18n.js";
 
 type WorkItem = Schema<"WorkItem">;
 type Gaps = Answer<"getGaps">;
@@ -107,14 +107,14 @@ export function GapsTab({ data, matrix, open }: GapsTabProps): JSX.Element {
     <div class="cat-page">
       <GapsHead data={data} gaps={gaps} isFoldable={groups.length > 0} isAllFolded={isAllFolded}
         onFoldAll={() => setFolded(isAllFolded ? new Set() : new Set(groups.map((g) => g.key)))} onExport={() => setExporting(true)} />
-      {listing === null ? <Loading>reading the gaps…</Loading>
+      {listing === null ? <Loading>{t("reading the gaps…")}</Loading>
         : groups.length === 0
-        ? <EmptyState icon={isEmpty ? IconChecklist : IconCheck} title={isEmpty ? "nothing to track yet" : "nothing is missing"}>{isEmpty
-            ? "Add characters, backgrounds or assets and what they need shows up here."
-            : "Everything in this scope is approved."}</EmptyState>
+        ? <EmptyState icon={isEmpty ? IconChecklist : IconCheck} title={isEmpty ? t("nothing to track yet") : t("nothing is missing")}>{isEmpty
+            ? t("Add characters, backgrounds or assets and what they need shows up here.")
+            : t("Everything in this scope is approved.")}</EmptyState>
         : (
           <div class="cat-list-box">
-            <div class="cat-gi head"><span>what</span><span>directions</span><span>status</span><span>priority</span><span>notes</span></div>
+            <div class="cat-gi head"><span>{t("what")}</span><span>{t("directions")}</span><span>{t("status")}</span><span>{t("priority")}</span><span>{t("notes")}</span></div>
             {groups.map((group) => <GapSection key={group.key} group={group} percent={percentOf(group, data, matrix)} isOpen={!folded.has(group.key)}
               nextOf={nextOf} onToggle={() => setFolded((now) => toggled(now, group.key))} onEdit={(line) => open(drawerOf(line))} />)}
           </div>
@@ -138,17 +138,17 @@ function GapsHead({ data, gaps, isFoldable, isAllFolded, onFoldAll, onExport }: 
   const { listing } = gaps;
   const counts = (name: string) => (listing ? listing.items.filter((i) => i.status === name).length : 0);
   return (
-    <PageHead title="gaps" hint="everything not approved, what blocks you first"
-      count={listing && `${plural(listing.total, "item")} · ${listing.must} must`}>
-      <div class="cat-scope"><SelectBox label="scope" value={gaps.scope} options={scopeOptions(data)}
+    <PageHead title={t("gaps")} hint={t("everything not approved, what blocks you first")}
+      count={listing && `${tn(listing.total, "{n} item", "{n} items")} · ${t("{n} must", { n: listing.must })}`}>
+      <div class="cat-scope"><SelectBox label={t("scope")} value={gaps.scope} options={scopeOptions(data)}
         onChange={(e) => gaps.setScope(e.currentTarget.value)} /></div>
-      <Segmented label="priority" value={gaps.priority} onChange={gaps.setPriority}
+      <Segmented label={t("priority")} value={gaps.priority} onChange={gaps.setPriority}
         options={[["", "all"], ...PRIORITIES.map((p): Segment => [p.id, p.label])]} />
       {STATUSES.filter((s) => s.id !== "approved").map((s) => <Chip key={s.id} on={gaps.status.includes(s.id)}
         count={counts(s.id)} onClick={() => gaps.toggleStatus(s.id)}>{s.label}</Chip>)}
       <span class="grow"></span>
-      <button type="button" class="btn tonal" disabled={!isFoldable} onClick={onFoldAll}>{isAllFolded ? "expand all" : "collapse all"}</button>
-      <button type="button" class="btn filled" onClick={onExport}>export hand-off…</button>
+      <button type="button" class="btn tonal" disabled={!isFoldable} onClick={onFoldAll}>{isAllFolded ? t("expand all") : t("collapse all")}</button>
+      <button type="button" class="btn filled" onClick={onExport}>{t("export hand-off…")}</button>
     </PageHead>
   );
 }
@@ -170,7 +170,7 @@ function GapSection({ group, percent, isOpen, nextOf, onToggle, onEdit }: GapSec
       <button type="button" class="cat-gh" aria-expanded={isOpen} onClick={onToggle}>
         <Avatar name={group.name} size="s" />
         <span class="who"><b>{group.name}</b> <span class="hint">{group.detail}</span></span>
-        <span class="sum"><span>{group.lines.length} to do</span>{must > 0 && <span class="pri must">{must} must</span>}</span>
+        <span class="sum"><span>{t("{n} to do", { n: group.lines.length })}</span>{must > 0 && <span class="pri must">{t("{n} must", { n: must })}</span>}</span>
         <Ring percent={percent} />
         <span class={"chev" + (isOpen ? " open" : "")}><IconChevronDown size="md" /></span>
       </button>
@@ -178,7 +178,7 @@ function GapSection({ group, percent, isOpen, nextOf, onToggle, onEdit }: GapSec
         const next = nextOf(line);
         return (
           <button type="button" key={i} class="cat-gi" onClick={() => onEdit(line)}>
-            <span><b>{line.what}</b>{next && <> <span class="hint">next: {next.label}</span></>}</span>
+            <span><b>{line.what}</b>{next && <> <span class="hint">{t("next: {step}", { step: next.label })}</span></>}</span>
             <span class="hint">{line.directionText}</span>
             <StatusTag status={line.status} />
             <span><span class={"pri " + line.priority}>{line.priority}</span></span>

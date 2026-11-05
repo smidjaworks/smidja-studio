@@ -5,6 +5,7 @@ import type { JSX } from "preact";
 import { EditTiles, useEditRun } from "../../shared/edit_render.js";
 import { directionLabel } from "../../shared/catalog_status.js";
 import type { DirectionRow } from "./directions.js";
+import { t } from "../../lib/i18n.js";
 
 type ViewPickProps = { direction: string; runKey: string; row: DirectionRow; onPick: (pick: string) => void };
 
@@ -16,9 +17,9 @@ export function ViewPick({ direction: d, runKey, row, onPick }: ViewPickProps): 
       {run ? (
         <>
           <EditTiles run={run} chosen={row.pick} onChoose={onPick} />
-          <span class="hint">{run.failed ? `did not run: ${run.failed}` : run.done ? (row.pick ? "picked" : "click the view to use") : `${run.ids.length} of ${run.total}`}</span>
+          <span class="hint">{run.failed ? t("did not run: {why}", { why: run.failed }) : run.done ? (row.pick ? t("picked") : t("click the view to use")) : t("{n} of {count}", { n: run.ids.length, count: run.total })}</span>
         </>
-      ) : <p class="hint">this view was asked before a reload; its renders are in assets</p>}
+      ) : <p class="hint">{t("this view was asked before a reload; its renders are in assets")}</p>}
     </section>
   );
 }
@@ -29,11 +30,11 @@ export function ClipLanding({ direction: d, runKey }: ClipLandingProps): JSX.Ele
   const run = useEditRun(runKey);
   return (
     <section class="dirs-pick" aria-label={`${directionLabel(d)} clip`}>
-      <h4>{directionLabel(d)} · <span class="hint">clip</span></h4>
+      <h4>{directionLabel(d)} · <span class="hint">{t("clip")}</span></h4>
       {run && (
         <>
           <EditTiles run={run} />
-          <span class="hint">{run.failed ? `did not run: ${run.failed}` : run.done ? "in assets" : "rendering…"}</span>
+          <span class="hint">{run.failed ? t("did not run: {why}", { why: run.failed }) : run.done ? t("in assets") : t("rendering…")}</span>
         </>
       )}
     </section>

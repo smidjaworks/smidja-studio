@@ -19,6 +19,7 @@ import { fromKey, keyOf, sourceOf } from "../../shared/sources.js";
 import { Thumb } from "../../shared/thumb.js";
 import { folderName } from "../../lib/format.js";
 import { Field } from "./fields.js";
+import { t } from "../../lib/i18n.js";
 
 // A link as a field holds it, and as it hands one back; `ok` false once its target is gone.
 export type FieldLink = Schema<"LinkInput"> & { ok?: boolean };
@@ -36,8 +37,8 @@ type StarProps = { isOn: boolean; isSmall?: boolean };
 
 function Star({ isOn, isSmall = false }: StarProps): JSX.Element {
   return (
-    <span class={"bd " + (isOn ? "star" : "star off") + (isSmall ? " sm dot" : "")} title={isOn ? "starred in assets" : "not starred"}>
-      <IconStar size={isSmall ? "xs" : "sm"} filled={isOn} />{!isSmall && (isOn ? " starred" : " not starred")}</span>
+    <span class={"bd " + (isOn ? "star" : "star off") + (isSmall ? " sm dot" : "")} title={isOn ? t("starred in assets") : t("not starred")}>
+      <IconStar size={isSmall ? "xs" : "sm"} filled={isOn} />{!isSmall && " " + (isOn ? t("starred") : t("not starred"))}</span>
   );
 }
 
@@ -88,22 +89,22 @@ function LinkDialog({ current, title, useLabel, onPick, onClose, kinds }: LinkDi
   const use = (key: string) => { if (key) onPick(fromKey(key) as FieldLink); }; // the picker offers library entries and frame sets only
   const footer = (
     <>
-      {chosen ? <Chosen chosen={chosen} every={every} sets={sets} /> : <span class="hint">choose a picture</span>}
+      {chosen ? <Chosen chosen={chosen} every={every} sets={sets} /> : <span class="hint">{t("choose a picture")}</span>}
       <span class="grow"></span>
-      <span class="hint pk-keys">space shows it full size · enter uses it · double-click uses it</span>
-      <button type="button" class="btn text" onClick={onClose}>cancel</button>
+      <span class="hint pk-keys">{t("space shows it full size · enter uses it · double-click uses it")}</span>
+      <button type="button" class="btn text" onClick={onClose}>{t("cancel")}</button>
       <button type="button" class="btn filled" disabled={!chosen} onClick={() => use(chosen)}>{useLabel}</button>
     </>
   );
   return (
-    <PickerDialog title={title} label="choose a file to link" scrimClass="cat-scrim" onClose={onClose} footer={footer}>
+    <PickerDialog title={title} label={t("choose a file to link")} scrimClass="cat-scrim" onClose={onClose} footer={footer}>
       <PickerBody places={kinds ? ["library"] : current?.kind === "frameset" ? ["frameset", "library"] : ["library", "frameset"]}
         given={entries === null ? undefined : { library: every }} starredFirst={true} chosen={chosen ? [chosen] : []}
         heading={title} useLabel={useLabel}
         onMark={(item, change) => markLibrary([(item as ViewedItem).entryId as string], change)} // the picker marks only library items, which carry it
         onClick={(img) => setChosen(img.key)} onUse={(img) => use(img.key)}
-        empty={{ library: "nothing in assets matches; save sheets and animations to it from the build steps",
-          frameset: "no project has frame sets yet; build one from the assets or import frames" }} />
+        empty={{ library: t("nothing in assets matches; save sheets and animations to it from the build steps"),
+          frameset: t("no project has frame sets yet; build one from the assets or import frames") }} />
     </PickerDialog>
   );
 }
@@ -120,7 +121,7 @@ function Chosen({ chosen, every, sets }: ChosenProps): JSX.Element {
     <>
       <span class="pk-th"><Thumb className="pic" item={chosenLink} w={96} lazy={false} /></span>
       <span class="pk-chosen"><b>{chosenEntry ? chosenEntry.label || chosenEntry.prompt || chosenEntry.id : chosenSet ? chosenSet.name : chosen}</b>
-        <small class="hint">{chosenEntry ? (chosenEntry.starred ? "starred · " : "") + "assets" : chosenSet ? "frame set · " + chosenSet.projectLabel : "frame set"}</small></span>
+        <small class="hint">{chosenEntry ? (chosenEntry.starred ? t("starred") + " · " : "") + t("assets") : chosenSet ? t("frame set") + " · " + chosenSet.projectLabel : t("frame set")}</small></span>
     </>
   );
 }
@@ -154,7 +155,7 @@ export function LinkField({ label, value, onChange, portrait = false, subject = 
   const [isViewing, setViewing] = useState(false);
   const look = useLinkLook(value, portrait);
   const title = asked || (portrait ? `Choose a portrait${subject ? " for " + subject : ""}` : "Link a file");
-  const dialog = isChoosing && <LinkDialog current={value} title={title} useLabel={portrait ? "use as portrait" : "link this"} kinds={kinds}
+  const dialog = isChoosing && <LinkDialog current={value} title={title} useLabel={portrait ? t("use as portrait") : t("link this")} kinds={kinds}
     onClose={() => setChoosing(false)} onPick={(link) => { setChoosing(false); onChange(link); }} />;
   const viewer = isViewing && value && !look.isGone && <Viewer heading={portrait ? `portrait${subject ? " for " + subject : ""}` : ""}
     items={[value.kind === "library" && look.entry ? itemOf(look.entry) : { id: value.ref, src: sourceOf(value).imageUrl(value), prompt: value.ref, kind: "still" }]}
@@ -165,7 +166,7 @@ export function LinkField({ label, value, onChange, portrait = false, subject = 
         <div class="cat-link">
           <LinkLine value={value} look={look} />
           <button type="button" class="btn tonal small" onClick={() => setChoosing(true)}>{value ? "change" : "link a file"}</button>
-          {value && <button type="button" class="btn text small" onClick={() => onChange(null)}>clear</button>}
+          {value && <button type="button" class="btn text small" onClick={() => onChange(null)}>{t("clear")}</button>}
         </div>
         {dialog}
       </Field>
@@ -185,11 +186,11 @@ type LinkLineProps = { value: FieldLink | null; look: LinkLook };
 
 // The one-line field's thumbnail and name, or "nothing linked".
 function LinkLine({ value, look }: LinkLineProps): JSX.Element {
-  if (!value) return <EmptySlot small>nothing linked</EmptySlot>;
+  if (!value) return <EmptySlot small>{t("nothing linked")}</EmptySlot>;
   return (
     <>
       {look.thumb && <span class="cat-linkthumb"><Thumb className="pic" src={look.thumb} lazy={false} /></span>}
-      <span class={"cat-linkname" + (look.isGone ? " broken" : "")} title={look.isGone ? "the file this points at is gone" : describeLink(value)}>
+      <span class={"cat-linkname" + (look.isGone ? " broken" : "")} title={look.isGone ? t("the file this points at is gone") : describeLink(value)}>
         {look.name}{look.isGone ? " (missing)" : ""}</span>
     </>
   );
@@ -203,20 +204,20 @@ function PortraitTile({ value, look, subject, onChoose, onView }: PortraitTilePr
     return (
       <button type="button" class="pt none" onClick={onChoose}>
         <span class="pt-glyph"><IconImage size={28} /></span>
-        <span>no portrait yet</span><span class="btn filled small">choose a portrait</span></button>
+        <span>{t("no portrait yet")}</span><span class="btn filled small">{t("choose a portrait")}</span></button>
     );
   }
   if (look.isGone) {
     return (
-      <div class="pt broken"><span class="pt-glyph"><IconAlert size={26} /></span><b>the file is gone</b>
-        <span class="hint">It was removed. The link is kept so you can see what it was.</span></div>
+      <div class="pt broken"><span class="pt-glyph"><IconAlert size={26} /></span><b>{t("the file is gone")}</b>
+        <span class="hint">{t("It was removed. The link is kept so you can see what it was.")}</span></div>
     );
   }
   return (
     <div class="pt">
-      {look.thumb ? <Thumb className="pic" src={look.thumb} alt={`portrait${subject ? " of " + subject : ""}`} lazy={false} /> : <Loading slot className="pt-reading">reading the picture…</Loading>}
-      {value.kind === "library" ? <Star isOn={!!(look.entry && look.entry.starred)} /> : <span class="bd kind">frame set</span>}
-      <button type="button" class="bd big" title="view at full size" aria-label="view the portrait at full size"
+      {look.thumb ? <Thumb className="pic" src={look.thumb} alt={`portrait${subject ? " of " + subject : ""}`} lazy={false} /> : <Loading slot className="pt-reading">{t("reading the picture…")}</Loading>}
+      {value.kind === "library" ? <Star isOn={!!(look.entry && look.entry.starred)} /> : <span class="bd kind">{t("frame set")}</span>}
+      <button type="button" class="bd big" title={t("view at full size")} aria-label={t("view the portrait at full size")}
         onClick={onView}><IconExpand size="md" /></button>
     </div>
   );
@@ -226,16 +227,16 @@ type PortraitCaptionProps = { value: FieldLink; look: LinkLook; actions: Compone
 
 function PortraitCaption({ value, look, actions, onChoose, onClear }: PortraitCaptionProps): JSX.Element {
   const { entry, isGone } = look;
-  const where = isGone ? "choose another, or clear it"
-    : value.kind === "frameset" ? `frame set in ${folderName(value.project)} · shows its first frame`
+  const where = isGone ? t("choose another, or clear it")
+    : value.kind === "frameset" ? t("frame set in {project} · shows its first frame", { project: folderName(value.project) })
     : `assets · ${entry ? entry.kind : ""}${entrySize(entry) ? " · " + entrySize(entry) : ""}`;
   return (
     <>
       <div class="pt-cap"><b class={isGone ? "broken" : ""}>{look.name}{isGone ? " (missing)" : ""}</b>
         <small>{where}</small></div>
-      <div class="cat-row"><button type="button" class="btn tonal small grow" onClick={onChoose}>change</button>
+      <div class="cat-row"><button type="button" class="btn tonal small grow" onClick={onChoose}>{t("change")}</button>
         {!isGone && actions}
-        <button type="button" class="btn text small" onClick={onClear}>clear</button></div>
+        <button type="button" class="btn text small" onClick={onClear}>{t("clear")}</button></div>
     </>
   );
 }

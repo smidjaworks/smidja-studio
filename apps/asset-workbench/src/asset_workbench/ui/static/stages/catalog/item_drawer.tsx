@@ -12,10 +12,11 @@ import { LinkField } from "./link_field.js";
 import type { FieldLink } from "./link_field.js";
 import * as api from "../../lib/api.js";
 import { Drawer } from "../../ui/drawer.js";
-import { ConfirmButton, Field, NotesField, PriorityField, StatusField, TagsField, usedBy } from "./fields.js";
+import { ConfirmButton, Field, NotesField, PriorityField, StatusField, TagsField, counted, usedBy } from "./fields.js";
 import { text, wholeField } from "./state.js";
 import type { CatalogContext, CatalogData, CatalogDrawer } from "./state.js";
 import { indexById } from "../../lib/collections.js";
+import { t, tn } from "../../lib/i18n.js";
 
 type Status = Schema<"Status">;
 type Priority = Schema<"Priority">;
@@ -59,20 +60,20 @@ function BackgroundDrawer({ data, drawer, act, onClose }: ItemDrawerProps & { dr
   const remove = () => act(api.catalog.backgrounds.remove((found as Background).id), `removed ${(found as Background).name}`).then((removed) => removed && onClose()); // only a saved background offers remove
   const area = data.areas.find((a) => a.id === draft.area_id);
   return (
-    <Drawer title={found ? `${area?.name || "?"} · ${found.name}` : "new background"} hint={found ? "background" : "one layer or scene an area needs"} onClose={onClose}
-      foot={<>{found && <ConfirmButton what="this background" onConfirm={remove} used={found.source ? "its file is linked" : ""} />}
-        <button type="button" class="btn filled" disabled={!draft.name.trim() || !draft.area_id} onClick={save}>save</button></>}>
-      <Field label="area">
-        <SelectBox label="area" value={draft.area_id} options={data.areas.map((a) => ({ value: a.id, label: a.name }))} onChange={(e) => set({ area_id: e.currentTarget.value })} /></Field>
-      <TextField label="name" value={draft.name} placeholder="far hills" onInput={(e) => set({ name: e.currentTarget.value })} />
+    <Drawer title={found ? `${area?.name || "?"} · ${found.name}` : t("new background")} hint={found ? t("background") : t("one layer or scene an area needs")} onClose={onClose}
+      foot={<>{found && <ConfirmButton what={t("this background")} kind={t("background")} onConfirm={remove} used={found.source ? t("its file is linked") : ""} />}
+        <button type="button" class="btn filled" disabled={!draft.name.trim() || !draft.area_id} onClick={save}>{t("save")}</button></>}>
+      <Field label={t("area")}>
+        <SelectBox label={t("area")} value={draft.area_id} options={data.areas.map((a) => ({ value: a.id, label: a.name }))} onChange={(e) => set({ area_id: e.currentTarget.value })} /></Field>
+      <TextField label={t("name")} value={draft.name} placeholder={t("far hills")} onInput={(e) => set({ name: e.currentTarget.value })} />
       <div class="cat-grid2">
-        <Field label="type">
-          <SelectBox label="type" value={draft.type} options={LAYER_TYPES} onChange={(e) => set({ type: e.currentTarget.value as Background["type"] })} /></Field>
-        <NumberField label="layer depth" title="parallax order: lower is further back" value={draft.depth} min={0} onInput={(e) => set({ depth: e.currentTarget.value })} />
-        <NumberField label="width" value={draft.w} min={1} unit="px" stepper={false} onInput={(e) => set({ w: e.currentTarget.value })} />
-        <NumberField label="height" value={draft.h} min={1} unit="px" stepper={false} onInput={(e) => set({ h: e.currentTarget.value })} />
-        <TextField label="variant" placeholder="night, rain" value={draft.variant} onInput={(e) => set({ variant: e.currentTarget.value })} />
-        <Switch label="tileable" checked={draft.tileable} onChange={() => set({ tileable: !draft.tileable })} />
+        <Field label={t("type")}>
+          <SelectBox label={t("type")} value={draft.type} options={LAYER_TYPES} onChange={(e) => set({ type: e.currentTarget.value as Background["type"] })} /></Field>
+        <NumberField label={t("layer depth")} title={t("parallax order: lower is further back")} value={draft.depth} min={0} onInput={(e) => set({ depth: e.currentTarget.value })} />
+        <NumberField label={t("width")} value={draft.w} min={1} unit="px" stepper={false} onInput={(e) => set({ w: e.currentTarget.value })} />
+        <NumberField label={t("height")} value={draft.h} min={1} unit="px" stepper={false} onInput={(e) => set({ h: e.currentTarget.value })} />
+        <TextField label={t("variant")} placeholder={t("night, rain")} value={draft.variant} onInput={(e) => set({ variant: e.currentTarget.value })} />
+        <Switch label={t("tileable")} checked={draft.tileable} onChange={() => set({ tileable: !draft.tileable })} />
         <StatusField value={draft.status} onChange={(status) => set({ status })} />
         <PriorityField value={draft.priority} onChange={(priority) => set({ priority })} />
       </div>
@@ -88,10 +89,10 @@ type ProvenanceFieldsProps = { draft: Provenance; set: (change: Partial<Provenan
 function ProvenanceFields({ draft, set }: ProvenanceFieldsProps): JSX.Element {
   return (
     <>
-      <LinkField label="source" value={draft.source} onChange={(source) => set({ source })} />
+      <LinkField label={t("source")} value={draft.source} onChange={(source) => set({ source })} />
       <div class="cat-grid2">
-        <TextField label="artist" value={draft.artist} onInput={(e) => set({ artist: e.currentTarget.value })} />
-        <TextField label="license" value={draft.license} onInput={(e) => set({ license: e.currentTarget.value })} />
+        <TextField label={t("artist")} value={draft.artist} onInput={(e) => set({ artist: e.currentTarget.value })} />
+        <TextField label={t("license")} value={draft.license} onInput={(e) => set({ license: e.currentTarget.value })} />
       </div>
       <TagsField tags={draft.tags} onChange={(tags) => set({ tags })} />
       <NotesField value={draft.notes} onChange={(notes) => set({ notes })} />
@@ -117,19 +118,19 @@ function AssetDrawer({ data, drawer, act, open, onClose }: ItemDrawerProps & { d
   const remove = () => act(api.catalog.assets.remove((found as Asset).id), `removed ${(found as Asset).name}`).then((removed) => removed && onClose()); // only a saved asset offers remove
   const mine = found ? data.animations.filter((a) => a.asset_id === found.id) : [];
   return (
-    <Drawer title={found ? found.name : "new asset"} hint={found ? typePath(data.asset_types, found.type_id) || "asset" : "a prop, item, pickup, effect or UI element"} onClose={onClose}
-      foot={<>{found && <ConfirmButton what="this asset" onConfirm={remove} used={[found.source && "its file is linked",
-        usedBy([[mine.length, "animation"]])].filter(Boolean).join("; ")} />}
+    <Drawer title={found ? found.name : t("new asset")} hint={found ? typePath(data.asset_types, found.type_id) || t("asset") : t("a prop, item, pickup, effect or UI element")} onClose={onClose}
+      foot={<>{found && <ConfirmButton what={t("this asset")} kind={t("asset")} onConfirm={remove} used={[found.source && t("its file is linked"),
+        usedBy([counted(mine.length, (n) => tn(n, "{n} animation", "{n} animations"))])].filter(Boolean).join("; ")} />}
         <button type="button" class="btn filled" disabled={!draft.name.trim()} onClick={save}>{found ? "save" : "add"}</button></>}>
-      <TextField label="name" value={draft.name} placeholder="Lantern" onInput={(e) => set({ name: e.currentTarget.value })} />
+      <TextField label={t("name")} value={draft.name} placeholder={t("Lantern")} onInput={(e) => set({ name: e.currentTarget.value })} />
       <div class="cat-grid2">
-        <Field label="type">
-          <SelectBox label="asset type" value={draft.type_id || ""} placeholder="no type"
-            options={[{ value: "", label: "no type" }, ...data.asset_types.map((type) => ({ value: type.id, label: typePath(data.asset_types, type.id) }))]}
+        <Field label={t("type")}>
+          <SelectBox label={t("asset type")} value={draft.type_id || ""} placeholder={t("no type")}
+            options={[{ value: "", label: t("no type") }, ...data.asset_types.map((type) => ({ value: type.id, label: typePath(data.asset_types, type.id) }))]}
             onChange={(e) => set({ type_id: e.currentTarget.value })} /></Field>
-        <StatusField none="the type's default" value={draft.status} onChange={(status) => set({ status })} />
-        <NumberField label="width" value={draft.w} min={1} unit="px" stepper={false} onInput={(e) => set({ w: e.currentTarget.value })} />
-        <NumberField label="height" value={draft.h} min={1} unit="px" stepper={false} onInput={(e) => set({ h: e.currentTarget.value })} />
+        <StatusField none={t("the type's default")} value={draft.status} onChange={(status) => set({ status })} />
+        <NumberField label={t("width")} value={draft.w} min={1} unit="px" stepper={false} onInput={(e) => set({ w: e.currentTarget.value })} />
+        <NumberField label={t("height")} value={draft.h} min={1} unit="px" stepper={false} onInput={(e) => set({ h: e.currentTarget.value })} />
         <PriorityField value={draft.priority} onChange={(priority) => set({ priority })} />
       </div>
       <ProvenanceFields draft={draft} set={set} />
@@ -145,14 +146,14 @@ function AssetAnimations({ data, asset, open }: AssetAnimationsProps): JSX.Eleme
   const types = data.anim_types;
   const mine = data.animations.filter((a) => a.asset_id === asset.id);
   return (
-    <Field label="animation" hint="a chest opening, a torch flickering">
+    <Field label={t("animation")} hint={t("a chest opening, a torch flickering")}>
       <div class="cat-chips">
         {mine.map((a) => (
           <button type="button" key={a.id} class="cat-animchip"
             onClick={() => open({ kind: "assetAnim", ownerId: asset.id, typeId: a.anim_type_id })}>
             {types.find((type) => type.id === a.anim_type_id)?.name || "?"} <StatusTag status={a.status} /></button>
         ))}
-        <SelectBox label="add an animation" placeholder="add an animation…" value=""
+        <SelectBox label={t("add an animation")} placeholder={t("add an animation…")} value=""
           options={types.filter((type) => !mine.some((a) => a.anim_type_id === type.id)).map((type) => ({ value: type.id, label: type.name }))}
           onChange={(e) => open({ kind: "assetAnim", ownerId: asset.id, typeId: e.currentTarget.value })} />
       </div></Field>

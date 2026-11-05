@@ -16,6 +16,7 @@ import type { LibraryById, LibraryEntry } from "./portrait.js";
 import * as api from "../../lib/api.js";
 import { folderName } from "../../lib/format.js";
 import type { Act, AnimType, CatalogAnimation, CatalogData, Character, CoverageMatrix } from "./state.js";
+import { t } from "../../lib/i18n.js";
 
 type Slot = Schema<"Slot">;
 type Cell = Schema<"Cell">;
@@ -31,7 +32,7 @@ type FileLineProps = {
 };
 
 function FileLine({ slot, row, byId, show, onAssign }: FileLineProps): JSX.Element {
-  const direction = directionLabel(slot.direction) || "single direction";
+  const direction = directionLabel(slot.direction) || t("single direction");
   const anim = row?.anim_ref && row.anim_ok !== false ? byId.get(row.anim_ref) : undefined;
   const sheet = row?.sheet_ref && row.sheet_ok !== false ? byId.get(row.sheet_ref) : undefined;
   const pic = show === "sheet" ? sheet || anim : anim || sheet;
@@ -39,8 +40,8 @@ function FileLine({ slot, row, byId, show, onAssign }: FileLineProps): JSX.Eleme
     const isBroken = (row?.anim_ref && row.anim_ok === false) || (row?.sheet_ref && row.sheet_ok === false);
     return (
       <EmptySlot small className="cat-sheet-line" icon={IconFilm}
-        action={<button type="button" class="btn tonal small" onClick={() => onAssign(slot.direction)}>assign animation…</button>}>{direction}
-        · {isBroken ? "its file is gone" : "no sheet yet"}</EmptySlot>
+        action={<button type="button" class="btn tonal small" onClick={() => onAssign(slot.direction)}>{t("assign animation…")}</button>}>{direction}
+        · {isBroken ? t("its file is gone") : t("no sheet yet")}</EmptySlot>
     );
   }
   const facts = [direction, row.frames && `${row.frames} frames`, row.fps && `${row.fps} fps`].filter(Boolean).join(" · ");
@@ -49,7 +50,7 @@ function FileLine({ slot, row, byId, show, onAssign }: FileLineProps): JSX.Eleme
       <span class="cat-sheet-pic checker"><img class="px" src={api.library.imageUrl(pic.id)} alt={`${direction}, ${pic.kind}`} /></span>
       <SheetFacts facts={facts} row={row} sheet={sheet} anim={anim} />
       <button type="button" class="btn text small" onClick={() => onAssign(slot.direction)}
-        title="assign another animation to this direction">change</button>
+        title={t("assign another animation to this direction")}>{t("change")}</button>
     </div>
   );
 }
@@ -66,8 +67,8 @@ function SheetFacts({ facts, row, sheet, anim }: SheetFactsProps): JSX.Element {
       <span class="cat-sheet-files">{isNamed && sheet
         ? <><span class="cat-sheet-name">{folderName(sheet.file)}</span> <span class="cat-sheet-anim">› {row.anim_name}</span></>
         : [sheet, anim].filter((entry): entry is LibraryEntry => !!entry).map((entry) => folderName(entry.file)).join(" · ")}</span>
-      {isGone && <span class="badge warn">{row.anim_name} is gone from the sheet</span>}
-      {!isNamed && !anim && <span class="badge warn">no animation</span>}{!sheet && <span class="badge">no sheet</span>}
+      {isGone && <span class="badge warn">{t("{name} is gone from the sheet", { name: row.anim_name })}</span>}
+      {!isNamed && !anim && <span class="badge warn">{t("no animation")}</span>}{!sheet && <span class="badge">{t("no sheet")}</span>}
     </span>
   );
 }
@@ -104,15 +105,15 @@ export function SheetsView({ data, matrix, character, act }: SheetsViewProps): J
   return (
     <div class="cat-section cat-sheets">
       <div class="cat-row">
-        <span class="hint grow">Each slot points at one animation of a sheet. Saving that animation on the sheet page links it by itself; or assign one by hand.</span>
-        <Segmented label="show" value={show} onChange={setShow} options={[["play", "play"], ["sheet", "sheet"]]} />
+        <span class="hint grow">{t("Each slot points at one animation of a sheet. Saving that animation on the sheet page links it by itself; or assign one by hand.")}</span>
+        <Segmented label={t("show")} value={show} onChange={setShow} options={[["play", "play"], ["sheet", "sheet"]]} />
       </div>
       {!row || columns.length === 0
-        ? <p class="hint">It requires no animation yet: give it a template under details, or assign one below.</p>
+        ? <p class="hint">{t("It requires no animation yet: give it a template under details, or assign one below.")}</p>
         : <div class="cat-sheet-grid">{columns.map((a) => <SheetCard key={a.id} type={a} cell={row.cells[a.id]} rows={rows} byId={byId} show={show}
             onAssign={(direction) => assign({ character, animTypeId: a.id, directions: [direction] })} />)}</div>}
       <button type="button" class="cat-sheet-more" onClick={() => assign({ character, animTypeId: "", directions: null })}>
-        + assign to any anim type, one the template lacks too (it is added as an extra)</button>
+        {t("+ assign to any anim type, one the template lacks too (it is added as an extra)")}</button>
       {dialog}
     </div>
   );

@@ -13,6 +13,7 @@ import { usePref } from "../lib/prefs.js";
 import { useAction } from "../ui/action.js";
 import { plural } from "../lib/format.js";
 import { FolderField, useFolder } from "./folder_browser.js";
+import { t } from "../lib/i18n.js";
 
 type WayId = "zip" | "folder" | "contact" | "build";
 
@@ -55,7 +56,7 @@ function ContactFields({ knobs, onChange }: ContactFieldsProps): JSX.Element {
 
 // What to do with a file changed in a game's folder since the workbench wrote it, for a Segmented:
 // `whose` names the copy kept ("Godot's", "the game's"). The level and the game export ask the same.
-export const conflictChoices = (whose: string): Segment[] => [["keep", `keep ${whose}`], ["replace", "replace"]];
+export const conflictChoices = (keep: string): Segment[] => [["keep", keep], ["replace", t("replace")]];
 
 const YES: Record<WayId, string> = {
   zip: "download zip", folder: "copy to folder", contact: "download contact sheet", build: "build sprites →",

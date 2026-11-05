@@ -5,6 +5,7 @@ import type { JSX } from "preact";
 import { TABS } from "./state.js";
 import type { CatalogData, CatalogState } from "./state.js";
 import { Tabs } from "../../ui/tabs.js";
+import { t } from "../../lib/i18n.js";
 
 type CatalogTabsProps = { catalog: CatalogState };
 
@@ -18,7 +19,7 @@ export function CatalogTabs({ catalog }: CatalogTabsProps): JSX.Element {
   const counts = countsOf(data);
   return (
     <>
-      <Tabs className="cat-tabs" label="catalog" value={tab} onChange={setTab}
+      <Tabs className="cat-tabs" label={t("catalog")} value={tab} onChange={setTab}
         tabs={TABS.map(([id, name]) => [id, <>{name}{counts[id] != null && <span class="n mono">{counts[id]}</span>}</>] as const)} />
       <span class="grow"></span>
       {data && <ToDo data={data} onGaps={() => setTab("gaps")} />}
@@ -32,9 +33,9 @@ function ToDo({ data, onGaps }: ToDoProps): JSX.Element | null {
   const { summary } = data;
   if (summary.gaps > 0) {
     return (
-      <button type="button" class="cat-todo" title="open the gap list" onClick={onGaps}>
-        <b>{summary.gaps}</b> to do <span class="sep-dot">·</span> <b>{summary.must}</b> must</button>
+      <button type="button" class="cat-todo" title={t("open the gap list")} onClick={onGaps}>
+        <b>{summary.gaps}</b> to do <span class="sep-dot">·</span> <b>{summary.must}</b> {t("must")}</button>
     );
   }
-  return summary.characters + summary.backgrounds + summary.assets > 0 ? <span class="cat-todo quiet">nothing is missing</span> : null;
+  return summary.characters + summary.backgrounds + summary.assets > 0 ? <span class="cat-todo quiet">{t("nothing is missing")}</span> : null;
 }
