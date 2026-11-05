@@ -19,9 +19,9 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from .. import frameset
-from ..board import Boards
-from . import set_admin
+from ... import frameset
+from ...board import Boards
+from ...services import set_admin
 
 RISKS = ("safe", "costly", "way-back")
 

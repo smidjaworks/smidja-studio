@@ -19,11 +19,11 @@ from pathlib import Path
 
 import pytest
 
+from asset_workbench.features.core import board_writer
 from asset_workbench.features.gallery import likeness_service, tag_suggest
 from asset_workbench.model_prompts import render
 from asset_workbench.prompts_stage import PromptsStage
 from asset_workbench.services import (
-    board_writer,
     describe_service,
     motion_service,
     palette_use,

@@ -34,35 +34,6 @@ FEATURES = "features"
 # The areas not moved yet: paths relative to src/asset_workbench/, without .py; fnmatch
 # patterns. Moving one deletes its list (see the recipe in tests/README.md).
 AREAS = {
-    "core": [
-        "summary",
-        "services/editors",
-        "services/fsbrowse",
-        "services/board_writer",
-        "services/game_merge",
-        "services/prune",
-        "web/routes/audit",
-        "web/routes/board",
-        "web/routes/sync",
-        "web/routes/vectors",
-        "web/routes/browse",
-        "web/routes/disk",
-        "web/routes/editors",
-        "web/routes/events",
-        "web/routes/features",
-        "web/routes/games",
-        "web/routes/health",
-        "web/routes/preferences",
-        "web/routes/progress",
-        "web/routes/projects",
-        "web/routes/quit",
-        "web/routes/search",
-        "web/routes/settings",
-        "web/routes/sources",
-        "web/routes/state",
-        "web/routes/static",
-        "web/routes/updates",
-    ],
     "catalog": [
         # The catalog's own exports: its finished sheets to a game, a level to Godot.
         "exports/engines",

@@ -7,7 +7,7 @@ who is listening. The board is the first document kept this way; story dialogs, 
 and levels still save whole and are candidates for it.
 
 Code: `libs/workbench-sync` (stdlib only: the operations, the store, the bus);
-asset-workbench's `docsync.py` (one store and one bus for the process), `web/routes/sync.py`
+asset-workbench's `docsync.py` (one store and one bus for the process), `features/core/routes/sync.py`
 (`/sync/stream`), and the page's `lib/sync/` (`ops.ts`, `stream.ts`, `synced_doc.ts`).
 
 ## The model

@@ -31,9 +31,9 @@ from types import SimpleNamespace
 import pytest
 
 from asset_workbench import settings
+from asset_workbench.features.core.editors import EditorService
 from asset_workbench.keystore import InMemoryKeyStore
 from asset_workbench.server import studio_server
-from asset_workbench.services.editors import EditorService
 from asset_workbench.studio import Studio
 from asset_workbench.ui.pagebuild import ensure_built
 from comfy_batch.client import ComfyError

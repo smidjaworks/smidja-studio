@@ -30,9 +30,9 @@ from pathlib import Path
 
 from PIL import Image
 
+from asset_workbench.features.core.editors import EditorService
 from asset_workbench.keystore import InMemoryKeyStore
 from asset_workbench.server import studio_server
-from asset_workbench.services.editors import EditorService
 
 # Nothing listens here, so ComfyUI and the writer fail fast and the same way everywhere.
 NOWHERE = "http://127.0.0.1:9"

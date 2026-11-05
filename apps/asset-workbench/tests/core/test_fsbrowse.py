@@ -1,6 +1,6 @@
 import pytest
 
-from asset_workbench.services import fsbrowse
+from asset_workbench.features.core import fsbrowse
 
 
 def test_browse_lists_only_subdirectories_by_default(tmp_path):

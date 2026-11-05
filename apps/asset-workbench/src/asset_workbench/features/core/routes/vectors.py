@@ -10,8 +10,8 @@ from fastapi import APIRouter, Depends
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
-from ...studio import Studio
-from ..deps import get_studio
+from ....studio import Studio
+from ....web.deps import get_studio
 
 router = APIRouter(prefix="/vectors")
 

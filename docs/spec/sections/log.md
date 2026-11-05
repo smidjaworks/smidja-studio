@@ -114,7 +114,7 @@ Contract: `schemas/workbench-api/schema/` (`audit.yaml`, `paths/audit*.yaml`).
 ## Code map
 - `libs/workbench-audit/src/workbench_audit/`: `aspect.py`, `context.py`, `middleware.py`,
   `logs.py`, `sink.py`, `model.py`
-- `audit/` (`store.py`, `schema.py`, `migrations/`), `web/routes/audit.py`, `web/app.py` (install,
+- `audit/` (`store.py`, `schema.py`, `migrations/`), `features/core/routes/audit.py`, `web/app.py` (install,
   middleware, handler, close), `server.py`
 - `static/panels/log/log.tsx` (`LogDock`, `useLogErrors`; its top edge dragged through `lib/pointer.ts`
   `dragOnWindow`), `static/app/title_bar.tsx` (button), `static/app/app_shell.tsx` (dock),

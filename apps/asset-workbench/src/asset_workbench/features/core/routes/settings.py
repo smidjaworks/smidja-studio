@@ -14,12 +14,12 @@ from pydantic import BaseModel, ConfigDict, create_model
 
 from sprite_workbench.web.errors import Invalid
 
-from ... import providers
-from ...feature_registry import FEATURES
-from ...services.llm_service import LlmService
-from ...services.settings_service import SettingsService
-from ...settings_registry import SETTINGS, described
-from ..deps import get_llm, get_settings
+from .... import providers
+from ....feature_registry import FEATURES
+from ....services.llm_service import LlmService
+from ....services.settings_service import SettingsService
+from ....settings_registry import SETTINGS, described
+from ....web.deps import get_llm, get_settings
 
 router = APIRouter()
 

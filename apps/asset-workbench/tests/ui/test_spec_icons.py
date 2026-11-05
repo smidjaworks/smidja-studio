@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-from asset_workbench.web.routes.static import STATIC
+from asset_workbench.features.core.routes.static import STATIC
 
 CATALOG = Path(__file__).resolve().parents[4] / "docs" / "spec" / "component-catalog.md"
 

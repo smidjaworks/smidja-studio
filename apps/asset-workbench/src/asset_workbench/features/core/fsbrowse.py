@@ -8,7 +8,7 @@ from pathlib import Path
 
 from sprite_workbench.web.errors import Gone
 
-from ..projectdir import DIRNAME
+from ...projectdir import DIRNAME
 
 
 def _list_dir(target: Path, files: tuple[str, ...]) -> dict:

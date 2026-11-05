@@ -12,8 +12,8 @@ from __future__ import annotations
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, ConfigDict
 
-from ...services.feature_service import FeatureService
-from ..deps import get_features
+from ....services.feature_service import FeatureService
+from ....web.deps import get_features
 
 router = APIRouter()
 

@@ -17,12 +17,13 @@ from fastapi.responses import Response
 
 from sprite_workbench.web.errors import answer
 
+from .... import ui
 from ....web.scopecss import scope
 from ....web.wire import CONTENT_TYPES
 
 router = APIRouter(prefix="/build-ui")
 
-BUILD_CSS = Path(__file__).resolve().parents[3] / "ui" / "static" / "build.css"
+BUILD_CSS = Path(ui.__file__).resolve().parent / "static" / "build.css"
 WRAPPER = ".build-scope"
 
 # The scoped stylesheet, rebuilt only when the file it comes from changes.

@@ -12,8 +12,8 @@ from __future__ import annotations
 import posixpath
 import re
 
+from asset_workbench.features.core.routes.static import STATIC
 from asset_workbench.ui.pagebuild import page_modules
-from asset_workbench.web.routes.static import STATIC
 
 IMPORT = re.compile(
     r'import\s+(?:type\s+)?(?:\{([^}]*)\}|[^"\';]*?)\s*from\s*["\'](\.{1,2}/[^"\']+)["\']',

@@ -13,7 +13,7 @@ import json
 from fastapi import APIRouter, Request
 from fastapi.responses import StreamingResponse
 
-from ...docsync import BUS
+from ....docsync import BUS
 
 router = APIRouter()
 

@@ -10,8 +10,8 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from .frameset import IMAGE_SUFFIXES
-from .projectdir import readable
+from ...frameset import IMAGE_SUFFIXES
+from ...projectdir import readable
 
 # How many renders a card previews.
 PREVIEWS = 4
@@ -76,7 +76,7 @@ def summarize(
     prompts = _prompt_count(folder)
     renders = len(_render_files(folder))
     # Imported here: studio imports this module's neighbours, and this one is read for the cards alone.
-    from .studio import project_sets
+    from ...studio import project_sets
 
     sets = project_sets(folder, frames_folder)
     frames = sum(s["count"] for s in sets)

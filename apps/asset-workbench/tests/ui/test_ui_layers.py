@@ -9,8 +9,8 @@ import posixpath
 import re
 from pathlib import PurePosixPath
 
+from asset_workbench.features.core.routes.static import STATIC
 from asset_workbench.ui.pagebuild import module_source, page_modules
-from asset_workbench.web.routes.static import STATIC
 
 RANK = {
     "vendor": 0,

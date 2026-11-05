@@ -15,12 +15,12 @@ from __future__ import annotations
 
 from fastapi import APIRouter, Depends, Query
 
-from ...services.catalog_links import sets_of
-from ...services.catalog_service import CatalogService
-from ...services.gallery_service import GalleryService
-from ...services.prompt_library import PromptLibrary
-from ...services.registry import Registry
-from ..deps import get_catalog, get_gallery, get_prompt_library, get_registry
+from ....services.catalog_links import sets_of
+from ....services.catalog_service import CatalogService
+from ....services.gallery_service import GalleryService
+from ....services.prompt_library import PromptLibrary
+from ....services.registry import Registry
+from ....web.deps import get_catalog, get_gallery, get_prompt_library, get_registry
 
 router = APIRouter()
 

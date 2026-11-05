@@ -14,8 +14,8 @@ from conftest import get_json, post_json, put_json, render
 from PIL import Image
 
 from asset_workbench.board import CONTAINERS, KINDS, Boards, clean
-from asset_workbench.services import prune
-from asset_workbench.web.routes.static import STATIC
+from asset_workbench.features.core import prune
+from asset_workbench.features.core.routes.static import STATIC
 
 APP = Path(__file__).resolve().parents[2]
 API_BOARD = (

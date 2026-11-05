@@ -7,7 +7,7 @@ from fastapi import APIRouter, Query
 from sprite_workbench import VIDEO_SUFFIXES
 from sprite_workbench.web.errors import Invalid
 
-from ...services import fsbrowse
+from .. import fsbrowse
 
 router = APIRouter()
 

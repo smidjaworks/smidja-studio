@@ -1,6 +1,6 @@
 // The game place's disk tab (panels/game.tsx): what the open game takes on disk, by source (its folder, each footage folder), by set and by
 // what holds the bytes (the set's frames, picks, cutouts, sheets and animations), and what a prune
-// could free. Which rules decide that is the server's (services/prune.py); this page draws
+// could free. Which rules decide that is the server's (features/core/prune.py); this page draws
 // whatever rows come back.
 
 import type { JSX } from "preact";

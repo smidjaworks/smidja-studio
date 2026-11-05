@@ -13,6 +13,7 @@ from sprite_workbench.web.errors import Conflict
 
 from ..audit import AuditLog
 from ..catalog.repository import CatalogRepository, PromptRepository
+from ..features.core.editors import EditorService
 from ..features.gallery.lineage_service import LineageService
 from ..preferences import Preferences
 from ..services.backgrounds import BackgroundCheck
@@ -20,7 +21,6 @@ from ..services.catalog_database import CatalogDatabase
 from ..services.catalog_service import CatalogService
 from ..services.comfy_service import ComfyService
 from ..services.describe_service import DescribeService
-from ..services.editors import EditorService
 from ..services.feature_service import FeatureService
 from ..services.gallery_service import GalleryService
 from ..services.llm_service import LlmService

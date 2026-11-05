@@ -11,7 +11,7 @@ from conftest import get_json, post_json, put_json
 
 from asset_workbench import vectors
 from asset_workbench.board import Boards
-from asset_workbench.services import prune
+from asset_workbench.features.core import prune
 from asset_workbench.vectors import Vectors
 
 STROKE = {"pen": "pen", "colour": "#C84B2C", "size": 3, "points": [0, 0, 10.04, 5]}

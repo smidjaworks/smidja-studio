@@ -7,14 +7,14 @@ from pathlib import Path
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, field_validator
 
-from ... import activity_days, sources
-from ...services.game_merge import GameMerge
-from ...services.registry import Registry
-from ...services.thumbs_cache import ThumbCache
-from ...summary import preview_files, summarize
-from ..deps import get_home, get_registry, get_thumb_cache
-from ..imaging import thumb_response
-from ..wire import IdBody
+from .... import activity_days, sources
+from ....services.registry import Registry
+from ....services.thumbs_cache import ThumbCache
+from ....web.deps import get_home, get_registry, get_thumb_cache
+from ....web.imaging import thumb_response
+from ....web.wire import IdBody
+from ..game_merge import GameMerge
+from ..summary import preview_files, summarize
 
 router = APIRouter()
 

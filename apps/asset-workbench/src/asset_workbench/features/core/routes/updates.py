@@ -11,8 +11,8 @@ from __future__ import annotations
 from fastapi import APIRouter, Request
 from pydantic import BaseModel, ConfigDict
 
-from ...services import updates as updates_service
-from ...services.updates import Updates
+from ....services import updates as updates_service
+from ....services.updates import Updates
 
 router = APIRouter()
 

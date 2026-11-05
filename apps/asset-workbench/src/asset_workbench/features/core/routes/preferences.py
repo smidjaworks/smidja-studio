@@ -12,9 +12,9 @@ from typing import Any, Literal
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, ConfigDict
 
-from ...preferences import Preferences, check
-from ...services.registry import Registry
-from ..deps import get_preferences, get_registry
+from ....preferences import Preferences, check
+from ....services.registry import Registry
+from ....web.deps import get_preferences, get_registry
 
 router = APIRouter()
 

@@ -127,7 +127,7 @@ step and the library place of before are this one place.
 - **Item dialog** (the lightbox): tabs *details*, *history*, *more like this*; actions in the header;
   an *open in* menu to external programs (Aseprite, Clip Studio Paint, Photoshop, ... from
   `editors.yaml`; the program works on a copy). A program is offered only for the file types it
-  opens (each built-in one's list in `services/editors.py`, `opens:` in `editors.yaml`, the common
+  opens (each built-in one's list in `features/core/editors.py`, `opens:` in `editors.yaml`, the common
   pictures when unsaid), so a clip or a track gets only the programs that read it, or no icon; the
   server refuses any other with `editor.cannot_open`. The open item is in the address (`?item=<id>`).
   A render held in the open project shows its render's history, kept or not (keeping made no new

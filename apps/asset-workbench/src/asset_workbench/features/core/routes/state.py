@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from fastapi import APIRouter, Depends
 
-from ...studio import Studio
-from ..deps import get_studio
+from ....studio import Studio
+from ....web.deps import get_studio
 
 router = APIRouter()
 
