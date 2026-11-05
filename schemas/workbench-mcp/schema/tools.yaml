@@ -1,0 +1,6 @@
+# The tools workbench-mcp offers, in the order a model sees them: each one's name, its input and
+# answer (components of mcp.yaml) and the words it is introduced with (descriptions/<name>.md).
+
+- name: add_note
+  input: AddNoteInput
+  output: AddNoteOutput

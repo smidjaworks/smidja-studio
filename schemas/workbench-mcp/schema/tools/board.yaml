@@ -1,0 +1,35 @@
+# The board tools' inputs and answers. A field the API describes is a $ref into workbench-api.
+
+AddNoteInput:
+  type: object
+  additionalProperties: false
+  properties:
+    board:
+      $ref: '../../../workbench-api/schema/components/schemas/board.yaml#/BoardRow/properties/id'
+      description: The board to add it to (list_boards names them); the one open in the workbench when left out.
+    text:
+      $ref: '../../../workbench-api/schema/components/schemas/board.yaml#/BoardItem/properties/text'
+      description: >-
+        The note in markdown. Its first line, as `# Title`, is the title the board shows.
+    page:
+      type: boolean
+      description: A page (a long document, shown as a card with an excerpt) rather than a sticky note.
+    group:
+      $ref: '../../../workbench-api/schema/components/schemas/board.yaml#/BoardItem/properties/id'
+      description: The id of a group to put it in (read_board names them).
+    near:
+      $ref: '../../../workbench-api/schema/components/schemas/board.yaml#/BoardItem/properties/id'
+      description: The id of a thing to place it beside.
+  required: [text]
+
+AddNoteOutput:
+  type: object
+  properties:
+    board:
+      $ref: '../../../workbench-api/schema/components/schemas/board.yaml#/BoardRow/properties/id'
+    id:
+      $ref: '../../../workbench-api/schema/components/schemas/board.yaml#/BoardItem/properties/id'
+      description: The new note's id, to relate, group or edit it later.
+    rev:
+      $ref: '../../../workbench-api/schema/components/schemas/board.yaml#/Board/properties/rev'
+  required: [board, id, rev]

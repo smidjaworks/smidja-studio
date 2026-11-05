@@ -1,0 +1,17 @@
+openapi: 3.1.0
+info:
+  title: workbench-mcp tools
+  version: 1.0.0
+  description: >
+    What workbench-mcp offers a model: each tool's input and answer, as JSON Schema. Fields the
+    workbench's API already describes are referenced from workbench-api, never copied, so a limit
+    changed there (a note's length, an id's pattern) reaches the tools. Which tools there are, and
+    the words each is introduced with, are in tools.yaml and descriptions/. No paths: the tools are
+    not HTTP routes.
+paths: {}
+components:
+  schemas:
+    AddNoteInput:
+      $ref: 'tools/board.yaml#/AddNoteInput'
+    AddNoteOutput:
+      $ref: 'tools/board.yaml#/AddNoteOutput'

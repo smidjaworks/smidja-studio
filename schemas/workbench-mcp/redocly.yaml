@@ -1,0 +1,19 @@
+# Two bundles: the tools (schema/mcp.yaml), and the slice of workbench-api the server calls, cut
+# by operationId with what it no longer reaches left out.
+extends:
+  - recommended
+rules:
+  # The tools document has no routes and no servers: it is a set of schemas.
+  no-empty-servers: off
+  security-defined: off
+  operation-4xx-response: off
+apis:
+  tools:
+    root: schema/mcp.yaml
+  slice:
+    root: ../workbench-api/schema/service.yaml
+    decorators:
+      filter-in:
+        property: operationId
+        value: [listBoards, newBoard, getBoardById, changeBoardById]
+      remove-unused-components: on
