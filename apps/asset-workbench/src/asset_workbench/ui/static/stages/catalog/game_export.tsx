@@ -5,7 +5,7 @@
 // and any row can be ticked to export it anyway. With a folder chosen, each row also says what its
 // files are there: new, an update of what was written last, or changed in the game since (or never
 // written by the workbench); a changed file is kept unless the user says replace, and what is the
-// same is not written again. The server does the planning and the writing (exports/game.py).
+// same is not written again. The server does the planning and the writing (features/catalog/exports/game.py).
 
 import type { JSX } from "preact";
 import { useEffect, useState } from "../../vendor/hooks.module.js";

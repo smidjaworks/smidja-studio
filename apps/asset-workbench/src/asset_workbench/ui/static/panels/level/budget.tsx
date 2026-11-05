@@ -2,7 +2,7 @@
 // sheet at four bytes a pixel, a sheet or picture used several times once), against the level's budget. The middle
 // shows the total, a bar by kind and the biggest costs; the right column sets the budget and says
 // where room can be saved (a sheet packed far bigger than the game draws it). The server measures
-// (services/level_budget.py) each time the mode opens; the budget itself is the page's level's, so a
+// (features/catalog/level_budget.py) each time the mode opens; the budget itself is the page's level's, so a
 // change shows before it is saved.
 
 import type { JSX } from "preact";

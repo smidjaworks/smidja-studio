@@ -9,8 +9,8 @@ from pathlib import Path
 
 from sprite_workbench.web.errors import Invalid, Missing
 
+from ...services.gallery_service import GalleryService
 from .catalog_service import CatalogService
-from .gallery_service import GalleryService
 
 FIELDS = {"sheet": "sheet_ref", "animation": "anim_ref"}
 

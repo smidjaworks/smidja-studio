@@ -21,7 +21,7 @@ export type AnimState = Anim | null | undefined;
 
 // One frame's rectangle on the sheet, where it sits in its untrimmed frame, and that frame's size.
 type SheetCell = { x: number; y: number; w: number; h: number; ox: number; oy: number; sw: number; sh: number };
-// What the server says a slot draws (services/levels.py, drawing).
+// What the server says a slot draws (features/catalog/levels.py, drawing).
 export type SheetDraw = { image: string; frames: SheetCell[]; durations: number[] };
 
 // ImageDecoder is Chromium's alone, so TypeScript's DOM types leave it out: the part used here.

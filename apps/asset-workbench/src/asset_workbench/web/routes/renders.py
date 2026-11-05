@@ -16,7 +16,7 @@ from pydantic import BaseModel, Field
 from sprite_workbench.web.errors import Invalid, Missing
 
 from ... import model_prompts
-from ...services.catalog_service import CatalogService
+from ...features.catalog.catalog_service import CatalogService
 from ...services.character_use import resolved_body
 from ...services.comfy_service import ComfyService
 from ...services.gallery_service import GalleryService

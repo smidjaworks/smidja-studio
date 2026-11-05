@@ -60,22 +60,22 @@ SOURCE_AREAS = [
     (r"model_prompts/", {"core", "make", "catalog", "gallery", "refine", "frames"}),
     # What is written out of the workbench, and what it reads from the catalog to do so.
     (
-        r"exports/|catalog/export\.py|services/(exporter|game_export|level_export)\.py"
+        r"exports/|features/catalog/exports/|catalog/export\.py"
         r"|ui/static/panels/level_export\.(js|tsx?)|ui/static/stages/catalog/game_export\.(js|tsx?)"
         r"|ui/static/shared/exportdialog\.(js|tsx?)",
         {"export"},
     ),
-    (r"services/catalog_assign\.py", {"catalog", "export"}),
-    (r"services/character_sizes\.py", {"catalog", "export", "frames"}),
+    (r"features/catalog/catalog_assign\.py", {"catalog", "export"}),
+    (r"features/catalog/character_sizes\.py", {"catalog", "export", "frames"}),
     # The level editor: its tests are the catalog's, and the level export reads it.
     (
-        r"services/(levels|level_layers|level_budget)\.py|web/routes/levels\.py"
+        r"features/catalog/(levels|level_layers|level_budget|routes/levels)\.py"
         r"|ui/static/panels/level_",
         {"catalog", "export"},
     ),
     # The story place: its tests are the catalog's.
     (
-        r"services/(story\w*|dialog_script)\.py|web/routes/story\.py|ui/static/panels/story",
+        r"ui/static/panels/story",
         {"catalog"},
     ),
     # The game's tags: the tags tab and describe's suggestions (gallery), the catalog's tag field.
@@ -86,8 +86,8 @@ SOURCE_AREAS = [
         {"gallery", "catalog"},
     ),
     (r"catalog/(prompt_query|db/prompts|repository/prompts)", {"catalog", "make", "refine"}),
-    (r"catalog/|web/routes/catalog\.py|ui/static/stages/catalog/", {"catalog"}),
-    (r"services/catalog_links\.py", {"catalog", "frames"}),
+    (r"catalog/|ui/static/stages/catalog/", {"catalog"}),
+    (r"features/catalog/catalog_links\.py", {"catalog", "frames"}),
     (r"llm|providers\.py|services/llm_service\.py", {"llm", "make", "refine"}),
     (
         r"gallery\.py|marks\.py|lineage\.py|catalog/(library_query|repository/library|db/library)"

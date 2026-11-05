@@ -13,10 +13,10 @@ from pathlib import Path
 from fastapi import APIRouter, Depends
 
 from ....services import set_admin
-from ....services.catalog_links import known_project, sets_of, used_by
-from ....services.catalog_service import CatalogService
 from ....services.registry import Registry
 from ....web.deps import get_catalog, get_registry
+from ...catalog.catalog_links import known_project, sets_of, used_by
+from ...catalog.catalog_service import CatalogService
 
 router = APIRouter(prefix="/framesets")
 

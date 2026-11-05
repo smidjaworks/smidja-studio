@@ -41,11 +41,11 @@ from sprite_workbench.web.errors import Invalid
 from workbench_core.jsonstore import write_atomic
 from workbench_export import CONFLICTS, DEFAULT_PATTERN, FileSet, GameFolder, make_id, slug
 
-from .. import frameset
-from ..services.catalog_assign import fps_of
-from ..services.catalog_links import known_project, set_named
-from ..services.character_sizes import measures
-from ..services.registry import Registry
+from .... import frameset
+from ....services.registry import Registry
+from ..catalog_assign import fps_of
+from ..catalog_links import known_project, set_named
+from ..character_sizes import measures
 from .engines import PLAIN, sheet_engines, sheet_suffixes
 
 # Which statuses a sheet must have reached, by the dialog's "which".
@@ -224,105 +224,15 @@ def plan(
     taken: dict[str, str] = {}
     rows = []
     for animation in snapshot["animations"]:
-        source = animation.get("source")
-        if (
-            animation["status"] not in WHICH[opts["which"]]
-            or not source
-            or source["kind"] != "frameset"
-        ):
+        if not _exported(animation, opts):
             continue
         owner, entity = _owner(snapshot, animation)
         kind = anim_types.get(animation["anim_type_id"], {})
-        sheet_id = make_id(
-            opts["pattern"], owner, kind.get("name", ""), animation.get("direction", "")
-        )
-        row = {
-            "animation_id": animation["id"],
-            "id": sheet_id,
-            "owner": owner,
-            "animation": kind.get("name", ""),
-            "direction": animation.get("direction", ""),
-            "files": sheet_suffixes(opts["engine"], sheet_id),
-            "size": "",
-            "frames": 0,
-            "state": _STATE.get(animation["status"], animation["status"]),
-            "tone": "ok",
-            "on": True,
-            "exportable": True,
-            "drift": 0,
-            "folder": None,
-            "fps": animation.get("fps") or kind.get("fps") or 12,
-            "loop": kind.get("loops", True),
-        }
-        named = _sheet_animation(animation, atlas_of)
-        if named and named.get("mixed"):
-            row.update(
-                state="plays frames of several sets", tone="warn", on=False, exportable=False
-            )
-            rows.append(row)
-            continue
-        if named and named.get("flip_of"):
-            row.update(
-                state=f"a flip of {named['flip_of']}: give the slot that, the game mirrors it",
-                tone="warn",
-                on=False,
-                exportable=False,
-            )
-            rows.append(row)
-            continue
-        if named:
-            row["sheet_animation"] = named
-            row["frames_played"] = len(named["stems"])
-            if fps_of(named["durations"]):
-                row["fps"] = fps_of(named["durations"])
-            row["loop"] = named["loop"] == 0
-        held = None
-        try:
-            held = set_named(known_project(registry, source.get("project") or ""), source["ref"])
-        except KeyError:
-            pass
-        # An animation of a set that joined the sheet plays that set's frames, not the slot's own.
-        if held and named and named.get("folder"):
-            held = {**held, "path": named["folder"]}
-        frames = _frames(Path(held["path"])) if held else []
-        if not frames:
-            row.update(
-                state="set gone" if held is None else "no frames",
-                tone="warn",
-                on=False,
-                exportable=False,
-            )
-            rows.append(row)
-            continue
-        row["folder"] = held["path"]
-        row["frames"] = len(frames)
-        with Image.open(frames[0]) as first:
-            cell = first.size
-        row["size"] = f"{len(frames)} × {cell[1]} px"
-        row["cell"] = list(cell)
-        percent, target = _drift(
-            Path(held["path"]),
-            (entity or {}).get("effective_height") if animation.get("character_id") else None,
-        )
-        row["drift"] = percent
-        if percent > DEFAULT_FLAG:
-            row["note"] = f"frames stand up to {percent}% off {target} px"
-            if opts["hold_drift"]:
-                row.update(state=f"height off {percent}%", tone="warn", on=False)
-        if sheet_id in taken:
-            row.update(
-                state="id taken",
-                tone="warn",
-                on=False,
-                exportable=False,
-                note=f"{taken[sheet_id]} already has this id",
-            )
-        else:
-            taken[sheet_id] = (
-                f"{owner} {kind.get('name', '')} {animation.get('direction', '')}".strip()
-            )
-        if game is not None and row["exportable"]:
-            _plan_files(game, row)
+        row = _row(animation, kind, owner, opts)
+        if _fill(row, animation, entity, registry, opts, atlas_of):
+            _claim_id(row, taken, f"{owner} {row['animation']} {row['direction']}".strip())
+            if game is not None and row["exportable"]:
+                _plan_files(game, row)
         rows.append(row)
     rows.sort(key=lambda r: r["id"])
     chosen = [r for r in rows if (r["on"] if only is None else r["animation_id"] in only)]
@@ -338,6 +248,110 @@ def plan(
         "engine": opts["engine"],
         "counts": counts,
     }
+
+
+def _exported(animation: dict, opts: dict) -> bool:
+    """Whether the options' ``which`` takes this animation, and it is made from a frame set."""
+    source = animation.get("source")
+    return (
+        animation["status"] in WHICH[opts["which"]]
+        and bool(source)
+        and source["kind"] == "frameset"
+    )
+
+
+def _row(animation: dict, kind: dict, owner: str, opts: dict) -> dict:
+    """A sheet's row before its frames are read: ticked, exportable, its id from the pattern."""
+    sheet_id = make_id(opts["pattern"], owner, kind.get("name", ""), animation.get("direction", ""))
+    return {
+        "animation_id": animation["id"],
+        "id": sheet_id,
+        "owner": owner,
+        "animation": kind.get("name", ""),
+        "direction": animation.get("direction", ""),
+        "files": sheet_suffixes(opts["engine"], sheet_id),
+        "size": "",
+        "frames": 0,
+        "state": _STATE.get(animation["status"], animation["status"]),
+        "tone": "ok",
+        "on": True,
+        "exportable": True,
+        "drift": 0,
+        "folder": None,
+        "fps": animation.get("fps") or kind.get("fps") or 12,
+        "loop": kind.get("loops", True),
+    }
+
+
+def _held_back(row: dict, state: str) -> None:
+    row.update(state=state, tone="warn", on=False, exportable=False)
+
+
+def _fill(
+    row: dict, animation: dict, entity: dict | None, registry: Registry, opts: dict, atlas_of
+) -> bool:
+    """The row's frames, size and drift from its set; False (and the row held back, saying why)
+    when there is nothing to pack."""
+    named = _sheet_animation(animation, atlas_of)
+    if named and named.get("mixed"):
+        _held_back(row, "plays frames of several sets")
+        return False
+    if named and named.get("flip_of"):
+        _held_back(row, f"a flip of {named['flip_of']}: give the slot that, the game mirrors it")
+        return False
+    if named:
+        row["sheet_animation"] = named
+        row["frames_played"] = len(named["stems"])
+        if fps_of(named["durations"]):
+            row["fps"] = fps_of(named["durations"])
+        row["loop"] = named["loop"] == 0
+    held = _held_set(registry, animation["source"], named)
+    frames = _frames(Path(held["path"])) if held else []
+    if not frames:
+        _held_back(row, "set gone" if held is None else "no frames")
+        return False
+    row["folder"] = held["path"]
+    row["frames"] = len(frames)
+    with Image.open(frames[0]) as first:
+        cell = first.size
+    row["size"] = f"{len(frames)} × {cell[1]} px"
+    row["cell"] = list(cell)
+    percent, target = _drift(
+        Path(held["path"]),
+        (entity or {}).get("effective_height") if animation.get("character_id") else None,
+    )
+    row["drift"] = percent
+    if percent > DEFAULT_FLAG:
+        row["note"] = f"frames stand up to {percent}% off {target} px"
+        if opts["hold_drift"]:
+            row.update(state=f"height off {percent}%", tone="warn", on=False)
+    return True
+
+
+def _held_set(registry: Registry, source: dict, named: dict | None) -> dict | None:
+    """The frame set the slot is made from, or None when it is gone. An animation of a set that
+    joined the sheet plays that set's frames, not the slot's own."""
+    try:
+        held = set_named(known_project(registry, source.get("project") or ""), source["ref"])
+    except KeyError:
+        return None
+    if held and named and named.get("folder"):
+        held = {**held, "path": named["folder"]}
+    return held
+
+
+def _claim_id(row: dict, taken: dict[str, str], label: str) -> None:
+    """The row's id, unless an earlier row has it: then this one is held back."""
+    if row["id"] in taken:
+        row.update(
+            state="id taken",
+            tone="warn",
+            on=False,
+            exportable=False,
+            note=f"{taken[row['id']]} already has this id",
+        )
+    else:
+        taken[row["id"]] = label
 
 
 def _plan_files(target: GameFolder, row: dict) -> None:
@@ -451,31 +465,9 @@ def export(
     target = GameFolder(opts["folder"])
     rows = plan(snapshot, registry, body, atlas_of=atlas_of)["rows"]
     chosen = {r["animation_id"] for r in rows if r["on"]} if only is None else set(only)
-    skipped, packed = [], []
+    skipped: list[dict] = []
     with tempfile.TemporaryDirectory(prefix="game-export-") as staging:
-        staged = Path(staging)
-        files: dict[str, bytes] = {}
-        owner: dict[str, dict] = {}
-        for row in rows:
-            if row["animation_id"] not in chosen:
-                continue
-            if not row["exportable"]:
-                skipped.append({"id": row["id"], "why": row["state"]})
-                continue
-            output = staged / f"{row['id']}.png"
-            output.parent.mkdir(parents=True, exist_ok=True)
-            knobs = {
-                "mode": "grid",
-                "frame_data": opts["frame_data"],
-                "exports": [] if opts["engine"] == PLAIN else [opts["engine"]],
-            }
-            stage = PackStage(row["folder"])
-            stage.save(knobs, output, force=True, animations=_animations(row, stage.paths))
-            for path in sorted(output.parent.glob(output.stem + ".*")):
-                rel = path.relative_to(staged).as_posix()
-                files[rel] = path.read_bytes()
-                owner[rel] = row
-            packed.append(row)
+        files, owner, packed = _pack_rows(rows, chosen, Path(staging), opts, skipped)
         # Nothing to pack leaves the folder as it is, ledger and all.
         done = (
             target.write(FileSet(files=files), opts["conflicts"])
@@ -485,10 +477,56 @@ def export(
     answer = {"rows": done["rows"], "counts": done["counts"], "stopped": done["stopped"]}
     if done["stopped"]:
         return {**answer, "written": [], "skipped": skipped, "manifest": None}
+    written = _written_by_sheet(done, owner, packed, skipped)
+    manifest = _write_manifest(target, packed, opts) if opts["manifest"] and packed else None
+    return {
+        **answer,
+        "written": [{"id": i, "files": f} for i, f in written.items()],
+        "skipped": skipped,
+        "manifest": manifest,
+    }
+
+
+def _pack_rows(
+    rows: list[dict], chosen: set[str], staged: Path, opts: dict, skipped: list[dict]
+) -> tuple[dict[str, bytes], dict[str, dict], list[dict]]:
+    """Pack each chosen row into ``staged``: the files' bytes, the row each file is of, and the
+    rows packed. A chosen row with nothing to pack is said in ``skipped``."""
+    files: dict[str, bytes] = {}
+    owner: dict[str, dict] = {}
+    packed: list[dict] = []
+    for row in rows:
+        if row["animation_id"] not in chosen:
+            continue
+        if not row["exportable"]:
+            skipped.append({"id": row["id"], "why": row["state"]})
+            continue
+        output = staged / f"{row['id']}.png"
+        output.parent.mkdir(parents=True, exist_ok=True)
+        knobs = {
+            "mode": "grid",
+            "frame_data": opts["frame_data"],
+            "exports": [] if opts["engine"] == PLAIN else [opts["engine"]],
+        }
+        stage = PackStage(row["folder"])
+        stage.save(knobs, output, force=True, animations=_animations(row, stage.paths))
+        for path in sorted(output.parent.glob(output.stem + ".*")):
+            rel = path.relative_to(staged).as_posix()
+            files[rel] = path.read_bytes()
+            owner[rel] = row
+        packed.append(row)
+    return files, owner, packed
+
+
+def _written_by_sheet(
+    done: dict, owner: dict[str, dict], packed: list[dict], skipped: list[dict]
+) -> dict[str, list[str]]:
+    """The files written, by sheet id; a sheet the game folder held back, or that wrote nothing,
+    is said in ``skipped``."""
     for held in done["held"]:
         if held["name"] in owner:
             skipped.append({"id": owner[held["name"]]["id"], "why": held["why"]})
-    written = {}
+    written: dict[str, list[str]] = {}
     for rel in done["written"]:
         written.setdefault(owner[rel]["id"], []).append(rel)
     states = {r["path"]: r["state"] for r in done["rows"]}
@@ -498,20 +536,17 @@ def export(
             continue
         kept = [f for f in mine if states.get(f) == "changed"]
         skipped.append({"id": row["id"], "why": "kept the game's copy" if kept else "unchanged"})
-    manifest = None
-    if opts["manifest"] and packed:
-        path = target.root / MANIFEST
-        try:
-            existing = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
-        except (OSError, ValueError):
-            existing = {}
-        if not isinstance(existing, dict):
-            existing = {}
-        write_atomic(path, manifest_text(_manifest(existing, packed, opts)))
-        manifest = str(path)
-    return {
-        **answer,
-        "written": [{"id": i, "files": f} for i, f in written.items()],
-        "skipped": skipped,
-        "manifest": manifest,
-    }
+    return written
+
+
+def _write_manifest(target: GameFolder, packed: list[dict], opts: dict) -> str:
+    """``assets.json`` with the packed sheets merged into what the game already has."""
+    path = target.root / MANIFEST
+    try:
+        existing = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
+    except (OSError, ValueError):
+        existing = {}
+    if not isinstance(existing, dict):
+        existing = {}
+    write_atomic(path, manifest_text(_manifest(existing, packed, opts)))
+    return str(path)

@@ -6,10 +6,10 @@ from pathlib import Path
 
 from sprite_workbench.web.errors import Missing
 
-from .. import frameset
-from ..studio import project_sets
-from .gallery_service import GalleryService
-from .registry import Registry
+from ... import frameset
+from ...services.gallery_service import GalleryService
+from ...services.registry import Registry
+from ...studio import project_sets
 
 
 def same_path(a: str, b: str) -> bool:

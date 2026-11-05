@@ -15,6 +15,7 @@ from workbench_audit import AuditHandler, AuditMiddleware, install, uninstall
 from workbench_core import JsonFile, install_middleware
 
 from ..audit import AuditLog
+from ..features.catalog.routes import catalog, levels, story
 from ..features.core.editors import EditorService
 from ..features.core.routes import (
     audit,
@@ -62,7 +63,7 @@ from ..services.thumbs_cache import ThumbCache
 from ..services.updates import Updates
 from . import errors
 from .deps import get_bench, get_build_flow, get_layers
-from .routes import catalog, comfy, describe, generate, levels, prompts, renders, story, tabs
+from .routes import comfy, describe, generate, prompts, renders, tabs
 from .routes import (
     prompt_library as prompt_library_routes,
 )

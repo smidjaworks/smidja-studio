@@ -16,9 +16,9 @@ from PIL import Image
 
 from sprite_workbench.size import Measure, measure, median_height
 
-from .. import frameset
+from ... import frameset
+from ...services.registry import Registry
 from .catalog_links import known_project, same_path, set_named
-from .registry import Registry
 
 SIDE = 320  # px: frames are measured on a copy this long on its longest side
 KEPT = 64  # sets remembered; a measure is a few ints per frame

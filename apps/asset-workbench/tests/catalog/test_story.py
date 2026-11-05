@@ -9,9 +9,9 @@ import json
 import pytest
 from conftest import Answers, get_json, post_json
 
+from asset_workbench.features.catalog import story
+from asset_workbench.features.catalog.story_writer import resolved, steps_from_sentence
 from asset_workbench.model_prompts import render
-from asset_workbench.services import story
-from asset_workbench.services.story_writer import resolved, steps_from_sentence
 
 
 def _quest(wb, name="the miller's key", **body):

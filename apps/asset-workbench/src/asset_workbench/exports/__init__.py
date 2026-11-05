@@ -3,12 +3,14 @@ workbench-export writes it.
 
 - ``bundle.py``: chosen images as a zip or into a folder, and the contact sheet.
 - ``handoff.py``: the catalog's work items for an artist, as Markdown or CSV.
-- ``game.py``: the catalog's finished animations, packed into a game's folder.
-- ``level.py``: a level gathered in no engine's words, written by its engine's adapter (Godot, Tiled, JSON).
 - ``board/``: a board as one zip, a module per format (``@board_format``).
-- ``engines.py``: the engines the exports write for, a registry of export adapters.
+- The catalog's own exports are its area's, in ``features/catalog/exports/``: ``game.py`` (the
+  finished animations, packed into a game's folder), ``level.py`` (a level in no engine's words,
+  written by its engine's adapter: Godot, Tiled, JSON) and ``engines.py`` (the engines they write
+  for, a registry of export adapters).
 
-A new export is a module here that reads what it needs (the snapshot, the registry, the
+A new export is a module here (or in its area's ``features/<area>/exports/`` when it reads
+that area's services) that reads what it needs (the snapshot, the registry, the
 gallery), makes each file's bytes (an engine's format is its adapter's, ``libs/export-<engine>``,
 an ``export_model.Adapter``), and answers a
 ``workbench_export.FileSet``: the files and what it held back, and why. Writing into a game's

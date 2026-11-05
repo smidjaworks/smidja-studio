@@ -258,7 +258,7 @@ def test_an_export_plays_the_slot_s_sheet_animation_at_its_own_timing(workbench,
 
 def test_an_animation_of_a_set_that_joined_the_sheet_is_packed_from_that_set():
     # Canvas C2: a sheet carries other sets after its own frames, and says where each set's are.
-    from asset_workbench.exports.game import _sheet_animation
+    from asset_workbench.features.catalog.exports.game import _sheet_animation
 
     atlas = {
         "frames": [{"file": f"frame_{i % 3}.png"} for i in range(5)],
@@ -288,7 +288,7 @@ def test_an_animation_of_a_set_that_joined_the_sheet_is_packed_from_that_set():
 
 def test_an_animation_kept_in_parts_is_played_once_through():
     # Sheet grid + section loops canvas, L3: a loop until the game says is three animations.
-    from asset_workbench.exports.game import _sheet_animation
+    from asset_workbench.features.catalog.exports.game import _sheet_animation
 
     atlas = {
         "frames": [{"file": f"frame_{i}.png"} for i in range(4)],

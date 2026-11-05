@@ -17,10 +17,10 @@ from workbench_events import Pruned
 
 from ....events import EventLog
 from ....services import set_admin
-from ....services.catalog_links import known_project, sets_of, used_by
-from ....services.catalog_service import CatalogService
 from ....services.registry import Registry
 from ....web.deps import get_catalog, get_registry
+from ...catalog.catalog_links import known_project, sets_of, used_by
+from ...catalog.catalog_service import CatalogService
 from .. import prune
 
 router = APIRouter(prefix="/disk")

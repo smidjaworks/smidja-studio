@@ -121,7 +121,7 @@ Bodies are the knobs, as `KnobBody`; layout, preview and save take the host's `L
 - `tools/sprite-packer` is the packer, pixel snap, atlas, `animations.py` and engine writers;
   `write_sheet(paths=…)` packs files from several folders
 - Game export (many sheets at once, from the catalog): `static/stages/catalog/game_export.tsx`,
-  `exports/game.py`; see [catalog](catalog.md). It passes one animation to
+  `features/catalog/exports/game.py`; see [catalog](catalog.md). It passes one animation to
   `PackStage.save(animations=...)`: the one the slot names, or every frame at the slot's fps when it
   names none.
 - Tests: `libs/sprite-workbench/tests/test_pack.py`; `tests/e2e/frames/{test_pack_exports,

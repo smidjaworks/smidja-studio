@@ -20,8 +20,8 @@ from asset_workbench.catalog import coverage, seed
 from asset_workbench.catalog.db import CatalogUnreadable, open_engine, upgrade
 from asset_workbench.catalog.repository import CatalogRepository
 from asset_workbench.exports import handoff
+from asset_workbench.features.catalog.catalog_service import CatalogService
 from asset_workbench.services.catalog_database import CatalogDatabase
-from asset_workbench.services.catalog_service import CatalogService
 
 
 def CatalogHandle(path):

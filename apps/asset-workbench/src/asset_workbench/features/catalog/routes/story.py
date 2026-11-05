@@ -12,8 +12,8 @@ from __future__ import annotations
 
 from fastapi import APIRouter, Depends
 
-from ... import model_prompts
-from ...catalog.models import (
+from .... import model_prompts
+from ....catalog.models import (
     ActBody,
     ActOrderBody,
     DialogBody,
@@ -26,16 +26,16 @@ from ...catalog.models import (
     StepOrderBody,
     StorySentenceBody,
 )
-from ...services import story
-from ...services.catalog_links import link_check
-from ...services.catalog_service import CatalogService
-from ...services.dialog_script import format_line, parse
-from ...services.gallery_service import GalleryService
-from ...services.llm_service import LlmService
-from ...services.registry import Registry
-from ...services.story_writer import resolved, steps_from_sentence
-from ..deps import get_catalog, get_catalog_writer, get_gallery, get_llm, get_registry
-from ..wire import IdBody
+from ....services.gallery_service import GalleryService
+from ....services.llm_service import LlmService
+from ....services.registry import Registry
+from ....web.deps import get_catalog, get_catalog_writer, get_gallery, get_llm, get_registry
+from ....web.wire import IdBody
+from .. import story
+from ..catalog_links import link_check
+from ..catalog_service import CatalogService
+from ..dialog_script import format_line, parse
+from ..story_writer import resolved, steps_from_sentence
 
 router = APIRouter(prefix="/story")
 

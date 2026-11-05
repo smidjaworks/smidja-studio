@@ -127,7 +127,7 @@ not moved. The sheet and animation stages read these links first: set, the stage
 entry is there; unset, it is guessed from the library's provenance as before.
 
 A real file is assigned to an anim type with `/catalog/animations/assign`
-(`services/catalog_assign.py`): a library sheet or animation becomes the slot's `sheet_ref` or
+(`features/catalog/catalog_assign.py`): a library sheet or animation becomes the slot's `sheet_ref` or
 `anim_ref` for each direction named. A missing slot is made, and a character that does not
 require the anim type is made to (an `add` against its template). What the file says about itself
 (frames, fps, frame size, the frame set it was built from) fills what a slot leaves blank, never
@@ -179,7 +179,7 @@ in (set null when the area goes), its `staging` (`overlay`, `in_world`, `bark`),
 the characters in it, in order, cascading with them. A **relation** is a hand-drawn tie between two
 quests, one per pair in that direction, with a label. Flags are names, not rows: a quest's status,
 what a step owes the catalog and the map's edges are derived from these rows by
-`services/story.py`, never stored.
+`features/catalog/story.py`, never stored.
 
 ### Asset type and asset
 
@@ -205,7 +205,7 @@ counts as gone, so its sets' links read `ok: false`.
 A frame-set link that resolves also carries `stages`, read on every catalog read and never stored: whether
 the set has `frames`, a non-empty `picked` or `cutouts` folder under the project's output root (or a set made
 from it by removing the background), and a library `sheet` or `animation` whose provenance names the set and its
-project (`services/catalog_links.py`, `stage_check`). The matrix shows them as five marks on a cell (a stage
+project (`features/catalog/catalog_links.py`, `stage_check`). The matrix shows them as five marks on a cell (a stage
 counts when every linked slot of the cell has it), the cell drawer as a strip with the next stage, "open in
 pick/edit/pack/animate" and, once every stage is reached, "mark approved". Status is still set by hand: the
 button is a suggestion you press. The gap list says "next: cutout" on a line whose slots are linked.
@@ -278,10 +278,10 @@ src/asset_workbench/catalog/
   migrations/          env.py, script.py.mako, versions/0001_initial_schema.py, 0002_prompt_library.py, 0003_prompt_parent.py, 0004_character_references.py, 0005_prompt_versions.py, 0006_library_collections.py, 0007_tag_rules.py, 0008_character_standing_height.py, 0009_activity.py, 0010_library_entries.py, 0011_library_unique_file.py, 0012_lineage.py, 0013_sheets_and_scenes.py, 0014_slot_animation_name.py, 0015_saved_prompt_lyrics.py, 0016_levels.py, 0017_character_boards.py, 0018_game_view.py, 0019_story.py, 0020_dialogs.py, 0021_review_state.py
   alembic.ini          for the command line (autogenerate)
 services/catalog_database.py  the file's lifetime, reading and writing sessions
-services/catalog_service.py   the catalog over a request's repository: one method per save/remove, snapshot, export
+features/catalog/catalog_service.py   the catalog over a request's repository: one method per save/remove, snapshot, export
 exports/handoff.py            the hand-off as Markdown or CSV
-services/catalog_links.py     whether a link's picture or frame set is still there
-web/routes/catalog.py          the routes below: parse the request, call the service, shape the answer
+features/catalog/catalog_links.py     whether a link's picture or frame set is still there
+features/catalog/routes/catalog.py          the routes below: parse the request, call the service, shape the answer
 ```
 
 ### Schema, version 1
@@ -495,7 +495,7 @@ key, cascading with the step and the character) and `quest_relations` (unique pe
 `speaker_id` set null with the character; `gives` a JSON list; `map_x`/`map_y` the block's
 place on the flow), in `catalog/db/story.py` and `repository/story.py` (a mixin of
 `CatalogRepository`); all in `TABLES`, so a dump carries them. A line's fields are read from
-one row of text by `services/dialog_script.py` before the repository sees them.
+one row of text by `features/catalog/dialog_script.py` before the repository sees them.
 
 ### Coverage and gaps
 
@@ -548,7 +548,7 @@ app through them.
 *Game assets* (coverage tab, export ▾ → game assets…) are the other export: every animation whose
 source is a frame set, at the chosen statuses, becomes a sheet in the game's folder. The id of a
 sheet is `pattern` (default `{character}/{animation}_{direction}`) with each token slugged, and is
-also its path. `exports/game.py` plans (`POST /catalog/export/game/plan`, writes nothing)
+also its path. `features/catalog/exports/game.py` plans (`POST /catalog/export/game/plan`, writes nothing)
 and writes (`POST /catalog/export/game`): each sheet is packed with `PackStage(...).save(force=True)`
 into a temporary folder under its own name, with `.tres` (Godot) or `.png.meta` (Unity), then written
 through workbench-export's `GameFolder` (a `.workbench.json` ledger at the folder's root): a file

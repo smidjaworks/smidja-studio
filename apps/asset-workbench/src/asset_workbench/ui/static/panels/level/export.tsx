@@ -4,7 +4,7 @@
 // the live link, and every file the write would touch, each new, an update, unchanged, or changed
 // there since the workbench wrote it. A changed file stops the write until the user says keep the
 // game's or replace. What the level holds that does not go (a sprite whose slot is not approved, a
-// layer without a picture) is listed under it. The server plans and writes (exports/level.py).
+// layer without a picture) is listed under it. The server plans and writes (features/catalog/exports/level.py).
 
 import type { JSX } from "preact";
 import { useEffect, useState } from "../../vendor/hooks.module.js";
