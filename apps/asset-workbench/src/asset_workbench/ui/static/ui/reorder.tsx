@@ -14,13 +14,13 @@ import type { JSX } from "preact";
 import { useState } from "../vendor/hooks.module.js";
 import { defineKeys, handle } from "../lib/keymap.js";
 import { isTyping } from "../lib/keys.js";
-import { t } from "../lib/i18n.js";
+import { t, w } from "../lib/i18n.js";
 import { IconGrip } from "./icons.js";
 
 // Heard on the item that has the focus (or holds it), never on the page.
 defineKeys("lists", {
-  earlier: { keys: ["alt+arrowup", "alt+arrowleft"], label: "move it a place earlier" },
-  later: { keys: ["alt+arrowdown", "alt+arrowright"], label: "move it a place later" },
+  earlier: { keys: ["alt+arrowup", "alt+arrowleft"], label: w("move it a place earlier") },
+  later: { keys: ["alt+arrowdown", "alt+arrowright"], label: w("move it a place later") },
 });
 
 // What an item spreads: its classes (appended to its own), its drag and key handlers (`props`,

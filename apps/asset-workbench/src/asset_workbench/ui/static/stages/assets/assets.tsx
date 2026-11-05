@@ -16,7 +16,7 @@ import type { JSX } from "preact";
 import { useState } from "../../vendor/hooks.module.js";
 import { dropHashParam, useHashParam } from "../../lib/route.js";
 import * as api from "../../lib/api.js";
-import { t } from "../../lib/i18n.js";
+import { t, w } from "../../lib/i18n.js";
 import { IconGrid } from "../../ui/icons.js";
 import { KeyHints } from "../../ui/key_hints.js";
 import { EmptyState, Loading, NoMatch } from "../../ui/empty.js";
@@ -48,13 +48,13 @@ export { STATES } from "./assets_model.js";
 
 // The assets' keys (lib/keymap.js): the grid cursor's around its own.
 defineKeys("assets", gridActions({
-  keep: { keys: ["k", "space"], label: "keep" },
-  drop: { keys: ["d"], label: "drop" },
-  star: { keys: ["s"], label: "star" },
-  select: { keys: ["x"], label: "select" },
-  play: { keys: ["p"], label: "play a track" },
-  remove: { keys: ["delete", "backspace"], label: "remove" },
-  details: { keys: ["enter"], label: "details", fixed: true },
+  keep: { keys: ["k", "space"], label: w("keep") },
+  drop: { keys: ["d"], label: w("drop") },
+  star: { keys: ["s"], label: w("star") },
+  select: { keys: ["x"], label: w("select") },
+  play: { keys: ["p"], label: w("play a track") },
+  remove: { keys: ["delete", "backspace"], label: w("remove") },
+  details: { keys: ["enter"], label: w("details"), fixed: true },
   ...TILE_SIZE_ACTIONS,
 }));
 

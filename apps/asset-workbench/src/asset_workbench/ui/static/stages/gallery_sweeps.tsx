@@ -4,7 +4,7 @@
 // neighbours by eye, and the winner is kept with the tile's own keep button.
 
 import type { JSX } from "preact";
-import { plural } from "../lib/format.js";
+import { t, tn } from "../lib/i18n.js";
 
 type Render = Schema<"Render">;
 type SweepAxis = { label: string };
@@ -88,16 +88,16 @@ type SweepGroupsProps = DrawProps & { laid: SweepLayout };
 
 export function SweepGroups({ laid, tile, ordered, isDrawn }: SweepGroupsProps): JSX.Element {
   return <div class="sweep-groups">
-    {laid.groups.map((group) => <section class="sweep-group" key={group.id} aria-label="sweep">
+    {laid.groups.map((group) => <section class="sweep-group" key={group.id} aria-label={t("sweep")}>
       <div class="group-head">
-        <span class="group-num">sweep</span>
+        <span class="group-num">{t("sweep")}</span>
         <span class="group-text">{group.axes.map((axis) => axis.label).join(" × ")}</span>
-        <span class="hint">{plural(group.items.length, "render")}</span>
+        <span class="hint">{tn(group.items.length, "{n} render", "{n} renders")}</span>
       </div>
       <SweepTable group={group} tile={tile} ordered={ordered} isDrawn={isDrawn} />
     </section>)}
     {laid.ungrouped.some(isDrawn) && <section class="sweep-group">
-      <div class="group-head"><span class="group-num">not from a sweep</span></div>
+      <div class="group-head"><span class="group-num">{t("not from a sweep")}</span></div>
       <div class="gallery-grid">{laid.ungrouped.filter(isDrawn).map((image) => tile(image, ordered.indexOf(image)))}</div>
     </section>}
   </div>;

@@ -13,9 +13,9 @@ import { jobLine, useJob, useProgress } from "../state/progress.js";
 import { DescribePipelineSelect, pipelineName, useDescribePipelines } from "../shared/describe_pick.js";
 import { isPicture } from "../shared/pipeline_kind.js";
 import * as api from "../lib/api.js";
-import { plural } from "../lib/format.js";
 import { InlineName } from "../ui/fields.js";
 import { indexById } from "../lib/collections.js";
+import { t, tn } from "../lib/i18n.js";
 
 type Looks = Schema<"Looks">;
 type LooksAnswer = Schema<"LooksAnswer">;
@@ -32,8 +32,8 @@ const groupAt = (at: number): string => at as unknown as string;
 // A change to the groups answers with the groups, the renders whose tags moved, and any render
 // that already had the most tags allowed and so could not take its look's.
 function untaggedLine(count: number): string {
-  return `${plural(count, "render")} not tagged with ${count === 1 ? "its" : "their"} look: ${
-    count === 1 ? "it has" : "they have"} the most tags allowed already`;
+  return tn(count, "{n} render not tagged with its look: it has the most tags allowed already",
+    "{n} renders not tagged with their look: they have the most tags allowed already");
 }
 
 // The saved groups, grouping afresh, merging and renaming; `looks` is null until something
@@ -55,7 +55,7 @@ export function useLooks(onMarks?: ((images: Render[]) => void) | null) {
   // `add` files the renders under the looks already made instead of grouping afresh.
   const group = (ids: string[], add = false) => {
     setRunning(true);
-    return track(add ? "adding to the looks" : "grouping by look",
+    return track(add ? t("adding to the looks") : t("grouping by look"),
       (id) => api.gallery.group({ ids, workflow: pick.workflow || null, add }, id), { stage: "looks" })
       .then((answer) => { if (!("cancelled" in answer)) took(answer); })
       .catch((error) => { if (!error.cancelled) showBanner.error(error); })
@@ -78,7 +78,7 @@ export function lookGroups<T extends Shown>(looks: Looks | null, shown: T[]): La
   if (!looks) return { groups: [], ungrouped: shown };
   const byId = indexById(shown);
   const groups = looks.groups.map((group, at) => ({
-    at, name: `look ${letter(at)}`, summary: group.summary, tag: group.tag,
+    at, name: t("look {letter}", { letter: letter(at) }), summary: group.summary, tag: group.tag,
     items: group.ids.map((id) => byId.get(id)).filter((item): item is T => !!item),
   }));
   const placed = new Set(looks.groups.flatMap((group) => group.ids));
@@ -88,16 +88,16 @@ export function lookGroups<T extends Shown>(looks: Looks | null, shown: T[]): La
 // A group's tag, shown as a chip; clicking it lets it be renamed (Enter saves; Esc, or leaving
 // the field, leaves it as it was).
 function LookTag({ tag, onRename }: { tag: string | null; onRename: (tag: string) => void }): JSX.Element {
-  return <InlineName name={tag || ""} onRename={onRename} label="the look's tag" maxLength={24} blurKeeps={false}
-    className="tag-chip look-tag" inputClassName="tagedit-input look-tag-input" title="the tag its renders carry; click to rename"
-    ariaLabel={tag ? `tag ${tag}, rename it` : "give this look a tag"}>{tag ? `# ${tag}` : "+ tag"}</InlineName>;
+  return <InlineName name={tag || ""} onRename={onRename} label={t("the look's tag")} maxLength={24} blurKeeps={false}
+    className="tag-chip look-tag" inputClassName="tagedit-input look-tag-input" title={t("the tag its renders carry; click to rename")}
+    ariaLabel={tag ? t("tag {tag}, rename it", { tag }) : t("give this look a tag")}>{tag ? `# ${tag}` : t("+ tag")}</InlineName>;
 }
 
 export type LookTarget = { ids: string[]; label: string; why: string; note: string; ticked: number };
 
 function targetLabel(ticked: number, shown: number, left: number): string {
-  if (ticked > 0) return left > 0 ? `group the first ${MAX} selected` : `group the ${ticked} selected by look`;
-  return left > 0 ? `group the first ${MAX} by look` : `group ${shown} by look`;
+  if (ticked > 0) return left > 0 ? t("group the first {n} selected", { n: MAX }) : t("group the {n} selected by look", { n: ticked });
+  return left > 0 ? t("group the first {n} by look", { n: MAX }) : t("group {n} by look", { n: shown });
 }
 
 // What one grouping run takes. Pictures ticked in the gallery win over the ones merely shown, so
@@ -112,12 +112,13 @@ export function lookTarget(pictures: ReadonlyArray<Shown>, selected: ReadonlySet
   let why = "", note = "";
   if (pool.length < minimum) {
     why = ticked.length > 0
-      ? `a look needs at least ${minimum} pictures to compare; tick ${minimum - ticked.length} more, or clear the selection to group the first ${MAX}`
-      : `there must be at least ${minimum} pictures shown to group`;
+      ? t("a look needs at least {n} pictures to compare; tick {more} more, or clear the selection to group the first {max}",
+        { n: minimum, more: minimum - ticked.length, max: MAX })
+      : t("there must be at least {n} pictures shown to group", { n: minimum });
   } else if (left > 0) {
     note = ticked.length > 0
-      ? `${ticked.length} ticked, ${left} over the limit of ${MAX}; untick ${left}, or group the first ${MAX}`
-      : `${pictures.length} shown; ${MAX} is the most one run reads, so ${left} are left for the next run`;
+      ? t("{ticked} ticked, {left} over the limit of {max}; untick {left}, or group the first {max}", { ticked: ticked.length, left, max: MAX })
+      : t("{n} shown; {max} is the most one run reads, so {left} are left for the next run", { n: pictures.length, max: MAX, left });
   }
   return { ids: why ? [] : take, label: targetLabel(ticked.length, pictures.length, left), why, note, ticked: ticked.length };
 }
@@ -130,10 +131,10 @@ function Tools({ state, target, why, onClear }: ToolsProps): JSX.Element {
   return <>
     <DescribePipelineSelect pick={state.pick} disabled={state.isRunning} />
     {state.isRunning
-      ? <><span class="hint">{state.progress || "describing the pictures…"}</span>
-        <button type="button" class="btn text small" onClick={state.stop}>stop</button></>
+      ? <><span class="hint">{state.progress || t("describing the pictures…")}</span>
+        <button type="button" class="btn text small" onClick={state.stop}>{t("stop")}</button></>
       : hint && <span class={"hint" + (why ? " warn" : "")}>{hint}</span>}
-    {target.ticked > 0 && onClear && <button type="button" class="btn text small" onClick={onClear}>clear selection</button>}
+    {target.ticked > 0 && onClear && <button type="button" class="btn text small" onClick={onClear}>{t("clear selection")}</button>}
   </>;
 }
 
@@ -155,12 +156,14 @@ type LookGroupsProps<T extends Shown> = {
 function BeforeGrouping<T extends Shown>({ props, target, why }: { props: LookGroupsProps<T>; target: LookTarget; why: string }): JSX.Element {
   const { state, shown, laid, tile, ordered, onClear } = props;
   const pictures = shown.filter(isPicture);
-  return <div class="looks" role="region" aria-label="by look">
+  const counted = target.ticked > 0
+    ? t("{n} shown, {ticked} ticked.", { n: pictures.length, ticked: target.ticked }) : t("{n} shown.", { n: pictures.length });
+  return <div class="looks" role="region" aria-label={t("by look")}>
     <div class="looks-bar">
       <div class="looks-bar-text">
-        <span>Group by look: one group per character, from what the describe pipeline reads in each picture.</span>
-        <span class="hint">{pictures.length} shown{target.ticked > 0 ? `, ${target.ticked} ticked` : ""}.
-          Tick {MIN} to {MAX}, or tick none to group the first {MAX}. Each group tags its renders (look-a, look-b, …).</span>
+        <span>{t("Group by look: one group per character, from what the describe pipeline reads in each picture.")}</span>
+        <span class="hint">{counted} {t("Tick {min} to {max}, or tick none to group the first {max}. Each group tags its renders (look-a, look-b, …).",
+          { min: MIN, max: MAX })}</span>
       </div>
       <div class="looks-tools">
         <Tools state={state} target={target} why={why} onClear={onClear} />
@@ -178,13 +181,13 @@ function LookSection<T extends Shown>({ props, group }: { props: LookGroupsProps
     <div class="look-head">
       <span class="look-name">{group.name}</span>
       <LookTag tag={group.tag} onRename={(tag) => state.rename(group.at, tag)} />
-      <span class="hint look-summary">{plural(group.items.length, "image")}{group.summary ? ` · ${group.summary}` : ""}</span>
+      <span class="hint look-summary">{tn(group.items.length, "{n} image", "{n} images")}{group.summary ? ` · ${group.summary}` : ""}</span>
       <span class="grow"></span>
-      <button type="button" class="btn tonal small" onClick={() => onKeep(group.items)}>keep all {group.items.length}</button>
-      {onCatalog && <button type="button" class="btn tonal small" onClick={() => onCatalog(group.items)}>add to the catalog…</button>}
-      {onBuild && <button type="button" class="btn tonal small" onClick={() => onBuild(group.items)}>build sprites from these</button>}
-      {group.at > 0 && <button type="button" class="btn text small" title="put these with look A"
-        onClick={() => state.merge(group.at, 0)}>merge into A</button>}
+      <button type="button" class="btn tonal small" onClick={() => onKeep(group.items)}>{t("keep all {n}", { n: group.items.length })}</button>
+      {onCatalog && <button type="button" class="btn tonal small" onClick={() => onCatalog(group.items)}>{t("add to the catalog…")}</button>}
+      {onBuild && <button type="button" class="btn tonal small" onClick={() => onBuild(group.items)}>{t("build sprites from these")}</button>}
+      {group.at > 0 && <button type="button" class="btn text small" title={t("put these with look A")}
+        onClick={() => state.merge(group.at, 0)}>{t("merge into A")}</button>}
     </div>
     <div class="gallery-grid">{group.items.map((item) => tile(item, ordered.indexOf(item)))}</div>
   </section>;
@@ -199,15 +202,16 @@ function NotGrouped<T extends Shown>({ props }: { props: LookGroupsProps<T> }): 
   const pictures = ungrouped.filter(isPicture);
   const target = lookTarget(pictures, selected || new Set(), 1);
   const label = target.ticked > 0
-    ? `add the ${Math.min(target.ticked, MAX)} selected to the looks` : `add these ${Math.min(pictures.length, MAX)} to the looks`;
-  return <section class="look-group later" aria-label="not grouped yet">
+    ? t("add the {n} selected to the looks", { n: Math.min(target.ticked, MAX) })
+    : t("add these {n} to the looks", { n: Math.min(pictures.length, MAX) });
+  return <section class="look-group later" aria-label={t("not grouped yet")}>
     <div class="look-head">
-      <span class="look-name">not grouped yet</span>
-      <span class="hint">{plural(ungrouped.length, "image")} rendered or shown since the grouping</span>
+      <span class="look-name">{t("not grouped yet")}</span>
+      <span class="hint">{tn(ungrouped.length, "{n} image rendered or shown since the grouping", "{n} images rendered or shown since the grouping")}</span>
       <span class="grow"></span>
       {target.note && <span class="hint">{target.note}</span>}
       <button type="button" class="btn tonal small" disabled={state.isRunning || state.pick.none || !target.ids.length}
-        title="file these under the looks above; a new look is made only for a character none of them shows"
+        title={t("file these under the looks above; a new look is made only for a character none of them shows")}
         onClick={() => state.group(target.ids, true)}>{label}</button>
     </div>
     <div class="gallery-grid">{ungrouped.map((item) => tile(item, ordered.indexOf(item)))}</div>
@@ -217,15 +221,15 @@ function NotGrouped<T extends Shown>({ props }: { props: LookGroupsProps<T> }): 
 export function LookGroups<T extends Shown>(props: LookGroupsProps<T>): JSX.Element {
   const { state, shown, selected, onClear } = props;
   const target = lookTarget(shown.filter(isPicture), selected || new Set());
-  const why = state.pick.none ? "no describe pipeline is set up; add one in settings" : target.why;
+  const why = state.pick.none ? t("no describe pipeline is set up; add one in settings") : target.why;
   if (!state.looks) return <BeforeGrouping props={props} target={target} why={why} />;
-  return <div class="looks" role="region" aria-label="by look">
+  return <div class="looks" role="region" aria-label={t("by look")}>
     <div class="looks-tools">
-      <span class="hint">grouped with {pipelineName(state.looks.workflow)}</span>
+      <span class="hint">{t("grouped with {pipeline}", { pipeline: pipelineName(state.looks.workflow) })}</span>
       <span class="grow"></span>
       <Tools state={state} target={target} why={why} onClear={onClear} />
       <button type="button" class="btn tonal small" disabled={state.isRunning || !!why} title={why}
-        onClick={() => state.group(target.ids)}>{target.ticked > 0 ? `group the ${Math.min(target.ticked, MAX)} selected again` : "group again"}</button>
+        onClick={() => state.group(target.ids)}>{target.ticked > 0 ? t("group the {n} selected again", { n: Math.min(target.ticked, MAX) }) : t("group again")}</button>
     </div>
     {props.laid.groups.filter((group) => group.items.length > 0).map((group) => <LookSection key={group.at} props={props} group={group} />)}
     <NotGrouped props={props} />

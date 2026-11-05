@@ -7,7 +7,7 @@ import { isBusy } from "../../state/refine.js";
 import { diffWords } from "../../lib/diff.js";
 import { QUEUED, STEPS, mergeSeen, progressOf, stepIndex, stepName, stepText, verdictOf, whereSaid } from "./refine_model.js";
 import type { RefineJob, RefineRound, RefineSession, SeenRow } from "./refine_model.js";
-import { t, tc, tn, tw, tx, w } from "../../lib/i18n.js";
+import { t, tn, tw, tx, w } from "../../lib/i18n.js";
 
 // The writer's verdict on a line, as the table says it.
 const VERDICT_WORDS: Record<string, string> = { matches: w("matches"), differs: w("differs") };
@@ -17,7 +17,7 @@ type KeepProps = { keep: ReadonlyArray<string>; onKeep: (line: string) => void }
 function KeepButton({ line, keep, onKeep }: KeepProps & { line: string }): JSX.Element {
   const isKept = keep.includes(line);
   return <button type="button" class={"btn text small" + (isKept ? " on" : "")} aria-pressed={isKept}
-    title={t("tell the writer this is right")} onClick={() => onKeep(line)}>{isKept ? tc("refine", "kept") : t("keep")}</button>;
+    title={t("tell the writer this is right")} onClick={() => onKeep(line)}>{isKept ? t("kept") : t("keep")}</button>;
 }
 
 type SeenGroupProps = KeepProps & { row: SeenRow; round: RefineRound; total: number };
