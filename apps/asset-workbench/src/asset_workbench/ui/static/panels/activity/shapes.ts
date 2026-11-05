@@ -3,7 +3,8 @@
 // here (tests/core/test_events.py reads SHAPES); the counts and the filter are worked out here too.
 
 import type { ComponentType } from "preact";
-import { bytesText, dayText, plural } from "../../lib/format.js";
+import { bytesText, dayText } from "../../lib/format.js";
+import { t, tn, w } from "../../lib/i18n.js";
 import {
   IconCheck, IconClock, IconExpand, IconFilm, IconFolder, IconImage, IconLibrary, IconPencil, IconTrash,
 } from "../../ui/icons.js";
@@ -27,43 +28,49 @@ export type Shape = {
 
 const named = (...names: unknown[]): string[] => names.filter((name): name is string => !!name && typeof name === "string");
 
+// A likeness check's line: how many of those checked looked odd, or that they all look alike.
+function likenessLine(isRenders: boolean, odd: number, checked: number): string {
+  if (isRenders) return odd ? t("{odd} of {n} renders looked odd", { odd, n: checked }) : t("{n} renders look alike", { n: checked });
+  return odd ? t("{odd} of {n} frames looked odd", { odd, n: checked }) : t("{n} frames look alike", { n: checked });
+}
+
 // Each event kind decides its glyph, its one-line label, its chips, and the stage
 // a click returns to. The green tick is the shared "kept" mark.
 const SHAPES: { [K in Kind]: (e: EventOf<K>) => Shape } = {
   prompts: (e) => ({
     icon: IconPencil,
-    label: `wrote ${plural(e.count ?? 0, "prompt")}`,
+    label: tn(e.count ?? 0, "wrote {n} prompt", "wrote {n} prompts"),
     chips: named(e.target),
     quote: e.snippet || "",
     stage: "prompts",
-    open: "open prompts",
+    open: t("open prompts"),
   }),
   described: (e) => ({
     icon: IconImage,
-    label: `read ${plural(e.count ?? 0, "thing")} off a picture`,
+    label: tn(e.count ?? 0, "read {n} thing off a picture", "read {n} things off a picture"),
     chips: named(e.workflow),
     quote: e.snippet || "",
     stage: "prompts",
-    open: "open prompts",
+    open: t("open prompts"),
   }),
   rendered: (e) => ({
     icon: IconImage,
-    label: `rendered ${e.count}`,
-    chips: named(e.seed != null ? `seed ${e.seed}` : null, e.workflow),
+    label: t("rendered {n}", { n: e.count }),
+    chips: named(e.seed != null ? t("seed {seed}", { seed: e.seed }) : null, e.workflow),
     stage: "generate",
-    open: Array.isArray(e.image_ids) ? "open images" : "",
+    open: Array.isArray(e.image_ids) ? t("open images") : "",
   }),
   kept: (e) => ({
     icon: IconCheck,
     tint: "ok",
-    label: `kept ${e.count} · saved`,
-    chips: ["to assets"],
+    label: t("kept {n} · saved", { n: e.count }),
+    chips: [t("to assets")],
     stage: "assets",
-    open: "open assets",
+    open: t("open assets"),
   }),
   deleted: (e) => ({
     icon: IconTrash,
-    label: `deleted ${plural(e.count ?? 0, "render")}`,
+    label: tn(e.count ?? 0, "deleted {n} render", "deleted {n} renders"),
     chips: [],
     stage: null,
   }),
@@ -71,82 +78,82 @@ const SHAPES: { [K in Kind]: (e: EventOf<K>) => Shape } = {
   built: (e) => ({
     icon: IconFolder,
     tint: "build",
-    label: `built a set of ${e.count}`,
-    chips: named(e.set, `from ${plural(e.count ?? 0, "render")}`),
+    label: t("built a set of {n}", { n: e.count }),
+    chips: named(e.set, tn(e.count ?? 0, "from {n} render", "from {n} renders")),
     stage: "pick",
-    open: "open pick",
+    open: t("open pick"),
   }),
   removed: (e) => ({
     icon: IconTrash,
     tint: "build",
-    label: `removed a set of ${e.frames}`,
+    label: t("removed a set of {n}", { n: e.frames }),
     chips: named(e.set),
     stage: null,
   }),
   pruned: (e) => ({
     icon: IconTrash,
-    label: `pruned ${bytesText(e.freed || 0)}`,
+    label: t("pruned {size}", { size: bytesText(e.freed || 0) }),
     chips: Object.keys(e.rules || {}),
     stage: null,
   }),
   // A frame set's frames on pick, or held renders in the build hand-off sheet.
   likeness: (e) => {
-    const what = e.scope === "renders" ? "renders" : "frames";
+    const isRenders = e.scope === "renders";
     return {
       icon: IconImage,
-      tint: e.scope === "renders" ? undefined : "build",
-      label: e.odd ? `${e.odd} of ${e.checked} ${what} looked odd` : `${e.checked} ${what} look alike`,
+      tint: isRenders ? undefined : "build",
+      label: likenessLine(isRenders, e.odd ?? 0, e.checked ?? 0),
       chips: named(e.set, e.workflow),
-      stage: e.scope === "renders" ? "assets" : "pick",
-      open: e.scope === "renders" ? "open assets" : "open pick",
+      stage: isRenders ? "assets" : "pick",
+      open: isRenders ? t("open assets") : t("open pick"),
     };
   },
   grouped: (e) => ({
     icon: IconImage,
-    label: `grouped ${e.count} renders into ${plural(e.groups ?? 0, "look")}`,
+    label: tn(e.groups ?? 0, "grouped {count} renders into {n} look", "grouped {count} renders into {n} looks", { count: e.count }),
     chips: named(e.workflow),
     stage: "assets",
-    open: "open assets",
+    open: t("open assets"),
   }),
   picked: (e) => ({
     icon: IconCheck,
     tint: "build",
-    label: `picked ${plural(e.count ?? 0, "frame")}`,
+    label: tn(e.count ?? 0, "picked {n} frame", "picked {n} frames"),
     chips: named(e.set),
     stage: "pick",
-    open: "open pick",
+    open: t("open pick"),
   }),
   cutout: (e) => ({
     icon: IconExpand,
     tint: "build",
-    label: `cut out ${plural(e.count ?? 0, "frame")}`,
+    label: tn(e.count ?? 0, "cut out {n} frame", "cut out {n} frames"),
     chips: named(e.set),
     stage: "edit",
-    open: "open edit",
+    open: t("open edit"),
   }),
   packed: (e) => ({
     icon: IconLibrary,
     tint: "build",
-    label: `packed ${e.name || "a sheet"}`,
+    label: e.name ? t("packed {name}", { name: e.name }) : t("packed a sheet"),
     chips: named(e.set),
     stage: "pack",
-    open: "open the sheet",
+    open: t("open the sheet"),
   }),
   animated: (e) => ({
     icon: IconFilm,
     tint: "build",
-    label: `animated ${e.name || "an animation"}`,
+    label: e.name ? t("animated {name}", { name: e.name }) : t("animated an animation"),
     chips: named(e.set),
     stage: "animate",
-    open: "open the animations",
+    open: t("open the animations"),
   }),
   composed: (e) => ({
     icon: IconFilm,
     tint: "build",
-    label: `composed ${e.name || "an animation"}`,
+    label: e.name ? t("composed {name}", { name: e.name }) : t("composed an animation"),
     chips: named(e.set),
     stage: "compose",
-    open: "open the scene",
+    open: t("open the scene"),
   }),
 };
 
@@ -163,12 +170,13 @@ export function shapeOf(event: ActivityEvent): Shape {
   return draw(event);
 }
 
+// The rail's filters; each label is a marked word, drawn with tw().
 export const FILTERS = [
-  { id: "all", label: "all" },
-  { id: "prompts", label: "prompts" },
-  { id: "rendered", label: "renders" },
-  { id: "build", label: "build" },
-  { id: "kept", label: "kept" },
+  { id: "all", label: w("all") },
+  { id: "prompts", label: w("prompts") },
+  { id: "rendered", label: w("renders") },
+  { id: "build", label: w("build") },
+  { id: "kept", label: w("kept") },
 ];
 
 export type Counts = Record<string, number>;
@@ -186,11 +194,11 @@ export function countsOf(events: ActivityEvent[]): Counts {
 // Which day an event belongs to, for the group headings.
 function dayOf(iso: string): string {
   const then = new Date(iso);
-  if (Number.isNaN(then.getTime())) return "earlier";
+  if (Number.isNaN(then.getTime())) return t("earlier");
   const midnight = (date: Date): number => new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
   const days = Math.round((midnight(new Date()) - midnight(then)) / 86400000);
-  if (days <= 0) return "today";
-  if (days === 1) return "yesterday";
+  if (days <= 0) return t("today");
+  if (days === 1) return t("yesterday");
   return dayText(then);
 }
 

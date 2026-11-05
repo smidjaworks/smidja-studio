@@ -3,6 +3,7 @@
 
 import * as api from "../../lib/api.js";
 import { timeText } from "../../lib/format.js";
+import { w } from "../../lib/i18n.js";
 
 export type AuditEntry = Schema<"AuditEntry">;
 export type Level = AuditEntry["level"];
@@ -21,7 +22,9 @@ export type EntryDetail = {
 export type LogFilters = { level: Level; sources: Source[]; project: string | null; q: string };
 
 export const SOURCES: Source[] = ["request", "comfy", "llm", "job", "server"];
-export const LEVELS: [Level, string][] = [["info", "all"], ["warn", "warn"], ["error", "error"]];
+// Each level and its name on the bar, a marked word drawn with tw(). The sources are the trail's own
+// words, shown as they are written.
+export const LEVELS: [Level, string][] = [["info", w("all")], ["warn", w("warn")], ["error", w("error")]];
 export const RANK: Record<Level, number> = { info: 0, warn: 1, error: 2 };
 
 export const logTime = (at: string): string => timeText(at, { ms: true }) || at;

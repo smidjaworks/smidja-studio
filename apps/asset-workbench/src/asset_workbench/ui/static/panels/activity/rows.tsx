@@ -12,6 +12,7 @@ import { Thumb, renderRef } from "../../shared/thumb.js";
 import { Facts } from "../../ui/facts.js";
 import { shapeOf } from "./shapes.js";
 import type { ActivityEvent, Shape } from "./shapes.js";
+import { t, tx } from "../../lib/i18n.js";
 
 const THUMBS = 4;
 
@@ -34,11 +35,11 @@ export function LiveCard({ job, onCancel }: LiveCardProps): JSX.Element {
       <div class="rl-live-row">
         <span class="jdot"></span>
         <span class="rl-live-title">
-          {job.label}{isKnown && <> <span class="mono">{Math.min(job.done + 1, total)}</span> of <span class="mono">{total}</span></>}
+          {job.label}{isKnown && <> {tx("{done} of {total}", { done: <span class="mono">{Math.min(job.done + 1, total)}</span>, total: <span class="mono">{total}</span> })}</>}
         </span>
         <span class="grow"></span>
         <span class="mono rl-live-time">{clock(job.elapsed_ms)}</span>
-        <button class="rl-stop" title="stop" aria-label={"stop " + job.label}
+        <button class="rl-stop" title={t("stop")} aria-label={t("stop {what}", { what: job.label })}
           disabled={job.cancelling} onClick={onCancel}>
           <IconStop size="xs" filled />
         </button>
@@ -95,21 +96,21 @@ export function EventRow({ event, isLast, isExpanded, onToggle, onActivate }: Ev
       <div class={"rl-card" + (isExpanded ? " open" : "")}>
         <div class="rl-top">
           <button class="rl-main" disabled={!shape.stage}
-            title={shape.stage ? "jump to " + shape.stage : ""} onClick={() => onActivate(event, shape)}>
+            title={shape.stage ? t("jump to {stage}", { stage: shape.stage }) : ""} onClick={() => onActivate(event, shape)}>
             <span class="rl-label">{shape.label}</span>
           </button>
           <span class="rl-time mono" title={at}>{ago(at)}</span>
           {isRender && <button class={"rl-chev" + (isExpanded ? " open" : "")}
-            aria-expanded={isExpanded} aria-label={isExpanded ? "hide details" : "show details"}
+            aria-expanded={isExpanded} aria-label={isExpanded ? t("hide details") : t("show details")}
             onClick={onToggle}><IconChevronDown size="sm" /></button>}
         </div>
         {isRender && <Thumbs ids={rendered.image_ids} />}
         {shape.quote && <div class="rl-quote mono">{shape.quote}</div>}
         {isExpanded && <Facts className="rl-kv" items={[
-          ["workflow", rendered.workflow || null, { mono: true, wide: true }],
-          ["seed", rendered.seed, { mono: true }],
-          ["images", rendered.count, { mono: true }],
-          ["finished", timeText(at), { mono: true }],
+          [t("workflow"), rendered.workflow || null, { mono: true, wide: true }],
+          [t("seed"), rendered.seed, { mono: true }],
+          [t("images"), rendered.count, { mono: true }],
+          [t("finished"), timeText(at), { mono: true }],
         ]} />}
         <RowFoot shape={shape} onOpen={() => onActivate(event, shape)} />
       </div>
