@@ -133,7 +133,10 @@ class LlmService:
         # Every call to the writer's model is audited: which model, how much was sent, how long,
         # and the tokens it took when the server says (the trail adds them to its counters).
         def said(messages, *_, **__) -> str:
-            return f"{current['llm_model']} · {sum(len(m.get('content') or '') for m in messages)} chars in"
+            sent = sum(
+                len(m.get("content") or "") for m in messages if isinstance(m.get("content"), str)
+            )
+            return f"{current['llm_model']} · {sent} chars in"
 
         def tokens() -> dict:
             usage = getattr(client, "usage", None)
@@ -149,12 +152,17 @@ class LlmService:
             out = tokens().get("tokens_out")
             return f"{out} tokens out" if out is not None else f"{len(reply or '')} chars out"
 
+        def called(reply) -> str:
+            asked = ", ".join(call.name for call in reply.calls) or "no tools"
+            return f"{replied(reply.text)} · {asked}"
+
         return audited_calls(
             client,
             "llm",
             {
                 "complete": {"target": said, "outcome": replied, "after": tokens},
                 "stream": {"target": said, "streams": True, "after": tokens},
+                "complete_tools": {"target": said, "outcome": called, "after": tokens},
             },
         )
 
@@ -166,8 +174,17 @@ class LlmService:
         a 500; with it, the same words the settings test gives ("Couldn't reach ...", and what
         to check). Anything that is not the SDK's (a bad request of ours) passes through as it was.
         """
+        from prompt_forge import ToolsRefused
+
         try:
             yield
+        except ToolsRefused:
+            raise Invalid(
+                "llm.no_tools",
+                "{model} cannot call tools; choose a model that can (Qwen 3, Llama 3.1 or newer, "
+                "GPT-4.1) in settings",
+                model=self._settings.get()["llm_model"],
+            ) from None
         except Exception as exc:
             if not _from_the_sdk(exc):
                 raise

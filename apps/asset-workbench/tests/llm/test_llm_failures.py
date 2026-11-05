@@ -81,3 +81,25 @@ def test_the_writer_gets_a_request_timeout_of_two_minutes_unless_settings_say_ot
     service.completer()
 
     assert seen["llm_timeout"] == 120
+
+
+def test_a_model_that_cannot_call_tools_is_said_with_what_to_choose(tmp_path):
+    import pytest
+    from conftest import InMemoryKeyStore
+
+    from prompt_forge import ToolsRefused
+    from sprite_workbench.web.errors import Invalid
+
+    path = tmp_path / "settings.json"
+
+    class _NoTools(FakeCompleter):
+        def complete_tools(self, messages, tools):
+            raise ToolsRefused("llama2 does not support tools")
+
+    service = LlmService(SettingsService(path, InMemoryKeyStore()), factory=lambda s: _NoTools())
+    SettingsService(path).update({"llm_model": "llama2"})
+
+    with pytest.raises(Invalid) as caught, service.explaining():
+        service.completer().complete_tools([{"role": "user", "content": "hi"}], [])
+
+    assert caught.value.code == "llm.no_tools" and caught.value.params == {"model": "llama2"}

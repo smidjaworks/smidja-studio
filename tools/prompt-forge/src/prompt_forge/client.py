@@ -8,14 +8,54 @@ the tests stay off the network.
 
 from __future__ import annotations
 
+import json
 import os
 import threading
 from collections.abc import Iterator
+from dataclasses import dataclass, field
 
 # The default local guess: Ollama's OpenAI-compatible endpoint. Overridden by the
 # --base-url flag for LM Studio, vLLM, or a cloud service.
 DEFAULT_BASE_URL = "http://127.0.0.1:11434/v1"
 DEFAULT_TEMPERATURE = 0.9
+
+
+@dataclass(frozen=True)
+class ToolCall:
+    """One tool the model asked to call: its call id, the tool's name and its arguments. When the
+    arguments the model wrote are not a JSON object, ``args`` is None, ``error`` says why and
+    ``raw`` is what it wrote; nothing is guessed."""
+
+    id: str
+    name: str
+    args: dict | None
+    error: str = ""
+    raw: str = ""
+
+
+@dataclass(frozen=True)
+class Reply:
+    """What the model answered with tools offered: its text, and the tools it asked to call."""
+
+    text: str
+    calls: list[ToolCall] = field(default_factory=list)
+
+
+class ToolsRefused(RuntimeError):
+    """The backend or the model does not take tools (a model with no tool support, say)."""
+
+
+def _call(raw) -> ToolCall:
+    written = raw.function.arguments or "{}"
+    try:
+        args = json.loads(written)
+    except ValueError as exc:
+        return ToolCall(
+            raw.id, raw.function.name, None, f"its arguments are not JSON: {exc}", written
+        )
+    if not isinstance(args, dict):
+        return ToolCall(raw.id, raw.function.name, None, "its arguments are not an object", written)
+    return ToolCall(raw.id, raw.function.name, args, raw=written)
 
 
 class Client:
@@ -87,6 +127,29 @@ class Client:
         response = self._client.chat.completions.create(**self._kwargs(messages))
         self._took(response.usage)
         return response.choices[0].message.content or ""
+
+    def complete_tools(self, messages: list[dict], tools: list[dict]) -> Reply:
+        """Send the messages with ``tools`` offered (OpenAI's shape: ``{type: "function",
+        function: {name, description, parameters}}``) and return the text and the calls asked
+        for. ``messages`` may hold the assistant's earlier calls and the tools' answers (``role:
+        "tool"``). Raises :class:`ToolsRefused` when the backend will not take tools."""
+        import openai
+
+        self._took(None)
+        kwargs = self._kwargs(messages)
+        kwargs.pop("response_format", None)  # a JSON-only reply leaves no room for calls
+        try:
+            response = self._client.chat.completions.create(
+                tools=tools, tool_choice="auto", **kwargs
+            )
+        except openai.BadRequestError as exc:
+            if "tool" in str(exc).lower():
+                raise ToolsRefused(str(exc)) from exc
+            raise
+        self._took(response.usage)
+        message = response.choices[0].message
+        calls = [_call(raw) for raw in (message.tool_calls or []) if raw.type == "function"]
+        return Reply(message.content or "", calls)
 
     def stream(self, messages: list[dict[str, str]]) -> Iterator[str]:
         """Send the messages and yield the reply's text as it arrives.
