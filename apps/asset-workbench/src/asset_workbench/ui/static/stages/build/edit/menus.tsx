@@ -74,10 +74,10 @@ function CanvasHead({ px }: { px: PixelColour }): JSX.Element {
 function pixelItems(px: PixelColour | null, keyed: boolean, acts: CanvasActs): Maybe[] {
   if (!px || !(px.alpha > 0)) return [];
   return [
-    { id: "use", label: "use as the colour", icon: dot(px.hex), run: () => acts.useColour(px.hex) },
-    keyed && { id: "key", label: "key this colour out", desc: "remove background", run: () => acts.keyOut(px.hex) },
-    { id: "region", label: "select this region", key: keyOf("edit.tools", "tool.wand"), run: () => acts.selectColour(px, true) },
-    { id: "everywhere", label: "select this colour everywhere", run: () => acts.selectColour(px, false) },
+    { id: "use", label: t("use as the colour"), icon: dot(px.hex), run: () => acts.useColour(px.hex) },
+    keyed && { id: "key", label: t("key this colour out"), desc: t("remove background"), run: () => acts.keyOut(px.hex) },
+    { id: "region", label: t("select this region"), key: keyOf("edit.tools", "tool.wand"), run: () => acts.selectColour(px, true) },
+    { id: "everywhere", label: t("select this colour everywhere"), run: () => acts.selectColour(px, false) },
   ];
 }
 
@@ -85,20 +85,20 @@ function pixelItems(px: PixelColour | null, keyed: boolean, acts: CanvasActs): M
 function selectionItems(selected: boolean, hasFrame: boolean, colour: string, acts: CanvasActs): MenuRow[] {
   if (selected) {
     return [
-      { id: "erase", label: "erase the selection", key: keyOf("edit", "erase"), run: () => acts.onSelection("erase") },
-      { id: "fill", label: "fill", icon: dot(colour), run: () => acts.onSelection("fill") },
-      { id: "recolour", label: "recolour", icon: dot(colour), run: () => acts.onSelection("recolour") },
-      { id: "darker", label: "darker", run: () => acts.onSelection("darker") },
-      { id: "lighter", label: "lighter", run: () => acts.onSelection("lighter") },
+      { id: "erase", label: t("erase the selection"), key: keyOf("edit", "erase"), run: () => acts.onSelection("erase") },
+      { id: "fill", label: t("fill"), icon: dot(colour), run: () => acts.onSelection("fill") },
+      { id: "recolour", label: t("recolour"), icon: dot(colour), run: () => acts.onSelection("recolour") },
+      { id: "darker", label: t("darker"), run: () => acts.onSelection("darker") },
+      { id: "lighter", label: t("lighter"), run: () => acts.onSelection("lighter") },
       "divider",
-      { id: "invert", label: "invert", key: keyOf("edit", "invert"), run: acts.invert },
-      { id: "deselect", label: "deselect", key: keyOf("edit", "deselect"), run: acts.deselect },
+      { id: "invert", label: t("invert"), key: keyOf("edit", "invert"), run: acts.invert },
+      { id: "deselect", label: t("deselect"), key: keyOf("edit", "deselect"), run: acts.deselect },
     ];
   }
   if (!hasFrame) return [];
   return [
-    { id: "sprite", label: "select the whole sprite", run: acts.selectSprite },
-    { id: "edge", label: "select its edge", desc: "band 1 px", run: acts.selectEdge },
+    { id: "sprite", label: t("select the whole sprite"), run: acts.selectSprite },
+    { id: "edge", label: t("select its edge"), desc: t("band 1 px"), run: acts.selectEdge },
   ];
 }
 
@@ -107,7 +107,7 @@ function selectionItems(selected: boolean, hasFrame: boolean, colour: string, ac
 // `px` is colourAt's answer for the press, or null off the frame.
 export function canvasMenu({ px, selected, keyed, colour, canUndo, canRedo, grid, hasFrame }: CanvasMenuAbout, acts: CanvasActs): EditMenu {
   return {
-    label: "frame menu",
+    label: t("frame menu"),
     head: px && <CanvasHead px={px} />,
     items: tidy([
       ...pixelItems(px, keyed, acts),
@@ -116,12 +116,12 @@ export function canvasMenu({ px, selected, keyed, colour, canUndo, canRedo, grid
       "divider",
       hasFrame && transformItems(acts),
       "divider",
-      { id: "undo", label: "undo", key: keyOf("edit", "undo"), disabled: !canUndo, run: acts.undo },
-      { id: "redo", label: "redo", key: keyOf("edit", "redo"), disabled: !canRedo, run: acts.redo },
+      { id: "undo", label: t("undo"), key: keyOf("edit", "undo"), disabled: !canUndo, run: acts.undo },
+      { id: "redo", label: t("redo"), key: keyOf("edit", "redo"), disabled: !canRedo, run: acts.redo },
       "divider",
-      { id: "real", label: "real size", key: keyOf("edit", "actualSize"), disabled: !hasFrame, run: acts.actualSize },
-      { id: "fit", label: "fit", key: keyOf("edit", "fit"), disabled: !hasFrame, run: acts.fit },
-      { id: "grid", label: "pixel grid", key: keyOf("edit", "pixelGrid"), on: grid, run: acts.toggleGrid },
+      { id: "real", label: t("real size"), key: keyOf("edit", "actualSize"), disabled: !hasFrame, run: acts.actualSize },
+      { id: "fit", label: t("fit"), key: keyOf("edit", "fit"), disabled: !hasFrame, run: acts.fit },
+      { id: "grid", label: t("pixel grid"), key: keyOf("edit", "pixelGrid"), on: grid, run: acts.toggleGrid },
     ]),
   };
 }
@@ -177,23 +177,23 @@ function tileTransformItems(index: number, busy: boolean, checkedCount: number, 
 // `checkedCount` frames checked: the flip and the turn land on them, else on this tile's frame.
 export function tileMenu({ index, count, checked, carries, hasPrevious, touched, busy, checkedCount = 0 }: TileMenuAbout, acts: TileActs): EditMenu {
   return {
-    label: `frame ${index + 1} menu`,
-    head: <span>frame {index + 1} of {count}</span>,
+    label: t("frame {n} menu", { n: index + 1 }),
+    head: <span>{t("frame {n} of {count}", { n: index + 1, count })}</span>,
     items: tidy([
-      { id: "check", label: checked ? "uncheck this frame" : "check this frame", run: () => acts.toggleChecked(index) },
-      index < count - 1 && { id: "to-end", label: `check ${index + 1} → ${count}`, desc: "to the end", run: () => acts.checkFrom(index) },
-      { id: "all", label: "check every frame", key: keyOf("edit", "checkAll"), run: acts.checkAll },
+      { id: "check", label: checked ? t("uncheck this frame") : t("check this frame"), run: () => acts.toggleChecked(index) },
+      index < count - 1 && { id: "to-end", label: t("check {from} → {to}", { from: index + 1, to: count }), desc: t("to the end"), run: () => acts.checkFrom(index) },
+      { id: "all", label: t("check every frame"), key: keyOf("edit", "checkAll"), run: acts.checkAll },
       "divider",
       index > 0 && {
-        id: "anchors", label: `copy anchors from frame ${index}`, disabled: !hasPrevious, run: () => acts.copyAnchors(index - 1, index),
+        id: "anchors", label: t("copy anchors from frame {n}", { n: index }), disabled: !hasPrevious, run: () => acts.copyAnchors(index - 1, index),
       },
-      carries && { id: "no-anchors", label: "take this frame's anchors off", run: () => acts.clearAnchors(index) },
-      { id: "bg", label: "remove background on this frame", disabled: busy, run: () => acts.removeOn(index) },
-      { id: "reset", label: "reset its hand work", disabled: !touched, run: () => acts.resetOn(index) },
+      carries && { id: "no-anchors", label: t("take this frame's anchors off"), run: () => acts.clearAnchors(index) },
+      { id: "bg", label: t("remove background on this frame"), disabled: busy, run: () => acts.removeOn(index) },
+      { id: "reset", label: t("reset its hand work"), disabled: !touched, run: () => acts.resetOn(index) },
       "divider",
       ...tileTransformItems(index, busy, checkedCount, acts),
       "divider",
-      { id: "png", label: "copy as PNG", run: () => acts.copyPng(index) },
+      { id: "png", label: t("copy as PNG"), run: () => acts.copyPng(index) },
     ]),
   };
 }

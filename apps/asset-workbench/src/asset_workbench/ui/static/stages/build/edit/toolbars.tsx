@@ -11,6 +11,7 @@ import type { OnSample, Tool, TransformBar } from "./tools/index.js";
 import { keyOf } from "../../../lib/keymap.js";
 import type { EditSettings, SettingsPatch } from "./settings.js";
 import type { NearbyShades } from "./pixels.js";
+import { t, tw } from "../../../lib/i18n.js";
 
 type OptionsBarProps = {
   tool: Tool;
@@ -37,16 +38,16 @@ export function OptionsBar({
     <div class="edit-options">
       <span class="tool-name">
         <span class="tool-glyph"><tool.Icon size="sm" /></span>
-        {tool.label}
+        {tw(tool.label)}
       </span>
       <span class="vsep"></span>
       {Options &&
         <Options tool={tool} settings={settings} setSettings={setSettings} checkedCount={checkedCount} palette={palette} sample={sample} shades={shades} transform={transform} />}
       <span class="grow"></span>
-      <button class="square-btn" title="undo (ctrl+z)" disabled={!canUndo} onClick={onUndo}>
+      <button class="square-btn" title={t("undo (ctrl+z)")} disabled={!canUndo} onClick={onUndo}>
         <IconUndo size="md" />
       </button>
-      <button class="square-btn" title="redo (ctrl+shift+z)" disabled={!canRedo} onClick={onRedo}>
+      <button class="square-btn" title={t("redo (ctrl+shift+z)")} disabled={!canRedo} onClick={onRedo}>
         <IconRedo size="md" />
       </button>
     </div>
@@ -63,7 +64,7 @@ export function ToolRail({ current, onPick }: ToolRailProps): JSX.Element {
           {tool.sep && <span class="rail-sep"></span>}
           <button
             class={"tool" + (tool.id === current ? " on" : "")}
-            title={tool.label + " (" + keyOf("edit.tools", "tool." + tool.id) + ")"}
+            title={tw(tool.label) + " (" + keyOf("edit.tools", "tool." + tool.id) + ")"}
             onClick={() => onPick(tool.id)}
           >
             <tool.Icon size="lg" />

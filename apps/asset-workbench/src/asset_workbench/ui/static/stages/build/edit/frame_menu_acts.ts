@@ -14,6 +14,7 @@ import type { CanvasActs, TileActs } from "./menus.js";
 import type { MarkActs } from "./mark_menu.js";
 import type { MenusEnv } from "./frame_menus.js";
 import type { Frame } from "./model/types.js";
+import { t } from "../../../lib/i18n.js";
 
 // The frame on show.
 export const shownFrame = (env: MenusEnv): Frame | undefined => env.store.frames.get(env.live.current.active);
@@ -111,8 +112,8 @@ export async function copyPng(env: MenusEnv, index: number): Promise<void> {
     const f = env.store.frames.get(index);
     const blob = f ? await pngOf(f) : await getBlob(routes.sourceUrl(index, null, env.store.revision));
     await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
-    env.showBanner.done(`copied frame ${index + 1} as a PNG`);
+    env.showBanner.done(t("copied frame {n} as a PNG", { n: index + 1 }));
   } catch (error) {
-    env.showBanner.error("could not copy the frame: " + ((error as Error).message || error)); // the clipboard refuses with a DOMException
+    env.showBanner.error(t("could not copy the frame: {why}", { why: (error as Error).message || String(error) })); // the clipboard refuses with a DOMException
   }
 }

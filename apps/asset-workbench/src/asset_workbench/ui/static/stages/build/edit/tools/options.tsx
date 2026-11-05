@@ -6,6 +6,7 @@ import { HOWS } from "../select.js";
 import { ColorBox } from "../../../../ui/color_box.js";
 import type { EditSettings, SettingsPatch } from "../settings.js";
 import type { OnSample, Tool, ToolOptionsProps } from "./types.js";
+import { t, tw } from "../../../../lib/i18n.js";
 
 type SwatchProps = {
   settings: EditSettings;
@@ -18,14 +19,14 @@ type SwatchProps = {
 export function Swatch({ settings, setSettings, palette, sample = null }: SwatchProps): JSX.Element {
   return (
     <span class="option">colour
-      <ColorBox label="colour" value={settings.colour} palette={palette} onSample={sample}
+      <ColorBox label={t("colour")} value={settings.colour} palette={palette} onSample={sample}
         onInput={(e) => setSettings({ colour: e.currentTarget.value })} />
     </span>
   );
 }
 
 export function Hint({ tool }: { tool: Tool }): JSX.Element {
-  return <span class="option-hint">{tool.hint}</span>;
+  return <span class="option-hint">{tw(tool.hint)}</span>;
 }
 
 // A select tool's part: its own knobs (`children`), then new, add or take, then its hint.

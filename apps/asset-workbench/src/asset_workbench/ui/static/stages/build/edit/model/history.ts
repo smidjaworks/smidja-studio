@@ -14,6 +14,7 @@
 import { sliceRect, writeRect } from "../pixels.js";
 import { KINDS, layerOf } from "./layers.js";
 import type { Frame, FrameOp, NewOp, Pixels, Rect, Side, Snapshot } from "./types.js";
+import { t } from "../../../../lib/i18n.js";
 
 export const HISTORY_CAP = 40;
 
@@ -57,7 +58,7 @@ export function registerOp(type: string, op: OpType): void {
 }
 
 export function startHistory(frame: Frame): void {
-  frame.ops = [{ type: "open", label: "open frame", seq: 0, at: Date.now() }];
+  frame.ops = [{ type: "open", label: t("open frame"), seq: 0, at: Date.now() }];
   frame.cursor = 1;
 }
 

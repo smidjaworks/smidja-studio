@@ -5,12 +5,13 @@
 import type { JSX } from "preact";
 import { IconAnchor } from "../../../../ui/icons.js";
 import { knob } from "../../../../lib/knobs.js";
-import { APPLY, PLACES, SHAPES } from "../anchors.js";
+import { APPLY, PLACES, SHAPES, inWords } from "../anchors.js";
 import type { MarkKind } from "../anchors.js";
 import { Pills } from "../pills.js";
 import { Check } from "../../../../ui/toggles.js";
 import { checkedOf } from "../inputs.js";
 import type { Tool, ToolCtx, ToolOptionsProps } from "./types.js";
+import { t, tw, w } from "../../../../lib/i18n.js";
 
 const ARROWS: Record<string, [number, number]> = { arrowleft: [-1, 0], arrowright: [1, 0], arrowup: [0, -1], arrowdown: [0, 1] };
 
@@ -22,15 +23,15 @@ function AnchorOptions({ settings, setSettings, checkedCount }: ToolOptionsProps
   };
   return (
     <>
-      <span class="option-label">place</span>
-      <Pills value={settings.anchors.place} options={PLACES} onPick={(place: MarkKind) => setSettings({ anchors: { place } })} />
-      <span class="option-label" title="the shape of a hurtbox or hitbox">shape</span>
-      <Pills value={settings.anchors.shape} options={SHAPES} onPick={pickShape} />
-      <span class="option-label">apply to</span>
+      <span class="option-label">{t("place")}</span>
+      <Pills value={settings.anchors.place} options={inWords(PLACES)} onPick={(place: MarkKind) => setSettings({ anchors: { place } })} />
+      <span class="option-label" title={t("the shape of a hurtbox or hitbox")}>{t("shape")}</span>
+      <Pills value={settings.anchors.shape} options={inWords(SHAPES)} onPick={pickShape} />
+      <span class="option-label">{t("apply to")}</span>
       <Pills value={settings.anchors.apply}
-        options={APPLY.map(([key, text]) => [key, key === "checked" ? `checked · ${checkedCount}` : text])}
+        options={APPLY.map(([key, text]) => [key, key === "checked" ? t("checked · {n}", { n: checkedCount }) : tw(text)])}
         onPick={(apply: string) => setSettings({ anchors: { apply } })} />
-      <Check label="pivot follows foot line" checked={settings.anchors.follow}
+      <Check label={t("pivot follows foot line")} checked={settings.anchors.follow}
         onChange={(e) => setSettings({ anchors: { follow: checkedOf(e) } })} />
     </>
   );
@@ -84,8 +85,8 @@ function markKey(ctx: ToolCtx, event: KeyboardEvent, key: string): boolean {
 }
 
 const anchors: Tool = {
-  id: "anchors", label: "anchors", Icon: IconAnchor, sep: true,
-  hint: "click or drag to place · arrows nudge · ctrl+d copies the previous frame's marks",
+  id: "anchors", label: w("anchors"), Icon: IconAnchor, sep: true,
+  hint: w("click or drag to place · arrows nudge · ctrl+d copies the previous frame's marks"),
   viewClass: "anchoring",
   Options: AnchorOptions,
   down: (ctx, event, p) => ctx.anchors.start(event, p),

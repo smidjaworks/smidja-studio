@@ -3,9 +3,9 @@
 // that holds it is the frame at `zoom`, so the svg takes the frame's pixels as its coordinates.
 
 import type { JSX } from "preact";
-import { plural } from "../../../lib/format.js";
 import { boundsOf, shapeOf, withShape } from "./anchor_shapes.js";
 import type { MarkBox, MarkEntry } from "./anchors.js";
+import { t, tn, tw } from "../../../lib/i18n.js";
 
 type ShapeElProps = { value: MarkBox; cls: string };
 
@@ -29,8 +29,8 @@ function ShapeEl({ value, cls }: ShapeElProps): JSX.Element {
 const label = (kind: string, value: MarkBox): string => {
   const shape = shapeOf(value);
   const b = boundsOf(value);
-  if (!Array.isArray(value) && "points" in value) return `${kind} · polygon · ${value.points.length} pts`;
-  return `${kind}${shape === "rect" ? "" : " " + shape} ${b[2]}×${b[3]}`;
+  if (!Array.isArray(value) && "points" in value) return `${tw(kind)} · ${t("polygon")} · ${t("{n} pts", { n: value.points.length })}`;
+  return `${tw(kind)}${shape === "rect" ? "" : " " + tw(shape)} ${b[2]}×${b[3]}`;
 };
 
 const path = (list: number[][]): string => list.map((q) => q.join(",")).join(" ");
@@ -78,7 +78,7 @@ function MarksDrawn({ entry, draft, draftKind, draftShape = "rect", corners, cur
   const draftValue = draft && withShape(draftShape, draft);
   const draftCls = (draftKind === "hitbox" ? "hit" : "hurt") + " draft";
   return (
-    <svg class="anchor-layer" viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none" aria-label="anchors of this frame">
+    <svg class="anchor-layer" viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none" aria-label={t("anchors of this frame")}>
       {entry.hurtbox && <ShapeEl value={entry.hurtbox} cls={"hurt" + (selected === "hurtbox" ? " on" : "")} />}
       {entry.hitbox && <ShapeEl value={entry.hitbox} cls={"hit" + (selected === "hitbox" ? " on" : "")} />}
       {draftValue && <ShapeEl value={draftValue} cls={draftCls} />}
@@ -110,9 +110,9 @@ function MarkChips({ entry, draft, corners, zoom }: Pick<AnchorLayerProps, "entr
       {entry.hitbox && <span class="size-chip warn mark-chip" style={at(boundsOf(entry.hitbox)[0], boundsOf(entry.hitbox)[1])}>{label("hitbox", entry.hitbox)}</span>}
       {draft && <span class="size-chip mark-chip" style={at(draft[0], draft[1])}>{draft[2]}×{draft[3]}</span>}
       {corners && corners.length > 0 && (
-        <span class="size-chip warn mark-chip" style={at(corners[0][0], corners[0][1])}>{ring ? "click the ring to close" : `${plural(corners.length, "point")}`}</span>
+        <span class="size-chip warn mark-chip" style={at(corners[0][0], corners[0][1])}>{ring ? t("click the ring to close") : tn(corners.length, "{n} point", "{n} points")}</span>
       )}
-      {entry.pivot && <span class="size-chip mark-chip below" style={at(entry.pivot[0], entry.pivot[1])}>pivot {entry.pivot[0]}, {entry.pivot[1]}</span>}
+      {entry.pivot && <span class="size-chip mark-chip below" style={at(entry.pivot[0], entry.pivot[1])}>{t("pivot {x}, {y}", { x: entry.pivot[0], y: entry.pivot[1] })}</span>}
       {Object.entries(entry.points || {}).map(([name, p]) => (
         <span key={name} class="size-chip warn mark-chip side" style={at(p[0], p[1])}>{name} {p[0]}, {p[1]}</span>
       ))}

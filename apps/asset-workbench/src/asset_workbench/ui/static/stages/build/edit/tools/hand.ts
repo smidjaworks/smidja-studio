@@ -3,10 +3,11 @@
 import { IconHand } from "../../../../ui/icons.js";
 import { Hint } from "./options.js";
 import type { Tool } from "./types.js";
+import { w } from "../../../../lib/i18n.js";
 
 const hand: Tool = {
-  id: "hand", label: "hand", Icon: IconHand,
-  hint: "drag to pan · scroll to zoom · hold space or the middle button with any tool",
+  id: "hand", label: w("hand"), Icon: IconHand,
+  hint: w("drag to pan · scroll to zoom · hold space or the middle button with any tool"),
   viewClass: "hand",
   withoutFrame: true,
   Options: Hint,

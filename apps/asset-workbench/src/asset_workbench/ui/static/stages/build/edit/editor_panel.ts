@@ -13,6 +13,7 @@ import type { BackgroundTabProps } from "./panel_background.js";
 import type { SelectionTabProps } from "./panel_selection.js";
 import type { AnchorsTabProps } from "./panel_anchors.js";
 import type { FramesTabProps } from "./panel_frames.js";
+import { t, tw } from "../../../lib/i18n.js";
 
 function backgroundPart(e: Editor): BackgroundTabProps {
   const { settings, setSettings, frame, busy, active } = e;
@@ -47,8 +48,8 @@ function anchorsPart(e: Editor): AnchorsTabProps {
     held: e.held, active: e.active, size: frame ? { width: frame.width, height: frame.height } : null, anchors: settings.anchors,
     setAnchors: e.setAnchors, act: e.work.placing.anchorActs, frameCount: frames.length, MenuButton: e.MenuButton,
     scope: {
-      label: "place marks on", lead: "on", value: settings.anchors.apply,
-      options: APPLY.map(([key, text]) => [key, key === "checked" ? `checked ${checked.size}` : key === "all" ? `all ${frames.length}` : text]),
+      label: t("place marks on"), lead: t("on"), value: settings.anchors.apply,
+      options: APPLY.map(([key, text]) => [key, key === "checked" ? t("checked {n}", { n: checked.size }) : key === "all" ? t("all {n}", { n: frames.length }) : tw(text)]),
       onChange: (apply) => e.setAnchors({ apply }),
     },
   };
@@ -87,8 +88,8 @@ export function panelParts(e: Editor): PanelParts {
 export function panelDots(e: Editor): PanelDots {
   const { frame } = e;
   return {
-    selection: frame && frame.selection ? ["info", "pixels selected on this frame"] : null,
-    anchors: frame && countOf(e.held, "all", e.active) === 0 ? ["warn", "this frame has no anchors"] : null,
+    selection: frame && frame.selection ? ["info", t("pixels selected on this frame")] : null,
+    anchors: frame && countOf(e.held, "all", e.active) === 0 ? ["warn", t("this frame has no anchors")] : null,
   };
 }
 

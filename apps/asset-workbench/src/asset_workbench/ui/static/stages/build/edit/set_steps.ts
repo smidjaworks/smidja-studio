@@ -3,6 +3,7 @@
 // takes it.
 
 import type { EditStore } from "./store.js";
+import { t } from "../../../lib/i18n.js";
 
 // Where a step's row jumps: a frame, to just after the step.
 export type StepTarget = { index: number; cursor: number };
@@ -20,11 +21,11 @@ function frameSteps(store: EditStore): SetStep[] {
       const grouped = op.group != null ? groups.get(op.group) : null;
       if (grouped) {
         grouped.targets.push(target);
-        grouped.label = `${grouped.targets.length} frames · ${op.label}`;
+        grouped.label = t("{n} frames · {what}", { n: grouped.targets.length, what: op.label });
         return;
       }
       const step = {
-        key: `${f.index}:${op.seq}`, seq: op.seq, at: op.at, label: `frame ${f.index + 1} · ${op.label}`,
+        key: `${f.index}:${op.seq}`, seq: op.seq, at: op.at, label: t("frame {n} · {what}", { n: f.index + 1, what: op.label }),
         targets: [target], on: i === f.cursor - 1, undone: i >= f.cursor,
       };
       if (op.group != null) groups.set(op.group, step);

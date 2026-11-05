@@ -24,6 +24,7 @@ import { conform, defaultLayout, layoutWire } from "./model/layout.js";
 import { canRedo, canUndo, jumpTo, recordSwap, startHistory } from "./model/history.js";
 import type { Marks } from "./anchors.js";
 import type { Frame, FrameWork, HeldFrames, Layout, Pixels } from "./model/types.js";
+import { t } from "../../../lib/i18n.js";
 
 // The lane (stages/build/lane.js) reads these from here, as it always has.
 export { bgKnobs, recallSettings } from "./settings.js";
@@ -119,13 +120,13 @@ export function touched(frame: Frame | null | undefined): boolean {
 
 // The server's keyed version of the frame becomes its source.
 export function applyKey(frame: Frame, keyed: ImageData, knobs: Record<string, string | number | boolean>): void {
-  const label = knobs.method && knobs.method !== "smooth" ? `remove background (${knobs.method})` : "remove background";
+  const label = knobs.method && knobs.method !== "smooth" ? t("remove background ({method})", { method: String(knobs.method) }) : t("remove background");
   recordSwap(frame, label, (f) => setSource(f, new Uint8ClampedArray(keyed.data), { op: "remove-background", knobs }));
 }
 
 // Back to the original pixels, as one undoable op.
 export function resetFrame(frame: Frame): void {
-  recordSwap(frame, "reset frame", (f) => {
+  recordSwap(frame, t("reset frame"), (f) => {
     if (f.width !== f.origSize.width || f.height !== f.origSize.height) {
       Object.assign(f, f.origSize, { selection: null, selectionCount: 0, selectionPath: "" });
     }
@@ -167,7 +168,7 @@ export async function restoreFrame(frame: Frame, entry: KeptEntry): Promise<void
   // A turned frame's source is the picture the page sent (model/transform.ts), at its own size.
   const { turned, source } = await keptSource(frame, entry);
   const layers = await Promise.all((entry.layers || []).map(async (l) => ({ ...l, data: layerData(l.kind, await decode(l.png)) })));
-  recordSwap(frame, "kept work", (f) => layKept(f, entry, turned, source, layers));
+  recordSwap(frame, t("kept work"), (f) => layKept(f, entry, turned, source, layers));
   frame.version++;
   frame.kept = frame.version;
 }

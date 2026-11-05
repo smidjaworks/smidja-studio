@@ -14,17 +14,18 @@ import { routes } from "./routes.js";
 import { imageDataOf } from "./pixels.js";
 import { ZoomBox } from "./zoom_box.js";
 import type { Size } from "./model/types.js";
+import { t, tw, w } from "../../../lib/i18n.js";
 
 // What is compared: a method, and whether it snaps to the art's grid first.
 export type Variant = { id: string; method: string; grid: string; label: string };
 export const VARIANTS: Variant[] = [
-  { id: "smooth", method: "smooth", grid: "off", label: "smooth" },
-  { id: "pixel", method: "pixel", grid: "off", label: "pixel" },
-  { id: "pixel-grid", method: "pixel", grid: "auto", label: "pixel · grid" },
-  { id: "halo", method: "halo", grid: "off", label: "halo" },
-  { id: "halo-grid", method: "halo", grid: "auto", label: "halo · grid" },
-  { id: "checker", method: "checker", grid: "auto", label: "checker · grid" },
-  { id: "outline", method: "outline", grid: "auto", label: "outline · grid" },
+  { id: "smooth", method: "smooth", grid: "off", label: w("smooth") },
+  { id: "pixel", method: "pixel", grid: "off", label: w("pixel") },
+  { id: "pixel-grid", method: "pixel", grid: "auto", label: w("pixel · grid") },
+  { id: "halo", method: "halo", grid: "off", label: w("halo") },
+  { id: "halo-grid", method: "halo", grid: "auto", label: w("halo · grid") },
+  { id: "checker", method: "checker", grid: "auto", label: w("checker · grid") },
+  { id: "outline", method: "outline", grid: "auto", label: w("outline · grid") },
 ];
 
 const MIN_ZOOM = 0.25;
@@ -146,17 +147,17 @@ function CompareTile({ variant, tile, isOn, busy, picture, pointer, onUse }: Com
   return (
     <div class={"compare-tile" + (isOn ? " on" : "")} data-variant={variant.id}>
       <div class="compare-view" {...pointer}>
-        {url && <img src={url} alt={variant.label + " on this frame"} style={picture} draggable={false} />}
-        {!tile && <span class="compare-note">keying…</span>}
+        {url && <img src={url} alt={t("{method} on this frame", { method: tw(variant.label) })} style={picture} draggable={false} />}
+        {!tile && <span class="compare-note">{t("keying…")}</span>}
       </div>
       <div class="compare-foot">
-        <span class="compare-name">{variant.label}</span>
+        <span class="compare-name">{tw(variant.label)}</span>
         <span class="compare-stat">
-          {tile && url ? `${Math.round(tile.cleared! * 100)}% cleared${tile.faded ? ` · ${tile.faded} faded` : ""}` : "" /* a keyed tile has its stats */}
+          {tile && url ? t("{pct}% cleared", { pct: Math.round(tile.cleared! * 100) }) + (tile.faded ? " · " + t("{n} faded", { n: tile.faded }) : "") : "" /* a keyed tile has its stats */}
         </span>
         <span class="grow"></span>
         <button class={"btn small " + (isOn ? "filled" : "tonal")} disabled={busy || !url} onClick={() => onUse(variant)}>
-          {isOn ? "in use" : "use this"}
+          {isOn ? t("in use") : t("use this")}
         </button>
       </div>
     </div>
@@ -189,14 +190,14 @@ export function CompareView({ index, frame, frameCount, knobsFor, baseKey, inUse
   return (
     <div class="compare">
       <div class="compare-head">
-        <span class="compare-title">compare methods</span>
-        <span class="compare-meta">frame {index + 1} / {frameCount} · drag or scroll any tile and they all follow</span>
+        <span class="compare-title">{t("compare methods")}</span>
+        <span class="compare-meta">{t("frame {n} / {count} · drag or scroll any tile and they all follow", { n: index + 1, count: frameCount })}</span>
         <span class="grow"></span>
         {refused.map((v) => <span key={v.id} class="compare-meta compare-refused" title={tiles[v.id].error}>
-          {v.label}: {tiles[v.id].error!.split(";")[0] /* a refused tile has its error */}
+          {tw(v.label)}: {tiles[v.id].error!.split(";")[0] /* a refused tile has its error */}
         </span>)}
         <ZoomBox zoom={view.z} onZoom={zoomCentre} />
-        <button class="btn tonal small" onClick={onClose}>close</button>
+        <button class="btn tonal small" onClick={onClose}>{t("close")}</button>
       </div>
       <div class="compare-grid" ref={grid} style={columns}>
         {shown.map((variant) => <CompareTile key={variant.id} variant={variant} tile={tiles[variant.id]} isOn={inUse === variant.id}

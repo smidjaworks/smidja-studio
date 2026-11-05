@@ -4,9 +4,9 @@
 
 import * as marks from "./anchors.js";
 import type { ClearScope, MarkBox, MarkKind } from "./anchors.js";
-import { plural } from "../../../lib/format.js";
 import { anchorTargets, frameSize, put, surveyed } from "./placing_marks.js";
 import type { PlaceCtx } from "./placing_marks.js";
+import { tn } from "../../../lib/i18n.js";
 
 export type AnchorActs = {
   set: (kind: MarkKind, value: MarkBox, name?: string) => void;
@@ -34,7 +34,9 @@ function clearScope(at: PlaceCtx, scope: ClearScope, here: boolean): void {
   if (!n) return;
   at.snapshot();
   at.setHeld(marks.clearKind(held, scope, here ? [active] : undefined));
-  at.showBanner.done(`removed ${plural(n, "mark")}${here ? ` from frame ${active + 1}` : ""}; ctrl+z brings ${n === 1 ? "it" : "them"} back`);
+  at.showBanner.done(here
+    ? tn(n, "removed {n} mark from frame {frame}; ctrl+z brings it back", "removed {n} marks from frame {frame}; ctrl+z brings them back", { frame: active + 1 })
+    : tn(n, "removed {n} mark; ctrl+z brings it back", "removed {n} marks; ctrl+z brings them back"));
 }
 
 // Del takes the mark the tool is set to; Shift+Del every mark on the frame.

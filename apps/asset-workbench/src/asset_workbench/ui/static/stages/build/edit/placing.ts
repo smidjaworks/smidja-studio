@@ -12,6 +12,7 @@ import { makeAnchorActs } from "./placing_acts.js";
 import type { AnchorActs } from "./placing_acts.js";
 import type { Gesture } from "./tools/types.js";
 import type { Point } from "./model/types.js";
+import { t } from "../../../lib/i18n.js";
 
 type Going =
   | { freehand: true; kind: MarkKind }
@@ -53,7 +54,7 @@ export function startPlacing(at: PlaceCtx, event: PointerEvent, p: Point): Gestu
   const start = roundPoint(p);
   if (set.place === "point" && !pointName(at)) {
     at.showTab("anchors");
-    at.showBanner.error("name a point in the anchors tab first (hand, head, muzzle ...)");
+    at.showBanner.error(t("name a point in the anchors tab first (hand, head, muzzle ...)"));
     return null;
   }
   const kind = set.place;
@@ -124,7 +125,7 @@ export function closePolygon(at: PlaceCtx, list: number[][]): void {
   const size = frameSize(at);
   const poly = size && marks.polygonFrom(list, size);
   if (!poly || marks.selfIntersects(poly.points)) {
-    at.showBanner.error("those corners enclose no area or cross each other; click them in order round the outline");
+    at.showBanner.error(t("those corners enclose no area or cross each other; click them in order round the outline"));
     return;
   }
   at.snapshot();
@@ -154,7 +155,7 @@ export function loopShape(at: PlaceCtx): Polygon | null {
 export function acceptLoop(at: PlaceCtx): void {
   const shape = loopShape(at);
   if (!shape) {
-    at.showBanner.error("that loop encloses no area; draw it again");
+    at.showBanner.error(t("that loop encloses no area; draw it again"));
     return;
   }
   at.snapshot();

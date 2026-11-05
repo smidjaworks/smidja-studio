@@ -14,6 +14,7 @@ import { normaliseKnobs } from "./settings.js";
 import type { ResizeKnobs } from "./settings.js";
 import type { EditorState } from "./editor_state.js";
 import type { Frame, Rect, Size } from "./model/types.js";
+import { t } from "../../../lib/i18n.js";
 
 // The set's frames and its marks, read once.
 export function useSetLoad(s: EditorState): void {
@@ -185,7 +186,7 @@ export function useNormaliseAsk(s: EditorState): void {
   }, [survey]);
   useEffect(() => {
     if (!sizeAsk) return;
-    if (!s.measure) s.showBanner.error("character size is off for this set; turn it on in the size strip");
+    if (!s.measure) s.showBanner.error(t("character size is off for this set; turn it on in the size strip"));
     else if (Normalise && onDerive) s.setNormalising(true);
   }, [sizeAsk]);
 }

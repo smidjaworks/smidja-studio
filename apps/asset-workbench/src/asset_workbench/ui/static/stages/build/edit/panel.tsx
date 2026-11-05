@@ -23,15 +23,16 @@ import { FramesTab, HistoryTab } from "./panel_frames.js";
 import type { FramesTabProps, HistoryTabProps } from "./panel_frames.js";
 import { clock } from "./panel_parts.js";
 import type { KeepState } from "./keptwork.js";
+import { t, tw, w } from "../../../lib/i18n.js";
 
 // The tabs, and the docks they start in: what acts on the pixels above, what reads the set below.
 export const TABS: PanelTab[] = [
-  { id: "background", label: "background", Icon: IconContrast },
-  { id: "selection", label: "selection", Icon: IconLasso },
-  { id: "size", label: "size", Icon: IconExpand },
-  { id: "anchors", label: "anchors", Icon: IconAnchor },
-  { id: "frames", label: "frames", Icon: IconFilm },
-  { id: "history", label: "history", Icon: IconClock },
+  { id: "background", label: w("background"), Icon: IconContrast },
+  { id: "selection", label: w("selection"), Icon: IconLasso },
+  { id: "size", label: w("size"), Icon: IconExpand },
+  { id: "anchors", label: w("anchors"), Icon: IconAnchor },
+  { id: "frames", label: w("frames"), Icon: IconFilm },
+  { id: "history", label: w("history"), Icon: IconClock },
 ];
 export const TAB_IDS = TABS.map((tab) => tab.id);
 export const DEFAULT_DOCKS: DockLayout = {
@@ -64,11 +65,11 @@ function titles(parts: PanelParts): Record<TabId, string> {
   const { selection: sel, frames: fr, history: hist } = parts;
   return {
     background: bgSummary(parts.background.bg),
-    selection: sel.count ? `${sel.count} px · ${sel.select.mode}` : `none · ${sel.select.mode} ${sel.select.width}px`,
+    selection: sel.count ? `${sel.count} px · ${tw(sel.select.mode)}` : `${t("none")} · ${tw(sel.select.mode)} ${sel.select.width}px`,
     size: sizeSummary(parts.size.resize, parts.size.info),
     anchors: anchorsSummary(parts.anchors.held, parts.anchors.active, parts.anchors.frameCount),
-    frames: `${fr.cleaned.size}/${fr.frames.length} cleaned`,
-    history: hist.frame ? `${hist.frame.cursor}/${hist.frame.ops.length} steps` : "",
+    frames: t("{n}/{count} cleaned", { n: fr.cleaned.size, count: fr.frames.length }),
+    history: hist.frame ? t("{n}/{count} steps", { n: hist.frame.cursor, count: hist.frame.ops.length }) : "",
   };
 }
 
@@ -90,11 +91,11 @@ type KeepNoteProps = { keep: KeepState };
 function KeepNote({ keep }: KeepNoteProps): JSX.Element | null {
   if (!keep) return null;
   if (keep.state === "failed") {
-    return <span class="keep-note failed" role="status" title={keep.error}>work not kept: {keep.error}</span>;
+    return <span class="keep-note failed" role="status" title={keep.error}>{t("work not kept: {why}", { why: keep.error })}</span>;
   }
   return (
-    <span class="keep-note" role="status" title="your edits are kept on disk as you go; save writes the cutouts">
-      {keep.state === "keeping" ? "keeping work…" : `work kept · ${clock(keep.at)}`}
+    <span class="keep-note" role="status" title={t("your edits are kept on disk as you go; save writes the cutouts")}>
+      {keep.state === "keeping" ? t("keeping work…") : t("work kept · {at}", { at: clock(keep.at) })}
     </span>
   );
 }
@@ -108,15 +109,15 @@ export function EditPanel({ layout, onLayout, parts, dots, foot }: EditPanelProp
   const words = titles(parts);
   const tabs = TABS.map((tab) => {
     const dot = dots[tab.id as TabId]; // TABS lists the parts' ids
-    return { ...tab, title: words[tab.id as TabId], dot: dot ? dot[0] : null, dotTitle: dot ? dot[1] : undefined }; // the same
+    return { ...tab, label: tw(tab.label), title: words[tab.id as TabId], dot: dot ? dot[0] : null, dotTitle: dot ? dot[1] : undefined }; // the same
   });
-  const save = foot.saved ? "continue to sheet →" : "save & continue to sheet →";
-  return <PanelTabs className="edit-panel" label="properties" tabs={tabs} layout={layout} onLayout={onLayout}
+  const save = foot.saved ? t("continue to sheet →") : t("save & continue to sheet →");
+  return <PanelTabs className="edit-panel" label={t("properties")} tabs={tabs} layout={layout} onLayout={onLayout}
     render={(id) => <PanelPart key={id} id={id as TabId} parts={parts} />} // the dock renders the tabs TABS lists
     foot={<div class="panel-foot">
       <KeepNote keep={foot.keep} />
       <button class="btn tonal small" disabled={!foot.canReset} onClick={foot.onReset}>
-        reset frame
+        {t("reset frame")}
       </button>
       <button class="btn filled" disabled={foot.busy} onClick={foot.onSaveAndContinue}>{save}</button>
     </div>}

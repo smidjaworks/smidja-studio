@@ -5,7 +5,7 @@
 // tool in hand.
 
 import type { JSX } from "preact";
-import { t, tn } from "../../../../lib/i18n.js";
+import { t, tn, w } from "../../../../lib/i18n.js";
 import { keyOf } from "../../../../lib/keymap.js";
 import { IconRotate } from "../../../../ui/icons.js";
 import { SPECS } from "../model/transform.js";
@@ -89,9 +89,9 @@ function TransformOptions({ settings, setSettings, transform }: ToolOptionsProps
 
 const transform: Tool = {
   id: "transform",
-  label: t("transform"),
+  label: w("transform"),
   Icon: IconRotate,
-  hint: t("drag to turn freely (shift: 15° steps) · enter applies · esc cancels"),
+  hint: w("drag to turn freely (shift: 15° steps) · enter applies · esc cancels"),
   viewClass: "transforming",
   Options: TransformOptions,
   // A drag anywhere turns about the box's middle, from the angle it had.

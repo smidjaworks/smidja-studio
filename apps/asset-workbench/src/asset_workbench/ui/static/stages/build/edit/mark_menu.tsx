@@ -7,6 +7,7 @@ import { keyOf } from "../../../lib/keymap.js";
 import { tidy } from "./menus.js";
 import type { EditMenu, Maybe } from "./menus.js";
 import type { Point } from "./model/types.js";
+import { t } from "../../../lib/i18n.js";
 
 // A mark under the pointer: its kind, its name (a point's), its value.
 export type Mark = { kind: MarkKind; name: string; value: MarkBox };
@@ -58,10 +59,10 @@ function shapeItems(mark: Mark, box: { shape: string; bounds: number[] } | null,
   return [
     ...(BOX_SHAPES.includes(box.shape)
       ? BOX_SHAPES.filter((shape) => shape !== box.shape).map((shape) => ({
-        id: "as-" + shape, label: `make it ${shape === "ellipse" ? "an" : "a"} ${shape}`, run: () => acts.setMark(mark, marks.withShape(shape, box.bounds)),
+        id: "as-" + shape, label: shape === "ellipse" ? t("make it an ellipse") : shape === "capsule" ? t("make it a capsule") : t("make it a rect"), run: () => acts.setMark(mark, marks.withShape(shape, box.bounds)),
       }))
       : []),
-    isConcave && { id: "convex", label: "make convex", run: () => acts.convex(mark.kind) },
+    isConcave && { id: "convex", label: t("make convex"), run: () => acts.convex(mark.kind) },
   ];
 }
 
@@ -73,20 +74,20 @@ export function markMenu({ mark, index, count, checkedOthers, foot }: MarkMenuAb
     label: `${mark.kind} menu`,
     head: <span class="ctx-hex">{markTitle(mark, box)}</span>,
     items: tidy([
-      { id: "next", label: "copy to the next frame", disabled: index >= count - 1, run: () => acts.copyMark(mark, [index + 1]) },
+      { id: "next", label: t("copy to the next frame"), disabled: index >= count - 1, run: () => acts.copyMark(mark, [index + 1]) },
       {
-        id: "checked", label: "copy to the checked", desc: `${checkedOthers.length} checked`, disabled: !checkedOthers.length,
+        id: "checked", label: t("copy to the checked"), desc: t("{n} checked", { n: checkedOthers.length }), disabled: !checkedOthers.length,
         run: () => acts.copyMark(mark, checkedOthers),
       },
-      { id: "every", label: "copy to every frame", run: () => acts.copyMark(mark, null) },
+      { id: "every", label: t("copy to every frame"), run: () => acts.copyMark(mark, null) },
       mark.kind === "pivot" && foot != null && {
-        id: "foot", label: "snap to the foot line", desc: `y ${foot}`, disabled: xy[1] === foot,
+        id: "foot", label: t("snap to the foot line"), desc: `y ${foot}`, disabled: xy[1] === foot,
         run: () => acts.setMark(mark, [xy[0], foot]),
       },
       "divider",
       ...shapeItems(mark, box, acts),
       "divider",
-      { id: "delete", label: "delete", key: keyOf("edit.tools", "anchorDelete"), danger: true, run: () => acts.deleteMark(mark) },
+      { id: "delete", label: t("delete"), key: keyOf("edit.tools", "anchorDelete"), danger: true, run: () => acts.deleteMark(mark) },
     ]),
   };
 }

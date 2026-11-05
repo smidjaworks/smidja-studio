@@ -10,6 +10,7 @@ import { isMeasured } from "./anchors.js";
 import type { Survey } from "./live.js";
 import type { TurnPreview } from "./transforming.js";
 import type { Rect } from "./model/types.js";
+import { t } from "../../../lib/i18n.js";
 
 type LoopPopoverProps = {
   count: number;
@@ -26,15 +27,15 @@ type LoopPopoverProps = {
 // as its convex hull, and what it became.
 export function LoopPopover({ count, corners, simplify, onSimplify, convex, onConvex, onAgain, onAccept }: LoopPopoverProps): JSX.Element {
   return (
-    <div class="lasso-pop" role="group" aria-label="freehand shape" onPointerDown={(e) => e.stopPropagation()}>
-      <span class="option-label">freehand</span>
-      <Slider layout="option" label="simplify" min="0" max="100" value={simplify}
+    <div class="lasso-pop" role="group" aria-label={t("freehand shape")} onPointerDown={(e) => e.stopPropagation()}>
+      <span class="option-label">{t("freehand")}</span>
+      <Slider layout="option" label={t("simplify")} min="0" max="100" value={simplify}
         onInput={(e) => onSimplify(numberOf(e))} />
-      <Check label="make convex" checked={convex} onChange={(e) => onConvex(checkedOf(e))} />
-      <span class="lasso-count">{count} points → {corners} corners</span>
+      <Check label={t("make convex")} checked={convex} onChange={(e) => onConvex(checkedOf(e))} />
+      <span class="lasso-count">{t("{n} points → {corners} corners", { n: count, corners })}</span>
       <div class="pair">
-        <button type="button" class="btn tonal small" onClick={onAgain}>draw again</button>
-        <button type="button" class="btn filled small" disabled={corners < 3} onClick={onAccept}>accept</button>
+        <button type="button" class="btn tonal small" onClick={onAgain}>{t("draw again")}</button>
+        <button type="button" class="btn filled small" disabled={corners < 3} onClick={onAccept}>{t("accept")}</button>
       </div>
     </div>
   );
@@ -52,9 +53,9 @@ export function SizeGuides({ survey, index, zoom }: SizeGuidesProps): JSX.Elemen
   return (
     <div class="size-guides">
       <div class="guide" style={`top:${medianTop * zoom}px`}></div>
-      <span class="size-chip guide-chip" style={`top:${medianTop * zoom}px;right:6px`}>set median {survey.median} px</span>
+      <span class="size-chip guide-chip" style={`top:${medianTop * zoom}px;right:6px`}>{t("set median {n} px", { n: survey.median })}</span>
       <div class="guide foot" style={`top:${feet * zoom}px`}></div>
-      <span class="size-chip ok guide-chip" style={`top:${feet * zoom + 12}px;left:6px`}>foot line · y {feet}</span>
+      <span class="size-chip ok guide-chip" style={`top:${feet * zoom + 12}px;left:6px`}>{t("foot line · y {y}", { y: feet })}</span>
       <div class={"guide-box" + (survey.frames[index].off ? " off" : "")}
         style={`left:${f.left * zoom}px;top:${f.top * zoom}px;width:${f.width * zoom}px;height:${f.height * zoom}px`}></div>
       <span class={"size-chip guide-chip" + (survey.frames[index].off ? " warn" : "")}

@@ -23,6 +23,7 @@ import type { RightPress } from "./pointer.js";
 import type { Toaster } from "../../../ui/banner.js";
 import type { Live, Survey } from "./live.js";
 import type { Frame, Point, Size } from "./model/types.js";
+import { t } from "../../../lib/i18n.js";
 
 // The right-click menu up: where, and what it is on.
 export type MenuAsk =
@@ -149,10 +150,12 @@ function menuProps(env: MenusEnv, menu: MenuAsk, acts: MenuActs): EditMenu {
 function savedText(data: Answer<"saveCutouts">): string {
   const resize = data.resize;
   const to = resize ? resize.to! : []; // a resize says the size it saved at
-  const sized = resize ? `, at ${to[0]}×${to[1]} (${resize.resample_used})` : "";
-  return `written to ${data.output} (${data.written} images, ${data.keyed} keyed, ` +
-    `${data.edited} edited by hand, ${pct(data.cleared)} cleared${sized})` +
-    (resize && resize.note ? `. ${resize.note}` : "");
+  const words = { output: data.output, n: data.written, keyed: data.keyed, edited: data.edited, cleared: pct(data.cleared) };
+  const text = resize
+    ? t("written to {output} ({n} images, {keyed} keyed, {edited} edited by hand, {cleared} cleared, at {size} ({resample}))",
+      { ...words, size: `${to[0]}×${to[1]}`, resample: resize.resample_used })
+    : t("written to {output} ({n} images, {keyed} keyed, {edited} edited by hand, {cleared} cleared)", words);
+  return text + (resize && resize.note ? `. ${resize.note}` : "");
 }
 
 async function save(env: MenusEnv): Promise<boolean> {

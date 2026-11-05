@@ -9,6 +9,7 @@ import { routes } from "./routes.js";
 import { IconCheck, IconDiamond } from "../../../ui/icons.js";
 import type { FrameEntry, Survey } from "./live.js";
 import type { HeldFrames, Point } from "./model/types.js";
+import { t } from "../../../lib/i18n.js";
 
 type SizeEntry = Survey["frames"][number];
 // The layer painted on, and the indices held that have something on it.
@@ -48,16 +49,16 @@ function FilmTile({ frame: f, held, revision, active, checked, sizes = null, mar
       title={f.name} onClick={() => onSelect(f.index)} onContextMenu={handleMenu || undefined}>
       <img src={loaded && loaded.thumb ? loaded.thumb : routes.sourceUrl(f.index, 128, revision)}
         alt={f.name} draggable={false} loading="lazy" />
-      {loaded && loaded.sourceOp && <span class="keyed-mark" title="keyed"><IconCheck size="xs" /></span>}
-      {size && size.height > 0 && <span class="film-height" title="the character's height in this frame">{size.height}</span>}
+      {loaded && loaded.sourceOp && <span class="keyed-mark" title={t("keyed")}><IconCheck size="xs" /></span>}
+      {size && size.height > 0 && <span class="film-height" title={t("the character's height in this frame")}>{size.height}</span>}
       {marks && <span class={"film-marks" + (marks.has(f.index) ? " on" : "")}
-        title={marks.has(f.index) ? "this frame carries anchors" : "no anchors on this frame"}><IconDiamond size="xs" filled={marks.has(f.index)} /></span>}
-      <button class={"tile-check" + (isChecked ? " on" : "")} title={isChecked ? "uncheck" : "check for a batch"}
+        title={marks.has(f.index) ? t("this frame carries anchors") : t("no anchors on this frame")}><IconDiamond size="xs" filled={marks.has(f.index)} /></span>}
+      <button class={"tile-check" + (isChecked ? " on" : "")} title={isChecked ? t("uncheck") : t("check for a batch")}
         aria-pressed={isChecked} onClick={handleCheck}>
         {isChecked && <IconCheck size="xs" />}
       </button>
       <span class="tile-num">{String(f.index + 1).padStart(3, "0")}</span>
-      {painted && painted.frames.has(f.index) && <span class="film-painted" title={`${painted.name} has pixels on this frame`}></span>}
+      {painted && painted.frames.has(f.index) && <span class="film-painted" title={t("{name} has pixels on this frame", { name: painted.name })}></span>}
     </div>
   );
 }
@@ -70,12 +71,12 @@ export function Filmstrip({ frames, checked, onCheckAll, onClearChecked, ...tile
   const isAll = frames.length > 0 && frames.every((f) => checked.has(f.index));
   return (
     <div class="filmstrip">
-      <div class="film-batch" role="group" aria-label="batch">
-        <span class="film-count">{checked.size}/{frames.length} checked</span>
-        <button type="button" class="btn tonal small" title="check every frame (ctrl+A)"
-          disabled={isAll} onClick={onCheckAll}>select all</button>
+      <div class="film-batch" role="group" aria-label={t("batch")}>
+        <span class="film-count">{t("{n}/{count} checked", { n: checked.size, count: frames.length })}</span>
+        <button type="button" class="btn tonal small" title={t("check every frame (ctrl+A)")}
+          disabled={isAll} onClick={onCheckAll}>{t("select all")}</button>
         <button type="button" class="btn text small" disabled={checked.size === 0}
-          onClick={onClearChecked}>clear</button>
+          onClick={onClearChecked}>{t("clear")}</button>
       </div>
       {frames.map((f) => <FilmTile key={f.index} frame={f} checked={checked} {...tile} />)}
     </div>
