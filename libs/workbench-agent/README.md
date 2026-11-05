@@ -13,12 +13,13 @@ relays. The architecture is in `docs/spec/agent-tools.md`.
 
 ## What it holds
 
-| Module      | What it gives                                                                                     |
-| ----------- | ------------------------------------------------------------------------------------------------- |
-| `tools.py`  | `ToolRegistry` (`register`, `check`, `tools`, `call`), `Caller` (`client`, `parts`, `may`), `Answer` |
-| `turn.py`   | `run_turn(model, table, messages, turn)`, `Table`, `Turn`, `Words`, `Watcher`, `offered`, `told_of` |
-| `log.py`    | `ChatLog` over a `Store` (`read`, `write`, `turn_lock`), `you`, `said`, `history`                 |
-| `errors.py` | `Refused` and its kinds: `NoTool`, `NoPart`, `BadArgs` (with every `Problem`)                     |
+| Module       | What it gives                                                                                           |
+| ------------ | ------------------------------------------------------------------------------------------------------- |
+| `tools.py`   | `ToolRegistry` (`register`, `check`, `tools`, `call`), `Caller` (`client`, `parts`, `may`), `Answer`    |
+| `turn.py`    | `run_turn(model, table, messages, turn)`, `Table`, `Turn`, `Words`, `Watcher`, `offered`, `told_of`     |
+| `written.py` | `Written` (a model that writes its calls as JSON), `WrittenWords`, `Fallback` (one model, then another) |
+| `log.py`     | `ChatLog` over a `Store` (`read`, `write`, `turn_lock`), `you`, `said`, `history`                       |
+| `errors.py`  | `Refused` and its kinds: `NoTool`, `NoPart`, `BadArgs` (with every `Problem`)                           |
 
 ## Tools
 
@@ -87,6 +88,35 @@ turn.text, turn.calls, turn.stopped, turn.limited
 - A refused call goes back to the model in the host's words (`Words.refused`) and counts toward
   the limit. Past the limit, or after a stop, the calls left are told so and the turn ends.
 - An exception that is neither `Refused` nor one of `refusals` ends the turn and is raised.
+
+## A model that cannot be offered tools
+
+```python
+from workbench_agent import Fallback, Written, WrittenWords
+
+words = WrittenWords(
+    how=lambda tools: f"Answer with one JSON object ... The tools:
+{tools}",
+    answered=lambda tool, told: f"{tool} answered:
+{told}",
+)
+model = Fallback(client, Written(client, words), on=(ToolsRefused,))
+turn = run_turn(model, table, messages, Turn())
+model.fell  # True when the calls were written
+```
+
+- `Written(model, words)` is a turn's model over a plain `complete(messages) -> str`. The tools
+  (one JSON object a line: `tool`, `description`, `args` as a JSON Schema) and how to answer are
+  added to the system message in the host's words; the turn's own messages are said again as
+  text, several answers in a row as one line.
+- The reply is `{"say": "...", "calls": [{"tool": "...", "args": {...}}]}`, a code fence or a
+  lead-in allowed. A reply with no such object is the model's words alone, and the turn ends.
+  What is not a call (no `tool`, arguments that are not an object) is refused and told to the
+  model like any bad call. The calls are numbered `w1`, `w2`, ... in the turn, so one `Written`
+  is made per turn.
+- `Fallback(first, then, on)` asks `first` and, once it raised one of `on` (the host's
+  "this model takes no tools"), `then` for the rest of the turn. A backend that ignores the
+  tools without refusing them never falls back: its model answers in plain words.
 
 ## A chat kept
 

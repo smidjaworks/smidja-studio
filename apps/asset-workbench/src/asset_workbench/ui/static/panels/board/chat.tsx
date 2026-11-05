@@ -6,13 +6,13 @@
 // What is selected on the board is what the model reads as "this" (the compose row's chips). With
 // *ask first* on (the head's switch, kept per board) a turn proposes instead: its changes are drawn
 // on the board as ghosts and listed ticked; the person unticks and applies, or discards. An empty
-// chat offers a few starts (3A), a model that cannot call tools says so with the way to settings
-// (3B), and a refused call is a red row the model reads too (3C). The state is use_board_chat.ts's.
+// chat offers a few starts (3A), a model that cannot call tools writes its calls instead and its turn
+// says so (in place of 3B), and a refused call is a red row the model reads too (3C). The state is
+// use_board_chat.ts's.
 
 import type { JSX } from "preact";
 import { useEffect, useRef, useState } from "../../vendor/hooks.module.js";
 import { errorText, t, tn, tw, w } from "../../lib/i18n.js";
-import { openSettings } from "../../lib/settings_link.js";
 import { Drawer } from "../../ui/drawer.js";
 import { EmptyState, Loading } from "../../ui/empty.js";
 import { Chip } from "../../ui/chip.js";
@@ -111,17 +111,9 @@ function ChatEmpty({ onSentence, onStart }: ChatLogProps): JSX.Element {
   );
 }
 
-// What went wrong with the last request; 3B, a model that cannot call tools, with the ways on.
-function ChatProblem({ chat, onSentence }: ChatLogProps): JSX.Element | null {
-  if (!chat.problem) return null;
-  if ((chat.problem as { code?: string }).code !== "llm.no_tools") return <div class="note-error" role="alert">{errorText(chat.problem)}</div>;
-  return (
-    <EmptyState inline needs title={errorText(chat.problem)} action={<span class="bd-chat-turn-foot">
-      <button type="button" class="btn tonal small" onClick={() => openSettings("llm")}>{t("settings › LLM")}</button>
-      <button type="button" class="btn text small" onClick={onSentence}>{t("start from a sentence instead")}</button></span>}>
-      {t("Choose a model that calls tools in settings › LLM. Your line is kept.")}
-    </EmptyState>
-  );
+// What went wrong with the last request.
+function ChatProblem({ chat }: ChatLogProps): JSX.Element | null {
+  return chat.problem ? <div class="note-error" role="alert">{errorText(chat.problem)}</div> : null;
 }
 
 type ModelSaidProps = { message: ChatMessage; words: RowWords; props: ChatLogProps };
@@ -181,7 +173,7 @@ function TurnRunning({ asked, job, words, onHover }: TurnRunningProps): JSX.Elem
 }
 
 // How a turn ended, when it says more than its words: stopped, at its limit, failed, or its
-// proposal applied or discarded.
+// proposal applied or discarded; and that its calls were written, by a model that cannot call tools.
 function TurnFoot({ message, words }: { message: ChatMessage; words: RowWords }): JSX.Element | null {
   const changes = (message.calls ?? []).filter((call) => call.status === "done" && !isReading(call, words)).length;
   const proposal = message.proposal;
@@ -190,10 +182,11 @@ function TurnFoot({ message, words }: { message: ChatMessage; words: RowWords })
     : message.stopped ? tn(changes, "stopped · {n} change kept", "stopped · {n} changes kept")
     : message.limited ? t("stopped at the turn's limit of calls")
     : "";
+  const notes = [said, message.written ? t("this model cannot call tools; it wrote its calls instead") : ""].filter(Boolean);
   return (
     <>
-      {said && <div class="bd-chat-turn-foot"><span class="hint grow">{said}</span></div>}
-      {message.error && message.error.code !== "llm.no_tools" && <div class="note-error" role="alert">{errorText(message.error)}</div>}
+      {notes.map((note) => <div key={note} class="bd-chat-turn-foot"><span class="hint grow">{note}</span></div>)}
+      {message.error && <div class="note-error" role="alert">{errorText(message.error)}</div>}
     </>
   );
 }

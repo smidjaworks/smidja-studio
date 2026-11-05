@@ -166,6 +166,14 @@ class LlmService:
             },
         )
 
+    @property
+    def no_tools(self) -> tuple[type[Exception], ...]:
+        """What the model's client raises when it will not be offered tools; a caller that can
+        do without them (the board's chat: the model writes its calls) catches these."""
+        from prompt_forge import ToolsRefused
+
+        return (ToolsRefused,)
+
     @contextmanager
     def explaining(self):
         """Run a call to the model so that an SDK failure reaches the page as a sentence.

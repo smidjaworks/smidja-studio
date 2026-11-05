@@ -223,8 +223,8 @@ it into characters, prompts and palettes).
   canvas faint and dashed (`.proposed`, not to be touched) and listed as ticked rows; unticking
   one unticks those that need it, *apply N changes* sends the ticked ones, each its own undo,
   *discard* none; a new turn discards a proposal still waiting. An empty chat offers *start from a
-  sentence…* and a few lines to start from; a model that cannot call tools says so, with
-  *settings › LLM* and *start from a sentence instead*. A chat opens in place of a page's drawer.
+  sentence…* and a few lines to start from; a model that cannot call tools writes its calls
+  as JSON instead (`docs/spec/agent-tools.md`), and its turn says so in a hint under it. A chat opens in place of a page's drawer.
 
 ## State
 - `boards.json` (`projectdir.STATE["boards"]`, `board.Boards`): `boards` (`{id, name}` in order),
@@ -336,7 +336,7 @@ events: `hello`, `reset`, `doc`, `list`), `GET` / `PUT /board/board.json`
 `{notes: [{title, text}], colours}`, nothing placed; a colour `context` names is not offered), `GET` / `POST` / `DELETE
 /board/boards/{id}/chat` (the chat; a turn `{text, reads}`, watched through `X-Progress-Id`, its calls the job's
 items; clear), `PUT …/chat/ask-first` (`{on}`), `POST …/chat/apply` (`{keep}`), `DELETE …/chat/proposal`
-(`board.chat.busy`, `board.chat.no_proposal`, `board.chat.needs`, `llm.no_tools`). Making uses routes that were there:
+(`board.chat.busy`, `board.chat.no_proposal`, `board.chat.needs`; a kept model message says `written` when its calls were written). Making uses routes that were there:
 `POST /prompts/describe` (`board`: a board picture's file name), `POST /catalog/characters/from-images`
 (`board_pictures`), `POST /generate/tabs`, `PUT /generate/tabs/active`, `POST /prompts/generate`,
 `POST /prompts/save`. Contract: `schemas/workbench-api/schema/` (`paths/board@*.yaml`,
@@ -535,6 +535,11 @@ items. `test_board.py` fails when the server's kinds, the page's and the schema'
   `caller.target`; ask first hands the board's part as the scratch copy, so a tool of another
   part cannot be proposed by mistake. A row's sentence moved from a table in `chat_words.ts`
   into the tool's description (`says`), so a new tool needs no page code.
+- 2026-11-05: a model that cannot be offered tools no longer ends the chat with "choose
+  another model" (3B of the canvas): it writes its calls as JSON and they are made for it
+  (`workbench_agent.Written` behind a `Fallback`), so the chat works on any model the writer
+  does. Less sure than real tool calls, so the turn says it was written. Only a refusal
+  starts it; a backend that silently ignores tools is not detected.
 - 2026-11-05: `useBoardDoc`'s `setDoc` sets `docRef` at once, not at the next render. The sync
   sends what the page holds straight after an outside change lands, and the stale copy sent that
   change taken back (a `drop`, then the `put` again a render later); the chat's apply showed it.

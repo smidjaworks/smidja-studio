@@ -1,6 +1,6 @@
 [project]
 name = "workbench-agent"
-version = "1.0.0"
+version = "1.1.0"
 description = "Tools a workbench offers a model: a registry that checks each call, the turn of a model and its tools, and the chat kept of it"
 license = "MIT"
 readme = "README.md"

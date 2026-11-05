@@ -7,6 +7,10 @@ stops it. Each call is a row on the progress board while the turn runs (``job.se
 page shows them as they happen. A refused call goes back to the model as what was said, and it may
 try again; it counts toward the limit.
 
+A model that cannot be offered tools (``no_tools``, what its client raises) writes its calls as
+JSON for the rest of the turn (``workbench_agent.Written``), and the kept message says so
+(``written``).
+
 With *ask first* on (kept per board), the tools change a scratch copy of the board instead
 (``board_tools.Scratch``): the model reads its own changes back and goes on, and the turn ends
 with a proposal, each change with its operations and the earlier changes it needs. Applying it
@@ -32,11 +36,14 @@ from sprite_workbench.web.errors import Conflict, Invalid, Missing
 from workbench_agent import (
     MAX_CALLS,
     ChatLog,
+    Fallback,
     Table,
     ToolRegistry,
     Turn,
     Watcher,
     Words,
+    Written,
+    WrittenWords,
     history,
     run_turn,
     said,
@@ -44,7 +51,7 @@ from workbench_agent import (
 )
 from workbench_core.jsonstore import JsonFile
 
-from ...model_prompts import Render
+from ...model_prompts import Render, json_reply
 from ...projectdir import state_dir
 from ...services.progress import Job
 from .board_tools import TOOLS, Live, Scratch, caller_on
@@ -131,6 +138,20 @@ def words(prompts: Render) -> Words:
         refused=lambda why: prompts("board.chat.refused", why=why),
         stopped=lambda: prompts("board.chat.stopped"),
         limited=lambda max_calls: prompts("board.chat.limited", max_calls=max_calls),
+    )
+
+
+def written_words(prompts: Render) -> WrittenWords:
+    """What a model that cannot be offered tools is told: the tools and how to write a call,
+    and what a call it wrote answered."""
+
+    def how(tools: str) -> str:
+        shape = json_reply(prompts, "board.chat.written.reply")
+        return "\n".join([prompts("board.chat.written", tools=tools), shape])
+
+    return WrittenWords(
+        how=how,
+        answered=lambda tool, told: prompts("board.chat.written.answer", tool=tool, told=told),
     )
 
 
@@ -247,19 +268,22 @@ class BoardChat:
         *,
         prompts: Render,
         explaining: Callable[[], AbstractContextManager] = nullcontext,
+        no_tools: tuple[type[Exception], ...] = (),
     ) -> dict:
         """One turn. ``explaining`` turns the model's failures into the one error shape (the
-        LlmService's), inside, so a failed turn is kept with the error the page is answered."""
+        LlmService's), inside, so a failed turn is kept with the error the page is answered.
+        ``no_tools`` is what the model's client raises when it will not be offered tools: the
+        model then writes its calls."""
         lock = self.chats.turn_lock(talk.board)
         if not lock.acquire(blocking=False):
             raise Conflict("board.chat.busy", "this board's chat is still answering")
         try:
-            return self._turn(completer, live, talk, job, prompts, explaining)
+            return self._turn(completer, live, talk, job, prompts, explaining, no_tools)
         finally:
             lock.release()
 
     def _turn(
-        self, completer, live: Live, talk: Talk, job: Job, prompts: Render, explaining
+        self, completer, live: Live, talk: Talk, job: Job, prompts: Render, explaining, no_tools
     ) -> dict:
         chat = _settled(self.chats.read(talk.board))
         doc, _ = live.read(talk.board)
@@ -280,15 +304,16 @@ class BoardChat:
             refusals=REFUSALS,
         )
         chat["messages"].append(you(talk.text, reads=talk.reads))
+        model = Fallback(completer, Written(completer, written_words(prompts)), on=no_tools)
         turn = Turn()
         try:
             with explaining():
-                run_turn(completer, table, messages, turn)
+                run_turn(model, table, messages, turn)
         except Exception as failed:
-            chat["messages"].append(said(turn, _error(failed)))
+            chat["messages"].append(_said(turn, model, _error(failed)))
             self.chats.write(chat)
             raise
-        answered = said(turn)
+        answered = _said(turn, model)
         if watch.changes:
             answered["proposal"] = {"state": "waiting", "changes": proposal(turn, watch)}
         chat["messages"].append(answered)
@@ -337,6 +362,14 @@ class BoardChat:
         chat = self.chats.read(board_id)
         chat["messages"] = []
         return self.chats.write(chat)
+
+
+def _said(turn: Turn, model: Fallback, error: dict | None = None) -> dict:
+    """The model's message as kept; ``written`` when it wrote its calls, not offered the tools."""
+    kept = said(turn, error)
+    if model.fell:
+        kept["written"] = True
+    return kept
 
 
 def _error(failed: Exception) -> dict:
