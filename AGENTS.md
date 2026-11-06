@@ -92,24 +92,71 @@ Libs marked stdlib-only in their README stay that way. No lib knows the app.
 
 ## Where to look
 
-Read the document before changing what it covers.
+Find the task, read its documents before the code. Every project has a README
+too: read it before changing the project.
 
-| When you touch                    | Read                                                                                                                     |
-| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| a tool, its tests, docs, examples | [CONTRIBUTING.md](CONTRIBUTING.md) (the authority when this file is vaguer), its README                                  |
-| a tool's command line             | [cli-conventions](docs/spec/cli-conventions.md)                                                                          |
-| an asset-workbench section        | its spec in [docs/spec/sections/](docs/spec/sections/README.md)                                                          |
-| page code (Preact, TypeScript)    | [preact-conventions](docs/spec/preact-conventions.md), [preact-structure](docs/spec/preact-structure.md)                 |
-| a control or component            | [component-catalog](docs/spec/component-catalog.md), [ui-components](docs/spec/ui-components.md)                         |
-| the look: tokens, colour, layout  | [docs/design/](docs/design/README.md) (a changed token reruns `python scripts/design-tokens.py`)                         |
-| catalog entities                  | [catalog](docs/spec/catalog.md)                                                                                          |
-| a refusal or error                | [errors](docs/spec/errors.md)                                                                                            |
-| the page's words                  | [i18n](docs/spec/i18n.md)                                                                                                |
-| what a model is sent              | [model-prompts](docs/spec/model-prompts.md)                                                                              |
-| agent tools, board chat, MCP      | [agent-tools](docs/spec/agent-tools.md), [mcp](docs/spec/mcp.md), [ADR 0001](docs/adr/0001-agent-loop-on-pydantic-ai.md) |
-| the board document                | [sync](docs/spec/sync.md)                                                                                                |
-| tests of asset-workbench          | [tests/README.md](apps/asset-workbench/tests/README.md)                                                                  |
-| commands                          | `task --list` ([Taskfile.yml](Taskfile.yml))                                                                             |
+Tools:
+
+- a tool's code, tests, README or examples: [CONTRIBUTING.md](CONTRIBUTING.md),
+  the authority when this file is vaguer
+- a new tool: [adding a tool](CONTRIBUTING.md#adding-a-tool), and the root
+  [README](README.md) when it joins the chain
+- a command line or a flag: [cli-conventions](docs/spec/cli-conventions.md)
+- a ComfyUI workflow or pipeline: [comfy-batch](tools/comfy-batch/README.md),
+  [samples/workflows](samples/workflows/README.md), [generate](docs/spec/sections/generate.md)
+
+asset-workbench, the server:
+
+- running it, its settings, what it keeps where: [its README](apps/asset-workbench/README.md)
+- a section's behaviour: its spec, found in [docs/spec/sections/](docs/spec/sections/README.md)
+- a route, body or answer: [workbench-api](schemas/workbench-api/README.md#changing-the-schema)
+- a refusal: [errors](docs/spec/errors.md)
+- a catalog entity or migration: [catalog](docs/spec/catalog.md#storage),
+  [its section](docs/spec/sections/catalog.md)
+- an export or an engine's format: [exports/__init__.py](apps/asset-workbench/src/asset_workbench/exports/__init__.py),
+  [workbench-export](libs/workbench-export/README.md), [export-model](libs/export-model/README.md#an-adapter)
+- what a model is sent: [model-prompts](docs/spec/model-prompts.md),
+  [workbench-prompts](libs/workbench-prompts/README.md)
+- an LLM provider or model: [workbench-llm](libs/workbench-llm/README.md)
+- agent tools and the board chat: [agent-tools](docs/spec/agent-tools.md),
+  [workbench-agent](libs/workbench-agent/README.md), [ADR 0001](docs/adr/0001-agent-loop-on-pydantic-ai.md)
+- the MCP server: [mcp](docs/spec/mcp.md), [workbench-mcp](apps/workbench-mcp/README.md)
+- the board, or any document two writers change: [sync](docs/spec/sync.md),
+  [workbench-sync](libs/workbench-sync/README.md), [board](docs/spec/sections/board.md)
+- a feature flag or a setting: [shell](docs/spec/sections/shell.md),
+  [workbench-flags](libs/workbench-flags/README.md)
+- the audit trail: [log](docs/spec/sections/log.md), [workbench-audit](libs/workbench-audit/README.md)
+- an activity event: [workbench-events](libs/workbench-events/README.md)
+- the frame stages (pick, edit, pack, animate): [build](docs/spec/sections/build.md),
+  [sprite-workbench](libs/sprite-workbench/README.md)
+
+The page:
+
+- page code: [preact-conventions](docs/spec/preact-conventions.md), and
+  [where a new file goes](docs/spec/preact-structure.md#where-a-new-file-goes)
+- a control or component: [component-catalog](docs/spec/component-catalog.md) (which
+  one to use), [ui-components](docs/spec/ui-components.md) (their contract, adding one)
+- the look, tokens and themes: [docs/design/](docs/design/README.md) (a changed token
+  reruns `python scripts/design-tokens.py`)
+- arranging a place, a dialog, a drawer, settings: [patterns](docs/design/patterns.md)
+- a label, hint or error sentence: [voice](docs/design/foundations/voice.md),
+  [i18n](docs/spec/i18n.md)
+- CSS that looks like a precedent: [drift](docs/design/drift.md) lists what already
+  breaks the rules; do not copy it
+- a vendored library: [vendor](apps/asset-workbench/src/asset_workbench/ui/static/vendor/README.md)
+
+Around the code:
+
+- tests, where one goes, markers, Docker: [tests/README.md](apps/asset-workbench/tests/README.md)
+- commands: `task --list` ([Taskfile.yml](Taskfile.yml))
+- secrets before a push: [gitleaks](CONTRIBUTING.md#secrets-gitleaks)
+- a decision that changes how the projects fit together: an ADR, [docs/adr/](docs/adr/README.md)
+- what is left to build: [next-steps](docs/next-steps.md); take a built item out of it
+- what changed: [CHANGELOG.md](CHANGELOG.md), under Unreleased
+- a release or the installer: [installer](apps/asset-workbench/installer/README.md)
+- the site and its docs pages: [site/README.md](site/README.md)
+- factoring out a duplicate: [the duplicate review](docs/duplicate-code-review-2026-10-30.md)
+  says which copies are meant
 
 ## Rules
 
