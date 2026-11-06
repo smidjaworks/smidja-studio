@@ -7,6 +7,7 @@ from conftest import get_json, post_json
 from playwright.sync_api import expect
 
 from e2e.catalog.test_catalog_sheets import built
+from e2e.conftest import eventually
 
 
 def saved_level(workbench, area_id):
@@ -53,8 +54,10 @@ def test_a_level_is_made_opened_and_given_a_sprite_and_a_marker(workbench, page)
     page.mouse.move(box["x"] + box["width"] / 2 + 80, box["y"] + box["height"] / 2, steps=5)
     page.mouse.up()
     expect(page.locator(".lv-saved")).to_have_text("saved")
-    page.wait_for_timeout(700)
-    assert saved_level(workbench, area_id)["sprites"][0]["x"] > level["sprites"][0]["x"]
+    # "saved" may still be the last save's word: wait for the level itself to say it.
+    eventually(
+        lambda: saved_level(workbench, area_id)["sprites"][0]["x"] > level["sprites"][0]["x"]
+    )
 
     page.locator(".lv-head").get_by_role("button", name="levels").click()
     card = page.locator(".lv-card")
@@ -110,7 +113,8 @@ def test_a_tile_layer_is_painted_from_the_areas_tileset_filled_and_undone(workbe
     page.mouse.move(stage["x"] + stage["width"] * 0.5, y, steps=8)
     page.mouse.up()
     expect(page.locator(".lv-saved")).to_have_text("saved")
-    page.wait_for_timeout(700)
+    eventually(lambda: saved_level(workbench, area_id)["tiles"])
+    eventually(lambda: len(saved_level(workbench, area_id)["tiles"][0]["cells"]) >= 5)
     painted = saved_level(workbench, area_id)["tiles"][0]
     assert painted["name"] == "ground" and painted["collision"] == "solid"
     assert len(painted["cells"]) >= 5 and len({c[1] for c in painted["cells"]}) == 1
@@ -118,12 +122,12 @@ def test_a_tile_layer_is_painted_from_the_areas_tileset_filled_and_undone(workbe
     # Fill takes the rest of the empty level; ctrl+z gives the row back.
     page.get_by_role("group", name="paint tool").get_by_role("button", name="fill").click()
     page.mouse.click(stage["x"] + 10, stage["y"] + 10)
-    page.wait_for_timeout(700)
-    assert len(saved_level(workbench, area_id)["tiles"][0]["cells"]) == 20 * 10
+    eventually(lambda: len(saved_level(workbench, area_id)["tiles"][0]["cells"]) == 20 * 10)
     page.keyboard.press("Control+z")
     expect(page.locator(".lv-saved")).to_have_text("saved")
-    page.wait_for_timeout(700)
-    assert len(saved_level(workbench, area_id)["tiles"][0]["cells"]) == len(painted["cells"])
+    eventually(
+        lambda: len(saved_level(workbench, area_id)["tiles"][0]["cells"]) == len(painted["cells"])
+    )
 
 
 def test_a_level_is_exported_into_a_godot_game_and_its_live_link_turned_on(
@@ -162,10 +166,8 @@ def test_a_level_is_exported_into_a_godot_game_and_its_live_link_turned_on(
     dialog.get_by_role("button", name="cancel").click()
     add(page, "marker")
     expect(page.locator(".lv-saved")).to_have_text("saved")
-    page.wait_for_timeout(800)
-    assert 'name="Exit" type="Marker2D"' in (game / "levels/moss_cave/moss_cave.tscn").read_text(
-        encoding="utf-8"
-    )
+    scene = game / "levels/moss_cave/moss_cave.tscn"
+    eventually(lambda: 'name="Exit" type="Marker2D"' in scene.read_text(encoding="utf-8"))
 
 
 def test_a_level_is_exported_as_a_tiled_map_into_any_folder_and_keeps_its_engine(
@@ -269,8 +271,7 @@ def test_budget_mode_weighs_what_the_level_loads_and_keeps_its_budget(workbench,
     field.fill("8")
     expect(page.locator(".lv-budget-total")).to_contain_text("of a 8 MB budget")
     expect(page.locator(".lv-saved")).to_have_text("saved")
-    page.wait_for_timeout(700)
-    assert get_json(workbench.base, f"/levels/level.json?area={area_id}")["level"]["budget_mb"] == 8
+    eventually(lambda: saved_level(workbench, area_id)["budget_mb"] == 8)
 
 
 def test_a_picture_is_split_into_layers_placed_on_the_level_and_a_seam_mended(workbench, page):
@@ -376,7 +377,7 @@ def test_a_right_click_adds_a_marker_and_a_prop_where_it_was_pressed_and_acts_on
     expect(page.locator(".lv-prop")).to_have_count(1)
     expect(page.locator(".lv-empty")).to_have_count(0)
     expect(page.locator(".lv-saved")).to_have_text("saved")
-    page.wait_for_timeout(700)
+    eventually(lambda: len(saved_level(workbench, area_id)["props"]) == 1)
     level = saved_level(workbench, area_id)
     assert [m["x"] for m in level["markers"]] == [200] and level["markers"][0]["y"] == 100
     prop = level["props"][0]
@@ -393,6 +394,6 @@ def test_a_right_click_adds_a_marker_and_a_prop_where_it_was_pressed_and_acts_on
     page.keyboard.press("Control+d")
     expect(page.locator(".lv-prop")).to_have_count(2)
     expect(page.locator(".lv-saved")).to_have_text("saved")
-    page.wait_for_timeout(700)
+    eventually(lambda: len(saved_level(workbench, area_id)["props"]) == 2)
     props = saved_level(workbench, area_id)["props"]
     assert [p["front"] for p in props] == [True, True] and props[1]["x"] == 332

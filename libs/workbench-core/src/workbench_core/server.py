@@ -50,7 +50,11 @@ class LocalServer:
                 timeout_graceful_shutdown=1,
             )
         )
-        self._socket = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        # IPPROTO_TCP named, not left 0: asyncio turns Nagle off (TCP_NODELAY) only on a socket
+        # whose proto says TCP, and an accepted connection takes the listener's. With Nagle on,
+        # an answer's body waited out the browser's delayed ACK, some 40 ms a file, and a page
+        # load is some 250 files.
+        self._socket = socket.socket(socket.AF_INET, socket.SOCK_STREAM, socket.IPPROTO_TCP)
         self._socket.bind(("127.0.0.1", port))
         self._socket.listen(128)
 

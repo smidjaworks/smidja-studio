@@ -20,9 +20,10 @@ area folder (`catalog core export frames gallery llm make refine ui`), see `pyte
 in `conftest.py`. The markers and the folders cannot drift apart, so `-m frames` is exactly
 `tests/frames` plus `tests/e2e/frames`.
 
-`-n 2` (pytest-xdist) is the speed-up that matters: serial, the regular tests take about 3.5
-minutes and the e2e tests about 9; on two workers the regular ones take about 100 seconds, on
-`-n 4` about 60, at the cost of a busier machine. Each test has its own server on a free port
+`-n 2` (pytest-xdist) is the speed-up that matters on this machine; `affected-tests.py` runs
+six workers in Docker, with `--dist worksteal` so a worker that runs dry takes tests queued on
+another and a few long browser tests do not hold the run's end. In Docker on four workers the
+whole suite took 26.6 minutes before the page-load fixes below (2026-11-06) and 13.4 after. Each test has its own server on a free port
 and its own home, so the workers do not share anything.
 A browser test that fails under xdist and passes alone is timing under load, not a
 regression: rerun it alone (`uv run pytest path::test`) before chasing it, and fix the wait.
@@ -41,18 +42,28 @@ machine to 100%. So `conftest.py` sets `OMP_NUM_THREADS`, `OPENBLAS_NUM_THREADS`
 to 1 before numpy loads (`AW_TEST_THREADS` raises it; a variable already set wins).
 `AW_TEST_WORKERS=4` sets `affected-tests.py`'s worker count when the machine is otherwise idle.
 
-Most of an e2e test is page loads: one is some 175 requests (150 ES modules), about a second.
-The static route answers from memory (re-read when a file changes) without the thread pool, and
-the loopback middlewares are plain ASGI, so the app's own share is small; what is left is
-asyncio's few milliseconds a request on Windows. Sharing one server between tests is not worth
-it: starting and stopping one now costs about 50 ms. A test that only checks the command line's
+Most of an e2e test is page loads: one is some 250 requests (nearly all ES modules), under a
+second. Three things keep it there. workbench-core's `LocalServer` turns Nagle off on every
+connection (`TCP_NODELAY`; without it each answer's body waited out the browser's delayed ACK,
+some 40 ms a file, and a load took 4 s). A compiled module links its source map rather than
+carrying it (the maps were three quarters of the bytes; the browser fetches a `.js.map` only
+while DevTools is open). And every page file has an ETag with `no-cache`, so a reload is
+answered 304s. The static route answers from memory (re-read when a file changes) without the
+thread pool, and the loopback middlewares are plain ASGI. Sharing one server between tests is
+not worth it: starting and stopping one costs about 50 ms. A test that only checks the command line's
 usage calls `cli.main` in this process rather than starting another Python.
 
 ### Running only what a change touches
 
 `python scripts/affected-tests.py` (from the repo root; standard library only) looks at what
 differs from `main` and prints the `uv run pytest` for each project the change can break, with
-the `-m` for asset-workbench. `--run` runs them; `--all` runs every project whole. The table in
+the `-m` for asset-workbench. `--run` runs them; `--all` runs every project whole.
+The browser tests are nine tenths of asset-workbench's time, so a change that leaves the page's
+files alone (`ui/static/`, `ui/pagebuild.py`, `tests/e2e/`) runs its areas' regular tests and
+only the `smoke` set of browser tests: every place on the rail opened on a game with work in it
+(`e2e/core/test_smoke.py`) and the two journeys. `--full` runs the areas' browser tests too.
+A change behind the page that breaks it past the first load is then caught by `--all`, which
+runs everything before `main` moves. The table in
 that script maps source paths to areas, from the code maps in `docs/spec/sections/`; a path it
 does not know runs the whole project. Run the whole suite once, before fast-forwarding `main`.
 

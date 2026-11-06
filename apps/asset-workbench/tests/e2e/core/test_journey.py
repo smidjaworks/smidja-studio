@@ -8,7 +8,7 @@ writer wrote -> renders -> kept ones in the gallery -> a frame set on pick.
 
 Each step is a click a person makes; nothing is seeded through the API except files on
 disk. The page tests in test_page_smoke.py (same folder) cover the parts one at a time;
-these check they hold together.
+these check they hold together. Both are in the smoke set (test_smoke.py says what that is).
 """
 
 from __future__ import annotations
@@ -23,6 +23,7 @@ from playwright.sync_api import expect
 from e2e.conftest import eventually, open_stage, step
 
 
+@pytest.mark.smoke
 def test_from_a_folder_of_images_to_a_packed_sheet_in_the_library(workbench, browser, tmp_path):
     pics = tmp_path / "walk"
     pics.mkdir()
@@ -101,6 +102,7 @@ def test_from_a_folder_of_images_to_a_packed_sheet_in_the_library(workbench, bro
     assert entries[0]["provenance"]["set"] == "walk"
 
 
+@pytest.mark.smoke
 @pytest.mark.allow_problems
 def test_from_an_idea_to_kept_renders_and_a_frame_set_on_pick(bare_workbench, page):
     wb = bare_workbench

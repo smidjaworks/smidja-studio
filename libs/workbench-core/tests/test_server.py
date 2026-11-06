@@ -66,3 +66,29 @@ def test_a_connection_the_browser_reset_has_its_socket_closed_though_the_shutdow
 
     assert sock.fileno() == -1
     assert transport._sock is None and transport._called_connection_lost
+
+
+def test_an_accepted_connection_sends_without_waiting_on_nagle():
+    """TCP_NODELAY on the server's end: with Nagle on, each answer's body waited out the
+    client's delayed ACK (some 40 ms), and a page load is some 250 answers."""
+    app = FastAPI()
+
+    @app.get("/")
+    async def index():
+        return {"ok": True}
+
+    server = LocalServer(app, 0)
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    client = socket.create_connection(server.server_address)
+    try:
+        client.sendall(b"GET / HTTP/1.1\r\nHost: 127.0.0.1\r\n\r\n")
+        assert client.recv(4096).startswith(b"HTTP/1.1 200")
+        (protocol,) = server._open
+        accepted = protocol.transport.get_extra_info("socket")
+        assert accepted.getsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY)
+    finally:
+        client.close()
+        server.request_stop()
+        thread.join(timeout=5)
+        server.server_close()

@@ -16,6 +16,8 @@ CONTENT_TYPES = {
     # refuses to run the file as JavaScript.
     ".js": "text/javascript; charset=utf-8",
     ".json": "application/json",
+    # A compiled module's source map, which the browser fetches only while DevTools is open.
+    ".map": "application/json",
     ".png": "image/png",
     ".jpg": "image/jpeg",
     ".jpeg": "image/jpeg",
@@ -111,25 +113,35 @@ def file_inside(folder: Path, url_path: str) -> Path | None:
 
 
 # Each file's bytes, kept while its size and modified time stay the same: a page load asks
-# for some hundred and seventy files, and an edited one is read again on its next request.
+# for some two hundred and fifty files, and an edited one is read again on its next request.
 _READ: dict[Path, tuple[int, int, bytes]] = {}
 
+# The page's files are asked about again on every load (no-cache) and answered 304 while their
+# ETag holds, so a reload costs a round trip per module instead of the whole page's bytes.
+PAGE_CACHE = "no-cache"
 
-def _read(page: Path) -> bytes:
+
+def _read(page: Path) -> tuple[str, bytes]:
+    """The file's ETag (its modified time and size) and its bytes."""
     stat = page.stat()
+    tag = f'"{stat.st_mtime_ns:x}-{stat.st_size:x}"'
     kept = _READ.get(page)
     if kept is not None and kept[:2] == (stat.st_mtime_ns, stat.st_size):
-        return kept[2]
+        return tag, kept[2]
     body = page.read_bytes()
     _READ[page] = (stat.st_mtime_ns, stat.st_size, body)
-    return body
+    return tag, body
 
 
-def serve_file(page: Path) -> Response:
-    """A file's bytes, typed by its suffix; a 500 when the install has lost it."""
+def serve_file(page: Path, if_none_match: str | None = None) -> Response:
+    """A file's bytes, typed by its suffix, or a 304 when the browser's copy (``if_none_match``)
+    is still this one; a 500 when the install has lost it."""
     try:
-        body = _read(page)
+        tag, body = _read(page)
     except OSError:
         return answer(500, "disk", f"{page.name} is missing from the install", {"name": page.name})
+    headers = {"ETag": tag, "Cache-Control": PAGE_CACHE}
+    if if_none_match is not None and tag in (part.strip() for part in if_none_match.split(",")):
+        return Response(status_code=304, headers=headers)
     content_type = CONTENT_TYPES.get(page.suffix.lower(), "application/octet-stream")
-    return Response(body, media_type=content_type)
+    return Response(body, media_type=content_type, headers=headers)
