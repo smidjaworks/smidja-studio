@@ -471,6 +471,8 @@ paths:
     $ref: ./paths/library@facets.yaml
   /library/keep:
     $ref: ./paths/library@keep.yaml
+  /library/sounds:
+    $ref: ./paths/library@sounds.yaml
   /library/mark:
     $ref: ./paths/library@mark.yaml
   /library/remove:
@@ -741,6 +743,8 @@ paths:
     $ref: ./paths/catalog@assets@from-images.yaml
   /catalog/backgrounds/from-images:
     $ref: ./paths/catalog@backgrounds@from-images.yaml
+  /catalog/characters/sound-tab:
+    $ref: ./paths/catalog@characters@sound-tab.yaml
   /catalog/characters/add-references:
     $ref: ./paths/catalog@characters@add-references.yaml
   /catalog/characters/remove:

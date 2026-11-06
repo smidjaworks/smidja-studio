@@ -61,12 +61,13 @@ function GameView({ shell, gameLabel }: PlaceViewProps): JSX.Element {
 }
 
 function CatalogPlaceView({ shell }: PlaceViewProps): JSX.Element {
-  const { core, actions } = shell;
+  const { core, actions, generateTabs: tabs } = shell;
   return (
     <div class="project">
       <CatalogView key={"catalog:" + core.asks.visit} catalog={core.catalog} onOpenSet={actions.openFrameSet}
         onUseProject={actions.openProjectAt}
-        onOpenBoard={(boardId: string, ids: string[]) => { showOnBoard(boardId, ids); actions.goPlace("board"); }} />
+        onOpenBoard={(boardId: string, ids: string[]) => { showOnBoard(boardId, ids); actions.goPlace("board"); }}
+        onSoundTab={(answer: GenerateTabsAnswer) => { core.place.setPlace("projects"); tabs.takeTabs(answer, "pipeline"); }} />
     </div>
   );
 }

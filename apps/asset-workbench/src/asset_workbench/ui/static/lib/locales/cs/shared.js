@@ -616,4 +616,6 @@ export default {
   "nothing on the board has this name": "nic na nástěnce nemá toto jméno",
   "off size": "mimo velikost",
   "sides": "strany",
+  "pause {name}": "pozastavit {name}",
+  "play {name}": "přehrát {name}",
 };

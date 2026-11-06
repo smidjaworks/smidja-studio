@@ -22,7 +22,7 @@ from sprite_workbench.web.errors import Invalid, Missing
 from .. import gallery, lineage
 from ..studio import Studio
 from .gallery_service import GalleryService
-from .references import resolve_reference, store_reference
+from .references import AUDIO_SUFFIXES, resolve_reference, store_reference
 from .registry import Registry
 from .settings_service import SettingsService
 
@@ -116,6 +116,29 @@ class SaveFlow:
             )
             for f in files
         ]
+        return self._kept_files(studio, [(p, p.stem) for p in pictures], "image")
+
+    def library_sounds(self, studio: Studio, uploads: list[tuple[str, bytes]]) -> list[dict]:
+        """The library entry (a track) of each sound file handed in, ``(name, bytes)``, in order;
+        one there already is not added again. Each is copied into the project's references
+        first, as a board picture is; its entry is labelled with the name it came by."""
+        stored = [
+            (
+                resolve_reference(
+                    studio.folder,
+                    store_reference(studio.folder, data, Path(name).suffix, AUDIO_SUFFIXES),
+                ),
+                Path(name).stem[:120],
+            )
+            for name, data in uploads
+        ]
+        return self._kept_files(studio, stored, "audio")
+
+    def _kept_files(self, studio: Studio, files: list[tuple[Path, str]], media: str) -> list[dict]:
+        """The library entry of each stored file ``(file, label)``, in order; one not there yet
+        is copied into the library folder (when there is one) and recorded."""
+        pictures = [file for file, _ in files]
+        labels = dict(files)
         root = self._settings.library_root()
         _, label = self._registry.project_identity(studio.folder.name)
         stem = _UNSAFE_IN_NAMES.sub("_", label) + "-"
@@ -133,12 +156,12 @@ class SaveFlow:
         missing = [p for p in dict.fromkeys(pictures) if landed(p) not in library]
         if missing:
             entries, notes = self._copy_in(
-                studio, [{"file": str(p), "label": p.stem, "media": "image"} for p in missing]
+                studio, [{"file": str(p), "label": labels[p], "media": media} for p in missing]
             )
             if len(entries) != len(missing):
                 raise Invalid(
                     "library.keep_failed",
-                    notes[0] if notes else "could not keep the pictures in the library",
+                    notes[0] if notes else "could not keep the files in the library",
                 )
             self._record(entries, notes)
             library = held()

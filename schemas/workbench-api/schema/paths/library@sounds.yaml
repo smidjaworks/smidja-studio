@@ -1,0 +1,27 @@
+post:
+  tags:
+  - Library
+  summary: Add sound files to the library
+  description: >-
+    Sound files from the person's disk (.wav, .ogg, .mp3, .flac; base64, 20 MB each at most), each
+    kept as a track: copied into the game's references, then into the library folder when there
+    is one. A file already in the library is not added again; its entry is answered all the same.
+    A character's sounds add theirs this way.
+  operationId: uploadLibrarySounds
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/gallery.yaml#/SoundUploadBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/gallery.yaml#/KeptRenders
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '409':
+      $ref: ../components/responses/errors.yaml#/NoProject

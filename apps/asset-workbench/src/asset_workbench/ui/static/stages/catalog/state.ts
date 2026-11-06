@@ -24,6 +24,8 @@ export type Lineage = { project_path: string | null; set: string; base?: string 
 export type OpenSet = (lineage: Lineage, step?: string) => void;
 export type UseProject = (path: string | null) => Promise<unknown>;
 export type OpenBoard = (boardId: string, itemIds: string[]) => void;
+// generate… on a character's sounds: the tabs, a new one active holding the sound's prompt.
+export type OpenSoundTab = (tabs: Answer<"openCharacterSoundTab">) => void;
 
 // The drawer open over the page: a cell of the matrix (a character's or an asset's animation),
 // or one background or asset (`id` null for a new one).
@@ -42,6 +44,7 @@ export type CatalogContext = {
   onOpenSet?: OpenSet;
   onUseProject?: UseProject;
   onOpenBoard?: OpenBoard;
+  onSoundTab?: OpenSoundTab;
 };
 
 // A number for a form field ("" for none), and back (null for an empty field).

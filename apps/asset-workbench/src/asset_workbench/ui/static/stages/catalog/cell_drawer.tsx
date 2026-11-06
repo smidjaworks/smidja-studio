@@ -11,7 +11,8 @@ import * as api from "../../lib/api.js";
 import { Drawer } from "../../ui/drawer.js";
 import { useAnswer } from "../../lib/hooks.js";
 import { Field, NotesField } from "./fields.js";
-import { text, wholeField } from "./state.js";
+import { text, whole, wholeField } from "./state.js";
+import { CellSounds, useCellSounds } from "./cell_sounds.js";
 import type { AnimType, CatalogAnimation, CatalogContext, CatalogData, CatalogDrawer } from "./state.js";
 import { ConfirmDialog } from "../../shared/confirm.js";
 import { DirectionsDialog } from "./directions_dialog.js";
@@ -22,7 +23,7 @@ import { t, tn } from "../../lib/i18n.js";
 
 type Status = Schema<"Status">;
 type Priority = Schema<"Priority">;
-type CellDrawerProps = Pick<CatalogContext, "data" | "act" | "reload" | "onOpenSet" | "onUseProject"> & {
+type CellDrawerProps = Pick<CatalogContext, "data" | "act" | "reload" | "onOpenSet" | "onUseProject" | "onSoundTab"> & {
   drawer: Extract<CatalogDrawer, { kind: "cell" | "assetAnim" }>;
   onClose: () => void;
 };
@@ -81,23 +82,24 @@ function useCellDrawer(directions: string[], rows: SlotRows, type: AnimType | un
   return { picked, setPicked, toggle, form, set, files, setFiles, isResetting, setResetting, isMaking, setMaking, history: history || [] };
 }
 
-export function CellDrawer({ data, drawer, act, reload, onClose, onOpenSet, onUseProject }: CellDrawerProps): JSX.Element | null {
+export function CellDrawer({ data, drawer, act, reload, onClose, onOpenSet, onUseProject, onSoundTab }: CellDrawerProps): JSX.Element | null {
   const { isAsset, owner, type, layout, directions, rows } = cellOf(data, drawer);
   const cell = useCellDrawer(directions, rows, type);
+  const character = isAsset ? undefined : data.characters.find((c) => c.id === drawer.ownerId);
+  const sounds = useCellSounds(character, act);
   const { picked, form, set } = cell;
   if (!owner || !type) return null;
   // The stages of the frame set the picked directions are linked to, as saved (not as being edited).
   const savedRows = picked.map((d) => rows[d]).filter((row): row is CatalogAnimation => !!row);
   const stages = stagesOf(savedRows);
-  const save = (status = form.status) =>
-    act(api.catalog.animations.save({
+  const save = (status = form.status) => sounds.save().then((isKept) => isKept === undefined ? undefined : act(api.catalog.animations.save({
       ...(isAsset ? { asset_id: owner.id } : { character_id: owner.id }),
       anim_type_id: type.id, directions: picked,
       status: status as Status, priority: form.priority as Priority, // the form's choices are the schema's
       frames: wholeField(form.frames), fps: wholeField(form.fps),
       frame_w: wholeField(form.frame_w), frame_h: wholeField(form.frame_h), source: form.source || null, notes: form.notes,
       ...cell.files,
-    }), t("{owner} · {type} saved", { owner: owner.name, type: type.name })).then((saved) => { if (saved) onClose(); });
+    }), t("{owner} · {type} saved", { owner: owner.name, type: type.name }))).then((saved) => { if (saved) onClose(); });
   const reset = () =>
     act(Promise.all(picked.flatMap((d) => { const row = rows[d]; return row ? [api.catalog.animations.remove(row.id)] : []; })),
       t("set back to missing")).then((done) => { if (done) onClose(); });
@@ -116,6 +118,7 @@ export function CellDrawer({ data, drawer, act, reload, onClose, onOpenSet, onUs
       <FormFields form={form} set={set} />
       <LinkField label={t("source")} value={form.source} onChange={(source) => set({ source })} />
       <FileLinks rows={picked.map((d) => rows[d])} files={cell.files} onChange={cell.setFiles} />
+      {character && <CellSounds character={character} type={type} frames={whole(form.frames)} sounds={sounds} act={act} onSoundTab={onSoundTab} />}
       {stages && <StagesNote stages={stages} savedRows={savedRows} canApprove={picked.length > 0} isApproved={form.status === "approved"}
         onApprove={() => { set({ status: "approved" }); save("approved"); }} onOpenSet={onOpenSet} />}
       <NotesField value={form.notes} onChange={(notes) => set({ notes })} />

@@ -1,0 +1,30 @@
+post:
+  tags:
+  - Catalog
+  summary: Open a generate tab for one of a character's sounds
+  description: >-
+    generate… on a character's sounds: a new generate tab, made the active one, named for the
+    character and the action, holding one prompt for the action's sound. The prompt is the model
+    prompt `sound.action` filled with the character's name and description and the action (an
+    animation type's name, or `say <voice line>`). The person picks an audio pipeline there and
+    runs it; what is kept is then linked to the character.
+  operationId: openCharacterSoundTab
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/catalog.yaml#/SoundTabBody
+  responses:
+    '200':
+      description: The tabs, the new one active.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/tabs.yaml#/GenerateTabs
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/NoProject

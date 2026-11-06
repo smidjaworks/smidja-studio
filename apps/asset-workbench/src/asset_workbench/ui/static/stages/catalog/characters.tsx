@@ -17,31 +17,34 @@ import { SheetsView } from "./sheets.js";
 import { ScenesView } from "./scenes.js";
 import { ReelView } from "./reel.js";
 import { SidesView } from "./sides.js";
+import { SoundsView } from "./sounds_view.js";
 import * as api from "../../lib/api.js";
 import { ConfirmButton, counted, usedBy } from "./fields.js";
 import { blank, bodyOf, castOrder, draftOf, owedOf } from "./character_model.js";
 import type { CharacterDraft } from "./character_model.js";
 import { CharacterDetails } from "./character_details.js";
-import type { Act, CatalogData, CatalogDrawer, Character, CoverageMatrix, OpenBoard, OpenSet } from "./state.js";
+import type { Act, CatalogData, CatalogDrawer, Character, CoverageMatrix, OpenBoard, OpenSet, OpenSoundTab } from "./state.js";
 import { t, tn } from "../../lib/i18n.js";
 
 type CoverageRow = CoverageMatrix["rows"][number];
-type View = "details" | "sheets" | "scenes" | "reel" | "sides";
+type View = "details" | "sheets" | "scenes" | "reel" | "sides" | "sounds";
 
 // Set by the gallery's "make character", so the catalog opens on the character just made.
 let wanted: string | null = null;
 export const showCharacter = (id: string): void => { wanted = id; };
 
-// A character is seen five ways: its details (this form), its sheets, its scenes, its reel
-// (every animation playing) and its sides (every direction it faces, laid out as the game is seen).
+// A character is seen six ways: its details (this form), its sheets, its scenes, its reel
+// (every animation playing), its sides (every direction it faces, laid out as the game is seen)
+// and its sounds (sounds_view.tsx).
 function views(data: CatalogData, character: Character, row: CoverageRow | undefined): Segment[] {
   const slots = data.animations.filter((a) => a.character_id === character.id && (a.sheet_ref || a.anim_ref)).length;
   const scenes = data.scenes.filter((s) => s.character_id === character.id).length;
   return [["details", t("details")], ["sheets", <>{t("sheets")} <span class="n">{slots}{row && row.total ? "/" + row.total : ""}</span></>],
-    ["scenes", <>{t("scenes")} <span class="n">{scenes}</span></>], ["reel", <><IconPlay size="sm" /> {t("reel")}</>], ["sides", t("sides")]];
+    ["scenes", <>{t("scenes")} <span class="n">{scenes}</span></>], ["reel", <><IconPlay size="sm" /> {t("reel")}</>], ["sides", t("sides")],
+    ["sounds", <>{t("sounds")} <span class="n">{character.sounds.length}</span></>]];
 }
 
-type CatalogWays = { open: (drawer: CatalogDrawer) => void; onOpenSet?: OpenSet; onOpenBoard?: OpenBoard };
+type CatalogWays = { open: (drawer: CatalogDrawer) => void; onOpenSet?: OpenSet; onOpenBoard?: OpenBoard; onSoundTab?: OpenSoundTab };
 
 // The draft, its save and its removal. Busy from the click until the catalog is read again: that
 // read can make the form afresh (its key holds the character's `updated`), and what was typed
@@ -75,7 +78,7 @@ type CharacterFormProps = CatalogWays & {
   onView: (view: View) => void;
 };
 
-function CharacterForm({ data, matrix, start, act, open, onOpenSet, onOpenBoard, onSaved, onVariant, view, onView }: CharacterFormProps): JSX.Element {
+function CharacterForm({ data, matrix, start, act, open, onOpenSet, onOpenBoard, onSoundTab, onSaved, onVariant, view, onView }: CharacterFormProps): JSX.Element {
   const form = useCharacterForm(start, act, onSaved);
   const { draft, set } = form;
   const live = draft.id ? data.characters.find((c) => c.id === draft.id) : undefined;
@@ -86,7 +89,7 @@ function CharacterForm({ data, matrix, start, act, open, onOpenSet, onOpenBoard,
       <CharacterHead data={data} draft={draft} live={live} row={row} view={view} onView={onView} onVariant={onVariant}
         isSaving={form.isSaving} onSave={form.save} onRemove={form.remove} />
       {shown
-        ? <CharacterView data={data} matrix={matrix} character={shown.character} view={shown.view} act={act} open={open} onOpenSet={onOpenSet} />
+        ? <CharacterView data={data} matrix={matrix} character={shown.character} view={shown.view} act={act} open={open} onOpenSet={onOpenSet} onSoundTab={onSoundTab} />
         : <CharacterDetails data={data} draft={draft} set={set} live={live} owed={owedOf(data, row)} act={act}
             onOpenSet={onOpenSet} onOpenBoard={onOpenBoard} />}
     </div>
@@ -133,8 +136,9 @@ type CharacterViewProps = Omit<CatalogWays, "onOpenBoard"> & {
   act: Act;
 };
 
-// A saved character's other views: its sheets, scenes, reel or sides.
-function CharacterView({ data, matrix, character, view, act, open, onOpenSet }: CharacterViewProps): JSX.Element {
+// A saved character's other views: its sheets, scenes, reel, sides or sounds.
+function CharacterView({ data, matrix, character, view, act, open, onOpenSet, onSoundTab }: CharacterViewProps): JSX.Element {
+  if (view === "sounds") return <SoundsView data={data} matrix={matrix} character={character} act={act} onSoundTab={onSoundTab} />;
   if (view === "sheets") return <SheetsView data={data} matrix={matrix} character={character} act={act} />;
   if (view === "scenes") return <ScenesView data={data} character={character} act={act} />;
   if (view === "reel") return <ReelView data={data} matrix={matrix} character={character} act={act} open={open} onOpenSet={onOpenSet} />;
@@ -143,7 +147,7 @@ function CharacterView({ data, matrix, character, view, act, open, onOpenSet }: 
 
 type CharactersTabProps = CatalogWays & { data: CatalogData; matrix: CoverageMatrix; act: Act };
 
-export function CharactersTab({ data, matrix, act, open, onOpenSet, onOpenBoard }: CharactersTabProps): JSX.Element {
+export function CharactersTab({ data, matrix, act, open, onOpenSet, onOpenBoard, onSoundTab }: CharactersTabProps): JSX.Element {
   const [chosen, setChosen] = useState<string>(() => {
     const asked = wanted;
     const first = asked !== null && data.characters.some((c) => c.id === asked) ? asked : data.characters[0]?.id ?? "new";
@@ -160,7 +164,7 @@ export function CharactersTab({ data, matrix, act, open, onOpenSet, onOpenBoard 
     <div class="cat-page cat-split">
       <CharacterList data={data} matrix={matrix} chosen={chosen} onChoose={choose} />
       <CharacterForm key={chosen + variantOf + (selected ? selected.updated : "")} data={data} matrix={matrix} start={start} act={act}
-        open={open} onOpenSet={onOpenSet} onOpenBoard={onOpenBoard}
+        open={open} onOpenSet={onOpenSet} onOpenBoard={onOpenBoard} onSoundTab={onSoundTab}
         view={view} onView={setView}
         onSaved={(id) => choose(id || data.characters.find((c) => c.id !== chosen)?.id || "new")}
         onVariant={(id) => { setVariantOf(id); setChosen("new"); }} />

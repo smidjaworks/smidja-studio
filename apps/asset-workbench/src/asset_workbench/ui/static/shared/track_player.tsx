@@ -210,6 +210,29 @@ export function TrackStage({ item, src, song = true }: TrackStageProps): JSX.Ele
   );
 }
 
+type TrackLineProps = { id: string; src: string; label: string };
+
+// A track at row size (a character's sounds): play, its waveform with the part heard lit, its
+// length. The same parts as a tile, in a line.
+export function TrackLine({ id, src, label }: TrackLineProps): JSX.Element {
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const audio = useAudio(audioRef);
+  const found = usePeaks(src, 24);
+  const { state } = audio;
+  const isHeard = state.at > 0 || state.isPlaying;
+  const length = state.length > 0 ? state.length : found && found.seconds;
+  useTrackToggle(id, audio.toggle);
+  return (
+    <span class={"track-line" + (state.isPlaying ? " on" : "")}>
+      <audio ref={audioRef} src={src} preload="none"></audio>
+      <button type="button" class="track-btn small" aria-label={state.isPlaying ? t("pause {name}", { name: label }) : t("play {name}", { name: label })}
+        onClick={audio.toggle}>{state.isPlaying ? <IconPause size="xs" /> : <IconPlay size="xs" />}</button>
+      <span class="track-line-wave"><Bars peaks={found && found.peaks} bars={24} done={isHeard && state.length > 0 ? state.at / state.length : 0} isLit={isHeard} /></span>
+      <span class="track-line-len">{playText(length)}</span>
+    </span>
+  );
+}
+
 type TrackWaveProps = { src: string; className?: string; title?: string };
 
 // A track where only its picture is wanted (a strip of takes, a picker's tile, a render list's

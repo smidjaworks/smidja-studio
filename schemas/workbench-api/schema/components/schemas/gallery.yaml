@@ -359,6 +359,27 @@ KeepRendersBody:
   required:
     - render_ids
 
+SoundUploadBody:
+  type: object
+  properties:
+    files:
+      type: array
+      minItems: 1
+      maxItems: 20
+      items:
+        type: object
+        properties:
+          name:
+            type: string
+            minLength: 1
+            maxLength: 200
+            description: The file's name; its suffix says what it is, its stem labels the track.
+          data:
+            type: string
+            description: The file's bytes, base64.
+        required: [name, data]
+  required: [files]
+
 KeptRenders:
   type: object
   properties:

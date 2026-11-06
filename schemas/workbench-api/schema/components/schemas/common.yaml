@@ -315,6 +315,14 @@ ErrorCode:
     - catalog.cue_not_number
     - catalog.cue_before_start
     - catalog.cue_gain_range
+    - catalog.sound_action
+    - catalog.sound_frame
+    - catalog.sound_gain_range
+    - catalog.sound_no_track
+    - catalog.sound_not_number
+    - library.not_sound
+    - library.upload_unreadable
+    - library.upload_too_large
     - catalog.background_owner
     - catalog.scroll_not_number
     - catalog.scroll_range

@@ -2,7 +2,14 @@ from . import base  # noqa: F401  (names the constraints before any entity exist
 from .activity import ActivityCount, ActivityEvent  # noqa: F401
 from .anim import AnimType, Template, TemplateAnim  # noqa: F401
 from .asset import Asset, AssetType  # noqa: F401
-from .character import Animation, Character, CharacterBoard, CharacterRef, CharacterReq  # noqa: F401
+from .character import (  # noqa: F401
+    Animation,
+    Character,
+    CharacterBoard,
+    CharacterRef,
+    CharacterReq,
+    CharacterSound,
+)
 from .database import MIGRATIONS, CatalogUnreadable, open_engine, upgrade  # noqa: F401
 from .game import GameInfo  # noqa: F401
 from .level import Level  # noqa: F401

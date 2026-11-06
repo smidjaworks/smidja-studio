@@ -85,6 +85,21 @@ chip that opens the gap list. The tab is remembered (`catalog.tab`) and is in th
     level draws), and `shared/anim_decode.ts` cuts the frames from the sheet (`sheetAnimUrl`), so the
     reel, the line-up and the player play it as they play a file. Until 2026-10-28 they played
     `anim_ref` only, and a sheet assigned by hand showed under *sheets* but never in the reel.
+- **Sounds** (TODO canvas 2026-11-06, S1 + S2): a character's sounds, each a library track, on
+  one of its animations (from a frame of it, or as it starts) or a voice line of its own (*greet*,
+  *win*). Several on one action and frame are takes the game picks between. In an animation's
+  drawer (`cell_sounds.tsx`, S1) the frames are a strip with a tick (`--kind-audio`) where a sound
+  starts, and each sound is a row (play, its wave and length, the frame it starts on, its name,
+  ×), kept with the drawer's *save*. The character's *sounds* view (`sounds_view.tsx`, S2) is one
+  row per action (its animations, required or made, then its voice lines), *all* or *missing N*,
+  each with its sounds, where they start and *add…*; *a voice line* names a new one with its first
+  sound; its own *save*. *add a sound ▾* (`sound_parts.tsx`) is *choose files…* (`POST
+  /library/sounds`: .wav, .ogg, .mp3, .flac into the library as tracks, copied into the game's
+  references first), *choose from the library…* (its tracks, each to play and tick) and
+  *generate…* (`POST /catalog/characters/sound-tab`: a new generate tab named *Fox · jump*, holding
+  one prompt from the model prompt `sound.action`, the character's name and description and the
+  action; the person picks an audio pipeline there and links what is kept afterwards). A sound is a
+  track like any other: no new library kind, no new pipeline kind.
 - **Line-up** (`lineup.tsx`): does every character stand as tall as it should and move at the same
   pace. The tool row: *one animation / every animation*, the anim type (one animation only), facing
   (a character with only the other side is mirrored, one with neither shows the one it has), order
@@ -239,7 +254,7 @@ added.
 `features/catalog/routes/catalog.py` (reads: `catalog.json`, `framesets.json`, `frameset/thumb`, `characters/{id}/
 sizes.json`, `standing.json`, `coverage.json`, `gaps.json`, `history.json`; `export`, `export/game[/plan]`,
 `dump`, `restore`, `sheet-animations`; a `save` and `remove` per kind: anim-types (and `reorder`),
-templates, characters (and `from-images`, `add-references`), animations (and `assign`), scenes, areas, layer-presets
+templates, characters (and `from-images`, `add-references`, `sound-tab`; a save's `sounds` replaces the list), animations (and `assign`), scenes, areas, layer-presets
 (and `apply`), tag-rules (and `apply`), backgrounds (and `from-images`), asset-types, assets (and `from-images`); `requirements/set` and
 `apply-template`). Bodies are in `catalog/models.py`.
 
@@ -249,7 +264,9 @@ templates, characters (and `from-images`, `add-references`), animations (and `as
   `character_details.tsx`, `character_requires.tsx`, `character_links.tsx`), `lineup.tsx`
   (`lineup_model.ts`, `lineup_check.tsx`, `lineup_every.tsx`, `lineup_head.tsx`), `reel.tsx` and
   `sides.tsx` (`reel_model.ts`, `sides_model.ts`, the layout each draws); a drawer or tab past it the same:
-  `cell_drawer.tsx` (`cell_drawer_parts.tsx`), `gaps.tsx` (`gaps_export.tsx`, the hand-off dialog)
+  `cell_drawer.tsx` (`cell_drawer_parts.tsx`, `cell_sounds.tsx`), `gaps.tsx` (`gaps_export.tsx`, the hand-off dialog);
+  a character's sounds: `sounds_model.ts` (the draft list), `sound_parts.tsx` (add, the library's
+  tracks, a sound's row; `TrackLine` is `shared/track_player.tsx`'s), `sounds_view.tsx`
 - `static/stages/catalog/fields.tsx`: what every form is made of (captioned field, status, priority,
   notes, tags, the red-text *remove…* (`ConfirmButton`, `usedBy`), save / cancel, the setup lists); `shared/assign_dialog.tsx` (with `assign_model.ts`)
   `useAssign` opens the assign dialog from the reel, line-up, sheets and the slot player
@@ -342,3 +359,9 @@ templates, characters (and `from-images`, `add-references`), animations (and `as
   `characters/save` with `standing_height` alone (an update keeps what it does not send), so no new
   route. The status tag under each sprite is gone (coverage and the reel show it); the notes under
   the floor went to the table's rows.
+- 2026-11-06, TODO canvas https://claude.ai/artifact/XRKYFhmfwBfA92sbVmu9ZA, row S: S1 (sounds in
+  an animation's drawer, cued on frames) and S2 (the character's sounds view) built together, S2
+  as a sixth view of the character rather than the canvas's drawer tab (a character is a page
+  here, not a drawer). A sound is a library track; the canvas's "sfx pipeline kind" was dropped
+  (any audio pipeline makes tracks). The game export does not write sounds yet
+  (`docs/next-steps.md`).

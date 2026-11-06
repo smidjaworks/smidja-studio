@@ -149,6 +149,17 @@ The composed file is the truth; the layers and cues kept here are a copy. A save
 `layers` or `cues` replaces that list, one that leaves it out keeps it. A change of status goes
 to `status_log` with owner kind `scene`.
 
+### Character sound
+
+One sound a character makes (`character_sounds`, revision 0023, cascading with the character and
+with the animation type): on one of its animations (`anim_type_id`) or a voice line of its own
+(`voice`, a name up to 48 characters; check `one_action`: exactly one of the two), a library
+track (`track_ref`), the animation's `frame` it starts on (from 0; null: as it starts; a voice
+line has none) and `gain_db` (-60 to 24), in `position` order. Several on one action and frame
+are takes the game picks between. A character save's `sounds` replaces the list, one that leaves
+it out keeps it (`catalog.sound_action`, `sound_no_track`, `sound_not_number`, `sound_frame`,
+`sound_gain_range`). In `TABLES`, so a dump carries them; a track one names is *used:catalog*.
+
 ### Area and background
 
 An area is a level, a biome or a screen. A background belongs to one area: name, type
@@ -497,6 +508,10 @@ place on the flow), in `catalog/db/story.py` and `repository/story.py` (a mixin 
 `CatalogRepository`); all in `TABLES`, so a dump carries them. A line's fields are read from
 one row of text by `features/catalog/dialog_script.py` before the repository sees them.
 
+### Character sounds (revision 0023)
+
+`character_sounds`, in `catalog/db/character.py`; see Character sound above.
+
 ### Coverage and gaps
 
 `catalog/coverage.py` works on the plain data `CatalogRepository.load()` returns, so the
@@ -624,6 +639,10 @@ control is 36px with its label above; directions read in compass order (clockwis
 | `lineup_head.tsx`        | the head either line-up view shows                                                                                  |
 | `lineup_model.ts`        | the line-up's rules: which slot shows, the middle pace, what is off, the order                                      |
 | `scenes.tsx`             | a character's scenes: slots animated together, with sound cues                                                      |
+| `sounds_view.tsx`        | a character's sounds: one row per action, its sounds and where they start, add…                                     |
+| `cell_sounds.tsx`        | an animation's sounds in its drawer: the frames with a tick where one starts                                        |
+| `sound_parts.tsx`        | add a sound (files, library, generate…), the library's tracks to tick, a sound's row                                |
+| `sounds_model.ts`        | a character's sounds as the page holds them: the draft list, adding files                                           |
 | `tag_rules.tsx`          | the auto-tag rules and *run on the library*                                                                         |
 | `game_export.tsx`        | export game assets: where and how, and exactly what would be written                                                |
 
