@@ -50,9 +50,9 @@ type WrittenRowProps = { step: WrittenStep; isOff: boolean; isBusy: boolean; onF
 // One written step, ticked to land: its goal, then where, who and the flags as chips.
 function WrittenRow({ step, isOff, isBusy, onFlip }: WrittenRowProps): JSX.Element {
   return (
-    <li class={"bd-start-row" + (isOff ? " off" : "")}>
+    <li class={"story-start-row" + (isOff ? " off" : "")}>
       <Check checked={!isOff} disabled={isBusy} ariaLabel={step.goal} onChange={onFlip}
-        label={<span class="bd-start-text"><b>{step.goal}</b>
+        label={<span class="story-start-text"><b>{step.goal}</b>
           <span class="cat-chips">
             {step.where && <Named isKnown={!!step.area_id}>{step.where}</Named>}
             {step.who.map((name, index) => <Named key={index} isKnown={!step.who_missing.includes(name)}>{name}</Named>)}
@@ -71,7 +71,7 @@ function WrittenList({ writer }: { writer: WriterState }): JSX.Element {
   }
   return (
     <div class="handoff-field"><span class="cap">{t("what lands in the quest")}</span>
-      <ul class="bd-start-list story-write-list" aria-label={t("what the writer wrote")}>
+      <ul class="story-start-list story-write-list" aria-label={t("what the writer wrote")}>
         {writer.wrote.steps.map((step, index) => <WrittenRow key={index} step={step} isOff={writer.off.has(index)} isBusy={writer.busy} onFlip={() => writer.flip(index)} />)}
       </ul>
       <span class="hint">{t("What is ticked is added after the quest's steps. Change or remove any of it there.")}</span>
@@ -102,11 +102,11 @@ export function StepsDialog({ quest, onAdded, onClose }: StepsDialogProps): JSX.
       <DialogHeader title={t("steps from writing")} step={quest.name} disabled={busy} onClose={onClose} />
       <div class="dialog-body story-write-body">
         <label class="handoff-field"><span class="cap">{t("what happens in the quest?")}</span>
-          <TextArea bare className="cat-notes story-write-text" rows="4" label={t("what happens in the quest")} value={text} maxLength={MAX} autoFocus disabled={busy}
+          <TextArea bare className="notes-box story-write-text" rows="4" label={t("what happens in the quest")} value={text} maxLength={MAX} autoFocus disabled={busy}
             placeholder={t("Fox Girl asks the miller for the sluice key; he will not give it up until the imps are gone from the millrace. She clears them, he softens, and she opens the sluice.")}
             onInput={(e) => writer.setText(e.currentTarget.value)}
             onSubmit={() => writer.clean && writer.write()} />
-          <span class="bd-count mono">{text.length} / {MAX}</span></label>
+          <span class="story-count mono">{text.length} / {MAX}</span></label>
         <WrittenList writer={writer} />
         {writer.problem && <div class="note-error" role="alert">{writer.problem}</div>}
       </div>

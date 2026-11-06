@@ -26,7 +26,7 @@ type ExperimentalMarkProps = { item: Marked; size?: MarkSize; explains?: boolean
 
 export function ExperimentalMark({ item, size = "full", explains = false }: ExperimentalMarkProps): JSX.Element | null {
   if (!item.experimental) return null;
-  if (size === "icon") return <span class="place-mark" aria-hidden="true"><IconFlask size={10} stroke={2.4} /></span>;
+  if (size === "icon") return <span class="place-mark" aria-hidden="true"><IconFlask size="xs" stroke={2.4} /></span>;
   if (size === "mini") return <span class="badge warn mini" title={t("it works, but may still change or go")}>{t("experimental")}</span>;
   if (explains) return <ExplainingBadge item={item} />;
   return (

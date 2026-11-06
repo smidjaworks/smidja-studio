@@ -49,7 +49,7 @@ type NotesFieldProps = { value: string; onChange: (notes: string) => void; label
 export function NotesField({ value, onChange, label = "notes", rows = 3 }: NotesFieldProps): JSX.Element {
   return (
     <Field as="label" label={label}>
-      <TextArea bare className="cat-notes" rows={rows} label={label} value={value} onInput={(e) => onChange(e.currentTarget.value)} /></Field>
+      <TextArea bare className="notes-box" rows={rows} label={label} value={value} onInput={(e) => onChange(e.currentTarget.value)} /></Field>
   );
 }
 

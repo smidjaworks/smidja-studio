@@ -19,6 +19,7 @@ import { KEYS, cellClass, fmt, groupingSummary, sameSet, suggestedOf } from "./p
 import type { PickFrame, Standing } from "./pick_model.js";
 import type { CellActionProps, Mark, PickPage, ToolbarProps } from "./pick.js";
 import { t, tw } from "../../lib/i18n.js";
+import { Thumb } from "../../shared/thumb.js";
 
 type Selection = Set<number>;
 type GridAsk = {
@@ -249,7 +250,7 @@ function PickCell({ pick, index: i, frame, revision, mark, CellAction }: PickCel
       title={t("{name} - run {group} of {size} - sharpness {sharpness}", { name: frame.name, group: frame.group, size: frame.group_size, sharpness: frame.sharpness })}
       onClick={(event) => grid.onClick(event, i)}
       onDblClick={() => { grid.setFocus(i); grid.setEnlarged(true); }}>
-      <img loading="lazy" draggable={false} alt={frame.name}
+      <Thumb draggable={false} alt={frame.name}
         src={api.pick.thumbUrl(i, Math.min(640, Math.round(view.zoom * 2)), revision)} />
       <span class="badge">
         {t("run {group} ×{size} · {sharpness}", { group: frame.group, size: frame.group_size, sharpness: fmt(frame.sharpness) })}

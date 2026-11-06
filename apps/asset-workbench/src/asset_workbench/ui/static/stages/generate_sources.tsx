@@ -19,7 +19,7 @@ import { keptWord } from "../shared/kept_sources.js";
 import type { KeptPicture, KeptSources } from "../shared/kept_sources.js";
 import { ChipGroup } from "../ui/chip.js";
 import { t } from "../lib/i18n.js";
-import { FilmRow, SourceDetail, Thumb, nextEmpty, padded, placeOn, placedText } from "./generate_filmstrip.js";
+import { FilmRow, SourceDetail, SlotThumb, nextEmpty, padded, placeOn, placedText } from "./generate_filmstrip.js";
 import type { PlacedNote } from "./generate_filmstrip.js";
 
 export type Source = Schema<"SourceField">;
@@ -115,7 +115,7 @@ function OneRow({ label, one, disabled, field, onChoose, onToGallery }: OneRowPr
   const [isOver, drop] = useFileDrop(field.takeOne, disabled);
   return <div class={"source-row source-drop" + (isOver ? " over" : "")} {...drop}
     aria-label={t("{name}: drop or paste a picture here", { name: label })}>
-    <Thumb image={one} text={isOver ? t("drop") : t("none")} />
+    <SlotThumb image={one} text={isOver ? t("drop") : t("none")} />
     <button class="btn tonal" disabled={disabled} onClick={onChoose}>
       {one ? t("change") : t("choose from assets")}</button>
     {one && one.kept

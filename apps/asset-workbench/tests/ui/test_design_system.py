@@ -14,7 +14,7 @@ from asset_workbench.features.core.routes.static import STATIC
 
 REPO = Path(__file__).resolve().parents[4]
 DESIGN = REPO / "docs" / "design"
-SHEETS = {"app": STATIC / "style.css", "sprite": STATIC / "build.css"}
+SHEETS = {"app": STATIC / "style.css", "build": STATIC / "build.css"}
 
 
 def _css(name: str) -> str:
@@ -101,10 +101,10 @@ def test_odd_spacings_do_not_grow():
     counted = {
         (sheet, size): int(n)
         for size, cell in re.findall(r"^\| (\d+)px\s*\| ([^|]+)\|", drift, re.M)
-        for sheet, n in re.findall(r"(aw|sw) (\d+)", cell)
+        for sheet, n in re.findall(r"(aw|bw) (\d+)", cell)
     }
     grown = []
-    for name, sheet in (("app", "aw"), ("sprite", "sw")):
+    for name, sheet in (("app", "aw"), ("build", "bw")):
         for size, n in sorted(_odd_spacings(_css(name)).items(), key=lambda kv: int(kv[0])):
             if n > counted.get((sheet, size), 0):
                 grown.append(

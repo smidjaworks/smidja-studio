@@ -125,7 +125,7 @@ export function CopyFromGame({ kind, onCopied, onClose }: CopyFromGameProps): JS
     },
   });
   return (
-    <Dialog wide label={t("copy {what} from another game", { what: tw(how.word) })} locked={busy} onClose={onClose}>
+    <Dialog size="medium" label={t("copy {what} from another game", { what: tw(how.word) })} locked={busy} onClose={onClose}>
       <DialogHeader title={t("copy from another game")} step={tw(how.word)} disabled={busy} onClose={onClose} />
       <div class="dialog-body copy-body"><CopyBody kind={kind} copyFrom={copyFrom} /></div>
       <div class="dialog-footer">

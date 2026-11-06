@@ -96,6 +96,8 @@ Assigned by index, so the same character keeps its colour. Plum dusk uses dark's
 | `--rail-scrim`      | the light wash behind the sliding activity rail (still clicks) |
 | `--on-media-bg`     | the wash under a mark on a picture (a tile's tick box, star)   |
 | `--on-media-text`   | a mark's ring or icon on that wash; both the same every theme  |
+| `--checker-ground`  | the see-through squares behind a picture with no background    |
+| `--checker-panel`   | the same, smaller and lighter, for a swatch on a panel         |
 | `--mark-fill`       | a level's marker (a spawn, an exit) on the level's art         |
 | `--mark-ink`        | the marker's outline and label on that fill                    |
 | `--mark-box`        | play mode's box around the player; the three alike every theme |
@@ -110,7 +112,7 @@ a small swatch on a panel. Edit's canvas keeps its own (`--checker-dark`, `--che
 
 ### The edit stage
 
-Defined in sprite-workbench's stylesheet, used only by the edit workspace.
+Defined in the build steps' stylesheet (`build.css`), used only by the edit workspace.
 
 | token            | what it is                                        |
 | ---------------- | ------------------------------------------------- |
@@ -191,10 +193,16 @@ and pasted; the shapes and fonts are listed here too because they are tokens.
 A few colours belong to something else and are not tokens:
 
 - the ComfyUI blue (`#172dd7`, and its 12% wash `rgba(23, 45, 215, .12)`) on
-  `.btn.comfy`'s hover, ComfyUI's own colour;
+  `.btn.comfy`'s hover, and its yellow (`#F0FF41`) in the ComfyUI mark (`IconComfy`),
+  ComfyUI's own colours;
 - the colours a picture or a swatch *is* (a palette chip, a board swatch, the
   colour picker), which are data;
-- white on a solid accent (`.btn.danger`, a checked switch's thumb);
+- white on a solid accent (`.btn.danger`, a checked switch's thumb, a kept frame's mark, a
+  suggested cell's number) and on a picture's dark caption (`.lightbox .cap`);
+- thin white or black lines and washes laid over a picture or a level's art, which must read
+  on whatever is under them, not on the theme: the level's grid, cut lines and ghosts, a
+  brush's ring, the colour picker's point, the stepper's interrupted stripes, a play button's
+  lift over a track tile, a swatch's hairline;
 - the themes' previews in settings › appearance (`.ta-*` under `.theme-art.dusk`,
   `.light`, `.dark`), which draw each theme in its own colours whatever theme is
   on: copies of those themes' tokens, so a changed token is changed there too;
@@ -202,13 +210,13 @@ A few colours belong to something else and are not tokens:
   (`#000`, `#fff`): the media's own backdrop, not the chrome's.
 
 Anything else written as a value in component CSS is drift (see
-[`../drift.md`](../drift.md): the HUD and level marker colours, the raw warn
-wash on a level's missing sprite, the dark wash behind `.md code`).
+[`../drift.md`](../drift.md)).
 
 ## Adding a colour
 
 1. Name it by role (`--accent-…`, `--bg-…`, `--kind-…`), not by hue.
 2. Give it a value in all three blocks (dark, light, dusk) unless dark's is
-   right for dusk, as with `--id-*`.
+   right for another theme, as with `--id-*` in dusk and `--rail-scrim` in light
+   (black at .28 washes both themes alike).
 3. `python scripts/design-tokens.py`, then add it to the role table and the
    value table above.

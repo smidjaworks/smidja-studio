@@ -159,7 +159,7 @@ export function BuildSheet({ images, onClose, onBuilt }: BuildSheetProps): JSX.E
   const { sets, name, setName, order, setOrder, busy, problem, frames, isTaken, mode, then } = sheet;
   const note = sizeNote(images);
   return (
-    <Dialog wide label={t("build sprites")} locked={busy} onClose={onClose}>
+    <Dialog size="medium" label={t("build sprites")} locked={busy} onClose={onClose}>
       <DialogHeader title={tn(frames.length, "build sprites from {n} image", "build sprites from {n} images")} disabled={busy} onClose={onClose} />
       <div class="dialog-body handoff">
         <div class="handoff-main">

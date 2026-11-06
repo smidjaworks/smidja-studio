@@ -6,6 +6,7 @@ import type { JSX } from "preact";
 import * as api from "../api.js";
 import type { Seam } from "./animate_model.js";
 import { t } from "../../../lib/i18n.js";
+import { Thumb } from "../../../shared/thumb.js";
 
 type SeamCardProps = {
   seam: Seam;
@@ -23,9 +24,9 @@ export function SeamCard({ seam, onShow, onBoomerang, onFine, inLoop, v }: SeamC
   return (
     <div class="seam-card" role="group" aria-label={t("loop seam")}>
       <div class="seam-pair">
-        <img src={api.animate.thumbUrl(seam.from, 96, v)} alt={t("frame {n}", { n: seam.from + 1 })} />
+        <Thumb src={api.animate.thumbUrl(seam.from, 96, v)} alt={t("frame {n}", { n: seam.from + 1 })} lazy={false} />
         <span aria-hidden="true">→</span>
-        <img src={api.animate.thumbUrl(seam.to, 96, v)} alt={t("frame {n}", { n: seam.to + 1 })} />
+        <Thumb src={api.animate.thumbUrl(seam.to, 96, v)} alt={t("frame {n}", { n: seam.to + 1 })} lazy={false} />
       </div>
       <div class="seam-text">
         <b>{t("the loop jumps where it starts again")}</b>

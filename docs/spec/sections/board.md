@@ -213,7 +213,8 @@ it into characters, prompts and palettes).
   (kept per board) and *clear*. With *ask first* on, a turn proposes: its changes are drawn on the
   canvas faint and dashed (`.proposed`, not to be touched) and listed as ticked rows; unticking
   one unticks those that need it, *apply N changes* sends the ticked ones, each its own undo,
-  *discard* none; a new turn discards a proposal still waiting. An empty chat offers a few lines to
+  *discard* none; a new turn discards a proposal still waiting. While one waits, *apply* is the
+  drawer's filled button and *send* drops to tonal. An empty chat offers a few lines to
   start from (one that ends in … fills the line for the person to finish: *a few notes and a
   palette for a game about …*); a model that cannot call tools writes its calls
   as JSON instead (`docs/spec/agent-tools.md`), and its turn says so in a hint under it. A chat opens in place of a page's drawer.

@@ -27,6 +27,7 @@ import { useWheelZoom } from "../../lib/view.js";
 import type { View } from "../../lib/view.js";
 import type { MarkdownOptions } from "../../lib/markdown.js";
 import { t, tw, w } from "../../lib/i18n.js";
+import { Chip } from "../../ui/chip.js";
 import { ownName } from "./model.js";
 import type { BoardItem, Frame, MadeLink, Point } from "./model.js";
 import { isContainer, kindFor } from "./kinds.js";
@@ -132,8 +133,8 @@ function MadeChips({ item, onMade }: MadeChipsProps): JSX.Element | null {
   if (!(item.made || []).length) return null;
   return (
     <span class="bd-made" onPointerDown={(e) => e.stopPropagation()}>
-      {(item.made || []).map((link, i) => <button type="button" key={i} class="chip ok" title={tw(MADE_TITLE[link.kind])}
-        onClick={() => onMade(item, link)}>→ {link.label}</button>)}
+      {(item.made || []).map((link, i) => <Chip key={i} className="ok" title={tw(MADE_TITLE[link.kind])}
+        onClick={() => onMade(item, link)}>→ {link.label}</Chip>)}
     </span>
   );
 }

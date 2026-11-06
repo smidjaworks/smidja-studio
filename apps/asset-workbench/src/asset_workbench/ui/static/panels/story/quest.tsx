@@ -135,7 +135,7 @@ function FlagLines({ label, flags, arrow, onOpen }: { label: string; flags: Flag
 function Summary({ view, quest }: { view: QuestView; quest: QuestState }): JSX.Element {
   const [summary, setSummary] = useState<string | null>(null);
   return (
-    <TextArea bare className="cat-notes story-summary" rows="2" label={t("summary")} placeholder={t("what the quest is about, in a sentence or two")}
+    <TextArea bare className="notes-box story-summary" rows="2" label={t("summary")} placeholder={t("what the quest is about, in a sentence or two")}
       value={summary ?? view.quest.summary} onInput={(e) => setSummary(e.currentTarget.value)}
       onBlur={() => { if (summary !== null && summary !== view.quest.summary) quest.saveQuest({ summary }); setSummary(null); }} />
   );

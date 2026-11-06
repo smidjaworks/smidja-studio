@@ -164,7 +164,7 @@ export function AssignDialog(props: AssignDialogProps): JSX.Element {
   const { busy, problem, isSheet, already, taken, animation, isReady } = assigning;
   const isReplacing = already.length > 0 || !!taken;
   return (
-    <Dialog wide label={t("assign to the catalog")} onClose={onClose} locked={busy}>
+    <Dialog size="medium" label={t("assign to the catalog")} onClose={onClose} locked={busy}>
       <DialogHeader title={t("assign to the catalog")} onClose={onClose} disabled={busy} />
       <div class="dialog-body assign-dialog">
         <AssignFile assigning={assigning} isGiven={!!props.entry} />

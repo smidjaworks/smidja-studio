@@ -14,6 +14,7 @@ import * as api from "../api.js";
 import { runLabel, stripOrder } from "./animate_model.js";
 import type { Picking, Repeats, Run, Seam } from "./animate_model.js";
 import { t } from "../../../lib/i18n.js";
+import { Thumb } from "../../../shared/thumb.js";
 
 type Where = { x: number; y: number };
 // A run's outline (or the frames being picked, `run` -1) over the tiles, in the strip's pixels.
@@ -100,7 +101,7 @@ function StripTile({ src, inside, now, times, steppers, title, it, tabbable, v, 
       {...it.props}
       onClick={onClick}
       onContextMenu={onContextMenu}>
-      <img loading="lazy" draggable={false} alt={"frame " + (src + 1)}
+      <Thumb draggable={false} alt={"frame " + (src + 1)}
         src={api.animate.thumbUrl(src, 96, v)} />
       {inside && times > 1 ? <span class="times">×{times}</span> : null}
       <div class="bar">

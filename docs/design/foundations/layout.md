@@ -104,6 +104,7 @@ changing. Nothing animates layout.
 | .14s     | the selection bar rising                                                                                                            |
 | .16–.24s | a toast dropping in, the rail and a drawer sliding, the bottom sheet rising (.24) (`cubic-bezier(.2, .8, .2, 1)` in, `ease-in` out) |
 | .6–1.6s  | loops: a spinner, a running segment's pulse, a shimmer, the selection's marching ants (.6)                                          |
+| 2.2s     | a highlight fading out once: a board thing another writer just changed (`.bd-item.changed`), slow so it is seen                     |
 
 Every loop and every slide is turned off under `@media (prefers-reduced-motion:
 reduce)`; what slides in fades in instead.

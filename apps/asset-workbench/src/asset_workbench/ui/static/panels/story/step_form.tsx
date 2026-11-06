@@ -106,7 +106,7 @@ function StepFirstColumn({ step, areas, characters, save, onOpenDialog, onWriteD
   return (
     <div class="story-unfold-col">
       <Labelled label={t("goal")}>
-        <TextArea bare className="cat-notes story-goal" rows="3" label={t("goal")} value={goal} placeholder={t("what the player does here, in a sentence")}
+        <TextArea bare className="notes-box story-goal" rows="3" label={t("goal")} value={goal} placeholder={t("what the player does here, in a sentence")}
           onInput={(e) => setGoal(e.currentTarget.value)} onBlur={() => goal !== step.goal && save({ goal })} />
       </Labelled>
       <div class="story-unfold-row">

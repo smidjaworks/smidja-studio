@@ -555,7 +555,7 @@ def test_a_group_is_made_into_prompts_in_a_new_tab(workbench, page):
     dialog.get_by_label(re.compile("picture, described first")).uncheck()
     dialog.get_by_role("button", name="write, stay here").click()
 
-    chip = page.locator(".bd-group .bd-made .chip")
+    chip = page.locator(".bd-group .bd-made .fchip")
     expect(chip).to_contain_text(re.compile(r"→ \d+ prompts? · tab 2"))
     tabs = get_json(workbench.base, "/generate/tabs")
     assert tabs["active"] == "2" and len(tabs["tabs"]) == 2
@@ -585,17 +585,17 @@ def test_a_group_is_made_into_a_character_and_its_palette_handed_to_generate(wor
     expect(dialog.get_by_label("name", exact=True)).to_have_value("Ember")
     expect(dialog.get_by_label("look description")).to_have_value("carries a lantern, shy")
     dialog.get_by_role("button", name="make character").click()
-    expect(page.locator(".bd-group .bd-made .chip").first).to_have_text("→ character Ember")
+    expect(page.locator(".bd-group .bd-made .fchip").first).to_have_text("→ character Ember")
     characters = get_json(workbench.base, "/catalog.json")["characters"]
     ember = next(c for c in characters if c["name"] == "Ember")
     assert ember["description"] == "carries a lantern, shy" and len(ember["references"]) == 1
 
     _make(page, "palette for generate")
-    expect(page.locator(".bd-group .bd-made .chip").nth(1)).to_have_text("→ palette · tab 1")
+    expect(page.locator(".bd-group .bd-made .fchip").nth(1)).to_have_text("→ palette · tab 1")
     board = _saved(workbench.base, lambda b: len(b["items"][0].get("made", [])) == 2)
     assert [m["kind"] for m in board["items"][0]["made"]] == ["character", "palette"]
 
-    page.locator(".bd-group .bd-made .chip").first.click()
+    page.locator(".bd-group .bd-made .fchip").first.click()
     expect(page.locator(".place-catalog")).to_have_attribute("aria-current", "page")
 
     # The character remembers the board it came from, and opens it on its group.

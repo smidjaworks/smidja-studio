@@ -19,7 +19,6 @@ import { t } from "../lib/i18n.js";
 // size         "small" 480 wide, as tall as it needs (a question, a short form); "medium" 880 and
 //              "large" 1120 wide, both one fixed height whatever their tab or step shows, the body
 //              scrolling inside (canvas 2026-10-23, 5A)
-// wide         the old name for size="medium"
 // className    extra classes on the box; scrimClass on the scrim
 // locked       a dialog busy with a job: neither Escape nor a click on the scrim closes it
 // role         "alertdialog" for a question that must be answered
@@ -28,7 +27,6 @@ type DialogProps = {
   label: string;
   onClose: () => void;
   size?: "" | "small" | "medium" | "large";
-  wide?: boolean;
   className?: string;
   scrimClass?: string;
   locked?: boolean;
@@ -51,7 +49,7 @@ function useFocusInside(): { current: HTMLDivElement | null } {
   return boxRef;
 }
 
-export function Dialog({ label, onClose, size = "", wide = false, className = "", scrimClass = "", locked = false, role = "dialog", onKey = null, children }: DialogProps): JSX.Element {
+export function Dialog({ label, onClose, size = "", className = "", scrimClass = "", locked = false, role = "dialog", onKey = null, children }: DialogProps): JSX.Element {
   useKeys((event: KeyboardEvent, key: string) => {
     if (onKey && onKey(event, key)) return true;
     if (key !== "escape") return false;
@@ -65,7 +63,7 @@ export function Dialog({ label, onClose, size = "", wide = false, className = ""
   return (
     <div class={"dialog-scrim" + (scrimClass ? " " + scrimClass : "")}
       onClick={(event) => event.target === event.currentTarget && !locked && onClose()}>
-      <div ref={boxRef} tabindex={-1} class={"dialog " + (size || (wide ? "medium" : "small")) + (className ? " " + className : "")} role={role} aria-label={label}>
+      <div ref={boxRef} tabindex={-1} class={"dialog " + (size || "small") + (className ? " " + className : "")} role={role} aria-label={label}>
         {children}
       </div>
     </div>

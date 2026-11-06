@@ -11,6 +11,7 @@ import { Segmented } from "../ui/toggles.js";
 import { t, tn } from "../lib/i18n.js";
 import { IconFirst, IconFullscreen, IconLast, IconMute, IconPause, IconPlay, IconRepeat, IconStepBack,
   IconStepForward, IconVolume } from "../ui/icons.js";
+import { Thumb } from "./thumb.js";
 
 const STRIP = 10;
 export const SPEEDS: [number, string][] = [[0.25, "¼×"], [0.5, "½×"], [1, "1×"], [2, "2×"]];
@@ -83,7 +84,7 @@ export function ClipFrameStrip({ clip, onGoFrame, onGoFraction, onSetEnd }: Fram
     <div class="clip-frames" role="slider" tabindex={0} aria-label={t("frame")}
       aria-valuemin={1} aria-valuemax={frames} aria-valuenow={frame + 1}
       onPointerDown={handleDown} onPointerMove={handleMove} onPointerUp={() => setDragging(null)}>
-      {stripCells(frames, last).map((at) => <img key={at} src={api.generate.frameUrl(id || "", at, 160)} alt="" draggable={false} />)}
+      {stripCells(frames, last).map((at) => <Thumb key={at} src={api.generate.frameUrl(id || "", at, 160)} draggable={false} lazy={false} />)}
       {!isWhole && (
         <>
           <span class="clip-out" style={`left: 0; width: ${percent(rangeStart)}%`}></span>
