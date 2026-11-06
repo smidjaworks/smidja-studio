@@ -10,6 +10,7 @@ from conftest import ScriptedModel, get_json, post_json, put_json
 from playwright.sync_api import expect
 
 from prompt_forge import Reply, ToolCall
+from workbench_llm import ModelInfo
 
 
 def _note(item_id, text, x=0, y=0):
@@ -89,3 +90,14 @@ def test_ask_first_draws_a_ghost_until_it_is_applied(workbench, page):
     expect(drawer.get_by_text("applied 1 of 1 changes")).to_be_visible()
     expect(_moths(page)).not_to_have_class(re.compile(r"\bproposed\b"))
     assert len(get_json(workbench.base, "/board/board.json")["items"]) == 2
+
+
+def test_the_model_chip_offers_only_the_providers_set_up(workbench, page):
+    # The settings' provider (local) and the one with a stored key (OpenAI); the rest have no key.
+    workbench.key_store.set("llm:openai", "sk-1")
+    workbench.listing.listed[:] = [ModelInfo("llama3.1:8b")]
+    drawer = _open_chat(page, workbench.base)
+    drawer.get_by_role("combobox", name="the model this chat asks").click()
+    groups = page.locator(".dd-group")
+    expect(groups).to_have_text(["Local (Ollama / LM Studio / vLLM)", "OpenAI"])
+    expect(page.get_by_text("needs an API key")).to_have_count(0)

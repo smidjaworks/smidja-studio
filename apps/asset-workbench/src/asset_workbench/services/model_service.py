@@ -1,4 +1,5 @@
-"""The models each LLM provider offers, for a picker (the board chat's), and what a model can do.
+"""The models each configured LLM provider offers, for a picker (the board chat's), and what a
+model can do. A provider is configured when the settings use it or its API key is stored.
 
 What providers and models are is ``workbench_llm``'s (``providers.py`` lists the app's); this
 wires its ``ModelRegistry`` to the settings: the base URL a provider is asked at (the saved one
@@ -74,16 +75,22 @@ class ModelService:
         return isinstance(words, Mapping) and words.get("tools") in ("yes", "no")
 
     def answer(self, refresh: bool = False) -> dict:
-        """Every provider with its models, or why it has none now; and the settings' model."""
+        """Each configured provider with its models, or why it has none now; and the settings'
+        model. One not configured is not asked at all."""
         current = self.settings.get()
-        with ThreadPoolExecutor(max_workers=len(self.registry.providers)) as pool:
-            rows = list(
-                pool.map(lambda pid: self._provider(pid, refresh), self.registry.providers.ids())
-            )
+        configured = [pid for pid in self.registry.providers.ids() if self.is_configured(pid)]
+        with ThreadPoolExecutor(max_workers=max(1, len(configured))) as pool:
+            rows = list(pool.map(lambda pid: self._provider(pid, refresh), configured))
         return {
             "providers": rows,
             "current": {"provider": current["llm_provider"], "id": current["llm_model"]},
         }
+
+    def is_configured(self, provider: str) -> bool:
+        """The settings' provider, or one whose API key is stored: one set up to be asked."""
+        return provider == self.settings.get()["llm_provider"] or (
+            providers.needs_key(provider) and bool(self.key(provider))
+        )
 
     def _provider(self, provider_id: str, refresh: bool) -> dict:
         provider = self.registry.providers.get(provider_id)

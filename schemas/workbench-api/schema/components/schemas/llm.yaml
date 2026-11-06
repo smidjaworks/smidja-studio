@@ -1,6 +1,8 @@
 LlmModels:
   type: object
-  description: Every provider, in the settings' order, with its models; and the settings' model.
+  description: >-
+    Each configured provider (the settings' own, and those with a stored key), in the settings'
+    order, with its models; and the settings' model.
   properties:
     providers:
       type: array
@@ -20,7 +22,7 @@ LlmProviderModels:
     id: {type: string, examples: [local]}
     label: {type: string}
     problem:
-      description: Why it lists no models now (no key, the listing failed), or null.
+      description: Why its listing failed now (not reachable, the key refused), or null.
       oneOf:
         - $ref: './common.yaml#/Error'
         - type: 'null'

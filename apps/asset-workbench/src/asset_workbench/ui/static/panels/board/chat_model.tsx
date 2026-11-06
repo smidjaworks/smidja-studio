@@ -1,15 +1,15 @@
 // The model a board's chat asks (TODO canvas 2026-11-06, M2): a chip in the compose row that
-// opens every provider's models, grouped by provider (GET /llm/models: each provider's listing,
-// what settings.json knows, the settings' own model), each saying whether it calls tools or
-// writes its calls. "the settings' model" is the first row; a provider that lists nothing now
-// (no key, not reachable) says why, greyed. The last row asks the providers again. The choice is
-// kept with the board's chat (PUT …/chat/model). With nothing to choose between (one model in
-// all) the chip is not drawn, and the row reads as before.
+// opens the models of each provider that is set up and answers, grouped by provider
+// (GET /llm/models lists the configured ones: the settings' provider and those with a stored
+// key); one whose listing failed now is left out, as if absent. Each model says whether it calls
+// tools or writes its calls. "the settings' model" is the first row; the last asks the providers
+// again. The choice is kept with the board's chat (PUT …/chat/model). With nothing to choose
+// between (one model in all) the chip is not drawn, and the row reads as before.
 
 import type { JSX } from "preact";
 import { useEffect, useState } from "../../vendor/hooks.module.js";
 import * as api from "../../lib/api.js";
-import { errorText, t } from "../../lib/i18n.js";
+import { t } from "../../lib/i18n.js";
 import { SelectBox } from "../../ui/select.js";
 
 type Models = Schema<"LlmModels">;
@@ -36,19 +36,19 @@ export function useChatModels(): { models: Models | null; refresh: () => void } 
 const toolsWord = (tools: string): string =>
   tools === "yes" ? t("calls tools") : tools === "no" ? t("writes its calls") : "";
 
-// The rows: the settings' model, each provider's models (or why it has none), then ask again.
+// The providers that answered: configured (the server lists only those) and listed just now.
+const working = (models: Models): Models["providers"] => models.providers.filter((provider) => !provider.problem);
+
+// The rows: the settings' model, each working provider's models, then ask again.
 export function modelChoices(models: Models, chosen: ChatModel | null): Choice[] {
   const current = models.current;
   const rows: Choice[] = [{ value: "", label: current.id || t("the settings' model"), detail: t("the settings' model") }];
-  for (const provider of models.providers) {
+  for (const provider of working(models)) {
     for (const model of provider.models) {
       rows.push({ value: valueOfModel({ provider: provider.id, id: model.id }), label: model.label || model.id, detail: toolsWord(model.tools), group: provider.label });
     }
-    if (provider.problem && !provider.models.length) {
-      rows.push({ value: "\u0002" + provider.id, label: errorText(provider.problem), group: provider.label, disabled: true });
-    }
   }
-  const isListed = models.providers.some((provider) => provider.id === chosen?.provider && provider.models.some((model) => model.id === chosen.id));
+  const isListed = working(models).some((provider) => provider.id === chosen?.provider && provider.models.some((model) => model.id === chosen.id));
   if (chosen && !isListed) {
     rows.push({ value: valueOfModel(chosen), label: chosen.id, detail: t("chosen, not listed now"), group: chosen.provider });
   }
@@ -58,7 +58,7 @@ export function modelChoices(models: Models, chosen: ChatModel | null): Choice[]
 
 // Whether there is a model to choose other than the one the chat asks.
 const hasChoice = (models: Models, chosen: ChatModel | null): boolean =>
-  !!chosen || models.providers.reduce((count, provider) => count + provider.models.length, 0) > 1;
+  !!chosen || working(models).reduce((count, provider) => count + provider.models.length, 0) > 1;
 
 type ChatModelChipProps = { chosen: ChatModel | null; disabled: boolean; onChoose: (model: ChatModel | null) => void };
 
