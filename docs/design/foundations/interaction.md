@@ -124,8 +124,9 @@ in instead.
   (4.1–4.6 on a hover). `--text-tertiary` (2.2–3.7:1) is for hints and captions
   that repeat something said elsewhere, and `--text-faint` for marks only; neither
   carries the only copy of something.
-- An accent used as text or a ring reaches 3:1 on a panel. Where one falls short
-  today (light's white on brand, 3.0:1) it is listed in [`../drift.md`](../drift.md).
+- An accent used as text or a ring reaches 3:1 on a panel; text on a filled
+  button reaches 4.5:1 (`--accent-brand-text` is dark in every theme). Where one
+  falls short it is listed in [`../drift.md`](../drift.md); none does today.
 - Colour is never the only signal: a state also has an icon, a word or a shape
   (the done tick, "held", stripes).
 - Toasts live in an `aria-live` region; an error is also an `alert`. Dialogs are
