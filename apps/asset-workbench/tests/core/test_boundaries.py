@@ -79,6 +79,7 @@ BASE = [
     "services/file_facts",
     "services/llm_reply",
     "services/media_knobs",
+    "services/model_service",
     "services/prompt_library",
     "services/prompt_service",
     "services/references",

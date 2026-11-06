@@ -24,6 +24,7 @@ from ..services.describe_service import DescribeService
 from ..services.feature_service import FeatureService
 from ..services.gallery_service import GalleryService
 from ..services.llm_service import LlmService
+from ..services.model_service import ModelService
 from ..services.progress import ProgressBoard
 from ..services.prompt_library import PromptLibrary
 from ..services.prompt_service import PromptService
@@ -155,6 +156,10 @@ def get_progress_board(request: Request) -> ProgressBoard:
 
 def get_llm(request: Request) -> LlmService:
     return request.app.state.llm
+
+
+def get_models(request: Request) -> ModelService:
+    return request.app.state.models
 
 
 def get_comfy(request: Request) -> ComfyService:

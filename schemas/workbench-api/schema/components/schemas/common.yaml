@@ -259,6 +259,7 @@ ErrorCode:
     - board.chat.busy
     - board.chat.no_proposal
     - board.chat.needs
+    - board.chat.provider_unknown
     - board.export.format
     - board.import.not_zip
     - board.import.too_many
@@ -534,6 +535,8 @@ ErrorCode:
     - prompts.nothing_to_save
     - llm.no_model_set
     - llm.no_tools
+    - llm.no_base_url
+    - llm.models_unlisted
     - catalog.directions_unknown
     - catalog.view_unknown
     - export.sheet_no_pictures

@@ -60,6 +60,7 @@ from ..services.describe_service import DescribeService
 from ..services.feature_service import FeatureService
 from ..services.gallery_service import GalleryService
 from ..services.llm_service import LlmService
+from ..services.model_service import ModelService
 from ..services.progress import ProgressBoard
 from ..services.prompt_service import PromptService
 from ..services.registry import Registry
@@ -168,11 +169,16 @@ def warm_up(app: FastAPI) -> None:
         pass
 
 
-def _prompt_edits(settings_service: SettingsService) -> PromptService:
-    """The user's edits to the model prompts, hooked into every render, which reads them afresh."""
-    prompts = PromptService(settings_service)
-    use_prompt_edits(prompts.layer)
-    return prompts
+def _settings_services(app: FastAPI, settings_service: SettingsService) -> None:
+    """What else the settings file holds. Which features the page shows (settings › features);
+    the user's edits to the model prompts (settings › model prompts), hooked into every render,
+    which reads them afresh; each provider's models, for the board chat's picker, and what a
+    model is known to do (llm_models)."""
+    app.state.settings = settings_service
+    app.state.features = FeatureService(settings_service)
+    app.state.prompts = PromptService(settings_service)
+    use_prompt_edits(app.state.prompts.layer)
+    app.state.models = ModelService(settings_service)
 
 
 def create_app(
@@ -233,11 +239,7 @@ def create_app(
     app.state.gallery = gallery_service
     app.state.lineage = LineageService(registry, gallery_service)
     app.state.save_flow = save_flow
-    app.state.settings = settings_service
-    # Which features the page shows (settings › features), switched in the same settings file.
-    app.state.features = FeatureService(settings_service)
-    # The user's edits to the model prompts (settings › model prompts), the same file again.
-    app.state.prompts = _prompt_edits(settings_service)
+    _settings_services(app, settings_service)
     app.state.thumb_cache = thumb_cache
     app.state.backgrounds = BackgroundCheck()
     # The open game's renders and kept files in one place, by review state.

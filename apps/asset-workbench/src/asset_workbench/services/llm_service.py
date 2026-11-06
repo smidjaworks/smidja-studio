@@ -61,7 +61,7 @@ def describe_failure(
     by exception type and say what was tried and what to check. Anything not
     recognised falls back to its type and message rather than being hidden.
     """
-    label = providers.PROVIDERS.get(provider, {}).get("label") or provider or "the provider"
+    label = providers.label_of(provider) or provider or "the provider"
     try:
         import openai
     except ImportError:  # the SDK is a hard dependency, but never mask the real error
@@ -123,8 +123,22 @@ class LlmService:
         self._settings = settings
         self._factory = factory or _default_factory
 
-    def completer(self):
+    def completer(self, provider: str | None = None, model: str | None = None):
+        """A client on the settings' model, or on ``model`` of ``provider`` (the board chat's
+        choice). Another provider than the settings' is reached at its own base URL, never the
+        saved one, so its key goes only where it belongs."""
         current = dict(self._settings.get())
+        if provider and provider != current["llm_provider"]:
+            current["llm_provider"] = provider
+            current["llm_base_url"] = providers.base_url_of(provider)
+            if not current["llm_base_url"]:
+                raise Invalid(
+                    "llm.no_base_url",
+                    "{provider} has no base URL of its own; choose it in settings first",
+                    provider=providers.label_of(provider) or provider,
+                )
+        if model:
+            current["llm_model"] = model
         if not current["llm_model"]:
             raise Invalid("llm.no_model_set", "no LLM model set; choose one in settings")
         current["llm_api_key"] = self._settings.secret("llm_api_key", current["llm_provider"])
@@ -246,8 +260,8 @@ class LlmService:
                 ),
                 "hint": "Save the settings first, or type the key above to test this URL.",
             }
-        if providers.PROVIDERS.get(provider, {}).get("needs_key") and not current["llm_api_key"]:
-            label = providers.PROVIDERS[provider]["label"]
+        if providers.needs_key(provider) and not current["llm_api_key"]:
+            label = providers.label_of(provider)
             return {
                 "ok": False,
                 "error": error_body(
@@ -285,7 +299,7 @@ class LlmService:
 
     def _trusts(self, provider: str, base_url: str) -> bool:
         saved = self._settings.get()
-        known = {providers.PROVIDERS.get(provider, {}).get("base_url")}
+        known = {providers.base_url_of(provider)}
         if saved["llm_provider"] == provider:
             known.add(saved["llm_base_url"])
         return base_url.rstrip("/") in {u.rstrip("/") for u in known if u}

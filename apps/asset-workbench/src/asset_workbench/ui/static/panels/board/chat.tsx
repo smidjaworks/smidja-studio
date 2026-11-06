@@ -29,6 +29,7 @@ import { callText, detailOf, isReading, ringOf, wordsOf } from "./chat_words.js"
 import type { RowWords } from "./chat_words.js";
 import { NO_TOOLS } from "../../lib/agent_tools.js";
 import { CHAT_STAGE } from "./use_board_chat.js";
+import { ChatModelChip, valueOfModel } from "./chat_model.js";
 import type { Asked, BoardChatState, ChatCall, ChatChange, ChatMessage } from "./use_board_chat.js";
 
 const MAX_TEXT = 4000;
@@ -125,7 +126,7 @@ function ModelSaid({ message, words, props }: ModelSaidProps): JSX.Element {
     <>
       {!isWaiting && !!message.calls?.length && <CallRows calls={message.calls} words={words} onHover={props.onHover} />}
       {message.text && <div class="bd-chat-msg">{message.text}</div>}
-      {isWaiting ? <Proposal chat={props.chat} message={message} words={words} onHover={props.onHover} /> : <TurnFoot message={message} words={words} />}
+      {isWaiting ? <Proposal chat={props.chat} message={message} words={words} onHover={props.onHover} /> : <TurnFoot message={message} words={words} chat={props.chat} />}
     </>
   );
 }
@@ -172,9 +173,15 @@ function TurnRunning({ asked, job, words, onHover }: TurnRunningProps): JSX.Elem
   );
 }
 
+// Which model answered, when it is not the one the chat asks now (the settings' model is not named).
+function whoSaid(message: ChatMessage, chat: BoardChatState): string {
+  if (message.role !== "model" || valueOfModel(message.model) === valueOfModel(chat.chat?.model)) return "";
+  return message.model ? t("answered by {model}", { model: message.model.id }) : t("answered by the settings' model");
+}
+
 // How a turn ended, when it says more than its words: stopped, at its limit, failed, or its
 // proposal applied or discarded; and that its calls were written, by a model that cannot call tools.
-function TurnFoot({ message, words }: { message: ChatMessage; words: RowWords }): JSX.Element | null {
+function TurnFoot({ message, words, chat }: { message: ChatMessage; words: RowWords; chat: BoardChatState }): JSX.Element | null {
   const changes = (message.calls ?? []).filter((call) => call.status === "done" && !isReading(call, words)).length;
   const proposal = message.proposal;
   const said = proposal?.state === "applied" ? t("applied {n} of {all} changes", { n: proposal.applied?.length ?? 0, all: (proposal.applied?.length ?? 0) + (proposal.skipped?.length ?? 0) })
@@ -182,7 +189,7 @@ function TurnFoot({ message, words }: { message: ChatMessage; words: RowWords })
     : message.stopped ? tn(changes, "stopped · {n} change kept", "stopped · {n} changes kept")
     : message.limited ? t("stopped at the turn's limit of calls")
     : "";
-  const notes = [said, message.written ? t("this model cannot call tools; it wrote its calls instead") : ""].filter(Boolean);
+  const notes = [said, message.written ? t("this model cannot call tools; it wrote its calls instead") : "", whoSaid(message, chat)].filter(Boolean);
   return (
     <>
       {notes.map((note) => <div key={note} class="bd-chat-turn-foot"><span class="hint grow">{note}</span></div>)}
@@ -256,6 +263,7 @@ function ChatCompose(props: ChatComposeProps): JSX.Element {
         placeholder={t("ask the board, or tell it what to add…")} onInput={(e) => onLine(e.currentTarget.value)}
         onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } }} />
       <div class="bd-chat-compose-foot">
+        <ChatModelChip chosen={chat.chat?.model ?? null} disabled={isRunning} onChoose={chat.setModel} />
         <span class="hint grow">{chat.isAskFirst ? t("ask first: nothing changes until you apply") : t("enter sends · shift+enter a new line")}</span>
         {isRunning
           ? <button type="button" class="btn tonal" onClick={onStop}><IconStop size="sm" />{t("stop after this change")}</button>

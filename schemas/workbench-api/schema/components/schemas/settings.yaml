@@ -24,6 +24,13 @@ Settings:
     llm_timeout:
       type: integer
       description: Seconds before a call to the writer gives up.
+    llm_models:
+      type: object
+      description: >
+        What is known of each provider's models over its listing, `{provider: {model: {label?,
+        tools?}}}`: a model that refused tools is written `tools: no` here. Edited in
+        settings.json by hand; the settings form does not take it.
+      additionalProperties: true
     target_model:
       type: string
       description: The image model prompts are written for by default.
@@ -87,6 +94,7 @@ Settings:
     - llm_provider
     - llm_base_url
     - llm_model
+    - llm_models
     - target_model
     - workflow_dir
     - library_path

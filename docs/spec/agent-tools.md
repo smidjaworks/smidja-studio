@@ -186,8 +186,10 @@ calls** for the rest of the turn.
   several answers as one. A reply with no such object is the model's words, and the turn ends.
 - The kept message says `written: true`, and the drawer says so under the turn.
 - The limit: a backend that ignores the tools without refusing them never falls back, and its
-  model answers in plain words with nothing called. One refused request is spent each turn;
-  that a model refused is not remembered between turns.
+  model answers in plain words with nothing called. A refusal is remembered: the model is
+  written into settings.json's `llm_models` as `tools: "no"` (`services/model_service.py`, over
+  `libs/workbench-llm`'s `ModelRegistry`), and its next turn is `Written` from the start, with no
+  refused request spent. A person's `"yes"` or `"no"` there is never overwritten by a call.
 
 ## Ask first: a turn proposed, then applied
 

@@ -29,18 +29,26 @@ from sprite_workbench.web.errors import Invalid
 from workbench_export import zip_files
 from workbench_sync import Batch, OpError
 
-from .... import model_prompts
+from .... import model_prompts, providers
 from ....board import Board, sync_refusal
 from ....docsync import BUS
 from ....exports.board import board_files, file_name, read_board_zip
 from ....services.gallery_service import GalleryService
 from ....services.llm_service import LlmService
+from ....services.model_service import ModelService
 from ....services.progress import ProgressBoard
 from ....studio import Studio
-from ....web.deps import get_gallery, get_llm, get_progress_board, get_studio, progress_id
+from ....web.deps import (
+    get_gallery,
+    get_llm,
+    get_models,
+    get_progress_board,
+    get_studio,
+    progress_id,
+)
 from ....web.wire import MAX_UPLOAD_BYTES, zip_response
 from .. import board_pictures
-from ..board_chat import MAX_READS, MAX_TEXT, Talk, chat_of
+from ..board_chat import MAX_READS, MAX_TEXT, Speaker, Talk, chat_of
 from ..board_tools import Live
 
 # A board zip carries its pictures, so it may be far larger than one dropped picture.
@@ -109,6 +117,17 @@ class ChatTurnBody(BaseModel):
 
 class AskFirstBody(BaseModel):
     on: bool
+
+
+class ChatModel(BaseModel):
+    provider: str = Field(min_length=1, max_length=64)
+    id: str = Field(min_length=1, max_length=256)
+
+
+class ChatModelBody(BaseModel):
+    """The model the chat asks from now on; null for the settings' model."""
+
+    model: ChatModel | None
 
 
 class ApplyBody(BaseModel):
@@ -304,15 +323,18 @@ def chat_turn(
     studio: Studio = Depends(get_studio),
     gallery: GalleryService = Depends(get_gallery),
     llm: LlmService = Depends(get_llm),
+    models: ModelService = Depends(get_models),
     board: ProgressBoard = Depends(get_progress_board),
     watch: str | None = Depends(progress_id),
 ) -> dict:
-    """One turn: the model answers and calls tools until it is done. Each call is a row on the
-    watched job as it is made; a model that cannot be offered tools writes its calls instead. The
-    chat as kept comes back; with ask first on, its last message
-    holds the proposal."""
+    """One turn: the chat's model (or the settings') answers and calls tools until it is done.
+    Each call is a row on the watched job as it is made; a model that cannot be offered tools
+    writes its calls instead, at once when it is known not to. The chat as kept comes back; with
+    ask first on, its last message holds the proposal."""
     chat = _chat(studio, board_id)
-    completer = llm.completer()
+    chosen = chat.chats.read(board_id)["model"]
+    completer = llm.completer(chosen["provider"], chosen["id"]) if chosen else llm.completer()
+    speaker = _speaker(models, chosen)
     live = Live(studio, gallery, f"chat-{board_id}", board=board_id)
     talk = Talk(board_id, body.text.strip(), body.reads)
     with llm.explaining(), board.job(watch, "talking to the board") as job:
@@ -324,7 +346,21 @@ def chat_turn(
             prompts=model_prompts.render,
             explaining=llm.explaining,
             no_tools=llm.no_tools,
+            speaker=speaker,
         )
+
+
+def _speaker(models: ModelService, chosen: dict | None) -> Speaker:
+    """The model a turn asks, as the chat keeps it: the chosen one, or the settings' (then not
+    named on its messages); whether it is known to write its calls; remembering a refusal."""
+    current = models.settings.get()
+    provider = chosen["provider"] if chosen else current["llm_provider"]
+    model = chosen["id"] if chosen else current["llm_model"]
+    return Speaker(
+        model=chosen,
+        writes=models.tools(provider, model) == "no",
+        on_refused=lambda: models.remember_no_tools(provider, model),
+    )
 
 
 @router.delete("/boards/{board_id}/chat")
@@ -335,6 +371,18 @@ def clear_chat(board_id: str, studio: Studio = Depends(get_studio)) -> dict:
 @router.put("/boards/{board_id}/chat/ask-first")
 def chat_ask_first(board_id: str, body: AskFirstBody, studio: Studio = Depends(get_studio)) -> dict:
     return _chat(studio, board_id).ask_first(board_id, body.on)
+
+
+@router.put("/boards/{board_id}/chat/model")
+def chat_model(board_id: str, body: ChatModelBody, studio: Studio = Depends(get_studio)) -> dict:
+    model = body.model.model_dump() if body.model else None
+    if model and not providers.is_known(model["provider"]):
+        raise Invalid(
+            "board.chat.provider_unknown",
+            "provider must be one of {allowed}",
+            allowed=", ".join(providers.PROVIDERS.ids()),
+        )
+    return _chat(studio, board_id).set_model(board_id, model)
 
 
 @router.post("/boards/{board_id}/chat/apply")

@@ -17,9 +17,10 @@ from sprite_workbench.web.errors import Invalid
 from .... import providers
 from ....feature_registry import FEATURES
 from ....services.llm_service import LlmService
+from ....services.model_service import ModelService
 from ....services.settings_service import SettingsService
 from ....settings_registry import SETTINGS, described
-from ....web.deps import get_llm, get_settings
+from ....web.deps import get_llm, get_models, get_settings
 
 router = APIRouter()
 
@@ -84,7 +85,7 @@ def clear_key(body: ClearKeyBody, settings: SettingsService = Depends(get_settin
         raise Invalid(
             "settings.key_provider_unknown",
             "provider must be one of {allowed}",
-            allowed=", ".join(providers.PROVIDERS),
+            allowed=", ".join(providers.PROVIDERS.ids()),
         )
     settings.forget("llm_api_key", body.provider)
     return _payload(settings)
@@ -94,3 +95,10 @@ def clear_key(body: ClearKeyBody, settings: SettingsService = Depends(get_settin
 def test(body: TestBody, llm: LlmService = Depends(get_llm)) -> dict:
     """Try one tiny completion against the posted (or saved) LLM settings."""
     return llm.test(body.model_dump(exclude_unset=True))
+
+
+@router.get("/llm/models")
+def llm_models(refresh: bool = False, models: ModelService = Depends(get_models)) -> dict:
+    """Every provider's models (its listing, cached a while; ``refresh`` asks again), or why it
+    has none now, and the settings' model: what the board chat's picker offers."""
+    return models.answer(refresh)

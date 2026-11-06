@@ -139,6 +139,7 @@ export default {
   "board.picture.too_large": "ten soubor je na nástěnku příliš velký",
   "board.picture.unreadable": "upuštěný soubor nejde přečíst",
   "board.chat.busy": "chat této nástěnky ještě odpovídá",
+  "board.chat.provider_unknown": "poskytovatel musí být jeden z: {allowed}",
   "board.chat.needs": "změna {call} potřebuje {needs}, a ty nejsou ponechány",
   "board.chat.no_proposal": "nic nečeká na použití",
   "browse.no_folder": "taková složka není: {path}",
@@ -422,6 +423,8 @@ export default {
   // ---- llm, looks, motion ---------------------------------------------------------
   "llm.key_withheld": "uložený klíč se neposílá na základní URL, která nebyla uložena",
   "llm.no_key": "{provider} potřebuje API klíč a žádný není zadaný ani uložený",
+  "llm.no_base_url": "{provider} nemá vlastní základní URL; nejdřív ho vyber v nastavení",
+  "llm.models_unlisted": "modely poskytovatele {provider} se nepodařilo vypsat: {reason}",
   "llm.no_model": "není nastavený model LLM; vyber ho výše",
   "llm.no_model_set": "není nastavený model LLM; vyber ho v nastavení",
   "llm.no_tools": "{model} neumí volat nástroje; v nastavení vyber model, který to umí (Qwen 3, Llama 3.1 nebo novější, GPT-4.1)",

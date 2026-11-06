@@ -1,0 +1,41 @@
+LlmModels:
+  type: object
+  description: Every provider, in the settings' order, with its models; and the settings' model.
+  properties:
+    providers:
+      type: array
+      items: {$ref: '#/LlmProviderModels'}
+    current:
+      type: object
+      description: The model the settings use.
+      properties:
+        provider: {type: string}
+        id: {type: string, description: Empty when no model is set.}
+      required: [provider, id]
+  required: [providers, current]
+
+LlmProviderModels:
+  type: object
+  properties:
+    id: {type: string, examples: [local]}
+    label: {type: string}
+    problem:
+      description: Why it lists no models now (no key, the listing failed), or null.
+      oneOf:
+        - $ref: './common.yaml#/Error'
+        - type: 'null'
+    models:
+      type: array
+      items: {$ref: '#/LlmModel'}
+  required: [id, label, problem, models]
+
+LlmModel:
+  type: object
+  properties:
+    id: {type: string, examples: [qwen3:14b]}
+    label: {type: string, description: What to call it; its id unless known otherwise.}
+    tools:
+      type: string
+      enum: ['yes', 'no', unknown]
+      description: Whether it calls tools; `no` once it refused them (the chat then has it write its calls).
+  required: [id, label, tools]

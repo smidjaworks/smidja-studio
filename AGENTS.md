@@ -30,6 +30,8 @@ libs/
                           what was edited there, bundles (stdlib only)
   workbench-flags/        feature flags: a registry of features, the switches a
                           settings file holds, what is enabled (stdlib only)
+  workbench-llm/          LLM providers and their models: a provider registry, model
+                          sources (an OpenAI-style listing), what a model can do (stdlib only)
   workbench-prompts/      model prompts as files: a registry checked at load,
                           templates, override layers (stdlib only)
   export-model/           what an export says in no engine's words (a sheet, a
@@ -59,7 +61,7 @@ site/                     the public project page: static HTML + CSS, no build
   records its saves as workbench-events.
 - `apps/asset-workbench` consumes prompt-forge, comfy-batch, contact-sheet,
   sprite-workbench, workbench-core, workbench-events, workbench-agent, workbench-audit,
-  workbench-export, workbench-flags, workbench-prompts, workbench-sync, export-model, export-godot, export-unity, export-tiled and export-json, all through
+  workbench-export, workbench-flags, workbench-llm, workbench-prompts, workbench-sync, export-model, export-godot, export-unity, export-tiled and export-json, all through
   uv path sources. It repeats sprite-workbench's and sprite-packer's own path sources (the
   export adapters too), since uv reads those from the root project only.
 - Only asset-workbench depends on workbench-core, and only it takes `sqlmodel`

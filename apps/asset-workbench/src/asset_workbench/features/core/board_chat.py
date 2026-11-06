@@ -99,15 +99,39 @@ class Chats:
         return {
             "board": board_id,
             "ask_first": kept.get("ask_first") is True,
+            "model": model_of(kept.get("model")),
             "messages": kept["messages"],
         }
 
     def write(self, chat: dict) -> dict:
         kept = {"ask_first": chat["ask_first"], "messages": chat["messages"]}
-        return {"board": chat["board"], **self.log.write(chat["board"], kept)}
+        if chat.get("model"):
+            kept["model"] = chat["model"]
+        answer = self.log.write(chat["board"], kept)
+        return {"board": chat["board"], "model": model_of(answer.pop("model", None)), **answer}
 
     def turn_lock(self, board_id: str) -> threading.Lock:
         return self.log.turn_lock(board_id)
+
+
+def model_of(kept: object) -> dict | None:
+    """A chat's model as kept, ``{provider, id}``, or None (the settings' model) for anything
+    else."""
+    if isinstance(kept, dict) and all(
+        isinstance(kept.get(k), str) and kept[k] for k in ("provider", "id")
+    ):
+        return {"provider": kept["provider"], "id": kept["id"]}
+    return None
+
+
+@dataclass(frozen=True)
+class Speaker:
+    """The model a turn is asked of: who it is (kept on its message), whether it is known not to
+    call tools (it then writes its calls at once), and what to do when it refuses them."""
+
+    model: dict | None = None
+    writes: bool = False
+    on_refused: Callable[[], None] = lambda: None
 
 
 # ---- what the model is sent ---------------------------------------------------------------------
@@ -269,6 +293,7 @@ class BoardChat:
         prompts: Render,
         explaining: Callable[[], AbstractContextManager] = nullcontext,
         no_tools: tuple[type[Exception], ...] = (),
+        speaker: Speaker | None = None,
     ) -> dict:
         """One turn. ``explaining`` turns the model's failures into the one error shape (the
         LlmService's), inside, so a failed turn is kept with the error the page is answered.
@@ -278,12 +303,22 @@ class BoardChat:
         if not lock.acquire(blocking=False):
             raise Conflict("board.chat.busy", "this board's chat is still answering")
         try:
-            return self._turn(completer, live, talk, job, prompts, explaining, no_tools)
+            return self._turn(
+                completer, live, talk, job, prompts, explaining, no_tools, speaker or Speaker()
+            )
         finally:
             lock.release()
 
     def _turn(
-        self, completer, live: Live, talk: Talk, job: Job, prompts: Render, explaining, no_tools
+        self,
+        completer,
+        live: Live,
+        talk: Talk,
+        job: Job,
+        prompts: Render,
+        explaining,
+        no_tools,
+        speaker: Speaker,
     ) -> dict:
         chat = _settled(self.chats.read(talk.board))
         doc, _ = live.read(talk.board)
@@ -304,16 +339,17 @@ class BoardChat:
             refusals=REFUSALS,
         )
         chat["messages"].append(you(talk.text, reads=talk.reads))
-        model = Fallback(completer, Written(completer, written_words(prompts)), on=no_tools)
+        written = Written(completer, written_words(prompts))
+        model = written if speaker.writes else Fallback(completer, written, on=no_tools)
         turn = Turn()
         try:
             with explaining():
                 run_turn(model, table, messages, turn)
         except Exception as failed:
-            chat["messages"].append(_said(turn, model, _error(failed)))
+            chat["messages"].append(_said(turn, model, speaker, _error(failed)))
             self.chats.write(chat)
             raise
-        answered = _said(turn, model)
+        answered = _said(turn, model, speaker)
         if watch.changes:
             answered["proposal"] = {"state": "waiting", "changes": proposal(turn, watch)}
         chat["messages"].append(answered)
@@ -353,6 +389,12 @@ class BoardChat:
             raise Missing("board.chat.no_proposal", "nothing is waiting to be applied")
         return self.chats.write(_settled(chat))
 
+    def set_model(self, board_id: str, model: dict | None) -> dict:
+        """The model this board's chat asks from now on (None: the settings' model)."""
+        chat = self.chats.read(board_id)
+        chat["model"] = model_of(model)
+        return self.chats.write(chat)
+
     def ask_first(self, board_id: str, on: bool) -> dict:
         chat = self.chats.read(board_id)
         chat["ask_first"] = on
@@ -364,10 +406,18 @@ class BoardChat:
         return self.chats.write(chat)
 
 
-def _said(turn: Turn, model: Fallback, error: dict | None = None) -> dict:
-    """The model's message as kept; ``written`` when it wrote its calls, not offered the tools."""
+def _said(
+    turn: Turn, model: Fallback | Written, speaker: Speaker, error: dict | None = None
+) -> dict:
+    """The model's message as kept: which model said it, and ``written`` when it wrote its calls,
+    not offered the tools. A model that refused them is told to the speaker's ``on_refused``."""
     kept = said(turn, error)
-    if model.fell:
+    if speaker.model:
+        kept["model"] = speaker.model
+    fell = isinstance(model, Fallback) and model.fell
+    if fell:
+        speaker.on_refused()
+    if fell or isinstance(model, Written):
         kept["written"] = True
     return kept
 

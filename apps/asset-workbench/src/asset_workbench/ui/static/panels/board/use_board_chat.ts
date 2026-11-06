@@ -113,6 +113,7 @@ export function useBoardChat(boardId: string, isOpen: boolean) {
     chat, tools, asked, problem, off, changes, send, flip,
     isAskFirst: !!chat?.ask_first,
     setAskFirst: (on: boolean) => changed(api.board.chat.askFirst(boardId, on)),
+    setModel: (model: Schema<"BoardChatModel"> | null) => changed(api.board.chat.model(boardId, model)),
     clear: () => changed(api.board.chat.clear(boardId)),
     apply: () => changed(api.board.chat.apply(boardId, changes.filter((change) => !off.has(change.call)).map((change) => change.call))),
     discard: () => changed(api.board.chat.discard(boardId)),

@@ -1,0 +1,77 @@
+// The model a board's chat asks (TODO canvas 2026-11-06, M2): a chip in the compose row that
+// opens every provider's models, grouped by provider (GET /llm/models: each provider's listing,
+// what settings.json knows, the settings' own model), each saying whether it calls tools or
+// writes its calls. "the settings' model" is the first row; a provider that lists nothing now
+// (no key, not reachable) says why, greyed. The last row asks the providers again. The choice is
+// kept with the board's chat (PUT …/chat/model). With nothing to choose between (one model in
+// all) the chip is not drawn, and the row reads as before.
+
+import type { JSX } from "preact";
+import { useEffect, useState } from "../../vendor/hooks.module.js";
+import * as api from "../../lib/api.js";
+import { errorText, t } from "../../lib/i18n.js";
+import { SelectBox } from "../../ui/select.js";
+
+type Models = Schema<"LlmModels">;
+type ChatModel = Schema<"BoardChatModel">;
+
+const REFRESH = "\u0001refresh";
+const SEP = "\u0000";
+
+export const valueOfModel = (model: ChatModel | null | undefined): string => (model ? model.provider + SEP + model.id : "");
+
+function modelOfValue(value: string): ChatModel | null {
+  const [provider, id] = value.split(SEP);
+  return provider && id ? { provider, id } : null;
+}
+
+// Every provider's models, read when the compose row first shows; asked again on request.
+export function useChatModels(): { models: Models | null; refresh: () => void } {
+  const [models, setModels] = useState<Models | null>(null);
+  const read = (refresh: boolean): void => { api.llmModels(refresh).then(setModels, () => setModels(null)); };
+  useEffect(() => read(false), []);
+  return { models, refresh: () => read(true) };
+}
+
+const toolsWord = (tools: string): string =>
+  tools === "yes" ? t("calls tools") : tools === "no" ? t("writes its calls") : "";
+
+// The rows: the settings' model, each provider's models (or why it has none), then ask again.
+export function modelChoices(models: Models, chosen: ChatModel | null): Choice[] {
+  const current = models.current;
+  const rows: Choice[] = [{ value: "", label: current.id || t("the settings' model"), detail: t("the settings' model") }];
+  for (const provider of models.providers) {
+    for (const model of provider.models) {
+      rows.push({ value: valueOfModel({ provider: provider.id, id: model.id }), label: model.label || model.id, detail: toolsWord(model.tools), group: provider.label });
+    }
+    if (provider.problem && !provider.models.length) {
+      rows.push({ value: "\u0002" + provider.id, label: errorText(provider.problem), group: provider.label, disabled: true });
+    }
+  }
+  const isListed = models.providers.some((provider) => provider.id === chosen?.provider && provider.models.some((model) => model.id === chosen.id));
+  if (chosen && !isListed) {
+    rows.push({ value: valueOfModel(chosen), label: chosen.id, detail: t("chosen, not listed now"), group: chosen.provider });
+  }
+  rows.push({ value: REFRESH, label: t("ask the providers again"), action: true });
+  return rows;
+}
+
+// Whether there is a model to choose other than the one the chat asks.
+const hasChoice = (models: Models, chosen: ChatModel | null): boolean =>
+  !!chosen || models.providers.reduce((count, provider) => count + provider.models.length, 0) > 1;
+
+type ChatModelChipProps = { chosen: ChatModel | null; disabled: boolean; onChoose: (model: ChatModel | null) => void };
+
+export function ChatModelChip({ chosen, disabled, onChoose }: ChatModelChipProps): JSX.Element | null {
+  const { models, refresh } = useChatModels();
+  if (!models || !hasChoice(models, chosen)) return null;
+  const handleChange = (event: { currentTarget: { value: string } }): void => {
+    const value = event.currentTarget.value;
+    if (value === REFRESH) refresh();
+    else onChoose(modelOfValue(value));
+  };
+  return (
+    <SelectBox variant="chip" label={t("the model this chat asks")} value={valueOfModel(chosen)}
+      options={modelChoices(models, chosen)} onChange={handleChange} disabled={disabled} searchable />
+  );
+}

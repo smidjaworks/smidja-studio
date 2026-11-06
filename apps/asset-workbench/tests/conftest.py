@@ -34,9 +34,11 @@ from asset_workbench import model_prompts, settings
 from asset_workbench.features.core.editors import EditorService
 from asset_workbench.keystore import InMemoryKeyStore
 from asset_workbench.server import studio_server
+from asset_workbench.services import model_service
 from asset_workbench.studio import Studio
 from asset_workbench.ui.pagebuild import ensure_built
 from comfy_batch.client import ComfyError
+from workbench_llm import StaticModels
 
 # Where the app and the sample files live, so a test's folder depth never matters.
 SRC = Path(__file__).resolve().parents[1] / "src" / "asset_workbench"
@@ -569,6 +571,10 @@ def _serve(tmp_path, monkeypatch, open_project: bool):
     )
 
     key_store = InMemoryKeyStore()
+    # Every provider lists these models (none at first), never the network's; a test fills
+    # ``listing.listed`` and asks again with ``?refresh=true``.
+    listing = StaticModels([])
+    monkeypatch.setattr(model_service, "LISTING", listing)
     # A test swaps ``fakes.llm`` / ``fakes.comfy`` to script a slow, streaming or
     # failing backend for one request.
     fakes = SimpleNamespace(llm=FakeCompleter, comfy=FakeComfyClient)
@@ -616,6 +622,7 @@ def _serve(tmp_path, monkeypatch, open_project: bool):
         key_store=key_store,
         fakes=fakes,
         editors=editors,
+        listing=listing,
     )
 
     server.request_stop()

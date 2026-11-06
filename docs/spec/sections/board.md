@@ -218,6 +218,12 @@ it into characters, prompts and palettes).
   start from (one that ends in … fills the line for the person to finish: *a few notes and a
   palette for a game about …*); a model that cannot call tools writes its calls
   as JSON instead (`docs/spec/agent-tools.md`), and its turn says so in a hint under it. A chat opens in place of a page's drawer.
+  The compose row's chip (`chat_model.tsx`, a `SelectBox` chip) picks the model this chat asks,
+  kept per board: *the settings' model* first, then every provider's models grouped by provider
+  (`GET /llm/models`: its listing, what settings.json knows, the settings' model), each saying
+  whether it *calls tools* or *writes its calls*; a provider that lists nothing says why (no key,
+  not reachable), greyed; the last row asks the providers again. With one model in all the chip
+  is not drawn. A turn answered by another model than the chat's now names it under it.
 
 ## State
 - `boards.json` (`projectdir.STATE["boards"]`, `board.Boards`): `boards` (`{id, name}` in order),
@@ -227,11 +233,15 @@ it into characters, prompts and palettes).
   handed out twice. A board is opened afresh when switched to: its own undo and its own view (the
   first board's pref `board.view`, another's `board.view.<id>`).
 - **Chats** (`features/core/board_chat.py`, `Chats`): `.asset-workbench/chats/<board id>.json`,
-  `{ask_first, messages}`, the last 200 messages. A message is the person's (`role: you`, `text`,
-  `reads`, `at`) or the model's (`role: model`, `text`, `calls`: `{id, tool, args, status:
+  `{ask_first, model?, messages}` (`model`: `{provider, id}`, none for the settings' model), the last 200 messages. A message is the person's (`role: you`, `text`,
+  `reads`, `at`) or the model's (`role: model`, `model?` (the chat's choice that answered), `text`, `calls`: `{id, tool, args, status:
   done|refused, result?, error?}`, `stopped?`, `limited?`, `error?`, `proposal?`: `{state:
   waiting|applied|discarded, changes: [{call, board, ops, needs}], applied, skipped}`). Only the
   server writes it, one turn at a time per board. The model reads the last 40 messages' words.
+- **What a model does** (`services/model_service.py`): settings.json's `llm_models`
+  (`{provider: {model: {label?, tools?}}}`). A model that refused tools is written there as
+  `tools: "no"`, so its next turn writes its calls at once, without a refused request; a person
+  may set `"yes"` or `"no"` by hand, and a call never overwrites it.
 - **Knobs** (settings › behaviour, `lib/knobs.ts`, the `board` scope declared in
   `board_keys.ts`): what a double-click on the plane adds (a note, a page or nothing), a new note's
   and a new page's size, and the pause before the board is written; the zoom buttons' step is
@@ -327,7 +337,9 @@ events: `hello`, `reset`, `doc`, `list`), `GET` / `PUT /board/board.json`
 `library_id`, `upload`), `GET /board/picture/{name}`, `POST /vectors` (`{vw, vh, strokes}` → `{ref}`),
 `GET /vectors/{ref}` (`features/core/routes/vectors.py`, cached for good), `GET` / `POST` / `DELETE
 /board/boards/{id}/chat` (the chat; a turn `{text, reads}`, watched through `X-Progress-Id`, its calls the job's
-items; clear), `PUT …/chat/ask-first` (`{on}`), `POST …/chat/apply` (`{keep}`), `DELETE …/chat/proposal`
+items; clear), `PUT …/chat/ask-first` (`{on}`), `PUT …/chat/model` (`{model: {provider, id} | null}`,
+`board.chat.provider_unknown`), `GET /llm/models` (`?refresh=true` asks again; `llm.no_key`,
+`llm.models_unlisted` per provider),  `POST …/chat/apply` (`{keep}`), `DELETE …/chat/proposal`
 (`board.chat.busy`, `board.chat.no_proposal`, `board.chat.needs`; a kept model message says `written` when its calls were written). Making uses routes that were there:
 `POST /prompts/describe` (`board`: a board picture's file name), `POST /catalog/characters/from-images`
 (`board_pictures`), `POST /generate/tabs`, `PUT /generate/tabs/active`, `POST /prompts/generate`,
@@ -341,7 +353,9 @@ items; clear), `PUT …/chat/ask-first` (`{on}`), `POST …/chat/apply` (`{keep}
   `@board_format` registry; `board_zip.py`: `board`, `read_board_zip`; `markdown.py`: `to_markdown`), `studio.py` (`studio.boards`, `studio.vectors`), `features/core/prune.py` (`board-pictures`, `board-vectors`),
   `features/core/board_chat.py` (the chat:
   `Chats`, a turn's rows, the proposal; its words `model_prompts/board/board.chat.*`; the turn, the
-  registry and the log are `libs/workbench-agent`'s), `features/core/board_tools/`
+  registry and the log are `libs/workbench-agent`'s; `Speaker`, the model a turn asks),
+  `services/model_service.py` (each provider's models over `libs/workbench-llm`'s `ModelRegistry`),
+  `features/core/board_tools/`
   (the agent tools, `docs/spec/agent-tools.md`), `services/saves.py` (`library_files`).
 - `static/panels/board/` (TypeScript; the rest of the page imports only `board.js`, compiled from
   `board.tsx`): `board.tsx` (`BoardPlace` holds the list and shows the active board in a
@@ -518,7 +532,7 @@ items. `test_board.py` fails when the server's kinds, the page's and the schema'
   rows); 4B (*ask first*: a turn proposes, ghosts on the board, tick and apply) over 4A (ask at
   each call). Not built: row 2's *undo this turn* (4B checks a turn first) and the canvas's *pick
   on the board…* (the board is live beside the drawer, so the selection is what the model reads).
-  The model's name in the compose row is left out. It is an experimental feature, the first
+  The model's name in the compose row was left out (since 2026-11-06 a chip there picks it). It is an experimental feature, the first
   *part* of a place in settings › features.
 - 2026-11-05: the chat's parts that know no board became `libs/workbench-agent` (the registry,
   the turn, the log), so another place's chat brings only its tools and its words. A tool names
@@ -550,3 +564,11 @@ items. `test_board.py` fails when the server's kinds, the page's and the schema'
 - 2026-11-05: `useBoardDoc`'s `setDoc` sets `docRef` at once, not at the next render. The sync
   sends what the page holds straight after an outside change lands, and the stale copy sent that
   change taken back (a `drop`, then the `put` again a render later); the chat's apply showed it.
+- 2026-11-06, TODO canvas (M2): the chat's model is chosen in the chat, kept per board, from a
+  chip in the compose row (the canvas's M2) over a head-of-drawer picker (M1) or only settings.
+  What providers and models are moved into `libs/workbench-llm` (stdlib only): a
+  `ProviderRegistry` of `Provider`s, each with a `ModelSource` (`OpenAICompatibleModels`, `GET
+  {base_url}/models`, the default; `StaticModels`; `LayeredModels`), and a `ModelRegistry` that
+  lays what the host knows and what calls showed over a cached listing. Another provider than the
+  settings' is asked at its own base URL, never the saved one, so a key goes only where it went.
+  A model known not to call tools skips the refused request and writes at once.
