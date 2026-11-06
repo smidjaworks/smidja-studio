@@ -155,7 +155,7 @@ def renders_likeness(
     Watchable and stoppable between images; a stop answers ``{"cancelled": true}``.
     """
     ids = _ids(body.ids)
-    completer = llm.completer()
+    completer = llm.completer(use="looks.likeness")
     with board.job(watch, "checking likeness", total=len(ids)) as job:
         why = "a likeness check reads pictures"
         described, chosen = _describe(
@@ -199,7 +199,7 @@ def group_by_look(
     if body.add:
         return _add_to_looks(body, studio, comfy, settings, describe, llm, board, watch)
     ids = _ids(body.ids)
-    completer = llm.completer()
+    completer = llm.completer(use="looks.group")
     with board.job(watch, "grouping by look", total=len(ids)) as job:
         why = "grouping by look reads pictures"
         described, chosen = _describe(
@@ -283,7 +283,7 @@ def _add_to_looks(body, studio, comfy, settings, describe, llm, board, watch) ->
     ids = _unfiled(body.ids, groups, is_unplaced)
     # The unplaced group is not a character, so it is not offered as a look to file under.
     offered = [at for at, unplaced in enumerate(is_unplaced) if not unplaced]
-    completer = llm.completer()
+    completer = llm.completer(use="looks.add")
     with board.job(watch, "adding to the looks", total=len(ids)) as job:
         why = "adding to the looks reads pictures"
         described, chosen = _describe(

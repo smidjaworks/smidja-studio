@@ -8,24 +8,38 @@ with a provider's ``api`` (the ADR's phase 3).
 
 :class:`AuditedModel` writes the same line to the audit trail as the completer's calls do (source
 ``llm``: the model, what was sent, the tokens in and out, the calls asked for), so the log dock's
-token count and ``token_counts`` go on counting the chat.
+token count and ``token_use`` go on counting the chat.
+
+Calls outside the chat (prompts, tags, looks, story, build) take a :class:`Completer`: prompt-forge's
+``complete(messages)`` and ``stream(messages)`` over the same audited model (the ADR's phase 4), so
+every call to a model says its provider and its *use* (:data:`USES`), and is priced alike.
 """
 
 from __future__ import annotations
 
+import asyncio
+import contextvars
+import queue
+import threading
 import time
-from collections.abc import Callable
+from collections.abc import AsyncIterator, Callable, Iterator
+from concurrent.futures import Future
+from contextlib import asynccontextmanager
 
 from pydantic_ai.messages import (
     ModelMessage,
     ModelRequest,
     ModelResponse,
+    PartDeltaEvent,
+    PartStartEvent,
+    SystemPromptPart,
     TextPart,
+    TextPartDelta,
     ToolCallPart,
     ToolReturnPart,
     UserPromptPart,
 )
-from pydantic_ai.models import Model, ModelRequestParameters
+from pydantic_ai.models import Model, ModelRequestParameters, StreamedResponse
 from pydantic_ai.models.wrapper import WrapperModel
 from pydantic_ai.settings import ModelSettings
 
@@ -35,6 +49,26 @@ from workbench_audit import record
 NO_KEY = "not-needed-for-local"
 
 Builder = Callable[[dict], Model]
+
+# Which part of the workbench asked a model, as the trail counts it (``token_use.use``). A call names
+# its own; one not listed here is refused, so the usage page never shows an unknown.
+USES = (
+    "board.chat",
+    "prompts.write",
+    "prompts.chat",
+    "prompts.improve",
+    "prompts.from_sources",
+    "prompts.motion",
+    "tags.sort",
+    "looks.likeness",
+    "looks.group",
+    "looks.add",
+    "frames.likeness",
+    "story.steps",
+)
+
+# prompt-forge's client wrote at this temperature; the completer keeps it.
+TEMPERATURE = 0.9
 
 
 def built(settings: dict) -> Model:
@@ -76,16 +110,33 @@ class AuditedModel(WrapperModel):
                 messages, model_settings, model_request_parameters
             )
         except Exception as failed:
-            record(
-                "llm",
-                "request",
-                level="error",
-                target=aim,
-                status="failed",
-                duration_ms=_ms(started),
-                detail={"error": f"{type(failed).__name__}: {failed}"[:2000]},
-            )
+            self._failed(aim, started, failed)
             raise
+        self._done(aim, started, response)
+        return response
+
+    @asynccontextmanager
+    async def request_stream(
+        self,
+        messages: list[ModelMessage],
+        model_settings: ModelSettings | None,
+        model_request_parameters: ModelRequestParameters,
+        run_context=None,
+    ) -> AsyncIterator[StreamedResponse]:
+        """A streamed request, its line written once the stream is over (or left)."""
+        aim = f"{self.model} · {sent_chars(messages)} chars in"
+        started = time.perf_counter()
+        try:
+            async with self.wrapped.request_stream(
+                messages, model_settings, model_request_parameters, run_context
+            ) as streamed:
+                yield streamed
+        except Exception as failed:
+            self._failed(aim, started, failed)
+            raise
+        self._done(aim, started, streamed.get())
+
+    def _done(self, aim: str, started: float, response: ModelResponse) -> None:
         record(
             "llm",
             "request",
@@ -94,7 +145,18 @@ class AuditedModel(WrapperModel):
             duration_ms=_ms(started),
             detail=self._used(response),
         )
-        return response
+
+    @staticmethod
+    def _failed(aim: str, started: float, failed: BaseException) -> None:
+        record(
+            "llm",
+            "request",
+            level="error",
+            target=aim,
+            status="failed",
+            duration_ms=_ms(started),
+            detail={"error": f"{type(failed).__name__}: {failed}"[:2000]},
+        )
 
     def _used(self, response: ModelResponse) -> dict:
         """What the request used, as the trail counts it (``token_use``)."""
@@ -150,3 +212,153 @@ def outcome(response: ModelResponse) -> str:
 
 def _ms(started: float) -> int:
     return round((time.perf_counter() - started) * 1000)
+
+
+# ---- the completer -------------------------------------------------------------------------------
+
+
+class Completer:
+    """prompt-forge's client as its functions call it (``complete(messages) -> str``,
+    ``stream(messages)``), over a PydanticAI model.
+
+    ``messages`` are OpenAI's (``{role, content}``, text only). Requests run on one event loop of
+    the app's (:func:`_loop`), so a model's async HTTP client lives on one loop however many calls
+    a completer makes and whichever thread makes them; each runs in its caller's context, so its
+    line in the audit trail is filed under the caller's request.
+    """
+
+    def __init__(self, model: Model, temperature: float = TEMPERATURE) -> None:
+        self.model = model
+        self.settings = ModelSettings(temperature=temperature)
+
+    def complete(self, messages: list[dict]) -> str:
+        """The model's reply to ``messages``, as text."""
+        from pydantic_ai.direct import model_request
+
+        asked = model_request(
+            self.model, as_messages(messages), model_settings=self.settings, instrument=False
+        )
+        return _submit(asked).result().text or ""
+
+    def stream(self, messages: list[dict]) -> Iterator[str]:
+        """The reply's text as it arrives. The request is made here, so a failure to connect is
+        raised here, not on the first piece (prompt-forge's client does the same)."""
+        return _Stream(self, as_messages(messages)).open()
+
+
+class _Stream:
+    """One streamed reply, pumped on the app's loop into a queue the caller's thread reads."""
+
+    END = object()
+
+    def __init__(self, completer: Completer, messages: list[ModelMessage]) -> None:
+        self.completer = completer
+        self.messages = messages
+        self.pieces: queue.Queue = queue.Queue()
+        self.opened: Future = Future()
+        self.left = threading.Event()
+
+    def open(self) -> Iterator[str]:
+        _submit(self._pump())
+        self.opened.result()
+        return self._pieces()
+
+    async def _pump(self) -> None:
+        from pydantic_ai.direct import model_request_stream
+
+        completer = self.completer
+        try:
+            async with model_request_stream(
+                completer.model, self.messages, model_settings=completer.settings, instrument=False
+            ) as streamed:
+                self.opened.set_result(None)
+                async for event in streamed:
+                    if self.left.is_set():
+                        break
+                    piece = text_of(event)
+                    if piece:
+                        self.pieces.put(piece)
+        except Exception as failed:  # noqa: BLE001 -- handed to the caller's thread
+            if not self.opened.done():
+                self.opened.set_exception(failed)
+                return
+            self.pieces.put(failed)
+            return
+        self.pieces.put(self.END)
+
+    def _pieces(self) -> Iterator[str]:
+        try:
+            while True:
+                piece = self.pieces.get()
+                if piece is self.END:
+                    return
+                if isinstance(piece, BaseException):
+                    raise piece
+                yield piece
+        finally:
+            self.left.set()
+
+
+def text_of(event) -> str:
+    """The text a stream's event adds."""
+    if isinstance(event, PartStartEvent) and isinstance(event.part, TextPart):
+        return event.part.content
+    if isinstance(event, PartDeltaEvent) and isinstance(event.delta, TextPartDelta):
+        return event.delta.content_delta
+    return ""
+
+
+def as_messages(messages: list[dict]) -> list[ModelMessage]:
+    """OpenAI's ``{role, content}`` messages as PydanticAI's: system and user lines gathered into
+    a request, each assistant line a response."""
+    out: list[ModelMessage] = []
+    asked: list = []
+    for message in messages:
+        role, content = message.get("role"), message.get("content") or ""
+        if role == "assistant":
+            if asked:
+                out.append(ModelRequest(parts=asked))
+                asked = []
+            out.append(ModelResponse(parts=[TextPart(content)]))
+        elif role == "system":
+            asked.append(SystemPromptPart(content))
+        else:
+            asked.append(UserPromptPart(content))
+    if asked:
+        out.append(ModelRequest(parts=asked))
+    return out
+
+
+_LOOP: asyncio.AbstractEventLoop | None = None
+_LOOP_LOCK = threading.Lock()
+
+
+def _loop() -> asyncio.AbstractEventLoop:
+    """The app's one event loop for completers' requests, on a thread of its own."""
+    global _LOOP
+    with _LOOP_LOCK:
+        if _LOOP is None:
+            _LOOP = asyncio.new_event_loop()
+            threading.Thread(target=_LOOP.run_forever, name="llm-loop", daemon=True).start()
+        return _LOOP
+
+
+def _submit(coroutine) -> Future:
+    """``coroutine`` run on the app's loop in a copy of this thread's context."""
+    context = contextvars.copy_context()
+    loop = _loop()
+    done: Future = Future()
+
+    def settle(task: asyncio.Task) -> None:
+        if task.cancelled():
+            done.cancel()
+        elif task.exception() is not None:
+            done.set_exception(task.exception())
+        else:
+            done.set_result(task.result())
+
+    def start() -> None:
+        loop.create_task(coroutine, context=context).add_done_callback(settle)
+
+    loop.call_soon_threadsafe(start)
+    return done

@@ -71,13 +71,13 @@ The marks live in `libs/workbench-audit`. The store is asset-workbench's (`audit
   | where                                                    | source | records                                                                           |
   | -------------------------------------------------------- | ------ | --------------------------------------------------------------------------------- |
   | `ComfyService.client()` (`COMFY_AUDITED`)                | comfy  | `queue`, `await_prompt`, `interrupt`, `upload_image` on the comfy-batch client    |
-  | `LlmService.completer()`                                 | llm    | `complete` and `stream` on the prompt-forge client: model, chars in, tokens       |
-  | `LlmService.model(use=)` (`AuditedModel`)                | llm    | each request of an agent run: model, provider, use, tokens, cache, cost           |
+  | `LlmService.model(use=)` (`AuditedModel`)                | llm    | each request to a model: model, provider, use, tokens, cache, cost                |
+  | `LlmService.completer(use=)`                             | llm    | the same, as `complete` and `stream` reach the model (a stream once it is over)   |
   | `RenderJobs.run` (`features/make/render_jobs.py`)                  | job    | each render, started and ended (`8 made`, `stopped, 3 made`), as job `<entry id>` |
   | `RefineLoops._step` (`features/refine/refine_runner.py`) | job    | each refine step (render, describe, improve), filed under the loop's id           |
 
-  The tools themselves are never marked. The app marks the clients it hands out
-  (`audited_calls`).
+  The tools themselves are never marked. The app marks the clients and models it hands out
+  (`audited_calls`, `AuditedModel`).
 - **Log lines**: a root `logging` handler (`AuditHandler`) records warnings and errors as
   `server` entries.
 

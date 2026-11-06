@@ -74,10 +74,25 @@ def test_the_writers_call_is_filed_under_the_request_that_made_it(workbench):
     found = until(workbench, lambda es: len(es) >= 2)
     llm = next(e for e in found if e["source"] == "llm")
     request = next(e for e in found if e["source"] == "request")
-    assert llm["action"] == "FakeCompleter.complete" and llm["target"].startswith("stub-model")
+    assert llm["action"] == "request" and llm["target"].startswith("stub-model")
     assert llm["request_id"] == request["request_id"]
-    assert llm["status"] == "340 tokens out"
-    assert llm["detail"] == {"model": "stub-model", "tokens_in": 120, "tokens_out": 340}
+    assert llm["status"] == "340 tokens out · no tools"
+    assert llm["detail"] == {
+        "model": "stub-model",
+        "provider": "local",
+        "use": "prompts.write",
+        "tokens_in": 120,
+        "tokens_out": 340,
+        "cache_in": 0,
+        "searches": 0,
+    }
+
+
+def test_the_use_of_each_call_is_counted(workbench):
+    post_json(workbench.base, "/prompts/generate", {"anchor": "a deer", "count": 2})
+    until(workbench, lambda es: len(es) >= 1, source="llm")
+    used = get_json(workbench.base, "/audit/usage.json?by=use")
+    assert [(row["key"], row["calls"]) for row in used["rows"]] == [("prompts.write", 1)]
 
 
 def test_a_chat_turns_requests_are_filed_under_its_request_with_their_tokens(workbench):

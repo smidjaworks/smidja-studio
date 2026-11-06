@@ -119,14 +119,14 @@ export played once through as one; exporting its parts to the game folder, chain
 
 ## 3 · Owed checks
 
-- Agents on PydanticAI (docs/adr/0001): phases 0-2 and 5 are on main (the chat's turn runs on
-  PydanticAI, OpenAI-compatible providers only; agent sessions and token use by provider and use
+- Agents on PydanticAI (docs/adr/0001): phases 0-2 and 4-6 are on main (every call to a
+  model runs on PydanticAI with its `use`, OpenAI-compatible providers only; agent sessions and token use by provider and use
   are recorded in `audit.sqlite3`, `/agent/sessions*` and `/audit/usage.json`, no page yet).
   Phase 3 (Anthropic and Gemini on their own APIs) is put off: not needed for now (user,
-  2026-11-06). Left: 4 the other model calls (prompts, tags, looks, story, build) through
-  PydanticAI with a `use` each, 6 the design canvas (settings › agent sessions, settings › usage,
-  web search in the drawer), 7 those pages (with a setting to keep transcripts or not), 8 web
-  search (Tavily), 9 recipes planning. Live runs owed: Ollama and LM Studio (DeepSeek was run),
+  2026-11-06). Left: 7 the picked pages (canvas
+  RLCWtX1kKovY9aNJ1Z2Zys: the dock's tabs trail · sessions · usage, a session folding open, usage
+  as ActivityGrid + KindBar; a setting to keep transcripts or not), 8 web search (Tavily, a web
+  chip by send), 9 recipes planning. Live runs owed: Ollama and LM Studio (DeepSeek was run),
   and pictures to a model that sees them (`Table.pictures` is off in the chat until a model says
   it sees).
 - Real ComfyUI/LLM runs never made: Qwen-Image-Layered split for levels, Qwen palette obedience,

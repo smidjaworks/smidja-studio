@@ -273,7 +273,7 @@ def likeness(
     listed = pick.payload()["frames"]
     indices = frames_to_check(body.indices, len(listed))
     chosen, graph = describe_pipeline(comfy, settings, studio, body.workflow)
-    completer = llm.completer()
+    completer = llm.completer(use="frames.likeness")
 
     job = board.job(watch, "checking likeness", total=len(indices))
     try:
