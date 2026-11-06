@@ -191,12 +191,15 @@ class LlmService:
         self._factory = factory or _default_factory
         self._builder = builder or built
 
-    def model(self, provider: str | None = None, model: str | None = None) -> AuditedModel:
+    def model(
+        self, provider: str | None = None, model: str | None = None, *, use: str
+    ) -> AuditedModel:
         """A PydanticAI model on the settings' model, or on ``model`` of ``provider`` (picked as
-        :meth:`completer` picks it), each request a line in the audit trail."""
+        :meth:`completer` picks it), each request a line in the audit trail filed under ``use``
+        (which part of the workbench asked: ``board.chat``)."""
         current = self._resolved(provider, model)
         built_model = self._builder(current)
-        return AuditedModel(built_model, current["llm_model"], current["llm_provider"])
+        return AuditedModel(built_model, current["llm_model"], current["llm_provider"], use)
 
     def completer(self, provider: str | None = None, model: str | None = None):
         """A client on the settings' model, or on ``model`` of ``provider``."""

@@ -1,0 +1,50 @@
+get:
+  tags:
+  - Agent sessions
+  summary: List the agent sessions
+  description: >-
+    What agents did, newest first: each board chat until it was cleared, and each MCP agent's
+    calls under one client until it was idle for 30 minutes.
+  operationId: listAgentSessions
+  parameters:
+  - name: kind
+    in: query
+    required: false
+    description: Only `chat` or only `mcp` sessions.
+    schema:
+      type: string
+      enum: [chat, mcp]
+  - name: project
+    in: query
+    required: false
+    schema:
+      type: string
+  - name: board
+    in: query
+    required: false
+    schema:
+      type: string
+  - name: days
+    in: query
+    required: false
+    description: Sessions active in the last this many days.
+    schema:
+      type: integer
+      default: 30
+      minimum: 1
+      maximum: 366
+  - name: q
+    in: query
+    required: false
+    description: Words in the title, the client or the model.
+    schema:
+      type: string
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/agent-sessions.yaml#/AgentSessionList
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest

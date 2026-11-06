@@ -1,0 +1,133 @@
+# Agent sessions (docs/adr/0001): what every agent did, kept in the audit file. A board's chat is
+# a session until it is cleared; an MCP agent's calls under one client are one until it is idle
+# for 30 minutes. Dropped with the audit trail after 30 days.
+
+AgentSession:
+  type: object
+  properties:
+    id:
+      type: string
+    kind:
+      type: string
+      enum: [chat, mcp]
+    project:
+      type: string
+      description: The project folder acted on.
+    board:
+      type: string
+      description: The chat's board; empty for an agent's session.
+    client:
+      type: string
+      description: Who called the tools (`chat-3`, the agent's `X-Agent-Client`).
+    title:
+      type: string
+      description: The chat's first line, or the agent's client.
+    model:
+      type: string
+      description: The model of the last turn; empty for an agent, whose model is not ours.
+    started:
+      type: string
+      format: date-time
+    last:
+      type: string
+      format: date-time
+    turns:
+      type: integer
+    calls:
+      type: integer
+    tokens_in:
+      type: integer
+    tokens_out:
+      type: integer
+    cost:
+      type: number
+      description: The sum of the turns' cost estimates, in US dollars (0 when none was priced).
+  required: [id, kind, project, board, client, title, model, started, last, turns, calls,
+             tokens_in, tokens_out, cost]
+
+AgentSessionList:
+  type: object
+  properties:
+    sessions:
+      type: array
+      description: Newest first, at most 200.
+      items:
+        $ref: '#/AgentSession'
+  required: [sessions]
+
+AgentTurn:
+  type: object
+  description: One turn of a chat, or one call of an agent.
+  properties:
+    id:
+      type: integer
+    session_id:
+      type: string
+    at:
+      type: string
+      format: date-time
+    provider:
+      type: string
+    model:
+      type: string
+    ms:
+      type: integer
+    requests:
+      type: integer
+    tokens_in:
+      type: integer
+      description: Cache reads among them.
+    tokens_out:
+      type: integer
+    cache_in:
+      type: integer
+    searches:
+      type: integer
+    cost:
+      type: [number, 'null']
+      description: The cost estimate in US dollars; null when the model's price is not known.
+    ended:
+      type: string
+      enum: [done, stopped, limited, failed, refused]
+    line:
+      type: string
+      description: What the person said; empty for an agent's call.
+    text:
+      type: string
+      description: What the model said.
+    calls:
+      type: array
+      description: A row per call, as the chat keeps them.
+      items:
+        type: object
+    request_id:
+      type: [string, 'null']
+      description: The request it was made in (the log dock's entries share it).
+    transcript:
+      description: The run's messages as PydanticAI keeps them, a picture's bytes left out; null for an agent's call.
+      oneOf:
+      - type: array
+        items:
+          type: object
+      - type: 'null'
+  required: [id, session_id, at, provider, model, ms, requests, tokens_in, tokens_out, cache_in,
+             searches, cost, ended, line, text, calls, request_id, transcript]
+
+AgentSessionFull:
+  allOf:
+  - $ref: '#/AgentSession'
+  - type: object
+    properties:
+      turn_list:
+        type: array
+        description: Oldest first.
+        items:
+          $ref: '#/AgentTurn'
+    required: [turn_list]
+
+AgentSessionForgotten:
+  type: object
+  properties:
+    forgotten:
+      type: string
+  required: [forgotten]

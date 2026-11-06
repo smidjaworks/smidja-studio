@@ -11,7 +11,7 @@ from sqlmodel import Session
 
 from sprite_workbench.web.errors import Conflict
 
-from ..audit import AuditLog
+from ..audit import AgentSessions, AuditLog
 from ..catalog.repository import CatalogRepository, PromptRepository
 from ..features.catalog.catalog_service import CatalogService
 from ..features.core.editors import EditorService
@@ -120,6 +120,11 @@ def get_editors(request: Request) -> EditorService:
 
 def get_audit(request: Request) -> AuditLog:
     return request.app.state.audit
+
+
+def get_sessions(request: Request) -> AgentSessions:
+    """The agent sessions kept in the audit file (docs/adr/0001)."""
+    return AgentSessions(request.app.state.audit)
 
 
 def get_settings(request: Request) -> SettingsService:

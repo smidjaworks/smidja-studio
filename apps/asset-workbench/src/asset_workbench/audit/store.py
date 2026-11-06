@@ -6,9 +6,13 @@ A request never waits on it either: ``record`` puts the entry on a queue and one
 thread inserts what has gathered every fifth of a second. What it has written stays in a
 short ring in memory too, which the log dock's live tail reads from.
 
-Entries older than ``KEEP_DAYS`` are dropped when the file is opened. An llm entry that carries
-token counts also adds them to ``token_counts`` (per day, model and project), in the same
-transaction and as one upsert, so a total is never half-counted and outlives the entries.
+Entries older than ``KEEP_DAYS`` are dropped when the file is opened, and agent sessions last
+active before then with their turns. An llm entry that carries token counts also adds them to
+``token_use`` (per day, model, provider, use and project), in the same transaction and as one
+upsert, so a total is never half-counted and outlives the entries.
+
+Other writes (an agent session's turn, ``sessions.py``) go through the same queue with
+:meth:`AuditLog.later`, so they are written in order with the entries and never by a request.
 """
 
 from __future__ import annotations
@@ -29,7 +33,7 @@ from workbench_audit import AuditEntry
 
 from ..catalog.db.database import MIGRATING
 from ..clock import day_of
-from .schema import entries, tokens
+from .schema import entries, sessions, tokens, turns
 
 FILENAME = "audit.sqlite3"
 MIGRATIONS = Path(__file__).resolve().parent / "migrations"
@@ -38,6 +42,9 @@ RING = 1000
 FLUSH_S = 0.2
 BATCH = 500
 _CLOSE = object()
+# What token_use is grouped by when asked (``by``), and the sums each group answers.
+GROUPS = ("day", "provider", "model", "use", "project")
+SUMS = ("calls", "tokens_in", "tokens_out", "cache_in", "searches", "cost", "priced")
 
 
 def open_engine(path: Path) -> Engine:
@@ -82,25 +89,30 @@ def _counted(entry: AuditEntry) -> dict | None:
     detail = entry.detail or {}
     if entry.source != "llm" or "tokens_in" not in detail:
         return None
+    cost = detail.get("cost")
     return {
         "day": _day(entry.at),
         "model": str(detail.get("model") or "")[:300],
+        "provider": str(detail.get("provider") or "")[:80],
+        "use": str(detail.get("use") or "")[:80],
         "project": entry.project or "",
         "calls": 1,
         "tokens_in": int(detail.get("tokens_in") or 0),
         "tokens_out": int(detail.get("tokens_out") or 0),
+        "cache_in": int(detail.get("cache_in") or 0),
+        "searches": int(detail.get("searches") or 0),
+        "cost": float(cost) if isinstance(cost, (int, float)) else 0.0,
+        "priced": 1 if isinstance(cost, (int, float)) else 0,
     }
 
 
 def _count(connection, counts: dict) -> None:
     add = insert(tokens).values(**counts)
+    keys = [tokens.c[name] for name in ("day", "model", "provider", "use", "project")]
     connection.execute(
         add.on_conflict_do_update(
-            index_elements=[tokens.c.day, tokens.c.model, tokens.c.project],
-            set_={
-                name: tokens.c[name] + add.excluded[name]
-                for name in ("calls", "tokens_in", "tokens_out")
-            },
+            index_elements=keys,
+            set_={name: tokens.c[name] + add.excluded[name] for name in SUMS},
         )
     )
 
@@ -145,6 +157,7 @@ class AuditLog:
                     cutoff = (datetime.now(UTC) - timedelta(days=KEEP_DAYS)).isoformat()
                     with engine.begin() as connection:
                         connection.execute(entries.delete().where(entries.c.at < cutoff))
+                        _forget_sessions(connection, cutoff)
                         self._last_id = (
                             connection.execute(sa.select(sa.func.max(entries.c.id))).scalar() or 0
                         )
@@ -175,6 +188,14 @@ class AuditLog:
 
     def record(self, entry: AuditEntry) -> None:
         self._queue.put(entry)
+
+    def later(self, write) -> None:
+        """``write(connection)`` on the writer, in order with the entries around it."""
+        self._queue.put(_Later(write))
+
+    def reading(self) -> Engine:
+        """The file, to read from (opened and migrated first)."""
+        return self._open()
 
     def _work(self) -> None:
         try:
@@ -213,6 +234,9 @@ class AuditLog:
             written = []
             with engine.begin() as connection:
                 for entry in batch:
+                    if isinstance(entry, _Later):
+                        entry.write(connection)
+                        continue
                     row = _row(entry)
                     row["id"] = connection.execute(
                         entries.insert().values(**row)
@@ -302,8 +326,11 @@ class AuditLog:
         with engine.connect() as connection:
             return [_wire(row) for row in connection.execute(query)]
 
-    def tokens(self, *, days: int = 30, project: str | None = None) -> dict:
-        """What the writer's model used: today's totals and one row per day and model, newest first."""
+    def tokens(self, *, days: int = 30, project: str | None = None, by: str | None = None) -> dict:
+        """What the models used: today's totals and one row per day and model, newest first; or,
+        ``by`` one of :data:`GROUPS`, the period's totals and one row per group."""
+        if by is not None:
+            return self._grouped(days, project, by)
         engine = self._open()
         since = (datetime.now().astimezone().date() - timedelta(days=max(0, days - 1))).isoformat()
         query = (
@@ -329,3 +356,45 @@ class AuditLog:
                 for name in total:
                     total[name] += row[name]
         return {"today": {"day": today, **total}, "days": rows}
+
+    def _grouped(self, days: int, project: str | None, by: str) -> dict:
+        engine = self._open()
+        key = tokens.c[by]
+        query = (
+            sa.select(key.label("key"), *(sa.func.sum(tokens.c[n]).label(n) for n in SUMS))
+            .where(tokens.c.day >= _since(days))
+            .group_by(key)
+            .order_by(key.desc() if by == "day" else sa.func.sum(tokens.c.tokens_in).desc())
+        )
+        if project:
+            query = query.where(tokens.c.project == project)
+        with engine.connect() as connection:
+            rows = [_sums(dict(row._mapping)) for row in connection.execute(query)]
+        total = {name: sum(row[name] for row in rows) for name in SUMS}
+        return {"by": by, "days": days, "total": _sums(total), "rows": rows}
+
+
+class _Later:
+    """A write handed to the writer (:meth:`AuditLog.later`)."""
+
+    def __init__(self, write) -> None:
+        self.write = write
+
+
+def _since(days: int) -> str:
+    """The first local day of the last ``days``, today included."""
+    return (datetime.now().astimezone().date() - timedelta(days=max(0, days - 1))).isoformat()
+
+
+def _sums(row: dict) -> dict:
+    """A group's sums as answered: whole counts, the cost rounded to a millionth of a dollar."""
+    out = {k: (int(v or 0) if k not in ("cost", "key") else v) for k, v in row.items()}
+    out["cost"] = round(float(row.get("cost") or 0.0), 6)
+    return out
+
+
+def _forget_sessions(connection, cutoff: str) -> None:
+    """Agent sessions last active before ``cutoff``, and their turns."""
+    old = sa.select(sessions.c.id).where(sessions.c.last < cutoff)
+    connection.execute(turns.delete().where(turns.c.session_id.in_(old)))
+    connection.execute(sessions.delete().where(sessions.c.last < cutoff))

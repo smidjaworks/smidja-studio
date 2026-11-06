@@ -100,6 +100,10 @@ tags:
     description: >
       What a model may do on the open game's boards (read one, add a note, relate two things), each
       tool with its arguments' JSON Schema: workbench-mcp offers them to an agent.
+  - name: Agent sessions
+    description: >
+      What agents did: each board chat's turns and each MCP agent's calls, with the model, the
+      tokens and how each ended, kept in the audit file for 30 days.
   - name: Vectors
     description: >
       The open game's vector drawings, kept by their content: stored once, read by a ref that never
@@ -325,6 +329,12 @@ paths:
     $ref: ./paths/agent@tools.yaml
   /agent/tools/{name}:
     $ref: ./paths/agent@tools@{name}.yaml
+  /agent/sessions.json:
+    $ref: ./paths/agent@sessions.json.yaml
+  /agent/sessions/{session_id}.json:
+    $ref: ./paths/agent@sessions@{session_id}.json.yaml
+  /agent/sessions/{session_id}:
+    $ref: ./paths/agent@sessions@{session_id}.yaml
   /board/board.json:
     $ref: ./paths/board@board.json.yaml
   /board/boards:
@@ -501,6 +511,8 @@ paths:
     $ref: ./paths/audit.json.yaml
   /audit/tokens.json:
     $ref: ./paths/audit@tokens.json.yaml
+  /audit/usage.json:
+    $ref: ./paths/audit@usage.json.yaml
   /audit/stream:
     $ref: ./paths/audit@stream.yaml
   /sync/stream:
@@ -933,6 +945,12 @@ components:
       $ref: './components/schemas/audit.yaml#/AuditPage'
     TokenCounts:
       $ref: './components/schemas/audit.yaml#/TokenCounts'
+    TokenGroups:
+      $ref: './components/schemas/audit.yaml#/TokenGroups'
+    AgentSession:
+      $ref: './components/schemas/agent-sessions.yaml#/AgentSession'
+    AgentSessionFull:
+      $ref: './components/schemas/agent-sessions.yaml#/AgentSessionFull'
     PromptsEvent:
       $ref: './components/schemas/events.yaml#/PromptsEvent'
     DescribedEvent:

@@ -57,10 +57,11 @@ def built(settings: dict) -> Model:
 class AuditedModel(WrapperModel):
     """A model whose every request is a line in the audit trail (source ``llm``)."""
 
-    def __init__(self, wrapped: Model, model: str, provider: str) -> None:
+    def __init__(self, wrapped: Model, model: str, provider: str, use: str = "") -> None:
         super().__init__(wrapped)
         self.model = model
         self.provider_id = provider
+        self.use = use
 
     async def request(
         self,
@@ -91,14 +92,37 @@ class AuditedModel(WrapperModel):
             target=aim,
             status=outcome(response),
             duration_ms=_ms(started),
-            detail={
-                "model": self.model,
-                "provider": self.provider_id,
-                "tokens_in": response.usage.input_tokens or 0,
-                "tokens_out": response.usage.output_tokens or 0,
-            },
+            detail=self._used(response),
         )
         return response
+
+    def _used(self, response: ModelResponse) -> dict:
+        """What the request used, as the trail counts it (``token_use``)."""
+        usage = response.usage
+        detail = {
+            "model": self.model,
+            "provider": self.provider_id,
+            "use": self.use,
+            "tokens_in": usage.input_tokens or 0,
+            "tokens_out": usage.output_tokens or 0,
+            "cache_in": usage.cache_read_tokens or 0,
+            "searches": getattr(usage, "web_searches", 0) or 0,
+        }
+        cost = _cost(response)
+        if cost is not None:
+            detail["cost"] = cost
+        return detail
+
+
+def _cost(response: ModelResponse) -> float | None:
+    """PydanticAI's estimate of what a request cost, in US dollars; None for a model its price
+    list does not know."""
+    try:
+        price = response.cost()
+    except Exception:  # noqa: BLE001 -- an unknown model or provider has no price
+        return None
+    total = getattr(price, "total_price", price)
+    return float(total) if total is not None else None
 
 
 def sent_chars(messages: list[ModelMessage]) -> int:

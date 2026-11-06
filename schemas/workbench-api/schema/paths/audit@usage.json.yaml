@@ -1,0 +1,43 @@
+get:
+  tags:
+  - Server
+  summary: Token use by provider, model, use, day or project
+  description: >-
+    The period's totals and one row per group, read from the same counts as
+    /audit/tokens.json, with cache reads, web searches and the cost estimate (`priced` says
+    how many calls had a price). Use is which part of the workbench asked (`board.chat`).
+    Counts kept before providers and uses were recorded have both empty.
+  operationId: auditUsage
+  parameters:
+  - name: by
+    in: query
+    required: false
+    description: What one row is.
+    schema:
+      type: string
+      enum: [day, provider, model, use, project]
+      default: day
+  - name: days
+    in: query
+    required: false
+    description: How many days back, today included (1 to 366).
+    schema:
+      type: integer
+      default: 30
+      minimum: 1
+      maximum: 366
+  - name: project
+    in: query
+    required: false
+    description: Only calls made while this project folder was the one acted on.
+    schema:
+      type: string
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/audit.yaml#/TokenGroups
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest

@@ -14,6 +14,7 @@ from sprite_workbench.web.errors import Invalid
 from workbench_audit import LEVELS, SOURCES
 
 from ....audit import AuditLog
+from ....audit.store import GROUPS
 from ....web.deps import get_audit
 
 router = APIRouter()
@@ -61,8 +62,22 @@ def token_counts(
     project: str | None = None,
     audit: AuditLog = Depends(get_audit),
 ) -> dict:
-    """Tokens the writer's model used: today's totals, and per day and model."""
+    """Tokens the models used: today's totals, and per day and model."""
     return audit.tokens(days=days, project=project or None)
+
+
+@router.get("/audit/usage.json")
+def token_use(
+    by: str = Query("day", description="day, provider, model, use or project"),
+    days: int = Query(30, ge=1, le=366, description="how many days back, today included"),
+    project: str | None = None,
+    audit: AuditLog = Depends(get_audit),
+) -> dict:
+    """The period's token use in total and one row per ``by`` group, with cache reads, searches
+    and the cost estimate."""
+    if by not in GROUPS:
+        raise Invalid("audit.by_unknown", "by must be one of {allowed}", allowed=", ".join(GROUPS))
+    return audit.tokens(days=days, project=project or None, by=by)
 
 
 @router.get("/audit/stream")

@@ -39,6 +39,7 @@ from workbench_agent import (
     MAX_CALLS,
     ChatLog,
     Fallback,
+    Recorder,
     Table,
     ToolRegistry,
     Turn,
@@ -53,6 +54,7 @@ from workbench_agent import (
 )
 from workbench_core.jsonstore import JsonFile
 
+from ...audit.sessions import new_id
 from ...model_prompts import Render, json_reply
 from ...projectdir import state_dir
 from ...services.progress import Job
@@ -102,14 +104,17 @@ class Chats:
             "board": board_id,
             "ask_first": kept.get("ask_first") is True,
             "model": model_of(kept.get("model")),
+            "session": kept.get("session") if isinstance(kept.get("session"), str) else None,
             "messages": kept["messages"],
         }
 
     def write(self, chat: dict) -> dict:
         kept = {"ask_first": chat["ask_first"], "messages": chat["messages"]}
-        if chat.get("model"):
-            kept["model"] = chat["model"]
+        for key in ("model", "session"):
+            if chat.get(key):
+                kept[key] = chat[key]
         answer = self.log.write(chat["board"], kept)
+        answer.pop("session", None)
         return {"board": chat["board"], "model": model_of(answer.pop("model", None)), **answer}
 
     def turn_lock(self, board_id: str) -> threading.Lock:
@@ -278,6 +283,11 @@ class Talk:
     reads: list[str]
 
 
+# The record of a chat's turn (docs/adr/0001), given the chat's session and the person's line;
+# None keeps no record.
+RecorderFor = Callable[[str, str], Recorder]
+
+
 class BoardChat:
     """A game's chats, and turns on them, over the open game's boards."""
 
@@ -296,17 +306,27 @@ class BoardChat:
         explaining: Callable[[], AbstractContextManager] = nullcontext,
         refuses: Callable[[Exception], bool] = lambda failed: False,
         speaker: Speaker | None = None,
+        recorder: RecorderFor | None = None,
     ) -> dict:
         """One turn. ``explaining`` turns the model's failures into the one error shape (the
         LlmService's), inside, so a failed turn is kept with the error the page is answered.
         ``refuses`` says whether an error the model raised means it will not be offered tools:
-        the model then writes its calls."""
+        the model then writes its calls. ``recorder`` keeps the turn in the chat's agent
+        session, one per chat until it is cleared."""
         lock = self.chats.turn_lock(talk.board)
         if not lock.acquire(blocking=False):
             raise Conflict("board.chat.busy", "this board's chat is still answering")
         try:
             return self._turn(
-                model, live, talk, job, prompts, explaining, refuses, speaker or Speaker()
+                model,
+                live,
+                talk,
+                job,
+                prompts,
+                explaining,
+                refuses,
+                speaker or Speaker(),
+                recorder,
             )
         finally:
             lock.release()
@@ -321,8 +341,10 @@ class BoardChat:
         explaining,
         refuses,
         speaker: Speaker,
+        recorder: RecorderFor | None = None,
     ) -> dict:
         chat = _settled(self.chats.read(talk.board))
+        chat["session"] = chat["session"] or new_id("chat")
         doc, _ = live.read(talk.board)
         listed = live.boards()
         name = next((b["name"] for b in listed["boards"] if b["id"] == talk.board), "")
@@ -339,6 +361,7 @@ class BoardChat:
             watch,
             skip=NOT_OFFERED,
             refusals=REFUSALS,
+            recorder=recorder(chat["session"], talk.text) if recorder else None,
         )
         chat["messages"].append(you(talk.text, reads=talk.reads))
         written = WrittenModel(model, written_words(prompts))
@@ -403,8 +426,10 @@ class BoardChat:
         return self.chats.write(chat)
 
     def clear(self, board_id: str) -> dict:
+        """The chat emptied; its next turn starts a new agent session."""
         chat = self.chats.read(board_id)
         chat["messages"] = []
+        chat["session"] = None
         return self.chats.write(chat)
 
 

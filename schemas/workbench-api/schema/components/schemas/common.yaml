@@ -270,6 +270,8 @@ ErrorCode:
     - agent.no_tool
     - agent.bad_args
     - agent.no_part
+    - agent.no_session
+    - agent.kind_unknown
     - agent.no_thing
     - agent.no_row
     - agent.not_group
@@ -640,6 +642,7 @@ ErrorCode:
     - frameset.none_open_here
     - file.unreadable
     - audit.level_unknown
+    - audit.by_unknown
     - audit.source_unknown
     - browse.pick_unknown
     - frameset.frame_outside
