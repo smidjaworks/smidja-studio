@@ -51,6 +51,9 @@ dependencies = [
     "sprite-workbench>=0.1.0",
     # The gallery's "contact sheet" export draws with it.
     "contact-sheet>=0.1.0",
+    # A palette's "from an image" and an edit's snap back to its colours read them with it,
+    # so the page and the command line choose the same colours.
+    "palette-extractor>=1.0.0",
     # The catalog (coverage of characters, backgrounds and assets) is a per-project
     # SQLite file: SQLModel entities, with Alembic migrations that run when it opens.
     "sqlmodel>=0.0.22",
@@ -132,6 +135,7 @@ workbench-prompts = { path = "../../libs/workbench-prompts", editable = true }
 workbench-sync = { path = "../../libs/workbench-sync", editable = true }
 sprite-workbench = { path = "../../libs/sprite-workbench", editable = true }
 contact-sheet = { path = "../../tools/contact-sheet", editable = true }
+palette-extractor = { path = "../../tools/palette-extractor", editable = true }
 # The export adapters; aseprite only through sprite-packer, repeated for uv as below.
 export-aseprite = { path = "../../libs/export-aseprite", editable = true }
 export-godot = { path = "../../libs/export-godot", editable = true }

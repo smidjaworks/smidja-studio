@@ -44,7 +44,7 @@ Libs marked stdlib-only in their README stay that way. No lib knows the app.
 - `libs/sprite-workbench` consumes frame-extractor, frame-picker,
   background-remover, sprite-packer and animation-builder as libraries, and
   records its saves as workbench-events.
-- `apps/asset-workbench` consumes prompt-forge, comfy-batch, contact-sheet,
+- `apps/asset-workbench` consumes prompt-forge, comfy-batch, contact-sheet, palette-extractor,
   sprite-workbench, workbench-core, workbench-events, workbench-agent,
   workbench-audit, workbench-export, workbench-flags, workbench-llm,
   workbench-prompts, workbench-sync, export-model, export-godot, export-unity,

@@ -194,6 +194,10 @@ print([c.hex for c in palette.colours if c.role in ("dominant", "accent")])
 swatch(palette).save("hero-swatch.png")
 ```
 
+asset-workbench reads colours through it too (a palette's "from an image", an edit's
+snap back to the original's colours), as `extract_palette(..., method="kmeans",
+order="importance")`, so the page and this command choose the same colours.
+
 `Colour` carries `role` and `importance`; `assign_roles` marks a list of
 colours on its own. `extract_palette` takes Pillow images or `(N, 3)` arrays of pixels already
 counted; `snap`, `to_levels` and `pack` convert colours at a depth on their

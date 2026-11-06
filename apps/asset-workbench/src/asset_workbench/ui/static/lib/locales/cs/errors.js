@@ -480,6 +480,7 @@ export default {
   "pack.not_a_colour": "není barva: „{value}“",
   "pack.not_whole": "{field} musí být celé číslo",
   "pack.nothing_to_preview": "nejsou žádné snímky k náhledu",
+  "palette.clear_picture": "obrázek je celý průhledný; není z čeho vzít barvy",
   "palette.no_slot": "tato pipeline nemá zdrojový obrázek s názvem „palette“, kam dát barvy",
   "palette.not_a_colour": "„{colour}“ není barva jako #b3262e",
   "palette.slot_off": "tato pipeline má slot pro obrázek palety; zapni paletu a pošli ji jako obrázek",
