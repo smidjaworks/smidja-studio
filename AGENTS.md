@@ -41,7 +41,7 @@ libs/
   export-json/            (stdlib only)
   workbench-sync/         documents only the server writes: operations and their
                           merge, a store per path, a change bus (stdlib only)
-docs/                     design/ (design system), spec/ (conventions), demos/
+docs/                     design/ (design system), spec/ (conventions), adr/ (decisions), demos/
 samples/                  fox-girl.mp4, the clip the documented runs use;
                           workflows/, real ComfyUI exports the tests load
 site/                     the public project page: static HTML + CSS, no build
