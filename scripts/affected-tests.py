@@ -10,11 +10,17 @@ root environment, so run it with any Python 3.11+.
     python scripts/affected-tests.py --run      # run it
     python scripts/affected-tests.py --all      # every project, whole (before main)
     python scripts/affected-tests.py --run --host   # on this machine, not in Docker
+    python scripts/affected-tests.py --run --full   # every browser test of the areas, too
 
 The tests run in a Linux container (docker/tests/Dockerfile) whenever Docker answers, so
 the host's antivirus never sees the servers, browsers and files they make; the working
 tree is streamed in (tracked and untracked files, not what .gitignore names), nothing is
 mounted. Only asset-workbench's `windows` tests (what holds only on Windows) then run here.
+
+asset-workbench's browser tests are nine tenths of its time. A change that leaves the page's
+files alone (ui/static/, the page build, tests/e2e/) runs its areas' regular tests and only the
+smoke set of browser tests (`smoke`, tests/e2e/core/test_smoke.py); `--full` runs the areas'
+browser tests as well, and `--all` runs everything, as before main.
 Without Docker, or with --host, everything runs here as before. Ruff and the docs check
 always run here.
 
@@ -45,9 +51,19 @@ SRC = f"{WB}/src/asset_workbench/"
 # pytest markers of the same name, see tests/conftest.py).
 AREAS = ("catalog", "core", "export", "frames", "gallery", "llm", "make", "refine", "ui")
 
-# Workers for asset-workbench: each browser test holds a Chrome page, so cap the
-# count rather than take every core: two keep the machine usable. AW_TEST_WORKERS=4 runs faster.
-WORKERS = os.environ.get("AW_TEST_WORKERS", "2")
+
+# Workers for asset-workbench: each browser test holds a Chrome page, so cap the count rather
+# than take every core. Two keep this machine usable; in Docker six, since the container's work
+# is not what the desktop waits on. AW_TEST_WORKERS sets both.
+def workers(docker):
+    return os.environ.get("AW_TEST_WORKERS") or ("6" if docker else "2")
+
+
+# What changes the page: its files, its build, and the browser tests themselves. Anything else
+# runs only the smoke set of browser tests, unless --full.
+PAGE = re.compile(
+    rf"^{WB}/(src/asset_workbench/ui/(static/|pagebuild\.py)|tests/e2e/)|^libs/[^/]+/.*/ui/static/"
+)
 
 # Paths under asset-workbench/src/asset_workbench/ -> the areas they can break.
 # First match wins, so a narrow rule goes above the folder it sits in. Which one area owns
@@ -367,13 +383,24 @@ def docs_check(paths):
     return [("site", [sys.executable, "build-docs.py", "--check"])]
 
 
-def command(project, wanted, docker=False):
+def page_changed(paths):
+    """Whether a path changes what the browser tests see; None (--all) counts as changed."""
+    return paths is None or any(PAGE.match(path) for path in paths)
+
+
+def command(project, wanted, docker=False, full=True):
     if (ROOT / project / "go.mod").is_file() and not (ROOT / project / "pyproject.toml").is_file():
         return ["sh", "test.sh"]  # a Go project: its contract generated, then go test
     cmd = ["uv", "run", "pytest", "-q"]
     if project == WB:
-        cmd += ["-n", WORKERS]
+        # worksteal: a worker that runs dry takes queued tests from the others, so a few long
+        # browser tests do not hold the run's tail.
+        cmd += ["-n", workers(docker), "--dist", "worksteal", "--durations=15"]
         marks = [" or ".join(sorted(wanted))] if wanted else []
+        if marks and not full:  # the areas' regular tests and the smoke set
+            marks = [f"(({marks[0]}) and not e2e) or smoke"]
+        elif not full:
+            marks = ["not e2e or smoke"]
         if docker:  # what holds only on Windows runs on the host afterwards
             marks.append("not windows")
         if marks:
@@ -387,6 +414,9 @@ def main():
     parser.add_argument("--all", action="store_true", help="every project, whole")
     parser.add_argument("--base", default="main", help="what to diff against (default main)")
     parser.add_argument("--host", action="store_true", help="run every test here, not in Docker")
+    parser.add_argument(
+        "--full", action="store_true", help="every browser test of the areas, not the smoke set"
+    )
     args = parser.parse_args()
 
     if args.all:
@@ -399,11 +429,18 @@ def main():
             if p.parts[0] in ("apps", "tools", "libs", "schemas")
         }
         notes = []
+        full = True
         style = ruff_commands(None)
         extra = docs_check(None)
     else:
         paths = changed_files(args.base)
         runs, notes = plan(paths)
+        # A whole asset-workbench run (its build or conftest changed) stays whole.
+        full = args.full or page_changed(paths) or runs.get(WB, set()) is None
+        if WB in runs and not full:
+            notes.append(
+                "browser tests: the smoke set only (no page file changed; --full runs the areas')"
+            )
         style = ruff_commands(paths)
         extra = boundary_check(paths, runs) + docs_check(paths)
 
@@ -426,7 +463,7 @@ def main():
     if not args.host and runs and not docker:
         print("\n[docker] no Docker engine answers: the tests run on this machine", flush=True)
     # (label, where it runs from, the command, whether it goes into the container)
-    steps = [(p, p, command(p, runs[p], docker), docker) for p in sorted(runs)]
+    steps = [(p, p, command(p, runs[p], docker, full), docker) for p in sorted(runs)]
     if docker and WB in runs:
         steps.append((f"{WB} windows", WB, ["uv", "run", "pytest", "-q", "-m", "windows"], False))
     steps += [(p, p, cmd, False) for p, cmd in extra]
@@ -442,7 +479,9 @@ def main():
         if boxed:
             if image is None:
                 image, tree = docker_image(), tree_tar()
-            code = subprocess.run(in_docker(image, project, cmd, WORKERS), input=tree).returncode
+            code = subprocess.run(
+                in_docker(image, project, cmd, workers(True)), input=tree
+            ).returncode
         else:
             code = subprocess.run(cmd, cwd=ROOT / project).returncode
         print(f"[{label}] {'ok' if code == 0 else 'FAILED'} in {time.time() - start:.0f}s")

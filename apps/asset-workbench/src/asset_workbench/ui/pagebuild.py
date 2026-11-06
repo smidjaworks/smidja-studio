@@ -52,7 +52,7 @@ FLAGS = (
     "--target=es2022",
     "--jsx=automatic",
     "--jsx-import-source=preact",
-    "--sourcemap=inline",
+    "--sourcemap=linked",
     "--sources-content=true",
     "--charset=utf8",
     "--log-level=warning",
@@ -213,9 +213,10 @@ def build(
                     done.returncode, done.args, done.stdout, done.stderr
                 )
         for name in names:
-            _replace(Path(scratch) / output_name(name), compiled / output_name(name))
-    wanted = {output_name(name) for name in names}
-    for old in compiled.rglob("*.js"):
+            for made in (output_name(name), output_name(name) + ".map"):
+                _replace(Path(scratch) / made, compiled / made)
+    wanted = {made for name in names for made in (output_name(name), output_name(name) + ".map")}
+    for old in [*compiled.rglob("*.js"), *compiled.rglob("*.js.map")]:
         if old.relative_to(compiled).as_posix() not in wanted:
             old.unlink(missing_ok=True)
     manifest = {"recipe": RECIPE, "sources": {name: digest(static / name) for name in names}}

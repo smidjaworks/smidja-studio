@@ -45,7 +45,8 @@ maths directly, then runs the tool end to end and checks what landed on disk.
 asset-workbench's suite is large, so it runs on two workers (`uv run pytest -n 2`) and every
 test carries the marker of its area (`-m frames`, `-m "make or refine"`, `-m "not e2e"`).
 `python scripts/affected-tests.py --run`, from the repo root, runs only the projects and areas
-that the diff against `main` can break. When a Docker engine answers, it runs them in a Linux
+that the diff against `main` can break (the browser tests only as the `smoke` set when no page
+file changed; `--full` for all of the areas'). When a Docker engine answers, it runs them in a Linux
 container (`docker/tests/Dockerfile`: Playwright's Chromium, uv, node with the page's esbuild
 and tsc, the host's root certificates) with the working tree streamed in, so the antivirus on a Windows machine never
 sees what a run makes; asset-workbench's `windows` tests, which hold only there, then run on

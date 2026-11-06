@@ -100,3 +100,30 @@ def test_the_server_serves_a_compiled_module_at_its_js_path(workbench):
     body, _ = get_bytes(workbench.base, "/vendor/jsx-runtime.module.js")
     assert b'from"preact"' in body
     assert raw_status(workbench.base, "/ui/no_such_module.js") == 404
+
+
+def test_a_compiled_module_links_its_source_map_instead_of_carrying_it(workbench):
+    """The map is a file of its own, fetched only while DevTools is open: inline, the maps were
+    three quarters of every page load's bytes."""
+    body, _ = get_bytes(workbench.base, "/ui/toggles.js")
+    assert body.rstrip().endswith(b"//# sourceMappingURL=toggles.js.map")
+    sourcemap, content_type = get_bytes(workbench.base, "/ui/toggles.js.map")
+    assert content_type == "application/json"
+    assert "toggles.tsx" in json.loads(sourcemap)["sources"][0]
+
+
+def test_a_page_file_the_browser_already_holds_is_answered_304(workbench):
+    """Every page file carries an ETag and no-cache: a reload asks again and is told 'unchanged'."""
+    import urllib.error
+    import urllib.request
+
+    with urllib.request.urlopen(workbench.base + "/app.js") as response:
+        tag = response.headers["ETag"]
+        assert response.headers["Cache-Control"] == "no-cache"
+    again = urllib.request.Request(workbench.base + "/app.js", headers={"If-None-Match": tag})
+    with pytest.raises(urllib.error.HTTPError) as answered:
+        urllib.request.urlopen(again)
+    assert answered.value.code == 304
+    stale = urllib.request.Request(workbench.base + "/app.js", headers={"If-None-Match": '"old"'})
+    with urllib.request.urlopen(stale) as response:
+        assert response.status == 200

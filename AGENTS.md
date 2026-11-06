@@ -158,7 +158,8 @@ site/                     the public project page: static HTML + CSS, no build
   the commands below; a task only calls them, so either way works (`CONTRIBUTING.md`, Task).
 - Test what a change touches, not everything: `python scripts/affected-tests.py --run`
   (stdlib only, from the repo root) maps the diff against `main` to the projects and
-  asset-workbench areas it can break. By hand, asset-workbench is
+  asset-workbench areas it can break. A change that leaves the page's files alone runs only the
+  `smoke` set of browser tests (`--full` runs its areas' too). By hand, asset-workbench is
   `uv run pytest -n 2 -m frames` (areas: `catalog core export frames gallery llm make refine ui`;
   `-m "make or refine"` combines; `-m "not e2e"` skips the browser). Run the whole
   suite (`--all`) once, before fast-forwarding `main`. See `apps/asset-workbench/tests/README.md`.
