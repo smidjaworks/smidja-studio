@@ -257,7 +257,7 @@ SETTINGS: tuple[Setting, ...] = (
         "llm_provider",
         providers.DEFAULT_PROVIDER,
         provider,
-        choices=lambda: providers.PROVIDERS,
+        choices=providers.PROVIDERS.ids,
         section="llm",
         label="LLM provider",
         hint="picking one fills the URL and a model",
@@ -289,6 +289,10 @@ SETTINGS: tuple[Setting, ...] = (
     # Left to the SDK it is ten minutes, which a wrong URL spends entirely with a spinner on.
     # Not in the settings form; edit settings.json to change it.
     Setting("llm_timeout", 120),
+    # What is known of each provider's models over its listing ({provider: {model: {label?,
+    # tools?}}}): written when a model refuses tools (services/model_service.py), so the board
+    # chat has it write its calls at once; edit settings.json to correct one or add a model.
+    Setting("llm_models", {}),
     # Which model's formatting rules prompts are written for. The page names them from the list
     # the prompts stage shares (TARGET_MODELS in ui/static/lib/target_models.js).
     Setting(

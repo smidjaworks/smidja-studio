@@ -192,6 +192,8 @@ LIB_DEPENDENTS = {
     "export-json": (set(), {"export"}),
     # The rail, the router and the palette are drawn from what is enabled; settings answer it.
     "workbench-flags": (set(), {"core", "ui"}),
+    # The LLM providers and their models: settings, the provider list, the board chat's model.
+    "workbench-llm": (set(), {"core", "llm", "ui"}),
     # The model prompts load through it; every writer and describe question reads them.
     "workbench-prompts": (set(), {"core", "make", "catalog", "gallery", "refine", "frames"}),
     # The board's store and the page's sync stream; the page's ops copy is checked against it.

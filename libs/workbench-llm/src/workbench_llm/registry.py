@@ -1,0 +1,139 @@
+"""The providers a host offers, and the models each has.
+
+``ProviderRegistry`` holds the providers in the order a host shows them. ``ModelRegistry`` asks a
+provider's source for its models (cached for a while), lays the provider's default model and what
+the host knows over the listing (``known``: ``{provider: {model: {label?, tools?}}}``, a settings
+file's, read fresh on every call), and remembers what a call showed (``remember``: a model that
+refused tools is ``tools: no`` from then on). It knows nothing of keys or clients: the host passes
+the base URL and the key to ask with.
+"""
+
+from __future__ import annotations
+
+import time
+from collections.abc import Callable, Iterable, Iterator, Mapping
+
+from .errors import BadRegistry, UnknownProvider
+from .model import ModelInfo, Provider, Tools, model_from
+from .sources import OpenAICompatibleModels, merge
+
+Known = Callable[[], Mapping[str, object] | None]
+
+
+class ProviderRegistry:
+    """The providers, by id, in the order given."""
+
+    def __init__(self, providers: Iterable[Provider], default: str | None = None) -> None:
+        self._by_id: dict[str, Provider] = {}
+        for provider in providers:
+            if not provider.id:
+                raise BadRegistry("a provider needs an id")
+            if provider.id in self._by_id:
+                raise BadRegistry(f"provider {provider.id!r} is listed twice")
+            self._by_id[provider.id] = provider
+        if not self._by_id:
+            raise BadRegistry("no providers")
+        self.default = default or next(iter(self._by_id))
+        if self.default not in self._by_id:
+            raise BadRegistry(f"the default {self.default!r} is not listed")
+
+    def __iter__(self) -> Iterator[Provider]:
+        return iter(self._by_id.values())
+
+    def __len__(self) -> int:
+        return len(self._by_id)
+
+    def __contains__(self, provider_id: object) -> bool:
+        return provider_id in self._by_id
+
+    def ids(self) -> list[str]:
+        return list(self._by_id)
+
+    def get(self, provider_id: str) -> Provider:
+        try:
+            return self._by_id[provider_id]
+        except KeyError:
+            raise UnknownProvider(provider_id) from None
+
+    def described(self) -> list[dict]:
+        """Every provider's words, in order: what a settings page draws."""
+        return [provider.described() for provider in self]
+
+
+class ModelRegistry:
+    """The models each provider offers, with what the host knows and what calls showed."""
+
+    def __init__(
+        self,
+        providers: ProviderRegistry,
+        *,
+        known: Known | None = None,
+        on_remember: Callable[[str, str, Tools], None] | None = None,
+        ttl: float = 600.0,
+        clock: Callable[[], float] = time.monotonic,
+    ) -> None:
+        self.providers = providers
+        self._known = known or (lambda: None)
+        self._on_remember = on_remember
+        self._ttl = ttl
+        self._clock = clock
+        self._listed: dict[tuple[str, str], tuple[float, list[ModelInfo]]] = {}
+        self._seen: dict[str, dict[str, ModelInfo]] = {}
+
+    def models(
+        self,
+        provider_id: str,
+        base_url: str | None = None,
+        key: str | None = None,
+        *,
+        refresh: bool = False,
+    ) -> list[ModelInfo]:
+        """The provider's models: its source's listing (cached ``ttl`` seconds per base URL), its
+        default model, then what calls showed and what the host knows. Raises ``ListingFailed``
+        when the source cannot answer (nothing is cached then)."""
+        provider = self.providers.get(provider_id)
+        url = provider.base_url if base_url is None else base_url
+        listed = self._listing(provider, url, key, refresh)
+        default = [ModelInfo(id=provider.default_model)] if provider.default_model else []
+        return list(merge(merge(listed, default).values(), self._over(provider_id)).values())
+
+    def get(self, provider_id: str, model_id: str) -> ModelInfo:
+        """One model as far as is known without asking: the cached listing, what calls showed and
+        what the host knows; a model none of them names is ``tools: unknown``."""
+        self.providers.get(provider_id)
+        under = [m for (pid, _), (_, ms) in self._listed.items() if pid == provider_id for m in ms]
+        found = merge(under, self._over(provider_id))
+        return found.get(model_id, ModelInfo(id=model_id))
+
+    def remember(self, provider_id: str, model_id: str, tools: Tools) -> None:
+        """What a call showed (a model that refused tools), kept from now on, and handed to the
+        host to keep for the next start."""
+        self.providers.get(provider_id)
+        self._seen.setdefault(provider_id, {})[model_id] = ModelInfo(id=model_id, tools=tools)
+        if self._on_remember:
+            self._on_remember(provider_id, model_id, tools)
+
+    def forget_listings(self) -> None:
+        self._listed.clear()
+
+    def _listing(
+        self, provider: Provider, url: str, key: str | None, refresh: bool
+    ) -> list[ModelInfo]:
+        cached = self._listed.get((provider.id, url))
+        if cached and not refresh and self._clock() - cached[0] < self._ttl:
+            return cached[1]
+        source = provider.models or OpenAICompatibleModels()
+        listed = source.models(provider, url, key)
+        self._listed[(provider.id, url)] = (self._clock(), listed)
+        return listed
+
+    def _over(self, provider_id: str) -> list[ModelInfo]:
+        """What calls showed, then what the host knows (the host wins: it may correct a call)."""
+        known = self._known() or {}
+        mine = known.get(provider_id) if isinstance(known, Mapping) else None
+        host = (
+            [model_from(mid, words) for mid, words in mine.items()]
+            if isinstance(mine, Mapping)
+            else []
+        )
+        return list(merge(self._seen.get(provider_id, {}).values(), host).values())

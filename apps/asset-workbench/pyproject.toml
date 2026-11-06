@@ -37,6 +37,8 @@ dependencies = [
     "workbench-agent>=1.0.0",
     # Which features the page shows: the registry, the switches in settings.json, what is enabled.
     "workbench-flags>=1.0.0",
+    # The LLM providers and the models each offers: a registry, model sources, what a model can do.
+    "workbench-llm>=1.0.0",
     # The model prompts: what the server sends the writer, kept as files (model_prompts/).
     "workbench-prompts>=1.0.0",
     # Documents the server alone writes (the boards): changes as operations, revs, the change bus.
@@ -121,6 +123,7 @@ workbench-agent = { path = "../../libs/workbench-agent", editable = true }
 workbench-audit = { path = "../../libs/workbench-audit", editable = true }
 workbench-export = { path = "../../libs/workbench-export", editable = true }
 workbench-flags = { path = "../../libs/workbench-flags", editable = true }
+workbench-llm = { path = "../../libs/workbench-llm", editable = true }
 workbench-prompts = { path = "../../libs/workbench-prompts", editable = true }
 workbench-sync = { path = "../../libs/workbench-sync", editable = true }
 sprite-workbench = { path = "../../libs/sprite-workbench", editable = true }

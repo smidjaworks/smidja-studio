@@ -325,6 +325,24 @@ BoardChatAskFirstBody:
     'on': {type: boolean, description: 'With it on, a turn proposes its changes instead of making them.'}
   required: ['on']
 
+BoardChatModel:
+  type: object
+  description: A model of a provider, as a chat names it.
+  properties:
+    provider: {type: string, examples: [deepseek]}
+    id: {type: string, examples: [deepseek-chat]}
+  required: [provider, id]
+
+BoardChatModelBody:
+  type: object
+  properties:
+    model:
+      description: The model the chat asks from now on; null for the settings' model.
+      oneOf:
+        - $ref: '#/BoardChatModel'
+        - type: 'null'
+  required: [model]
+
 BoardChatApplyBody:
   type: object
   properties:
@@ -341,10 +359,15 @@ BoardChat:
   properties:
     board: {type: string}
     ask_first: {type: boolean}
+    model:
+      description: The model this chat asks (chosen in its compose row), or null for the settings' model.
+      oneOf:
+        - $ref: '#/BoardChatModel'
+        - type: 'null'
     messages:
       type: array
       items: {$ref: '#/BoardChatMessage'}
-  required: [board, ask_first, messages]
+  required: [board, ask_first, model, messages]
 
 BoardChatMessage:
   type: object
@@ -366,7 +389,11 @@ BoardChatMessage:
     written:
       type: boolean
       description: >-
-        The model could not be offered tools, so it wrote its calls as JSON and they were made for it.
+        The model could not be offered tools (it refused them, or is known not to call them), so it
+        wrote its calls as JSON and they were made for it.
+    model:
+      $ref: '#/BoardChatModel'
+      description: The chat's chosen model that answered; absent when it was the settings' model.
     error:
       type: object
       description: The model failed part-way (the one error shape's code, message and params); what it did before is kept.

@@ -90,7 +90,10 @@ starts the board with a few notes and a palette.
 
 The chat works best with an LLM that can call tools (Qwen 3, Llama 3.1 or newer, GPT-4.1). One
 that cannot writes down the changes it wants and the workbench makes them for it, which is
-less sure; the turn says so. The chat is experimental: settings › features turns it off.
+less sure; the turn says so, and the workbench remembers that model so its next turn writes at
+once. The chip beside **send** picks which model this board's chat asks: the one in settings,
+or any model your providers list (each says whether it calls tools). Each board keeps its own.
+The chat is experimental: settings › features turns it off.
 
 ## Let an agent work on it
 

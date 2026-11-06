@@ -425,6 +425,9 @@ export const updates = {
   install: (): Promise<Answer<"installUpdate">> => postJson("/updates/install", {}),
 };
 
+// Every LLM provider's models (the board chat's model chip); `refresh` asks the providers again.
+export const llmModels = (refresh = false): Promise<Answer<"listLlmModels">> => getJson("/llm/models" + (refresh ? "?refresh=true" : ""));
+
 export const settings = {
   read: (): Promise<Answer<"getSettings">> => getJson("/settings.json"),
   update: (patch: BodyOf<"changeSettings">): Promise<Answer<"changeSettings">> => postJson("/settings", patch),
@@ -521,6 +524,7 @@ export const board = {
       postJson(chatPath(id), body, watching(progressId)),
     clear: (id: string): Promise<Answer<"clearBoardChat">> => sendJson("DELETE", chatPath(id)),
     askFirst: (id: string, on: boolean): Promise<Answer<"setBoardChatAskFirst">> => sendJson("PUT", chatPath(id) + "/ask-first", { on }),
+    model: (id: string, model: BodyOf<"setBoardChatModel">["model"]): Promise<Answer<"setBoardChatModel">> => sendJson("PUT", chatPath(id) + "/model", { model }),
     apply: (id: string, keep: string[]): Promise<Answer<"applyBoardChatProposal">> => postJson(chatPath(id) + "/apply", { keep }),
     discard: (id: string): Promise<Answer<"discardBoardChatProposal">> => sendJson("DELETE", chatPath(id) + "/proposal"),
   },

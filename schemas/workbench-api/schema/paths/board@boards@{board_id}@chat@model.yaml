@@ -1,0 +1,30 @@
+put:
+  tags:
+  - Board
+  summary: Choose the model a board's chat asks
+  description: >-
+    Kept with the chat: every later turn asks this model (of this provider, at the provider's own
+    base URL with its stored key), or the settings' model when it is null. A model known not to
+    call tools (settings.json's `llm_models`) writes its calls from the first turn.
+  operationId: setBoardChatModel
+  parameters:
+  - $ref: ../components/parameters/parameters.yaml#/BoardId
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/board.yaml#/BoardChatModelBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/board.yaml#/BoardChat
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/NoProject

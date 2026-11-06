@@ -1,0 +1,26 @@
+[project]
+name = "workbench-llm"
+version = "1.0.0"
+description = "LLM providers and the models each offers: a provider registry, model sources behind one interface, and a model registry that remembers what a model can do"
+license = "MIT"
+readme = "README.md"
+authors = [
+    { name = "ppincak", email = "peter.pincak@hotmail.com" }
+]
+requires-python = ">=3.11"
+# Standard library only: the host lists its providers, keeps their keys and builds its clients.
+dependencies = []
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3.0",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.uv]
+# This machine sits behind a TLS-inspecting proxy, so uv must trust the
+# system certificate store rather than its own bundled roots.
+native-tls = true
