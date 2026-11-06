@@ -1,0 +1,149 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://smidja.studio/schema/palette-extractor/1/palette.schema.json",
+  "title": "Palette",
+  "description": "A colour palette read out of one image or a folder of images by extract-palette. Colours are listed in the order settings.order names. Every colour is already snapped to the depth: rgb and hex are what an 8-bit image shows, levels and packed are what hardware at that depth stores.",
+  "type": "object",
+  "required": ["$schema", "version", "name", "source", "settings", "depth", "pixels", "distinct", "count", "colors", "images", "skipped", "swatch"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "const": "https://smidja.studio/schema/palette-extractor/1/palette.schema.json"
+    },
+    "version": {
+      "const": 1,
+      "description": "The shape of this file. A change that a reader would notice raises it and the schema's $id."
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The palette's name: the image's stem, or the folder's name."
+    },
+    "source": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The image or folder read, as an absolute path."
+    },
+    "settings": { "$ref": "#/$defs/settings" },
+    "depth": { "$ref": "#/$defs/depth" },
+    "pixels": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Pixels counted across every image: those at or above the alpha threshold."
+    },
+    "distinct": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Distinct colours among those pixels once snapped to the depth, before reducing to the palette."
+    },
+    "count": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 256,
+      "description": "How many colours the palette holds; the length of colors. At most settings.colors, fewer when the images have fewer."
+    },
+    "colors": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 256,
+      "items": { "$ref": "#/$defs/color" }
+    },
+    "images": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/image" }
+    },
+    "skipped": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Files that would not open as images, relative to the source folder."
+    },
+    "swatch": {
+      "type": ["string", "null"],
+      "description": "The swatch png's file name, beside this file; null when none was written."
+    }
+  },
+  "$defs": {
+    "settings": {
+      "type": "object",
+      "required": ["colors", "method", "depth", "alpha_threshold", "order", "sort", "recursive"],
+      "additionalProperties": false,
+      "properties": {
+        "colors": { "type": "integer", "minimum": 1, "maximum": 256, "description": "The most colours asked for." },
+        "method": { "enum": ["median-cut", "octree", "kmeans", "exact"] },
+        "depth": { "enum": [24, 16, 15, 12, 9, 8, 6], "description": "Total bits per colour." },
+        "alpha_threshold": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 255,
+          "description": "Pixels with less alpha than this are not counted; 0 counts every pixel."
+        },
+        "order": { "enum": ["count", "importance", "luminance", "hue"] },
+        "sort": { "enum": ["natural", "name", "mtime", "none"], "description": "The order images were read in." },
+        "recursive": { "type": "boolean" }
+      }
+    },
+    "depth": {
+      "type": "object",
+      "required": ["bits", "name", "channels"],
+      "additionalProperties": false,
+      "properties": {
+        "bits": { "enum": [24, 16, 15, 12, 9, 8, 6] },
+        "name": { "enum": ["rgb888", "rgb565", "rgb555", "rgb444", "rgb333", "rgb332", "rgb222"] },
+        "channels": {
+          "$ref": "#/$defs/triple",
+          "description": "Bits of red, green and blue."
+        }
+      }
+    },
+    "color": {
+      "type": "object",
+      "required": ["index", "hex", "rgb", "levels", "packed", "pixels", "share", "role", "importance"],
+      "additionalProperties": false,
+      "properties": {
+        "index": { "type": "integer", "minimum": 0, "maximum": 255, "description": "Its place in colors, from 0." },
+        "hex": { "type": "string", "pattern": "^#[0-9a-f]{6}$" },
+        "rgb": { "$ref": "#/$defs/triple", "description": "Red, green, blue, 0-255." },
+        "levels": {
+          "$ref": "#/$defs/triple",
+          "description": "Red, green, blue as levels of the depth (0-31, 0-63, 0-31 for rgb565); the same as rgb at 24 bits."
+        },
+        "packed": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 16777215,
+          "description": "The levels in one integer, red high and blue low (0xRRGGBB at 24 bits, RRRRRGGGGGGBBBBB at 16)."
+        },
+        "pixels": { "type": "integer", "minimum": 1, "description": "Counted pixels closest to this colour; a colour no pixel is closest to is dropped." },
+        "share": { "type": "number", "minimum": 0, "maximum": 1, "description": "pixels over the palette's pixels, to four places." },
+        "role": {
+          "enum": ["dominant", "secondary", "accent", "detail"],
+          "description": "dominant: the one to three largest colours, together about half the pixels. secondary: any other covering 5% or more. accent: smaller (0.1% or more), but saturated (CIELAB chroma 30+) and far (delta E 25+) from every larger colour, such as eyes or a gem. detail: the rest, shading steps, outlines and edge blends."
+        },
+        "importance": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "How much the colour matters, to four places: 0.6 x its share over the largest colour's share, plus 0.4 x how much it stands out (CIELAB chroma over 60 times distance from the larger colours over 50, each capped at 1)."
+        }
+      }
+    },
+    "image": {
+      "type": "object",
+      "required": ["file", "width", "height", "pixels"],
+      "additionalProperties": false,
+      "properties": {
+        "file": { "type": "string", "minLength": 1, "description": "Relative to the source folder; the file's own name for a single image." },
+        "width": { "type": "integer", "minimum": 1 },
+        "height": { "type": "integer", "minimum": 1 },
+        "pixels": { "type": "integer", "minimum": 0, "description": "Its pixels counted toward the palette." }
+      }
+    },
+    "triple": {
+      "type": "array",
+      "items": { "type": "integer", "minimum": 0, "maximum": 255 },
+      "minItems": 3,
+      "maxItems": 3
+    }
+  }
+}

@@ -1,6 +1,6 @@
 # Contributing
 
-The eight tools are separate projects that happen to live in one repository.
+The nine tools are separate projects that happen to live in one repository.
 Work happens inside a tool's folder, not at the root.
 
 ## Setup
@@ -122,7 +122,7 @@ with a comment saying why.
 
 ## How a tool is put together
 
-All eight have the same shape:
+All nine have the same shape:
 
 ```
 sprite-packer/
@@ -161,7 +161,7 @@ Copy the shape above. The details that are easy to miss:
   than its own bundled roots. Every project carries it with a comment saying so.
 - The tool's `.gitignore` lists its own output folder. The root `.gitignore`
   also catches `frames/`, `picked/`, `cutouts/`, `anims/`, `sheets/`,
-  `prompts/` and `renders/` at the repo root and at each project's top level
+  `prompts/`, `renders/` and `palettes/` at the repo root and at each project's top level
   (where the tools are run from), and `out/` anywhere; a code folder of the
   same name deeper down (`features/frames/`) stays tracked.
 - The chain tools stay standalone: no tool depends on a sibling. The two

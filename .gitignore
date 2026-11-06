@@ -35,6 +35,8 @@ wheels/
 /*/*/prompts/
 /renders/
 /*/*/renders/
+/palettes/
+/*/*/palettes/
 # out/ stays ignored everywhere: examples write examples/out/.
 out/
 
