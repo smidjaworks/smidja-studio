@@ -119,6 +119,13 @@ export played once through as one; exporting its parts to the game folder, chain
 
 ## 3 · Owed checks
 
+- Agents on PydanticAI (docs/adr/0001): phases 0-2 are on main (the chat's turn runs on
+  PydanticAI, OpenAI-compatible providers only). Left: 3 Anthropic and Gemini on their own APIs,
+  4 the other model calls (prompts, tags, looks, story, build) through PydanticAI with a `use`
+  each, 5 recording sessions and usage, 6 the design canvas (settings › agent sessions, settings
+  › usage, web search in the drawer), 7 those pages, 8 web search, 9 recipes planning. Live runs
+  owed: Ollama and LM Studio (DeepSeek was run), Gemini taking our schemas, and pictures to a
+  model that sees them (`Table.pictures` is off in the chat until a model says it sees).
 - Real ComfyUI/LLM runs never made: Qwen-Image-Layered split for levels, Qwen palette obedience,
   MiniMax Music 3 pipeline, prompt chat-edit, describe-from-image, change view (assets and catalog).
 - Turnaround caveat for 4A: Qwen-Image-Edit invents the unseen side; turns of 20–30° hold far

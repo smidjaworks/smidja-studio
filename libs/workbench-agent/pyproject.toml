@@ -1,6 +1,6 @@
 [project]
 name = "workbench-agent"
-version = "1.1.0"
+version = "2.0.0"
 description = "Tools a workbench offers a model: a registry that checks each call, the turn of a model and its tools, and the chat kept of it"
 license = "MIT"
 readme = "README.md"
@@ -8,10 +8,13 @@ authors = [
     { name = "ppincak", email = "peter.pincak@hotmail.com" }
 ]
 requires-python = ">=3.11"
-# jsonschema checks a call's arguments against the tool's schema; nothing else. The host brings
-# the tools, the model, the words a model is told and where a chat is kept.
+# jsonschema checks a call's arguments against the tool's schema. PydanticAI runs a turn's loop
+# and speaks each provider's format (docs/adr/0001); slim, with no provider's extra: the host
+# builds the model and brings its client. The host also brings the tools, the words a model is
+# told and where a chat is kept. Pinned exactly: its API moves fast.
 dependencies = [
     "jsonschema>=4.23.0",
+    "pydantic-ai-slim==2.66.0",
 ]
 
 [dependency-groups]

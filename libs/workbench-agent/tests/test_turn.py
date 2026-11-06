@@ -1,12 +1,18 @@
 """A turn: the model and the tools in turn, a refused call told to the model, the limit, a stop,
-what a watcher hears, and a model that fails part-way."""
+what a watcher hears, a picture, the record handed to a recorder, and a model that fails
+part-way."""
 
 from __future__ import annotations
 
-import pytest
-from fakes import WORDS, Call, Full, Model, Reply, registry
+import asyncio
+import base64
 
-from workbench_agent import Caller, Table, Turn, Watcher, offered, run_turn
+import pytest
+from fakes import DESCRIBED, WORDS, Call, Full, Model, Reply, add, registry, told
+from pydantic_ai.messages import ModelRequest, ModelResponse, TextPart
+
+from workbench_agent import Answer, Caller, Table, ToolRegistry, Turn, Watcher, offered, run_turn
+from workbench_agent.turn import split
 
 
 def table(lines: list[str], **more) -> Table:
@@ -20,8 +26,7 @@ def start() -> list[dict]:
 def test_the_model_calls_a_tool_and_then_says_what_it_did():
     lines: list[str] = []
     model = Model(Reply("", [Call("c1", "add", {"text": "moths"})]), Reply("I added moths."))
-    messages = start()
-    turn = run_turn(model, table(lines), messages)
+    turn = run_turn(model, table(lines), start())
     assert lines == ["moths"]
     assert turn.text == "I added moths."
     assert turn.calls == [
@@ -33,16 +38,13 @@ def test_the_model_calls_a_tool_and_then_says_what_it_did():
             "result": {"at": 0},
         }
     ]
-    asked, told = messages[1], messages[2]
-    assert asked["tool_calls"][0]["function"] == {"name": "add", "arguments": "{}"}
-    assert told == {"role": "tool", "tool_call_id": "c1", "content": '{"at": 0}'}
+    assert told(model, "c1") == '{"at": 0}'
 
 
 def test_a_tool_that_answers_text_is_read_as_that_text():
     model = Model(Reply("", [Call("c1", "read")]))
-    messages = start()
-    run_turn(model, table(["a", "b"]), messages)
-    assert messages[2]["content"] == "a\nb"
+    run_turn(model, table(["a", "b"]), start())
+    assert told(model, "c1") == "a\nb"
 
 
 def test_the_words_of_every_reply_are_kept():
@@ -53,8 +55,24 @@ def test_the_words_of_every_reply_are_kept():
 def test_the_model_is_offered_what_its_caller_reaches_but_what_is_skipped():
     model = Model()
     run_turn(model, table([], skip=frozenset({"read"})), start())
-    assert [tool["function"]["name"] for tool in model.menus[0]] == ["add"]
+    assert model.menus[0] == ["add"]
     assert offered(registry(), Caller("test")) == []
+
+
+def test_the_system_words_are_instructions_and_the_chat_so_far_the_history():
+    messages = [
+        {"role": "system", "content": "you keep a list"},
+        {"role": "user", "content": "hello"},
+        {"role": "assistant", "content": "hi"},
+        {"role": "user", "content": "add moths"},
+    ]
+    instructions, past, line = split(messages)
+    assert instructions == "you keep a list" and line == "add moths"
+    assert isinstance(past[0], ModelRequest) and past[0].parts[0].content == "hello"
+    assert isinstance(past[1], ModelResponse) and past[1].parts == [TextPart("hi")]
+    model = Model()
+    run_turn(model, table([]), messages)
+    assert model.sent[0][-1].instructions == "you keep a list"
 
 
 def test_a_call_the_registry_refuses_goes_back_to_the_model_which_tries_again():
@@ -63,22 +81,20 @@ def test_a_call_the_registry_refuses_goes_back_to_the_model_which_tries_again():
         Reply("", [Call("c1", "add", {})]),
         Reply("", [Call("c2", "add", {"text": "moths"})]),
     )
-    messages = start()
-    turn = run_turn(model, table(lines), messages)
+    turn = run_turn(model, table(lines), start())
     assert [row["status"] for row in turn.calls] == ["refused", "done"]
     assert turn.calls[0]["error"]["code"] == "agent.bad_args"
-    assert messages[2]["content"].startswith("refused: add: ")
-    assert messages[2]["content"].endswith("(agent.bad_args)")
+    assert told(model, "c1").startswith("refused: add: ")
+    assert told(model, "c1").endswith("(agent.bad_args)")
     assert lines == ["moths"]
 
 
 def test_a_hosts_own_refusal_is_told_to_the_model_when_the_host_names_it():
     lines = ["a", "b", "c"]
     model = Model(Reply("", [Call("c1", "add", {"text": "d"})]))
-    messages = start()
-    turn = run_turn(model, table(lines, refusals=(Full,)), messages)
+    turn = run_turn(model, table(lines, refusals=(Full,)), start())
     assert turn.calls[0]["error"] == {"code": "list.full", "message": "the list is full"}
-    assert messages[2]["content"] == "refused: the list is full (list.full)"
+    assert told(model, "c1") == "refused: the list is full (list.full)"
 
 
 def test_an_exception_the_host_did_not_name_ends_the_turn_with_what_it_did():
@@ -89,24 +105,29 @@ def test_an_exception_the_host_did_not_name_ends_the_turn_with_what_it_did():
     assert [row["id"] for row in turn.calls] == ["c1"]
 
 
-def test_arguments_that_were_not_json_are_refused_without_running():
+def test_arguments_that_were_not_json_are_a_refused_row_and_the_model_is_told():
     lines: list[str] = []
-    model = Model(Reply("", [Call("c1", "add", None, error="not JSON: {", raw="{")]))
-    messages = start()
-    turn = run_turn(model, table(lines), messages)
+    model = Model(Reply("", [Call("c1", "add", None, raw='{"text": ')]), Reply("sorry"))
+    turn = run_turn(model, table(lines), start())
     assert lines == []
-    assert turn.calls[0]["error"] == {"code": "agent.bad_args", "message": "not JSON: {"}
-    assert turn.calls[0]["args"] == {}
-    assert messages[2]["content"] == "refused: not JSON: {"
+    row = turn.calls[0]
+    assert row["status"] == "refused" and row["args"] == {}
+    assert row["error"]["code"] == "agent.bad_args" and "JSON" in row["error"]["message"]
+    assert "JSON" in told(model, "c1")
+
+
+def test_a_tool_that_is_not_offered_is_a_refused_row():
+    model = Model(Reply("", [Call("c1", "read")]), Reply("ok"))
+    turn = run_turn(model, table([], skip=frozenset({"read"})), start())
+    assert turn.calls[0]["tool"] == "read"
+    assert turn.calls[0]["error"]["code"] == "agent.no_tool"
 
 
 def test_a_turn_makes_no_more_calls_than_its_limit():
     calls = [Call(f"c{n}", "read") for n in range(4)]
     model = Model(Reply("", calls), Reply("never asked"))
-    messages = start()
-    turn = run_turn(model, table([], max_calls=3), messages)
+    turn = run_turn(model, table([], max_calls=3), start())
     assert len(turn.calls) == 3 and turn.limited is True
-    assert messages[-1]["content"] == "limited to 3"
     assert len(model.sent) == 1
 
 
@@ -135,11 +156,15 @@ def test_a_stop_ends_the_turn_and_the_calls_left_are_told_so():
         Reply("", [Call("c1", "add", {"text": "a"}), Call("c2", "add", {"text": "b"})]),
         Reply("never asked"),
     )
-    messages = start()
-    turn = run_turn(model, table(lines, watcher=Stops(after=1)), messages)
+    turn = run_turn(model, table(lines, watcher=Stops(after=1)), start())
     assert lines == ["a"] and turn.stopped is True
-    assert messages[-1] == {"role": "tool", "tool_call_id": "c2", "content": "stopped"}
     assert len(model.sent) == 1
+
+
+def test_a_stop_before_the_first_request_asks_the_model_nothing():
+    model = Model(Reply("never asked"))
+    turn = run_turn(model, table([], watcher=Stops(after=0)), start())
+    assert turn.stopped is True and model.sent == []
 
 
 def test_a_watcher_hears_each_call_before_and_after_it_is_made():
@@ -156,10 +181,10 @@ def test_a_watcher_hears_each_call_before_and_after_it_is_made():
 
 def test_a_model_that_fails_part_way_leaves_what_it_did_in_the_turn():
     class Fails(Model):
-        def complete_tools(self, messages, tools):
+        def _answer(self, messages, info):
             if self.sent:
                 raise RuntimeError("the model went away")
-            return super().complete_tools(messages, tools)
+            return super()._answer(messages, info)
 
     lines: list[str] = []
     turn = Turn()
@@ -167,3 +192,64 @@ def test_a_model_that_fails_part_way_leaves_what_it_did_in_the_turn():
     with pytest.raises(RuntimeError):
         run_turn(model, table(lines), start(), turn)
     assert turn.text == "Adding." and [row["id"] for row in turn.calls] == ["c1"]
+
+
+PNG = base64.b64encode(b"\x89PNG fake").decode()
+
+
+def looking() -> ToolRegistry:
+    """The list's tools, ``read`` answering with a picture too."""
+    tools = ToolRegistry(DESCRIBED)
+    tools.register("add", add, needs=("list",))
+    picture = {"data": PNG, "mime": "image/png"}
+    tools.register(
+        "read", lambda args, caller: Answer({"seen": 1}, "a picture", picture), needs=("list",)
+    )
+    return tools
+
+
+def test_a_picture_reaches_a_model_that_sees_them_and_only_the_words_one_that_does_not():
+    for pictures, carried in ((True, True), (False, False)):
+        model = Model(Reply("", [Call("c1", "read")]))
+        run_turn(
+            model, Table(looking(), Caller("t", {"list": []}), WORDS, pictures=pictures), start()
+        )
+        last = model.sent[-1][-1]
+        has_picture = any(
+            getattr(item, "media_type", None) == "image/png"
+            for part in last.parts
+            for item in (part.content if isinstance(part.content, list) else [])
+        )
+        assert has_picture is carried
+        assert told(model, "c1") == "a picture"
+
+
+class Kept:
+    def __init__(self) -> None:
+        self.records = []
+
+    def turn(self, record) -> None:
+        self.records.append(record)
+
+
+def test_a_recorder_is_handed_the_turn_however_it_ends():
+    kept = Kept()
+    model = Model(Reply("", [Call("c1", "add", {"text": "a"})]), Reply("done"))
+    run_turn(model, table([], recorder=kept), start())
+    record = kept.records[0]
+    assert record.ended == "done" and record.calls[0]["id"] == "c1"
+    assert record.usage.requests == 2 and record.usage.tokens_in > 0
+    assert record.model
+    assert record.messages and record.text == "done"
+
+    failing = Model(Reply("", [Call("c1", "add", {"text": "x"})]))
+    with pytest.raises(Full):
+        run_turn(failing, table(["a", "b", "c"], recorder=kept), start())
+    assert kept.records[1].ended == "failed"
+
+
+def test_a_turn_runs_from_code_that_already_has_a_loop():
+    async def inside():
+        return run_turn(Model(Reply("hi")), table([]), start())
+
+    assert asyncio.run(inside()).text == "hi"

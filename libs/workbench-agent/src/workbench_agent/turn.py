@@ -1,44 +1,40 @@
 """A turn: the model and the tools in turn, until the model answers with no call, ``max_calls``
 calls were made, or the host stops it.
 
-The model is the host's (anything with ``complete_tools(messages, tools)``, OpenAI's shapes), and
-so are the words a model is told when a call was not made (:class:`Words`). Each call is a row
-``{id, tool, args, status, result | error}``; a :class:`Watcher` hears them as they are made. A
-refused call goes back to the model as what was said, and it may try again; it counts toward the
-limit.
+PydanticAI runs the loop and speaks each provider's format (docs/adr/0001): the model is any
+PydanticAI ``Model`` the host built (an OpenAI-compatible, Anthropic or Gemini one, a
+:class:`~workbench_agent.written.WrittenModel`, a test's ``FunctionModel``). What is ours stays
+here: each offered tool is one wrapper (:mod:`.bridge`) that calls the registry, makes the call's
+row ``{id, tool, args, status, result | error}``, checks *stop* and the limit, and tells the model
+a refusal in the host's words (:class:`Words`). A :class:`Watcher` hears the rows as they are
+made; a :class:`~workbench_agent.record.Recorder` is handed the whole turn when it ends.
 """
 
 from __future__ import annotations
 
+import asyncio
+import contextvars
 import json
-from collections.abc import Callable, Iterable
+import time
+from collections.abc import Callable, Coroutine, Iterable
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
-from typing import Any, Protocol
+from typing import Any
 
-from .errors import Refused
+from pydantic_ai import Agent, UsageLimits
+from pydantic_ai.messages import (
+    ModelMessage,
+    ModelRequest,
+    ModelResponse,
+    TextPart,
+    UserPromptPart,
+)
+from pydantic_ai.models import Model
+
+from .record import Recorder, TurnRecord, Usage
 from .tools import Answer, Caller, ToolRegistry
 
 MAX_CALLS = 12
-
-
-class Call(Protocol):
-    """One call a model asked for. ``args`` is None when its arguments were not JSON (``error``
-    says why); ``raw`` is the arguments as the model wrote them."""
-
-    id: str
-    name: str
-    args: dict | None
-    error: str | None
-    raw: str | None
-
-
-class Reply(Protocol):
-    text: str
-    calls: list[Any]
-
-
-class Model(Protocol):
-    def complete_tools(self, messages: list[dict], tools: list[dict]) -> Reply: ...
 
 
 @dataclass(frozen=True)
@@ -65,19 +61,24 @@ class Watcher:
 
 @dataclass
 class Turn:
-    """What a turn did: the model's words, a row per call, and why it ended early, if it did."""
+    """What a turn did: the model's words, a row per call, why it ended early if it did, what it
+    used, and the run's messages (PydanticAI's, for a recorder)."""
 
     text: str = ""
     calls: list[dict] = field(default_factory=list)
     stopped: bool = False
     limited: bool = False
+    usage: Usage = field(default_factory=Usage)
+    messages: list[ModelMessage] = field(default_factory=list)
 
 
 @dataclass(frozen=True)
 class Table:
     """What a turn is run with: the tools, who calls them and the host's side of it. ``skip``
     names tools the model is not offered; ``refusals`` are the handlers' own refusals (exceptions
-    with a ``code`` and a ``message``), told to the model like the registry's."""
+    with a ``code`` and a ``message``), told to the model like the registry's. With ``pictures``
+    a tool's image goes to the model as an image (a model that sees them); without, the model
+    reads the tool's words only. ``recorder`` is handed the turn once it ends, however it ends."""
 
     tools: ToolRegistry
     caller: Caller
@@ -86,91 +87,123 @@ class Table:
     max_calls: int = MAX_CALLS
     skip: frozenset[str] = frozenset()
     refusals: tuple[type[Exception], ...] = ()
+    pictures: bool = False
+    recorder: Recorder | None = None
 
 
 def offered(tools: ToolRegistry, caller: Caller, skip: Iterable[str] = ()) -> list[dict]:
-    """The tools ``caller`` can reach, in OpenAI's shape."""
+    """The tools ``caller`` can reach, as they are described, but those skipped."""
     left_out = set(skip)
-    return [
-        {
-            "type": "function",
-            "function": {
-                "name": tool["name"],
-                "description": tool["description"],
-                "parameters": tool["inputSchema"],
-            },
-        }
-        for tool in tools.tools(caller)
-        if tool["name"] not in left_out
-    ]
+    return [tool for tool in tools.tools(caller) if tool["name"] not in left_out]
 
 
 def run_turn(model: Model, table: Table, messages: list[dict], turn: Turn | None = None) -> Turn:
-    """The model and the tools in turn. Rows are added to ``turn`` as they are made, so a turn
-    the model fails part-way still says what it did; ``messages`` grows with what was said."""
+    """The model and the tools in turn. ``messages`` are the system's words, the chat so far and
+    this turn's line (``{role, content}``, the last a ``user``'s). Rows are added to ``turn`` as
+    they are made, so a turn the model fails part-way still says what it did."""
     turn = turn if turn is not None else Turn()
-    said: list[str] = []
-    menu = offered(table.tools, table.caller, table.skip)
-    while not turn.stopped and not turn.limited:
-        if table.watcher.should_stop():
-            turn.stopped = True
-            break
-        reply = model.complete_tools(messages, menu)
-        if reply.text.strip():
-            said.append(reply.text.strip())
-        if not reply.calls:
-            break
-        messages.append(_asked(reply))
-        for call in reply.calls:
-            told = _step(turn, table, call)
-            messages.append({"role": "tool", "tool_call_id": call.id, "content": told})
-        turn.text = "\n\n".join(said)
-    turn.text = "\n\n".join(said)
-    return turn
-
-
-def _asked(reply: Reply) -> dict:
-    """The model's reply as the next request carries it back."""
-    calls = [
-        {"id": c.id, "type": "function", "function": {"name": c.name, "arguments": c.raw or "{}"}}
-        for c in reply.calls
-    ]
-    return {"role": "assistant", "content": reply.text or None, "tool_calls": calls}
-
-
-def _step(turn: Turn, table: Table, call: Call) -> str:
-    """One call made (or not: stopped, past the limit), its row added; what the model is told."""
-    if turn.stopped or table.watcher.should_stop():
-        turn.stopped = True
-        return table.words.stopped()
-    if len(turn.calls) >= table.max_calls:
-        turn.limited = True
-        return table.words.limited(table.max_calls)
-    asked = {"id": call.id, "tool": call.name, "args": call.args or {}, "status": "done"}
-    table.watcher.calling(turn.calls, asked)
-    row, told = _run(table, call, asked)
-    turn.calls.append(row)
-    table.watcher.called(turn.calls)
-    return told
-
-
-def _run(table: Table, call: Call, asked: dict) -> tuple[dict, str]:
-    """The call's row, and what the model is told of it."""
-    if call.args is None:
-        return _refused(table, asked, "agent.bad_args", call.error or "", coded=False)
+    started = time.monotonic()
+    ended = "failed"
     try:
-        answer = table.tools.call(call.name, call.args, table.caller)
-    except (Refused, *table.refusals) as refused:
-        code = getattr(refused, "code", "agent.refused")
-        return _refused(table, asked, code, getattr(refused, "message", str(refused)))
-    return {**asked, "result": answer.result}, told_of(answer)
+        _blocking(_drive(model, table, messages, turn))
+        ended = _ending(turn)
+        return turn
+    finally:
+        if table.recorder is not None:
+            table.recorder.turn(_record(model, turn, ended, started))
 
 
-def _refused(table: Table, asked: dict, code: str, message: str, coded: bool = True) -> tuple:
-    row = {**asked, "status": "refused", "error": {"code": code, "message": message}}
-    return row, table.words.refused(f"{message} ({code})" if coded else message)
+async def _drive(model: Model, table: Table, messages: list[dict], turn: Turn) -> None:
+    from .bridge import Bridge  # the bridge needs Turn, defined above
+
+    instructions, past, line = split(messages)
+    bridge = Bridge(table, turn)
+    agent = Agent(
+        model,
+        instructions=instructions or None,
+        toolsets=[bridge.toolset()],
+        retries=table.max_calls,
+    )
+    said: list[str] = []
+    limits = UsageLimits(request_limit=2 * table.max_calls + 4)
+    async with agent.iter(line, message_history=past, usage_limits=limits) as run:
+        try:
+            async for node in run:
+                if Agent.is_call_tools_node(node):
+                    said.extend(_words(node.model_response))
+                    turn.text = "\n\n".join(said)
+                    await bridge.run_calls(node, run.ctx)
+                elif Agent.is_model_request_node(node) and _ends(table, turn):
+                    break
+        finally:
+            turn.text = "\n\n".join(said)
+            turn.usage = Usage.of(run.usage)
+            turn.messages = run.new_messages()
+
+
+def _ends(table: Table, turn: Turn) -> bool:
+    """Whether the turn ends before the model is asked again."""
+    if not turn.stopped and table.watcher.should_stop():
+        turn.stopped = True
+    return turn.stopped or turn.limited
+
+
+def split(messages: list[dict]) -> tuple[str, list[ModelMessage], str]:
+    """Our messages as PydanticAI takes them: the system's words as instructions, the chat so far
+    as the history, the last line as the prompt."""
+    system = [m["content"] for m in messages if m["role"] == "system"]
+    rest = [m for m in messages if m["role"] != "system"]
+    if not rest or rest[-1]["role"] != "user":
+        raise ValueError("a turn's messages end with the person's line")
+    past: list[ModelMessage] = []
+    for message in rest[:-1]:
+        content = message.get("content") or ""
+        if message["role"] == "assistant":
+            past.append(ModelResponse(parts=[TextPart(content)]))
+        else:
+            past.append(ModelRequest(parts=[UserPromptPart(content)]))
+    return "\n\n".join(system), past, rest[-1]["content"]
+
+
+def _words(response: ModelResponse) -> list[str]:
+    text = "".join(part.content for part in response.parts if isinstance(part, TextPart))
+    return [text.strip()] if text.strip() else []
+
+
+def _ending(turn: Turn) -> str:
+    if turn.stopped:
+        return "stopped"
+    return "limited" if turn.limited else "done"
+
+
+def _record(model: Model, turn: Turn, ended: str, started: float) -> TurnRecord:
+    return TurnRecord(
+        model=getattr(model, "model_name", ""),
+        provider=getattr(model, "system", ""),
+        calls=list(turn.calls),
+        usage=turn.usage,
+        ms=int((time.monotonic() - started) * 1000),
+        ended=ended,
+        text=turn.text,
+        messages=list(turn.messages),
+    )
 
 
 def told_of(answer: Answer) -> str:
     """A tool's answer as the model reads it."""
     return answer.text if answer.text is not None else json.dumps(answer.result)
+
+
+_POOL = ThreadPoolExecutor(max_workers=4, thread_name_prefix="workbench-agent")
+
+
+def _blocking(work: Coroutine[Any, Any, None]) -> None:
+    """Runs a turn's loop to its end from sync code: in this thread when no loop runs here (a
+    route in the server's thread pool), else in a thread of its own, the context carried over."""
+    try:
+        asyncio.get_running_loop()
+    except RuntimeError:
+        asyncio.run(work)
+        return
+    context = contextvars.copy_context()
+    _POOL.submit(context.run, asyncio.run, work).result()

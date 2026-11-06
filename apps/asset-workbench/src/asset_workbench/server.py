@@ -55,6 +55,7 @@ def studio_server(
     gallery_path: Path | None = None,
     settings_path: Path | None = None,
     llm_factory=None,
+    llm_builder=None,
     comfy_factory=None,
     key_store: KeyStore | None = None,
     editor_service: EditorService | None = None,
@@ -63,7 +64,8 @@ def studio_server(
 
     A ``studio`` given here is opened directly, bypassing the persisted list;
     omit it to start with nothing open. ``llm_factory`` / ``comfy_factory`` let
-    a caller (the tests) inject fake clients in place of the real ones, and
+    a caller (the tests) inject fake clients in place of the real ones (``llm_builder``
+    the chat's model), and
     ``key_store`` an in-memory stand-in for the OS keyring, and ``editor_service`` one that
     finds and starts fake editors.
     """
@@ -112,7 +114,7 @@ def studio_server(
         settings_service=settings_service,
         thumb_cache=ThumbCache(),
         progress_board=ProgressBoard(),
-        llm_service=LlmService(settings_service, llm_factory),
+        llm_service=LlmService(settings_service, llm_factory, llm_builder),
         comfy_service=ComfyService(settings_service, comfy_factory),
         home=home,
         catalog_db=catalog_db,

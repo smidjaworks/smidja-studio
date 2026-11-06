@@ -1,13 +1,15 @@
 """Written calls: a model that cannot be offered tools writes the calls it wants, as JSON.
 
-:class:`Written` is a turn's model (``complete_tools``) over a plain ``complete(messages) ->
-str``. The tools and how to answer are added to the system message in the host's words
-(:class:`WrittenWords`), the turn's own messages (the calls asked for, the tools' answers) are
-said again as text, and the reply ``{"say": "...", "calls": [{"tool": "...", "args": {...}}]}``
-is read back as calls. A reply with no such object is the model's words alone, and the turn ends.
+:class:`WrittenModel` is a PydanticAI model over another one. It sends the request with no tools:
+the tools and how to answer are added to the instructions in the host's words
+(:class:`WrittenWords`), and the turn's own messages (the calls asked for, the tools' answers) are
+said again as text. The reply ``{"say": "...", "calls": [{"tool": "...", "args": {...}}]}`` is
+read back as calls, which the loop then makes as it makes any. A reply with no such object is the
+model's words alone, and the turn ends.
 
-:class:`Fallback` asks one model and, once it refuses (the host names the exceptions), another for
+:class:`Fallback` asks one model and, once it refuses (the host's test of the error), another for
 the rest of the turn: a model offered tools first, then the same one writing its calls.
+PydanticAI's own ``FallbackModel`` decides again on every request, so it is not used here.
 """
 
 from __future__ import annotations
@@ -15,18 +17,25 @@ from __future__ import annotations
 import json
 import re
 from collections.abc import Callable
-from dataclasses import dataclass, field
-from typing import Any, Protocol
+from dataclasses import dataclass, replace
+from typing import Any
 
-from .turn import Model, Reply
+from pydantic_ai import InstructionPart
+from pydantic_ai.messages import (
+    ModelMessage,
+    ModelRequest,
+    ModelResponse,
+    RetryPromptPart,
+    TextPart,
+    ToolCallPart,
+    ToolReturnPart,
+    UserPromptPart,
+)
+from pydantic_ai.models import Model, ModelRequestParameters
+from pydantic_ai.models.wrapper import WrapperModel
+from pydantic_ai.settings import ModelSettings
 
 _FENCE = re.compile(r"^```(?:json)?\s*|\s*```$", re.IGNORECASE)
-
-
-class Plain(Protocol):
-    """A model that only answers in text."""
-
-    def complete(self, messages: list[dict]) -> str: ...
 
 
 @dataclass(frozen=True)
@@ -39,33 +48,15 @@ class WrittenWords:
     answered: Callable[[str, str], str]
 
 
-@dataclass(frozen=True)
-class WrittenCall:
-    """One call read from a reply. ``args`` is None when what was written is not a call (``error``
-    says why); ``raw`` is the arguments as written."""
-
-    id: str
-    name: str
-    args: dict | None
-    error: str = ""
-    raw: str = "{}"
-
-
-@dataclass(frozen=True)
-class WrittenReply:
-    text: str
-    calls: list[WrittenCall] = field(default_factory=list)
-
-
 def listed(tools: list[dict]) -> str:
-    """The offered tools (OpenAI's shape) as a model reads them: one JSON object a line."""
+    """The offered tools (``name``, ``description``, ``parameters``) as a model reads them: one
+    JSON object a line."""
     lines = []
     for tool in tools:
-        described = tool["function"]
         shown = {
-            "tool": described["name"],
-            "description": described["description"],
-            "args": described["parameters"],
+            "tool": tool["name"],
+            "description": tool["description"],
+            "args": tool["parameters"],
         }
         lines.append(json.dumps(shown, ensure_ascii=False))
     return "\n".join(lines)
@@ -85,97 +76,143 @@ def written_object(text: str) -> dict | None:
     return None
 
 
-class Written:
-    """A turn's model over one that only answers in text. One is made per turn: it numbers the
-    calls it reads."""
+class WrittenModel(WrapperModel):
+    """A model over one that is not offered tools. One is made per turn: it numbers the calls it
+    reads (``w1``, ``w2``, …)."""
 
-    def __init__(self, model: Plain, words: WrittenWords) -> None:
-        self.model = model
+    def __init__(self, wrapped: Model, words: WrittenWords) -> None:
+        super().__init__(wrapped)
         self.words = words
         self._made = 0
 
-    def complete_tools(self, messages: list[dict], tools: list[dict]) -> WrittenReply:
-        return self._read(self.model.complete(self._said(messages, tools)))
+    async def request(
+        self,
+        messages: list[ModelMessage],
+        model_settings: ModelSettings | None,
+        model_request_parameters: ModelRequestParameters,
+    ) -> ModelResponse:
+        params = self._bare(model_request_parameters)
+        response = await self.wrapped.request(plainly(messages, self.words), model_settings, params)
+        return self._read(response)
 
-    def _said(self, messages: list[dict], tools: list[dict]) -> list[dict]:
-        """The messages as a model without tools reads them: how to answer after the system's
-        words, a call it asked for as the JSON it wrote, the tools' answers as the next line."""
-        how = self.words.how(listed(tools))
-        plain: list[dict] = []
-        names: dict[str, str] = {}
-        for message in messages:
-            if message["role"] == "tool":
-                told = self.words.answered(
-                    names.get(message["tool_call_id"], ""), message["content"]
-                )
-                _add(plain, "user", told)
-            elif message.get("tool_calls"):
-                names.update((c["id"], c["function"]["name"]) for c in message["tool_calls"])
-                _add(plain, "assistant", _rewritten(message))
-            else:
-                _add(plain, message["role"], message.get("content") or "")
-        if plain and plain[0]["role"] == "system":
-            plain[0] = {"role": "system", "content": f"{plain[0]['content']}\n\n{how}"}
-            return plain
-        return [{"role": "system", "content": how}, *plain]
+    def _bare(self, params: ModelRequestParameters) -> ModelRequestParameters:
+        """The request with no tools, how to write them added to the instructions."""
+        tools = [
+            {"name": t.name, "description": t.description, "parameters": t.parameters_json_schema}
+            for t in params.function_tools
+        ]
+        how = InstructionPart(content=self.words.how(listed(tools)))
+        return replace(
+            params,
+            function_tools=[],
+            instruction_parts=[*(params.instruction_parts or []), how],
+        )
 
-    def _read(self, text: str) -> WrittenReply:
+    def _read(self, response: ModelResponse) -> ModelResponse:
+        text = "".join(p.content for p in response.parts if isinstance(p, TextPart))
         loaded = written_object(text)
         if loaded is None or not ({"say", "calls"} & loaded.keys()):
-            return WrittenReply(text.strip())
-        said = loaded.get("say")
+            return replace(response, parts=[TextPart(text.strip())])
+        say = loaded.get("say")
+        parts: list[Any] = [TextPart(say.strip())] if isinstance(say, str) and say.strip() else []
         asked = loaded.get("calls")
-        calls = [self._call(one) for one in asked] if isinstance(asked, list) else []
-        return WrittenReply(said.strip() if isinstance(said, str) else "", calls)
+        parts.extend(self._call(one) for one in (asked if isinstance(asked, list) else []))
+        return replace(response, parts=parts)
 
-    def _call(self, one: Any) -> WrittenCall:
+    def _call(self, one: Any) -> ToolCallPart:
+        """A call as written. What is not one is still a call, of no tool or with arguments that
+        are not an object, so the loop refuses it and the model is told."""
         self._made += 1
         call_id = f"w{self._made}"
         if not isinstance(one, dict) or not isinstance(one.get("tool"), str):
-            return WrittenCall(call_id, "", None, "a call is an object with tool and args")
+            return ToolCallPart("", "a call is an object with tool and args", call_id)
         args = one.get("args", {})
+        if isinstance(args, dict):
+            return ToolCallPart(one["tool"], args, call_id)
+        # Not JSON on purpose: the loop refuses arguments it cannot read, and says so.
         raw = json.dumps(args, ensure_ascii=False)
-        if not isinstance(args, dict):
-            return WrittenCall(call_id, one["tool"], None, "its arguments are not an object", raw)
-        return WrittenCall(call_id, one["tool"], args, raw=raw)
+        return ToolCallPart(one["tool"], f"its arguments are not an object: {raw}", call_id)
 
 
-def _add(plain: list[dict], role: str, content: str) -> None:
-    """One more message; a second in a row from the same side joins the first, since a model
-    without tools often takes only alternating sides."""
-    if plain and plain[-1]["role"] == role and role != "system":
-        plain[-1] = {"role": role, "content": f"{plain[-1]['content']}\n\n{content}"}
-    else:
-        plain.append({"role": role, "content": content})
+def plainly(messages: list[ModelMessage], words: WrittenWords) -> list[ModelMessage]:
+    """The messages as a model without tools reads them: a call it asked for as the JSON it
+    wrote, the tools' answers as the next line from the person's side."""
+    plain: list[ModelMessage] = []
+    names: dict[str, str] = {}
+    for message in messages:
+        if isinstance(message, ModelResponse):
+            names.update(
+                (p.tool_call_id, p.tool_name) for p in message.parts if isinstance(p, ToolCallPart)
+            )
+            plain.append(replace(message, parts=[TextPart(_rewritten(message))]))
+        else:
+            plain.append(_told(message, names, words))
+    return plain
 
 
-def _rewritten(message: dict) -> str:
-    """The calls a model asked for, as the JSON it wrote them in."""
-    calls = []
-    for call in message["tool_calls"]:
-        asked = call["function"]
-        try:
-            args = json.loads(asked.get("arguments") or "{}")
-        except ValueError:
-            args = asked.get("arguments")
-        calls.append({"tool": asked["name"], "args": args})
-    return json.dumps({"say": message.get("content") or "", "calls": calls}, ensure_ascii=False)
+def _told(request: ModelRequest, names: dict[str, str], words: WrittenWords) -> ModelRequest:
+    """A request's parts as one line of text from the person's side (a model without tools often
+    takes only alternating sides); the system's words stay as they are."""
+    kept: list[Any] = []
+    lines: list[str] = []
+    for part in request.parts:
+        if isinstance(part, ToolReturnPart):
+            told = part.model_response_str()
+            lines.append(words.answered(names.get(part.tool_call_id, part.tool_name), told))
+        elif isinstance(part, RetryPromptPart):
+            lines.append(words.answered(part.tool_name or "", part.model_response()))
+        elif isinstance(part, UserPromptPart):
+            lines.append(part.content if isinstance(part.content, str) else str(part.content))
+        else:
+            kept.append(part)
+    if lines:
+        kept.append(UserPromptPart("\n\n".join(lines)))
+    return replace(request, parts=kept)
 
 
-class Fallback:
-    """A turn's model that asks ``first`` and, once it raised one of ``on``, ``then`` for the rest
-    of the turn. ``fell`` says it did."""
+def _rewritten(response: ModelResponse) -> str:
+    """A reply as the model wrote it: its words, and its calls as the JSON it wrote them in."""
+    text = "".join(p.content for p in response.parts if isinstance(p, TextPart))
+    calls = [
+        {"tool": p.tool_name, "args": _args(p)}
+        for p in response.parts
+        if isinstance(p, ToolCallPart)
+    ]
+    if not calls:
+        return text
+    return json.dumps({"say": text, "calls": calls}, ensure_ascii=False)
 
-    def __init__(self, first: Model, then: Model, on: tuple[type[Exception], ...]) -> None:
-        self.first = first
+
+def _args(part: ToolCallPart) -> Any:
+    try:
+        return part.args_as_dict()
+    except ValueError:
+        return part.args
+
+
+class Fallback(WrapperModel):
+    """A model that asks ``first`` and, once an error it raised is one ``refuses`` says yes to,
+    ``then`` for the rest of the turn. ``fell`` says it did. One is made per turn."""
+
+    def __init__(self, first: Model, then: Model, refuses: Callable[[Exception], bool]) -> None:
+        super().__init__(first)
         self.then = then
-        self.on = on
+        self.refuses = refuses
         self.fell = False
 
-    def complete_tools(self, messages: list[dict], tools: list[dict]) -> Reply:
+    async def request(
+        self,
+        messages: list[ModelMessage],
+        model_settings: ModelSettings | None,
+        model_request_parameters: ModelRequestParameters,
+    ) -> ModelResponse:
         if not self.fell:
             try:
-                return self.first.complete_tools(messages, tools)
-            except self.on:
+                return await self.wrapped.request(
+                    messages, model_settings, model_request_parameters
+                )
+            except Exception as failed:
+                if not self.refuses(failed):
+                    raise
                 self.fell = True
-        return self.then.complete_tools(messages, tools)
+        return await self.then.request(messages, model_settings, model_request_parameters)

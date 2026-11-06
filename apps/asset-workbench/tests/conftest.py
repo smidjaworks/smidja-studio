@@ -29,6 +29,8 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
+from pydantic_ai.messages import ModelRequest, ModelResponse, TextPart, ToolCallPart
+from pydantic_ai.models.function import AgentInfo, FunctionModel
 
 from asset_workbench import model_prompts, settings
 from asset_workbench.features.core.editors import EditorService
@@ -38,6 +40,7 @@ from asset_workbench.services import model_service
 from asset_workbench.studio import Studio
 from asset_workbench.ui.pagebuild import ensure_built
 from comfy_batch.client import ComfyError
+from prompt_forge import Reply
 from workbench_llm import StaticModels
 
 # Where the app and the sample files live, so a test's folder depth never matters.
@@ -182,6 +185,58 @@ class FakeCompleter:
 
     def complete(self, messages):
         return CANNED_VARIATIONS
+
+
+class ScriptedModel(FunctionModel):
+    """The board chat's model (a PydanticAI one): answers each request with the next scripted
+    ``prompt_forge.Reply`` (its words and calls; a call whose ``args`` is None sends its ``raw``),
+    and keeps what it was sent, offered and told to do."""
+
+    def __init__(self, *replies, on_ask=None):
+        super().__init__(self._answer)
+        self.replies = list(replies)
+        self.on_ask = on_ask
+        self.sent: list[list] = []
+        self.offered: list[list[str]] = []
+        self.instructions: list[str] = []
+
+    def _answer(self, messages, info: AgentInfo) -> ModelResponse:
+        self.sent.append(list(messages))
+        self.offered.append([tool.name for tool in info.function_tools])
+        self.instructions.append(info.instructions or "")
+        if self.on_ask:
+            self.on_ask(len(self.sent))
+        return self.reply(self.replies.pop(0) if self.replies else Reply("done."))
+
+    @staticmethod
+    def reply(reply) -> ModelResponse:
+        parts: list = [TextPart(reply.text)] if reply.text else []
+        for call in reply.calls:
+            args = call.raw if call.args is None else call.args
+            parts.append(ToolCallPart(call.name, args, call.id))
+        return ModelResponse(parts=parts)
+
+    def line(self, asked: int = 0) -> str:
+        """The person's side of request ``asked``: its last request's words."""
+        last = [m for m in self.sent[asked] if isinstance(m, ModelRequest)][-1]
+        return "\n\n".join(
+            p.content
+            for p in last.parts
+            if p.part_kind == "user-prompt" and isinstance(p.content, str)
+        )
+
+    def told(self, call_id: str) -> str:
+        """What the model was told of a call, in the requests after it."""
+        for messages in self.sent:
+            for message in messages:
+                for part in message.parts:
+                    if getattr(part, "tool_call_id", None) != call_id:
+                        continue
+                    if part.part_kind == "tool-return":
+                        return part.model_response_str()
+                    if part.part_kind == "retry-prompt":
+                        return part.model_response()
+        raise AssertionError(f"the model was never told of {call_id}")
 
 
 class StreamingCompleter(FakeCompleter):
@@ -577,7 +632,8 @@ def _serve(tmp_path, monkeypatch, open_project: bool):
     monkeypatch.setattr(model_service, "LISTING", listing)
     # A test swaps ``fakes.llm`` / ``fakes.comfy`` to script a slow, streaming or
     # failing backend for one request.
-    fakes = SimpleNamespace(llm=FakeCompleter, comfy=FakeComfyClient)
+    # ``fakes.chat`` is the board chat's model (a ScriptedModel).
+    fakes = SimpleNamespace(llm=FakeCompleter, chat=ScriptedModel, comfy=FakeComfyClient)
     # Two editors "installed" as empty files, and a launcher that only writes down what it was
     # asked to start, so no test looks at the machine's own programs or starts one.
     programs = tmp_path / "programs"
@@ -598,6 +654,7 @@ def _serve(tmp_path, monkeypatch, open_project: bool):
         port=0,
         editor_service=editors.service,
         llm_factory=lambda s: fakes.llm(),
+        llm_builder=lambda s: fakes.chat(),
         comfy_factory=lambda s: fakes.comfy(),
         key_store=key_store,
     )
