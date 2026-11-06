@@ -107,3 +107,37 @@ A Master System has 64 colours in all; these frames use 34 of them. `exact`
 keeps every one as it is, and would refuse with an error if there were more
 than `-n`. At 2 bits a channel every colour is far from its neighbours, so
 more of them pass as accents; the specks under 0.1% stay detail.
+
+## 5. Five colours, small bright ones folded away
+
+```powershell
+uv run extract-palette examples/input/frame_000005_t0.208s.png -n 5 -m kmeans --order importance --dry-run
+```
+
+```
+5 colours from 1 image (8117 pixels, 6090 distinct at 24-bit rgb888, kmeans)
+  dominant  #251013  37.1%   #7d1d1b  19.6%
+  secondary #ce2e23  16.5%   #edd1ba  16.6%   #b58a64  10.2%
+dry run: nothing written
+```
+
+The five colours that cover the frame best. At five, even k-means melts the orange
+of the ears and tail and the yellow eyes into the reds and the skin.
+
+## 6. The same five, accents kept
+
+```powershell
+uv run extract-palette examples/input/frame_000005_t0.208s.png -n 5 -m kmeans --order importance --accents keep --dry-run
+```
+
+```
+5 colours from 1 image (8117 pixels, 6090 distinct at 24-bit rgb888, kmeans)
+  dominant  #321a21  40.1%   #841315  18.6%
+  secondary #da3526  15.4%   #df9545   8.0%   #eecfb2  18.0%
+dry run: nothing written
+```
+
+`--accents keep` reads sixteen colours, keeps the five most important and shares
+the pixels out among them again: the orange (`#df9545`) is one of the five, and the
+tan of example 5 goes. It covers 8% here because the pixels it stood for among the
+sixteen now count toward it.

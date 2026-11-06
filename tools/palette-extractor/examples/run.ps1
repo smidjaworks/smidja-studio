@@ -23,6 +23,12 @@ try {
 
     Step "4  every colour left at 6 bits"
     uv run extract-palette examples/input -d 6 -m exact -n 64 --dry-run
+
+    Step "5  five colours, small bright ones folded away"
+    uv run extract-palette examples/input/frame_000005_t0.208s.png -n 5 -m kmeans --order importance --dry-run
+
+    Step "6  the same five, accents kept"
+    uv run extract-palette examples/input/frame_000005_t0.208s.png -n 5 -m kmeans --order importance --accents keep --dry-run
 }
 finally {
     Pop-Location

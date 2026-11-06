@@ -32,8 +32,8 @@ folder, most used first. Some variations:
 # eight colours a SNES could show, dark to light, with a swatch png beside
 uv run extract-palette hero.png -n 8 --depth 15 --order luminance --swatch
 
-# character art: k-means keeps small accents apart, most important first
-uv run extract-palette fox-girl.png -m kmeans --order importance
+# character art: five colours, the accents kept, most important first
+uv run extract-palette fox-girl.png -n 5 --accents keep --order importance
 
 # pixel art: every colour exactly as drawn, refusing if there are more than 32
 uv run extract-palette tiles/ --method exact -n 32 --dry-run
@@ -102,9 +102,14 @@ importance = 0.6 x share / largest share  +  0.4 x min(1, chroma / 60) x min(1, 
 ```
 
 so a colourful colour can outrank a larger dull one (a red mane over a beige
-skin), and a bright accent can outrank a larger shading step. Median cut tends
-to fold small accents into their neighbours; `--method kmeans` or a higher
-`--colors` keeps more of them.
+skin), and a bright accent can outrank a larger shading step.
+
+A short palette folds small accents into their neighbours whatever the method:
+five colours cover a character best as its big areas. `--accents keep` turns
+that around. It reads a wider palette (16 colours, or three times `--colors`),
+keeps the `--colors` most important and shares the pixels out among them again,
+so the eyes or a gem are among the few (examples 5 and 6). `exact` keeps every
+colour either way.
 
 `--order` lists the colours by `count` (most pixels first, the default),
 `importance` (most important first), `luminance` (dark to light) or `hue`
@@ -121,6 +126,7 @@ the hex code.
 | `-m, --method`      | `median-cut`             | `median-cut`, `octree`, `kmeans`, `exact`        |
 | `-d, --depth`       | `24`                     | bits per colour: 24, 16, 15, 12, 9, 8, 6         |
 | `--alpha-threshold` | `128`                    | skip pixels with less alpha; 0 counts every one  |
+| `--accents`         | `fold`                   | `fold` small bright colours away, or `keep` them |
 | `--order`           | `count`                  | `count`, `importance`, `luminance`, `hue`        |
 | `--swatch`          | off                      | also write the palette as squares, `<name>.png`  |
 | `--sort`            | `natural`                | image order: `natural`, `name`, `mtime`, `none`  |
@@ -146,7 +152,7 @@ palettes/
   "name": "input",
   "source": "J:\\...\\examples\\input",
   "settings": { "colors": 8, "method": "median-cut", "depth": 15, "alpha_threshold": 128,
-                "order": "luminance", "sort": "natural", "recursive": false },
+                "order": "luminance", "accents": "fold", "sort": "natural", "recursive": false },
   "depth": { "bits": 15, "name": "rgb555", "channels": [5, 5, 5] },
   "pixels": 57357,
   "distinct": 3283,
@@ -196,7 +202,7 @@ swatch(palette).save("hero-swatch.png")
 
 asset-workbench reads colours through it too (a palette's "from an image", an edit's
 snap back to the original's colours), as `extract_palette(..., method="kmeans",
-order="importance")`, so the page and this command choose the same colours.
+order="importance", accents=...)`, so the page and this command choose the same colours.
 
 `Colour` carries `role` and `importance`; `assign_roles` marks a list of
 colours on its own. `extract_palette` takes Pillow images or `(N, 3)` arrays of pixels already

@@ -133,17 +133,21 @@ def swatch_strip(colors: list[str]) -> bytes:
     return out.getvalue()
 
 
-def extract(file: Path, count: int) -> list[str]:
+def extract(file: Path, count: int, *, accents: str) -> list[str]:
     """Up to ``count`` colours that stand for a picture, as ``#rrggbb``, most important first.
 
-    palette-extractor chooses them, as ``extract-palette -m kmeans --order importance`` does:
-    k-means keeps a small accent (eyes, a gem) apart instead of folding it into a neighbour,
-    and the order puts the colours a character is made of first.
+    palette-extractor chooses them, as ``extract-palette -m kmeans --order importance
+    --accents <accents>`` does: ``keep`` keeps a small bright colour (eyes, a gem) among the
+    few, ``fold`` gives the colours that cover the picture best.
     """
     with Image.open(file) as image:
         try:
             palette = extract_palette(
-                [image], colors=max(1, min(count, MAX_COLOURS)), method="kmeans", order="importance"
+                [image],
+                colors=max(1, min(count, MAX_COLOURS)),
+                method="kmeans",
+                order="importance",
+                accents=accents,
             )
         except ValueError:  # every pixel clear: nothing to take a colour from
             raise Invalid(

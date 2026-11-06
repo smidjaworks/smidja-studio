@@ -28,6 +28,13 @@ SCHEMA_ID = "https://smidja.studio/schema/palette-extractor/1/palette.schema.jso
 SCHEMA_VERSION = 1
 
 ORDERS = ("count", "importance", "luminance", "hue")
+# fold: the colours that cover the images best, small bright ones melting into their
+# neighbours. keep: read a wider palette and keep the most important colours, so an
+# accent (eyes, a gem) is one of them.
+ACCENTS = ("fold", "keep")
+# With accents kept, this many colours (or three times the count, if more) are read
+# before the most important are kept: enough for a 3% accent to be a colour of its own.
+KEEP_WIDE = 16
 MAX_COLORS = 256
 DEFAULT_COLORS = 16
 DEFAULT_METHOD = "median-cut"
@@ -85,7 +92,13 @@ class Source:
 
 
 def check_settings(
-    *, colors: int, method: str, depth: int, alpha_threshold: int, order: str
+    *,
+    colors: int,
+    method: str,
+    depth: int,
+    alpha_threshold: int,
+    order: str,
+    accents: str = "fold",
 ) -> None:
     """Raise ValueError on a setting out of range, before any image is opened."""
     if not 1 <= colors <= MAX_COLORS:
@@ -97,6 +110,8 @@ def check_settings(
         raise ValueError("alpha threshold must be 0 to 255")
     if order not in ORDERS:
         raise ValueError(f"order must be one of {', '.join(ORDERS)}")
+    if accents not in ACCENTS:
+        raise ValueError(f"accents must be one of {', '.join(ACCENTS)}")
 
 
 def counted_pixels(
@@ -115,11 +130,17 @@ def extract_palette(
     depth: int = DEFAULT_DEPTH,
     alpha_threshold: int = DEFAULT_ALPHA_THRESHOLD,
     order: str = "count",
+    accents: str = "fold",
 ) -> Palette:
-    """One palette shared by ``images`` (Pillow images, or (N, 3) arrays of counted pixels)."""
+    """One palette shared by ``images`` (Pillow images, or (N, 3) arrays of counted pixels).
+
+    ``accents="keep"`` reads a wider palette and keeps the ``colors`` most important,
+    so a small bright colour survives; ``exact`` keeps every colour either way.
+    """
     check_settings(
-        colors=colors, method=method, depth=depth, alpha_threshold=alpha_threshold, order=order
-    )
+        colors=colors, method=method, depth=depth, alpha_threshold=alpha_threshold,
+        order=order, accents=accents,
+    )  # fmt: skip
     pixels = _gather(images, alpha_threshold)
     if len(pixels) == 0:
         raise ValueError(
@@ -127,9 +148,30 @@ def extract_palette(
         )
     target = depth_of(depth)
     colours, counts = distinct(snap(pixels, target))
-    chosen = np.unique(snap(reduce(colours, counts, colors, method), target), axis=0)
+    chosen = _chosen(colours, counts, colors, method, target, accents)
     entries = assign_roles(_entries(colours, counts, chosen, target))
     return Palette(_ordered(entries, order), target, int(counts.sum()), len(colours))
+
+
+def _chosen(
+    colours: np.ndarray, counts: np.ndarray, size: int, method: str, depth: Depth, accents: str
+) -> np.ndarray:
+    """The palette's colours: ``size`` read straight, or the most important of a wider read."""
+    wide = min(MAX_COLORS, max(KEEP_WIDE, 3 * size))
+    if accents == "fold" or method == "exact" or len(colours) <= size:
+        return _reduced(colours, counts, size, method, depth)
+    read = assign_roles(
+        _entries(colours, counts, _reduced(colours, counts, wide, method, depth), depth)
+    )
+    kept = sorted(read, key=lambda c: (-c.importance, -c.pixels, c.hex))[:size]
+    return np.array([c.rgb for c in kept], dtype=np.uint8)
+
+
+def _reduced(
+    colours: np.ndarray, counts: np.ndarray, size: int, method: str, depth: Depth
+) -> np.ndarray:
+    """At most ``size`` colours by ``method``, snapped to the depth, each once."""
+    return np.unique(snap(reduce(colours, counts, size, method), depth), axis=0)
 
 
 def _gather(images: Iterable[Image.Image | np.ndarray], alpha_threshold: int) -> np.ndarray:
@@ -308,6 +350,7 @@ def write_palette(
     depth: int = DEFAULT_DEPTH,
     alpha_threshold: int = DEFAULT_ALPHA_THRESHOLD,
     order: str = "count",
+    accents: str = "fold",
     swatch_png: bool = False,
     recursive: bool = False,
     sort: str = "natural",
@@ -321,8 +364,9 @@ def write_palette(
     """
     input, output = Path(input), Path(output)
     check_settings(
-        colors=colors, method=method, depth=depth, alpha_threshold=alpha_threshold, order=order
-    )
+        colors=colors, method=method, depth=depth, alpha_threshold=alpha_threshold,
+        order=order, accents=accents,
+    )  # fmt: skip
     if sort not in SORTS:
         raise ValueError(f"sort must be one of {', '.join(SORTS)}")
     sources, skipped = read_sources(
@@ -334,10 +378,11 @@ def write_palette(
     palette = extract_palette(
         [s.pixels for s in sources],
         colors=colors, method=method, depth=depth, alpha_threshold=alpha_threshold, order=order,
+        accents=accents,
     )  # fmt: skip
     settings = {
         "colors": colors, "method": method, "depth": depth, "alpha_threshold": alpha_threshold,
-        "order": order, "sort": sort, "recursive": recursive,
+        "order": order, "accents": accents, "sort": sort, "recursive": recursive,
     }  # fmt: skip
     swatch_path = output.with_suffix(".png") if swatch_png else None
     manifest = build_manifest(

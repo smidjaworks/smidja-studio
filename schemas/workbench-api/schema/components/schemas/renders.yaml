@@ -505,6 +505,13 @@ PaletteExtractBody:
       minimum: 1
       maximum: 16
       default: 5
+    accents:
+      type: string
+      enum: [keep, fold]
+      default: keep
+      description: >-
+        keep: a wider palette is read and the most important colours kept, so a small bright one
+        (eyes, a gem) is among them. fold: the colours that cover the picture best.
   required:
     - image_id
 

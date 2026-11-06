@@ -10,6 +10,7 @@ from pathlib import Path
 from .depth import DEPTH_NOTES, DEPTHS
 from .images import SORTS
 from .palette import (
+    ACCENTS,
     DEFAULT_ALPHA_THRESHOLD,
     DEFAULT_COLORS,
     DEFAULT_DEPTH,
@@ -41,6 +42,12 @@ methods
   octree      Pillow's fast octree; quicker on big images, a little coarser
   kmeans      median cut, then moved to the weighted mean of its pixels; truest
   exact       every distinct colour as it is; refuses past --colors
+
+accents
+  fold        the colours that cover the images best; small bright ones melt
+              into their neighbours (default)
+  keep        read a wider palette (16, or three times --colors) and keep the
+              --colors most important, so eyes or a gem stay a colour of their own
 
 roles
   dominant    the one to three largest colours, together about half the pixels
@@ -120,6 +127,12 @@ def _add_palette_arguments(parser: argparse.ArgumentParser) -> None:
         help=f"skip pixels with less alpha than this, 0 counts all (default: {DEFAULT_ALPHA_THRESHOLD})",
     )
     parser.add_argument(
+        "--accents",
+        choices=ACCENTS,
+        default="fold",
+        help="fold small bright colours away or keep them (default: fold)",
+    )
+    parser.add_argument(
         "--order", choices=ORDERS, default="count", help="colour order (default: count)"
     )
     parser.add_argument(
@@ -180,6 +193,7 @@ def main(argv: list[str] | None = None) -> int:
             depth=args.depth,
             alpha_threshold=args.alpha_threshold,
             order=args.order,
+            accents=args.accents,
             swatch_png=args.swatch,
             recursive=args.recursive,
             sort=args.sort,

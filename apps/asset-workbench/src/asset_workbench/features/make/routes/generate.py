@@ -7,6 +7,7 @@ import binascii
 import io
 import os
 from pathlib import Path
+from typing import Literal
 
 from fastapi import APIRouter, Depends, Query
 from fastapi.responses import Response
@@ -303,13 +304,15 @@ def source_to_gallery(body: ToGalleryBody, studio: Studio = Depends(get_studio))
 class PaletteExtractBody(BaseModel):
     image_id: str
     colors: int = Field(5, ge=1, le=16)
+    # keep: a small bright colour (eyes, a gem) is one of them; fold: what covers it best.
+    accents: Literal["keep", "fold"] = "keep"
 
 
 @router.post("/generate/palette/extract")
 def palette_extract(body: PaletteExtractBody, studio: Studio = Depends(get_studio)) -> dict:
     """The colours that stand for a held picture, for the palette's "from an image"."""
     file = studio.generate.picture(body.image_id, "choose a picture to take colours from")["file"]
-    return {"colors": extract(Path(file), body.colors)}
+    return {"colors": extract(Path(file), body.colors, accents=body.accents)}
 
 
 @router.get("/generate/images.json")

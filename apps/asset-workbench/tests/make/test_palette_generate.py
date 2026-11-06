@@ -210,6 +210,20 @@ def test_colours_are_taken_from_a_picture(workbench):
     assert sorted(data["colors"]) == sorted(COLOURS)
 
 
+def test_the_page_says_whether_to_keep_the_accents(workbench):
+    _prompts(workbench)
+    _, made = post_json(workbench.base, "/generate/queue", {"workflow": "flux.json"})
+    picture = made["images"][0]
+    _paint(picture["file"], (232, 196, 170), (190, 40, 30), (40, 30, 50), (30, 120, 230))
+
+    status, data = post_json(
+        workbench.base,
+        "/generate/palette/extract",
+        {"image_id": picture["id"], "colors": 2, "accents": "nope"},
+    )
+    assert status == 400, data
+
+
 def test_a_clear_picture_is_refused(workbench):
     _prompts(workbench)
     _, made = post_json(workbench.base, "/generate/queue", {"workflow": "flux.json"})
@@ -223,23 +237,39 @@ def test_a_clear_picture_is_refused(workbench):
     assert status == 400 and data["code"] == "palette.clear_picture"
 
 
-def test_a_picture_gives_the_colours_extract_palette_does(tmp_path):
-    picture = Image.new("RGBA", (40, 10), (0, 0, 0, 0))
-    picture.paste((232, 196, 170, 255), (0, 0, 24, 10))  # skin, most of it
-    picture.paste((190, 40, 30, 255), (24, 0, 38, 10))  # hair
-    picture.paste((30, 120, 230, 255), (38, 0, 40, 10))  # a blue eye: small, kept apart
+def _hero(tmp_path):
+    """Skin, hair, a dark outfit, a hair shade and a small blue eye, in bands."""
+    picture = Image.new("RGBA", (100, 4), (0, 0, 0, 0))
+    bands = [((232, 196, 170), 40), ((190, 40, 30), 30), ((40, 30, 50), 20)]
+    bands += [((170, 35, 28), 8), ((30, 120, 230), 2)]
+    at = 0
+    for colour, width in bands:
+        picture.paste((*colour, 255), (at, 0, at + width, 4))
+        at += width
     file = tmp_path / "hero.png"
     picture.save(file)
+    return file
 
+
+@pytest.mark.parametrize("accents", ["keep", "fold"])
+def test_a_picture_gives_the_colours_extract_palette_does(tmp_path, accents):
+    file = _hero(tmp_path)
     with Image.open(file) as image:
-        tool = extract_palette([image], colors=3, method="kmeans", order="importance")
-    assert extract(file, 3) == [c.hex for c in tool.colours]
-    assert "#1e78e6" in extract(file, 3)
+        tool = extract_palette(
+            [image], colors=3, method="kmeans", order="importance", accents=accents
+        )
+    assert extract(file, 3, accents=accents) == [c.hex for c in tool.colours]
+
+
+def test_keep_has_the_eye_and_fold_has_not(tmp_path):
+    file = _hero(tmp_path)
+    assert "#1e78e6" in extract(file, 3, accents="keep")
+    assert "#1e78e6" not in extract(file, 3, accents="fold")
 
 
 def test_a_clear_picture_has_no_colours_to_take(tmp_path):
     file = tmp_path / "clear.png"
     Image.new("RGBA", (8, 8), (0, 0, 0, 0)).save(file)
     with pytest.raises(Invalid) as refused:
-        extract(file, 5)
+        extract(file, 5, accents="keep")
     assert refused.value.code == "palette.clear_picture"

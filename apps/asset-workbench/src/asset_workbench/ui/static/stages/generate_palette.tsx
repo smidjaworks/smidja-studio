@@ -5,7 +5,7 @@
 
 import type { JSX } from "preact";
 import { useState } from "../vendor/hooks.module.js";
-import { Check, Switch } from "../ui/toggles.js";
+import { Check, Segmented, Switch } from "../ui/toggles.js";
 import { ColorBox } from "../ui/color_box.js";
 import { IconPlus, IconX } from "../ui/icons.js";
 import { ImagePicker } from "../shared/imagepicker.js";
@@ -13,18 +13,24 @@ import { useBanner } from "../ui/banner.js";
 import * as api from "../lib/api.js";
 import { t, tn } from "../lib/i18n.js";
 
-// The palette as the step holds it: whether it is on, its colours, and where they go.
-export type Palette = { on: boolean; colors: string[]; prompt: boolean; picture: boolean; snap: boolean };
+// How "from an image" reads a picture: keep its small bright colours (eyes, a gem) among the
+// few, or fold them into their neighbours for the colours that cover it best.
+export type Accents = "keep" | "fold";
+
+// The palette as the step holds it: whether it is on, its colours, where they go, and how
+// "from an image" reads a picture (absent in a palette kept before it was asked: keep).
+export type Palette = { on: boolean; colors: string[]; prompt: boolean; picture: boolean; snap: boolean; accents?: Accents };
 
 export const MAX_COLOURS = 16;
-export const PALETTE_OFF: Palette = { on: false, colors: [], prompt: true, picture: false, snap: false };
+export const PALETTE_OFF: Palette = { on: false, colors: [], prompt: true, picture: false, snap: false, accents: "keep" };
 const HEX = /^#[0-9a-f]{6}$/i;
 
 export const validPalette = (value: unknown): value is Palette => {
   // narrowed field by field below; a stored palette is whatever a pref held
   const palette = value as Partial<Palette> | null;
   return !!palette && typeof palette === "object" && typeof palette.on === "boolean" && Array.isArray(palette.colors) &&
-    palette.colors.length <= MAX_COLOURS && palette.colors.every((colour) => typeof colour === "string" && HEX.test(colour));
+    palette.colors.length <= MAX_COLOURS && palette.colors.every((colour) => typeof colour === "string" && HEX.test(colour)) &&
+    (palette.accents === undefined || palette.accents === "keep" || palette.accents === "fold");
 };
 
 // A pipeline's source picture titled "palette" is the strip's place, not one to choose a picture for.
@@ -61,6 +67,21 @@ const checkedOf = (event: Event): boolean => (event.currentTarget as HTMLInputEl
 
 type ColoursProps = { value: Palette; hasPictures: boolean; onSet: (change: Partial<Palette>) => void; onChoose: () => void };
 
+// "from an image" and how it reads the picture, beside the colours.
+function FromImage({ value, hasPictures, onSet, onChoose }: ColoursProps): JSX.Element {
+  return <span class="palette-tools">
+    <button type="button" class="btn tonal small" disabled={!hasPictures}
+      title={!hasPictures ? t("no pictures in this project yet") : t("take the colours from a picture")}
+      onClick={onChoose}>{t("from an image")}</button>
+    <Segmented label={t("small bright colours")} value={value.accents ?? "keep"} onChange={(accents: Accents) => onSet({ accents })}
+      options={[
+        { value: "keep", label: t("keep accents"), title: t("read more colours and keep the most important: eyes or a gem stay a colour of their own") },
+        { value: "fold", label: t("fold them"), title: t("the colours that cover the picture best; small bright ones melt into their neighbours") },
+      ]} />
+    {value.colors.length > 0 && <span class="hint">{tn(value.colors.length, "{n} colour", "{n} colours")}</span>}
+  </span>;
+}
+
 // The palette's colours, each with its remove, then add and "from an image".
 function Colours({ value, hasPictures, onSet, onChoose }: ColoursProps): JSX.Element {
   const setColour = (at: number, hex: string) => onSet({ colors: value.colors.map((colour, i) => (i === at ? hex : colour)) });
@@ -75,12 +96,7 @@ function Colours({ value, hasPictures, onSet, onChoose }: ColoursProps): JSX.Ele
     </span>)}
     <button type="button" class="palette-add" aria-label={t("add a colour")} disabled={value.colors.length >= MAX_COLOURS}
       onClick={addColour}><IconPlus size="md" /></button>
-    <span class="palette-tools">
-      <button type="button" class="btn tonal small" disabled={!hasPictures}
-        title={!hasPictures ? t("no pictures in this project yet") : t("take the colours from a picture")}
-        onClick={onChoose}>{t("from an image")}</button>
-      {value.colors.length > 0 && <span class="hint">{tn(value.colors.length, "{n} colour", "{n} colours")}</span>}
-    </span>
+    <FromImage value={value} hasPictures={hasPictures} onSet={onSet} onChoose={onChoose} />
   </div>;
 }
 
@@ -114,7 +130,7 @@ export function PalettePanel({ value, onChange, hasSlot, pictures }: PalettePane
   const set = (change: Partial<Palette>) => onChange({ ...value, ...change });
   const handleFromImage = (id: string) => {
     setChoosing(false);
-    api.generate.paletteFrom(id, 5)
+    api.generate.paletteFrom(id, 5, value.accents ?? "keep")
       .then((answer) => set({ on: true, colors: answer.colors }))
       .catch((error) => showBanner.error(error));
   };
