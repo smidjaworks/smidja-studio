@@ -42,36 +42,50 @@ Libs marked stdlib-only in their README stay that way. No lib knows the app.
   copied between tools on purpose; never factor it out. The one exception:
   sprite-packer takes the export adapters; no tool takes any other lib.
 - `libs/sprite-workbench` consumes frame-extractor, frame-picker,
-  background-remover, sprite-packer and animation-builder as libraries.
-- `apps/asset-workbench` consumes prompt-forge, comfy-batch, contact-sheet and
-  every lib above through uv path sources, repeating sprite-workbench's and
-  sprite-packer's own path sources (uv reads those from the root project only).
+  background-remover, sprite-packer and animation-builder as libraries, and
+  records its saves as workbench-events.
+- `apps/asset-workbench` consumes prompt-forge, comfy-batch, contact-sheet,
+  sprite-workbench, workbench-core, workbench-events, workbench-agent,
+  workbench-audit, workbench-export, workbench-flags, workbench-llm,
+  workbench-prompts, workbench-sync, export-model, export-godot, export-unity,
+  export-tiled and export-json, all through uv path sources. It repeats
+  sprite-workbench's and sprite-packer's own path sources (the export adapters
+  too), since uv reads those from the root project only.
 - Only asset-workbench takes workbench-core, `sqlmodel` and `alembic` (the
-  catalog). Changing an entity needs a new alembic revision.
+  catalog). Changing an entity needs a new alembic revision; a test fails when
+  they disagree.
 - Exports (`src/asset_workbench/exports/`, or an area's `features/<area>/exports/`)
   answer a `workbench_export.FileSet`; anything written into a user's game folder
-  goes through `GameFolder`, never by hand. An engine's format lives only in its
-  adapter (`libs/export-<engine>`): pure, model in and text out, golden files.
+  goes through `GameFolder`, never by hand. workbench-export knows nothing of the
+  app: catalog words and engine formats stay out of it. An engine's format lives
+  only in its adapter (`libs/export-<engine>`): pure, model in and text out,
+  knowing nothing of the app or the catalog, with golden files. What is exported
+  and what is held back stays the app's.
   See [exports/__init__.py](apps/asset-workbench/src/asset_workbench/exports/__init__.py).
 - Audited calls are marked with `@audited` (or `audited_calls`), never on a tool
-  itself; the trail is `audit.sqlite3` with its own alembic history
-  ([log](docs/spec/sections/log.md)).
+  itself; the trail is `audit.sqlite3` with its own alembic history. Only
+  changing requests are logged ([log](docs/spec/sections/log.md)).
 - Feature flags are listed once in
   [feature_registry.py](apps/asset-workbench/src/asset_workbench/feature_registry.py). Components never ask a
   flag: a registry entry is tagged `feature: "<id>"` and the accessor filters it
-  ([shell](docs/spec/sections/shell.md)). Not to be confused with `features/<area>/`.
+  ([shell](docs/spec/sections/shell.md)). `tests/ui/test_flags_boundary.py` holds who may import
+  the flags. Not to be confused with `features/<area>/`.
 - A document with more than one writer (the board) is written only by the server
   through `workbench_sync`; the page sends operations ([sync](docs/spec/sync.md)).
 - workbench-mcp depends on no project's code; its tests run through `test.sh`
   ([mcp](docs/spec/mcp.md)).
 - Agent tools are described once in workbench-api (`schema/agent-tools/`, never
   words in code); `scripts/agent_tools.py` regenerates the app's
-  `agent_tools.json`. Handlers live in `features/core/board_tools/`
+  `agent_tools.json` (a test fails while it is stale). Handlers live in
+  `features/core/board_tools/`
   ([agent-tools](docs/spec/agent-tools.md)).
 - Model prompts are files in `src/asset_workbench/model_prompts/<group>/<id>.md`,
-  never inline; a changed prompt rewrites its golden file ([model-prompts](docs/spec/model-prompts.md)).
+  never inline; a changed prompt rewrites its golden file on purpose, and
+  `tests/core/test_no_inline_prompts.py` keeps new literals out
+  ([model-prompts](docs/spec/model-prompts.md)).
 - An activity event kind lives in workbench-events' `kinds.py` and needs a
-  `SHAPES` entry and a regenerated `events.yaml`. Change a shape by raising `v`
+  `SHAPES` entry and a regenerated `events.yaml` (a test fails until both are
+  done). Change a shape by raising `v`
   and registering an upgrader, never by editing old rows ([README](libs/workbench-events/README.md)).
 - `site/` links into the repo; nothing links to or imports from it.
 - `[tool.uv] native-tls = true` stays in every `pyproject.toml` (TLS-inspecting proxy).
@@ -107,12 +121,19 @@ Read the document before changing what it covers.
 - Tests run in Docker, not on this machine (antivirus). One file:
   `python scripts/docker_tests.py apps/asset-workbench tests/e2e/frames/test_edit_resize.py -x`.
   A Windows-only test carries `@pytest.mark.windows`.
-- Python is `uvx ruff@0.17.3 format` and `check` clean; run both before committing.
+- Python is `uvx ruff@0.17.3 format` and `check` clean, by the root `ruff.toml`
+  (`test_style.py` in every project fails otherwise). Run both before
+  committing; turn a rule off in `ruff.toml` with a reason, or
+  `# noqa: CODE -- reason` for one line.
 - A change to a section's behaviour updates its `docs/spec/sections/` file in the
   same commit, and, when a user would notice, its page in `site/docs-src/`, then
   `python site/build-docs.py` ([site/README.md](site/README.md)).
-- asset-workbench's Python is base plus areas; `tests/core/test_boundaries.py`
-  holds the allowed imports. Base never imports an area; nobody imports a `_name`.
+- asset-workbench's Python is base plus areas (`catalog core frames gallery make
+  refine`), listed in `tests/core/test_boundaries.py`: base never imports an area,
+  an area imports another only along an `ALLOWED` edge with its reason, a route
+  never imports another route, and nobody imports a `_name`. An area is its
+  folder, `src/asset_workbench/features/<area>/` (routes under `routes/`), and a
+  new module of it goes there. What two areas share moves into base.
 - Shared CLI flags keep their spelling: `-o/--output`, `--dry-run`, `--force`,
   `-q/--quiet`, `--recursive`, `--sort`.
 - Examples must be real: rerun `examples/run.ps1`/`run.sh`, never edit quoted output.
@@ -120,8 +141,10 @@ Read the document before changing what it covers.
   ([component-catalog](docs/spec/component-catalog.md)).
 - New page modules are `.ts`/`.tsx`; a module you change much is converted
   ([preact-conventions](docs/spec/preact-conventions.md)). Imports keep naming `.js`. Components and
-  hooks stay near 50 lines, plain functions near 30; names say what a value is.
-- A failure is `{code, message, params, errors}`, raised through `Invalid`,
+  hooks stay near 50 lines, plain functions near 30 (`tests/ui/test_shape.py`
+  fails past 80); names say what a value is.
+- A failure is `{code, message, params, errors}`; the server never translates.
+  Say no with a code through `Invalid`,
   `Missing`, `Gone`, `Exists` or `Conflict`, registered in `CODES` and
   `ErrorCode`, with Czech in `lib/locales/cs/errors.js` ([errors](docs/spec/errors.md)).
 - The page's words go through `t()`/`tn()`/`tx()`, errors through `errorText(e)`;
@@ -142,18 +165,22 @@ publish it for the user to pick from. Not a chat description, local HTML or
 
 Every canvas installs the "Smidja Studio" Design System artifact
 (`https://claude.ai/artifact/QAfyb5a8BhExZJw7agD4cS`) and draws with the page's
-real stylesheet and classes (`ui/static/style.css`, `build.css` under
-`.build-scope`), never a look-alike. What the artifact lacks, add to it later.
+real stylesheet and markup: `ui/static/style.css`, `build.css` under
+`.build-scope`, and the classes the components render (`.btn`, `.fchip`,
+`.fseg`, `.dd-list.ctx-menu`, `.layer-row`, ...). Never a look-alike stylesheet
+or invented classes. What the artifact lacks, add to it later rather than
+drawing around it.
 
 A design uses existing components ([component-catalog](docs/spec/component-catalog.md),
 [components](docs/design/components.md)). A part the system lacks is named in a *design
 system · new parts* note beside the board. Building the pick adds each such part
 in the same commit: rows in `components.md` and `component-catalog.md`, any new
 token in every theme with `tokens.json` regenerated, and a line in
-[decisions](docs/design/decisions.md) when the choice is not obvious.
+[decisions](docs/design/decisions.md) when the choice is not obvious. A part drawn once on a
+canvas and then hand-rolled in one panel is drift, not a component.
 
 ## Git
 
 Other agents share the checkout. Implement in a new worktree and branch, and
-finish by fast-forwarding `main`: the user tests on main. Check for
-ignored-but-needed files before removing a worktree.
+finish by fast-forwarding `main`: the user tests on main, so a branch-only fix
+looks undone. Check for ignored-but-needed files before removing a worktree.
