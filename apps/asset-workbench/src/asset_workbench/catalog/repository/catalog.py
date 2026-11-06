@@ -30,6 +30,7 @@ from ..db import (
     CharacterBoard,
     CharacterRef,
     CharacterReq,
+    CharacterSound,
     GameInfo,
     LayerPreset,
     LayerPresetLayer,
@@ -69,6 +70,7 @@ TABLES: tuple[type[SQLModel], ...] = (
     Scene,
     SceneLayer,
     SceneCue,
+    CharacterSound,
     Tag,
     StatusLog,
     TagRule,
@@ -174,6 +176,56 @@ def _entry_ref(value, what: str) -> str | None:
     if len(ref) > 40:
         raise Invalid("catalog.not_entry_id", "{field} is a library entry id", field=what)
     return ref or None
+
+
+# A voice line's name: a few words, what the game calls it by (greet, win, lose).
+VOICE_MAX = 48
+
+
+def _sound_fields(sound: dict) -> dict:
+    """One sound as the table keeps it, refused when it is not one: an animation's or a voice
+    line's (one of the two), a track, a frame from 0 and a gain in range."""
+    anim_type_id = str(sound.get("anim_type_id") or "").strip() or None
+    voice = " ".join(str(sound.get("voice") or "").split())[:VOICE_MAX] or None
+    if (anim_type_id is None) == (voice is None):
+        raise Invalid("catalog.sound_action", "a sound is an animation's or a voice line's")
+    track_ref = _entry_ref(sound.get("track_ref"), "track_ref")
+    if not track_ref:
+        raise Invalid("catalog.sound_no_track", "a sound names a library track")
+    try:
+        frame = None if sound.get("frame") in (None, "") else int(sound["frame"])
+        gain_db = float(sound.get("gain_db") or 0)
+    except (TypeError, ValueError):
+        raise Invalid(
+            "catalog.sound_not_number", "a sound's frame is a whole number, its gain_db a number"
+        ) from None
+    if frame is not None and (frame < 0 or voice is not None):
+        raise Invalid("catalog.sound_frame", "a sound starts on a frame of its animation, from 0")
+    if not -60 <= gain_db <= 24:
+        raise Invalid(
+            "catalog.sound_gain_range",
+            "a sound's gain_db is between {low} and {high}",
+            low=-60,
+            high=24,
+        )
+    return {
+        "anim_type_id": anim_type_id,
+        "voice": voice,
+        "track_ref": track_ref,
+        "frame": frame,
+        "gain_db": gain_db,
+    }
+
+
+def _sound_row(sound: CharacterSound) -> dict:
+    return {
+        "id": sound.id,
+        "anim_type_id": sound.anim_type_id,
+        "voice": sound.voice,
+        "track_ref": sound.track_ref,
+        "frame": sound.frame,
+        "gain_db": sound.gain_db,
+    }
 
 
 def _anim_name(value) -> str | None:
@@ -288,6 +340,9 @@ class CatalogRepository(StoryRepository):
                     "item_ids": json.loads(board.item_ids),
                 }
             )
+        sounds: dict[str, list[dict]] = defaultdict(list)
+        for sound in s.exec(select(CharacterSound).order_by(col(CharacterSound.position))).all():
+            sounds[sound.character_id].append(_sound_row(sound))
         template_ids: dict[str, list[str]] = defaultdict(list)
         for link in s.exec(select(TemplateAnim)).all():
             template_ids[link.template_id].append(link.anim_type_id)
@@ -319,6 +374,7 @@ class CatalogRepository(StoryRepository):
                     extras=dict(extras[c.id]),
                     references=references[c.id],
                     boards=boards[c.id],
+                    sounds=sounds[c.id],
                     effective_height=heights.get(c.id),
                 )
                 for c in characters
@@ -514,7 +570,19 @@ class CatalogRepository(StoryRepository):
             self._set_references(item.id, data["references"])
         if data.get("boards") is not None:
             self._set_boards(item.id, data["boards"])
+        if data.get("sounds") is not None:
+            self._set_sounds(item.id, data["sounds"])
         return {"id": item.id}
+
+    def _set_sounds(self, character_id: str, sounds: list) -> None:
+        """Replace a character's sounds, kept in the order sent."""
+        self._s.exec(delete(CharacterSound).where(col(CharacterSound.character_id) == character_id))
+        for position, sound in enumerate(sounds):
+            fields = _sound_fields(sound)
+            if fields["anim_type_id"]:
+                self._get(AnimType, fields["anim_type_id"], "animation type")
+            self._s.add(CharacterSound(character_id=character_id, position=position, **fields))
+        self._s.flush()
 
     def _set_boards(self, character_id: str, links: list) -> None:
         """Replace the boards a character came from, kept in the order sent; the same board

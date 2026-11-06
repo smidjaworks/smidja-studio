@@ -10,6 +10,7 @@ What the game needs and how far along each part is: characters and their animati
   - **scenes**: composed scenes with their layers.
   - **reel**: every animation side by side on one floor at one scale, playing together. Animations whose height is off are marked.
   - **sides**: one animation from every direction the character faces, each placed where it faces: one floor for a side view, a square from above for top-down, a diamond for isometric (set under game › about). A missing side shows the opposite one mirrored, or offers **assign animation…**; **make the missing sides…** opens the slot that makes them.
+  - **sounds**: one row per action, each animation and each voice line (*greet*, *win*), with its sounds. **add…** takes files from disk, tracks from the library, or **generate…**, which opens a generate tab with a prompt made from the character's description and the action; pick an audio pipeline there. **missing** shows the actions with no sound yet.
 - **Line-up**: every character side by side, to check heights and pace. Show one animation with a height ruler and a table, or every animation in a grid. **set from file** saves the measured height as the character's standing height.
 - **Backgrounds**: areas down the side, layers across the top. Variants (night, rain) get their own rows.
 - **Assets**: everything else, in an editable tree of types (Sprite > Prop > Furniture).
@@ -20,6 +21,7 @@ What the game needs and how far along each part is: characters and their animati
 
 - **Add references** from the board, renders, the library, frame sets or a file. A star makes one the portrait.
 - **Make ▾** beside the portrait: **other views…** renders the portrait from other sides and adds the views you pick as references; **moves…** makes the moves the character still owes, a clip each, onto one sheet assigned to it (see Assets, make moves).
+- **Sounds on an animation**: open its cell and add sounds under the frames. Type the frame a sound starts on and a tick marks it on the strip; several sounds on one frame are takes the game picks between.
 - **Make the missing directions**: mirror an existing direction, or render a new view and a clip from it.
 - **Assign to the catalog**: put a kept sheet's animation on a character's animation type for the chosen directions.
 - Click a sprite in the reel or line-up for a player with frame stepping, onion skin and the pixel grid. **open in scene** opens it in compose.

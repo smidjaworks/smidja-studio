@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from sqlalchemy import VARCHAR, CheckConstraint, Column, ForeignKey, Index, Integer, Text
+from sqlalchemy import VARCHAR, CheckConstraint, Column, Float, ForeignKey, Index, Integer, Text
 from sqlmodel import Field, SQLModel, UniqueConstraint
 
 from .base import new_id, now
@@ -92,6 +92,38 @@ class CharacterBoard(SQLModel, table=True):
     board_id: str = Field(sa_column=Column(VARCHAR(16), nullable=False))
     # The things' ids, as a JSON list.
     item_ids: str = Field(default="[]", sa_column=Column(Text, nullable=False))
+
+
+class CharacterSound(SQLModel, table=True):
+    """One sound a character makes: on one of its animations (from a frame of it, or as it
+    starts), or a voice line of its own, named (``greet``). Several on one action and frame are
+    takes the game picks between. The sound is a library entry of kind track.
+    """
+
+    __tablename__ = "character_sounds"
+    __table_args__ = (
+        CheckConstraint("(anim_type_id IS NULL) != (voice IS NULL)", name="one_action"),
+        Index("ix_character_sounds_character_id", "character_id"),
+    )
+
+    id: str = Field(default_factory=new_id, sa_column=Column(VARCHAR(8), primary_key=True))
+    character_id: str = Field(
+        sa_column=Column(
+            VARCHAR(8), ForeignKey("characters.id", ondelete="CASCADE"), nullable=False
+        )
+    )
+    position: int = Field(default=0, sa_column=Column(Integer, nullable=False))
+    anim_type_id: str | None = Field(
+        default=None,
+        sa_column=Column(
+            VARCHAR(8), ForeignKey("anim_types.id", ondelete="CASCADE"), nullable=True
+        ),
+    )
+    voice: str | None = Field(default=None, sa_column=Column(VARCHAR(48), nullable=True))
+    track_ref: str = Field(sa_column=Column(VARCHAR(40), nullable=False))
+    # The animation's frame it starts on (0 is the first); null: as the animation starts.
+    frame: int | None = Field(default=None, sa_column=Column(Integer, nullable=True))
+    gain_db: float = Field(default=0.0, sa_column=Column(Float, nullable=False))
 
 
 class CharacterReq(SQLModel, table=True):

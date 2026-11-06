@@ -109,6 +109,11 @@ Other canvases with boards never picked: attach layers (2026-10-21, animate "att
 (A/B/C), board add A/B/C, multiple boards C, board page B/C, catalog redesign, item history B/C,
 BG removal B, animation viewer C, sheet grid G2 / G3 (2026-11-02).
 
+A character's sounds (TODO canvas 2026-11-06, S) are kept in the catalog but the game export does
+not write them yet: copying each track into the game folder (through `GameFolder`) and naming them
+in `assets.json` under the sheet's id, with each sound's frame, then a Godot `AudioStreamPlayer2D`
+/ method track per adapter. *generate…* on a sound has only been tried against the fake ComfyUI.
+
 An animation kept in parts (a run until the game says: `jump_start`, `_loop`, `_end`) reaches game
 export played once through as one; exporting its parts to the game folder, chained, is not built.
 

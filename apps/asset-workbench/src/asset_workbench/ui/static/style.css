@@ -3453,6 +3453,36 @@ section:first-of-type > .cat-gh { border-top: 1px solid var(--border-subtle); }
 .cat-item .hint { display: block; line-height: 1.25; }
 .cat-form { padding: 20px; display: flex; flex-direction: column; gap: 18px; min-width: 0; }
 .cat-section { display: flex; flex-direction: column; gap: 12px; padding-top: 4px; }
+
+/* A character's sounds (stages/catalog/sound_parts.tsx, cell_sounds.tsx, sounds_view.tsx): a sound's
+   row (play, wave, length, where it starts, name, remove); in an animation's drawer the frames as
+   a strip with a tick where a sound starts; on the character, one row per action. */
+.snd-list { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.snd-row { display: flex; align-items: center; gap: 10px; min-height: 36px; min-width: 0; }
+.snd-row + .snd-row { border-top: 1px solid var(--border-subtle); }
+.snd-row.gone .snd-name { color: var(--text-tertiary); }
+.snd-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.snd-at { font-family: var(--font-mono); font-size: 11px; color: var(--text-secondary); white-space: nowrap; }
+.snd-start { width: 76px; flex: none; }
+.snd-frames { display: grid; gap: 4px; padding-top: 8px; }
+.snd-frame { position: relative; height: 36px; display: flex; align-items: flex-end; padding: 0 0 2px 4px; box-sizing: border-box;
+  background: var(--bg-panel); border: 1px solid var(--border-subtle); border-radius: 3px;
+  font-family: var(--font-mono); font-size: 10px; color: var(--text-tertiary); }
+.snd-frame.cued::before { content: ""; position: absolute; left: 50%; top: -6px; width: 2px; height: 10px; margin-left: -1px;
+  background: var(--kind-audio); border-radius: 1px; }
+.snd-table { padding: 0; }
+.snd-tr { display: grid; grid-template-columns: 130px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 8px 12px; }
+.snd-tr + .snd-tr { border-top: 1px solid var(--border-subtle); }
+.snd-tr.head { font-size: 10.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--text-tertiary); }
+.snd-tr.empty { box-shadow: inset 2px 0 0 var(--border-strong); }
+.snd-action { color: var(--text-primary); overflow-wrap: anywhere; }
+.snd-voice .knob { width: 240px; }
+.snd-pick { display: flex; flex-direction: column; gap: 2px; min-height: 160px; max-height: 60vh; }
+.snd-pick-row { display: flex; align-items: center; gap: 10px; min-height: 36px; }
+/* A track at row size: play, its waveform, its length. */
+.track-line { display: inline-flex; align-items: center; gap: 8px; flex: none; }
+.track-line-wave { width: 96px; height: 22px; flex: none; }
+.track-line-len { font-family: var(--font-mono); font-size: 11px; color: var(--text-tertiary); min-width: 36px; }
 .cat-section.panel { padding: 18px; }
 .cat-chips { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .fchip.cat-req { height: 30px; display: inline-flex; align-items: center; gap: 6px; }

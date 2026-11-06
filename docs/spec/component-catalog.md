@@ -217,7 +217,7 @@ list's state; the pieces below draw it.
 fails to load shows the first letter of what it is (`.thumb-none`). `renderRef(id, media)` and
 `libraryRef(id, media)` make an `item`; `thumbRef(img)` a picker's. An item whose media is a track
 (`isTrack`, `shared/sources.ts`) is drawn as `TrackWave` (`shared/track_player.tsx`, `.thumb-wave`): its
-waveform in the theme's colours instead of the server's grey PNG, so pass the media where it is known. Where a picture comes from is one record per kind in `shared/sources.ts` (`SOURCES`:
+waveform in the theme's colours instead of the server's grey PNG, so pass the media where it is known. `TrackLine` (`id`, `src`, `label`; `.track-line`) is a track at row size: play, its waveform with the part heard lit, its length; a list of sounds (a character's) draws each with it instead of a tile or a hand-made play button. Where a picture comes from is one record per kind in `shared/sources.ts` (`SOURCES`:
 `thumbUrl`, `imageUrl`, `word`, `media`, `name`, `home`, `field`, `starred`); code holding a picture asks
 `sourceOf(it)` instead of testing `kind`, and a new kind is a record there.
 

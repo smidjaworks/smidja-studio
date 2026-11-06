@@ -298,6 +298,8 @@ export const library = {
   list: (): Promise<Answer<"listLibrary">> => getJson("/library.json"),
   // These renders into the library, apart from what is marked to keep: each one's entry, in order.
   keep: (renderIds: string[]): Promise<Answer<"keepRendersInLibrary">> => postJson("/library/keep", { render_ids: renderIds }),
+  // Sound files from disk (base64) into the library as tracks: each one's entry, in order.
+  uploadSounds: (files: BodyOf<"uploadLibrarySounds">["files"]): Promise<Answer<"uploadLibrarySounds">> => postJson("/library/sounds", { files }),
   // `q` is the search text (tag:fox kind:sheet missing:yes walk), `sort` newest, oldest, starred or
   // kept; `limit` pages the answer, `total` is all matches.
   search: (q?: string | null, { sort, limit, offset }: SearchPage = {}): Promise<Answer<"listLibrary">> => getJson(`/library.json${query({
@@ -653,6 +655,8 @@ export const catalog = {
     fromImages: (body: BodyOf<"characterFromImages">): Promise<Answer<"characterFromImages">> => postJson("/catalog/characters/from-images", body),
     // Renders (kept in the library on the way) put after a character's references.
     addReferences: (body: BodyOf<"addCharacterReferences">): Promise<Answer<"addCharacterReferences">> => postJson("/catalog/characters/add-references", body),
+    // generate… on a character's sounds: a new generate tab with the action's sound prompt.
+    soundTab: (body: BodyOf<"openCharacterSoundTab">): Promise<Answer<"openCharacterSoundTab">> => postJson("/catalog/characters/sound-tab", body),
   },
   applyTemplate: (body: BodyOf<"applyTemplate">): Promise<Answer<"applyTemplate">> => postJson("/catalog/apply-template", body),
   setRequirement: (body: BodyOf<"setRequirement">): Promise<Answer<"setRequirement">> => postJson("/catalog/requirements/set", body),

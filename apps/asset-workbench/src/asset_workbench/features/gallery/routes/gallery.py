@@ -3,14 +3,20 @@ thumbnail and peaks of any asset by its id. The assets place itself is ``assets.
 
 from __future__ import annotations
 
+import base64
+import binascii
+from pathlib import Path
 from typing import Literal
 
 from fastapi import APIRouter, Depends, Query
 from fastapi.responses import Response
 from pydantic import BaseModel, Field
 
+from sprite_workbench.web.errors import Invalid
+
 from ....exports.bundle import export_folder, export_zip
 from ....services.gallery_service import GalleryService
+from ....services.references import AUDIO_SUFFIXES
 from ....services.saves import SaveFlow
 from ....services.thumbs_cache import ThumbCache
 from ....studio import Studio
@@ -39,6 +45,57 @@ def keep_renders(
     entry of each, in order; one there already is not added again."""
     entries = flow.library_entries(studio, body.render_ids)
     return {"ids": [entry["id"] for entry in entries]}
+
+
+# A sound handed in is a short effect or a voice line, read whole into memory.
+MAX_SOUND_BYTES = 20 * 1024 * 1024
+
+
+class SoundUpload(BaseModel):
+    name: str = Field(min_length=1, max_length=200)
+    data: str  # base64, as a FileReader hands it over
+
+
+class SoundUploadBody(BaseModel):
+    files: list[SoundUpload] = Field(min_length=1, max_length=20)
+
+
+@router.post("/library/sounds")
+def upload_sounds(
+    body: SoundUploadBody,
+    studio: Studio = Depends(get_studio),
+    flow: SaveFlow = Depends(get_save_flow),
+) -> dict:
+    """Sound files from the person's disk into the library, each a track (a character's sounds
+    add them this way): the entry of each, in order; one there already is not added again."""
+    return {"ids": [entry["id"] for entry in flow.library_sounds(studio, _sounds(body.files))]}
+
+
+def _sounds(files: list[SoundUpload]) -> list[tuple[str, bytes]]:
+    sounds = []
+    for upload in files:
+        if Path(upload.name).suffix.lower() not in AUDIO_SUFFIXES:
+            raise Invalid(
+                "library.not_sound",
+                "{name} is not a sound file ({allowed})",
+                name=upload.name,
+                allowed=", ".join(AUDIO_SUFFIXES),
+            )
+        try:
+            data = base64.b64decode(upload.data, validate=True)
+        except (binascii.Error, ValueError):
+            raise Invalid(
+                "library.upload_unreadable", "{name} could not be read", name=upload.name
+            ) from None
+        if len(data) > MAX_SOUND_BYTES:
+            raise Invalid(
+                "library.upload_too_large",
+                "{name} is larger than {mb} MB",
+                name=upload.name,
+                mb=MAX_SOUND_BYTES // (1024 * 1024),
+            )
+        sounds.append((upload.name, data))
+    return sounds
 
 
 @router.get("/library.json")

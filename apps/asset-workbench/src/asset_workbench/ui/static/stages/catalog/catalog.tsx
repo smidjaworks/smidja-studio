@@ -14,22 +14,22 @@ import { ItemDrawer } from "./item_drawer.js";
 import { LineupTab } from "./lineup.js";
 import { SetupTab } from "./setup.js";
 import { Loading } from "../../ui/empty.js";
-import type { CatalogContext, CatalogDrawer, CatalogState, OpenBoard, OpenSet, UseProject } from "./state.js";
+import type { CatalogContext, CatalogDrawer, CatalogState, OpenBoard, OpenSet, OpenSoundTab, UseProject } from "./state.js";
 import { t } from "../../lib/i18n.js";
 
 // Set where an asset or a background was just made, so the catalog opens on its drawer.
 let wanted: CatalogDrawer | null = null;
 export const showItem = (drawer: CatalogDrawer): void => { wanted = drawer; };
 
-type CatalogViewProps = { catalog: CatalogState; onOpenSet?: OpenSet; onUseProject?: UseProject; onOpenBoard?: OpenBoard };
+type CatalogViewProps = { catalog: CatalogState; onOpenSet?: OpenSet; onUseProject?: UseProject; onOpenBoard?: OpenBoard; onSoundTab?: OpenSoundTab };
 
-export function CatalogView({ catalog, onOpenSet, onUseProject, onOpenBoard }: CatalogViewProps): JSX.Element {
+export function CatalogView({ catalog, onOpenSet, onUseProject, onOpenBoard, onSoundTab }: CatalogViewProps): JSX.Element {
   const [drawer, setDrawer] = useState<CatalogDrawer | null>(() => { const first = wanted; wanted = null; return first; });
   const { data, matrix, tab, setTab, act, reload } = catalog;
   if (data === null || matrix === null) return <Loading>{t("reading the catalog…")}</Loading>;
 
   const go = (name: string) => { setTab(name); setDrawer(null); };
-  const ctx: CatalogContext = { data, matrix, act, open: setDrawer, reload, onOpenSet, onUseProject, onOpenBoard };
+  const ctx: CatalogContext = { data, matrix, act, open: setDrawer, reload, onOpenSet, onUseProject, onOpenBoard, onSoundTab };
   const close = () => setDrawer(null);
 
   return (

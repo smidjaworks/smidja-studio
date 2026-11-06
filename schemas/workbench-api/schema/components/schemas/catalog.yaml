@@ -136,6 +136,11 @@ Character:
       description: The boards it came from, in order.
       items:
         $ref: '#/CharacterBoard'
+    sounds:
+      type: array
+      description: The sounds it makes, in order (docs/spec/sections/catalog.md, sounds).
+      items:
+        $ref: '#/CharacterSound'
     artist: {type: string}
     license: {type: string}
     notes: {type: string}
@@ -152,7 +157,38 @@ Character:
         enum: [add, remove]
     created: {type: string, format: date-time}
     updated: {type: string, format: date-time}
-  required: [id, name, description, role, directions, template_id, variant_of, standing_height, effective_height, portrait, references, boards, artist, license, notes, tags, extras, created, updated]
+  required: [id, name, description, role, directions, template_id, variant_of, standing_height, effective_height, portrait, references, boards, sounds, artist, license, notes, tags, extras, created, updated]
+
+CharacterSound:
+  type: object
+  description: >
+    One sound a character makes: on one of its animations (`anim_type_id`; from a frame of it, or
+    as it starts) or a voice line of its own (`voice`, a name the game calls it by). Several on
+    one action and frame are takes the game picks between.
+  properties:
+    id: {type: string}
+    anim_type_id: {type: [string, 'null']}
+    voice: {type: [string, 'null'], maxLength: 48}
+    track_ref:
+      type: string
+      description: A library entry of kind track.
+    frame:
+      type: [integer, 'null']
+      minimum: 0
+      description: The animation's frame it starts on (0 is the first); null as the animation starts.
+    gain_db: {type: number, minimum: -60, maximum: 24}
+  required: [id, anim_type_id, voice, track_ref, frame, gain_db]
+
+CharacterSoundInput:
+  type: object
+  description: One sound to keep; exactly one of `anim_type_id` and `voice`. A voice line has no frame.
+  properties:
+    anim_type_id: {type: [string, 'null']}
+    voice: {type: [string, 'null'], maxLength: 48}
+    track_ref: {type: string, minLength: 1, maxLength: 40}
+    frame: {type: [integer, 'null'], minimum: 0}
+    gain_db: {type: number, minimum: -60, maximum: 24}
+  required: [track_ref]
 
 Animation:
   type: object
@@ -969,12 +1005,27 @@ CharacterBody:
       description: Replaces the boards it came from (the same board twice keeps the first); left out, they stay.
       items:
         $ref: '#/BoardLinkInput'
+    sounds:
+      type: array
+      description: Replaces the sounds it makes, in the order sent; left out, they stay.
+      maxItems: 400
+      items:
+        $ref: '#/CharacterSoundInput'
     artist: {type: string}
     license: {type: string}
     notes: {type: string}
     tags:
       type: array
       items: {type: string}
+
+SoundTabBody:
+  type: object
+  description: A character and the action a sound is for; exactly one of `anim_type_id` and `voice`.
+  properties:
+    character_id: {type: string}
+    anim_type_id: {type: [string, 'null']}
+    voice: {type: [string, 'null'], maxLength: 48}
+  required: [character_id]
 
 BoardLinkInput:
   type: object

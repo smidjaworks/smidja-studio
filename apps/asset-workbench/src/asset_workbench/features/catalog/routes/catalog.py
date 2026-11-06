@@ -16,7 +16,7 @@ from pydantic import BaseModel
 
 from sprite_workbench.web.errors import Invalid, Missing
 
-from .... import frameset
+from .... import frameset, model_prompts
 from ....catalog.db import Character
 from ....catalog.models import (
     AnimationBody,
@@ -39,6 +39,7 @@ from ....catalog.models import (
     PicturesBody,
     RequirementBody,
     SceneBody,
+    SoundTabBody,
     TagRuleBody,
     TemplateBody,
 )
@@ -387,6 +388,43 @@ def _kept(
 
 def _given(body: BaseModel, *keys: str) -> dict:
     return {key: getattr(body, key) for key in keys if getattr(body, key) is not None}
+
+
+@router.post("/catalog/characters/sound-tab")
+def sound_tab(
+    body: SoundTabBody,
+    service: CatalogService = Depends(get_catalog),
+    studio: Studio = Depends(get_studio),
+) -> dict:
+    """generate… on a character's sounds: a new generate tab, made the active one, holding one
+    prompt for the action's sound (``sound.action``, from the character's description), to run
+    on an audio pipeline the person picks there. What it makes is kept and then linked."""
+    snapshot = service.snapshot()
+    character = next((c for c in snapshot["characters"] if c["id"] == body.character_id), None)
+    if character is None:
+        raise Missing("catalog.missing", "no such {what}", what="character")
+    action = _action_name(snapshot, body)
+    prompt = model_prompts.render(
+        "sound.action",
+        name=character["name"],
+        description=character["description"] or character["name"],
+        action=action,
+    )
+    label = f"{character['name']} · {action}"
+    return studio.tabs.create(prompts=[{"prompt": prompt, "label": label}], name=label[:40])
+
+
+def _action_name(snapshot: dict, body: SoundTabBody) -> str:
+    """The action's words: the animation type's name, or the voice line's ("say greet")."""
+    voice = " ".join((body.voice or "").split())
+    if bool(body.anim_type_id) == bool(voice):
+        raise Invalid("catalog.sound_action", "a sound is an animation's or a voice line's")
+    if voice:
+        return f"say {voice}"
+    found = next((a for a in snapshot["anim_types"] if a["id"] == body.anim_type_id), None)
+    if found is None:
+        raise Missing("catalog.missing", "no such {what}", what="animation type")
+    return found["name"]
 
 
 @router.post("/catalog/characters/from-images")

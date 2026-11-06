@@ -56,6 +56,7 @@ _CATALOG_LINKS = (
     "SELECT source_ref FROM backgrounds WHERE source_kind = 'library'",
     "SELECT source_ref FROM scenes WHERE source_kind = 'library'",
     "SELECT track_ref FROM scene_cues WHERE track_ref IS NOT NULL",
+    "SELECT track_ref FROM character_sounds",
 )
 
 

@@ -45,6 +45,22 @@ class GameBody(BaseModel):
     view: str | None = None
 
 
+class CharacterSoundBody(BaseModel):
+    # An animation's (its type) or a voice line's (its name): one of the two.
+    anim_type_id: str | None = None
+    voice: str | None = None
+    track_ref: str
+    frame: int | None = None
+    gain_db: float = 0.0
+
+
+class SoundTabBody(BaseModel):
+    # The character, and the action the sound is for: an animation's type or a voice line's name.
+    character_id: str
+    anim_type_id: str | None = None
+    voice: str | None = Field(default=None, max_length=48)
+
+
 class CharacterBody(BaseModel):
     id: str | None = None
     name: str | None = None
@@ -59,6 +75,8 @@ class CharacterBody(BaseModel):
     references: list[Link] | None = None
     # The boards it came from, in order; null leaves them as they are.
     boards: list[BoardLink] | None = None
+    # Its sounds, in order; null leaves them as they are.
+    sounds: list[CharacterSoundBody] | None = Field(default=None, max_length=400)
     artist: str | None = None
     license: str | None = None
     notes: str | None = None
