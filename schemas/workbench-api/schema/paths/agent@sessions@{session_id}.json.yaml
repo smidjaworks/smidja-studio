@@ -1,0 +1,16 @@
+get:
+  tags:
+  - Agent sessions
+  summary: One agent session with its turns
+  operationId: getAgentSession
+  parameters:
+  - $ref: ../components/parameters/parameters.yaml#/AgentSessionId
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/agent-sessions.yaml#/AgentSessionFull
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound

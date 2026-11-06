@@ -6,6 +6,7 @@ middleware records every request that changes something. See docs/spec/sections/
 
 from __future__ import annotations
 
+from .sessions import AgentSessions
 from .store import FILENAME, AuditLog
 
-__all__ = ["FILENAME", "AuditLog"]
+__all__ = ["FILENAME", "AgentSessions", "AuditLog"]

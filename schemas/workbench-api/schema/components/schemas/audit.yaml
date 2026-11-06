@@ -95,3 +95,47 @@ TokenCounts:
               type: string
           required: [day, model]
   required: [today, days]
+
+TokenSums:
+  allOf:
+  - $ref: '#/TokenTotals'
+  - type: object
+    properties:
+      cache_in:
+        type: integer
+        description: Cache reads, counted among tokens_in.
+      searches:
+        type: integer
+        description: The provider's own web searches.
+      cost:
+        type: number
+        description: The sum of the priced calls' estimates, in US dollars.
+      priced:
+        type: integer
+        description: How many of the calls had a price (the rest are not in cost).
+    required: [cache_in, searches, cost, priced]
+
+TokenGroups:
+  type: object
+  properties:
+    by:
+      type: string
+      enum: [day, provider, model, use, project]
+    days:
+      type: integer
+    total:
+      $ref: '#/TokenSums'
+    rows:
+      type: array
+      description: >-
+        One row per group: newest day first, else the most tokens in first. An empty key is
+        unknown (calls counted before providers and uses were).
+      items:
+        allOf:
+        - $ref: '#/TokenSums'
+        - type: object
+          properties:
+            key:
+              type: string
+          required: [key]
+  required: [by, days, total, rows]

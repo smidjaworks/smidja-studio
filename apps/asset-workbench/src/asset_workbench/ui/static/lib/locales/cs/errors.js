@@ -38,6 +38,8 @@ export default {
   "agent.no_tool": "nástroj {name} není",
   "agent.bad_args": "{tool}: {why}",
   "agent.no_part": "{tool} potřebuje {part}, kam tento volající nedosáhne",
+  "agent.no_session": "relace agenta {id} není",
+  "agent.kind_unknown": "kind musí být jedno z: {allowed}",
   "agent.no_thing": "na nástěnce {board} není věc {id}; read_board je vyjmenuje",
   "agent.no_row": "na nástěnce {board} není věc ani vztah {id}; read_board je vyjmenuje",
   "agent.not_group": "{id} je {kind}, ne skupina",
@@ -110,6 +112,7 @@ export default {
 
   // ---- audit, board, browse ---------------------------------------------------
   "audit.level_unknown": "level musí být jedno z: {allowed}",
+  "audit.by_unknown": "by musí být jedno z: {allowed}",
   "audit.source_unknown": "source musí být z: {allowed}",
   "board.export.format": "nástěnka se exportuje jako {allowed}",
   "board.import.newer": "tu nástěnku exportoval novější workbench",

@@ -30,6 +30,7 @@ from workbench_export import zip_files
 from workbench_sync import Batch, OpError
 
 from .... import model_prompts, providers
+from ....audit import AgentSessions
 from ....board import Board, sync_refusal
 from ....docsync import BUS
 from ....exports.board import board_files, file_name, read_board_zip
@@ -43,6 +44,7 @@ from ....web.deps import (
     get_llm,
     get_models,
     get_progress_board,
+    get_sessions,
     get_studio,
     progress_id,
 )
@@ -313,7 +315,9 @@ def _chat(studio: Studio, board_id: str):
 
 @router.get("/boards/{board_id}/chat")
 def read_chat(board_id: str, studio: Studio = Depends(get_studio)) -> dict:
-    return _chat(studio, board_id).chats.read(board_id)
+    chat = _chat(studio, board_id).chats.read(board_id)
+    chat.pop("session", None)  # the agent session's id is the server's
+    return chat
 
 
 @router.post("/boards/{board_id}/chat")
@@ -325,6 +329,7 @@ def chat_turn(
     llm: LlmService = Depends(get_llm),
     models: ModelService = Depends(get_models),
     board: ProgressBoard = Depends(get_progress_board),
+    sessions: AgentSessions = Depends(get_sessions),
     watch: str | None = Depends(progress_id),
 ) -> dict:
     """One turn: the chat's model (or the settings') answers and calls tools until it is done.
@@ -333,7 +338,8 @@ def chat_turn(
     ask first on, its last message holds the proposal."""
     chat = _chat(studio, board_id)
     chosen = chat.chats.read(board_id)["model"]
-    model = llm.model(chosen["provider"], chosen["id"]) if chosen else llm.model()
+    picked = (chosen["provider"], chosen["id"]) if chosen else (None, None)
+    model = llm.model(*picked, use="board.chat")
     speaker = _speaker(models, chosen)
     live = Live(studio, gallery, f"chat-{board_id}", board=board_id)
     talk = Talk(board_id, body.text.strip(), body.reads)
@@ -347,6 +353,9 @@ def chat_turn(
             explaining=llm.explaining,
             refuses=refuses_tools,
             speaker=speaker,
+            recorder=lambda session, line: sessions.chat(
+                session, project=str(studio.folder), board=board_id, line=line
+            ),
         )
 
 

@@ -1,19 +1,26 @@
-"""The agent tools over HTTP (docs/spec/agent-tools.md): their list, and a call to one.
+"""The agent tools over HTTP (docs/spec/agent-tools.md): their list, and a call to one; and the
+agent sessions kept of what agents did (docs/adr/0001).
 
 workbench-mcp relays these to an agent; the board's chat calls the same registry in the server.
 A call that changes a board sends one batch, named by the ``X-Agent-Client`` header (``mcp-…``),
-else ``agent``. Every changing request is in the audit trail already (its middleware).
+else ``agent``. Every changing request is in the audit trail already (its middleware); each call
+is also a turn of that client's agent session.
 """
 
 from __future__ import annotations
 
 import re
+import time
 
-from fastapi import APIRouter, Body, Depends, Request
+from fastapi import APIRouter, Body, Depends, Query, Request
 
+from sprite_workbench.web.errors import Invalid, Missing
+
+from ....audit import AgentSessions
+from ....audit.sessions import KINDS
 from ....services.gallery_service import GalleryService
 from ....studio import Studio
-from ....web.deps import get_gallery, get_studio
+from ....web.deps import get_gallery, get_sessions, get_studio
 from ..board_tools import TOOLS, Live, caller_on
 
 router = APIRouter(prefix="/agent")
@@ -33,10 +40,67 @@ def call_tool(
     args: dict = Body(...),
     studio: Studio = Depends(get_studio),
     gallery: GalleryService = Depends(get_gallery),
+    sessions: AgentSessions = Depends(get_sessions),
 ) -> dict:
     """{result, text?, image?}: the tool's answer to ``args``, checked against its schema."""
     asked = request.headers.get("x-agent-client", "")
     client = asked if CLIENT.match(asked) else "agent"
     # An agent on this computer may name a file on it; the routes answer loopback only.
     caller = caller_on(Live(studio, gallery, client), files=True)
-    return TOOLS.call(name, args, caller).body()
+    row = {"id": f"{client}-{time.time_ns()}", "tool": name, "args": args, "status": "done"}
+    started = time.monotonic()
+
+    def keep(done: dict) -> None:
+        ms = int((time.monotonic() - started) * 1000)
+        sessions.mcp_call(client, project=str(studio.folder), row=done, ms=ms)
+
+    try:
+        answer = TOOLS.call(name, args, caller)
+    except Exception as refused:
+        code = getattr(refused, "code", None)
+        if code is not None:
+            message = getattr(refused, "message", str(refused))
+            keep({**row, "status": "refused", "error": {"code": code, "message": message}})
+        raise
+    keep({**row, "result": answer.result})
+    return answer.body()
+
+
+# ---- sessions ----------------------------------------------------------------------------------
+
+
+@router.get("/sessions.json")
+def list_sessions(
+    kind: str | None = Query(None, description="chat or mcp"),
+    project: str | None = None,
+    board: str | None = None,
+    days: int = Query(30, ge=1, le=366),
+    q: str | None = None,
+    sessions: AgentSessions = Depends(get_sessions),
+) -> dict:
+    """The agent sessions, newest first."""
+    if kind is not None and kind not in KINDS:
+        raise Invalid(
+            "agent.kind_unknown", "kind must be one of {allowed}", allowed=", ".join(KINDS)
+        )
+    found = sessions.listed(
+        kind=kind, project=project or None, board=board or None, days=days, q=(q or "").strip()
+    )
+    return {"sessions": found}
+
+
+@router.get("/sessions/{session_id}.json")
+def one_session(session_id: str, sessions: AgentSessions = Depends(get_sessions)) -> dict:
+    """One session with its turns, oldest first: each turn's calls, usage and transcript."""
+    found = sessions.one(session_id)
+    if found is None:
+        raise Missing("agent.no_session", "there is no agent session {id}", id=session_id)
+    return found
+
+
+@router.delete("/sessions/{session_id}")
+def forget_session(session_id: str, sessions: AgentSessions = Depends(get_sessions)) -> dict:
+    """Forgets a session and its turns."""
+    if not sessions.forget(session_id):
+        raise Missing("agent.no_session", "there is no agent session {id}", id=session_id)
+    return {"forgotten": session_id}

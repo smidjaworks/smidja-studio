@@ -1,0 +1,16 @@
+delete:
+  tags:
+  - Agent sessions
+  summary: Forget an agent session and its turns
+  operationId: forgetAgentSession
+  parameters:
+  - $ref: ../components/parameters/parameters.yaml#/AgentSessionId
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/agent-sessions.yaml#/AgentSessionForgotten
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound

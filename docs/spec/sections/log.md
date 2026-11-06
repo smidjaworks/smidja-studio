@@ -72,6 +72,7 @@ The marks live in `libs/workbench-audit`. The store is asset-workbench's (`audit
   | -------------------------------------------------------- | ------ | --------------------------------------------------------------------------------- |
   | `ComfyService.client()` (`COMFY_AUDITED`)                | comfy  | `queue`, `await_prompt`, `interrupt`, `upload_image` on the comfy-batch client    |
   | `LlmService.completer()`                                 | llm    | `complete` and `stream` on the prompt-forge client: model, chars in, tokens       |
+  | `LlmService.model(use=)` (`AuditedModel`)                | llm    | each request of an agent run: model, provider, use, tokens, cache, cost           |
   | `RenderJobs.run` (`features/make/render_jobs.py`)                  | job    | each render, started and ended (`8 made`, `stopped, 3 made`), as job `<entry id>` |
   | `RefineLoops._step` (`features/refine/refine_runner.py`) | job    | each refine step (render, describe, improve), filed under the loop's id           |
 
@@ -84,10 +85,12 @@ The marks live in `libs/workbench-audit`. The store is asset-workbench's (`audit
 - **`audit.sqlite3`** in the home, a file of its own beside `catalog.sqlite3`.
   - Table `audit_entries`: id, at, level, source, action, target, status, duration_ms, project,
     request_id, job_id, and detail as JSON.
-  - Table `token_counts`: calls, tokens_in and tokens_out per local day, model and project (`""`
-    for none). An llm entry whose detail carries `tokens_in` adds to its row as one upsert
+  - Table `token_use`: calls, tokens_in, tokens_out, cache_in, searches, cost and priced (the
+    calls that had a price) per local day, model, provider, use (`board.chat`, what the call was
+    for) and project (`""` for none). An llm entry whose detail carries `tokens_in` adds to its row as one upsert
     (`ON CONFLICT DO UPDATE SET n = n + excluded.n`) in the transaction that writes the entry, so
-    a count is never half-made. The counts outlive the 30 days the entries are kept.
+    a count is never half-made. The counts outlive the 30 days the entries are kept. Counts kept
+    before providers and uses (`token_counts`, revision 0004) carry over with both empty.
   - It has its own Alembic history (`audit/migrations/`, version table `audit_version`).
   - It runs in WAL mode with `synchronous=NORMAL`.
   - The writer thread opens and migrates it as the server starts, so the server does not wait on
@@ -98,6 +101,14 @@ The marks live in `libs/workbench-audit`. The store is asset-workbench's (`audit
   - `record` only queues. One writer thread inserts in batches (it waits up to 200 ms for company).
   - The last 1000 written entries stay in memory for the live tail.
   - `close()` writes what is still queued.
+- **Agent sessions** (`audit/sessions.py`, `AgentSessions`; docs/adr/0001): tables
+  `agent_sessions` and `agent_turns` in the same file. A board's chat is a session from its first
+  turn until it is cleared (its id kept in the chat file); an MCP agent's calls under one
+  `X-Agent-Client` are one until it is idle for 30 minutes. A chat turn is kept whole
+  (`workbench_agent.TurnRecord`: calls, model, usage, cost, how it ended, the transcript with a
+  picture's bytes left out); an agent's call is a turn of one call and no tokens. Written through
+  the trail's writer (`AuditLog.later`), dropped with the entries after 30 days. No page shows
+  them yet (ADR phase 6-7).
 - **Settings**: `show_log` (default `false`).
 - **Global preferences**: `log.open`, `log.height`, `log.collapsed`, `log.level`, `log.sources`,
   `log.scope`.
@@ -105,6 +116,10 @@ The marks live in `libs/workbench-audit`. The store is asset-workbench's (`audit
 ## Routes
 - `GET /audit.json?before_id=&level=&source=&project=&q=&limit=`: newest first, plus `last_id`.
 - `GET /audit/tokens.json?days=&project=`: today's token totals, and one row per day and model.
+- `GET /audit/usage.json?by=&days=&project=`: the period's total and one row per `by` (`day`,
+  `provider`, `model`, `use`, `project`), with cache reads, searches and the cost estimate.
+- `GET /agent/sessions.json?kind=&project=&board=&days=&q=`, `GET /agent/sessions/{id}.json` (its
+  turns), `DELETE /agent/sessions/{id}`: the agent sessions (below).
 - `GET /audit/stream?after_id=`: server-sent events, one `entry` event per entry and a comment
   line every 15 s of quiet. This is the app's first SSE route.
 - `POST /settings {show_log}`.
@@ -140,11 +155,11 @@ Contract: `schemas/workbench-api/schema/` (`audit.yaml`, `paths/audit*.yaml`).
   `stream_options.include_usage`; `@audited(after=...)` puts them in the entry's detail
   (`model`, `tokens_in`, `tokens_out`) once the call or stream ends. A server that sends none
   leaves the call uncounted, and its row says chars out instead of tokens out. The dock's bar
-  shows today's totals for the project (or all), read from `token_counts` and added to live.
+  shows today's totals for the project (or all), read from `token_use` and added to live.
 - GET requests are not logged, for now.
 - Open:
   - board C's full-page table, for digging through history
-  - a page of token counts per day and model (the route has them; only today is shown)
+  - a page of token use and one of agent sessions (the routes have them; ADR 0001 phases 6-7)
   - a "jump to the step" link from a row
 - 2026-10-23, UI unify 3 (https://claude.ai/artifact/4MNit1AZ4G2fgZgtBE8KQN): the empty state is an `EmptyState` (centred, with the
   terminal icon) and an entry's detail a `Facts` list, each term above its value (4B).

@@ -123,7 +123,7 @@ flowchart LR
     chats[(".asset-workbench/chats/N.json")]
     recorder["session recorder<br/>(the host's Recorder:<br/>turn, calls, usage, transcript)"]
     audit[("audit.sqlite3<br/>entries · token_counts (+provider, use)<br/>agent_sessions · agent_turns")]
-    apiroutes["GET /agent/sessions…<br/>GET /audit/tokens.json?by=…"]
+    apiroutes["GET /agent/sessions…<br/>GET /audit/usage.json?by=…"]
 
     chat --> turn
     chat --> llmsvc
@@ -408,11 +408,15 @@ Each phase is its own worktree and branch, fast-forwarded to main.
 | 2     | The app on it: `llm_models.py`, `LlmService.model(use=)`, `AuditedModel`, PydanticAI errors in `explaining`, `board_chat.py` switched; OpenAI-compatible providers only                    | 1                 |
 | 3     | Native providers: `Provider.api`, Anthropic and Gemini presets and their model sources, Czech words for any new setting line                                                               | 2                 |
 | 4     | Calls outside the chat through the direct API adapter, each with its `use`; prompt-forge's `complete_tools` no longer used by the app (kept for its CLI or removed with a note)            | 2                 |
-| 5     | Recording: audit revisions `0003_agent_sessions` and `0004_token_use`, the app's `Recorder`, MCP sessions by client, the sessions and `tokens?by=` routes with their schema                | 2                 |
+| 5     | Recording: audit revisions `0003_agent_sessions` and `0004_token_use`, the app's `Recorder`, MCP sessions by client, the sessions and `usage.json` routes with their schema                | 2                 |
 | 6     | Design canvas: settings › agent sessions, settings › usage, and the web search marks in the chat drawer (the switch, search rows, sources, a "searched, so proposed" turn); the user picks | 0                 |
 | 7     | The two pages as picked, their parts added to the design system, their Czech, `docs/spec/sections/` and the site's settings page                                                           | 5, 6              |
 | 8     | Web search: the `web` part, the provider's built-in search, the `web_search` tool over Tavily, the feature flag, searched turns proposed, rows and sources                                 | 3, 6              |
 | 9     | Recipes planning (recording caller) on the bridge, as recipes P1                                                                                                                           | 2, recipes canvas |
+
+Progress (2026-11-06): phases 0, 1, 2 and 5 are on main. Phase 3 is put off, Anthropic and
+Gemini not being needed for now (the user); phase 8 then starts with the `web_search` tool over
+Tavily on every provider, and the provider's own search comes with phase 3.
 
 The spike checks, each a yes or no written into this ADR:
 

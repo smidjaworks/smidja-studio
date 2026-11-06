@@ -51,8 +51,9 @@ def test_the_service_hands_out_the_built_model_audited(tmp_path):
         seen.append(settings)
         return FunctionModel(hello)
 
-    model = service(tmp_path, builder).model()
+    model = service(tmp_path, builder).model(use="board.chat")
     assert isinstance(model, AuditedModel) and model.model == "qwen3:14b"
+    assert model.use == "board.chat"
     assert seen[0]["llm_model"] == "qwen3:14b" and "llm_api_key" in seen[0]
 
 

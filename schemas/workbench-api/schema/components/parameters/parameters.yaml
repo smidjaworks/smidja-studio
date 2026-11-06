@@ -164,6 +164,13 @@ TabId:
   schema:
     type: string
 
+AgentSessionId:
+  name: session_id
+  in: path
+  required: true
+  description: An agent session (`GET /agent/sessions.json`).
+  schema:
+    type: string
 BoardId:
   name: board_id
   in: path
