@@ -176,7 +176,7 @@ def _sorted(raw: str, vocabulary: list[str], aliases: dict[str, str], llm: LlmSe
     """The answer sorted with the writer's model when it is set up and answers; without it (no
     model chosen, no key, the host down) by spelling alone, since the suggestions still help."""
     try:
-        completer = llm.completer()
+        completer = llm.completer(use="tags.sort")
     except Refusal:
         return tag_suggest.sort_answer(raw, vocabulary, aliases, prompts=model_prompts.render)
     try:

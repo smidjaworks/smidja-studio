@@ -25,12 +25,21 @@ import threading
 import time
 import urllib.error
 import urllib.request
+from contextlib import asynccontextmanager
 from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
-from pydantic_ai.messages import ModelRequest, ModelResponse, TextPart, ToolCallPart
+from pydantic_ai.messages import (
+    ModelRequest,
+    ModelResponse,
+    SystemPromptPart,
+    TextPart,
+    ToolCallPart,
+    UserPromptPart,
+)
 from pydantic_ai.models.function import AgentInfo, FunctionModel
+from pydantic_ai.usage import RequestUsage
 
 from asset_workbench import model_prompts, settings
 from asset_workbench.features.core.editors import EditorService
@@ -180,11 +189,79 @@ WORKFLOW = {
 
 
 class FakeCompleter:
-    # What prompt-forge's client reads off the reply; the audit trail counts it.
+    """The writer's model for every call outside the chat, as prompt-forge's client is called
+    (``complete(messages)``, ``stream(messages)``, OpenAI's ``{role, content}`` messages); the
+    server is handed it as a PydanticAI model by :func:`as_model`."""
+
+    # The tokens each reply says it took; the audit trail counts them.
     usage = {"prompt_tokens": 120, "completion_tokens": 340}
 
     def complete(self, messages):
         return CANNED_VARIATIONS
+
+
+def as_model(completer) -> FunctionModel:
+    """A fake completer as the PydanticAI model the app's ``Completer`` calls: handed the
+    OpenAI-style messages it always was, each reply said to have taken its ``usage``."""
+    return _FakeModel(completer)
+
+
+class _FakeModel(FunctionModel):
+    """A FunctionModel whose streamed replies, too, took the fake's ``usage`` (FunctionModel would
+    estimate it). A fake that cannot stream answers a stream in one piece; a piece is read off
+    the app's loop, so a fake that holds a piece (``on_chunk``) holds only its own request."""
+
+    def __init__(self, completer) -> None:
+        self.completer = completer
+        super().__init__(self._answer, stream_function=self._stream)
+
+    def _took(self) -> RequestUsage:
+        took = getattr(self.completer, "usage", None) or {}
+        return RequestUsage(
+            input_tokens=took.get("prompt_tokens", 0),
+            output_tokens=took.get("completion_tokens", 0),
+        )
+
+    def _answer(self, messages, _info: AgentInfo) -> ModelResponse:
+        text = self.completer.complete(as_dicts(messages))
+        return ModelResponse(parts=[TextPart(text)], usage=self._took())
+
+    async def _stream(self, messages, _info: AgentInfo):
+        import asyncio
+
+        if not hasattr(self.completer, "stream"):
+            yield await asyncio.to_thread(self.completer.complete, as_dicts(messages))
+            return
+        pieces = await asyncio.to_thread(self.completer.stream, as_dicts(messages))
+        end = object()
+        while (piece := await asyncio.to_thread(next, pieces, end)) is not end:
+            yield piece
+
+    @asynccontextmanager
+    async def request_stream(self, *args, **kwargs):
+        async with super().request_stream(*args, **kwargs) as streamed:
+            yield streamed
+            streamed._usage = self._took()
+
+
+def as_dicts(messages) -> list[dict]:
+    """PydanticAI's messages back as OpenAI's ``{role, content}``."""
+    out = []
+    for message in messages:
+        for part in message.parts:
+            if isinstance(part, SystemPromptPart):
+                out.append({"role": "system", "content": part.content})
+            elif isinstance(part, UserPromptPart):
+                out.append({"role": "user", "content": part.content})
+            elif isinstance(part, TextPart):
+                out.append({"role": "assistant", "content": part.content})
+    return out
+
+
+def faked(fakes):
+    """The server's model builder in the tests: the chat's scripted model for the board chat,
+    the fake completer (``fakes.llm``) for every other use."""
+    return lambda s: fakes.chat() if s.get("llm_use") == "board.chat" else as_model(fakes.llm())
 
 
 class ScriptedModel(FunctionModel):
@@ -653,8 +730,7 @@ def _serve(tmp_path, monkeypatch, open_project: bool):
         Studio(project) if open_project else None,
         port=0,
         editor_service=editors.service,
-        llm_factory=lambda s: fakes.llm(),
-        llm_builder=lambda s: fakes.chat(),
+        llm_builder=faked(fakes),
         comfy_factory=lambda s: fakes.comfy(),
         key_store=key_store,
     )

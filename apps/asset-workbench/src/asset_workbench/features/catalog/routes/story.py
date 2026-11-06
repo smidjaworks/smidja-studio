@@ -173,7 +173,7 @@ def steps_from_writing(
         "areas": [a["name"] for a in snapshot["areas"]],
         "flags": story.flags(snapshot),
     }
-    completer = llm.completer()
+    completer = llm.completer(use="story.steps")
     with llm.explaining():
         written = steps_from_sentence(
             completer, body.sentence, context, prompts=model_prompts.render

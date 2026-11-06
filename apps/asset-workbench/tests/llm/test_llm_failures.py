@@ -68,38 +68,34 @@ def test_a_bad_request_of_ours_is_still_a_bad_request(workbench):
 
 
 def test_the_writer_gets_a_request_timeout_of_two_minutes_unless_settings_say_otherwise(tmp_path):
-    from conftest import InMemoryKeyStore
+    from conftest import InMemoryKeyStore, as_model
 
     path = tmp_path / "settings.json"
     seen = {}
     service = LlmService(
         SettingsService(path, InMemoryKeyStore()),
-        factory=lambda s: seen.update(s) or FakeCompleter(),
+        builder=lambda s: seen.update(s) or as_model(FakeCompleter()),
     )
     SettingsService(path).update({"llm_model": "stub"})
 
-    service.completer()
+    service.completer(use="prompts.write")
 
-    assert seen["llm_timeout"] == 120
+    assert seen["llm_timeout"] == 120 and seen["llm_use"] == "prompts.write"
 
 
 def test_a_model_that_cannot_call_tools_is_said_with_what_to_choose(tmp_path):
     import pytest
     from conftest import InMemoryKeyStore
+    from pydantic_ai.exceptions import ModelHTTPError
 
-    from prompt_forge import ToolsRefused
     from sprite_workbench.web.errors import Invalid
 
     path = tmp_path / "settings.json"
-
-    class _NoTools(FakeCompleter):
-        def complete_tools(self, messages, tools):
-            raise ToolsRefused("llama2 does not support tools")
-
-    service = LlmService(SettingsService(path, InMemoryKeyStore()), factory=lambda s: _NoTools())
+    service = LlmService(SettingsService(path, InMemoryKeyStore()))
     SettingsService(path).update({"llm_model": "llama2"})
+    refused = ModelHTTPError(400, "llama2", {"message": "llama2 does not support tools"})
 
     with pytest.raises(Invalid) as caught, service.explaining():
-        service.completer().complete_tools([{"role": "user", "content": "hi"}], [])
+        raise refused
 
     assert caught.value.code == "llm.no_tools" and caught.value.params == {"model": "llama2"}

@@ -85,7 +85,7 @@ def generate(
     watch: str | None = Depends(progress_id),
 ) -> dict:
     defaults = llm.defaults()
-    completer = llm.completer()
+    completer = llm.completer(use="prompts.write")
     job = board.job(watch, "writing prompts", total=body.count)
 
     def on_partial(done, writing) -> None:
@@ -207,7 +207,7 @@ def chat_edit(
     watch: str | None = Depends(progress_id),
 ) -> dict:
     """One prompt with only the change asked for made; the page keeps the thread and sends it each time."""
-    completer = llm.completer()
+    completer = llm.completer(use="prompts.chat")
     job = board.job(watch, "editing the prompt", total=1)
     job.phase("asking the writer")
     try:
@@ -238,7 +238,7 @@ def improve_prompt(
     reference: list[dict] | None,
 ) -> dict:
     """What ``POST /prompts/refine`` does, for a caller that is not a request (the refine runner)."""
-    completer = llm.completer()
+    completer = llm.completer(use="prompts.improve")
     job = board.job(watch, "improving the prompt", total=1)
     job.phase("asking the writer")
     try:
@@ -351,7 +351,7 @@ def from_sources(
     # costs nothing.
     images = [_chosen_picture(studio, render_id) for render_id in body.render_ids]
     labels = {p["prompt"]: p["label"] for p in studio.prompts.prompts}
-    completer = llm.completer()
+    completer = llm.completer(use="prompts.from_sources")
     job = board.job(watch, "writing clip prompts", total=len(images))
     # One item per picture as it is reached, the way /prompts/generate fills its rows in.
     items: list[dict] = []
@@ -443,7 +443,7 @@ def motion(body: MotionBody, llm: LlmService = Depends(get_llm)) -> dict:
     it to the batch (catalog › make the missing directions drafts each direction's clip)."""
     with llm.explaining():
         return write_motion(
-            llm.completer(),
+            llm.completer(use="prompts.motion"),
             still_prompt=body.still,
             note=body.note,
             rules=body.rules or "",

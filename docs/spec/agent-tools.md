@@ -68,7 +68,7 @@ flowchart LR
     handlers["board tools<br/>features/core/board_tools/<br/>placement, groups, ops"]
     sync["docsync · workbench_sync"]
     chats[(".asset-workbench/chats/N.json")]
-    llm["LlmService completer<br/>tools= (OpenAI shape)"]
+    llm["LlmService.model(use=)<br/>PydanticAI, audited"]
     loop --> llm
     loop -- "same calls" --> surface
     surface --> handlers --> sync

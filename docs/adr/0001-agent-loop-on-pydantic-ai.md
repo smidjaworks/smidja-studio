@@ -271,9 +271,10 @@ sequenceDiagram
 - `board_chat.py` passes `llm.model(...)` where it passed the completer, and nothing else
   changes: `Watch`, `Scratch`, the proposal, the words and the store.
 - Calls to a model outside the chat (prompts, tags, looks, story, build) keep `completer()` until
-  phase 4. Then `completer()` returns a small adapter with `complete(messages)` and `stream()`
-  over `pydantic_ai.direct.model_request_sync` and `model_request_stream_sync`, so they reach the
-  native providers too. prompt-forge does not change: its CLI keeps its own OpenAI client, and the
+  phase 4. Then `completer(use=)` returns a small adapter with `complete(messages)` and `stream()`
+  over `pydantic_ai.direct.model_request` and `model_request_stream`, run on one event loop of the
+  app's (the `_sync` variants must be read on the thread that made them, and Starlette reads a
+  streamed body on any), so they reach the native providers too. prompt-forge does not change: its CLI keeps its own OpenAI client, and the
   app's adapter fits its `complete(messages) -> str` duck type.
 - Dependencies: `pydantic-ai-slim[openai,anthropic,google]` in asset-workbench, pinned exactly.
   pydantic and the openai SDK are already in the app. `anthropic` and `google-genai` are new; the
@@ -367,9 +368,9 @@ audit's own alembic history (revision `0003_agent_sessions`):
 - `AuditedModel` and the completer adapter fill them from each request's usage. PydanticAI's
   usage carries cache reads and the provider's own tool uses.
 
-**Routes:** `GET /audit/tokens.json?days=&project=&by=day|provider|model|use|project` answers
-totals and rows grouped as asked. Today's shape stays the default, so the log dock's line does
-not change.
+**Routes:** `GET /audit/usage.json?by=day|provider|model|use|project&days=&project=` answers
+totals and rows grouped as asked. `GET /audit/tokens.json?days=&project=` keeps today's shape, so
+the log dock's line does not change.
 
 **Cost.** An estimate only: PydanticAI's own price list (`genai-prices`, updated with the library)
 for the models it knows, overridden by prices a person enters per model (input and output per
@@ -414,7 +415,7 @@ Each phase is its own worktree and branch, fast-forwarded to main.
 | 8     | Web search: the `web` part, the provider's built-in search, the `web_search` tool over Tavily, the feature flag, searched turns proposed, rows and sources                                 | 3, 6              |
 | 9     | Recipes planning (recording caller) on the bridge, as recipes P1                                                                                                                           | 2, recipes canvas |
 
-Progress (2026-11-06): phases 0, 1, 2 and 5 are on main. Phase 3 is put off, Anthropic and
+Progress (2026-11-06): phases 0, 1, 2, 4, 5 and 6 are on main (6: the canvas, 1B 2B 3B 4B picked). Phase 3 is put off, Anthropic and
 Gemini not being needed for now (the user); phase 8 then starts with the `web_search` tool over
 Tavily on every provider, and the provider's own search comes with phase 3.
 

@@ -1,4 +1,4 @@
-from conftest import httpx_lib
+from conftest import as_model, httpx_lib
 
 from asset_workbench import providers, settings
 from asset_workbench.keystore import InMemoryKeyStore
@@ -42,7 +42,9 @@ class _OkCompleter:
 def test_a_connection_test_reports_the_model_and_a_time_on_success(tmp_path):
     path = tmp_path / "settings.json"
     settings.save({**settings.DEFAULTS, "llm_model": "stub"}, path)
-    service = LlmService(SettingsService(path, InMemoryKeyStore()), factory=_OkCompleter)
+    service = LlmService(
+        SettingsService(path, InMemoryKeyStore()), builder=lambda s: as_model(_OkCompleter(s))
+    )
 
     result = service.test()
 
@@ -57,7 +59,7 @@ def test_a_connection_test_posts_values_win_over_the_saved_ones(tmp_path):
     seen = {}
     service = LlmService(
         SettingsService(path, InMemoryKeyStore()),
-        factory=lambda s: seen.update(s) or _OkCompleter(s),
+        builder=lambda s: seen.update(s) or as_model(_OkCompleter(s)),
     )
 
     result = service.test({"llm_model": "typed", "llm_base_url": "http://host/v1"})
@@ -74,7 +76,7 @@ def test_a_connection_test_returns_the_error_instead_of_raising(tmp_path):
     def boom(_settings):
         raise RuntimeError("connection refused")
 
-    service = LlmService(SettingsService(path, InMemoryKeyStore()), factory=boom)
+    service = LlmService(SettingsService(path, InMemoryKeyStore()), builder=boom)
 
     result = service.test()
 
@@ -85,7 +87,9 @@ def test_a_connection_test_returns_the_error_instead_of_raising(tmp_path):
 def test_a_connection_test_needs_a_model(tmp_path):
     path = tmp_path / "settings.json"
     settings.save({**settings.DEFAULTS, "llm_model": ""}, path)
-    service = LlmService(SettingsService(path, InMemoryKeyStore()), factory=_OkCompleter)
+    service = LlmService(
+        SettingsService(path, InMemoryKeyStore()), builder=lambda s: as_model(_OkCompleter(s))
+    )
 
     result = service.test()
 
@@ -101,7 +105,7 @@ def test_a_connection_test_prefers_a_typed_key_but_falls_back_to_the_stored_one(
     seen = {}
     service = LlmService(
         SettingsService(path, key_store),
-        factory=lambda s: seen.update(s) or _OkCompleter(s),
+        builder=lambda s: seen.update(s) or as_model(_OkCompleter(s)),
     )
 
     service.test({"llm_api_key": "sk-typed"})
@@ -122,8 +126,11 @@ def test_the_completer_is_built_with_the_active_providers_key(tmp_path):
     key_store.set("llm:openai", "sk-live")
 
     seen = {}
-    service = LlmService(SettingsService(path, key_store), factory=lambda s: seen.update(s))
-    service.completer()
+    service = LlmService(
+        SettingsService(path, key_store),
+        builder=lambda s: seen.update(s) or as_model(_OkCompleter(s)),
+    )
+    service.completer(use="prompts.write")
 
     assert seen["llm_api_key"] == "sk-live"
     assert seen["llm_model"] == "gpt-4o-mini"
@@ -175,7 +182,7 @@ def _failing_service(tmp_path, exc, *, provider="local", key=None, base_url=None
         def complete(self, _messages):
             raise exc
 
-    return LlmService(SettingsService(path, key_store), factory=_Raises)
+    return LlmService(SettingsService(path, key_store), builder=lambda s: as_model(_Raises(s)))
 
 
 def _status_error(cls, status, message="boom"):
@@ -256,7 +263,7 @@ def test_a_keyed_provider_with_no_key_is_refused_before_any_request(tmp_path):
     path = tmp_path / "settings.json"
     settings.save({**settings.DEFAULTS, "llm_provider": "openai", "llm_model": "gpt"}, path)
     service = LlmService(
-        SettingsService(path, InMemoryKeyStore()), factory=lambda s: called.append(s)
+        SettingsService(path, InMemoryKeyStore()), builder=lambda s: called.append(s)
     )
 
     result = service.test()
@@ -272,7 +279,7 @@ def test_a_connection_test_asks_for_a_short_timeout_and_no_retries(tmp_path):
     seen = {}
     service = LlmService(
         SettingsService(path, InMemoryKeyStore()),
-        factory=lambda s: seen.update(s) or _OkCompleter(s),
+        builder=lambda s: seen.update(s) or as_model(_OkCompleter(s)),
     )
 
     service.test()
@@ -288,7 +295,8 @@ def test_a_stored_key_is_not_sent_to_an_unsaved_base_url(tmp_path):
     key_store.set("llm:openai", "sk-stored")
     built = []
     service = LlmService(
-        SettingsService(path, key_store), factory=lambda s: built.append(s) or _OkCompleter(s)
+        SettingsService(path, key_store),
+        builder=lambda s: built.append(s) or as_model(_OkCompleter(s)),
     )
 
     result = service.test({"llm_base_url": "http://evil.example/v1"})

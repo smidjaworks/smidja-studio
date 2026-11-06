@@ -132,3 +132,64 @@ def test_explaining_says_pydantic_ais_errors_as_sentences(tmp_path):
 def test_what_is_not_the_models_passes_through(tmp_path):
     with pytest.raises(KeyError), service(tmp_path).explaining():
         raise KeyError("ours")
+
+
+# ---- the completer (phase 4) ---------------------------------------------------------------------
+
+
+def test_a_use_that_is_not_listed_is_refused(tmp_path):
+    with pytest.raises(ValueError, match="not a use"):
+        service(tmp_path, lambda s: FunctionModel(hello)).completer(use="somewhere.else")
+
+
+def test_openai_messages_become_pydantic_ais():
+    from pydantic_ai.messages import ModelRequest, SystemPromptPart, UserPromptPart
+
+    from asset_workbench.services.llm_models import as_messages
+
+    asked = as_messages(
+        [
+            {"role": "system", "content": "be brief"},
+            {"role": "user", "content": "a deer"},
+            {"role": "assistant", "content": "a stag"},
+            {"role": "user", "content": "bluer"},
+        ]
+    )
+    assert [type(m) for m in asked] == [ModelRequest, ModelResponse, ModelRequest]
+    assert [type(p) for p in asked[0].parts] == [SystemPromptPart, UserPromptPart]
+    assert asked[1].parts[0].content == "a stag" and asked[2].parts[0].content == "bluer"
+
+
+def test_a_completers_reply_and_its_stream_are_lines_under_its_use(tmp_path):
+    async def pieces(messages, info):
+        for piece in ("a ", "blue ", "deer"):
+            yield piece
+
+    entries = Entries()
+    install(entries)
+    try:
+        completer = service(
+            tmp_path, lambda s: FunctionModel(hello, stream_function=pieces)
+        ).completer(use="tags.sort")
+        assert completer.complete([{"role": "user", "content": "hi"}]) == "hello"
+        assert "".join(completer.stream([{"role": "user", "content": "hi"}])) == "a blue deer"
+    finally:
+        uninstall(entries)
+    lines = [e for e in entries.kept if e.source == "llm"]
+    assert [e.action for e in lines] == ["request", "request"]
+    assert {e.detail["use"] for e in lines} == {"tags.sort"}
+
+
+def test_a_stream_that_breaks_after_a_piece_raises_on_the_callers_side(tmp_path):
+    async def breaks(messages, info):
+        yield "a "
+        raise ConnectionError("the connection was closed")
+
+    completer = service(tmp_path, lambda s: FunctionModel(hello, stream_function=breaks)).completer(
+        use="tags.sort"
+    )
+    got = []
+    with pytest.raises(ConnectionError):
+        for piece in completer.stream([{"role": "user", "content": "hi"}]):
+            got.append(piece)
+    assert got == ["a "]

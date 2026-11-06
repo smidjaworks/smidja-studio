@@ -1,27 +1,26 @@
-"""Builds a prompt-forge client from the settings.
+"""Hands out the writer's model from the settings (docs/adr/0001).
 
-The board chat's turn takes a PydanticAI model instead (``model``, built by ``llm_models``;
-docs/adr/0001), audited the same way.
+The board chat's turn takes a PydanticAI model (``model``); every other call (prompts, tags, looks,
+story, build) a :class:`~.llm_models.Completer` over the same model (``completer``), prompt-forge's
+``complete``/``stream`` duck type. Both are audited per request and name their *use*.
 
-A factory rather than a held client, so a settings change (a new model, a new
-base URL) takes effect on the next generation without a restart. The active
-provider's key is fetched from the keyring (through the settings) and handed
-to the factory as ``llm_api_key`` -- the factory never sees the keyring, so a
-test factory that ignores the key still works. Tests pass their own factory to
-keep off the network, and settings with their own keystore to keep off the OS vault.
+Built on each call rather than held, so a settings change (a new model, a new base URL) takes
+effect on the next generation without a restart. The active provider's key is fetched from the
+keyring (through the settings) and handed to the builder as ``llm_api_key``, and the use as
+``llm_use`` -- the builder never sees the keyring, so a test builder that ignores the key still
+works, and may answer each use with its own fake. Tests pass their own builder to keep off the
+network, and settings with their own keystore to keep off the OS vault.
 """
 
 from __future__ import annotations
 
 import time
-from collections.abc import Callable
 from contextlib import contextmanager
 
 from sprite_workbench.web.errors import Invalid, error_body
-from workbench_audit import audited_calls
 
 from .. import providers
-from .llm_models import AuditedModel, Builder, built
+from .llm_models import USES, AuditedModel, Builder, Completer, built
 from .settings_service import SettingsService
 
 
@@ -33,18 +32,6 @@ def _elapsed_ms(started: float) -> int:
 # ten-minute timeout and two retries against a host that isn't there.
 TEST_TIMEOUT_S = 20
 TEST_MAX_RETRIES = 0
-
-
-def _default_factory(settings: dict):
-    from prompt_forge import Client
-
-    return Client(
-        model=settings["llm_model"],
-        base_url=settings["llm_base_url"],
-        api_key=settings["llm_api_key"] or None,
-        timeout=settings.get("llm_timeout"),
-        max_retries=settings.get("llm_max_retries"),
-    )
 
 
 def _cause(exc: BaseException) -> str:
@@ -179,16 +166,10 @@ def refuses_tools(exc: BaseException) -> bool:
 
 
 class LlmService:
-    """Hands out a completer built from the current settings."""
+    """Hands out the writer's model, built from the current settings."""
 
-    def __init__(
-        self,
-        settings: SettingsService,
-        factory: Callable[[dict], object] | None = None,
-        builder: Builder | None = None,
-    ) -> None:
+    def __init__(self, settings: SettingsService, builder: Builder | None = None) -> None:
         self._settings = settings
-        self._factory = factory or _default_factory
         self._builder = builder or built
 
     def model(
@@ -197,14 +178,18 @@ class LlmService:
         """A PydanticAI model on the settings' model, or on ``model`` of ``provider`` (picked as
         :meth:`completer` picks it), each request a line in the audit trail filed under ``use``
         (which part of the workbench asked: ``board.chat``)."""
+        if use not in USES:
+            raise ValueError(f"{use!r} is not a use of a model (llm_models.USES)")
         current = self._resolved(provider, model)
-        built_model = self._builder(current)
+        built_model = self._builder({**current, "llm_use": use})
         return AuditedModel(built_model, current["llm_model"], current["llm_provider"], use)
 
-    def completer(self, provider: str | None = None, model: str | None = None):
-        """A client on the settings' model, or on ``model`` of ``provider``."""
-        current = self._resolved(provider, model)
-        return self._audited(self._factory(current), current)
+    def completer(
+        self, provider: str | None = None, model: str | None = None, *, use: str
+    ) -> Completer:
+        """prompt-forge's ``complete``/``stream`` on the settings' model (or ``model`` of
+        ``provider``), audited as :meth:`model` is, under ``use``."""
+        return Completer(self.model(provider, model, use=use))
 
     def _resolved(self, provider: str | None, model: str | None) -> dict:
         """The settings with ``provider`` and ``model`` in place, and that provider's key.
@@ -227,44 +212,6 @@ class LlmService:
         current["llm_api_key"] = self._settings.secret("llm_api_key", current["llm_provider"])
         return current
 
-    def _audited(self, client, current: dict):
-
-        # Every call to the writer's model is audited: which model, how much was sent, how long,
-        # and the tokens it took when the server says (the trail adds them to its counters).
-        def said(messages, *_, **__) -> str:
-            sent = sum(
-                len(m.get("content") or "") for m in messages if isinstance(m.get("content"), str)
-            )
-            return f"{current['llm_model']} · {sent} chars in"
-
-        def tokens() -> dict:
-            usage = getattr(client, "usage", None)
-            if not isinstance(usage, dict):
-                return {"model": current["llm_model"]}
-            return {
-                "model": current["llm_model"],
-                "tokens_in": usage.get("prompt_tokens") or 0,
-                "tokens_out": usage.get("completion_tokens") or 0,
-            }
-
-        def replied(reply) -> str:
-            out = tokens().get("tokens_out")
-            return f"{out} tokens out" if out is not None else f"{len(reply or '')} chars out"
-
-        def called(reply) -> str:
-            asked = ", ".join(call.name for call in reply.calls) or "no tools"
-            return f"{replied(reply.text)} · {asked}"
-
-        return audited_calls(
-            client,
-            "llm",
-            {
-                "complete": {"target": said, "outcome": replied, "after": tokens},
-                "stream": {"target": said, "streams": True, "after": tokens},
-                "complete_tools": {"target": said, "outcome": called, "after": tokens},
-            },
-        )
-
     @contextmanager
     def explaining(self):
         """Run a call to the model so that an SDK failure reaches the page as a sentence.
@@ -273,12 +220,10 @@ class LlmService:
         a 500; with it, the same words the settings test gives ("Couldn't reach ...", and what
         to check). Anything that is not the SDK's (a bad request of ours) passes through as it was.
         """
-        from prompt_forge import ToolsRefused
-
         try:
             yield
         except Exception as exc:
-            if isinstance(exc, ToolsRefused) or refuses_tools(exc):
+            if refuses_tools(exc):
                 raise Invalid(
                     "llm.no_tools",
                     "{model} cannot call tools; choose a model that can (Qwen 3, Llama 3.1 or "
@@ -354,7 +299,8 @@ class LlmService:
 
         started = time.perf_counter()
         try:
-            completer = self._factory(current)
+            # Not audited: a check of the settings, not a use of the model.
+            completer = Completer(self._builder({**current, "llm_use": ""}))
             completer.complete([{"role": "user", "content": "ping"}])
         except Exception as exc:  # noqa: BLE001 -- any failure is the test's result
             error, hint = describe_failure(

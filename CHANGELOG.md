@@ -21,6 +21,11 @@ What changes before 1.0.0 is tagged is folded into it when it is.
 
 ### Changed
 
+- **Every call to a model is a line in the trail with what asked it.** Writing and improving
+  prompts, sorting tags, likeness and looks, story steps and the build's likeness now reach the
+  model the way the board's chat does (PydanticAI, ADR 0001), so each request is filed with its
+  provider, its use (`prompts.write`, `tags.sort`, ...), its tokens and a cost estimate, and
+  `/audit/usage.json?by=use` counts them.
 - **A note on the board never scrolls.** A sticky longer than its frame showed a scrollbar
   all the time; now its text fades out at the foot with how many words are left, and the
   wheel over a note zooms the board. Long or formatted text is a page's. The agent tools
