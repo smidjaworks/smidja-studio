@@ -171,8 +171,9 @@ TOOL_DEPENDENTS = {
     "prompt-forge": (set(), {"core", "make", "refine", "llm"}),
     "comfy-batch": (set(), {"make", "refine"}),
     "contact-sheet": (set(), {"gallery"}),
-    # make: a palette's "from an image" and an edit's snap read colours with it.
-    "palette-extractor": (set(), {"make"}),
+    # make: a palette's "from an image" and an edit's snap read colours with it; core: the
+    # board tool read_palette.
+    "palette-extractor": (set(), {"make", "core"}),
 }
 LIB_DEPENDENTS = {
     # The agent tools' registry and a chat's turn: the board tools and the board's chat run on

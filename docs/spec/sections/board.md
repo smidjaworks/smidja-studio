@@ -206,7 +206,8 @@ it into characters, prompts and palettes).
   feature `board-chat`, settings › features › parts of a place): a right `Drawer` (400 px) with the
   board live beside it. The person writes a line; the writer's model (settings › LLM) reads the
   board and changes it with the agent tools (`docs/spec/agent-tools.md`), a row per call as it is
-  made (a tick, a spinner while it runs, an eye for a read, red with the why when the tool
+  made (a tick, a spinner while it runs, an eye for a read such as looking at a picture or
+  reading its colours, red with the why when the tool
   refused, which the model reads too); each change lands ringed, one undo. Pointing at a row rings
   its thing. What is selected is what the model reads as "this" (chips over the line, *none*).
   *stop after this change* ends a turn; a turn makes at most 12 calls. The head holds *ask first*

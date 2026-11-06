@@ -51,6 +51,7 @@ The architecture is drawn in `docs/spec/agent-tools.md`.
 | `move_into_group` | things into a group, or out of their groups                         | `set`s                 |
 | `remove`          | things or relations; a thing's relations go too, a group's things stay | `drop`s             |
 | `view_picture`    | a picture on the board as an image the model sees, shrunk to `size` (1024) on its long side | (read) |
+| `read_palette`    | a picture's colours, the most important first, with role and share; accents kept unless `fold` | (read) |
 
 - **One call is one change.** Each tool call is one batch, so it is one rev and one undo on the
   page.

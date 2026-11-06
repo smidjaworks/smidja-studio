@@ -29,6 +29,7 @@ The spec is `docs/spec/mcp.md`.
 | `move_into_group` | things into a group, or out of their groups                     |
 | `remove`          | things or relations                                             |
 | `view_picture`    | a picture on the board, as an image the agent sees              |
+| `read_palette`    | a picture's colours, the most important first                   |
 
 The agent never names coordinates: the workbench works out placement and group membership, the
 way the page reckons them. The tools are described in workbench-api (`schema/agent-tools/`) and

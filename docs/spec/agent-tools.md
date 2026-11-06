@@ -3,7 +3,7 @@
 **Status: built (2026-11-05).** Built: the tools described once in workbench-api
 (`schema/agent-tools/`, `components/schemas/agent-tools.yaml`), written into asset-workbench's
 `agent_tools.json` by `scripts/agent_tools.py`; the server's registry (`agent_tools.py`) and the
-13 board tools in Python (`features/core/board_tools/`), served at `GET /agent/tools` and `POST
+14 board tools in Python (`features/core/board_tools/`), served at `GET /agent/tools` and `POST
 /agent/tools/{name}`; workbench-mcp as a relay of those routes (`docs/spec/mcp.md`); the chat
 loop and its routes (`features/core/board_chat.py`, `/board/boards/{id}/chat…`), ask first
 included; the page's chat drawer (`panels/board/chat.tsx`, `docs/spec/sections/board.md`). The plan
@@ -94,6 +94,10 @@ flowchart LR
 - **The relay.** workbench-mcp asks the server for its tools at start and forwards each call
   unchanged. A tool added on the server reaches agents without rebuilding Go. `view_picture`'s
   image comes back as `{image: {data, mime}}` and the relay turns it into `ImageContent`.
+- **A picture's colours.** `read_palette` reads a picture on a board through palette-extractor,
+  as the generate step's *from an image* does (k-means, the most important first, accents kept
+  unless `accents: fold`): each colour's hex, role and share. It changes nothing; a model puts
+  the colours on the board with `add_swatch`.
 - **The chat** runs in the server, not the page, so a model's key never reaches the browser and
   a chat goes on when the page reloads. A turn is one request, watched like any long one
   (`X-Progress-Id`): each call is a row of the job as it is made, and *stop* ends the turn after

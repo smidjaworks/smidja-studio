@@ -102,3 +102,11 @@
     - say: look at {thing}
   fills:
     thing: {arg: id, as: name}
+- name: read_palette
+  input: ReadPaletteInput
+  output: PaletteRead
+  reads: true
+  says:
+    - say: read the colours of {thing}
+  fills:
+    thing: {arg: id, as: name}

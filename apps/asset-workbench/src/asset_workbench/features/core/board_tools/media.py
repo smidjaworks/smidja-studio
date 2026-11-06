@@ -1,5 +1,5 @@
 """The board tools for pictures and drawings: put a picture on a board (a file, a library entry,
-a render), draw strokes, and look at a picture on a board."""
+a render), draw strokes, look at a picture on a board and read its colours."""
 
 from __future__ import annotations
 
@@ -8,6 +8,7 @@ import math
 from io import BytesIO
 from pathlib import Path
 
+from palette_extractor import extract_palette
 from PIL import Image, UnidentifiedImageError
 
 from sprite_workbench.web.errors import Invalid
@@ -28,6 +29,8 @@ DRAWING_SIDE = 480
 VIEW_SIDE = 1024
 # The most an image that cannot be shrunk here may weigh to be answered as it is.
 MAX_RAW = 4 << 20
+# How many colours read_palette reads when no count is asked, as the generate step does.
+PALETTE_COLOURS = 5
 IMAGE_FILES = {".png", ".jpg", ".jpeg", ".webp", ".gif", ".bmp"}
 
 
@@ -185,14 +188,19 @@ def _sniffed(data: bytes) -> str:
     return "application/octet-stream"
 
 
-def view_picture(args: dict, caller: Caller) -> Answer:
+def _picture(args: dict, caller: Caller):
+    """The board asked for, the picture ``id`` on it, and the picture's file."""
     board = opened(boards_of(caller), args.get("board"))
     item = board.thing(args["id"])
     if item["kind"] != "picture":
         raise Invalid(
             "agent.not_picture", "{id} is a {kind}, not a picture", id=args["id"], kind=item["kind"]
         )
-    path = boards_of(caller).picture_file(item["source"])
+    return board, item, boards_of(caller).picture_file(item["source"])
+
+
+def view_picture(args: dict, caller: Caller) -> Answer:
+    board, item, path = _picture(args, caller)
     data, mime, width, height = fitted(path.read_bytes(), args.get("size") or VIEW_SIDE)
     seen = {
         "board": board.id,
@@ -205,3 +213,25 @@ def view_picture(args: dict, caller: Caller) -> Answer:
     # What the picture is, beside it: for a model that reads it, and one that cannot see images.
     about = f'picture {item["id"]} "{seen["name"]}", {width}×{height}'
     return Answer(seen, text=about, image=image)
+
+
+def read_palette(args: dict, caller: Caller) -> Answer:
+    board, item, path = _picture(args, caller)
+    # As the generate step's "from an image" reads one: k-means, the most important first.
+    with Image.open(path) as image:
+        try:
+            palette = extract_palette(
+                [image],
+                colors=args.get("colours") or PALETTE_COLOURS,
+                method="kmeans",
+                order="importance",
+                accents=args.get("accents") or "keep",
+            )
+        except ValueError:  # every pixel clear
+            raise Invalid(
+                "palette.clear_picture", "the picture is clear all over; there is no colour to take"
+            ) from None
+    colours = [{"hex": c.hex, "role": c.role, "share": c.share} for c in palette.colours]
+    read = {"board": board.id, "id": item["id"], "name": title(item), "colours": colours}
+    told = ", ".join(f"{c['hex']} {c['role']} {c['share']:.0%}" for c in colours)
+    return Answer(read, text=f'colours of picture {item["id"]} "{read["name"]}": {told}')
