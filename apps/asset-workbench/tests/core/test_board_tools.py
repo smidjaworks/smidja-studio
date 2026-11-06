@@ -440,6 +440,69 @@ def test_a_picture_is_viewed_shrunk_to_the_size_asked(tmp_path):
     assert "not a picture" in said
 
 
+def _hero(path):
+    """Skin, hair, a dark outfit, a hair shade and a small blue eye, in bands."""
+    picture = Image.new("RGBA", (100, 4), (0, 0, 0, 0))
+    at = 0
+    for colour, width in [
+        ((232, 196, 170), 40),
+        ((190, 40, 30), 30),
+        ((40, 30, 50), 20),
+        ((170, 35, 28), 8),
+        ((30, 120, 230), 2),
+    ]:
+        picture.paste((*colour, 255), (at, 0, at + width, 4))
+        at += width
+    picture.save(path)
+
+
+def _picture_board(tmp_path):
+    picture = {
+        "id": "p",
+        "kind": "picture",
+        "x": 0,
+        "y": 0,
+        "w": 100,
+        "h": 4,
+        "name": "hero",
+        "source": {"kind": "board", "ref": "0123456789ab.png"},
+    }
+    board = Board(picture, note("a", "# Fox Girl", 0, 400))
+    board.live.file = tmp_path / "hero.png"
+    _hero(board.live.file)
+    return board
+
+
+def test_a_pictures_colours_are_read_the_most_important_first(tmp_path):
+    board = _picture_board(tmp_path)
+    read = board.call("read_palette", id="p", colours=3)
+    assert {k: read.result[k] for k in ("board", "id", "name")} == {
+        "board": "1",
+        "id": "p",
+        "name": "hero",
+    }
+    colours = read.result["colours"]
+    assert len(colours) == 3 and colours[0]["role"] == "dominant"
+    assert colours[0]["share"] == max(c["share"] for c in colours)
+    assert sum(c["share"] for c in colours) == pytest.approx(1, abs=0.01)
+    assert "#1e78e6" in [c["hex"] for c in colours]  # the eye is kept
+    assert read.text.startswith(f'colours of picture p "hero": {colours[0]["hex"]} dominant')
+    assert board.batches == []  # it changes nothing
+
+
+def test_folded_the_eye_melts_into_its_neighbours(tmp_path):
+    board = _picture_board(tmp_path)
+    read = board.call("read_palette", id="p", colours=3, accents="fold")
+    assert "#1e78e6" not in [c["hex"] for c in read.result["colours"]]
+
+
+def test_only_a_picture_with_colour_has_a_palette(tmp_path):
+    board = _picture_board(tmp_path)
+    assert "not a picture" in refused("agent.not_picture", board.call, "read_palette", id="a")
+    Image.new("RGBA", (8, 8), (0, 0, 0, 0)).save(board.live.file)
+    refused("palette.clear_picture", board.call, "read_palette", id="p")
+
+
 def test_a_small_picture_is_answered_as_it_is():
     data = png(64, 32, (255, 255, 255))
     assert fitted(data, 1024) == (data, "image/png", 64, 32)
@@ -514,6 +577,8 @@ def test_the_tools_are_listed_and_called_over_http(workbench, tmp_path):
     )
     seen = _call(workbench.base, "view_picture", {"id": picture["result"]["id"]})
     assert seen["result"]["width"] == 40 and seen["image"]["mime"] == "image/png"
+    read = _call(workbench.base, "read_palette", {"id": picture["result"]["id"]})
+    assert read["result"]["colours"][0]["role"] == "dominant"
     read = _call(workbench.base, "read_board", {})
     assert "# Lantern" in read["text"] and "picture" in read["text"]
 

@@ -391,4 +391,5 @@ export default {
   "take {things} out of their group": "vyjmout {things} ze skupiny",
   "remove {things}": "odstranit {things}",
   "look at {thing}": "prohlédnout si {thing}",
+  "read the colours of {thing}": "přečíst barvy {thing}",
 };

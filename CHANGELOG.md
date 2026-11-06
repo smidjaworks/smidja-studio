@@ -128,6 +128,12 @@ What changes before 1.0.0 is tagged is folded into it when it is.
 
 ### Added
 
+- **The board chat reads a picture's colours** (`read_palette`, an agent tool, so the MCP
+  server has it too): up to 16, the most important first, each with its role (dominant,
+  secondary, accent, detail) and share, read by palette-extractor; eyes or a gem are kept
+  unless asked to fold them. *read the colours of …* in the chat.
+- **Keep accents or fold them** beside the generate palette's *from an image*, and
+  `extract-palette --accents keep|fold`.
 - **An experimental place says so wherever it is met** (experimental tag canvas, 1A + 2C + 3A
   on 4A): the levels and the story carry a warn flask in their rail corner (the tooltip ends
   *· experimental*), a badge *experimental* after their page title that opens a menu saying

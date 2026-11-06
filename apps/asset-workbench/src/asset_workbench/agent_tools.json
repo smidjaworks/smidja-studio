@@ -1002,6 +1002,113 @@
           }
         }
       }
+    },
+    {
+      "name": "read_palette",
+      "description": "Read the colour palette of a picture on a board: up to `colours` colours (5 when left out), the most important first, each with its role and the share of the picture it covers. Accents (eyes, a gem) are kept unless `accents` is `fold`. Use it to name a character's colours, or to put them on the board with add_swatch.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "board": {
+            "type": "string",
+            "pattern": "^[0-9]+$",
+            "description": "The board (list_boards names them); the one open in the workbench when left out."
+          },
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,24}$",
+            "description": "The picture's id (read_board names it)."
+          },
+          "colours": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 16,
+            "description": "How many colours to read at most; 5 when left out."
+          },
+          "accents": {
+            "type": "string",
+            "enum": [
+              "keep",
+              "fold"
+            ],
+            "description": "`keep` (when left out) keeps a small bright colour, such as eyes or a gem, among the few; `fold` melts it into its neighbours for the colours that cover the picture best."
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "outputSchema": {
+        "type": "object",
+        "description": "The colours that stand for a picture, the most important first.",
+        "properties": {
+          "board": {
+            "type": "string",
+            "pattern": "^[0-9]+$"
+          },
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,24}$"
+          },
+          "name": {
+            "type": "string"
+          },
+          "colours": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "hex": {
+                  "type": "string",
+                  "pattern": "^#[0-9a-f]{6}$"
+                },
+                "role": {
+                  "type": "string",
+                  "enum": [
+                    "dominant",
+                    "secondary",
+                    "accent",
+                    "detail"
+                  ],
+                  "description": "`dominant` the largest; `secondary` covers a twentieth or more; `accent` small, vivid and unlike every larger colour (eyes, a gem); `detail` the rest."
+                },
+                "share": {
+                  "type": "number",
+                  "description": "The part of the picture's visible pixels it covers, 0 to 1."
+                }
+              },
+              "required": [
+                "hex",
+                "role",
+                "share"
+              ]
+            }
+          }
+        },
+        "required": [
+          "board",
+          "id",
+          "name",
+          "colours"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "says": {
+        "lines": [
+          {
+            "say": "read the colours of {thing}"
+          }
+        ],
+        "fills": {
+          "thing": {
+            "arg": "id",
+            "as": "name"
+          }
+        }
+      }
     }
   ]
 }

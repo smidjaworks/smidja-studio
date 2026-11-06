@@ -32,6 +32,7 @@ for _handler in (
     tools.move_into_group,
     tools.remove,
     media.view_picture,
+    media.read_palette,
 ):
     TOOLS.register(_handler.__name__, _handler, needs=(PART,))
 TOOLS.check()
