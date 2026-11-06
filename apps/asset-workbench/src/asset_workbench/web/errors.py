@@ -267,6 +267,7 @@ CODES: dict[str, tuple[str, ...]] = {
     "palette.slot_unused": (),
     "palette.no_slot": (),
     "palette.slot_off": (),
+    "palette.clear_picture": (),
     "motion.no_prompt": (),
     "motion.prompt_too_long": ("max",),
     "motion.note_too_long": ("max",),

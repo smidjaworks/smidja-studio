@@ -3,8 +3,10 @@ post:
   - Renders
   summary: The colours that stand for a picture
   description: >-
-    Up to `colors` colours that cover a held picture, for a palette's "from an image". The picture
-    has to be a picture (a clip or a track is a 400); an unknown id is a 404.
+    Up to `colors` colours that cover a held picture, for a palette's "from an image", most
+    important first: chosen by palette-extractor (k-means, ordered by importance), so a small
+    bright accent is kept apart. The picture has to be a picture (a clip or a track is a 400, and
+    so is one clear all over, `palette.clear_picture`); an unknown id is a 404.
   operationId: paletteFromImage
   requestBody:
     required: true

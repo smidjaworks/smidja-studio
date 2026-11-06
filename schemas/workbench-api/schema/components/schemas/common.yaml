@@ -469,6 +469,7 @@ ErrorCode:
     - palette.slot_unused
     - palette.no_slot
     - palette.slot_off
+    - palette.clear_picture
     - motion.no_prompt
     - motion.prompt_too_long
     - motion.note_too_long

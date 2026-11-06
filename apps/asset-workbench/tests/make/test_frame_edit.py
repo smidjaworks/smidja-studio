@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 
 from conftest import capture_comfy, get_json, post_json, render
+from PIL import Image
 
 from make.test_render_queue import _ended
 from make.test_source_images import _img2img
@@ -167,12 +168,19 @@ def test_a_workflow_with_no_enhancer_says_so_and_ignores_skip_enhancer(workbench
 
 
 def test_snap_moves_every_edit_to_the_colours_of_the_first_frame(workbench, tmp_path):
-    _set(workbench, count=1)
+    # The fake ComfyUI's render is one clear pixel, which has no colour to snap to.
+    [first] = render(workbench)[:1]
+    Image.new("RGBA", (8, 8), (200, 10, 10, 255)).save(first["file"])
+    status, built = post_json(
+        workbench.base, "/build/frames/build", {"render_ids": [first["id"]], "name": "deer-walk"}
+    )
+    assert status == 200, built
     ref = _img2img(workbench, tmp_path)
 
     done = _edit(workbench, workflow=ref, set="deer-walk", frames=[0], instruction="x", snap=4)
 
-    assert done["state"] == "done" and len(done["result"]["run_image_ids"]) == 1
+    assert done["state"] == "done", done
+    assert len(done["result"]["run_image_ids"]) == 1
 
 
 # ---- pictures instead of frames: a picked view as the start frame of a clip -----------------

@@ -14,10 +14,11 @@ import re
 import shutil
 from pathlib import Path
 
+from palette_extractor import extract_palette
 from PIL import Image
 from pydantic import BaseModel, Field, field_validator
 
-from sprite_packer.pixelsnap import apply_palette, shared_palette
+from sprite_packer.pixelsnap import apply_palette
 from sprite_workbench.web.errors import Invalid
 
 from ...model_prompts import Render
@@ -133,10 +134,22 @@ def swatch_strip(colors: list[str]) -> bytes:
 
 
 def extract(file: Path, count: int) -> list[str]:
-    """Up to ``count`` colours that stand for a picture, as ``#rrggbb``."""
+    """Up to ``count`` colours that stand for a picture, as ``#rrggbb``, most important first.
+
+    palette-extractor chooses them, as ``extract-palette -m kmeans --order importance`` does:
+    k-means keeps a small accent (eyes, a gem) apart instead of folding it into a neighbour,
+    and the order puts the colours a character is made of first.
+    """
     with Image.open(file) as image:
-        found = shared_palette([image.convert("RGBA")], max(1, min(count, MAX_COLOURS)))
-    return ["#{:02x}{:02x}{:02x}".format(*c) for c in found]
+        try:
+            palette = extract_palette(
+                [image], colors=max(1, min(count, MAX_COLOURS)), method="kmeans", order="importance"
+            )
+        except ValueError:  # every pixel clear: nothing to take a colour from
+            raise Invalid(
+                "palette.clear_picture", "the picture is clear all over; there is no colour to take"
+            ) from None
+    return [colour.hex for colour in palette.colours]
 
 
 def snap_file(file: Path, colors: list[str]) -> None:

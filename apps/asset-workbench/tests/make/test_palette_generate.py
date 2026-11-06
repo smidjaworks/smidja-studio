@@ -4,11 +4,19 @@
 import json
 from pathlib import Path
 
+import pytest
 from conftest import WORKFLOW, capture_comfy, get_json, post_json
+from palette_extractor import extract_palette
 from PIL import Image
 
-from asset_workbench.features.make.palette_use import colour_name, palette_clause, swatch_strip
+from asset_workbench.features.make.palette_use import (
+    colour_name,
+    extract,
+    palette_clause,
+    swatch_strip,
+)
 from asset_workbench.model_prompts import render
+from sprite_workbench.web.errors import Invalid
 
 COLOURS = ["#b3262e", "#f0c27a", "#2e2a3b"]
 
@@ -179,7 +187,30 @@ def test_snapping_moves_every_pixel_to_the_palette_and_keeps_the_original(workbe
         assert file.with_name(f"{file.stem}.unsnapped{file.suffix}").is_file()
 
 
+def _paint(file, *colours):
+    """Write over a render (the fake ComfyUI's is one clear pixel) with a band per colour."""
+    picture = Image.new("RGBA", (8 * len(colours), 8))
+    for at, colour in enumerate(colours):
+        picture.paste((*colour, 255), (at * 8, 0, (at + 1) * 8, 8))
+    picture.save(file)
+
+
 def test_colours_are_taken_from_a_picture(workbench):
+    _prompts(workbench)
+    _, made = post_json(workbench.base, "/generate/queue", {"workflow": "flux.json"})
+    _paint(made["images"][0]["file"], (179, 38, 46), (240, 194, 122), (46, 42, 59))
+
+    status, data = post_json(
+        workbench.base,
+        "/generate/palette/extract",
+        {"image_id": made["images"][0]["id"], "colors": 3},
+    )
+
+    assert status == 200, data
+    assert sorted(data["colors"]) == sorted(COLOURS)
+
+
+def test_a_clear_picture_is_refused(workbench):
     _prompts(workbench)
     _, made = post_json(workbench.base, "/generate/queue", {"workflow": "flux.json"})
 
@@ -189,5 +220,26 @@ def test_colours_are_taken_from_a_picture(workbench):
         {"image_id": made["images"][0]["id"], "colors": 3},
     )
 
-    assert status == 200 and 1 <= len(data["colors"]) <= 3
-    assert all(c.startswith("#") and len(c) == 7 for c in data["colors"])
+    assert status == 400 and data["code"] == "palette.clear_picture"
+
+
+def test_a_picture_gives_the_colours_extract_palette_does(tmp_path):
+    picture = Image.new("RGBA", (40, 10), (0, 0, 0, 0))
+    picture.paste((232, 196, 170, 255), (0, 0, 24, 10))  # skin, most of it
+    picture.paste((190, 40, 30, 255), (24, 0, 38, 10))  # hair
+    picture.paste((30, 120, 230, 255), (38, 0, 40, 10))  # a blue eye: small, kept apart
+    file = tmp_path / "hero.png"
+    picture.save(file)
+
+    with Image.open(file) as image:
+        tool = extract_palette([image], colors=3, method="kmeans", order="importance")
+    assert extract(file, 3) == [c.hex for c in tool.colours]
+    assert "#1e78e6" in extract(file, 3)
+
+
+def test_a_clear_picture_has_no_colours_to_take(tmp_path):
+    file = tmp_path / "clear.png"
+    Image.new("RGBA", (8, 8), (0, 0, 0, 0)).save(file)
+    with pytest.raises(Invalid) as refused:
+        extract(file, 5)
+    assert refused.value.code == "palette.clear_picture"
