@@ -107,7 +107,7 @@ another branch.
   of parts by place. *reset every place to these* forgets each place's *show…* choice. A place's
   *show…* menu ends on a line that opens this page (the `open-settings` event, which `app/settings_dialog.ts` hears).
 - **Settings dialog** (`panels/settings/settings.tsx`): a side list of sections under two heads, *services*
-  (ComfyUI, LLM, library, gallery, programs) and *workbench* (appearance, features, keys, behaviour, log, updates), drawn by `Tabs vertical`
+  (ComfyUI, LLM, model prompts, library, gallery, programs) and *workbench* (appearance, features, keys, behaviour, log, updates), drawn by `Tabs vertical`
   (arrow keys up and down), with the section's page beside it. Each setting is one `SettingRow`
   (`ui/setting_row.tsx`: name, a short hint, the control at the right, "saved ✓" and the server's
   reason) listed in `ROWS`, which also feeds the **search** above the list: it matches names and
@@ -132,7 +132,14 @@ another branch.
   title as its hint, *added in 1.0.0* (`.set-added`) and a `Switch`; catalog, levels and story
   switch, every other place's switch is `locked` (on, greyed, a lock and *always on*). Turning one
   posts it (`useFlags().change`, `POST /features`) and reloads the page; a refusal is said under
-  the row. The search finds a place by its name and title, under *features ›*. Keys (keys canvas 2026-10-27, K1): every
+  the row. The search finds a place by its name and title, under *features ›*. Model prompts
+  (`panels/model_prompts_section.tsx`, TODO canvas 2026-11-06, P1; `docs/spec/model-prompts.md`,
+  Layers): a line saying how many are edited with *reset all N…* (a `ConfirmDialog`), then every
+  prompt in a list by group (the id before its first dot; an edited one dotted, a reply contract
+  greyed with a lock) beside the one picked: its title, key and *reset to default*, its text in a
+  mono `TextArea` kept when the box is left or on ctrl+Enter (the server's refusal under it), its
+  variables as `Chip`s (a click puts `$name` at the cursor; the title holds the sample) and a
+  preview with every sample put in. A contract is shown read-only. Keys (keys canvas 2026-10-27, K1): every
   place's keys, a `SettingGroup` per place in the rail's order (`lib/keymaps.ts` `SCOPES`), each
   action one row: its name, when it applies, its keys as `KeyCapture` buttons (click, press the
   new keys; Escape cancels, Backspace clears), ↺ back to the default once changed; a fixed key

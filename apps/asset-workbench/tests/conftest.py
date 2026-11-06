@@ -30,7 +30,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from asset_workbench import settings
+from asset_workbench import model_prompts, settings
 from asset_workbench.features.core.editors import EditorService
 from asset_workbench.keystore import InMemoryKeyStore
 from asset_workbench.server import studio_server
@@ -621,6 +621,8 @@ def _serve(tmp_path, monkeypatch, open_project: bool):
     server.request_stop()
     thread.join(timeout=5)
     server.server_close()
+    # The app hooked its settings' prompt edits into every render; a later test starts clean.
+    model_prompts.use_layer(None)
 
 
 @pytest.fixture

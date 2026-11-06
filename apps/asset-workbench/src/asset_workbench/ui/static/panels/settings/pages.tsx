@@ -8,6 +8,7 @@ import { SettingGroup } from "../../ui/setting_row.js";
 import { resetAllShown } from "../../lib/show_parts.js";
 import { UpdatesSection } from "../updates.js";
 import { FeatureRow, FeaturesSection } from "../features_section.js";
+import { ModelPromptsSection } from "../model_prompts_section.js";
 import { DetectAll, ProgramsSection } from "../editors.js";
 import { t, tw } from "../../lib/i18n.js";
 import { ProviderCards, SettingLine, Status } from "./controls.js";
@@ -102,6 +103,7 @@ export function SectionPage({ state, section }: PageProps): JSX.Element {
     case "programs": return <><SectionHead section={section} tools={<DetectAll />} /><ProgramsSection /></>;
     case "gallery": return <GalleryPage state={state} section={section} />;
     case "features": return <><SectionHead section={section} /><FeaturesSection /></>;
+    case "model_prompts": return <><SectionHead section={section} /><ModelPromptsSection /></>;
     case "keys": return <KeysPage state={state} section={section} />;
     case "behaviour": return <BehaviourPage state={state} section={section} />;
     case "llm": return <LlmPage state={state} section={section} />;

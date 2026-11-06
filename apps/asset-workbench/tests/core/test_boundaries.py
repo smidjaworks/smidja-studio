@@ -80,6 +80,7 @@ BASE = [
     "services/llm_reply",
     "services/media_knobs",
     "services/prompt_library",
+    "services/prompt_service",
     "services/references",
     "services/saves",
     "services/set_admin",

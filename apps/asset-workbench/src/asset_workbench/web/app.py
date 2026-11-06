@@ -52,6 +52,7 @@ from ..features.make.routes import comfy, describe, generate, prompts, renders, 
 from ..features.make.routes import prompt_library as prompt_library_routes
 from ..features.refine.refine_steps import RefineSteps
 from ..features.refine.routes import refine
+from ..model_prompts import use_layer as use_prompt_edits
 from ..preferences import Preferences
 from ..services.catalog_database import CatalogDatabase
 from ..services.comfy_service import ComfyService
@@ -60,6 +61,7 @@ from ..services.feature_service import FeatureService
 from ..services.gallery_service import GalleryService
 from ..services.llm_service import LlmService
 from ..services.progress import ProgressBoard
+from ..services.prompt_service import PromptService
 from ..services.registry import Registry
 from ..services.saves import SaveFlow
 from ..services.settings_service import SettingsService
@@ -166,6 +168,13 @@ def warm_up(app: FastAPI) -> None:
         pass
 
 
+def _prompt_edits(settings_service: SettingsService) -> PromptService:
+    """The user's edits to the model prompts, hooked into every render, which reads them afresh."""
+    prompts = PromptService(settings_service)
+    use_prompt_edits(prompts.layer)
+    return prompts
+
+
 def create_app(
     *,
     registry: Registry,
@@ -227,6 +236,8 @@ def create_app(
     app.state.settings = settings_service
     # Which features the page shows (settings › features), switched in the same settings file.
     app.state.features = FeatureService(settings_service)
+    # The user's edits to the model prompts (settings › model prompts), the same file again.
+    app.state.prompts = _prompt_edits(settings_service)
     app.state.thumb_cache = thumb_cache
     app.state.backgrounds = BackgroundCheck()
     # The open game's renders and kept files in one place, by review state.

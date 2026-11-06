@@ -1,12 +1,13 @@
 get:
   tags:
   - Server
-  summary: Every model prompt's text and variables
+  summary: Every model prompt's text, default and variables
   description: >-
     The words the workbench sends a model, one prompt a file under `model_prompts/`: their ids,
-    variants, default texts (a `string.Template`: `$name` for a variable) and variables. The page
-    reads them once as it starts and builds its own pieces from them (a side's view, a move, an
-    edit preset). Needs no open project.
+    variants, words, texts as the user edited them (settings › model prompts), defaults (a
+    `string.Template`: `$name` for a variable) and variables. The page reads them as it starts and
+    builds its own pieces from them (a side's view, a move, an edit preset). Needs no open
+    project.
   operationId: listModelPrompts
   responses:
     '200':
@@ -15,3 +16,29 @@ get:
         application/json:
           schema:
             $ref: ../components/schemas/model-prompts.yaml#/ModelPrompts
+post:
+  tags:
+  - Settings
+  summary: Edit model prompts, or take edits back
+  description: >-
+    Only the prompts sent change; settings.json keeps a text only while it differs from the
+    default. The only way to change one: `POST /settings` does not take `model_prompts`. Every
+    later render, on the server and in the page once it reads the prompts again, uses the edit.
+  operationId: changeModelPrompts
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/model-prompts.yaml#/ModelPromptsBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/model-prompts.yaml#/ModelPrompts
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound

@@ -32,7 +32,9 @@ The activity button slides in a timeline of what the game has made, grouped by d
 
 ## Settings
 
-Sections for ComfyUI, the LLM, the assets folder (where kept pictures land), tiles and viewer (what tiles and the viewer show in each place), external programs, appearance, features, keys, behaviour, the log and updates. Every setting saves as you change it, except the LLM API key, which is kept in the OS keyring once you press **store key**. Use the search box to find one.
+Sections for ComfyUI, the LLM, model prompts, the assets folder (where kept pictures land), tiles and viewer (what tiles and the viewer show in each place), external programs, appearance, features, keys, behaviour, the log and updates. Every setting saves as you change it, except the LLM API key, which is kept in the OS keyring once you press **store key**. Use the search box to find one.
+
+**Model prompts** holds what the workbench says to a model in its own words: the chat's system prompt, describe's questions, refine's and the nudges' words, and the rest, grouped as the list shows them. Pick one to change its text; it is kept when you leave the box, and every later call (and what the page builds itself) uses it. Its variables (`$name`) are listed under the box, a click puts one where the cursor is, and a preview shows the text with each one's sample. **reset to default** takes one edit back; **reset all…** takes back every one. A reply's shape the workbench reads word for word is shown with a lock and cannot be edited.
 
 **Features** lists every place of the rail with the version it came in. The catalog, levels and the story can be turned off (levels and the story are marked *experimental*: a flask in their corner of the rail, a badge by their title that says what it means, and a small badge on their Ctrl+K row); the other places are always on. A place you turn off is gone everywhere: from the rail, from Ctrl+K (its characters and assets too), and from settings › keys and behaviour. The page reloads when you turn one, and turning it back on brings it all back, nothing lost.
 
