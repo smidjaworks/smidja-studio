@@ -1,12 +1,13 @@
 get:
   tags:
   - Settings
-  summary: Every LLM provider's models
+  summary: Each configured LLM provider's models
   description: >-
-    Each provider with the models it offers: its listing (`GET {base_url}/models`, cached for ten
+    Each configured provider (the settings' own, and every one whose API key is stored; the rest
+    are not asked) with the models it offers: its listing (`GET {base_url}/models`, cached for ten
     minutes; `refresh` asks again), its default model, and what settings.json's `llm_models` knows
-    (a model that refused tools is `tools: no`). A provider that needs a key and has none, or whose
-    listing failed, says why in `problem` (then only its known models are listed). The settings'
+    (a model that refused tools is `tools: no`). A provider whose listing failed says why in
+    `problem` (then only its known models are listed; the board chat's picker leaves it out). The settings'
     own model is always listed under its provider. Needs no open project.
   operationId: listLlmModels
   parameters:

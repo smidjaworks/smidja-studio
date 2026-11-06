@@ -32,12 +32,31 @@ def rows(answer):
 # ---- every provider's models -------------------------------------------------------------------
 
 
-def test_each_provider_lists_its_models_or_says_why_it_has_none(tmp_path):
+def test_each_configured_provider_lists_its_models(tmp_path):
     answer = rows(models(tmp_path, "llama3.1:8b", keys=["deepseek"]).answer())
+    assert list(answer) == ["local", "deepseek"]  # the settings' and the one with a key
     assert [m["id"] for m in answer["local"]["models"]] == ["llama3.1:8b", "qwen3:14b"]
     assert answer["local"]["problem"] is None
     assert [m["id"] for m in answer["deepseek"]["models"]] == ["llama3.1:8b", "deepseek-chat"]
-    assert answer["openai"]["models"] == [] and answer["openai"]["problem"]["code"] == "llm.no_key"
+
+
+class Counted(StaticModels):
+    """A listing that notes which providers it was asked for."""
+
+    def __init__(self, *listed):
+        super().__init__(listed)
+        self.asked = []
+
+    def models(self, provider, base_url, key):
+        self.asked.append(provider.id)
+        return super().models(provider, base_url, key)
+
+
+def test_a_provider_not_configured_is_not_asked(tmp_path):
+    listing = Counted("llama3.1:8b")
+    service = ModelService(models(tmp_path, keys=["openai"]).settings, listing=listing)
+    assert [row["id"] for row in service.answer()["providers"]] == ["local", "openai"]
+    assert sorted(listing.asked) == ["local", "openai"]
 
 
 def test_the_settings_model_is_the_current_one(tmp_path):

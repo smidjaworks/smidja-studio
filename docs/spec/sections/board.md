@@ -219,10 +219,11 @@ it into characters, prompts and palettes).
   palette for a game about …*); a model that cannot call tools writes its calls
   as JSON instead (`docs/spec/agent-tools.md`), and its turn says so in a hint under it. A chat opens in place of a page's drawer.
   The compose row's chip (`chat_model.tsx`, a `SelectBox` chip) picks the model this chat asks,
-  kept per board: *the settings' model* first, then every provider's models grouped by provider
-  (`GET /llm/models`: its listing, what settings.json knows, the settings' model), each saying
-  whether it *calls tools* or *writes its calls*; a provider that lists nothing says why (no key,
-  not reachable), greyed; the last row asks the providers again. With one model in all the chip
+  kept per board: *the settings' model* first, then the models of each provider that is set up
+  and answers, grouped by provider (`GET /llm/models` asks only the configured ones, the
+  settings' provider and those with a stored key: their listing, what settings.json knows, the
+  settings' model; one whose listing failed is left out, not greyed), each saying whether it
+  *calls tools* or *writes its calls*; the last row asks the providers again. With one model in all the chip
   is not drawn. A turn answered by another model than the chat's now names it under it.
 
 ## State
@@ -338,7 +339,7 @@ events: `hello`, `reset`, `doc`, `list`), `GET` / `PUT /board/board.json`
 `GET /vectors/{ref}` (`features/core/routes/vectors.py`, cached for good), `GET` / `POST` / `DELETE
 /board/boards/{id}/chat` (the chat; a turn `{text, reads}`, watched through `X-Progress-Id`, its calls the job's
 items; clear), `PUT …/chat/ask-first` (`{on}`), `PUT …/chat/model` (`{model: {provider, id} | null}`,
-`board.chat.provider_unknown`), `GET /llm/models` (`?refresh=true` asks again; `llm.no_key`,
+`board.chat.provider_unknown`), `GET /llm/models` (configured providers only; `?refresh=true` asks again;
 `llm.models_unlisted` per provider),  `POST …/chat/apply` (`{keep}`), `DELETE …/chat/proposal`
 (`board.chat.busy`, `board.chat.no_proposal`, `board.chat.needs`; a kept model message says `written` when its calls were written). Making uses routes that were there:
 `POST /prompts/describe` (`board`: a board picture's file name), `POST /catalog/characters/from-images`
@@ -572,3 +573,7 @@ items. `test_board.py` fails when the server's kinds, the page's and the schema'
   lays what the host knows and what calls showed over a cached listing. Another provider than the
   settings' is asked at its own base URL, never the saved one, so a key goes only where it went.
   A model known not to call tools skips the refused request and writes at once.
+- 2026-11-06, the chip offers only providers set up and answering (user: "show only models for
+  providers that are configured and confirmed as working"): configured is the settings' provider
+  or one with a stored key, and the server asks no other; confirmed is its listing answering just
+  now (it carries the key, so a refused key fails it too). A failing one is left out, not greyed.
