@@ -133,8 +133,11 @@ per setup, shown on every generate step.
   switched on, and while off it changes nothing and its fold holds only the switch. On, it is a list
   of up to 16 colours (a `ColorBox` each, add, remove, or "from an image": `POST /generate/palette/extract`
   takes five from a held picture, most important first, through `tools/palette-extractor`, the
-  same code as the `extract-palette` command; an edit's snap to the original's colours reads them
-  the same way) and three separate deliveries, since they differ in how far a model
+  same code as the `extract-palette` command; a `Segmented` beside the button, "keep accents" (the
+  default) or "fold them", is kept with the palette and sent as `accents`: keep reads sixteen and
+  keeps the five most important, so eyes or a gem are among them, fold gives the five that cover
+  the picture best (canvas 2SsWd1qZiWaSjU7P7Zdro3, A). An edit's snap to the original's colours
+  reads them folded, since it wants what covers the picture) and three separate deliveries, since they differ in how far a model
   obeys them (`features/make/palette_use.py`):
   - **in the prompt** (on by default): `colour palette: crimson (#b3262e), ...` after every prompt
     (`prompt_suffix`; the nearest everyday name plus the hex; the words are the model prompt

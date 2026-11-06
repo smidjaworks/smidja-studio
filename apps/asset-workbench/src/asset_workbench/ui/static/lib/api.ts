@@ -237,7 +237,8 @@ export const generate = {
   keepSource: (body: BodyOf<"keepSource">): Promise<Answer<"keepSource">> => postJson("/generate/sources/keep", body),
   // A kept source held in the gallery too; answers {image}.
   sourceToGallery: (id: string, label: string): Promise<Answer<"sourceToGallery">> => postJson("/generate/sources/to-gallery", { id, label }),
-  paletteFrom: (imageId: string, colors: number): Promise<Answer<"paletteFromImage">> => postJson("/generate/palette/extract", { image_id: imageId, colors }),
+  paletteFrom: (imageId: string, colors: number, accents: "keep" | "fold"): Promise<Answer<"paletteFromImage">> =>
+    postJson("/generate/palette/extract", { image_id: imageId, colors, accents }),
   // A video pipeline's own knobs (size, length, frame rate, steps), where its graph holds them.
   knobs: (workflow: string): Promise<Answer<"getMediaKnobs">> => getJson(`/generate/knobs${query({ workflow })}`),
   images: (): Promise<Answer<"listRenders">> => getJson("/generate/images.json"),

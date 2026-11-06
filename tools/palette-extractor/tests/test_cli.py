@@ -69,6 +69,7 @@ def test_every_setting_is_written_down(frames, tmp_path):
         "depth": 12,
         "alpha_threshold": 10,
         "order": "hue",
+        "accents": "fold",
         "sort": "natural",
         "recursive": False,
     }
@@ -142,3 +143,11 @@ def test_the_library_writes_what_the_command_does(frames, tmp_path):
     on_disk = json.loads((tmp_path / "lib.json").read_text(encoding="utf-8"))
     assert manifest == on_disk
     jsonschema.validate(on_disk, schema())
+
+
+def test_accents_keep_is_written_down(frames, tmp_path):
+    output = tmp_path / "p.json"
+    assert run_cli(frames, "-o", output, "--accents", "keep", "-n", "2").returncode == 0
+    written = json.loads(output.read_text(encoding="utf-8"))
+    jsonschema.validate(written, schema())
+    assert written["settings"]["accents"] == "keep"

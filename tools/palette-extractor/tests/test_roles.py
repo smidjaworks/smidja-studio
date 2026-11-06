@@ -93,3 +93,31 @@ def test_lab_of_white_and_black():
     lab = to_lab(np.array([[255, 255, 255], [0, 0, 0]], dtype=np.float64))
     assert lab[0] == pytest.approx([100, 0, 0], abs=0.05)
     assert lab[1] == pytest.approx([0, 0, 0], abs=0.05)
+
+
+def test_keep_accents_brings_a_small_bright_colour_into_a_short_palette():
+    folded = {c.hex for c in extract_palette([character()], colors=3, method="kmeans").colours}
+    kept = {c.hex for c in extract_palette([character()], colors=3, accents="keep").colours}
+    assert "#1e78e6" not in folded
+    assert "#1e78e6" in kept and len(kept) == 3
+
+
+def test_kept_colours_still_share_out_every_pixel():
+    palette = extract_palette([character()], colors=3, accents="keep")
+    assert sum(c.pixels for c in palette.colours) == palette.pixels
+
+
+def test_exact_keeps_every_colour_whatever_the_accents():
+    image = character()
+    kept = extract_palette([image], colors=8, method="exact", accents="keep")
+    plain = extract_palette([image], colors=8, method="exact")
+    assert [c.hex for c in kept.colours] == [c.hex for c in plain.colours]
+
+
+def test_an_unknown_accents_is_refused():
+    with pytest.raises(ValueError, match="accents must be one of fold, keep"):
+        extract_palette([character()], accents="drop")
+
+
+def test_importance_is_a_plain_float():
+    assert all(type(c.importance) is float for c in extract_palette([character()]).colours)

@@ -66,7 +66,7 @@
   "$defs": {
     "settings": {
       "type": "object",
-      "required": ["colors", "method", "depth", "alpha_threshold", "order", "sort", "recursive"],
+      "required": ["colors", "method", "depth", "alpha_threshold", "order", "accents", "sort", "recursive"],
       "additionalProperties": false,
       "properties": {
         "colors": { "type": "integer", "minimum": 1, "maximum": 256, "description": "The most colours asked for." },
@@ -79,6 +79,10 @@
           "description": "Pixels with less alpha than this are not counted; 0 counts every pixel."
         },
         "order": { "enum": ["count", "importance", "luminance", "hue"] },
+        "accents": {
+          "enum": ["fold", "keep"],
+          "description": "fold: the colours that cover the images best, small bright ones melted into their neighbours. keep: a wider palette read (16, or three times colors) and its most important colors kept, so an accent survives. exact keeps every colour either way."
+        },
         "sort": { "enum": ["natural", "name", "mtime", "none"], "description": "The order images were read in." },
         "recursive": { "type": "boolean" }
       }

@@ -65,7 +65,7 @@ def assign_roles(colours: list[Colour]) -> list[Colour]:
         role = _role(rank, colour.share, chroma[rank], distance, dominant)
         salience = min(1.0, chroma[rank] / FULL_CHROMA) * min(1.0, distance / FULL_DISTANCE)
         importance = SHARE_WEIGHT * colour.share / top + (1 - SHARE_WEIGHT) * salience
-        marked.append(replace(colour, role=role, importance=round(min(importance, 1.0), 4)))
+        marked.append(replace(colour, role=role, importance=round(float(min(importance, 1.0)), 4)))
     return marked
 
 

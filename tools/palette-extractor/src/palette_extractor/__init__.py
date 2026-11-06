@@ -3,6 +3,7 @@
 from .depth import DEPTHS, Depth, depth_of, from_levels, pack, snap, to_levels
 from .images import find_images, natural_key, sort_paths
 from .palette import (
+    ACCENTS,
     ORDERS,
     SCHEMA_ID,
     SCHEMA_VERSION,
@@ -24,6 +25,7 @@ from .quantize import METHODS, distinct, nearest, reduce
 from .roles import ROLES, assign_roles, to_lab
 
 __all__ = [
+    "ACCENTS",
     "DEPTHS",
     "METHODS",
     "ORDERS",

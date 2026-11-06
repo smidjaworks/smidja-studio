@@ -33,6 +33,8 @@ from .palette_use import extract, snap_file
 # Far above any images-per-prompt, so a new tile never shares an (prompt, image) slot
 # with a failed one from the original run that a later retry is waiting to fill.
 MORE_IMAGE_INDEX = 1000
+# An edit's snap moves it back to the original's colours: those that cover it best.
+SNAP_ACCENTS = "fold"
 
 
 class QueueBody(BaseModel):
@@ -572,7 +574,7 @@ class RenderJobs:
                 for index in frames
             ],
         )
-        colors = extract(files[frames[0]], body.snap) if body.snap else None
+        colors = extract(files[frames[0]], body.snap, accents=SNAP_ACCENTS) if body.snap else None
         return {
             "items": items,
             "kind": "edit",
@@ -627,7 +629,9 @@ class RenderJobs:
         )
         colors = None
         if body.snap:
-            colors = extract(studio.generate.source_file(images[0]), body.snap)
+            colors = extract(
+                studio.generate.source_file(images[0]), body.snap, accents=SNAP_ACCENTS
+            )
         return {
             "items": items,
             "kind": "edit",
