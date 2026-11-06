@@ -1,12 +1,14 @@
-# ADR 0001: the agent loop and the providers' wire formats move to PydanticAI
+# ADR 0001: agents on PydanticAI, with sessions, token usage and web search
 
 - **Status:** proposed (2026-11-06). Nothing is built. Phase 0 (a spike) decides whether it is
   accepted.
 - **Deciders:** ppincak
 - **Touches:** `libs/workbench-agent`, `libs/workbench-llm` (on the `chat-model` branch, not yet
-  on main), `apps/asset-workbench` (`services/llm_service.py`, `features/core/board_chat.py`),
+  on main), `apps/asset-workbench` (`services/llm_service.py`, `features/core/board_chat.py`,
+  the audit trail `audit/`, two new settings sections), `schemas/workbench-api`,
   `tools/prompt-forge` (only to stop being the chat's client)
-- **Related:** `docs/spec/agent-tools.md` (today's design), `docs/spec/mcp.md`, the recipes plan
+- **Related:** `docs/spec/agent-tools.md` (today's design), `docs/spec/mcp.md`,
+  `docs/spec/sections/log.md` (the audit trail and today's token counts), the recipes plan
   (canvas https://claude.ai/artifact/LUH6hhmJEze6iMzBPcvJ91, row R)
 
 ## Context
@@ -25,6 +27,15 @@ The loop is small, but what is coming asks more of it:
 - **The chat itself.** Streaming the model's words and calls into the drawer, budgeting the
   context instead of always sending the last 40 messages, traces of a turn, and maybe agents
   handing work to each other.
+- **Web search.** The board chat's model may look things up on the web.
+- **Seeing what agents did.** Today a turn is visible only in its board's chat drawer, and an
+  MCP agent's calls only as rows in the log dock. There is no place that lists agent sessions,
+  their turns, the calls each made, the model that answered and what it cost.
+- **Token usage.** The audit trail already counts tokens per day, model and project
+  (`token_counts` in `audit.sqlite3`, `GET /audit/tokens.json`), and the log dock shows one line
+  of it ("12.3k in · 4.1k out tokens today"). It does not say which provider, or which part of
+  the workbench (the chat, the prompt writer, tags, …), used them, and no page shows them over
+  time.
 
 Writing and keeping a wire format per provider, plus streaming and budgeting, is the part a
 library does better than we would. What makes our tools ours is a different part:
@@ -60,6 +71,20 @@ library does better than we would. What makes our tools ours is a different part
 5. **`run_turn` keeps its signature**, so `board_chat.py` and the routes barely change. PydanticAI
    is a dependency of `workbench-agent` and of the app only. workbench-llm stays standard library
    only, and prompt-forge stays standalone on the OpenAI SDK.
+6. **Web search is a part, `web`, offered to the board chat only.** It uses the provider's
+   built-in search where the model's API has one, and Tavily (a key, as a tool we describe and
+   register) otherwise. It is off by default behind an experimental feature flag, and a turn
+   that searched proposes its changes, as ask first does.
+7. **Agent sessions are recorded and shown.** Every turn (the board chat, recipes planning) and
+   every MCP agent's run of calls is kept in the audit store as a session with its turns. Each
+   turn records its calls, its model and provider, its usage and, optionally, its transcript.
+   A new settings section, *agent sessions*, lists and opens them.
+8. **Token usage gets its own page.** `token_counts` gains the provider and the *use* (which part
+   of the workbench called the model). A new settings section, *usage*, shows them by day,
+   provider, model, use and project, with a cost estimate from prices a person enters.
+
+Where the two pages sit (settings sections or a place of their own) is decided on a design
+canvas before they are built (CLAUDE.md, Design). This ADR proposes settings.
 
 ## How it works
 
@@ -94,8 +119,12 @@ flowchart LR
     end
     wl["workbench-llm<br/>ProviderRegistry (+ api), ModelRegistry"]
     handlers["board tools<br/>features/core/board_tools/"]
+    web["web part (chat only, flagged)<br/>provider's WebSearchTool,<br/>else tavily_search"]
     sync["docsync · workbench_sync"]
     chats[(".asset-workbench/chats/N.json")]
+    recorder["session recorder<br/>(the host's Recorder:<br/>turn, calls, usage, transcript)"]
+    audit[("audit.sqlite3<br/>entries · token_counts (+provider, use)<br/>agent_sessions · agent_turns")]
+    apiroutes["GET /agent/sessions…<br/>GET /audit/tokens.json?by=…"]
 
     chat --> turn
     chat --> llmsvc
@@ -105,21 +134,33 @@ flowchart LR
     agentloop --> models
     agentloop -- "tool call" --> bridge
     bridge --> registry
+    agentloop -. "web part only" .-> web
     turn -. "a model without tools" .-> written
     written --> models
     registry --> handlers --> sync
     chat --> chats
+    turn -- "each turn" --> recorder
+    registry -- "MCP calls, by client" --> recorder
+    llmsvc -- "AuditedModel: each request's tokens" --> audit
+    recorder --> audit
+    audit --> apiroutes
   end
   models -- "HTTPS" --> providers["Ollama · LM Studio · vLLM · OpenAI · DeepSeek<br/>GLM · Together · Anthropic · Gemini"]
+  web -- "HTTPS" --> search["provider's search, or Tavily"]
   sync -- "/sync/stream" --> page["every open board page"]
+  apiroutes --> pages["settings › agent sessions<br/>settings › usage<br/>(log dock line links to usage)"]
 
   schema["schemas/workbench-api<br/>agent-tools/ + agent-tools.yaml"] -. "scripts/agent_tools.py:<br/>agent_tools.json" .-> registry
 ```
 
-What changes against today: the **PydanticAI** box replaces `run_turn`'s own loop and
-`prompt_forge.Client.complete_tools`, and **LlmService** answers a PydanticAI `Model` built from
-workbench-llm's provider instead of a prompt-forge client. Everything to the left of
-`ToolRegistry`, and below it, is as it is.
+What changes against today:
+- The **PydanticAI** box replaces `run_turn`'s own loop and `prompt_forge.Client.complete_tools`.
+- **LlmService** answers a PydanticAI `Model` built from workbench-llm's provider instead of a
+  prompt-forge client.
+- The **web part**, the **session recorder**, the two new tables, the token counts' new columns
+  and the **two settings sections** are new.
+
+Everything else to the left of `ToolRegistry`, and below it, is as it is.
 
 ### A chat turn
 
@@ -150,8 +191,9 @@ sequenceDiagram
   end
   A->>M: the tools' answers
   M-->>A: text
-  A-->>T: output + messages
-  T-->>C: Turn {text, calls, stopped, limited}
+  A-->>T: output + messages + run usage
+  T->>T: recorder.turn(session, rows, usage, messages)
+  T-->>C: Turn {text, calls, stopped, limited, usage}
   C-->>P: the chat as kept
 ```
 
@@ -199,6 +241,10 @@ sequenceDiagram
   test of an error ("this model will not take tools").
 - `ChatLog`, `you`, `said` and `history` stay. Keeping PydanticAI's full message history
   (calls included) is a later choice.
+- `Recorder` (a protocol, the host's, like `Store`): `turn(session, record)` once a turn ends,
+  however it ends. The `TurnRecord` holds the rows, the run's usage (requests, tokens in and out,
+  cache reads, the provider's own tool uses such as searches), the time taken, how it ended and
+  the run's messages. The lib only hands it over, and the host decides what is kept.
 
 **asset-workbench**
 
@@ -211,10 +257,12 @@ sequenceDiagram
   The HTTP client trusts the system's certificate store (this machine's TLS proxy), as the
   OpenAI client does today. A test passes its own builder that returns PydanticAI's
   `FunctionModel`.
-- `LlmService.model(provider=None, model=None)`: the key from the keyring, wrapped in
+- `LlmService.model(provider=None, model=None, use=…)`: the key from the keyring, wrapped in
   `AuditedModel`. That is a `WrapperModel` that writes the same audit lines as today (model,
   characters in, tokens in and out from `ModelResponse.usage`, the calls asked for) through
-  `workbench_audit`.
+  `workbench_audit`, plus the provider and the `use`. `completer()` takes `use` too. A use is a
+  short dotted name from one list in the app (`board.chat`, `prompts.write`, `tags.suggest`,
+  `looks`, `story`, `build`, `recipes.plan`, …); a test fails when a caller passes none.
 - `LlmService.explaining()` and `describe_failure` learn PydanticAI's errors
   (`ModelHTTPError` by status code, `ModelAPIError` and its cause chain). The sentences a person
   reads stay the same, and `llm.no_tools` stays the code.
@@ -233,8 +281,111 @@ sequenceDiagram
   Docker test image and the installer grow by them.
 
 **Unchanged:** workbench-api's tool schemas, `agent_tools.json`, `/agent/tools`, workbench-mcp,
-the board tools, docsync, the chat store and its routes, the page, the model prompt files,
-workbench-prompts, workbench-audit.
+the board tools, docsync, the chat store and its routes, the board's chat drawer, the model
+prompt files, workbench-prompts, workbench-audit (the lib; the app's audit store grows).
+
+### Web search for the board chat
+
+- **The tool.** PydanticAI's built-in `WebSearchTool` runs at the provider (Anthropic, OpenAI's
+  Responses API, Google, xAI, Groq, OpenRouter). Our server makes no web request, and Anthropic
+  and OpenAI take allowed/blocked domains and a `max_uses`. It is not available on OpenAI Chat
+  Completions, so not on Ollama, LM Studio, DeepSeek or GLM. There the chat offers
+  `web_search`, a tool we describe in workbench-api like the others and whose handler calls
+  Tavily with the key from the keyring. DuckDuckGo's tool is not used: it is unofficial and gets
+  blocked. On OpenAI, search needs `OpenAIResponsesModel`, so `llm_models.py` picks it for
+  OpenAI when the web part is on.
+- **The part.** `web` is carried only by the board chat's caller, never by `/agent/tools` (MCP
+  agents have their own search). This settles the "chat-only tools" question parked on
+  2026-11-05: what a caller is offered is decided by its parts, and `GET /agent/tools` lists by
+  the MCP caller's parts.
+- **Fetching pages** (`web_fetch`) comes later, and then only for URLs a search returned or the
+  person typed, through PydanticAI's `web_fetch_tool` (it guards against private addresses)
+  wrapped by that rule, with no headers configured.
+- **Text from the web reaching the model.** A page can carry instructions. A turn that searched
+  runs as *ask first*: its changes are proposed and drawn dashed, and nothing reaches the board
+  until the person applies them. Search queries leave the computer, which the setting's hint
+  says.
+- **On the page.** Each search is a row with its query, and its sources are listed under the
+  turn (`says` in `tools.yaml`; the provider's built-in search makes its rows from PydanticAI's
+  built-in tool events, since it bypasses our wrapper). The feature flag `web_search` is
+  experimental and off by default; settings › llm holds the Tavily key.
+- **Counted.** The provider's search uses and Tavily calls are counted in the usage (below).
+
+### Agent sessions
+
+**What a session is**
+
+- A **board chat** from its first turn until it is cleared. Clearing starts a new session; the
+  old one stays in the record until it is deleted or ages out.
+- An **MCP agent's** calls under one `X-Agent-Client` id, until it is idle for 30 minutes. These
+  sessions have calls but no tokens, because the agent's model is not ours.
+- A **recipes planning** run (later, a recipe run too).
+
+**Where it is kept.** In `audit.sqlite3`, beside the trail it already is part of, under the
+audit's own alembic history (revision `0003_agent_sessions`):
+
+| Table            | Columns                                                                                                                                                                                                                                                                            |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `agent_sessions` | `id`, `kind` (`chat`, `mcp`, `recipe`), `project`, `board`, `client`, `started`, `last`, `turns`, `calls`, `tokens_in`, `tokens_out`, `status`                                                                                                                                     |
+| `agent_turns`    | `id`, `session_id`, `at`, `provider`, `model`, `ms`, `requests`, `tokens_in`, `tokens_out`, `cache_in`, `searches`, `ended` (`done`, `stopped`, `limited`, `failed`, `proposed`), `calls` (the rows as JSON), `request_id` (the link to the log dock), `transcript` (JSON or null) |
+
+- **The recorder** is the app's `Recorder`, given to `run_turn` by `board_chat.py` and recipes
+  planning. `/agent/tools/{name}` records MCP calls by client into the same tables.
+- **The transcript** is PydanticAI's messages for the turn, dumped with its message adapter.
+  Images are replaced by their type and size, and no key or header is ever in it. Keeping
+  transcripts is a setting (on by default), and they are dropped with the trail's retention.
+  A session can be deleted from the page.
+- **The chat's own store** (`.asset-workbench/chats/N.json`) stays what the drawer shows. The
+  session record is history for the new page, not a second chat.
+
+**Routes and schema** (`schemas/workbench-api`: `paths/agent@sessions*.yaml`,
+`components/schemas/agent-sessions.yaml`):
+
+- `GET /agent/sessions.json?kind=&project=&board=&days=&q=`: the sessions, newest first.
+- `GET /agent/sessions/{id}.json`: one session with its turns, each turn's calls, usage and
+  transcript.
+- `DELETE /agent/sessions/{id}`: forget one (`Gone` when there is no such session; code
+  `agent.no_session`, with its Czech).
+
+**The page: settings › agent sessions** (placement and look come from the canvas)
+
+- A list: kind, board or client, model, when, turns, calls, tokens. Filters for kind, project,
+  model and days, and a search box.
+- A session opened: its turns in order, each with the person's line, the model's words, the
+  calls as rows (worded from `says` by `lib/agent_tools.ts`, as in the drawer), the model and
+  provider, the time taken, tokens, how it ended, searches with their sources, and the
+  transcript folded.
+- *Open the board* from a chat session, and *delete*.
+- Built from shared components only. Any part the system lacks (a session row, a turn card) is
+  named on the canvas and added to the design system with the code.
+
+### Token usage
+
+**Counting.** `token_counts` gets audit revision `0004_token_use`:
+
+- New key columns `provider` and `use`, and new value columns `cache_in` and `searches`.
+- Rows from before the revision keep `provider = ""` and `use = ""`, shown as "unknown".
+- `AuditedModel` and the completer adapter fill them from each request's usage. PydanticAI's
+  usage carries cache reads and the provider's own tool uses.
+
+**Routes:** `GET /audit/tokens.json?days=&project=&by=day|provider|model|use|project` answers
+totals and rows grouped as asked. Today's shape stays the default, so the log dock's line does
+not change.
+
+**Cost.** An estimate only, from prices a person enters per model (input and output per million
+tokens) in the model registry's known layer (`llm_models` in settings, beside `label` and
+`tools`). No price list ships with the app, because prices change. A model with no price shows
+tokens only.
+
+**The page: settings › usage**
+
+- Totals for today, 7 and 30 days.
+- Tokens per day as bars, split by provider or by use.
+- Tables by model, by use and by project, each with calls, tokens in, out and cached, searches,
+  and the estimated cost.
+- The log dock's token line links here.
+- A chart is a new part for the design system unless the canvas finds one. The `dataviz`
+  conventions apply.
 
 ### Recipes on the same bridge
 
@@ -250,14 +401,18 @@ workbench-prompts, workbench-audit.
 
 Each phase is its own worktree and branch, fast-forwarded to main.
 
-| Phase | What                                                                                                                                                              | Waits on          |
-| ----- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------- |
-| 0     | Spike, a day at most: the checks below, on a scratch branch. Its findings go into this ADR, which is then accepted or rejected                                    | nothing           |
-| 1     | workbench-agent 2.0: the toolset, the wrapper, `run_turn` on `Agent`, `WrittenModel`, the sticky `Fallback`; its tests moved to `FunctionModel`/`TestModel`       | 0                 |
-| 2     | The app on it: `llm_models.py`, `LlmService.model`, `AuditedModel`, PydanticAI errors in `explaining`, `board_chat.py` switched; OpenAI-compatible providers only | 1, `chat-model`   |
-| 3     | Native providers: `Provider.api`, Anthropic and Gemini presets and their model sources, Czech words for any new setting line                                      | 2                 |
-| 4     | Calls outside the chat through the direct API adapter; prompt-forge's `complete_tools` no longer used by the app (kept for its CLI or removed with a note)        | 2                 |
-| 5     | Recipes planning (recording caller) on the bridge, as recipes P1                                                                                                  | 2, recipes canvas |
+| Phase | What                                                                                                                                                                                       | Waits on          |
+| ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------- |
+| 0     | Spike, a day at most: the checks below, on a scratch branch. Its findings go into this ADR, which is then accepted or rejected                                                             | nothing           |
+| 1     | workbench-agent 2.0: the toolset, the wrapper, `run_turn` on `Agent`, `WrittenModel`, the sticky `Fallback`, the `Recorder` protocol; its tests moved to `FunctionModel`/`TestModel`       | 0                 |
+| 2     | The app on it: `llm_models.py`, `LlmService.model(use=)`, `AuditedModel`, PydanticAI errors in `explaining`, `board_chat.py` switched; OpenAI-compatible providers only                    | 1, `chat-model`   |
+| 3     | Native providers: `Provider.api`, Anthropic and Gemini presets and their model sources, Czech words for any new setting line                                                               | 2                 |
+| 4     | Calls outside the chat through the direct API adapter, each with its `use`; prompt-forge's `complete_tools` no longer used by the app (kept for its CLI or removed with a note)            | 2                 |
+| 5     | Recording: audit revisions `0003_agent_sessions` and `0004_token_use`, the app's `Recorder`, MCP sessions by client, the sessions and `tokens?by=` routes with their schema                | 2                 |
+| 6     | Design canvas: settings › agent sessions, settings › usage, and the web search marks in the chat drawer (the switch, search rows, sources, a "searched, so proposed" turn); the user picks | 0                 |
+| 7     | The two pages as picked, their parts added to the design system, their Czech, `docs/spec/sections/` and the site's settings page                                                           | 5, 6              |
+| 8     | Web search: the `web` part, the provider's built-in search, the `web_search` tool over Tavily, the feature flag, searched turns proposed, rows and sources                                 | 3, 6              |
+| 9     | Recipes planning (recording caller) on the bridge, as recipes P1                                                                                                                           | 2, recipes canvas |
 
 The spike checks, each a yes or no written into this ADR:
 
@@ -276,6 +431,10 @@ The spike checks, each a yes or no written into this ADR:
    as a custom `Model`.
 7. Token usage and the audit lines match today's, and the TLS proxy is trusted.
 8. How much the Docker image and the installer grow with `anthropic` and `google-genai`.
+9. What a run's usage carries on each API (requests, tokens in and out, cache reads, search
+   uses), so the new columns are filled and not guessed.
+10. The provider's built-in search on Anthropic and on OpenAI's Responses API: its events give
+    the query and the sources for a row.
 
 ## Consequences
 
@@ -287,6 +446,9 @@ The spike checks, each a yes or no written into this ADR:
   them, without new wire code.
 - Tests use PydanticAI's `FunctionModel`/`TestModel` instead of our fake completers.
 - Recipes planning and the chat share one bridge.
+- One place to see what every agent did, with the model, the calls and the cost of each turn.
+- Token usage by provider and by what used it, so a costly use can be found.
+- The chat can look things up on the web, behind ask first.
 
 **Worse**
 
@@ -295,6 +457,9 @@ The spike checks, each a yes or no written into this ADR:
 - The loop is async inside sync routes (`asyncio.run` per turn).
 - Two layers to read when a turn misbehaves: our wrapper and PydanticAI's graph.
 - `workbench-agent` is no longer `jsonschema` only. CLAUDE.md's line for it changes.
+- `audit.sqlite3` grows with transcripts. Its retention and the transcript setting bound it.
+- Web search sends queries off the computer, and pages' text reaches a model that can change the
+  board. The flag, the `web` part for the chat only and ask first bound that.
 
 **Kept as they are:** one tool schema for MCP and the chat, parts, ask first, written calls,
 coded refusals, rows and stop, model prompts as files, the relay.
@@ -314,7 +479,13 @@ coded refusals, rows and stop, model prompts as files, the relay.
 
 ## Docs to update when built
 
-`docs/spec/agent-tools.md` (the diagrams and *The library*), `docs/spec/mcp.md` (no change
-expected; checked), `libs/workbench-agent/README.md`, `libs/workbench-llm/README.md`, CLAUDE.md
-(the workbench-agent dependency line, and workbench-llm in the layout once `chat-model` lands),
-`docs/next-steps.md`, and the site's settings page if new providers are shown.
+- `docs/spec/agent-tools.md`: the diagrams, *The library*, the `web` part and chat-only tools.
+- `docs/spec/mcp.md`: no change expected; checked.
+- `docs/spec/sections/log.md`: the token counts' new columns, sessions in the audit store.
+- New section specs for settings › agent sessions and settings › usage.
+- `docs/spec/errors.md`: `agent.no_session`, and any web search codes.
+- `libs/workbench-agent/README.md` and `libs/workbench-llm/README.md`.
+- CLAUDE.md: the workbench-agent dependency line, and workbench-llm in the layout once
+  `chat-model` lands.
+- `docs/next-steps.md`.
+- The site's settings page and its two new sections, then `python site/build-docs.py`.
