@@ -13,6 +13,7 @@ tools/                    command-line tools, each importable and runnable
                                                              |-> sprite-packer
                                                              `-> animation-builder
   prompt-forge -> comfy-batch -> renders/ -> contact-sheet
+  palette-extractor       any image(s) -> palettes/<name>.json (its own JSON Schema)
 schemas/
   workbench-api/          OpenAPI schema of asset-workbench's HTTP API
 libs/
@@ -211,7 +212,7 @@ site/                     the public project page: static HTML + CSS, no build
   `docs/api.html` and asset-workbench's `types/api.d.ts` are generated and untracked
   (`bundle-schema.sh`, `generate-docs.sh`, `generate-types.sh`), never hand-edited.
 - Output folders (`frames/`, `picked/`, `cutouts/`, `anims/`, `sheets/`,
-  `prompts/`, `renders/`) are gitignored at the repo root and at a project's
+  `prompts/`, `renders/`, `palettes/`) are gitignored at the repo root and at a project's
   top level (`tools/x/frames/`), where the tools write them; deeper folders of
   the same name (`features/frames/`, `tests/e2e/frames/`) are tracked. `out/` and
   `build/` are ignored everywhere: never name a tracked folder after them, and a

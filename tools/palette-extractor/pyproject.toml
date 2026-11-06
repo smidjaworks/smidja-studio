@@ -1,0 +1,33 @@
+[project]
+name = "palette-extractor"
+version = "1.0.0"
+description = "Read the colour palette out of an image or a folder of images, at a chosen bit depth, as JSON"
+license = "MIT"
+readme = "README.md"
+authors = [
+    { name = "ppincak", email = "peter.pincak@hotmail.com" }
+]
+requires-python = ">=3.11"
+dependencies = [
+    "numpy>=2.1.0",
+    "pillow>=11.0.0",
+]
+
+[project.scripts]
+extract-palette = "palette_extractor.cli:main"
+
+[dependency-groups]
+dev = [
+    # The tests check every palette written against the schema the package ships.
+    "jsonschema>=4.23.0",
+    "pytest>=8.3.0",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.uv]
+# This machine sits behind a TLS-inspecting proxy, so uv must trust the
+# system certificate store rather than its own bundled roots.
+native-tls = true

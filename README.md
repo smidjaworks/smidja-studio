@@ -73,6 +73,7 @@ sheets/  anims/
 | [`prompt-forge`](tools/prompt-forge/README.md)             | `forge-prompts`     | expand one sprite prompt into variation prompts with an LLM     |
 | [`comfy-batch`](tools/comfy-batch/README.md)               | `batch-comfy`       | render a batch of prompts through ComfyUI and collect them      |
 | [`contact-sheet`](tools/contact-sheet/README.md)           | `contact-sheet`     | lay a folder of images out on one page with prompt and seed     |
+| [`palette-extractor`](tools/palette-extractor/README.md)   | `extract-palette`   | read a palette (dominant colours, accents) out of images, JSON  |
 
 Each tool's README covers every flag, and each tool has an `examples/` folder you can run
 (`pwsh examples/run.ps1` or `bash examples/run.sh`).
@@ -121,7 +122,7 @@ note: gif stores delays in hundredths of a second, so 6 of 7 frames moved and th
 
 ```
 apps/asset-workbench/   Smidja Studio: the app (FastAPI + Preact, TypeScript per file)
-tools/                  the eight command-line tools
+tools/                  the nine command-line tools
 libs/                   sprite-workbench (the build stages) and the workbench-* libraries
 schemas/workbench-api/  the app's HTTP API as an OpenAPI 3.1 schema
 docs/                   design system, specs, next steps
