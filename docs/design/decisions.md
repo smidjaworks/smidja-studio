@@ -8,6 +8,20 @@ first, so a later change can see what it is overturning.
 Scope: these decisions were made in asset-workbench. Where sprite-workbench is
 affected it is said so.
 
+## 2026-11-06 · Chip tones are one rule, and the chat drawer keeps one filled button
+A design system check found `.chip.ok` / `.warn` / `.info` written again by levels, the board
+and the story, each a little different: some with a border, some without a tint. They are now one
+rule beside `.chip.danger`: the accent as text and border on its tint, the same everywhere.
+Where a place's chip was a button (what a board thing was made into) it is a `Chip` (`.fchip.ok`)
+instead, since a `.chip` is a status, never an action.
+
+The board's chat drawer had two filled buttons on screen while a proposal waited (*apply N
+changes* and *send*). While one waits, apply is the drawer's one filled button and send steps
+down to tonal; with nothing waiting, send is filled again.
+
+`Dialog`'s `wide` is gone (every caller says `size="medium"`), and `Thumb` gained `draggable` so
+the build steps' frame strips draw their stills with it instead of a bare `<img>`.
+
 ## 2026-11-04 · A menu closes on the person's scroll, not the page settling
 `ContextMenu` closed on any scroll, and the lists' highlighted row was kept in view with
 `scrollIntoView`, which scrolls every scrolling box round it: a menu opened low on a scrolled page

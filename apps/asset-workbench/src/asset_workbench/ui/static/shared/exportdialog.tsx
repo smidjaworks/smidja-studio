@@ -39,12 +39,12 @@ type ContactFieldsProps = { knobs: ContactKnobs; onChange: (knobs: ContactKnobs)
 // The contact sheet's settings: how many across, how big a tile, what goes underneath.
 function ContactFields({ knobs, onChange }: ContactFieldsProps): JSX.Element {
   return (
-    <div class="exp-contact">
+    <div class="export-contact">
       <NumberField label={t("columns")} min="1" max="12" value={knobs.columns}
         onInput={(event) => onChange({ ...knobs, columns: event.currentTarget.value })} />
       <NumberField label={t("tile")} unit="px" min="64" max="1024" step="32" value={knobs.tile}
         onInput={(event) => onChange({ ...knobs, tile: event.currentTarget.value })} />
-      <div class="exp-caption"><span class="hint">{t("under each")}</span>
+      <div class="export-caption"><span class="hint">{t("under each")}</span>
         <Segmented label={t("under each")} value={knobs.caption} options={captions()}
           onChange={(caption: string) => onChange({ ...knobs, caption })} /></div>
       <span class="hint">{t("Drawn by the contact-sheet tool. Clips and tracks are left out; the manifest (prompt, seed, star, tags of each) rides inside the PNG.")}</span>
@@ -89,7 +89,7 @@ export function ExportDialog({ count, onClose, onZip, onFolder, onBuild, onConta
   return (
     <Dialog size="medium" label={tn(count, "export {n} image", "export {n} images")} locked={busy} onClose={onClose}>
       <DialogHeader title={tn(count, "export {n} image", "export {n} images")} disabled={busy} onClose={onClose} />
-      <div class="dialog-body exp-body">
+      <div class="dialog-body export-body">
         <OptionCards label={t("how to export")} options={ways} value={way} onChange={setWay} />
         {way === "folder" && <FolderField folder={where} label={t("folder")}
           hint={t("A folder that does not exist is made. A file already there keeps its name and the new one gets a number, so exporting twice loses nothing.")} />}

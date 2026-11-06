@@ -36,22 +36,25 @@ type ThumbProps = {
   fallback?: string | null;
   title?: string;
   onError?: () => void;
+  draggable?: boolean;
 };
 
 // `w` is the width asked of the server, `alt` the text for a picture that says something.
-// `onError` tells the caller too, for a strip that says its renders are gone.
-export function Thumb({ item = null, src = null, w = 160, alt = "", lazy = true, className = "", fallback = null, title, onError }: ThumbProps): JSX.Element {
-  const [isBroken, setBroken] = useState(false);
+// `onError` tells the caller too, for a strip that says its renders are gone. `draggable` false
+// keeps a strip a frame is scrubbed along from dragging the picture away.
+export function Thumb({ item = null, src = null, w = 160, alt = "", lazy = true, className = "", fallback = null, title, onError, draggable }: ThumbProps): JSX.Element {
+  // the url that failed, so a new picture (a revision, the next frame of a loop) is tried again
+  const [brokenUrl, setBrokenUrl] = useState("");
   if (src === null && item && isTrack(item)) return <TrackWave src={sourceOf(item).imageUrl(item)}className={className} title={title} />;
   const url = src !== null ? src : item ? sourceOf(item).thumbUrl(item, w) : "";
-  if (!url || isBroken) {
+  if (!url || url === brokenUrl) {
     const letter = fallback !== null ? fallback : item ? sourceOf(item).word(item).slice(0, 1) : "";
     return <span class={"thumb-none" + (className ? " " + className : "")} aria-hidden="true">{letter}</span>;
   }
   const handleError = () => {
-    setBroken(true);
+    setBrokenUrl(url);
     if (onError) onError();
   };
   return <img class={className || undefined} src={url} alt={alt} title={title} loading={lazy ? "lazy" : undefined}
-    onError={handleError} />;
+    draggable={draggable} onError={handleError} />;
 }

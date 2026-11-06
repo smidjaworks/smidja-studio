@@ -171,7 +171,7 @@ export function TextField({
 // caption over the box, `hint` under it); `bare` draws the box alone, for a field the caller
 // captions itself (then `label`, or `ariaLabel`, only names it). Enter is a new line; `onSubmit`
 // hears ctrl+Enter (cmd+Enter on a Mac), the way a message box sends. `className` is the box's
-// look where a place sizes it (`cat-notes`, `rf-edit`); anything else given (`rest`: the board
+// look where a place sizes it (`notes-box`, `rf-edit`); anything else given (`rest`: the board
 // page's combobox roles, a note's onPointerDown) goes on the element, so it is loosely typed.
 type TextAreaProps = {
   label?: Children;

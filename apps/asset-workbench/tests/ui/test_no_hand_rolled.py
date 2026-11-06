@@ -79,12 +79,14 @@ PATTERNS = {
             "app:ui/query_input.tsx",
         },
     ),
+    # written out (`class="btn small"`) or built (`class={"btn " + …}`, a weight nowhere in it)
     "a .btn with no weight (filled, tonal, text, danger)": (
-        r'class="btn((?: (?!(?:filled|tonal|text|danger)\b)[\w-]+)*)"',
+        r'class="btn((?: (?!(?:filled|tonal|text|danger)\b)[\w-]+)*)"'
+        r'|class=\{"btn\b(?![^}]*\b(?:filled|tonal|text|danger)\b)[^}]*\}',
         set(),
     ),
     "an icon at a size off the scale (ICON: xs sm md lg xl)": (
-        r"<\$\{(Icon\w*|PipelineIcon|StarButton|action\.icon|tool\.Icon|t\.Icon)\}[^>]*size=\$\{(9|1\d)\}",
+        r"<(Icon\w*|PipelineIcon|StarButton|Glyph)\b" + _TAG + r"\bsize=\{(9|1\d)\}",
         set(),
     ),
     "a catalog field (fields.js Field)": (
@@ -145,15 +147,16 @@ PATTERNS = {
     ),
     # the gallery's and the library's tiles are one (shared/asset_tile.tsx), seed shown or not
     "a render or library card of its own (AssetTile)": (
-        r"<\$\{ImageTile\}(?![^>]*\b(pick|compact)\b)[^>]*api\.(generate|library)\.thumbUrl"
+        r"<ImageTile\b(?:(?!\b(?:pick|compact)\b)[^<])*?api\.(generate|library)\.thumbUrl"
         r'|class=\$?\{?"(kind-badge kind-|missing-tag|(mono )?tile-date)',
         {
             "app:shared/asset_tile.tsx",
             "app:panels/activity/batchview.tsx",  # a run's renders to look through: no marks, menu or keep
         },
     ),
+    # a frame at full size (frameUrl, in a player) is the player's or Media's, not a thumbnail
     "a thumbnail drawn as a bare <img> (Thumb)": (
-        r"<img\b[^>]*src=\$\{api\.(generate|library|games|projects)\.(thumbUrl|libraryThumb|previewUrl)\(",
+        r"<img\b" + _TAG + r"\bsrc=\{api\.\w+\.(thumbUrl|libraryThumb|previewUrl)\(",
         set(),
     ),
     "a remove asked with ConfirmDialog (RemoveDialog)": (
@@ -174,7 +177,8 @@ PATTERNS = {
     ),
     # sheet canvas 2026-11-03, P2: one play control under every picture
     "a play control of its own (Transport)": (
-        r'class="anim-transport|aria-label="a frame (back|on)"|class="btn tonal"[^>]*>\s*\$\{playing \? "pause"',
+        r'class="anim-transport|aria-label="a frame (back|on)"'
+        r'|class="btn[^"]*"' + _TAG + r'>\s*\{\w*[pP]laying \? (t\()?"pause"',
         {"app:shared/anim_play.tsx"},
     ),
     "a player's loop of its own (usePlayer, lib/player.ts)": (
@@ -248,7 +252,8 @@ def test_every_allowed_file_still_exists():
     assert not stale, f"allowlist names files that are gone: {stale}"
 
 
-EXPORTS = re.compile(r"^export function ([A-Z]\w*)", re.M)
+# a component is an exported function, or a const holding one (`export const Name = (…) =>`)
+EXPORTS = re.compile(r"^export (?:function|const) ([A-Z][a-z]\w*)", re.M)
 
 
 def test_every_shared_component_is_in_the_catalogue():

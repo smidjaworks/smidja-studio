@@ -136,7 +136,7 @@ export function LookField({ make }: { make: MakeState }): JSX.Element {
   const isCharacter = kind.group === "character";
   return (
     <div class="handoff-field"><span class="cap">{isCharacter ? t("look") : t("notes")}</span>
-      <TextArea bare className="cat-notes" rows={3} label={isCharacter ? t("look description") : t("notes")} value={fields.words}
+      <TextArea bare className="notes-box" rows={3} label={isCharacter ? t("look description") : t("notes")} value={fields.words}
         placeholder={isCharacter ? t("what it looks like, for the prompts that will draw it") : t("what it is, where the game uses it")}
         onInput={(event) => fields.setWords(event.currentTarget.value)} />
       <div class="handoff-choices">

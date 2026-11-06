@@ -152,7 +152,7 @@ export function ImportSheet(props: ImportSheetProps): JSX.Element {
   if (made) {
     const back = () => onDone(made, "pick");
     return (
-      <Dialog wide label={t("clip to sheet")} onClose={back}>
+      <Dialog size="medium" label={t("clip to sheet")} onClose={back}>
         <DialogHeader title={t("clip to sheet")} onClose={back} />
         {/* the lane hands back the extract's set or the one it derived, each a frame set */}
         <ClipLane made={made} onOpen={(result, step) => onDone(result as FrameSet, step)} onClose={back} />
@@ -163,7 +163,7 @@ export function ImportSheet(props: ImportSheetProps): JSX.Element {
   const isBlocked = busy || !target || !clean || (isTaken && fields.mode === "new");
   const isRunning = !!(job && job.running);
   return (
-    <Dialog wide label={t("import frames")} locked={busy} onClose={onClose}>
+    <Dialog size="medium" label={t("import frames")} locked={busy} onClose={onClose}>
       <DialogHeader title={render ? t("extract frames from the clip") : t("import frames")} disabled={busy} onClose={onClose} />
       <div class="dialog-body handoff">
         <div class="handoff-main">

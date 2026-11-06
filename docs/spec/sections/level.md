@@ -102,7 +102,7 @@ catalog's Scene (sprites + sound cues, a sword swing); a level is never called a
   a step across the edge much bigger than the steps just inside either tile is a seam, outlined amber
   on the selected layer (on every layer when none is) and counted in the inspector. A tileset whose
   pixels cannot be read is painted without the check.
-- **Export level** (`panels/level/export.tsx`, a wide `Dialog` in the catalog game export's
+- **Export level** (`panels/level/export.tsx`, a medium `Dialog` in the catalog game export's
   layout): its head reads *export level to [engine]* with the engine a `SelectBox` (Godot, Tiled, JSON,
   from `/levels/engines.json`; the level's remembered one) and a hint of what that engine is written
   as; the game folder (`FolderField`; the level's own, else the catalog game export's; Godot's holds

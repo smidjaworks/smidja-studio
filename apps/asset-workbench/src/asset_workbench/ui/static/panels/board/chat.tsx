@@ -242,6 +242,8 @@ type ChatComposeProps = ChatDrawerProps & { line: string; onLine: (line: string)
 function ChatCompose(props: ChatComposeProps): JSX.Element {
   const { chat, selection, line, onLine, isRunning, onStop } = props;
   const clean = line.trim();
+  // While a proposal waits, its apply is the drawer's one filled button and send steps down.
+  const isWaiting = chat.changes.length > 0;
   const send = () => {
     if (!clean || isRunning) return;
     chat.send(clean, [...selection]);
@@ -250,14 +252,14 @@ function ChatCompose(props: ChatComposeProps): JSX.Element {
   return (
     <div class="bd-chat-compose">
       <ChatReads {...props} />
-      <TextArea bare className="cat-notes" rows="2" label={t("ask the board")} value={line} maxLength={MAX_TEXT} disabled={isRunning}
+      <TextArea bare className="notes-box" rows="2" label={t("ask the board")} value={line} maxLength={MAX_TEXT} disabled={isRunning}
         placeholder={t("ask the board, or tell it what to add…")} onInput={(e) => onLine(e.currentTarget.value)}
         onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } }} />
       <div class="bd-chat-compose-foot">
         <span class="hint grow">{chat.isAskFirst ? t("ask first: nothing changes until you apply") : t("enter sends · shift+enter a new line")}</span>
         {isRunning
           ? <button type="button" class="btn tonal" onClick={onStop}><IconStop size="sm" />{t("stop after this change")}</button>
-          : <button type="button" class="btn filled" disabled={!clean} onClick={send}>{t("send")}</button>}
+          : <button type="button" class={"btn " + (isWaiting ? "tonal" : "filled")} disabled={!clean} onClick={send}>{t("send")}</button>}
       </div>
     </div>
   );

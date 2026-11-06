@@ -51,7 +51,7 @@ export function OpenDialog({ intent, closed = [], onOpened, onOpenedForFrames, o
 
   const openFolder = (then: Opened) => run(() => api.projects.openPath(path), { onDone: ([project, id]) => then(project, id) });
 
-  return <Dialog wide label={t("open a project")} locked={busy} onClose={onClose}>
+  return <Dialog size="medium" label={t("open a project")} locked={busy} onClose={onClose}>
     <DialogHeader title={t("open a project")} disabled={busy} onClose={onClose} />
     <div class="dialog-body handoff open-dialog">
       <div class="handoff-main">

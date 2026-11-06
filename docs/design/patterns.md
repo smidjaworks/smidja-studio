@@ -59,7 +59,7 @@ board is a canvas, below):
 
 A stage (a step of generate or compose) is `.stage-head` (16px title, count,
 actions on the right, the one `.btn.filled`), an optional `.knobs` row closed by a
-hairline, then its content. sprite-workbench's stages sit under the set bar
+hairline, then its content. The build steps sit under the set bar
 (`.setbar`, 46px, frame set `SelectBox`, this set's `MenuButton`), scoped under
 `.build-scope`.
 

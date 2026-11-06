@@ -12,7 +12,7 @@ type Many = Slot["many"];
 
 export const padded = (index: number): string => pad(index + 1);
 
-export function Thumb({ image, text }: { image: SlotPicture | null; text?: string }): JSX.Element {
+export function SlotThumb({ image, text }: { image: SlotPicture | null; text?: string }): JSX.Element {
   return <div class={"source-thumb" + (image ? " has" : "")}>
     {image ? <Shown image={image} w={128} /> : text || t("none")}
   </div>;
@@ -90,7 +90,7 @@ export function FilmRow({ index, prompt, image, isOn, disabled, isAsWritten, onS
       aria-label={image ? t("prompt {n}: {text}, has an image", { n: index + 1, text: prompt.label || prompt.prompt })
         : t("prompt {n}: {text}, needs an image", { n: index + 1, text: prompt.label || prompt.prompt })}>
       <span class="source-n">{padded(index)}</span>
-      <Thumb image={image} text={isOver ? t("drop") : isOn ? "…" : t("none")} />
+      <SlotThumb image={image} text={isOver ? t("drop") : isOn ? "…" : t("none")} />
       <span class="source-text" title={prompt.prompt}>{isOver ? t("drop to put on prompt {n}", { n: padded(index) }) : prompt.label || prompt.prompt}</span>
       <span class={"source-state " + (image ? (image.kept && !isAsWritten ? "kept" : "ok") : "warn")}>{state}</span>
     </button>

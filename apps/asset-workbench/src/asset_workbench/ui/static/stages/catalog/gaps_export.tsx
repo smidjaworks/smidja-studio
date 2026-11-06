@@ -52,7 +52,7 @@ export function ExportCatalog({ data, scope: start = "project", onClose }: Expor
   const copy = async () =>
     ((await copyText(preview || "")) ? showBanner.done(t("copied")) : showBanner.error(t("could not copy")));
   return (
-    <Dialog wide label={t("export hand-off")} onClose={onClose}>
+    <Dialog size="medium" label={t("export hand-off")} onClose={onClose}>
       <DialogHeader title={t("hand-off for the artist")} onClose={onClose} />
       <div class="dialog-body cat-export">
         <div class="cat-grid2">

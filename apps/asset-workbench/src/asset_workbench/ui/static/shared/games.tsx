@@ -103,7 +103,7 @@ type SourcesDialogProps = { game: string; adding?: boolean; onChanged?: (() => v
 export function SourcesDialog({ game, adding = false, onChanged, onClose }: SourcesDialogProps): JSX.Element {
   const [isBusy, setBusy] = useState(false);
   const sources = useSources({ adding, onChanged, onBusy: setBusy });
-  return <Dialog wide label={`${game} sources`} locked={isBusy} onClose={onClose}>
+  return <Dialog size="medium" label={`${game} sources`} locked={isBusy} onClose={onClose}>
     <DialogHeader title={`${game} · sources`} disabled={isBusy} onClose={onClose} />
     <div class="dialog-body">
       <SourcesBody sources={sources} />
@@ -179,7 +179,7 @@ export function MergeDialog({ proposal, onDone, onLater }: MergeDialogProps): JS
   const { busy: isBusy, run } = useAction();
   const make = (choice: Becomes) => run(() => api.games.merge(
     Object.fromEntries(Object.entries(choice).map(([id, game]) => [id, game || null])), rest || null), { onDone });
-  return <Dialog wide label={t("projects are games now")} locked={isBusy} onClose={onLater}>
+  return <Dialog size="medium" label={t("projects are games now")} locked={isBusy} onClose={onLater}>
     <DialogHeader title={t("projects are games now")} disabled={isBusy} closeTitle={t("not now")} onClose={onLater} />
     <div class="dialog-body merge-body">
       <p class="hint">{t("Each game keeps its own assets, prompts, catalog and frame sets. Folders that live inside another project join it as footage.")}</p>

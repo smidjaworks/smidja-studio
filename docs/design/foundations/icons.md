@@ -12,16 +12,17 @@ The list of icons and their names is kept in
 
 ## Scale
 
-| size | px | for                                                                     |
-| ---- | -- | ----------------------------------------------------------------------- |
-| `xs` | 10 | a chip's ✕, a tree's fold chevron, an arrow inside a line of text       |
-| `sm` | 12 | a dropdown's or a fold's chevron, the icons in small buttons and rows   |
-| `md` | 14 | toolbar, title-bar and icon buttons, a dialog's, drawer's or viewer's ✕ |
-| `lg` | 16 | a toast's kind, a player's play, a pipeline's kind                      |
-| `xl` | 18 | the default: a job's state, a rail-sized glyph                          |
+| size | px  | for                                                                     |
+| ---- | --- | ----------------------------------------------------------------------- |
+| `xs` | 10  | a chip's ✕, a tree's fold chevron, an arrow inside a line of text       |
+| `sm` | 12  | a dropdown's or a fold's chevron, the icons in small buttons and rows   |
+| `md` | 14  | toolbar, title-bar and icon buttons, a dialog's, drawer's or viewer's ✕ |
+| `lg` | 16  | a toast's kind, a player's play, a pipeline's kind                      |
+| `xl` | 18  | the default: a job's state, a rail-sized glyph                          |
 
 Display art alone takes a number: a rail place (20), an empty state (20), a
-pipeline's shape card (28), a missing thumbnail (26–28).
+feature's row in settings › features (20), a pipeline's shape card (28), a
+missing thumbnail (26–28).
 
 ## Rules
 

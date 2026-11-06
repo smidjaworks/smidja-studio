@@ -224,7 +224,7 @@ an artifact the user can open and pick from. Do not substitute a description in
 chat, a local HTML file or a `.pen` file. Design first, the user picks, then
 implement.
 
-Every canvas always uses our design system, the "Asset Workbench" Design
+Every canvas always uses our design system, the "Smidja Studio" Design
 System artifact (`https://claude.ai/artifact/QAfyb5a8BhExZJw7agD4cS`, install
 it on the canvas), and draws with the page's real stylesheet and markup:
 `ui/static/style.css`, `build.css` scoped under `.build-scope` for the build

@@ -35,7 +35,7 @@ import { PenBar } from "./ink.js";
 import { ChatDrawer } from "./chat.js";
 import { proposedOf } from "./use_board_chat.js";
 import type { BoardList as BoardListAnswer } from "./boards.js";
-import { Relations, SelectionBar } from "./selection_bar.js";
+import { Relations, BoardSelectionBar } from "./selection_bar.js";
 import { BoardList } from "./list.js";
 import { handoffLine, openPageOf, regroup } from "./board_model.js";
 import type { OnList, Start } from "./board_others.js";
@@ -150,7 +150,7 @@ function BoardOver({ board, actions, doc }: PartProps): JSX.Element {
   const one = oneSelected(board);
   return (
     <>
-      {isFree && <SelectionBar doc={doc} selection={sel.selection} selEdge={sel.selEdge} focusTick={sel.focusTick}
+      {isFree && <BoardSelectionBar doc={doc} selection={sel.selection} selEdge={sel.selEdge} focusTick={sel.focusTick}
         onItem={docs.patchItem} onEdge={docs.patchEdge} onAction={actions.action} boardColours={pen.penColours} />}
       {one && isFree && !lists.isListOpen && <Relations doc={doc} item={one} onPick={sel.selectEdge} />}
       {pen.pen

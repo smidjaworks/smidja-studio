@@ -87,7 +87,7 @@ function contextOf(props: SelectionBarProps, it: BoardItem, fieldRef: FieldRef):
 
 // What can be done to the one thing selected, or to a relation, in a bar over the board.
 // `boardColours()` the colours a picker offers (a drawing's: the swatches' and those drawn with).
-export function SelectionBar(props: SelectionBarProps): JSX.Element | null {
+export function BoardSelectionBar(props: SelectionBarProps): JSX.Element | null {
   const { doc, selection, selEdge, focusTick, onEdge, onAction } = props;
   useKeymapVersion();
   // Naming asked for (a new group, a new relation, a double-click on a name): its field takes the keys.

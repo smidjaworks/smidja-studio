@@ -18,6 +18,7 @@ import { usePref } from "../../../lib/prefs.js";
 import { Segmented } from "../../../ui/toggles.js";
 import * as api from "../api.js";
 import { t, tw, w } from "../../../lib/i18n.js";
+import { Thumb } from "../../../shared/thumb.js";
 
 type Run = { from: number; to: number; times: number };
 type Plan = { order: number[]; effective: number[]; passes?: ([number, number] | null)[] };
@@ -204,7 +205,7 @@ function Timeline(props: TimelineProps): JSX.Element {
         <span class="seq-head-px" style={`left: ${pct(starts[now])}`} aria-hidden="true"></span>
         {peek && (
           <span class="seq-peek" style={`left: ${peek.x}px`} aria-hidden="true">
-            <img src={api.animate.thumbUrl(order[peek.p], 96, v)} alt="" />
+            <Thumb src={api.animate.thumbUrl(order[peek.p], 96, v)} lazy={false} />
             <span>{t("frame {n} · {ms} ms", { n: order[peek.p] + 1, ms: durations[peek.p] })}</span>
           </span>
         )}
@@ -232,7 +233,7 @@ function Pictures({ order, parts, runs, now, chosen, pickedFrames, hit, v }: Sha
         + (pickedFrames && !inRun && pickedFrames.has(order[p]) ? " picking" : "")}
       title={t("{at}: frame {n}", { at: p + 1, n: order[p] + 1 })} aria-label={t("played {at}, frame {n}", { at: p + 1, n: order[p] + 1 })}
       aria-current={p === now ? "true" : undefined} onClick={() => hit(p)}>
-      <img loading="lazy" draggable={false} alt="" src={api.animate.thumbUrl(order[p], 96, v)} />
+      <Thumb draggable={false} src={api.animate.thumbUrl(order[p], 96, v)} />
       <span class="mono">{p + 1} · {order[p] + 1}</span>
     </button>
   );

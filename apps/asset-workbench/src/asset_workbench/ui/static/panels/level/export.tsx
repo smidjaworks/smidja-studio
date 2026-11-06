@@ -166,7 +166,7 @@ export function LevelExportDialog({ areaId, level, onExport, onClose }: LevelExp
     onDone: (saved) => onExport(saved.export),
   });
   return (
-    <Dialog wide label={t("export level")} locked={isBusy} onClose={onClose} className="game-export">
+    <Dialog size="medium" label={t("export level")} locked={isBusy} onClose={onClose} className="game-export">
       <ExportHead engine={engine} choices={choices} isBusy={isBusy} onEngine={setEngine} onClose={onClose} />
       <div class="dialog-body game-body">
         <ExportSide folder={where} words={words} plan={plan} problem={problem} isLive={isLive} onLive={setLive} />

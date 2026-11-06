@@ -59,7 +59,7 @@ list, so a new size has to be argued for here first.
 | size   | status        | note                                                                                             |
 | ------ | ------------- | ------------------------------------------------------------------------------------------------ |
 | 8px    | drift         | the rail's flow arrow, edit's tool keys; an icon, 10.5                                           |
-| 9px    | drift         | sprite-workbench badges, a level marker's letter; take 10.5                                      |
+| 9px    | drift         | the build steps' badges, a level marker's letter; take 10.5                                      |
 | 9.5px  | drift         | `.place-badge`; take 10.5 bold                                                                   |
 | 10px   | drift         | badges and tool keys; take 10.5                                                                  |
 | 10.5px | scale         | micro                                                                                            |
