@@ -1,10 +1,9 @@
 # ADR 0001: agents on PydanticAI, with sessions, token usage and web search
 
-- **Status:** proposed (2026-11-06). Nothing is built. Phase 0 (a spike) decides whether it is
-  accepted.
+- **Status:** accepted (2026-11-06), after the phase 0 spike (*Spike findings*, below).
 - **Deciders:** ppincak
-- **Touches:** `libs/workbench-agent`, `libs/workbench-llm` (on the `chat-model` branch, not yet
-  on main), `apps/asset-workbench` (`services/llm_service.py`, `features/core/board_chat.py`,
+- **Touches:** `libs/workbench-agent`, `libs/workbench-llm` (on main since 4ae035bc),
+  `apps/asset-workbench` (`services/llm_service.py`, `features/core/board_chat.py`,
   the audit trail `audit/`, two new settings sections), `schemas/workbench-api`,
   `tools/prompt-forge` (only to stop being the chat's client)
 - **Related:** `docs/spec/agent-tools.md` (today's design), `docs/spec/mcp.md`,
@@ -199,7 +198,7 @@ sequenceDiagram
 
 ### Each part in detail
 
-**workbench-llm** (stdlib, from the `chat-model` branch)
+**workbench-llm** (stdlib)
 
 - `Provider.api: Literal["openai", "anthropic", "google"] = "openai"`. The six presets stay
   `openai`, and new presets `anthropic` and `google` are added in `providers.py`.
@@ -372,10 +371,11 @@ audit's own alembic history (revision `0003_agent_sessions`):
 totals and rows grouped as asked. Today's shape stays the default, so the log dock's line does
 not change.
 
-**Cost.** An estimate only, from prices a person enters per model (input and output per million
-tokens) in the model registry's known layer (`llm_models` in settings, beside `label` and
-`tools`). No price list ships with the app, because prices change. A model with no price shows
-tokens only.
+**Cost.** An estimate only: PydanticAI's own price list (`genai-prices`, updated with the library)
+for the models it knows, overridden by prices a person enters per model (input and output per
+million tokens) in the model registry's known layer (`llm_models` in settings, beside `label`
+and `tools`). A model with neither shows tokens only. (Before the spike this said no price list
+ships with the app; the library brings one.)
 
 **The page: settings › usage**
 
@@ -405,7 +405,7 @@ Each phase is its own worktree and branch, fast-forwarded to main.
 | ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------- |
 | 0     | Spike, a day at most: the checks below, on a scratch branch. Its findings go into this ADR, which is then accepted or rejected                                                             | nothing           |
 | 1     | workbench-agent 2.0: the toolset, the wrapper, `run_turn` on `Agent`, `WrittenModel`, the sticky `Fallback`, the `Recorder` protocol; its tests moved to `FunctionModel`/`TestModel`       | 0                 |
-| 2     | The app on it: `llm_models.py`, `LlmService.model(use=)`, `AuditedModel`, PydanticAI errors in `explaining`, `board_chat.py` switched; OpenAI-compatible providers only                    | 1, `chat-model`   |
+| 2     | The app on it: `llm_models.py`, `LlmService.model(use=)`, `AuditedModel`, PydanticAI errors in `explaining`, `board_chat.py` switched; OpenAI-compatible providers only                    | 1                 |
 | 3     | Native providers: `Provider.api`, Anthropic and Gemini presets and their model sources, Czech words for any new setting line                                                               | 2                 |
 | 4     | Calls outside the chat through the direct API adapter, each with its `use`; prompt-forge's `complete_tools` no longer used by the app (kept for its CLI or removed with a note)            | 2                 |
 | 5     | Recording: audit revisions `0003_agent_sessions` and `0004_token_use`, the app's `Recorder`, MCP sessions by client, the sessions and `tokens?by=` routes with their schema                | 2                 |
@@ -435,6 +435,35 @@ The spike checks, each a yes or no written into this ADR:
    uses), so the new columns are filled and not guessed.
 10. The provider's built-in search on Anthropic and on OpenAI's Responses API: its events give
     the query and the sources for a row.
+
+### Spike findings (2026-11-06, pydantic-ai-slim 2.66.0)
+
+Run against `agent_tools.json` as it is. Requests were captured with a mock transport (`httpx2`)
+unless marked live. No Anthropic or Gemini key and no Ollama or LM Studio were at hand, so those
+APIs were checked on the request we send and the response shapes they document, not live.
+
+| #  | Answer  | What was seen                                                                                                                                                                                                                                                                                                                                                                                                      |
+| -- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 1  | yes     | All 13 tools go out on every API. Anthropic and Gemini carry our schemas byte for byte (Gemini as `parameters_json_schema`, the full JSON Schema field, so nothing is dropped). OpenAI (Chat and Responses) adds only `additionalProperties: false` to `add_drawing`'s stroke items. Whether Gemini accepts `oneOf` and `pattern` is owed on a live key                                                            |
+| 2  | yes     | Live on DeepSeek: "a note, a moss green swatch, link them" made `list_boards`, `read_board`, `add_note`, `add_swatch`, `relate` in 7 s, as today's loop does. Ollama and LM Studio owed                                                                                                                                                                                                                            |
+| 3  | yes     | A refusal *returned as text* (as today) goes back as the tool's answer and the run goes on; no `ModelRetry` is needed. Arguments that are not JSON never reach our wrapper: PydanticAI tells the model itself (a retry prompt that counts against the tool's retries), so the turn's rows must pick that up from the run's events (`FunctionToolResultEvent` with a `RetryPromptPart`) to keep today's refused row |
+| 4  | yes     | `ToolReturn(content=[BinaryContent])`: OpenAI sends the picture as a user message with an `image_url` data URL after the tool message, Anthropic as an `image` block beside the `tool_result`, Gemini as `inlineData` after the `functionResponse`                                                                                                                                                                 |
+| 5  | yes     | `agent.iter()` under `asyncio.run` in a thread-pool thread. A *stop* set during a call answers the rest of that batch "stopped", and leaving the loop before the next `ModelRequestNode` asks the model nothing more. The run's `result` is then None, so the turn's text is taken from the responses                                                                                                              |
+| 6  | yes     | A "does not support tools" 400 arrives as `ModelRequestRejectedError` (a `ModelHTTPError`) with the status and the provider's body. `WrittenModel` works as a `WrapperModel`: tools taken out of the request parameters, listed into the instructions, earlier calls and answers rewritten as text, the reply's `{say, calls}` read back as `ToolCallPart`s                                                        |
+| 7  | yes     | Live: PydanticAI's default HTTP client got through this machine's TLS proxy with no setup. A Python with `SSLKEYLOGFILE` set crashed (`OPENSSL_Applink`) before any request; unsetting it fixed that. The app should not inherit it                                                                                                                                                                                |
+| 8  | 34.6 MB | New to the app: pydantic-ai-slim 10.1, anthropic 8.0, google-genai 6.4, tiktoken 2.5, genai-prices 1.7, regex 1.2, google-auth 1.0, websockets 0.9, others under 1 MB each. Python 3.11 (the installer's) is supported; pydantic ≥ 2.12 (the app locks 2.13.5)                                                                                                                                                     |
+| 9  | yes     | `RunUsage` per run and `RequestUsage` per response: `requests`, `input_tokens`, `output_tokens`, `cache_read_tokens`, `web_searches`, `tool_calls`, and the provider's raw counts in `details`. Anthropic's `input_tokens` already includes cache reads. A `cost` (from the bundled `genai-prices`) is given for models it knows: DeepSeek's live turn was priced at $0.00096                                      |
+| 10 | partly  | Anthropic: the search is a `NativeToolCallPart` (`{"query": …}`) and a `NativeToolReturnPart` (each result's `url` and `title`), and `max_uses` and `blocked_domains` reach the request. OpenAI Responses owed on a key. PydanticAI's `WebSearch` capability does *not* fall back to its `local` tool on `OpenAIChatModel` (it raises `UserError`); we pick native or ours per provider                            |
+
+What this changes in the design:
+- **Refusals stay text.** The wrapper returns `words.refused(...)` as the tool's answer, as today.
+  The retry budget only matters for arguments that are not JSON, and is set to `max_calls`.
+- **Rows for bad JSON** come from the run's events, not the wrapper.
+- **Cost.** PydanticAI prices known models through `genai-prices`, a list that ships with the
+  library. *Usage* shows that estimate, and a price a person enters for a model overrides it. A
+  model neither knows shows tokens only.
+- **Search.** `llm_models.py` decides between the provider's search (`WebSearch(native=…)`) and
+  our `web_search` tool by the provider's `api`, never PydanticAI's automatic fallback.
 
 ## Consequences
 
@@ -485,7 +514,6 @@ coded refusals, rows and stop, model prompts as files, the relay.
 - New section specs for settings › agent sessions and settings › usage.
 - `docs/spec/errors.md`: `agent.no_session`, and any web search codes.
 - `libs/workbench-agent/README.md` and `libs/workbench-llm/README.md`.
-- CLAUDE.md: the workbench-agent dependency line, and workbench-llm in the layout once
-  `chat-model` lands.
+- CLAUDE.md: the workbench-agent dependency line, and workbench-llm in the layout (on main).
 - `docs/next-steps.md`.
 - The site's settings page and its two new sections, then `python site/build-docs.py`.
