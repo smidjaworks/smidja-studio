@@ -26,6 +26,7 @@ from ..services.gallery_service import GalleryService
 from ..services.llm_service import LlmService
 from ..services.progress import ProgressBoard
 from ..services.prompt_library import PromptLibrary
+from ..services.prompt_service import PromptService
 from ..services.registry import Registry
 from ..services.saves import SaveFlow
 from ..services.settings_service import SettingsService
@@ -126,6 +127,10 @@ def get_settings(request: Request) -> SettingsService:
 
 def get_features(request: Request) -> FeatureService:
     return request.app.state.features
+
+
+def get_prompts(request: Request) -> PromptService:
+    return request.app.state.prompts
 
 
 def get_preferences(request: Request) -> Preferences:

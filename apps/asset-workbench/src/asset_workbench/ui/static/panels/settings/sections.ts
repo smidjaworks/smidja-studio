@@ -4,7 +4,7 @@
 
 import type { ComponentType } from "preact";
 import {
-  IconComfy, IconDownload, IconExternal, IconFlag, IconGrid, IconKeyboard, IconLibrary, IconPalette, IconSliders, IconSparkles, IconTerminal,
+  IconChat, IconComfy, IconDownload, IconExternal, IconFlag, IconGrid, IconKeyboard, IconLibrary, IconPalette, IconSliders, IconSparkles, IconTerminal,
 } from "../../ui/icons.js";
 import type { IconProps } from "../../ui/icons.js";
 import type { Binding } from "../../lib/keymap.js";
@@ -42,6 +42,7 @@ export const SECTIONS: (string | Section)[] = [
   w("services"),
   { id: "comfyui", name: w("ComfyUI"), icon: IconComfy, about: w("generate, refine and describe render here") },
   { id: "llm", name: w("LLM"), icon: IconSparkles, about: w("writes and rewrites prompts") },
+  { id: "model_prompts", name: w("model prompts"), icon: IconChat, about: w("what the workbench says to a model, in its own words; edit one to change what every later call sends") },
   w("workbench"),
   { id: "library", name: w("assets"), icon: IconLibrary, about: w("where kept pictures land, for every game") },
   { id: "gallery", name: w("tiles and viewer"), icon: IconGrid, about: w("what tiles and the viewer show in each place; a place's show… menu changes it there") },

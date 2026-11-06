@@ -88,7 +88,7 @@ and `generate_variations` take `parts=` (`{"method": text, ...}`, the names in
 `prompt_forge.system.PARTS`); the app passes `forge_parts(render)`, its `forge.*` prompts. They are
 copies of prompt-forge's `resources/` today, and `test_model_prompts.py` fails when they drift.
 
-## Layers (not wired yet)
+## Layers
 
 The library's `PromptState` lays any number of override layers over the defaults
 (`PROMPTS.state(user_layer, game_layer)`, each `{id or id@variant: text}`, the last on top). The
@@ -97,6 +97,18 @@ layers, the prompt's default. A layer is read as it is (a locked prompt's text, 
 and a text that does not check are ignored); `overrides_after(changes)` checks the changes, keeps
 unknown ids (a newer version's) and keeps only what differs from what is under it. An override
 may leave out a variable that is not required, never use one not declared.
+
+The app keeps one layer, the user's: `settings.json`'s `model_prompts` (global, never per game;
+user 2026-11-06). `web/app.py` hands `model_prompts.use_layer` the `PromptService`'s reader of it,
+and `model_prompts.render` reads it on every call, so an edit reaches the next message with no
+restart (a test server's fixture hands it `None` again as it stops). The settings form does not
+take the key: `GET /model-prompts` answers every prompt's words (`title`, `hint`, `kind`, `target`,
+`editable`), its text now, its `default` and `edited`; `POST /model-prompts` takes
+`{changes: {key: text | null}}` (`services/prompt_service.py`), refused with `model_prompts.unknown`
+(404), `.locked`, `.unknown_variable`, `.missing_variable` or `.bad_template`, nothing written. The
+page edits them in settings › model prompts (`panels/model_prompts_section.tsx`, TODO canvas
+2026-11-06, P1) and, after a change, builds its own pieces from the new texts
+(`takeModelPrompts`).
 
 ## Tests
 
@@ -134,5 +146,3 @@ what the page wrote before they moved; the orphan check reads the page's `.ts`/`
   fallback question was the `all` preset again, and is that preset now). The small block heads of
   the data lists a builder writes (`image 1:`, `frame 2:`, `picture 3:`, `look 1:`, `(nothing)`)
   are still in the code.
-- Overrides wired (a `prompts` setting, maybe a per-game layer), the routes, error codes and the
-  UI, behind a design canvas first.

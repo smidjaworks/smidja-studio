@@ -606,6 +606,11 @@ ErrorCode:
     - features.unknown
     - features.locked
     - features.not_bool
+    - model_prompts.unknown
+    - model_prompts.locked
+    - model_prompts.unknown_variable
+    - model_prompts.missing_variable
+    - model_prompts.bad_template
     - update.not_installed
     - update.none
     - update.no_setup

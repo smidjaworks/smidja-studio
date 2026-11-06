@@ -403,6 +403,9 @@ export const health = (): Promise<Answer<"checkServer">> => getJson("/health");
 
 // Every model prompt's text and variables (lib/model_prompts.ts reads them as the page starts).
 export const modelPrompts = (): Promise<Answer<"listModelPrompts">> => getJson("/model-prompts");
+// Edit model prompts (settings › model prompts): a text, or null to go back to the default.
+export const changeModelPrompts = (changes: BodyOf<"changeModelPrompts">["changes"]): Promise<Answer<"changeModelPrompts">> =>
+  postJson("/model-prompts", { changes });
 
 // Whether ComfyUI answers; `force` asks it now instead of reusing an answer a few seconds old.
 export const comfy = {

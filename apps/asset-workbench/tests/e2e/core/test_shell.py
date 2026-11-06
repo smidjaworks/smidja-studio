@@ -447,6 +447,7 @@ def test_settings_reopened_before_the_closing_save_answers_show_the_saved_value(
 SECTIONS = [
     "ComfyUI",
     "LLM",
+    "model prompts",
     "assets",
     "tiles and viewer",
     "programs",

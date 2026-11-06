@@ -46,6 +46,13 @@ Settings:
       description: >
         The features switched away from their defaults, `{id: bool}` (settings › features).
         Changed only through `POST /features`; an id this version does not know is kept.
+    model_prompts:
+      type: object
+      description: >
+        The user's edits to the model prompts, `{id or id@variant: text}` (settings › model
+        prompts), only what differs from a default. Changed only through `POST /model-prompts`;
+        a key this version does not know is kept.
+      additionalProperties: true
     show_log:
       type: boolean
       description: Whether the title bar shows the log dock's button. The audit trail is kept either way.
@@ -87,6 +94,7 @@ Settings:
     - open_browser
     - show_log
     - features
+    - model_prompts
     - update_check
     - tile_parts
     - viewer_sections

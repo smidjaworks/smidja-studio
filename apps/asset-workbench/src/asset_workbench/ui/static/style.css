@@ -1128,6 +1128,34 @@ button.render-blocker:focus-visible { outline: 2px solid var(--accent-info); out
 .set-problem span { display: block; margin-top: 2px; color: var(--text-secondary); }
 .set-foot { margin: auto 0 0; color: var(--text-tertiary); font-size: 12px; }
 .set-quiet { color: var(--text-tertiary); font-size: 12px; }
+/* Settings › model prompts (panels/model_prompts_section.tsx): a list by group beside the one
+   picked, its text, its variables and a preview with their samples. */
+.mp-top { display: flex; align-items: center; gap: 8px; }
+.mp-split { flex: 1; min-height: 360px; display: flex; gap: 12px; }
+.mp-list { width: 220px; flex: none; overflow-y: auto; padding: 4px; background: var(--bg-bar);
+  border: 1px solid var(--border-subtle); border-radius: var(--radius-md); }
+.mp-group { padding: 8px 10px 2px; font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--text-tertiary); }
+.mp-row { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 28px; padding: 0 10px; border: 0;
+  border-radius: var(--radius-row); background: none; color: var(--text-body); font: 12.5px var(--font-ui); text-align: left; cursor: pointer; }
+.mp-row:hover { background: var(--bg-panel-raised); }
+.mp-row.on { background: var(--bg-panel-hover); color: var(--text-primary); }
+.mp-row.locked { color: var(--text-tertiary); }
+.mp-row:focus-visible { outline: 2px solid var(--accent-info); outline-offset: -2px; }
+.mp-row-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mp-dot { width: 6px; height: 6px; flex: none; border-radius: 50%; background: var(--accent-info); }
+.mp-editor { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px; padding: 12px 14px; background: var(--bg-bar);
+  border: 1px solid var(--border-subtle); border-radius: var(--radius-md); overflow-y: auto; }
+.mp-editor-head { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.mp-title { font-weight: 600; color: var(--text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mp-key { font: 11px var(--font-mono); color: var(--text-tertiary); }
+.mp-text { width: 100%; box-sizing: border-box; resize: vertical; font: 12px/1.5 var(--font-mono); }
+.mp-locked { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 12px; color: var(--text-tertiary); }
+.mp-vars { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.mp-var { font-family: var(--font-mono); }
+.mp-vars-hint { text-align: right; }
+.mp-preview { display: flex; flex-direction: column; gap: 4px; padding: 8px 10px; background: var(--bg-panel);
+  border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); font: 11.5px/1.5 var(--font-mono);
+  color: var(--text-secondary); white-space: pre-wrap; overflow-wrap: anywhere; }
 /* Settings › updates (panels/updates.tsx): the version, what the feed said, getting the new one. */
 .upd-version { font: 13px var(--font-mono); color: var(--text-primary); }
 .upd-state { margin: 0; font-size: 12.5px; color: var(--text-secondary); }

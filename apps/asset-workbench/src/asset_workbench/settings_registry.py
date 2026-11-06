@@ -344,6 +344,10 @@ SETTINGS: tuple[Setting, ...] = (
     # the settings page's form: settings › features changes it, through POST /features
     # (services/feature_service.py), which checks each switch against the registry.
     Setting("features", {}),
+    # The user's edits to the model prompts ({id or id@variant: text}; model_prompts/). Not on the
+    # form either: settings › model prompts changes it, through POST /model-prompts
+    # (services/prompt_service.py), which checks each text against the registry.
+    Setting("model_prompts", {}),
     # Whether a launched workbench opens a browser tab.
     Setting("open_browser", True, flag),
     # How often the latest release is asked for (settings › updates).

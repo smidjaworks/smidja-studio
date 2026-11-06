@@ -12,8 +12,9 @@ ModelPrompts:
 ModelPrompt:
   type: object
   description: >
-    One prompt (or one variant of it) as its file has it. `$name` in the text is a variable,
-    `$$` a dollar sign; a list variable's items are joined with its separator.
+    One prompt (or one variant of it): its words, its text as the user edited it and its file's
+    default. `$name` in a text is a variable, `$$` a dollar sign; a list variable's items are
+    joined with its separator.
   properties:
     id:
       type: string
@@ -24,10 +25,40 @@ ModelPrompt:
       description: The case this text is for (a mode, a target model), or null for the prompt itself.
       examples:
         - loop
+    key:
+      type: string
+      description: "`id`, or `id@variant`: what a change names it by."
+      examples:
+        - move.note@loop
+    kind:
+      type: string
+      description: What it is (a system prompt, a message part, a reply contract, a word).
+      examples:
+        - message
+    target:
+      type: string
+      description: The model it is sent to.
+      examples:
+        - writer
+    title:
+      type: string
+      description: What it is for, in English (the file's own words).
+    hint:
+      type: string
+    editable:
+      type: boolean
+      description: False for a piece the app reads word for word (a reply contract); always its default.
     text:
       type: string
+      description: The text a render uses now, edited or the default.
       examples:
         - the same character $view$camera, same pose, same outfit, $keep, plain white background
+    default:
+      type: string
+      description: The file's text.
+    edited:
+      type: boolean
+      description: Whether the user's edit makes `text` differ from `default`.
     vars:
       type: array
       items:
@@ -35,8 +66,34 @@ ModelPrompt:
   required:
     - id
     - variant
+    - key
+    - kind
+    - target
+    - title
+    - hint
+    - editable
     - text
+    - default
+    - edited
     - vars
+
+ModelPromptsBody:
+  type: object
+  additionalProperties: false
+  properties:
+    changes:
+      type: object
+      description: >
+        The texts to set, `{id or id@variant: text}`, or null to go back to the default; a prompt
+        left out keeps its text. A prompt the registry does not list (`model_prompts.unknown`),
+        a locked one (`model_prompts.locked`) and a text that is not a template or uses
+        variables the prompt does not have, or leaves out one it needs
+        (`model_prompts.bad_template`, `model_prompts.unknown_variable`,
+        `model_prompts.missing_variable`) are refused, and nothing is changed.
+      additionalProperties:
+        type: [string, 'null']
+  required:
+    - changes
 
 PromptVar:
   type: object
