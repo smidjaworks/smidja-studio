@@ -34,7 +34,7 @@ from ....board import Board, sync_refusal
 from ....docsync import BUS
 from ....exports.board import board_files, file_name, read_board_zip
 from ....services.gallery_service import GalleryService
-from ....services.llm_service import LlmService
+from ....services.llm_service import LlmService, refuses_tools
 from ....services.model_service import ModelService
 from ....services.progress import ProgressBoard
 from ....studio import Studio
@@ -333,19 +333,19 @@ def chat_turn(
     ask first on, its last message holds the proposal."""
     chat = _chat(studio, board_id)
     chosen = chat.chats.read(board_id)["model"]
-    completer = llm.completer(chosen["provider"], chosen["id"]) if chosen else llm.completer()
+    model = llm.model(chosen["provider"], chosen["id"]) if chosen else llm.model()
     speaker = _speaker(models, chosen)
     live = Live(studio, gallery, f"chat-{board_id}", board=board_id)
     talk = Talk(board_id, body.text.strip(), body.reads)
     with llm.explaining(), board.job(watch, "talking to the board") as job:
         return chat.turn(
-            completer,
+            model,
             live,
             talk,
             job,
             prompts=model_prompts.render,
             explaining=llm.explaining,
-            no_tools=llm.no_tools,
+            refuses=refuses_tools,
             speaker=speaker,
         )
 

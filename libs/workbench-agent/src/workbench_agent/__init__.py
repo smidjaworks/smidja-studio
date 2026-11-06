@@ -1,14 +1,15 @@
 """Tools a workbench offers a model: a registry that checks each call, the turn of a model and its
-tools (offered, or written out by a model that cannot be offered them), and the chat kept of it.
-It knows nothing of what a tool does or of the host."""
+tools (on PydanticAI, offered or written out by a model that cannot be offered them), the record
+of a turn, and the chat kept of it. It knows nothing of what a tool does or of the host."""
 
 from __future__ import annotations
 
 from .errors import BadArgs, NoPart, NoTool, Problem, Refused
 from .log import ChatLog, Store, history, said, you
+from .record import Recorder, TurnRecord, Usage
 from .tools import Answer, Caller, Handler, ToolRegistry
-from .turn import MAX_CALLS, Model, Table, Turn, Watcher, Words, offered, run_turn, told_of
-from .written import Fallback, Written, WrittenWords
+from .turn import MAX_CALLS, Table, Turn, Watcher, Words, offered, run_turn, told_of
+from .written import Fallback, WrittenModel, WrittenWords
 
 __all__ = [
     "MAX_CALLS",
@@ -18,18 +19,20 @@ __all__ = [
     "ChatLog",
     "Fallback",
     "Handler",
-    "Model",
     "NoPart",
     "NoTool",
     "Problem",
+    "Recorder",
     "Refused",
     "Store",
     "Table",
     "ToolRegistry",
     "Turn",
+    "TurnRecord",
+    "Usage",
     "Watcher",
     "Words",
-    "Written",
+    "WrittenModel",
     "WrittenWords",
     "history",
     "offered",

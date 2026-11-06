@@ -80,6 +80,17 @@ def test_the_writers_call_is_filed_under_the_request_that_made_it(workbench):
     assert llm["detail"] == {"model": "stub-model", "tokens_in": 120, "tokens_out": 340}
 
 
+def test_a_chat_turns_requests_are_filed_under_its_request_with_their_tokens(workbench):
+    board_id = get_json(workbench.base, "/board/boards")["active"]
+    post_json(workbench.base, f"/board/boards/{board_id}/chat", {"text": "hello"})
+    found = until(workbench, lambda es: len(es) >= 1, source="llm")
+    llm = found[0]
+    assert llm["action"] == "request" and llm["target"].startswith("stub-model")
+    assert llm["detail"]["provider"] == "local" and llm["detail"]["tokens_in"] > 0
+    counted = get_json(workbench.base, "/audit/tokens.json")
+    assert counted["today"]["calls"] == 1
+
+
 def test_the_tokens_the_writer_used_are_counted_per_day_and_model(workbench):
     for _ in range(2):
         post_json(workbench.base, "/prompts/generate", {"anchor": "a deer", "count": 2})

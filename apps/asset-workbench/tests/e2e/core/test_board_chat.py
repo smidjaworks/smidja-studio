@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import re
 
-from conftest import get_json, post_json, put_json
+from conftest import ScriptedModel, get_json, post_json, put_json
 from playwright.sync_api import expect
 
 from prompt_forge import Reply, ToolCall
@@ -16,23 +16,12 @@ def _note(item_id, text, x=0, y=0):
     return {"id": item_id, "kind": "note", "x": x, "y": y, "w": 220, "h": 120, "text": text}
 
 
-class Model:
-    """Answers each request with the next scripted reply, then says it is done."""
-
-    usage = None
-
-    def __init__(self, *replies):
-        self.replies = list(replies)
-
-    def complete_tools(self, messages, tools):
-        return self.replies.pop(0) if self.replies else Reply("I added a note about the moths.")
-
-
 def _moths_turn(workbench):
-    model = Model(
-        Reply("", [ToolCall("c1", "add_note", {"text": "# Moths", "near": "a"}, raw="{}")])
+    model = ScriptedModel(
+        Reply("", [ToolCall("c1", "add_note", {"text": "# Moths", "near": "a"}, raw="{}")]),
+        Reply("I added a note about the moths."),
     )
-    workbench.fakes.llm = lambda: model
+    workbench.fakes.chat = lambda: model
 
 
 def _open_chat(page, base):

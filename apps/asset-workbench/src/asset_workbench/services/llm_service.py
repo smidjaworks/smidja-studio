@@ -1,5 +1,8 @@
 """Builds a prompt-forge client from the settings.
 
+The board chat's turn takes a PydanticAI model instead (``model``, built by ``llm_models``;
+docs/adr/0001), audited the same way.
+
 A factory rather than a held client, so a settings change (a new model, a new
 base URL) takes effect on the next generation without a restart. The active
 provider's key is fetched from the keyring (through the settings) and handed
@@ -18,6 +21,7 @@ from sprite_workbench.web.errors import Invalid, error_body
 from workbench_audit import audited_calls
 
 from .. import providers
+from .llm_models import AuditedModel, Builder, built
 from .settings_service import SettingsService
 
 
@@ -52,10 +56,21 @@ def _cause(exc: BaseException) -> str:
     return text if inner is not exc and text else ""
 
 
+def _sdk_error(exc: BaseException) -> BaseException:
+    """The SDK's own error under PydanticAI's, when there is one: it says more."""
+    from pydantic_ai.exceptions import ModelAPIError
+
+    inner = exc
+    while isinstance(inner, ModelAPIError) and inner.__cause__ is not None:
+        inner = inner.__cause__
+    return inner
+
+
 def describe_failure(
     exc: Exception, *, provider: str, base_url: str, model: str, timeout: float
 ) -> tuple[str, str]:
-    """Turn what the SDK raised into ``(headline, hint)`` a person can act on.
+    """Turn what the SDK (or PydanticAI over it) raised into ``(headline, hint)`` a person can
+    act on.
 
     The SDK's own text is terse ("Connection error.") or raw JSON, so classify
     by exception type and say what was tried and what to check. Anything not
@@ -66,6 +81,7 @@ def describe_failure(
         import openai
     except ImportError:  # the SDK is a hard dependency, but never mask the real error
         return f"{type(exc).__name__}: {exc}", ""
+    exc = _sdk_error(exc)  # type: ignore[assignment] -- an exception all the same
 
     if isinstance(exc, openai.APITimeoutError):
         return (
@@ -97,7 +113,44 @@ def describe_failure(
     if isinstance(exc, openai.APIStatusError):
         detail = (exc.message or "").strip()
         return f"HTTP {exc.status_code}: {detail or 'the server refused the request'}", ""
-    return f"{type(exc).__name__}: {exc}", ""
+    return _described_by_pydantic_ai(exc, label, base_url, model, timeout)
+
+
+def _described_by_pydantic_ai(
+    exc: BaseException, label: str, base_url: str, model: str, timeout: float
+) -> tuple[str, str]:
+    """PydanticAI's own errors, when no SDK error lies under them."""
+    from pydantic_ai.exceptions import ModelHTTPError, ModelTimeoutError
+
+    if isinstance(exc, ModelTimeoutError):
+        return (
+            f"No reply from {base_url} within {timeout:g}s",
+            "The server may still be loading the model, or the URL is wrong.",
+        )
+    if not isinstance(exc, ModelHTTPError):
+        return f"{type(exc).__name__}: {exc}", ""
+    if exc.status_code in (401, 403):
+        return (
+            f"{label} rejected the API key (HTTP {exc.status_code})",
+            "Check the key is current and belongs to this provider, then type it again.",
+        )
+    if exc.status_code == 404:
+        return (
+            f"Model '{model}' or the endpoint wasn't found at {base_url} (HTTP 404)",
+            "Check the model name against what the server offers, and that the base URL "
+            "ends in /v1.",
+        )
+    return f"HTTP {exc.status_code}: {_said_by(exc.body)}", ""
+
+
+def _said_by(body: object) -> str:
+    """What an error's body says, as a line."""
+    if isinstance(body, dict):
+        inner = body.get("error")
+        message = body.get("message") or (inner.get("message") if isinstance(inner, dict) else None)
+        if isinstance(message, str) and message.strip():
+            return message.strip()
+    return "the server refused the request"
 
 
 class LlmError(RuntimeError):
@@ -105,11 +158,24 @@ class LlmError(RuntimeError):
 
 
 def _from_the_sdk(exc: BaseException) -> bool:
+    """Whether the model's client (the SDK, or PydanticAI over it) raised this."""
+    from pydantic_ai.exceptions import ModelAPIError
+
     try:
         import openai
     except ImportError:
+        return isinstance(exc, ModelAPIError)
+    return isinstance(exc, (openai.OpenAIError, ModelAPIError))
+
+
+def refuses_tools(exc: BaseException) -> bool:
+    """Whether a model's request failed because the model will not be offered tools: a 400
+    that names them, from any provider."""
+    from pydantic_ai.exceptions import ModelHTTPError
+
+    if not isinstance(exc, ModelHTTPError) or exc.status_code != 400:
         return False
-    return isinstance(exc, openai.OpenAIError)
+    return "tool" in f"{exc.body} {exc.message}".lower()
 
 
 class LlmService:
@@ -119,14 +185,28 @@ class LlmService:
         self,
         settings: SettingsService,
         factory: Callable[[dict], object] | None = None,
+        builder: Builder | None = None,
     ) -> None:
         self._settings = settings
         self._factory = factory or _default_factory
+        self._builder = builder or built
+
+    def model(self, provider: str | None = None, model: str | None = None) -> AuditedModel:
+        """A PydanticAI model on the settings' model, or on ``model`` of ``provider`` (picked as
+        :meth:`completer` picks it), each request a line in the audit trail."""
+        current = self._resolved(provider, model)
+        built_model = self._builder(current)
+        return AuditedModel(built_model, current["llm_model"], current["llm_provider"])
 
     def completer(self, provider: str | None = None, model: str | None = None):
-        """A client on the settings' model, or on ``model`` of ``provider`` (the board chat's
-        choice). Another provider than the settings' is reached at its own base URL, never the
-        saved one, so its key goes only where it belongs."""
+        """A client on the settings' model, or on ``model`` of ``provider``."""
+        current = self._resolved(provider, model)
+        return self._audited(self._factory(current), current)
+
+    def _resolved(self, provider: str | None, model: str | None) -> dict:
+        """The settings with ``provider`` and ``model`` in place, and that provider's key.
+        Another provider than the settings' is reached at its own base URL, never the saved
+        one, so its key goes only where it belongs."""
         current = dict(self._settings.get())
         if provider and provider != current["llm_provider"]:
             current["llm_provider"] = provider
@@ -142,7 +222,9 @@ class LlmService:
         if not current["llm_model"]:
             raise Invalid("llm.no_model_set", "no LLM model set; choose one in settings")
         current["llm_api_key"] = self._settings.secret("llm_api_key", current["llm_provider"])
-        client = self._factory(current)
+        return current
+
+    def _audited(self, client, current: dict):
 
         # Every call to the writer's model is audited: which model, how much was sent, how long,
         # and the tokens it took when the server says (the trail adds them to its counters).
@@ -180,14 +262,6 @@ class LlmService:
             },
         )
 
-    @property
-    def no_tools(self) -> tuple[type[Exception], ...]:
-        """What the model's client raises when it will not be offered tools; a caller that can
-        do without them (the board's chat: the model writes its calls) catches these."""
-        from prompt_forge import ToolsRefused
-
-        return (ToolsRefused,)
-
     @contextmanager
     def explaining(self):
         """Run a call to the model so that an SDK failure reaches the page as a sentence.
@@ -200,14 +274,14 @@ class LlmService:
 
         try:
             yield
-        except ToolsRefused:
-            raise Invalid(
-                "llm.no_tools",
-                "{model} cannot call tools; choose a model that can (Qwen 3, Llama 3.1 or newer, "
-                "GPT-4.1) in settings",
-                model=self._settings.get()["llm_model"],
-            ) from None
         except Exception as exc:
+            if isinstance(exc, ToolsRefused) or refuses_tools(exc):
+                raise Invalid(
+                    "llm.no_tools",
+                    "{model} cannot call tools; choose a model that can (Qwen 3, Llama 3.1 or "
+                    "newer, GPT-4.1) in settings",
+                    model=self._settings.get()["llm_model"],
+                ) from None
             if not _from_the_sdk(exc):
                 raise
             current = self._settings.get()

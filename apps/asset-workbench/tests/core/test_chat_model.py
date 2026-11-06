@@ -111,8 +111,9 @@ def test_a_model_known_not_to_call_tools_writes_at_once(tmp_path):
     refused = []
 
     class NeverOffered(Writes):
-        def complete_tools(self, messages, tools):
-            raise AssertionError("a model known to write is not offered tools")
+        def _answer(self, messages, info):
+            assert not info.function_tools, "a model known to write is not offered tools"
+            return super()._answer(messages, info)
 
     kept = chat(tmp_path).turn(
         NeverOffered(wrote("", ("add_note", {"text": "# Moths"})), wrote("added.")),
@@ -134,7 +135,7 @@ def test_a_refusal_is_told_to_the_speaker(tmp_path):
         Talk("1", "hello", []),
         Job(),
         prompts=render,
-        no_tools=(NoTools,),
+        refuses=lambda failed: isinstance(failed, NoTools),
         speaker=Speaker(on_refused=lambda: refused.append(True)),
     )
     assert refused == [True]
@@ -156,7 +157,7 @@ def test_the_models_route_lists_and_asks_again_on_refresh(workbench):
 
 
 def test_a_chat_turn_asks_the_chats_model(workbench):
-    workbench.fakes.llm = lambda: Model(Reply("hello."))
+    workbench.fakes.chat = lambda: Model(Reply("hello."))
     board_id = get_json(workbench.base, "/board/boards")["active"]
     path = f"/board/boards/{board_id}/chat"
     status, kept = put_json(

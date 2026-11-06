@@ -23,7 +23,7 @@ libs/
   workbench-events/       the activity log's events: one typed, versioned
                           model per kind, old rows upgraded on read
   workbench-agent/        tools a model may call: a registry that checks each call,
-                          a model's turn with them, the chat kept (jsonschema only)
+                          a model's turn with them (on PydanticAI), the chat kept
   workbench-audit/        the audit trail's marks: @audited, the call's
                           context, request middleware, the sink (stdlib only)
   workbench-export/       writing exports out: names, a game folder that keeps

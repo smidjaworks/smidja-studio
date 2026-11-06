@@ -105,17 +105,21 @@ flowchart LR
 
 ## The library: what knows no board
 
-`libs/workbench-agent` (`workbench_agent`, `jsonschema` its one dependency) holds what any place's
-tools and chat need, and nothing of the app:
+`libs/workbench-agent` (`workbench_agent`) holds what any place's tools and chat need, and
+nothing of the app. Since 2.0 a turn runs on PydanticAI (docs/adr/0001-agent-loop-on-pydantic-ai.md):
+it runs the loop and speaks each provider's format, and the library's wrapper around every tool
+keeps what is ours (rows, stop, the limit, refusals in the host's words). `jsonschema` still checks
+every call.
 
-| It holds                | What it is                                                                                   |
-| ----------------------- | -------------------------------------------------------------------------------------------- |
-| `ToolRegistry`          | the described tools, each with its handler; a call is checked against its schema, then run   |
-| `Caller`                | who calls: `client`, the `parts` of the workbench it reaches by name, what it `may`          |
-| `Refused` and its kinds | `NoTool`, `NoPart`, `BadArgs` (every `Problem`), each with a `code`, `message`, `params`     |
-| `run_turn`, `Table`     | a model and the tools in turn, to a limit or a stop; `Words` are the host's, a `Watcher` hears the rows |
-| `Written`, `Fallback`   | a model that cannot be offered tools writes its calls as JSON; one model asked, then another once it refuses |
-| `ChatLog`               | a chat's last messages per key over the host's `Store`, a lock per key; `you`, `said`, `history` |
+| It holds                          | What it is                                                                                                         |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `ToolRegistry`                    | the described tools, each with its handler; a call is checked against its schema, then run                         |
+| `Caller`                          | who calls: `client`, the `parts` of the workbench it reaches by name, what it `may`                                |
+| `Refused` and its kinds           | `NoTool`, `NoPart`, `BadArgs` (every `Problem`), each with a `code`, `message`, `params`                           |
+| `run_turn`, `Table`               | a PydanticAI model and the tools in turn, to a limit or a stop; `Words` are the host's, a `Watcher` hears the rows |
+| `WrittenModel`, `Fallback`        | a model that cannot be offered tools writes its calls as JSON; one model asked, then another once it refuses       |
+| `Recorder`, `TurnRecord`, `Usage` | a turn handed to the host once it ends: rows, usage (tokens, cache, searches, cost), time, how it ended            |
+| `ChatLog`                         | a chat's last messages per key over the host's `Store`, a lock per key; `you`, `said`, `history`                   |
 
 The app's side:
 
@@ -130,6 +134,10 @@ The app's side:
   the part.
 - `may`: what else a caller is allowed, in the app's words. `files` is naming a file on this
   computer (an agent may, a chat's model may not).
+- `services/llm_models.py` builds the chat's PydanticAI model from the settings (an
+  `OpenAIChatModel` at the provider's base URL, every listed provider speaking OpenAI's format),
+  and `AuditedModel` writes each request into the audit trail (source `llm`, action `request`,
+  the model, provider and tokens). `LlmService.model(provider, model)` hands it out.
 - `features/core/board_chat.py`: the board's side of a turn. It builds what the model is sent,
   gives the turn its words (`model_prompts/board/board.chat.*`), shows the calls as the job's
   rows (`Watch`, a `Watcher`) and makes ask first's proposal from what the scratch copy was sent.
@@ -172,12 +180,12 @@ sequenceDiagram
 
 ### A model that cannot be offered tools
 
-A backend or model that refuses tools (prompt-forge's `ToolsRefused`, a 400 that names them) does
-not end the turn. The chat's model is `Fallback(client, Written(client, words), on=llm.no_tools)`:
-the first request is offered the tools, and once that is refused the same model **writes its
-calls** for the rest of the turn.
+A backend or model that refuses tools (a 400 that names them, `llm_service.refuses_tools`) does
+not end the turn. The chat's model is `Fallback(model, WrittenModel(model, words), refuses)`: the
+first request is offered the tools, and once that is refused the same model **writes its calls**
+for the rest of the turn.
 
-- What it is told is added to the system prompt (`board.chat.written`): the tools, one JSON object
+- What it is told is added to the instructions (`board.chat.written`): the tools, one JSON object
   a line (`tool`, `description`, `args` as a JSON Schema), and the reply's shape
   (`board.chat.written.reply`, a contract): `{"say": "...", "calls": [{"tool": "...", "args": {...}}]}`.
 - The reply is read back as calls (`w1`, `w2`, ... in the turn) and they are made as any call is:
@@ -188,7 +196,7 @@ calls** for the rest of the turn.
 - The limit: a backend that ignores the tools without refusing them never falls back, and its
   model answers in plain words with nothing called. A refusal is remembered: the model is
   written into settings.json's `llm_models` as `tools: "no"` (`services/model_service.py`, over
-  `libs/workbench-llm`'s `ModelRegistry`), and its next turn is `Written` from the start, with no
+  `libs/workbench-llm`'s `ModelRegistry`), and its next turn is `WrittenModel` from the start, with no
   refused request spent. A person's `"yes"` or `"no"` there is never overwritten by a call.
 
 ## Ask first: a turn proposed, then applied

@@ -86,6 +86,7 @@ BASE = [
     "services/saves",
     "services/set_admin",
     "services/gallery_service",
+    "services/llm_models",
     "services/llm_service",
     "services/progress",
     "services/registry",

@@ -8,7 +8,8 @@ from __future__ import annotations
 import json
 
 import pytest
-from conftest import get_json, post_json, put_json
+from conftest import ScriptedModel, get_json, post_json, put_json
+from pydantic_ai.messages import ModelRequest, ModelResponse, TextPart
 
 from asset_workbench.board import clean
 from asset_workbench.features.core import board_chat
@@ -59,22 +60,7 @@ class ChatLive(Kept):
         return self.board.change(board_id, ops)
 
 
-class Model:
-    """Answers each request with the next scripted reply, and keeps what it was sent."""
-
-    usage = None
-
-    def __init__(self, *replies, on_ask=None):
-        self.replies = list(replies)
-        self.sent: list[list[dict]] = []
-        self.on_ask = on_ask
-
-    def complete_tools(self, messages, tools):
-        self.sent.append([dict(m) for m in messages])
-        self.tools = tools
-        if self.on_ask:
-            self.on_ask(len(self.sent))
-        return self.replies.pop(0) if self.replies else Reply("done.")
+Model = ScriptedModel
 
 
 class Job:
@@ -126,21 +112,21 @@ def test_a_note_is_added_in_one_batch_and_the_model_says_what_it_did(tmp_path):
     assert said["text"] == "I added a note about the moths."
     assert [(c["tool"], c["status"]) for c in said["calls"]] == [("add_note", "done")]
     # The board as text came with the line; the tool's answer went back to the model.
-    assert "# Fox Girl" in model.sent[0][-1]["content"]
-    assert model.sent[1][-1]["role"] == "tool" and model.sent[1][-1]["tool_call_id"] == "c1"
+    assert "# Fox Girl" in model.line(0)
+    assert json.loads(model.told("c1"))["id"]
 
 
 def test_the_chat_is_offered_every_tool_but_a_new_board(tmp_path):
     _, model = turn(chat(tmp_path), ChatLive(), "hi", Reply("hello"))
-    names = [t["function"]["name"] for t in model.tools]
+    names = model.offered[0]
     assert "add_note" in names and "new_board" not in names
 
 
 def test_what_the_person_chose_is_named_to_the_model(tmp_path):
     live = ChatLive(note("a1", "# Fox Girl"), note("b2", "# Lantern"))
     kept, model = turn(chat(tmp_path), live, "relate these", Reply("ok"), reads=["b2", "zz"])
-    assert "b2 (Lantern)" in model.sent[0][-1]["content"]
-    assert "zz" not in model.sent[0][-1]["content"]
+    assert "b2 (Lantern)" in model.line(0)
+    assert "zz" not in model.line(0)
     assert kept["messages"][0]["reads"] == ["b2", "zz"]
 
 
@@ -157,7 +143,7 @@ def test_a_refused_call_goes_back_to_the_model_which_tries_again(tmp_path):
     rows = kept["messages"][-1]["calls"]
     assert [r["status"] for r in rows] == ["refused", "done"]
     assert rows[0]["error"]["code"] == "agent.no_thing"
-    assert model.sent[1][-1]["content"].startswith("refused: ")
+    assert model.told("c1").startswith("refused: ")
     assert things(live) == ["# Fox Girl", "# Moths"]
 
 
@@ -167,7 +153,7 @@ def test_arguments_that_are_not_json_are_refused_without_running(tmp_path):
     kept, model = turn(chat(tmp_path), live, "add", Reply("", [broken]), Reply("sorry"))
     assert kept["messages"][-1]["calls"][0]["error"]["code"] == "agent.bad_args"
     assert live.batches == []
-    assert model.sent[1][-2]["tool_calls"][0]["function"]["arguments"] == "{oops"
+    assert "JSON" in model.told("c1")
 
 
 def test_a_turn_makes_at_most_twelve_calls(tmp_path):
@@ -205,10 +191,10 @@ def test_a_stop_ends_the_turn_and_says_so(tmp_path):
 
 def test_a_model_that_fails_part_way_keeps_what_it_did(tmp_path):
     class Failing(Model):
-        def complete_tools(self, messages, tools):
+        def _answer(self, messages, info):
             if self.sent:
                 raise ConnectionError("the connection was closed")
-            return super().complete_tools(messages, tools)
+            return super()._answer(messages, info)
 
     service = chat(tmp_path)
     live = ChatLive()
@@ -224,14 +210,18 @@ class NoTools(Exception):
 
 
 class Writes(Model):
-    """A model that cannot be offered tools: it answers in text, and writes its calls there."""
+    """A model that cannot be offered tools (asked with them, it raises): it answers in text,
+    and writes its calls there."""
 
-    def complete_tools(self, messages, tools):
-        raise NoTools
+    def _answer(self, messages, info):
+        if info.function_tools:
+            raise NoTools
+        if not self.replies:
+            self.replies.append(Reply(wrote("done.")))
+        return super()._answer(messages, info)
 
-    def complete(self, messages):
-        self.sent.append([dict(m) for m in messages])
-        return self.replies.pop(0) if self.replies else wrote("done.")
+    def __init__(self, *replies):
+        super().__init__(*(Reply(text) for text in replies))
 
 
 def wrote(say="", *calls):
@@ -242,7 +232,8 @@ def wrote(say="", *calls):
 def written_turn(service, live, text, *replies):
     model = Writes(*replies)
     talk = Talk("1", text, [])
-    kept = service.turn(model, live, talk, Job(), prompts=render, no_tools=(NoTools,))
+    refuses = lambda failed: isinstance(failed, NoTools)
+    kept = service.turn(model, live, talk, Job(), prompts=render, refuses=refuses)
     return kept, model
 
 
@@ -260,12 +251,12 @@ def test_a_model_that_cannot_be_offered_tools_writes_its_calls(tmp_path):
     assert said["text"] == "I added a note about the moths." and said["written"] is True
     assert [(c["tool"], c["status"]) for c in said["calls"]] == [("add_note", "done")]
     # The tools and how to write a call came with what the model is asked; a new board is not one.
-    system = model.sent[0][0]["content"]
+    system = model.instructions[0]
     assert '{"tool": "add_note"' in system and '{"tool": "new_board"' not in system
     assert "Answer with one JSON object and nothing else" in system
     # What the tool answered went back as the next line, in words.
-    told = model.sent[1][-1]
-    assert told["role"] == "user" and told["content"].startswith("add_note answered:")
+    assert model.offered == [[], []]
+    assert model.line(1).startswith("add_note answered:")
 
 
 def test_a_model_offered_tools_is_not_said_to_have_written(tmp_path):
@@ -304,8 +295,9 @@ def test_the_chat_so_far_is_sent_back_its_words_only(tmp_path):
     live = ChatLive()
     turn(service, live, "first", Reply("", [call("c1", "add_note", text="# A")]), Reply("one"))
     _, model = turn(service, live, "second", Reply("two"))
-    roles = [(m["role"], m["content"]) for m in model.sent[0][1:-1]]
-    assert roles == [("user", "first"), ("assistant", "one")]
+    first, answered, _ = model.sent[0]
+    assert isinstance(first, ModelRequest) and first.parts[0].content == "first"
+    assert isinstance(answered, ModelResponse) and answered.parts == [TextPart("one")]
 
 
 def test_a_chat_keeps_its_last_messages(tmp_path, monkeypatch):
@@ -398,14 +390,15 @@ def test_a_relation_between_new_things_needs_them(tmp_path):
 class RelatesWhatItMade(Model):
     """Adds a note, then relates the note it was told was made to a1."""
 
-    def complete_tools(self, messages, tools):
+    def _answer(self, messages, info):
         self.sent.append(messages)
         if len(self.sent) == 1:
-            return Reply("", [call("c1", "add_note", text="# Moth")])
+            return self.reply(Reply("", [call("c1", "add_note", text="# Moth")]))
         if len(self.sent) == 2:
-            made = json.loads(messages[-1]["content"])["id"]
-            return Reply("", [call("c2", "relate", {"from": "a1", "to": made, "label": "lights"})])
-        return Reply("proposed.")
+            made = json.loads(self.told("c1"))["id"]
+            asked = call("c2", "relate", {"from": "a1", "to": made, "label": "lights"})
+            return self.reply(Reply("", [asked]))
+        return self.reply(Reply("proposed."))
 
 
 def test_a_new_turn_or_discard_lets_a_waiting_proposal_go(tmp_path):
@@ -427,7 +420,7 @@ def test_a_turn_over_http_changes_the_board_and_is_kept(workbench):
     model = Model(
         Reply("", [call("c1", "add_note", text="# Lantern")]), Reply("I added a lantern note.")
     )
-    workbench.fakes.llm = lambda: model
+    workbench.fakes.chat = lambda: model
     board_id = get_json(workbench.base, "/board/boards")["active"]
     path = f"/board/boards/{board_id}/chat"
     status, kept = post_json(workbench.base, path, {"text": "add a lantern note"})

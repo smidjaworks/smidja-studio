@@ -4,6 +4,9 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
+from pydantic_ai.messages import ModelMessage, ModelResponse, TextPart, ToolCallPart
+from pydantic_ai.models.function import AgentInfo, FunctionModel
+
 from workbench_agent import Answer, Caller, ToolRegistry, Words
 
 DESCRIBED = [
@@ -64,11 +67,13 @@ WORDS = Words(
 
 @dataclass
 class Call:
+    """A call a scripted reply asks for; ``raw`` is sent in place of ``args`` when that is None
+    (arguments that are not JSON)."""
+
     id: str
     name: str
     args: dict | None = field(default_factory=dict)
-    error: str | None = None
-    raw: str | None = "{}"
+    raw: str = "{}"
 
 
 @dataclass
@@ -77,15 +82,39 @@ class Reply:
     calls: list[Call] = field(default_factory=list)
 
 
-class Model:
-    """Answers each request with the next scripted reply, and keeps what it was sent."""
+class Model(FunctionModel):
+    """Answers each request with the next scripted reply, and keeps what it was sent and the
+    names of the tools it was offered."""
 
     def __init__(self, *replies: Reply) -> None:
+        super().__init__(self._answer)
         self.replies = list(replies)
-        self.sent: list[list[dict]] = []
-        self.menus: list[list[dict]] = []
+        self.sent: list[list[ModelMessage]] = []
+        self.menus: list[list[str]] = []
 
-    def complete_tools(self, messages: list[dict], tools: list[dict]) -> Reply:
-        self.sent.append([dict(m) for m in messages])
-        self.menus.append(tools)
-        return self.replies.pop(0) if self.replies else Reply("done.")
+    def _answer(self, messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+        self.sent.append(list(messages))
+        self.menus.append([tool.name for tool in info.function_tools])
+        reply = self.replies.pop(0) if self.replies else Reply("done.")
+        parts: list = [TextPart(reply.text)] if reply.text else []
+        for call in reply.calls:
+            args = call.raw if call.args is None else call.args
+            parts.append(ToolCallPart(call.name, args, call.id))
+        return ModelResponse(parts=parts)
+
+
+def told(model: Model, call_id: str) -> str:
+    """What the model was told of a call, in the request after it."""
+    for messages in model.sent:
+        for message in messages:
+            for part in message.parts:
+                if getattr(part, "tool_call_id", None) == call_id and part.part_kind in (
+                    "tool-return",
+                    "retry-prompt",
+                ):
+                    return (
+                        part.model_response_str()
+                        if part.part_kind == "tool-return"
+                        else (part.model_response())
+                    )
+    raise AssertionError(f"the model was never told of {call_id}")

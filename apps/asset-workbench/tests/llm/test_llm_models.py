@@ -1,0 +1,133 @@
+"""The chat's model as PydanticAI takes it (docs/adr/0001): built from the settings, each request a
+line in the audit trail, a model that will not be offered tools told apart, and PydanticAI's
+errors said as the SDK's are."""
+
+from __future__ import annotations
+
+import openai
+import pytest
+from conftest import InMemoryKeyStore, httpx_lib
+from pydantic_ai import Agent
+from pydantic_ai.exceptions import ModelAPIError, ModelHTTPError
+from pydantic_ai.messages import ModelResponse, TextPart
+from pydantic_ai.models.function import FunctionModel
+from pydantic_ai.models.openai import OpenAIChatModel
+
+from asset_workbench.services.llm_models import AuditedModel, built
+from asset_workbench.services.llm_service import LlmError, LlmService, refuses_tools
+from asset_workbench.services.settings_service import SettingsService
+from sprite_workbench.web.errors import Invalid
+from workbench_audit import install, uninstall
+
+
+def hello(messages, info) -> ModelResponse:
+    return ModelResponse(parts=[TextPart("hello")])
+
+
+def service(tmp_path, builder=None) -> LlmService:
+    path = tmp_path / "settings.json"
+    settings = SettingsService(path, InMemoryKeyStore())
+    settings.update({"llm_model": "qwen3:14b"})
+    return LlmService(settings, builder=builder)
+
+
+def test_the_settings_model_is_an_openai_compatible_one_at_their_base_url():
+    model = built(
+        {
+            "llm_model": "qwen3:14b",
+            "llm_base_url": "http://127.0.0.1:11434/v1",
+            "llm_api_key": "",
+            "llm_timeout": 30,
+        }
+    )
+    assert isinstance(model, OpenAIChatModel) and model.model_name == "qwen3:14b"
+    assert model.base_url.rstrip("/") == "http://127.0.0.1:11434/v1"
+
+
+def test_the_service_hands_out_the_built_model_audited(tmp_path):
+    seen = []
+
+    def builder(settings):
+        seen.append(settings)
+        return FunctionModel(hello)
+
+    model = service(tmp_path, builder).model()
+    assert isinstance(model, AuditedModel) and model.model == "qwen3:14b"
+    assert seen[0]["llm_model"] == "qwen3:14b" and "llm_api_key" in seen[0]
+
+
+class Entries:
+    def __init__(self) -> None:
+        self.kept = []
+
+    def record(self, entry) -> None:
+        self.kept.append(entry)
+
+
+def test_each_request_is_a_line_in_the_trail_with_its_tokens():
+    entries = Entries()
+    install(entries)
+    try:
+        Agent(AuditedModel(FunctionModel(hello), "qwen3:14b", "local")).run_sync("hi")
+    finally:
+        uninstall(entries)
+    (line,) = entries.kept
+    assert line.source == "llm" and line.action == "request"
+    assert line.target.startswith("qwen3:14b · ") and line.status.endswith("no tools")
+    assert line.detail["model"] == "qwen3:14b" and line.detail["provider"] == "local"
+    assert line.detail["tokens_in"] > 0 and line.detail["tokens_out"] > 0
+
+
+def test_a_failed_request_is_an_error_line_and_raised_as_it_was():
+    def down(messages, info):
+        raise ConnectionError("gone")
+
+    entries = Entries()
+    install(entries)
+    try:
+        with pytest.raises(ConnectionError):
+            Agent(AuditedModel(FunctionModel(down), "m", "local")).run_sync("hi")
+    finally:
+        uninstall(entries)
+    assert entries.kept[0].level == "error" and entries.kept[0].status == "failed"
+
+
+def no_tools() -> ModelHTTPError:
+    body = {"message": "registry.ollama.ai/library/gemma3 does not support tools"}
+    return ModelHTTPError(400, "gemma3", body)
+
+
+def test_a_400_that_names_tools_is_a_model_that_will_not_take_them():
+    assert refuses_tools(no_tools())
+    assert not refuses_tools(ModelHTTPError(400, "m", {"message": "context too long"}))
+    assert not refuses_tools(ModelHTTPError(500, "m", {"message": "tools crashed"}))
+    assert not refuses_tools(ValueError("tools"))
+
+
+def test_explaining_says_pydantic_ais_errors_as_sentences(tmp_path):
+    llm = service(tmp_path)
+    with pytest.raises(Invalid) as caught, llm.explaining():
+        raise no_tools()
+    assert caught.value.code == "llm.no_tools"
+
+    with pytest.raises(LlmError) as rejected, llm.explaining():
+        raise ModelHTTPError(401, "m", {"message": "bad key"})
+    assert "rejected the API key (HTTP 401)" in str(rejected.value)
+
+    httpx = httpx_lib()
+    cause = openai.APIConnectionError(request=httpx.Request("POST", "http://127.0.0.1:1/v1"))
+    with pytest.raises(LlmError) as unreachable, llm.explaining():
+        try:
+            raise cause
+        except openai.APIConnectionError as exc:
+            raise ModelAPIError("m", "Connection error.") from exc
+    assert "Couldn't reach" in str(unreachable.value)
+
+    with pytest.raises(LlmError) as other, llm.explaining():
+        raise ModelHTTPError(422, "m", {"error": {"message": "max_tokens is too large"}})
+    assert str(other.value) == "HTTP 422: max_tokens is too large"
+
+
+def test_what_is_not_the_models_passes_through(tmp_path):
+    with pytest.raises(KeyError), service(tmp_path).explaining():
+        raise KeyError("ours")
