@@ -1,6 +1,7 @@
 """The board's chat in the page (board chat canvas 2026-11-05, 1B + 4B; placement canvas
-2026-11-07, A1 + B1): opened from the board's head (or alt+2), it slides in as a drawer, and its
-pin docks it beside the canvas, remembered. A turn of a scripted model adds a note that lands
+2026-11-07, A1 + B1; from the bottom canvas, C2 + D2): opened from the board's head (or alt+2),
+it rises as a sheet at the canvas' foot, and its pin docks it as a band under the canvas,
+remembered. A turn of a scripted model adds a note that lands
 ringed with a row for its call; with ask first on, the note is a ghost until it is applied. An
 empty board offers the chat as its filled button, while the chat is on."""
 
@@ -119,14 +120,26 @@ def test_the_chat_is_toggled_from_the_head_or_alt_2_and_no_longer_from_the_dock(
     expect(_head_button(page)).to_have_attribute("aria-pressed", "false")
 
 
-def test_pinned_the_chat_is_a_column_beside_the_canvas_that_stays_after_a_reload(workbench, page):
+def test_the_chat_is_a_sheet_the_dock_rises_above_and_a_press_on_the_canvas_keeps(workbench, page):
+    drawer = _open_chat(page, workbench.base)
+    expect(drawer).to_have_class(re.compile(r"\bbottom\b"))
+    dock = page.locator(".bd-dock").bounding_box()
+    sheet = drawer.bounding_box()
+    assert dock["y"] + dock["height"] <= sheet["y"], (dock, sheet)
+    # Selecting a thing on the canvas is how the model is pointed at it: the sheet stays.
+    page.locator(".bd-note").first.click()
+    expect(drawer).to_be_visible()
+    expect(drawer.get_by_text("the model also reads")).to_be_visible()
+
+
+def test_pinned_the_chat_is_a_band_under_the_canvas_that_stays_after_a_reload(workbench, page):
     drawer = _open_chat(page, workbench.base)
     drawer.get_by_role("button", name="pin the chat").click()
-    column = page.locator(".bd-body > .bd-chat-drawer.docked")
-    expect(column).to_be_visible()
+    band = page.locator(".bd-main > .bd-chat-drawer.docked")
+    expect(band).to_be_visible()
     expect(page.get_by_role("dialog", name="talk to the board")).to_have_count(0)
     page.reload()
-    expect(page.locator(".bd-body > .bd-chat-drawer.docked")).to_be_visible()
+    expect(page.locator(".bd-main > .bd-chat-drawer.docked")).to_be_visible()
     expect(_head_button(page)).to_have_attribute("aria-pressed", "true")
     page.locator(".bd-chat-drawer").get_by_role("button", name="unpin the chat").click()
     expect(page.locator(".bd-chat-drawer")).to_have_count(0)

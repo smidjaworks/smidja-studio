@@ -8,6 +8,14 @@ first, so a later change can see what it is overturning.
 Scope: these decisions were made in asset-workbench. Where sprite-workbench is
 affected it is said so.
 
+## 2026-11-07 · The board's chat rises from the foot, not the side
+The chat's right drawer sat where the activity rail slides in: one covered the other. The chat
+is a sheet now, 420 × 720 at the left of the canvas' foot, so the rail, the minimap and the
+hand-off stay clear of it, and the dock rises above it while it shows. Unlike the page's sheet
+it survives a press on the canvas (`pressAway={false}`), since selecting things there is how
+the model is pointed at them. Pinned, it is a band under the canvas, the list whole beside
+it. The dock's *fit* became an icon like its zoom buttons.
+
 ## 2026-11-07 · Every drawer slides, and the board's chat is pinnable
 The slide was the scrim's: a drawer without one (the catalog's, the board's chat) appeared and
 vanished at once, which read as the chat not being a Drawer at all. Now every drawer slides in

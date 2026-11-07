@@ -29,6 +29,7 @@ Everything on the board is listed in a strip at its left, the way the editor lis
 
 - Click a row to select its thing (**shift** or **ctrl** to add more); the board brings it into view if it is off screen. Point at a row and its thing is ringed on the board.
 - Double-click a picture or a group to rename it (or **F2**); double-click anything else to zoom to it.
+- On the board, double-click a group's frame (away from the things in it) to select the group.
 - Right-click a row for the thing's menu, plus **show on the board**, **send to back** and **take out of** its group.
 - Drag a row onto a group to put the thing in that group.
 - **find on the board** keeps the rows whose name or words match.
@@ -75,9 +76,9 @@ changes to different things, or to different parts of one thing, are both kept.
 ## Talk to the board
 
 The chat button at the right of the board's head (or alt+2, or **talk to the board…** in the
-palette, ctrl+K) opens a chat sliding in at the board's right, with the board still there
-beside it. Pin it with the pin in its head and it stays beside the board as a column, on
-every board and every game, until you unpin it. Say what you want ("a few notes and a palette for a game about a fox who carries lanterns",
+palette, ctrl+K) opens a chat rising at the foot of the board, with the board still there
+above it; clicking things on the board does not close it. Pin it with the pin in its head
+and it stays as a band under the board, on every board and every game, until you unpin it. Say what you want ("a few notes and a palette for a game about a fox who carries lanterns",
 "group what belongs together", "add a note for each character"); the LLM reads the board and changes it while you watch, each change a
 row in the chat and one undo on the board, ringed as it lands. Point at a row to see its thing.
 Select things on the board first and the LLM reads them as "this". **stop after this change**

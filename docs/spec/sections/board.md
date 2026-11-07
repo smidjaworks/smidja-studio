@@ -32,7 +32,8 @@ it into characters, prompts and palettes).
 - **The dock** at the canvas' foot (`panels/board/dock.tsx`, `BoardDock`), centred between the
   relations panel and the minimap: each kind's adds (`adds` in `board/kinds.tsx`, each with its icon:
   note, page, pictures…, colours, draw), put in the middle of the view; then the zoom:
-  zoom out / percent / zoom in (magnifier icons, so no + reads as an add) and *fit*. The empty board's
+  zoom out / percent / zoom in (magnifier icons, so no + reads as an add) and fit (an icon too,
+  Lucide maximize-2; *fit the board · F* in its title). The empty board's
   buttons are the same adds (`AddButtons`) and *talk to the board…*, the one filled button
   (`chat_entry.ts`). The chat itself is not in the dock: it is a panel that stays (below).
 - **Move / copy to board…** on a thing's and a selection's right-click menu: a dialog lists the
@@ -127,7 +128,9 @@ it into characters, prompts and palettes).
     *draw into*: the pen into it, however far a stroke lands), a `ColorBox` that recolours every
     stroke (one picker drag is one undo step), a `Segmented` width for all (each stroke its pen's
     size) and *remove*. make… reads nothing of it;
-  - **groups**: a named frame; a thing belongs to the smallest group holding its centre;
+  - **groups**: a named frame; a double-click on the frame, clear of the things it holds,
+    selects the group (its hairline is hard to hit; the title drags it); a thing belongs to
+    the smallest group holding its centre;
   - **relations**: arrows with a label chip; a *loose* one is dashed. A relation may carry a **note**
     (markdown, up to 4000 characters: why the two are related); its chip then shows a note icon (a
     relation with a note and no label shows *note*). While the relation is selected the note is drawn
@@ -209,11 +212,16 @@ it into characters, prompts and palettes).
 
 - **The board's chat** (the head's button, alt+2, the palette's *talk to the board…* and the
   empty board's filled button; the experimental feature `board-chat`, settings › features › parts
-  of a place; board chat placement canvas 2026-11-07, A1 + B1): a right `Drawer` (400 px)
-  sliding in over the canvas with the board live beside it, or, pinned by the pin in its head
-  (`PinButton`), a column beside the canvas (`Drawer docked`, after the holder, the dock
-  narrowed to fit). The pin is kept for every game (pref `board.chat.pinned`); the drawer is
-  closed on each visit, as the activity rail's is. × closes the drawer and unpins the column. The person writes a line; the writer's model (settings › LLM) reads the
+  of a place; board chat placement canvas 2026-11-07, A1 + B1, then the from-the-bottom canvas
+  https://claude.ai/artifact/3MoJX78Hkb1xvJeU7BR3uk, C2 + D2): a sheet (`Drawer side="bottom"`,
+  420 px tall, 720 px wide) rising at the left of the canvas' foot with the board live above and
+  beside it, clear of where the activity rail opens; the dock rises above it while it shows. A
+  press on the canvas does not close it (`pressAway={false}`): what is selected there is what
+  the model reads. Pinned by the pin in its head (`PinButton`), it is a band under the canvas
+  (`Drawer docked` in `.bd-main`, 260 px: the head one row, the log at the left, the compose row
+  at the right, the list keeping its height). The pin is kept for every game (pref
+  `board.chat.pinned`); the sheet is closed on each visit, as the activity rail's drawer is. ×
+  closes the sheet and unpins the band. The person writes a line; the writer's model (settings › LLM) reads the
   board and changes it with the agent tools (`docs/spec/agent-tools.md`), a row per call as it is
   made (a tick, a spinner while it runs, an eye for a read such as looking at a picture or
   reading its colours, red with the why when the tool
@@ -228,7 +236,7 @@ it into characters, prompts and palettes).
   start from (one that ends in … fills the line for the person to finish: *a few notes and a
   palette for a game about …*); a model that cannot call tools writes its calls
   as JSON instead (`docs/spec/agent-tools.md`), and its turn says so in a hint under it. An unpinned
-  chat hides while a page's or a swatch's sheet is open and comes back after; a pinned one stays.
+  chat hides while a page's or a swatch's sheet is open and comes back after; a pinned band stays.
   The compose row's chip (`chat_model.tsx`, a `SelectBox` chip) picks the model this chat asks,
   kept per board: *the settings' model* first, then the models of each provider that works
   and answers, grouped by provider (`GET /llm/models` asks only the working ones: the
@@ -270,8 +278,8 @@ it into characters, prompts and palettes).
   `llm_tested` (`{provider: {ok, at, model, base_url}}`), written by settings › LLM's *test*
   after an attempt (`services/llm_service.py`); a provider is offered to the chat when it is
   configured and its last test passed at the URL it is asked at now. Removing its key forgets it.
-- **The chat's pin** (pref `board.chat.pinned`, every game): whether the chat is a column
-  beside the canvas; whether its drawer is open is not kept.
+- **The chat's pin** (pref `board.chat.pinned`, every game): whether the chat is a band under
+  the canvas; whether its sheet is open is not kept.
 - **Knobs** (settings › behaviour, `lib/knobs.ts`, the `board` scope declared in
   `board_keys.ts`): what a double-click on the plane adds (a note, a page or nothing), a new note's
   and a new page's size, and the pause before the board is written; the zoom buttons' step is
@@ -621,3 +629,13 @@ items. `test_board.py` fails when the server's kinds, the page's and the schema'
   dock wrapped, since its width rule only knew the list. The same day the chip was narrowed
   from providers set up to providers set up and tested (user: "configured and tested that
   work"): the settings' test is remembered per provider in `llm_tested`.
+- 2026-11-07, board chat from the bottom canvas (https://claude.ai/artifact/3MoJX78Hkb1xvJeU7BR3uk):
+  the right drawer sat under the activity rail, which slides in from the right too (user). The
+  chat became a sheet rising at the left of the canvas' foot: C2 (420 × 720 at the left, clear
+  of the rail, the right of the canvas in view) over C1 (the canvas' whole foot) and C3
+  (centred, under the rail's edge); pinned, D2 (a band under the canvas only, the list whole)
+  over D1 (a band under the whole board), D3 (one compose line, the log rising when needed),
+  D4 (the sheet just stays) and D5 (a tab of the left column). The dock rises above the sheet
+  while it shows. The same day, asked beside it: the dock's *fit* became an icon like the zoom
+  buttons (it had been a word since the board's first day), and a double-click on a group's
+  frame selects the group.

@@ -54,6 +54,19 @@ def test_the_board_is_first_on_the_rail_and_starts_empty(workbench, page):
     _shot(page, "empty")
 
 
+def test_a_double_click_on_a_groups_frame_selects_the_group(workbench, page):
+    _hero(workbench.base)
+    page.goto(workbench.base + "/#/board")
+    group = page.locator(".bd-group[data-id='g']")
+    expect(group).to_be_visible()
+    notes = page.locator(".bd-note").count()
+    frame = group.bounding_box()
+    # Its bottom-right corner, clear of the things it holds (they sit at its top-left).
+    group.dblclick(position={"x": frame["width"] - 24, "y": frame["height"] - 24})
+    expect(group).to_have_class(re.compile(r"\bon\b"))
+    expect(page.locator(".bd-note")).to_have_count(notes)  # no note was added
+
+
 def test_a_note_is_written_in_markdown_and_kept(workbench, page):
     page.goto(workbench.base + "/#/board")
     stage = page.locator(".bd-stage")

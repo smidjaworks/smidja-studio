@@ -4,7 +4,7 @@
 // The empty board's buttons are the same adds, then the chat (AddButtons; chat_entry.ts).
 
 import type { JSX } from "preact";
-import { IconZoomIn, IconZoomOut } from "../../ui/icons.js";
+import { IconExpand, IconZoomIn, IconZoomOut } from "../../ui/icons.js";
 import { chatEntry } from "./chat_entry.js";
 import { knob } from "../../lib/knobs.js";
 import { ADDS } from "./kinds.js";
@@ -35,7 +35,7 @@ export function BoardDock({ onAdd, zoom, onZoom, onFit, canFit }: BoardDockProps
         <button type="button" class="bd-tool icon" aria-label={t("zoom out")} title={t("zoom out")} onClick={() => onZoom(1 / step())}><IconZoomOut size="md" /></button>
         <span class="mono">{Math.round(zoom * 100)}%</span>
         <button type="button" class="bd-tool icon" aria-label={t("zoom in")} title={t("zoom in")} onClick={() => onZoom(step())}><IconZoomIn size="md" /></button>
-        <button type="button" class="bd-tool" title={t("fit the board · F")} disabled={!canFit} onClick={onFit}>{t("fit")}</button>
+        <button type="button" class="bd-tool icon" aria-label={t("fit the board")} title={t("fit the board · F")} disabled={!canFit} onClick={onFit}><IconExpand size="md" /></button>
       </div>
     </div>
   );

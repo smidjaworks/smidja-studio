@@ -21,6 +21,14 @@ What changes before 1.0.0 is tagged is folded into it when it is.
 
 ### Changed
 
+- **The board's chat rises from the foot of the canvas, not the side.** It sat where the
+  activity rail slides in. Now it is a sheet at the left of the canvas' foot (420 × 720), the
+  dock rises above it while it shows, and a click on the board keeps it open (that is how the
+  model is pointed at things). Pinned, it is a band under the canvas with the log at the left
+  and the line at the right; the list keeps its height.
+- **The dock's *fit* is an icon**, like its zoom buttons.
+- **A double-click on a group's frame selects the group**, away from the things it holds; a
+  double-click on the empty plane still adds a note.
 - **The board's chat is toggled from the board's head and can be pinned.** *talk to the
   board…* left the dock: an icon button beside *saved* (alt+2, or the palette) opens the chat,
   which slides in from the right; the pin in its head docks it as a column beside the canvas,

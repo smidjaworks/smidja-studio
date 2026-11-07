@@ -133,9 +133,11 @@ def pick_on_filmstrip(page, n: int) -> None:
 
 
 def settle(page):
-    """Wait out the drawer's slide-in, which moves its box while it runs."""
+    """Wait out a drawer's slide-in, a sheet's rise and any transition (the dock moving above the
+    board's chat), which move boxes while they run."""
     page.wait_for_function(
-        "document.getAnimations().filter(a => a.animationName === 'rail-in').length === 0"
+        "document.getAnimations().every(a => a instanceof CSSAnimation"
+        " && a.animationName !== 'rail-in' && a.animationName !== 'sheet-in')"
     )
 
 

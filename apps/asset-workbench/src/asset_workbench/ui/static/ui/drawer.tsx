@@ -10,6 +10,8 @@
 // `side="bottom"` makes it a sheet over the foot of its page instead, rising from below (a
 // board page, a swatch's colours). A sheet is for the one thing it opened on, so a press on the
 // page around it closes it (and still reaches the page); a side drawer follows the tile picked.
+// `pressAway={false}` keeps a sheet through such a press (the board's chat, which reads what is
+// selected on the canvas beside it).
 //
 // `scrim` dims the page under it lightly. The dimming takes no clicks: a tile under it can still
 // be picked, and the drawer follows; `scrimCloses` makes a click on the dimming close it instead
@@ -140,7 +142,8 @@ function DrawerHead({ title, titleTip, hint, meta, lead, actions, closeLabel, on
 // side    "right" (the default) or "bottom"
 // open    when given, the drawer shows and hides itself by it (see above)
 // still   drawn in place, with no slide in (one taking over from a drawer already open); read as it mounts
-// docked  a column of its page, not a panel over it (see above)
+// docked  a column (or a band) of its page, not a panel over it (see above)
+// pressAway  false keeps a sheet open through a press on the page around it
 // scrimCloses  a click on the scrim closes it (with `scrim`)
 // escape  false leaves Escape to the caller's keymap (the activity rail's is the shell's)
 // autoFocus  takes the focus when it opens, so the keyboard works in it at once
@@ -163,6 +166,7 @@ type DrawerProps = {
   open?: boolean;
   still?: boolean;
   docked?: boolean;
+  pressAway?: boolean;
   side?: "right" | "bottom";
   className?: string;
   children?: ComponentChildren;
@@ -172,13 +176,13 @@ const classesOf = (side: string, isLeaving: boolean, still: boolean, docked: boo
   ["cat-drawer", side === "bottom" && "bottom", isLeaving && "leaving", still && "still", docked && "docked", className].filter(Boolean).join(" ");
 
 export function Drawer({ title, titleTip, hint, meta = [], lead = null, actions = null, label, onClose, foot, scrim = false, scrimCloses = false,
-  escape = true, autoFocus = false, closeLabel = "", open, still = false, docked = false, side = "right", className = "", children }: DrawerProps): JSX.Element | null {
+  escape = true, autoFocus = false, closeLabel = "", open, still = false, docked = false, pressAway = true, side = "right", className = "", children }: DrawerProps): JSX.Element | null {
   const { isShown, isLeaving, close } = useDrawerClose(open, docked, onClose);
   const [isStill] = useState(still);
   // Still Escape's while it slides away, so a second press does not fall through to the page.
   useKeys((_event: KeyboardEvent, key: string) => key === "escape" && (close(), true), { typing: "escape", active: isShown && escape && !docked });
   const aside = useRef<HTMLElement | null>(null);
-  useSheetPressAway(aside, side === "bottom" && !docked, isShown, close);
+  useSheetPressAway(aside, side === "bottom" && !docked && pressAway, isShown, close);
   // Without preventScroll the browser scrolls a clipped holder to the drawer while it is still off screen.
   useEffect(() => {
     if (autoFocus && isShown && !isLeaving) aside.current?.focus({ preventScroll: true });
