@@ -21,6 +21,17 @@ What changes before 1.0.0 is tagged is folded into it when it is.
 
 ### Changed
 
+- **The LLM providers are a list in `providers.json`.** The settings picker's providers (id,
+  label, base URL, default model, whether a key is wanted, the default one) are data beside
+  `providers.py`, read through workbench-llm 1.1.0's new `ProviderRegistry.read` /
+  `from_data`, which say where a list is wrong.
+- **The web search is its own lib, `libs/workbench-websearch`.** A `WebSearch` interface
+  (`search(query, count)` answering `SearchResult`s or raising `SearchFailed`) with Tavily as
+  the one provider; the board chat's `web_search` asks through it and keeps only the audit
+  entry and the refusal (`web.search_failed`) in the app.
+- **`lib/nav.js` is `lib/nav.ts`.** The page compiles with `--supported:import-attributes=true`,
+  so a `.ts` module keeps a JSON import's `with { type: "json" }`.
+
 - **The board's chat rises from the foot of the canvas, not the side.** It sat where the
   activity rail slides in. Now it is a sheet at the left of the canvas' foot (420 × 720), the
   dock rises above it while it shows, and a click on the board keeps it open (that is how the
@@ -91,6 +102,12 @@ What changes before 1.0.0 is tagged is folded into it when it is.
   for its embedded pieces.
 
 ### Fixed
+
+- **The board chat's band and sheet sit where they should, and move smoothly.** Pinned, the
+  band had kept the sheet's 720 × 420 box, rounded corners and rise (a rule for the sheet
+  outweighed the band's); it is now as wide as the canvas and 260px tall, drawn in place. The
+  dock rises and drops with the sheet on `translate`, in the sheet's own timing both ways,
+  instead of animating `bottom` with another curve.
 
 - **The audit trail never fails the call it records.** An entry with an unknown source or
   level, or a `scope` lambda naming a field the context has none of, is left out instead of

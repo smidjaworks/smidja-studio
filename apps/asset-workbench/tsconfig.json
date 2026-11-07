@@ -12,7 +12,8 @@
   // .js beside them; vendor/jsx.d.ts is preact's own JSX namespace, for TSX.
   "compilerOptions": {
     "target": "ES2022",
-    "module": "ES2022",
+    "module": "ESNext",
+    "resolveJsonModule": true,
     "moduleResolution": "bundler",
     "lib": ["ES2022", "DOM", "DOM.Iterable"],
     "jsx": "react-jsx",

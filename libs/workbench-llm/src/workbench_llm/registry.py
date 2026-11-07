@@ -10,8 +10,11 @@ the base URL and the key to ask with.
 
 from __future__ import annotations
 
+import json
+import os
 import time
 from collections.abc import Callable, Iterable, Iterator, Mapping
+from pathlib import Path
 
 from .errors import BadRegistry, UnknownProvider
 from .model import ModelInfo, Provider, Tools, model_from
@@ -58,6 +61,55 @@ class ProviderRegistry:
     def described(self) -> list[dict]:
         """Every provider's words, in order: what a settings page draws."""
         return [provider.described() for provider in self]
+
+    @classmethod
+    def from_data(cls, data: object) -> ProviderRegistry:
+        """The registry a host keeps as data, ``{default?, providers: [{id, label, base_url?,
+        default_model?, needs_key?}]}``; anything else raises ``BadRegistry``, saying where."""
+        if not isinstance(data, Mapping):
+            raise BadRegistry("the registry is not an object")
+        if set(data) - {"default", "providers"}:
+            raise BadRegistry(f"unknown keys {sorted(set(data) - {'default', 'providers'})}")
+        listed = data.get("providers")
+        if not isinstance(listed, list):
+            raise BadRegistry("providers is not a list")
+        default = data.get("default")
+        if default is not None and not isinstance(default, str):
+            raise BadRegistry("default is not a text")
+        return cls([_provider_from(at, entry) for at, entry in enumerate(listed)], default=default)
+
+    @classmethod
+    def read(cls, path: str | os.PathLike[str]) -> ProviderRegistry:
+        """The registry in a JSON file (``from_data``'s shape)."""
+        try:
+            data = json.loads(Path(path).read_text(encoding="utf-8"))
+        except (OSError, ValueError) as failed:
+            raise BadRegistry(f"{path} could not be read: {failed}") from failed
+        return cls.from_data(data)
+
+
+# A provider's words as data, and the type each must be.
+_PROVIDER_KEYS: dict[str, type] = {
+    "id": str,
+    "label": str,
+    "base_url": str,
+    "default_model": str,
+    "needs_key": bool,
+}
+
+
+def _provider_from(at: int, entry: object) -> Provider:
+    if not isinstance(entry, Mapping):
+        raise BadRegistry(f"providers[{at}] is not an object")
+    for key, value in entry.items():
+        wanted = _PROVIDER_KEYS.get(key)
+        if wanted is None:
+            raise BadRegistry(f"providers[{at}] has an unknown key {key!r}")
+        if not isinstance(value, wanted):
+            raise BadRegistry(f"providers[{at}].{key} is not a {wanted.__name__}")
+    if "id" not in entry or "label" not in entry:
+        raise BadRegistry(f"providers[{at}] needs an id and a label")
+    return Provider(**entry)
 
 
 class ModelRegistry:

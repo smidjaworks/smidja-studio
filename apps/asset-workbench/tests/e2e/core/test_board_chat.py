@@ -138,6 +138,17 @@ def test_pinned_the_chat_is_a_band_under_the_canvas_that_stays_after_a_reload(wo
     band = page.locator(".bd-main > .bd-chat-drawer.docked")
     expect(band).to_be_visible()
     expect(page.get_by_role("dialog", name="talk to the board")).to_have_count(0)
+    # A band as wide as the canvas, right under it, not the sheet's 720 × 420 box.
+    holder = page.locator(".bd-holder").bounding_box()
+    box = band.bounding_box()
+    assert abs(box["x"] - holder["x"]) <= 1 and abs(box["width"] - holder["width"]) <= 1, (
+        box,
+        holder,
+    )
+    assert abs(box["y"] - (holder["y"] + holder["height"])) <= 1 and box["height"] <= 270, (
+        box,
+        holder,
+    )
     page.reload()
     expect(page.locator(".bd-main > .bd-chat-drawer.docked")).to_be_visible()
     expect(_head_button(page)).to_have_attribute("aria-pressed", "true")
@@ -169,13 +180,13 @@ def test_the_model_chip_offers_only_the_providers_set_up_and_tested(workbench, p
 
 
 def test_the_web_chip_searches_and_lists_the_pages_found(workbench, page, monkeypatch):
-    from asset_workbench.features.core.board_tools import web
+    from workbench_websearch import tavily
 
     answer = {
         "results": [{"title": "Luna moth", "url": "https://example.org/luna", "content": "A moth."}]
     }
     monkeypatch.setattr(
-        web, "_post", lambda url, body, headers, timeout: json.dumps(answer).encode()
+        tavily, "post_request", lambda url, body, headers, timeout: json.dumps(answer).encode()
     )
     post_json(workbench.base, "/features", {"changes": {"web-search": True}})
     post_json(workbench.base, "/settings", {"search_api_key": "tvly-secret"})

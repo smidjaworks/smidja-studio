@@ -39,7 +39,7 @@ def test_the_compiled_page_is_up_to_date():
 def test_an_import_of_a_js_path_reaches_the_typescript_source():
     assert module_source(STATIC, "ui/toggles.js") == STATIC / "ui" / "toggles.tsx"
     assert module_source(STATIC, "lib/i18n.js") == STATIC / "lib" / "i18n.ts"
-    assert module_source(STATIC, "lib/nav.js") == STATIC / "lib" / "nav.js"
+    assert module_source(STATIC, "lib/nav.js") == STATIC / "lib" / "nav.ts"
     assert module_source(STATIC, "ui/no_such_module.js") is None
     assert output_name("ui/toggles.tsx") == "ui/toggles.js"
 

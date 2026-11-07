@@ -29,6 +29,9 @@ models.get("local", "qwen3:14b").tools  # "no"
   several, a later one's label or known `tools` winning, failing only when every one fails.
 - **`ModelInfo`**: `id`, `label`, `tools` (`yes`, `no` or `unknown`).
 - **`ProviderRegistry`**: the providers in order, a default, `get` (raising `UnknownProvider`).
+  `from_data` reads a host's list kept as data (`{default?, providers: [{id, label, base_url?,
+  default_model?, needs_key?}]}`), `read(path)` the same from a JSON file; anything else is
+  `BadRegistry`, saying where.
 - **`ModelRegistry`**: a provider's models: the listing (cached `ttl` seconds per base URL,
   `refresh=True` asks again), the provider's default model, what calls showed (`remember`), and
   what the host knows (`known`, `{provider: {model: {label?, tools?}}}`, read fresh on every

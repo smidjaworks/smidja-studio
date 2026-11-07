@@ -28,6 +28,7 @@ from pydantic import BaseModel, Field
 from sprite_workbench.web.errors import Invalid
 from workbench_export import zip_files
 from workbench_sync import Batch, OpError
+from workbench_websearch import TavilySearch
 
 from .... import model_prompts, providers
 from ....audit import AgentSessions
@@ -372,7 +373,7 @@ def _searcher(settings: SettingsService) -> Searcher:
         raise Invalid(
             "board.chat.no_search_key", "store a Tavily key in settings › LLM to search the web"
         )
-    return Searcher(key)
+    return Searcher(TavilySearch(key))
 
 
 def _speaker(models: ModelService, chosen: dict | None) -> Speaker:
