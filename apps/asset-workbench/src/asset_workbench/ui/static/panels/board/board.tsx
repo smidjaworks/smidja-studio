@@ -14,9 +14,9 @@
 // "on to generate" at its foot goes on to the next place of the flow, as generate's goes to compose.
 // A group or a selection is made into things from its right-click menu (board_making.ts, make.tsx,
 // canvas M): a character, prompts in a generate tab, a tab's palette; each is kept on it as a link.
-// The board's chat (chat.tsx), from the head's button or alt+2, is a drawer sliding over the
-// canvas' right, or pinned, a column beside it; with ask first on, what its model proposes is
-// drawn on the canvas as ghosts until it is applied (use_board_chat.ts).
+// The board's chat (chat.tsx), from the head's button or alt+2, is a sheet rising at the left of
+// the canvas' foot, or pinned, a band under the canvas; with ask first on, what its model
+// proposes is drawn on the canvas as ghosts until it is applied (use_board_chat.ts).
 // This file wires them together; the editor's parts are board_parts.tsx.
 
 import type { JSX } from "preact";
@@ -88,13 +88,15 @@ function BoardEditor(props: BoardEditorProps): JSX.Element {
       <BoardHead board={board} actions={actions} doc={doc} />
       <div class="bd-body">
         <BoardRows board={board} actions={actions} doc={doc} />
-        <div class="bd-holder" ref={board.views.holderRef} onDragOver={allowDrop} onDrop={(e) => dropOn(board, e)}>
-          <BoardPlane board={board} actions={actions} doc={doc} />
-          {!doc.items.length && <BoardEmpty board={board} actions={actions} doc={doc} />}
-          <BoardOver board={board} actions={actions} doc={doc} />
-          <BoardSheets board={board} actions={actions} doc={doc} />
+        <div class="bd-main">
+          <div class="bd-holder" ref={board.views.holderRef} onDragOver={allowDrop} onDrop={(e) => dropOn(board, e)}>
+            <BoardPlane board={board} actions={actions} doc={doc} />
+            {!doc.items.length && <BoardEmpty board={board} actions={actions} doc={doc} />}
+            <BoardOver board={board} actions={actions} doc={doc} />
+            <BoardSheets board={board} actions={actions} doc={doc} />
+          </div>
+          {board.talk.isPinned && <BoardChat board={board} doc={doc} docked />}
         </div>
-        {board.talk.isPinned && <BoardChat board={board} doc={doc} docked />}
       </div>
       <BoardHints board={board} />
       <BoardDialogs board={board} actions={actions} doc={doc} />
@@ -164,7 +166,7 @@ function BoardOver({ board, actions, doc }: PartProps): JSX.Element {
   );
 }
 
-// What opens over the board: the chat's drawer (unpinned; hidden while a page or a swatch is open),
+// What opens over the board: the chat's sheet (unpinned; hidden while a page or a swatch is open),
 // a page in its drawer, a swatch in its sheet, and "on to generate" at the foot.
 function BoardSheets({ board, actions, doc }: PartProps): JSX.Element {
   const { props, talk, sel } = board;
@@ -181,8 +183,8 @@ function BoardSheets({ board, actions, doc }: PartProps): JSX.Element {
 
 type BoardChatProps = { board: BoardState; doc: BoardDoc; open?: boolean; docked?: boolean };
 
-// The chat, a drawer shown while `open` or the pinned column (`docked`), reading the board as its
-// proposal would leave it.
+// The chat, a sheet shown while `open` or the pinned band under the canvas (`docked`), reading the
+// board as its proposal would leave it.
 function BoardChat({ board, doc, open, docked }: BoardChatProps): JSX.Element {
   const { props, talk, sel, lists } = board;
   return <ChatPanel chat={talk.chat} open={open} docked={docked} isPinned={talk.isPinned} onPin={talk.flipPin} onClose={talk.close}

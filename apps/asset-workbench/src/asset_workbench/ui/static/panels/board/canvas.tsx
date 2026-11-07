@@ -85,8 +85,9 @@ type Pointer = ReturnType<typeof useCanvasPointer>;
 
 // A double-click: the stage captured the pointer at the press, so the browser aims the click at
 // the stage whatever was under it; what was under it is looked up by where it happened. A thing
-// is written (a page: opened) or named, a group's title or a relation's name chip named, and the
-// plane (or a group's frame) gets a note.
+// is written (a page: opened) or named, a group's title or a relation's name chip named, a
+// group's frame, clear of its things, selects the group (its frame is hard to hit otherwise), and
+// the plane gets a note.
 function doubleClickOn(e: MouseEvent, props: BoardCanvasProps, pointer: Pointer): void {
   if (props.pen) return;
   const under = document.elementFromPoint(e.clientX, e.clientY);
@@ -103,7 +104,9 @@ function doubleClickOn(e: MouseEvent, props: BoardCanvasProps, pointer: Pointer)
   if (title) { props.onRename((title.closest(".bd-group") as HTMLElement).dataset.id as string); return; } // a title sits in its group's frame, which carries the id
   const label = under?.closest<HTMLElement>(".bd-edge-label");
   if (label) { props.onEdgeLabel(label.dataset.id as string); return; } // every chip carries its relation's id
-  if (under === pointer.stageRef.current || under?.classList.contains("bd-group")) props.onAddNote(pointer.point(e));
+  const group = under?.classList.contains("bd-group") ? (under as HTMLElement) : null;
+  if (group) { props.onSelect(new Set([group.dataset.id as string]), null); return; } // the frame carries its group's id
+  if (under === pointer.stageRef.current) props.onAddNote(pointer.point(e));
 }
 
 // The right-click handlers: a thing's selects it first, a relation's selects that alone.

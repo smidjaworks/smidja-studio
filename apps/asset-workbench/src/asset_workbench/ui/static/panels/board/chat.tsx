@@ -1,5 +1,8 @@
-// The board's chat (board chat canvas 2026-11-05: 1B, 3A-C, 4B): a drawer sliding over the board's
-// right, the board live beside it, or pinned (its head's pin, kept), a column beside the canvas. The person says what they want; the board's model (the writer's, set
+// The board's chat (board chat canvas 2026-11-05: 1B, 3A-C, 4B; from the bottom canvas
+// 2026-11-07: C2 + D2): a sheet rising at the left of the canvas' foot, the board live above and
+// beside it (clear of where the activity rail opens), or pinned (its head's pin, kept), a band
+// under the canvas. A press on the canvas does not close the sheet: what is selected there is
+// what the model reads. The person says what they want; the board's model (the writer's, set
 // in settings › LLM) reads the board and changes it with the agent tools, each call a row as it is
 // made, each change one undo, ringed as it lands. Pointing at a row rings its thing.
 //
@@ -57,14 +60,14 @@ export type ChatPanelProps = {
   onClose: () => void;
 };
 
-// Drawn all along while it is a drawer, so an unsent line survives a close.
+// Drawn all along while it is a sheet, so an unsent line survives a close.
 export function ChatPanel(props: ChatPanelProps): JSX.Element {
   const { chat, open, docked = false, isPinned, onPin, onClose } = props;
   const { job, cancel } = useJob(CHAT_STAGE);
   const [line, setLine] = useState("");
   const running = chat.asked ? job : null;
   return (
-    <Drawer title={t("talk to the board")} hint={headHint(chat, running)} className="bd-chat-drawer" escape={!chat.asked}
+    <Drawer side="bottom" pressAway={false} title={t("talk to the board")} hint={headHint(chat, running)} className="bd-chat-drawer" escape={!chat.asked}
       open={open} docked={docked} closeLabel={t("close the chat")} onClose={onClose}
       actions={<ChatHeadActions chat={chat} isPinned={isPinned} onPin={onPin} />}
       foot={<ChatCompose {...props} line={line} onLine={setLine} isRunning={!!chat.asked} onStop={() => cancel()} />}>
