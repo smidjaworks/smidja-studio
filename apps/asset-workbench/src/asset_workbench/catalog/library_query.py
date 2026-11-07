@@ -30,9 +30,10 @@ import re
 from dataclasses import dataclass, field
 from datetime import date, timedelta
 
+from ..media import LIBRARY_KINDS
 from .prompt_query import TERM
 
-KINDS = ("still", "clip", "track", "sheet", "animation")
+KINDS = LIBRARY_KINDS
 STATES = ("to_review", "kept", "dropped")
 YES = {"yes", "true", "1", "on"}
 USES = ("catalog", "frameset", "level", "board", "none")

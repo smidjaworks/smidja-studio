@@ -20,7 +20,6 @@ import { indexById } from "../lib/collections.js";
 import { TextArea } from "../ui/fields.js";
 import { t, tw } from "../lib/i18n.js";
 
-export { TARGET_FOR_KIND } from "../shared/pipeline_kind.js";
 
 type Workflow = Schema<"Workflow">;
 type Render = Schema<"Render">;

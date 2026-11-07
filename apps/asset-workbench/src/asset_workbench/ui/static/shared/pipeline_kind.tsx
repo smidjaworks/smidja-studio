@@ -8,6 +8,7 @@ import type { ComponentType, JSX } from "preact";
 import { IconAudio, IconFilm, IconImage, IconText } from "../ui/icons.js";
 import type { IconProps, IconSize } from "../ui/icons.js";
 import { t, tn, tw, w } from "../lib/i18n.js";
+import { ofLibrary } from "../lib/media.js";
 
 export type PipelineKind = "image" | "video" | "audio" | "text";
 
@@ -35,10 +36,9 @@ export const unitOf = (type: string | null | undefined, count: number): string =
 // Whatever says what it is: a render's `media`, or a library entry's `kind`.
 export type MediaCarrier = { media?: string | null; kind?: string | null };
 
-// What a render or a library entry is: its own `media`, or a library entry's kind.
-const MEDIA_OF_KIND: Record<string, string> = { clip: "video", track: "audio" };
+// What a render or a library entry is: its own `media`, or a library entry's kind (lib/media.ts).
 export const mediaOf = (item: MediaCarrier | null | undefined): string =>
-  (item && (item.media || MEDIA_OF_KIND[item.kind ?? ""])) || "image";
+  (item && (item.media || ofLibrary(item.kind)?.id)) || "image";
 export const isPicture = (item: MediaCarrier | null | undefined): boolean => mediaOf(item) === "image";
 
 // A clip's or a track's mark on its thumbnail; a picture needs none.
@@ -53,8 +53,6 @@ export function MediaBadge({ item }: { item: MediaCarrier | null | undefined }):
 export const kindOf = (type: string | null | undefined): PipelineKind =>
   (type && KINDS[type as PipelineKind] ? type as PipelineKind : "image");
 
-// The target model a kind of pipeline is written for, until the person picks another.
-export const TARGET_FOR_KIND: Record<string, string> = { image: "qwen", video: "h3", audio: "music" };
 
 // What these lines read of a pipeline: its kind, what it needs, why the server said so.
 export type PipelineFacts = {

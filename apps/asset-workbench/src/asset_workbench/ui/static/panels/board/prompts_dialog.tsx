@@ -13,7 +13,8 @@ import { SelectBox } from "../../ui/select.js";
 import { NumberField } from "../../ui/fields.js";
 import { Dialog, DialogHeader } from "../../ui/dialog.js";
 import { useProgress } from "../../state/progress.js";
-import { TARGET_FOR_KIND, kindOf } from "../../shared/pipeline_kind.js";
+import { kindOf } from "../../shared/pipeline_kind.js";
+import { targetModelOf } from "../../lib/media.js";
 import type { Workflow } from "../../shared/pipelines_model.js";
 import type { BoardDoc, MadeLink } from "./model.js";
 import { describePictures, isCancelled } from "./make.js";
@@ -100,7 +101,7 @@ function usePromptsDialog({ doc, scope, tabs, workflows, onMade }: PromptsDialog
   const action = useAction({ inline: true });
   const tab = open.find((each) => each.id === into);
   const chosen = pipelines.find((workflow) => workflow.ref === (tab ? tab.pipeline : pipeline));
-  const target = TARGET_FOR_KIND[kindOf(chosen?.type)] || "qwen";
+  const target = targetModelOf(kindOf(chosen?.type)) || "qwen";
   const hasAnything = (read.pictures && parts.pictures.length) || (read.notes && parts.notes.length) ||
     (read.colours && parts.colours.length) || (read.relations && parts.relations.length) || (read.loose && parts.loose.length) || name;
   const howMany = Math.max(1, Math.min(MAX_COUNT, Number(count) || 1));

@@ -32,6 +32,7 @@ from sprite_workbench.web.errors import Invalid
 from workbench_core.jsonstore import JsonFile
 
 from ... import lineage
+from ... import media as media_kinds
 from ...busy import Busy
 from ...marks import apply_marks, clean_tags, marks_of
 from ...projectdir import project_file
@@ -44,7 +45,6 @@ MAX_IMAGES = 500
 
 
 # How a render that is not a picture is named when it is refused as one.
-MEDIA_WORDS = {"video": "a video clip", "audio": "an audio track"}
 
 
 def _is_entry(entry) -> bool:
@@ -869,7 +869,7 @@ class GenerateStage:
             raise Invalid(
                 "render.not_a_picture",
                 "that render is {media}, not a picture; {why}",
-                media=MEDIA_WORDS.get(media, media),
+                media=media_kinds.of(media).words,
                 why=why,
             )
         return image
@@ -883,7 +883,7 @@ class GenerateStage:
             raise Invalid(
                 "render.not_a_clip",
                 "that render is {media}, not a video clip; {why}",
-                media=MEDIA_WORDS.get(media, "a picture"),
+                media=media_kinds.of(media).words,
                 why=why,
             )
         return image

@@ -20,6 +20,7 @@ from pathlib import Path
 from sprite_workbench.web.errors import Gone, Invalid, error_body
 from workbench_audit import audited_calls
 
+from .. import media as media_kinds
 from .. import settings
 from .media_knobs import combo_options
 from .settings_service import SettingsService
@@ -36,7 +37,7 @@ _WORKFLOW_SUFFIX = ".json"
 # else is taken as image, the common case.
 _VIDEO_MARKERS = ("videocombine", "savevideo", "createvideo")
 
-KINDS = ("image", "video", "audio", "text")
+KINDS = media_kinds.IDS
 # Every seed is below this, the range comfy-batch draws its random seeds from: a seed a
 # render was made with can always be asked for again, and the next ones counted on from it.
 SEED_LIMIT = 2**32

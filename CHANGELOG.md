@@ -39,6 +39,11 @@ What changes before 1.0.0 is tagged is folded into it when it is.
 - **`lib/nav.js` is `lib/nav.ts`.** The page compiles with `--supported:import-attributes=true`,
   so a `.ts` module keeps a JSON import's `with { type: "json" }`.
 
+- **What a render can be is one list** (canvas 5xShYXhp, D2B). `media.py` holds a record per
+  media (image, video, audio, text): its library word, how its thumbnail is made, whether it
+  plays, what a sentence calls it, its target model. The pipeline kinds, the library's kinds,
+  the thumbnails and the "not a picture" refusals read it, and the page reads the same records
+  from `lib/media.json` (`lib/media.ts`), written from it; a test fails while it is stale.
 - **One way to keep a file in the library** (canvas 5xShYXhp, D6A). A kept render, a packed
   sheet or animation and a level's picture are written whole, linked and appended by
   `services/library_keeper.py`; the six places that record lineage call `lineage.link`, which
