@@ -134,6 +134,10 @@ What changes before 1.0.0 is tagged is folded into it when it is.
 
 ### Added
 
+- **Usage by one day, and transcripts kept or not.** A day clicked on the log dock's usage
+  calendar narrows the split and the table to it (`day` on `GET /audit/usage.json`). Settings ›
+  log › *keep what agents said* (`keep_transcripts`, on by default) stops keeping a chat turn's
+  transcript; its line, calls and tokens are kept either way.
 - **The board chat searches the web** (ADR 0001, phase 8): a *web* chip by *send* lets the
   next line look things up through Tavily (`web_search`, an agent tool only a chat's turn is
   given; MCP agents are not listed it). The turn is proposed, as with ask first, its search is a

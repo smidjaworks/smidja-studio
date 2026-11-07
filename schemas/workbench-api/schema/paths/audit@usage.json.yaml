@@ -32,6 +32,13 @@ get:
     description: Only calls made while this project folder was the one acted on.
     schema:
       type: string
+  - name: day
+    in: query
+    required: false
+    description: Only this local day (`YYYY-MM-DD`), in place of the days back; the usage tab's calendar picks one.
+    schema:
+      type: string
+      pattern: '^\d{4}-\d{2}-\d{2}$'
   responses:
     '200':
       description: OK.

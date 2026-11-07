@@ -63,6 +63,11 @@ Settings:
     show_log:
       type: boolean
       description: Whether the title bar shows the log dock's button. The audit trail is kept either way.
+    keep_transcripts:
+      type: boolean
+      description: >-
+        Whether an agent's turn keeps its transcript (what was said to its model and back) in its
+        session. Off, a turn keeps its line, calls and tokens; transcripts kept before stay.
     update_check:
       type: string
       enum: [day, start, never]
@@ -104,6 +109,7 @@ Settings:
     - describe_workflow
     - open_browser
     - show_log
+    - keep_transcripts
     - features
     - model_prompts
     - update_check
@@ -244,6 +250,8 @@ SettingsBody:
     open_browser:
       type: [boolean, 'null']
     show_log:
+      type: [boolean, 'null']
+    keep_transcripts:
       type: [boolean, 'null']
     update_check:
       type: [string, 'null']

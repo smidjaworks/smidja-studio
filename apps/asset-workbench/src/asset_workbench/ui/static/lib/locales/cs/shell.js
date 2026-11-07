@@ -218,6 +218,8 @@ export default {
   "language": "jazyk",
   "changing it reloads the page": "změna stránku znovu načte",
   "log button in the title bar": "tlačítko logu v titulní liště",
+  "keep what agents said": "uchovávat, co agenti řekli",
+  "each turn of the board chat with its model, word for word, in audit.sqlite3; off, only its line, calls and tokens are kept": "každý tah chatu nástěnky s jeho modelem, slovo od slova, v audit.sqlite3; vypnuté, uchová se jen jeho řádek, volání a tokeny",
   "every change, each call to ComfyUI and the LLM, the renders and the server's warnings; kept 30 days in audit.sqlite3 either way": "každá změna, každé volání ComfyUI a LLM, rendery a varování serveru; drží se 30 dní v audit.sqlite3 tak jako tak",
   "LLM provider, key and model": "poskytovatel LLM, klíč a model",
   "theme and language": "motiv a jazyk",

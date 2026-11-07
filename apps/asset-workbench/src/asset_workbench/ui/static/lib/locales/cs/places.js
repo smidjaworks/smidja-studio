@@ -199,6 +199,8 @@ export default {
   "in": "dovnitř",
   "out": "ven",
   "{n} days, by": { one: "dnes, podle", few: "{n} dny, podle", other: "{n} dní, podle" },
+  "{day}, by": "{day}, podle",
+  "all {n} days": { one: "celý dnešek", few: "všechny {n} dny", other: "všech {n} dní" },
   "{n} calls unpriced (local models). ": {
     one: "{n} volání bez ceny (místní modely). ",
     few: "{n} volání bez ceny (místní modely). ",

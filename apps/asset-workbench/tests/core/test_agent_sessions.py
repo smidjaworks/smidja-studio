@@ -220,3 +220,37 @@ def test_token_use_by_a_group_over_http(workbench):
     assert get_json(workbench.base, "/audit/usage.json")["by"] == "day"
     status, wrong = post_json(workbench.base, "/audit/usage.json?by=colour", None, method="GET")
     assert status == 400 and wrong["code"] == "audit.by_unknown"
+
+
+def test_a_turn_keeps_no_transcript_while_transcripts_are_off(workbench):
+    status, saved = post_json(workbench.base, "/settings", {"keep_transcripts": False})
+    assert status == 200 and saved["keep_transcripts"] is False
+    workbench.fakes.chat = lambda: ScriptedModel(Reply("hello."))
+    board_id = get_json(workbench.base, "/board/boards")["active"]
+    post_json(workbench.base, f"/board/boards/{board_id}/chat", {"text": "hi"})
+    (session,) = until_listed(workbench, "/agent/sessions.json?kind=chat", 1, turns=1)
+    (turn,) = get_json(workbench.base, f"/agent/sessions/{session['id']}.json")["turn_list"]
+    # The line, its calls and its tokens are kept; what was said to the model is not.
+    assert turn["line"] == "hi" and turn["transcript"] is None
+
+
+def test_token_use_on_one_day(tmp_path):
+    log = AuditLog(tmp_path / "audit.sqlite3")
+    try:
+        detail = {"model": "qwen3", "provider": "local", "use": "board.chat", "tokens_in": 10}
+        log.record(AuditEntry(source="llm", action="request", detail=detail))
+        log.flush()
+        today = log.tokens()["today"]["day"]
+        on_today = log.tokens(by="model", day=today)
+        assert on_today["day"] == today and on_today["total"]["tokens_in"] == 10
+        assert log.tokens(by="model", day="2001-01-01")["rows"] == []
+    finally:
+        log.close()
+
+
+def test_a_day_over_http_must_be_a_date(workbench):
+    status, answer = post_json(
+        workbench.base, "/audit/usage.json?by=model&day=yesterday", None, method="GET"
+    )
+    assert status == 400, answer
+    assert get_json(workbench.base, "/audit/usage.json?by=model&day=2001-01-01")["rows"] == []

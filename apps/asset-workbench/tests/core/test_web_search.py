@@ -17,6 +17,7 @@ from prompt_forge import Reply, ToolCall
 from sprite_workbench.web.errors import Invalid
 from workbench_agent import Caller
 
+from .test_agent_sessions import until_listed
 from .test_board_chat import ChatLive, Job, chat, note, things
 
 TAVILY = {
@@ -165,7 +166,7 @@ def test_a_web_line_over_http_searches_and_proposes(workbench, monkeypatch, reco
     board = get_json(workbench.base, f"/board/boards/{board_id}.json")
     assert board["items"] == []
     # The chat's agent session counts the search.
-    listed = get_json(workbench.base, "/agent/sessions.json?kind=chat")["sessions"]
+    listed = until_listed(workbench, "/agent/sessions.json?kind=chat", 1, turns=1)
     session = get_json(workbench.base, f"/agent/sessions/{listed[0]['id']}.json")
     assert session["turn_list"][0]["searches"] == 1
 

@@ -123,6 +123,9 @@ TokenGroups:
       enum: [day, provider, model, use, project]
     days:
       type: integer
+    day:
+      type: string
+      description: The one day counted, when one was asked for (`day`).
     total:
       $ref: '#/TokenSums'
     rows:

@@ -124,7 +124,10 @@ def get_audit(request: Request) -> AuditLog:
 
 def get_sessions(request: Request) -> AgentSessions:
     """The agent sessions kept in the audit file (docs/adr/0001)."""
-    return AgentSessions(request.app.state.audit)
+    settings = request.app.state.settings
+    return AgentSessions(
+        request.app.state.audit, transcripts=lambda: settings.get()["keep_transcripts"]
+    )
 
 
 def get_settings(request: Request) -> SettingsService:

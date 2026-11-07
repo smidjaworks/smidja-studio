@@ -72,7 +72,10 @@ MCP did) and **usage** (the tokens every model used, and about what they cost).
     the board stay).
 - **Usage** (`panels/log/usage.tsx`, 3B), from `/audit/usage.json`, with no chart of its own:
   - facts for today, 7 days and 30 days: tokens in and out, and the cost where one was priced
-  - tokens in per day over 26 weeks on the game's activity calendar (`ActivityGrid`)
+  - tokens in per day over 26 weeks on the game's activity calendar (`ActivityGrid`); a day
+    clicked there narrows the split and the table to it (`/audit/usage.json?day=`), the table's
+    hint then names the day with *all N days* to go back; clicking it again, or another period,
+    goes back too. The facts stay. The day is not remembered.
   - the split *by provider / use* on a `KindBar` coloured by place (`indexed`): the three groups that
     took most tokens in, in `--id-0`, `--id-4`, `--id-2`, the rest one grey *other*
   - a table (`use-table`) over the period (*today / 7 days / 30 days* on the bar), grouped *by
@@ -138,10 +141,12 @@ The marks live in `libs/workbench-audit`. The store is asset-workbench's (`audit
   turn until it is cleared (its id kept in the chat file); an MCP agent's calls under one
   `X-Agent-Client` are one until it is idle for 30 minutes. A chat turn is kept whole
   (`workbench_agent.TurnRecord`: calls, model, usage, cost, how it ended, the transcript with a
-  picture's bytes left out); an agent's call is a turn of one call and no tokens. Written through
+  picture's bytes left out, unless `keep_transcripts` is off: then none, and the turn's dialog
+  offers none); an agent's call is a turn of one call and no tokens. Written through
   the trail's writer (`AuditLog.later`), dropped with the entries after 30 days. No page shows
   them yet (ADR phase 6-7).
-- **Settings**: `show_log` (default `false`).
+- **Settings**: `show_log` (default `false`); `keep_transcripts` (default `true`, settings › log,
+  *keep what agents said*: off, a turn keeps its line, calls and tokens, and what was kept stays).
 - **Global preferences**: `log.open`, `log.height`, `log.collapsed`, `log.level`, `log.sources`,
   `log.scope`.
 
@@ -206,3 +211,7 @@ Contract: `schemas/workbench-api/schema/` (`audit.yaml`, `paths/audit*.yaml`).
   the activity calendar and KindBar (3B, over 3A's new stacked bars). The split's colours were
   checked for colour-blind separation on dusk; a fourth hue was not, so a fourth group is *other*.
   A turn's time, not the session, finds it in the trail: a session spans many requests.
+- 2026-11-07, phase 7's leftovers (user): a switch keeps transcripts or not, on by default as they
+  were; turning it off forgets nothing already kept, since a transcript goes with its session
+  after 30 days anyway. The usage calendar's day narrows the split and the table, not the facts,
+  which are fixed periods already.

@@ -1,11 +1,14 @@
 // The dock's usage tab (canvas 3B): the tokens the models used, from the audit file's token_use,
 // with no chart of its own. Today, 7 and 30 days as facts; tokens in per day on the calendar the
 // game's activity uses (ActivityGrid); the split by provider or use on its KindBar, coloured by
-// place; and a table grouped by model, use, project or provider over the period. Cost is an
-// estimate from the agent library's price list; a local model has none.
+// place; and a table grouped by model, use, project or provider over the period. A day picked on
+// the calendar narrows the split and the table to it (picked again, or the period changed, back to
+// the period). Cost is an estimate from the agent library's price list; a local model has none.
 
 import type { JSX } from "preact";
+import { useState } from "../../vendor/hooks.module.js";
 import { usePref } from "../../lib/prefs.js";
+import { dayText } from "../../lib/format.js";
 import { Segmented } from "../../ui/toggles.js";
 import { Facts } from "../../ui/facts.js";
 import { EmptyState } from "../../ui/empty.js";
@@ -76,14 +79,23 @@ function UseTable({ groups }: { groups: TokenGroups }): JSX.Element {
   );
 }
 
-type GroupedProps = { days: number; group: UsageBy; onGroup: (by: UsageBy) => void; groups: TokenGroups | null };
+type GroupedProps = { days: number; day: string | null; onAll: () => void; group: UsageBy; onGroup: (by: UsageBy) => void; groups: TokenGroups | null };
 
-function UsageGrouped({ days, group, onGroup, groups }: GroupedProps): JSX.Element {
+// What the table counts: the period, or the day picked with a way back to the period.
+function GroupedOver({ days, day, onAll }: Pick<GroupedProps, "days" | "day" | "onAll">): JSX.Element {
+  if (!day) return <span class="hint grow">{tn(days, "today, by", "{n} days, by")}</span>;
+  return (
+    <span class="hint grow">{t("{day}, by", { day: dayText(day + "T00:00", { year: true }) })}{" "}
+      <button type="button" class="btn text small" onClick={onAll}>{tn(days, "all of today", "all {n} days")}</button></span>
+  );
+}
+
+function UsageGrouped({ days, day, onAll, group, onGroup, groups }: GroupedProps): JSX.Element {
   const unpriced = groups ? groups.total.calls - groups.total.priced : 0;
   return (
     <div class="use-side">
       <div class="use-row">
-        <span class="hint grow">{tn(days, "today, by", "{n} days, by")}</span>
+        <GroupedOver days={days} day={day} onAll={onAll} />
         <Segmented label={t("group by")} value={group} onChange={onGroup}
           options={GROUPS.map((by) => ({ value: by, label: GROUP_WORDS[by]() }))} />
       </div>
@@ -100,14 +112,16 @@ export function Usage({ filters, project, bar }: UsageProps): JSX.Element {
   const [period, setPeriod] = usePref("log.usage.days", "30", { scope: "global", valid: (value) => PERIODS.includes(value as string) });
   const [split, setSplit] = usePref<UsageBy>("log.usage.split", "provider", { scope: "global", valid: (value) => SPLITS.includes(value as UsageBy) });
   const [group, setGroup] = usePref<UsageBy>("log.usage.group", "model", { scope: "global", valid: (value) => GROUPS.includes(value as UsageBy) });
+  // The day picked on the calendar, for this look only; null is the period.
+  const [day, setDay] = useState<string | null>(null);
   const counted = filters.filters.project;
   const days = Number(period);
   const byDay = useUsage("day", CALENDAR_DAYS, counted);
-  const splitRows = useUsage(split, days, counted);
-  const grouped = useUsage(group, days, counted);
+  const splitRows = useUsage(split, days, counted, day);
+  const grouped = useUsage(group, days, counted, day);
   const controls = (
     <>
-      <Segmented label={t("period")} value={period} onChange={setPeriod}
+      <Segmented label={t("period")} value={period} onChange={(value) => { setDay(null); setPeriod(value); }}
         options={[{ value: "1", label: t("today") }, { value: "7", label: t("7 days") }, { value: "30", label: t("30 days") }]} />
       <ScopeChoice filters={filters} project={project} />
     </>
@@ -123,11 +137,11 @@ export function Usage({ filters, project, bar }: UsageProps): JSX.Element {
         <div class="use-main">
           {byDay && <UsageFacts byDay={byDay} />}
           <span class="hint">{t("tokens in per day")}</span>
-          {byDay && <ActivityGrid days={calendarDays(byDay.rows)} label={t("tokens in by day")}
+          {byDay && <ActivityGrid days={calendarDays(byDay.rows)} label={t("tokens in by day")} selected={day} onPick={setDay}
             counted={(total) => t("{n} tokens in", { n: many(total) })} />}
           <UsageSplit split={split} onSplit={setSplit} groups={splitRows} />
         </div>
-        <UsageGrouped days={days} group={group} onGroup={setGroup} groups={grouped} />
+        <UsageGrouped days={days} day={day} onAll={() => setDay(null)} group={group} onGroup={setGroup} groups={grouped} />
       </div>
     </>
   );

@@ -326,11 +326,19 @@ class AuditLog:
         with engine.connect() as connection:
             return [_wire(row) for row in connection.execute(query)]
 
-    def tokens(self, *, days: int = 30, project: str | None = None, by: str | None = None) -> dict:
+    def tokens(
+        self,
+        *,
+        days: int = 30,
+        project: str | None = None,
+        by: str | None = None,
+        day: str | None = None,
+    ) -> dict:
         """What the models used: today's totals and one row per day and model, newest first; or,
-        ``by`` one of :data:`GROUPS`, the period's totals and one row per group."""
+        ``by`` one of :data:`GROUPS`, the period's totals and one row per group (one ``day``'s
+        only, when given: ``YYYY-MM-DD``, local)."""
         if by is not None:
-            return self._grouped(days, project, by)
+            return self._grouped(days, project, by, day)
         engine = self._open()
         since = (datetime.now().astimezone().date() - timedelta(days=max(0, days - 1))).isoformat()
         query = (
@@ -357,12 +365,13 @@ class AuditLog:
                     total[name] += row[name]
         return {"today": {"day": today, **total}, "days": rows}
 
-    def _grouped(self, days: int, project: str | None, by: str) -> dict:
+    def _grouped(self, days: int, project: str | None, by: str, day: str | None = None) -> dict:
         engine = self._open()
         key = tokens.c[by]
+        within = tokens.c.day == day if day else tokens.c.day >= _since(days)
         query = (
             sa.select(key.label("key"), *(sa.func.sum(tokens.c[n]).label(n) for n in SUMS))
-            .where(tokens.c.day >= _since(days))
+            .where(within)
             .group_by(key)
             .order_by(key.desc() if by == "day" else sa.func.sum(tokens.c.tokens_in).desc())
         )
@@ -371,7 +380,10 @@ class AuditLog:
         with engine.connect() as connection:
             rows = [_sums(dict(row._mapping)) for row in connection.execute(query)]
         total = {name: sum(row[name] for row in rows) for name in SUMS}
-        return {"by": by, "days": days, "total": _sums(total), "rows": rows}
+        answer = {"by": by, "days": days, "total": _sums(total), "rows": rows}
+        if day:
+            answer["day"] = day
+        return answer
 
 
 class _Later:
