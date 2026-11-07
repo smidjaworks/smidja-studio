@@ -33,6 +33,8 @@ from pathlib import Path
 from sprite_workbench.web.errors import Conflict, Invalid
 from workbench_core.jsonstore import JsonFile
 
+from .. import projects
+from ..projectdir import DIRNAME
 from ..settings_registry import UPDATE_CHECKS
 from .settings_service import SettingsService
 
@@ -397,19 +399,36 @@ class Updates:
         return setup
 
     def back_up(self, to: str) -> Path:
-        """Each database in the home, copied whole (SQLite's own backup) before the new version
-        migrates them: ``backups/<from>-before-<to>/``."""
+        """Each database the new version migrates, copied whole (SQLite's own backup):
+        ``backups/<from>-before-<to>/`` holds the home's, and ``games/<id>/`` under it each
+        listed game's own ``catalog.sqlite3``."""
         folder = self.home / "backups" / f"{self.version}-before-{to}"
-        folder.mkdir(parents=True, exist_ok=True)
-        for db in sorted(self.home.glob("*.sqlite3")):
-            source = sqlite3.connect(db)
-            target = sqlite3.connect(folder / db.name)
-            try:
-                source.backup(target)
-            finally:
-                target.close()
-                source.close()
+        _copy_databases(self.home, folder)
+        for game in _listed_games(self.home):
+            _copy_databases(Path(game["path"]) / DIRNAME, folder / "games" / game["id"])
         return folder
+
+
+def _listed_games(home: Path) -> list[dict]:
+    try:
+        return projects.load(home / "projects.json")
+    except (OSError, ValueError):
+        return []
+
+
+def _copy_databases(source_folder: Path, folder: Path) -> None:
+    """Every ``*.sqlite3`` in ``source_folder`` into ``folder``; a game gone from disk is skipped."""
+    databases = sorted(source_folder.glob("*.sqlite3")) if source_folder.is_dir() else []
+    if databases:
+        folder.mkdir(parents=True, exist_ok=True)
+    for db in databases:
+        source = sqlite3.connect(db)
+        target = sqlite3.connect(folder / db.name)
+        try:
+            source.backup(target)
+        finally:
+            target.close()
+            source.close()
 
 
 def _release(release: dict) -> dict:

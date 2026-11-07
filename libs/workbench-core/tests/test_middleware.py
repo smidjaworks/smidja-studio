@@ -67,3 +67,20 @@ def test_a_state_change_from_the_served_page_is_allowed(base, host):
 @pytest.mark.parametrize("path", ["/ping", "//ping"])  # a leading double slash is collapsed to one
 def test_a_local_get_is_answered(base, host, path):
     assert _request(base, "GET", path, {"Host": host}) == 200
+
+
+def test_a_cross_site_get_is_refused(base, host):
+    # An <img src> on another site: no Origin, but the browser says cross-site.
+    status = _request(base, "GET", "/ping", {"Host": host, "Sec-Fetch-Site": "cross-site"})
+    assert status == 403
+
+
+@pytest.mark.parametrize("site", ["same-origin", "same-site", "none"])
+def test_a_get_the_browser_does_not_mark_cross_site_is_answered(base, host, site):
+    assert _request(base, "GET", "/ping", {"Host": host, "Sec-Fetch-Site": site}) == 200
+
+
+def test_a_link_elsewhere_may_still_open_the_page(base, host):
+    headers = {"Host": host, "Sec-Fetch-Site": "cross-site", "Sec-Fetch-Mode": "navigate"}
+    assert _request(base, "GET", "/", headers) != 403
+    assert _request(base, "GET", "/ping", headers) == 403

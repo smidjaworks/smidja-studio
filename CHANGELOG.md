@@ -84,6 +84,18 @@ What changes before 1.0.0 is tagged is folded into it when it is.
 
 ### Fixed
 
+- **A file the workbench serves is shown, never run.** Renders, library entries and lineage
+  files come with `nosniff` and a sandboxing policy, and a file that is no picture, clip or
+  track (an `.html` a pipeline wrote) is a download, so it cannot run script as the app.
+- **Another site cannot reach the server with a GET either.** A request the browser marks
+  `Sec-Fetch-Site: cross-site` is refused whatever its method (a link may still open the page
+  at `/`), so an `<img>` elsewhere cannot make the server look at a path (workbench-core).
+- **An update backs each game's catalog up too.** `backups/<from>-before-<to>/games/<id>/`
+  holds every listed game's `catalog.sqlite3` beside the home's databases.
+- **One request, one game.** A request's catalog and its studio come from the project open
+  when it began, so a switch in another tab cannot pair one game's catalog with another's files.
+- **`assets.json` is written through the game folder.** Its ledger now knows it like the sheets.
+- **Unity sprite names stay unique** when a counted name (`a_1`) is one a later frame holds.
 - **No more 500s from a file read while it is saved (Windows)**: a page polling a file the
   server was rewriting (the render recipe, while renders ran) could be refused for a moment,
   and the save, refused while the file was open, could fail after its retries. Reads now open

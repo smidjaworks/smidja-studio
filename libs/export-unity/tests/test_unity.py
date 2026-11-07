@@ -53,6 +53,15 @@ def test_frames_that_share_a_name_get_names_of_their_own():
     assert names == ["walk_1", "walk_2", "walk_3", "walk_3_1", "walk_2~h"]
 
 
+def test_a_counted_name_never_takes_a_name_a_later_frame_holds():
+    atlas = _atlas()
+    for frame, name in zip(atlas["frames"], ["a", "a", "a_1"]):
+        frame["name"] = name
+    atlas["frames"] = atlas["frames"][:3]
+    names = re.findall(r"^      name: (.+)$", texture_meta(atlas), re.M)
+    assert names == ["a", "a_2", "a_1"]
+
+
 def test_the_adapter_writes_beside_the_sheet_and_knows_a_project(tmp_path):
     assert ADAPTER.sheet.file_of("fox.png") == "fox.png.meta"
     assert ADAPTER.sheet.render(_atlas(), animation="x", fps=3) == texture_meta(_atlas())

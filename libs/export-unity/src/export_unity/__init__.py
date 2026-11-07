@@ -73,12 +73,17 @@ def _short(value: float) -> str:
 
 def _unique(names: list[str]) -> list[str]:
     """Unity keys sprites by name, so two frames may not share one."""
-    seen: dict[str, int] = {}
+    taken = set(names)
+    used: set[str] = set()
     out = []
     for name in names:
-        count = seen.get(name, 0)
-        seen[name] = count + 1
-        out.append(name if count == 0 else f"{name}_{count}")
+        unique, count = name, 0
+        # A name already given, or one a later frame holds as its own: count on until free.
+        while unique in used or (count and unique in taken):
+            count += 1
+            unique = f"{name}_{count}"
+        used.add(unique)
+        out.append(unique)
     return out
 
 

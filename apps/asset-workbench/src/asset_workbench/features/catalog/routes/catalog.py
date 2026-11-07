@@ -59,6 +59,7 @@ from ....web.deps import (
     get_save_flow,
     get_studio,
     get_thumb_cache,
+    request_studio,
 )
 from ....web.imaging import thumb_response
 from ....web.wire import IdBody, IdsBody, attachment
@@ -113,7 +114,7 @@ def catalog(
     gallery: GalleryService = Depends(get_gallery),
 ) -> dict:
     snapshot = service.snapshot(link_check(registry, gallery))
-    _name_boards(snapshot["characters"], request.app.state.registry.active())
+    _name_boards(snapshot["characters"], request_studio(request))
     # A slot linked to a sheet and no animation file of its own plays the animation it names there.
     for slot in snapshot["animations"]:
         if slot.get("sheet_ref") and slot.get("sheet_ok") is not False and not slot.get("anim_ref"):

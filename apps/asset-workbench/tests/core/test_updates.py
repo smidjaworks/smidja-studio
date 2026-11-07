@@ -234,6 +234,28 @@ def test_installing_backs_the_home_databases_up_first(workbench, feed, installed
         assert db.execute("select n from kept").fetchall() == [(7,)]
 
 
+def test_a_backup_holds_each_listed_game_s_own_catalog(tmp_path):
+    from asset_workbench import projects
+    from asset_workbench.services.settings_service import SettingsService
+
+    game = tmp_path / "game"
+    (game / ".asset-workbench").mkdir(parents=True)
+    with sqlite3.connect(game / ".asset-workbench" / "catalog.sqlite3") as db:
+        db.execute("create table kept (n)")
+        db.execute("insert into kept values (3)")
+    home = tmp_path / "home"
+    home.mkdir()
+    entry = projects.make_entry(game)
+    gone = projects.make_entry(tmp_path / "gone")
+    projects.save([entry, gone], home / "projects.json")
+
+    folder = updates.Updates(home, SettingsService(home / "settings.json")).back_up("9.0.0")
+
+    with sqlite3.connect(folder / "games" / entry["id"] / "catalog.sqlite3") as db:
+        assert db.execute("select n from kept").fetchall() == [(3,)]
+    assert not (folder / "games" / gone["id"]).exists()
+
+
 def test_a_setup_named_and_never_started_is_forgotten_at_the_next_start(tmp_path):
     from asset_workbench.services.settings_service import SettingsService
 
