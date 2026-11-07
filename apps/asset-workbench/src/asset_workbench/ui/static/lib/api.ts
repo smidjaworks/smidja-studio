@@ -438,6 +438,8 @@ export const settings = {
   update: (patch: BodyOf<"changeSettings">): Promise<Answer<"changeSettings">> => postJson("/settings", patch),
   test: (body: BodyOf<"testWriter">): Promise<Answer<"testWriter">> => postJson("/settings/test", body),
   clearKey: (provider: string): Promise<Answer<"clearProviderKey">> => postJson("/settings/clear-key", { provider }),
+  // The board chat's web search key (Tavily), one for every provider.
+  clearSearchKey: (): Promise<Answer<"clearProviderKey">> => postJson("/settings/clear-key", { key: "search_api_key" }),
 };
 
 // Which features the page shows (settings › features); state/flags.tsx reads them once.
@@ -541,7 +543,8 @@ export const board = {
 // The agent tools as a model is offered them (docs/spec/agent-tools.md); a chat's rows are
 // worded from them (lib/agent_tools.ts).
 export const agent = {
-  tools: (): Promise<Answer<"listAgentTools">> => getJson("/agent/tools"),
+  // The chat's list: also the tools only a chat's turn is given (web_search).
+  tools: (): Promise<Answer<"listAgentTools">> => getJson("/agent/tools?for=chat"),
   // What agents did (docs/adr/0001): each board chat and each MCP agent's calls, a session each.
   sessions: (params: Record<string, QueryValue> = {}): Promise<Answer<"listAgentSessions">> => getJson("/agent/sessions.json" + query(params)),
   session: (id: string): Promise<Answer<"getAgentSession">> => getJson(`/agent/sessions/${encodeURIComponent(id)}.json`),

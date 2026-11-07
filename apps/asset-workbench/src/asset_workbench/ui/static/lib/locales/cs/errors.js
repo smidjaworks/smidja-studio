@@ -145,6 +145,7 @@ export default {
   "board.chat.provider_unknown": "poskytovatel musí být jeden z: {allowed}",
   "board.chat.needs": "změna {call} potřebuje {needs}, a ty nejsou ponechány",
   "board.chat.no_proposal": "nic nečeká na použití",
+  "board.chat.no_search_key": "pro hledání na webu chybí klíč Tavily; ulož ho v nastavení › LLM",
   "browse.no_folder": "taková složka není: {path}",
   "browse.pick_unknown": "pick musí být „folder“, „workflow“, „video“ nebo „program“",
 
@@ -480,6 +481,7 @@ export default {
   "pack.not_a_colour": "není barva: „{value}“",
   "pack.not_whole": "{field} musí být celé číslo",
   "pack.nothing_to_preview": "nejsou žádné snímky k náhledu",
+  "web.search_failed": "hledání na webu selhalo: {why}",
   "palette.clear_picture": "obrázek je celý průhledný; není z čeho vzít barvy",
   "palette.no_slot": "tato pipeline nemá zdrojový obrázek s názvem „palette“, kam dát barvy",
   "palette.not_a_colour": "„{colour}“ není barva jako #b3262e",

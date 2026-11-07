@@ -82,6 +82,9 @@ Settings:
       description: For each provider id, whether the keyring holds a key for it.
       additionalProperties:
         type: boolean
+    search_key_set:
+      type: boolean
+      description: Whether the keyring holds a web search key (Tavily) for the board chat.
     described:
       type: array
       description: >
@@ -108,6 +111,7 @@ Settings:
     - viewer_sections
     - providers
     - keys_set
+    - search_key_set
     - described
 
 SettingDescribed:
@@ -116,7 +120,7 @@ SettingDescribed:
   properties:
     key:
       type: string
-      description: The setting, as `Settings` names it (or `llm_api_key`, kept in the keyring).
+      description: The setting, as `Settings` names it (or `llm_api_key`, `search_api_key`, kept in the keyring).
     section:
       type: string
       enum: [comfyui, llm, gallery, library, log, updates]
@@ -211,7 +215,8 @@ SettingsBody:
   description: >
     The settings to change. A field left out is left alone. `llm_api_key` is stored
     in the OS keyring under the provider the save lands on, never in the settings
-    file; a blank or absent key leaves the stored one as it is.
+    file; a blank or absent key leaves the stored one as it is. `search_api_key`, the board
+    chat's web search key (Tavily), is kept in the keyring the same way, one for every provider.
   additionalProperties: false
   properties:
     comfy_host:
@@ -223,6 +228,9 @@ SettingsBody:
     llm_model:
       type: [string, 'null']
     llm_api_key:
+      type: [string, 'null']
+      writeOnly: true
+    search_api_key:
       type: [string, 'null']
       writeOnly: true
     target_model:
@@ -293,8 +301,12 @@ ClearKeyBody:
   type: object
   additionalProperties: false
   properties:
+    key:
+      type: string
+      enum: [llm_api_key, search_api_key]
+      default: llm_api_key
+      description: Which secret to forget, the LLM key (for `provider`) or the web search key.
     provider:
       type: string
-      description: The provider whose stored key to forget.
-  required:
-    - provider
+      default: ''
+      description: The provider whose stored LLM key to forget.

@@ -6,16 +6,29 @@ chat call: every described tool has its handler here, or the server does not sta
 
 A tool acts on the caller's boards (``workbench.py``, its part ``board``): the live ones, whose
 changes go out as one batch per call (one undo on the page), or a scratch copy a chat turn
-proposes to. A caller with no boards is not offered these.
+proposes to. A caller with no boards is not offered these. ``web_search`` (``web.py``) needs the
+part ``web`` instead, which only a chat's turn the person asked to search is given.
 """
 
 from __future__ import annotations
 
 from ....agent_tools import Tools
-from . import media, tools
+from . import media, tools, web
+from .web import WEB, Searcher
 from .workbench import PART, Kept, Live, Proposed, Scratch, boards_of, caller_on
 
-__all__ = ["PART", "TOOLS", "Kept", "Live", "Proposed", "Scratch", "boards_of", "caller_on"]
+__all__ = [
+    "PART",
+    "TOOLS",
+    "WEB",
+    "Kept",
+    "Live",
+    "Proposed",
+    "Scratch",
+    "Searcher",
+    "boards_of",
+    "caller_on",
+]
 
 TOOLS = Tools()
 for _handler in (
@@ -35,4 +48,5 @@ for _handler in (
     media.read_palette,
 ):
     TOOLS.register(_handler.__name__, _handler, needs=(PART,))
+TOOLS.register(web.web_search.__name__, web.web_search, needs=(WEB,))
 TOOLS.check()

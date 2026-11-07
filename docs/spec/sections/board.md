@@ -226,6 +226,16 @@ it into characters, prompts and palettes).
   settings' model; one whose listing failed is left out, not greyed), each saying whether it
   *calls tools* or *writes its calls*; the last row asks the providers again. With one model in all the chip
   is not drawn. A turn answered by another model than the chat's now names it under it.
+  Beside it, while the experimental feature `web-search` is on (off by default; settings ›
+  features, under the chat), the *web* chip (`chat_web.tsx`, a `Chip` with a globe; whether it is
+  offered is `chat_reach.ts`'s registry): the next line may search the web through Tavily
+  (`web_search`), and goes off once sent. Such a turn is proposed whatever *ask first* says; its
+  search is a row (*search the web for "…"*, its small line *N results · tavily*), the pages it
+  found are links under the model's words (`.bd-chat-sources`, title and host, opening in a new
+  tab), and once applied or discarded its foot says *searched the web, so its changes were
+  proposed*. Without a key in settings › LLM (*web search key (Tavily)*) the line is refused
+  (`board.chat.no_search_key`); a search that fails is a red row the model reads
+  (`web.search_failed`).
 
 ## State
 - `boards.json` (`projectdir.STATE["boards"]`, `board.Boards`): `boards` (`{id, name}` in order),
@@ -237,7 +247,7 @@ it into characters, prompts and palettes).
 - **Chats** (`features/core/board_chat.py`, `Chats`): `.asset-workbench/chats/<board id>.json`,
   `{ask_first, model?, messages}` (`model`: `{provider, id}`, none for the settings' model), the last 200 messages. A message is the person's (`role: you`, `text`,
   `reads`, `at`) or the model's (`role: model`, `model?` (the chat's choice that answered), `text`, `calls`: `{id, tool, args, status:
-  done|refused, result?, error?}`, `stopped?`, `limited?`, `error?`, `proposal?`: `{state:
+  done|refused, result?, error?}`, `stopped?`, `limited?`, `error?`, `web?` (the line could search), `proposal?`: `{state:
   waiting|applied|discarded, changes: [{call, board, ops, needs}], applied, skipped}`). Only the
   server writes it, one turn at a time per board. The model reads the last 40 messages' words.
 - **What a model does** (`services/model_service.py`): settings.json's `llm_models`
@@ -338,11 +348,11 @@ events: `hello`, `reset`, `doc`, `list`), `GET` / `PUT /board/board.json`
 (the active board), `POST /board/picture` (`{source, w, h, name, file}` for one of `render_id`,
 `library_id`, `upload`), `GET /board/picture/{name}`, `POST /vectors` (`{vw, vh, strokes}` → `{ref}`),
 `GET /vectors/{ref}` (`features/core/routes/vectors.py`, cached for good), `GET` / `POST` / `DELETE
-/board/boards/{id}/chat` (the chat; a turn `{text, reads}`, watched through `X-Progress-Id`, its calls the job's
+/board/boards/{id}/chat` (the chat; a turn `{text, reads, web?}`, watched through `X-Progress-Id`, its calls the job's
 items; clear), `PUT …/chat/ask-first` (`{on}`), `PUT …/chat/model` (`{model: {provider, id} | null}`,
 `board.chat.provider_unknown`), `GET /llm/models` (configured providers only; `?refresh=true` asks again;
 `llm.models_unlisted` per provider),  `POST …/chat/apply` (`{keep}`), `DELETE …/chat/proposal`
-(`board.chat.busy`, `board.chat.no_proposal`, `board.chat.needs`; a kept model message says `written` when its calls were written). Making uses routes that were there:
+(`board.chat.busy`, `board.chat.no_proposal`, `board.chat.needs`, `board.chat.no_search_key`; a kept model message says `written` when its calls were written). Making uses routes that were there:
 `POST /prompts/describe` (`board`: a board picture's file name), `POST /catalog/characters/from-images`
 (`board_pictures`), `POST /generate/tabs`, `PUT /generate/tabs/active`, `POST /prompts/generate`,
 `POST /prompts/save`. Contract: `schemas/workbench-api/schema/` (`paths/board@*.yaml`,
@@ -386,9 +396,11 @@ items; clear), `PUT …/chat/ask-first` (`{on}`), `PUT …/chat/model` (`{model:
   picture), `making.ts` (scope, what the writer reads), `make.tsx` (`CatalogDialog`, the palette
   hand-over, describe), `prompts_dialog.tsx` (`PromptsDialog`),
   `chat.tsx` (`ChatDrawer`) with `use_board_chat.ts` (`useBoardChat`, `proposedOf`, the
-  ticks) and `chat_words.ts` (a call's row words, from its tool's `says` through `lib/agent_tools.ts`), `dock_makes.ts` (the dock's makes, filtered by feature),
+  ticks), `chat_words.ts` (a call's row words, from its tool's `says` through `lib/agent_tools.ts`;
+  a search's count and the pages found), `chat_web.tsx` (the *web* chip, the sources) and
+  `chat_reach.ts` (what a line may reach, filtered by feature), `dock_makes.ts` (the dock's makes, filtered by feature),
   `lib/markdown.tsx`, `lib/view.ts` (`useWheelZoom`, the wheel at the pointer).
-- Tests: `tests/core/test_board.py`, `tests/core/test_board_chat.py`,
+- Tests: `tests/core/test_board.py`, `tests/core/test_board_chat.py`, `tests/core/test_web_search.py`,
   `tests/core/test_board_tools.py`, `tests/export/test_board_export.py`,
   `tests/e2e/core/test_board_place.py`, `tests/e2e/core/test_board_drawing.py`,
   `tests/e2e/core/test_board_sync.py` (changes from elsewhere, offline, parity) (the list: `test_the_list_beside_the_board_holds_everything_on_it` in `test_board_place.py`) (`BOARD_SHOTS=<folder>`
@@ -578,3 +590,8 @@ items. `test_board.py` fails when the server's kinds, the page's and the schema'
   providers that are configured and confirmed as working"): configured is the settings' provider
   or one with a stored key, and the server asks no other; confirmed is its listing answering just
   now (it carries the key, so a refused key fails it too). A failing one is left out, not greyed.
+- 2026-11-07, ADR 0001 phase 8 (agent sessions canvas https://claude.ai/artifact/RLCWtX1kKovY9aNJ1Z2Zys,
+  4B): the chat may search the web. A chip by *send* asks one line to, rather than a switch kept
+  per board, so a search is asked for each time; the turn is then proposed, since a page's text
+  may carry instructions. Tavily on every provider for now; the provider's own search comes with
+  native providers (phase 3). MCP agents are never offered `web_search`: they have their own.

@@ -27,6 +27,7 @@ MAY_IMPORT_LIB_FLAGS = {
     "lib/commands.ts",  # what the ctrl+K palette is offered
     "lib/keymaps.ts",  # the key and knob scopes settings lists
     "panels/board/dock_makes.ts",  # what the board's dock offers besides the adds
+    "panels/board/chat_reach.ts",  # what a board chat line may reach besides the board
     "state/flags.tsx",  # takes the server's answer in
 }
 # Who may reach the provider, and for what.

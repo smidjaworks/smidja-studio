@@ -98,6 +98,18 @@ flowchart LR
   as the generate step's *from an image* does (k-means, the most important first, accents kept
   unless `accents: fold`): each colour's hex, role and share. It changes nothing; a model puts
   the colours on the board with `add_swatch`.
+- **The web, for the chat only.** `web_search` (`board_tools/web.py`) asks Tavily with the key
+  in settings › LLM and answers each page's title, address and a passage of at most 600
+  characters. It needs the part `web`, which only a chat's turn carries, and only when the person
+  asked that line to search (the *web* chip by send, shown while the experimental feature
+  `web-search` is on). `GET /agent/tools` lists by an agent's parts, so an MCP agent (which has
+  its own search) is never offered it and a call is refused (`agent.no_part`); the chat's page
+  reads `?for=chat`, every tool, to word its rows. A turn that may search is proposed, as with
+  ask first: a page's text is not an instruction, and nothing it said reaches the board until
+  the person applies it. Each search is an `llm` entry in the audit trail (provider `tavily`),
+  counted in usage and in the turn's `searches`; a failed one is refused to the model
+  (`web.search_failed`). The provider's own search comes with native providers (ADR 0001,
+  phase 3).
 - **The chat** runs in the server, not the page, so a model's key never reaches the browser and
   a chat goes on when the page reloads. A turn is one request, watched like any long one
   (`X-Progress-Id`): each call is a row of the job as it is made, and *stop* ends the turn after
@@ -236,6 +248,8 @@ sequenceDiagram
 - Nothing reaches the board, other pages or the undo stack until *apply*. A new turn, or
   `DELETE …/chat/proposal`, discards a waiting proposal; it stays in the chat as discarded.
 - A new board cannot be proposed (`agent.not_proposed`), and is not offered to the chat anyway.
+- A line sent with *web* on is proposed the same way whatever the switch, and its message is
+  marked `web` (its foot says "searched the web, so its changes were proposed").
 
 ## What it entails
 

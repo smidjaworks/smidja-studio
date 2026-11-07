@@ -542,6 +542,11 @@ export function IconPlug(props: IconProps): JSX.Element {
   return <Icon {...props}><path d="M12 22v-5" /><path d="M9 8V2" /><path d="M15 8V2" /><path d="M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z" /></Icon>;
 }
 
+// Lucide "globe": the web (the board chat's web search).
+export function IconGlobe(props: IconProps): JSX.Element {
+  return <Icon {...props}><circle cx="12" cy="12" r="10" /><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" /><path d="M2 12h20" /></Icon>;
+}
+
 export function IconNote(props: IconProps): JSX.Element {
   return <Icon {...props}><path d="M16 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8Z" /><path d="M15 3v4a2 2 0 0 0 2 2h4" /></Icon>;
 }

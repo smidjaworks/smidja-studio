@@ -59,6 +59,8 @@ CODES: dict[str, tuple[str, ...]] = {
     "board.chat.busy": (),
     "board.chat.no_proposal": (),
     "board.chat.needs": ("call", "needs"),
+    "board.chat.no_search_key": (),
+    "web.search_failed": ("why",),
     "board.chat.provider_unknown": ("allowed",),
     "board.export.format": ("allowed",),
     "board.import.not_zip": (),

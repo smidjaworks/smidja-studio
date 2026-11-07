@@ -17,6 +17,10 @@ with a proposal, each change with its operations and the earlier changes it need
 sends each change the person kept as its own batch, so its own undo; nothing reaches the board
 before.
 
+A line the person asked to search the web (``Talk.searcher``) is offered ``web_search`` too, and
+its turn is always proposed, as with ask first: what a page said reaches the board only when the
+person keeps it. Its message is marked ``web``.
+
 A chat is kept per board in ``.asset-workbench/chats/<id>.json``, its last :data:`KEPT` messages;
 only the server writes it, one turn at a time per board.
 
@@ -30,7 +34,7 @@ from __future__ import annotations
 import threading
 from collections.abc import Callable
 from contextlib import AbstractContextManager, nullcontext
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from pydantic_ai.models import Model
 
@@ -58,7 +62,7 @@ from ...audit.sessions import new_id
 from ...model_prompts import Render, json_reply
 from ...projectdir import state_dir
 from ...services.progress import Job
-from .board_tools import TOOLS, Live, Scratch, caller_on
+from .board_tools import TOOLS, WEB, Live, Scratch, Searcher, caller_on
 from .board_tools.text import board_text, title
 
 __all__ = ["KEPT", "MAX_CALLS", "MAX_READS", "MAX_TEXT", "BoardChat", "Chats", "Talk", "chat_of"]
@@ -276,11 +280,13 @@ def proposal(turn: Turn, watch: Watch) -> list[dict]:
 
 @dataclass
 class Talk:
-    """One turn's makings: who asks, about which board, with what."""
+    """One turn's makings: who asks, about which board, with what; ``searcher`` when the person
+    asked this line to search the web."""
 
     board: str
     text: str
     reads: list[str]
+    searcher: Searcher | None = None
 
 
 # The record of a chat's turn (docs/adr/0001), given the chat's session and the person's line;
@@ -352,11 +358,11 @@ class BoardChat:
         messages = build_messages(
             board, chat["messages"], talk.text, selected(doc, talk.reads), prompts=prompts
         )
-        scratch = Scratch(live) if chat["ask_first"] else None
+        scratch = Scratch(live) if chat["ask_first"] or talk.searcher else None
         watch = Watch(job, scratch)
         table = Table(
             self.tools,
-            caller_on(scratch or live),
+            _caller(scratch or live, talk.searcher),
             words(prompts),
             watch,
             skip=NOT_OFFERED,
@@ -375,6 +381,8 @@ class BoardChat:
             self.chats.write(chat)
             raise
         answered = _said(turn, asked, speaker)
+        if talk.searcher:
+            answered["web"] = True
         if watch.changes:
             answered["proposal"] = {"state": "waiting", "changes": proposal(turn, watch)}
         chat["messages"].append(answered)
@@ -431,6 +439,14 @@ class BoardChat:
         chat["messages"] = []
         chat["session"] = None
         return self.chats.write(chat)
+
+
+def _caller(boards: Live | Scratch, searcher: Searcher | None):
+    """The turn's caller: its boards, and the web when the person asked for it."""
+    caller = caller_on(boards)
+    if searcher is None:
+        return caller
+    return replace(caller, parts={**caller.parts, WEB: searcher})
 
 
 def _said(

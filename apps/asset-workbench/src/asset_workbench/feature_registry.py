@@ -2,9 +2,10 @@
 
 A feature is one thing the page shows: each place of the rail (``lib/nav.json``), one
 ``Feature`` each, with the same id and label (``tests/ui/test_nav.py`` holds them together), and a
-part of a place (kind ``part``, under its place): the board's chat. Only the catalog, the levels,
-the story and the board's chat can be turned off; every other place is locked on, since the flow
-runs through it. The levels, the story and the board's chat are experimental. A switch is kept in
+part of a place (kind ``part``, under its place): the board's chat, and its web search. Only the
+catalog, the levels, the story, the board's chat and its web search can be turned off; every
+other place is locked on, since the flow runs through it. The levels, the story, the board's chat
+and its web search are experimental; web search is off until it is turned on. A switch is kept in
 ``settings.json`` under ``features`` only while it differs from the default
 (``services/feature_service.py``).
 
@@ -50,6 +51,17 @@ FEATURES = Registry(
             hint="its model adds, relates and groups things on the board with you",
             parent="board",
             experimental=True,
+        ),
+        Feature(
+            "web-search",
+            "part",
+            "web search in the board's chat",
+            FIRST,
+            hint="the chat's model may look things up with Tavily, when you ask a line to",
+            parent="board",
+            requires=("board-chat",),
+            experimental=True,
+            default=False,
         ),
     ]
 )

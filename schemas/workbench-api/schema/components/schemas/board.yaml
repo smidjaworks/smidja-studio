@@ -317,6 +317,13 @@ BoardChatTurnBody:
       description: >-
         The things the person chose on the board when they said it, by id; the model reads them as
         "this" and "these".
+    web:
+      type: boolean
+      default: false
+      description: >-
+        Search the web on this line: the model is offered `web_search` (Tavily, with the key in
+        settings), and the turn proposes its changes as ask first does. Refused with
+        `board.chat.no_search_key` while no key is stored.
   required: [text]
 
 BoardChatAskFirstBody:
@@ -391,6 +398,9 @@ BoardChatMessage:
       description: >-
         The model could not be offered tools (it refused them, or is known not to call them), so it
         wrote its calls as JSON and they were made for it.
+    web:
+      type: boolean
+      description: The person asked this line to search the web, so its changes were proposed.
     model:
       $ref: '#/BoardChatModel'
       description: The chat's chosen model that answered; absent when it was the settings' model.

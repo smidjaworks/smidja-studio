@@ -10,7 +10,9 @@ from conftest import get_json, post_json
 from asset_workbench import settings
 from asset_workbench.feature_registry import FEATURES
 
-SWITCHABLE = {"catalog", "levels", "story", "board-chat"}
+SWITCHABLE = {"catalog", "levels", "story", "board-chat", "web-search"}
+# What starts off: the board chat's web search sends queries to Tavily, so it waits to be asked.
+STARTS_OFF = {"web-search"}
 
 
 def rows(answer: dict) -> dict[str, dict]:
@@ -21,21 +23,22 @@ def kept() -> dict:
     return json.loads(settings.default_path().read_text(encoding="utf-8")).get("features")
 
 
-def test_every_feature_starts_on_and_only_four_can_be_turned(bare_workbench):
+def test_every_feature_but_web_search_starts_on_and_only_five_can_be_turned(bare_workbench):
     answer = get_json(bare_workbench.base, "/features.json")
     assert answer["version"]
     found = rows(answer)
     assert list(found) == FEATURES.ids()
-    assert all(
-        row["on"] and row["enabled"] and row["added_in"] == "1.0.0" for row in found.values()
-    )
+    assert all(row["added_in"] == "1.0.0" for row in found.values())
+    assert {id for id, row in found.items() if not (row["on"] and row["enabled"])} == STARTS_OFF
     assert {id for id, row in found.items() if not row["locked"]} == SWITCHABLE
     assert {id for id, row in found.items() if row["experimental"]} == {
         "levels",
         "story",
         "board-chat",
+        "web-search",
     }
     assert found["board-chat"]["kind"] == "part" and found["board-chat"]["parent"] == "board"
+    assert found["web-search"]["kind"] == "part" and found["web-search"]["parent"] == "board"
 
 
 def test_turning_one_off_keeps_only_what_differs(bare_workbench):
@@ -75,7 +78,7 @@ def test_junk_in_the_file_is_ignored_and_an_unknown_id_kept(bare_workbench):
     path.write_text(json.dumps(stored), encoding="utf-8")
 
     found = rows(get_json(bare_workbench.base, "/features.json"))
-    assert all(row["enabled"] for row in found.values())
+    assert all(row["enabled"] for id, row in found.items() if id not in STARTS_OFF)
 
     post_json(bare_workbench.base, "/features", {"changes": {"levels": False}})
     assert kept() == {"from_a_newer_version": False, "levels": False}

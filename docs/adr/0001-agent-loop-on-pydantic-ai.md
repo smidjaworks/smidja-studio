@@ -307,7 +307,7 @@ prompt files, workbench-prompts, workbench-audit (the lib; the app's audit store
   says.
 - **On the page.** Each search is a row with its query, and its sources are listed under the
   turn (`says` in `tools.yaml`; the provider's built-in search makes its rows from PydanticAI's
-  built-in tool events, since it bypasses our wrapper). The feature flag `web_search` is
+  built-in tool events, since it bypasses our wrapper). The feature flag `web-search` is
   experimental and off by default; settings › llm holds the Tavily key.
 - **Counted.** The provider's search uses and Tavily calls are counted in the usage (below).
 
@@ -415,10 +415,11 @@ Each phase is its own worktree and branch, fast-forwarded to main.
 | 8     | Web search: the `web` part, the provider's built-in search, the `web_search` tool over Tavily, the feature flag, searched turns proposed, rows and sources                                 | 3, 6              |
 | 9     | Recipes planning (recording caller) on the bridge, as recipes P1                                                                                                                           | 2, recipes canvas |
 
-Progress (2026-11-07): phases 0, 1, 2, 4, 5, 6 and 7 are on main (6: the canvas, 1B 2B 3B 4B picked;
-7: the log dock's tabs trail · sessions · usage). Phase 3 is put off, Anthropic and
-Gemini not being needed for now (the user); phase 8 then starts with the `web_search` tool over
-Tavily on every provider, and the provider's own search comes with phase 3.
+Progress (2026-11-07): phases 0, 1, 2, 4, 5, 6, 7 and 8 are on main (6: the canvas, 1B 2B 3B 4B
+picked; 7: the log dock's tabs trail · sessions · usage; 8: `web_search` over Tavily on every
+provider, the *web* chip by send, `web-search` off by default, rows, sources and the proposed
+turn). Phase 3 is put off, Anthropic and Gemini not being needed for now (the user), and the
+provider's own search comes with it. Phase 9 waits on the recipes canvas.
 
 The spike checks, each a yes or no written into this ADR:
 

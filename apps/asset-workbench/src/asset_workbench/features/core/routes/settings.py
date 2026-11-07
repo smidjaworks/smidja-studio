@@ -9,6 +9,8 @@ and is never returned. The page is told only which providers hold a key
 
 from __future__ import annotations
 
+from typing import Literal
+
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, ConfigDict, create_model
 
@@ -52,7 +54,9 @@ class TestBody(BaseModel):
 class ClearKeyBody(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    provider: str
+    # Which secret: the LLM key for ``provider``, or the web search key (no provider).
+    key: Literal["llm_api_key", "search_api_key"] = "llm_api_key"
+    provider: str = ""
 
 
 def _payload(settings: SettingsService, shown: dict | None = None) -> dict:
@@ -80,7 +84,11 @@ def change(body: SettingsBody, settings: SettingsService = Depends(get_settings)
 
 @router.post("/settings/clear-key")
 def clear_key(body: ClearKeyBody, settings: SettingsService = Depends(get_settings)) -> dict:
-    """Forget one provider's stored key; a blank field can only keep or replace."""
+    """Forget one provider's stored key, or the web search key; a blank field can only keep or
+    replace."""
+    if body.key == "search_api_key":
+        settings.forget(body.key)
+        return _payload(settings)
     if not providers.is_known(body.provider):
         raise Invalid(
             "settings.key_provider_unknown",

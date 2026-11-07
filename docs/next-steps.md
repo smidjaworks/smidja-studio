@@ -119,12 +119,14 @@ export played once through as one; exporting its parts to the game folder, chain
 
 ## 3 · Owed checks
 
-- Agents on PydanticAI (docs/adr/0001): phases 0-2 and 4-7 are on main (every call to a
+- Agents on PydanticAI (docs/adr/0001): phases 0-2 and 4-8 are on main (every call to a
   model runs on PydanticAI with its `use`, OpenAI-compatible providers only; the log dock's tabs
-  trail · sessions · usage show the agent sessions and token use from `audit.sqlite3`).
-  Phase 3 (Anthropic and Gemini on their own APIs) is put off: not needed for now (user,
-  2026-11-06). Left: a setting to keep transcripts or not (phase 7 left it out), 8 web search
-  (Tavily, a web chip by send, canvas RLCWtX1kKovY9aNJ1Z2Zys 4B), 9 recipes planning. A day picked
+  trail · sessions · usage show the agent sessions and token use from `audit.sqlite3`; the
+  board chat's *web* chip searches through Tavily, behind `web-search`, off by default).
+  Phase 3 (Anthropic and Gemini on their own APIs, and with it the provider's own search) is put
+  off: not needed for now (user, 2026-11-06). Left: a setting to keep transcripts or not (phase 7
+  left it out), 9 recipes planning, a real Tavily search (only a fake ran), and `web_fetch` for a
+  page a search found (ADR 0001). A day picked
   on usage's calendar does not narrow the table yet (`/audit/usage.json` counts back from today). Live runs owed: Ollama and LM Studio (DeepSeek was run),
   and pictures to a model that sees them (`Table.pictures` is off in the chat until a model says
   it sees).

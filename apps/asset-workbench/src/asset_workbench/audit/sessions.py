@@ -170,7 +170,7 @@ def _turn_row(session_id: str, at: str, record: TurnRecord, line: str, request_i
         "tokens_in": usage.tokens_in,
         "tokens_out": usage.tokens_out,
         "cache_in": usage.cache_in,
-        "searches": usage.searches,
+        "searches": usage.searches + _searched(record.calls),
         "cost": usage.cost,
         "ended": record.ended,
         "line": line,
@@ -179,6 +179,11 @@ def _turn_row(session_id: str, at: str, record: TurnRecord, line: str, request_i
         "request_id": request_id,
         "transcript": transcript(record.messages),
     }
+
+
+def _searched(calls: list[dict]) -> int:
+    """The web searches a turn's tools made (``web_search``), besides any its model made itself."""
+    return sum(1 for call in calls if call.get("tool") == "web_search" and call["status"] == "done")
 
 
 def _add_turn(

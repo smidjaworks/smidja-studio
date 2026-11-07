@@ -71,6 +71,7 @@ one, and **instead of** names the hand-rolled version a reviewer sends back.
 | list what is known of one thing (parameters, facts)               | `Facts` (`items` as `[[label, value, opts]]`)                                                                                                                                                             | `ui/facts.tsx`                                                            |
 | show a saved prompt in a list                                     | `PromptRow`                                                                                                                                                                                               | `shared/prompt_row.tsx`                                                   |
 | let a model change a board with the person (its tools)            | `ChatDrawer` (a `Drawer` with call rows; never a dialog of its own)                                                                                                                                       | `panels/board/chat.tsx`                                                   |
+| let a board chat line search the web, and list what it found      | `WebChip`, `WebSources` (a `Chip` by send; links under the turn)                                                                                                                                          | `panels/board/chat_web.tsx`                                               |
 
 ## 2. General controls (`ui/`)
 
@@ -132,7 +133,7 @@ Copy, Activity, Alert, Ring, Spinner, Info, Warn, Image, Text, Film, Audio, Sear
 ChevronLeft, ChevronRight, Minus, Expand, External, Download, More, Grip, Refresh, Dice, Star, Pin, Bookmark, Checklist,
 Disk, Board, Level, Story, Flag, Sliders, Sparkles, Layers, Terminal, Library, and for the edit stage Hand, Brush, Eraser, Highlighter (the board's pen too),
 Palette, Wand, Lasso, Pipette, Undo, Redo, Contrast, Grid, Anchor, Rotate (the transform tool), and its marks Crosshair, Rect,
-RectDashed, Diamond, and for the players Repeat, Volume, Mute, Fullscreen, First, Last, and for the layers strip Eye, EyeOff, Lock, Unlock, and for the board's dock Note, Page, ZoomIn, ZoomOut, and for settings › keys Keyboard, and for a board page's marks Bold, Italic, Heading, List, Todo, Quote, Link, Help, Columns, and for add to the catalog User, Box, and for change view Compass, and for an experimental feature Flask, and for the board's chat Chat, and for the log dock's tabs History, Chart, and for an agent through MCP Plug
+RectDashed, Diamond, and for the players Repeat, Volume, Mute, Fullscreen, First, Last, and for the layers strip Eye, EyeOff, Lock, Unlock, and for the board's dock Note, Page, ZoomIn, ZoomOut, and for settings › keys Keyboard, and for a board page's marks Bold, Italic, Heading, List, Todo, Quote, Link, Help, Columns, and for add to the catalog User, Box, and for change view Compass, and for an experimental feature Flask, and for the board's chat Chat, and for the log dock's tabs History, Chart, and for an agent through MCP Plug, and for the board chat's web search Globe
 (`tests/ui/test_spec_icons.py` keeps this list whole); the build steps import it like every page.
 
 Every icon takes `filled` (a starred star, a pinned pin, a small stop), `stroke` (the line's width,

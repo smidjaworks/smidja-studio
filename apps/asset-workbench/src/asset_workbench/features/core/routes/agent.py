@@ -11,17 +11,19 @@ from __future__ import annotations
 
 import re
 import time
+from typing import Literal
 
 from fastapi import APIRouter, Body, Depends, Query, Request
 
 from sprite_workbench.web.errors import Invalid, Missing
 
+from ....agent_tools import Caller
 from ....audit import AgentSessions
 from ....audit.sessions import KINDS
 from ....services.gallery_service import GalleryService
 from ....studio import Studio
 from ....web.deps import get_gallery, get_sessions, get_studio
-from ..board_tools import TOOLS, Live, caller_on
+from ..board_tools import PART, TOOLS, Live, caller_on
 
 router = APIRouter(prefix="/agent")
 
@@ -29,8 +31,14 @@ CLIENT = re.compile(r"^[A-Za-z0-9-]{1,64}$")
 
 
 @router.get("/tools")
-def list_tools() -> dict:
-    return {"tools": TOOLS.tools()}
+def list_tools(
+    listed_for: Literal["agent", "chat"] = Query("agent", alias="for"),
+) -> dict:
+    """The tools an agent here reaches, the boards' (never the chat's web search); for the
+    chat, every tool, so a row of any call can be worded."""
+    if listed_for == "chat":
+        return {"tools": TOOLS.tools()}
+    return {"tools": TOOLS.tools(Caller("agent", {PART: None}))}
 
 
 @router.post("/tools/{name}")

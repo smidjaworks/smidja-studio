@@ -40,14 +40,18 @@ class SettingsService:
         directory = self.get()["workflow_dir"]
         return Path(directory) if directory else None
 
-    def secret(self, key: str, scope_value: str) -> str:
+    def secret(self, key: str, scope_value: str | None = None) -> str:
         """One secret for one value of its scope (the LLM key for one provider), or ""."""
         return self.key_store.get(BY_KEY[key].entry(scope_value)) or ""
 
     def held(self) -> dict:
-        """Which secrets are held, never what they are: ``{"keys_set": {provider: bool}}``."""
-        answer = {}
+        """Which secrets are held, never what they are: ``{"keys_set": {provider: bool}}``, and
+        for a secret with no scope a bool (``"search_key_set": true``)."""
+        answer: dict = {}
         for setting in IN_KEYRING:
+            if setting.scope is None:
+                answer[setting.held_as] = bool(self.key_store.get(setting.entry()))
+                continue
             answer[setting.held_as] = {
                 value: bool(self.key_store.get(setting.entry(value)))
                 for value in BY_KEY[setting.scope].allowed()
@@ -77,7 +81,8 @@ class SettingsService:
             settings.save(updated, self.path)
             try:
                 for setting, value in secrets.items():
-                    self.key_store.set(setting.entry(updated[setting.scope]), value)
+                    scoped = updated[setting.scope] if setting.scope else None
+                    self.key_store.set(setting.entry(scoped), value)
             except Exception:
                 settings.save(previous, self.path)
                 raise
@@ -98,6 +103,6 @@ class SettingsService:
             settings.save(updated, self.path)
             return updated
 
-    def forget(self, key: str, scope_value: str) -> None:
+    def forget(self, key: str, scope_value: str | None = None) -> None:
         """Remove one secret for one value of its scope; a blank field can only keep or replace."""
         self.key_store.delete(BY_KEY[key].entry(scope_value))

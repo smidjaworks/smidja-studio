@@ -252,6 +252,22 @@ ReadPaletteInput:
         `fold` melts it into its neighbours for the colours that cover the picture best.
   required: [id]
 
+WebSearchInput:
+  type: object
+  additionalProperties: false
+  properties:
+    query:
+      type: string
+      minLength: 2
+      maxLength: 300
+      description: What to search for, in a few words.
+    results:
+      type: integer
+      minimum: 1
+      maximum: 8
+      description: How many pages to answer at most; 5 when left out.
+  required: [query]
+
 # ---- answers ---------------------------------------------------------------------------------
 
 BoardsAnswer:
@@ -356,6 +372,30 @@ PaletteRead:
             description: The part of the picture's visible pixels it covers, 0 to 1.
         required: [hex, role, share]
   required: [board, id, name, colours]
+
+WebResults:
+  type: object
+  description: What a web search found, the best match first (Tavily).
+  properties:
+    query:
+      type: string
+    by:
+      type: string
+      description: Who searched (`tavily`).
+    results:
+      type: array
+      items:
+        type: object
+        properties:
+          title:
+            type: string
+          url:
+            type: string
+          passage:
+            type: string
+            description: A passage from the page that answers the query, cut to 600 characters.
+        required: [title, url, passage]
+  required: [query, by, results]
 
 # ---- pieces ----------------------------------------------------------------------------------
 

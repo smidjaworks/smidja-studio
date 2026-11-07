@@ -343,6 +343,15 @@ export default {
   "relate the things that are about each other": "propojit věci, které se týkají jedna druhé",
   "a note for each character": "poznámku ke každé postavě",
   "this model cannot call tools; it wrote its calls instead": "tento model neumí volat nástroje; svá volání proto napsal",
+  // the chat's web search
+  "web search in the board's chat": "hledání na webu v chatu nástěnky",
+  "the chat's model may look things up with Tavily, when you ask a line to": "model chatu smí věci dohledat přes Tavily, když o to v řádku požádáš",
+  "web": "web",
+  "this line may search the web (Tavily); what it finds is proposed, not made": "tento řádek smí hledat na webu (Tavily); co najde, se navrhne, ne provede",
+  "pages the model found": "stránky, které model našel",
+  "{n} results · {by}": { one: "{n} výsledek · {by}", few: "{n} výsledky · {by}", other: "{n} výsledků · {by}" },
+  "searched the web, so its changes were proposed": "hledal na webu, proto své změny navrhl",
+  "searches the web: nothing changes until you apply": "hledá na webu: nic se nezmění, dokud to nepoužiješ",
   "the model this chat asks": "model, kterého se tento chat ptá",
   "the settings' model": "model z nastavení",
   "calls tools": "volá nástroje",
@@ -392,4 +401,5 @@ export default {
   "remove {things}": "odstranit {things}",
   "look at {thing}": "prohlédnout si {thing}",
   "read the colours of {thing}": "přečíst barvy {thing}",
+  "search the web for “{query}”": "hledat na webu „{query}“",
 };

@@ -110,3 +110,9 @@
     - say: read the colours of {thing}
   fills:
     thing: {arg: id, as: name}
+- name: web_search
+  input: WebSearchInput
+  output: WebResults
+  reads: true
+  says:
+    - say: search the web for “{query}”

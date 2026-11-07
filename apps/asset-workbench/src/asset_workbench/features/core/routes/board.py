@@ -38,6 +38,7 @@ from ....services.gallery_service import GalleryService
 from ....services.llm_service import LlmService, refuses_tools
 from ....services.model_service import ModelService
 from ....services.progress import ProgressBoard
+from ....services.settings_service import SettingsService
 from ....studio import Studio
 from ....web.deps import (
     get_gallery,
@@ -45,13 +46,14 @@ from ....web.deps import (
     get_models,
     get_progress_board,
     get_sessions,
+    get_settings,
     get_studio,
     progress_id,
 )
 from ....web.wire import MAX_UPLOAD_BYTES, zip_response
 from .. import board_pictures
 from ..board_chat import MAX_READS, MAX_TEXT, Speaker, Talk, chat_of
-from ..board_tools import Live
+from ..board_tools import Live, Searcher
 
 # A board zip carries its pictures, so it may be far larger than one dropped picture.
 MAX_BOARD_ZIP_BYTES = 200 * 1024 * 1024
@@ -115,6 +117,8 @@ class ChatTurnBody(BaseModel):
 
     text: str = Field(min_length=1, max_length=MAX_TEXT, pattern=r"\S")
     reads: list[str] = Field(default_factory=list, max_length=MAX_READS)
+    # Search the web on this line (Tavily): the turn is then proposed, as with ask first.
+    web: bool = False
 
 
 class AskFirstBody(BaseModel):
@@ -330,19 +334,21 @@ def chat_turn(
     models: ModelService = Depends(get_models),
     board: ProgressBoard = Depends(get_progress_board),
     sessions: AgentSessions = Depends(get_sessions),
+    settings: SettingsService = Depends(get_settings),
     watch: str | None = Depends(progress_id),
 ) -> dict:
     """One turn: the chat's model (or the settings') answers and calls tools until it is done.
     Each call is a row on the watched job as it is made; a model that cannot be offered tools
     writes its calls instead, at once when it is known not to. The chat as kept comes back; with
-    ask first on, its last message holds the proposal."""
+    ask first on, or the line asked to search the web, its last message holds the proposal."""
+    searcher = _searcher(settings) if body.web else None
     chat = _chat(studio, board_id)
     chosen = chat.chats.read(board_id)["model"]
     picked = (chosen["provider"], chosen["id"]) if chosen else (None, None)
     model = llm.model(*picked, use="board.chat")
     speaker = _speaker(models, chosen)
     live = Live(studio, gallery, f"chat-{board_id}", board=board_id)
-    talk = Talk(board_id, body.text.strip(), body.reads)
+    talk = Talk(board_id, body.text.strip(), body.reads, searcher)
     with llm.explaining(), board.job(watch, "talking to the board") as job:
         return chat.turn(
             model,
@@ -357,6 +363,16 @@ def chat_turn(
                 session, project=str(studio.folder), board=board_id, line=line
             ),
         )
+
+
+def _searcher(settings: SettingsService) -> Searcher:
+    """The web search a line asked for, with the key kept in settings; none kept, refused."""
+    key = settings.secret("search_api_key")
+    if not key:
+        raise Invalid(
+            "board.chat.no_search_key", "store a Tavily key in settings › LLM to search the web"
+        )
+    return Searcher(key)
 
 
 def _speaker(models: ModelService, chosen: dict | None) -> Speaker:
