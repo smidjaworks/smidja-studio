@@ -14,8 +14,10 @@ tools do not depend on it.
 | `jsonstore.py`  | `JsonFile` (a JSON document read and changed under a lock), `write_atomic` and `write_atomic_bytes`, with the Windows replace retry; on Windows a read shares delete and a write renames the POSIX way, so polling a file never fails a save of it (`read_text_shared`) |
 
 The loopback-only guard refuses any request whose `Host` is not loopback (DNS
-rebinding), and any state change whose `Origin` is not the page the server
-served.
+rebinding), any state change whose `Origin` is not the page the server
+served, and any request the browser marks `Sec-Fetch-Site: cross-site` (a GET
+too, so another site's `<img>` cannot make the server touch a path), except a
+link that opens the page itself at `/`.
 
 ## Setup
 

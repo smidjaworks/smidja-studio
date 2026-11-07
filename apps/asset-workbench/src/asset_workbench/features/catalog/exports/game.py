@@ -38,7 +38,6 @@ from sprite_workbench import anchors
 from sprite_workbench.pack import PackStage
 from sprite_workbench.size import DEFAULT_FLAG
 from sprite_workbench.web.errors import Invalid
-from workbench_core.jsonstore import write_atomic
 from workbench_export import CONFLICTS, DEFAULT_PATTERN, FileSet, GameFolder, make_id, slug
 
 from .... import frameset
@@ -548,5 +547,8 @@ def _write_manifest(target: GameFolder, packed: list[dict], opts: dict) -> str:
         existing = {}
     if not isinstance(existing, dict):
         existing = {}
-    write_atomic(path, manifest_text(_manifest(existing, packed, opts)))
+    # Written over even when the game changed it: the merge already keeps every entry this export
+    # does not make. Through the folder, so its ledger knows the file like the sheets beside it.
+    text = manifest_text(_manifest(existing, packed, opts))
+    target.write(FileSet(files={MANIFEST: text.encode("utf-8")}, primary=MANIFEST), "replace")
     return str(path)

@@ -33,6 +33,7 @@ from ....services.gallery_service import GalleryService
 from ....services.progress import ProgressBoard
 from ....services.registry import Registry
 from ....services.settings_service import SettingsService
+from ....studio import Studio
 from ....web.deps import (
     get_catalog,
     get_catalog_db,
@@ -44,6 +45,7 @@ from ....web.deps import (
     get_registry,
     get_settings,
     progress_id,
+    request_studio,
 )
 from ....web.wire import MAX_UPLOAD_BYTES
 from .. import level_budget, level_layers, levels
@@ -330,13 +332,13 @@ def split(
     settings: SettingsService = Depends(get_settings),
     board: ProgressBoard = Depends(get_progress_board),
     watch: str | None = Depends(progress_id),
+    studio: Studio | None = Depends(request_studio),
 ) -> dict:
     """Run a workflow on one picture and keep every picture it answers as a library entry, in the
     order ComfyUI lists them; the page then places them on the area's layers."""
     area = next((a for a in _snapshot(db)["areas"] if a["id"] == body.area_id), None)
     if area is None:
         raise Missing("level.area_missing", "no area {id}", id=body.area_id)
-    studio = registry.active()
     game = studio.folder if studio else None
     # The run takes minutes: its pictures go to this game's library even if another opens meanwhile.
     gallery = gallery.pinned(game)
@@ -390,6 +392,7 @@ def picture(
     registry: Registry = Depends(get_registry),
     gallery: GalleryService = Depends(get_gallery),
     settings: SettingsService = Depends(get_settings),
+    studio: Studio | None = Depends(request_studio),
 ) -> dict:
     """A picture to place in the level (a prop, a background layer) as a library entry: a library
     entry stays the one it is; a render or a dropped file is kept as a new one, beside the level's
@@ -400,7 +403,6 @@ def picture(
     data, _, entry_id = _split_picture(body, registry, gallery)
     img = level_layers.opened(data)
     if entry_id is None:
-        studio = registry.active()
         name = Path(body.upload.name).stem if body.upload is not None else f"{area['name']} picture"
         entry = level_layers.keep(
             gallery,

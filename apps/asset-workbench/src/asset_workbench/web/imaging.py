@@ -89,9 +89,27 @@ def frame_response(path: str, entry_id: str, index: int, width: int, cache: Thum
     return Response(body, media_type="image/jpeg", headers={"Cache-Control": IMAGE_CACHE})
 
 
+# A served file is the user's or a pipeline's, never the app's: it is shown, never run.
+# The policy keeps an SVG (or anything opened in a tab) from running script in the
+# app's own origin, which the Origin check would then let write.
+_SERVED_POLICY = (
+    "default-src 'none'; img-src 'self' data:; media-src 'self'; style-src 'unsafe-inline'; sandbox"
+)
+_SHOWN = ("image/", "video/", "audio/")
+
+
 def image_response(path: str, entry_id: str) -> Response:
     file = Path(path)
     if not file.is_file():
         raise KeyError(entry_id)
-    content_type = CONTENT_TYPES.get(file.suffix.lower(), "application/octet-stream")
-    return FileResponse(file, media_type=content_type, headers={"Cache-Control": IMAGE_CACHE})
+    content_type = CONTENT_TYPES.get(file.suffix.lower(), "")
+    headers = {
+        "Cache-Control": IMAGE_CACHE,
+        "X-Content-Type-Options": "nosniff",
+        "Content-Security-Policy": _SERVED_POLICY,
+    }
+    if not content_type.startswith(_SHOWN):
+        # Not a picture, clip or track (an .html a pipeline wrote, say): a download.
+        content_type = "application/octet-stream"
+        headers["Content-Disposition"] = "attachment"
+    return FileResponse(file, media_type=content_type, headers=headers)

@@ -37,8 +37,10 @@ def hostname(netloc: str) -> str:
 class LocalOnly:
     # The server binds to loopback, but a hostile page can still reach it
     # through DNS rebinding (its own hostname resolving to 127.0.0.1) or a
-    # cross-site POST. Refuse any Host that is not loopback, and any state
-    # change whose Origin is not the page this server served.
+    # cross-site request. Refuse any Host that is not loopback, any state
+    # change whose Origin is not the page this server served, and any request
+    # the browser marks cross-site (a GET too: an <img> on another site can
+    # still make the server touch a path), except opening the page itself.
     def __init__(self, app: ASGIApp) -> None:
         self.app = app
 
@@ -63,7 +65,14 @@ class LocalOnly:
         changing = scope["method"] not in ("GET", "HEAD", "OPTIONS")
         if origin is not None and changing and origin.partition("//")[2] != host:
             return "refused: cross-origin request"
+        if headers.get("sec-fetch-site") == "cross-site" and not _opens_the_page(scope, headers):
+            return "refused: cross-site request"
         return None
+
+
+def _opens_the_page(scope: Scope, headers: Headers) -> bool:
+    # A link elsewhere may open the page; it may not open anything else.
+    return scope["path"] == "/" and headers.get("sec-fetch-mode") == "navigate"
 
 
 def install_middleware(app: FastAPI) -> None:

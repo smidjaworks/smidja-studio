@@ -110,7 +110,13 @@ def test_an_export_writes_each_ticked_sheet_with_its_atlas_and_engine_file_and_k
         "pivot": [32, 64],
     }
     ledger = json.loads((game / ".workbench.json").read_text(encoding="utf-8"))["files"]
-    assert set(ledger) == {"moss_imp/idle.json", "moss_imp/idle.png", "moss_imp/idle.tres"}
+    # assets.json goes through the folder too, so its ledger knows it like the sheets.
+    assert set(ledger) == {
+        "assets.json",
+        "moss_imp/idle.json",
+        "moss_imp/idle.png",
+        "moss_imp/idle.tres",
+    }
 
 
 def test_a_second_export_writes_nothing_that_is_the_same(workbench, tmp_path):

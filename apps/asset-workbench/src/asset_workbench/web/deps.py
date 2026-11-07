@@ -59,8 +59,19 @@ def get_lineage(request: Request) -> LineageService:
     return request.app.state.lineage
 
 
+def request_studio(request: Request) -> Studio | None:
+    """The project this request works on, looked up once: its catalog and its studio both
+    come from here, so a switch in another tab mid-request cannot pair one game's catalog
+    with another's files."""
+    if not hasattr(request.state, "studio"):
+        request.state.studio = request.app.state.registry.active()
+    return request.state.studio
+
+
 def get_catalog_db(request: Request) -> CatalogDatabase:
-    return request.app.state.catalog_db
+    """The catalog file of the request's game (the home's when none is open)."""
+    studio = request_studio(request)
+    return request.app.state.catalog_db.for_folder(None if studio is None else studio.folder)
 
 
 # A request's session lives for the request alone. ``scope="function"`` ends it, and so
@@ -180,7 +191,7 @@ def progress_id(request: Request) -> str | None:
 
 
 def get_studio(request: Request) -> Studio:
-    studio = request.app.state.registry.active()
+    studio = request_studio(request)
     if studio is None:
         raise Conflict("project.none_open", "no project open")
     bind_renders(request.app.state, studio)
