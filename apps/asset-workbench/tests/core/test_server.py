@@ -344,6 +344,23 @@ def test_the_thumbnail_width_is_clamped_rather_than_trusted(workbench):
         assert body[:2] == b"\xff\xd8"
 
 
+def test_a_thumbnail_the_browser_holds_is_answered_without_a_body(workbench):
+    image_id = render(workbench, save=False)[0]["id"]
+    url = workbench.base + f"/generate/thumb/{image_id}?w=200"
+
+    with open_url(url) as first:
+        etag, cache = first.headers["ETag"], first.headers["Cache-Control"]
+        assert first.read()[:2] == b"\xff\xd8"
+    with pytest.raises(urllib.error.HTTPError) as caught:
+        open_url(urllib.request.Request(url, headers={"If-None-Match": etag}))
+
+    assert cache == "no-cache" and etag
+    assert caught.value.code == 304
+    assert caught.value.read() == b""
+    with open_url(urllib.request.Request(url, headers={"If-None-Match": '"other"'})) as again:
+        assert again.status == 200
+
+
 def test_every_module_the_page_imports_is_served(workbench):
     import posixpath
     import re

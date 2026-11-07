@@ -53,6 +53,7 @@ def test_each_rule_finds_only_what_can_be_made_again(tmp_path):
 
     assert found(target(folder)) == {
         "compose-cache": {"gone": None, "walk": "walk"},
+        "thumbnails": {},
         "built-picks": {"walk": "walk"},
         "built-cutouts": {"walk": "walk"},
         "source-sets": {"raw": "raw"},
@@ -61,6 +62,20 @@ def test_each_rule_finds_only_what_can_be_made_again(tmp_path):
     }
     (raw,) = prune.scan(target(folder))["source-sets"]
     assert raw.whole and raw.bytes > 0
+
+
+def test_the_kept_thumbnails_are_offered_whole_and_safe(tmp_path):
+    folder = game(tmp_path / "forest")
+    thumbs = folder / ".asset-workbench" / "thumbs" / "ab"
+    thumbs.mkdir(parents=True)
+    (thumbs / "ab12").write_bytes(b"x" * 10)
+
+    (found_thumbs,) = prune.scan(target(folder))["thumbnails"]
+    gone = prune.prune(target(folder), "thumbnails", ["thumbs"], remove_set=pytest.fail)
+
+    assert found_thumbs.bytes == 10 and found_thumbs.set is None
+    assert [g["key"] for g in gone] == ["thumbs"]
+    assert not thumbs.parent.exists()
 
 
 def test_a_source_set_in_use_or_open_is_not_offered(tmp_path):

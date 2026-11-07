@@ -21,6 +21,13 @@ What changes before 1.0.0 is tagged is folded into it when it is.
 
 ### Changed
 
+- **Thumbnails are kept on disk, so a big library opens fast after a restart.** They were
+  made again from every full picture each run, and the memory held 512, fewer than a big
+  library's grid. Each is now written once into the `.asset-workbench/thumbs/` of the game that
+  holds the picture (the home's otherwise) and the memory holds 2048. The browser keeps them
+  and asks again with an ETag (`no-cache`, a bodiless 304), so a picture rendered again at the
+  same URL shows at once rather than after an hour. The disk place has a *Thumbnails* rule to
+  clear them.
 - **The LLM providers are a list in `providers.json`.** The settings picker's providers (id,
   label, base URL, default model, whether a key is wanted, the default one) are data beside
   `providers.py`, read through workbench-llm 1.1.0's new `ProviderRegistry.read` /

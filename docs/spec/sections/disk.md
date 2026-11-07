@@ -29,6 +29,7 @@ the plan route and the event need no change for a new rule. `risk` is `safe` (re
 | id               | risk     | what it finds                                                                                                                              |
 | ---------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
 | `compose-cache`  | safe     | `compose/<set>-drawn/` (`-images/` is the person's and is never touched)                                                                   |
+| `thumbnails`     | safe     | `.asset-workbench/thumbs/` of the game: every thumbnail the page was shown, each made again on use (`services/thumbs_cache.py`)            |
 | `built-picks`    | safe     | `picked/<set>/` of a set that has a sheet or an animation                                                                                  |
 | `built-cutouts`  | costly   | `cutouts/<set>/` of a set that has a sheet or an animation, unless it holds edit's kept work                                               |
 | `source-sets`    | way-back | a set others were made from that no catalog entry uses, nothing was built from and that is not open; removed through the host's own remove |

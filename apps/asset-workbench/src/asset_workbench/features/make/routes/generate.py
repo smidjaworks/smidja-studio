@@ -9,7 +9,7 @@ import os
 from pathlib import Path
 from typing import Literal
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import Response
 from PIL import Image
 from pydantic import BaseModel, Field
@@ -486,17 +486,19 @@ def render_prompts(
 
 @router.get("/generate/thumb/{image_id}")
 def thumb(
+    request: Request,
     image_id: str,
     w: int = Query(default=320),
     studio: Studio = Depends(get_studio),
     cache: ThumbCache = Depends(get_thumb_cache),
 ) -> Response:
     image = studio.generate.image(image_id)
-    return thumb_response(image["file"], image_id, w, cache)
+    return thumb_response(image["file"], image_id, w, cache, request)
 
 
 @router.get("/generate/peaks/{image_id}")
 def track_peaks(
+    request: Request,
     image_id: str,
     bars: int = Query(default=160),
     studio: Studio = Depends(get_studio),
@@ -504,22 +506,24 @@ def track_peaks(
 ) -> Response:
     """A track's length and its loudness in ``bars`` steps, for the page to draw its waveform."""
     image = studio.generate.image(image_id)
-    return peaks_response(image["file"], image_id, bars, cache)
+    return peaks_response(image["file"], image_id, bars, cache, request)
 
 
 @router.get("/generate/clip/{image_id}")
 def clip_facts(
+    request: Request,
     image_id: str,
     studio: Studio = Depends(get_studio),
     cache: ThumbCache = Depends(get_thumb_cache),
 ) -> Response:
     """A clip's frame count, frame rate, length and size, for the player to step it by frame."""
     image = studio.generate.image(image_id)
-    return clip_response(image["file"], image_id, cache)
+    return clip_response(image["file"], image_id, cache, request)
 
 
 @router.get("/generate/frame/{image_id}")
 def clip_frame_picture(
+    request: Request,
     image_id: str,
     at: int = Query(default=0, ge=0),
     w: int = Query(default=160),
@@ -528,7 +532,7 @@ def clip_frame_picture(
 ) -> Response:
     """Frame ``at`` of a clip (from 0) as a JPEG, for the player's frame strip."""
     image = studio.generate.image(image_id)
-    return frame_response(image["file"], image_id, at, w, cache)
+    return frame_response(image["file"], image_id, at, w, cache, request)
 
 
 @router.get("/generate/image/{image_id}")

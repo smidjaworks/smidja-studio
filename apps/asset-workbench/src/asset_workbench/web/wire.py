@@ -43,6 +43,9 @@ CONTENT_TYPES = {
 
 # Images do not change under a running session, so the browser may keep them.
 IMAGE_CACHE = "max-age=3600"
+# A thumbnail is kept by the browser but checked each time against its ETag (a 304 costs no
+# decoding), so one drawn again at the same URL shows at once (web/imaging.py).
+THUMB_CACHE = "no-cache"
 
 
 # A picture to read is a sprite or a render, not a photo library; this keeps a

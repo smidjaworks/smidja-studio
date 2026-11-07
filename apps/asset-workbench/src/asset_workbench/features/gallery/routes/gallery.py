@@ -8,7 +8,7 @@ import binascii
 from pathlib import Path
 from typing import Literal
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import Response
 from pydantic import BaseModel, Field
 
@@ -158,6 +158,7 @@ def _entries(gallery: GalleryService, ids: list[str]) -> list[dict]:
 
 @router.get("/library/thumb/{entry_id}")
 def library_thumb(
+    request: Request,
     entry_id: str,
     w: int = Query(default=320),
     gallery: GalleryService = Depends(get_gallery),
@@ -166,11 +167,12 @@ def library_thumb(
     entry = gallery.entry(entry_id)
     if entry is None:
         raise KeyError(entry_id)
-    return thumb_response(entry["file"], entry_id, w, cache)
+    return thumb_response(entry["file"], entry_id, w, cache, request)
 
 
 @router.get("/library/peaks/{entry_id}")
 def library_peaks(
+    request: Request,
     entry_id: str,
     bars: int = Query(default=160),
     gallery: GalleryService = Depends(get_gallery),
@@ -180,7 +182,7 @@ def library_peaks(
     entry = gallery.entry(entry_id)
     if entry is None:
         raise KeyError(entry_id)
-    return peaks_response(entry["file"], entry_id, bars, cache)
+    return peaks_response(entry["file"], entry_id, bars, cache, request)
 
 
 @router.get("/library/image/{entry_id}")

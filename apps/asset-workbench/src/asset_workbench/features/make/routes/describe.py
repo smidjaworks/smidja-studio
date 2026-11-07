@@ -6,7 +6,7 @@ import base64
 import binascii
 from pathlib import Path
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import Response
 from pydantic import BaseModel
 
@@ -220,12 +220,13 @@ def reference_image(name: str, studio: Studio = Depends(get_studio)) -> Response
 
 @router.get("/prompts/reference/{name}/thumb")
 def reference_thumb(
+    request: Request,
     name: str,
     w: int = Query(default=160),
     studio: Studio = Depends(get_studio),
     cache: ThumbCache = Depends(get_thumb_cache),
 ) -> Response:
-    return thumb_response(str(_stored(studio, name)), name, w, cache)
+    return thumb_response(str(_stored(studio, name)), name, w, cache, request)
 
 
 def _stored(studio: Studio, name: str) -> Path:
