@@ -30,12 +30,15 @@ follows; the board does not check that what it points at is still there.
 
 from __future__ import annotations
 
+import json
 import re
 import secrets
 import threading
 from collections.abc import Callable
+from dataclasses import dataclass
 from io import BytesIO
 from pathlib import Path
+from urllib.parse import quote
 
 from PIL import Image, UnidentifiedImageError
 
@@ -117,19 +120,50 @@ def _made(value) -> list[dict]:
     return made[-MAX_MADE:]
 
 
-# What each kind of item keeps of its own, beside the fields every item has. Adding a kind is one
-# ``@kind`` function here and its entry in the page's ui/static/panels/board/kinds.tsx.
+# What each kind of item is, as one record: what it keeps of its own beside the fields every item
+# has (``clean``), what it is called (``name_of``, as the page's kinds.tsx nameOf says it), its line
+# for a model (``line``), its block in the markdown export (``markdown``) and whether it shows a
+# picture file (``pictured``: the zip and the exports carry the file). Adding a kind is one
+# ``@kind`` here and its entry in the page's ui/static/panels/board/kinds.tsx; nothing else asks
+# what kind an item is.
 Cleaner = Callable[[dict, dict], dict | None]
-_KINDS: dict[str, Cleaner] = {}
+Namer = Callable[[dict], str]
+Block = Callable[[dict, dict[str, str]], str | None]
+
+# A note longer than this is shown to a model cut, with how much is left out.
+SHOWN_TEXT = 2000
+
+
+@dataclass(frozen=True)
+class Kind:
+    name: str
+    clean: Cleaner
+    name_of: Namer
+    line: Namer
+    markdown: Block
+    container: bool = False
+    pictured: bool = False
+
+
+_KINDS: dict[str, Kind] = {}
 # Kinds that hold others (a group): an item's ``group`` names one, and one is never in another.
 CONTAINERS: set[str] = set()
 
 
-def kind(name: str, *, container: bool = False) -> Callable[[Cleaner], Cleaner]:
-    """Register what an item of this kind keeps: ``(raw, item) -> item``, or None to drop it."""
+def kind(
+    name: str,
+    *,
+    name_of: Namer,
+    line: Namer,
+    markdown: Block,
+    container: bool = False,
+    pictured: bool = False,
+) -> Callable[[Cleaner], Cleaner]:
+    """Register a kind: the decorated ``(raw, item) -> item`` (or None to drop it) is what it keeps;
+    the rest are its parts (see :class:`Kind`)."""
 
     def register(clean_it: Cleaner) -> Cleaner:
-        _KINDS[name] = clean_it
+        _KINDS[name] = Kind(name, clean_it, name_of, line, markdown, container, pictured)
         if container:
             CONTAINERS.add(name)
         return clean_it
@@ -137,7 +171,96 @@ def kind(name: str, *, container: bool = False) -> Callable[[Cleaner], Cleaner]:
     return register
 
 
-@kind("picture")
+def kind_of(item: dict) -> Kind | None:
+    return _KINDS.get(item.get("kind", ""))
+
+
+def name_of(item: dict | None) -> str:
+    """What the page calls a thing in a list, a relation or a link (kinds.tsx nameOf)."""
+    if item is None:
+        return "?"
+    found = kind_of(item)
+    return found.name_of(item) if found else item.get("kind", "")
+
+
+def model_line(item: dict) -> str:
+    """One thing as a model reads it: its kind, id and what it holds."""
+    found = kind_of(item)
+    return found.line(item) if found else f"{item['kind']} {item['id']}"
+
+
+def markdown_block(item: dict, paths: dict[str, str]) -> str | None:
+    """A thing's block in the markdown export; ``paths`` are the exported pictures' places."""
+    found = kind_of(item)
+    return found.markdown(item, paths) if found else None
+
+
+def is_pictured(item: dict) -> bool:
+    """Whether a thing shows a picture file, which an export carries beside it."""
+    found = kind_of(item)
+    return bool(found and found.pictured)
+
+
+def quoted(name: str) -> str:
+    return json.dumps(name, ensure_ascii=False) if name else "(no name)"
+
+
+def note_title(text: str) -> str:
+    """A note's first heading or first line, as the page's titleOf reads it."""
+    lines = [line.strip() for line in text.splitlines() if line.strip()]
+    head = next((line for line in lines if line.startswith("#")), lines[0] if lines else "")
+    return head.lstrip("#").strip().strip("*_`~").replace("[", "").replace("]", "")[:80]
+
+
+def _indented(text: str, by: str) -> str:
+    return "\n".join(by + line for line in text.split("\n"))
+
+
+def _note_line(item: dict) -> str:
+    text = item.get("text", "")
+    if len(text) > SHOWN_TEXT:
+        text = text[:SHOWN_TEXT] + f"\n… ({len(text) - SHOWN_TEXT} more characters)"
+    return f"{'page' if item.get('page') else 'note'} {item['id']}:\n{_indented(text, '    ')}"
+
+
+def _swatch_line(item: dict) -> str:
+    names = item.get("names", [])
+    colours = [
+        f"{hex_} {names[i]}" if i < len(names) and names[i] else hex_
+        for i, hex_ in enumerate(item.get("colours", []))
+    ]
+    return f"swatch {item['id']}: {', '.join(colours)}"
+
+
+def _colour(item: dict, at: int) -> str:
+    name = (item.get("names") or [])[at : at + 1]
+    return f"`{item['colours'][at]}`" + (f" {name[0]}" if name and name[0] else "")
+
+
+def _swatch_markdown(item: dict, paths: dict[str, str]) -> str | None:
+    colours = item.get("colours") or []
+    return (
+        "Colours: " + ", ".join(_colour(item, i) for i in range(len(colours))) if colours else None
+    )
+
+
+def _picture_markdown(item: dict, paths: dict[str, str]) -> str | None:
+    if item["id"] not in paths:
+        return None
+    return f"![{item.get('name') or 'picture'}]({quote(paths[item['id']])})"
+
+
+def _no_block(item: dict, paths: dict[str, str]) -> str | None:
+    return None
+
+
+@kind(
+    "picture",
+    name_of=lambda item: item.get("name") or "picture",
+    line=lambda item: f"picture {item['id']}: {quoted(item.get('name', ''))}",
+    markdown=_picture_markdown,
+    pictured=True,
+)
 def _picture(raw: dict, item: dict) -> dict | None:
     source = _source(raw.get("source"))
     if source is None:
@@ -151,7 +274,14 @@ def _picture(raw: dict, item: dict) -> dict | None:
     return item
 
 
-@kind("note")
+@kind(
+    "note",
+    name_of=lambda item: (
+        note_title(item.get("text", "")) or ("untitled page" if item.get("page") else "note")
+    ),
+    line=_note_line,
+    markdown=lambda item, paths: item.get("text", "").strip() or None,
+)
 def _note(raw: dict, item: dict) -> dict:
     item["text"] = _text(raw.get("text"), MAX_TEXT)
     if raw.get("page") is True:
@@ -159,7 +289,15 @@ def _note(raw: dict, item: dict) -> dict:
     return item
 
 
-@kind("swatch")
+@kind(
+    "swatch",
+    name_of=lambda item: (
+        f"{len(item.get('colours') or [])} colour"
+        + ("" if len(item.get("colours") or []) == 1 else "s")
+    ),
+    line=_swatch_line,
+    markdown=_swatch_markdown,
+)
 def _swatch(raw: dict, item: dict) -> dict:
     # A colour's name (coat, lantern) stands at its place in `names`; it goes with its colour.
     names = raw.get("names") if isinstance(raw.get("names"), list) else []
@@ -175,7 +313,14 @@ def _swatch(raw: dict, item: dict) -> dict:
     return item
 
 
-@kind("ink")
+@kind(
+    "ink",
+    name_of=lambda item: "drawing",
+    line=lambda item: f"drawing {item['id']}",
+    markdown=lambda item, paths: (
+        f"![drawing]({paths[item['id']]})" if item["id"] in paths else None
+    ),
+)
 def _ink(raw: dict, item: dict) -> dict | None:
     # The box its strokes were drawn in, as an SVG viewBox: a resize scales them, never rewrites them.
     item["vw"] = _num(raw.get("vw"), item["w"], 1, 20000)
@@ -191,7 +336,13 @@ def _ink(raw: dict, item: dict) -> dict | None:
     return item
 
 
-@kind("group", container=True)
+@kind(
+    "group",
+    name_of=lambda item: item.get("name") or "group",
+    line=lambda item: f"group {item['id']} {quoted(item.get('name', ''))}",
+    markdown=_no_block,
+    container=True,
+)
 def _group(raw: dict, item: dict) -> dict:
     item["name"] = _text(raw.get("name"), 120)
     return item
@@ -221,7 +372,7 @@ def _item(raw) -> dict | None:
         and raw["kind"] not in CONTAINERS
     ):
         item["group"] = raw["group"]
-    item = _KINDS[raw["kind"]](raw, item)
+    item = _KINDS[raw["kind"]].clean(raw, item)
     if item is None:
         return None
     made = _made(raw.get("made"))

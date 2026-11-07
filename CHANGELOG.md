@@ -39,6 +39,11 @@ What changes before 1.0.0 is tagged is folded into it when it is.
 - **`lib/nav.js` is `lib/nav.ts`.** The page compiles with `--supported:import-attributes=true`,
   so a `.ts` module keeps a JSON import's `with { type: "json" }`.
 
+- **A board item's kind is one record on the server too** (canvas 5xShYXhp, D3A). `@kind` in
+  `board.py` gives what a kind keeps, its name (as the page says it), its line for a model, its
+  markdown block and whether it carries a picture file; the board chat's text, the markdown
+  export and the zip read it. The chat now names a thing as the board does: a swatch is
+  "2 colours" (it was "swatch" to the model and "colours" in markdown).
 - **What a render can be is one list** (canvas 5xShYXhp, D2B). `media.py` holds a record per
   media (image, video, audio, text): its library word, how its thumbnail is made, whether it
   plays, what a sentence calls it, its target model. The pipeline kinds, the library's kinds,

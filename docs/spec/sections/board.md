@@ -385,7 +385,7 @@ items; clear), `PUT …/chat/ask-first` (`{on}`), `PUT …/chat/model` (`{model:
 `components/schemas/board.yaml`).
 
 ## Code map
-- `board.py` (clean, `Board` over `docsync.STORE` with its `Shape`, the `@kind` cleaners),
+- `board.py` (clean, `Board` over `docsync.STORE` with its `Shape`, the `@kind` records),
   `docsync.py` (the process's `DocStore` and `ChangeBus`; `libs/workbench-sync`), `vectors.py` (`Vectors`: put, get, unused;
   the stroke cleaner), `exports/board/` (`formats.py`: the
   `@board_format` registry; `board_zip.py`: `board`, `read_board_zip`; `markdown.py`: `to_markdown`), `studio.py` (`studio.boards`, `studio.vectors`), `features/core/prune.py` (`board-pictures`, `board-vectors`),
@@ -433,8 +433,11 @@ items; clear), `PUT …/chat/ask-first` (`{on}`), `PUT …/chat/model` (`{model:
   writes screenshots).
 
 ## Kinds
-An item's kind is one entry in `KINDS` (`panels/board/kinds.tsx`) and one `@kind` cleaner in
-`board.py`. Outside these two, nothing asks what kind a thing is. The entry holds what the place
+An item's kind is one entry in `KINDS` (`panels/board/kinds.tsx`) and one `@kind` record in
+`board.py`: what it keeps (the cleaner), `name_of` (as the page's `nameOf` says it), its `line` for
+a model (the board chat and the agent tools), its `markdown` block, and whether it is `pictured` (a
+file the zip and the exports carry) or a `container`. Outside these two, nothing asks what kind a
+thing is; `tests/core/test_board_kinds.py` holds that both know the same kinds. The entry holds what the place
 needs of it: its flags (`container`: holds things and is drawn behind them, a group; `named`;
 `writes`; `opens`, changed in a sheet of its own, a swatch; `draws`, drawn into with the pen, a drawing; `keepsShape`; `reads`, what make… takes from it), `create`, `nameOf`, the `Body` drawn in
 its frame, its `bar`, its own `menu` entries and `act`, and its `adds` (in the dock, the empty board
@@ -478,6 +481,10 @@ items. `test_board.py` fails when the server's kinds, the page's and the schema'
 - 2026-10-26: the four kinds became one registry (`board/kinds.js`, `@kind`), so a new kind (vary's
   drafts, a character card) is one entry rather than a branch in every file. Nothing the person
   sees changed, nor did `board.json` or the schema.
+- 2026-11-07, generic architecture canvas (https://claude.ai/artifact/5xShYXhp7TXuAKN13ffuLB), D3A:
+  the server's `@kind` cleaner grew into a record (name, model line, markdown, pictured), so the
+  board chat, the markdown export and the zip stopped testing kinds. A model now reads a thing by
+  the page's name for it (a swatch is "2 colours", an unnamed picture "picture").
 - 2026-10-26, UI consistency canvas (https://claude.ai/artifact/CuWEhZbkfKfDPbBHTzbjJc), board 3
   (I2, S2, N2, L2): the empty board is the shared `EmptyState` (its icon, the question, the two
   lines, the adds), no dashed box of its own; it waits with *reading the boards…* and *reading the
