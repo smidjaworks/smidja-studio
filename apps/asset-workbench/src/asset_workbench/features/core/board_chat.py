@@ -31,6 +31,7 @@ model's words (``model_prompts/board/board.chat.*``), the job's rows and ask fir
 
 from __future__ import annotations
 
+import asyncio
 import threading
 from collections.abc import Callable
 from contextlib import AbstractContextManager, nullcontext
@@ -51,8 +52,8 @@ from workbench_agent import (
     Words,
     WrittenModel,
     WrittenWords,
+    arun_turn,
     history,
-    run_turn,
     said,
     you,
 )
@@ -294,6 +295,26 @@ class Talk:
 RecorderFor = Callable[[str, str], Recorder]
 
 
+@dataclass(frozen=True)
+class _Ready:
+    """A turn's makings, read before the model is asked."""
+
+    chat: dict
+    messages: list[dict]
+    table: Table
+    watch: Watch
+
+
+def _answered(kept: dict, turn: Turn, talk: Talk, ready: _Ready) -> dict:
+    """The model's message as kept: marked ``web`` for a searched line, with ask first's
+    proposal when the turn made changes."""
+    if talk.searcher:
+        kept["web"] = True
+    if ready.watch.changes:
+        kept["proposal"] = {"state": "waiting", "changes": proposal(turn, ready.watch)}
+    return kept
+
+
 class BoardChat:
     """A game's chats, and turns on them, over the open game's boards."""
 
@@ -301,7 +322,7 @@ class BoardChat:
         self.chats = chats
         self.tools = tools
 
-    def turn(
+    async def turn(
         self,
         model: Model,
         live: Live,
@@ -314,41 +335,40 @@ class BoardChat:
         speaker: Speaker | None = None,
         recorder: RecorderFor | None = None,
     ) -> dict:
-        """One turn. ``explaining`` turns the model's failures into the one error shape (the
-        LlmService's), inside, so a failed turn is kept with the error the page is answered.
-        ``refuses`` says whether an error the model raised means it will not be offered tools:
-        the model then writes its calls. ``recorder`` keeps the turn in the chat's agent
-        session, one per chat until it is cleared."""
+        """One turn, awaited on the server's loop; what reads or writes files (the chat, the
+        board, the tools) runs in worker threads. ``explaining`` turns the model's failures into
+        the one error shape (the LlmService's), inside, so a failed turn is kept with the error
+        the page is answered. ``refuses`` says whether an error the model raised means it will
+        not be offered tools: the model then writes its calls. ``recorder`` keeps the turn in the
+        chat's agent session, one per chat until it is cleared."""
         lock = self.chats.turn_lock(talk.board)
         if not lock.acquire(blocking=False):
             raise Conflict("board.chat.busy", "this board's chat is still answering")
         try:
-            return self._turn(
-                model,
-                live,
-                talk,
-                job,
-                prompts,
-                explaining,
-                refuses,
-                speaker or Speaker(),
-                recorder,
+            ready = await asyncio.to_thread(self._ready, live, talk, job, prompts, recorder)
+            written = WrittenModel(model, written_words(prompts))
+            speaker = speaker or Speaker()
+            asked = written if speaker.writes else Fallback(model, written, refuses)
+            turn = Turn()
+            try:
+                with explaining():
+                    await arun_turn(asked, ready.table, ready.messages, turn)
+            except Exception as failed:
+                kept = await asyncio.to_thread(_said, turn, asked, speaker, _error(failed))
+                await asyncio.to_thread(self._keep, ready.chat, kept)
+                raise
+            kept = await asyncio.to_thread(_said, turn, asked, speaker)
+            return await asyncio.to_thread(
+                self._keep, ready.chat, _answered(kept, turn, talk, ready)
             )
         finally:
             lock.release()
 
-    def _turn(
-        self,
-        model: Model,
-        live: Live,
-        talk: Talk,
-        job: Job,
-        prompts: Render,
-        explaining,
-        refuses,
-        speaker: Speaker,
-        recorder: RecorderFor | None = None,
-    ) -> dict:
+    def _ready(
+        self, live: Live, talk: Talk, job: Job, prompts: Render, recorder: RecorderFor | None
+    ) -> _Ready:
+        """What a turn starts from: the chat with the person's line, the messages the model is
+        sent, the table it calls on, and the watch of its rows."""
         chat = _settled(self.chats.read(talk.board))
         chat["session"] = chat["session"] or new_id("chat")
         doc, _ = live.read(talk.board)
@@ -370,22 +390,10 @@ class BoardChat:
             recorder=recorder(chat["session"], talk.text) if recorder else None,
         )
         chat["messages"].append(you(talk.text, reads=talk.reads))
-        written = WrittenModel(model, written_words(prompts))
-        asked = written if speaker.writes else Fallback(model, written, refuses)
-        turn = Turn()
-        try:
-            with explaining():
-                run_turn(asked, table, messages, turn)
-        except Exception as failed:
-            chat["messages"].append(_said(turn, asked, speaker, _error(failed)))
-            self.chats.write(chat)
-            raise
-        answered = _said(turn, asked, speaker)
-        if talk.searcher:
-            answered["web"] = True
-        if watch.changes:
-            answered["proposal"] = {"state": "waiting", "changes": proposal(turn, watch)}
-        chat["messages"].append(answered)
+        return _Ready(chat, messages, table, watch)
+
+    def _keep(self, chat: dict, said: dict) -> dict:
+        chat["messages"].append(said)
         return self.chats.write(chat)
 
     def apply(self, live: Live, board_id: str, keep: list[str]) -> dict:

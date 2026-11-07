@@ -8,7 +8,7 @@ from __future__ import annotations
 import json
 
 import pytest
-from conftest import ScriptedModel, get_json, post_json, put_json
+from conftest import ScriptedModel, awaited, get_json, post_json, put_json
 from pydantic_ai.messages import ModelRequest, ModelResponse, TextPart
 
 from asset_workbench.board import clean
@@ -85,7 +85,9 @@ def chat(tmp_path):
 
 def turn(service, live, text, *replies, reads=(), job=None, on_ask=None):
     model = Model(*replies, on_ask=on_ask)
-    kept = service.turn(model, live, Talk("1", text, list(reads)), job or Job(), prompts=render)
+    kept = awaited(
+        service.turn(model, live, Talk("1", text, list(reads)), job or Job(), prompts=render)
+    )
     return kept, model
 
 
@@ -200,7 +202,7 @@ def test_a_model_that_fails_part_way_keeps_what_it_did(tmp_path):
     live = ChatLive()
     model = Failing(Reply("", [call("c1", "add_note", text="# A")]))
     with pytest.raises(ConnectionError):
-        service.turn(model, live, Talk("1", "add", []), Job(), prompts=render)
+        awaited(service.turn(model, live, Talk("1", "add", []), Job(), prompts=render))
     said = service.chats.read("1")["messages"][-1]
     assert said["error"]["code"] == "upstream.llm" and said["calls"][0]["status"] == "done"
 
@@ -233,7 +235,7 @@ def written_turn(service, live, text, *replies):
     model = Writes(*replies)
     talk = Talk("1", text, [])
     refuses = lambda failed: isinstance(failed, NoTools)
-    kept = service.turn(model, live, talk, Job(), prompts=render, refuses=refuses)
+    kept = awaited(service.turn(model, live, talk, Job(), prompts=render, refuses=refuses))
     return kept, model
 
 
@@ -269,7 +271,7 @@ def test_a_model_that_refuses_tools_fails_the_turn_where_nothing_says_it_may_wri
     live = ChatLive(note("a1", "# Fox Girl"))
     service = chat(tmp_path)
     with pytest.raises(NoTools):
-        service.turn(Writes(), live, Talk("1", "hello", []), Job(), prompts=render)
+        awaited(service.turn(Writes(), live, Talk("1", "hello", []), Job(), prompts=render))
 
 
 def test_ask_first_proposes_what_a_model_wrote(tmp_path):
@@ -376,7 +378,7 @@ def test_a_relation_between_new_things_needs_them(tmp_path):
     service.ask_first("1", True)
     live = ChatLive(note("a1", "# Fox Girl"))
     model = RelatesWhatItMade()
-    kept = service.turn(model, live, Talk("1", "relate", []), Job(), prompts=render)
+    kept = awaited(service.turn(model, live, Talk("1", "relate", []), Job(), prompts=render))
     changes = kept["messages"][-1]["proposal"]["changes"]
     assert [c["call"] for c in changes] == ["c1", "c2"]
     assert changes[1]["needs"] == ["c1"]

@@ -21,7 +21,7 @@ relays. The architecture is in `docs/spec/agent-tools.md`.
 | Module       | What it gives                                                                                           |
 | ------------ | ------------------------------------------------------------------------------------------------------- |
 | `tools.py`   | `ToolRegistry` (`register`, `check`, `tools`, `call`), `Caller` (`client`, `parts`, `may`), `Answer`    |
-| `turn.py`    | `run_turn(model, table, messages, turn)`, `Table`, `Turn`, `Words`, `Watcher`, `offered`, `told_of`     |
+| `turn.py`    | `arun_turn`/`run_turn(model, table, messages, turn)`, `Table`, `Turn`, `Words`, `Watcher`, `offered`    |
 | `bridge.py`  | the offered tools as PydanticAI's, each call through one wrapper: rows, stop, the limit, refusals       |
 | `written.py` | `WrittenModel` (a model that writes its calls as JSON), `WrittenWords`, `Fallback` (sticks once fallen) |
 | `record.py`  | `Recorder` (the host's), `TurnRecord`, `Usage`                                                          |
@@ -66,7 +66,7 @@ TOOLS.call("add_note", {"text": "# Moths"}, agent).body()  # {"result": {...}, "
 ## A turn
 
 ```python
-from workbench_agent import Table, Turn, Watcher, Words, run_turn
+from workbench_agent import Table, Turn, Watcher, Words, arun_turn, run_turn
 
 table = Table(
     TOOLS,
@@ -84,15 +84,18 @@ table = Table(
         Missing,
     ),  # the handlers' own refusals, told to the model like the registry's
 )
-turn = run_turn(model, table, messages, Turn())
+turn = await arun_turn(model, table, messages, Turn())  # or run_turn(...) with no loop
 turn.text, turn.calls, turn.stopped, turn.limited
 ```
 
 - The model is a PydanticAI `Model` the host built (`OpenAIChatModel`, `AnthropicModel`,
   `GoogleModel`, a test's `FunctionModel`). `messages` are `{role, content}`: the system's words
   become the run's instructions, the chat so far its history, the last (a `user`'s) the prompt.
-- The loop runs under `asyncio.run` (in a thread of its own when the caller already has a loop),
-  so `run_turn` is called from sync code. The tools run one at a time, in the order asked.
+- `arun_turn` is awaited on the host's loop (an `async` route); `run_turn` runs it under
+  `asyncio.run` for sync code with no loop running (a script, a test), and refuses on a loop.
+  Each call (handler and watcher) and the recorder are the host's sync code: they run in a worker
+  thread (`asyncio.to_thread`, the context carried over), so the loop never waits on them. The
+  tools run one at a time, in the order asked.
 - Each call is a row `{id, tool, args, status: done | refused, result | error}`, added to the
   turn as it is made, so a turn the model fails part-way still says what it did. A call
   PydanticAI answers itself (arguments that are not JSON, a tool not offered) is a refused row
@@ -120,7 +123,7 @@ words = WrittenWords(
 {told}",
 )
 model = Fallback(built, WrittenModel(built, words), refuses=lambda e: is_no_tools(e))
-turn = run_turn(model, table, messages, Turn())
+turn = await arun_turn(model, table, messages, Turn())  # or run_turn(...) with no loop
 model.fell  # True when the calls were written
 ```
 

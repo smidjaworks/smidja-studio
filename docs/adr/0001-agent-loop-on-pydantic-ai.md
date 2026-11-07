@@ -490,7 +490,9 @@ What this changes in the design:
 
 - New dependencies (`pydantic-ai-slim`, `anthropic`, `google-genai`) in the app, the Docker
   image and the installer, and an exact pin to keep up to date.
-- The loop is async inside sync routes (`asyncio.run` per turn).
+- The loop is async inside sync routes (`asyncio.run` per turn). *Since 2026-11-07 (workbench-agent
+  2.1.0) the chat's route is async and awaits `arun_turn` on the server's loop; the tools' sync
+  code runs in worker threads.*
 - Two layers to read when a turn misbehaves: our wrapper and PydanticAI's graph.
 - `workbench-agent` is no longer `jsonschema` only. CLAUDE.md's line for it changes.
 - `audit.sqlite3` grows with transcripts. Its retention and the transcript setting bound it.

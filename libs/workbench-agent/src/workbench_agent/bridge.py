@@ -13,6 +13,7 @@ sees every call the model asked for.
 
 from __future__ import annotations
 
+import asyncio
 import base64
 import json
 from typing import Any
@@ -50,7 +51,8 @@ class Bridge:
         name = described["name"]
 
         async def call(ctx: RunContext, **args: Any) -> Any:
-            return self.call(name, args, ctx.tool_call_id or "")
+            # The handler and the watcher are the host's sync code: off the loop.
+            return await asyncio.to_thread(self.call, name, args, ctx.tool_call_id or "")
 
         return Tool.from_schema(
             call,

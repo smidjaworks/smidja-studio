@@ -6,12 +6,23 @@ from __future__ import annotations
 
 import asyncio
 import base64
+import threading
 
 import pytest
 from fakes import DESCRIBED, WORDS, Call, Full, Model, Reply, add, registry, told
 from pydantic_ai.messages import ModelRequest, ModelResponse, TextPart
 
-from workbench_agent import Answer, Caller, Table, ToolRegistry, Turn, Watcher, offered, run_turn
+from workbench_agent import (
+    Answer,
+    Caller,
+    Table,
+    ToolRegistry,
+    Turn,
+    Watcher,
+    arun_turn,
+    offered,
+    run_turn,
+)
 from workbench_agent.turn import split
 
 
@@ -248,8 +259,28 @@ def test_a_recorder_is_handed_the_turn_however_it_ends():
     assert kept.records[1].ended == "failed"
 
 
-def test_a_turn_runs_from_code_that_already_has_a_loop():
-    async def inside():
-        return run_turn(Model(Reply("hi")), table([]), start())
+def test_on_a_loop_a_turn_is_awaited_and_the_calls_run_off_it():
+    class Where(Watcher):
+        threads: list[int] = []
 
-    assert asyncio.run(inside()).text == "hi"
+        def calling(self, rows, asked):
+            self.threads.append(threading.get_ident())
+
+    lines: list[str] = []
+    model = Model(Reply("", [Call("c1", "add", {"text": "moths"})]), Reply("done"))
+
+    async def inside():
+        turn = await arun_turn(model, table(lines, watcher=Where()), start())
+        return turn, threading.get_ident()
+
+    turn, loop_thread = asyncio.run(inside())
+    assert turn.text == "done" and lines == ["moths"]
+    assert Where.threads and loop_thread not in Where.threads
+
+
+def test_run_turn_refuses_on_a_loop():
+    async def inside():
+        run_turn(Model(Reply("hi")), table([]), start())
+
+    with pytest.raises(RuntimeError, match="arun_turn"):
+        asyncio.run(inside())

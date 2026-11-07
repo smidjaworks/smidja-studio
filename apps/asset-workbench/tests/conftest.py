@@ -244,6 +244,16 @@ class _FakeModel(FunctionModel):
             streamed._usage = self._took()
 
 
+def awaited(work):
+    """A coroutine run to its end from a test, on a thread of its own: Playwright's sync API
+    leaves a loop running on the main thread when browser tests share the process."""
+    import asyncio
+    from concurrent.futures import ThreadPoolExecutor
+
+    with ThreadPoolExecutor(1) as pool:
+        return pool.submit(asyncio.run, work).result()
+
+
 def as_dicts(messages) -> list[dict]:
     """PydanticAI's messages back as OpenAI's ``{role, content}``."""
     out = []

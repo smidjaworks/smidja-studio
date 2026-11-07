@@ -8,7 +8,7 @@ from .errors import BadArgs, NoPart, NoTool, Problem, Refused
 from .log import ChatLog, Store, history, said, you
 from .record import Recorder, TurnRecord, Usage
 from .tools import Answer, Caller, Handler, ToolRegistry
-from .turn import MAX_CALLS, Table, Turn, Watcher, Words, offered, run_turn, told_of
+from .turn import MAX_CALLS, Table, Turn, Watcher, Words, arun_turn, offered, run_turn, told_of
 from .written import Fallback, WrittenModel, WrittenWords
 
 __all__ = [
@@ -34,6 +34,7 @@ __all__ = [
     "Words",
     "WrittenModel",
     "WrittenWords",
+    "arun_turn",
     "history",
     "offered",
     "run_turn",

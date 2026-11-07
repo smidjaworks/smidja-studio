@@ -4,7 +4,7 @@ turn, and the routes. No provider is asked over the network: a ``StaticModels`` 
 
 from __future__ import annotations
 
-from conftest import get_json, post_json, put_json
+from conftest import awaited, get_json, post_json, put_json
 
 from asset_workbench import providers
 from asset_workbench.features.core.board_chat import Speaker, Talk
@@ -144,13 +144,15 @@ def test_a_chat_keeps_its_model_and_forgets_junk(tmp_path):
 def test_a_turn_names_the_chosen_model_on_its_message(tmp_path):
     chosen = {"provider": "deepseek", "id": "deepseek-chat"}
     live = ChatLive(note("a1", "# Fox Girl"))
-    kept = chat(tmp_path).turn(
-        Model(Reply("hello.")),
-        live,
-        Talk("1", "hello", []),
-        Job(),
-        prompts=render,
-        speaker=Speaker(model=chosen),
+    kept = awaited(
+        chat(tmp_path).turn(
+            Model(Reply("hello.")),
+            live,
+            Talk("1", "hello", []),
+            Job(),
+            prompts=render,
+            speaker=Speaker(model=chosen),
+        )
     )
     assert kept["messages"][-1]["model"] == chosen
     assert "model" not in kept["messages"][0]
@@ -165,13 +167,15 @@ def test_a_model_known_not_to_call_tools_writes_at_once(tmp_path):
             assert not info.function_tools, "a model known to write is not offered tools"
             return super()._answer(messages, info)
 
-    kept = chat(tmp_path).turn(
-        NeverOffered(wrote("", ("add_note", {"text": "# Moths"})), wrote("added.")),
-        live,
-        Talk("1", "add moths", []),
-        Job(),
-        prompts=render,
-        speaker=Speaker(writes=True, on_refused=lambda: refused.append(True)),
+    kept = awaited(
+        chat(tmp_path).turn(
+            NeverOffered(wrote("", ("add_note", {"text": "# Moths"})), wrote("added.")),
+            live,
+            Talk("1", "add moths", []),
+            Job(),
+            prompts=render,
+            speaker=Speaker(writes=True, on_refused=lambda: refused.append(True)),
+        )
     )
     assert kept["messages"][-1]["written"] is True and refused == []
     assert [i.get("text") for i in live.read("1")[0]["items"]] == ["# Fox Girl", "# Moths"]
@@ -179,14 +183,16 @@ def test_a_model_known_not_to_call_tools_writes_at_once(tmp_path):
 
 def test_a_refusal_is_told_to_the_speaker(tmp_path):
     refused = []
-    chat(tmp_path).turn(
-        Writes(wrote("hello.")),
-        ChatLive(note("a1")),
-        Talk("1", "hello", []),
-        Job(),
-        prompts=render,
-        refuses=lambda failed: isinstance(failed, NoTools),
-        speaker=Speaker(on_refused=lambda: refused.append(True)),
+    awaited(
+        chat(tmp_path).turn(
+            Writes(wrote("hello.")),
+            ChatLive(note("a1")),
+            Talk("1", "hello", []),
+            Job(),
+            prompts=render,
+            refuses=lambda failed: isinstance(failed, NoTools),
+            speaker=Speaker(on_refused=lambda: refused.append(True)),
+        )
     )
     assert refused == [True]
 

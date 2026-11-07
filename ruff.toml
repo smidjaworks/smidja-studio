@@ -13,9 +13,11 @@ respect-gitignore = false
 extend-exclude = [".claude/worktrees", "**/out", "docs/demos", "site", "**/.venv*", "**/node_modules"]
 
 [lint]
+# ASYNC: no blocking call (sleep, open, subprocess, urllib) inside an async def, where it would
+# stall the server's one loop and every stream on it.
 # C901 and PLR0915: a function stays small enough to read in one go (limits below); the files
 # that broke them when they came in are the baseline at the end of per-file-ignores.
-select = ["E", "W", "F", "I", "UP", "B", "BLE", "SIM", "C4", "PIE", "RUF", "C901", "PLR0915"]
+select = ["E", "W", "F", "I", "UP", "B", "BLE", "SIM", "C4", "PIE", "RUF", "C901", "PLR0915", "ASYNC"]
 # Codes the code already names in noqa comments but this config does not check.
 external = ["N802", "ANN001"]
 ignore = [
