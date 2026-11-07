@@ -1,5 +1,5 @@
 // The services settings (settings.tsx): ComfyUI's host and its test, the LLM's provider, key and
-// test. The connection tests are little state machines beside the form, so a result stays on
+// test, and the board chat's web search key. The connection tests are little state machines beside the form, so a result stays on
 // screen until the user edits and tests again. The key is write-only here -- the server keeps it
 // in the OS keyring and never sends it back; it waits for "store key", so a secret is never
 // written because the focus happened to move.
@@ -94,3 +94,18 @@ export function useLlm({ settings, formState, onChanged }: UseLlmOptions) {
 }
 
 export type LlmState = ReturnType<typeof useLlm>;
+
+// The web search key (Tavily): stored, replaced or removed as the LLM key is, one for every provider.
+export function useSearchKey({ settings, formState, onChanged }: UseLlmOptions) {
+  const showBanner = useBanner();
+  const keyField = useKeyField();
+  const { key, setKey, setReplacing } = keyField;
+  const storeKey = () => formState.keep({ search_api_key: key }, ["search_api_key"])
+    .then((isOk) => { if (isOk) { setKey(""); setReplacing(false); showBanner.done(t("key stored")); } });
+  const clearKey = () => api.settings.clearSearchKey()
+    .then((answer) => { showBanner.done(t("key removed")); onChanged(answer); })
+    .catch((e) => showBanner.error(e));
+  return { ...keyField, storeKey, clearKey, hasStoredKey: !!settings?.search_key_set };
+}
+
+export type SearchKeyState = ReturnType<typeof useSearchKey>;

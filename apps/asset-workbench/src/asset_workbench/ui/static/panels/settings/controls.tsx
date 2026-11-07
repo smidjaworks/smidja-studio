@@ -20,7 +20,7 @@ import { FolderField, useFolder } from "../../shared/folder_browser.js";
 import { language, LANGUAGES, t, tw } from "../../lib/i18n.js";
 import type { Language } from "../../lib/i18n.js";
 import { setLanguage } from "../../lib/language.js";
-import type { Test } from "./services.js";
+import type { LlmState, SearchKeyState, Test } from "./services.js";
 import type { SettingRowDef } from "./sections.js";
 import type { SettingsState } from "./state.js";
 
@@ -130,32 +130,49 @@ export function ProviderCards({ state }: { state: SettingsState }): JSX.Element 
     }))} onChange={llm.pickProvider} />;
 }
 
-// The key: none needed, stored (replace or remove), or a field and "store key".
-function ApiKey({ state }: { state: SettingsState }): JSX.Element {
-  const { llm } = state;
-  const { mark, marks } = state.formState;
-  const { provider, key } = llm;
-  if (!llm.needsKey) return <span class="set-quiet">{t("{provider} needs no key", { provider })}</span>;
-  if (llm.hasStoredKey && !llm.isReplacing) {
-    return (
-      <>
-        <span class="set-stored">{t("stored")}</span>
-        <span class="grow"></span>
-        <button type="button" class="btn small tonal" onClick={() => llm.setReplacing(true)}>{t("replace…")}</button>
-        <button type="button" class="btn small text danger" onClick={() => llm.setForgetting(true)}>{t("remove…")}</button>
-      </>
-    );
-  }
+// A key kept in the keyring: "stored", and replace or remove it.
+function StoredKey({ keyState }: { keyState: SearchKeyState | LlmState }): JSX.Element {
   return (
     <>
-      <TextField bare className="" type="password" label={t("LLM API key")} value={key}
-        placeholder={t("paste a {provider} key", { provider })}
-        onInput={(e) => { llm.setKey(e.currentTarget.value); if (marks.llm_api_key) mark(["llm_api_key"], null); }}
-        onEnter={() => key && llm.storeKey()} />
-      {llm.isReplacing && <button type="button" class="btn small text" onClick={() => { llm.setReplacing(false); llm.setKey(""); }}>{t("cancel")}</button>}
-      <button type="button" class="btn small tonal" disabled={!key} onClick={llm.storeKey}>{t("store key")}</button>
+      <span class="set-stored">{t("stored")}</span>
+      <span class="grow"></span>
+      <button type="button" class="btn small tonal" onClick={() => keyState.setReplacing(true)}>{t("replace…")}</button>
+      <button type="button" class="btn small text danger" onClick={() => keyState.setForgetting(true)}>{t("remove…")}</button>
     </>
   );
+}
+
+type KeyFieldProps = { state: SettingsState; keyState: SearchKeyState | LlmState; id: string; label: string; placeholder: string };
+
+// A key to paste, kept on "store key" (or Enter); replacing one, cancel too.
+function KeyField({ state, keyState, id, label, placeholder }: KeyFieldProps): JSX.Element {
+  const { mark, marks } = state.formState;
+  const { key } = keyState;
+  return (
+    <>
+      <TextField bare className="" type="password" label={label} value={key} placeholder={placeholder}
+        onInput={(e) => { keyState.setKey(e.currentTarget.value); if (marks[id]) mark([id], null); }}
+        onEnter={() => key && keyState.storeKey()} />
+      {keyState.isReplacing && <button type="button" class="btn small text" onClick={() => { keyState.setReplacing(false); keyState.setKey(""); }}>{t("cancel")}</button>}
+      <button type="button" class="btn small tonal" disabled={!key} onClick={keyState.storeKey}>{t("store key")}</button>
+    </>
+  );
+}
+
+// The LLM key: none needed, stored (replace or remove), or a field and "store key".
+function ApiKey({ state }: { state: SettingsState }): JSX.Element {
+  const { llm } = state;
+  const { provider } = llm;
+  if (!llm.needsKey) return <span class="set-quiet">{t("{provider} needs no key", { provider })}</span>;
+  if (llm.hasStoredKey && !llm.isReplacing) return <StoredKey keyState={llm} />;
+  return <KeyField state={state} keyState={llm} id="llm_api_key" label={t("LLM API key")} placeholder={t("paste a {provider} key", { provider })} />;
+}
+
+// The web search key (Tavily): stored, or a field and "store key".
+function SearchKey({ state }: { state: SettingsState }): JSX.Element {
+  const { searchKey } = state;
+  if (searchKey.hasStoredKey && !searchKey.isReplacing) return <StoredKey keyState={searchKey} />;
+  return <KeyField state={state} keyState={searchKey} id="search_api_key" label={t("web search key (Tavily)")} placeholder={t("paste a Tavily key")} />;
 }
 
 function ThemeChoice({ state }: { state: SettingsState }): JSX.Element {
@@ -194,6 +211,7 @@ function OwnControl({ state, row }: ControlProps): JSX.Element | null {
     case "comfy_host": return <ComfyHost state={state} />;
     case "llm_provider": return <ProviderCards state={state} />;
     case "llm_api_key": return <ApiKey state={state} />;
+    case "search_api_key": return <SearchKey state={state} />;
     case "target_model":
       return <SelectBox label={tw(row.label)} value={(valueOf(state, "target_model") as string | undefined) ?? "qwen"}
         options={TARGET_MODELS.map(([id, name, what]) => [id, name, tw(what)])} onChange={(e) => pick("target_model", e.currentTarget.value)} />;

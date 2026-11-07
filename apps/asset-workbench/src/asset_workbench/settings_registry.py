@@ -15,7 +15,8 @@ A setting lives in one of two stores. ``file`` is ``settings.json`` in the
 workbench home. ``keyring`` is the OS credential vault (``keystore.py``), for a
 secret: it can be set and cleared but is never answered back, only whether one
 is held. A keyring setting may be scoped by a file setting -- the LLM key is
-kept once per provider, under the entry ``llm:<provider>``.
+kept once per provider, under the entry ``llm:<provider>``; one with no scope (the web search
+key) is one entry, its prefix or its key.
 """
 
 from __future__ import annotations
@@ -123,9 +124,11 @@ class Setting:
     def editable(self) -> bool:
         return self.check is not None
 
-    def entry(self, scope_value: str) -> str:
-        """The keyring entry this secret is kept under for one value of its scope."""
-        return f"{self.entry_prefix or self.key}:{scope_value}"
+    def entry(self, scope_value: str | None = None) -> str:
+        """The keyring entry this secret is kept under for one value of its scope (a secret
+        with no scope: the one entry)."""
+        name = self.entry_prefix or self.key
+        return f"{name}:{scope_value}" if self.scope else name
 
 
 # -- checks: each answers the value to keep, or says no with the code it always has.
@@ -284,6 +287,19 @@ SETTINGS: tuple[Setting, ...] = (
         label="LLM API key",
         hint="kept in the OS keyring, one per provider, never shown back",
         kind="secret",
+    ),
+    # The board chat's web search (docs/adr/0001, phase 8): Tavily's key, one for every game.
+    Setting(
+        "search_api_key",
+        check=text,
+        store="keyring",
+        entry_prefix="tavily",
+        held_as="search_key_set",
+        section="llm",
+        label="web search key (Tavily)",
+        hint="for the board chat's web search; what is searched for is sent to Tavily",
+        kind="secret",
+        feature="web-search",
     ),
     # Seconds one request to the writer's model may take before it is called unreachable.
     # Left to the SDK it is ten minutes, which a wrong URL spends entirely with a spinner on.

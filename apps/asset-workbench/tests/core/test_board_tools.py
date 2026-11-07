@@ -566,7 +566,10 @@ def _call(base, name, args, headers=None):
 
 def test_the_tools_are_listed_and_called_over_http(workbench, tmp_path):
     listed = get_json(workbench.base, "/agent/tools")["tools"]
-    assert [t["name"] for t in listed] == [t["name"] for t in described()]
+    # An agent is listed every tool but the chat's web search (test_web_search.py).
+    assert [t["name"] for t in listed] == [
+        t["name"] for t in described() if t["name"] != "web_search"
+    ]
     added = _call(workbench.base, "add_note", {"text": "# Lantern"}, {"X-Agent-Client": "mcp-1"})
     board = get_json(workbench.base, "/board/board.json")
     assert [i["id"] for i in board["items"]] == [added["result"]["id"]]

@@ -4,6 +4,7 @@ it is applied. An empty board offers the chat as its filled button, while the ch
 
 from __future__ import annotations
 
+import json
 import re
 
 from conftest import ScriptedModel, get_json, post_json, put_json
@@ -101,3 +102,37 @@ def test_the_model_chip_offers_only_the_providers_set_up(workbench, page):
     groups = page.locator(".dd-group")
     expect(groups).to_have_text(["Local (Ollama / LM Studio / vLLM)", "OpenAI"])
     expect(page.get_by_text("needs an API key")).to_have_count(0)
+
+
+def test_the_web_chip_searches_and_lists_the_pages_found(workbench, page, monkeypatch):
+    from asset_workbench.features.core.board_tools import web
+
+    answer = {
+        "results": [{"title": "Luna moth", "url": "https://example.org/luna", "content": "A moth."}]
+    }
+    monkeypatch.setattr(
+        web, "_post", lambda url, body, headers, timeout: json.dumps(answer).encode()
+    )
+    post_json(workbench.base, "/features", {"changes": {"web-search": True}})
+    post_json(workbench.base, "/settings", {"search_api_key": "tvly-secret"})
+    workbench.fakes.chat = lambda: ScriptedModel(
+        Reply("", [ToolCall("c1", "web_search", {"query": "luna moth"}, raw="{}")]),
+        Reply("", [ToolCall("c2", "add_note", {"text": "# Luna", "near": "a"}, raw="{}")]),
+        Reply("I propose a note on the luna moth."),
+    )
+    drawer = _open_chat(page, workbench.base)
+    chip = drawer.get_by_role("button", name="web")
+    chip.click()
+    expect(chip).to_have_attribute("aria-pressed", "true")
+    _say(drawer, "a note on the luna moth")
+    # The turn is proposed, though ask first is off; the page it read is a link under it.
+    expect(drawer.get_by_role("button", name=re.compile("apply 1 change"))).to_be_visible()
+    source = drawer.locator(".bd-chat-sources a")
+    expect(source).to_have_attribute("href", "https://example.org/luna")
+    expect(source).to_contain_text("Luna moth")
+    expect(chip).to_have_attribute("aria-pressed", "false")
+    drawer.get_by_role("button", name=re.compile("apply 1 change")).click()
+    expect(drawer.locator(".bd-chat-call.done").first).to_have_text(
+        re.compile("search the web for “luna moth”")
+    )
+    expect(drawer.locator(".bd-chat-turn-foot", has_text="searched the web")).to_be_visible()

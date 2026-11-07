@@ -6,7 +6,8 @@
 //
 // With ask first on, a turn ends with a proposal: changes not made yet. They are drawn on the
 // board as ghosts (`proposedOf`), each ticked; unticking one unticks the changes that need it, and
-// ticking one ticks what it needs. Apply sends the ticked ones, discard none.
+// ticking one ticks what it needs. Apply sends the ticked ones, discard none. A line sent with
+// `web` may search the web, and its turn proposes as ask first does (chat_web.tsx).
 
 import { useEffect, useRef, useState } from "../../vendor/hooks.module.js";
 import * as api from "../../lib/api.js";
@@ -24,7 +25,7 @@ export type ChatMessage = Schema<"BoardChatMessage">;
 export type ChatCall = Schema<"BoardChatCall">;
 export type ChatChange = Schema<"BoardChatChange">;
 // The line being answered: what was said, and what was chosen on the board then.
-export type Asked = { text: string; reads: string[] };
+export type Asked = { text: string; reads: string[]; web?: boolean };
 
 // The progress stage a turn is filed under; the drawer reads its job's rows by it.
 export const CHAT_STAGE = "board-chat";
@@ -93,12 +94,12 @@ export function useBoardChat(boardId: string, isOpen: boolean) {
     setProblem(null);
     answer.then((next) => { if (isNewest()) { setChat(next); setOff(new Set()); } }).catch(setProblem);
   };
-  const send = async (text: string, reads: string[]): Promise<void> => {
+  const send = async (text: string, reads: string[], web = false): Promise<void> => {
     const isNewest = newest();
-    setAsked({ text, reads });
+    setAsked({ text, reads, web });
     setProblem(null);
     try {
-      const next = await track(t("talking to the board"), (id) => api.board.chat.talk(boardId, { text, reads }, id), { stage: CHAT_STAGE });
+      const next = await track(t("talking to the board"), (id) => api.board.chat.talk(boardId, { text, reads, web }, id), { stage: CHAT_STAGE });
       if (isNewest()) { setChat(next); setOff(new Set()); }
     } catch (error) {
       setProblem(error);

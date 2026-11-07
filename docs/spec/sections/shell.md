@@ -170,8 +170,11 @@ another branch.
   no window and gives up), backs up the home's `.sqlite3` files and hands the setup to the launcher (see
   the installer's README, *Updating*). Every setting is kept as it is changed (audit canvas 2026-10-23, 6A): a text field when
   it is left, on Enter, or when the dialog closes from it; a choice when it is made; a folder on
-  *use this folder*. No section has a save, the foot only *close*. The API key alone waits for its
-  own **store key** button, so a secret is never written because the focus moved.
+  *use this folder*. No section has a save, the foot only *close*. A key (the LLM's, and in
+  settings › LLM while `web-search` is on the *web search key (Tavily)*, one for every provider,
+  kept in the keyring as `tavily`) waits for its own **store key** button, so a secret is never
+  written because the focus moved; a stored one is replaced or removed the same way
+  (`POST /settings/clear-key` `{key: "search_api_key"}`).
 - **Which choices are whose**: how things are looked at (zooms, speeds, the player's backdrop) is
   remembered for every project (`scope: "global"`, or `{global: true}` in a sprite stage's
   `remember`); what is made, and how a stage saves it, is remembered per project and as the last
@@ -244,7 +247,8 @@ another branch.
   redirect, no toast). `setPlace` in `app/place.ts` opens only a place the router knows (`isPlace`).
 - **Feature flags** (settings › features). `feature_registry.py` lists every feature once (one
   `Feature` per place, `kind` "place", and a part of a place, `kind` "part" under its `parent`: the
-  board's chat, `board-chat`, experimental; all added in 1.0.0), with `libs/workbench-flags`; their
+  board's chat, `board-chat`, experimental, and its web search, `web-search`, experimental, off
+  by default and enabled only with the chat; all added in 1.0.0), with `libs/workbench-flags`; their
   switches are `settings.json`'s `features`, only what differs from a default, changed only through
   `POST /features` (`services/feature_service.py`; the settings form refuses the key). The page reads
   `GET /features.json` once, before it reads the address (`await loadFlags()` in `app.tsx`,

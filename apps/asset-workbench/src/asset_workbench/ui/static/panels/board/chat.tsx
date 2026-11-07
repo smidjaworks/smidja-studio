@@ -7,8 +7,9 @@
 // *ask first* on (the head's switch, kept per board) a turn proposes instead: its changes are drawn
 // on the board as ghosts and listed ticked; the person unticks and applies, or discards. An empty
 // chat offers a few starts (3A), a model that cannot call tools writes its calls instead and its turn
-// says so (in place of 3B), and a refused call is a red row the model reads too (3C). The state is
-// use_board_chat.ts's.
+// says so (in place of 3B), and a refused call is a red row the model reads too (3C). A line sent
+// with the "web" chip on may search the web: its turn is proposed, and the pages it found are
+// links under it (chat_web.tsx). The state is use_board_chat.ts's.
 
 import type { JSX } from "preact";
 import { useEffect, useRef, useState } from "../../vendor/hooks.module.js";
@@ -30,6 +31,7 @@ import type { RowWords } from "./chat_words.js";
 import { NO_TOOLS } from "../../lib/agent_tools.js";
 import { CHAT_STAGE } from "./use_board_chat.js";
 import { ChatModelChip, valueOfModel } from "./chat_model.js";
+import { WebChip, WebSources } from "./chat_web.js";
 import type { Asked, BoardChatState, ChatCall, ChatChange, ChatMessage } from "./use_board_chat.js";
 
 const MAX_TEXT = 4000;
@@ -126,6 +128,7 @@ function ModelSaid({ message, words, props }: ModelSaidProps): JSX.Element {
     <>
       {!isWaiting && !!message.calls?.length && <CallRows calls={message.calls} words={words} onHover={props.onHover} />}
       {message.text && <div class="bd-chat-msg">{message.text}</div>}
+      <WebSources message={message} />
       {isWaiting ? <Proposal chat={props.chat} message={message} words={words} onHover={props.onHover} /> : <TurnFoot message={message} words={words} chat={props.chat} />}
     </>
   );
@@ -189,7 +192,7 @@ function TurnFoot({ message, words, chat }: { message: ChatMessage; words: RowWo
     : message.stopped ? tn(changes, "stopped · {n} change kept", "stopped · {n} changes kept")
     : message.limited ? t("stopped at the turn's limit of calls")
     : "";
-  const notes = [said, message.written ? t("this model cannot call tools; it wrote its calls instead") : "", whoSaid(message, chat)].filter(Boolean);
+  const notes = [said, message.web ? t("searched the web, so its changes were proposed") : "", message.written ? t("this model cannot call tools; it wrote its calls instead") : "", whoSaid(message, chat)].filter(Boolean);
   return (
     <>
       {notes.map((note) => <div key={note} class="bd-chat-turn-foot"><span class="hint grow">{note}</span></div>)}
@@ -248,13 +251,15 @@ type ChatComposeProps = ChatDrawerProps & { line: string; onLine: (line: string)
 // What the model reads besides the board, the line, and send (or stop, while it works).
 function ChatCompose(props: ChatComposeProps): JSX.Element {
   const { chat, selection, line, onLine, isRunning, onStop } = props;
+  const [isWeb, setWeb] = useState(false);
   const clean = line.trim();
   // While a proposal waits, its apply is the drawer's one filled button and send steps down.
   const isWaiting = chat.changes.length > 0;
   const send = () => {
     if (!clean || isRunning) return;
-    chat.send(clean, [...selection]);
+    chat.send(clean, [...selection], isWeb);
     onLine("");
+    setWeb(false);
   };
   return (
     <div class="bd-chat-compose">
@@ -264,13 +269,20 @@ function ChatCompose(props: ChatComposeProps): JSX.Element {
         onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } }} />
       <div class="bd-chat-compose-foot">
         <ChatModelChip chosen={chat.chat?.model ?? null} disabled={isRunning} onChoose={chat.setModel} />
-        <span class="hint grow">{chat.isAskFirst ? t("ask first: nothing changes until you apply") : t("enter sends · shift+enter a new line")}</span>
+        <WebChip on={isWeb} disabled={isRunning} onChange={setWeb} />
+        <span class="hint grow">{composeHint(chat.isAskFirst, isWeb)}</span>
         {isRunning
           ? <button type="button" class="btn tonal" onClick={onStop}><IconStop size="sm" />{t("stop after this change")}</button>
           : <button type="button" class={"btn " + (isWaiting ? "tonal" : "filled")} disabled={!clean} onClick={send}>{t("send")}</button>}
       </div>
     </div>
   );
+}
+
+// What the compose row says under the line: how it sends, or that its changes wait for you.
+function composeHint(isAskFirst: boolean, isWeb: boolean): string {
+  if (isWeb) return t("searches the web: nothing changes until you apply");
+  return isAskFirst ? t("ask first: nothing changes until you apply") : t("enter sends · shift+enter a new line");
 }
 
 // A chip's icon for what it names: a picture's thumbnail, a group, a swatch, a page or a note.

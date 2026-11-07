@@ -134,6 +134,15 @@ What changes before 1.0.0 is tagged is folded into it when it is.
 
 ### Added
 
+- **The board chat searches the web** (ADR 0001, phase 8): a *web* chip by *send* lets the
+  next line look things up through Tavily (`web_search`, an agent tool only a chat's turn is
+  given; MCP agents are not listed it). The turn is proposed, as with ask first, its search is a
+  row and the pages it found are links under it. The key is *web search key (Tavily)* in
+  settings › LLM, kept in the keyring; the experimental feature `web-search` is off by default.
+  Each search is counted in the log dock's usage and in its agent session. API: `web` on a chat
+  turn, `web` on a chat message, `search_api_key` / `search_key_set` in settings,
+  `key` on `POST /settings/clear-key`, `GET /agent/tools?for=chat`, codes
+  `board.chat.no_search_key` and `web.search_failed`.
 - **The board chat reads a picture's colours** (`read_palette`, an agent tool, so the MCP
   server has it too): up to 16, the most important first, each with its role (dominant,
   secondary, accent, detail) and share, read by palette-extractor; eyes or a gem are kept

@@ -1,0 +1,24 @@
+// What a board chat's line may reach besides the board (docs/adr/0001, phase 8): the web, through
+// Tavily. A registry (lib/flags.ts): an entry belonging to a feature names it, and `chatReaches()`
+// answers the list with what is off left out, so the chat never asks a flag
+// (tests/ui/test_flags_boundary.py).
+
+import { enabledOnly, withMarks } from "../../lib/flags.js";
+import type { FeatureMark } from "../../lib/flags.js";
+import { w } from "../../lib/i18n.js";
+
+export type ChatReach = {
+  id: "web";
+  label: string;
+  title: string;
+  feature?: string;
+};
+
+const REACHES: ReadonlyArray<ChatReach> = [
+  { id: "web", label: w("web"), title: w("this line may search the web (Tavily); what it finds is proposed, not made"), feature: "web-search" },
+];
+
+// The reaches as the chat shows them now.
+export function chatReaches(): Array<ChatReach & FeatureMark> {
+  return withMarks(enabledOnly(REACHES));
+}

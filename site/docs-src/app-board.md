@@ -85,6 +85,13 @@ Turn on **ask first** in the chat's head and the LLM only proposes: its changes 
 board dashed and listed with tick boxes. Untick what you do not want (what depends on it goes too)
 and **apply**, or **discard** them all. The chat is kept per board; **clear** empties it.
 
+The chat can also look things up on the web. Turn on **web search in the board's chat** in
+settings › features (it is experimental and off at first), store a Tavily key in settings › LLM
+(**web search key (Tavily)**; what you search for is sent to Tavily), then click **web** by
+**send** before a line. The LLM may search for that line only: each search is a row, the pages it
+found are links under its answer, and its changes are always proposed, as with ask first, since
+a page's text is not yours to trust.
+
 An empty board offers the chat as its first button: say what the game is about and the LLM
 starts the board with a few notes and a palette.
 
