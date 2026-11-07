@@ -7,7 +7,7 @@ import { useBanner } from "../../ui/banner.js";
 import { useProgress } from "../../state/progress.js";
 import { usePref } from "../../lib/prefs.js";
 import * as api from "../../lib/api.js";
-import { TARGET_FOR_KIND } from "../clip_sources.js";
+import { targetModelOf } from "../../lib/media.js";
 import type { PipelineShape } from "../clip_sources.js";
 import { axesOf, marked, plain, writtenOf } from "./prompts_model.js";
 import type { BatchRow, Incomplete, SongMode, Undo, Written } from "./prompts_model.js";
@@ -36,7 +36,7 @@ export function useWriterLine(shape: PipelineShape) {
   // Counts the saved default arriving, so the kind is applied again after it (the kind wins).
   const [defaultsLoaded, setDefaultsLoaded] = useState(0);
   useEffect(() => {
-    const wanted = shape.kind ? TARGET_FOR_KIND[shape.kind] : undefined;
+    const wanted = targetModelOf(shape.kind);
     if (wanted && !isTargetPinned) setTarget(wanted);
   }, [shape.kind, isTargetPinned, defaultsLoaded]);
   const pickTarget = (model: string) => { setTarget(model); setTargetPinned(true); };

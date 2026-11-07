@@ -18,6 +18,8 @@ from PIL import Image, ImageDraw, UnidentifiedImageError
 from comfy_batch import media_of
 from sprite_workbench.thumbs import flatten_over_white, jpeg_thumbnail
 
+from . import media
+
 # A waveform is drawn this size, then shrunk like any picture. It is a PNG of grey bars on
 # nothing, so it sits on whatever the theme puts under it, as the page's own waveforms
 # (shared/track_player.tsx) do; the page draws those wherever it knows a picture is a track.
@@ -45,10 +47,10 @@ def thumbnail_type(body: bytes) -> str:
 def thumbnail_of_file(path: Path, width: int) -> bytes:
     """A thumbnail of a render: a JPEG of an image (animated formats use their first
     frame) or of a video clip's first frame, or a PNG of an audio track's waveform."""
-    media = media_of(Path(path).name)
-    if media == "video":
+    thumb = media.of(media_of(Path(path).name)).thumb
+    if thumb == "frame":
         return jpeg_thumbnail(video_poster(path), width)
-    if media == "audio":
+    if thumb == "waveform":
         return png_thumbnail(waveform(path), width)
     with Image.open(path) as opened:
         opened.seek(0)

@@ -14,11 +14,9 @@ from pathlib import Path
 from comfy_batch import media_of
 
 from . import clock
+from . import media as media_kinds
 from .marks import marks_of
 from .services.file_facts import file_facts
-
-# What a kept render is in the library, by what it is: a picture is a still.
-KIND_OF_MEDIA = {"image": "still", "video": "clip", "audio": "track"}
 
 
 def make_entry(
@@ -34,7 +32,7 @@ def make_entry(
     return {
         "id": uuid.uuid4().hex[:8],
         "file": str(Path(file).resolve()),
-        "kind": KIND_OF_MEDIA.get(media, "still"),
+        "kind": media_kinds.library_kind(media),
         "prompt": image.get("prompt", ""),
         "label": image.get("label", ""),
         "seed": image.get("seed"),
@@ -102,7 +100,7 @@ def render_row(
         **rest,
         "id": entry_id,
         "file": str(file),
-        "kind": KIND_OF_MEDIA.get(media, "still"),
+        "kind": media_kinds.library_kind(media),
         "prompt": image.get("prompt", ""),
         "label": image.get("label", ""),
         "project": project_label,

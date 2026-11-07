@@ -1,0 +1,34 @@
+{
+  "image": {
+    "id": "image",
+    "library_kind": "still",
+    "thumb": "picture",
+    "playable": false,
+    "words": "a picture",
+    "target_model": "qwen"
+  },
+  "video": {
+    "id": "video",
+    "library_kind": "clip",
+    "thumb": "frame",
+    "playable": true,
+    "words": "a video clip",
+    "target_model": "h3"
+  },
+  "audio": {
+    "id": "audio",
+    "library_kind": "track",
+    "thumb": "waveform",
+    "playable": true,
+    "words": "an audio track",
+    "target_model": "music"
+  },
+  "text": {
+    "id": "text",
+    "library_kind": null,
+    "thumb": "none",
+    "playable": false,
+    "words": "an answer in words",
+    "target_model": null
+  }
+}

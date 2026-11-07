@@ -11,9 +11,10 @@ from __future__ import annotations
 from sprite_workbench.web.errors import Invalid
 
 from ..marks import MAX_TAGS, clean_tags
+from ..media import LIBRARY_KINDS
 
 TEXT_FIELDS = ("prompt", "label", "project")
-KINDS = ("still", "clip", "track", "sheet", "animation")
+KINDS = LIBRARY_KINDS
 # The operator each field takes: there is one, so the page does not offer a choice.
 OPS = {
     "prompt": "contains",

@@ -14,6 +14,7 @@
 
 import * as api from "../lib/api.js";
 import { w } from "../lib/i18n.js";
+import { media, ofLibrary } from "../lib/media.js";
 
 // A picture as code holds it: its source `kind` and `id`, or a catalog link's `ref` (a frame
 // set's with its `project`), and what the records read off it. Callers pass whole renders,
@@ -38,9 +39,6 @@ export type Source = {
   starred: boolean;
 };
 
-// The words are marked for tw() where they are drawn (the history panel); kept as they are here.
-const RENDER_WORDS: Record<string, string> = { image: w("still"), video: w("clip"), audio: w("track") };
-const LIBRARY_MEDIA: Record<string, string> = { still: "image", clip: "video", track: "audio" };
 
 // A link names its target `ref`; everything else `id`.
 const rawIdOf = (picture: PictureRef) => (picture.ref !== undefined ? picture.ref : picture.id);
@@ -50,7 +48,8 @@ export const SOURCES: Record<string, Source> = {
   render: {
     thumbUrl: (picture, w) => api.generate.thumbUrl(idOf(picture), w),
     imageUrl: (picture) => api.generate.imageUrl(idOf(picture)),
-    word: (picture) => RENDER_WORDS[picture.media ?? ""] || w("render"),
+    // What the library would call it (still, clip, track): drawn with tw() in the history panel.
+    word: (picture) => (picture.media && media(picture.media).library_kind) || w("render"),
     media: (picture) => picture.media || "image",
     name: (picture) => picture.label || idOf(picture),
     home: null,
@@ -61,7 +60,7 @@ export const SOURCES: Record<string, Source> = {
     thumbUrl: (picture, w) => api.library.thumbUrl(idOf(picture), w),
     imageUrl: (picture) => api.library.imageUrl(idOf(picture)),
     word: (picture) => picture.media || w("still"),
-    media: (picture) => LIBRARY_MEDIA[picture.media ?? ""] || "build",
+    media: (picture) => ofLibrary(picture.media)?.id || "build",
     name: (picture) => picture.label || idOf(picture),
     home: w("library"),
     field: "library_id",
