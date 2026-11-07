@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import openai
 import pytest
-from conftest import InMemoryKeyStore, httpx_lib
+from conftest import InMemoryKeyStore, awaited, httpx_lib
 from pydantic_ai import Agent
 from pydantic_ai.exceptions import ModelAPIError, ModelHTTPError
 from pydantic_ai.messages import ModelResponse, TextPart
@@ -69,7 +69,7 @@ def test_each_request_is_a_line_in_the_trail_with_its_tokens():
     entries = Entries()
     install(entries)
     try:
-        Agent(AuditedModel(FunctionModel(hello), "qwen3:14b", "local")).run_sync("hi")
+        awaited(Agent(AuditedModel(FunctionModel(hello), "qwen3:14b", "local")).run("hi"))
     finally:
         uninstall(entries)
     (line,) = entries.kept
@@ -87,7 +87,7 @@ def test_a_failed_request_is_an_error_line_and_raised_as_it_was():
     install(entries)
     try:
         with pytest.raises(ConnectionError):
-            Agent(AuditedModel(FunctionModel(down), "m", "local")).run_sync("hi")
+            awaited(Agent(AuditedModel(FunctionModel(down), "m", "local")).run("hi"))
     finally:
         uninstall(entries)
     assert entries.kept[0].level == "error" and entries.kept[0].status == "failed"
