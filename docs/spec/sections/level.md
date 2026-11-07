@@ -192,7 +192,8 @@ every slot with a sheet, props with their pictures), `POST save` (numbers sent c
 `props` / `markers` / `tiles` sent replace
 the list; with the live link on, the level is then written and `exported` says what was written or
 the error), `POST new` (area + preset + level), `POST export/plan` (each file's state, what is held
-back; writes nothing), `GET engines.json` (the engines that write levels), `POST export` (writes, `conflicts` ask / keep /
+back; writes nothing), `GET engines.json` (the engines that write levels; `?writes=sheet` those that write sheets, for the
+game export), `POST export` (writes, `conflicts` ask / keep /
 replace; remembers the folder and the engine),
 `budget.json?area=` (what the level keeps in memory, biggest first; `budget_mb` goes through `save`),
 `seam.json?background=` (whether its picture wraps), `POST mend` (a new library picture with the edges

@@ -39,6 +39,10 @@ What changes before 1.0.0 is tagged is folded into it when it is.
 - **`lib/nav.js` is `lib/nav.ts`.** The page compiles with `--supported:import-attributes=true`,
   so a `.ts` module keeps a JSON import's `with { type: "json" }`.
 
+- **The game export offers the engines the server writes sheets for** (canvas 5xShYXhp, D4B).
+  `GET /levels/engines.json?writes=sheet` lists them (Godot, Unity) and the dialog adds plain, so
+  an adapter that learns to write sheets shows without a page change. The pack dialog keeps its
+  own list (it draws before any answer); a test holds it to sprite-packer's.
 - **A board item's kind is one record on the server too** (canvas 5xShYXhp, D3A). `@kind` in
   `board.py` gives what a kind keeps, its name (as the page says it), its line for a model, its
   markdown block and whether it carries a picture file; the board chat's text, the markdown

@@ -122,7 +122,7 @@ LevelExport:
 
 LevelEngine:
   type: object
-  description: An engine a level can be written for, as the export dialog offers it.
+  description: An engine a level (or a game export's sheet) can be written for, as an export dialog offers it.
   properties:
     name: {type: string, description: "What the API calls it (LevelWriteBody.engine)."}
     label: {type: string, description: "What a person reads; a proper name, not translated."}

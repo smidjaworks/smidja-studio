@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 import yaml
@@ -46,3 +47,19 @@ def test_a_sheet_s_files_end_as_its_engine_names_them():
     assert sheet_suffixes("godot", "knight/walk_down") == [".png", ".json", ".tres"]
     assert sheet_suffixes("unity", "knight/walk_down") == [".png", ".json", ".png.meta"]
     assert sheet_suffixes("plain", "fox") == [".png", ".json"]
+
+
+def test_the_game_export_is_offered_the_sheet_engines_and_adds_plain(workbench):
+    listed = get_json(workbench.base, "/levels/engines.json?writes=sheet")
+    assert (*[e["name"] for e in listed], "plain") == sheet_engines()
+    assert [e["label"] for e in listed] == ["Godot", "Unity"]
+
+
+def test_the_pack_dialog_offers_what_sprite_packer_writes():
+    # pack_model.ts keeps its own list (the dialog draws before any answer); it may not drift.
+    pack_model = (
+        Path(__file__).resolve().parents[2]
+        / "src/asset_workbench/ui/static/stages/build/pack/pack_model.ts"
+    ).read_text(encoding="utf-8")
+    body = pack_model[pack_model.index("export const ENGINES") :].split("];", 1)[0]
+    assert tuple(re.findall(r'^  \["([a-z]+)", ', body, re.M)) == tuple(PACKED)

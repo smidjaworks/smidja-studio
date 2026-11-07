@@ -12,6 +12,7 @@ from __future__ import annotations
 import base64
 import binascii
 from pathlib import Path
+from typing import Literal
 
 from fastapi import APIRouter, Depends
 
@@ -150,12 +151,13 @@ def save(
 
 
 @router.get("/engines.json")
-def engines() -> list[dict]:
-    """The engines a level can be written for, as the export dialog offers them."""
+def engines(writes: Literal["level", "sheet"] = "level") -> list[dict]:
+    """The engines that write ``writes`` (a level, or a game export's sheets), as the export
+    dialogs offer them. The game export adds ``plain`` (no engine's file) itself."""
     return [
         {key: entry[key] for key in ("name", "label", "project")}
         for entry in engine_list()
-        if "level" in entry["writes"]
+        if writes in entry["writes"]
     ]
 
 

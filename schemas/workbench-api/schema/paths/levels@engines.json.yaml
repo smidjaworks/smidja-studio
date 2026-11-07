@@ -1,12 +1,22 @@
 get:
   tags:
   - Levels
-  summary: The engines a level can be written for
+  summary: The engines a level, or a game export's sheets, can be written for
   description: >-
-    Each engine whose export adapter writes levels, in the order the export dialog offers them:
-    Godot (a scene in its project), Tiled (a .tmx map in any folder) and JSON (the level model
-    itself, valid against its own schema).
+    Each engine whose export adapter writes what `writes` names, in the order the export dialogs
+    offer them. For a level: Godot (a scene in its project), Tiled (a .tmx map in any folder) and
+    JSON (the level model itself, valid against its own schema). For sheets: Godot and Unity; the
+    game export adds `plain` (the png and its atlas only) itself.
   operationId: listLevelEngines
+  parameters:
+  - name: writes
+    in: query
+    required: false
+    description: What the engines write; a level when left out.
+    schema:
+      type: string
+      enum: [level, sheet]
+      default: level
   responses:
     '200':
       description: OK.
