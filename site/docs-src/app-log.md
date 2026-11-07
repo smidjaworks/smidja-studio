@@ -26,10 +26,10 @@ The dock has three tabs: **trail** (everything that happened), **sessions** (wha
 - A board's chat is one session until it is cleared; an agent through MCP is one until it has been idle for 30 minutes.
 - Each row shows when, the first line (or the agent's name), the board and model, turns, calls, tokens and about what it cost. Filter by chats or agents, by this game or all, and by search.
 - Click a row to unfold its turns: what was said, the calls made, how long it took and how it ended. Click a turn's time to see its lines in the trail.
-- **each turn's calls and transcript…** opens every turn in full, with the model's transcript. **open the board** goes to the chat's board; **remove…** forgets the session (the trail and the board stay).
+- **each turn's calls and transcript…** opens every turn in full, with the model's transcript (unless **keep what agents said** is off in settings › log: then only the calls are kept). **open the board** goes to the chat's board; **remove…** forgets the session (the trail and the board stay).
 
 ### Usage
 
 - Tokens in and out (and the cost, where the model has a known price) for today, 7 days and 30 days.
-- Tokens in per day on a calendar, and split by provider or by use (writing prompts, the chat, tags…).
+- Tokens in per day on a calendar, and split by provider or by use (writing prompts, the chat, tags…). Click a day to see only that day in the split and the table; **all 30 days** (or clicking it again) goes back.
 - A table for the period, grouped by model, use, game or provider. Local models have no price; cost is an estimate.

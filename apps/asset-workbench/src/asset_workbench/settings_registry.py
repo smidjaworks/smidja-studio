@@ -394,6 +394,20 @@ SETTINGS: tuple[Setting, ...] = (
         ),
         kind="switch",
     ),
+    # Whether an agent's turn keeps what was said to its model and back (settings › log; the log
+    # dock's sessions). Off, a turn keeps its line, calls and tokens only; what was kept stays.
+    Setting(
+        "keep_transcripts",
+        True,
+        flag,
+        section="log",
+        label="keep what agents said",
+        hint=(
+            "each turn of the board chat with its model, word for word, in audit.sqlite3;"
+            " off, only its line, calls and tokens are kept"
+        ),
+        kind="switch",
+    ),
 )
 
 BY_KEY = {s.key: s for s in SETTINGS}

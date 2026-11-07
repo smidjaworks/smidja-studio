@@ -18,14 +18,15 @@ export function keyName(by: UsageBy, key: string): string {
   return by === "project" ? folderName(key) : key;
 }
 
-// The tokens over `days`, grouped `by`, for one project (or all, null); null while read.
-export function useUsage(by: UsageBy, days: number, project: string | null): TokenGroups | null {
+// The tokens over `days` (or the one `day` picked on the calendar), grouped `by`, for one project
+// (or all, null); null while read.
+export function useUsage(by: UsageBy, days: number, project: string | null, day: string | null = null): TokenGroups | null {
   const [groups, setGroups] = useState<TokenGroups | null>(null);
   useEffect(() => {
     let isGone = false;
-    api.audit.usage({ by, days, project }).then((answer) => { if (!isGone) setGroups(answer); }).catch(() => {});
+    api.audit.usage({ by, days, project, day }).then((answer) => { if (!isGone) setGroups(answer); }).catch(() => {});
     return () => { isGone = true; };
-  }, [by, days, project]);
+  }, [by, days, project, day]);
   return groups;
 }
 

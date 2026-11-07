@@ -165,3 +165,12 @@ def test_usage_counts_the_tokens_by_model_and_by_use(workbench, page):
     dock.get_by_role("group", name="group by").get_by_role("button", name="use").click()
     expect(table.locator("tbody tr").first).to_contain_text("prompts.write")
     expect(dock.locator(".activity-kinds")).to_contain_text("local")
+    # A day picked on the calendar narrows the table to it; "all 30 days" goes back.
+    side = dock.locator(".use-side")
+    dock.locator(".activity-cell[aria-label^='120 tokens in']").click()
+    expect(dock.locator(".activity-cell.on")).to_have_count(1)
+    expect(side.get_by_role("button", name="all 30 days")).to_be_visible()
+    expect(table.locator("tbody tr").first).to_contain_text("prompts.write")
+    side.get_by_role("button", name="all 30 days").click()
+    expect(side.locator(".use-row .hint").first).to_contain_text("30 days, by")
+    expect(dock.locator(".activity-cell.on")).to_have_count(0)

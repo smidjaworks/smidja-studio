@@ -71,13 +71,14 @@ def token_use(
     by: str = Query("day", description="day, provider, model, use or project"),
     days: int = Query(30, ge=1, le=366, description="how many days back, today included"),
     project: str | None = None,
+    day: str | None = Query(None, pattern=r"^\d{4}-\d{2}-\d{2}$", description="one local day"),
     audit: AuditLog = Depends(get_audit),
 ) -> dict:
     """The period's token use in total and one row per ``by`` group, with cache reads, searches
-    and the cost estimate."""
+    and the cost estimate; with ``day``, that day's only."""
     if by not in GROUPS:
         raise Invalid("audit.by_unknown", "by must be one of {allowed}", allowed=", ".join(GROUPS))
-    return audit.tokens(days=days, project=project or None, by=by)
+    return audit.tokens(days=days, project=project or None, by=by, day=day)
 
 
 @router.get("/audit/stream")

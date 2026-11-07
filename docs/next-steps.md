@@ -124,11 +124,9 @@ export played once through as one; exporting its parts to the game folder, chain
   trail · sessions · usage show the agent sessions and token use from `audit.sqlite3`; the
   board chat's *web* chip searches through Tavily, behind `web-search`, off by default).
   Phase 3 (Anthropic and Gemini on their own APIs, and with it the provider's own search) is put
-  off: not needed for now (user, 2026-11-06). Left: a setting to keep transcripts or not (phase 7
-  left it out), 9 recipes planning, a real Tavily search (only a fake ran), and `web_fetch` for a
-  page a search found (ADR 0001). A day picked
-  on usage's calendar does not narrow the table yet (`/audit/usage.json` counts back from today). Live runs owed: Ollama and LM Studio (DeepSeek was run),
-  and pictures to a model that sees them (`Table.pictures` is off in the chat until a model says
+  off: not needed for now (user, 2026-11-06). Left: 9 recipes planning, a real Tavily search
+  (only a fake ran), and `web_fetch` for a page a search found (ADR 0001). Live runs owed:
+  Ollama and LM Studio (DeepSeek was run), and pictures to a model that sees them (`Table.pictures` is off in the chat until a model says
   it sees).
 - Real ComfyUI/LLM runs never made: Qwen-Image-Layered split for levels, Qwen palette obedience,
   MiniMax Music 3 pipeline, prompt chat-edit, describe-from-image, change view (assets and catalog).

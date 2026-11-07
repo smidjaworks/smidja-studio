@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import json
 import uuid
+from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 
 import sqlalchemy as sa
@@ -36,8 +37,10 @@ def new_id(kind: str) -> str:
 class AgentSessions:
     """The sessions in one audit file."""
 
-    def __init__(self, log: AuditLog) -> None:
+    def __init__(self, log: AuditLog, *, transcripts: Callable[[], bool] = lambda: True) -> None:
         self.log = log
+        # Whether a turn keeps its transcript now (settings' keep_transcripts).
+        self.transcripts = transcripts
 
     # ---- recording --------------------------------------------------------------------------
 
@@ -51,6 +54,8 @@ class AgentSessions:
         at = now()
         session = {"kind": "chat", "project": project, "board": board, "client": f"chat-{board}"}
         row = _turn_row(session_id, at, record, line, current().get("request_id"))
+        if not self.transcripts():
+            row["transcript"] = None
 
         def write(connection) -> None:
             _add_turn(connection, session_id, session, row, title=line, model=record.model)
