@@ -45,8 +45,8 @@ def record(source: str, action: str, **fields) -> None:
     sink = _sink
     if sink is None:
         return
-    entry = AuditEntry(source=source, action=action, **{**current(), **fields})
     try:
-        sink.record(entry)
+        # Built inside the guard too: an unknown source or level is a bad entry, not a bad call.
+        sink.record(AuditEntry(source=source, action=action, **{**current(), **fields}))
     except Exception:  # noqa: BLE001 -- the trail is never worth a failed request
         pass

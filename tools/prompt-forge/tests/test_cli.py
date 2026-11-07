@@ -124,3 +124,15 @@ def test_cli_notes_when_the_model_returns_fewer_than_asked(chat_server, tmp_path
 
     assert result.returncode == 0, result.stderr
     assert "asked for 8" in result.stderr
+
+
+def test_cli_prints_the_prompts_when_they_cannot_be_saved(chat_server, tmp_path):
+    base_url = chat_server()
+    (tmp_path / "a-file").write_text("", encoding="utf-8")
+    out = tmp_path / "a-file" / "prompts.json"  # its folder is a file: the save fails
+
+    result = run_cli("a deer", "-o", out, "--model", "stub", "--base-url", base_url)
+
+    assert result.returncode == 1
+    assert "could not write" in result.stderr
+    assert json.loads(result.stdout)["count"] == 8

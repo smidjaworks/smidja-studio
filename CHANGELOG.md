@@ -84,6 +84,17 @@ What changes before 1.0.0 is tagged is folded into it when it is.
 
 ### Fixed
 
+- **The audit trail never fails the call it records.** An entry with an unknown source or
+  level, or a `scope` lambda naming a field the context has none of, is left out instead of
+  raising; a batch the store cannot write is said once on stderr (workbench-audit, the app).
+- **An event upgrader that fails on an odd row leaves the row as it was** instead of costing
+  the whole log (workbench-events).
+- **An edit to a `describe.preset.*` model prompt is used.** The presets were read once at
+  start, before the edits were.
+- **prompt-forge prints the prompts when it cannot save them**, so a paid answer is not lost.
+- **comfy-batch keeps a manifest for what a failed batch saved**, with the error under
+  `failed`, so the next run is refused without `--force`; ComfyUI gone during a fetch or an
+  upload is `Unreachable` everywhere.
 - **A file the workbench serves is shown, never run.** Renders, library entries and lineage
   files come with `nosniff` and a sandboxing policy, and a file that is no picture, clip or
   track (an `.html` a pipeline wrote) is a download, so it cannot run script as the app.

@@ -105,6 +105,24 @@ def test_a_describing_lambda_that_fails_never_fails_the_call(kept):
     assert kept[0].target is None
 
 
+def test_a_scope_lambda_naming_an_unknown_field_never_fails_the_call(kept):
+    @audited("job", scope=lambda: {"job_id": "j1", "colour": "red"})
+    def work():
+        return current()
+
+    assert work() == {"job_id": "j1"}
+    assert kept[0].job_id == "j1"
+
+
+def test_an_unknown_source_never_fails_the_call(kept):
+    @audited("no-such-source")
+    def work():
+        return 1
+
+    assert work() == 1
+    assert kept == []
+
+
 def test_scope_files_inner_calls_under_the_job_even_on_a_thread(kept):
     @audited("comfy")
     def queue():

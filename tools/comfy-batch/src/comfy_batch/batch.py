@@ -124,6 +124,7 @@ def run_batch(
     images: list[dict] = []
     failures: list[dict] = []
     stopped = False
+    crash: Exception | None = None  # what ended the run early; raised once its manifest is kept
     done = 0
 
     # Counts every saved image per prompt, across its queues, so names stay unique when
@@ -248,10 +249,11 @@ def run_batch(
             # whether the whole run or only this prompt goes on.
             aborted += 1
             emit({"event": "aborted", "seed": seed, **where})
-        except Exception as exc:  # recorded when the caller opted in
+        except Exception as exc:  # noqa: BLE001 -- recorded, or raised once the manifest is kept
             # A ComfyUI that stopped answering fails every prompt after this one too.
             if not continue_on_error or not images or isinstance(exc, Unreachable):
-                raise
+                crash = exc
+                break
             failures.append({**where, "seed": seed, "error": str(exc)})
             emit({"event": "failed", "error": str(exc), **where})
         else:
@@ -290,6 +292,13 @@ def run_batch(
         manifest["skipped"] = skipped
     if stopped:
         manifest["stopped"] = True
+    if crash is not None:
+        # The images saved before it are kept with a manifest, so the next run into this
+        # folder is refused without --force instead of writing over them unseen.
+        manifest["failed"] = str(crash)
+        if images:
+            write_manifest(manifest, output_dir)
+        raise crash
     if not dry_run:
         write_manifest(manifest, output_dir)
     return manifest

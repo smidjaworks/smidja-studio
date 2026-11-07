@@ -218,6 +218,21 @@ def test_a_failure_is_raised_by_default(tmp_path):
         )
 
 
+def test_a_failure_keeps_a_manifest_for_the_images_saved_before_it(tmp_path):
+    import pytest
+
+    with pytest.raises(RuntimeError):
+        run_batch(
+            graph=txt2img(),
+            prompts=["a", "b"],
+            client=ScriptedClient(fail={2}),
+            output_dir=tmp_path / "renders",
+        )
+
+    manifest = json.loads((tmp_path / "renders" / "manifest.json").read_text(encoding="utf-8"))
+    assert manifest["count"] == 1 and "out of memory" in manifest["failed"]
+
+
 def test_stopping_ends_the_batch_between_generations_and_keeps_what_was_made(tmp_path):
     asked = {"n": 0}
 

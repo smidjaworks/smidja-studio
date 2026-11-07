@@ -34,19 +34,33 @@ MAX_NAME = 60
 DETAIL_TOKENS = {"short": 160, "normal": 512, "long": 1024}
 SHAPES = ("labelled", "free")
 
-# Appended to a question in "labelled lines" mode, so the answer can be split (the model prompt
-# ``describe.labelled``, locked: the split depends on it).
-LABELLED_SUFFIX = render("describe.labelled")
-
 # The built-in presets: their names are the page's, their questions the model prompts
 # ``describe.preset.<id>``. A person's edit of one is kept in ``describe_presets.json``.
-BUILTIN_PRESETS = (
-    {"id": "all", "name": "All details", "text": render("describe.preset.all")},
-    {"id": "style", "name": "Style only", "text": render("describe.preset.style")},
-    {"id": "subject", "name": "Subject only", "text": render("describe.preset.subject")},
-    {"id": "colours", "name": "Colours", "text": render("describe.preset.colours")},
-    {"id": "outfit", "name": "Outfit & gear", "text": render("describe.preset.outfit")},
-)
+# id: (the page's name, the model prompt that asks it); ids spelled whole, so a test sees each used.
+_BUILTINS = {
+    "all": ("All details", "describe.preset.all"),
+    "style": ("Style only", "describe.preset.style"),
+    "subject": ("Subject only", "describe.preset.subject"),
+    "colours": ("Colours", "describe.preset.colours"),
+    "outfit": ("Outfit & gear", "describe.preset.outfit"),
+}
+BUILTIN_IDS = frozenset(_BUILTINS)
+
+
+def labelled_suffix() -> str:
+    """Appended to a question in "labelled lines" mode, so the answer can be split (the model
+    prompt ``describe.labelled``, locked: the split depends on it)."""
+    return render("describe.labelled")
+
+
+def builtin_presets() -> list[dict]:
+    """The built-in presets, their questions read on every call: an edit of a
+    ``describe.preset.*`` model prompt in settings is used from the next one."""
+    return [
+        {"id": key, "name": name, "text": render(prompt_id)}
+        for key, (name, prompt_id) in _BUILTINS.items()
+    ]
+
 
 # Labels that say how a thing is drawn belong with the rules every prompt follows;
 # everything else describes the subject and goes to the anchor.
@@ -130,7 +144,7 @@ def build_instruction(text: str, shape: str) -> str:
         raise Invalid(
             "describe.shape_unknown", "shape must be one of {allowed}", allowed=", ".join(SHAPES)
         )
-    return f"{text}\n\n{LABELLED_SUFFIX}" if shape == "labelled" else text
+    return f"{text}\n\n{labelled_suffix()}" if shape == "labelled" else text
 
 
 class DescribeService:
@@ -152,7 +166,7 @@ class DescribeService:
             and isinstance(e.get("text"), str)
         ]
         by_id = {e["id"]: e for e in stored}
-        builtin_ids = {b["id"] for b in BUILTIN_PRESETS}
+        builtin_ids = BUILTIN_IDS
         listed = [
             {
                 **b,
@@ -164,7 +178,7 @@ class DescribeService:
                     else {}
                 ),
             }
-            for b in BUILTIN_PRESETS
+            for b in builtin_presets()
         ]
         listed += [
             {"id": e["id"], "name": e["name"], "text": e["text"], "builtin": False, "edited": False}
@@ -189,7 +203,7 @@ class DescribeService:
             current = self._file.read()
             if preset_id is None:
                 preset_id = uuid.uuid4().hex[:12]
-            elif preset_id not in {b["id"] for b in BUILTIN_PRESETS} and not any(
+            elif preset_id not in BUILTIN_IDS and not any(
                 e.get("id") == preset_id for e in current
             ):
                 raise KeyError(preset_id)
@@ -203,7 +217,7 @@ class DescribeService:
         with self._lock:
             current = self._file.read()
             if not any(e.get("id") == preset_id for e in current):
-                if preset_id in {b["id"] for b in BUILTIN_PRESETS}:
+                if preset_id in BUILTIN_IDS:
                     return  # nothing edited, nothing to reset
                 raise KeyError(preset_id)
             self._file.write([e for e in current if e.get("id") != preset_id])
