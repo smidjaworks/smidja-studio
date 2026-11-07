@@ -218,7 +218,8 @@ at another file, or another animation of the sheet, is named, and the button bec
 assign*. *make another on this sheet →* (drawn on E2) is not built.
 
 ## Game export (`game_export.tsx`)
-Packs the catalog's approved animations into the game's folder. Left column: engine (Godot, Unity or plain),
+Packs the catalog's approved animations into the game's folder. Left column: engine (those that write
+sheets, from `GET /levels/engines.json?writes=sheet`: Godot, Unity; then plain),
 game folder, an id pattern (`{character}/{animation}_{direction}`), *which sheets* (approved,
 + review, all), frame
 data (pivots, boxes, points), an `assets.json` manifest and *hold back sets whose height drifts*.

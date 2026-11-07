@@ -556,8 +556,9 @@ export const levels = {
   level: (area: string): Promise<Answer<"getLevel">> => getJson("/levels/level.json" + query({ area })),
   save: (body: BodyOf<"saveLevel">): Promise<Answer<"saveLevel">> => postJson("/levels/save", body),
   make: (body: BodyOf<"newLevel">): Promise<Answer<"newLevel">> => postJson("/levels/new", body),
-  // The engines a level can be written for (Godot, Tiled, JSON).
-  engines: (): Promise<Answer<"listLevelEngines">> => getJson("/levels/engines.json"),
+  // The engines a level (Godot, Tiled, JSON) or a game export's sheets (Godot, Unity) are written for.
+  engines: (writes: "level" | "sheet" = "level"): Promise<Answer<"listLevelEngines">> =>
+    getJson("/levels/engines.json" + query({ writes })),
   // Into a game with an engine: what a write would do to each file, and the write (`conflicts`: keep
   // or replace a file changed there). A save with the live link on also writes, and says so as `exported`.
   exportPlan: (body: BodyOf<"planLevelExport">): Promise<Answer<"planLevelExport">> => postJson("/levels/export/plan", body),

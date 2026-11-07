@@ -33,7 +33,10 @@ type Ticks = Record<string, boolean>;
 type Conflicts = "keep" | "replace";
 
 type Choice = [string, string];
-const ENGINES: Choice[] = [["godot", "Godot"], ["unity", "Unity"], ["plain", w("plain")]];
+// The engines the server writes sheets for (their names are proper names), then plain: no
+// engine's file. Godot and plain until the list is read, so a remembered choice still shows.
+const PLAIN: Choice = ["plain", w("plain")];
+const FIRST_ENGINES: Choice[] = [["godot", "Godot"], PLAIN];
 const WHICH: Choice[] = [["approved", w("approved")], ["review", w("+ review")], ["all", w("all")]];
 const conflictOptions = (): Segment[] => conflictChoices(t("keep the game's"));
 // A list's choices with their words in the page's language.
@@ -45,8 +48,19 @@ const DEFAULTS: Options = {
 const isOption = (choices: Segment[], value: unknown): boolean => choices.some((choice) => (Array.isArray(choice) ? choice[0] : choice.value) === value);
 const valid = (value: unknown): boolean => {
   const options = value as Partial<Options> | null; // a stored value, read field by field
-  return !!options && typeof options === "object" && isOption(ENGINES, options.engine) && isOption(WHICH, options.which);
+  return !!options && typeof options === "object" && typeof options.engine === "string" && isOption(WHICH, options.which);
 };
+
+// The engines a sheet can be written for, in the server's order, and plain.
+function useSheetEngines(): Choice[] {
+  const [choices, setChoices] = useState<Choice[]>(FIRST_ENGINES);
+  useEffect(() => {
+    api.levels.engines("sheet")
+      .then((engines) => setChoices([...engines.map((engine): Choice => [engine.name, engine.label]), PLAIN]))
+      .catch(() => {});
+  }, []);
+  return choices;
+}
 
 // What a Check's box says now.
 const checkedOf = (event: Event): boolean => (event.currentTarget as HTMLInputElement).checked; // a Check is a checkbox
@@ -132,10 +146,11 @@ type GameSideProps = { options: Options; where: Folder; set: (patch: Partial<Opt
 
 // Where and how: the engine, the folder, the id pattern, which sheets, and what else goes.
 function GameSide({ options, where, set }: GameSideProps): JSX.Element {
+  const engines = useSheetEngines();
   return (
     <div class="game-side">
       <span class="cap">{t("where")}</span>
-      <Segmented wide label={t("engine")} value={options.engine} options={inWords(ENGINES)} onChange={(engine) => set({ engine })} />
+      <Segmented wide label={t("engine")} value={options.engine} options={inWords(engines)} onChange={(engine) => set({ engine })} />
       <FolderField folder={where} label={t("game folder")}
         hint={t("The game's folder, already there. Nothing outside it is written.")} />
       <TextField label={t("id pattern")} value={options.pattern} placeholder="{character}/{animation}_{direction}"
