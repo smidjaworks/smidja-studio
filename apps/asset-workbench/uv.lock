@@ -101,6 +101,7 @@ dependencies = [
     { name = "workbench-llm" },
     { name = "workbench-prompts" },
     { name = "workbench-sync" },
+    { name = "workbench-websearch" },
 ]
 
 [package.dev-dependencies]
@@ -142,6 +143,7 @@ requires-dist = [
     { name = "workbench-llm", editable = "../../libs/workbench-llm" },
     { name = "workbench-prompts", editable = "../../libs/workbench-prompts" },
     { name = "workbench-sync", editable = "../../libs/workbench-sync" },
+    { name = "workbench-websearch", editable = "../../libs/workbench-websearch" },
 ]
 
 [package.metadata.requires-dev]
@@ -2721,7 +2723,7 @@ dev = [{ name = "pytest", specifier = ">=8.3.0" }]
 
 [[package]]
 name = "workbench-llm"
-version = "1.0.0"
+version = "1.1.0"
 source = { editable = "../../libs/workbench-llm" }
 
 [package.metadata]
@@ -2743,6 +2745,16 @@ dev = [{ name = "pytest", specifier = ">=8.3.0" }]
 name = "workbench-sync"
 version = "1.0.0"
 source = { editable = "../../libs/workbench-sync" }
+
+[package.metadata]
+
+[package.metadata.requires-dev]
+dev = [{ name = "pytest", specifier = ">=8.3.0" }]
+
+[[package]]
+name = "workbench-websearch"
+version = "1.0.0"
+source = { editable = "../../libs/workbench-websearch" }
 
 [package.metadata]
 

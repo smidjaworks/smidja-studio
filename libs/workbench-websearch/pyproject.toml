@@ -1,0 +1,26 @@
+[project]
+name = "workbench-websearch"
+version = "1.0.0"
+description = "A search of the web behind one interface: WebSearch, its results and failures, and Tavily as the one provider"
+license = "MIT"
+readme = "README.md"
+authors = [
+    { name = "ppincak", email = "peter.pincak@hotmail.com" }
+]
+requires-python = ">=3.11"
+# Standard library only: the host keeps the key, records what was asked and says no in its words.
+dependencies = []
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3.0",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.uv]
+# This machine sits behind a TLS-inspecting proxy, so uv must trust the
+# system certificate store rather than its own bundled roots.
+native-tls = true

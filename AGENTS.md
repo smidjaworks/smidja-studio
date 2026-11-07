@@ -27,6 +27,7 @@ libs/
   workbench-llm/          LLM providers and what their models can do
   workbench-prompts/      model prompts as files: registry, templates, overrides
   workbench-sync/         server-written documents: operations, merge, change bus
+  workbench-websearch/    a search of the web behind one interface; Tavily for now
   export-model/           an export in no engine's words, and the engine Adapter
   export-{godot,unity,aseprite,tiled,json}/   one engine adapter each
 docs/                     design/ (design system), spec/ (conventions), adr/ (decisions), demos/
@@ -47,8 +48,8 @@ Libs marked stdlib-only in their README stay that way. No lib knows the app.
 - `apps/asset-workbench` consumes prompt-forge, comfy-batch, contact-sheet, palette-extractor,
   sprite-workbench, workbench-core, workbench-events, workbench-agent,
   workbench-audit, workbench-export, workbench-flags, workbench-llm,
-  workbench-prompts, workbench-sync, export-model, export-godot, export-unity,
-  export-tiled and export-json, all through uv path sources. It repeats
+  workbench-prompts, workbench-sync, workbench-websearch, export-model,
+  export-godot, export-unity, export-tiled and export-json, all through uv path sources. It repeats
   sprite-workbench's and sprite-packer's own path sources (the export adapters
   too), since uv reads those from the root project only.
 - Only asset-workbench takes workbench-core, `sqlmodel` and `alembic` (the
@@ -117,7 +118,9 @@ asset-workbench, the server:
   [workbench-export](libs/workbench-export/README.md), [export-model](libs/export-model/README.md#an-adapter)
 - what a model is sent: [model-prompts](docs/spec/model-prompts.md),
   [workbench-prompts](libs/workbench-prompts/README.md)
-- an LLM provider or model: [workbench-llm](libs/workbench-llm/README.md)
+- an LLM provider or model: [workbench-llm](libs/workbench-llm/README.md); the providers
+  offered are `src/asset_workbench/providers.json`
+- the web search, or another search provider: [workbench-websearch](libs/workbench-websearch/README.md)
 - agent tools and the board chat: [agent-tools](docs/spec/agent-tools.md),
   [workbench-agent](libs/workbench-agent/README.md), [ADR 0001](docs/adr/0001-agent-loop-on-pydantic-ai.md)
 - the MCP server: [mcp](docs/spec/mcp.md), [workbench-mcp](apps/workbench-mcp/README.md)

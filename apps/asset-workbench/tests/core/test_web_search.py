@@ -16,6 +16,8 @@ from asset_workbench.model_prompts import render
 from prompt_forge import Reply, ToolCall
 from sprite_workbench.web.errors import Invalid
 from workbench_agent import Caller
+from workbench_websearch import TavilySearch
+from workbench_websearch import tavily as tavily_module
 
 from .test_agent_sessions import until_listed
 from .test_board_chat import ChatLive, Job, chat, note, things
@@ -55,7 +57,7 @@ def recorded(monkeypatch):
 
 
 def search(args, tavily, key="tvly-1"):
-    caller = Caller("chat-1", {web.WEB: Searcher(key, post=tavily)})
+    caller = Caller("chat-1", {web.WEB: Searcher(TavilySearch(key, post=tavily))})
     return TOOLS.call("web_search", args, caller)
 
 
@@ -109,7 +111,7 @@ def test_a_line_that_may_search_is_offered_it_and_proposes(tmp_path, recorded):
         Reply("", [ToolCall("c2", "add_note", {"text": "# Luna moth"}, raw="{}")]),
         Reply("I looked it up and propose a note."),
     )
-    talk = Talk("1", "add a note on the luna moth", [], Searcher("k", post=Tavily()))
+    talk = Talk("1", "add a note on the luna moth", [], Searcher(TavilySearch("k", post=Tavily())))
     kept = chat(tmp_path).turn(model, live, talk, Job(), prompts=render)
     assert "web_search" in model.offered[0]
     said = kept["messages"][-1]
@@ -149,7 +151,7 @@ def test_a_web_line_needs_a_stored_key(workbench):
 
 def test_a_web_line_over_http_searches_and_proposes(workbench, monkeypatch, recorded):
     tavily = Tavily()
-    monkeypatch.setattr(web, "_post", tavily)
+    monkeypatch.setattr(tavily_module, "post_request", tavily)
     post_json(workbench.base, "/settings", {"search_api_key": "tvly-secret"})
     workbench.fakes.chat = lambda: ScriptedModel(
         Reply("", [ToolCall("c1", "web_search", {"query": "luna moth"}, raw="{}")]),

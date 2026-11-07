@@ -110,6 +110,7 @@ known-first-party = [
     "workbench_llm",
     "workbench_prompts",
     "workbench_sync",
+    "workbench_websearch",
     "workbench_api",
     "animation_builder",
     "background_remover",

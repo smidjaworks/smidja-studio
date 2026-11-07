@@ -50,6 +50,8 @@ ESBUILD_VERSION = "0.24.2"
 FLAGS = (
     "--format=esm",
     "--target=es2022",
+    # Keeps a JSON import's `with { type: "json" }`, which the browser needs (lib/nav.ts).
+    "--supported:import-attributes=true",
     "--jsx=automatic",
     "--jsx-import-source=preact",
     "--sourcemap=linked",

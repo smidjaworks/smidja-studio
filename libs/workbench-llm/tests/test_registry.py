@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import urllib.error
 
 import pytest
@@ -59,6 +60,42 @@ def test_providers_keep_their_order_and_refuse_what_does_not_hold_together():
         ProviderRegistry([Provider("a", "A"), Provider("a", "A again")])
     with pytest.raises(BadRegistry):
         ProviderRegistry([Provider("a", "A")], default="b")
+
+
+def test_a_registry_kept_as_data_reads_as_the_same_providers(tmp_path):
+    kept = {"default": "local", "providers": [p.described() for p in registry()]}
+    path = tmp_path / "providers.json"
+    path.write_text(json.dumps(kept), encoding="utf-8")
+    read = ProviderRegistry.read(path)
+    assert read.ids() == ["local", "deepseek"] and read.default == "local"
+    assert read.described() == registry().described()
+    assert ProviderRegistry.from_data({"providers": [{"id": "x", "label": "X"}]}).default == "x"
+
+
+@pytest.mark.parametrize(
+    ("data", "says"),
+    [
+        ([], "not an object"),
+        ({"providers": {}}, "not a list"),
+        ({"providers": [], "extra": 1}, "unknown keys"),
+        ({"providers": ["local"]}, r"providers\[0\] is not an object"),
+        ({"providers": [{"id": "a"}]}, "needs an id and a label"),
+        ({"providers": [{"id": "a", "label": "A", "key": "k"}]}, "unknown key 'key'"),
+        ({"providers": [{"id": "a", "label": "A", "needs_key": "yes"}]}, "needs_key is not a bool"),
+        ({"providers": [{"id": "a", "label": "A"}], "default": 3}, "default is not a text"),
+    ],
+)
+def test_a_registry_kept_as_data_says_what_is_wrong(data, says):
+    with pytest.raises(BadRegistry, match=says):
+        ProviderRegistry.from_data(data)
+
+
+def test_an_unreadable_registry_file_is_a_bad_registry(tmp_path):
+    (tmp_path / "broken.json").write_text("{", encoding="utf-8")
+    with pytest.raises(BadRegistry, match="could not be read"):
+        ProviderRegistry.read(tmp_path / "broken.json")
+    with pytest.raises(BadRegistry, match="could not be read"):
+        ProviderRegistry.read(tmp_path / "missing.json")
 
 
 def test_an_openai_listing_is_asked_with_the_key_and_sorted():

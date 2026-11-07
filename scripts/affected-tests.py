@@ -218,6 +218,8 @@ LIB_DEPENDENTS = {
     # The board's store and the page's sync stream; the page's ops copy is checked against it.
     # workbench-mcp changes boards through it, against a real workbench.
     "workbench-sync": ({MCP}, {"core", "ui"}),
+    # The board chat's web search (board_tools/web.py) asks through it.
+    "workbench-websearch": (set(), {"core"}),
 }
 
 # Which part of asset-workbench may import which: any Python change under src/ can break

@@ -41,11 +41,13 @@ dependencies = [
     # Which features the page shows: the registry, the switches in settings.json, what is enabled.
     "workbench-flags>=1.0.0",
     # The LLM providers and the models each offers: a registry, model sources, what a model can do.
-    "workbench-llm>=1.0.0",
+    "workbench-llm>=1.1.0",
     # The model prompts: what the server sends the writer, kept as files (model_prompts/).
     "workbench-prompts>=1.0.0",
     # Documents the server alone writes (the boards): changes as operations, revs, the change bus.
     "workbench-sync>=1.0.0",
+    # A search of the web behind one interface (Tavily for now): the board chat's web_search.
+    "workbench-websearch>=1.0.0",
     # The build half of the flow: its stages run inside this app, over the
     # frame sets made from renders. Pulls in the five sprite tools (and PyAV).
     "sprite-workbench>=0.1.0",
@@ -131,6 +133,7 @@ workbench-audit = { path = "../../libs/workbench-audit", editable = true }
 workbench-export = { path = "../../libs/workbench-export", editable = true }
 workbench-flags = { path = "../../libs/workbench-flags", editable = true }
 workbench-llm = { path = "../../libs/workbench-llm", editable = true }
+workbench-websearch = { path = "../../libs/workbench-websearch", editable = true }
 workbench-prompts = { path = "../../libs/workbench-prompts", editable = true }
 workbench-sync = { path = "../../libs/workbench-sync", editable = true }
 sprite-workbench = { path = "../../libs/sprite-workbench", editable = true }

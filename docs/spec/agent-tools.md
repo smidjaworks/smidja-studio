@@ -98,8 +98,8 @@ flowchart LR
   as the generate step's *from an image* does (k-means, the most important first, accents kept
   unless `accents: fold`): each colour's hex, role and share. It changes nothing; a model puts
   the colours on the board with `add_swatch`.
-- **The web, for the chat only.** `web_search` (`board_tools/web.py`) asks Tavily with the key
-  in settings › LLM and answers each page's title, address and a passage of at most 600
+- **The web, for the chat only.** `web_search` (`board_tools/web.py`) asks a `WebSearch` of
+  `libs/workbench-websearch` (Tavily, the one provider for now) with the key in settings › LLM and answers each page's title, address and a passage of at most 600
   characters. It needs the part `web`, which only a chat's turn carries, and only when the person
   asked that line to search (the *web* chip by send, shown while the experimental feature
   `web-search` is on). `GET /agent/tools` lists by an agent's parts, so an MCP agent (which has
