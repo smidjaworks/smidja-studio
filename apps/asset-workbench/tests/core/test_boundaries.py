@@ -77,6 +77,7 @@ BASE = [
     "services/describe_service",
     "services/feature_service",
     "services/file_facts",
+    "services/library_keeper",
     "services/llm_reply",
     "services/media_knobs",
     "services/model_service",

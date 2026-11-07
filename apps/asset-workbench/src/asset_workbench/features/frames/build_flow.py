@@ -17,11 +17,12 @@ from pathlib import Path
 from sprite_workbench import SaveFlow, Workbench
 from workbench_events import BuildEvent
 
-from ... import frameset, gallery, lineage
+from ... import frameset, gallery
 from ...catalog.db import CatalogUnreadable
 from ...catalog.repository import CatalogRepository
 from ...services.catalog_database import CatalogDatabase
 from ...services.gallery_service import GalleryService
+from ...services.library_keeper import LibraryKeeper
 from ...services.registry import Registry
 from ...services.settings_service import SettingsService
 from ..catalog.catalog_links import same_path
@@ -155,6 +156,7 @@ class BuildFlow(SaveFlow):
     ) -> None:
         self._registry = registry
         self._gallery = gallery_service
+        self._keeper = LibraryKeeper(gallery_service)
         self._catalog = catalog
         super().__init__(
             library_root=settings.library_root,
@@ -188,10 +190,7 @@ class BuildFlow(SaveFlow):
         )
         # Packed again to the same file: the entry it updates keeps its id, and the link names it.
         entry["id"] = self._gallery.id_of(entry["file"]) or entry["id"]
-        origin = self._link(entry, provenance)
-        if origin is not None:
-            entry["origin"] = origin
-        self._gallery.append([entry])
+        self._keep(entry, provenance)
         self._fill_catalog(entry, provenance["set"], (manifest.get("sheet") or {}).get("animation"))
 
     def _fill_catalog(self, entry: dict, set_name: str, anim_name: str | None = None) -> None:
@@ -231,28 +230,24 @@ class BuildFlow(SaveFlow):
         except (OSError, CatalogUnreadable):
             pass  # the save stands; only the catalog's pointer is left for the person to set
 
-    def _link(self, entry: dict, provenance: dict) -> dict | None:
-        """Link a sheet or animation to the frame set it was made from, saying which
-        build steps ran between them; the origin the library entry carries."""
+    def _keep(self, entry: dict, provenance: dict) -> None:
+        """Keep a sheet or animation in the library, linked to the frame set it was made from
+        and saying which build steps ran between them."""
         studio = self._registry.active()
         done = [STEP_WORDS[s] for s in provenance["steps"] if s in STEP_WORDS]
-        child = lineage.node(
-            lineage.ref("library", None, entry["id"]),
-            file=entry["file"],
-            label=entry.get("label"),
-            prompt=entry.get("prompt"),
-            media=entry["kind"],
+        sheet = entry["kind"] == "sheet"
+        parent = {
+            **studio.set_node(provenance["set"]),
+            "role": "packed from" if sheet else "animated from",
+            "count": entry.get("count"),
+        }
+        self._keeper.keep(
+            entry,
+            [parent],
+            op="pack" if sheet else "animate",
+            detail=", ".join(done) or None,
+            game=studio.folder,
         )
-        role = "packed from" if entry["kind"] == "sheet" else "animated from"
-        try:
-            return lineage.default(studio.folder).record(
-                child,
-                [{**studio.set_node(provenance["set"]), "role": role, "count": entry.get("count")}],
-                op="pack" if entry["kind"] == "sheet" else "animate",
-                detail=", ".join(done) or None,
-            )
-        except OSError:
-            return None  # the entry is recorded either way; only the link back is lost
 
     @staticmethod
     def _provenance(workbench: Workbench, stage: str) -> dict:

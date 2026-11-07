@@ -39,6 +39,11 @@ What changes before 1.0.0 is tagged is folded into it when it is.
 - **`lib/nav.js` is `lib/nav.ts`.** The page compiles with `--supported:import-attributes=true`,
   so a `.ts` module keeps a JSON import's `with { type: "json" }`.
 
+- **One way to keep a file in the library** (canvas 5xShYXhp, D6A). A kept render, a packed
+  sheet or animation and a level's picture are written whole, linked and appended by
+  `services/library_keeper.py`; the six places that record lineage call `lineage.link`, which
+  answers None when the history cannot be written. A level's picture now shows in the history
+  as a library still, like the others.
 - **The board's chat rises from the foot of the canvas, not the side.** It sat where the
   activity rail slides in. Now it is a sheet at the left of the canvas' foot (420 × 720), the
   dock rises above it while it shows, and a click on the board keeps it open (that is how the

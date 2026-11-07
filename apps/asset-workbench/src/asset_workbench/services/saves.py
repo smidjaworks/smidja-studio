@@ -13,15 +13,15 @@ from __future__ import annotations
 
 import os
 import re
-import shutil
 from collections.abc import Callable
 from pathlib import Path
 
 from sprite_workbench.web.errors import Invalid, Missing
 
-from .. import gallery, lineage
+from .. import gallery
 from ..studio import Studio
 from .gallery_service import GalleryService
+from .library_keeper import LibraryKeeper, write_whole
 from .references import AUDIO_SUFFIXES, resolve_reference, store_reference
 from .registry import Registry
 from .settings_service import SettingsService
@@ -46,6 +46,7 @@ class SaveFlow:
     ) -> None:
         self._registry = registry
         self._gallery = gallery_service
+        self._keeper = LibraryKeeper(gallery_service)
         self._settings = settings
         self._on_save = on_save
 
@@ -205,12 +206,7 @@ class SaveFlow:
                     already += 1
                     continue
                 try:
-                    destination.parent.mkdir(parents=True, exist_ok=True)
-                    # Via a temp name, so a crash never leaves a partial file that
-                    # every later save would then read as "already in the library".
-                    partial = destination.with_name(destination.name + ".part")
-                    shutil.copy2(source, partial)
-                    partial.replace(destination)
+                    write_whole(source, destination)
                 except OSError as exc:
                     notes.append(f"could not copy {source.name}: {exc}")
                     continue
@@ -230,10 +226,9 @@ class SaveFlow:
                     or (None if self._gallery.entry(image["id"]) else image["id"])
                     or entry["id"]
                 )
-            origin = _kept_from(studio, image, entry)
-            if origin is not None:
-                entry["origin"] = origin
-            entries.append(entry)
+            entries.append(
+                self._keeper.link(entry, _kept_from(studio, image), op="keep", game=studio.folder)
+            )
         if report is not None:
             report(len(images), len(images))
         if already:
@@ -249,22 +244,9 @@ class SaveFlow:
         return {"saved": len(entries), "library": str(root) if root else None, "notes": notes}
 
 
-def _kept_from(studio: Studio, image: dict, entry: dict) -> dict | None:
-    """Link a library entry to the render it was kept from; the origin it carries."""
+def _kept_from(studio: Studio, image: dict) -> list[dict]:
+    """The render a library entry was kept from, as its one parent; none for a picture that is
+    no render (a board picture), which has nothing to lead back to."""
     if not image.get("id"):
-        return None  # a picture that is no render (a board picture) has nothing to lead back to
-    child = lineage.node(
-        lineage.ref("library", None, entry["id"]),
-        file=entry["file"],
-        label=entry.get("label"),
-        prompt=entry.get("prompt"),
-        seed=entry.get("seed"),
-        workflow=(entry.get("params") or {}).get("workflow"),
-        media=entry["kind"],
-    )
-    try:
-        return lineage.default(studio.folder).record(
-            child, [{**studio.generate.history_node(image), "role": "kept from"}], op="keep"
-        )
-    except OSError:
-        return None  # the entry is kept either way; only the link back is lost
+        return []
+    return [{**studio.generate.history_node(image), "role": "kept from"}]

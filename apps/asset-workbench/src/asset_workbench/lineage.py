@@ -110,6 +110,23 @@ def node(item: dict, *, file: str | Path | None = None, **summary) -> dict:
     return {**item, **known, **({"file": str(file)} if file else {})}
 
 
+def link(
+    project: str | Path | None,
+    child: dict,
+    parents: list[dict],
+    *,
+    op: str,
+    detail: str | None = None,
+) -> dict | None:
+    """Record ``child`` as made from ``parents`` in ``project``'s history (the open game's when
+    None) and answer the origin it should carry. None when the history cannot be written: it is
+    a record beside the thing, never part of it, so the thing stands without its link back."""
+    try:
+        return default(project).record(child, parents, op=op, detail=detail)
+    except OSError:
+        return None
+
+
 class Lineage:
     """The links between items, in a catalog file; the snapshot thumbnails in ``thumbs``."""
 
