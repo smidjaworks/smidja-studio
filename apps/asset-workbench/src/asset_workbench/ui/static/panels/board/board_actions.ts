@@ -124,12 +124,14 @@ function useMenuPick(board: BoardState, action: (what: string) => void, rows: Re
   };
 }
 
-// What the dock, the empty board and the board's menu put at a point (kinds.tsx, `adds`).
-// The chat's drawer opened, in place of a page's or a swatch's (chat.tsx).
-export function openChat(board: BoardState): void {
-  board.sel.setPageOpen(null);
+// The chat shown (the empty board's filled button, the palette): its drawer, in place of a page's
+// or a swatch's sheet, or, pinned, the column already beside the board (chat.tsx).
+export function showChat(board: BoardState): void {
+  if (!board.talk.isPinned) board.sel.setPageOpen(null);
   board.talk.setOpen(true);
 }
+
+// What the dock, the empty board and the board's menu put at a point (kinds.tsx, `adds`).
 
 export function putAt(board: BoardState, id: string, p: Point): void {
   ADDS.find((add) => add.id === id)?.put(p, { add: board.edits.add, pick: board.setPicking, draw: () => board.pen.startPen() });

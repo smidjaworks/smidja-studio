@@ -9,7 +9,7 @@ import { SelectBox } from "../../ui/select.js";
 import { TextField } from "../../ui/fields.js";
 import { IconAudio, IconPlus, IconTrash } from "../../ui/icons.js";
 import { EmptySlot, EmptyState } from "../../ui/empty.js";
-import { Drawer } from "../../ui/drawer.js";
+import { Drawer, useWasOpen } from "../../ui/drawer.js";
 import { Avatar, StatusTag, directionLabel, statusMeta } from "../../shared/catalog_status.js";
 import { LinkField } from "./link_field.js";
 import type { FieldLink } from "./link_field.js";
@@ -38,9 +38,9 @@ function slotOptions(data: CatalogData): Array<{ value: string; label: string }>
   }));
 }
 
-type SceneDrawerProps = { data: CatalogData; scene: Scene; character: Character; act: Act; onClose: () => void };
+type SceneDrawerProps = { data: CatalogData; scene: Scene; character: Character; act: Act; still: boolean; onClose: () => void };
 
-function SceneDrawer({ data, scene, character, act, onClose }: SceneDrawerProps): JSX.Element {
+function SceneDrawer({ data, scene, character, act, still, onClose }: SceneDrawerProps): JSX.Element {
   const [form, setForm] = useState<SceneForm>({
     name: scene.name, status: scene.status, priority: scene.priority, source: scene.source,
     notes: scene.notes, layers: scene.layers.map(({ animation_id, label }) => ({ animation_id, label })),
@@ -54,7 +54,7 @@ function SceneDrawer({ data, scene, character, act, onClose }: SceneDrawerProps)
   const facts = [scene.length_ms && ms(scene.length_ms), tn(scene.layers.length, "{n} layer", "{n} layers"),
     tn(scene.cues.length, "{n} sound", "{n} sounds")].filter(Boolean).join(" · ");
   return (
-    <Drawer label={`${character.name} ${scene.name}`} title={`${character.name} · ${scene.name}`} hint={`scene · ${facts}`}
+    <Drawer still={still} label={`${character.name} ${scene.name}`} title={`${character.name} · ${scene.name}`} hint={`scene · ${facts}`}
       lead={<Avatar name={character.name} />} onClose={onClose}
       foot={<><ConfirmButton what={t("this scene")} kind={t("scene")} onConfirm={remove}
           used={scene.layers.length + scene.cues.length > 0 ? t("it holds {what}", { what: facts }) : ""} />
@@ -154,6 +154,8 @@ export function ScenesView({ data, character, act }: ScenesViewProps): JSX.Eleme
   const add = () => act(api.catalog.scenes.save({ character_id: character.id, name: name.trim() }), `added ${name.trim()}`)
     .then((made) => { if (made) { setName(""); setOpen(made.id); } });
   const shown = scenes.find((s) => s.id === open);
+  // Saved, a scene's drawer is drawn afresh (its key), in place.
+  const still = useWasOpen(!!shown);
   return (
     <div class="cat-section cat-scenes">
       <p class="hint">{t("Several sprites animated together, with sounds along the way. A scene counts on its own, beside the slots.")}</p>
@@ -163,7 +165,7 @@ export function ScenesView({ data, character, act }: ScenesViewProps): JSX.Eleme
         <button type="button" class="btn tonal" disabled={!name.trim()} onClick={add}><IconPlus size="md" /> {t("scene")}</button>
         <span class="hint">{t("or save one from compose: it offers to add itself here")}</span>
       </div>
-      {shown && <SceneDrawer key={shown.id + shown.updated} data={data} scene={shown} character={character} act={act} onClose={() => setOpen(null)} />}
+      {shown && <SceneDrawer key={shown.id + shown.updated} data={data} scene={shown} character={character} act={act} still={still} onClose={() => setOpen(null)} />}
     </div>
   );
 }

@@ -1,6 +1,8 @@
-"""The board's chat in the page (board chat canvas 2026-11-05, 1B + 4B): a turn of a scripted model
-adds a note that lands ringed with a row for its call; with ask first on, the note is a ghost until
-it is applied. An empty board offers the chat as its filled button, while the chat is on."""
+"""The board's chat in the page (board chat canvas 2026-11-05, 1B + 4B; placement canvas
+2026-11-07, A1 + B1): opened from the board's head (or alt+2), it slides in as a drawer, and its
+pin docks it beside the canvas, remembered. A turn of a scripted model adds a note that lands
+ringed with a row for its call; with ask first on, the note is a ghost until it is applied. An
+empty board offers the chat as its filled button, while the chat is on."""
 
 from __future__ import annotations
 
@@ -10,6 +12,7 @@ import re
 from conftest import ScriptedModel, get_json, post_json, put_json
 from playwright.sync_api import expect
 
+from e2e.conftest import settle
 from prompt_forge import Reply, ToolCall
 from workbench_llm import ModelInfo
 
@@ -30,10 +33,15 @@ def _open_chat(page, base):
     put_json(base, "/board/board.json", {"items": [_note("a", "# Fox Girl")]})
     page.goto(base + "/#/board")
     expect(page.locator(".bd-note").first).to_be_visible()
-    page.locator(".bd-dock").get_by_role("button", name=re.compile("talk to the board")).click()
+    _head_button(page).click()
     drawer = page.get_by_role("dialog", name="talk to the board")
     expect(drawer).to_be_visible()
+    settle(page)
     return drawer
+
+
+def _head_button(page):
+    return page.locator(".page-head").get_by_role("button", name=re.compile("talk to the board"))
 
 
 def _say(drawer, line):
@@ -93,9 +101,52 @@ def test_ask_first_draws_a_ghost_until_it_is_applied(workbench, page):
     assert len(get_json(workbench.base, "/board/board.json")["items"]) == 2
 
 
-def test_the_model_chip_offers_only_the_providers_set_up(workbench, page):
-    # The settings' provider (local) and the one with a stored key (OpenAI); the rest have no key.
+def test_the_chat_is_toggled_from_the_head_or_alt_2_and_no_longer_from_the_dock(workbench, page):
+    put_json(workbench.base, "/board/board.json", {"items": [_note("a", "# Fox Girl")]})
+    page.goto(workbench.base + "/#/board")
+    expect(page.locator(".bd-note").first).to_be_visible()
+    expect(
+        page.locator(".bd-dock").get_by_role("button", name=re.compile("talk to the board"))
+    ).to_have_count(0)
+    expect(_head_button(page)).to_have_attribute("aria-pressed", "false")
+    page.keyboard.press("Alt+2")
+    drawer = page.get_by_role("dialog", name="talk to the board")
+    expect(drawer).to_be_visible()
+    expect(_head_button(page)).to_have_attribute("aria-pressed", "true")
+    # Heard from inside its box too, so the key closes what it opened; the drawer slides away.
+    drawer.get_by_role("textbox", name="ask the board").press("Alt+2")
+    expect(drawer).to_have_count(0)
+    expect(_head_button(page)).to_have_attribute("aria-pressed", "false")
+
+
+def test_pinned_the_chat_is_a_column_beside_the_canvas_that_stays_after_a_reload(workbench, page):
+    drawer = _open_chat(page, workbench.base)
+    drawer.get_by_role("button", name="pin the chat").click()
+    column = page.locator(".bd-body > .bd-chat-drawer.docked")
+    expect(column).to_be_visible()
+    expect(page.get_by_role("dialog", name="talk to the board")).to_have_count(0)
+    page.reload()
+    expect(page.locator(".bd-body > .bd-chat-drawer.docked")).to_be_visible()
+    expect(_head_button(page)).to_have_attribute("aria-pressed", "true")
+    page.locator(".bd-chat-drawer").get_by_role("button", name="unpin the chat").click()
+    expect(page.locator(".bd-chat-drawer")).to_have_count(0)
+
+
+def test_the_model_chip_offers_only_the_providers_set_up_and_tested(workbench, page):
+    # The settings' provider (local, tested by the fixture) and the one with a stored key that
+    # was tested (OpenAI); DeepSeek has a key but was never tested; the rest have no key.
     workbench.key_store.set("llm:openai", "sk-1")
+    workbench.key_store.set("llm:deepseek", "sk-2")
+    status, result = post_json(
+        workbench.base,
+        "/settings/test",
+        {
+            "llm_provider": "openai",
+            "llm_base_url": "https://api.openai.com/v1",
+            "llm_model": "gpt-4o-mini",
+        },
+    )
+    assert status == 200 and result["ok"], result
     workbench.listing.listed[:] = [ModelInfo("llama3.1:8b")]
     drawer = _open_chat(page, workbench.base)
     drawer.get_by_role("combobox", name="the model this chat asks").click()

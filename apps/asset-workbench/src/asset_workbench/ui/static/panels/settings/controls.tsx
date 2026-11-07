@@ -120,13 +120,20 @@ function ComfyHost({ state }: { state: SettingsState }): JSX.Element {
   );
 }
 
-// The provider cards, each saying whether it needs a key and whether one is stored.
+// What a provider's last connection test says on its card (settings.llm_tested).
+const testWord = (record: Schema<"ProviderTest"> | undefined): string =>
+  !record ? t("not tested") : record.ok ? t("works") : t("test failed");
+
+// The provider cards, each saying whether it needs a key and whether one is stored, and whether
+// its last test passed (the board chat offers only a provider that works).
 export function ProviderCards({ state }: { state: SettingsState }): JSX.Element {
   const { llm, settings } = state;
+  const keyWord = (provider: { id: string; needs_key: boolean }): string =>
+    !provider.needs_key ? t("no key needed") : settings?.keys_set?.[provider.id] ? t("key stored") : t("needs a key");
   return <OptionCards label={t("LLM provider")} columns={3} className="set-providers" value={llm.provider}
     options={llm.providers.map((provider) => ({
       id: provider.id, title: provider.label,
-      body: !provider.needs_key ? t("no key needed") : settings?.keys_set?.[provider.id] ? t("key stored") : t("needs a key"),
+      body: `${keyWord(provider)} · ${testWord(settings?.llm_tested?.[provider.id])}`,
     }))} onChange={llm.pickProvider} />;
 }
 

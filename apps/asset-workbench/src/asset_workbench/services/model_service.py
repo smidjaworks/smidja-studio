@@ -1,5 +1,8 @@
-"""The models each configured LLM provider offers, for a picker (the board chat's), and what a
-model can do. A provider is configured when the settings use it or its API key is stored.
+"""The models each working LLM provider offers, for a picker (the board chat's), and what a
+model can do. A provider is configured when the settings use it or its API key is stored, and
+working when, besides, its last connection test (settings › LLM's *test*, kept in
+``llm_tested``) passed at the URL it is asked at now; a changed URL, a failed test or a removed
+key take it out of the picker until it is tested again.
 
 What providers and models are is ``workbench_llm``'s (``providers.py`` lists the app's); this
 wires its ``ModelRegistry`` to the settings: the base URL a provider is asked at (the saved one
@@ -30,6 +33,7 @@ from .. import providers
 from .settings_service import SettingsService
 
 KEY = "llm_models"
+TESTED = "llm_tested"
 # A test hands every provider one source (no network); the app lists each through its own.
 LISTING: ModelSource | None = None
 
@@ -75,12 +79,12 @@ class ModelService:
         return isinstance(words, Mapping) and words.get("tools") in ("yes", "no")
 
     def answer(self, refresh: bool = False) -> dict:
-        """Each configured provider with its models, or why it has none now; and the settings'
-        model. One not configured is not asked at all."""
+        """Each working provider with its models, or why it has none now; and the settings'
+        model. One not configured, or not tested at its URL, is not asked at all."""
         current = self.settings.get()
-        configured = [pid for pid in self.registry.providers.ids() if self.is_configured(pid)]
-        with ThreadPoolExecutor(max_workers=max(1, len(configured))) as pool:
-            rows = list(pool.map(lambda pid: self._provider(pid, refresh), configured))
+        working = [pid for pid in self.registry.providers.ids() if self.is_working(pid)]
+        with ThreadPoolExecutor(max_workers=max(1, len(working))) as pool:
+            rows = list(pool.map(lambda pid: self._provider(pid, refresh), working))
         return {
             "providers": rows,
             "current": {"provider": current["llm_provider"], "id": current["llm_model"]},
@@ -90,6 +94,32 @@ class ModelService:
         """The settings' provider, or one whose API key is stored: one set up to be asked."""
         return provider == self.settings.get()["llm_provider"] or (
             providers.needs_key(provider) and bool(self.key(provider))
+        )
+
+    def tested(self, provider: str) -> dict | None:
+        """What ``provider``'s last connection test showed (``llm_tested``), or None."""
+        kept = self.settings.get().get(TESTED)
+        record = kept.get(provider) if isinstance(kept, Mapping) else None
+        return dict(record) if isinstance(record, Mapping) else None
+
+    def is_working(self, provider: str) -> bool:
+        """Configured, and its last connection test passed at the URL it is asked at now."""
+        record = self.tested(provider)
+        return (
+            self.is_configured(provider)
+            and record is not None
+            and record.get("ok") is True
+            and _same_url(str(record.get("base_url") or ""), self.base_url(provider))
+        )
+
+    def remember_test(self, provider: str, record: dict) -> None:
+        """Keep what a connection test of ``provider`` showed."""
+        self.settings.put(TESTED, lambda kept: {**_records(kept), provider: record})
+
+    def forget_test(self, provider: str) -> None:
+        """Forget ``provider``'s test (its key was removed: nothing is known to work)."""
+        self.settings.put(
+            TESTED, lambda kept: {k: v for k, v in _records(kept).items() if k != provider}
         )
 
     def _provider(self, provider_id: str, refresh: bool) -> dict:
@@ -147,3 +177,11 @@ class ModelService:
             return {**known, provider: mine}
 
         self.settings.put(KEY, kept_with)
+
+
+def _records(kept: object) -> dict:
+    return dict(kept) if isinstance(kept, Mapping) else {}
+
+
+def _same_url(a: str, b: str) -> bool:
+    return a.rstrip("/") == b.rstrip("/")

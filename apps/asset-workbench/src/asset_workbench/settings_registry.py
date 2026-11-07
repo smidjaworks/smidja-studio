@@ -309,6 +309,11 @@ SETTINGS: tuple[Setting, ...] = (
     # tools?}}}): written when a model refuses tools (services/model_service.py), so the board
     # chat has it write its calls at once; edit settings.json to correct one or add a model.
     Setting("llm_models", {}),
+    # Each provider's last connection test ({provider: {ok, at, model, base_url}}), written by
+    # settings › LLM's *test* (services/llm_service.py). The board chat offers only providers
+    # whose test passed at the URL they are asked at (services/model_service.py); removing a
+    # provider's key forgets its test.
+    Setting("llm_tested", {}),
     # Which model's formatting rules prompts are written for. The page names them from the list
     # the prompts stage shares (TARGET_MODELS in ui/static/lib/target_models.js).
     Setting(

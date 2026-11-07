@@ -851,6 +851,7 @@ describe different schemas. [`spec/catalog.md`](../../docs/spec/catalog.md) is t
 | `llm_base_url`      | OpenAI-compatible endpoint (filled from the provider, editable)                                                |
 | `llm_model`         | the model the endpoint serves                                                                                  |
 | `llm_timeout`       | seconds one request to the writer may take before it counts as unreachable (default 120; edit `settings.json`) |
+| `llm_tested`        | each provider's last connection test (`{ok, at, model, base_url}`), written by settings › LLM's *test*; the board chat offers only providers whose test passed |
 | `target_model`      | default formatting rules: `qwen` or `h3`                                                                       |
 | `workflow_dir`      | folder of API-format workflow templates                                                                        |
 | `library_path`      | folder kept images are copied into                                                                             |

@@ -552,6 +552,8 @@ def test_the_connection_test_tries_the_typed_values_and_says_it_connected(workbe
 
     expect(dialog.locator(".conn.ok")).to_contain_text("connected")
     expect(dialog.locator(".conn.ok")).to_contain_text("stub-model")
+    # The provider's card remembers that its test passed.
+    expect(dialog.locator(".set-providers")).to_contain_text("works")
 
     # An empty model is caught before anything is sent.
     dialog.get_by_label("LLM model").fill("")

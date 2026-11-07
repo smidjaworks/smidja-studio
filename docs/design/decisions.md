@@ -8,6 +8,14 @@ first, so a later change can see what it is overturning.
 Scope: these decisions were made in asset-workbench. Where sprite-workbench is
 affected it is said so.
 
+## 2026-11-07 · Every drawer slides, and the board's chat is pinnable
+The slide was the scrim's: a drawer without one (the catalog's, the board's chat) appeared and
+vanished at once, which read as the chat not being a Drawer at all. Now every drawer slides in
+from the right and away when it closes, scrim or not; `still` keeps the catalog's drawer in
+place when it follows the next tile. The chat left the dock (a panel that stays is not an
+add) for a button in the board's head and alt+2, and took the activity rail's pin: pinned, it
+is a `docked` Drawer, a column beside the canvas, remembered. `PinButton` is the shared part.
+
 ## 2026-11-06 · Chip tones are one rule, and the chat drawer keeps one filled button
 A design system check found `.chip.ok` / `.warn` / `.info` written again by levels, the board
 and the story, each a little different: some with a border, some without a tint. They are now one

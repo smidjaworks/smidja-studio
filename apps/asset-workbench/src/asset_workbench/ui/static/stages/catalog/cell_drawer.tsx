@@ -25,6 +25,7 @@ type Status = Schema<"Status">;
 type Priority = Schema<"Priority">;
 type CellDrawerProps = Pick<CatalogContext, "data" | "act" | "reload" | "onOpenSet" | "onUseProject" | "onSoundTab"> & {
   drawer: Extract<CatalogDrawer, { kind: "cell" | "assetAnim" }>;
+  still?: boolean;
   onClose: () => void;
 };
 
@@ -82,7 +83,7 @@ function useCellDrawer(directions: string[], rows: SlotRows, type: AnimType | un
   return { picked, setPicked, toggle, form, set, files, setFiles, isResetting, setResetting, isMaking, setMaking, history: history || [] };
 }
 
-export function CellDrawer({ data, drawer, act, reload, onClose, onOpenSet, onUseProject, onSoundTab }: CellDrawerProps): JSX.Element | null {
+export function CellDrawer({ data, drawer, act, reload, still, onClose, onOpenSet, onUseProject, onSoundTab }: CellDrawerProps): JSX.Element | null {
   const { isAsset, owner, type, layout, directions, rows } = cellOf(data, drawer);
   const cell = useCellDrawer(directions, rows, type);
   const character = isAsset ? undefined : data.characters.find((c) => c.id === drawer.ownerId);
@@ -108,7 +109,7 @@ export function CellDrawer({ data, drawer, act, reload, onClose, onOpenSet, onUs
     type.frames && type.fps ? t("suggested {n} frames at {fps} fps", { n: type.frames, fps: type.fps })
       : type.frames ? t("suggested {n} frames", { n: type.frames }) : type.fps ? t("{fps} fps", { fps: type.fps }) : ""].filter(Boolean).join(" · ");
   return (
-    <Drawer label={`${owner.name} ${type.name}`} title={`${owner.name} · ${type.name}`} hint={hint}
+    <Drawer still={still} label={`${owner.name} ${type.name}`} title={`${owner.name} · ${type.name}`} hint={hint}
       lead={<Avatar name={owner.name} />} onClose={onClose}
       foot={<>
         <button type="button" class="btn tonal" disabled={!picked.some((d) => rows[d])} onClick={() => cell.setResetting(true)}>{t("reset to missing…")}</button>

@@ -14,7 +14,7 @@ import { PageHead } from "../../ui/page_head.js";
 import { IconBoard } from "../../ui/icons.js";
 import { RemoveDialog } from "../../shared/remove_dialog.js";
 import { NameDialog } from "../../shared/name_dialog.js";
-import { t, tn } from "../../lib/i18n.js";
+import { t, tn, tw } from "../../lib/i18n.js";
 import type { BoardDoc } from "./model.js";
 import { isContainer } from "./kinds.js";
 import { BoardTabs, SendDialog, carried } from "./boards.js";
@@ -23,7 +23,9 @@ import { CatalogDialog } from "./make.js";
 import { PromptsDialog } from "./prompts_dialog.js";
 import { BoardPictureDialog } from "./picture_dialog.js";
 import { menuItems } from "./board_menus.js";
-import { openChat, putAt } from "./board_actions.js";
+import { showChat, putAt } from "./board_actions.js";
+import { chatEntry } from "./chat_entry.js";
+import { ExperimentalMark } from "../../ui/experimental_mark.js";
 import type { BoardActions } from "./board_actions.js";
 import { tabItems } from "./board_others.js";
 import type { BoardState } from "./board_state.js";
@@ -48,8 +50,23 @@ export function BoardHead({ board, doc }: PartProps): JSX.Element {
         onChange={(e) => { others.importBoard(e.currentTarget.files?.[0]); e.currentTarget.value = ""; }} />
       <PageHead title={t("board")} count={doc.items.length ? `${tn(doc.items.length - groups, "{n} thing", "{n} things")} · ${tn(groups, "{n} group", "{n} groups")}` : t("empty")}
         hint={doc.edges.length ? tn(doc.edges.length, "{n} relation", "{n} relations") : t("the game's ideas, before anything is made")}
-        aside={<span class={"hint bd-saved" + (docs.saving === "failed" || docs.saving === "offline" ? " " + docs.saving : "")}>{savingText(board)}</span>} />
+        aside={<>
+          <span class={"hint bd-saved" + (docs.saving === "failed" || docs.saving === "offline" ? " " + docs.saving : "")}>{savingText(board)}</span>
+          <ChatButton board={board} />
+        </>} />
     </>
+  );
+}
+
+// The head's chat button, there while the chat is on (chat_entry.ts): pressed while the chat shows,
+// it opens or closes the drawer and undocks a pinned column; alt+2 does the same (board_keys.ts).
+function ChatButton({ board }: { board: BoardState }): JSX.Element | null {
+  const entry = chatEntry();
+  if (!entry) return null;
+  return (
+    <button type="button" class="icon-btn bd-chat-btn" aria-pressed={board.talk.isShown} aria-label={tw(entry.label)}
+      title={`${tw(entry.desc)} · ${keyOf("board", "chat")}`} onClick={board.talk.toggle}>
+      <entry.icon size="md" /><ExperimentalMark item={entry} size="icon" /></button>
   );
 }
 
@@ -58,7 +75,7 @@ export function BoardEmpty({ board }: PartProps): JSX.Element {
   return (
     <EmptyState className="bd-empty" icon={IconBoard} title={t("What is the game about?")}
       action={<>
-        <AddButtons onAdd={(id) => putAt(board, id, board.views.centreOfView())} onMake={() => openChat(board)} />
+        <AddButtons onAdd={(id) => putAt(board, id, board.views.centreOfView())} onChat={() => showChat(board)} />
       </>}>
       {t("Drop pictures here, paste one, or double-click anywhere to write a note.")}<br />
       {t("Nothing here is a prompt yet; any of it can become one later.")}

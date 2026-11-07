@@ -21,6 +21,19 @@ What changes before 1.0.0 is tagged is folded into it when it is.
 
 ### Changed
 
+- **The board's chat is toggled from the board's head and can be pinned.** *talk to the
+  board…* left the dock: an icon button beside *saved* (alt+2, or the palette) opens the chat,
+  which slides in from the right; the pin in its head docks it as a column beside the canvas,
+  remembered for every game, and × unpins it. An unpinned chat hides while a page's sheet is
+  open and comes back. The dock keeps the adds and the zoom; the empty board keeps its filled
+  button.
+- **Every drawer slides.** A drawer slides in from the right (a sheet from below) and away when
+  it closes, scrim or not; the catalog's drawers follow the next tile in place.
+- **The chat's model chip offers only providers that work.** The connection test in settings ›
+  LLM is remembered per provider (`llm_tested` in settings.json): the provider cards say works,
+  test failed or not tested, the head shows the last test until a fresh one, and
+  `GET /llm/models` lists only providers whose test passed at the URL they are asked at.
+  Removing a key forgets its test; with none tested the chip says so.
 - **The log dock has tabs: trail, sessions and usage.** The trail is the log as it was.
   *Sessions* lists what each board chat and each agent through MCP did; a row unfolds to its
   turns, a turn's time finds its lines in the trail, and each turn's calls and transcript open in
