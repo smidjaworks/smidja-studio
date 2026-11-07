@@ -207,6 +207,12 @@ button.activity-cell:hover { outline: 1px solid var(--border-input); outline-off
 .ak-described { background: var(--kind-audio); }
 .ak-build { background: var(--kind-video); }
 .ak-other { background: var(--kind-text); }
+/* KindBar by place (indexed), for groups that are not event kinds: three hues told apart by colour-blind
+   eyes on every theme, then grey for the rest. */
+.ak-i0 { background: var(--id-0); }
+.ak-i1 { background: var(--id-4); }
+.ak-i2 { background: var(--id-2); }
+.ak-irest { background: var(--border-strong); }
 .proj-card.dim, .proj-card.dim.first { opacity: .45; border-color: var(--border-strong); }
 .proj-card.lit { border-color: var(--accent-brand); }
 .proj-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px; }
@@ -1691,6 +1697,66 @@ i.seg { display: inline-block; width: 10px; height: 10px; margin-right: 6px; bor
 .log-count.warn { color: var(--accent-warn); }
 .log-count.error { color: var(--accent-danger); }
 .log-chevron.up { transform: rotate(180deg); display: inline-flex; color: var(--text-secondary); }
+/* The dock's tabs: trail · sessions · usage (Tabs, small, in the bar). The token count opens usage. */
+.tabstrip.dock-tabs { flex: none; display: flex; gap: 2px; }
+.dock-tabs .tabstrip-tab { padding: 2px 10px; font-size: 12px; }
+button.log-tokens { border: 0; background: none; padding: 2px 4px; border-radius: var(--radius-sm); cursor: pointer; }
+button.log-tokens:hover { background: var(--bg-panel-hover); color: var(--text-primary); }
+/* Sessions (2B): ag-session-row, a session in the list; ag-detail, its turns unfolded under it (ag-turn). */
+.ag-sessions { flex: 1; min-height: 0; overflow: auto; margin: 0 6px 6px; }
+.ag-cols, .ag-session-row { display: grid; grid-template-columns: 110px 16px minmax(0, 1.6fr) minmax(0, 1fr) 50px 50px 120px 64px;
+  gap: 12px; align-items: center; padding: 4px 10px; box-sizing: border-box; border-bottom: 1px solid var(--border-subtle); }
+.ag-cols { font-size: 10.5px; text-transform: uppercase; letter-spacing: .07em; color: var(--text-tertiary); }
+.ag-cols .n { text-align: right; }
+.ag-session-row { width: 100%; border-top: 0; border-left: 0; border-right: 0; background: none; color: inherit; font: 12px var(--font-mono);
+  text-align: left; cursor: pointer; }
+.ag-session-row:hover, .ag-session-row[aria-expanded="true"] { background: var(--bg-panel-hover); }
+.ag-session-row:focus-visible { outline: 2px solid var(--accent-info); outline-offset: -2px; }
+.ag-session-row > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ag-session-row .ag-title { font-family: var(--font-ui); font-size: 12.5px; color: var(--text-primary); }
+.ag-session-row .ag-where, .ag-session-row .at { color: var(--text-tertiary); }
+.ag-session-row .n { text-align: right; color: var(--text-secondary); }
+.ag-session-row .n.none { color: var(--text-faint); }
+.ag-mark { display: inline-flex; color: var(--text-tertiary); }
+.ag-detail { padding: 10px 14px 12px 148px; display: flex; flex-direction: column; gap: 6px; background: var(--bg-panel);
+  border-bottom: 1px solid var(--border-subtle); }
+.ag-turn { display: grid; grid-template-columns: 76px minmax(0, 1fr) auto auto; gap: 12px; align-items: start; font-size: 12.5px; }
+.ag-turn .ag-at { justify-self: start; padding: 0 4px; font: 11.5px var(--font-mono); color: var(--text-tertiary); white-space: nowrap; }
+.ag-turn .said, .ag-turn-full .said { color: var(--text-primary); }
+.ag-turn .did { color: var(--text-tertiary); font-size: 12px; }
+.ag-turn .mono { font: 11.5px var(--font-mono); color: var(--text-tertiary); white-space: nowrap; }
+.ag-refused { color: var(--accent-danger); }
+.ag-actions { display: flex; gap: 8px; align-items: center; margin-top: 4px; }
+.ag-failed { padding: 12px; }
+/* Each turn's calls and transcript (the dialog). */
+.ag-turns { display: flex; flex-direction: column; gap: 18px; }
+.ag-turn-full { display: flex; flex-direction: column; gap: 8px; padding-bottom: 14px; border-bottom: 1px solid var(--border-subtle); }
+.ag-turn-full > .btn { align-self: flex-start; }
+.ag-turn-full h4 { margin: 0; font-size: 13px; font-weight: 600; color: var(--text-secondary); }
+.ag-calls { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; }
+.ag-call-args { display: block; font: 11px var(--font-mono); color: var(--text-tertiary); white-space: pre-wrap; word-break: break-all; }
+.ag-said { margin: 0; white-space: pre-wrap; }
+.ag-transcript { margin: 0; max-height: 320px; overflow: auto; padding: 10px; border-radius: var(--radius-md); background: var(--bg-input);
+  font: 11px var(--font-mono); color: var(--text-secondary); white-space: pre-wrap; }
+/* Usage (3B): facts, the calendar, the split, and use-table, grouped figures with a total row. */
+.use-body { flex: 1; min-height: 0; display: flex; flex-wrap: wrap; gap: 20px 28px; padding: 12px 18px; overflow: auto; }
+.use-main { flex: 1 1 420px; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
+.use-side { flex: 0 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.use-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+/* The calendar at the dock's size: small cells that keep it, not stretched to the column. */
+.use-main .activity { --cell: 12px; --gap: 4px; }
+.use-main .activity-week, .use-main .activity-months span { flex: 0 0 var(--cell); }
+.use-main .activity-cell { border-radius: 2px; }
+.use-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.use-table th { font-size: 10.5px; text-transform: uppercase; letter-spacing: .07em; color: var(--text-tertiary); font-weight: 500;
+  text-align: right; padding: 6px 8px; border-bottom: 1px solid var(--border-subtle); }
+.use-table td { padding: 4px 8px; text-align: right; font-family: var(--font-mono); color: var(--text-secondary);
+  border-bottom: 1px solid var(--border-subtle); }
+.use-table th:first-child, .use-table td:first-child { text-align: left; }
+.use-table td:first-child { font-family: var(--font-ui); color: var(--text-primary); max-width: 220px; overflow: hidden;
+  text-overflow: ellipsis; white-space: nowrap; }
+.use-table td.none { color: var(--text-faint); }
+.use-table tr.total td { color: var(--text-primary); border-bottom: 0; font-weight: 600; }
 .rail .mono { font-family: var(--font-mono); }
 .rail-head {
   flex: none; display: flex; align-items: center; gap: 8px; height: 46px; box-sizing: border-box;

@@ -537,6 +537,11 @@ export function IconChat(props: IconProps): JSX.Element {
   return <Icon {...props}><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2Z" /></Icon>;
 }
 
+// A plug: something connected from outside (an agent through MCP).
+export function IconPlug(props: IconProps): JSX.Element {
+  return <Icon {...props}><path d="M12 22v-5" /><path d="M9 8V2" /><path d="M15 8V2" /><path d="M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z" /></Icon>;
+}
+
 export function IconNote(props: IconProps): JSX.Element {
   return <Icon {...props}><path d="M16 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8Z" /><path d="M15 3v4a2 2 0 0 0 2 2h4" /></Icon>;
 }
@@ -592,6 +597,24 @@ export function IconLevel(props: IconProps): JSX.Element {
   return (
     <Icon {...props}>
       <path d="m3 18 6-8 4 5 3-4 5 7z" /><path d="M3 21h18" /><circle cx="17" cy="6" r="2" />
+    </Icon>
+  );
+}
+
+// A clock turning back: what happened before (the dock's sessions).
+export function IconHistory(props: IconProps): JSX.Element {
+  return (
+    <Icon {...props}>
+      <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" /><path d="M3 3v5h5" /><path d="M12 7v5l4 2" />
+    </Icon>
+  );
+}
+
+// Columns on an axis: how much of something (the dock's usage).
+export function IconChart(props: IconProps): JSX.Element {
+  return (
+    <Icon {...props}>
+      <path d="M3 3v16a2 2 0 0 0 2 2h16" /><path d="M18 17V9" /><path d="M13 17V5" /><path d="M8 17v-3" />
     </Icon>
   );
 }

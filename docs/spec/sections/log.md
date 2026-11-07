@@ -10,6 +10,10 @@ The audit trail, along the bottom of the page like a terminal. It shows:
 The [activity rail](shell.md) says what a project *made*. The log says what *happened*, call by
 call, with how long each step took and how it ended. Reads are not logged.
 
+The dock has three tabs (docs/adr/0001, canvas https://claude.ai/artifact/RLCWtX1kKovY9aNJ1Z2Zys,
+1B): the **trail** (the audit trail above), **sessions** (what each board chat and each agent through
+MCP did) and **usage** (the tokens every model used, and about what they cost).
+
 ## What the person sees
 - **Off by default.** The title bar has no log button until *settings › log* turns on
   *show the log button in the title bar*. The switch saves as it is flipped; the dialog has no
@@ -22,16 +26,19 @@ call, with how long each step took and how it ended. Reads are not logged.
   past nine). Opening the dock clears the count.
 - **The dock** (`panels/log/log.tsx`) sits under the stage in every place, as an inset terminal: a
   panel with a margin, a rounded border and a shadow, its rows on their own darker surface
-  (`--bg-log`, per theme) under a raised bar with `>_ log`. Collapsed, it is the bar alone.
-  - The bar holds:
+  (`--bg-log`, per theme) under a raised bar. Collapsed, it is one line.
+  - The bar starts with the tabs, *trail · sessions · usage* (`Tabs`, small), and opens on the one
+    it was last on (the `log.tab` preference). After the open tab's own controls come today's
+    tokens, `12.3k in · 4.1k out tokens today`, for this project or all as chosen, with the number
+    of calls on hover (a click opens *usage*), then collapse and close. *This project / all* is one
+    choice for the three tabs.
+  - The trail's bar holds:
     - *live* (green), *held* (amber) or *…* (connecting)
     - the level, as *all / warn / error*
     - the sources as chips: request, comfy, llm, job, server, each with its own colour
     - *this project / all*
     - a search over the action, target, status, request and job ids and the detail
-    - today's tokens, `12.3k in · 4.1k out tokens today`, for this project or all as chosen, and
-      the number of calls on hover
-    - *hold / follow*, collapse, close
+    - *hold / follow*
   - The rows, in mono, are: time, level, source, the job's last six characters, action, target,
     status, and how long it took. A warning row is tinted amber and an error row red.
 - **Opening a row**, by clicking it, shows its detail in place:
@@ -48,6 +55,31 @@ call, with how long each step took and how it ended. Reads are not logged.
   chevron that opens it again.
 - **The empty state.** It reads "Nothing logged for this project yet" and offers *show all
   projects*.
+- **Sessions** (`panels/log/sessions.tsx`, 2B): a row per session, newest first, dense like the
+  trail's: when it was last active, a mark (a speech bubble for a chat, a plug for an agent), its
+  title (the chat's first line, or the agent's client), where and on what (the board and the model;
+  an agent's "an agent through MCP, for 14 min"), turns, calls, tokens in · out (an agent's are
+  *its own*) and the cost estimate. The bar holds *all / chats / agents*, *this project / all* and a
+  search over the title, client and model.
+  - A row unfolds under itself (one at a time) to a line per turn: its time, what was said, the
+    calls it made in the chat's own words (`callSays`), a refusal's reason in red, the model's reply,
+    how long it took and its tokens in, and how it ended as a chip (*done*, *stopped*, *call limit*,
+    *failed*, *refused*). The time finds the turn's lines in the trail: the dock switches to *trail*
+    and searches the request id.
+  - Under the turns: *each turn's calls and transcript…* (a dialog: each turn's facts, its calls
+    with their arguments, the reply, and the transcript on asking), *open the board →* (a chat of
+    the open project) and *remove…* (`RemoveDialog`: its turns and calls go, the trail's lines and
+    the board stay).
+- **Usage** (`panels/log/usage.tsx`, 3B), from `/audit/usage.json`, with no chart of its own:
+  - facts for today, 7 days and 30 days: tokens in and out, and the cost where one was priced
+  - tokens in per day over 26 weeks on the game's activity calendar (`ActivityGrid`)
+  - the split *by provider / use* on a `KindBar` coloured by place (`indexed`): the three groups that
+    took most tokens in, in `--id-0`, `--id-4`, `--id-2`, the rest one grey *other*
+  - a table (`use-table`) over the period (*today / 7 days / 30 days* on the bar), grouped *by
+    model / use / project / provider*: calls, in, cached, out, searches and cost, a total row
+    under it; a group counted before uses and providers were is *unknown*. Under it, how many
+    calls had no price (local models), and that cost is an estimate from the agent library's
+    price list.
 
 ## What is recorded, and how
 The marks live in `libs/workbench-audit`. The store is asset-workbench's (`audit/`).
@@ -159,7 +191,6 @@ Contract: `schemas/workbench-api/schema/` (`audit.yaml`, `paths/audit*.yaml`).
 - GET requests are not logged, for now.
 - Open:
   - board C's full-page table, for digging through history
-  - a page of token use and one of agent sessions (the routes have them; ADR 0001 phases 6-7)
   - a "jump to the step" link from a row
 - 2026-10-23, UI unify 3 (https://claude.ai/artifact/4MNit1AZ4G2fgZgtBE8KQN): the empty state is an `EmptyState` (centred, with the
   terminal icon) and an entry's detail a `Facts` list, each term above its value (4B).
@@ -168,3 +199,10 @@ Contract: `schemas/workbench-api/schema/` (`audit.yaml`, `paths/audit*.yaml`).
   (2A, a new surface only, and 2C, a stronger rule and a tab, not picked).
 - 2026-10-29, drawer consistency: the dock came and went at once while the activity rail and the
   sheets slide; it slides up and down on the sheets' timings now.
+- 2026-11-07, agent sessions canvas (https://claude.ai/artifact/RLCWtX1kKovY9aNJ1Z2Zys): sessions and
+  usage are tabs of the dock (1B) rather than sections of settings › agents (1A); the log tab is
+  called *trail*, the audit trail's own word (*activity* is the title bar's rail). A session folds
+  open under its row like a trail row (2B, over 2A's list and session side by side). Usage reuses
+  the activity calendar and KindBar (3B, over 3A's new stacked bars). The split's colours were
+  checked for colour-blind separation on dusk; a fourth hue was not, so a fourth group is *other*.
+  A turn's time, not the session, finds it in the trail: a session spans many requests.

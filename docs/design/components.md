@@ -549,6 +549,23 @@ parts (AGENTS.md › Design):
 | `.story-flow` (`.beside`), `.story-node.block` (`.start`), `.story-node.jump`, `.story-node.missing`                                             | a dialog's flow on the shared plane; a block node (a brand rule at the start), a dashed jump stub, a red missing stub                              |
 | `.story-node-line.said`, `.story-node-foot`, `.story-edge.next`, `.story-edge.jump`, `.story-edge-label.jump`, `.story-legend i.next` / `i.jump` | a block's first and last line, its foot; the fall-through (grey) and jump (dashed) edges and their legend; a condition is an `<i>` under the label |
 
+## The log dock (asset-workbench)
+
+`panels/log/`, styled after the `.log-*` rules in `style.css` (agent sessions canvas 2026-11-06,
+picked 1B, 2B and 3B). The dock's tabs are `Tabs`; usage reuses `Facts`, `ActivityGrid` (its
+`counted` says tokens) and `KindBar` (`indexed`); a session is removed with `RemoveDialog`. The
+parts the canvas named as new:
+
+| class                                                                                          | what                                                                                                                                  |
+| ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `.tabstrip.dock-tabs`, `button.log-tokens`                                                     | the dock's tabs, small `Tabs` in the log bar, each an icon and a word; today's tokens as a button that opens usage                    |
+| `.ag-cols`, `.ag-session-row`, `.ag-mark`, `.ag-title`, `.ag-where`, `.n` (`.none`)            | a session in the list, dense like a trail row (mono figures, right-aligned), the columns' heads over them                             |
+| `.ag-detail`, `.ag-turn`, `.ag-at`, `.said`, `.did`, `.ag-refused`, `.ag-reply`, `.ag-actions` | a session unfolded under its row: a line per turn (its time a text button to the trail, a `.chip` for how it ended), then its buttons |
+| `.ag-turns`, `.ag-turn-full`, `.ag-calls`, `.ag-call-args`, `.ag-said`, `.ag-transcript`       | each turn in the dialog: `Facts`, its calls with their arguments, the reply, the transcript in mono                                   |
+| `.use-body`, `.use-main`, `.use-side`, `.use-row`                                              | usage's two columns: facts, calendar and split; the grouped table                                                                     |
+| `.use-table` (`td.none`, `tr.total`)                                                           | grouped figures: mono, right-aligned, the name column in the UI face, a total row in bold                                             |
+| `.ak-i0`, `.ak-i1`, `.ak-i2`, `.ak-irest`                                                      | `KindBar` coloured by place (`--id-0`, `--id-4`, `--id-2`, then `--border-strong`)                                                    |
+
 ## States
 
 | class          | what it is                                                              |

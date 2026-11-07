@@ -100,6 +100,8 @@ export const events = (): Promise<Answer<"listEvents">> => getJson("/events.json
 export const audit = {
   list: (params: Record<string, QueryValue> = {}): Promise<Answer<"listAudit">> => getJson("/audit.json" + query(params)),
   tokens: (params: Record<string, QueryValue> = {}): Promise<Answer<"auditTokens">> => getJson("/audit/tokens.json" + query(params)),
+  // What the models used over `days`, grouped `by` day, provider, model, use or project.
+  usage: (params: Record<string, QueryValue> = {}): Promise<Answer<"auditUsage">> => getJson("/audit/usage.json" + query(params)),
   stream: (afterId?: number | null): EventSource => new EventSource("/audit/stream" + query({ after_id: afterId })),
 };
 export const progress = (id: string): Promise<Answer<"getProgress">> => getJson("/progress/" + encodeURIComponent(id));
@@ -540,6 +542,10 @@ export const board = {
 // worded from them (lib/agent_tools.ts).
 export const agent = {
   tools: (): Promise<Answer<"listAgentTools">> => getJson("/agent/tools"),
+  // What agents did (docs/adr/0001): each board chat and each MCP agent's calls, a session each.
+  sessions: (params: Record<string, QueryValue> = {}): Promise<Answer<"listAgentSessions">> => getJson("/agent/sessions.json" + query(params)),
+  session: (id: string): Promise<Answer<"getAgentSession">> => getJson(`/agent/sessions/${encodeURIComponent(id)}.json`),
+  forget: (id: string): Promise<Answer<"forgetAgentSession">> => sendJson("DELETE", `/agent/sessions/${encodeURIComponent(id)}`),
 };
 
 export const levels = {
