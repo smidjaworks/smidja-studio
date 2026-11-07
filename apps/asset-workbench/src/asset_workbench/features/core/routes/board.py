@@ -24,6 +24,7 @@ from pathlib import Path
 from fastapi import APIRouter, Depends, Query
 from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel, Field
+from starlette.concurrency import run_in_threadpool
 
 from sprite_workbench.web.errors import Invalid
 from workbench_export import zip_files
@@ -36,6 +37,7 @@ from ....board import Board, sync_refusal
 from ....docsync import BUS
 from ....exports.board import board_files, file_name, read_board_zip
 from ....services.gallery_service import GalleryService
+from ....services.llm_models import AuditedModel
 from ....services.llm_service import LlmService, refuses_tools
 from ....services.model_service import ModelService
 from ....services.progress import ProgressBoard
@@ -53,7 +55,7 @@ from ....web.deps import (
 )
 from ....web.wire import MAX_UPLOAD_BYTES, zip_response
 from .. import board_pictures
-from ..board_chat import MAX_READS, MAX_TEXT, Speaker, Talk, chat_of
+from ..board_chat import MAX_READS, MAX_TEXT, BoardChat, Speaker, Talk, chat_of
 from ..board_tools import Live, Searcher
 
 # A board zip carries its pictures, so it may be far larger than one dropped picture.
@@ -326,7 +328,7 @@ def read_chat(board_id: str, studio: Studio = Depends(get_studio)) -> dict:
 
 
 @router.post("/boards/{board_id}/chat")
-def chat_turn(
+async def chat_turn(
     board_id: str,
     body: ChatTurnBody,
     studio: Studio = Depends(get_studio),
@@ -341,17 +343,15 @@ def chat_turn(
     """One turn: the chat's model (or the settings') answers and calls tools until it is done.
     Each call is a row on the watched job as it is made; a model that cannot be offered tools
     writes its calls instead, at once when it is known not to. The chat as kept comes back; with
-    ask first on, or the line asked to search the web, its last message holds the proposal."""
-    searcher = _searcher(settings) if body.web else None
-    chat = _chat(studio, board_id)
-    chosen = chat.chats.read(board_id)["model"]
-    picked = (chosen["provider"], chosen["id"]) if chosen else (None, None)
-    model = llm.model(*picked, use="board.chat")
-    speaker = _speaker(models, chosen)
+    ask first on, or the line asked to search the web, its last message holds the proposal.
+    Async: the turn waits on the model on the server's loop, not in a pool thread; what reads
+    settings, keys and files runs in the pool."""
+    chat, model, speaker, talk = await run_in_threadpool(
+        _turn_makings, studio, board_id, body, llm, models, settings
+    )
     live = Live(studio, gallery, f"chat-{board_id}", board=board_id)
-    talk = Talk(board_id, body.text.strip(), body.reads, searcher)
     with llm.explaining(), board.job(watch, "talking to the board") as job:
-        return chat.turn(
+        return await chat.turn(
             model,
             live,
             talk,
@@ -364,6 +364,24 @@ def chat_turn(
                 session, project=str(studio.folder), board=board_id, line=line
             ),
         )
+
+
+def _turn_makings(
+    studio: Studio,
+    board_id: str,
+    body: ChatTurnBody,
+    llm: LlmService,
+    models: ModelService,
+    settings: SettingsService,
+) -> tuple[BoardChat, AuditedModel, Speaker, Talk]:
+    """The board's chat, the model it asks, who that is, and the person's line."""
+    searcher = _searcher(settings) if body.web else None
+    chat = _chat(studio, board_id)
+    chosen = chat.chats.read(board_id)["model"]
+    picked = (chosen["provider"], chosen["id"]) if chosen else (None, None)
+    model = llm.model(*picked, use="board.chat")
+    talk = Talk(board_id, body.text.strip(), body.reads, searcher)
+    return chat, model, _speaker(models, chosen), talk
 
 
 def _searcher(settings: SettingsService) -> Searcher:

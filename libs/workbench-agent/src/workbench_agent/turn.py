@@ -13,13 +13,10 @@ made; a :class:`~workbench_agent.record.Recorder` is handed the whole turn when 
 from __future__ import annotations
 
 import asyncio
-import contextvars
 import json
 import time
-from collections.abc import Callable, Coroutine, Iterable
-from concurrent.futures import ThreadPoolExecutor
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
-from typing import Any
 
 from pydantic_ai import Agent, UsageLimits
 from pydantic_ai.messages import (
@@ -98,19 +95,34 @@ def offered(tools: ToolRegistry, caller: Caller, skip: Iterable[str] = ()) -> li
 
 
 def run_turn(model: Model, table: Table, messages: list[dict], turn: Turn | None = None) -> Turn:
+    """:func:`arun_turn` from sync code with no loop running (a script, a test). Code on a loop
+    awaits :func:`arun_turn`."""
+    try:
+        asyncio.get_running_loop()
+    except RuntimeError:
+        return asyncio.run(arun_turn(model, table, messages, turn))
+    raise RuntimeError("run_turn is called with no loop running; on a loop, await arun_turn")
+
+
+async def arun_turn(
+    model: Model, table: Table, messages: list[dict], turn: Turn | None = None
+) -> Turn:
     """The model and the tools in turn. ``messages`` are the system's words, the chat so far and
     this turn's line (``{role, content}``, the last a ``user``'s). Rows are added to ``turn`` as
-    they are made, so a turn the model fails part-way still says what it did."""
+    they are made, so a turn the model fails part-way still says what it did. The host's sync
+    side (each tool's call with its watcher, the recorder) runs in a worker thread, so the loop
+    never waits on it."""
     turn = turn if turn is not None else Turn()
     started = time.monotonic()
     ended = "failed"
     try:
-        _blocking(_drive(model, table, messages, turn))
+        await _drive(model, table, messages, turn)
         ended = _ending(turn)
         return turn
     finally:
         if table.recorder is not None:
-            table.recorder.turn(_record(model, turn, ended, started))
+            record = _record(model, turn, ended, started)
+            await asyncio.to_thread(table.recorder.turn, record)
 
 
 async def _drive(model: Model, table: Table, messages: list[dict], turn: Turn) -> None:
@@ -192,18 +204,3 @@ def _record(model: Model, turn: Turn, ended: str, started: float) -> TurnRecord:
 def told_of(answer: Answer) -> str:
     """A tool's answer as the model reads it."""
     return answer.text if answer.text is not None else json.dumps(answer.result)
-
-
-_POOL = ThreadPoolExecutor(max_workers=4, thread_name_prefix="workbench-agent")
-
-
-def _blocking(work: Coroutine[Any, Any, None]) -> None:
-    """Runs a turn's loop to its end from sync code: in this thread when no loop runs here (a
-    route in the server's thread pool), else in a thread of its own, the context carried over."""
-    try:
-        asyncio.get_running_loop()
-    except RuntimeError:
-        asyncio.run(work)
-        return
-    context = contextvars.copy_context()
-    _POOL.submit(context.run, asyncio.run, work).result()

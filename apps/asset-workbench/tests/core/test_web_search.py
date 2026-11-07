@@ -8,7 +8,7 @@ import json
 import urllib.error
 
 import pytest
-from conftest import ScriptedModel, get_json, post_json
+from conftest import ScriptedModel, awaited, get_json, post_json
 
 from asset_workbench.features.core.board_chat import Talk
 from asset_workbench.features.core.board_tools import TOOLS, Searcher, web
@@ -112,7 +112,7 @@ def test_a_line_that_may_search_is_offered_it_and_proposes(tmp_path, recorded):
         Reply("I looked it up and propose a note."),
     )
     talk = Talk("1", "add a note on the luna moth", [], Searcher(TavilySearch("k", post=Tavily())))
-    kept = chat(tmp_path).turn(model, live, talk, Job(), prompts=render)
+    kept = awaited(chat(tmp_path).turn(model, live, talk, Job(), prompts=render))
     assert "web_search" in model.offered[0]
     said = kept["messages"][-1]
     assert said["web"] is True
@@ -125,7 +125,9 @@ def test_a_line_that_may_search_is_offered_it_and_proposes(tmp_path, recorded):
 
 def test_a_line_that_did_not_ask_is_not_offered_the_web(tmp_path):
     model = ScriptedModel(Reply("hello"))
-    kept = chat(tmp_path).turn(model, ChatLive(), Talk("1", "hi", []), Job(), prompts=render)
+    kept = awaited(
+        chat(tmp_path).turn(model, ChatLive(), Talk("1", "hi", []), Job(), prompts=render)
+    )
     assert "web_search" not in model.offered[0]
     assert "web" not in kept["messages"][-1]
 

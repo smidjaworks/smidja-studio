@@ -63,7 +63,7 @@ flowchart LR
 
   subgraph server["asset-workbench (Python)"]
     direction TB
-    loop["chat loop<br/>features/core/board_chat.py<br/>on workbench_agent.run_turn"]
+    loop["chat loop<br/>features/core/board_chat.py<br/>on workbench_agent.arun_turn"]
     surface["tool registry<br/>agent_tools.py (workbench_agent)<br/>name → schema + handler"]
     handlers["board tools<br/>features/core/board_tools/<br/>placement, groups, ops"]
     sync["docsync · workbench_sync"]
@@ -132,7 +132,7 @@ every call.
 | `ToolRegistry`                    | the described tools, each with its handler; a call is checked against its schema, then run                         |
 | `Caller`                          | who calls: `client`, the `parts` of the workbench it reaches by name, what it `may`                                |
 | `Refused` and its kinds           | `NoTool`, `NoPart`, `BadArgs` (every `Problem`), each with a `code`, `message`, `params`                           |
-| `run_turn`, `Table`               | a PydanticAI model and the tools in turn, to a limit or a stop; `Words` are the host's, a `Watcher` hears the rows |
+| `arun_turn`, `run_turn`, `Table`  | the model and the tools in turn, to a limit or a stop; awaited on the loop, each call in a worker thread           |
 | `WrittenModel`, `Fallback`        | a model that cannot be offered tools writes its calls as JSON; one model asked, then another once it refuses       |
 | `Recorder`, `TurnRecord`, `Usage` | a turn handed to the host once it ends: rows, usage (tokens, cache, searches, cost), time, how it ended            |
 | `ChatLog`                         | a chat's last messages per key over the host's `Store`, a lock per key; `you`, `said`, `history`                   |

@@ -56,7 +56,8 @@ class ChangeBus:
                 return None
             return [event for event in self._events if event["seq"] > seq]
 
-    async def wait(self, seq: int, timeout: float) -> list[dict] | None:
+    # A quiet wait answers [], not an error: the stream looks whether the page left, then again.
+    async def wait(self, seq: int, timeout: float) -> list[dict] | None:  # noqa: ASYNC109
         """The events after ``seq``, waiting up to ``timeout`` seconds for one ([] if none
         came); None as :meth:`since` says."""
         ready = asyncio.Event()
