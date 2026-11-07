@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel, field_validator
 
 from .... import activity_days, sources
@@ -104,6 +104,7 @@ def merge(body: MergeBody, merge: GameMerge = Depends(merger)) -> dict:
 
 @router.get("/projects/{entry_id}/preview/{index}")
 def preview(
+    request: Request,
     entry_id: str,
     index: int,
     w: int = 160,
@@ -114,7 +115,7 @@ def preview(
     files = preview_files(Path(entry["path"])) if entry else []
     if not 0 <= index < len(files):
         raise KeyError(entry_id)  # reaches the page as a 404
-    return thumb_response(str(files[index]), f"{entry_id}:{index}", w, cache)
+    return thumb_response(str(files[index]), f"{entry_id}:{index}", w, cache, request)
 
 
 @router.post("/projects/add")

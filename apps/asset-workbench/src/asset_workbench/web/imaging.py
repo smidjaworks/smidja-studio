@@ -5,14 +5,15 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+from fastapi import Request
 from fastapi.responses import FileResponse, Response
 from PIL import UnidentifiedImageError
 
 from sprite_workbench.web.errors import Invalid
 
-from ..services.thumbs_cache import ThumbCache
+from ..services.thumbs_cache import ThumbCache, key_name
 from ..thumbs import clip_frame, clip_info, jpeg_thumbnail, peaks, thumbnail_of_file, thumbnail_type
-from .wire import CONTENT_TYPES, IMAGE_CACHE
+from .wire import CONTENT_TYPES, IMAGE_CACHE, THUMB_CACHE
 
 
 def _width(width: int) -> int:
@@ -22,9 +23,10 @@ def _width(width: int) -> int:
 
 def _cached(
     path: str, entry_id: str, key: str, size: int, cache: ThumbCache, make, what: str = "clip"
-) -> bytes:
-    """``make(file)``, cached under the file's modified time; a missing file is a KeyError
-    (a 404) and one that will not decode a ValueError naming ``what`` it should be."""
+) -> tuple[bytes, str]:
+    """``(make(file), etag)``, cached under the file's path and modified time; a missing file
+    is a KeyError (a 404) and one that will not decode a ValueError naming ``what`` it should
+    be. The ETag names the thumbnail, for ``_answer``."""
     file = Path(path)
     if not file.is_file():
         raise KeyError(entry_id)  # reaches the page as a 404
@@ -32,7 +34,9 @@ def _cached(
         stamp = file.stat().st_mtime_ns
     except OSError:  # gone between the is_file check and here
         raise KeyError(entry_id) from None
-    body = cache.get((key, stamp, size))
+    # The path too: two games' libraries may hold an entry of the same id.
+    cache_key = (f"{key}|{file.resolve()}", stamp, size)
+    body = cache.get(cache_key, file)
     if body is None:
         try:
             body = make(file)
@@ -40,22 +44,36 @@ def _cached(
             raise Invalid(
                 "file.unreadable", "not a readable {what}: {name}", what=what, name=file.name
             ) from None
-        cache.put((key, stamp, size), body)
-    return body
+        cache.put(cache_key, body, file)
+    return body, f'"{key_name(cache_key)}"'
 
 
-def thumb_response(path: str, entry_id: str, width: int, cache: ThumbCache) -> Response:
+def _answer(request: Request | None, body: bytes, etag: str, media_type: str) -> Response:
+    """The body, or a bodiless 304 when the browser already holds this very one. The browser
+    keeps it but asks each time (``no-cache``), so a picture drawn again at its old URL shows."""
+    headers = {"Cache-Control": THUMB_CACHE, "ETag": etag}
+    seen = request.headers.get("if-none-match") if request is not None else None
+    if seen and etag in (tag.strip() for tag in seen.split(",")):
+        return Response(status_code=304, headers=headers)
+    return Response(body, media_type=media_type, headers=headers)
+
+
+def thumb_response(
+    path: str, entry_id: str, width: int, cache: ThumbCache, request: Request | None = None
+) -> Response:
     width = _width(width)
-    body = _cached(
+    body, etag = _cached(
         path, entry_id, entry_id, width, cache, lambda f: thumbnail_of_file(f, width), "image"
     )
-    return Response(body, media_type=thumbnail_type(body), headers={"Cache-Control": IMAGE_CACHE})
+    return _answer(request, body, etag, thumbnail_type(body))
 
 
-def peaks_response(path: str, entry_id: str, bars: int, cache: ThumbCache) -> Response:
+def peaks_response(
+    path: str, entry_id: str, bars: int, cache: ThumbCache, request: Request | None = None
+) -> Response:
     """A track's waveform as numbers (``thumbs.peaks``), cached beside the thumbnails."""
     bars = max(8, min(400, bars))
-    body = _cached(
+    body, etag = _cached(
         path,
         entry_id,
         "peaks:" + entry_id,
@@ -64,21 +82,30 @@ def peaks_response(path: str, entry_id: str, bars: int, cache: ThumbCache) -> Re
         lambda f: json.dumps(peaks(f, bars)).encode(),
         "track",
     )
-    return Response(body, media_type="application/json", headers={"Cache-Control": IMAGE_CACHE})
+    return _answer(request, body, etag, "application/json")
 
 
-def clip_response(path: str, entry_id: str, cache: ThumbCache) -> Response:
+def clip_response(
+    path: str, entry_id: str, cache: ThumbCache, request: Request | None = None
+) -> Response:
     """A clip's frame count, frame rate, length and size (``thumbs.clip_info``)."""
-    body = _cached(
+    body, etag = _cached(
         path, entry_id, "clip:" + entry_id, 0, cache, lambda f: json.dumps(clip_info(f)).encode()
     )
-    return Response(body, media_type="application/json", headers={"Cache-Control": IMAGE_CACHE})
+    return _answer(request, body, etag, "application/json")
 
 
-def frame_response(path: str, entry_id: str, index: int, width: int, cache: ThumbCache) -> Response:
+def frame_response(
+    path: str,
+    entry_id: str,
+    index: int,
+    width: int,
+    cache: ThumbCache,
+    request: Request | None = None,
+) -> Response:
     """Frame ``index`` of a clip as a JPEG ``width`` wide, for the player's frame strip."""
     index, width = max(0, index), _width(width)
-    body = _cached(
+    body, etag = _cached(
         path,
         entry_id,
         f"frame:{entry_id}:{index}",
@@ -86,7 +113,7 @@ def frame_response(path: str, entry_id: str, index: int, width: int, cache: Thum
         cache,
         lambda f: jpeg_thumbnail(clip_frame(f, index), width),
     )
-    return Response(body, media_type="image/jpeg", headers={"Cache-Control": IMAGE_CACHE})
+    return _answer(request, body, etag, "image/jpeg")
 
 
 # A served file is the user's or a pipeline's, never the app's: it is shown, never run.

@@ -137,6 +137,7 @@ def framesets(registry: Registry = Depends(get_registry)) -> dict:
 
 @router.get("/catalog/frameset/thumb")
 def frameset_thumb(
+    request: Request,
     project: str,
     name: str,
     w: int = Query(default=320),
@@ -158,7 +159,7 @@ def frameset_thumb(
     if not files:
         raise KeyError(name)
     chosen = files[min(index, len(files) - 1)]
-    return thumb_response(str(chosen), f"frameset:{held['path']}:{index}", w, cache)
+    return thumb_response(str(chosen), f"frameset:{held['path']}:{index}", w, cache, request)
 
 
 @router.get("/catalog/characters/{character_id}/sizes.json")

@@ -21,7 +21,9 @@ from pathlib import Path
 
 from ... import frameset
 from ...board import Boards
+from ...projectdir import state_dir
 from ...services import set_admin
+from ...services.thumbs_cache import FOLDER as THUMBS
 
 RISKS = ("safe", "costly", "way-back")
 
@@ -130,6 +132,19 @@ def compose_cache(target: Target) -> list[Candidate]:
                 )
             )
     return [c for c in found if c.bytes]
+
+
+@rule(
+    "thumbnails",
+    "Thumbnails",
+    "Made again from each picture the next time it is shown.",
+    "safe",
+)
+def thumbnails(target: Target) -> list[Candidate]:
+    folder = state_dir(target.folder) / THUMBS
+    if not folder.is_dir():
+        return []
+    return [Candidate("thumbs", None, (folder,), set_admin.path_bytes(folder))]
 
 
 @rule("built-picks", "Picks of sets that were built", "Pick again to get them back.", "safe")

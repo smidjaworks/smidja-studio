@@ -967,7 +967,12 @@ resume it; an older project's `waiting.json` is taken into it once). A project f
 its loose files moved in the first time it is opened; nothing is overwritten.
 Kept images are copied into the library folder and indexed, with saved prompts, styles and
 searches, in the game's catalog (`<game>/.asset-workbench/catalog.sqlite3`), and so is what was made
-from what, with its snapshots in the game's `lineage-thumbs/`. The activity log behind the rail
+from what, with its snapshots in the game's `lineage-thumbs/`. Every thumbnail the page is shown
+(a picture's, a clip's first frame, a track's waveform) is made once and kept in the
+`.asset-workbench/thumbs/` of the game that holds the picture, or the home's for a picture in no
+game, so a restart reads a few KB per picture instead of decoding each one again; the browser
+keeps them too and asks with their ETag, a 304 when nothing changed. A re-rendered picture gets a
+new one; the disk place's *Thumbnails* rule clears them all, and they are made again on use. The activity log behind the rail
 (prompts saved, batches rendered, images kept) is in the home's `~/.asset-workbench/catalog.sqlite3`,
 so the landing calendar counts every game. Projects and settings live in
 `~/.asset-workbench/` too (moved by `ASSET_WORKBENCH_HOME`).

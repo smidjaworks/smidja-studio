@@ -110,7 +110,7 @@ def studio_server(
         gallery_service=gallery_service,
         save_flow=SaveFlow(registry, gallery_service, settings_service, on_save),
         settings_service=settings_service,
-        thumb_cache=ThumbCache(),
+        thumb_cache=ThumbCache(home=home),
         progress_board=ProgressBoard(),
         llm_service=LlmService(settings_service, llm_builder),
         comfy_service=ComfyService(settings_service, comfy_factory),

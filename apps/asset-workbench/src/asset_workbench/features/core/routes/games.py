@@ -5,7 +5,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import Response
 from pydantic import BaseModel
 
@@ -68,6 +68,7 @@ def game_library(
 
 @router.get("/games/{game_id}/library/thumb/{entry_id}")
 def game_library_thumb(
+    request: Request,
     game_id: str,
     entry_id: str,
     w: int = Query(default=320),
@@ -77,7 +78,7 @@ def game_library_thumb(
     entry = library_of(other_game(registry, game_id)).entry(entry_id)
     if entry is None:
         raise KeyError(entry_id)
-    return thumb_response(entry["file"], f"{game_id}:{entry_id}", w, cache)
+    return thumb_response(entry["file"], f"{game_id}:{entry_id}", w, cache, request)
 
 
 @router.post("/library/copy")
