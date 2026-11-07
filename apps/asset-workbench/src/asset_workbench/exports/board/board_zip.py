@@ -35,7 +35,7 @@ def write(doc: dict, name: str, picture_of: PictureOf) -> FileSet:
     paths, files, held = pictures(doc, picture_of)
     items = []
     for item in doc["items"]:
-        if item["kind"] == "picture":
+        if boards.is_pictured(item):
             if item["id"] not in paths:
                 continue
             item = {**item, "source": {"kind": "file", "ref": paths[item["id"]]}}
@@ -92,7 +92,7 @@ def read_board_zip(data: bytes, keep_picture: Callable[[bytes], dict]) -> tuple[
         names = set(archive.namelist())
         items = []
         for item in raw.get("items") or []:
-            if isinstance(item, dict) and item.get("kind") == "picture":
+            if isinstance(item, dict) and boards.is_pictured(item):
                 ref = (item.get("source") or {}).get("ref")
                 path = PurePosixPath(ref) if isinstance(ref, str) else None
                 if (

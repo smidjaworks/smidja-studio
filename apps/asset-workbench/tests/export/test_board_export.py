@@ -296,7 +296,7 @@ def test_markdown_says_a_loose_relation_and_an_empty_group():
     text = to_markdown(doc, "b", {})
 
     assert "## Later\n\n(empty)" in text
-    assert "- one — related to → colours (loose)" in text
+    assert "- one — related to → 0 colours (loose)" in text
 
 
 def test_every_format_is_known_to_the_schema():

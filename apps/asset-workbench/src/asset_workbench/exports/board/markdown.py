@@ -6,8 +6,6 @@ an SVG of its own, a section per group, then the relations (with their notes); a
 
 from __future__ import annotations
 
-from urllib.parse import quote
-
 from workbench_export import FileSet
 
 from ... import board as boards
@@ -30,24 +28,9 @@ def _reading_order(items: list[dict]) -> list[dict]:
     return sorted(items, key=lambda it: (round(it["y"] / 120), it["x"]))
 
 
-def _title(text: str) -> str:
-    """A note's first heading or first line, as the page's titleOf reads it."""
-    lines = [line.strip() for line in text.splitlines() if line.strip()]
-    head = next((line for line in lines if line.startswith("#")), lines[0] if lines else "")
-    return head.lstrip("#").strip().strip("*_`~").replace("[", "").replace("]", "")[:80]
-
-
 def name_of(item: dict | None) -> str:
-    """What the page calls a thing in a relation: board/kinds.tsx nameOf, for the kinds there are."""
-    if item is None:
-        return "?"
-    if item["kind"] == "note":
-        return _title(item.get("text", "")) or "note"
-    if item["kind"] == "swatch":
-        return "colours"
-    if item["kind"] == "ink":
-        return "drawing"
-    return item.get("name") or item["kind"]
+    """What the page calls a thing in a relation (board.name_of)."""
+    return boards.name_of(item)
 
 
 def ink_svg(item: dict) -> str:
@@ -70,29 +53,8 @@ def ink_svg(item: dict) -> str:
     )
 
 
-def _colour(item: dict, at: int) -> str:
-    name = (item.get("names") or [])[at : at + 1]
-    return f"`{item['colours'][at]}`" + (f" {name[0]}" if name and name[0] else "")
-
-
 def _block(item: dict, paths: dict[str, str]) -> str | None:
-    if item["kind"] == "note":
-        return item.get("text", "").strip() or None
-    if item["kind"] == "picture":
-        return (
-            f"![{item.get('name') or 'picture'}]({quote(paths[item['id']])})"
-            if item["id"] in paths
-            else None
-        )
-    if item["kind"] == "ink":
-        return f"![drawing]({paths[item['id']]})" if item["id"] in paths else None
-    if item["kind"] == "swatch":
-        return (
-            "Colours: " + ", ".join(_colour(item, i) for i in range(len(item.get("colours", []))))
-            if item.get("colours")
-            else None
-        )
-    return None
+    return boards.markdown_block(item, paths)
 
 
 def to_markdown(doc: dict, name: str, paths: dict[str, str]) -> str:

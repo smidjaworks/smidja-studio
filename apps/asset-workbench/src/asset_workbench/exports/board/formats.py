@@ -14,6 +14,8 @@ from pathlib import Path
 
 from workbench_export import FileSet, Held, slug
 
+from ... import board as boards
+
 PICTURES = "pictures"
 
 # A picture's file on disk from its item's source, or None when it is gone.
@@ -54,7 +56,7 @@ def pictures(
     """{item id: path in the zip}, {path in the zip: file}, and what is held back."""
     paths, files, held, taken = {}, {}, [], set()
     for item in doc["items"]:
-        if item["kind"] != "picture":
+        if not boards.is_pictured(item):
             continue
         file = picture_of(item["source"])
         if file is None or not file.is_file():

@@ -1,0 +1,37 @@
+"""Every board item kind is one record in board.py (what it keeps, its name, its line for a model,
+its markdown, whether it shows a picture file), and the page's kinds.tsx knows the same kinds."""
+
+from __future__ import annotations
+
+import re
+from pathlib import Path
+
+from asset_workbench import board
+
+KINDS_TSX = Path(board.__file__).parent / "ui" / "static" / "panels" / "board" / "kinds.tsx"
+
+
+def _page_kinds() -> list[str]:
+    text = KINDS_TSX.read_text(encoding="utf-8")
+    body = text[text.index("export const KINDS = {") :]
+    return re.findall(r"^  ([a-z]+): \{", body, re.M)
+
+
+def test_the_server_and_the_page_know_the_same_kinds():
+    assert sorted(board.KINDS) == sorted(_page_kinds())
+
+
+def test_a_thing_is_named_as_the_page_names_it():
+    assert board.name_of({"kind": "note", "text": "# Fox\nmore"}) == "Fox"
+    assert board.name_of({"kind": "note", "text": "", "page": True}) == "untitled page"
+    assert board.name_of({"kind": "swatch", "colours": ["#fff"]}) == "1 colour"
+    assert board.name_of({"kind": "swatch", "colours": ["#fff", "#000"]}) == "2 colours"
+    assert board.name_of({"kind": "picture", "name": ""}) == "picture"
+    assert board.name_of({"kind": "ink"}) == "drawing"
+    assert board.name_of({"kind": "group", "name": "Later"}) == "Later"
+    assert board.name_of(None) == "?"
+
+
+def test_only_a_picture_carries_a_file_and_only_a_group_holds_others():
+    assert [k for k in board.KINDS if board.is_pictured({"kind": k})] == ["picture"]
+    assert {"group"} == board.CONTAINERS
