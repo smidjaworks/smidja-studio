@@ -30,7 +30,7 @@ type BackgroundDraft = Provenance & {
 };
 type AssetDraft = Provenance & { name: string; type_id: string; status: string; priority: string; w: string; h: string };
 type DrawerOf<Kind> = Extract<CatalogDrawer, { kind: Kind }>;
-type ItemDrawerProps = Pick<CatalogContext, "data" | "act" | "open"> & { drawer: DrawerOf<"background" | "asset">; onClose: () => void };
+type ItemDrawerProps = Pick<CatalogContext, "data" | "act" | "open"> & { drawer: DrawerOf<"background" | "asset">; still?: boolean; onClose: () => void };
 
 // "Sprite > Prop > Furniture" for an asset type, from the tree.
 export function typePath(types: ReadonlyArray<Schema<"AssetType">>, id: string | null): string {
@@ -46,7 +46,7 @@ function backgroundDraft(data: CatalogData, drawer: DrawerOf<"background">, foun
         variant: "", status: "missing", priority: "must", source: null, artist: "", license: "", notes: "", tags: [] };
 }
 
-function BackgroundDrawer({ data, drawer, act, onClose }: ItemDrawerProps & { drawer: DrawerOf<"background"> }): JSX.Element {
+function BackgroundDrawer({ data, drawer, act, still, onClose }: ItemDrawerProps & { drawer: DrawerOf<"background"> }): JSX.Element {
   const found = data.backgrounds.find((b) => b.id === drawer.id);
   const [draft, setDraft] = useState(() => backgroundDraft(data, drawer, found));
   const set = (change: Partial<BackgroundDraft>) => setDraft((now) => ({ ...now, ...change }));
@@ -60,7 +60,7 @@ function BackgroundDrawer({ data, drawer, act, onClose }: ItemDrawerProps & { dr
   const remove = () => act(api.catalog.backgrounds.remove((found as Background).id), `removed ${(found as Background).name}`).then((removed) => removed && onClose()); // only a saved background offers remove
   const area = data.areas.find((a) => a.id === draft.area_id);
   return (
-    <Drawer title={found ? `${area?.name || "?"} · ${found.name}` : t("new background")} hint={found ? t("background") : t("one layer or scene an area needs")} onClose={onClose}
+    <Drawer still={still} title={found ? `${area?.name || "?"} · ${found.name}` : t("new background")} hint={found ? t("background") : t("one layer or scene an area needs")} onClose={onClose}
       foot={<>{found && <ConfirmButton what={t("this background")} kind={t("background")} onConfirm={remove} used={found.source ? t("its file is linked") : ""} />}
         <button type="button" class="btn filled" disabled={!draft.name.trim() || !draft.area_id} onClick={save}>{t("save")}</button></>}>
       <Field label={t("area")}>
@@ -105,7 +105,7 @@ function assetDraft(drawer: DrawerOf<"asset">, found: Asset | undefined): AssetD
     : { name: "", type_id: drawer.typeId || "", status: "", priority: "must", w: "", h: "", source: null, artist: "", license: "", notes: "", tags: [] };
 }
 
-function AssetDrawer({ data, drawer, act, open, onClose }: ItemDrawerProps & { drawer: DrawerOf<"asset"> }): JSX.Element {
+function AssetDrawer({ data, drawer, act, open, still, onClose }: ItemDrawerProps & { drawer: DrawerOf<"asset"> }): JSX.Element {
   const found = data.assets.find((a) => a.id === drawer.id);
   const [draft, setDraft] = useState(() => assetDraft(drawer, found));
   const set = (change: Partial<AssetDraft>) => setDraft((now) => ({ ...now, ...change }));
@@ -118,7 +118,7 @@ function AssetDrawer({ data, drawer, act, open, onClose }: ItemDrawerProps & { d
   const remove = () => act(api.catalog.assets.remove((found as Asset).id), `removed ${(found as Asset).name}`).then((removed) => removed && onClose()); // only a saved asset offers remove
   const mine = found ? data.animations.filter((a) => a.asset_id === found.id) : [];
   return (
-    <Drawer title={found ? found.name : t("new asset")} hint={found ? typePath(data.asset_types, found.type_id) || t("asset") : t("a prop, item, pickup, effect or UI element")} onClose={onClose}
+    <Drawer still={still} title={found ? found.name : t("new asset")} hint={found ? typePath(data.asset_types, found.type_id) || t("asset") : t("a prop, item, pickup, effect or UI element")} onClose={onClose}
       foot={<>{found && <ConfirmButton what={t("this asset")} kind={t("asset")} onConfirm={remove} used={[found.source && t("its file is linked"),
         usedBy([counted(mine.length, (n) => tn(n, "{n} animation", "{n} animations"))])].filter(Boolean).join("; ")} />}
         <button type="button" class="btn filled" disabled={!draft.name.trim()} onClick={save}>{found ? "save" : "add"}</button></>}>

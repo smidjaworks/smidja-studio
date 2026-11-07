@@ -1,8 +1,9 @@
 LlmModels:
   type: object
   description: >-
-    Each configured provider (the settings' own, and those with a stored key), in the settings'
-    order, with its models; and the settings' model.
+    Each working provider (the settings' own, or one with a stored key, whose connection test
+    passed at the URL it is asked at), in the settings' order, with its models; and the
+    settings' model.
   properties:
     providers:
       type: array

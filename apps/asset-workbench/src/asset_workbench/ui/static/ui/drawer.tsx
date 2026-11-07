@@ -1,9 +1,11 @@
 // A side drawer: a panel over the right edge of its page (the catalog's item and cell editors,
 // the library's and the frame sets' item drawers, the prompt library on the prompts step, the
-// activity rail when it is not pinned), with a head (an optional `lead` such as an avatar or a
-// thumbnail, the title, a hint or `meta` lines, and close), a scrolling body and a foot of
-// actions. Unlike a Dialog it leaves the page usable beside it; Escape closes it, also from a
-// field inside it.
+// activity rail and the board's chat when they are not pinned), with a head (an optional `lead`
+// such as an avatar or a thumbnail, the title, a hint or `meta` lines, and close), a scrolling
+// body and a foot of actions. Unlike a Dialog it leaves the page usable beside it; Escape closes
+// it, also from a field inside it. It slides in from the right, and slides away again when it
+// closes, as it came; `still` draws it in place (a drawer taking over from one already open, as
+// the catalog's follows the tile picked).
 //
 // `side="bottom"` makes it a sheet over the foot of its page instead, rising from below (a
 // board page, a swatch's colours). A sheet is for the one thing it opened on, so a press on the
@@ -11,14 +13,18 @@
 //
 // `scrim` dims the page under it lightly. The dimming takes no clicks: a tile under it can still
 // be picked, and the drawer follows; `scrimCloses` makes a click on the dimming close it instead
-// (the activity rail, which nothing under it follows). With a scrim it slides in, and slides away
-// again when it closes, as it came.
+// (the activity rail, which nothing under it follows).
 //
 // Who closes it: by default the drawer is open while it is drawn, and its parent stops drawing it
-// in `onClose`. Closed from itself (Escape, ×) a scrimmed drawer first slides away, then asks;
-// closed from outside it just goes. Given `open`, the drawer is drawn all the time and shows
-// itself while `open` is true: `onClose` only asks, the parent sets `open` false, and the drawer
-// slides away whoever closed it (the activity rail, closed by a jump from one of its rows).
+// in `onClose`. Closed from itself (Escape, ×) it first slides away, then asks; closed from
+// outside (a save that stops drawing it) it just goes. Given `open`, the drawer is drawn all the
+// time and shows itself while `open` is true: `onClose` only asks, the parent sets `open` false,
+// and the drawer slides away whoever closed it (the activity rail, closed by a jump from one of
+// its rows; the board's chat).
+//
+// `docked` makes it a column of its page instead of a panel over it (a pinned activity rail or
+// chat): drawn in place, as wide as it is, with no slide, no Escape and no scrim; its × still
+// asks `onClose`.
 
 import type { ComponentChildren, JSX, RefObject } from "preact";
 import { useEffect, useLayoutEffect, useRef, useState } from "../vendor/hooks.module.js";
@@ -51,24 +57,40 @@ export function useExit(open: boolean, ms: number = EXIT_MS): { shown: boolean; 
   return { shown: open || isClosing, leaving: isClosing };
 }
 
-// Whether the drawer is drawn and on its way out, and how it closes: see the head of this module.
-function useDrawerClose(open: boolean | undefined, hasScrim: boolean, onClose: () => void) {
-  const isControlled = open !== undefined;
-  const exit = useExit(isControlled ? !!open : true);
-  const isShown = !isControlled || (hasScrim ? exit.shown : !!open);
-  const [isSelfLeaving, setSelfLeaving] = useState(false);
-  const isLeaving = isControlled ? hasScrim && exit.leaving : isSelfLeaving;
+// An uncontrolled drawer closing itself: it slides away first, then asks its parent. Unmounted
+// meanwhile (its parent drew another in its place) the ask is dropped: that one is already gone.
+function useSelfClose(onClose: () => void): { isLeaving: boolean; close: () => void } {
+  const [isLeaving, setLeaving] = useState(false);
   const latest = useRef(onClose);
   latest.current = onClose;
   const away = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => () => clearTimeout(away.current), []);
   const close = () => {
-    if (isControlled || !hasScrim) { onClose(); return; }
-    if (isSelfLeaving) return;
-    setSelfLeaving(true);
+    if (isLeaving) return;
+    setLeaving(true);
     away.current = setTimeout(() => latest.current(), EXIT_MS);
   };
-  return { isShown, isLeaving, close };
+  return { isLeaving, close };
+}
+
+// Whether the page drew a drawer the last time round: a drawer opened now is taking over from it
+// (the catalog's, keyed by the thing picked), so it is drawn `still`, in place.
+export function useWasOpen(isOpen: boolean): boolean {
+  const was = useRef(false);
+  const before = was.current;
+  was.current = isOpen;
+  return before;
+}
+
+// Whether the drawer is drawn and on its way out, and how it closes: see the head of this module.
+// Docked, it is drawn as long as its parent draws it and goes at once.
+function useDrawerClose(open: boolean | undefined, docked: boolean, onClose: () => void) {
+  const isControlled = open !== undefined && !docked;
+  const exit = useExit(isControlled ? !!open : true);
+  const self = useSelfClose(onClose);
+  if (docked) return { isShown: true, isLeaving: false, close: onClose };
+  if (isControlled) return { isShown: exit.shown, isLeaving: exit.leaving, close: onClose };
+  return { isShown: true, isLeaving: self.isLeaving, close: self.close };
 }
 
 // A sheet: a press on its page, outside it, closes it. Its menus and pickers are drawn inside it.
@@ -117,6 +139,8 @@ function DrawerHead({ title, titleTip, hint, meta, lead, actions, closeLabel, on
 // actions controls drawn in the head before close (a board page's view switch)
 // side    "right" (the default) or "bottom"
 // open    when given, the drawer shows and hides itself by it (see above)
+// still   drawn in place, with no slide in (one taking over from a drawer already open); read as it mounts
+// docked  a column of its page, not a panel over it (see above)
 // scrimCloses  a click on the scrim closes it (with `scrim`)
 // escape  false leaves Escape to the caller's keymap (the activity rail's is the shell's)
 // autoFocus  takes the focus when it opens, so the keyboard works in it at once
@@ -137,32 +161,38 @@ type DrawerProps = {
   autoFocus?: boolean;
   closeLabel?: string;
   open?: boolean;
+  still?: boolean;
+  docked?: boolean;
   side?: "right" | "bottom";
   className?: string;
   children?: ComponentChildren;
 };
 
-export function Drawer({ title, titleTip, hint, meta = [], lead = null, actions = null, label, onClose, foot, scrim = false,
-  scrimCloses = false, escape = true, autoFocus = false, closeLabel = "", open, side = "right", className = "", children }: DrawerProps): JSX.Element | null {
-  const { isShown, isLeaving, close } = useDrawerClose(open, scrim, onClose);
+const classesOf = (side: string, isLeaving: boolean, still: boolean, docked: boolean, className: string): string =>
+  ["cat-drawer", side === "bottom" && "bottom", isLeaving && "leaving", still && "still", docked && "docked", className].filter(Boolean).join(" ");
+
+export function Drawer({ title, titleTip, hint, meta = [], lead = null, actions = null, label, onClose, foot, scrim = false, scrimCloses = false,
+  escape = true, autoFocus = false, closeLabel = "", open, still = false, docked = false, side = "right", className = "", children }: DrawerProps): JSX.Element | null {
+  const { isShown, isLeaving, close } = useDrawerClose(open, docked, onClose);
+  const [isStill] = useState(still);
   // Still Escape's while it slides away, so a second press does not fall through to the page.
-  useKeys((_event: KeyboardEvent, key: string) => key === "escape" && (close(), true), { typing: "escape", active: isShown && escape });
+  useKeys((_event: KeyboardEvent, key: string) => key === "escape" && (close(), true), { typing: "escape", active: isShown && escape && !docked });
   const aside = useRef<HTMLElement | null>(null);
-  useSheetPressAway(aside, side === "bottom", isShown, close);
+  useSheetPressAway(aside, side === "bottom" && !docked, isShown, close);
   // Without preventScroll the browser scrolls a clipped holder to the drawer while it is still off screen.
   useEffect(() => {
     if (autoFocus && isShown && !isLeaving) aside.current?.focus({ preventScroll: true });
   }, [autoFocus, isShown && !isLeaving]);
   if (!isShown) return null;
   const panel = (
-    <aside ref={aside} class={"cat-drawer" + (side === "bottom" ? " bottom" : "") + (isLeaving ? " leaving" : "") + (className ? " " + className : "")}
-      role="dialog" aria-label={label || (title as string)} tabIndex={autoFocus ? -1 : undefined}>
+    <aside ref={aside} class={classesOf(side, isLeaving, isStill, docked, className)}
+      role={docked ? undefined : "dialog"} aria-label={label || (title as string)} tabIndex={autoFocus ? -1 : undefined}>
       <DrawerHead title={title} titleTip={titleTip} hint={hint} meta={meta} lead={lead} actions={actions} closeLabel={closeLabel} onClose={close} />
       <div class="cat-drawer-body">{children}</div>
       {foot && <div class="cat-drawer-foot">{foot}</div>}
     </aside>
   );
-  if (!scrim) return panel;
+  if (!scrim || docked) return panel;
   const scrimClass = "drawer-scrim" + (scrimCloses ? " closes" : "") + (isLeaving ? " leaving" : "");
   return <><div class={scrimClass} aria-hidden="true" onClick={scrimCloses ? close : undefined}></div>{panel}</>;
 }

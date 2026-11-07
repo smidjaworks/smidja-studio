@@ -1,8 +1,8 @@
 // Everything the board editor (board.tsx) holds, gathered from its hooks: the document and its
 // undo (board_doc.ts), the selection, the view (board_view.ts), the verbs (board_edits.ts), the pen
-// (board_pen.ts), making (board_making.ts), the other boards (board_others.ts), and the place's own
-// few: the picture dialog's point, the list shown or folded, the thing the list's pointer is over,
-// a name the list is asked to type, and the menu open.
+// (board_pen.ts), making (board_making.ts), the other boards (board_others.ts), the chat open or
+// pinned, and the place's own few: the picture dialog's point, the list shown or folded, the thing
+// the list's pointer is over, a name the list is asked to type, and the menu open.
 
 import { useEffect, useRef, useState } from "../../vendor/hooks.module.js";
 import { pref, setPref } from "../../lib/prefs.js";
@@ -66,11 +66,26 @@ function useStartFocus(start: Start, docs: DocState, sel: Selection, views: View
   }, [docs.doc, views.size.w]);
 }
 
-// The board's chat in its drawer (chat.tsx): open or not, and the chat, read while it is open.
+// The board's chat (chat.tsx): a drawer over the canvas' right, closed on each visit, or pinned, a
+// column beside the canvas, kept between visits (every game, as the activity rail's pin is). The
+// chat itself is read while it shows.
+const CHAT_PIN_PREF = "board.chat.pinned";
+
 function useTalk(boardId: string) {
   const [isOpen, setOpen] = useState(false);
-  const chat = useBoardChat(boardId, isOpen);
-  return { isOpen, setOpen, chat };
+  const [isPinned, setPinned] = useState(() => pref(CHAT_PIN_PREF, false, (value) => typeof value === "boolean"));
+  const isShown = isPinned || isOpen;
+  const chat = useBoardChat(boardId, isShown);
+  const setPin = (next: boolean) => { setPinned(next); setPref(CHAT_PIN_PREF, next, { scope: "global" }); };
+  return {
+    isOpen, isPinned, isShown, chat, setOpen,
+    // The head's button and its key: pinned, they undock and close it; else they open or close the drawer.
+    toggle: () => { if (isPinned) { setPin(false); setOpen(false); } else setOpen(!isOpen); },
+    // Its ×: the column unpins back to a closed drawer; the drawer closes.
+    close: () => { if (isPinned) setPin(false); else setOpen(false); },
+    // Its pin: the drawer docks; the column becomes a drawer again, closed.
+    flipPin: () => { setPin(!isPinned); setOpen(false); },
+  };
 }
 
 export function useBoardState(props: BoardEditorProps) {

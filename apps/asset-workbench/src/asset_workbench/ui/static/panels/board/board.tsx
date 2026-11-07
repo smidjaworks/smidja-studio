@@ -14,8 +14,9 @@
 // "on to generate" at its foot goes on to the next place of the flow, as generate's goes to compose.
 // A group or a selection is made into things from its right-click menu (board_making.ts, make.tsx,
 // canvas M): a character, prompts in a generate tab, a tab's palette; each is kept on it as a link.
-// The board's chat (chat.tsx) is a drawer at its right; with ask first on, what its model proposes
-// is drawn on the canvas as ghosts until it is applied (use_board_chat.ts).
+// The board's chat (chat.tsx), from the head's button or alt+2, is a drawer sliding over the
+// canvas' right, or pinned, a column beside it; with ask first on, what its model proposes is
+// drawn on the canvas as ghosts until it is applied (use_board_chat.ts).
 // This file wires them together; the editor's parts are board_parts.tsx.
 
 import type { JSX } from "preact";
@@ -32,7 +33,7 @@ import { PageEditor } from "./page.js";
 import { SwatchSheet } from "./swatch.js";
 import { boardColours } from "./swatch_model.js";
 import { PenBar } from "./ink.js";
-import { ChatDrawer } from "./chat.js";
+import { ChatPanel } from "./chat.js";
 import { proposedOf } from "./use_board_chat.js";
 import type { BoardList as BoardListAnswer } from "./boards.js";
 import { Relations, BoardSelectionBar } from "./selection_bar.js";
@@ -41,7 +42,7 @@ import { handoffLine, openPageOf, regroup } from "./board_model.js";
 import type { OnList, Start } from "./board_others.js";
 import { useBoardState } from "./board_state.js";
 import type { BoardEditorProps, BoardState, PlaceProps } from "./board_state.js";
-import { oneSelected, openChat, putAt, useBoardActions } from "./board_actions.js";
+import { oneSelected, putAt, useBoardActions } from "./board_actions.js";
 import { useBoardKeys } from "./board_keys.js";
 import { useFollowedList } from "./board_sync.js";
 import { BoardDialogs, BoardEmpty, BoardHead, BoardHints, addOnDoubleClick, allowDrop, dropOn, savingText } from "./board_parts.js";
@@ -93,6 +94,7 @@ function BoardEditor(props: BoardEditorProps): JSX.Element {
           <BoardOver board={board} actions={actions} doc={doc} />
           <BoardSheets board={board} actions={actions} doc={doc} />
         </div>
+        {board.talk.isPinned && <BoardChat board={board} doc={doc} docked />}
       </div>
       <BoardHints board={board} />
       <BoardDialogs board={board} actions={actions} doc={doc} />
@@ -155,28 +157,36 @@ function BoardOver({ board, actions, doc }: PartProps): JSX.Element {
       {one && isFree && !lists.isListOpen && <Relations doc={doc} item={one} onPick={sel.selectEdge} />}
       {pen.pen
         ? <PenBar pen={pen.pen} colours={pen.penColours} onPen={pen.penWith} onDone={pen.stopPen} />
-        : <BoardDock onAdd={(id) => putAt(board, id, views.centreOfView())} onMake={() => openChat(board)}
+        : <BoardDock onAdd={(id) => putAt(board, id, views.centreOfView())}
           zoom={views.view.zoom} onZoom={views.zoomBy} onFit={() => views.fit(doc.items)} canFit={doc.items.length > 0} />}
       <Minimap doc={doc} view={views.view} size={views.size} onView={views.setView} />
     </>
   );
 }
 
-// What opens over the board: a page in its drawer, a swatch in its sheet, the chat, and "on to
-// generate" at the foot.
+// What opens over the board: the chat's drawer (unpinned; hidden while a page or a swatch is open),
+// a page in its drawer, a swatch in its sheet, and "on to generate" at the foot.
 function BoardSheets({ board, actions, doc }: PartProps): JSX.Element {
-  const { props, talk, sel, lists } = board;
+  const { props, talk, sel } = board;
   return (
     <>
-      {talk.isOpen && !sel.pageOpen
-        ? <ChatDrawer chat={talk.chat} doc={proposedOf(doc, props.boardId, talk.chat.changes, talk.chat.off).doc} selection={sel.selection}
-          onSelection={sel.setSelection} onHover={lists.setHover} onClose={() => talk.setOpen(false)} />
-        : <OpenSheet board={board} actions={actions} doc={doc} />}
+      {!talk.isPinned && <BoardChat board={board} doc={doc} open={talk.isOpen && !sel.pageOpen} />}
+      <OpenSheet board={board} actions={actions} doc={doc} />
       {props.onGenerate && <button type="button" class="bd-handoff" onClick={props.onGenerate} title={t("go on to generate")}>
         <span class="bd-handoff-title">{t("on to generate →")}</span><span class="hint">{handoffLine(doc, props.handoffNote)}</span>
       </button>}
     </>
   );
+}
+
+type BoardChatProps = { board: BoardState; doc: BoardDoc; open?: boolean; docked?: boolean };
+
+// The chat, a drawer shown while `open` or the pinned column (`docked`), reading the board as its
+// proposal would leave it.
+function BoardChat({ board, doc, open, docked }: BoardChatProps): JSX.Element {
+  const { props, talk, sel, lists } = board;
+  return <ChatPanel chat={talk.chat} open={open} docked={docked} isPinned={talk.isPinned} onPin={talk.flipPin} onClose={talk.close}
+    doc={proposedOf(doc, props.boardId, talk.chat.changes, talk.chat.off).doc} selection={sel.selection} onSelection={sel.setSelection} onHover={lists.setHover} />;
 }
 
 // The page open in its drawer, or the swatch open in its sheet, while it is still one on this board

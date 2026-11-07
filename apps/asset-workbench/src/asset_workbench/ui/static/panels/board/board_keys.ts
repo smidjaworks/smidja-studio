@@ -10,7 +10,7 @@ import { defineKnobs } from "../../lib/knobs.js";
 import { t, w } from "../../lib/i18n.js";
 import type { BoardItem } from "./model.js";
 import { KINDS, isContainer, kindFor } from "./kinds.js";
-import { oneSelected, openChat } from "./board_actions.js";
+import { oneSelected } from "./board_actions.js";
 import type { BoardActions } from "./board_actions.js";
 import type { BoardState } from "./board_state.js";
 
@@ -38,6 +38,7 @@ defineKeys("board", {
   fit: { keys: ["f"], label: w("fit") },
   draw: { keys: ["p"], label: w("draw") },
   list: { keys: ["alt+1"], label: w("show or fold the list"), hint: false },
+  chat: { keys: ["alt+2"], label: w("show or hide the chat"), hint: false },
   rename: { keys: ["f2"], label: w("rename"), when: w("a picture or a group selected"), hint: false },
 });
 
@@ -103,6 +104,12 @@ function useBoardScope(board: BoardState, actions: BoardActions, act: Act) {
   });
 }
 
+// The chat's key, heard even while typing in its box (so it closes what it opened) and with a page
+// open: it opens or closes the drawer, and undocks a pinned column (board_state.ts, `toggle`).
+function useChatKey(board: BoardState) {
+  useKeymap("board", { chat: () => { board.talk.toggle(); return true; } }, { typing: true });
+}
+
 function usePenScope(board: BoardState, act: Act) {
   const { pen } = board;
   useKeymap("board.pen", {
@@ -140,13 +147,14 @@ export function useBoardKeys(board: BoardState, actions: BoardActions) {
   const { docs, views, edits, pen } = board;
   const act = actWhenFree(board);
   useBoardScope(board, actions, act);
+  useChatKey(board);
   usePenScope(board, act);
   // The palette (ctrl+K) offers the board's own doings, with their keys.
   useCommands(t("on the board"), docs.doc ? [
     { id: "note", label: t("a note"), key: "board.note", run: () => edits.addNote(views.centreOfView()) },
     { id: "page", label: t("a page"), run: () => edits.addNote(views.centreOfView(), true) },
     { id: "draw", label: t("draw"), key: "board.draw", run: () => pen.startPen() },
-    { id: "chat", label: t("talk to the board…"), feature: "board-chat", run: () => openChat(board) },
+    { id: "chat", label: t("talk to the board…"), key: "board.chat", feature: "board-chat", run: () => board.talk.toggle() },
     { id: "fit", label: t("fit the board"), key: "board.fit", disabled: !docs.doc.items.length, run: () => views.fit(docs.current().items) },
   ] : []);
   usePaste(board);

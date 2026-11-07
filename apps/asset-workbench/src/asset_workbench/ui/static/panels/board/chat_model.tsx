@@ -1,10 +1,12 @@
 // The model a board's chat asks (TODO canvas 2026-11-06, M2): a chip in the compose row that
-// opens the models of each provider that is set up and answers, grouped by provider
-// (GET /llm/models lists the configured ones: the settings' provider and those with a stored
-// key); one whose listing failed now is left out, as if absent. Each model says whether it calls
-// tools or writes its calls. "the settings' model" is the first row; the last asks the providers
-// again. The choice is kept with the board's chat (PUT …/chat/model). With nothing to choose
-// between (one model in all) the chip is not drawn, and the row reads as before.
+// opens the models of each provider that works and answers, grouped by provider
+// (GET /llm/models lists the working ones: the settings' provider or one with a stored key,
+// whose connection test in settings › LLM passed); one whose listing failed now is left out, as
+// if absent. Each model says whether it calls tools or writes its calls. "the settings' model"
+// is the first row; the last asks the providers again. The choice is kept with the board's
+// chat (PUT …/chat/model). With nothing to choose between (one model in all) the chip is not
+// drawn, and the row reads as before; with no provider tested it says so, in one row that
+// cannot be picked.
 
 import type { JSX } from "preact";
 import { useEffect, useState } from "../../vendor/hooks.module.js";
@@ -16,6 +18,7 @@ type Models = Schema<"LlmModels">;
 type ChatModel = Schema<"BoardChatModel">;
 
 const REFRESH = "\u0001refresh";
+const NONE = "\u0001none";
 const SEP = "\u0000";
 
 export const valueOfModel = (model: ChatModel | null | undefined): string => (model ? model.provider + SEP + model.id : "");
@@ -48,6 +51,7 @@ export function modelChoices(models: Models, chosen: ChatModel | null): Choice[]
       rows.push({ value: valueOfModel({ provider: provider.id, id: model.id }), label: model.label || model.id, detail: toolsWord(model.tools), group: provider.label });
     }
   }
+  if (!working(models).length) rows.push({ value: NONE, label: t("test a provider in settings › LLM to choose its models"), disabled: true });
   const isListed = working(models).some((provider) => provider.id === chosen?.provider && provider.models.some((model) => model.id === chosen.id));
   if (chosen && !isListed) {
     rows.push({ value: valueOfModel(chosen), label: chosen.id, detail: t("chosen, not listed now"), group: chosen.provider });
@@ -56,9 +60,10 @@ export function modelChoices(models: Models, chosen: ChatModel | null): Choice[]
   return rows;
 }
 
-// Whether there is a model to choose other than the one the chat asks.
+// Whether there is a model to choose other than the one the chat asks, or no provider to choose
+// from at all (the chip then says what to do).
 const hasChoice = (models: Models, chosen: ChatModel | null): boolean =>
-  !!chosen || working(models).reduce((count, provider) => count + provider.models.length, 0) > 1;
+  !!chosen || !working(models).length || working(models).reduce((count, provider) => count + provider.models.length, 0) > 1;
 
 type ChatModelChipProps = { chosen: ChatModel | null; disabled: boolean; onChoose: (model: ChatModel | null) => void };
 
@@ -67,6 +72,7 @@ export function ChatModelChip({ chosen, disabled, onChoose }: ChatModelChipProps
   if (!models || !hasChoice(models, chosen)) return null;
   const handleChange = (event: { currentTarget: { value: string } }): void => {
     const value = event.currentTarget.value;
+    if (value === NONE) return;
     if (value === REFRESH) refresh();
     else onChoose(modelOfValue(value));
   };

@@ -1,5 +1,5 @@
-// The board's chat (board chat canvas 2026-11-05: 1B, 3A-C, 4B): a drawer at the board's right,
-// the board live beside it. The person says what they want; the board's model (the writer's, set
+// The board's chat (board chat canvas 2026-11-05: 1B, 3A-C, 4B): a drawer sliding over the board's
+// right, the board live beside it, or pinned (its head's pin, kept), a column beside the canvas. The person says what they want; the board's model (the writer's, set
 // in settings › LLM) reads the board and changes it with the agent tools, each call a row as it is
 // made, each change one undo, ringed as it lands. Pointing at a row rings its thing.
 //
@@ -15,6 +15,7 @@ import type { JSX } from "preact";
 import { useEffect, useRef, useState } from "../../vendor/hooks.module.js";
 import { errorText, t, tn, tw, w } from "../../lib/i18n.js";
 import { Drawer } from "../../ui/drawer.js";
+import { PinButton } from "../../ui/pin_button.js";
 import { EmptyState, Loading } from "../../ui/empty.js";
 import { Chip } from "../../ui/chip.js";
 import { TextArea } from "../../ui/fields.js";
@@ -40,23 +41,32 @@ const MAX_TEXT = 4000;
 // the person to finish.
 const STARTS = [w("a few notes and a palette for a game about …"), w("group what belongs together"), w("relate the things that are about each other"), w("a note for each character")];
 
-export type ChatDrawerProps = {
+// open    shown or not, while it is a drawer (the Drawer slides it in and away)
+// docked  pinned: a column beside the board, drawn as long as it is pinned
+// onPin   the head's pin; onClose its × (the column's unpins it)
+export type ChatPanelProps = {
   chat: BoardChatState;
   doc: BoardDoc;
   selection: ReadonlySet<string>;
   onSelection: (ids: ReadonlySet<string>) => void;
   onHover: (id: string | null) => void;
+  open?: boolean;
+  docked?: boolean;
+  isPinned: boolean;
+  onPin: () => void;
   onClose: () => void;
 };
 
-export function ChatDrawer(props: ChatDrawerProps): JSX.Element {
-  const { chat, onClose } = props;
+// Drawn all along while it is a drawer, so an unsent line survives a close.
+export function ChatPanel(props: ChatPanelProps): JSX.Element {
+  const { chat, open, docked = false, isPinned, onPin, onClose } = props;
   const { job, cancel } = useJob(CHAT_STAGE);
   const [line, setLine] = useState("");
   const running = chat.asked ? job : null;
   return (
-    <Drawer title={t("talk to the board")} hint={headHint(chat, running)} className="bd-chat-drawer" escape={!chat.asked} onClose={onClose}
-      actions={<ChatHeadActions chat={chat} />}
+    <Drawer title={t("talk to the board")} hint={headHint(chat, running)} className="bd-chat-drawer" escape={!chat.asked}
+      open={open} docked={docked} closeLabel={t("close the chat")} onClose={onClose}
+      actions={<ChatHeadActions chat={chat} isPinned={isPinned} onPin={onPin} />}
       foot={<ChatCompose {...props} line={line} onLine={setLine} isRunning={!!chat.asked} onStop={() => cancel()} />}>
       <ChatLog {...props} job={running} onStart={setLine} />
     </Drawer>
@@ -69,18 +79,23 @@ function headHint(chat: BoardChatState, job: TrackedJob | null): string {
   return chat.isAskFirst ? t("the model proposes; nothing changes until you apply") : t("the board's model changes it with you; each change is one undo");
 }
 
-function ChatHeadActions({ chat }: { chat: BoardChatState }): JSX.Element {
+type ChatHeadProps = { chat: BoardChatState; isPinned: boolean; onPin: () => void };
+
+// Ask first, clear, and the pin that docks the chat beside the board.
+function ChatHeadActions({ chat, isPinned, onPin }: ChatHeadProps): JSX.Element {
   const isBusy = !!chat.asked;
   return (
     <>
       <Switch label={t("ask first")} title={t("the model proposes; nothing changes until you apply")} checked={chat.isAskFirst}
         disabled={isBusy || !chat.chat} onChange={(event) => chat.setAskFirst((event.currentTarget as HTMLInputElement).checked)} />
       <button type="button" class="btn text small" disabled={isBusy || !chat.chat?.messages.length} onClick={chat.clear}>{t("clear")}</button>
+      <PinButton isPinned={isPinned} onPin={onPin} label={isPinned ? t("unpin the chat") : t("pin the chat")}
+        title={isPinned ? t("unpin the chat: show it only when opened") : t("pin the chat beside the board")} />
     </>
   );
 }
 
-type ChatLogProps = ChatDrawerProps & { job: TrackedJob | null; onStart: (line: string) => void };
+type ChatLogProps = ChatPanelProps & { job: TrackedJob | null; onStart: (line: string) => void };
 
 // The messages, the turn running, and what went wrong; the end kept in view.
 function ChatLog(props: ChatLogProps): JSX.Element {
@@ -246,7 +261,7 @@ function ProposedRow({ change, call, textOf, isOff, onFlip, onHover }: ProposedR
   );
 }
 
-type ChatComposeProps = ChatDrawerProps & { line: string; onLine: (line: string) => void; isRunning: boolean; onStop: () => void };
+type ChatComposeProps = ChatPanelProps & { line: string; onLine: (line: string) => void; isRunning: boolean; onStop: () => void };
 
 // What the model reads besides the board, the line, and send (or stop, while it works).
 function ChatCompose(props: ChatComposeProps): JSX.Element {

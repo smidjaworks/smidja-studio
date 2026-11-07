@@ -74,8 +74,10 @@ changes to different things, or to different parts of one thing, are both kept.
 
 ## Talk to the board
 
-**talk to the board…** in the dock (or the palette, ctrl+K) opens a chat at the board's right,
-with the board still there beside it. Say what you want ("a few notes and a palette for a game about a fox who carries lanterns",
+The chat button at the right of the board's head (or alt+2, or **talk to the board…** in the
+palette, ctrl+K) opens a chat sliding in at the board's right, with the board still there
+beside it. Pin it with the pin in its head and it stays beside the board as a column, on
+every board and every game, until you unpin it. Say what you want ("a few notes and a palette for a game about a fox who carries lanterns",
 "group what belongs together", "add a note for each character"); the LLM reads the board and changes it while you watch, each change a
 row in the chat and one undo on the board, ringed as it lands. Point at a row to see its thing.
 Select things on the board first and the LLM reads them as "this". **stop after this change**
@@ -99,8 +101,9 @@ The chat works best with an LLM that can call tools (Qwen 3, Llama 3.1 or newer,
 that cannot writes down the changes it wants and the workbench makes them for it, which is
 less sure; the turn says so, and the workbench remembers that model so its next turn writes at
 once. The chip beside **send** picks which model this board's chat asks: the one in settings,
-or any model of a provider you have set up whose list answers (each says whether it calls
-tools); a provider with no key, or one not answering, is not offered. Each board keeps its own.
+or any model of a provider you have set up and tested in settings › LLM (its **test** passed;
+each says whether it calls tools); a provider with no key, one never tested at its URL, or one
+not answering, is not offered. With none tested the chip says so. Each board keeps its own.
 The chat is experimental: settings › features turns it off.
 
 ## Let an agent work on it

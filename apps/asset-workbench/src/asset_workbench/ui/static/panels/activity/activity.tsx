@@ -13,7 +13,8 @@ import * as api from "../../lib/api.js";
 import { BatchView } from "./batchview.js";
 import type { BatchEvent } from "./batchview.js";
 import { useLiveJob } from "../../state/progress.js";
-import { IconActivity, IconArrowRight, IconClock, IconPin, IconX } from "../../ui/icons.js";
+import { IconActivity, IconArrowRight, IconClock, IconX } from "../../ui/icons.js";
+import { PinButton } from "../../ui/pin_button.js";
 import { Segmented } from "../../ui/toggles.js";
 import { EmptyState } from "../../ui/empty.js";
 import { Drawer } from "../../ui/drawer.js";
@@ -117,13 +118,9 @@ function RailBody({ activity, live, onCancel, onJump }: RailBodyProps): JSX.Elem
   );
 }
 
-function PinButton({ isPinned, onPin }: { isPinned: boolean; onPin: () => void }): JSX.Element {
-  return (
-    <button class={"icon-btn rail-pin" + (isPinned ? " on" : "")} aria-pressed={isPinned}
-      title={isPinned ? t("unpin: show it only when opened") : t("pin beside the page")}
-      aria-label={isPinned ? t("unpin activity") : t("pin activity beside the page")} onClick={onPin}>
-      <IconPin size="md" filled={isPinned} /></button>
-  );
+function ActivityPin({ isPinned, onPin }: { isPinned: boolean; onPin: () => void }): JSX.Element {
+  return <PinButton isPinned={isPinned} onPin={onPin} title={isPinned ? t("unpin: show it only when opened") : t("pin beside the page")}
+    label={isPinned ? t("unpin activity") : t("pin activity beside the page")} />;
 }
 
 // Pinned, it is a column of the page (`.rail.docked`). Otherwise it is the shared Drawer over the
@@ -139,7 +136,7 @@ export function ActivityRail(props: ActivityRailProps): JSX.Element | null {
   if (!pinned) {
     return (
       <Drawer open={open} scrim scrimCloses escape={false} autoFocus closeLabel={t("close activity")} className="rail rail-drawer"
-        label={t("recent activity")} title={<><span class="rail-title">{t("activity")}</span>{count}</>} actions={<PinButton isPinned={pinned} onPin={onPin} />} onClose={onClose}>
+        label={t("recent activity")} title={<><span class="rail-title">{t("activity")}</span>{count}</>} actions={<ActivityPin isPinned={pinned} onPin={onPin} />} onClose={onClose}>
         {body}
       </Drawer>
     );
@@ -150,7 +147,7 @@ export function ActivityRail(props: ActivityRailProps): JSX.Element | null {
         <span class="rail-title">{t("activity")}</span>
         {count}
         <span class="grow"></span>
-        <PinButton isPinned={pinned} onPin={onPin} />
+        <ActivityPin isPinned={pinned} onPin={onPin} />
         <button class="icon-btn" title={t("close activity")} aria-label={t("close activity")} onClick={onClose}>
           <IconX size="md" /></button>
       </div>

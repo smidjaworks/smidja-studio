@@ -16,11 +16,13 @@ from __future__ import annotations
 
 import time
 from contextlib import contextmanager
+from datetime import UTC, datetime
 
 from sprite_workbench.web.errors import Invalid, error_body
 
 from .. import providers
 from .llm_models import USES, AuditedModel, Builder, Completer, built
+from .model_service import ModelService
 from .settings_service import SettingsService
 
 
@@ -303,6 +305,7 @@ class LlmService:
             completer = Completer(self._builder({**current, "llm_use": ""}))
             completer.complete([{"role": "user", "content": "ping"}])
         except Exception as exc:  # noqa: BLE001 -- any failure is the test's result
+            self._remember_test(provider, current, ok=False)
             error, hint = describe_failure(
                 exc,
                 provider=provider,
@@ -318,7 +321,20 @@ class LlmService:
             if hint:
                 result["hint"] = hint
             return result
+        self._remember_test(provider, current, ok=True)
         return {"ok": True, "model": current["llm_model"], "ms": _elapsed_ms(started)}
+
+    def _remember_test(self, provider: str, current: dict, *, ok: bool) -> None:
+        """What an attempt showed of ``provider``, kept in ``llm_tested`` for the board chat's
+        picker: whether it answered, when, which model, and at which URL (the form's). Only an
+        attempt is kept; a refusal before one (no model, no key) leaves the record alone."""
+        record = {
+            "ok": ok,
+            "at": datetime.now(UTC).isoformat(timespec="seconds"),
+            "model": current["llm_model"],
+            "base_url": current.get("llm_base_url") or "",
+        }
+        ModelService(self._settings).remember_test(provider, record)
 
     def _trusts(self, provider: str, base_url: str) -> bool:
         saved = self._settings.get()

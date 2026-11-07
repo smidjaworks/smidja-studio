@@ -40,7 +40,8 @@ says how every view is laid out.
   the current filled, a step that left evidence ticked, one that cannot be
   visited yet disabled with its reason.
 - The **activity rail** slides in from under the title bar over `--rail-scrim`,
-  or docks beside the stage when pinned. Never blur.
+  or docks beside the stage when pinned. The board's chat does the same beside its
+  canvas. Never blur.
 - With no game open there is no rail and no tabs' content: the landing page.
 
 ## A place
@@ -92,9 +93,13 @@ picks, save the sheet). Everything else is tonal or text.
 `--bg-bar`, `--border-strong` on its left, `--shadow-snackbar`. A head (picture,
 title, meta lines, then its `actions` and close), a scrolling body of `Facts` and
 fields (padded 18 by 20, head 16 by 20, foot 14 by 20), a foot of actions:
-`.btn.text.remove` on the left, save on the right. Escape closes it; a `scrim` dims
-the page lightly and still lets it be clicked, and a scrimmed drawer slides out
-(.18s) when Escape or × close it. `side="bottom"` makes it a sheet over its page's foot
+`.btn.text.remove` on the left, save on the right. It slides in from the right (.22s)
+and out again (.18s) when Escape or × close it, or when its `open` turns false; a
+parent that stops drawing it after a save just removes it, and one taking over from a
+drawer already open is drawn `still`, in place. Escape closes it; a `scrim` dims the
+page lightly and still lets it be clicked. A drawer that may stay is pinnable
+(`PinButton` in its head): pinned, it is `docked`, a column of its page (the activity
+rail, the board's chat). `side="bottom"` makes it a sheet over its page's foot
 for the one thing it opened on (a board page, a swatch's colours): a press on the page
 around it also closes it, as Escape would, and still reaches the page; a side drawer
 stays and follows the tile picked (see [`foundations/interaction.md`](foundations/interaction.md#closing-what-is-open)). What it focuses on opening takes the focus with

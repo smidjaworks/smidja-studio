@@ -12,8 +12,16 @@ import { errorText, t } from "../../lib/i18n.js";
 import type { Patch, SettingsFormState } from "./form.js";
 import type { SettingsAnswer } from "./sections.js";
 
-// Where a connection stands: idle, testing, ok (with what it answered) or err (and why).
-export type Test = { status: "idle" | "testing" | "ok" | "err"; version?: string | null; ms?: number; model?: string; error?: string; hint?: string };
+// Where a connection stands: idle, testing, ok (with what it answered) or err (and why);
+// `remembered` when it is the server's record of an earlier test (`at`), not one run just now.
+export type Test = { status: "idle" | "testing" | "ok" | "err"; version?: string | null; ms?: number; model?: string; error?: string; hint?: string;
+  at?: string; remembered?: boolean };
+
+// The provider's last test as the server remembers it (settings.llm_tested), shown until a fresh one.
+function remembered(record: Schema<"ProviderTest"> | undefined): Test {
+  if (!record) return { status: "idle" };
+  return { status: record.ok ? "ok" : "err", model: record.model, at: record.at, remembered: true };
+}
 
 // ComfyUI is asked at the host kept in settings, so a host typed and not yet kept is kept first
 // (as leaving the field would); a refused host says why under its field instead. Until a test
@@ -87,7 +95,9 @@ export function useLlm({ settings, formState, onChanged }: UseLlmOptions) {
       .catch((e) => setTest({ status: "err", error: errorText(e) }));
   };
   return {
-    ...keyField, provider, providers, test, pickProvider, clearKey, storeKey, runTest,
+    ...keyField, provider, providers, pickProvider, clearKey, storeKey, runTest,
+    test: test.status !== "idle" ? test : remembered(settings?.llm_tested?.[provider]),
+    isTesting: test.status === "testing",
     hasStoredKey: !!settings?.keys_set?.[provider],
     needsKey: !!providers.find((each) => each.id === provider)?.needs_key,
   };

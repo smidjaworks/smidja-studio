@@ -83,9 +83,13 @@ def change(body: SettingsBody, settings: SettingsService = Depends(get_settings)
 
 
 @router.post("/settings/clear-key")
-def clear_key(body: ClearKeyBody, settings: SettingsService = Depends(get_settings)) -> dict:
-    """Forget one provider's stored key, or the web search key; a blank field can only keep or
-    replace."""
+def clear_key(
+    body: ClearKeyBody,
+    settings: SettingsService = Depends(get_settings),
+    models: ModelService = Depends(get_models),
+) -> dict:
+    """Forget one provider's stored key, and with it its connection test; a blank field can
+    only keep or replace."""
     if body.key == "search_api_key":
         settings.forget(body.key)
         return _payload(settings)
@@ -96,6 +100,7 @@ def clear_key(body: ClearKeyBody, settings: SettingsService = Depends(get_settin
             allowed=", ".join(providers.PROVIDERS.ids()),
         )
     settings.forget("llm_api_key", body.provider)
+    models.forget_test(body.provider)
     return _payload(settings)
 
 
@@ -107,6 +112,6 @@ def test(body: TestBody, llm: LlmService = Depends(get_llm)) -> dict:
 
 @router.get("/llm/models")
 def llm_models(refresh: bool = False, models: ModelService = Depends(get_models)) -> dict:
-    """Every provider's models (its listing, cached a while; ``refresh`` asks again), or why it
-    has none now, and the settings' model: what the board chat's picker offers."""
+    """Every working provider's models (its listing, cached a while; ``refresh`` asks again), or
+    why it has none now, and the settings' model: what the board chat's picker offers."""
     return models.answer(refresh)

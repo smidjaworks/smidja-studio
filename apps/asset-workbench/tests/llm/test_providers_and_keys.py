@@ -84,6 +84,29 @@ def test_a_connection_test_returns_the_error_instead_of_raising(tmp_path):
     assert "connection refused" in result["error"]["message"]
 
 
+def _boom(_settings):
+    raise RuntimeError("connection refused")
+
+
+def test_a_connection_test_is_remembered_per_provider_once_it_was_attempted(tmp_path):
+    path = tmp_path / "settings.json"
+    settings.save({**settings.DEFAULTS, "llm_model": "stub"}, path)
+    store = SettingsService(path, InMemoryKeyStore())
+    LlmService(store, builder=lambda s: as_model(_OkCompleter(s))).test()
+
+    kept = store.get()["llm_tested"]["local"]
+    assert kept["ok"] is True and kept["model"] == "stub" and kept["at"]
+    assert kept["base_url"] == settings.DEFAULTS["llm_base_url"]
+
+    # A refusal before any attempt (no model) leaves the record alone...
+    LlmService(store, builder=_boom).test({"llm_model": ""})
+    assert store.get()["llm_tested"]["local"] == kept
+    # ...a failed attempt is remembered as one, at the URL the form held.
+    LlmService(store, builder=_boom).test({"llm_base_url": "http://host/v1"})
+    failed = store.get()["llm_tested"]["local"]
+    assert failed["ok"] is False and failed["base_url"] == "http://host/v1"
+
+
 def test_a_connection_test_needs_a_model(tmp_path):
     path = tmp_path / "settings.json"
     settings.save({**settings.DEFAULTS, "llm_model": ""}, path)

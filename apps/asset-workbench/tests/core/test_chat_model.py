@@ -6,6 +6,7 @@ from __future__ import annotations
 
 from conftest import get_json, post_json, put_json
 
+from asset_workbench import providers
 from asset_workbench.features.core.board_chat import Speaker, Talk
 from asset_workbench.keystore import InMemoryKeyStore
 from asset_workbench.model_prompts import render
@@ -16,13 +17,24 @@ from prompt_forge import Reply
 from workbench_llm import ListingFailed, ModelInfo, StaticModels
 
 
+def passed_at(base_url, ok=True):
+    """A connection test that passed (or not) at ``base_url``, as the settings keep it."""
+    return {"ok": ok, "at": "2026-11-07T08:00:00+00:00", "model": "m", "base_url": base_url}
+
+
 def models(tmp_path, *listed, keys=()):
+    """The settings' provider (local) and each of ``keys``, with a stored key, every one
+    tested at the URL it is asked at: all of them work."""
     key_store = InMemoryKeyStore()
     for provider in keys:
         key_store.set(f"llm:{provider}", "sk-1")
     settings = SettingsService(tmp_path / "settings.json", key_store)
     settings.update({"llm_provider": "local", "llm_model": "qwen3:14b"})
-    return ModelService(settings, listing=StaticModels(listed))
+    service = ModelService(settings, listing=StaticModels(listed))
+    service.remember_test("local", passed_at(settings.get()["llm_base_url"]))
+    for provider in keys:
+        service.remember_test(provider, passed_at(providers.base_url_of(provider)))
+    return service
 
 
 def rows(answer):
@@ -57,6 +69,25 @@ def test_a_provider_not_configured_is_not_asked(tmp_path):
     service = ModelService(models(tmp_path, keys=["openai"]).settings, listing=listing)
     assert [row["id"] for row in service.answer()["providers"]] == ["local", "openai"]
     assert sorted(listing.asked) == ["local", "openai"]
+
+
+def test_a_provider_never_tested_is_not_offered(tmp_path):
+    service = models(tmp_path, "llama3.1:8b", keys=["openai"])
+    service.forget_test("openai")
+    assert [row["id"] for row in service.answer()["providers"]] == ["local"]
+    assert service.tested("openai") is None
+
+
+def test_a_failed_test_or_a_changed_url_takes_a_provider_out_until_tested_again(tmp_path):
+    service = models(tmp_path, "llama3.1:8b")
+    url = service.settings.get()["llm_base_url"]
+    service.remember_test("local", passed_at(url, ok=False))
+    assert service.answer()["providers"] == []
+    service.remember_test("local", passed_at("http://elsewhere:11434/v1"))
+    assert service.answer()["providers"] == []
+    # A trailing slash is the same URL.
+    service.remember_test("local", passed_at(url + "/"))
+    assert [row["id"] for row in service.answer()["providers"]] == ["local"]
 
 
 def test_the_settings_model_is_the_current_one(tmp_path):

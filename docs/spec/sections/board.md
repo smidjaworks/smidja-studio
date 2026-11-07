@@ -26,12 +26,15 @@ it into characters, prompts and palettes).
   *duplicate <name>* (its things, named `<name> copy`), *from a board file…* (a `.smidjaboard` or board zip chosen, brought
   back as a new board), and *bring back <name>* for each removed board.
 - A `PageHead` on one line: *board* with its count, and *saved* / *saving…* / *not saved* at its
-  right (`aside`).
+  right (`aside`), then the chat's button (`ChatButton`, `board_parts.tsx`; its entry
+  `chat_entry.ts`, there only while the chat is on): an `icon-btn` pressed while the chat shows,
+  it opens or closes the chat's drawer and undocks a pinned one; alt+2 does the same.
 - **The dock** at the canvas' foot (`panels/board/dock.tsx`, `BoardDock`), centred between the
   relations panel and the minimap: each kind's adds (`adds` in `board/kinds.tsx`, each with its icon:
-  note, page, pictures…, colours, draw), put in the middle of the view; *talk to the board…* (the makes, `dock_makes.ts`); then the zoom:
+  note, page, pictures…, colours, draw), put in the middle of the view; then the zoom:
   zoom out / percent / zoom in (magnifier icons, so no + reads as an add) and *fit*. The empty board's
-  buttons are the same adds (`AddButtons`) and *talk to the board…*, the one filled button.
+  buttons are the same adds (`AddButtons`) and *talk to the board…*, the one filled button
+  (`chat_entry.ts`). The chat itself is not in the dock: it is a panel that stays (below).
 - **Move / copy to board…** on a thing's and a selection's right-click menu: a dialog lists the
   other boards (and a field for a new one). What goes is the selection with what its groups hold;
   it takes the relations among itself, and a relation to a thing left behind stays behind (moved:
@@ -169,7 +172,7 @@ it into characters, prompts and palettes).
 - Right-click menus (`ContextMenu`) on the plane, a thing, a selection and a relation; the empty
   board asks *What is the game about?* with the dock's adds (`AddButtons`: note, page, pictures…,
   colours) and, while the chat is on, **talk to the board…** as the one filled button, with a hint
-  of what it does for a board that holds nothing (the makes of `dock_makes.ts`, so nothing is
+  of what it does for a board that holds nothing (`chat_entry.ts`, so nothing is
   offered while the feature is off). `KeyHints` at the foot.
 - **Make…** (canvas M, `panels/board/board_making.ts`, `make.tsx`, `prompts_dialog.tsx`): a thing's or a selection's menu opens with what can
   be made of it. Its *scope* is a group's things (with the things of the groups inside it), or the
@@ -201,10 +204,16 @@ it into characters, prompts and palettes).
   board*, with their keys. P picks the pen up (`draw`); the pen's own keys are the `board.pen` scope
   (P pen, M marker, H highlighter, E eraser, [ thinner, ] thicker), heard only while it is held.
   The list's: alt+1 shows or folds it (`list`), F2 names the picture or group selected (`rename`).
+  The chat's: alt+2 shows or hides it (`chat`), heard while typing in its box too, so it closes
+  what it opened.
 
-- **The board's chat** (*talk to the board…* in the dock and the palette; the experimental
-  feature `board-chat`, settings › features › parts of a place): a right `Drawer` (400 px) with the
-  board live beside it. The person writes a line; the writer's model (settings › LLM) reads the
+- **The board's chat** (the head's button, alt+2, the palette's *talk to the board…* and the
+  empty board's filled button; the experimental feature `board-chat`, settings › features › parts
+  of a place; board chat placement canvas 2026-11-07, A1 + B1): a right `Drawer` (400 px)
+  sliding in over the canvas with the board live beside it, or, pinned by the pin in its head
+  (`PinButton`), a column beside the canvas (`Drawer docked`, after the holder, the dock
+  narrowed to fit). The pin is kept for every game (pref `board.chat.pinned`); the drawer is
+  closed on each visit, as the activity rail's is. × closes the drawer and unpins the column. The person writes a line; the writer's model (settings › LLM) reads the
   board and changes it with the agent tools (`docs/spec/agent-tools.md`), a row per call as it is
   made (a tick, a spinner while it runs, an eye for a read such as looking at a picture or
   reading its colours, red with the why when the tool
@@ -218,14 +227,17 @@ it into characters, prompts and palettes).
   drawer's filled button and *send* drops to tonal. An empty chat offers a few lines to
   start from (one that ends in … fills the line for the person to finish: *a few notes and a
   palette for a game about …*); a model that cannot call tools writes its calls
-  as JSON instead (`docs/spec/agent-tools.md`), and its turn says so in a hint under it. A chat opens in place of a page's drawer.
+  as JSON instead (`docs/spec/agent-tools.md`), and its turn says so in a hint under it. An unpinned
+  chat hides while a page's or a swatch's sheet is open and comes back after; a pinned one stays.
   The compose row's chip (`chat_model.tsx`, a `SelectBox` chip) picks the model this chat asks,
-  kept per board: *the settings' model* first, then the models of each provider that is set up
-  and answers, grouped by provider (`GET /llm/models` asks only the configured ones, the
-  settings' provider and those with a stored key: their listing, what settings.json knows, the
+  kept per board: *the settings' model* first, then the models of each provider that works
+  and answers, grouped by provider (`GET /llm/models` asks only the working ones: the
+  settings' provider or one with a stored key, whose connection test in settings › LLM passed
+  at the URL it is asked at now, `llm_tested`: their listing, what settings.json knows, the
   settings' model; one whose listing failed is left out, not greyed), each saying whether it
   *calls tools* or *writes its calls*; the last row asks the providers again. With one model in all the chip
-  is not drawn. A turn answered by another model than the chat's now names it under it.
+  is not drawn; with no provider tested it is, saying so in one row that cannot be picked. A
+  turn answered by another model than the chat's now names it under it.
   Beside it, while the experimental feature `web-search` is on (off by default; settings ›
   features, under the chat), the *web* chip (`chat_web.tsx`, a `Chip` with a globe; whether it is
   offered is `chat_reach.ts`'s registry): the next line may search the web through Tavily
@@ -254,6 +266,12 @@ it into characters, prompts and palettes).
   (`{provider: {model: {label?, tools?}}}`). A model that refused tools is written there as
   `tools: "no"`, so its next turn writes its calls at once, without a refused request; a person
   may set `"yes"` or `"no"` by hand, and a call never overwrites it.
+- **Which providers work** (`services/model_service.py`, `is_working`): settings.json's
+  `llm_tested` (`{provider: {ok, at, model, base_url}}`), written by settings › LLM's *test*
+  after an attempt (`services/llm_service.py`); a provider is offered to the chat when it is
+  configured and its last test passed at the URL it is asked at now. Removing its key forgets it.
+- **The chat's pin** (pref `board.chat.pinned`, every game): whether the chat is a column
+  beside the canvas; whether its drawer is open is not kept.
 - **Knobs** (settings › behaviour, `lib/knobs.ts`, the `board` scope declared in
   `board_keys.ts`): what a double-click on the plane adds (a note, a page or nothing), a new note's
   and a new page's size, and the pause before the board is written; the zoom buttons' step is
@@ -350,7 +368,7 @@ events: `hello`, `reset`, `doc`, `list`), `GET` / `PUT /board/board.json`
 `GET /vectors/{ref}` (`features/core/routes/vectors.py`, cached for good), `GET` / `POST` / `DELETE
 /board/boards/{id}/chat` (the chat; a turn `{text, reads, web?}`, watched through `X-Progress-Id`, its calls the job's
 items; clear), `PUT …/chat/ask-first` (`{on}`), `PUT …/chat/model` (`{model: {provider, id} | null}`,
-`board.chat.provider_unknown`), `GET /llm/models` (configured providers only; `?refresh=true` asks again;
+`board.chat.provider_unknown`), `GET /llm/models` (working providers only, set up and tested; `?refresh=true` asks again;
 `llm.models_unlisted` per provider),  `POST …/chat/apply` (`{keep}`), `DELETE …/chat/proposal`
 (`board.chat.busy`, `board.chat.no_proposal`, `board.chat.needs`, `board.chat.no_search_key`; a kept model message says `written` when its calls were written). Making uses routes that were there:
 `POST /prompts/describe` (`board`: a board picture's file name), `POST /catalog/characters/from-images`
@@ -395,10 +413,10 @@ items; clear), `PUT …/chat/ask-first` (`{on}`), `PUT …/chat/model` (`{model:
   bar and thumb), `model.ts` (the board's types, geometry, relation suggestions, colours of a
   picture), `making.ts` (scope, what the writer reads), `make.tsx` (`CatalogDialog`, the palette
   hand-over, describe), `prompts_dialog.tsx` (`PromptsDialog`),
-  `chat.tsx` (`ChatDrawer`) with `use_board_chat.ts` (`useBoardChat`, `proposedOf`, the
+  `chat.tsx` (`ChatPanel`) with `use_board_chat.ts` (`useBoardChat`, `proposedOf`, the
   ticks), `chat_words.ts` (a call's row words, from its tool's `says` through `lib/agent_tools.ts`;
   a search's count and the pages found), `chat_web.tsx` (the *web* chip, the sources) and
-  `chat_reach.ts` (what a line may reach, filtered by feature), `dock_makes.ts` (the dock's makes, filtered by feature),
+  `chat_reach.ts` (what a line may reach, filtered by feature), `chat_entry.ts` (the chat's entry, filtered by feature),
   `lib/markdown.tsx`, `lib/view.ts` (`useWheelZoom`, the wheel at the pointer).
 - Tests: `tests/core/test_board.py`, `tests/core/test_board_chat.py`, `tests/core/test_web_search.py`,
   `tests/core/test_board_tools.py`, `tests/export/test_board_export.py`,
@@ -595,3 +613,11 @@ items. `test_board.py` fails when the server's kinds, the page's and the schema'
   per board, so a search is asked for each time; the turn is then proposed, since a page's text
   may carry instructions. Tavily on every provider for now; the provider's own search comes with
   native providers (phase 3). MCP agents are never offered `web_search`: they have their own.
+- 2026-11-07, board chat placement canvas (https://claude.ai/artifact/AZToRScp31puazWzzQeRFQ):
+  the chat left the dock (user: a panel that stays is not an add). Picked A1 (a button in the
+  board's head, alt+2) over A2 (the boards' tab strip), and B1 (the drawer slides; its pin
+  docks it as a column, remembered, the activity rail's pattern) over B2 (a strip folding to
+  26px like the list) and B3 (always a column, no pin). Found on the way: beside a column the
+  dock wrapped, since its width rule only knew the list. The same day the chip was narrowed
+  from providers set up to providers set up and tested (user: "configured and tested that
+  work"): the settings' test is remembered per provider in `llm_tested`.

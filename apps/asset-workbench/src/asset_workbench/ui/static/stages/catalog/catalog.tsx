@@ -11,6 +11,7 @@ import { CharactersTab } from "./characters.js";
 import { CoverageTab } from "./coverage.js";
 import { GapsTab } from "./gaps.js";
 import { ItemDrawer } from "./item_drawer.js";
+import { useWasOpen } from "../../ui/drawer.js";
 import { LineupTab } from "./lineup.js";
 import { SetupTab } from "./setup.js";
 import { Loading } from "../../ui/empty.js";
@@ -31,6 +32,7 @@ export function CatalogView({ catalog, onOpenSet, onUseProject, onOpenBoard, onS
   const go = (name: string) => { setTab(name); setDrawer(null); };
   const ctx: CatalogContext = { data, matrix, act, open: setDrawer, reload, onOpenSet, onUseProject, onOpenBoard, onSoundTab };
   const close = () => setDrawer(null);
+  const still = useWasOpen(!!drawer);
 
   return (
     <div class="cat-view">
@@ -43,7 +45,7 @@ export function CatalogView({ catalog, onOpenSet, onUseProject, onOpenBoard, onS
         {tab === "gaps" && <GapsTab {...ctx} />}
         {tab === "setup" && <SetupTab {...ctx} />}
       </div>
-      {drawer && drawerView(drawer, ctx, close)}
+      {drawer && drawerView(drawer, ctx, close, still)}
     </div>
   );
 }
@@ -52,9 +54,10 @@ type CellOpen = Extract<CatalogDrawer, { ownerId: string }>;
 const isCell = (drawer: CatalogDrawer): drawer is CellOpen => drawer.kind === "cell" || drawer.kind === "assetAnim";
 
 // The drawer open over the page: a cell's (a character's or an asset's animation), or an item's.
-function drawerView(drawer: CatalogDrawer, ctx: CatalogContext, close: () => void): JSX.Element {
+// One taking over from a drawer already open (another tile picked) is drawn in place, `still`.
+function drawerView(drawer: CatalogDrawer, ctx: CatalogContext, close: () => void, still: boolean): JSX.Element {
   if (isCell(drawer)) {
-    return <CellDrawer key={drawer.kind + drawer.ownerId + drawer.typeId} {...ctx} drawer={drawer} onClose={close} />;
+    return <CellDrawer key={drawer.kind + drawer.ownerId + drawer.typeId} {...ctx} drawer={drawer} still={still} onClose={close} />;
   }
-  return <ItemDrawer key={drawer.kind + (drawer.id || "new")} {...ctx} drawer={drawer} onClose={close} />;
+  return <ItemDrawer key={drawer.kind + (drawer.id || "new")} {...ctx} drawer={drawer} still={still} onClose={close} />;
 }

@@ -11,6 +11,8 @@ import { FeatureRow, FeaturesSection } from "../features_section.js";
 import { ModelPromptsSection } from "../model_prompts_section.js";
 import { DetectAll, ProgramsSection } from "../editors.js";
 import { t, tw } from "../../lib/i18n.js";
+import { dayText } from "../../lib/format.js";
+import type { Test } from "./services.js";
 import { ProviderCards, SettingLine, Status } from "./controls.js";
 import { KeyRow, KnobRow } from "./key_rows.js";
 import { sectionName } from "./sections.js";
@@ -71,16 +73,21 @@ function BehaviourPage({ state, section }: PageProps): JSX.Element {
   );
 }
 
-// The LLM's test, in the head: where it stands and the button.
+// What a remembered test says beside its state: when it was, and the model.
+const testedWords = (test: Test): string => [test.at ? t("tested {day}", { day: dayText(test.at) }) : "", test.model].filter(Boolean).join(" · ");
+
+// The LLM's test, in the head: where it stands (a fresh result, or the server's record of the
+// last test of this provider) and the button.
 function LlmTest({ state }: { state: SettingsState }): JSX.Element {
-  const { test, runTest } = state.llm;
+  const { test, isTesting, runTest } = state.llm;
   const model = (state.formState.form.llm_model as string | undefined) || t("the model"); // the form holds what the settings sent
+  const okWords = test.remembered ? testedWords(test) : test.ms != null ? t("replied in {ms} ms", { ms: test.ms }) + (test.model ? ` · ${test.model}` : "") : "";
   return (
     <>
-      <Status pill test={test} ok={test.ms != null ? t("replied in {ms} ms", { ms: test.ms }) + (test.model ? ` · ${test.model}` : "") : ""}
-        testing={t("testing {model}…", { model })} err={t("failed")} />
+      <Status pill test={test} ok={okWords} testing={t("testing {model}…", { model })}
+        err={test.remembered ? t("failed · {when}", { when: testedWords(test) }) : t("failed")} />
       <button type="button" class="btn small tonal" aria-label={t("test connection")} title={t("sends one tiny completion to this endpoint")}
-        disabled={test.status === "testing"} onClick={runTest}>{test.status === "testing" ? t("testing…") : t("test")}</button>
+        disabled={isTesting} onClick={runTest}>{isTesting ? t("testing…") : t("test")}</button>
     </>
   );
 }
@@ -90,7 +97,7 @@ function LlmPage({ state, section }: PageProps): JSX.Element {
   return (
     <>
       <SectionHead section={section} tools={<LlmTest state={state} />} />
-      {test.status === "err" && <p class="set-problem" role="alert">{test.error}{test.hint && <span>{test.hint}</span>}</p>}
+      {test.status === "err" && test.error && <p class="set-problem" role="alert">{test.error}{test.hint && <span>{test.hint}</span>}</p>}
       <ProviderCards state={state} />
       <SectionRows state={state} section={section} />
     </>

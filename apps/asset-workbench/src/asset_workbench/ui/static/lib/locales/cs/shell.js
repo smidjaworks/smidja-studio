@@ -264,6 +264,11 @@ export default {
   "testing {model}…": "testuji {model}…",
   "the model": "model",
   "replied in {ms} ms": "odpověď za {ms} ms",
+  "tested {day}": "testováno {day}",
+  "failed · {when}": "selhalo · {when}",
+  "works": "funguje",
+  "not tested": "neotestováno",
+  "test failed": "test selhal",
   "plum dusk": "švestkový soumrak",
   "light": "světlý",
 

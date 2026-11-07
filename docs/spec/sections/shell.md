@@ -116,9 +116,13 @@ another branch.
   Esc clears, `/` focuses it. ComfyUI: the host with its status at the field's end (`.conn`: ok with
   the version, not reachable, testing) and *test* (a host typed and not yet kept is kept, then asked,
   `/comfy/health?force=true`), and the workflow folder. LLM: the provider as cards (each says no
-  key needed, key stored or needs a key), the key (a "stored" pill with *replace…* and *remove…*
+  key needed, key stored or needs a key, and whether its last test passed: works, test failed,
+  not tested), the key (a "stored" pill with *replace…* and *remove…*
   once kept; a provider with no key says so), the model, the target model; the head holds the
-  connection status and *test* (the form's live values). Folders (workflow, library) are picked as
+  connection status and *test* (the form's live values; a test that reached the model is
+  remembered per provider, `llm_tested`: ok, when, model, base URL, shown in the head as
+  *works · tested <day>* or *failed* until a fresh one, and read by the board chat's picker;
+  removing a key forgets it). Folders (workflow, library) are picked as
   every folder is, a `FolderField` (type or paste, *browse…*, up) with *cancel* and *use this
   folder* under it. Programs (`panels/editors.tsx`) are one table: the mark, name (its title lists
   the file types it opens, `opens`), path or "not
@@ -254,7 +258,7 @@ another branch.
   `GET /features.json` once, before it reads the address (`await loadFlags()` in `app.tsx`,
   `state/flags.tsx`); until it answers, or if it does not, every feature is on. A change reloads
   the page, as a language change does. Components never know about flags: an entry of a registry
-  is tagged `feature: "<id>"` in data (nav.json's items, the board dock's makes in `panels/board/dock_makes.ts`, the palette's commands in `lib/commands.ts`,
+  is tagged `feature: "<id>"` in data (nav.json's items, the board chat's entry in `panels/board/chat_entry.ts`, the palette's commands in `lib/commands.ts`,
   `lib/keymaps.ts`'s key scopes, the server's search hits), and `withFeatures`/`enabledOnly`
   (`lib/flags.ts`) are applied once, in the registry's accessor (`navItems()`, `commandsNow()`,
   `searchHits()`, `loadKeymap()`), so the rail,

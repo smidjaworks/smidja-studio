@@ -695,6 +695,15 @@ def _serve(tmp_path, monkeypatch, open_project: bool):
         {
             **settings.DEFAULTS,
             "llm_model": "stub-model",
+            # The settings' provider passed its connection test, so the board chat offers it.
+            "llm_tested": {
+                "local": {
+                    "ok": True,
+                    "at": "2026-11-07T08:00:00+00:00",
+                    "model": "stub-model",
+                    "base_url": settings.DEFAULTS["llm_base_url"],
+                }
+            },
             "workflow_dir": str(workflows_dir),
             "library_path": str(library),
             "comfy_host": "http://fake:8188",

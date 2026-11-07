@@ -1,13 +1,11 @@
 // The board's dock (board add canvas 2026-10-26, D): one bar floating at the canvas' foot with what
-// can be put on the board (each kind's adds, kinds.tsx), the model's makes ("talk to the board…";
-// dock_makes.ts), then the zoom.
-// The empty board's buttons are the same adds and makes (AddButtons).
+// can be put on the board (each kind's adds, kinds.tsx), then the zoom. The chat is not here: it is
+// a panel that stays, opened from the board's head (board_parts.tsx).
+// The empty board's buttons are the same adds, then the chat (AddButtons; chat_entry.ts).
 
 import type { JSX } from "preact";
 import { IconZoomIn, IconZoomOut } from "../../ui/icons.js";
-import { ExperimentalMark } from "../../ui/experimental_mark.js";
-import { dockMakes } from "./dock_makes.js";
-import type { DockMake } from "./dock_makes.js";
+import { chatEntry } from "./chat_entry.js";
 import { knob } from "../../lib/knobs.js";
 import { ADDS } from "./kinds.js";
 import type { KindAdd } from "./kinds.js";
@@ -17,24 +15,20 @@ const tipOf = (add: KindAdd): string => tw(add.desc) + (add.key ? ` · ${add.key
 
 type BoardDockProps = {
   onAdd: (id: string) => void;
-  onMake: (id: DockMake["id"]) => void;
   zoom: number;
   onZoom: (factor: number) => void;
   onFit: () => void;
   canFit: boolean;
 };
 
-// onAdd(id) puts an add in the middle of the view; onMake(id) opens the chat.
-export function BoardDock({ onAdd, onMake, zoom, onZoom, onFit, canFit }: BoardDockProps): JSX.Element {
+// onAdd(id) puts an add in the middle of the view.
+export function BoardDock({ onAdd, zoom, onZoom, onFit, canFit }: BoardDockProps): JSX.Element {
   const step = () => knob<number>("canvas", "zoom_step");
   return (
     <div class="bd-dock">
       <div class="bd-dock-adds" role="toolbar" aria-label={t("add to the board")}>
         {ADDS.map((add) => <button key={add.id} type="button" class="bd-tool" title={tipOf(add)} onClick={() => onAdd(add.id)}>
           <add.icon size="md" />{tw(add.label)}</button>)}
-        <span class="bd-dock-rule"></span>
-        {dockMakes().map((make) => <button key={make.id} type="button" class="bd-tool" title={tw(make.desc)} onClick={() => onMake(make.id)}>
-          <make.icon size="md" />{tw(make.label)}<ExperimentalMark item={make} size="icon" /></button>)}
       </div>
       <span class="bd-dock-rule"></span>
       <div class="bd-dock-zoom" role="group" aria-label={t("zoom")}>
@@ -47,21 +41,21 @@ export function BoardDock({ onAdd, onMake, zoom, onZoom, onFit, canFit }: BoardD
   );
 }
 
-type AddButtonsProps = { onAdd: (id: string) => void; onMake: (id: DockMake["id"]) => void };
+type AddButtonsProps = { onAdd: (id: string) => void; onChat: () => void };
 
-// The empty board's buttons: the dock's adds, then the model's makes ("talk to the board…") as the
-// filled button, with what it does for a board that holds nothing yet. No make is on: only the adds.
-export function AddButtons({ onAdd, onMake }: AddButtonsProps): JSX.Element {
-  const makes = dockMakes();
+// The empty board's buttons: the dock's adds, then the chat ("talk to the board…") as the filled
+// button, with what it does for a board that holds nothing yet. The chat off: only the adds.
+export function AddButtons({ onAdd, onChat }: AddButtonsProps): JSX.Element {
+  const chat = chatEntry();
   return (
     <>
       <span class="bd-empty-actions">
         {ADDS.map((add) => <button key={add.id} type="button" class="btn tonal" title={tipOf(add)} onClick={() => onAdd(add.id)}>
           <add.icon size="md" />{tw(add.label)}</button>)}
-        {makes.map((make) => <button key={make.id} type="button" class="btn filled" title={tw(make.desc)} onClick={() => onMake(make.id)}>
-          <make.icon size="md" />{tw(make.label)}</button>)}
+        {chat && <button type="button" class="btn filled" title={tw(chat.desc)} onClick={onChat}>
+          <chat.icon size="md" />{tw(chat.label)}</button>}
       </span>
-      {makes.length > 0 && <span class="hint">{t("talk to the board: say what the game is about, and its model starts the board with a few notes and a palette")}</span>}
+      {chat && <span class="hint">{t("talk to the board: say what the game is about, and its model starts the board with a few notes and a palette")}</span>}
     </>
   );
 }

@@ -31,6 +31,15 @@ Settings:
         tools?}}}`: a model that refused tools is written `tools: no` here. Edited in
         settings.json by hand; the settings form does not take it.
       additionalProperties: true
+    llm_tested:
+      type: object
+      description: >
+        Each provider's last connection test (settings › LLM's *test*), `{provider: ProviderTest}`:
+        whether it answered, when, which model, at which base URL. The board chat offers only
+        providers whose test passed at the URL they are asked at now (`GET /llm/models`);
+        removing a provider's key forgets its test. The settings form does not take it.
+      additionalProperties:
+        $ref: '#/ProviderTest'
     target_model:
       type: string
       description: The image model prompts are written for by default.
@@ -103,6 +112,7 @@ Settings:
     - llm_base_url
     - llm_model
     - llm_models
+    - llm_tested
     - target_model
     - workflow_dir
     - library_path
@@ -304,6 +314,16 @@ ConnectionTest:
       description: What is likely to fix it, when there is a likely fix.
   required:
     - ok
+
+ProviderTest:
+  type: object
+  description: What one provider's last connection test showed.
+  properties:
+    ok: {type: boolean, description: Whether the model answered.}
+    at: {type: string, format: date-time, description: When it was tested.}
+    model: {type: string, description: The model asked.}
+    base_url: {type: string, description: The base URL it was asked at.}
+  required: [ok, at, model, base_url]
 
 ClearKeyBody:
   type: object
