@@ -3,7 +3,7 @@ along the bottom of the stage."""
 
 from __future__ import annotations
 
-from conftest import post_json, render
+from conftest import get_json, post_json, render
 from playwright.sync_api import expect
 
 from e2e.conftest import open_stage
@@ -88,3 +88,80 @@ def test_the_bar_counts_the_tokens_the_writer_used_today(workbench, page):
     expect(tokens).to_contain_text("240 in · 680 out")  # added to live
     dock.locator(".log-row", has_text="340 tokens out").first.click()
     expect(dock.locator(".log-detail")).to_contain_text("120 in · 340 out")
+
+
+def chat(workbench, text):
+    """One turn of the active board's chat (the scripted model), so there is a session."""
+    board_id = get_json(workbench.base, "/board/boards")["active"]
+    post_json(workbench.base, f"/board/boards/{board_id}/chat", {"text": text})
+    return board_id
+
+
+def test_the_dock_opens_on_the_tab_it_was_last_on(workbench, page):
+    post_json(workbench.base, "/settings", {"show_log": True})
+    open_stage(page, workbench, "prompts")
+    log_button(page).click()
+    dock = page.locator(".log-dock")
+    expect(dock.get_by_role("tab", name="trail")).to_have_attribute("aria-selected", "true")
+    dock.get_by_role("tab", name="usage").click()
+    page.reload()
+    log_button(page).click()
+    expect(dock.get_by_role("tab", name="usage")).to_have_attribute("aria-selected", "true")
+
+
+def test_a_chat_is_a_session_that_unfolds_to_its_turns_and_finds_them_in_the_trail(workbench, page):
+    post_json(workbench.base, "/settings", {"show_log": True})
+    chat(workbench, "add a note about her moths")
+    open_stage(page, workbench, "prompts")
+    log_button(page).click()
+    dock = page.locator(".log-dock")
+    dock.get_by_role("tab", name="sessions").click()
+    row = dock.locator(".ag-session-row", has_text="add a note about her moths")
+    expect(row).to_have_count(1)
+    row.click()
+    turn = dock.locator(".ag-detail .ag-turn")
+    expect(turn).to_have_count(1)
+    expect(turn.locator(".chip")).to_have_text("done")
+
+    # Each turn's figures and transcript, in a dialog.
+    dock.get_by_role("button", name="each turn's calls and transcript…").click()
+    dialog = page.get_by_role("dialog")
+    expect(dialog.locator(".ag-turn-full")).to_have_count(1)
+    dialog.get_by_role("button", name="the transcript").click()
+    expect(dialog.locator(".ag-transcript")).to_contain_text("add a note about her moths")
+    dialog.get_by_role("button", name="close").last.click()
+
+    # The turn's time finds its request in the trail.
+    turn.locator(".ag-at").click()
+    expect(dock.get_by_role("tab", name="trail")).to_have_attribute("aria-selected", "true")
+    expect(dock.locator(".log-row", has_text="/chat")).not_to_have_count(0)
+
+
+def test_a_session_is_removed_after_asking(workbench, page):
+    post_json(workbench.base, "/settings", {"show_log": True})
+    chat(workbench, "a palette for the swamp")
+    open_stage(page, workbench, "prompts")
+    log_button(page).click()
+    dock = page.locator(".log-dock")
+    dock.get_by_role("tab", name="sessions").click()
+    dock.locator(".ag-session-row", has_text="a palette for the swamp").click()
+    dock.get_by_role("button", name="remove…").click()
+    page.get_by_role("alertdialog").get_by_role("button", name="remove session").click()
+    expect(dock.locator(".ag-session-row")).to_have_count(0)
+    assert get_json(workbench.base, "/agent/sessions.json")["sessions"] == []
+
+
+def test_usage_counts_the_tokens_by_model_and_by_use(workbench, page):
+    post_json(workbench.base, "/settings", {"show_log": True})
+    post_json(workbench.base, "/prompts/generate", {"anchor": "a deer", "count": 2})
+    open_stage(page, workbench, "prompts")
+    log_button(page).click()
+    dock = page.locator(".log-dock")
+    dock.locator(".log-tokens").click()  # today's count opens usage
+    expect(dock.get_by_role("tab", name="usage")).to_have_attribute("aria-selected", "true")
+    expect(dock.locator(".facts")).to_contain_text("120 in · 340 out")
+    table = dock.locator(".use-table")
+    expect(table.locator("tbody tr").first).to_contain_text("stub-model")
+    dock.get_by_role("group", name="group by").get_by_role("button", name="use").click()
+    expect(table.locator("tbody tr").first).to_contain_text("prompts.write")
+    expect(dock.locator(".activity-kinds")).to_contain_text("local")

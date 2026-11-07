@@ -719,6 +719,17 @@ keyed warn toast offers *retry now*; a refused change is the error toast with *r
 board*. A board removed in another window gives way to the active one with a warn toast that
 brings it back.
 
+## Usage split by place, three hues and grey (2026-11-07)
+
+The dock's usage splits tokens by provider or use on the activity's `KindBar`, whose colours are
+event kinds (`.ak-rendered`, …). Providers and uses are not kinds, and their names are open, so
+the bar takes them by place (`indexed`): `--id-0`, `--id-4`, `--id-2`, then `--border-strong` for
+the rest as *other*. The three were checked for colour-blind separation on dusk; `--id-3` read too
+grey there, and a fourth hue failed the check, so a fourth group folds into *other* rather than
+taking one. No token was added; the order is the bar's, not the sheet's (`--id-0`, `--id-3`, …).
+The dock's tabs are the shared `Tabs`, small (`.dock-tabs`), not `TabStrip`: they are views of the
+dock, not things a person opens and closes.
+
 ## Where the mockups live
 
 The progress and form-control designs were drawn as Claude Design canvases (private

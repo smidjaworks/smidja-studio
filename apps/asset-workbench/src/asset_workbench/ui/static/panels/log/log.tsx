@@ -1,31 +1,38 @@
-// The log dock: the audit trail along the bottom of the stage, like a terminal. What changed
-// (every POST/PUT/DELETE), what was sent to ComfyUI and the writer's model, the renders and
-// refine steps, and the server's warnings and errors, live as they are written (server-sent
-// events) and paged back from audit.sqlite3 on scroll. Filters: level, source, this project or
-// all, and text. Scrolling up (or ❚❚) holds the tail; what arrives meanwhile is counted on a pill.
-// A row opens in place to its detail. The dock is resized from its top edge and collapses to one
-// line. Its button in the title bar is off until settings › log turns it on. The bar also counts
-// the tokens the writer's model used today (audit.sqlite3's token_counts), added to as calls end.
-// Its state is log_state.ts, its rows log_rows.tsx, what it works out log_model.ts.
+// The log dock along the bottom of the stage, in three tabs (docs/adr/0001, canvas 1B):
+// - trail: the audit trail, live (trail.tsx);
+// - sessions: what agents did, each board chat and each MCP agent a session (sessions.tsx);
+// - usage: the tokens the models used, by day, provider, use, model and project (usage.tsx).
+// The dock is resized from its top edge and collapses to one line (the trail's newest entry). Its
+// button in the title bar is off until settings › log turns it on, and opens it on the tab it was
+// last on. The bar counts the tokens the models used today (audit.sqlite3's token_use), added to
+// as calls end; that count opens usage. Its state is log_state.ts, what it works out log_model.ts.
 
-import type { JSX } from "preact";
+import type { ComponentChildren, JSX } from "preact";
 import { useEffect, useRef, useState } from "../../vendor/hooks.module.js";
 import { usePref } from "../../lib/prefs.js";
-import { Segmented } from "../../ui/toggles.js";
-import { TextField } from "../../ui/fields.js";
-import { ChipGroup } from "../../ui/chip.js";
-import { IconArrowDown, IconChevronDown, IconPause, IconPlay, IconTerminal, IconX } from "../../ui/icons.js";
+import { Tabs } from "../../ui/tabs.js";
+import { IconChart, IconChevronDown, IconHistory, IconTerminal, IconX } from "../../ui/icons.js";
+import type { IconProps } from "../../ui/icons.js";
 import { clamp } from "../../lib/format.js";
 import { dragOnWindow } from "../../lib/pointer.js";
-import { EmptyState } from "../../ui/empty.js";
 import { useExit } from "../../ui/drawer.js";
-import { LEVELS, SOURCES, many, tailAudit } from "./log_model.js";
-import type { AuditEntry } from "./log_model.js";
-import { CollapsedLog, LogRow } from "./log_rows.js";
-import { useHeld, useLogFilters, useLogRows, useTokensToday } from "./log_state.js";
-import { t, tw } from "../../lib/i18n.js";
+import { many, tailAudit } from "./log_model.js";
+import { useLogFilters, useTokensToday } from "./log_state.js";
+import { CollapsedTrail, Trail } from "./trail.js";
+import { Sessions } from "./sessions.js";
+import { Usage } from "./usage.js";
+import { t, tw, w } from "../../lib/i18n.js";
 
 const MIN_HEIGHT = 140;
+
+type DockTab = "trail" | "sessions" | "usage";
+// Each tab: its icon, its name and what it holds (a tab's tooltip), marked words drawn with tw().
+const DOCK_TABS: [DockTab, (props: IconProps) => JSX.Element, string, string][] = [
+  ["trail", IconTerminal, w("trail"), w("every change, call and warning, as it happens")],
+  ["sessions", IconHistory, w("sessions"), w("what each board chat and each agent did")],
+  ["usage", IconChart, w("usage"), w("the tokens the models used, and about what they cost")],
+];
+const isDockTab = (value: unknown): value is DockTab => DOCK_TABS.some(([id]) => id === value);
 
 // The title bar's count of errors written while the dock is closed. Tails the trail only while
 // the button is shown and the dock is shut; opening the dock clears it.
@@ -40,59 +47,54 @@ export function useLogErrors(isEnabled: boolean, isOpen: boolean): number {
   return errors;
 }
 
-type LogDockProps = { open?: boolean; project: string | null; onClose: () => void };
+// onOpenBoard(boardId)  a session's "open the board"
+type LogDockProps = { open?: boolean; project: string | null; onClose: () => void; onOpenBoard: (boardId: string) => void };
 
 // The dock is drawn while `open` and slides up from the stage's foot as it opens; closed, it
 // slides back down before it goes (the shared Drawer's timing, `useExit`).
 // Open when the page loads (it was left open), it is simply there: only an opening slides.
-export function LogDock({ open = true, project, onClose }: LogDockProps): JSX.Element | null {
+export function LogDock({ open = true, project, onClose, onOpenBoard }: LogDockProps): JSX.Element | null {
   const { shown, leaving } = useExit(open);
   const wasLoadedOpen = useRef(open);
   if (!open) wasLoadedOpen.current = false;
-  return shown ? <Dock project={project} onClose={onClose} isLeaving={leaving} isStill={wasLoadedOpen.current} /> : null;
+  return shown
+    ? <Dock project={project} onClose={onClose} onOpenBoard={onOpenBoard} isLeaving={leaving} isStill={wasLoadedOpen.current} />
+    : null;
 }
 
-type Filters = ReturnType<typeof useLogFilters>;
-type TokensToday = ReturnType<typeof useTokensToday>;
-
-type LogBarProps = {
-  filters: Filters;
-  project: string | null;
-  today: TokensToday;
-  isHeld: boolean;
-  isLive: boolean;
-  onHold: () => void;
+type DockBarProps = {
+  tab: DockTab;
+  onTab: (tab: DockTab) => void;
+  today: ReturnType<typeof useTokensToday>;
+  isProject: boolean;
   onCollapse: () => void;
   onClose: () => void;
+  children: ComponentChildren;
 };
 
-// The bar: live or held, the filters, today's tokens, hold or follow, collapse and close.
-function LogBar({ filters, project, today, isHeld, isLive, onHold, onCollapse, onClose }: LogBarProps): JSX.Element {
-  const counted = filters.filters.project || "";
+type TabNameProps = { Icon: (props: IconProps) => JSX.Element; name: string; title: string };
+
+// A tab's icon and name, its tooltip what it holds.
+function TabName({ Icon, name, title }: TabNameProps): JSX.Element {
+  return <span class="set-nav-it" title={tw(title)}><Icon size="sm" /><span class="set-nav-name">{tw(name)}</span></span>;
+}
+
+// The bar: the tabs, the open tab's own controls, today's tokens, collapse and close.
+function DockBar({ tab, onTab, today, isProject, onCollapse, onClose, children }: DockBarProps): JSX.Element {
+  const tabs = DOCK_TABS.map(([id, Icon, name, title]) => {
+    const label = <TabName Icon={Icon} name={name} title={title} />;
+    return [id, label] as const;
+  });
   return (
     <div class="log-bar">
-      <span class="log-title"><IconTerminal size="sm" />{t("log")}</span>
-      <span class={"log-live" + (isHeld ? " held" : isLive ? " on" : "")}>{isHeld ? t("held") : isLive ? t("live") : "…"}</span>
-      <Segmented label={t("level")} value={filters.level} onChange={filters.setLevel}
-        options={LEVELS.map(([value, label]) => ({ value, label: tw(label) }))} />
-      <ChipGroup label={t("sources")} className="log-sources" value={filters.sources}
-        options={SOURCES.map((source) => ({ value: source, label: source, className: "log-chip log-src-" + source }))}
-        onChange={(next) => filters.setSources(next.length ? next : SOURCES)} />
-      <Segmented label={t("which project")} value={filters.scope} onChange={filters.setScope}
-        options={[{ value: "project", label: t("this project"), disabled: !project }, { value: "all", label: t("all") }]} />
-      <span class="log-search">
-        <TextField label="" title={t("search the log")} value={filters.typed} placeholder={t("search action, target, error, id")}
-          onInput={(e) => filters.setTyped(e.currentTarget.value)} />
-      </span>
-      {today && <span class="log-tokens" title={counted
-        ? t("tokens the writer's model used today on this project: {n} calls", { n: today.calls })
-        : t("tokens the writer's model used today: {n} calls", { n: today.calls })}>
+      <Tabs label={t("the dock shows")} className="dock-tabs" tabs={tabs} value={tab} onChange={(id) => isDockTab(id) && onTab(id)} />
+      {children}
+      <span class="grow"></span>
+      {today && <button type="button" class="log-tokens" onClick={() => onTab("usage")} title={isProject
+        ? t("tokens the models used today on this project: {n} calls", { n: today.calls })
+        : t("tokens the models used today: {n} calls", { n: today.calls })}>
         {t("{in} in · {out} out", { in: many(today.tokens_in), out: many(today.tokens_out) })} <span class="dim">{t("tokens today")}</span>
-      </span>}
-      <button type="button" class="btn tonal small" aria-pressed={isHeld}
-        title={isHeld ? t("follow the newest again") : t("hold the tail where it is")} onClick={onHold}>
-        {isHeld ? <><IconPlay size="sm" /> {t("follow")}</> : <><IconPause size="sm" /> {t("hold")}</>}
-      </button>
+      </button>}
       <button type="button" class="icon-btn" title={t("collapse to one line")} aria-label={t("collapse the log")} onClick={onCollapse}>
         <IconChevronDown size="md" />
       </button>
@@ -101,29 +103,6 @@ function LogBar({ filters, project, today, isHeld, isLive, onHold, onCollapse, o
       </button>
     </div>
   );
-}
-
-// Why the list is empty: nothing at all, or nothing in this project, or nothing that the filters let through.
-function emptyTitle(isProject: boolean, isNarrowed: boolean): string {
-  if (isProject) return isNarrowed ? t("nothing logged for this project that matches yet.") : t("nothing logged for this project yet.");
-  return isNarrowed ? t("nothing logged that matches yet.") : t("nothing logged yet.");
-}
-
-type LogEntriesProps = { rows: AuditEntry[]; filters: Filters; openId: number | null; onOpen: (id: number | null) => void };
-
-// The rows, one open at a time, or why there are none.
-function LogEntries({ rows, filters, openId, onOpen }: LogEntriesProps): JSX.Element {
-  const { level, sources, filters: asked } = filters;
-  if (rows.length === 0) {
-    const isNarrowed = !!(asked.q || level !== "info" || sources.length < SOURCES.length);
-    return (
-      <EmptyState className="log-empty" icon={IconTerminal} title={emptyTitle(!!asked.project, isNarrowed)}
-        action={asked.project && <button type="button" class="btn tonal small" onClick={() => filters.setScope("all")}>{t("show all projects")}</button>}>
-        {t("Saves, renders, ComfyUI and LLM calls show here as they happen. Reads are not logged.")}</EmptyState>
-    );
-  }
-  return <>{rows.map((entry) => <LogRow key={entry.id} entry={entry} isOpen={openId === entry.id}
-    onToggle={() => onOpen(openId === entry.id ? null : entry.id)} onFind={filters.find} />)}</>;
 }
 
 // Dragging the top edge sets the height, kept for next time.
@@ -139,45 +118,29 @@ function useDockHeight() {
   return { height, handleGrip };
 }
 
-type DockProps = { project: string | null; onClose: () => void; isLeaving: boolean; isStill: boolean };
+type DockProps = { project: string | null; onClose: () => void; onOpenBoard: (boardId: string) => void; isLeaving: boolean; isStill: boolean };
 
-function Dock({ project, onClose, isLeaving, isStill }: DockProps): JSX.Element {
+function Dock({ project, onClose, onOpenBoard, isLeaving, isStill }: DockProps): JSX.Element {
   const [isCollapsed, setCollapsed] = usePref("log.collapsed", false, { scope: "global" });
+  const [tab, setTab] = usePref<DockTab>("log.tab", "trail", { scope: "global", valid: isDockTab });
   const { height, handleGrip } = useDockHeight();
   const filters = useLogFilters(project);
-  const { isHeld, setHeld, isHeldRef } = useHeld();
-  const listRef = useRef<HTMLDivElement | null>(null);
-  const { rows, waiting, setWaiting, isLive, older } = useLogRows(filters.filters, isHeldRef, listRef);
-  const today = useTokensToday(filters.filters.project || "");
-  // Following the tail: new rows scroll into view unless the tail is held.
-  useEffect(() => {
-    const list = listRef.current;
-    if (list && !isHeld) list.scrollTop = list.scrollHeight;
-  }, [rows, isHeld, isCollapsed]);
-  const [openId, setOpenId] = useState<number | null>(null);
-  // A row opened at the foot of the list brings its detail into view.
-  useEffect(() => {
-    if (openId == null) return;
-    listRef.current?.querySelector(`[data-id="${openId}"]`)?.scrollIntoView({ block: "nearest" });
-  }, [openId]);
-  const resume = (): void => { setHeld(false); setWaiting(0); };
-  const handleScroll = (event: Event): void => {
-    const list = event.currentTarget as HTMLDivElement; // the list it is set on
-    const isAtEnd = list.scrollHeight - list.scrollTop - list.clientHeight < 24;
-    if (isAtEnd && isHeld) resume(); else if (!isAtEnd && !isHeld) setHeld(true);
-    if (list.scrollTop < 40) older();
-  };
+  const counted = filters.filters.project || "";
+  const today = useTokensToday(counted);
   const motion = (isLeaving ? " leaving" : "") + (isStill ? " still" : "");
-  if (isCollapsed) return <CollapsedLog rows={rows} isLive={isLive} className={motion} onOpen={() => setCollapsed(false)} />;
+  if (isCollapsed) return <CollapsedTrail filters={filters.filters} className={motion} onOpen={() => setCollapsed(false)} />;
+  const bar = (controls: ComponentChildren): JSX.Element => (
+    <DockBar tab={tab} onTab={setTab} today={today} isProject={!!counted}
+      onCollapse={() => setCollapsed(true)} onClose={onClose}>{controls}</DockBar>
+  );
+  // A session's turn, found in the trail by the request it was made in.
+  const findInTrail = (text: string): void => { filters.find(text); setTab("trail"); };
   return (
     <section class={"log-dock" + motion} aria-label={t("log")} style={{ height: height + "px" }}>
       <div class="log-grip" role="separator" aria-orientation="horizontal" aria-label={t("resize the log")} onPointerDown={handleGrip}></div>
-      <LogBar filters={filters} project={project} today={today} isHeld={isHeld} isLive={isLive}
-        onHold={() => (isHeld ? resume() : setHeld(true))} onCollapse={() => setCollapsed(true)} onClose={onClose} />
-      <div class="log-list mono" ref={listRef} onScroll={handleScroll} role="log" aria-live="off">
-        <LogEntries rows={rows} filters={filters} openId={openId} onOpen={setOpenId} />
-      </div>
-      {isHeld && waiting > 0 && <button type="button" class="log-more" onClick={resume}>{t("{n} new", { n: waiting })} <IconArrowDown size="sm" /></button>}
+      {tab === "trail" && <Trail filters={filters} project={project} bar={bar} />}
+      {tab === "sessions" && <Sessions filters={filters} project={project} bar={bar} onTrail={findInTrail} onOpenBoard={onOpenBoard} />}
+      {tab === "usage" && <Usage filters={filters} project={project} bar={bar} />}
     </section>
   );
 }

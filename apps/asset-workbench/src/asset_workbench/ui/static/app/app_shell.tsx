@@ -6,6 +6,7 @@ import type { JSX } from "preact";
 import { t } from "../lib/i18n.js";
 import { ActivityRail } from "../panels/activity/activity.js";
 import { LogDock } from "../panels/log/log.js";
+import { showOnBoard } from "../panels/board/board.js";
 import { PlacesRail } from "../panels/places.js";
 import { GenerateTabs } from "../stages/generate_tabs.js";
 import { CatalogTabs } from "../stages/catalog/row.js";
@@ -50,7 +51,8 @@ export function App({ start }: AppProps): JSX.Element {
             {isProjectShown && core.activity.isPinned && <ShellActivityRail shell={shell} />}
           </main>
           {shell.logDock.isShown && <LogDock open={shell.logDock.isOpen} project={core.projects.studio?.folder ?? null}
-            onClose={() => shell.logDock.setOpen(false)} />}
+            onClose={() => shell.logDock.setOpen(false)}
+            onOpenBoard={(boardId) => { showOnBoard(boardId, []); shell.actions.goPlace("board"); }} />}
         </div>
       </div>
       {isProjectShown && !core.activity.isPinned &&

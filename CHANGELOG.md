@@ -21,6 +21,12 @@ What changes before 1.0.0 is tagged is folded into it when it is.
 
 ### Changed
 
+- **The log dock has tabs: trail, sessions and usage.** The trail is the log as it was.
+  *Sessions* lists what each board chat and each agent through MCP did; a row unfolds to its
+  turns, a turn's time finds its lines in the trail, and each turn's calls and transcript open in
+  a dialog. *Usage* shows the tokens every model used today, over 7 and 30 days, per day on the
+  activity calendar, split by provider or use, and in a table by model, use, game or provider,
+  with a cost estimate where the model has a price. Today's token count on the bar opens it.
 - **Every call to a model is a line in the trail with what asked it.** Writing and improving
   prompts, sorting tags, likeness and looks, story steps and the build's likeness now reach the
   model the way the board's chat does (PydanticAI, ADR 0001), so each request is filed with its

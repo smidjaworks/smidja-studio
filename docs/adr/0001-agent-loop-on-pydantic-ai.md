@@ -415,7 +415,8 @@ Each phase is its own worktree and branch, fast-forwarded to main.
 | 8     | Web search: the `web` part, the provider's built-in search, the `web_search` tool over Tavily, the feature flag, searched turns proposed, rows and sources                                 | 3, 6              |
 | 9     | Recipes planning (recording caller) on the bridge, as recipes P1                                                                                                                           | 2, recipes canvas |
 
-Progress (2026-11-06): phases 0, 1, 2, 4, 5 and 6 are on main (6: the canvas, 1B 2B 3B 4B picked). Phase 3 is put off, Anthropic and
+Progress (2026-11-07): phases 0, 1, 2, 4, 5, 6 and 7 are on main (6: the canvas, 1B 2B 3B 4B picked;
+7: the log dock's tabs trail · sessions · usage). Phase 3 is put off, Anthropic and
 Gemini not being needed for now (the user); phase 8 then starts with the `web_search` tool over
 Tavily on every provider, and the provider's own search comes with phase 3.
 
