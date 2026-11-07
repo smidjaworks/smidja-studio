@@ -596,12 +596,7 @@ class Studio:
         self, built: dict, parents: list[dict], *, op: str, detail: str | None = None
     ) -> None:
         """Record what a set was made from. The set stands whether or not the home can be written."""
-        try:
-            lineage.default(self.folder).record(
-                self.set_node(built["name"]), parents, op=op, detail=detail
-            )
-        except OSError:
-            pass
+        lineage.link(self.folder, self.set_node(built["name"]), parents, op=op, detail=detail)
 
     def _reset_set(self, name: str, mode: str) -> None:
         """Drop the build stages held for a set that was just written, and, when it was

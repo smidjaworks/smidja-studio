@@ -26,11 +26,11 @@ from pathlib import Path
 from PIL import Image
 
 from sprite_workbench.web.errors import Invalid
-from workbench_core.jsonstore import write_atomic_bytes
 from workbench_export import UNSAFE_IN_NAMES
 
-from ... import gallery, lineage
+from ... import gallery
 from ...services.comfy_service import SEED_LIMIT
+from ...services.library_keeper import LibraryKeeper, library_node, write_whole
 
 # Mean ΔE down the seam under which the edges read as one: about where a difference starts to show.
 SEAM_DELTA = 5.0
@@ -155,40 +155,14 @@ def keep(
 ) -> dict:
     """The picture as a new library entry (a PNG in `folder`), linked to the one it came from
     in `game`'s history (the open game's when None)."""
-    folder.mkdir(parents=True, exist_ok=True)
     stem = UNSAFE_IN_NAMES.sub("_", label).strip("_") or "layer"
-    file = folder / f"{stem}-{secrets.token_hex(4)}.png"
     buffer = io.BytesIO()
     img.save(buffer, "PNG")
-    write_atomic_bytes(file, buffer.getvalue())
+    file = write_whole(buffer.getvalue(), folder / f"{stem}-{secrets.token_hex(4)}.png")
     entry = gallery.make_entry({"label": label, "params": params}, file, project_label="levels")
     parent = gallery_service.entry(parent_id) if parent_id else None
-    if parent is not None:
-        try:
-            entry["origin"] = lineage.default(game).record(
-                lineage.node(
-                    lineage.ref("library", None, entry["id"]),
-                    file=entry["file"],
-                    label=label,
-                    media="image",
-                ),
-                [
-                    {
-                        **lineage.node(
-                            lineage.ref("library", None, parent_id),
-                            file=parent.get("file"),
-                            label=parent.get("label"),
-                            media="image",
-                        ),
-                        "role": "made from",
-                    }
-                ],
-                op=op,
-            )
-        except (OSError, ValueError):
-            pass  # the entry stands without its link back
-    gallery_service.append([entry])
-    return entry
+    parents = [{**library_node(parent), "role": "made from"}] if parent is not None else []
+    return LibraryKeeper(gallery_service).keep(entry, parents, op=op, game=game)
 
 
 def opened(data: bytes) -> Image.Image:

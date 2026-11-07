@@ -709,13 +709,10 @@ class RenderJobs:
         parent = {**studio.set_node(name), "role": "edited from"}
         for image_id in image_ids:
             try:
-                lineage.default(studio.folder).record(
-                    studio.generate.history_node(studio.generate.image(image_id)),
-                    [parent],
-                    op="edit",
-                )
-            except (KeyError, OSError):
-                continue  # the history is a record beside the image; the image stands without it
+                child = studio.generate.history_node(studio.generate.image(image_id))
+            except KeyError:
+                continue  # dropped from the index since; the history has nothing to link
+            lineage.link(studio.folder, child, [parent], op="edit")
 
     def _edit_frames(self, body: EditBody) -> tuple[list[Path], list[int]]:
         """The set's frame files and the frames asked for, each once; refused when the set or a

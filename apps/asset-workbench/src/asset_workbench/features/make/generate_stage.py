@@ -818,12 +818,7 @@ class GenerateStage:
         if not parents:
             return None
         op = "more" if all(role == "more like" for _, role in made_from) else "render"
-        try:
-            return lineage.default(self.folder).record(self.history_node(entry), parents, op=op)
-        except OSError:
-            # The history is a record beside the render, not part of it: a home that
-            # cannot be written to must not lose the image that was just made.
-            return None
+        return lineage.link(self.folder, self.history_node(entry), parents, op=op)
 
     def _relative(self, file: str) -> str:
         """A file path as the index stores it: relative to the project when inside it."""
