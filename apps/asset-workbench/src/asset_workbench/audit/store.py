@@ -133,6 +133,7 @@ class AuditLog:
         self._engine: Engine | None = None
         self._open_lock = threading.Lock()
         self._broken: Exception | None = None  # why the file could not be opened, said once
+        self._dropping = False  # a batch could not be written; said once until one is again
         self._ring: deque[dict] = deque(maxlen=RING)
         self._written = threading.Condition()
         self._last_id = 0
@@ -245,8 +246,17 @@ class AuditLog:
                     counts = _counted(entry)
                     if counts:
                         _count(connection, counts)
-        except Exception:  # noqa: BLE001 -- a broken trail must not take the server with it
+        except Exception as error:  # noqa: BLE001 -- a broken trail must not take the server with it
+            # Said once (on stderr, not through logging, which feeds this queue) until a batch
+            # is written again, so a full disk or a locked file is not lost without a word.
+            if self._broken is None and not self._dropping:
+                print(
+                    f"audit trail: {len(batch)} entries not written to {self.path}: {error}",
+                    file=sys.stderr,
+                )
+            self._dropping = True
             return
+        self._dropping = False
         with self._written:
             for row in written:
                 self._ring.append(_wire(row))

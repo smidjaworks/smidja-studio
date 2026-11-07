@@ -67,7 +67,12 @@ def parse(raw: object) -> Event:
         step = _UPGRADERS.get((row["kind"], version))
         if step is None:
             return _unknown(raw)
-        row = step(dict(row))
+        try:
+            row = step(dict(row))
+        except Exception:  # noqa: BLE001 -- one odd row never costs the rest of the log
+            return _unknown(raw)
+        if not isinstance(row, dict):
+            return _unknown(raw)
         version += 1
     if version != current:
         return _unknown(raw)

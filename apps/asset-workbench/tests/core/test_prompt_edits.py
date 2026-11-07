@@ -79,3 +79,15 @@ def test_junk_in_the_file_is_ignored_and_an_unknown_key_kept(bare_workbench):
 def test_the_settings_form_does_not_take_model_prompts(bare_workbench):
     status, refused = post_json(bare_workbench.base, "/settings", {"model_prompts": {KEY: "x"}})
     assert status == 400 and refused["code"].startswith("validation.")
+
+
+def test_an_edited_describe_preset_is_the_question_its_preset_asks(bare_workbench):
+    from asset_workbench.services import describe_service
+
+    key = "describe.preset.colours"
+    post_json(bare_workbench.base, "/model-prompts", {"changes": {key: "only the reds"}})
+    try:
+        presets = {p["id"]: p["text"] for p in describe_service.builtin_presets()}
+        assert presets["colours"] == "only the reds"
+    finally:
+        post_json(bare_workbench.base, "/model-prompts", {"changes": {key: None}})

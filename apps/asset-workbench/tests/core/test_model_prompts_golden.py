@@ -136,7 +136,7 @@ def _moved_cases() -> dict[str, object]:
         "tags.map": tag_suggest.map_messages(
             ["kimono", "sword"], ["robe", "blade"], prompts=render
         ),
-        "describe.presets": [dict(p) for p in describe_service.BUILTIN_PRESETS],
+        "describe.presets": describe_service.builtin_presets(),
         "describe.labelled": describe_service.build_instruction("list the palette", "labelled"),
         **_chat_cases(),
     }

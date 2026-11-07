@@ -159,6 +159,24 @@ def test_a_missing_upgrade_step_leaves_the_row_as_it_was(scratch_kinds):
     assert dump(parse(row)) == row
 
 
+def test_an_upgrader_that_fails_on_an_odd_row_leaves_it_as_it_was(scratch_kinds):
+    @event_kind
+    class Sized(Event):
+        kind: Literal["sized"] = "sized"
+        v: int = 2
+
+    @upgrader("sized", 1)
+    def split(row):
+        width, height = row.pop("size").split("x")
+        return {**row, "width": int(width), "height": int(height)}
+
+    row = {"kind": "sized", "at": "2026-10-20T09:00:00+00:00"}  # no size at all
+    event = parse(row)
+
+    assert isinstance(event, UnknownEvent)
+    assert dump(event) == row
+
+
 def test_a_kind_is_registered_once(scratch_kinds):
     with pytest.raises(ValueError):
 

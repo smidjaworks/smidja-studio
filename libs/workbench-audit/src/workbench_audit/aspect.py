@@ -39,6 +39,14 @@ def _safely(fn: Fn | None, *args, **kwargs):
         return None
 
 
+def _scope_fields(found) -> dict:
+    """What a ``scope`` lambda answered, kept to the context's own fields: a lambda that names
+    another field (or answers no dict) leaves it out, never fails the call."""
+    if not isinstance(found, dict):
+        return {}
+    return {k: v for k, v in found.items() if k in context.FIELDS}
+
+
 def _text(value) -> str | None:
     return None if value is None else str(value)[:300]
 
@@ -78,8 +86,7 @@ def audited(
 
         @functools.wraps(fn)
         def around(*args, **kwargs):
-            fields = _safely(scope, *args, **kwargs) or {}
-            with context.scope(**fields):
+            with context.scope(**_scope_fields(_safely(scope, *args, **kwargs))):
                 aim = _text(_safely(target, *args, **kwargs))
                 if announce:
                     record(source, name, target=aim, status="started")

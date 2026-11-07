@@ -118,7 +118,7 @@ class ComfyClient:
             detail = exc.read().decode("utf-8", "replace")
             raise ComfyError(f"ComfyUI refused {path}: {detail}") from None
         except urllib.error.URLError as exc:
-            raise ComfyError(f"could not reach ComfyUI at {self.host}: {exc.reason}") from None
+            raise Unreachable(f"could not reach ComfyUI at {self.host}: {exc.reason}") from None
 
     def interrupt(self, prompt_id: str) -> str:
         """Stop ``prompt_id`` wherever it is, and say where that was.
@@ -191,8 +191,17 @@ class ComfyClient:
         return "done" if status.get("completed") else "queued"
 
     def fetch_image(self, filename: str, subfolder: str, type: str) -> bytes:
-        """Download one output file: ComfyUI's /view serves images, clips and tracks alike."""
-        return self._get("/view", {"filename": filename, "subfolder": subfolder, "type": type})
+        """Download one output file: ComfyUI's /view serves images, clips and tracks alike.
+        A refusal is a :class:`ComfyError`; ComfyUI gone mid-download is :class:`Unreachable`."""
+        try:
+            return self._get("/view", {"filename": filename, "subfolder": subfolder, "type": type})
+        except urllib.error.HTTPError as exc:
+            raise ComfyError(
+                f"ComfyUI could not serve {filename}: {exc.code} {exc.reason}"
+            ) from None
+        except (urllib.error.URLError, OSError) as exc:
+            reason = getattr(exc, "reason", exc)
+            raise Unreachable(f"ComfyUI at {self.host} stopped answering: {reason}") from None
 
     def upload_image(self, data: bytes, filename: str, *, overwrite: bool = True) -> str:
         """Put an image in ComfyUI's input folder and return the name to give a
@@ -226,7 +235,7 @@ class ComfyClient:
             detail = exc.read().decode("utf-8", "replace")
             raise ComfyError(f"ComfyUI rejected the image upload: {detail}") from None
         except urllib.error.URLError as exc:
-            raise ComfyError(f"could not reach ComfyUI at {self.host}: {exc.reason}") from None
+            raise Unreachable(f"could not reach ComfyUI at {self.host}: {exc.reason}") from None
         name = payload.get("name")
         if not name:
             raise ComfyError(f"ComfyUI answered the upload without a name: {payload}")

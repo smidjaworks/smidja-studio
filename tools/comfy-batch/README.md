@@ -201,7 +201,10 @@ sampler step, finish (with the files it saved), fail, or be `aborted` or `skippe
 each tagged with its prompt and image index.
 `continue_on_error=True` records a failed generation under `failures` and carries
 on instead of losing the images after it (a failure before anything has succeeded
-is still raised, since that is nearly always the setup). `should_stop` is asked
+is still raised, since that is nearly always the setup). A failure that is raised still
+leaves `manifest.json` for the images saved before it, with the error under `failed`, so the
+next run into the folder is refused without `--force`. A ComfyUI that stops answering
+(including while an output is fetched or an image uploaded) is `Unreachable`. `should_stop` is asked
 before each generation and a True ends the batch early with `stopped` set.
 
 `gate(prompt_index)` is the finer control: asked before each generation, it answers

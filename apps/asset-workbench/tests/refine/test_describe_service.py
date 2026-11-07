@@ -1,10 +1,10 @@
 import pytest
 
 from asset_workbench.services.describe_service import (
-    BUILTIN_PRESETS,
-    LABELLED_SUFFIX,
     DescribeService,
     build_instruction,
+    builtin_presets,
+    labelled_suffix,
     parse_characteristics,
 )
 
@@ -69,7 +69,7 @@ def test_an_empty_answer_has_no_items_and_is_not_prose():
 
 
 def test_labelled_mode_asks_for_the_format_and_free_mode_sends_the_words_as_written():
-    assert build_instruction("list the palette", "labelled").endswith(LABELLED_SUFFIX)
+    assert build_instruction("list the palette", "labelled").endswith(labelled_suffix())
     assert build_instruction("  list the palette ", "free") == "list the palette"
 
 
@@ -89,7 +89,7 @@ def test_a_bad_question_is_refused_with_the_reason(text, shape, message):
 def test_the_built_in_presets_come_first_and_are_marked_built_in(tmp_path):
     presets = DescribeService(tmp_path / "describe_presets.json").presets()
 
-    assert [p["id"] for p in presets] == [b["id"] for b in BUILTIN_PRESETS]
+    assert [p["id"] for p in presets] == [b["id"] for b in builtin_presets()]
     assert all(p["builtin"] and not p["edited"] for p in presets)
 
 
@@ -116,7 +116,7 @@ def test_editing_a_built_in_keeps_its_id_and_removing_the_edit_resets_it(tmp_pat
     assert (
         edited["text"] == "only the line work"
         and edited["edited"]
-        and len(service.presets()) == len(BUILTIN_PRESETS)
+        and len(service.presets()) == len(builtin_presets())
     )
 
     service.remove_preset("style")

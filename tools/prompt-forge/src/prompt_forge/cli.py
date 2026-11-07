@@ -235,7 +235,13 @@ def main(argv: list[str] | None = None) -> int:
         return 1
 
     if not args.dry_run:
-        write_prompts(manifest, output)
+        try:
+            write_prompts(manifest, output)
+        except OSError as exc:
+            # The model has answered (perhaps for money): print the prompts rather than lose them.
+            print(f"error: could not write {output}: {exc}", file=sys.stderr)
+            print(json.dumps(manifest, indent=2))
+            return 1
 
     if not args.quiet:
         _summarize(manifest, output, dry_run=args.dry_run)
