@@ -68,6 +68,7 @@ GROUPS = [
         "Make",
         [
             ("board", "Idea board", "pictures, notes, groups and links for a game"),
+            ("recipes", "Recipes", "named plans of steps run on the server, from a board to what you keep"),
             ("prompts", "Prompts", "a batch written by an LLM, the prompt library, refine"),
             ("generate", "Generate", "pipelines and the render line: images, clips, music"),
             ("assets", "Assets", "review renders, keep them, search what is kept; history"),
