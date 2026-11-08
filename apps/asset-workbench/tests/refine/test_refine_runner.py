@@ -285,3 +285,31 @@ def test_another_round_is_worth_it_only_for_a_new_proposal_with_something_still_
     assert worth_another_round(round_, [])
     assert not worth_another_round({**round_, "lines": [{"verdict": "matches"}]}, [])
     assert not worth_another_round(round_, [{"prompt": "B "}])
+
+
+def test_a_loop_runs_as_a_recipe_on_the_game_s_recipes_line(tmp_path):
+    loops = RefineLoops(tmp_path)
+
+    sid = _run(loops, Steps(), rounds=2)
+    loops.join()
+
+    run = loops.line.get(loops.get(sid)["run"])
+    assert run["kind"] == "recipe" and run["body"]["owner"] == "refine"
+    assert run["state"] == "done"
+    rounds = run["result"]["answers"]["rounds"]["rounds"]
+    assert [sorted(r) for r in rounds] == [["describe", "improve", "render"]] * 2
+
+
+def test_a_restart_leaves_a_cut_off_loop_to_its_session_and_the_recipes_line_free(tmp_path):
+    release = threading.Event()
+    first, steps = RefineLoops(tmp_path), Steps(hold={"describe": release})
+    sid = _run(first, steps)
+    _until(lambda: any(c[0] == "describe" for c in steps.calls))
+
+    reopened = RefineLoops(tmp_path)
+    release.set()
+    first.join()
+
+    run = reopened.line.get(reopened.get(sid)["run"])
+    assert run["state"] == "stopped" and not reopened.line.paused
+    assert reopened.get(sid)["step"] == "interrupted"

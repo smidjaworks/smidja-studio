@@ -26,6 +26,17 @@ class RecipeLine(Line):
     DEFAULT_LABEL = "a recipe"
     ID_PREFIX = "rr-"
 
+    def __init__(self, folder) -> None:
+        super().__init__(folder)
+        # A run that something else owns (a refine loop: its session keeps where it was, and
+        # the person resumes it there) is not resumed by the line after a restart.
+        owned = [e for e in self.entries if e["state"] == "interrupted" and e["body"].get("owner")]
+        for entry in owned:
+            self._end(entry, "stopped", error="the server stopped")
+        if owned:
+            self._open_paused_if_stale()
+            self._save()
+
     def resume_as(self, entry: dict) -> dict | None:
         # What the run had done, handed back to it; it carries on from there.
         entry["body"] = {**entry["body"], "progress": entry.get("plan")}
@@ -121,6 +132,7 @@ class Walk:
         if asked is not None and not asked.get("again", True):
             return self._end_loop(lid, state)
         while state["round"] <= loop["max"]:
+            self.ctx.round, self.ctx.rounds = state["round"], loop["max"]
             for inner in loop["steps"]:
                 self._step(inner, state["done"])
                 self._save()
@@ -131,6 +143,7 @@ class Walk:
             asks = loop.get("until") == "you" or loop.get("stop_each")
             if asks and state["round"] <= loop["max"]:
                 raise _Parked(lid, Wait("another round", {"round": state["round"] - 1}))
+        self.ctx.round = self.ctx.rounds = 0
         return self._end_loop(lid, state)
 
     def _close_round(self, loop: dict, state: dict) -> None:
@@ -146,10 +159,12 @@ class Walk:
 
 class RecipeRunner:
     """What runs the recipes line's jobs: checks a plan when it is asked, walks it when its turn
-    comes. ``app`` is the app's state (its services), ``studio`` the game the line is for."""
+    comes. ``app`` is the app's state (its services), ``studio`` the game the line is for.
+    ``owners`` are what may own a run by name (``body["owner"]``), handed to its steps."""
 
-    def __init__(self, app, studio, board) -> None:
+    def __init__(self, app, studio, board, owners: dict | None = None) -> None:
         self.app, self.studio, self.board = app, studio, board
+        self.owners = dict(owners or {})
 
     def validate(self, kind: str, body: dict) -> None:
         check_plan(body.get("steps"))
@@ -163,6 +178,7 @@ class RecipeRunner:
             given=body.get("given"),
             stopped=lambda: self.board.was_cancelled(entry_id) or self.board.is_cancelled(entry_id),
             job_id=entry_id,
+            owner=self.owners.get(body.get("owner")),
         )
         with self.board.job(entry_id, body.get("name") or "a recipe"):
             return Walk(body["steps"], ctx, progress, keep).run()

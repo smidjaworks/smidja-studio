@@ -41,6 +41,11 @@ class StepContext:
     # The run's board job; a step's own work (a render, a describe) opens a job of its own,
     # under :meth:`job_for`'s id, which the page follows from the run.
     job_id: str = ""
+    # What owns the run, when something does (a refine loop's store), for its steps.
+    owner: object = None
+    # Inside a loop: this round (from 1) and the most there can be; 0 outside one.
+    round: int = 0
+    rounds: int = 0
     _made: int = 0
 
     def job_for(self, what: str) -> str:

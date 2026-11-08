@@ -206,7 +206,8 @@ def bind_lines(state, studio: Studio) -> None:
     from ..recipes.runs import RecipeRunner
 
     studio.renders.bind(RenderJobs(state, studio), state.progress)
-    studio.recipe_runs.bind(RecipeRunner(state, studio, state.progress), state.progress)
+    owners = {"refine": studio.refine}
+    studio.recipe_runs.bind(RecipeRunner(state, studio, state.progress, owners), state.progress)
 
 
 def get_bench(request: Request):

@@ -117,7 +117,7 @@ class Studio:
         self._add_line("recipes", self.recipe_runs)
         # The refine loops, run here rather than in the page so they outlive a reload and a
         # switch to another project; kept in refine.json. A loop belongs to a tab's prompt.
-        self.refine = RefineLoops(self.folder)
+        self.refine = RefineLoops(self.folder, line=self.recipe_runs)
         self.refine.tab_of = self.tabs.current_id
         self.refine.scope = self.tabs.using
         self.active_set: str | None = None
