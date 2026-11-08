@@ -10,13 +10,20 @@ odd row never costs the rest of the log.
 from __future__ import annotations
 
 from collections.abc import Callable
+from typing import TypeVar, cast
 
 from pydantic import ValidationError
 
 from .model import Event, UnknownEvent
 
 _KINDS: dict[str, type[Event]] = {}
-_UPGRADERS: dict[tuple[str, int], Callable[[dict], dict]] = {}
+# A stored row, as JSON gives it.
+Row = dict[str, object]
+# What an upgrader answers is checked: a dict, or the row is read as unknown.
+Step = Callable[[Row], object]
+Registered = TypeVar("Registered", bound=Step)
+
+_UPGRADERS: dict[tuple[str, int], Step] = {}
 
 
 def event_kind(model: type[Event]) -> type[Event]:
@@ -30,10 +37,10 @@ def event_kind(model: type[Event]) -> type[Event]:
     return model
 
 
-def upgrader(kind: str, from_v: int) -> Callable[[Callable[[dict], dict]], Callable[[dict], dict]]:
+def upgrader(kind: str, from_v: int) -> Callable[[Registered], Registered]:
     """Register the step that turns a ``kind`` row of version ``from_v`` into ``from_v + 1``."""
 
-    def register(step: Callable[[dict], dict]) -> Callable[[dict], dict]:
+    def register(step: Registered) -> Registered:
         _UPGRADERS[(kind, from_v)] = step
         return step
 
@@ -50,7 +57,7 @@ def version_of(model: type[Event]) -> int:
 
 
 def _unknown(raw: object) -> UnknownEvent:
-    kind = raw.get("kind") if isinstance(raw, dict) else None
+    kind = cast("Row", raw).get("kind") if isinstance(raw, dict) else None
     return UnknownEvent.model_construct(kind=kind if isinstance(kind, str) else "", raw=raw)
 
 
@@ -58,22 +65,27 @@ def parse(raw: object) -> Event:
     """A stored row as its current model, upgraded on the way in."""
     if not isinstance(raw, dict):
         return _unknown(raw)
+    raw = cast("Row", raw)
     kind = raw.get("kind")
-    model = _KINDS.get(kind) if isinstance(kind, str) else None
+    if not isinstance(kind, str):
+        return _unknown(raw)
+    model = _KINDS.get(kind)
     version = raw.get("v", 1)
     if model is None or not isinstance(version, int):
         return _unknown(raw)
     row, current = dict(raw), version_of(model)
     while version < current:
-        step = _UPGRADERS.get((row["kind"], version))
+        step = _UPGRADERS.get((kind, version))
         if step is None:
             return _unknown(raw)
         try:
-            row = step(dict(row))
+            stepped = step(dict(row))
         except Exception:  # noqa: BLE001 -- one odd row never costs the rest of the log
             return _unknown(raw)
-        if not isinstance(row, dict):
+        # An upgrader is the host's code: one that answers something else is an odd row too.
+        if not isinstance(stepped, dict):
             return _unknown(raw)
+        row = cast("Row", stepped)
         version += 1
     if version != current:
         return _unknown(raw)

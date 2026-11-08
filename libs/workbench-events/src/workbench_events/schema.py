@@ -9,6 +9,10 @@ answer listing them). Run as a module, it prints that map as YAML:
 
 from __future__ import annotations
 
+from typing import cast
+
+from pydantic import BaseModel
+
 from .registry import kinds
 
 HEADER = (
@@ -16,24 +20,31 @@ HEADER = (
 )
 
 
-def _kind_schema(model: type) -> dict:
-    schema = model.model_json_schema(mode="serialization")
+# A JSON Schema, as pydantic makes one.
+Schema = dict[str, object]
+
+
+def _kind_schema(model: type[BaseModel]) -> Schema:
+    schema: Schema = model.model_json_schema(mode="serialization")
     schema.pop("title", None)
-    if "description" in schema:
-        schema["description"] = schema["description"].replace("``", "`")
-    for field in schema.get("properties", {}).values():
+    description = schema.get("description")
+    if isinstance(description, str):
+        schema["description"] = description.replace("``", "`")
+    properties = cast("dict[str, Schema]", schema.get("properties", {}))
+    for field in properties.values():
         field.pop("title", None)
     # Serialized by hand, so pydantic only knows it is a string.
-    schema["properties"]["at"] = {"type": "string", "format": "date-time"}
+    properties["at"] = {"type": "string", "format": "date-time"}
+    schema["properties"] = properties
     # A stored or served row always carries these three.
     schema["required"] = ["kind", "at", "v"]
     return schema
 
 
-def json_schema() -> dict:
+def json_schema() -> dict[str, Schema]:
     registered = kinds()
     named = {f"{model.__name__}Event": _kind_schema(model) for model in registered.values()}
-    unknown = {
+    unknown: Schema = {
         "type": "object",
         "description": "A kind this server does not know, passed on exactly as it was written.",
         "additionalProperties": True,
