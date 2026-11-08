@@ -84,6 +84,8 @@ What changes before 1.0.0 is tagged is folded into it when it is.
 - **Agent tools `list_recipes` and `run_recipe`**: the board's chat and an MCP agent name the
   game's recipes and start a run of one on a board or a group, which the person follows in
   recipes. A turn with *ask first* on refuses to run one (`recipe.ask_first`).
+- **Assets says when a run waits for you** (recipes canvas, C2): a band at its head names the
+  run, says to keep what fits, and goes on from there.
 - **A refine loop is a recipe** (recipes canvas, L1). Its rounds are the recipe engine's loop step
   (render · describe · improve until the writer has nothing new) on the game's recipes line, not a
   thread of its own; refine's page, routes and `refine.json` are as they were. Two loops of one game

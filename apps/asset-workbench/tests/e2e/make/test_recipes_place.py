@@ -120,3 +120,21 @@ def test_the_planner_writes_a_plan_that_shows_as_the_draft_and_can_be_saved(work
     expect(dialog).to_be_hidden()
     expect(page.locator(".page-head .hint", has_text="yours")).to_be_visible()
     expect(page.locator(".page-head .dd-value").first).to_have_text("two of the fox")
+
+
+def test_assets_shows_a_band_while_a_run_waits_to_have_its_renders_kept(workbench, page):
+    _note(workbench, "a fox")
+    open_recipes(page, workbench)
+    page.get_by_role("button", name="run the recipe").click()
+    expect(page.locator(".rc-parked")).to_contain_text("waits for you", timeout=30000)
+
+    page.goto(workbench.base + "/#/assets")
+    band = page.locator(".run-ask")
+    expect(band).to_contain_text("waits for you")
+    expect(band).to_contain_text("keep what fits here, then go on")
+    band.get_by_role("button", name="open recipes →").click()
+    expect(page.locator(".place-recipes")).to_have_attribute("aria-current", "page")
+
+    page.goto(workbench.base + "/#/assets")
+    page.locator(".run-ask").get_by_role("button", name="go on").click()
+    expect(page.locator(".run-ask")).to_have_count(0, timeout=30000)
