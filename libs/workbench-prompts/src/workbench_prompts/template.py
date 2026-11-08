@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from string import Template
+from typing import cast
 
 from .errors import BadTemplate, BadValue, MissingVariable, UnknownVariable
 from .model import PromptSpec, Var
@@ -48,12 +49,11 @@ def value_text(spec: PromptSpec, var: Var, value: object) -> str:
         return value
     if var.type == "int" and isinstance(value, int) and not isinstance(value, bool):
         return str(value)
-    if (
-        var.type == "list"
-        and isinstance(value, list | tuple)
-        and all(isinstance(item, str) for item in value)
-    ):
-        return var.separator.join(value)
+    if var.type == "list" and isinstance(value, list | tuple):
+        items = list(cast("list[object] | tuple[object, ...]", value))
+        texts = [item for item in items if isinstance(item, str)]
+        if len(texts) == len(items):
+            return var.separator.join(texts)
     wanted = {"str": "text", "int": "a whole number", "list": "a list of texts"}[var.type]
     raise BadValue(spec.key, var.name, wanted)
 

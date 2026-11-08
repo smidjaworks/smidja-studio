@@ -20,7 +20,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from workbench_llm import ProviderRegistry
+from workbench_llm import ProviderRegistry, ProviderRow
 
 PROVIDERS = ProviderRegistry.read(Path(__file__).with_name("providers.json"))
 DEFAULT_PROVIDER = PROVIDERS.default
@@ -30,7 +30,7 @@ def is_known(provider: str) -> bool:
     return provider in PROVIDERS
 
 
-def public_list() -> list[dict]:
+def public_list() -> list[ProviderRow]:
     """The registry as the settings page consumes it, in dropdown order."""
     return PROVIDERS.described()
 

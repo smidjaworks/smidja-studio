@@ -15,9 +15,10 @@ import os
 import time
 from collections.abc import Callable, Iterable, Iterator, Mapping
 from pathlib import Path
+from typing import cast
 
 from .errors import BadRegistry, UnknownProvider
-from .model import ModelInfo, Provider, Tools, model_from
+from .model import ModelInfo, Provider, ProviderRow, Tools, model_from
 from .sources import OpenAICompatibleModels, merge
 
 Known = Callable[[], Mapping[str, object] | None]
@@ -58,7 +59,7 @@ class ProviderRegistry:
         except KeyError:
             raise UnknownProvider(provider_id) from None
 
-    def described(self) -> list[dict]:
+    def described(self) -> list[ProviderRow]:
         """Every provider's words, in order: what a settings page draws."""
         return [provider.described() for provider in self]
 
@@ -68,6 +69,7 @@ class ProviderRegistry:
         default_model?, needs_key?}]}``; anything else raises ``BadRegistry``, saying where."""
         if not isinstance(data, Mapping):
             raise BadRegistry("the registry is not an object")
+        data = cast("Mapping[str, object]", data)
         if set(data) - {"default", "providers"}:
             raise BadRegistry(f"unknown keys {sorted(set(data) - {'default', 'providers'})}")
         listed = data.get("providers")
@@ -76,7 +78,8 @@ class ProviderRegistry:
         default = data.get("default")
         if default is not None and not isinstance(default, str):
             raise BadRegistry("default is not a text")
-        return cls([_provider_from(at, entry) for at, entry in enumerate(listed)], default=default)
+        entries = cast("list[object]", listed)
+        return cls([_provider_from(at, entry) for at, entry in enumerate(entries)], default=default)
 
     @classmethod
     def read(cls, path: str | os.PathLike[str]) -> ProviderRegistry:
@@ -101,6 +104,7 @@ _PROVIDER_KEYS: dict[str, type] = {
 def _provider_from(at: int, entry: object) -> Provider:
     if not isinstance(entry, Mapping):
         raise BadRegistry(f"providers[{at}] is not an object")
+    entry = cast("Mapping[str, object]", entry)
     for key, value in entry.items():
         wanted = _PROVIDER_KEYS.get(key)
         if wanted is None:
@@ -109,7 +113,13 @@ def _provider_from(at: int, entry: object) -> Provider:
             raise BadRegistry(f"providers[{at}].{key} is not a {wanted.__name__}")
     if "id" not in entry or "label" not in entry:
         raise BadRegistry(f"providers[{at}] needs an id and a label")
-    return Provider(**entry)
+    return Provider(
+        id=str(entry["id"]),
+        label=str(entry["label"]),
+        base_url=str(entry.get("base_url", "")),
+        default_model=str(entry.get("default_model", "")),
+        needs_key=entry.get("needs_key") is True,
+    )
 
 
 class ModelRegistry:
@@ -182,9 +192,12 @@ class ModelRegistry:
     def _over(self, provider_id: str) -> list[ModelInfo]:
         """What calls showed, then what the host knows (the host wins: it may correct a call)."""
         known = self._known() or {}
-        mine = known.get(provider_id) if isinstance(known, Mapping) else None
+        mine = known.get(provider_id)
         host = (
-            [model_from(mid, words) for mid, words in mine.items()]
+            [
+                model_from(str(mid), words)
+                for mid, words in cast("Mapping[object, object]", mine).items()
+            ]
             if isinstance(mine, Mapping)
             else []
         )

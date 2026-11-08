@@ -14,9 +14,10 @@ import json
 import urllib.error
 import urllib.request
 from collections.abc import Callable, Iterable, Mapping
+from typing import cast
 
 from .errors import ListingFailed
-from .model import ModelInfo, Provider
+from .model import ModelInfo, ModelSource, Provider
 
 # Asks a URL with headers and answers its JSON; the host may pass its own (a proxy, a test).
 Fetch = Callable[[str, Mapping[str, str], float], object]
@@ -53,13 +54,18 @@ class OpenAICompatibleModels:
 
 
 def _ids_in(provider: str, answer: object) -> list[ModelInfo]:
-    rows = answer.get("data") if isinstance(answer, Mapping) else None
+    said: Mapping[str, object] = (
+        cast("Mapping[str, object]", answer) if isinstance(answer, Mapping) else {}
+    )
+    rows = said.get("data")
     if not isinstance(rows, list):
         raise ListingFailed(provider, "the answer has no list of models")
-    found = {
-        row["id"] for row in rows if isinstance(row, Mapping) and isinstance(row.get("id"), str)
-    }
-    return [ModelInfo(id=model_id) for model_id in found if model_id]
+    found: set[str] = set()
+    for row in cast("list[object]", rows):
+        model_id = cast("Mapping[str, object]", row).get("id") if isinstance(row, Mapping) else None
+        if isinstance(model_id, str) and model_id:
+            found.add(model_id)
+    return [ModelInfo(id=model_id) for model_id in found]
 
 
 class StaticModels:
@@ -77,7 +83,7 @@ class LayeredModels:
     rest's; a later source's label or known ``tools`` wins. A source that fails is passed over
     unless every one fails."""
 
-    def __init__(self, *sources: object) -> None:
+    def __init__(self, *sources: ModelSource) -> None:
         self.sources = sources
 
     def models(self, provider: Provider, base_url: str, key: str | None) -> list[ModelInfo]:
@@ -85,7 +91,7 @@ class LayeredModels:
         failures: list[ListingFailed] = []
         for source in self.sources:
             try:
-                listed = source.models(provider, base_url, key)  # type: ignore[attr-defined]
+                listed = source.models(provider, base_url, key)
             except ListingFailed as failed:
                 failures.append(failed)
                 continue

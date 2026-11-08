@@ -38,7 +38,15 @@ from sprite_workbench import anchors
 from sprite_workbench.pack import PackStage
 from sprite_workbench.size import DEFAULT_FLAG
 from sprite_workbench.web.errors import Invalid
-from workbench_export import CONFLICTS, DEFAULT_PATTERN, FileSet, GameFolder, make_id, slug
+from workbench_export import (
+    CONFLICTS,
+    DEFAULT_PATTERN,
+    FileSet,
+    GameFolder,
+    Wrote,
+    make_id,
+    slug,
+)
 
 from .... import frameset
 from ....services.registry import Registry
@@ -468,7 +476,7 @@ def export(
     with tempfile.TemporaryDirectory(prefix="game-export-") as staging:
         files, owner, packed = _pack_rows(rows, chosen, Path(staging), opts, skipped)
         # Nothing to pack leaves the folder as it is, ledger and all.
-        done = (
+        done: Wrote = (
             target.write(FileSet(files=files), opts["conflicts"])
             if files
             else {**target.plan(FileSet()), "written": [], "stopped": False}
@@ -518,7 +526,7 @@ def _pack_rows(
 
 
 def _written_by_sheet(
-    done: dict, owner: dict[str, dict], packed: list[dict], skipped: list[dict]
+    done: Wrote, owner: dict[str, dict], packed: list[dict], skipped: list[dict]
 ) -> dict[str, list[str]]:
     """The files written, by sheet id; a sheet the game folder held back, or that wrote nothing,
     is said in ``skipped``."""

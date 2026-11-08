@@ -43,7 +43,7 @@ def make_id(pattern: str, character: str, animation: str, direction: str) -> str
     filled = pattern.format(
         character=slug(character, ""), animation=slug(animation, ""), direction=slug(direction, "")
     )
-    parts = []
+    parts: list[str] = []
     for part in filled.replace("\\", "/").split("/"):
         part = re.sub(r"[^a-z0-9_-]+", "", part.lower()).strip("_-")
         # A direction left empty (a one-direction character) leaves a dangling "walk_": tidy it.

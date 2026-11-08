@@ -8,7 +8,7 @@ import json
 from pathlib import Path
 
 from sprite_workbench.web.errors import Invalid
-from workbench_export.bundle import bundle_folder, bundle_zip
+from workbench_export.bundle import Bundled, bundle_folder, bundle_zip
 
 from .. import clock
 
@@ -28,7 +28,7 @@ def export_zip(items: list[dict], *, source: str) -> bytes:
     return bundle_zip(_kept(items), source=source, exported=clock.now())
 
 
-def export_folder(items: list[dict], folder: str | Path, *, source: str) -> dict:
+def export_folder(items: list[dict], folder: str | Path, *, source: str) -> Bundled:
     """Copy the images and a manifest into ``folder`` (made if missing); a name already taken there
     is kept and the new file gets a number (workbench_export.bundle)."""
     return bundle_folder(_kept(items), folder, source=source, exported=clock.now())

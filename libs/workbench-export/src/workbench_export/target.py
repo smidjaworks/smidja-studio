@@ -19,8 +19,8 @@ from __future__ import annotations
 
 import hashlib
 import json
-from dataclasses import asdict
 from pathlib import Path
+from typing import Literal, TypedDict, cast
 
 from ._atomic import write_atomic
 from .files import FileSet, data_of, size_of
@@ -29,6 +29,34 @@ from .names import inside
 LEDGER = ".workbench.json"
 STATES = ("new", "update", "unchanged", "changed")
 CONFLICTS = ("ask", "keep", "replace")
+
+
+State = Literal["new", "update", "unchanged", "changed"]
+
+
+class Row(TypedDict):
+    """One file of a plan: its path, its size (None when not compared), what writing does."""
+
+    path: str
+    size: int | None
+    state: State
+    recorded: bool
+
+
+class Plan(TypedDict):
+    """What a write would do: the folder, a row per file, how many of each state, what is held."""
+
+    folder: str
+    rows: list[Row]
+    counts: dict[str, int]
+    held: list[dict[str, str]]
+
+
+class Wrote(Plan):
+    """A plan carried out: the paths written, and whether a changed file stopped it."""
+
+    written: list[str]
+    stopped: bool
 
 
 def _hash(data: bytes) -> str:
@@ -54,22 +82,30 @@ class GameFolder:
             found = json.loads(self.ledger.read_text(encoding="utf-8"))
         except (OSError, ValueError):
             return {}
-        return found.get("files") or {} if isinstance(found, dict) else {}
+        files = cast("dict[str, object]", found).get("files") if isinstance(found, dict) else None
+        if not isinstance(files, dict):
+            return {}
+        return {
+            str(path): hashed
+            for path, hashed in cast("dict[object, object]", files).items()
+            if isinstance(hashed, str)
+        }
 
-    def plan(self, files: FileSet, *, compare: bool = True) -> dict:
+    def plan(self, files: FileSet, *, compare: bool = True) -> Plan:
         """What a write would do to each file, without writing: ``folder``, ``rows`` (path, size,
         state, recorded), ``counts`` per state and ``held``. ``compare=False`` plans without reading
         the new bytes, for an export that makes them only when it writes: a file that is there is
         then an *update* or *changed*, never *unchanged*, and its ``size`` is None."""
         ledger = self.recorded()
-        held = [asdict(h) for h in files.held]
-        rows = []
+        held = [{"name": h.name, "why": h.why} for h in files.held]
+        rows: list[Row] = []
         for rel in sorted(files.files, key=lambda p: (p != files.primary, p)):
             target = inside(self.root, rel)
             if target is None:
                 held.append({"name": rel, "why": "outside the folder"})
                 continue
             content = files.files[rel]
+            state: State
             if not target.is_file():
                 state = "new"
             else:
@@ -92,7 +128,7 @@ class GameFolder:
         counts = {s: sum(1 for r in rows if r["state"] == s) for s in STATES}
         return {"folder": str(self.root), "rows": rows, "counts": counts, "held": held}
 
-    def write(self, files: FileSet, conflicts: str = "ask") -> dict:
+    def write(self, files: FileSet, conflicts: str = "ask") -> Wrote:
         """Write the files. A *changed* one stops the write (``ask``), is left as it is (``keep``) or
         is written over (``replace``). Answers the plan, ``written`` and ``stopped``."""
         if conflicts not in CONFLICTS:
@@ -101,7 +137,7 @@ class GameFolder:
         if conflicts == "ask" and answer["counts"]["changed"]:
             return {**answer, "written": [], "stopped": True}
         ledger = self.recorded()
-        written = []
+        written: list[str] = []
         for row in answer["rows"]:
             data = data_of(files.files[row["path"]])
             if row["state"] == "unchanged" or (row["state"] == "changed" and conflicts == "keep"):

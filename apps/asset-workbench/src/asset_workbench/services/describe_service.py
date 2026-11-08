@@ -157,14 +157,7 @@ class DescribeService:
 
     def presets(self) -> list[dict]:
         """Built-ins first (with the user's edit of one applied), then the user's own."""
-        stored = [
-            e
-            for e in self._file.read()
-            if isinstance(e, dict)
-            and isinstance(e.get("id"), str)
-            and isinstance(e.get("name"), str)
-            and isinstance(e.get("text"), str)
-        ]
+        stored = self._stored()
         by_id = {e["id"]: e for e in stored}
         builtin_ids = BUILTIN_IDS
         listed = [
@@ -187,6 +180,18 @@ class DescribeService:
         ]
         return listed
 
+    def _stored(self) -> list[dict[str, str]]:
+        """The presets in the file that are whole (an id, a name, a text); anything else is
+        passed over, and left out when the file is next written."""
+        stored: list[dict[str, str]] = []
+        for raw in self._file.read():
+            if not isinstance(raw, dict):
+                continue
+            entry = {k: raw.get(k) for k in ("id", "name", "text")}
+            if all(isinstance(v, str) for v in entry.values()):
+                stored.append({k: str(v) for k, v in entry.items()})
+        return stored
+
     def save_preset(self, name: str, text: str, preset_id: str | None = None) -> dict:
         """Add a preset of the user's own, or change one (a built-in keeps its id)."""
         name, text = " ".join(name.split()), text.strip()
@@ -200,7 +205,7 @@ class DescribeService:
             )
         build_instruction(text, "free")  # the same checks as a run
         with self._lock:
-            current = self._file.read()
+            current = self._stored()
             if preset_id is None:
                 preset_id = uuid.uuid4().hex[:12]
             elif preset_id not in BUILTIN_IDS and not any(
@@ -215,7 +220,7 @@ class DescribeService:
     def remove_preset(self, preset_id: str) -> None:
         """Delete a preset of the user's; for a built-in, forget the edit (reset it)."""
         with self._lock:
-            current = self._file.read()
+            current = self._stored()
             if not any(e.get("id") == preset_id for e in current):
                 if preset_id in BUILTIN_IDS:
                     return  # nothing edited, nothing to reset

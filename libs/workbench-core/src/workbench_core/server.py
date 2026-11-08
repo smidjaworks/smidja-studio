@@ -9,6 +9,7 @@ import asyncio
 import socket
 import sys
 import webbrowser
+from typing import Any
 
 import uvicorn
 from fastapi import FastAPI
@@ -30,7 +31,8 @@ class LocalServer:
         opened = self._open
 
         class TrackedH11Protocol(H11Protocol):
-            def __init__(self, *args, **kwargs) -> None:
+            # uvicorn's own signature, passed through unchanged.
+            def __init__(self, *args: Any, **kwargs: Any) -> None:
                 super().__init__(*args, **kwargs)
                 opened.add(self)
 
@@ -133,7 +135,7 @@ class _PromptServer(uvicorn.Server):
             await self.lifespan.shutdown()
 
 
-def close_reset_sockets(loop: asyncio.AbstractEventLoop, context: dict) -> None:
+def close_reset_sockets(loop: asyncio.AbstractEventLoop, context: dict[str, Any]) -> None:
     """Close the socket of a connection the browser reset, then report as usual.
 
     On Windows, asyncio's proactor transport shuts its socket down before closing it,

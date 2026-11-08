@@ -142,8 +142,8 @@ def export_library(body: IdsBody, gallery: GalleryService = Depends(get_gallery)
 @router.post("/library/export-folder")
 def export_library_to_folder(
     body: FolderExportBody, gallery: GalleryService = Depends(get_gallery)
-) -> dict:
-    return export_folder(_entries(gallery, body.ids), body.folder, source="library")
+) -> dict[str, object]:
+    return dict(export_folder(_entries(gallery, body.ids), body.folder, source="library"))
 
 
 def _entries(gallery: GalleryService, ids: list[str]) -> list[dict]:
