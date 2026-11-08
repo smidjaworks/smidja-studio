@@ -17,7 +17,9 @@ import os
 import threading
 import time
 import uuid
+from collections.abc import Callable
 from pathlib import Path
+from typing import Generic, TypeVar, cast, overload
 
 
 def _replace(tmp: Path, path: Path) -> None:
@@ -167,7 +169,14 @@ def read_text_shared(path: Path) -> str:
     raise AssertionError("unreachable")
 
 
-def _read(path: Path, kind: type):
+# What a JSON file holds: an object or a list, of whatever JSON the file has; a reader checks
+# the shape of what is inside.
+JsonObject = dict[str, object]
+JsonList = list[object]
+Held = TypeVar("Held", JsonObject, JsonList)
+
+
+def _read(path: Path, kind: type[Held]) -> Held:
     try:
         text = read_text_shared(path)
     except (FileNotFoundError, NotADirectoryError):
@@ -184,7 +193,7 @@ def _read(path: Path, kind: type):
     return data
 
 
-class JsonFile:
+class JsonFile(Generic[Held]):
     """One JSON file holding a list or an object, read fresh and written atomically.
 
     A file that holds anything else (broken JSON, the other shape) is set aside as
@@ -193,24 +202,47 @@ class JsonFile:
     ``update`` is the read-change-write that holds the file's lock for all three.
     """
 
+    @overload
     def __init__(
-        self, path: Path, kind: type = dict, *, indent: int = 2, sort_keys: bool = False
+        self: JsonFile[JsonObject],
+        path: Path,
+        kind: type[JsonObject] = ...,
+        *,
+        indent: int = 2,
+        sort_keys: bool = False,
+    ) -> None: ...
+    @overload
+    def __init__(
+        self: JsonFile[JsonList],
+        path: Path,
+        kind: type[JsonList],
+        *,
+        indent: int = 2,
+        sort_keys: bool = False,
+    ) -> None: ...
+    def __init__(
+        self,
+        path: Path,
+        kind: type[JsonObject] | type[JsonList] = dict,
+        *,
+        indent: int = 2,
+        sort_keys: bool = False,
     ) -> None:
         if kind not in (dict, list):
             raise ValueError("a JSON file holds a dict or a list")
         self.path = Path(path)
-        self.kind = kind
+        self.kind: type[Held] = cast("type[Held]", kind)
         self.indent = indent
         self.sort_keys = sort_keys
         self._lock = threading.RLock()
 
-    def read(self):
+    def read(self) -> Held:
         return _read(self.path, self.kind)
 
-    def write(self, value) -> None:
+    def write(self, value: object) -> None:
         write_atomic(self.path, json.dumps(value, indent=self.indent, sort_keys=self.sort_keys))
 
-    def update(self, change):
+    def update(self, change: Callable[[Held], Held | None]) -> Held:
         """Fold ``change(value)`` in: it returns the new value, or None to keep editing in place."""
         with self._lock:
             value = self.read()

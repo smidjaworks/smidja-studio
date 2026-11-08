@@ -396,9 +396,11 @@ def export_contact(body: ContactBody, studio: Studio = Depends(get_studio)) -> R
 
 
 @router.post("/generate/export-folder")
-def export_to_folder(body: FolderExportBody, studio: Studio = Depends(get_studio)) -> dict:
+def export_to_folder(
+    body: FolderExportBody, studio: Studio = Depends(get_studio)
+) -> dict[str, object]:
     chosen = [studio.generate.image(image_id) for image_id in body.ids]
-    return export_folder(chosen, body.folder, source=studio.folder.name)
+    return dict(export_folder(chosen, body.folder, source=studio.folder.name))
 
 
 class CharacterQueueBody(QueueBody):

@@ -13,12 +13,20 @@ from collections.abc import Mapping
 from typing import TYPE_CHECKING
 
 from .errors import PromptError
-from .model import split_key
+from .model import PromptRow, split_key
 from .template import check_text, render_text
 
 if TYPE_CHECKING:
     from .model import PromptSpec
     from .registry import Registry
+
+
+class PromptStateRow(PromptRow):
+    """A prompt's row with its text now, its default, and whether it is edited."""
+
+    text: str
+    default: str
+    edited: bool
 
 
 class PromptState:
@@ -87,7 +95,7 @@ class PromptState:
                 kept[key] = text
         return kept
 
-    def describe(self) -> list[dict]:
+    def describe(self) -> list[PromptStateRow]:
         """Each prompt and variant's words and rules with its text, its default and whether it is
         edited, in the registry's order: what a settings page draws a row from."""
         return [

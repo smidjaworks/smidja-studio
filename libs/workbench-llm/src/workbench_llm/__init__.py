@@ -10,7 +10,16 @@ its own clients.
 from __future__ import annotations
 
 from .errors import BadRegistry, ListingFailed, LlmRegistryError, UnknownProvider
-from .model import TOOLS, ModelInfo, ModelSource, Provider, Tools, model_from
+from .model import (
+    TOOLS,
+    ModelInfo,
+    ModelRow,
+    ModelSource,
+    Provider,
+    ProviderRow,
+    Tools,
+    model_from,
+)
 from .registry import ModelRegistry, ProviderRegistry
 from .sources import LayeredModels, OpenAICompatibleModels, StaticModels, fetch_json, merge
 
@@ -22,10 +31,12 @@ __all__ = [
     "LlmRegistryError",
     "ModelInfo",
     "ModelRegistry",
+    "ModelRow",
     "ModelSource",
     "OpenAICompatibleModels",
     "Provider",
     "ProviderRegistry",
+    "ProviderRow",
     "StaticModels",
     "Tools",
     "UnknownProvider",

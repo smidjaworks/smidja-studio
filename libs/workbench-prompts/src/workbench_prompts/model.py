@@ -9,10 +9,34 @@ names its variants, and a render asks for one and gets the prompt itself when th
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Protocol
+from typing import Protocol, TypedDict, cast
 
 # The types a variable can have, and the Python values each takes.
 VAR_TYPES = ("str", "int", "list")
+
+
+class VarRow(TypedDict):
+    """A variable as a host sends it to its page."""
+
+    name: str
+    type: str
+    sample: object
+    required: bool
+    separator: str
+
+
+class PromptRow(TypedDict):
+    """A prompt's own words and rules as a host sends them to its page."""
+
+    id: str
+    variant: str | None
+    key: str
+    kind: str
+    target: str
+    title: str
+    hint: str
+    editable: bool
+    vars: list[VarRow]
 
 
 @dataclass(frozen=True)
@@ -28,11 +52,14 @@ class Var:
     # What a ``list`` variable's items are joined with.
     separator: str = ""
 
-    def described(self) -> dict:
+    def described(self) -> VarRow:
+        sample = self.sample
+        if isinstance(sample, list | tuple):
+            sample = list(cast("list[object] | tuple[object, ...]", sample))
         return {
             "name": self.name,
             "type": self.type,
-            "sample": list(self.sample) if isinstance(self.sample, (list, tuple)) else self.sample,
+            "sample": sample,
             "required": self.required,
             "separator": self.separator,
         }
@@ -65,7 +92,7 @@ class PromptSpec:
     def samples(self) -> dict[str, object]:
         return {v.name: v.sample for v in self.vars}
 
-    def described(self) -> dict:
+    def described(self) -> PromptRow:
         """The prompt's own words and rules, as a host sends them to its page."""
         return {
             "id": self.id,

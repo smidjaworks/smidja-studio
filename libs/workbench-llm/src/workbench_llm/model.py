@@ -4,10 +4,28 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from dataclasses import dataclass, field, replace
-from typing import Literal, Protocol
+from typing import Literal, Protocol, TypedDict, cast
 
 Tools = Literal["yes", "no", "unknown"]
 TOOLS: tuple[Tools, ...] = ("yes", "no", "unknown")
+
+
+class ModelRow(TypedDict):
+    """A model as a host's page draws it."""
+
+    id: str
+    label: str
+    tools: Tools
+
+
+class ProviderRow(TypedDict):
+    """A provider as a host's settings page draws it."""
+
+    id: str
+    label: str
+    base_url: str
+    default_model: str
+    needs_key: bool
 
 
 @dataclass(frozen=True)
@@ -31,7 +49,7 @@ class ModelInfo:
             tools=self.tools if self.tools != "unknown" else under.tools,
         )
 
-    def described(self) -> dict:
+    def described(self) -> ModelRow:
         return {"id": self.id, "label": self.label or self.id, "tools": self.tools}
 
 
@@ -54,7 +72,7 @@ class Provider:
     needs_key: bool = False
     models: ModelSource | None = field(default=None, compare=False, repr=False)
 
-    def described(self) -> dict:
+    def described(self) -> ProviderRow:
         """The provider as a host's settings page draws it (no source: that is the host's)."""
         return {
             "id": self.id,
@@ -65,14 +83,23 @@ class Provider:
         }
 
 
-def model_from(model_id: str, words: Mapping[str, object] | None) -> ModelInfo:
+def model_from(model_id: str, words: object) -> ModelInfo:
     """A model a host keeps as ``{id: {label?, tools?}}`` (a settings file's), read leniently: a
     word that is not what it should be is left out."""
-    words = words if isinstance(words, Mapping) else {}
-    label = words.get("label")
-    tools = words.get("tools")
+    said: Mapping[str, object] = (
+        cast("Mapping[str, object]", words) if isinstance(words, Mapping) else {}
+    )
+    label = said.get("label")
+    tools = said.get("tools")
     return ModelInfo(
         id=model_id,
         label=label if isinstance(label, str) else "",
-        tools=tools if tools in TOOLS else "unknown",  # type: ignore[arg-type] -- checked
+        tools=_tools(tools),
     )
+
+
+def _tools(value: object) -> Tools:
+    for tools in TOOLS:
+        if value == tools:
+            return tools
+    return "unknown"

@@ -29,6 +29,7 @@ from collections.abc import Iterator
 from importlib import resources
 from importlib.resources.abc import Traversable
 from pathlib import Path
+from typing import cast
 
 from .errors import BadRegistry
 from .model import VAR_TYPES, PromptSpec, Var, split_key
@@ -60,6 +61,7 @@ def split_front_matter(text: str, source: str) -> tuple[str, str]:
 def _var(name: str, table: object, source: str) -> Var:
     if not isinstance(table, dict):
         raise BadRegistry(f"{source}: [vars.{name}] must be a table")
+    table = cast("dict[str, object]", table)
     where = f"{source}: [vars.{name}]"
     if not NAME.fullmatch(name) or name in RESERVED:
         raise BadRegistry(f"{where}: not a name a template can use")
@@ -72,7 +74,9 @@ def _var(name: str, table: object, source: str) -> Var:
     if "sample" not in table:
         raise BadRegistry(f"{where} needs a sample")
     separator = table.get("separator", "")
-    if kind == "list" and not ("separator" in table and isinstance(separator, str)):
+    if not isinstance(separator, str):
+        raise BadRegistry(f"{where}: a separator is text")
+    if kind == "list" and "separator" not in table:
         raise BadRegistry(f"{where}: a list says what joins its items (separator)")
     if kind != "list" and "separator" in table:
         raise BadRegistry(f"{where}: only a list has a separator")
@@ -82,14 +86,14 @@ def _var(name: str, table: object, source: str) -> Var:
     sample = table["sample"]
     return Var(
         name,
-        kind,
-        tuple(sample) if isinstance(sample, list) else sample,
+        str(kind),
+        tuple(cast("list[object]", sample)) if isinstance(sample, list) else sample,
         required,
         separator,
     )
 
 
-def _text(front: dict, key: str, source: str, default: str | None = None) -> str:
+def _text(front: dict[str, object], key: str, source: str, default: str | None = None) -> str:
     value = front.get(key, default)
     if not isinstance(value, str) or (key in REQUIRED and not value.strip()):
         raise BadRegistry(f"{source}: {key} must be text" + (" and not empty" * (key in REQUIRED)))
@@ -122,7 +126,10 @@ def parse(text: str, source: str, variant: str | None = None) -> PromptSpec:
         body=body,
         hint=_text(front, "hint", source, ""),
         editable=editable,
-        vars=tuple(_var(name, table, source) for name, table in tables.items()),
+        vars=tuple(
+            _var(str(name), table, source)
+            for name, table in cast("dict[object, object]", tables).items()
+        ),
         variant=variant,
         source=source,
     )
@@ -140,7 +147,7 @@ def _files(root: Traversable, prefix: str = "") -> Iterator[tuple[str, Traversab
 
 def load(root: Traversable, label: str = "") -> list[PromptSpec]:
     """Every prompt under ``root``; each file's name must be its id (and variant)."""
-    specs = []
+    specs: list[PromptSpec] = []
     for path, file in _files(root):
         source = f"{label}/{path}" if label else path
         key = file.name.removesuffix(SUFFIX)
