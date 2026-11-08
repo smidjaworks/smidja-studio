@@ -21,6 +21,17 @@ What changes before 1.0.0 is tagged is folded into it when it is.
 
 ### Changed
 
+- **The server says no with a code, never with a bare builtin.** What the app raised as a
+  `KeyError` or `ValueError` (a tab, a frame set, a saved prompt, a job, a reference picture,
+  a keyring that would not take the key, ...) is a `Missing` or `Invalid` with its own code
+  (19 new, in Czech too). What a lib or tool raises is caught where the server calls it:
+  workbench-export's folder, pattern and conflicts complaints now arrive as `export.*` codes,
+  and compose's picture upload keeps the `compose.picture_*` codes it used to lose. A
+  `KeyError`, `ValueError`, `TypeError` or `IndexError` that still reaches a handler is a bug:
+  500 `internal`, logged at ERROR with its traceback (so it is in the trail); refusals are
+  logged at INFO. The old "no such item" 404 is gone. `tests/core/test_no_bare_builtin_raises.py`
+  keeps new bare raises out of `src/asset_workbench/` ([errors](docs/spec/errors.md#the-boundary)).
+
 - **A board chat turn ends when its page goes.** Closing or reloading the page mid-turn
   cancels the turn and the model's request (`web/leaving.py`, `until_left`); what it did is
   kept, marked stopped, and the trail records a 499.

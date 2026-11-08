@@ -12,7 +12,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from fastapi import APIRouter, Depends, Request, Response
 from PIL import Image
 from pydantic import BaseModel
 
@@ -133,10 +133,7 @@ async def add_image(
     name: str, request: Request, stage: ComposeStage = Depends(get_compose)
 ) -> dict:
     """One picture (the request body) as the next frame of the pictures set ``image:<name>``."""
-    try:
-        return stage.add_image(name, await request.body())
-    except ValueError as error:
-        raise HTTPException(status_code=400, detail=str(error)) from error
+    return stage.add_image(name, await request.body())
 
 
 @router.post("/compose/plan")

@@ -38,16 +38,20 @@ ComfyUI's text as a string.
   `validation.missing`.
 - A code never changes meaning and is never reused. A changed sentence keeps
   its code if it still means the same; a new meaning is a new code.
-- When nothing more specific was said, a handler's fallback answers:
+- When nothing more specific was said, a handler's fallback answers. A bare
+  builtin (`KeyError`, `ValueError`, `TypeError`, `IndexError`) is not among
+  them in the app: one that reaches a handler is a bug, `internal`, logged with
+  its traceback (see [the boundary](#the-boundary)). sprite-workbench's own
+  handlers still answer them 400 and 404 for a host of their own.
 
 | code                 | status | from                                               |
 | -------------------- | ------ | -------------------------------------------------- |
-| `bad_request`        | 400    | `ValueError`, `TypeError`, an `HTTPException`      |
+| `bad_request`        | 400    | an `HTTPException`                                 |
 | `validation.missing`, `validation.invalid`, `validation.json`, `validation.not_object` | 400 | a body pydantic refused |
 | `forbidden`          | 403    | workbench-core's loopback guard                    |
-| `not_found`          | 404    | `KeyError`, `FileNotFoundError`, a route's own 404 |
+| `not_found`          | 404    | `FileNotFoundError`, a route's own 404             |
 | `no_route`           | 404    | a path or method nothing answers                   |
-| `no_frame`           | 404    | `IndexError`                                       |
+| `no_frame`           | 404    | a frame route whose file has gone                  |
 | `conflict`           | 409    | an `HTTPException(409)`                            |
 | `conflict.exists`    | 409    | `FileExistsError`, a refused overwrite             |
 | `conflict.stale`, `conflict.no_sheet` | 409 | the build stages' `StaleStage`, `NoSheet` |
@@ -55,7 +59,7 @@ ComfyUI's text as a string.
 | `catalog.unreadable` | 409    | `CatalogUnreadable`                                |
 | `upstream.comfy`, `upstream.llm` | 502 | `ComfyError`, `LlmError`                  |
 | `disk`               | 500    | `OSError`, a file missing from the install         |
-| `internal`           | 500    | anything else (`params.type` is the exception's class) |
+| `internal`           | 500    | anything else, a bare builtin too (`params.type` is the exception's class) |
 
 ## Saying no with a code
 
@@ -97,12 +101,26 @@ is not registered, is given other params than registered, or its message's
 `{placeholders}` differ from its params, and when the schema's enum differs
 from `CODES`. A new code is a line in `CODES` and one in `ErrorCode`.
 
-The tools stay as they are: they know nothing of the app, and their
-exceptions arrive through the fallback codes. A stage that wants a finer code
-catches a tool's exception and raises a `Refusal`. The libraries that know nothing
-of the app do the same: `workbench-flags` raises `UnknownFeature`, `LockedFeature`
-and `NotAFlag`, each naming its feature, and `services/feature_service.py` says them
-as `features.unknown`, `features.locked` and `features.not_bool` (params `feature`).
+## The boundary
+
+The tools and the libraries that know nothing of the app stay as they are: they
+raise builtins (`ValueError` for a bad knob, `KeyError` for no such name) or
+their own exceptions. The server is where those become refusals: the call site
+that hands a lib or tool what the page asked catches what it can raise and
+raises a `Refusal` with a code. `workbench-flags` raises `UnknownFeature`,
+`LockedFeature` and `NotAFlag`, each naming its feature, and
+`services/feature_service.py` says them as `features.unknown`, `features.locked`
+and `features.not_bool` (params `feature`).
+
+What the server raises itself is a `Refusal` from the start, never a bare
+builtin: `tests/core/test_no_bare_builtin_raises.py` reads `src/asset_workbench/`
+and fails on a `raise KeyError(...)` (or `ValueError`, `TypeError`, `IndexError`,
+`LookupError`) outside a pydantic validator (pydantic answers those as
+`validation.*`) and the few it lists, each a bug and not a refusal, with why.
+
+So a builtin that reaches the app's handlers was missed at a call site: it
+answers 500 `internal` and is logged at ERROR with its traceback (the trail
+keeps error lines). A refusal is logged at INFO, which the trail leaves out.
 
 ## The page
 
@@ -126,5 +144,5 @@ the code, filled from the params, or `e.message` when it has none
   request's `message` and `code`.
 - `schemas/workbench-api/schema/components/schemas/common.yaml`: `Error`, `SubError`.
 - Tests: `apps/asset-workbench/tests/core/test_error_messages.py` (the shape),
-  `test_error_codes.py` (the registry);
+  `test_error_codes.py` (the registry), `test_no_bare_builtin_raises.py` (the boundary);
   `schemas/workbench-api/tests/test_schema.py::test_every_failure_answer_is_the_one_error_shape`.
