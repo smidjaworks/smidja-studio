@@ -474,6 +474,11 @@ ErrorCode:
     - recipe.no_pipeline
     - recipe.no_prompts
     - recipe.ask_first
+    - recipe.nothing_made
+    - recipe.no_clip
+    - recipe.no_frameset
+    - recipe.method_unknown
+    - recipe.no_sheet
     - render.missing
     - line.sweep_too_big
     - pipeline.starter_kind

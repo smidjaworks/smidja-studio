@@ -49,6 +49,8 @@ BASE = [
     "activity_days",
     # The agent tools' registry: described in workbench-api, handlers registered by an area.
     "agent_tools",
+    # The words every turn tells a model of a refused or stopped call (the chat, the planner).
+    "agent_words",
     "board",
     "board_shapes",
     "busy",
