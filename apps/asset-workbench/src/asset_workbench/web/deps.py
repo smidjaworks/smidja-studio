@@ -194,16 +194,19 @@ def get_studio(request: Request) -> Studio:
     studio = request_studio(request)
     if studio is None:
         raise Conflict("project.none_open", "no project open")
-    bind_renders(request.app.state, studio)
+    bind_lines(request.app.state, studio)
     return studio
 
 
-def bind_renders(state, studio: Studio) -> None:
-    """Give the project's render line what renders, the first time it is reached; its
-    worker starts then. Cheap after that, so every route that opens the studio does it."""
+def bind_lines(state, studio: Studio) -> None:
+    """Give the project's lines what runs their jobs, the first time it is reached: the render
+    line what renders, the recipes line its runner. Their workers start then. Cheap after that,
+    so every route that opens the studio does it."""
     from ..features.make.render_jobs import RenderJobs
+    from ..recipes.runs import RecipeRunner
 
     studio.renders.bind(RenderJobs(state, studio), state.progress)
+    studio.recipe_runs.bind(RecipeRunner(state, studio, state.progress), state.progress)
 
 
 def get_bench(request: Request):

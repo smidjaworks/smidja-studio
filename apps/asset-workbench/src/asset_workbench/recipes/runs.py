@@ -1,0 +1,168 @@
+"""Recipe runs: a line of them per game (``recipe_runs.json``), each walking its plan's steps.
+
+A run is a job on the ``recipes`` line (``jobs/line.py``): one at a time per game, kept on
+disk, interrupted by a restart. Its steps put their own work on the other lines (a render on
+``comfy``) and wait for it, so pausing or stopping the render line holds the recipe too.
+
+What a run has done is its progress, written after every step (``keep(plan=...)``):
+``answers`` by step id, the ids ``done``, each loop's ``rounds`` and where it is, and
+``parked_at`` while it waits for the person. A run resumed (after a restart, or *go on* after a
+stop) carries on from there: a step that answered is never run again.
+"""
+
+from __future__ import annotations
+
+import copy
+
+from ..jobs.line import Line
+from .plan import check_plan, from_ids
+from .steps import StepContext, Stopped, Wait, step_of
+
+
+class RecipeLine(Line):
+    KINDS = ("recipe",)
+    STATE_FILE = "recipe_runs"
+    NOUN = "recipe run"
+    DEFAULT_LABEL = "a recipe"
+    ID_PREFIX = "rr-"
+
+    def resume_as(self, entry: dict) -> dict | None:
+        # What the run had done, handed back to it; it carries on from there.
+        entry["body"] = {**entry["body"], "progress": entry.get("plan")}
+        return None
+
+    def summary(self, answer: dict) -> dict:
+        return {"stopped": bool(answer.get("stopped")), "answers": answer.get("answers") or {}}
+
+
+class _Parked(Exception):
+    def __init__(self, at: str, wait: Wait) -> None:
+        super().__init__(at)
+        self.at, self.wait = at, wait
+
+
+def _resolve(value, answers: dict):
+    """An arg with its ``from`` replaced by that step's answer (the first of several that has one)."""
+    ids = from_ids(value)
+    if ids:
+        return next((copy.deepcopy(answers[i]) for i in ids if i in answers), None)
+    if isinstance(value, dict):
+        return {k: _resolve(v, answers) for k, v in value.items()}
+    if isinstance(value, list):
+        return [_resolve(v, answers) for v in value]
+    return value
+
+
+def new_progress() -> dict:
+    return {"answers": {}, "done": [], "loops": {}, "parked_at": None}
+
+
+class Walk:
+    """One go of a run through its plan, from its progress, until it ends, parks or is stopped."""
+
+    def __init__(self, steps: list[dict], ctx: StepContext, progress: dict, keep) -> None:
+        self.steps, self.ctx, self.progress, self.keep = steps, ctx, progress, keep
+        given_to = progress.get("parked_at")
+        self.given = {given_to: ctx.given} if given_to and ctx.given is not None else {}
+        progress["parked_at"] = None
+
+    def run(self) -> dict:
+        """The run's answer: every step's, or ``parked`` (where and why), or ``stopped``."""
+        try:
+            for spec in self.steps:
+                self._one(spec)
+        except _Parked as parked:
+            self.progress["parked_at"] = parked.at
+            self._save()
+            return {"parked": {"at": parked.at, "why": parked.wait.why, **parked.wait.detail}}
+        except Stopped:
+            return {"stopped": True, "answers": self.progress["answers"]}
+        return {"answers": self.progress["answers"]}
+
+    def _save(self) -> None:
+        self.keep(plan=self.progress)
+
+    def _one(self, spec: dict) -> None:
+        done = self.progress["done"]
+        if "loop" in spec:
+            if spec["id"] not in done:
+                self._loop(spec)
+                done.append(spec["id"])
+        else:
+            self._step(spec, done)
+        self._save()
+
+    def _step(self, spec: dict, done: list[str]) -> None:
+        """Run a step once (``done`` is where its id goes: the plan's, or a loop round's)."""
+        at = spec["id"]
+        if at in done:
+            return
+        self.ctx.check()
+        after = at + ":after"
+        if after in self.given:
+            # The person looked after it answered, and said go on.
+            del self.given[after]
+            done.append(at)
+            return
+        self.ctx.given = self.given.pop(at, None)
+        args = _resolve(spec.get("args") or {}, self.progress["answers"])
+        answer = step_of(spec["step"]).run(self.ctx, args)
+        if isinstance(answer, Wait):
+            raise _Parked(at, answer)
+        self.progress["answers"][at] = answer
+        if spec.get("stop"):
+            raise _Parked(after, Wait("look", {"step": at}))
+        done.append(at)
+
+    def _loop(self, spec: dict) -> None:
+        loop, lid = spec["loop"], spec["id"]
+        state = self.progress["loops"].setdefault(lid, {"round": 1, "done": [], "rounds": []})
+        asked = self.given.pop(lid, None)
+        if asked is not None and not asked.get("again", True):
+            return self._end_loop(lid, state)
+        while state["round"] <= loop["max"]:
+            for inner in loop["steps"]:
+                self._step(inner, state["done"])
+                self._save()
+            self._close_round(loop, state)
+            last = self.progress["answers"].get(loop["steps"][-1]["id"]) or {}
+            if loop.get("until") == "matches" and last.get("matches"):
+                break
+            asks = loop.get("until") == "you" or loop.get("stop_each")
+            if asks and state["round"] <= loop["max"]:
+                raise _Parked(lid, Wait("another round", {"round": state["round"] - 1}))
+        return self._end_loop(lid, state)
+
+    def _close_round(self, loop: dict, state: dict) -> None:
+        answers = self.progress["answers"]
+        state["rounds"].append({s["id"]: answers.get(s["id"]) for s in loop["steps"]})
+        state["round"] += 1
+        state["done"] = []
+        self._save()
+
+    def _end_loop(self, lid: str, state: dict) -> None:
+        self.progress["answers"][lid] = {"rounds": state["rounds"]}
+
+
+class RecipeRunner:
+    """What runs the recipes line's jobs: checks a plan when it is asked, walks it when its turn
+    comes. ``app`` is the app's state (its services), ``studio`` the game the line is for."""
+
+    def __init__(self, app, studio, board) -> None:
+        self.app, self.studio, self.board = app, studio, board
+
+    def validate(self, kind: str, body: dict) -> None:
+        check_plan(body.get("steps"))
+
+    def run(self, entry_id: str, kind: str, body: dict, keep) -> dict:
+        progress = copy.deepcopy(body.get("progress")) or new_progress()
+        ctx = StepContext(
+            run_id=entry_id,
+            studio=self.studio,
+            app=self.app,
+            given=body.get("given"),
+            stopped=lambda: self.board.was_cancelled(entry_id) or self.board.is_cancelled(entry_id),
+            job_id=entry_id,
+        )
+        with self.board.job(entry_id, body.get("name") or "a recipe"):
+            return Walk(body["steps"], ctx, progress, keep).run()

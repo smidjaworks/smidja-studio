@@ -38,6 +38,13 @@ What changes before 1.0.0 is tagged is folded into it when it is.
   images left to make, ComfyUI gone holds the line). A job can now **park** for the person and
   `go_on` with what they gave. A studio's lines are listed in `jobs/lines.py` (`comfy` first).
   New code `line.not_parked`.
+- **Recipes have an engine on the server** (recipes canvas, rows R and L; nothing on the page
+  yet). `recipes/` (base) holds the step registry (an area registers its steps: what each gives
+  and takes), the plan check (every problem named, codes `recipe.*`) and the recipes line, kept in
+  `recipe_runs.json`, one run at a time per game. A run walks its steps, each taking an earlier
+  answer with `{"from": "s3"}`; a step that needs the person parks the run, `"stop": true` parks
+  after a step, and a **loop** step goes round until it matches, a count, or the person says enough.
+  A resumed run never makes a step's answer twice.
 - **Thumbnails are kept on disk, so a big library opens fast after a restart.** They were
   made again from every full picture each run, and the memory held 512, fewer than a big
   library's grid. Each is now written once into the `.asset-workbench/thumbs/` of the game that
