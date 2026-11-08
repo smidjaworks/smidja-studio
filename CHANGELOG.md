@@ -59,11 +59,11 @@ What changes before 1.0.0 is tagged is folded into it when it is.
   marked call's signature. Found on the way: the describe presets no longer fail on a
   malformed entry when one is saved or removed, and the board chat's dead
   `RetryPromptPart` branches are gone (PydanticAI 2.66 answers a retried call as a
-  `ToolReturnPart`). The app's baseline is down to 444.
+  `ToolReturnPart`). The app's baseline is down to 435.
 - **A board's shapes are typed.** `board_shapes.py` holds one TypedDict per kind of item
   (picture, note, swatch, ink, group), told apart by `kind`, plus `Edge`, `Stroke` and
   `BoardDoc`; `board.clean` makes them, and the board tools, their placing, the board
-  exports and routes take them instead of `dict` (the app's baseline is down to 478).
+  exports and routes take them instead of `dict`.
 - **Thumbnails are kept on disk, so a big library opens fast after a restart.** They were
   made again from every full picture each run, and the memory held 512, fewer than a big
   library's grid. Each is now written once into the `.asset-workbench/thumbs/` of the game that
