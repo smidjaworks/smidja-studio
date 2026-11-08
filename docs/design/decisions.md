@@ -8,6 +8,15 @@ first, so a later change can see what it is overturning.
 Scope: these decisions were made in asset-workbench. Where sprite-workbench is
 affected it is said so.
 
+## 2026-11-08 · A recipe's steps are the stepper, and a run that waits is one band
+
+The recipes place (recipes canvas, V2) draws a plan's steps with the shared `Stepper`, the
+same strip the project's halves use, rather than a lane of its own: a step's label, a tick when
+it answered, `!` where the run waits. A run waiting for the person is one component, `WaitBand`
+(`shared/run_ask.tsx`, the `.replace-ask` look), under the place's steps and at the head of
+assets alike; the planner band reuses the board chat's classes (`.bd-chat-*`) and its words
+for a refused or stopped call (`agent_words.py`), so the two conversations read the same.
+
 ## 2026-11-07 · The board's chat rises from the foot, not the side
 The chat's right drawer sat where the activity rail slides in: one covered the other. The chat
 is a sheet now, 420 × 720 at the left of the canvas' foot, so the rail, the minimap and the

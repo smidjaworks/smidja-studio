@@ -3,73 +3,9 @@
 
 from __future__ import annotations
 
-import time
-
-from conftest import get_json, post_json
+from conftest import get_json, post_json, put_note, wait_run
 
 from asset_workbench.events import EventLog
-
-
-def _until(check, timeout=15.0):
-    end = time.monotonic() + timeout
-    while time.monotonic() < end:
-        if found := check():
-            return found
-        time.sleep(0.05)
-    raise AssertionError("it never happened")
-
-
-def _run(workbench, run_id):
-    return next(e for e in get_json(workbench.base, "/recipe-runs")["entries"] if e["id"] == run_id)
-
-
-def _in_state(workbench, run_id, *states):
-    return _until(lambda: (e := _run(workbench, run_id))["state"] in states and e)
-
-
-def _note(workbench, text, group=None):
-    ops = [
-        {
-            "op": "put",
-            "coll": "items",
-            "id": "n1",
-            "entity": {
-                "id": "n1",
-                "kind": "note",
-                "x": 0,
-                "y": 0,
-                "w": 200,
-                "h": 120,
-                "text": text,
-            },
-        }
-    ]
-    if group:
-        ops.insert(
-            0,
-            {
-                "op": "put",
-                "coll": "items",
-                "id": "g1",
-                "entity": {
-                    "id": "g1",
-                    "kind": "group",
-                    "x": 0,
-                    "y": 0,
-                    "w": 400,
-                    "h": 300,
-                    "name": group,
-                },
-            },
-        )
-        ops[1]["entity"]["group"] = "g1"
-    status, _ = post_json(
-        workbench.base,
-        "/board/boards/1.json",
-        {"v": 1, "client": "test", "seq": 1, "ops": ops},
-        method="PATCH",
-    )
-    assert status == 200
 
 
 def test_the_game_lists_the_built_in_recipes_and_the_steps_a_plan_may_name(workbench):
@@ -130,7 +66,7 @@ def test_a_plan_that_cannot_run_is_refused_with_every_problem_named(workbench):
 
 
 def test_asset_from_a_board_reads_the_board_writes_prompts_renders_and_parks_to_keep(workbench):
-    _note(workbench, "a shy fox girl with a lantern", group="Ember")
+    put_note(workbench.base, "a shy fox girl with a lantern", group="Ember")
 
     status, started = post_json(
         workbench.base,
@@ -141,7 +77,7 @@ def test_asset_from_a_board_reads_the_board_writes_prompts_renders_and_parks_to_
     run_id = started["run"]["id"]
     assert started["run"]["label"] == "Ember · asset from a board"
 
-    parked = _in_state(workbench, run_id, "parked", "failed", "done")
+    parked = wait_run(workbench.base, run_id, "parked", "failed", "done")
     assert parked["state"] == "parked", parked
     assert parked["parked"]["at"] == "keep" and parked["parked"]["why"] == "keep what fits"
     answers = parked["plan"]["answers"]
@@ -161,7 +97,7 @@ def test_asset_from_a_board_reads_the_board_writes_prompts_renders_and_parks_to_
         workbench.base, "/recipe-runs/go-on", {"id": run_id, "given": {"kept": rendered[:1]}}
     )
     assert status == 200 and going["run"]["state"] == "waiting"
-    done = _in_state(workbench, run_id, "done", "failed")
+    done = wait_run(workbench.base, run_id, "done", "failed")
     assert done["state"] == "done"
     assert done["result"]["answers"]["keep"]["kept"] == rendered[:1]
 
@@ -174,7 +110,7 @@ def test_asset_from_a_board_reads_the_board_writes_prompts_renders_and_parks_to_
 
 
 def test_only_a_parked_run_goes_on_and_a_saved_recipe_runs_like_a_built_in_one(workbench):
-    _note(workbench, "a deer")
+    put_note(workbench.base, "a deer")
     steps = [
         {"id": "s1", "step": "read_board", "args": {}},
         {
@@ -189,7 +125,7 @@ def test_only_a_parked_run_goes_on_and_a_saved_recipe_runs_like_a_built_in_one(w
 
     status, started = post_json(workbench.base, f"/recipes/{saved['recipe']['id']}/run", {})
     assert status == 200 and started["run"]["label"] == "just prompts"
-    done = _in_state(workbench, started["run"]["id"], "done", "failed")
+    done = wait_run(workbench.base, started["run"]["id"], "done", "failed")
     assert done["state"] == "done" and done["result"]["answers"]["s2"]["prompts"]
 
     status, refused = post_json(workbench.base, "/recipe-runs/go-on", {"id": started["run"]["id"]})

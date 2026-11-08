@@ -4,38 +4,12 @@ from a board* on the board, parks where the step needs you, and goes on."""
 
 from __future__ import annotations
 
-from conftest import post_json
+from conftest import put_note
 from playwright.sync_api import expect
 
 from e2e.core.test_features import turn
 
 STEPS = ["read the board", "describe the pictures", "write prompts", "render", "you keep what fits"]
-
-
-def _note(workbench, text):
-    ops = [
-        {
-            "op": "put",
-            "coll": "items",
-            "id": "n1",
-            "entity": {
-                "id": "n1",
-                "kind": "note",
-                "x": 0,
-                "y": 0,
-                "w": 200,
-                "h": 120,
-                "text": text,
-            },
-        }
-    ]
-    status, _ = post_json(
-        workbench.base,
-        "/board/boards/1.json",
-        {"v": 1, "client": "test", "seq": 1, "ops": ops},
-        method="PATCH",
-    )
-    assert status == 200
 
 
 def open_recipes(page, workbench):
@@ -58,7 +32,7 @@ def test_the_place_shows_a_recipe_s_steps_and_the_chosen_step_s_form(workbench, 
 
 
 def test_a_run_from_the_place_parks_to_keep_and_goes_on(workbench, page):
-    _note(workbench, "a shy fox girl with a lantern")
+    put_note(workbench.base, "a shy fox girl with a lantern")
     open_recipes(page, workbench)
 
     page.get_by_role("button", name="run the recipe").click()
@@ -123,7 +97,7 @@ def test_the_planner_writes_a_plan_that_shows_as_the_draft_and_can_be_saved(work
 
 
 def test_assets_shows_a_band_while_a_run_waits_to_have_its_renders_kept(workbench, page):
-    _note(workbench, "a fox")
+    put_note(workbench.base, "a fox")
     open_recipes(page, workbench)
     page.get_by_role("button", name="run the recipe").click()
     expect(page.locator(".rc-parked")).to_contain_text("waits for you", timeout=30000)
@@ -131,7 +105,7 @@ def test_assets_shows_a_band_while_a_run_waits_to_have_its_renders_kept(workbenc
     page.goto(workbench.base + "/#/assets")
     band = page.locator(".run-ask")
     expect(band).to_contain_text("waits for you")
-    expect(band).to_contain_text("keep what fits here, then go on")
+    expect(band).to_contain_text("keep what fits in assets, then go on")
     band.get_by_role("button", name="open recipes →").click()
     expect(page.locator(".place-recipes")).to_have_attribute("aria-current", "page")
 

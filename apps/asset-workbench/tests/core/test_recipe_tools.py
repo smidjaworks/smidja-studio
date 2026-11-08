@@ -3,9 +3,7 @@ run of one started on the recipes line, which the person then follows in the rec
 
 from __future__ import annotations
 
-import time
-
-from conftest import get_json, post_json
+from conftest import get_json, post_json, wait_run
 
 from asset_workbench.agent_tools import described
 
@@ -51,14 +49,7 @@ def test_run_recipe_puts_a_run_on_the_line_and_answers_at_once(workbench):
     run_id = answer["result"]["run"]
     assert answer["result"]["name"] == "the fox" and answer["result"]["state"] == "waiting"
     assert answer["text"].startswith(f"started run {run_id}")
-    end = time.monotonic() + 15
-    while time.monotonic() < end:
-        entry = next(
-            e for e in get_json(workbench.base, "/recipe-runs")["entries"] if e["id"] == run_id
-        )
-        if entry["state"] in ("parked", "done", "failed"):
-            break
-        time.sleep(0.05)
+    entry = wait_run(workbench.base, run_id, "parked", "done", "failed")
     assert entry["state"] == "parked" and entry["body"]["steps"][2]["args"]["count"] == 2
 
 

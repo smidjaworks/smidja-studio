@@ -11,6 +11,7 @@ import { useBanner } from "../../ui/banner.js";
 import { TextArea } from "../../ui/fields.js";
 import { IconAlert, IconCheck, IconX } from "../../ui/icons.js";
 import { errorText, t } from "../../lib/i18n.js";
+import { stepLabel } from "./model.js";
 import type { PlanStep, StepDesc } from "./model.js";
 
 type Planned = Answer<"planRecipe">;
@@ -27,7 +28,7 @@ type PlannerBandProps = {
 // One call the planner made: the step it planned, or why it was refused.
 function CallRow({ call, descs }: { call: Call; descs: Record<string, StepDesc> }): JSX.Element {
   const refused = call.status === "refused";
-  const label = descs[call.tool || ""]?.label || call.tool || "";
+  const label = stepLabel(descs[call.tool || ""], call.tool || "");
   return (
     <li class={"bd-chat-call " + (refused ? "refused" : "done")}>
       <span class="bd-chat-mark">{refused ? <IconX size="sm" /> : <IconCheck size="sm" />}</span>

@@ -963,7 +963,9 @@ to the project, so a reference picture does not travel with it), `images.json` (
 images and their parameters again), `recipe.json`, `pipeline.json`, `looks.json`,
 `render_queue.json` (the render line: what is running and waiting, the last few that ended,
 and for each started render how it is made and where each image stands, so a restart can
-resume it; an older project's `waiting.json` is taken into it once). A project from before that folder existed has
+resume it; an older project's `waiting.json` is taken into it once), `recipe_runs.json` (the
+recipes line, the same shape, each run with what its steps answered) and `recipes.json` (the
+recipes the game saved). A project from before that folder existed has
 its loose files moved in the first time it is opened; nothing is overwritten.
 Kept images are copied into the library folder and indexed, with saved prompts, styles and
 searches, in the game's catalog (`<game>/.asset-workbench/catalog.sqlite3`), and so is what was made

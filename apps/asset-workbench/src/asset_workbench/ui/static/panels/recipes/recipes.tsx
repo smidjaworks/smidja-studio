@@ -17,7 +17,7 @@ import { Made, ParkedBand } from "./made.js";
 import { PlannerBand } from "./planner.js";
 import { SaveRecipeDialog } from "./save_dialog.js";
 import { StepForm } from "./step_form.js";
-import { answerOf, isLive, runsOf, stepState, stripSteps } from "./model.js";
+import { answerOf, isLive, runsOf, stepLabel, stepState, stripSteps } from "./model.js";
 import type { PlanStep, Recipe, Run, StripStep } from "./model.js";
 import { useRecipes, useRunActions } from "./use_recipes.js";
 
@@ -78,7 +78,7 @@ export function RecipesPlace({ onOpenTab, onAssets }: RecipesPlaceProps): JSX.El
       <RecipesHead recipes={data.recipes} recipe={recipe} runs={chosen.ofRecipe} run={run} groups={groups} target={target}
         onRecipe={(id) => { setDraft(null); chosen.setRecipe(id); }} onRun={chosen.setRun} onTarget={setTarget} onStart={start} onStop={() => run && actions.stop(run)}
         draft={!!draft && !run} onRunPlan={runPlan} onSave={() => setSaving(true)} then={then} onThen={onThen} />
-      <Stepper half="make" place="recipes" steps={planSteps.map((s) => ({ id: s.id, name: data.steps[s.step]?.label || s.step }))} active={step?.id ?? ""}
+      <Stepper half="make" place="recipes" steps={planSteps.map((s) => ({ id: s.id, name: stepLabel(data.steps[s.step], s.step) }))} active={step?.id ?? ""}
         done={new Set(planSteps.filter((_, i) => states[i] === "done").map((s) => s.id))} disabled={new Set()} onStep={chosen.setStep}
         attention={new Set(planSteps.filter((_, i) => states[i] === "parked").map((s) => s.id))}
         notes={Object.fromEntries(planSteps.map((s, i) => [s.id, states[i] === "running" ? t("running") : s.stop || data.steps[s.step]?.stops ? t("stops for you") : s.step]))} />

@@ -980,3 +980,39 @@ class PerCall:
 @pytest.fixture
 def per_call():
     return PerCall
+
+
+# ---- recipes -------------------------------------------------------------------------------------
+
+
+def put_note(base, text, group=None):
+    """A note on the first board (inside a group named ``group`` when given), as the page sends it."""
+    note = {"id": "n1", "kind": "note", "x": 0, "y": 0, "w": 200, "h": 120, "text": text}
+    ops = [{"op": "put", "coll": "items", "id": "n1", "entity": note}]
+    if group:
+        box = {"id": "g1", "kind": "group", "x": 0, "y": 0, "w": 400, "h": 300, "name": group}
+        ops.insert(0, {"op": "put", "coll": "items", "id": "g1", "entity": box})
+        note["group"] = "g1"
+    status, _ = post_json(
+        base,
+        "/board/boards/1.json",
+        {"v": 1, "client": "test", "seq": 1, "ops": ops},
+        method="PATCH",
+    )
+    assert status == 200
+
+
+def recipe_run(base, run_id):
+    """The run as the recipes line lists it."""
+    return next(e for e in get_json(base, "/recipe-runs")["entries"] if e["id"] == run_id)
+
+
+def wait_run(base, run_id, *states, timeout=40.0):
+    """The run once it is in one of ``states`` (parked, done, failed…), or fail rather than hang."""
+    end = time.monotonic() + timeout
+    while time.monotonic() < end:
+        entry = recipe_run(base, run_id)
+        if entry["state"] in states:
+            return entry
+        time.sleep(0.05)
+    raise AssertionError(f"the run never reached {states}: {recipe_run(base, run_id)['state']}")

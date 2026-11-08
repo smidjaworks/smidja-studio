@@ -4,53 +4,9 @@ build pages use, and the run ends with a sheet and an animation in the library."
 
 from __future__ import annotations
 
-import time
 from pathlib import Path
 
-from conftest import MediaComfyClient, get_json, post_json
-
-
-def _until(check, timeout=40.0):
-    end = time.monotonic() + timeout
-    while time.monotonic() < end:
-        if found := check():
-            return found
-        time.sleep(0.1)
-    raise AssertionError("it never happened")
-
-
-def _run(workbench, run_id):
-    return next(e for e in get_json(workbench.base, "/recipe-runs")["entries"] if e["id"] == run_id)
-
-
-def _in_state(workbench, run_id, *states):
-    return _until(lambda: (e := _run(workbench, run_id))["state"] in states and e)
-
-
-def _note(workbench, text):
-    ops = [
-        {
-            "op": "put",
-            "coll": "items",
-            "id": "n1",
-            "entity": {
-                "id": "n1",
-                "kind": "note",
-                "x": 0,
-                "y": 0,
-                "w": 200,
-                "h": 120,
-                "text": text,
-            },
-        }
-    ]
-    status, _ = post_json(
-        workbench.base,
-        "/board/boards/1.json",
-        {"v": 1, "client": "test", "seq": 1, "ops": ops},
-        method="PATCH",
-    )
-    assert status == 200
+from conftest import MediaComfyClient, get_json, post_json, put_note, wait_run
 
 
 def test_the_sheet_recipes_are_built_in_and_their_steps_are_described(workbench):
@@ -69,12 +25,12 @@ def test_the_sheet_recipes_are_built_in_and_their_steps_are_described(workbench)
     assert steps["pack"]["gives"] == "sheet" and steps["animate"]["takes"] == {"sheet": ["sheet"]}
     assert steps["assign"]["takes"] == {"made": ["sheet", "animation"]}
     clip = next(r for r in listed["recipes"] if r["id"] == "clip-to-sheet")
-    assert clip["takes"] == "clip" and [s["step"] for s in clip["steps"]][0] == "extract"
+    assert clip["takes"] == "clip" and next(s["step"] for s in clip["steps"]) == "extract"
 
 
 def test_after_the_clip_is_kept_the_run_builds_the_sheet_and_the_animation(workbench):
     workbench.fakes.comfy = MediaComfyClient
-    _note(workbench, "a shy fox girl walks with a lantern")
+    put_note(workbench.base, "a shy fox girl walks with a lantern")
 
     status, started = post_json(
         workbench.base,
@@ -83,13 +39,13 @@ def test_after_the_clip_is_kept_the_run_builds_the_sheet_and_the_animation(workb
     )
     assert status == 200, started
     run_id = started["run"]["id"]
-    parked = _in_state(workbench, run_id, "parked", "failed", "done")
+    parked = wait_run(workbench.base, run_id, "parked", "failed", "done")
     assert parked["state"] == "parked" and parked["parked"]["at"] == "keep", parked
     clips = parked["plan"]["answers"]["render"]["ids"]
     assert parked["plan"]["answers"]["write"]["kind"] == "video"
 
     post_json(workbench.base, "/recipe-runs/go-on", {"id": run_id, "given": {"kept": clips[:1]}})
-    done = _in_state(workbench, run_id, "done", "failed")
+    done = wait_run(workbench.base, run_id, "done", "failed")
 
     assert done["state"] == "done", done["error"]
     answers = done["result"]["answers"]
@@ -120,7 +76,7 @@ def test_clip_to_sheet_runs_on_a_kept_clip_named_as_what_it_is_made_on(workbench
     )
 
     assert status == 200, started
-    done = _in_state(workbench, started["run"]["id"], "done", "failed")
+    done = wait_run(workbench.base, started["run"]["id"], "done", "failed")
     assert done["state"] == "done", done["error"]
     answers = done["result"]["answers"]
     assert answers["extract"]["render"] == clip

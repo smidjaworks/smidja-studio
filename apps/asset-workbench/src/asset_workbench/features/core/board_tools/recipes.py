@@ -9,7 +9,7 @@ from __future__ import annotations
 from sprite_workbench.web.errors import Invalid
 
 from ....agent_tools import Answer, Caller
-from ....recipes.recipes import plan_for
+from ....recipes.recipes import start_run
 from .workbench import Live, Scratch, boards_of
 
 
@@ -50,10 +50,8 @@ def run_recipe(args: dict, caller: Caller) -> Answer:
             "recipe.takes_unknown", "a recipe is made on one of {allowed}", allowed="board"
         )
     on = {k: args[k] for k in ("board", "group") if args.get(k)}
-    steps = plan_for(recipe, on, args.get("knobs") or {})
-    name = (args.get("name") or "").strip() or recipe["name"]
-    run = studio.recipe_runs.submit(
-        "recipe", {"name": name, "recipe": recipe["id"], "steps": steps}, name
+    run = start_run(
+        studio.recipe_runs, studio.boards, recipe, on, args.get("knobs") or {}, args.get("name")
     )
     return Answer(
         {"run": run["id"], "name": run["label"], "state": run["state"]},
