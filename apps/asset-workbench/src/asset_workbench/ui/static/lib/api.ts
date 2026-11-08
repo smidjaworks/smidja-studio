@@ -194,6 +194,7 @@ export const recipes = {
   remove: (id: string): Promise<Answer<"removeRecipe">> => postJson("/recipes/remove", { id }),
   run: (id: string, body: BodyOf<"runRecipe">): Promise<Answer<"runRecipe">> => postJson("/recipes/" + encodeURIComponent(id) + "/run", body),
   runPlan: (body: BodyOf<"runPlan">): Promise<Answer<"runPlan">> => postJson("/recipe-runs", body),
+  plan: (body: BodyOf<"planRecipe">, progressId?: ProgressId): Promise<Answer<"planRecipe">> => postJson("/recipes/plan", body, watching(progressId)),
   runs: (): Promise<Answer<"listRecipeRuns">> => getJson("/recipe-runs"),
   goOn: (id: string, given: Record<string, unknown> = {}): Promise<Answer<"goOnRecipeRun">> => postJson("/recipe-runs/go-on", { id, given }),
   stop: (id: string): Promise<Answer<"stopRecipeRun">> => postJson("/recipe-runs/stop", { id }),

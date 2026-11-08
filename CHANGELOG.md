@@ -72,6 +72,11 @@ What changes before 1.0.0 is tagged is folded into it when it is.
   (its inputs drawn from the step's own schema, an earlier step's answer a chip, *stop for me
   after it*), what the run made so far beside it, and a band with *go on* while the run waits
   for you. The head picks the recipe, one of its runs, and what the next run is made on.
+- **The planner** (recipes canvas, R4): a band at the foot of the recipes place where a line
+  (*a walking sprite sheet of Ember*) becomes a plan: the model is offered the steps as tools in
+  plan mode (`POST /recipes/plan`; a call is written down as a step, nothing runs), its calls
+  show as rows, the plan it wrote shows above as a draft to run, change by hand or *save as a
+  recipe…* by name. Model use `recipes.plan`; prompts `recipes.plan.*`.
 - **A refine loop is a recipe** (recipes canvas, L1). Its rounds are the recipe engine's loop step
   (render · describe · improve until the writer has nothing new) on the game's recipes line, not a
   thread of its own; refine's page, routes and `refine.json` are as they were. Two loops of one game

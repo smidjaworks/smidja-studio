@@ -1,0 +1,30 @@
+post:
+  tags:
+  - Recipes
+  summary: Plan a recipe with the model
+  description: >-
+    The planner: the settings' model, offered the steps as tools in plan mode, writes a plan for
+    what the person asked, on the board or group named; a plan sent with the line is changed
+    rather than started over. Nothing runs. The plan comes back with the model's words, its calls
+    (a row each, as the chat shows them) and the plan's problems when it cannot run yet.
+    Watchable (`X-Progress-Id`); a request that leaves cancels the turn.
+  operationId: planRecipe
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/recipes.yaml#/PlanBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/recipes.yaml#/PlanAnswer
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '409':
+      $ref: ../components/responses/errors.yaml#/NoProject
+    '502':
+      $ref: ../components/responses/errors.yaml#/Upstream
