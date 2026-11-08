@@ -11,6 +11,7 @@ from PIL import Image
 from comfy_batch import media_of
 from sprite_workbench.web.errors import Invalid, Missing
 
+from ...board_shapes import Source
 from ...services.gallery_service import GalleryService
 from ...studio import Studio
 
@@ -58,7 +59,7 @@ def from_library(gallery: GalleryService, library_id: str) -> dict:
     }
 
 
-def file_of(studio: Studio, gallery: GalleryService, source: dict) -> Path:
+def file_of(studio: Studio, gallery: GalleryService, source: Source) -> Path:
     """The file a picture item's ``source`` names."""
     if source["kind"] == "library":
         entry = gallery.entry(source["ref"])

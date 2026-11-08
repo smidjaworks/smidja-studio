@@ -19,6 +19,7 @@ from sprite_workbench.web.errors import Invalid
 from workbench_export import FileSet
 
 from ... import board as boards
+from ...board_shapes import BoardDoc
 from .formats import PICTURES, PictureOf, board_format, pictures
 
 # What board.json says it is, so a zip of something else is refused by name.
@@ -31,15 +32,17 @@ MAX_ZIP_ENTRIES = boards.MAX_ITEMS + 1
 
 @board_format("board")
 @board_format("smidjaboard", extension="smidjaboard")
-def write(doc: dict, name: str, picture_of: PictureOf) -> FileSet:
+def write(doc: BoardDoc, name: str, picture_of: PictureOf) -> FileSet:
     paths, files, held = pictures(doc, picture_of)
-    items = []
+    # In the zip a picture's source is its file there, a kind a board never keeps.
+    items: list[dict[str, object]] = []
     for item in doc["items"]:
         if boards.is_pictured(item):
             if item["id"] not in paths:
                 continue
-            item = {**item, "source": {"kind": "file", "ref": paths[item["id"]]}}
-        items.append(item)
+            items.append({**item, "source": {"kind": "file", "ref": paths[item["id"]]}})
+        else:
+            items.append(dict(item))
     kept = {it["id"] for it in items}
     edges = [e for e in doc["edges"] if e["from"] in kept and e["to"] in kept]
     files["board.json"] = json.dumps(

@@ -15,12 +15,13 @@ from pathlib import Path
 from workbench_export import FileSet, Held, slug
 
 from ... import board as boards
+from ...board_shapes import BoardDoc, Source
 
 PICTURES = "pictures"
 
 # A picture's file on disk from its item's source, or None when it is gone.
-PictureOf = Callable[[dict], Path | None]
-Write = Callable[[dict, str, PictureOf], FileSet]
+PictureOf = Callable[[Source], Path | None]
+Write = Callable[[BoardDoc, str, PictureOf], FileSet]
 
 
 @dataclass(frozen=True)
@@ -51,10 +52,13 @@ def board_format(name: str, suffix: str = "", extension: str = "zip") -> Callabl
 
 
 def pictures(
-    doc: dict, picture_of: PictureOf
+    doc: BoardDoc, picture_of: PictureOf
 ) -> tuple[dict[str, str], dict[str, Path], list[Held]]:
     """{item id: path in the zip}, {path in the zip: file}, and what is held back."""
-    paths, files, held, taken = {}, {}, [], set()
+    paths: dict[str, str] = {}
+    files: dict[str, Path] = {}
+    held: list[Held] = []
+    taken: set[str] = set()
     for item in doc["items"]:
         if not boards.is_pictured(item):
             continue
@@ -64,7 +68,8 @@ def pictures(
             continue
         # The name it was put on the board with (fox girl.PNG), else its name there; the
         # extension is the kept file's, which is what the bytes are.
-        stem = Path(item["file"]).stem if item.get("file") else ""
+        given = item.get("file")
+        stem = Path(given).stem if given else ""
         stem = stem or slug(item.get("name") or file.stem, "picture")
         paths[item["id"]] = f"{PICTURES}/{_free(taken, stem, file.suffix.lower())}"
         files[paths[item["id"]]] = file

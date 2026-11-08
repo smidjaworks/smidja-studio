@@ -9,11 +9,12 @@ from __future__ import annotations
 from workbench_export import FileSet
 
 from ... import board as boards
+from ...board_shapes import BoardDoc, InkItem, Item
 from .formats import PICTURES, PictureOf, board_format, pictures
 
 
 @board_format("markdown", suffix="-markdown")
-def write(doc: dict, name: str, picture_of: PictureOf) -> FileSet:
+def write(doc: BoardDoc, name: str, picture_of: PictureOf) -> FileSet:
     paths, files, held = pictures(doc, picture_of)
     for item in doc["items"]:
         if item["kind"] == "ink":
@@ -23,20 +24,21 @@ def write(doc: dict, name: str, picture_of: PictureOf) -> FileSet:
     return FileSet(files=files, held=held, primary="board.md")
 
 
-def _reading_order(items: list[dict]) -> list[dict]:
+def _reading_order(items: list[Item]) -> list[Item]:
     """Top to bottom, then left to right, in rows of about a note's height."""
     return sorted(items, key=lambda it: (round(it["y"] / 120), it["x"]))
 
 
-def name_of(item: dict | None) -> str:
+def name_of(item: Item | None) -> str:
     """What the page calls a thing in a relation (board.name_of)."""
     return boards.name_of(item)
 
 
-def ink_svg(item: dict) -> str:
+def ink_svg(item: InkItem) -> str:
     """A drawing as an SVG at its size on the board: each stroke a polyline, highlighters under."""
     lines = []
-    for stroke in sorted(item["strokes"], key=lambda s: s["pen"] != "highlighter"):
+    # Read with its strokes inline (``Board.read(inline=True)``), so a vector ref is never here.
+    for stroke in sorted(item.get("strokes", []), key=lambda s: s["pen"] != "highlighter"):
         p = stroke["points"]
         points = " ".join(f"{p[i]:g},{p[i + 1]:g}" for i in range(0, len(p), 2))
         see_through = ' stroke-opacity="0.35"' if stroke["pen"] == "highlighter" else ""
@@ -53,11 +55,11 @@ def ink_svg(item: dict) -> str:
     )
 
 
-def _block(item: dict, paths: dict[str, str]) -> str | None:
+def _block(item: Item, paths: dict[str, str]) -> str | None:
     return boards.markdown_block(item, paths)
 
 
-def to_markdown(doc: dict, name: str, paths: dict[str, str]) -> str:
+def to_markdown(doc: BoardDoc, name: str, paths: dict[str, str]) -> str:
     """The board as one Markdown page; ``paths`` are its pictures' places beside it."""
     items = doc["items"]
     groups = _reading_order([it for it in items if it["kind"] in boards.CONTAINERS])

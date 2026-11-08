@@ -15,10 +15,13 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+from collections.abc import Sequence
 from pathlib import Path
 
 from sprite_workbench.web.errors import Invalid, Missing
 from workbench_core.jsonstore import write_atomic
+
+from .board_shapes import Stroke
 
 FORMAT = "smidja vector"
 VERSION = 1
@@ -38,7 +41,7 @@ def _num(value, default: float, lo: float, hi: float) -> float:
     return round(min(hi, max(lo, float(value))), 2)
 
 
-def clean_stroke(raw) -> dict | None:
+def clean_stroke(raw: object) -> Stroke | None:
     """One stroke as kept: its pen, colour, size and points (x, y pairs, to a tenth)."""
     if not isinstance(raw, dict) or raw.get("pen") not in PENS:
         return None
@@ -50,7 +53,7 @@ def clean_stroke(raw) -> dict | None:
         return None
     if not all(isinstance(n, int | float) and not isinstance(n, bool) for n in points):
         return None
-    stroke = {
+    stroke: Stroke = {
         "pen": raw["pen"],
         "colour": colour,
         "size": _num(raw.get("size"), 3, 1, 64),
@@ -63,12 +66,12 @@ def clean_stroke(raw) -> dict | None:
     return stroke
 
 
-def clean_strokes(raw) -> list[dict]:
+def clean_strokes(raw: object) -> list[Stroke]:
     """The strokes that can be kept, at most :data:`MAX_STROKES`."""
     return [s for s in map(clean_stroke, (raw if isinstance(raw, list) else [])[:MAX_STROKES]) if s]
 
 
-def numbers_in(strokes: list[dict]) -> int:
+def numbers_in(strokes: Sequence[Stroke]) -> int:
     return sum(len(s["points"]) for s in strokes)
 
 

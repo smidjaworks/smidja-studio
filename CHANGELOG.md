@@ -52,6 +52,10 @@ What changes before 1.0.0 is tagged is folded into it when it is.
   (render · describe · improve until the writer has nothing new) on the game's recipes line, not a
   thread of its own; refine's page, routes and `refine.json` are as they were. Two loops of one game
   now take turns rather than run side by side (their renders took turns already).
+- **A board's shapes are typed.** `board_shapes.py` holds one TypedDict per kind of item
+  (picture, note, swatch, ink, group), told apart by `kind`, plus `Edge`, `Stroke` and
+  `BoardDoc`; `board.clean` makes them, and the board tools, their placing, the board
+  exports and routes take them instead of `dict` (the app's baseline is down to 478).
 - **Thumbnails are kept on disk, so a big library opens fast after a restart.** They were
   made again from every full picture each run, and the memory held 512, fewer than a big
   library's grid. Each is now written once into the `.asset-workbench/thumbs/` of the game that

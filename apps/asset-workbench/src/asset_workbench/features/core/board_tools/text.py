@@ -5,9 +5,10 @@ as the board's markdown export orders them."""
 from __future__ import annotations
 
 from ....board import CONTAINERS, model_line, name_of, quoted
+from ....board_shapes import BoardDoc, Edge, Item
 
 
-def board_text(board_id: str, name: str, is_open: bool, doc: dict) -> str:
+def board_text(board_id: str, name: str, is_open: bool, doc: BoardDoc) -> str:
     items, edges = doc["items"], doc["edges"]
     head = f"board {board_id} · {quoted(name)} · {len(items)} things, {len(edges)} relations"
     if is_open:
@@ -28,12 +29,12 @@ def board_text(board_id: str, name: str, is_open: bool, doc: dict) -> str:
     return "\n".join(out) + "\n"
 
 
-def title(item: dict) -> str:
+def title(item: Item) -> str:
     """What the board calls a thing (board.name_of, the page's kinds.tsx nameOf)."""
     return name_of(item)
 
 
-def _relation(edge: dict, titles: dict[str, str]) -> str:
+def _relation(edge: Edge, titles: dict[str, str]) -> str:
     def end(item_id: str) -> str:
         return f"{item_id} ({titles[item_id]})" if titles.get(item_id) else item_id
 
@@ -41,8 +42,9 @@ def _relation(edge: dict, titles: dict[str, str]) -> str:
     text = f"{edge['id']}: {end(edge['from'])} —{label}→ {end(edge['to'])}"
     if edge.get("loose"):
         text += " (loose)"
-    if edge.get("note"):
-        text += "\n" + _indent(edge["note"], "    ")
+    note = edge.get("note")
+    if note:
+        text += "\n" + _indent(note, "    ")
     return text
 
 

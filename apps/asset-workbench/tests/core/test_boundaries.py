@@ -50,6 +50,7 @@ BASE = [
     # The agent tools' registry: described in workbench-api, handlers registered by an area.
     "agent_tools",
     "board",
+    "board_shapes",
     "busy",
     "docsync",
     "vectors",
@@ -106,6 +107,7 @@ BASE = [
     "web/deps",
     "web/errors",
     "web/imaging",
+    "web/leaving",
     "web/scopecss",
     "web/wire",
 ]

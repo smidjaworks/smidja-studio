@@ -7,6 +7,7 @@ import base64
 import math
 from io import BytesIO
 from pathlib import Path
+from typing import cast
 
 from palette_extractor import extract_palette
 from PIL import Image, UnidentifiedImageError
@@ -14,6 +15,7 @@ from PIL import Image, UnidentifiedImageError
 from sprite_workbench.web.errors import Invalid
 
 from ....agent_tools import FILES, Answer, Caller
+from ....board_shapes import InkItem, PictureItem, Stroke
 from ....web.wire import MAX_UPLOAD_BYTES
 from .opened import new_id, opened
 from .text import title
@@ -96,9 +98,11 @@ def add_picture(args: dict, caller: Caller) -> Answer:
     board = opened(boards_of(caller), args.get("board"))
     side, grow = (args["size"], True) if args.get("size") else (PICTURE_SIDE, False)
     w, h = fit(chosen["w"], chosen["h"], side, grow)
-    item = {
+    item: PictureItem = {
         "id": new_id(board),
         "kind": "picture",
+        "x": 0,
+        "y": 0,
         "w": w,
         "h": h,
         "source": chosen["source"],
@@ -109,7 +113,7 @@ def add_picture(args: dict, caller: Caller) -> Answer:
     return add(boards_of(caller), board, item, args.get("group"), args.get("near"))
 
 
-def drawn(strokes: list[dict]) -> tuple[list[dict], float, float]:
+def drawn(strokes: list[dict]) -> tuple[list[Stroke], float, float]:
     """The strokes moved to their own corner (a margin of half the widest pen round them), their
     points to a tenth, and the box they are in."""
     xs, ys, widest = [], [], 1.0
@@ -124,13 +128,14 @@ def drawn(strokes: list[dict]) -> tuple[list[dict], float, float]:
         ys += points[1::2]
     left, top = min(xs), min(ys)
     margin = math.ceil(widest / 2) + 2
-    out = []
+    out: list[Stroke] = []
     for stroke in strokes:
         shifted = [
             _round((value - (top if i % 2 else left) + margin) * 10) / 10
             for i, value in enumerate(stroke["points"])
         ]
-        out.append({**stroke, "points": shifted})
+        # As the tool's schema has them; the board cleans them again when it keeps the drawing.
+        out.append(cast("Stroke", {**stroke, "points": shifted}))
     return out, max(xs) - left + 2 * margin, max(ys) - top + 2 * margin
 
 
@@ -139,9 +144,11 @@ def add_drawing(args: dict, caller: Caller) -> Answer:
     board = opened(boards_of(caller), args.get("board"))
     side, grow = (args["size"], True) if args.get("size") else (DRAWING_SIDE, False)
     w, h = fit(vw, vh, side, grow)
-    item = {
+    item: InkItem = {
         "id": new_id(board),
         "kind": "ink",
+        "x": 0,
+        "y": 0,
         "w": w,
         "h": h,
         "vw": vw,
