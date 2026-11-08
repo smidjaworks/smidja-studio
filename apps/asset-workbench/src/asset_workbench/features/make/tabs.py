@@ -22,7 +22,7 @@ import threading
 from contextlib import contextmanager
 from pathlib import Path
 
-from sprite_workbench.web.errors import Invalid
+from sprite_workbench.web.errors import Invalid, Missing
 from workbench_core.jsonstore import JsonFile
 
 from ... import clock
@@ -144,7 +144,7 @@ class GenerateTabs:
         """A tab, open or closed; KeyError for one the project never had."""
         with self._lock:
             if tab_id not in self._tab_ids(closed=True):
-                raise KeyError(tab_id)
+                raise Missing("tab.missing", "no tab {id}", id=tab_id)
             if tab_id not in self._tabs:
                 self._tabs[tab_id] = Tab(self.folder, tab_id)
             return self._tabs[tab_id]
@@ -172,7 +172,7 @@ class GenerateTabs:
         for row in [*self._state["tabs"], *self._state["closed"]]:
             if row["id"] == tab_id:
                 return row
-        raise KeyError(tab_id)
+        raise Missing("tab.missing", "no tab {id}", id=tab_id)
 
     def _tab_ids(self, *, closed: bool = False) -> list[str]:
         ids = [t["id"] for t in self._state["tabs"]]
@@ -183,7 +183,7 @@ class GenerateTabs:
     def activate(self, tab_id: str) -> dict:
         with self._lock:
             if tab_id not in self._tab_ids():
-                raise KeyError(tab_id)
+                raise Missing("tab.missing", "no tab {id}", id=tab_id)
             self._state["active"] = tab_id
             self._save()
             return self.payload()
@@ -210,7 +210,7 @@ class GenerateTabs:
                     max=MAX_OPEN,
                 )
             if copy_of is not None and copy_of not in self._tab_ids(closed=True):
-                raise KeyError(copy_of)
+                raise Missing("tab.missing", "no tab {id}", id=copy_of)
             ids = [int(i) for i in self._tab_ids(closed=True)]
             # Ids are never handed out twice, so a closed tab's folder is never reused by another.
             used = [
@@ -246,7 +246,7 @@ class GenerateTabs:
         """Close a tab; its files stay, so it can be reopened. The last one stays open."""
         with self._lock:
             if tab_id not in self._tab_ids():
-                raise KeyError(tab_id)
+                raise Missing("tab.missing", "no tab {id}", id=tab_id)
             if len(self._state["tabs"]) == 1:
                 raise Invalid("tab.last", "the last tab cannot be closed")
             if busy:
@@ -272,7 +272,7 @@ class GenerateTabs:
     def reopen(self, tab_id: str) -> dict:
         with self._lock:
             if tab_id not in [t["id"] for t in self._state["closed"]]:
-                raise KeyError(tab_id)
+                raise Missing("tab.missing", "no tab {id}", id=tab_id)
             if len(self._state["tabs"]) >= MAX_OPEN:
                 raise Invalid(
                     "tab.limit_reached",
@@ -301,7 +301,7 @@ class GenerateTabs:
         """Put copies of ``prompts`` after another tab's own and save them there."""
         with self._lock:
             if tab_id not in self._tab_ids():
-                raise KeyError(tab_id)
+                raise Missing("tab.missing", "no tab {id}", id=tab_id)
             stage = self.tab(tab_id).prompts
             stage.set_prompts([*stage.prompts, *prompts])
             stage.save()

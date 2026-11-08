@@ -358,7 +358,11 @@ class Updates:
                     digest.update(chunk)
                     self._download["done"] += len(chunk)
             if digest.hexdigest() != want:
-                raise ValueError(f"the download of {target.name} does not match its checksum")
+                raise Invalid(
+                    "update.checksum",
+                    "the download of {name} does not match its checksum",
+                    name=target.name,
+                )
             part.replace(target)
             self._download.update(state="ready", file=str(target))
         except InterruptedError:

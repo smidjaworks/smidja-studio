@@ -676,6 +676,25 @@ ErrorCode:
     - level.split_not_on_disk
     - level.area_missing
     - settings.key_provider_unknown
+    - character.missing
+    - tab.missing
+    - refine.session_missing
+    - frameset.missing
+    - job.missing
+    - prompts.missing
+    - prompts.version_missing
+    - reference.missing
+    - source.missing
+    - picture.missing
+    - prune.rule_missing
+    - frame.missing
+    - project.preview_missing
+    - sheet.missing
+    - lineage.thumb_missing
+    - lineage.file_missing
+    - settings.keyring_store
+    - settings.keyring_remove
+    - update.checksum
 
 SubError:
   type: object

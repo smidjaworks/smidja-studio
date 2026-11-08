@@ -13,6 +13,8 @@ from typing import Literal
 from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel, ConfigDict, model_validator
 
+from sprite_workbench.web.errors import Missing
+
 from ....services.gallery_service import GalleryService
 from ....web.deps import get_bench, get_editors, get_gallery, get_studio
 from ..editors import EditorService
@@ -100,12 +102,12 @@ def _file(body: OpenBody, request: Request, gallery: GalleryService) -> Path:
     if body.kind == "library":
         entry = gallery.entry(body.id or "")
         if entry is None:
-            raise KeyError(body.id)
+            raise Missing("library.missing", "no library entry {id}", id=body.id or "")
         return Path(entry["file"])
     if body.kind == "render":
         return Path(get_studio(request).generate.image(body.id or "")["file"])
     stats = get_bench(request).pick.stats
     index = body.index or 0
     if not 0 <= index < len(stats):
-        raise KeyError(index)
+        raise Missing("frame.missing", "no frame {index}", index=index)
     return Path(stats[index].path)

@@ -14,6 +14,8 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
+from sprite_workbench.web.errors import Missing
+
 from ..catalog import library_query, tag_rules
 from ..catalog.repository import LibraryRepository, aliases_of
 from ..marks import apply_marks, marks_of
@@ -181,7 +183,7 @@ class GalleryService:
             held = {i: repo.entry(i) for i in entry_ids}
             missing = [i for i, entry in held.items() if entry is None]
             if missing:
-                raise KeyError(missing[0])
+                raise Missing("library.missing", "no library entry {id}", id=missing[0])
             aliases = aliases_of(session)
             new = {i: apply_marks(held[i], aliases=aliases, **change) for i in entry_ids}
             for entry_id, marks in new.items():

@@ -28,7 +28,7 @@ from comfy_batch import (
     param_fields,
     run_batch,
 )
-from sprite_workbench.web.errors import Invalid
+from sprite_workbench.web.errors import Invalid, Missing
 from workbench_core.jsonstore import JsonFile
 
 from ... import lineage
@@ -851,7 +851,7 @@ class GenerateStage:
         for image in self.snapshot():
             if image["id"] == image_id:
                 return image
-        raise KeyError(image_id)
+        raise Missing("render.missing", "no render {id} in this project", id=image_id)
 
     def source_file(self, image_id: str) -> Path:
         """The file behind a source id: a held picture, or ``ref:<name>`` for a character's
@@ -898,7 +898,7 @@ class GenerateStage:
             held = {image["id"]: image for image in self.images}
             missing = [i for i in image_ids if i not in held]
             if missing:
-                raise KeyError(missing[0])
+                raise Missing("render.missing", "no render {id} in this project", id=missing[0])
             # Worked out for all before any is applied, so a bad tag changes nothing.
             new = {i: apply_marks(held[i], aliases=aliases, **change) for i in image_ids}
             index = {row["id"]: row for row in self._index}
@@ -949,7 +949,7 @@ class GenerateStage:
             held = {image["id"]: image for image in self.images}
             missing = [i for i in image_ids if i not in held]
             if missing:
-                raise KeyError(missing[0])
+                raise Missing("render.missing", "no render {id} in this project", id=missing[0])
             gone = set(image_ids)
             self.images = [image for image in self.images if image["id"] not in gone]
             self._index = [row for row in self._index if row["id"] not in gone]

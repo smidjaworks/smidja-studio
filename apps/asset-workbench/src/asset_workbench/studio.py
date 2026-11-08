@@ -569,7 +569,7 @@ class Studio:
         what was deleted and which set is open now, if any.
         """
         if not self._has_manifest(name):
-            raise KeyError(name)
+            raise Missing("frameset.missing", "no frame set {name}", name=name)
         with self._bench_lock:
             self._benches.pop(name, None)
         gone = set_admin.remove(self.folder, self.output_root, name)

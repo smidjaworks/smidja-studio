@@ -12,7 +12,7 @@ from __future__ import annotations
 import uuid
 from pathlib import Path
 
-from sprite_workbench.web.errors import Invalid
+from sprite_workbench.web.errors import Invalid, Missing
 
 from .projectdir import project_file
 
@@ -69,6 +69,6 @@ def remove(game: str | Path, source_id: str) -> dict:
     rows = load(game)
     gone = next((r for r in rows if r["id"] == source_id), None)
     if gone is None:
-        raise KeyError(source_id)
+        raise Missing("source.missing", "no footage folder {id}", id=source_id)
     project_file(game, "sources").write([r for r in rows if r["id"] != source_id])
     return gone

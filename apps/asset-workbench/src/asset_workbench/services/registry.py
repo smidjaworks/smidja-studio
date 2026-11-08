@@ -5,7 +5,7 @@ from __future__ import annotations
 import threading
 from pathlib import Path
 
-from sprite_workbench.web.errors import Gone, Invalid
+from sprite_workbench.web.errors import Gone, Invalid, Missing
 from workbench_core.jsonstore import JsonFile
 
 from .. import clock, projects, sources
@@ -226,7 +226,7 @@ class Registry:
             entries = projects.load(self.projects_path)
             entry = next((e for e in entries if e["id"] == entry_id), None)
             if entry is None:
-                raise KeyError(entry_id)
+                raise Missing("project.missing", "no project {id}", id=entry_id)
             if entry_id not in self._open:
                 # A moved or deleted folder would be made again, empty, by the first write.
                 if not Path(entry["path"]).is_dir():

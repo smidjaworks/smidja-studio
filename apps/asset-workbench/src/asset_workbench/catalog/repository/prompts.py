@@ -13,7 +13,7 @@ from sqlalchemy import and_, delete, exists, func, not_, or_
 from sqlalchemy.orm import aliased
 from sqlmodel import Session, col, select
 
-from sprite_workbench.web.errors import Invalid
+from sprite_workbench.web.errors import Invalid, Missing
 
 from ...marks import clean_tags
 from .. import prompt_query
@@ -316,10 +316,10 @@ class PromptRepository:
         """Make a saved prompt a variation of another, or a root again with ``None``."""
         row = self.session.get(SavedPrompt, entry_id)
         if row is None:
-            raise KeyError(entry_id)
+            raise Missing("prompts.missing", "no saved prompt {id}", id=entry_id)
         if parent_id is not None:
             if self.session.get(SavedPrompt, parent_id) is None:
-                raise KeyError(parent_id)
+                raise Missing("prompts.missing", "no saved prompt {id}", id=parent_id)
             if self._parent_for(parent_id, row.id) is None:
                 raise Invalid(
                     "prompts.variation_loop",
@@ -336,7 +336,7 @@ class PromptRepository:
         """Add and remove tags on one saved prompt; an unknown id or a bad tag changes nothing."""
         row = self.session.get(SavedPrompt, entry_id)
         if row is None:
-            raise KeyError(entry_id)
+            raise Missing("prompts.missing", "no saved prompt {id}", id=entry_id)
         gone = set(clean_tags(remove))
         tags = [
             t
@@ -393,7 +393,7 @@ class PromptRepository:
         """Change a saved prompt's text (and label); the old text is kept as a version."""
         row = self.session.get(SavedPrompt, entry_id)
         if row is None:
-            raise KeyError(entry_id)
+            raise Missing("prompts.missing", "no saved prompt {id}", id=entry_id)
         self._rewrite(row, prompt, label, "edited")
         return self._entry(row, self._tags_for([row.id])[row.id])
 
@@ -402,7 +402,7 @@ class PromptRepository:
         one is when it was replaced."""
         row = self.session.get(SavedPrompt, entry_id)
         if row is None:
-            raise KeyError(entry_id)
+            raise Missing("prompts.missing", "no saved prompt {id}", id=entry_id)
         old = self.session.exec(
             select(PromptVersion)
             .where(PromptVersion.prompt_id == entry_id)
@@ -434,10 +434,12 @@ class PromptRepository:
         """Make an earlier text current again; the text it replaces becomes a version in turn."""
         row = self.session.get(SavedPrompt, entry_id)
         if row is None:
-            raise KeyError(entry_id)
+            raise Missing("prompts.missing", "no saved prompt {id}", id=entry_id)
         version = self.session.get(PromptVersion, version_id)
         if version is None or version.prompt_id != entry_id:
-            raise KeyError(version_id)
+            raise Missing(
+                "prompts.version_missing", "that prompt has no version {id}", id=version_id
+            )
         self._rewrite(row, version.prompt, version.label, "restored")
         return self._entry(row, self._tags_for([row.id])[row.id])
 

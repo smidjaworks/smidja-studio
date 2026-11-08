@@ -7,6 +7,8 @@ from pathlib import Path
 from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel, field_validator
 
+from sprite_workbench.web.errors import Missing
+
 from .... import activity_days, sources
 from ....services.registry import Registry
 from ....services.thumbs_cache import ThumbCache
@@ -114,7 +116,12 @@ def preview(
     entry = registry.entry(entry_id)
     files = preview_files(Path(entry["path"])) if entry else []
     if not 0 <= index < len(files):
-        raise KeyError(entry_id)  # reaches the page as a 404
+        raise Missing(
+            "project.preview_missing",
+            "project {id} has no preview {index}",
+            id=entry_id,
+            index=index,
+        )
     return thumb_response(str(files[index]), f"{entry_id}:{index}", w, cache, request)
 
 

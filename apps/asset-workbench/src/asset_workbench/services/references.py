@@ -12,6 +12,7 @@ import hashlib
 from collections.abc import Collection
 from pathlib import Path
 
+from sprite_workbench.web.errors import Missing
 from workbench_core.jsonstore import write_atomic_bytes
 
 from ..frameset import IMAGE_SUFFIXES
@@ -43,8 +44,8 @@ def resolve_reference(project: Path, name: str) -> Path:
     """
     bare = name.split("/", 1)[1] if name.startswith(FOLDER + "/") else name
     if not bare or bare != Path(bare).name or bare in (".", "..") or "\\" in bare:
-        raise KeyError(name)
+        raise Missing("reference.missing", "no reference picture {name}", name=name)
     file = Path(project) / FOLDER / bare
     if not file.is_file():
-        raise KeyError(name)
+        raise Missing("reference.missing", "no reference picture {name}", name=name)
     return file

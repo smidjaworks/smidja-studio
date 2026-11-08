@@ -10,6 +10,8 @@ from __future__ import annotations
 
 from collections.abc import Iterator
 
+from sprite_workbench.web.errors import Missing
+
 from .line import Line
 
 
@@ -36,7 +38,7 @@ class Lines:
         for _, line in self:
             if line.has(entry_id):
                 return line
-        raise KeyError(entry_id)
+        raise Missing("job.missing", "no job {id}", id=entry_id)
 
     def busy(self) -> list[str]:
         """The names of the lines with a job running or waiting its turn."""

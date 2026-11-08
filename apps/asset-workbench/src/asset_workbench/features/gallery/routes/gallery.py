@@ -12,7 +12,7 @@ from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import Response
 from pydantic import BaseModel, Field
 
-from sprite_workbench.web.errors import Invalid
+from sprite_workbench.web.errors import Invalid, Missing
 
 from ....exports.bundle import export_folder, export_zip
 from ....services.gallery_service import GalleryService
@@ -151,7 +151,7 @@ def _entries(gallery: GalleryService, ids: list[str]) -> list[dict]:
     for entry_id in ids:
         entry = gallery.entry(entry_id)
         if entry is None:
-            raise KeyError(entry_id)
+            raise Missing("library.missing", "no library entry {id}", id=entry_id)
         entries.append(entry)
     return entries
 
@@ -166,7 +166,7 @@ def library_thumb(
 ) -> Response:
     entry = gallery.entry(entry_id)
     if entry is None:
-        raise KeyError(entry_id)
+        raise Missing("library.missing", "no library entry {id}", id=entry_id)
     return thumb_response(entry["file"], entry_id, w, cache, request)
 
 
@@ -181,7 +181,7 @@ def library_peaks(
     """A library track's length and loudness in ``bars`` steps, as /generate/peaks has a render's."""
     entry = gallery.entry(entry_id)
     if entry is None:
-        raise KeyError(entry_id)
+        raise Missing("library.missing", "no library entry {id}", id=entry_id)
     return peaks_response(entry["file"], entry_id, bars, cache, request)
 
 
@@ -189,5 +189,5 @@ def library_peaks(
 def library_image(entry_id: str, gallery: GalleryService = Depends(get_gallery)) -> Response:
     entry = gallery.entry(entry_id)
     if entry is None:
-        raise KeyError(entry_id)
+        raise Missing("library.missing", "no library entry {id}", id=entry_id)
     return image_response(entry["file"], entry_id)
