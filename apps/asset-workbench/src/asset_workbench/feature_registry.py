@@ -32,6 +32,12 @@ def _place(id: str, hint: str, *, label: str | None = None, **rules) -> Feature:
 FEATURES = Registry(
     [
         _place("board", "the game's ideas: pictures, notes and colours", locked=True),
+        _place(
+            "recipes",
+            "named plans of steps run on the server, from a board to what you keep",
+            experimental=True,
+            default=False,
+        ),
         _place("generate", "the open project's prompts, renders and assets", locked=True),
         _place(
             "compose", "the open project's frame sets: pick, edit, sheet and scene", locked=True

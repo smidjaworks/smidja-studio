@@ -40,6 +40,7 @@ def test_headings_name_runs_in_the_rails_order():
     order = [item["id"] for item in items()]
     assert order == [
         "board",
+        "recipes",
         "generate",
         "compose",
         "assets",

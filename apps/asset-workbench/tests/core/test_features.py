@@ -10,9 +10,9 @@ from conftest import get_json, post_json
 from asset_workbench import settings
 from asset_workbench.feature_registry import FEATURES
 
-SWITCHABLE = {"catalog", "levels", "story", "board-chat", "web-search"}
+SWITCHABLE = {"catalog", "recipes", "levels", "story", "board-chat", "web-search"}
 # What starts off: the board chat's web search sends queries to Tavily, so it waits to be asked.
-STARTS_OFF = {"web-search"}
+STARTS_OFF = {"web-search", "recipes"}
 
 
 def rows(answer: dict) -> dict[str, dict]:
@@ -32,6 +32,7 @@ def test_every_feature_but_web_search_starts_on_and_only_five_can_be_turned(bare
     assert {id for id, row in found.items() if not (row["on"] and row["enabled"])} == STARTS_OFF
     assert {id for id, row in found.items() if not row["locked"]} == SWITCHABLE
     assert {id for id, row in found.items() if row["experimental"]} == {
+        "recipes",
         "levels",
         "story",
         "board-chat",

@@ -2959,6 +2959,23 @@ span.srow-thumb { background: var(--bg-panel-raised); border: 1px dashed var(--b
 .lane-step.stopped .lane-status, .lane-step.stopped .lane-text .hint { color: var(--accent-warn); }
 .lane-step.waiting .lane-text b { color: var(--text-secondary); }
 
+/* ---- the recipes place (recipes canvas, V2) ------------------------------------ */
+.rc-place { display: flex; flex-direction: column; min-height: 100%; }
+.rc-place > .page-head { padding: 16px 24px 12px; }
+.rc-place > .stepper { flex-wrap: wrap; row-gap: 8px; }
+.rc-body { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(280px, 1fr); gap: 16px; padding: 14px 24px 20px; }
+@media (max-width: 1100px) { .rc-body { grid-template-columns: 1fr; } }
+.rc-form { display: flex; flex-direction: column; gap: 12px; padding: 14px 16px; border: 1px solid var(--accent-info); border-radius: var(--radius-md); background: var(--bg-panel); align-self: start; }
+.rc-form-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.rc-fields { display: flex; flex-wrap: wrap; gap: 12px 18px; align-items: center; }
+.rc-side { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.rc-made { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border: 1px solid var(--border-subtle); border-radius: var(--radius-md); background: var(--bg-panel); }
+.rc-made-text { font-size: 12.5px; line-height: 1.5; color: var(--text-body); overflow: hidden; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; }
+.rc-made-open { display: flex; gap: 12px; }
+.rc-made .rl-thumb { width: 56px; height: 56px; }
+.rc-parked { margin: 0 24px; border-color: var(--accent-warn); }
+.rc-parked > svg { color: var(--accent-warn); flex: none; }
+
 /* A save refused for overwriting: asked inline, under the set bar, until answered. */
 .replace-ask { flex: none; display: flex; align-items: center; gap: 12px; margin: 12px 20px 0; padding: 10px 14px;
   border-radius: var(--radius-sm); background: var(--bg-panel-raised); border: 1px solid var(--accent-brand); }
