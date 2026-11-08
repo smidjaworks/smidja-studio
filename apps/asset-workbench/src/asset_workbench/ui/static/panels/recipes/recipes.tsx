@@ -17,7 +17,7 @@ import { Made, ParkedBand } from "./made.js";
 import { PlannerBand } from "./planner.js";
 import { SaveRecipeDialog } from "./save_dialog.js";
 import { StepForm } from "./step_form.js";
-import { isLive, runsOf, stepState, stripSteps } from "./model.js";
+import { answerOf, isLive, runsOf, stepState, stripSteps } from "./model.js";
 import type { PlanStep, Recipe, Run, StripStep } from "./model.js";
 import { useRecipes, useRunActions } from "./use_recipes.js";
 
@@ -70,11 +70,14 @@ export function RecipesPlace({ onOpenTab, onAssets }: RecipesPlaceProps): JSX.El
   const planName = () => (recipe ? `${recipe.name} · ${t("planned")}` : t("a plan"));
   const runPlan = () => { if (draft) actions.runPlan(planName(), withStopsOn(draft, stops), recipe?.id ?? null).then((made) => { if (made) { setDraft(null); chosen.setRun(made.id); } }); };
   const planned = (steps: PlanStep[]) => { setDraft(steps); setStops({}); setKnobs({}); chosen.setRun(null); };
+  const keptClip = keptClipOf(run, steps);
+  const then = keptClip ? data.recipes.filter((r) => r.takes === "clip") : [];
+  const onThen = (next: Recipe) => { if (keptClip) actions.run(next, { board: null, group: null, render: keptClip }, {}).then((made) => { if (made) { chosen.setRecipe(next.id); chosen.setRun(made.id); } }); };
   return (
     <div class="rc-place">
       <RecipesHead recipes={data.recipes} recipe={recipe} runs={chosen.ofRecipe} run={run} groups={groups} target={target}
         onRecipe={(id) => { setDraft(null); chosen.setRecipe(id); }} onRun={chosen.setRun} onTarget={setTarget} onStart={start} onStop={() => run && actions.stop(run)}
-        draft={!!draft && !run} onRunPlan={runPlan} onSave={() => setSaving(true)} />
+        draft={!!draft && !run} onRunPlan={runPlan} onSave={() => setSaving(true)} then={then} onThen={onThen} />
       <Stepper half="make" place="recipes" steps={planSteps.map((s) => ({ id: s.id, name: data.steps[s.step]?.label || s.step }))} active={step?.id ?? ""}
         done={new Set(planSteps.filter((_, i) => states[i] === "done").map((s) => s.id))} disabled={new Set()} onStep={chosen.setStep}
         attention={new Set(planSteps.filter((_, i) => states[i] === "parked").map((s) => s.id))}
@@ -95,6 +98,16 @@ export function RecipesPlace({ onOpenTab, onAssets }: RecipesPlaceProps): JSX.El
 // A plan with the stops asked for on the place folded into its steps.
 function withStopsOn(steps: PlanStep[], stops: Record<string, boolean>): PlanStep[] {
   return steps.map((spec) => (spec.id in stops && !spec.loop ? { ...spec, stop: stops[spec.id] } : spec));
+}
+
+// The first clip a done run kept, for "then…": a kept answer of a run whose prompts were for a clip.
+function keptClipOf(run: Run | null, steps: StripStep[]): string | null {
+  if (!run || run.state !== "done") return null;
+  const wrote = steps.find((s) => s.step === "write_prompts");
+  if (!wrote || (answerOf(run, wrote.id) as { kind?: string } | null)?.kind !== "video") return null;
+  const kept = steps.find((s) => s.step === "keep");
+  const ids = kept ? ((answerOf(run, kept.id) as { kept?: string[] } | null)?.kept || []) : [];
+  return ids[0] ?? null;
 }
 
 // The knobs for a run: each step's changed args, with a stop asked for folded in as `stop`.

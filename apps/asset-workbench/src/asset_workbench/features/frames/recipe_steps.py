@@ -6,6 +6,7 @@ routes do."""
 
 from __future__ import annotations
 
+import re
 from typing import TYPE_CHECKING, cast
 
 from sprite_workbench.web.errors import Invalid
@@ -22,7 +23,13 @@ MODES = ("grid", "rows", "columns", "packed")
 
 
 def _set_name(ctx: StepContext, asked: str | None, fallback: str) -> str:
-    return (asked or "").strip() or fallback
+    """A set name a run's name can be: letters, digits, spaces, dots, dashes and underscores,
+    starting with a letter or digit, at most 64 long (the studio's rule); ``clip`` when nothing
+    of it survives."""
+    wanted = (asked or "").strip() or fallback
+    kept = re.sub(r"[^A-Za-z0-9 ._-]+", " ", wanted)
+    kept = re.sub(r"\s+", " ", kept).strip(" ._-")[:64].strip()
+    return kept or "clip"
 
 
 def _bench(ctx: StepContext, name: str) -> Workbench:

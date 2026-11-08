@@ -4,6 +4,7 @@
 import type { JSX } from "preact";
 import { PageHead } from "../../ui/page_head.js";
 import { SelectBox } from "../../ui/select.js";
+import { MenuButton } from "../../ui/menus.js";
 import { placeItem } from "../../lib/route.js";
 import { t, tn, tw } from "../../lib/i18n.js";
 import { isLive } from "./model.js";
@@ -13,7 +14,7 @@ export type Group = { id: string; name: string };
 
 type Choice = [string, string];
 
-export type RunTarget = { board: string | null; group: string | null };
+export type RunTarget = { board: string | null; group: string | null; render?: string | null };
 
 const RUN_STATE: Record<string, () => string> = {
   waiting: () => t("waiting its turn"),
@@ -43,15 +44,19 @@ type HeadProps = {
   draft: boolean;
   onRunPlan: () => void;
   onSave: () => void;
+  // After a run: the recipes that take what it gave (a kept clip), to run on it.
+  then: Recipe[];
+  onThen: (recipe: Recipe) => void;
 };
 
-export function RecipesHead({ recipes, recipe, runs, run, groups, target, onRecipe, onRun, onTarget, onStart, onStop, draft, onRunPlan, onSave }: HeadProps): JSX.Element {
+export function RecipesHead({ recipes, recipe, runs, run, groups, target, onRecipe, onRun, onTarget, onStart, onStop, draft, onRunPlan, onSave, then, onThen }: HeadProps): JSX.Element {
   const runChoices: Choice[] = [[NEXT, t("a new run…")], ...runs.map((r): Choice => [r.id, `${r.label} · ${(RUN_STATE[r.state] || RUN_STATE.done)()}`])];
   const count = recipe ? tn(runs.length, "{n} run", "{n} runs") : "";
   return (
     <PageHead title={<SelectBox variant="chip" label={t("recipe")} value={recipe?.id ?? ""} options={recipes.map((r): Choice => [r.id, r.name])} onChange={(event) => onRecipe((event.target as HTMLSelectElement).value)} />}
       count={count} hint={draft ? t("planned") : recipe?.builtin ? t("built in") : recipe ? t("yours") : ""} place={placeItem("recipes")}
       aside={run && isLive(run) ? <button type="button" class="btn tonal small" onClick={onStop}>{t("stop the run")}</button>
+        : run?.state === "done" && then.length > 0 ? <MenuButton label={t("then…")} title={t("run another recipe on what this one made")} items={then.map((r) => ({ id: r.id, label: r.name }))} onPick={(id) => { const picked = then.find((r) => r.id === id); if (picked) onThen(picked); }} caret />
         : !run && draft ? <><button type="button" class="btn text small" onClick={onSave}>{t("save as a recipe…")}</button><button type="button" class="btn filled small" onClick={onRunPlan}>{t("run the plan")}</button></>
         : !run && recipe?.takes === "board" ? <button type="button" class="btn filled small" onClick={onStart}>{t("run the recipe")}</button> : null}>
       <SelectBox label={t("the run")} value={run?.id ?? NEXT} options={runChoices} onChange={(event) => { const id = (event.target as HTMLSelectElement).value; onRun(id === NEXT ? null : id); }} />

@@ -43,6 +43,9 @@ chosen step's form below, the planner a band at the foot).
   (`POST /recipe-runs`) and *save as a recipe…* names it among the game's (`POST /recipes`). The
   exchange lives on the page; the plan is what is kept. Prompts `recipes.plan.system`,
   `recipes.plan.turn`; the refused/stopped words are the board chat's; model use `recipes.plan`.
+- **Then…** (canvas D1): after a run whose prompts were for a clip has kept one, the head offers
+  the recipes made on a clip (*clip to sheet*); picking one runs it on the kept clip (`on.render`)
+  and the place follows the new run.
 - **In assets**, while a run waits to have its renders kept, a band at the head (`RunAskBand`,
   `shared/run_ask.tsx`; the `.replace-ask` look) names the run, says *keep what fits here, then go
   on*, and offers *open recipes →* and *go on* (canvas C2). It reads the recipes line every 2.5 s
@@ -96,6 +99,6 @@ are audited (`recipes`).
   `tests/make/test_recipes.py`, `tests/refine/test_refine_runner.py`.
 
 ## Left to build
-*walk cycle* (an H3 clip from a kept still), *then…* after a run, the activity rail's own live
+*walk cycle* (an H3 clip from a kept still), the activity rail's own live
 card for a run (canvas C1; today the run's job shows there like any job), a run made on a clip or
 a still from the place (today the place runs recipes made on a board; a clip recipe runs from a plan or an agent).

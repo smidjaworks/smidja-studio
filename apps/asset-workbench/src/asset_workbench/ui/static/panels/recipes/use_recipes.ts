@@ -41,7 +41,7 @@ export function useRecipes(): Recipes {
 }
 
 export type RunActions = {
-  run: (recipe: Recipe, on: { board?: string | null; group?: string | null }, knobs: Record<string, Record<string, unknown>>) => Promise<Run | null>;
+  run: (recipe: Recipe, on: { board?: string | null; group?: string | null; render?: string | null }, knobs: Record<string, Record<string, unknown>>) => Promise<Run | null>;
   runPlan: (name: string, steps: PlanStep[], recipe: string | null) => Promise<Run | null>;
   goOn: (run: Run, given?: Record<string, unknown>) => void;
   stop: (run: Run) => void;
