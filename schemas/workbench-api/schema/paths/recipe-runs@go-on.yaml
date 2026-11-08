@@ -1,0 +1,26 @@
+post:
+  tags:
+  - Recipes
+  summary: Let a parked run go on
+  description: >-
+    With what the person gives the step that parked (`kept` ids, `again`); the run goes first in line. Refused unless the run is parked (`line.not_parked`).
+  operationId: goOnRecipeRun
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/recipes.yaml#/GoOnBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/recipes.yaml#/RunAnswer
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/NoProject

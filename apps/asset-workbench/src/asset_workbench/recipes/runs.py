@@ -14,6 +14,8 @@ from __future__ import annotations
 
 import copy
 
+from workbench_events import Recipe
+
 from ..jobs.line import Line
 from .plan import check_plan, from_ids
 from .steps import StepContext, Stopped, Wait, step_of
@@ -182,6 +184,32 @@ class RecipeRunner:
             stopped=lambda: self.board.was_cancelled(entry_id) or self.board.is_cancelled(entry_id),
             job_id=entry_id,
             owner=self.owners.get(body.get("owner")),
+            name=body.get("name") or "a recipe",
         )
-        with self.board.job(entry_id, body.get("name") or "a recipe"):
-            return Walk(body["steps"], ctx, progress, keep).run()
+        fresh = body.get("progress") is None and body.get("given") is None
+        if fresh:
+            self._record(entry_id, body, "started")
+        with self.board.job(entry_id, ctx.name):
+            answer = Walk(body["steps"], ctx, progress, keep).run()
+        if "parked" in answer:
+            self._record(entry_id, body, "waiting", step=answer["parked"].get("at"))
+        else:
+            self._record(entry_id, body, "stopped" if answer.get("stopped") else "done")
+        return answer
+
+    def _record(self, entry_id: str, body: dict, state: str, step: str | None = None) -> None:
+        """A line in the game's activity; a run that something else owns (a refine loop) has its own."""
+        events = getattr(self.studio, "events", None)
+        if events is None or body.get("owner"):
+            return
+        events.record(
+            Recipe.model_validate(
+                {
+                    "run": entry_id,
+                    "recipe": body.get("recipe"),
+                    "name": body.get("name"),
+                    "state": state,
+                    "step": step,
+                }
+            )
+        )

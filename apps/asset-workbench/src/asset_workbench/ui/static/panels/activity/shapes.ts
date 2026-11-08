@@ -6,14 +6,14 @@ import type { ComponentType } from "preact";
 import { bytesText, dayText } from "../../lib/format.js";
 import { t, tn, w } from "../../lib/i18n.js";
 import {
-  IconCheck, IconClock, IconExpand, IconFilm, IconFolder, IconImage, IconLibrary, IconPencil, IconTrash,
+  IconCheck, IconClock, IconExpand, IconFilm, IconFolder, IconImage, IconLibrary, IconPencil, IconRepeat, IconTrash,
 } from "../../ui/icons.js";
 import type { IconProps } from "../../ui/icons.js";
 
 export type ActivityEvent = Schema<"Event">;
 // The kinds the rail draws; an event of a kind it does not know (UnknownEvent) is a clock and its name.
 type Kind = "prompts" | "described" | "rendered" | "kept" | "deleted" | "built" | "removed" | "pruned"
-  | "likeness" | "grouped" | "picked" | "cutout" | "packed" | "animated" | "composed";
+  | "likeness" | "grouped" | "picked" | "cutout" | "packed" | "animated" | "composed" | "recipe";
 type EventOf<K extends Kind> = Extract<ActivityEvent, { kind: K }>;
 
 export type Shape = {
@@ -33,6 +33,15 @@ function likenessLine(isRenders: boolean, odd: number, checked: number): string 
   if (isRenders) return odd ? t("{odd} of {n} renders looked odd", { odd, n: checked }) : t("{n} renders look alike", { n: checked });
   return odd ? t("{odd} of {n} frames looked odd", { odd, n: checked }) : t("{n} frames look alike", { n: checked });
 }
+
+// A recipe run's line, by where it got to.
+const RECIPE_LINES: Record<string, () => string> = {
+  started: () => t("started a recipe"),
+  waiting: () => t("a recipe waits for you"),
+  done: () => t("a recipe ran"),
+  stopped: () => t("a recipe was stopped"),
+  failed: () => t("a recipe failed"),
+};
 
 // Each event kind decides its glyph, its one-line label, its chips, and the stage
 // a click returns to. The green tick is the shared "kept" mark.
@@ -73,6 +82,13 @@ const SHAPES: { [K in Kind]: (e: EventOf<K>) => Shape } = {
     label: tn(e.count ?? 0, "deleted {n} render", "deleted {n} renders"),
     chips: [],
     stage: null,
+  }),
+  recipe: (e) => ({
+    icon: IconRepeat,
+    label: (RECIPE_LINES[e.state ?? ""] ?? RECIPE_LINES.started)(),
+    chips: named(e.name),
+    stage: "recipes",
+    open: t("open recipes"),
   }),
   // The build half: each save names its frame set and jumps to its own step.
   built: (e) => ({

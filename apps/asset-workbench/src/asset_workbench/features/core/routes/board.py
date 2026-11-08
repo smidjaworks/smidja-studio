@@ -57,6 +57,7 @@ from ....web.deps import (
 from ....web.leaving import until_left
 from ....web.wire import MAX_UPLOAD_BYTES, zip_response
 from .. import board_pictures
+from .. import recipe_steps as _recipe_steps  # noqa: F401 -- registers the board reading step
 from ..board_chat import MAX_READS, MAX_TEXT, BoardChat, Speaker, Talk, chat_of
 from ..board_tools import Live, Searcher
 

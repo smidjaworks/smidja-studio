@@ -1,0 +1,40 @@
+get:
+  tags:
+  - Recipes
+  summary: The recipes line
+  description: >-
+    The game's runs, running, waiting, parked for the person and the last few that ended.
+  operationId: listRecipeRuns
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/recipes.yaml#/RecipeRuns
+    '409':
+      $ref: ../components/responses/errors.yaml#/NoProject
+post:
+  tags:
+  - Recipes
+  summary: Run a plan as it is
+  description: >-
+    The planner's plan, or one changed by hand, checked and put on the recipes line.
+  operationId: runPlan
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/recipes.yaml#/RunPlanBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/recipes.yaml#/RunAnswer
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '409':
+      $ref: ../components/responses/errors.yaml#/NoProject

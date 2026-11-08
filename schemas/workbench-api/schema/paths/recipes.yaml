@@ -1,0 +1,40 @@
+get:
+  tags:
+  - Recipes
+  summary: The game's recipes and the steps they are made of
+  description: >-
+    The built-in recipes and those the game saved, and every step a plan may name (its form's schema among them).
+  operationId: listRecipes
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/recipes.yaml#/RecipesAnswer
+    '409':
+      $ref: ../components/responses/errors.yaml#/NoProject
+post:
+  tags:
+  - Recipes
+  summary: Save a plan as a recipe
+  description: >-
+    The plan is checked first (`recipe.plan_invalid` names every problem); the recipe is the game's, listed after the built-in ones.
+  operationId: saveRecipe
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/recipes.yaml#/SaveRecipeBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/recipes.yaml#/RecipeAnswer
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '409':
+      $ref: ../components/responses/errors.yaml#/NoProject

@@ -147,6 +147,19 @@ class Composed(BuildEvent):
 
 
 @event_kind
+class Recipe(Event):
+    """A recipe run started, stopped for the person (``waiting``, at ``step``), or ended
+    (``done``, ``stopped``, ``failed``). ``run`` is its id on the recipes line."""
+
+    kind: Literal["recipe"] = "recipe"
+    run: str | None = None
+    recipe: str | None = None
+    name: str | None = None
+    state: str | None = None
+    step: str | None = None
+
+
+@event_kind
 class Pruned(Event):
     """Intermediates were pruned from the project; ``freed`` bytes, ``rules`` the bytes each rule freed."""
 

@@ -31,6 +31,7 @@ from .features.refine.refine_runner import RefineLoops
 from .jobs.lines import Lines
 from .preferences import Preferences
 from .projectdir import adopt_legacy, project_file
+from .recipes.recipes import Recipes
 from .recipes.runs import RecipeLine
 from .services import set_admin
 
@@ -115,6 +116,8 @@ class Studio:
         # Recipe runs, one at a time per game; their steps put work on the other lines.
         self.recipe_runs = RecipeLine(self.folder)
         self._add_line("recipes", self.recipe_runs)
+        # The game's recipes: the built-in ones and those it saved (recipes.json).
+        self.recipes = Recipes(self.folder)
         # The refine loops, run here rather than in the page so they outlive a reload and a
         # switch to another project; kept in refine.json. A loop belongs to a tab's prompt.
         self.refine = RefineLoops(self.folder, line=self.recipe_runs)

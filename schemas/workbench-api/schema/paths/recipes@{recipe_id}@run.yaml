@@ -1,0 +1,32 @@
+parameters:
+- name: recipe_id
+  in: path
+  required: true
+  schema:
+    type: string
+post:
+  tags:
+  - Recipes
+  summary: Run a recipe
+  description: >-
+    A run of the recipe on what the body names (a board, a group on it), with any knob changed, put on the game's recipes line; answers at once with the run. Its steps take their turn on the other lines (a render on the render line).
+  operationId: runRecipe
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/recipes.yaml#/RunRecipeBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/recipes.yaml#/RunAnswer
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/NoProject

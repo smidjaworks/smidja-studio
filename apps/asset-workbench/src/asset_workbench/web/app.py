@@ -48,7 +48,7 @@ from ..features.gallery.assets import AssetsService
 from ..features.gallery.lineage_service import LineageService
 from ..features.gallery.routes import assets, gallery, lineage, looks, tags
 from ..features.make.backgrounds import BackgroundCheck
-from ..features.make.routes import comfy, describe, generate, prompts, renders, tabs
+from ..features.make.routes import comfy, describe, generate, prompts, recipes, renders, tabs
 from ..features.make.routes import prompt_library as prompt_library_routes
 from ..features.refine.refine_steps import RefineSteps
 from ..features.refine.routes import refine
@@ -95,6 +95,7 @@ ROUTERS = (
     editors.router,
     generate.router,
     renders.router,
+    recipes.router,
     assets.router,
     gallery.router,
     games.router,

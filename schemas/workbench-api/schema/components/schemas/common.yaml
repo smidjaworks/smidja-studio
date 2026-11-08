@@ -462,6 +462,17 @@ ErrorCode:
     - recipe.loop_max
     - recipe.loop_empty
     - recipe.loop_nested
+    - recipe.missing
+    - recipe.name_empty
+    - recipe.takes_unknown
+    - recipe.limit_reached
+    - recipe.builtin
+    - recipe.group_missing
+    - recipe.kind_unknown
+    - recipe.count_range
+    - recipe.per_range
+    - recipe.no_pipeline
+    - recipe.no_prompts
     - render.missing
     - line.sweep_too_big
     - pipeline.starter_kind

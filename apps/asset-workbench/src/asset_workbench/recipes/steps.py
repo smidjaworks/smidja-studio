@@ -14,6 +14,16 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass, field
+from typing import TYPE_CHECKING, Protocol
+
+if TYPE_CHECKING:
+    from ..services.comfy_service import ComfyService
+    from ..services.describe_service import DescribeService
+    from ..services.gallery_service import GalleryService
+    from ..services.llm_service import LlmService
+    from ..services.progress import ProgressBoard
+    from ..services.settings_service import SettingsService
+    from ..studio import Studio
 
 
 class Stopped(Exception):
@@ -28,14 +38,27 @@ class Wait:
     detail: dict = field(default_factory=dict)
 
 
+class AppServices(Protocol):
+    """The app's services a step reaches (the app's state has them by these names)."""
+
+    comfy: ComfyService
+    llm: LlmService
+    describe: DescribeService
+    gallery: GalleryService
+    settings: SettingsService
+    progress: ProgressBoard
+
+
 @dataclass
 class StepContext:
     """What a step is given beside its args: the run, the studio and app it runs for, what
     the person gave a parked step, and how to know the run was stopped."""
 
     run_id: str
-    studio: object
-    app: object
+    studio: Studio
+    app: AppServices
+    # What the run is called (a tab made for it is named so).
+    name: str = ""
     given: dict | None = None
     stopped: Callable[[], bool] = lambda: False
     # The run's board job; a step's own work (a render, a describe) opens a job of its own,
@@ -71,21 +94,47 @@ class Step:
     takes: dict[str, tuple[str, ...]] = field(default_factory=dict)
     # Whether the step stops for the person (drawn as a stop; it answers Wait).
     stops: bool = False
+    # What it is called where a person reads it, and its args as a JSON Schema (the page draws
+    # a step's form from it; an arg not in it is a link from an earlier step).
+    label: str = ""
+    schema: dict = field(default_factory=dict)
+
+    def described(self) -> dict:
+        """The step as the page and a planner read it."""
+        return {
+            "id": self.id,
+            "label": self.label or self.id,
+            "gives": self.gives,
+            "takes": {arg: list(kinds) for arg, kinds in self.takes.items()},
+            "stops": self.stops,
+            "schema": self.schema,
+        }
 
 
 STEPS: dict[str, Step] = {}
 
 
 def step(
-    id: str, *, gives: str, takes: dict[str, tuple[str, ...]] | None = None, stops: bool = False
+    id: str,
+    *,
+    gives: str,
+    takes: dict[str, tuple[str, ...]] | None = None,
+    stops: bool = False,
+    label: str = "",
+    schema: dict | None = None,
 ) -> Callable[[Run], Run]:
     """Register the decorated ``(ctx, args) -> answer | Wait`` as the step ``id``."""
 
     def register(run: Run) -> Run:
-        STEPS[id] = Step(id, gives, run, dict(takes or {}), stops)
+        STEPS[id] = Step(id, gives, run, dict(takes or {}), stops, label, dict(schema or {}))
         return run
 
     return register
+
+
+def listed(hidden_prefix: str = "t.") -> list[dict]:
+    """Every step as described, in registration order; a test's steps (``t.``) left out."""
+    return [s.described() for s in STEPS.values() if not s.id.startswith(hidden_prefix)]
 
 
 def step_of(id: str) -> Step | None:

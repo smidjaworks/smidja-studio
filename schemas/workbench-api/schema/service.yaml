@@ -86,6 +86,10 @@ tags:
     description: The project's batch of variation prompts, written by an LLM (prompt-forge) and edited by hand.
   - name: Refine
     description: Refine loops (render, describe, improve a prompt), run on the server in each project's own thread.
+  - name: Recipes
+    description: >-
+      Recipes: a named plan of steps run on the server, one run at a time per game, parking for the
+      person where a step needs them (docs/spec/sections/recipes.md).
   - name: Describe
     description: Asking a vision model in ComfyUI what is in a picture, to write prompts from it.
   - name: Prompt library
@@ -255,6 +259,20 @@ paths:
     $ref: ./paths/refine@discard.yaml
   /refine/improve-again:
     $ref: ./paths/refine@improve-again.yaml
+  /recipes:
+    $ref: ./paths/recipes.yaml
+  /recipes/remove:
+    $ref: ./paths/recipes@remove.yaml
+  /recipes/{recipe_id}/run:
+    $ref: ./paths/recipes@{recipe_id}@run.yaml
+  /recipe-runs:
+    $ref: ./paths/recipe-runs.yaml
+  /recipe-runs/go-on:
+    $ref: ./paths/recipe-runs@go-on.yaml
+  /recipe-runs/stop:
+    $ref: ./paths/recipe-runs@stop.yaml
+  /recipe-runs/remove:
+    $ref: ./paths/recipe-runs@remove.yaml
   /prompts/edit:
     $ref: ./paths/prompts@edit.yaml
   /prompts/export:
@@ -1093,6 +1111,36 @@ components:
       $ref: './components/schemas/prompts.yaml#/EditBody'
     RefineBody:
       $ref: './components/schemas/prompts.yaml#/RefineBody'
+    RecipeTakes:
+      $ref: './components/schemas/recipes.yaml#/RecipeTakes'
+    PlanStep:
+      $ref: './components/schemas/recipes.yaml#/PlanStep'
+    Recipe:
+      $ref: './components/schemas/recipes.yaml#/Recipe'
+    StepDescription:
+      $ref: './components/schemas/recipes.yaml#/StepDescription'
+    RecipesAnswer:
+      $ref: './components/schemas/recipes.yaml#/RecipesAnswer'
+    RecipeAnswer:
+      $ref: './components/schemas/recipes.yaml#/RecipeAnswer'
+    SaveRecipeBody:
+      $ref: './components/schemas/recipes.yaml#/SaveRecipeBody'
+    RunOn:
+      $ref: './components/schemas/recipes.yaml#/RunOn'
+    RunRecipeBody:
+      $ref: './components/schemas/recipes.yaml#/RunRecipeBody'
+    RunPlanBody:
+      $ref: './components/schemas/recipes.yaml#/RunPlanBody'
+    GoOnBody:
+      $ref: './components/schemas/recipes.yaml#/GoOnBody'
+    RunProgress:
+      $ref: './components/schemas/recipes.yaml#/RunProgress'
+    RecipeRun:
+      $ref: './components/schemas/recipes.yaml#/RecipeRun'
+    RecipeRuns:
+      $ref: './components/schemas/recipes.yaml#/RecipeRuns'
+    RunAnswer:
+      $ref: './components/schemas/recipes.yaml#/RunAnswer'
     Proposal:
       $ref: './components/schemas/prompts.yaml#/Proposal'
     SavedPrompts:
