@@ -28,6 +28,7 @@ from .features.make.prompts_stage import PromptsStage
 from .features.make.render_queue import RenderQueue
 from .features.make.tabs import GenerateTabs
 from .features.refine.refine_runner import RefineLoops
+from .jobs.lines import Lines
 from .preferences import Preferences
 from .projectdir import adopt_legacy, project_file
 from .services import set_admin
@@ -107,8 +108,9 @@ class Studio:
         # worker starts when the app hands it what renders (see web/deps.get_studio). Each
         # render runs for the tab it was asked in.
         self.renders = RenderQueue(self.folder)
-        self.renders.tab_of = self.tabs.current_id
-        self.renders.scope = self.tabs.using
+        # Every line of long jobs, by name (jobs/lines.py): the render line is ``comfy``.
+        self.lines = Lines()
+        self._add_line("comfy", self.renders)
         # The refine loops, run here rather than in the page so they outlive a reload and a
         # switch to another project; kept in refine.json. A loop belongs to a tab's prompt.
         self.refine = RefineLoops(self.folder)
@@ -131,10 +133,16 @@ class Studio:
         with for_project(self.folder).reading() as session:
             return aliases_of(session)
 
+    def _add_line(self, name: str, line) -> None:
+        """A line of jobs, each run for the tab it was asked in."""
+        line.tab_of = self.tabs.current_id
+        line.scope = self.tabs.using
+        self.lines.add(name, line)
+
     def close(self) -> None:
-        """A refine loop still running is asked to stop, and the render line takes nothing new."""
+        """A refine loop still running is asked to stop, and the lines take nothing new."""
         self.refine.close()
-        self.renders.close()
+        self.lines.close()
 
     def busy(self) -> str | None:
         """What is running in this project, in a few words, or None when nothing is."""
@@ -142,6 +150,8 @@ class Studio:
             return "a render is running"
         if self.renders.busy:
             return "renders are waiting their turn"
+        if self.lines.busy():
+            return "a job is running"
         if any(self.refine.busy(s["id"]) for s in list(self.refine.sessions)):
             return "a refine loop is running"
         return None

@@ -41,6 +41,8 @@ BASE = [
     "exports/bundle",
     "exports/handoff",
     "features/__init__",
+    # Lines of long jobs kept on disk; a kind of work subclasses a line in its area.
+    "jobs/*",
     "ui/*",
     "activity_days",
     # The agent tools' registry: described in workbench-api, handlers registered by an area.
