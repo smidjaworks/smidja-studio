@@ -116,6 +116,11 @@ def _check_step(spec: dict, at: str, seen: dict[str, str], later: set[str]) -> l
     return problems
 
 
+def _gives(spec: dict) -> str:
+    found = step_of(str(spec.get("step", "")))
+    return found.gives if found else "?"
+
+
 def check_plan(steps) -> None:
     """Refuse a plan that cannot run, naming every problem (``recipe.plan_invalid``)."""
     if not isinstance(steps, list) or not steps:
@@ -141,14 +146,14 @@ def check_plan(steps) -> None:
                 for s in spec["loop"].get("steps") or []
                 if isinstance(s, dict) and "loop" not in s
             ]
-            later = {s.get("id") for s in inner}
+            later = {str(s.get("id")) for s in inner}
             for one in inner:
-                problems += _check_step(one, one.get("id", "?"), seen, later)
-                seen[one.get("id")] = getattr(step_of(one.get("step", "")), "gives", "?")
-            seen[spec.get("id")] = "rounds"
+                problems += _check_step(one, str(one.get("id", "?")), seen, later)
+                seen[str(one.get("id"))] = _gives(one)
+            seen[str(spec.get("id"))] = "rounds"
         else:
-            problems += _check_step(spec, spec.get("id", "?"), seen, set())
-            seen[spec.get("id")] = getattr(step_of(spec.get("step", "")), "gives", "?")
+            problems += _check_step(spec, str(spec.get("id", "?")), seen, set())
+            seen[str(spec.get("id"))] = _gives(spec)
     if problems:
         raise Invalid(
             "recipe.plan_invalid",

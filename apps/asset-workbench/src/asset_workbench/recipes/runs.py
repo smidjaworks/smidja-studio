@@ -117,7 +117,10 @@ class Walk:
             return
         self.ctx.given = self.given.pop(at, None)
         args = _resolve(spec.get("args") or {}, self.progress["answers"])
-        answer = step_of(spec["step"]).run(self.ctx, args)
+        found = step_of(spec["step"])
+        if found is None:  # the plan was checked when it was asked; a step since unregistered
+            raise LookupError(f"there is no step {spec['step']}")
+        answer = found.run(self.ctx, args if isinstance(args, dict) else {})
         if isinstance(answer, Wait):
             raise _Parked(at, answer)
         self.progress["answers"][at] = answer

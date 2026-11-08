@@ -462,6 +462,12 @@ class RefineLoops:
             entry = self.line.submit("recipe", body, name)
         self._update(session, run=entry["id"])
 
+    def _work_with(self) -> tuple[object, object]:
+        """The steps object and studio the loop's last run was asked with."""
+        if self._steps is None:
+            raise RuntimeError("a refine step ran before any loop was started")
+        return self._steps, self._studio
+
     def _signal(self, session: dict, ctx: StepContext) -> _StopSignal:
         event = self._stop.setdefault(session["id"], threading.Event())
         return _StopSignal(event, ctx)
@@ -534,10 +540,11 @@ class RefineLoops:
         self._update(session, pending=pending, step=pending["at"], failure=None)
 
         def work() -> dict:
+            steps, studio = self._work_with()
             if not session.get("question"):
-                self._update(session, question=self._steps.question(self._studio))
+                self._update(session, question=steps.question(studio))  # pyright: ignore[reportAttributeAccessIssue] -- RefineSteps, or a test's fake
             if pending["ids"] is None:
-                self._render_round(self._steps, self._studio, session, stop, pending)
+                self._render_round(steps, studio, session, stop, pending)
             return {"ids": session["pending"]["ids"]}
 
         return self._guarded(session, "render", work)
@@ -692,7 +699,9 @@ class RefineLoops:
 
 def _loops(ctx: StepContext) -> RefineLoops:
     """The loops a run's steps work on: the run's owner (the studio's refine loops)."""
-    return ctx.owner if isinstance(ctx.owner, RefineLoops) else ctx.studio.refine
+    if not isinstance(ctx.owner, RefineLoops):
+        raise RuntimeError("a refine step runs only in a refine loop's run")
+    return ctx.owner
 
 
 @step("refine.start", gives="refine settings")
