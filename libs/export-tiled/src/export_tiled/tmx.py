@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import math
 import posixpath
+from typing import TypedDict
 from xml.sax.saxutils import quoteattr
 
 from export_model import Frame, Layer, Level, LevelSheet, Marker, Prop, Sprite, TileLayer
@@ -29,6 +30,23 @@ FLIPPED_H = 0x80000000
 # The cell a map gets when the level names none and has no tile layer.
 DEFAULT_TILE = 32
 
+# What a property can be: Tiled types a bool and a float, and takes the rest as text.
+Property = str | bool | float
+
+
+class Placed(TypedDict):
+    """A prop or a sprite as a map object: a tile of the pictures, where and how big."""
+
+    id: int
+    name: str
+    tile: int
+    flip: bool
+    x: float
+    y: float
+    width: float
+    height: float
+    properties: dict[str, Property]
+
 
 def num(value: float) -> str:
     """A number as the map writes it: whole numbers without a point."""
@@ -36,13 +54,13 @@ def num(value: float) -> str:
     return text[:-2] if text.endswith(".0") else text
 
 
-def _attrs(**values) -> str:
+def _attrs(**values: object) -> str:
     return "".join(f" {k.rstrip('_')}={quoteattr(str(v))}" for k, v in values.items())
 
 
-def _properties(**values) -> list[str]:
+def _properties(**values: Property) -> list[str]:
     """A ``<properties>`` block; a bool or a float is typed as Tiled types it."""
-    lines = []
+    lines: list[str] = []
     for name, value in values.items():
         if isinstance(value, bool):
             lines.append(f"<property{_attrs(name=name, type='bool', value=str(value).lower())}/>")
@@ -174,7 +192,7 @@ class _Pictures:
 
     def __init__(self, level_map: _Map):
         self.map = level_map
-        self.tiles: dict[tuple, int] = {}
+        self.tiles: dict[tuple[str, tuple[int, int, int, int] | None], int] = {}
         self.lines: list[str] = []
         self.largest = (1, 1)
 
@@ -185,7 +203,9 @@ class _Pictures:
         if key not in self.tiles:
             index = len(self.tiles)
             self.tiles[key] = index
-            box = {} if rect is None else dict(zip(("x", "y", "width", "height"), rect))
+            box: dict[str, int] = (
+                {} if rect is None else dict(zip(("x", "y", "width", "height"), rect, strict=True))
+            )
             shown = (width, height) if rect is None else rect[2:]
             self.largest = (max(self.largest[0], shown[0]), max(self.largest[1], shown[1]))
             image = _attrs(source=self.map.source(path), width=width, height=height)
@@ -210,7 +230,7 @@ class _Pictures:
         return first
 
 
-def _prop_object(level_map: _Map, pictures: _Pictures, prop: Prop) -> dict:
+def _prop_object(level_map: _Map, pictures: _Pictures, prop: Prop) -> Placed:
     scale = prop["scale"]
     width, height = prop["w"] * scale, prop["h"] * scale
     return {
@@ -226,7 +246,9 @@ def _prop_object(level_map: _Map, pictures: _Pictures, prop: Prop) -> dict:
     }
 
 
-def _sprite_object(level_map: _Map, pictures: _Pictures, sprite: Sprite, sheet: LevelSheet) -> dict:
+def _sprite_object(
+    level_map: _Map, pictures: _Pictures, sprite: Sprite, sheet: LevelSheet
+) -> Placed:
     """A sprite's first frame, placed so its pivot stands on (x, y), mirrored when flipped."""
     frame = _first_frame(sheet, sprite["animation"])
     source, scale = frame["source"], sprite["scale"]
@@ -252,7 +274,7 @@ def _sprite_object(level_map: _Map, pictures: _Pictures, sprite: Sprite, sheet: 
     }
 
 
-def _object_lines(placed: dict, first_gid: int) -> list[str]:
+def _object_lines(placed: Placed, first_gid: int) -> list[str]:
     gid = first_gid + placed["tile"] + (FLIPPED_H if placed["flip"] else 0)
     attrs = _attrs(
         id=placed["id"],
@@ -266,7 +288,7 @@ def _object_lines(placed: dict, first_gid: int) -> list[str]:
     return [f"<object{attrs}>", *_indent(_properties(**placed["properties"])), "</object>"]
 
 
-def _object_group(level_map: _Map, name: str, placed: list[dict], first_gid: int | None) -> None:
+def _object_group(level_map: _Map, name: str, placed: list[Placed], first_gid: int | None) -> None:
     if not placed:
         return
     objects = [line for item in placed for line in _object_lines(item, first_gid or 0)]
@@ -277,7 +299,7 @@ def _object_group(level_map: _Map, name: str, placed: list[dict], first_gid: int
 def _markers(level_map: _Map, markers: list[Marker]) -> None:
     if not markers:
         return
-    points = []
+    points: list[str] = []
     for marker in markers:
         attrs = _attrs(
             id=level_map.new_object(), name=marker["name"], x=num(marker["x"]), y=num(marker["y"])
@@ -287,7 +309,7 @@ def _markers(level_map: _Map, markers: list[Marker]) -> None:
     level_map.body += [f"<objectgroup{attrs}>", *_indent(points), "</objectgroup>"]
 
 
-def _placed(level_map: _Map, pictures: _Pictures) -> dict[str, list[dict]]:
+def _placed(level_map: _Map, pictures: _Pictures) -> dict[str, list[Placed]]:
     """The props behind the sprites, the sprites, and the props in front, as objects."""
     level = level_map.level
     sheets = {sheet["picture"]: sheet for sheet in level["sheets"]}
