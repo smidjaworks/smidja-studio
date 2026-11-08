@@ -427,6 +427,7 @@ export default {
   "line.full": "čekat může nejvýš {max} renderů",
   "line.kind_unknown": "kind musí být jedno z: {allowed}",
   "line.not_running": "ten render neběží",
+  "line.not_parked": "na tebe to nečeká",
   "line.running": "ten render běží; nejdřív ho zastav",
   "line.sweep_too_big": "čekat může nejvýš {max} renderů; tento sweep by jich udělal {count}",
   "lineage.kind_unknown": "kind musí být jedno z: {allowed}",

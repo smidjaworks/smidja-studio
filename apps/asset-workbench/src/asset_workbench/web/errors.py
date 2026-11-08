@@ -246,6 +246,7 @@ CODES: dict[str, tuple[str, ...]] = {
     "line.full": ("max",),
     "line.running": (),
     "line.not_running": (),
+    "line.not_parked": (),
     "render.missing": ("id",),
     "line.sweep_too_big": ("max", "count"),
     "pipeline.starter_kind": (),

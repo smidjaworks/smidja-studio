@@ -32,6 +32,12 @@ What changes before 1.0.0 is tagged is folded into it when it is.
   frame-extractor a frame with nothing decoded, palette-extractor and animation-builder a
   quantized picture with no palette (each raised an AttributeError or TypeError);
   frame-picker resizes with `Image.Resampling.BILINEAR`.
+- **A line of long jobs is one thing for any kind of work** (recipes canvas, row L3). The render
+  line's machinery (one job at a time, kept on disk, interrupted after a restart, pause, resume,
+  stop) is `jobs/line.py`'s `Line`; the render line is a `Line` that keeps what is its own (the
+  images left to make, ComfyUI gone holds the line). A job can now **park** for the person and
+  `go_on` with what they gave. A studio's lines are listed in `jobs/lines.py` (`comfy` first).
+  New code `line.not_parked`.
 - **Thumbnails are kept on disk, so a big library opens fast after a restart.** They were
   made again from every full picture each run, and the memory held 512, fewer than a big
   library's grid. Each is now written once into the `.asset-workbench/thumbs/` of the game that
@@ -315,6 +321,7 @@ What changes before 1.0.0 is tagged is folded into it when it is.
   `CharacterFromImagesBody.board`, and each character's `boards` in `/catalog.json`.
 
 ### Changed
+
 
 - **Generate's prompts step is the list** (prompts canvas 2026-10-31, P1B2): the writer is one
   line over it (idea with *from an image* inside, target model, how many, and a split write button

@@ -448,6 +448,7 @@ ErrorCode:
     - line.full
     - line.running
     - line.not_running
+    - line.not_parked
     - render.missing
     - line.sweep_too_big
     - pipeline.starter_kind
