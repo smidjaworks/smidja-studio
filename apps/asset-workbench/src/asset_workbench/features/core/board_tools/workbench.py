@@ -14,7 +14,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from sprite_workbench.web.errors import Invalid
-from workbench_sync import Batch, OpError, Shape, apply, validate
+from workbench_sync import Batch, Op, OpError, Shape, apply, validate
 
 from ....agent_tools import FILES, Caller
 from ....board import as_board, clean, sync_refusal, synced
@@ -111,7 +111,7 @@ class Proposed:
     """One batch a turn proposed: the board it is for and its operations, as checked."""
 
     board: str
-    ops: list[dict]
+    ops: list[Op]
 
 
 @dataclass

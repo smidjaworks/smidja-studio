@@ -60,6 +60,7 @@ from workbench_agent import (
     you,
 )
 from workbench_core.jsonstore import JsonFile
+from workbench_sync import Op
 
 from ...audit.sessions import new_id
 from ...board_shapes import BoardDoc
@@ -250,15 +251,17 @@ def _created(ops: list[dict]) -> set[str]:
     return {op["id"] for op in ops if op["op"] == "put"}
 
 
-def _named(ops: list[dict]) -> set[str]:
+def _named(ops: list[Op]) -> set[str]:
     """Every id a batch's operations name: what they change, and what a put or set points at."""
-    named = set()
+    named: set[object] = set()
     for op in ops:
+        if op["op"] == "order":
+            continue
         named.add(op.get("id"))
-        entity = op.get("entity") or {}
-        fields = op.get("fields") or {}
-        named.update(entity.get(k) for k in ("from", "to", "group"))
-        named.add(fields.get("group"))
+        if op["op"] == "put":
+            named.update(op["entity"].get(k) for k in ("from", "to", "group"))
+        elif op["op"] == "set":
+            named.add(op["fields"].get("group"))
     return {i for i in named if isinstance(i, str)}
 
 

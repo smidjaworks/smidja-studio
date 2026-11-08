@@ -20,12 +20,13 @@ import os
 import threading
 import time
 from collections import OrderedDict
-from collections.abc import Callable
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import cast
 
 from .bus import ChangeBus
-from .ops import VERSION, Shape, apply, validate
+from .ops import VERSION, Doc, Op, Shape, apply, validate
 
 REMEMBERED = 64
 REV = "rev"
@@ -35,7 +36,8 @@ REV = "rev"
 class Batch:
     """Changes from one writer: ``ops`` in order; ``client`` and ``seq`` name it for a retry."""
 
-    ops: list
+    # As sent: checked when the batch is applied.
+    ops: Sequence[object]
     client: str = ""
     seq: int = 0
     v: int = VERSION
@@ -45,9 +47,9 @@ class Batch:
 class Written:
     """A document after a write: as cleaned and kept, its rev, and the operations ignored."""
 
-    doc: dict
+    doc: Doc
     rev: int
-    ignored: list = field(default_factory=list)
+    ignored: list[Op] = field(default_factory=list[Op])
     repeated: bool = False
 
 
@@ -94,7 +96,7 @@ class DocStore:
 
     # ---- reading ----------------------------------------------------------------
 
-    def read(self, key: str, path: Path, shape: Shape) -> tuple[dict, int]:
+    def read(self, key: str, path: Path, shape: Shape) -> tuple[Doc, int]:
         """The document, cleaned, and its rev (0 for one never written)."""
         with self.lock(path):
             return self._load(key, Path(path), shape)
@@ -109,7 +111,7 @@ class DocStore:
 
     def apply(self, key: str, path: Path, shape: Shape, batch: Batch) -> Written:
         """``batch`` applied to the document as it is now, cleaned, kept and told."""
-        ops = validate(batch.ops, shape, batch.v)
+        ops = validate(list(batch.ops), shape, batch.v)
         path = Path(path)
         tag = (batch.client, batch.seq) if batch.client else None
         with self.lock(path):
@@ -127,16 +129,28 @@ class DocStore:
                     answered.popitem(last=False)
             return written
 
-    def replace(self, key: str, path: Path, shape: Shape, doc: dict, client: str = "") -> Written:
+    def replace(
+        self, key: str, path: Path, shape: Shape, doc: Mapping[str, object], client: str = ""
+    ) -> Written:
         """The document replaced whole (an import, an older writer)."""
         path = Path(path)
         with self.lock(path):
             before, rev = self._load(key, path, shape)
-            return self._keep(key, path, shape, before, rev, doc, client, 0)
+            return self._keep(key, path, shape, before, rev, dict(doc), client, 0)
 
     # ---- inside -----------------------------------------------------------------
 
-    def _keep(self, key, path, shape, before, rev, after, client, seq) -> Written:
+    def _keep(
+        self,
+        key: str,
+        path: Path,
+        shape: Shape,
+        before: Doc,
+        rev: int,
+        after: Doc,
+        client: str,
+        seq: int,
+    ) -> Written:
         cleaned = shape.clean(after)
         if cleaned == before and path.is_file():
             return Written(before, rev)
@@ -145,7 +159,7 @@ class DocStore:
         self._tell(key, rev, client, seq)
         return Written(cleaned, rev)
 
-    def _load(self, key: str, path: Path, shape: Shape) -> tuple[dict, int]:
+    def _load(self, key: str, path: Path, shape: Shape) -> tuple[Doc, int]:
         try:
             text = path.read_text(encoding="utf-8")
         except FileNotFoundError:
@@ -153,8 +167,8 @@ class DocStore:
         data = self._parsed(path, text)
         if data is None:
             return shape.clean(shape.empty()), 0
-        rev = data.pop(REV, 0)
-        rev = rev if isinstance(rev, int) and not isinstance(rev, bool) and rev >= 0 else 0
+        kept = data.pop(REV, 0)
+        rev = kept if isinstance(kept, int) and not isinstance(kept, bool) and kept >= 0 else 0
         doc = shape.clean(data)
         name = self._name(path)
         known = self._digests.get(name)
@@ -166,7 +180,7 @@ class DocStore:
         return doc, rev
 
     @staticmethod
-    def _parsed(path: Path, text: str) -> dict | None:
+    def _parsed(path: Path, text: str) -> Doc | None:
         try:
             data = json.loads(text)
         except ValueError:
@@ -174,9 +188,9 @@ class DocStore:
         if not isinstance(data, dict):
             _set_aside(path)
             return None
-        return data
+        return cast("Doc", data)
 
-    def _save(self, path: Path, doc: dict, rev: int) -> None:
+    def _save(self, path: Path, doc: Doc, rev: int) -> None:
         text = json.dumps({**doc, REV: rev}, indent=2, ensure_ascii=False)
         self._write_file(path, text)
         self._digests[self._name(path)] = _digest(text)
