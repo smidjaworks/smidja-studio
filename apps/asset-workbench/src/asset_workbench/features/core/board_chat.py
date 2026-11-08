@@ -51,9 +51,7 @@ from workbench_agent import (
     ToolRegistry,
     Turn,
     Watcher,
-    Words,
     WrittenModel,
-    WrittenWords,
     arun_turn,
     history,
     said,
@@ -62,9 +60,10 @@ from workbench_agent import (
 from workbench_core.jsonstore import JsonFile
 from workbench_sync import Op
 
+from ...agent_words import words, written_words
 from ...audit.sessions import new_id
 from ...board_shapes import BoardDoc
-from ...model_prompts import Render, json_reply
+from ...model_prompts import Render
 from ...projectdir import state_dir
 from ...services.progress import Job
 from .board_tools import TOOLS, WEB, Live, Scratch, Searcher, caller_on
@@ -173,29 +172,6 @@ def build_messages(
     else:
         line = prompts("board.chat.turn", text=text, board=board)
     return [system, *history(kept, SENT), {"role": "user", "content": line}]
-
-
-def words(prompts: Render) -> Words:
-    """What the model is told of a call that was not made."""
-    return Words(
-        refused=lambda why: prompts("board.chat.refused", why=why),
-        stopped=lambda: prompts("board.chat.stopped"),
-        limited=lambda max_calls: prompts("board.chat.limited", max_calls=max_calls),
-    )
-
-
-def written_words(prompts: Render) -> WrittenWords:
-    """What a model that cannot be offered tools is told: the tools and how to write a call,
-    and what a call it wrote answered."""
-
-    def how(tools: str) -> str:
-        shape = json_reply(prompts, "board.chat.written.reply")
-        return "\n".join([prompts("board.chat.written", tools=tools), shape])
-
-    return WrittenWords(
-        how=how,
-        answered=lambda tool, told: prompts("board.chat.written.answer", tool=tool, told=told),
-    )
 
 
 # ---- a turn's rows ------------------------------------------------------------------------------

@@ -124,6 +124,8 @@ asset-workbench, the server:
 - agent tools and the board chat: [agent-tools](docs/spec/agent-tools.md),
   [workbench-agent](libs/workbench-agent/README.md), [ADR 0001](docs/adr/0001-agent-loop-on-pydantic-ai.md)
 - the MCP server: [mcp](docs/spec/mcp.md), [workbench-mcp](apps/workbench-mcp/README.md)
+- a recipe, a step, a run or the recipes planner: [recipes](docs/spec/sections/recipes.md);
+  a line of long jobs (the render line, the recipes line): `jobs/line.py`
 - the board, or any document two writers change: [sync](docs/spec/sync.md),
   [workbench-sync](libs/workbench-sync/README.md), [board](docs/spec/sections/board.md)
 - a feature flag or a setting: [shell](docs/spec/sections/shell.md),

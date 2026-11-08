@@ -59,8 +59,12 @@ export default {
   "save the recipe": "uložit recept",
   "{n} recipe runs wait for you": { one: "{n} běh receptu na tebe čeká", few: "{n} běhy receptů na tebe čekají", other: "{n} běhů receptů na tebe čeká" },
   "the run {name} waits for you": "běh {name} na tebe čeká",
-  "keep what fits here, then go on": "tady ponech, co se hodí, a pokračuj",
   "open recipes →": "otevřít recepty →",
   "then…": "potom…",
+  "you keep what fits": "ponecháš, co se hodí",
+  "extract the frames": "vytáhnout snímky",
+  "remove the background": "odstranit pozadí",
+  "make an animation": "udělat animaci",
+  "into the catalog": "do katalogu",
   "run another recipe on what this one made": "spustit další recept na tom, co tento vyrobil",
 };

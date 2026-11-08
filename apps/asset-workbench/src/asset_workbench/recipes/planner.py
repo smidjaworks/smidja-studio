@@ -19,6 +19,8 @@ import json
 from collections.abc import Callable
 from dataclasses import dataclass, field
 
+from pydantic_ai.models import Model
+
 from sprite_workbench.web.errors import Invalid
 from workbench_agent import (
     Answer,
@@ -26,15 +28,14 @@ from workbench_agent import (
     ChatLine,
     Fallback,
     Table,
+    ToolRegistry,
     Turn,
-    Words,
     WrittenModel,
-    WrittenWords,
     arun_turn,
 )
 
 from .. import model_prompts
-from ..model_prompts import json_reply
+from ..agent_words import words, written_words
 from .plan import MAX_STEPS, check_plan
 from .steps import STEPS, Step, listed
 
@@ -152,25 +153,6 @@ def build_messages(
     return [system, {"role": "user", "content": line}]
 
 
-def words(prompts: Render) -> Words:
-    return Words(
-        refused=lambda why: prompts("board.chat.refused", why=why),
-        stopped=lambda: prompts("board.chat.stopped"),
-        limited=lambda max_calls: prompts("board.chat.limited", max_calls=max_calls),
-    )
-
-
-def written_words(prompts: Render) -> WrittenWords:
-    def how(tools: str) -> str:
-        shape = json_reply(prompts, "board.chat.written.reply")
-        return "\n".join([prompts("board.chat.written", tools=tools), shape])
-
-    return WrittenWords(
-        how=how,
-        answered=lambda tool, told: prompts("board.chat.written.answer", tool=tool, told=told),
-    )
-
-
 @dataclass(frozen=True)
 class Planned:
     """What a planning turn made: the steps, the model's words, its calls, and the plan's
@@ -193,8 +175,8 @@ def _problems(steps: list[dict]) -> list[dict]:
 
 
 async def plan(
-    model,
-    registry,
+    model: Model,
+    registry: ToolRegistry,
     *,
     text: str,
     on: dict,

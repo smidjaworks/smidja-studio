@@ -5,9 +5,9 @@
 import type { JSX } from "preact";
 import * as api from "../../lib/api.js";
 import { Thumb } from "../../shared/thumb.js";
-import { IconAlert } from "../../ui/icons.js";
+import { WaitBand, parkedDetail } from "../../shared/run_ask.js";
 import { t, tn } from "../../lib/i18n.js";
-import { answerOf } from "./model.js";
+import { answerOf, stepLabel } from "./model.js";
 import type { Run, StepDesc, StripStep } from "./model.js";
 
 type Opens = { onOpenTab: (id: string) => void; onAssets: () => void };
@@ -32,7 +32,7 @@ function MadeCard({ step, desc, answer, onOpenTab, onAssets }: MadeCardProps): J
   const tab = typeof answer.tab === "string" ? answer.tab : null;
   return (
     <div class="rc-made">
-      <span class="hint">{desc?.label || step.step}</span>
+      <span class="hint">{stepLabel(desc, step.step)}</span>
       <span class="rc-made-text">{said(gives, answer)}</span>
       {ids.length > 0 && <div class="rl-thumbs">{ids.slice(0, 8).map((id) => <Thumb key={id} src={api.generate.thumbUrl(id, 68)} className="rl-thumb" />)}</div>}
       <span class="rc-made-open">
@@ -58,22 +58,16 @@ export function Made({ run, steps, descs, onOpenTab, onAssets }: MadeProps): JSX
 
 type ParkedBandProps = { run: Run; descs: Record<string, StepDesc>; steps: StripStep[]; onGoOn: () => void } & Pick<Opens, "onAssets">;
 
-// The run waits for you: where, why, and go on.
+// The run waits for you, under the steps: which step, why, and go on.
 export function ParkedBand({ run, descs, steps, onGoOn, onAssets }: ParkedBandProps): JSX.Element {
-  const parked = (run.parked || {}) as { at?: string; why?: string; renders?: string[] };
+  const parked = (run.parked || {}) as { at?: string; renders?: string[] };
   const at = (parked.at || "").replace(/:after$/, "");
   const step = steps.find((s) => s.id === at);
-  const label = (step && descs[step.step]?.label) || at;
-  const looks = (parked.at || "").endsWith(":after");
+  const label = step ? stepLabel(descs[step.step], step.step) : at;
   return (
-    <div class="replace-ask rc-parked" role="status">
-      <IconAlert size="lg" />
-      <div class="replace-ask-text">
-        <b>{t("step {step} waits for you", { step: label })}</b>
-        <span>{looks ? t("look at what it made, then go on") : parked.why === "keep what fits" ? t("keep what fits in assets, then go on") : parked.why || ""}</span>
-      </div>
+    <WaitBand title={t("step {step} waits for you", { step: label })} detail={parkedDetail(run)}>
       {parked.renders && <button type="button" class="btn text small" onClick={onAssets}>{t("open assets →")}</button>}
       <button type="button" class="btn filled small" onClick={onGoOn}>{t("go on")}</button>
-    </div>
+    </WaitBand>
   );
 }

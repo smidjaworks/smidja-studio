@@ -1,3 +1,5 @@
+import { tw, w } from "../../lib/i18n.js";
+
 // The recipes place's model (docs/spec/sections/recipes.md): a recipe is a named plan of steps, a
 // run is the plan on something, walked on the server (its progress says what each step answered
 // and where it parked). The place shows one plan as a strip of steps (V2 on the recipes canvas);
@@ -37,20 +39,45 @@ export function stripSteps(steps: ReadonlyArray<PlanStep>): StripStep[] {
 const row = (spec: PlanStep, loop: string | null): StripStep =>
   ({ id: spec.id, step: spec.step || "", args: (spec.args || {}) as Record<string, unknown>, stop: !!spec.stop, loop });
 
-// Where a step of a run stands: answered, the one running, parked for you, or still to come.
+// The steps' names as the page says them (the server's labels are English; a step the page
+// does not know keeps the server's).
+const STEP_WORDS: Record<string, string> = {
+  read_board: w("read the board"),
+  describe: w("describe the pictures"),
+  write_prompts: w("write prompts"),
+  render: w("render"),
+  keep: w("you keep what fits"),
+  extract: w("extract the frames"),
+  pick: w("pick the frames that stand out"),
+  remove_bg: w("remove the background"),
+  pack: w("pack the sheet"),
+  animate: w("make an animation"),
+  assign: w("into the catalog"),
+};
+
+export const stepLabel = (desc: StepDesc | undefined, stepId: string): string =>
+  STEP_WORDS[stepId] ? tw(STEP_WORDS[stepId]) : desc?.label || stepId;
+
+// Whether a step of a run has answered: in the plan's done list, or its loop's (a round's), or
+// the loop it is in is done.
+function isDone(progress: Progress | null, step: StripStep): boolean {
+  const done = progress?.done || [];
+  if (done.includes(step.id)) return true;
+  if (!step.loop) return false;
+  const loops = (progress?.loops || {}) as Record<string, { done?: string[] }>;
+  return done.includes(step.loop) || (loops[step.loop]?.done || []).includes(step.id);
+}
+
+// Where a step of a run stands: answered, the one running (the first not answered), parked
+// for you, or still to come.
 export function stepState(run: Run | null, step: StripStep, order: ReadonlyArray<StripStep>): StepState {
   if (!run) return "todo";
   const progress = (run.plan || null) as Progress | null;
-  const done = new Set<string>(progress?.done || []);
-  const loopDone = step.loop ? ((progress?.loops as Record<string, { done?: string[] }> | undefined)?.[step.loop]?.done || []) : [];
-  if (done.has(step.id) || loopDone.includes(step.id) || (step.loop && done.has(step.loop))) return "done";
+  if (isDone(progress, step)) return "done";
   const parkedAt = (progress?.parked_at || "").replace(/:after$/, "");
   if (run.state === "parked" && (parkedAt === step.id || parkedAt === step.loop)) return "parked";
   if (run.state === "stopped" || run.state === "failed") return "stopped";
-  if (run.state === "running") {
-    const first = order.find((s) => stepState({ ...run, state: "waiting" } as Run, s, order) !== "done");
-    if (first && first.id === step.id) return "running";
-  }
+  if (run.state === "running" && order.find((s) => !isDone(progress, s))?.id === step.id) return "running";
   return "todo";
 }
 

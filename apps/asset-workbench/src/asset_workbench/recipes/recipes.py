@@ -11,16 +11,23 @@ import copy
 import threading
 import uuid
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from sprite_workbench.web.errors import Invalid, Missing
 
 from .. import clock
+from ..board import name_of
 from ..projectdir import project_file
 from .builtin import BUILTIN, TAKES
 from .plan import check_plan, flat_steps
 
 MAX_RECIPES = 200
 MAX_NAME = 80
+
+if TYPE_CHECKING:
+    from ..board import Boards
+    from ..board_shapes import Item
+    from .runs import RecipeLine
 
 
 def _is_recipe(kept) -> bool:
@@ -107,3 +114,32 @@ def plan_for(recipe: dict, on: dict, knobs: dict[str, dict] | None = None) -> li
             spec["args"] = {**(spec.get("args") or {}), **change}
     check_plan(steps)
     return steps
+
+
+def group_named(boards: Boards, on: dict) -> Item | None:
+    """The group a run is made on, as the board holds it; None when the run is on the whole board."""
+    if not on.get("group"):
+        return None
+    doc = boards.board(on.get("board") or boards.active_id).read()
+    return next((i for i in doc["items"] if i["id"] == on["group"]), None)
+
+
+def run_name(recipe: dict, on: dict, asked: str | None, boards: Boards) -> str:
+    """What a run is called: what was asked, else the group's name and the recipe's, else the recipe's."""
+    if asked and asked.strip():
+        return asked.strip()[:MAX_NAME]
+    group = group_named(boards, on)
+    if group is not None:
+        return f"{name_of(group)} · {recipe['name']}"[:MAX_NAME]
+    return recipe["name"]
+
+
+def start_run(
+    line: RecipeLine, boards: Boards, recipe: dict, on: dict, knobs: dict | None, name: str | None
+) -> dict:
+    """A run of ``recipe`` on ``on`` put on the recipes line, named; answers its entry at once.
+    The one way the routes and the agent tools start one."""
+    steps = plan_for(recipe, on, knobs)
+    called = run_name(recipe, on, name, boards)
+    body = {"name": called, "recipe": recipe["id"], "steps": steps}
+    return line.submit("recipe", body, called)

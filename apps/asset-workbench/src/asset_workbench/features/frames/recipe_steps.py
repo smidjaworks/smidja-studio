@@ -22,7 +22,7 @@ METHODS = ("smooth", "hard", "chroma")
 MODES = ("grid", "rows", "columns", "packed")
 
 
-def _set_name(ctx: StepContext, asked: str | None, fallback: str) -> str:
+def _set_name(asked: str | None, fallback: str) -> str:
     """A set name a run's name can be: letters, digits, spaces, dots, dashes and underscores,
     starting with a letter or digit, at most 64 long (the studio's rule); ``clip`` when nothing
     of it survives."""
@@ -70,7 +70,7 @@ def extract(ctx: StepContext, args: dict) -> dict:
     render = on.get("render") or next(iter(kept.get("kept") or []), None)
     if not render:
         raise Invalid("recipe.no_clip", "there is no kept clip to extract frames from")
-    name = _set_name(ctx, args.get("name"), ctx.name)
+    name = _set_name(args.get("name"), ctx.name)
     built = ctx.studio.import_render(
         render, name, max_frames=int(args.get("max_frames") or 48), should_stop=ctx.stopped
     )

@@ -8,7 +8,7 @@ import { Select } from "../../ui/select.js";
 import { Switch } from "../../ui/toggles.js";
 import { Chip } from "../../ui/chip.js";
 import { t, tw } from "../../lib/i18n.js";
-import { fieldsOf, isLink } from "./model.js";
+import { fieldsOf, isLink, stepLabel } from "./model.js";
 import type { Field, StepDesc, StripStep } from "./model.js";
 
 type Knobs = Record<string, unknown>;
@@ -49,7 +49,7 @@ export function StepForm({ step, desc, knobs, disabled, onKnob, onStop }: StepFo
   return (
     <div class="rc-form">
       <div class="rc-form-head">
-        <span class="card-label">{desc?.label || step.step}</span>
+        <span class="card-label">{stepLabel(desc, step.step)}</span>
         <span class="chip">{step.step}</span>
         <span class="hint grow">{desc ? t("gives {what}", { what: desc.gives }) : ""}</span>
         {!desc?.stops && <Switch label={t("stop for me after it")} checked={step.stop} onChange={(event) => onStop((event.target as HTMLInputElement).checked)} disabled={disabled} />}

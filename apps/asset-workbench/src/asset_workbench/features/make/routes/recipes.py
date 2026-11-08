@@ -16,8 +16,7 @@ from workbench_audit import audited
 from ....agent_tools import Tools
 from ....board import name_of
 from ....recipes import planner
-from ....recipes.builtin import TAKES
-from ....recipes.recipes import plan_for
+from ....recipes.recipes import group_named, start_run
 from ....recipes.steps import listed
 from ....services.llm_service import LlmService, refuses_tools
 from ....services.progress import ProgressBoard
@@ -85,11 +84,9 @@ def _on_text(studio: Studio, on: On) -> str:
     boards = studio.boards
     board_id = on.board or boards.active_id
     name = next((b["name"] for b in boards.payload()["boards"] if b["id"] == board_id), "")
-    if on.group:
-        doc = boards.board(board_id).read()
-        group = next((i for i in doc["items"] if i["id"] == on.group), None)
-        if group is not None:
-            return f"the group {name_of(group)!r} on board {board_id} ({name})"
+    group = group_named(boards, on.model_dump(exclude_none=True))
+    if group is not None:
+        return f"the group {name_of(group)!r} on board {board_id} ({name})"
     return f"board {board_id} ({name}), the whole of it"
 
 
@@ -143,26 +140,13 @@ def remove_recipe(body: IdBody, studio: Studio = Depends(get_studio)) -> dict:
     return {"recipes": studio.recipes.list()}
 
 
-def _run_name(recipe: dict, body: RunRecipeBody, studio: Studio) -> str:
-    if body.name and body.name.strip():
-        return body.name.strip()
-    if body.on.group:
-        doc = studio.boards.board(body.on.board or studio.boards.active_id).read()
-        group = next((i for i in doc["items"] if i["id"] == body.on.group), None)
-        if group is not None:
-            return f"{name_of(group)} · {recipe['name']}"[:MAX_NAME]
-    return recipe["name"]
-
-
 @router.post("/recipes/{recipe_id}/run")
 @audited("recipes", "run recipe", target=lambda recipe_id, **_: recipe_id)
 def run_recipe(recipe_id: str, body: RunRecipeBody, studio: Studio = Depends(get_studio)) -> dict:
     """A run of the recipe on what the body names, put on the recipes line; answers at once."""
     recipe = studio.recipes.get(recipe_id)
-    steps = plan_for(recipe, body.on.model_dump(exclude_none=True), body.knobs)
-    name = _run_name(recipe, body, studio)
-    run = {"name": name, "recipe": recipe["id"], "steps": steps}
-    return {"run": studio.recipe_runs.submit("recipe", run, name)}
+    on = body.on.model_dump(exclude_none=True)
+    return {"run": start_run(studio.recipe_runs, studio.boards, recipe, on, body.knobs, body.name)}
 
 
 @router.post("/recipe-runs")
@@ -194,6 +178,3 @@ def stop(body: IdBody, studio: Studio = Depends(get_studio)) -> dict:
 def remove_run(body: IdBody, studio: Studio = Depends(get_studio)) -> dict:
     studio.recipe_runs.remove(body.id)
     return studio.recipe_runs.state()
-
-
-__all__ = ["TAKES", "router"]

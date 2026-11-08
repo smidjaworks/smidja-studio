@@ -3,7 +3,7 @@
 **Status: built (2026-11-05).** Built: the tools described once in workbench-api
 (`schema/agent-tools/`, `components/schemas/agent-tools.yaml`), written into asset-workbench's
 `agent_tools.json` by `scripts/agent_tools.py`; the server's registry (`agent_tools.py`) and the
-14 board tools in Python (`features/core/board_tools/`), served at `GET /agent/tools` and `POST
+16 tools in Python (`features/core/board_tools/`: 14 on the board, 2 on the recipes), served at `GET /agent/tools` and `POST
 /agent/tools/{name}`; workbench-mcp as a relay of those routes (`docs/spec/mcp.md`); the chat
 loop and its routes (`features/core/board_chat.py`, `/board/boards/{id}/chat…`), ask first
 included; the page's chat drawer (`panels/board/chat.tsx`, `docs/spec/sections/board.md`). The plan
