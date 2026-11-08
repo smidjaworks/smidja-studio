@@ -109,7 +109,8 @@ async def arun_turn(
 ) -> Turn:
     """The model and the tools in turn. ``messages`` are the system's words, the chat so far and
     this turn's line (``{role, content}``, the last a ``user``'s). Rows are added to ``turn`` as
-    they are made, so a turn the model fails part-way still says what it did. The host's sync
+    they are made, so a turn the model fails part-way still says what it did; one cancelled is
+    ``stopped``, its record kept before the cancel goes on. The host's sync
     side (each tool's call with its watcher, the recorder) runs in a worker thread, so the loop
     never waits on it."""
     turn = turn if turn is not None else Turn()
@@ -119,6 +120,10 @@ async def arun_turn(
         await _drive(model, table, messages, turn)
         ended = _ending(turn)
         return turn
+    except asyncio.CancelledError:  # the host gave up on it (its page left): a stop
+        turn.stopped = True
+        ended = "stopped"
+        raise
     finally:
         if table.recorder is not None:
             record = _record(model, turn, ended, started)

@@ -357,6 +357,10 @@ class BoardChat:
                 kept = await asyncio.to_thread(_said, turn, asked, speaker, _error(failed))
                 await asyncio.to_thread(self._keep, ready.chat, kept)
                 raise
+            except asyncio.CancelledError:  # the page left: what was done is kept, stopped
+                kept = await asyncio.to_thread(_said, turn, asked, speaker)
+                await asyncio.to_thread(self._keep, ready.chat, kept)
+                raise
             kept = await asyncio.to_thread(_said, turn, asked, speaker)
             return await asyncio.to_thread(
                 self._keep, ready.chat, _answered(kept, turn, talk, ready)

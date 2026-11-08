@@ -21,7 +21,7 @@ import binascii
 import hashlib
 from pathlib import Path
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
@@ -53,6 +53,7 @@ from ....web.deps import (
     get_studio,
     progress_id,
 )
+from ....web.leaving import until_left
 from ....web.wire import MAX_UPLOAD_BYTES, zip_response
 from .. import board_pictures
 from ..board_chat import MAX_READS, MAX_TEXT, BoardChat, Speaker, Talk, chat_of
@@ -331,6 +332,7 @@ def read_chat(board_id: str, studio: Studio = Depends(get_studio)) -> dict:
 async def chat_turn(
     board_id: str,
     body: ChatTurnBody,
+    request: Request,
     studio: Studio = Depends(get_studio),
     gallery: GalleryService = Depends(get_gallery),
     llm: LlmService = Depends(get_llm),
@@ -345,13 +347,14 @@ async def chat_turn(
     writes its calls instead, at once when it is known not to. The chat as kept comes back; with
     ask first on, or the line asked to search the web, its last message holds the proposal.
     Async: the turn waits on the model on the server's loop, not in a pool thread; what reads
-    settings, keys and files runs in the pool."""
+    settings, keys and files runs in the pool. A page that leaves cancels the turn: what it did
+    is kept, marked stopped."""
     chat, model, speaker, talk = await run_in_threadpool(
         _turn_makings, studio, board_id, body, llm, models, settings
     )
     live = Live(studio, gallery, f"chat-{board_id}", board=board_id)
     with llm.explaining(), board.job(watch, "talking to the board") as job:
-        return await chat.turn(
+        turn = chat.turn(
             model,
             live,
             talk,
@@ -364,6 +367,7 @@ async def chat_turn(
                 session, project=str(studio.folder), board=board_id, line=line
             ),
         )
+        return await until_left(request, turn)
 
 
 def _turn_makings(

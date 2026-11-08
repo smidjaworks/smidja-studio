@@ -5,11 +5,13 @@ model stands in; the board is an in-memory one, and the last tests run a real wo
 
 from __future__ import annotations
 
+import asyncio
 import json
 
 import pytest
 from conftest import ScriptedModel, awaited, get_json, post_json, put_json
 from pydantic_ai.messages import ModelRequest, ModelResponse, TextPart
+from pydantic_ai.models.function import FunctionModel
 
 from asset_workbench.board import clean
 from asset_workbench.features.core import board_chat
@@ -439,3 +441,35 @@ def test_a_turn_over_http_changes_the_board_and_is_kept(workbench):
     assert status == 400
     status, cleared = post_json(workbench.base, path, None, method="DELETE")
     assert status == 200 and cleared["messages"] == []
+
+
+def test_a_turn_the_page_left_keeps_what_it_did_as_stopped(tmp_path):
+    asked: list[int] = []
+    waiting = asyncio.Event()
+
+    async def answer(messages, info):
+        asked.append(len(asked))
+        if len(asked) == 2:
+            waiting.set()
+        if len(asked) == 1:
+            return ScriptedModel.reply(Reply("", [call("c1", "add_note", text="# A")]))
+        await asyncio.Event().wait()  # the model never answers again
+        raise AssertionError("not reached")
+
+    service, live = chat(tmp_path), ChatLive()
+
+    async def leave_midway():
+        talk = Talk("1", "add", [])
+        task = asyncio.ensure_future(
+            service.turn(FunctionModel(answer), live, talk, Job(), prompts=render)
+        )
+        await waiting.wait()
+        task.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await task
+
+    awaited(leave_midway())
+    said = service.chats.read("1")["messages"][-1]
+    assert said["stopped"] is True and said["calls"][0]["status"] == "done"
+    assert things(live) == ["# A"]
+    assert not service.chats.turn_lock("1").locked()
