@@ -59,6 +59,19 @@ What changes before 1.0.0 is tagged is folded into it when it is.
   answer with `{"from": "s3"}`; a step that needs the person parks the run, `"stop": true` parks
   after a step, and a **loop** step goes round until it matches, a count, or the person says enough.
   A resumed run never makes a step's answer twice.
+- **Recipes: named plans, built in or saved, and runs of them** (recipes canvas, rows R, L
+  and V; the place comes next). *asset from a board* reads a board or a group, describes its
+  pictures, writes prompts into a generate tab named after the run, renders them and parks for
+  you to keep what fits; *refine a picture* is the refine loop. `GET /recipes` lists them with
+  every step a plan may name (and its form's schema); `POST /recipes` keeps a plan by name;
+  `POST /recipes/{id}/run` runs one on a board or group with knobs changed; `/recipe-runs` is
+  the line, with *go on* and *stop*. Each run is a line in the activity rail (`recipe` events).
+  New codes `recipe.*`.
+- **The recipes place** (recipes canvas, V2), experimental and off until turned on in settings ›
+  features: a recipe's steps across the top as the shared stepper, the chosen step's form below
+  (its inputs drawn from the step's own schema, an earlier step's answer a chip, *stop for me
+  after it*), what the run made so far beside it, and a band with *go on* while the run waits
+  for you. The head picks the recipe, one of its runs, and what the next run is made on.
 - **A refine loop is a recipe** (recipes canvas, L1). Its rounds are the recipe engine's loop step
   (render · describe · improve until the writer has nothing new) on the game's recipes line, not a
   thread of its own; refine's page, routes and `refine.json` are as they were. Two loops of one game

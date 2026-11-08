@@ -13,6 +13,7 @@ import { LevelsPlace } from "../panels/level/levels.js";
 import { StoryPlace } from "../panels/story/story.js";
 import { BoardPlace, showOnBoard } from "../panels/board/board.js";
 import { FrameSetsPlace } from "../panels/frame_sets.js";
+import { RecipesPlace } from "../panels/recipes/recipes.js";
 import { ProjectsView } from "./step_views.js";
 import type { GenerateTabsAnswer } from "./generate_tabs.js";
 import type { Shell } from "./shell.js";
@@ -79,6 +80,11 @@ const PLACE_VIEWS: Record<string, PlaceViewDraw> = {
   framesets: ({ shell, gameLabel }) => (
     <FrameSetsPlace game={gameLabel} version={shell.core.projects.version} onChanged={shell.core.projects.bump}
       onOpenSet={shell.actions.openFrameSet} onBack={() => shell.core.place.setPlace("projects")} />
+  ),
+  recipes: ({ shell }) => (
+    <RecipesPlace key={"recipes:" + shell.core.asks.visit + ":" + shell.core.activeId}
+      onOpenTab={(id: string) => api.generate.openTab(id).then((answer) => { shell.core.place.setPlace("projects"); shell.generateTabs.takeTabs(answer, "prompts"); }).catch(shell.generateTabs.handleError)}
+      onAssets={() => shell.actions.goPlace("assets")} />
   ),
   game: GameView,
   levels: ({ shell }) => <LevelsPlace version={shell.core.projects.version} onChanged={shell.core.projects.bump} />,

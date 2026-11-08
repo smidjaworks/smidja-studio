@@ -16,6 +16,7 @@ COMMANDS_JS = """() => import("/lib/commands.js").then((m) => m.commandsNow().ma
 SCOPES_JS = """() => import("/lib/keymap.js").then((m) => m.scopesNow().map((s) => s.id))"""
 RAIL = [
     "board",
+    "recipes",
     "generate",
     "compose",
     "assets",
@@ -110,14 +111,17 @@ def test_the_section_lists_every_place_and_locks_the_fixed_ones(workbench, page)
     places = dialog.get_by_role("group", name="places")
     expect(places.locator(".set-row-name")).to_have_text([re.compile(p) for p in RAIL])
     expect(places.locator(".set-added")).to_have_text(["added in 1.0.0"] * len(RAIL))
-    expect(places.locator(".badge.warn")).to_have_text(["experimental"] * 2)
+    expect(places.locator(".badge.warn")).to_have_text(["experimental"] * 3)
     for place in RAIL:
-        expect(switch_of(dialog, place)).to_be_checked()
-        if place in ("catalog", "levels", "story"):
+        if place == "recipes":
+            expect(switch_of(dialog, place)).not_to_be_checked()  # off until turned on
+        else:
+            expect(switch_of(dialog, place)).to_be_checked()
+        if place in ("catalog", "recipes", "levels", "story"):
             expect(switch_of(dialog, place)).to_be_enabled()
         else:
             expect(switch_of(dialog, place)).to_be_disabled()
-    expect(places.locator(".switch.locked")).to_have_count(len(RAIL) - 3)
+    expect(places.locator(".switch.locked")).to_have_count(len(RAIL) - 4)
     expect(places.locator(".switch.locked").first).to_contain_text("always on")
 
 

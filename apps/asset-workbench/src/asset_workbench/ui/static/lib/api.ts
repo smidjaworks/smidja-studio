@@ -187,6 +187,19 @@ export const prompts = {
   referenceUrl: (file: string, w?: number): string => `/prompts/reference/${encodeURIComponent(String(file).split("/").pop() ?? "")}/thumb${query({ w })}`,
 };
 
+// The game's recipes (named plans of steps) and the runs on its recipes line (panels/recipes/).
+export const recipes = {
+  list: (): Promise<Answer<"listRecipes">> => getJson("/recipes"),
+  save: (body: BodyOf<"saveRecipe">): Promise<Answer<"saveRecipe">> => postJson("/recipes", body),
+  remove: (id: string): Promise<Answer<"removeRecipe">> => postJson("/recipes/remove", { id }),
+  run: (id: string, body: BodyOf<"runRecipe">): Promise<Answer<"runRecipe">> => postJson("/recipes/" + encodeURIComponent(id) + "/run", body),
+  runPlan: (body: BodyOf<"runPlan">): Promise<Answer<"runPlan">> => postJson("/recipe-runs", body),
+  runs: (): Promise<Answer<"listRecipeRuns">> => getJson("/recipe-runs"),
+  goOn: (id: string, given: Record<string, unknown> = {}): Promise<Answer<"goOnRecipeRun">> => postJson("/recipe-runs/go-on", { id, given }),
+  stop: (id: string): Promise<Answer<"stopRecipeRun">> => postJson("/recipe-runs/stop", { id }),
+  removeRun: (id: string): Promise<Answer<"removeRecipeRun">> => postJson("/recipe-runs/remove", { id }),
+};
+
 // The refine loops of the active project, which run on the server (state/refine.tsx watches them).
 export const refine = {
   list: (): Promise<Answer<"listRefineLoops">> => getJson("/refine"),

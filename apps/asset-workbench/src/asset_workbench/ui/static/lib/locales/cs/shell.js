@@ -24,6 +24,8 @@ export default {
   "catalog": "katalog",
   "what the game needs and which of it exists": "co hra potřebuje a co z toho už existuje",
   "levels": "úrovně",
+  "recipes": "recepty",
+  "named plans of steps run on the server: a board into prompts, renders and what you keep": "pojmenované plány kroků, které běží na serveru: z nástěnky prompty, rendery a to, co si ponecháš",
   "each area of the catalog as a level: its parallax, who stands where, its markers": "každá oblast katalogu jako úroveň: její paralaxa, kdo kde stojí, její značky",
   "game": "hra",
   "the open game: what it takes on disk, its pipelines, the footage it reads": "otevřená hra: kolik zabírá na disku, její pipeline, záběry, které čte",

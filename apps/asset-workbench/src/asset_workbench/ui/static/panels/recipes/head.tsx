@@ -1,0 +1,61 @@
+// The recipes place's head (recipes canvas, V2): which recipe, which of its runs (or the next
+// one), what the next run is made on (a board, or a group on it), and the run's buttons.
+
+import type { JSX } from "preact";
+import { PageHead } from "../../ui/page_head.js";
+import { SelectBox } from "../../ui/select.js";
+import { placeItem } from "../../lib/route.js";
+import { t, tn, tw } from "../../lib/i18n.js";
+import { isLive } from "./model.js";
+import type { Recipe, Run } from "./model.js";
+
+export type Group = { id: string; name: string };
+
+type Choice = [string, string];
+
+export type RunTarget = { board: string | null; group: string | null };
+
+const RUN_STATE: Record<string, () => string> = {
+  waiting: () => t("waiting its turn"),
+  running: () => t("running"),
+  parked: () => t("waits for you"),
+  interrupted: () => t("interrupted"),
+  done: () => t("done"),
+  failed: () => t("failed"),
+  stopped: () => t("stopped"),
+};
+
+const NEXT = "new";
+
+type HeadProps = {
+  recipes: Recipe[];
+  recipe: Recipe | null;
+  runs: Run[];
+  run: Run | null;
+  groups: Group[];
+  target: RunTarget;
+  onRecipe: (id: string) => void;
+  onRun: (id: string | null) => void;
+  onTarget: (target: RunTarget) => void;
+  onStart: () => void;
+  onStop: () => void;
+};
+
+export function RecipesHead({ recipes, recipe, runs, run, groups, target, onRecipe, onRun, onTarget, onStart, onStop }: HeadProps): JSX.Element {
+  const runChoices: Choice[] = [[NEXT, t("a new run…")], ...runs.map((r): Choice => [r.id, `${r.label} · ${(RUN_STATE[r.state] || RUN_STATE.done)()}`])];
+  const count = recipe ? tn(runs.length, "{n} run", "{n} runs") : "";
+  return (
+    <PageHead title={<SelectBox variant="chip" label={t("recipe")} value={recipe?.id ?? ""} options={recipes.map((r): Choice => [r.id, r.name])} onChange={(event) => onRecipe((event.target as HTMLSelectElement).value)} />}
+      count={count} hint={recipe?.builtin ? t("built in") : recipe ? t("yours") : ""} place={placeItem("recipes")}
+      aside={run && isLive(run) ? <button type="button" class="btn tonal small" onClick={onStop}>{t("stop the run")}</button>
+        : !run && recipe?.takes === "board" ? <button type="button" class="btn filled small" onClick={onStart}>{t("run the recipe")}</button> : null}>
+      <SelectBox label={t("the run")} value={run?.id ?? NEXT} options={runChoices} onChange={(event) => { const id = (event.target as HTMLSelectElement).value; onRun(id === NEXT ? null : id); }} />
+      {!run && recipe?.takes === "board" && (
+        <SelectBox label={t("made on")} value={target.group ?? ""} options={[["", t("the whole board")], ...groups.map((g): Choice => [g.id, g.name])]}
+          onChange={(event) => onTarget({ ...target, group: (event.target as HTMLSelectElement).value || null })} />
+      )}
+      {!run && recipe && recipe.takes !== "board" && <span class="hint">{t("runs from {what}", { what: tw(recipe.takes) })}</span>}
+      {run && <span class="hint">{(RUN_STATE[run.state] || RUN_STATE.done)()}{run.error ? ` · ${run.error}` : ""}</span>}
+    </PageHead>
+  );
+}

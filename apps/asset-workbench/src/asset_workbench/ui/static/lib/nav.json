@@ -10,6 +10,15 @@
     "title": "the game's ideas: pictures, notes and colours, and what each became"
   },
   {
+    "id": "recipes",
+    "feature": "recipes",
+    "label": "recipes",
+    "icon": "repeat",
+    "path": "#/recipes",
+    "group": "flow",
+    "title": "named plans of steps run on the server: a board into prompts, renders and what you keep"
+  },
+  {
     "id": "generate",
     "feature": "generate",
     "label": "generate",
