@@ -15,7 +15,7 @@ class AuditHandler(logging.Handler):
 
     def emit(self, record: logging.LogRecord) -> None:
         try:
-            detail = {"logger": record.name}
+            detail: dict[str, object] = {"logger": record.name}
             if record.exc_info:
                 detail["traceback"] = logging.Formatter().formatException(record.exc_info)[-6000:]
             write_entry(
