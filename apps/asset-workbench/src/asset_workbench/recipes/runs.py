@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import copy
 
+from workbench_audit import audited
 from workbench_events import Recipe
 
 from ..jobs.line import Line
@@ -174,6 +175,18 @@ class RecipeRunner:
     def validate(self, kind: str, body: dict) -> None:
         check_plan(body.get("steps"))
 
+    # A run goes on the recipes line's thread: it is audited as a job, and what its steps call
+    # (a render, the writer, the describe pipeline) is filed under it.
+    @audited(
+        "job",
+        "recipe run",
+        target=lambda self, entry_id, kind, body, keep: f"{body.get('name')} · {entry_id}",
+        scope=lambda self, entry_id, *_: {
+            "job_id": entry_id,
+            "project": str(self.studio.folder) if self.studio is not None else None,
+        },
+        announce=True,
+    )
     def run(self, entry_id: str, kind: str, body: dict, keep) -> dict:
         progress = copy.deepcopy(body.get("progress")) or new_progress()
         ctx = StepContext(
