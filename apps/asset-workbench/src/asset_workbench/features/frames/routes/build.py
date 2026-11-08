@@ -34,6 +34,7 @@ from ....web.deps import (
     progress_id,
 )
 from ...gallery.likeness_service import MAX_FRAMES, MIN_FRAMES, compare, describe_each
+from .. import recipe_steps as _recipe_steps  # noqa: F401 -- registers the build steps
 
 router = APIRouter(prefix="/build")
 

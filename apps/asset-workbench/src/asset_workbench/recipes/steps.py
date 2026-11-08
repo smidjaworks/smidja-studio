@@ -17,6 +17,8 @@ from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Protocol
 
 if TYPE_CHECKING:
+    from sprite_workbench.services.saves import SaveFlow
+
     from ..services.comfy_service import ComfyService
     from ..services.describe_service import DescribeService
     from ..services.gallery_service import GalleryService
@@ -47,6 +49,7 @@ class AppServices(Protocol):
     gallery: GalleryService
     settings: SettingsService
     progress: ProgressBoard
+    build_flow: SaveFlow
 
 
 @dataclass

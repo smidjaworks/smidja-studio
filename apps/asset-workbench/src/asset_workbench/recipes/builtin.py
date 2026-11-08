@@ -64,4 +64,54 @@ REFINE_A_PICTURE = {
     ],
 }
 
-BUILTIN = (ASSET_FROM_BOARD, REFINE_A_PICTURE)
+# The tail every sheet recipe shares: a kept clip to a frame set, picked, keyed, packed, animated.
+_TO_SHEET = [
+    {"id": "extract", "step": "extract", "args": {"kept": {"from": "keep"}, "max_frames": 48}},
+    {"id": "pick", "step": "pick", "args": {"frameset": {"from": "extract"}, "keep": 12}},
+    {"id": "key", "step": "remove_bg", "args": {"frameset": {"from": "pick"}, "method": "smooth"}},
+    {
+        "id": "pack",
+        "step": "pack",
+        "args": {"frameset": {"from": "key"}, "mode": "grid", "padding": 2},
+    },
+    {
+        "id": "animate",
+        "step": "animate",
+        "args": {"sheet": {"from": "pack"}, "name": "walk", "fps": 8},
+    },
+]
+
+WALK_SHEET_FROM_BOARD = {
+    "id": "walk-sheet-from-board",
+    "name": "walk sheet from a board",
+    "takes": "board",
+    "builtin": True,
+    "steps": [
+        {"id": "read", "step": "read_board", "args": {}},
+        {"id": "describe", "step": "describe", "args": {"reading": {"from": "read"}}},
+        {
+            "id": "write",
+            "step": "write_prompts",
+            "args": {
+                "reading": {"from": "read"},
+                "notes": {"from": "describe"},
+                "kind": "video",
+                "count": 1,
+            },
+        },
+        {"id": "render", "step": "render", "args": {"prompts": {"from": "write"}, "per": 1}},
+        {"id": "keep", "step": "keep", "args": {"renders": {"from": "render"}}},
+        *_TO_SHEET,
+    ],
+}
+
+# A kept clip (its render id in ``on``) to a sheet: the tail on its own.
+CLIP_TO_SHEET = {
+    "id": "clip-to-sheet",
+    "name": "clip to sheet",
+    "takes": "clip",
+    "builtin": True,
+    "steps": [{**_TO_SHEET[0], "args": {"max_frames": 48}}, *_TO_SHEET[1:]],
+}
+
+BUILTIN = (ASSET_FROM_BOARD, WALK_SHEET_FROM_BOARD, CLIP_TO_SHEET, REFINE_A_PICTURE)

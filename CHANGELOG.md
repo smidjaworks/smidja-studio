@@ -77,6 +77,13 @@ What changes before 1.0.0 is tagged is folded into it when it is.
   plan mode (`POST /recipes/plan`; a call is written down as a step, nothing runs), its calls
   show as rows, the plan it wrote shows above as a draft to run, change by hand or *save as a
   recipe…* by name. Model use `recipes.plan`; prompts `recipes.plan.*`.
+- **A run carries on to a sheet** (recipes canvas, B2): the steps `extract`, `pick`, `remove_bg`,
+  `pack`, `animate` and `assign` take a kept clip to a frame set, its frames that stand out, the
+  background removed, a packed sheet, an animation and a catalog slot, each through what the
+  build pages save with. Built in: *walk sheet from a board* and *clip to sheet*.
+- **Agent tools `list_recipes` and `run_recipe`**: the board's chat and an MCP agent name the
+  game's recipes and start a run of one on a board or a group, which the person follows in
+  recipes. A turn with *ask first* on refuses to run one (`recipe.ask_first`).
 - **A refine loop is a recipe** (recipes canvas, L1). Its rounds are the recipe engine's loop step
   (render · describe · improve until the writer has nothing new) on the game's recipes line, not a
   thread of its own; refine's page, routes and `refine.json` are as they were. Two loops of one game
