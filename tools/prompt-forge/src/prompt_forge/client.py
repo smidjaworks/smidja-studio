@@ -13,6 +13,10 @@ import os
 import threading
 from collections.abc import Iterator
 from dataclasses import dataclass, field
+from typing import TYPE_CHECKING, cast
+
+if TYPE_CHECKING:
+    from openai.types.chat import ChatCompletionToolParam
 
 # The default local guess: Ollama's OpenAI-compatible endpoint. Overridden by the
 # --base-url flag for LM Studio, vLLM, or a cloud service.
@@ -139,8 +143,9 @@ class Client:
         kwargs = self._kwargs(messages)
         kwargs.pop("response_format", None)  # a JSON-only reply leaves no room for calls
         try:
+            offered = cast("list[ChatCompletionToolParam]", tools)  # OpenAI's shape, as said
             response = self._client.chat.completions.create(
-                tools=tools, tool_choice="auto", **kwargs
+                tools=offered, tool_choice="auto", **kwargs
             )
         except openai.BadRequestError as exc:
             if "tool" in str(exc).lower():

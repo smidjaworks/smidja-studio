@@ -119,7 +119,7 @@ def audited(
                 )
                 return result
 
-        around.__audited__ = (source, name)
+        around.__dict__["__audited__"] = (source, name)
         return around
 
     return wrap

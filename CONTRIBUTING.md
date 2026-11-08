@@ -26,6 +26,7 @@ task workbench:test AREA=frames      # one asset-workbench area, on two workers
 task workbench:dev                   # serve the workbench
 task run:dev                         # the same from its .venv; uv sync only when a pyproject.toml/uv.lock changed
 task schema:types                    # types/api.d.ts, skipped while schema/ is unchanged
+task types DIR=libs/workbench-flags  # one project's type check (basedpyright)
 ```
 
 A task only calls the command written here, in the project's folder, so everything
@@ -92,6 +93,41 @@ git config blame.ignoreRevsFile .git-blame-ignore-revs   # blame skips the big r
 The hook formats and fixes the staged Python and, when ruff changed anything, stops the
 commit so the change can be looked at and staged. A rule is turned off in `ruff.toml` with
 a comment saying why, never file by file; a single exception is `# noqa: CODE -- reason`.
+
+## Types: basedpyright
+
+Every project's `src` is type-checked by [basedpyright](https://docs.basedpyright.com/), at
+the level its `pyproject.toml`'s `[tool.basedpyright]` names. No project depends on it; the
+pinned version runs through uvx, against the project's own environment:
+
+```powershell
+cd libs/workbench-flags
+uvx basedpyright@1.40.2 --pythonpath .venv/Scripts/python.exe   # or: task types DIR=libs/workbench-flags
+```
+
+Each project's `tests/test_types.py` (the same file everywhere; asset-workbench's sits in
+`tests/core/`) runs it and fails on what it finds. `pythonPlatform = "All"` gives the same
+answer on Windows and in the Docker image. Bumping the pin: change it in every copy of
+`test_types.py`, in `Taskfile.yml` and here.
+
+- **The levels.** `standard` everywhere to start; a project moves to `strict` once it is clean
+  there, and never back. Strict is the goal: no `Unknown`, so no bare `dict` or `list` in a
+  signature and no unannotated parameter. Strict today: export-model, export-json,
+  export-unity, export-aseprite, workbench-flags and workbench-websearch.
+- **Baselines.** A project that is not clean yet keeps its errors in
+  `.basedpyright/baseline.json` (today asset-workbench and sprite-workbench, at `standard`).
+  Errors in it are not reported; anything new is. The file only shrinks: fixing a file's
+  errors and running `--writebaseline` takes them out, in the same commit. Never write it to
+  hide a new error.
+- **Shapes, not `dict`.** A JSON shape that crosses a function (a board item, a chat message,
+  an export's frame) is a `TypedDict`; an internal value that never meets JSON is a frozen
+  `dataclass`. JSON read from disk or the wire is `object` until it is checked:
+  `isinstance`, then `cast("dict[str, object]", value)`. `Any` is for what truly takes
+  anything, not for silencing.
+- **Turning a rule off.** In `[tool.basedpyright]` with a comment saying why (workbench-events
+  turns off `reportIncompatibleVariableOverride`: a kind narrows `Event.kind` to its literal,
+  pydantic's own pattern). For one line, `# pyright: ignore[rule] -- reason`.
+- Every package ships `py.typed`, so its users read its types.
 
 A function stays small: at most ten branches (`C901`) and fifty statements (`PLR0915`). The
 files that broke either when the two came in (2026-11-03) are listed at the end of

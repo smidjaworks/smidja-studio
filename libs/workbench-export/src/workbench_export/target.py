@@ -43,9 +43,10 @@ class GameFolder:
         self.root = Path(root).expanduser()
         if not self.root.is_dir():
             raise ValueError(f"{self.root} is not a folder")
-        self.ledger = inside(self.root, ledger)
-        if self.ledger is None:
+        inside_root = inside(self.root, ledger)
+        if inside_root is None:
             raise ValueError(f"the ledger {ledger} is outside {self.root}")
+        self.ledger: Path = inside_root
 
     def recorded(self) -> dict[str, str]:
         """The ledger: each path written, and the hash of what was written there."""

@@ -33,7 +33,7 @@ class Feature:
         """The features this one is enabled only with: its parent first, then what it requires."""
         return ((self.parent,) if self.parent else ()) + tuple(self.requires)
 
-    def described(self) -> dict:
+    def described(self) -> dict[str, object]:
         """The feature's own words and rules, as a host sends them to its page."""
         return {
             "id": self.id,

@@ -98,10 +98,8 @@ def grid_shape(count: int, columns: int | None, rows: int | None) -> tuple[int, 
     if rows is not None and rows < 1:
         raise ValueError("rows must be >= 1")
 
-    if columns is None and rows is None:
-        columns = math.ceil(math.sqrt(count))
     if columns is None:
-        columns = math.ceil(count / rows)
+        columns = math.ceil(math.sqrt(count)) if rows is None else math.ceil(count / rows)
     if rows is None:
         rows = math.ceil(count / columns)
 

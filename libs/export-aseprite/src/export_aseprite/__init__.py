@@ -15,14 +15,14 @@ from export_model import DEFAULT_FPS, Adapter, Sheet, SheetWriter, played
 
 def sheet_json(
     atlas: Sheet, *, animation: str | None = None, fps: float = DEFAULT_FPS, loop: bool = True
-) -> dict:
+) -> dict[str, object]:
     """The sheet as Aseprite's JSON export (array form), one frame tag per animation.
 
     Aseprite times a frame, not a tag, and a tag is a run of frames; so each
     animation lists its own played frames, in order, and its tag spans them.
     """
-    frames = []
-    tags = []
+    frames: list[dict[str, object]] = []
+    tags: list[dict[str, object]] = []
     for item in played(atlas, animation, fps, loop):
         first = len(frames)
         for index, ms in zip(item["frames"], item["durations"]):
@@ -31,7 +31,7 @@ def sheet_json(
             trimmed = (frame["w"], frame["h"]) != (source["w"], source["h"])
             frames.append(
                 {
-                    "filename": frame["file"],
+                    "filename": frame.get("file", frame["name"]),
                     "frame": {"x": frame["x"], "y": frame["y"], "w": frame["w"], "h": frame["h"]},
                     "rotated": False,
                     "trimmed": trimmed,
@@ -45,7 +45,12 @@ def sheet_json(
                     "duration": ms,
                 }
             )
-        tag = {"name": item["name"], "from": first, "to": len(frames) - 1, "direction": "forward"}
+        tag: dict[str, object] = {
+            "name": item["name"],
+            "from": first,
+            "to": len(frames) - 1,
+            "direction": "forward",
+        }
         if item["loop"]:
             # Aseprite's own way of saying "play N times".
             tag["repeat"] = str(item["loop"])

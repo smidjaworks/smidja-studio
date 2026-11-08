@@ -72,7 +72,8 @@ def played(
     named, else the sheet's own, else the whole sheet under the sheet's name."""
     if not fps > 0:
         raise ValueError("fps must be above 0")
-    if animation is None and sheet.get("animations"):
-        return sheet["animations"]
+    own = sheet.get("animations")
+    if animation is None and own:
+        return own
     name = animation or Path(sheet["sheet"]["file"]).stem
     return [whole_sheet(len(sheet["frames"]), name, fps=fps, loop=loop)]

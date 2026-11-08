@@ -55,3 +55,11 @@ export-aseprite = { path = "../export-aseprite", editable = true }
 export-godot = { path = "../export-godot", editable = true }
 export-model = { path = "../export-model", editable = true }
 export-unity = { path = "../export-unity", editable = true }
+
+[tool.basedpyright]
+# The type check (tests/test_types.py): src only, at this level; CONTRIBUTING.md#types.
+include = ["src"]
+pythonVersion = "3.11"
+# The same answer on Windows and in the Linux container.
+pythonPlatform = "All"
+typeCheckingMode = "standard"

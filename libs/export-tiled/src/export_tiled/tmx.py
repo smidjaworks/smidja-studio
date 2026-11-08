@@ -22,7 +22,7 @@ import math
 import posixpath
 from xml.sax.saxutils import quoteattr
 
-from export_model import Level, LevelSheet, Sprite
+from export_model import Frame, Layer, Level, LevelSheet, Marker, Prop, Sprite, TileLayer
 
 # Tiled's mark of a tile object drawn mirrored left to right.
 FLIPPED_H = 0x80000000
@@ -88,14 +88,15 @@ class _Map:
 
 def cell_size(level: Level) -> int:
     """The map's cell: the level's own, else its first tile layer's drawn tile."""
-    if level.get("tile"):
-        return int(level["tile"])
+    own = level.get("tile")
+    if own:
+        return int(own)
     for layer in level["tiles"]:
         return max(1, round(layer["tile"][0] * layer["scale"]))
     return DEFAULT_TILE
 
 
-def _image_layer(level_map: _Map, layer: dict) -> None:
+def _image_layer(level_map: _Map, layer: Layer) -> None:
     props = _properties(scale=float(layer["scale"]))
     attrs = _attrs(
         id=level_map.new_layer(),
@@ -108,7 +109,7 @@ def _image_layer(level_map: _Map, layer: dict) -> None:
     level_map.body += [f"<imagelayer{attrs}>", *_indent(props), f" {image}", "</imagelayer>"]
 
 
-def _solid_tile(index: int, layer: dict) -> list[str]:
+def _solid_tile(index: int, layer: TileLayer) -> list[str]:
     w, h = layer["tile"]
     box = f"<object{_attrs(id=1, x=0, y=0, width=w, height=h)}/>"
     marks = _properties(solid=True, **({"one_way": True} if layer["one_way"] else {}))
@@ -122,7 +123,7 @@ def _solid_tile(index: int, layer: dict) -> list[str]:
     ]
 
 
-def _tileset(level_map: _Map, layer: dict) -> int:
+def _tileset(level_map: _Map, layer: TileLayer) -> int:
     """The tile layer's tileset, embedded; its first gid."""
     (w, h), (columns, rows) = layer["tile"], layer["grid"]
     first = level_map.take_gids(columns * rows)
@@ -143,7 +144,7 @@ def _tileset(level_map: _Map, layer: dict) -> int:
     return first
 
 
-def _tile_layer(level_map: _Map, layer: dict, size: tuple[int, int]) -> None:
+def _tile_layer(level_map: _Map, layer: TileLayer, size: tuple[int, int]) -> None:
     first, columns = _tileset(level_map, layer), layer["grid"][0]
     width, height = size
     grid = [[0] * width for _ in range(height)]
@@ -156,7 +157,7 @@ def _tile_layer(level_map: _Map, layer: dict, size: tuple[int, int]) -> None:
     level_map.body += [f"<layer{attrs}>", ' <data encoding="csv">', *csv, " </data>", "</layer>"]
 
 
-def _first_frame(sheet: LevelSheet, wanted: str | None) -> dict:
+def _first_frame(sheet: LevelSheet, wanted: str | None) -> Frame:
     """The frame a sprite shows first: its animation's, else the sheet's first animation's, else
     the sheet's first frame."""
     atlas = sheet["atlas"]
@@ -209,7 +210,7 @@ class _Pictures:
         return first
 
 
-def _prop_object(level_map: _Map, pictures: _Pictures, prop: dict) -> dict:
+def _prop_object(level_map: _Map, pictures: _Pictures, prop: Prop) -> dict:
     scale = prop["scale"]
     width, height = prop["w"] * scale, prop["h"] * scale
     return {
@@ -273,7 +274,7 @@ def _object_group(level_map: _Map, name: str, placed: list[dict], first_gid: int
     level_map.body += [f"<objectgroup{attrs}>", *_indent(objects), "</objectgroup>"]
 
 
-def _markers(level_map: _Map, markers: list[dict]) -> None:
+def _markers(level_map: _Map, markers: list[Marker]) -> None:
     if not markers:
         return
     points = []

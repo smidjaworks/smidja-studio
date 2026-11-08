@@ -93,7 +93,7 @@ def run_batch(
         raise ValueError("no prompts to run")
     if lyrics is not None and len(lyrics) != len(prompts):
         raise ValueError(f"lyrics has {len(lyrics)} entries for {len(prompts)} prompts")
-    lyrics = lyrics or [None] * len(prompts)
+    sung_lines: list[str | None] = list(lyrics) if lyrics else [None] * len(prompts)
     node_map = node_map or auto_map(graph, node_map_overrides)
     extra, overrides_skipped = resolve_overrides(graph, overrides or {})
     if prompt_overrides is not None and len(prompt_overrides) != len(prompts):
@@ -159,15 +159,15 @@ def run_batch(
             p_index, i = todo.pop(0)
         prompt = prompts[p_index]
         # Recorded only where they were sung: a workflow without a lyrics widget ignores them.
-        sung = lyrics[p_index] is not None and node_map.lyrics_widget is not None
-        words = {"lyrics": lyrics[p_index]} if sung else {}
+        sung = sung_lines[p_index] is not None and node_map.lyrics_widget is not None
+        words = {"lyrics": sung_lines[p_index]} if sung else {}
         seed = seeds[p_index][i]
         patched = inject(
             graph,
             node_map,
             prompt=prompt,
             seed=seed,
-            lyrics=lyrics[p_index],
+            lyrics=sung_lines[p_index],
             width=width,
             height=height,
             extra=per_prompt[p_index],
@@ -187,6 +187,8 @@ def run_batch(
                 }
             )
             continue
+        if client is None:
+            raise ValueError("a run that queues needs a client; only a dry run goes without")
 
         index = p_index * images_per_prompt + i
         if should_stop is not None and should_stop():

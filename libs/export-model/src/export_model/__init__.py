@@ -30,7 +30,7 @@ def schema_text(kind: str) -> str:
     """The JSON Schema of ``kind`` (``sheet``, ``level``), as the file holds it."""
     if kind not in KINDS:
         raise ValueError(f"kind must be one of {', '.join(KINDS)}")
-    return (files(__package__) / "schema" / f"{kind}.schema.json").read_text(encoding="utf-8")
+    return (files(__name__) / "schema" / f"{kind}.schema.json").read_text(encoding="utf-8")
 
 
 __all__ = [

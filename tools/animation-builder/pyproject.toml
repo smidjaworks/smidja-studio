@@ -28,3 +28,11 @@ build-backend = "hatchling.build"
 # This machine sits behind a TLS-inspecting proxy, so uv must trust the
 # system certificate store rather than its own bundled roots.
 native-tls = true
+
+[tool.basedpyright]
+# The type check (tests/test_types.py): src only, at this level; CONTRIBUTING.md#types.
+include = ["src"]
+pythonVersion = "3.11"
+# The same answer on Windows and in the Linux container.
+pythonPlatform = "All"
+typeCheckingMode = "standard"

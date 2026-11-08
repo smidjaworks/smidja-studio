@@ -21,7 +21,7 @@ class ExtractedFrame:
 
     index: int  # ordinal of the frame in the decoded stream
     time_s: float  # presentation time in seconds
-    frame: object = None  # the av.VideoFrame, absent in unit tests
+    frame: av.VideoFrame | None = None  # absent in unit tests
 
     @property
     def filename(self) -> str:
@@ -117,6 +117,8 @@ def write_frames(
     records = []
     for extracted in iter_frames(path, on_progress=track, **kwargs):
         if not dry_run:
+            if extracted.frame is None:
+                raise ValueError(f"{extracted.filename} has no decoded frame to write")
             extracted.frame.to_image().save(output_dir / extracted.filename)
         records.append(
             {

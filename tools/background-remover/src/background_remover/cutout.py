@@ -41,6 +41,21 @@ DEFAULT_METHOD = "smooth"
 # A key is one colour, a checkerboard's two, or none for outline.
 Key = RGB | tuple[RGB, RGB] | None
 
+
+def _one_colour(color: Key) -> RGB:
+    """The one colour a smooth, flood or halo key takes (``_check_knobs`` has asked)."""
+    if color is None or len(color) != 3:
+        raise ValueError("this method keys one colour")
+    return color
+
+
+def _two_colours(color: Key) -> tuple[RGB, RGB]:
+    """The two colours a checker key takes."""
+    if color is None or len(color) != 2:
+        raise ValueError("a checker keys two colours")
+    return color
+
+
 # What counts as an image. Deliberately narrow: a stray .txt or .psd in the
 # folder should be skipped rather than blow up half way through a batch.
 SUFFIXES = frozenset({".png", ".webp", ".gif", ".bmp", ".tga", ".jpg", ".jpeg", ".tif", ".tiff"})
@@ -173,7 +188,7 @@ def remove_background(
     if method == "smooth":
         return _smooth(
             rgba,
-            color,
+            _one_colour(color),
             tolerance=tolerance,
             soft=soft,
             despill=despill,
@@ -186,16 +201,20 @@ def remove_background(
     if method == "outline":
         keep = outline_mask(work, dark=outline_dark, gap=outline_gap)
     elif method == "checker":
-        keep = checker_mask(work, color, tolerance=tolerance, edges=edges)
+        keep = checker_mask(work, _two_colours(color), tolerance=tolerance, edges=edges)
     else:
-        keep = background_mask(work, color, tolerance=tolerance, edges=edges)
+        keep = background_mask(work, _one_colour(color), tolerance=tolerance, edges=edges)
 
     work[..., 3] = np.where(keep > 0, work[..., 3], 0)
     touched = np.zeros(work.shape[:2], dtype=bool)
     if method == "halo":
         before = work[..., :3].copy()
         work[..., :3], _ = restroke(
-            work[..., :3], work[..., 3], color, width=halo_width, tolerance=halo_tolerance
+            work[..., :3],
+            work[..., 3],
+            _one_colour(color),
+            width=halo_width,
+            tolerance=halo_tolerance,
         )
         touched = (work[..., :3] != before).any(axis=2)
     out = from_cells(work, snapped, image.size) if snapped else work

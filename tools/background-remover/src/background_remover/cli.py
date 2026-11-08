@@ -320,7 +320,7 @@ def _describe(cutout: Cutout) -> str:
     width, height = cutout.size
     if cutout.color is None:  # outline keys no colour
         key = ""
-    elif isinstance(cutout.color[0], tuple):
+    elif len(cutout.color) == 2:  # checker keys two
         key = ", " + "/".join(_hex(c) for c in cutout.color)
     else:
         key = ", " + _hex(cutout.color)
@@ -338,7 +338,7 @@ def _describe(cutout: Cutout) -> str:
 
 
 def _report(cutout: Cutout, *, batch: bool) -> None:
-    where = f"{cutout.path.name}: " if batch else ""
+    where = f"{cutout.path.name}: " if batch and cutout.path else ""
     print(f"{where}{_describe(cutout)}", file=sys.stderr)
 
 
@@ -356,7 +356,7 @@ def _summarize(
     if dry_run:
         print("dry run: nothing written", file=sys.stderr)
     elif batch:
-        folder = cutouts[0].output.parent
+        folder = cutouts[0].output.parent if cutouts[0].output else None
         print(f"written to {folder}", file=sys.stderr)
     else:
         print(f"written to {cutouts[0].output}", file=sys.stderr)
@@ -368,16 +368,19 @@ def _advise(cutouts: list[Cutout], args: argparse.Namespace) -> None:
     """Point out a key that plainly did not work, or a method that would serve better."""
     busy = [c for c in cutouts if c.border_off is not None and c.border_off > BUSY_SHARE]
     if busy:
-        worst = max(busy, key=lambda c: c.border_off)
+        worst = max(busy, key=lambda c: c.border_off or 0.0)
         name = worst.path.name if worst.path else "the image"
+        off = worst.border_off or 0.0
+        key = worst.color
+        named = _hex(key) if key is not None and len(key) == 3 else "<colour>"
         print(
             f"\nnote: the border of {len(busy)} of {len(cutouts)} image"
             f"{'s' if len(cutouts) != 1 else ''} is not one flat colour ({name}: "
-            f"{worst.border_off * 100:.0f}% off\n"
+            f"{off * 100:.0f}% off\n"
             f"      its main colour), so a sampled key leaves some background behind. "
             f"Name the\n"
             f"      colour and widen the match:\n"
-            f"        remove-background <input> '{_hex(worst.color)}' --tolerance 40",
+            f"        remove-background <input> '{named}' --tolerance 40",
             file=sys.stderr,
         )
     if args.grid == "auto":

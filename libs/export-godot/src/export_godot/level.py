@@ -13,7 +13,7 @@ a sprite's frame moves until its pivot is on the node (mirrored when it is flipp
 
 from __future__ import annotations
 
-from export_model import Level, LevelFiles, LevelSheet, Sprite
+from export_model import Level, LevelFiles, LevelSheet, Sheet, Sprite
 
 from .scene import level_scene, tileset
 from .sprite_frames import sprite_frames
@@ -44,9 +44,10 @@ def _sheet_frames(sheet: LevelSheet) -> tuple[str, list[str]]:
     """The sheet's SpriteFrames and the animations it holds: the atlas's own, else every frame
     as ``default`` at the sheet's rate."""
     atlas = sheet["atlas"]
-    exported = {**atlas, "sheet": {**atlas["sheet"], "file": reference(sheet["picture"])}}
-    if atlas.get("animations"):
-        return sprite_frames(exported), [a["name"] for a in atlas["animations"]]
+    exported: Sheet = {**atlas, "sheet": {**atlas["sheet"], "file": reference(sheet["picture"])}}
+    animations = atlas.get("animations")
+    if animations:
+        return sprite_frames(exported), [a["name"] for a in animations]
     return sprite_frames(exported, animation="default", fps=sheet["fps"]), ["default"]
 
 
@@ -73,8 +74,8 @@ def render_level(level: Level) -> LevelFiles:
         tres = _free(files, f"{_stem(layer['picture'])}_{layer['id']}.tres")
         files[tres] = tileset(
             reference(layer["picture"]),
-            tuple(layer["tile"]),
-            tuple(layer["grid"]),
+            (layer["tile"][0], layer["tile"][1]),
+            (layer["grid"][0], layer["grid"][1]),
             solid=layer["solid"],
             one_way=layer["one_way"],
         )
