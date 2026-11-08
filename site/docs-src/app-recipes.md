@@ -1,0 +1,29 @@
+# Recipes
+
+A recipe is a named plan of steps run on the server. **Asset from a board** reads a board or one of its groups, describes its pictures, writes prompts into a generate tab of its own, renders them and stops for you to keep what fits. **Walk sheet from a board** goes on from the clip you kept to a frame set, the frames that stand out, the background removed, a packed sheet and a walk animation. A run is a recipe on something: *Ember · asset from a board* is the recipe on the Ember group.
+
+The place is experimental and off until you turn it on in settings › features.
+
+## The place
+
+- The head picks the **recipe**, one of its **runs** or *a new run…*, and what the next run is **made on**: the whole board, or a group of it. **Run the recipe** starts one; **stop the run** stops it.
+- The steps go across the top. A done step is ticked; the one waiting for you is marked. Under each, its tool, *stops for you* or *running*.
+- Below, the chosen step's **form**: its inputs, drawn from what the step takes. An input an earlier step fills shows as a chip (*from step read*). **Stop for me after it** parks the run after that step so you can look. Changed inputs are the next run's; while a run is shown the form is read-only.
+- **Made so far** beside it: a card per step that answered, with the prompts, the renders as thumbnails, *open the tab →* and *open assets →*.
+- While the run **waits for you**, a band under the steps says which step and why. Keep what fits in assets, then **go on**.
+
+## The planner
+
+- The band at the foot. Say what to make (*a walking sprite sheet of Ember, side view*) and the model writes the steps; nothing runs. Its calls show as rows, its words under them.
+- The plan shows above as a draft (*planned*). Change its knobs, **run the plan**, or **save as a recipe…** to keep it by name among the game's recipes.
+- Say what to change (*only one clip, and stop after picking*) and the model rewrites the plan.
+
+## From the chat and from an agent
+
+The board's chat and an MCP agent can **list the recipes** and **run one** on a board or a group; the run shows here. With *ask first* on, the chat does not run recipes: a run is a real thing.
+
+## Where things land
+
+- Prompts go into a generate tab named after the run; renders are that tab's, reviewed in assets.
+- A sheet and its animation are kept in the library; the *into the catalog* step puts them into a character's or an asset's slot.
+- Every run is a line in the activity rail: started, waits for you, ran, stopped, failed.
