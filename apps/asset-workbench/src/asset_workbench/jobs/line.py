@@ -91,7 +91,8 @@ class Line:
         self.tab_of: Callable[[], str] = lambda: "1"
         self.scope: Callable[[str | None], ContextManager] = lambda tab: nullcontext()
         self.entries: list[dict] = []
-        for kept in self.file.read():
+        stored = self.file.read()
+        for kept in stored if isinstance(stored, list) else []:
             if not self._is_entry(kept):
                 continue
             if kept["state"] == "running":
@@ -320,15 +321,16 @@ class Line:
                 self.paused, self.reason = False, None
             running = self._running_id()
             if running is not None and self._board is not None:
-                self._stop_running(running, now)
+                self._stop_running(self._board, running, now)
             self._save()
             self._changed.notify_all()
             return self.state()
 
-    def _stop_running(self, entry_id: str, now: bool) -> None:
-        (self._board.abort if now else self._board.cancel)(entry_id)
+    @staticmethod
+    def _stop_running(board, entry_id: str, now: bool) -> None:
+        (board.abort if now else board.cancel)(entry_id)
         # A paused job is holding; it has to be let go to see the stop.
-        self._board.resume(entry_id)
+        board.resume(entry_id)
 
     def stop_entry(self, entry_id: str, *, now: bool = True) -> dict:
         """Stop one job: off the line if it is waiting, stopped if it is running."""
@@ -337,7 +339,7 @@ class Line:
             if entry["state"] in HELD:
                 self._end(entry, "stopped")
             elif entry["state"] == "running" and self._board is not None:
-                self._stop_running(entry_id, now)
+                self._stop_running(self._board, entry_id, now)
             self._save()
             self._changed.notify_all()
             return copy.deepcopy(entry)
@@ -397,7 +399,9 @@ class Line:
                 if self._closing:
                     return None
                 entry = self._next()
-                if not self._board.was_cancelled(entry["id"]):
+                if entry is None:
+                    continue
+                if self._board is None or not self._board.was_cancelled(entry["id"]):
                     break
                 # Its caller stopped it while it waited.
                 self._end(entry, "stopped")
@@ -409,10 +413,12 @@ class Line:
 
     def _work(self) -> None:
         while (entry := self._take_next()) is not None:
-            entry_id = entry["id"]
+            entry_id, runner = entry["id"], self._runner
+            if runner is None:  # the worker starts only once a runner is bound
+                return
             try:
                 with self.scope(entry.get("tab")):
-                    answer = self._runner.run(
+                    answer = runner.run(
                         entry_id, entry["kind"], entry["body"], self._keeper(entry_id)
                     )
             except Exception as e:  # noqa: BLE001 -- handed to whoever waits, kept as text
