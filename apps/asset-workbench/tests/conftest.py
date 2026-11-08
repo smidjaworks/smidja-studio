@@ -271,7 +271,8 @@ def as_dicts(messages) -> list[dict]:
 def faked(fakes):
     """The server's model builder in the tests: the chat's scripted model for the board chat,
     the fake completer (``fakes.llm``) for every other use."""
-    return lambda s: fakes.chat() if s.get("llm_use") == "board.chat" else as_model(fakes.llm())
+    scripted = ("board.chat", "recipes.plan")
+    return lambda s: fakes.chat() if s.get("llm_use") in scripted else as_model(fakes.llm())
 
 
 class ScriptedModel(FunctionModel):

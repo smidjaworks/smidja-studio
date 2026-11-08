@@ -39,15 +39,20 @@ type HeadProps = {
   onTarget: (target: RunTarget) => void;
   onStart: () => void;
   onStop: () => void;
+  // A plan the planner wrote (or one changed by hand), not a recipe's own yet.
+  draft: boolean;
+  onRunPlan: () => void;
+  onSave: () => void;
 };
 
-export function RecipesHead({ recipes, recipe, runs, run, groups, target, onRecipe, onRun, onTarget, onStart, onStop }: HeadProps): JSX.Element {
+export function RecipesHead({ recipes, recipe, runs, run, groups, target, onRecipe, onRun, onTarget, onStart, onStop, draft, onRunPlan, onSave }: HeadProps): JSX.Element {
   const runChoices: Choice[] = [[NEXT, t("a new run…")], ...runs.map((r): Choice => [r.id, `${r.label} · ${(RUN_STATE[r.state] || RUN_STATE.done)()}`])];
   const count = recipe ? tn(runs.length, "{n} run", "{n} runs") : "";
   return (
     <PageHead title={<SelectBox variant="chip" label={t("recipe")} value={recipe?.id ?? ""} options={recipes.map((r): Choice => [r.id, r.name])} onChange={(event) => onRecipe((event.target as HTMLSelectElement).value)} />}
-      count={count} hint={recipe?.builtin ? t("built in") : recipe ? t("yours") : ""} place={placeItem("recipes")}
+      count={count} hint={draft ? t("planned") : recipe?.builtin ? t("built in") : recipe ? t("yours") : ""} place={placeItem("recipes")}
       aside={run && isLive(run) ? <button type="button" class="btn tonal small" onClick={onStop}>{t("stop the run")}</button>
+        : !run && draft ? <><button type="button" class="btn text small" onClick={onSave}>{t("save as a recipe…")}</button><button type="button" class="btn filled small" onClick={onRunPlan}>{t("run the plan")}</button></>
         : !run && recipe?.takes === "board" ? <button type="button" class="btn filled small" onClick={onStart}>{t("run the recipe")}</button> : null}>
       <SelectBox label={t("the run")} value={run?.id ?? NEXT} options={runChoices} onChange={(event) => { const id = (event.target as HTMLSelectElement).value; onRun(id === NEXT ? null : id); }} />
       {!run && recipe?.takes === "board" && (

@@ -247,3 +247,43 @@ RunAnswer:
     run:
       $ref: '#/RecipeRun'
   required: [run]
+
+PlanBody:
+  type: object
+  properties:
+    text:
+      type: string
+      minLength: 1
+      maxLength: 4000
+      description: What the person wants made, or changed in the plan.
+    on:
+      $ref: '#/RunOn'
+    steps:
+      type: [array, 'null']
+      description: The plan as it is, for the model to change; none starts afresh.
+      items:
+        $ref: '#/PlanStep'
+  required: [text]
+
+PlanAnswer:
+  type: object
+  properties:
+    steps:
+      type: array
+      items:
+        $ref: '#/PlanStep'
+    said:
+      type: string
+      description: What the model said of the plan.
+    calls:
+      type: array
+      description: The calls it made (each written down as a step, or refused), as the chat's rows.
+      items:
+        type: object
+        additionalProperties: true
+    problems:
+      type: array
+      description: Why the plan cannot run yet; empty when it can.
+      items:
+        $ref: './common.yaml#/SubError'
+  required: [steps, said, calls, problems]

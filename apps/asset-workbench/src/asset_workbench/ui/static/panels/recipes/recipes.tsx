@@ -2,7 +2,8 @@
 // the top (the shared Stepper), the chosen step's form below with what the run made so far
 // beside it, and the run's buttons in the head. A recipe is a named plan of steps run on the
 // server; a run is the plan on a board or one of its groups, which parks where a step needs you
-// (docs/spec/sections/recipes.md). The planner comes next.
+// (docs/spec/sections/recipes.md). The planner band at the foot writes a plan from a line; it
+// shows as the place's draft, to run, change by hand or save as a recipe.
 
 import type { JSX } from "preact";
 import { useEffect, useMemo, useState } from "../../vendor/hooks.module.js";
@@ -13,9 +14,11 @@ import { t } from "../../lib/i18n.js";
 import { RecipesHead } from "./head.js";
 import type { Group, RunTarget } from "./head.js";
 import { Made, ParkedBand } from "./made.js";
+import { PlannerBand } from "./planner.js";
+import { SaveRecipeDialog } from "./save_dialog.js";
 import { StepForm } from "./step_form.js";
 import { isLive, runsOf, stepState, stripSteps } from "./model.js";
-import type { Recipe, Run, StripStep } from "./model.js";
+import type { PlanStep, Recipe, Run, StripStep } from "./model.js";
 import { useRecipes, useRunActions } from "./use_recipes.js";
 
 type Knobs = Record<string, Record<string, unknown>>;
@@ -35,14 +38,15 @@ function useGroups(): Group[] {
 }
 
 // Which recipe, run and step the place is on; the step follows the run's progress while it runs.
-function useChosen(recipes: Recipe[], runs: Run[]) {
+// A draft (the planner's plan) stands in for the recipe's steps until it is run or dropped.
+function useChosen(recipes: Recipe[], runs: Run[], draft: PlanStep[] | null) {
   const [recipeId, setRecipeId] = useState<string | null>(null);
   const [runId, setRunId] = useState<string | null>(null);
   const [stepId, setStepId] = useState<string | null>(null);
   const recipe = recipes.find((r) => r.id === recipeId) ?? recipes[0] ?? null;
   const ofRecipe = runsOf(runs, recipe?.id ?? null);
   const run = ofRecipe.find((r) => r.id === runId) ?? null;
-  const steps = useMemo(() => stripSteps((run ? (run.body as { steps: Recipe["steps"] }).steps : recipe?.steps) || []), [run, recipe]);
+  const steps = useMemo(() => stripSteps((run ? (run.body as { steps: Recipe["steps"] }).steps : draft || recipe?.steps) || []), [run, recipe, draft]);
   const states = steps.map((step) => stepState(run, step, steps));
   const followed = steps[states.findIndex((state) => state === "running" || state === "parked")] ?? null;
   const step = steps.find((s) => s.id === stepId) ?? followed ?? steps[0] ?? null;
@@ -52,7 +56,9 @@ function useChosen(recipes: Recipe[], runs: Run[]) {
 export function RecipesPlace({ onOpenTab, onAssets }: RecipesPlaceProps): JSX.Element {
   const data = useRecipes();
   const actions = useRunActions(data.reloadRuns);
-  const chosen = useChosen(data.recipes, data.runs);
+  const [draft, setDraft] = useState<PlanStep[] | null>(null);
+  const [saving, setSaving] = useState(false);
+  const chosen = useChosen(data.recipes, data.runs, draft);
   const groups = useGroups();
   const [target, setTarget] = useState<RunTarget>({ board: null, group: null });
   const [knobs, setKnobs] = useState<Knobs>({});
@@ -61,10 +67,14 @@ export function RecipesPlace({ onOpenTab, onAssets }: RecipesPlaceProps): JSX.El
   const { recipe, run, steps, states, step } = chosen;
   const planSteps: StripStep[] = steps.map((s) => ({ ...s, stop: stops[s.id] ?? s.stop }));
   const start = () => { if (recipe) actions.run(recipe, target, withStops(knobs, stops)).then((made) => { if (made) chosen.setRun(made.id); }); };
+  const planName = () => (recipe ? `${recipe.name} · ${t("planned")}` : t("a plan"));
+  const runPlan = () => { if (draft) actions.runPlan(planName(), withStopsOn(draft, stops), recipe?.id ?? null).then((made) => { if (made) { setDraft(null); chosen.setRun(made.id); } }); };
+  const planned = (steps: PlanStep[]) => { setDraft(steps); setStops({}); setKnobs({}); chosen.setRun(null); };
   return (
     <div class="rc-place">
       <RecipesHead recipes={data.recipes} recipe={recipe} runs={chosen.ofRecipe} run={run} groups={groups} target={target}
-        onRecipe={chosen.setRecipe} onRun={chosen.setRun} onTarget={setTarget} onStart={start} onStop={() => run && actions.stop(run)} />
+        onRecipe={(id) => { setDraft(null); chosen.setRecipe(id); }} onRun={chosen.setRun} onTarget={setTarget} onStart={start} onStop={() => run && actions.stop(run)}
+        draft={!!draft && !run} onRunPlan={runPlan} onSave={() => setSaving(true)} />
       <Stepper half="make" place="recipes" steps={planSteps.map((s) => ({ id: s.id, name: data.steps[s.step]?.label || s.step }))} active={step?.id ?? ""}
         done={new Set(planSteps.filter((_, i) => states[i] === "done").map((s) => s.id))} disabled={new Set()} onStep={chosen.setStep}
         attention={new Set(planSteps.filter((_, i) => states[i] === "parked").map((s) => s.id))}
@@ -75,8 +85,16 @@ export function RecipesPlace({ onOpenTab, onAssets }: RecipesPlaceProps): JSX.El
           onKnob={(name, value) => setKnobs({ ...knobs, [step.id]: { ...(knobs[step.id] || {}), [name]: value } })} onStop={(stop) => setStops({ ...stops, [step.id]: stop })} />}
         <Made run={run} steps={planSteps} descs={data.steps} onOpenTab={onOpenTab} onAssets={onAssets} />
       </div>
+      <PlannerBand on={target} steps={run ? null : draft} descs={data.steps} onPlanned={planned} />
+      {saving && draft && <SaveRecipeDialog steps={withStopsOn(draft, stops)} suggested={planName()} onClose={() => setSaving(false)}
+        onSaved={(saved) => { setSaving(false); setDraft(null); data.reloadRecipes(); chosen.setRecipe(saved.id); }} />}
     </div>
   );
+}
+
+// A plan with the stops asked for on the place folded into its steps.
+function withStopsOn(steps: PlanStep[], stops: Record<string, boolean>): PlanStep[] {
+  return steps.map((spec) => (spec.id in stops && !spec.loop ? { ...spec, stop: stops[spec.id] } : spec));
 }
 
 // The knobs for a run: each step's changed args, with a stop asked for folded in as `stop`.

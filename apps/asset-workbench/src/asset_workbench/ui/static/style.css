@@ -2975,6 +2975,14 @@ span.srow-thumb { background: var(--bg-panel-raised); border: 1px dashed var(--b
 .rc-made .rl-thumb { width: 56px; height: 56px; }
 .rc-parked { margin: 0 24px; border-color: var(--accent-warn); }
 .rc-parked > svg { color: var(--accent-warn); flex: none; }
+.rc-planner { flex: none; display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 16px; padding: 12px 24px; border-top: 1px solid var(--border-subtle); background: var(--bg-panel); min-height: 150px; }
+@media (max-width: 1100px) { .rc-planner { grid-template-columns: 1fr; } }
+.rc-planner-log { gap: 8px; min-width: 0; }
+.rc-planner-head { display: flex; align-items: baseline; gap: 10px; }
+.rc-planner-compose { display: flex; flex-direction: column; gap: 6px; }
+.rc-planner-compose .cat-notes { width: 100%; box-sizing: border-box; }
+.rc-planner-foot { display: flex; align-items: center; gap: 8px; }
+.rc-save { display: flex; flex-direction: column; gap: 12px; }
 
 /* A save refused for overwriting: asked inline, under the set bar, until answered. */
 .replace-ask { flex: none; display: flex; align-items: center; gap: 12px; margin: 12px 20px 0; padding: 10px 14px;

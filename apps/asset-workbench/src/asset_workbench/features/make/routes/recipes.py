@@ -7,17 +7,23 @@ reading step (``features/core/recipe_steps``), so a plan that names them checks.
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel, Field
+from starlette.concurrency import run_in_threadpool
 
 from workbench_audit import audited
 
+from ....agent_tools import Tools
 from ....board import name_of
+from ....recipes import planner
 from ....recipes.builtin import TAKES
 from ....recipes.recipes import plan_for
 from ....recipes.steps import listed
+from ....services.llm_service import LlmService, refuses_tools
+from ....services.progress import ProgressBoard
 from ....studio import Studio
-from ....web.deps import get_studio
+from ....web.deps import get_llm, get_progress_board, get_studio, progress_id
+from ....web.leaving import until_left
 from ....web.wire import IdBody
 from .. import recipe_steps as _make_steps  # noqa: F401 -- registers the make side's steps
 
@@ -55,10 +61,67 @@ class RunPlanBody(BaseModel):
     recipe: str | None = None
 
 
+class PlanBody(BaseModel):
+    """What the person asks the planner, what the run is made on, and the plan as it is."""
+
+    text: str = Field(min_length=1, max_length=4000)
+    on: On = Field(default_factory=On)
+    steps: list[dict] | None = None
+
+
 class GoOnBody(BaseModel):
     id: str
     # What the person gives the parked step (the ids kept, another round or not).
     given: dict = Field(default_factory=dict)
+
+
+# The step tools in plan mode, registered once (the steps are registered at import, above).
+PLAN_TOOLS = planner.plan_registry(Tools)
+
+
+def _on_text(studio: Studio, on: On) -> str:
+    """What the run is made on, as the planner's model reads it."""
+    boards = studio.boards
+    board_id = on.board or boards.active_id
+    name = next((b["name"] for b in boards.payload()["boards"] if b["id"] == board_id), "")
+    if on.group:
+        doc = boards.board(board_id).read()
+        group = next((i for i in doc["items"] if i["id"] == on.group), None)
+        if group is not None:
+            return f"the group {name_of(group)!r} on board {board_id} ({name})"
+    return f"board {board_id} ({name}), the whole of it"
+
+
+@router.post("/recipes/plan")
+async def plan_recipe(
+    body: PlanBody,
+    request: Request,
+    studio: Studio = Depends(get_studio),
+    llm: LlmService = Depends(get_llm),
+    board: ProgressBoard = Depends(get_progress_board),
+    watch: str | None = Depends(progress_id),
+) -> dict:
+    """The planner: the model, offered the steps as tools, writes a plan for what the person
+    asked (or changes the one sent). Nothing runs; the plan comes back with its problems, if any,
+    for the person to run, change or save. A page that leaves cancels the turn."""
+    on = body.on.model_dump(exclude_none=True)
+    on_text = await run_in_threadpool(_on_text, studio, body.on)
+    model = llm.model(use="recipes.plan")
+    with llm.explaining(), board.job(watch, "planning the recipe"):
+        planned = until_left(
+            request,
+            planner.plan(
+                model,
+                PLAN_TOOLS,
+                text=body.text.strip(),
+                on=on,
+                on_text=on_text,
+                current=body.steps,
+                refuses=refuses_tools,
+            ),
+        )
+        made = await planned
+    return {"steps": made.steps, "said": made.said, "calls": made.calls, "problems": made.problems}
 
 
 @router.get("/recipes")

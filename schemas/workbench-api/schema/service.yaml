@@ -263,6 +263,8 @@ paths:
     $ref: ./paths/recipes.yaml
   /recipes/remove:
     $ref: ./paths/recipes@remove.yaml
+  /recipes/plan:
+    $ref: ./paths/recipes@plan.yaml
   /recipes/{recipe_id}/run:
     $ref: ./paths/recipes@{recipe_id}@run.yaml
   /recipe-runs:
@@ -1141,6 +1143,10 @@ components:
       $ref: './components/schemas/recipes.yaml#/RecipeRuns'
     RunAnswer:
       $ref: './components/schemas/recipes.yaml#/RunAnswer'
+    PlanBody:
+      $ref: './components/schemas/recipes.yaml#/PlanBody'
+    PlanAnswer:
+      $ref: './components/schemas/recipes.yaml#/PlanAnswer'
     Proposal:
       $ref: './components/schemas/prompts.yaml#/Proposal'
     SavedPrompts:

@@ -75,3 +75,48 @@ def test_a_run_from_the_place_parks_to_keep_and_goes_on(workbench, page):
     expect(page.locator(".page-head .hint", has_text="done")).to_be_visible(timeout=30000)
     expect(page.locator(".stepper .step.done")).to_have_count(5)
     expect(page.locator(".rc-made").last).to_contain_text("kept")
+
+
+def test_the_planner_writes_a_plan_that_shows_as_the_draft_and_can_be_saved(workbench, page):
+    from conftest import ScriptedModel
+
+    from prompt_forge.client import Reply, ToolCall
+
+    def call(call_id, tool_name, **args):
+        return ToolCall(call_id, tool_name, args, raw="{}")
+
+    workbench.fakes.chat = lambda: ScriptedModel(
+        Reply(
+            "",
+            [
+                call("c1", "read_board"),
+                call("c2", "write_prompts", reading={"from": "s1"}, kind="image", count=2),
+                call("c3", "render", prompts={"from": "s2"}),
+                call("c4", "keep", renders={"from": "s3"}),
+            ],
+        ),
+        Reply("Two pictures from the board; you keep what fits."),
+    )
+    open_recipes(page, workbench)
+
+    planner = page.get_by_role("region", name="the planner")
+    planner.get_by_label("tell the planner").fill("two pictures of the fox")
+    planner.get_by_role("button", name="send").click()
+
+    expect(planner).to_contain_text("Two pictures from the board", timeout=15000)
+    expect(planner.locator(".bd-chat-call")).to_have_count(4)
+    expect(page.locator(".stepper .step-name")).to_have_text(
+        ["read the board", "write prompts", "render", "you keep what fits"]
+    )
+    expect(page.locator(".page-head .hint", has_text="planned")).to_be_visible()
+    page.locator(".stepper .step", has_text="write prompts").click()
+    expect(page.locator(".rc-form").get_by_label("count")).to_have_value("2")
+
+    page.get_by_role("button", name="save as a recipe…").click()
+    dialog = page.get_by_role("dialog", name="save as a recipe")
+    dialog.get_by_label("name").fill("two of the fox")
+    dialog.get_by_role("button", name="save the recipe").click()
+
+    expect(dialog).to_be_hidden()
+    expect(page.locator(".page-head .hint", has_text="yours")).to_be_visible()
+    expect(page.locator(".page-head .dd-value").first).to_have_text("two of the fox")

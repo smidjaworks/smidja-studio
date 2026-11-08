@@ -31,6 +31,16 @@ chosen step's form below, the planner a band at the foot).
 - **While the run waits for you** a band under the strip (`.rc-parked`, the `.replace-ask` look)
   says which step and why (*keep what fits in assets, then go on*), with *open assets →* and
   *go on*. The line is read again every 0.7 s while a run is on it.
+- **The planner** is a band at the foot (`.rc-planner`, the board chat's look): a line (*say
+  what to make, or change a step…*, ctrl+enter sends) goes to `POST /recipes/plan` with what the
+  run is made on and the plan as it is; the model, offered the steps as tools in plan mode
+  (`recipes/planner.py`: a call is written down as a step and answered with its id and what it
+  gives, nothing runs), writes the plan. Its calls show as rows, its words under them, the
+  plan's problems as a warning. The plan becomes the place's **draft**: the strip shows it (head
+  hint *planned*), its knobs are edited like a recipe's, *run the plan* runs it as it is
+  (`POST /recipe-runs`) and *save as a recipe…* names it among the game's (`POST /recipes`). The
+  exchange lives on the page; the plan is what is kept. Prompts `recipes.plan.system`,
+  `recipes.plan.turn`; the refused/stopped words are the board chat's; model use `recipes.plan`.
 - A run is a line in the activity rail too (`recipe` events: started, waits for you, ran,
   stopped, failed), and the tab it wrote prompts into appears in generate, named after the run.
 
@@ -76,7 +86,6 @@ are audited (`recipes`).
   `tests/make/test_recipes.py`, `tests/refine/test_refine_runner.py`.
 
 ## Left to build
-The place (V2), the planner (`workbench_agent` in plan mode over the step tools), the agent
-tools `list_recipes` / `run_recipe`, the steps after keep (extract, pick, remove bg, pack,
+The agent tools `list_recipes` / `run_recipe`, the steps after keep (extract, pick, remove bg, pack,
 animate, assign), *clip to sheet* and *walk cycle*, *then…*, the activity card and the assets
 band for a parked run.
