@@ -17,11 +17,15 @@ from collections import deque
 
 KEEP = 1000
 
+# What the bus carries: the host's own fields, and the bus's ``seq`` and ``epoch``.
+Event = dict[str, object]
+
 
 class ChangeBus:
     def __init__(self, keep: int = KEEP) -> None:
         self.epoch = secrets.token_hex(8)
-        self._events: deque[dict] = deque(maxlen=keep)
+        # Each told event with its seq, so what was missed is found without reading the event.
+        self._events: deque[tuple[int, Event]] = deque(maxlen=keep)
         self._seq = 0
         self._lock = threading.Lock()
         self._waiters: set[tuple[asyncio.AbstractEventLoop, asyncio.Event]] = set()
@@ -31,12 +35,12 @@ class ChangeBus:
         """The seq of the last event published (0 before any)."""
         return self._seq
 
-    def publish(self, event: dict) -> dict:
+    def publish(self, event: Event) -> Event:
         """``event`` with its ``seq`` and ``epoch``, kept and handed to every listener."""
         with self._lock:
             self._seq += 1
-            told = {**event, "seq": self._seq, "epoch": self.epoch}
-            self._events.append(told)
+            told: Event = {**event, "seq": self._seq, "epoch": self.epoch}
+            self._events.append((self._seq, told))
             waiters = list(self._waiters)
         for loop, ready in waiters:
             try:
@@ -45,19 +49,19 @@ class ChangeBus:
                 pass
         return told
 
-    def since(self, seq: int) -> list[dict] | None:
+    def since(self, seq: int) -> list[Event] | None:
         """The events after ``seq``; None when some of them are no longer kept (or ``seq`` is
         from a bus that is not this one)."""
         with self._lock:
             if seq > self._seq or seq < 0:
                 return None
-            oldest = self._events[0]["seq"] if self._events else self._seq + 1
+            oldest = self._events[0][0] if self._events else self._seq + 1
             if seq < oldest - 1:
                 return None
-            return [event for event in self._events if event["seq"] > seq]
+            return [event for at, event in self._events if at > seq]
 
     # A quiet wait answers [], not an error: the stream looks whether the page left, then again.
-    async def wait(self, seq: int, timeout: float) -> list[dict] | None:  # noqa: ASYNC109
+    async def wait(self, seq: int, timeout: float) -> list[Event] | None:  # noqa: ASYNC109
         """The events after ``seq``, waiting up to ``timeout`` seconds for one ([] if none
         came); None as :meth:`since` says."""
         ready = asyncio.Event()

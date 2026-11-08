@@ -9,6 +9,7 @@ says ``reset`` and the page rereads what it shows.
 from __future__ import annotations
 
 import json
+from collections.abc import Mapping
 
 from fastapi import APIRouter, Request
 from fastapi.responses import StreamingResponse
@@ -34,7 +35,7 @@ def _resumed(last_event_id: str | None) -> int | None:
     return int(seq) if BUS.since(int(seq)) is not None else None
 
 
-def _event(name: str, data: dict, seq: int | None = None) -> str:
+def _event(name: str, data: Mapping[str, object], seq: int | None = None) -> str:
     head = f"id: {BUS.epoch}:{seq}\n" if seq is not None else ""
     return f"{head}event: {name}\ndata: {json.dumps(data, ensure_ascii=False)}\n\n"
 
@@ -59,8 +60,10 @@ async def stream(request: Request):
                 yield _event("reset", {"epoch": BUS.epoch, "seq": last}, last)
                 continue
             for event in found:
-                last = event["seq"]
-                yield _event(event["kind"], event, last)
+                # The bus numbers every event it tells, and the host names its kind.
+                seq = event["seq"]
+                last = seq if isinstance(seq, int) else last
+                yield _event(str(event["kind"]), event, last)
             quiet = 0.0 if found else quiet + WAIT_S
             if quiet >= PING_S:
                 quiet = 0.0
