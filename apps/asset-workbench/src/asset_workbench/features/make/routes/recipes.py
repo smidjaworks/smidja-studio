@@ -11,8 +11,6 @@ from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
 
-from workbench_audit import audited
-
 from ....agent_tools import Tools
 from ....board import name_of
 from ....recipes import planner
@@ -128,20 +126,17 @@ def recipes(studio: Studio = Depends(get_studio)) -> dict:
 
 
 @router.post("/recipes")
-@audited("recipes", "save recipe", target=lambda body, **_: body.name)
 def save_recipe(body: SaveRecipeBody, studio: Studio = Depends(get_studio)) -> dict:
     return {"recipe": studio.recipes.save(body.name, body.takes, body.steps)}
 
 
 @router.post("/recipes/remove")
-@audited("recipes", "remove recipe", target=lambda body, **_: body.id)
 def remove_recipe(body: IdBody, studio: Studio = Depends(get_studio)) -> dict:
     studio.recipes.remove(body.id)
     return {"recipes": studio.recipes.list()}
 
 
 @router.post("/recipes/{recipe_id}/run")
-@audited("recipes", "run recipe", target=lambda recipe_id, **_: recipe_id)
 def run_recipe(recipe_id: str, body: RunRecipeBody, studio: Studio = Depends(get_studio)) -> dict:
     """A run of the recipe on what the body names, put on the recipes line; answers at once."""
     recipe = studio.recipes.get(recipe_id)
@@ -150,7 +145,6 @@ def run_recipe(recipe_id: str, body: RunRecipeBody, studio: Studio = Depends(get
 
 
 @router.post("/recipe-runs")
-@audited("recipes", "run plan", target=lambda body, **_: body.name)
 def run_plan(body: RunPlanBody, studio: Studio = Depends(get_studio)) -> dict:
     """A plan run as it is (the planner's, or one changed by hand), put on the recipes line."""
     run = {"name": body.name, "recipe": body.recipe, "steps": body.steps}
@@ -163,13 +157,11 @@ def runs(studio: Studio = Depends(get_studio)) -> dict:
 
 
 @router.post("/recipe-runs/go-on")
-@audited("recipes", "go on", target=lambda body, **_: body.id)
 def go_on(body: GoOnBody, studio: Studio = Depends(get_studio)) -> dict:
     return {"run": studio.recipe_runs.go_on(body.id, body.given)}
 
 
 @router.post("/recipe-runs/stop")
-@audited("recipes", "stop run", target=lambda body, **_: body.id)
 def stop(body: IdBody, studio: Studio = Depends(get_studio)) -> dict:
     return {"run": studio.recipe_runs.stop_entry(body.id)}
 

@@ -110,6 +110,7 @@ The marks live in `libs/workbench-audit`. The store is asset-workbench's (`audit
   | `LlmService.completer(use=)`                             | llm    | the same, as `complete` and `stream` reach the model (a stream once it is over)   |
   | `RenderJobs.run` (`features/make/render_jobs.py`)                  | job    | each render, started and ended (`8 made`, `stopped, 3 made`), as job `<entry id>` |
   | `RefineLoops._step` (`features/refine/refine_runner.py`) | job    | each refine step (render, describe, improve), filed under the loop's id           |
+  | `RecipeRunner.run` (`recipes/runs.py`)                   | job    | each recipe run, started and ended (parked, done, stopped), as job `<run id>`; its steps' calls under it |
 
   The tools themselves are never marked. The app marks the clients and models it hands out
   (`audited_calls`, `AuditedModel`).
