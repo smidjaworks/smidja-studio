@@ -57,4 +57,8 @@ export default {
   "the plan, by name, among the game's recipes": "plán, pod jménem, mezi recepty hry",
   "{n} steps, made on a board or a group of it": "{n} kroků, na nástěnce nebo její skupině",
   "save the recipe": "uložit recept",
+  "{n} recipe runs wait for you": { one: "{n} běh receptu na tebe čeká", few: "{n} běhy receptů na tebe čekají", other: "{n} běhů receptů na tebe čeká" },
+  "the run {name} waits for you": "běh {name} na tebe čeká",
+  "keep what fits here, then go on": "tady ponech, co se hodí, a pokračuj",
+  "open recipes →": "otevřít recepty →",
 };

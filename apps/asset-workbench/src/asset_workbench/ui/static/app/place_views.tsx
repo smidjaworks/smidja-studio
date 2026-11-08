@@ -47,6 +47,7 @@ function AssetsPlaceView({ shell, gameLabel }: PlaceViewProps): JSX.Element {
     <AssetsView key={"assets:" + core.asks.visit + ":" + core.activeId} game={gameLabel} folder={studio && studio.folder}
       tabNames={tabs.names} workflows={tabs.workflows} onChanged={shell.review.bumpAssets} onBuilt={builtFromAssets(actions)}
       onCatalog={isPlace("catalog") ? actions.madeInCatalog : null}
+      onRecipes={isPlace("recipes") ? () => actions.goPlace("recipes") : null}
       onToPrompts={() => { core.place.setPlace("projects"); core.steps.setStage(core.activeId, "prompts"); }} />
   );
 }

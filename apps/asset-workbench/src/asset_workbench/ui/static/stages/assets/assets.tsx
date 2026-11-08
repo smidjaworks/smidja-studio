@@ -42,6 +42,7 @@ import { AssetsFacets, AssetsHead } from "./assets_facets.js";
 import { LaidTiles, tileOf } from "./assets_groups.js";
 import type { TileContext } from "./assets_groups.js";
 import { AssetsDialogs } from "./assets_dialogs.js";
+import { RunAskBand } from "../../shared/run_ask.js";
 import { AssetsViewer } from "./assets_viewer.js";
 
 export { STATES } from "./assets_model.js";
@@ -64,6 +65,8 @@ type AssetsViewProps = AssetsWays & {
   tabNames?: Record<string, string>;
   workflows?: TileContext["workflows"];
   onChanged?: (() => void) | null;
+  // Opens the recipes place, for the band shown while a run waits to have its renders kept.
+  onRecipes?: (() => void) | null;
 };
 
 type Parts = { list: AssetsList; viewer: Viewer; states: States; handoffs: Handoffs; ways: AssetsWays };
@@ -72,7 +75,7 @@ type Parts = { list: AssetsList; viewer: Viewer; states: States; handoffs: Hando
 // `tabNames` names the generate tabs by id; `onChanged` hears that the counts moved (the rail's
 // badge); `onBuilt`, `onCatalog` and `onToPrompts` carry a pick on to compose, the catalog and
 // the prompts step (the viewer's history opens the frame set an output was built from).
-export function AssetsView({ game, folder, tabNames = {}, workflows = [], onChanged, onBuilt, onCatalog, onToPrompts }: AssetsViewProps): JSX.Element {
+export function AssetsView({ game, folder, tabNames = {}, workflows = [], onChanged, onBuilt, onCatalog, onToPrompts, onRecipes = null }: AssetsViewProps): JSX.Element {
   const ways: AssetsWays = { onBuilt, onCatalog, onToPrompts };
   const list = useAssetsList(folder, onChanged);
   const viewer = useViewer(list);
@@ -85,6 +88,7 @@ export function AssetsView({ game, folder, tabNames = {}, workflows = [], onChan
   return (
     <div class="stage assets">
       <AssetsHead game={game} list={list} onCopy={() => setCopying(true)} onKeepShown={() => states.keepAll(list.marked.shown)} />
+      <RunAskBand onRecipes={onRecipes} />
       <Review list={list} states={states} srcOf={viewer.srcOf} />
       {isCopying && <CopyFromGame kind="library" onCopied={() => { list.changed(); list.pages.reload(); }}
         onClose={() => setCopying(false)} />}
