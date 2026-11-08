@@ -3,7 +3,9 @@
 ## Purpose
 A recipe is a named plan of steps run on the server: *asset from a board* reads a board or one
 of its groups, describes its pictures, writes prompts from it into a generate tab of its own,
-renders them and stops for the person to keep what fits; *refine a picture* is the prompts
+renders them and stops for the person to keep what fits; *walk sheet from a board* goes on from
+the kept clip to a frame set, its picked frames, the background removed, a packed sheet and a
+walk animation; *clip to sheet* is that tail on a kept clip; *refine a picture* is the prompts
 step's refine loop (render · describe · improve, round and round) as a recipe. A run is a recipe
 made on something ("Ember · asset from a board" is the recipe on the Ember group) and names
 its recipe. Recipes are universal: the planner (a model) and a person compose them from the
@@ -56,7 +58,11 @@ chosen step's form below, the planner a band at the foot).
 - **Steps** are registered by the areas that do them (`recipes/steps.py` `@step(id, gives,
   takes, stops, label, schema)`): `read_board` (core) gives a `reading`; `describe`,
   `write_prompts`, `render`, `keep` (make, `features/make/recipe_steps.py`) give `notes`,
-  `prompts`, `renders`, `kept`; the refine loop's `refine.*` (refine). A step's `schema` is its
+  `prompts`, `renders`, `kept`; `extract`, `pick`, `remove_bg`, `pack`, `animate` (frames,
+  `features/frames/recipe_steps.py`) take a kept clip to a frame set, its frames that stand out
+  (the pick page's suggestions, spread over the clip), the background removed, a sheet and an
+  animation, each through the build flow as the build pages save; `assign` (catalog) puts what
+  was made into a catalog slot; the refine loop's `refine.*` (refine). A step's `schema` is its
   args as JSON Schema, from which the page draws its form; an arg not in it is a link from an
   earlier step. A step that needs the person answers `Wait` and the run parks.
 - **Runs** are jobs on the game's `recipes` line (`recipes/runs.py` `RecipeLine`, a
@@ -86,6 +92,6 @@ are audited (`recipes`).
   `tests/make/test_recipes.py`, `tests/refine/test_refine_runner.py`.
 
 ## Left to build
-The agent tools `list_recipes` / `run_recipe`, the steps after keep (extract, pick, remove bg, pack,
-animate, assign), *clip to sheet* and *walk cycle*, *then…*, the activity card and the assets
-band for a parked run.
+*walk cycle* (an H3 clip from a kept still), *then…* after a run, the activity rail's live card
+and the assets band for a parked run (canvas C1, C2), a run made on a clip or a still from the
+place (today the place runs recipes made on a board; a clip recipe runs from a plan or an agent).

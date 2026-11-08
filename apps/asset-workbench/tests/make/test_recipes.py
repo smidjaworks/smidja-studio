@@ -76,7 +76,12 @@ def test_the_game_lists_the_built_in_recipes_and_the_steps_a_plan_may_name(workb
     listed = get_json(workbench.base, "/recipes")
 
     names = [r["name"] for r in listed["recipes"]]
-    assert names[:2] == ["asset from a board", "refine a picture"]
+    assert names == [
+        "asset from a board",
+        "walk sheet from a board",
+        "clip to sheet",
+        "refine a picture",
+    ]
     assert all(r["builtin"] for r in listed["recipes"])
     steps = {s["id"]: s for s in listed["steps"]}
     assert {"read_board", "describe", "write_prompts", "render", "keep"} <= set(steps)
@@ -107,6 +112,8 @@ def test_a_plan_is_saved_as_a_named_recipe_of_the_game_and_can_be_removed(workbe
     status, after = post_json(workbench.base, "/recipes/remove", {"id": saved["recipe"]["id"]})
     assert status == 200 and [r["name"] for r in after["recipes"]] == [
         "asset from a board",
+        "walk sheet from a board",
+        "clip to sheet",
         "refine a picture",
     ]
 

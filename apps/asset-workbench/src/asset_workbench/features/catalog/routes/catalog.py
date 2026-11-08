@@ -65,6 +65,7 @@ from ....web.deps import (
 from ....web.imaging import thumb_response
 from ....web.wire import IdBody, IdsBody, attachment
 from .. import catalog_assign, levels
+from .. import recipe_steps as _recipe_steps  # noqa: F401 -- registers the assign step
 from ..catalog_links import known_project, link_check, same_path, set_named, sets_of
 from ..catalog_service import CatalogService
 from ..character_sizes import character_sizes, standing_for
