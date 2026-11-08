@@ -98,6 +98,11 @@ flowchart LR
   as the generate step's *from an image* does (k-means, the most important first, accents kept
   unless `accents: fold`): each colour's hex, role and share. It changes nothing; a model puts
   the colours on the board with `add_swatch`.
+- **The recipes.** `list_recipes` names the game's recipes (built in and saved, each with what a
+  run is made on and its steps) and `run_recipe` puts a run of one on the recipes line, on a
+  board or a group of it, answering at once; the person follows it in the recipes place
+  (`board_tools/recipes.py`, docs/spec/sections/recipes.md). A turn with *ask first* on refuses
+  to run one (`recipe.ask_first`): a run is a real thing, not a proposal.
 - **The web, for the chat only.** `web_search` (`board_tools/web.py`) asks a `WebSearch` of
   `libs/workbench-websearch` (Tavily, the one provider for now) with the key in settings › LLM and answers each page's title, address and a passage of at most 600
   characters. It needs the part `web`, which only a chat's turn carries, and only when the person

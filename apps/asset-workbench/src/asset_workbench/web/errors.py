@@ -279,6 +279,7 @@ CODES: dict[str, tuple[str, ...]] = {
     "recipe.per_range": ("max",),
     "recipe.no_pipeline": ("kind",),
     "recipe.no_prompts": (),
+    "recipe.ask_first": (),
     "render.missing": ("id",),
     "line.sweep_too_big": ("max", "count"),
     "pipeline.starter_kind": (),

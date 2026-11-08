@@ -79,7 +79,14 @@ def test_what_a_call_says_names_only_its_arguments_and_its_fills():
 
 def test_a_tool_that_only_reads_says_so():
     reads = {t["name"] for t in agent_tools.tools() if t["annotations"]["readOnlyHint"]}
-    assert reads == {"list_boards", "read_board", "view_picture", "read_palette", "web_search"}
+    assert reads == {
+        "list_boards",
+        "read_board",
+        "view_picture",
+        "read_palette",
+        "web_search",
+        "list_recipes",
+    }
 
 
 def test_a_ref_keeps_the_words_and_limits_laid_over_it():

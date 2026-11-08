@@ -27,6 +27,8 @@ RAIL = [
     "story",
     "game",
 ]
+# What the rail shows with nothing turned: recipes is off until turned on.
+ON_RAIL = [p for p in RAIL if p != "recipes"]
 
 
 def turn(workbench, **changes):
@@ -42,7 +44,7 @@ def open_board(page, workbench):
 def test_a_place_turned_off_is_nowhere_and_comes_back_when_turned_on(workbench, page):
     turn(workbench, story=False)
     open_board(page, workbench)
-    expect(page.locator(".places .place-label")).to_have_text([p for p in RAIL if p != "story"])
+    expect(page.locator(".places .place-label")).to_have_text([p for p in ON_RAIL if p != "story"])
     expect(page.locator(".places .place-head")).to_have_text(["make", "kept", "plan"])
     assert "story" not in page.evaluate(COMMANDS_JS)
     assert not [s for s in page.evaluate(SCOPES_JS) if s.startswith("story")]
@@ -58,7 +60,7 @@ def test_a_place_turned_off_is_nowhere_and_comes_back_when_turned_on(workbench, 
     page.goto(workbench.base + "/#/story")
     page.reload()
     expect(page.locator(".place-story")).to_have_attribute("aria-current", "page")
-    expect(page.locator(".places .place-label")).to_have_text(RAIL)
+    expect(page.locator(".places .place-label")).to_have_text(ON_RAIL)
     assert "story" in page.evaluate(COMMANDS_JS)
     assert "story.map" in page.evaluate(SCOPES_JS)
 
@@ -77,7 +79,7 @@ def test_a_run_whose_first_place_is_off_keeps_its_heading(workbench, page):
     page.reload()
     expect(page.locator(".places .place-head")).to_have_text(["make", "kept"])
     expect(page.locator(".places .place-label")).to_have_text(
-        [p for p in RAIL if p not in ("catalog", "levels", "story")]
+        [p for p in ON_RAIL if p not in ("catalog", "levels", "story")]
     )
 
 
@@ -129,14 +131,14 @@ def test_story_turned_off_in_settings_is_gone_after_the_reload_and_comes_back(wo
     open_board(page, workbench)
     turn_in_settings(page, open_features(page), "story")
 
-    expect(page.locator(".places .place-label")).to_have_text([p for p in RAIL if p != "story"])
+    expect(page.locator(".places .place-label")).to_have_text([p for p in ON_RAIL if p != "story"])
     assert "story" not in page.evaluate(COMMANDS_JS)
     assert not [s for s in page.evaluate(SCOPES_JS) if s.startswith("story")]
     dialog = open_features(page)
     expect(switch_of(dialog, "story")).not_to_be_checked()
 
     turn_in_settings(page, dialog, "story")
-    expect(page.locator(".places .place-label")).to_have_text(RAIL)
+    expect(page.locator(".places .place-label")).to_have_text(ON_RAIL)
     assert "story" in page.evaluate(COMMANDS_JS)
 
 
