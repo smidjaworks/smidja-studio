@@ -24,8 +24,6 @@ import { PromptsDialog } from "./prompts_dialog.js";
 import { BoardPictureDialog } from "./picture_dialog.js";
 import { menuItems } from "./board_menus.js";
 import { showChat, putAt } from "./board_actions.js";
-import { chatEntry } from "./chat_entry.js";
-import { ExperimentalMark } from "../../ui/experimental_mark.js";
 import type { BoardActions } from "./board_actions.js";
 import { tabItems } from "./board_others.js";
 import type { BoardState } from "./board_state.js";
@@ -52,21 +50,8 @@ export function BoardHead({ board, doc }: PartProps): JSX.Element {
         hint={doc.edges.length ? tn(doc.edges.length, "{n} relation", "{n} relations") : t("the game's ideas, before anything is made")}
         aside={<>
           <span class={"hint bd-saved" + (docs.saving === "failed" || docs.saving === "offline" ? " " + docs.saving : "")}>{savingText(board)}</span>
-          <ChatButton board={board} />
         </>} />
     </>
-  );
-}
-
-// The head's chat button, there while the chat is on (chat_entry.ts): pressed while the chat shows,
-// it opens or closes the drawer and undocks a pinned column; alt+2 does the same (board_keys.ts).
-function ChatButton({ board }: { board: BoardState }): JSX.Element | null {
-  const entry = chatEntry();
-  if (!entry) return null;
-  return (
-    <button type="button" class="icon-btn bd-chat-btn" aria-pressed={board.talk.isShown} aria-label={tw(entry.label)}
-      title={`${tw(entry.desc)} · ${keyOf("board", "chat")}`} onClick={board.talk.toggle}>
-      <entry.icon size="md" /><ExperimentalMark item={entry} size="icon" /></button>
   );
 }
 

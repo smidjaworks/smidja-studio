@@ -89,7 +89,8 @@ function BoardEditor(props: BoardEditorProps): JSX.Element {
       <div class="bd-body">
         <BoardRows board={board} actions={actions} doc={doc} />
         <div class="bd-main">
-          <div class="bd-holder" ref={board.views.holderRef} onDragOver={allowDrop} onDrop={(e) => dropOn(board, e)}>
+          <div class={"bd-holder" + (board.talk.isOpen && !board.talk.isPinned ? " bd-chat-up" : "")} ref={board.views.holderRef}
+            onDragOver={allowDrop} onDrop={(e) => dropOn(board, e)}>
             <BoardPlane board={board} actions={actions} doc={doc} />
             {!doc.items.length && <BoardEmpty board={board} actions={actions} doc={doc} />}
             <BoardOver board={board} actions={actions} doc={doc} />
@@ -159,7 +160,7 @@ function BoardOver({ board, actions, doc }: PartProps): JSX.Element {
       {one && isFree && !lists.isListOpen && <Relations doc={doc} item={one} onPick={sel.selectEdge} />}
       {pen.pen
         ? <PenBar pen={pen.pen} colours={pen.penColours} onPen={pen.penWith} onDone={pen.stopPen} />
-        : <BoardDock onAdd={(id) => putAt(board, id, views.centreOfView())}
+        : <BoardDock onAdd={(id) => putAt(board, id, views.centreOfView())} chat={{ isShown: board.talk.isShown, onToggle: board.talk.toggle }}
           zoom={views.view.zoom} onZoom={views.zoomBy} onFit={() => views.fit(doc.items)} canFit={doc.items.length > 0} />}
       <Minimap doc={doc} view={views.view} size={views.size} onView={views.setView} />
     </>
