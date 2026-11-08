@@ -142,6 +142,7 @@ def test_pinned_the_chat_is_a_band_under_the_canvas_that_stays_after_a_reload(wo
     drawer.get_by_role("button", name="pin the chat").click()
     band = page.locator(".bd-main > .bd-chat-drawer.docked")
     expect(band).to_be_visible()
+    expect(band).to_have_css("height", "260px")  # grown in: measured once it stands still
     expect(page.get_by_role("dialog", name="talk to the board")).to_have_count(0)
     # A band as wide as the canvas, right under it, not the sheet's 720 × 420 box.
     holder = page.locator(".bd-holder").bounding_box()
