@@ -227,7 +227,8 @@ it into characters, prompts and palettes).
   reading its colours, red with the why when the tool
   refused, which the model reads too); each change lands ringed, one undo. Pointing at a row rings
   its thing. What is selected is what the model reads as "this" (chips over the line, *none*).
-  *stop after this change* ends a turn; a turn makes at most 12 calls. The head holds *ask first*
+  *stop after this change* ends a turn; a turn makes at most 12 calls. A page that closes (or
+  reloads) mid-turn cancels it, the model's request too: what it did is kept, marked stopped. The head holds *ask first*
   (kept per board) and *clear*. With *ask first* on, a turn proposes: its changes are drawn on the
   canvas faint and dashed (`.proposed`, not to be touched) and listed as ticked rows; unticking
   one unticks those that need it, *apply N changes* sends the ticked ones, each its own undo,

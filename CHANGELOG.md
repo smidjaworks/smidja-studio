@@ -21,6 +21,9 @@ What changes before 1.0.0 is tagged is folded into it when it is.
 
 ### Changed
 
+- **A board chat turn ends when its page goes.** Closing or reloading the page mid-turn
+  cancels the turn and the model's request (`web/leaving.py`, `until_left`); what it did is
+  kept, marked stopped, and the trail records a 499.
 - **Every project's Python is type-checked** by basedpyright (pinned, through uvx), each at
   its `[tool.basedpyright]` level, by a `tests/test_types.py` in every project
   (CONTRIBUTING.md#types-basedpyright, `task types DIR=...`). Strict: export-model,

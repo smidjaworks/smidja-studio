@@ -110,6 +110,8 @@ turn.text, turn.calls, turn.stopped, turn.limited
 - `Table(recorder=...)` is handed a `TurnRecord` once the turn ends, however it ends (`done`,
   `stopped`, `limited`, `failed`): the rows, the usage, the time, the model and the messages.
 - An exception that is neither `Refused` nor one of `refusals` ends the turn and is raised.
+- A cancelled `arun_turn` (the host's page left) is `stopped`, its record kept, and the
+  cancel goes on.
 
 ## A model that cannot be offered tools
 

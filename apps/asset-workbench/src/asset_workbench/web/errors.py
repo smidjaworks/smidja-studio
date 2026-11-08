@@ -11,6 +11,7 @@ from __future__ import annotations
 import traceback
 
 from fastapi import FastAPI, Request
+from fastapi.responses import Response
 
 from comfy_batch.client import ComfyError
 from sprite_workbench.web.errors import CODES as STAGE_CODES
@@ -21,6 +22,7 @@ from workbench_audit import MUTATING, record
 from ..busy import Busy
 from ..catalog.db import CatalogUnreadable
 from ..services.llm_service import LlmError
+from .leaving import LEFT_STATUS, Left
 
 # Every code this app's failures carry, the stages' with the app's own, each with the names of
 # the params its message is built from. A Refusal raised with a code not here, or with other
@@ -487,6 +489,11 @@ def _missing(exc: KeyError) -> str:
 
 def install_handlers(app: FastAPI) -> None:
     install_stage_handlers(app)
+
+    @app.exception_handler(Left)
+    async def _page_left(request: Request, exc: Left):
+        # Nobody reads it: the trail records that the page went before the answer.
+        return Response(status_code=LEFT_STATUS)
 
     @app.exception_handler(Busy)
     async def _already_rendering(request: Request, exc: Busy):
