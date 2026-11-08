@@ -15,6 +15,8 @@ import pytest
 from conftest import SRC
 from playwright.sync_api import expect
 
+from e2e.core.test_features import turn
+
 PLACES = [entry["id"] for entry in json.loads((SRC / "ui/static/lib/nav.json").read_text("utf-8"))]
 
 # Counts the page's requests still out, so a place counts as drawn once what it asked for is in.
@@ -31,6 +33,7 @@ window.fetch = (...args) => {
 @pytest.mark.smoke
 def test_every_place_on_the_rail_opens_on_a_game_with_work_in_it_without_an_error(built, page):
     page.add_init_script(COUNT_FETCHES)
+    turn(built, recipes=True)  # off until turned on; the rail walks every place there is
     page.goto(built.base + "/")
     for place in PLACES:
         page.locator(f".place-{place}").click()
