@@ -7,22 +7,22 @@ context; a job running on one sets its own with ``scope`` (or ``@audited(scope=.
 
 from __future__ import annotations
 
-from collections.abc import Iterator
+from collections.abc import Generator
 from contextlib import contextmanager
 from contextvars import ContextVar
 
 FIELDS = ("project", "request_id", "job_id")
 
-_current: ContextVar[dict] = ContextVar("workbench_audit_scope", default={})  # noqa: B039 -- only ever replaced, never changed
+_current: ContextVar[dict[str, str]] = ContextVar("workbench_audit_scope", default={})  # noqa: B039 -- only ever replaced, never changed
 
 
-def current() -> dict:
+def current() -> dict[str, str]:
     """The fields set around this call, e.g. ``{"project": ..., "job_id": ...}``."""
     return dict(_current.get())
 
 
 @contextmanager
-def scope(**fields: str | None) -> Iterator[None]:
+def scope(**fields: str | None) -> Generator[None, None, None]:
     """Run the block with these fields added to the context; ``None`` values are ignored."""
     unknown = set(fields) - set(FIELDS)
     if unknown:

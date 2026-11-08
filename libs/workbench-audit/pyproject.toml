@@ -34,4 +34,4 @@ include = ["src"]
 pythonVersion = "3.11"
 # The same answer on Windows and in the Linux container.
 pythonPlatform = "All"
-typeCheckingMode = "standard"
+typeCheckingMode = "strict"

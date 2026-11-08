@@ -14,9 +14,11 @@ import re
 import time
 import traceback
 import uuid
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable, MutableMapping
+from typing import Any, Unpack, cast
 
 from . import context
+from .model import EntryFields
 from .sink import record
 
 MUTATING = frozenset({"POST", "PUT", "PATCH", "DELETE"})
@@ -24,13 +26,22 @@ SECRET = re.compile(r"key|secret|token|password", re.IGNORECASE)
 BODY_LIMIT = 4096
 SUMMARY_LIMIT = 400
 
+# The ASGI spec's own types (as Starlette spells them): a scope and a message are any JSON-ish
+# mapping, so their values are Any here, as there.
+Scope = MutableMapping[str, Any]
+Message = MutableMapping[str, Any]
+Receive = Callable[[], Awaitable[Message]]
+Send = Callable[[Message], Awaitable[None]]
+ASGIApp = Callable[[Scope, Receive, Send], Awaitable[None]]
 
-def redact(value):
+
+def redact(value: object) -> object:
     """``value`` with every field whose name looks like a secret blanked out."""
     if isinstance(value, dict):
-        return {k: ("•••" if SECRET.search(str(k)) and v else redact(v)) for k, v in value.items()}
+        fields = cast("dict[object, object]", value)
+        return {k: ("•••" if SECRET.search(str(k)) and v else redact(v)) for k, v in fields.items()}
     if isinstance(value, list):
-        return [redact(v) for v in value]
+        return [redact(v) for v in cast("list[object]", value)]
     return value
 
 
@@ -46,13 +57,14 @@ def summarise(raw: bytes, content_type: str, total: int) -> str | None:
     return text if len(text) <= SUMMARY_LIMIT else text[: SUMMARY_LIMIT - 1] + "…"
 
 
-def template(scope) -> str:
+def template(scope: Scope) -> str:
     """The route a request matched (``/items/{id}``), so one kind of request reads as one action."""
     route = getattr(scope.get("route"), "path", None)
     if route:
         return route
     parts = scope["path"].split("/")
-    names = {str(v): k for k, v in (scope.get("path_params") or {}).items()}
+    params = cast("dict[str, object]", scope.get("path_params") or {})
+    names = {str(v): k for k, v in params.items()}
     return "/".join(f"{{{names[p]}}}" if p in names else p for p in parts)
 
 
@@ -62,9 +74,12 @@ def _error_of(raw: bytes) -> tuple[str | None, str | None]:
         answer = json.loads(raw)
     except ValueError:
         return None, None
-    if not isinstance(answer, dict) or not answer.get("message"):
+    if not isinstance(answer, dict):
         return None, None
-    return str(answer["message"])[:2000], (str(answer["code"]) if answer.get("code") else None)
+    said = cast("dict[str, object]", answer)
+    if not said.get("message"):
+        return None, None
+    return str(said["message"])[:2000], (str(said["code"]) if said.get("code") else None)
 
 
 class AuditMiddleware:
@@ -75,7 +90,11 @@ class AuditMiddleware:
     """
 
     def __init__(
-        self, app, *, project: Callable[[], str | None] | None = None, skip: tuple[str, ...] = ()
+        self,
+        app: ASGIApp,
+        *,
+        project: Callable[[], str | None] | None = None,
+        skip: tuple[str, ...] = (),
     ) -> None:
         self.app = app
         self.project = project
@@ -89,7 +108,7 @@ class AuditMiddleware:
         except Exception:  # noqa: BLE001
             return None
 
-    async def __call__(self, scope, receive, send) -> None:
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] != "http" or scope["method"] not in MUTATING or scope["path"] in self.skip:
             await self.app(scope, receive, send)
             return
@@ -101,7 +120,7 @@ class AuditMiddleware:
         seen = {"total": 0, "status": 0}
         answered = bytearray()
 
-        async def receiving():
+        async def receiving() -> Message:
             message = await receive()
             if message["type"] == "http.request":
                 chunk = message.get("body", b"")
@@ -110,7 +129,7 @@ class AuditMiddleware:
                     asked.extend(chunk[: BODY_LIMIT - len(asked)])
             return message
 
-        async def sending(message):
+        async def sending(message: Message) -> None:
             if message["type"] == "http.response.start":
                 seen["status"] = message["status"]
             elif (
@@ -125,9 +144,9 @@ class AuditMiddleware:
         with context.scope(project=self._project(), request_id=request_id):
             started = time.perf_counter()
 
-            def entry(**fields) -> None:
+            def entry(**fields: Unpack[EntryFields]) -> None:
                 body = summarise(bytes(asked), headers.get("content-type", ""), seen["total"])
-                detail = {
+                detail: dict[str, object] = {
                     "path": scope["path"],
                     **({"body": body} if body else {}),
                     **fields.pop("detail", {}),
@@ -137,7 +156,9 @@ class AuditMiddleware:
                     f"{scope['method']} {template(scope)}",
                     duration_ms=round((time.perf_counter() - started) * 1000),
                     detail=detail,
-                    **fields,
+                    level=fields.get("level", "info"),
+                    target=fields.get("target"),
+                    status=fields.get("status"),
                 )
 
             try:

@@ -84,6 +84,11 @@ def _day(at: str) -> str:
     return day_of(at) or at[:10]
 
 
+def _whole(value: object) -> int:
+    """A count from an entry's detail: a number as a whole one, anything else none."""
+    return int(value) if isinstance(value, int | float) else 0
+
+
 def _counted(entry: AuditEntry) -> dict | None:
     """The token counts an entry adds to ``token_counts``, if it carries any."""
     detail = entry.detail or {}
@@ -97,10 +102,10 @@ def _counted(entry: AuditEntry) -> dict | None:
         "use": str(detail.get("use") or "")[:80],
         "project": entry.project or "",
         "calls": 1,
-        "tokens_in": int(detail.get("tokens_in") or 0),
-        "tokens_out": int(detail.get("tokens_out") or 0),
-        "cache_in": int(detail.get("cache_in") or 0),
-        "searches": int(detail.get("searches") or 0),
+        "tokens_in": _whole(detail.get("tokens_in")),
+        "tokens_out": _whole(detail.get("tokens_out")),
+        "cache_in": _whole(detail.get("cache_in")),
+        "searches": _whole(detail.get("searches")),
         "cost": float(cost) if isinstance(cost, (int, float)) else 0.0,
         "priced": 1 if isinstance(cost, (int, float)) else 0,
     }

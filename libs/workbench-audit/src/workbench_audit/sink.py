@@ -6,10 +6,10 @@ without caring whether anyone keeps the trail (the tests, a command-line run).
 
 from __future__ import annotations
 
-from typing import Protocol
+from typing import Protocol, Unpack
 
 from .context import current
-from .model import AuditEntry
+from .model import AuditEntry, EntryFields
 
 
 class AuditSink(Protocol):
@@ -37,7 +37,7 @@ def installed() -> AuditSink | None:
     return _sink
 
 
-def record(source: str, action: str, **fields) -> None:
+def record(source: str, action: str, **fields: Unpack[EntryFields]) -> None:
     """Record one entry, filled in from the context; nothing happens without a sink.
 
     A sink that fails never fails the call it was recording.
@@ -47,6 +47,16 @@ def record(source: str, action: str, **fields) -> None:
         return
     try:
         # Built inside the guard too: an unknown source or level is a bad entry, not a bad call.
-        sink.record(AuditEntry(source=source, action=action, **{**current(), **fields}))
+        within = current()
+        sink.record(
+            AuditEntry(
+                source=source,
+                action=action,
+                project=within.get("project"),
+                request_id=within.get("request_id"),
+                job_id=within.get("job_id"),
+                **fields,
+            )
+        )
     except Exception:  # noqa: BLE001 -- the trail is never worth a failed request
         pass

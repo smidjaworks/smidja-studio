@@ -18,18 +18,35 @@ import functools
 import inspect
 import time
 from collections.abc import Callable, Iterable, Iterator
+from typing import ParamSpec, TypedDict, TypeVar, Unpack, cast
 
 from . import context
 from .sink import record
 
+# A describing lambda: called with the marked call's own arguments, whatever they are.
 Fn = Callable[..., object]
+P = ParamSpec("P")
+R = TypeVar("R")
+Inner = TypeVar("Inner")
+
+
+class Options(TypedDict, total=False):
+    """:func:`audited`'s options, as ``audited_class`` and ``audited_calls`` pass them on."""
+
+    target: Fn | None
+    scope: Fn | None
+    outcome: Fn | None
+    announce: bool
+    stops: tuple[type[BaseException], ...]
+    streams: bool
+    after: Fn | None
 
 
 def _ms(started: float) -> int:
     return round((time.perf_counter() - started) * 1000)
 
 
-def _safely(fn: Fn | None, *args, **kwargs):
+def _safely(fn: Fn | None, *args: object, **kwargs: object) -> object:
     """A describing lambda that fails leaves its field empty, never the call."""
     if fn is None:
         return None
@@ -39,19 +56,23 @@ def _safely(fn: Fn | None, *args, **kwargs):
         return None
 
 
-def _scope_fields(found) -> dict:
+def _scope_fields(found: object) -> dict[str, str | None]:
     """What a ``scope`` lambda answered, kept to the context's own fields: a lambda that names
     another field (or answers no dict) leaves it out, never fails the call."""
     if not isinstance(found, dict):
         return {}
-    return {k: v for k, v in found.items() if k in context.FIELDS}
+    return {
+        str(k): None if v is None else str(v)
+        for k, v in cast("dict[object, object]", found).items()
+        if k in context.FIELDS
+    }
 
 
-def _text(value) -> str | None:
+def _text(value: object) -> str | None:
     return None if value is None else str(value)[:300]
 
 
-def _error(exc: BaseException) -> dict:
+def _error(exc: BaseException) -> dict[str, object]:
     return {"error": f"{type(exc).__name__}: {exc}"[:2000]}
 
 
@@ -66,7 +87,7 @@ def audited(
     stops: tuple[type[BaseException], ...] = (),
     streams: bool = False,
     after: Fn | None = None,
-) -> Callable[[Fn], Fn]:
+) -> Callable[[Callable[P, R]], Callable[P, R]]:
     """Mark a function or method as audited.
 
     - ``action``: what the entry calls it; the function's qualified name by default.
@@ -81,11 +102,11 @@ def audited(
       the token counts a client reads off the reply. Asked on the thread that ended it.
     """
 
-    def wrap(fn: Fn) -> Fn:
-        name = action or fn.__qualname__
+    def wrap(fn: Callable[P, R]) -> Callable[P, R]:
+        name = action or getattr(fn, "__qualname__", repr(fn))
 
         @functools.wraps(fn)
-        def around(*args, **kwargs):
+        def around(*args: P.args, **kwargs: P.kwargs) -> R:
             with context.scope(**_scope_fields(_safely(scope, *args, **kwargs))):
                 aim = _text(_safely(target, *args, **kwargs))
                 if announce:
@@ -108,7 +129,12 @@ def audited(
                     )
                     raise
                 if streams and isinstance(result, Iterator):
-                    return _followed(result, source, name, aim, started, context.current(), after)
+                    chunks = cast("Iterator[object]", result)
+                    followed = _followed(
+                        chunks, source, name, aim, started, context.current(), after
+                    )
+                    # The same stream, handed on: what the call answered, as it answered it.
+                    return cast("R", followed)
                 record(
                     source,
                     name,
@@ -125,20 +151,22 @@ def audited(
     return wrap
 
 
-def _extra(after: Fn | None) -> dict:
+def _extra(after: Fn | None) -> dict[str, object]:
     found = _safely(after)
-    return found if isinstance(found, dict) else {}
+    if not isinstance(found, dict):
+        return {}
+    return {str(k): v for k, v in cast("dict[object, object]", found).items()}
 
 
 def _followed(
-    chunks: Iterator,
+    chunks: Iterator[object],
     source: str,
     name: str,
     aim: str | None,
     started: float,
-    fields: dict,
+    fields: dict[str, str],
     after: Fn | None = None,
-) -> Iterator:
+) -> Iterator[object]:
     """Hand on a stream's chunks, and record the call when the stream ends."""
     count = 0
     try:
@@ -168,7 +196,9 @@ def _followed(
         )
 
 
-def audited_class(source: str, *, exclude: Iterable[str] = (), **options) -> Callable[[type], type]:
+def audited_class(
+    source: str, *, exclude: Iterable[str] = (), **options: Unpack[Options]
+) -> Callable[[type], type]:
     """Mark every public method a class defines itself (not those it inherits)."""
     skipped = set(exclude)
 
@@ -185,36 +215,40 @@ def audited_class(source: str, *, exclude: Iterable[str] = (), **options) -> Cal
 class _Audited:
     """An object's marked methods audited, everything else passed straight through."""
 
+    _inner: object
+    _marked: dict[str, Fn]
+
     def __init__(self, inner: object, marked: dict[str, Fn]) -> None:
         object.__setattr__(self, "_inner", inner)
         object.__setattr__(self, "_marked", marked)
 
-    def __getattr__(self, name: str):
+    def __getattr__(self, name: str) -> object:
         marked = self._marked.get(name)
         if marked is not None:
             return marked
         return getattr(self._inner, name)
 
-    def __setattr__(self, name: str, value) -> None:
+    def __setattr__(self, name: str, value: object) -> None:
         setattr(self._inner, name, value)
 
     def __repr__(self) -> str:
         return f"audited({self._inner!r})"
 
 
-def audited_calls(inner: object, source: str, methods: dict[str, dict | None]) -> object:
+def audited_calls(inner: Inner, source: str, methods: dict[str, Options | None]) -> Inner:
     """``inner`` with the named methods audited; ``methods`` maps a name to its options.
 
         audited_calls(client, "comfy", {"queue": None, "fetch_image": {"target": lambda f, *_: f}})
 
     A method's options are ``audited``'s; the methods are bound, so the describing lambdas
-    see the call's own arguments.
+    see the call's own arguments. The answer stands in for ``inner`` (every attribute passed
+    through), so it is typed as ``inner`` is.
     """
     kind = type(inner).__name__
-    marked = {}
+    marked: dict[str, Fn] = {}
     for name, options in methods.items():
         method = getattr(inner, name, None)
         if not callable(method):
             continue  # a stand-in (a test's fake) that lacks it: nothing to mark
         marked[name] = audited(source, f"{kind}.{name}", **(options or {}))(method)
-    return _Audited(inner, marked)
+    return cast("Inner", _Audited(inner, marked))
