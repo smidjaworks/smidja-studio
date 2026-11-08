@@ -43,6 +43,8 @@ BASE = [
     "features/__init__",
     # Lines of long jobs kept on disk; a kind of work subclasses a line in its area.
     "jobs/*",
+    # The recipe engine: steps registered by the areas that do them.
+    "recipes/*",
     "ui/*",
     "activity_days",
     # The agent tools' registry: described in workbench-api, handlers registered by an area.

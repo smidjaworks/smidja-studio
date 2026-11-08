@@ -11,7 +11,7 @@ from __future__ import annotations
 from sprite_workbench.web.errors import Invalid
 
 from ...services.describe_service import builtin_presets, chosen_pipeline
-from ...web.deps import bind_renders
+from ...web.deps import bind_lines
 from ...web.wire import Upload
 from ..make.routes.describe import DescribeBody, describe_picture
 from ..make.routes.generate import render_and_wait
@@ -66,7 +66,7 @@ class RefineSteps:
         slots = [index for index, prompt in enumerate(listed) if prompt["label"] == label]
         if slots:
             slot = slot if slot in slots else slots[0]
-        bind_renders(self.state, studio)
+        bind_lines(self.state, studio)
         made = render_and_wait(
             studio,
             self.state.comfy,

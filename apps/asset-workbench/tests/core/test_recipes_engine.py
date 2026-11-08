@@ -1,0 +1,240 @@
+"""The recipe engine (recipes/): a plan is checked when it is asked for, then walked step by
+step on the recipes line; a stop parks the run for the person, a loop goes round until it
+matches or the person says enough, and a resumed run never makes a step's answer twice."""
+
+import time
+
+import pytest
+
+from asset_workbench.recipes.plan import check_plan
+from asset_workbench.recipes.runs import RecipeLine, RecipeRunner
+from asset_workbench.recipes.steps import STEPS, Wait, step
+from asset_workbench.services.progress import ProgressBoard
+
+CALLS: list[tuple[str, dict]] = []
+
+
+@step("t.write", gives="prompts")
+def _write(ctx, args):
+    CALLS.append(("write", args))
+    return {"prompts": [args.get("idea", "a fox")]}
+
+
+@step("t.render", gives="renders", takes={"prompts": ("prompts",)})
+def _render(ctx, args):
+    CALLS.append(("render", args))
+    return {"ids": [f"r{len(CALLS)}"]}
+
+
+@step("t.improve", gives="prompts", takes={"seen": ("renders",)})
+def _improve(ctx, args):
+    CALLS.append(("improve", args))
+    rounds = sum(1 for name, _ in CALLS if name == "improve")
+    return {"prompts": [f"better {rounds}"], "matches": rounds >= args.get("good_at", 99)}
+
+
+@step("t.keep", gives="kept", stops=True)
+def _keep(ctx, args):
+    CALLS.append(("keep", ctx.given))
+    if ctx.given is None:
+        return Wait("keep what fits")
+    return {"kept": ctx.given.get("ids", [])}
+
+
+@pytest.fixture(autouse=True)
+def _calls():
+    CALLS.clear()
+    yield
+    CALLS.clear()
+
+
+def _line(tmp_path):
+    board = ProgressBoard()
+    line = RecipeLine(tmp_path)
+    line.bind(RecipeRunner(app=None, studio=None, board=board), board)
+    return line
+
+
+def _until(line, run_id, *states, timeout=5.0):
+    end = time.monotonic() + timeout
+    while time.monotonic() < end:
+        entry = line.get(run_id)
+        if entry["state"] in states:
+            return entry
+        time.sleep(0.02)
+    raise AssertionError(f"never {states}: {line.get(run_id)['state']}")
+
+
+def _ask(line, steps, name="a recipe"):
+    return line.submit("recipe", {"name": name, "steps": steps})["id"]
+
+
+WRITE_RENDER = [
+    {"id": "s1", "step": "t.write", "args": {"idea": "a deer"}},
+    {"id": "s2", "step": "t.render", "args": {"prompts": {"from": "s1"}}},
+]
+
+
+def test_a_run_walks_its_steps_and_each_takes_the_answer_before_it(tmp_path):
+    line = _line(tmp_path)
+    run = _ask(line, WRITE_RENDER)
+
+    done = _until(line, run, "done")
+
+    assert CALLS == [
+        ("write", {"idea": "a deer"}),
+        ("render", {"prompts": {"prompts": ["a deer"]}}),
+    ]
+    assert done["result"]["answers"]["s2"] == {"ids": ["r2"]}
+
+
+def test_a_step_that_needs_the_person_parks_the_run_until_go_on(tmp_path):
+    line = _line(tmp_path)
+    run = _ask(line, [*WRITE_RENDER, {"id": "s3", "step": "t.keep", "args": {}}])
+
+    parked = _until(line, run, "parked")
+    assert parked["parked"] == {"at": "s3", "why": "keep what fits"}
+
+    line.go_on(run, {"ids": ["r2"]})
+    done = _until(line, run, "done")
+
+    assert done["result"]["answers"]["s3"] == {"kept": ["r2"]}
+    # The steps before the stop answered once; going on did not make them again.
+    assert [name for name, _ in CALLS] == ["write", "render", "keep", "keep"]
+
+
+def test_a_step_marked_stop_parks_after_it_answers_so_its_answer_can_be_looked_at(tmp_path):
+    line = _line(tmp_path)
+    run = _ask(line, [{**WRITE_RENDER[0], "stop": True}, WRITE_RENDER[1]])
+
+    parked = _until(line, run, "parked")
+    assert parked["parked"]["at"] == "s1:after" and [n for n, _ in CALLS] == ["write"]
+
+    line.go_on(run)
+    _until(line, run, "done")
+    assert [n for n, _ in CALLS] == ["write", "render"]
+
+
+LOOP = {
+    "id": "l1",
+    "loop": {
+        "until": "matches",
+        "max": 5,
+        "steps": [
+            {"id": "s2", "step": "t.render", "args": {"prompts": {"from": ["s3", "s1"]}}},
+            {"id": "s3", "step": "t.improve", "args": {"seen": {"from": "s2"}, "good_at": 2}},
+        ],
+    },
+}
+
+
+def test_a_loop_goes_round_with_each_round_s_answer_until_it_matches(tmp_path):
+    line = _line(tmp_path)
+    run = _ask(line, [WRITE_RENDER[0], LOOP])
+
+    done = _until(line, run, "done")
+
+    renders = [args["prompts"]["prompts"] for name, args in CALLS if name == "render"]
+    assert renders == [["a deer"], ["better 1"]]
+    assert len(done["result"]["answers"]["l1"]["rounds"]) == 2
+
+
+def test_a_loop_until_you_asks_after_each_round_and_ends_when_told(tmp_path):
+    line = _line(tmp_path)
+    loop = {**LOOP, "loop": {**LOOP["loop"], "until": "you"}}
+    run = _ask(
+        line, [WRITE_RENDER[0], loop, {"id": "s9", "step": "t.write", "args": {"idea": "after"}}]
+    )
+
+    parked = _until(line, run, "parked")
+    assert parked["parked"] == {"at": "l1", "why": "another round", "round": 1}
+    line.go_on(run, {"again": True})
+    _until(line, run, "parked")
+    line.go_on(run, {"again": False})
+    done = _until(line, run, "done")
+
+    assert len(done["result"]["answers"]["l1"]["rounds"]) == 2
+    assert CALLS[-1] == ("write", {"idea": "after"})
+
+
+def test_a_run_a_restart_cut_off_resumes_without_making_a_step_twice(tmp_path):
+    line = _line(tmp_path)
+    run = _ask(line, [*WRITE_RENDER, {"id": "s3", "step": "t.keep", "args": {}}])
+    _until(line, run, "parked")
+    line.close()
+    # As if the server stopped while it ran: the file says running, with what it had done.
+    kept = RecipeLine(tmp_path)
+    kept.entries[0]["state"] = "running"
+    kept._save()
+    CALLS.clear()
+
+    again = _line(tmp_path)
+    assert again.get(run)["state"] == "interrupted" and again.paused
+    again.resume()
+    _until(again, run, "parked")
+
+    assert [n for n, _ in CALLS] == ["keep"]
+
+
+def test_a_stopped_run_ends_stopped_and_takes_no_more_steps(tmp_path):
+    line = _line(tmp_path)
+    run = _ask(line, [*WRITE_RENDER, {"id": "s3", "step": "t.keep", "args": {}}])
+    _until(line, run, "parked")
+
+    line.stop_entry(run)
+
+    assert line.get(run)["state"] == "stopped"
+
+
+def _problems(steps):
+    with pytest.raises(Exception) as refused:
+        check_plan(steps)
+    return refused.value
+
+
+def test_a_plan_is_refused_with_every_problem_named_before_it_runs(tmp_path):
+    refused = _problems(
+        [
+            {"id": "s1", "step": "t.nothing"},
+            {"id": "s1", "step": "t.write"},
+            {"id": "s2", "step": "t.render", "args": {"prompts": {"from": "s9"}}},
+            {"id": "l1", "loop": {"until": "never", "max": 0, "steps": []}},
+        ]
+    )
+
+    codes = sorted(p["code"] for p in refused.errors)
+    assert refused.code == "recipe.plan_invalid"
+    assert codes == sorted(
+        [
+            "recipe.step_unknown",
+            "recipe.step_id",
+            "recipe.step_id",
+            "recipe.from_unknown",
+            "recipe.until_unknown",
+            "recipe.loop_max",
+            "recipe.loop_empty",
+        ]
+    )
+    with pytest.raises(Exception, match="at least one step"):
+        _line(tmp_path).submit("recipe", {"steps": []})
+
+
+def test_a_step_that_takes_another_kind_than_it_is_given_is_refused():
+    refused = _problems(
+        [
+            {"id": "s1", "step": "t.write"},
+            {"id": "s2", "step": "t.improve", "args": {"seen": {"from": "s1"}}},
+        ]
+    )
+
+    assert [p["code"] for p in refused.errors] == ["recipe.from_wrong_kind"]
+    assert refused.errors[0]["params"] == {
+        "arg": "seen",
+        "source": "s1",
+        "wanted": "renders",
+        "given": "prompts",
+    }
+
+
+def test_the_test_steps_are_registered_beside_the_areas_own():
+    assert {"t.write", "t.render", "t.improve", "t.keep"} <= set(STEPS)

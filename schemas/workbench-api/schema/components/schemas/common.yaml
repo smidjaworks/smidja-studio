@@ -449,6 +449,19 @@ ErrorCode:
     - line.running
     - line.not_running
     - line.not_parked
+    - recipe.plan_empty
+    - recipe.plan_too_long
+    - recipe.plan_invalid
+    - recipe.step_id
+    - recipe.step_not_object
+    - recipe.step_unknown
+    - recipe.args_not_object
+    - recipe.from_unknown
+    - recipe.from_wrong_kind
+    - recipe.until_unknown
+    - recipe.loop_max
+    - recipe.loop_empty
+    - recipe.loop_nested
     - render.missing
     - line.sweep_too_big
     - pipeline.starter_kind
