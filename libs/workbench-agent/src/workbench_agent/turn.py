@@ -15,7 +15,7 @@ from __future__ import annotations
 import asyncio
 import json
 import time
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass, field
 
 from pydantic_ai import Agent, UsageLimits
@@ -29,6 +29,7 @@ from pydantic_ai.messages import (
 from pydantic_ai.models import Model
 
 from .record import Recorder, TurnRecord, Usage
+from .shapes import CallRow, ChatLine, Described
 from .tools import Answer, Caller, ToolRegistry
 
 MAX_CALLS = 12
@@ -49,10 +50,10 @@ class Watcher:
     def should_stop(self) -> bool:
         return False
 
-    def calling(self, rows: list[dict], asked: dict) -> None:
+    def calling(self, rows: list[CallRow], asked: CallRow) -> None:
         """``asked`` is about to be made, after ``rows``."""
 
-    def called(self, rows: list[dict]) -> None:
+    def called(self, rows: list[CallRow]) -> None:
         """The last of ``rows`` was just made (or refused)."""
 
 
@@ -62,11 +63,11 @@ class Turn:
     used, and the run's messages (PydanticAI's, for a recorder)."""
 
     text: str = ""
-    calls: list[dict] = field(default_factory=list)
+    calls: list[CallRow] = field(default_factory=list[CallRow])
     stopped: bool = False
     limited: bool = False
     usage: Usage = field(default_factory=Usage)
-    messages: list[ModelMessage] = field(default_factory=list)
+    messages: list[ModelMessage] = field(default_factory=list[ModelMessage])
 
 
 @dataclass(frozen=True)
@@ -88,13 +89,15 @@ class Table:
     recorder: Recorder | None = None
 
 
-def offered(tools: ToolRegistry, caller: Caller, skip: Iterable[str] = ()) -> list[dict]:
+def offered(tools: ToolRegistry, caller: Caller, skip: Iterable[str] = ()) -> list[Described]:
     """The tools ``caller`` can reach, as they are described, but those skipped."""
     left_out = set(skip)
     return [tool for tool in tools.tools(caller) if tool["name"] not in left_out]
 
 
-def run_turn(model: Model, table: Table, messages: list[dict], turn: Turn | None = None) -> Turn:
+def run_turn(
+    model: Model, table: Table, messages: Sequence[ChatLine], turn: Turn | None = None
+) -> Turn:
     """:func:`arun_turn` from sync code with no loop running (a script, a test). Code on a loop
     awaits :func:`arun_turn`."""
     try:
@@ -105,7 +108,7 @@ def run_turn(model: Model, table: Table, messages: list[dict], turn: Turn | None
 
 
 async def arun_turn(
-    model: Model, table: Table, messages: list[dict], turn: Turn | None = None
+    model: Model, table: Table, messages: Sequence[ChatLine], turn: Turn | None = None
 ) -> Turn:
     """The model and the tools in turn. ``messages`` are the system's words, the chat so far and
     this turn's line (``{role, content}``, the last a ``user``'s). Rows are added to ``turn`` as
@@ -130,7 +133,7 @@ async def arun_turn(
             await asyncio.to_thread(table.recorder.turn, record)
 
 
-async def _drive(model: Model, table: Table, messages: list[dict], turn: Turn) -> None:
+async def _drive(model: Model, table: Table, messages: Sequence[ChatLine], turn: Turn) -> None:
     from .bridge import Bridge  # the bridge needs Turn, defined above
 
     instructions, past, line = split(messages)
@@ -138,6 +141,7 @@ async def _drive(model: Model, table: Table, messages: list[dict], turn: Turn) -
     agent = Agent(
         model,
         instructions=instructions or None,
+        deps_type=type(None),
         toolsets=[bridge.toolset()],
         retries=table.max_calls,
     )
@@ -149,7 +153,8 @@ async def _drive(model: Model, table: Table, messages: list[dict], turn: Turn) -
                 if Agent.is_call_tools_node(node):
                     said.extend(_words(node.model_response))
                     turn.text = "\n\n".join(said)
-                    await bridge.run_calls(node, run.ctx)
+                    async with node.stream(run.ctx) as events:
+                        await bridge.follow(node.model_response, events)
                 elif Agent.is_model_request_node(node) and _ends(table, turn):
                     break
         finally:
@@ -165,7 +170,7 @@ def _ends(table: Table, turn: Turn) -> bool:
     return turn.stopped or turn.limited
 
 
-def split(messages: list[dict]) -> tuple[str, list[ModelMessage], str]:
+def split(messages: Sequence[ChatLine]) -> tuple[str, list[ModelMessage], str]:
     """Our messages as PydanticAI takes them: the system's words as instructions, the chat so far
     as the history, the last line as the prompt."""
     system = [m["content"] for m in messages if m["role"] == "system"]
@@ -174,7 +179,7 @@ def split(messages: list[dict]) -> tuple[str, list[ModelMessage], str]:
         raise ValueError("a turn's messages end with the person's line")
     past: list[ModelMessage] = []
     for message in rest[:-1]:
-        content = message.get("content") or ""
+        content = message["content"]
         if message["role"] == "assistant":
             past.append(ModelResponse(parts=[TextPart(content)]))
         else:

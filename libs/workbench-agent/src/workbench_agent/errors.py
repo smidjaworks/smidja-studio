@@ -12,7 +12,7 @@ class Refused(Exception):
     code = "agent.refused"
     template = "the call was refused"
 
-    def __init__(self, **params) -> None:
+    def __init__(self, **params: object) -> None:
         self.params = params
         self.message = self.template.format(**params)
         super().__init__(self.message)

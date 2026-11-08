@@ -6,7 +6,23 @@ a :class:`TurnRecord` to the host's :class:`Recorder`; what is kept, and where, 
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any, Protocol
+from typing import Protocol, TypedDict
+
+from pydantic_ai.messages import ModelMessage
+from pydantic_ai.usage import RequestUsage, RunUsage
+
+from .shapes import CallRow
+
+
+class UsageRow(TypedDict):
+    """What a turn used, as a host keeps it."""
+
+    requests: int
+    tokens_in: int
+    tokens_out: int
+    cache_in: int
+    searches: int
+    cost: float | None
 
 
 @dataclass(frozen=True)
@@ -23,7 +39,7 @@ class Usage:
     cost: float | None = None
 
     @classmethod
-    def of(cls, usage: Any) -> Usage:
+    def of(cls, usage: RunUsage | RequestUsage) -> Usage:
         """From PydanticAI's ``RunUsage`` or ``RequestUsage``."""
         cost = getattr(usage, "cost", None)
         return cls(
@@ -35,7 +51,7 @@ class Usage:
             cost=float(cost) if cost is not None else None,
         )
 
-    def described(self) -> dict:
+    def described(self) -> UsageRow:
         return {
             "requests": self.requests,
             "tokens_in": self.tokens_in,
@@ -54,12 +70,12 @@ class TurnRecord:
 
     model: str
     provider: str
-    calls: list[dict]
+    calls: list[CallRow]
     usage: Usage
     ms: int
     ended: str
     text: str = ""
-    messages: list[Any] = field(default_factory=list)
+    messages: list[ModelMessage] = field(default_factory=list[ModelMessage])
 
 
 class Recorder(Protocol):
