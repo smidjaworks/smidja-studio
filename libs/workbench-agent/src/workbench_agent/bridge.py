@@ -16,19 +16,22 @@ from __future__ import annotations
 import asyncio
 import base64
 import json
-from typing import Any
+from collections.abc import AsyncIterator
+from typing import Any, cast
 
 from pydantic_ai import RunContext, Tool, ToolReturn
 from pydantic_ai.messages import (
+    AgentStreamEvent,
     BinaryContent,
     FunctionToolResultEvent,
-    RetryPromptPart,
+    ModelResponse,
     ToolCallPart,
     ToolReturnPart,
 )
 from pydantic_ai.toolsets import FunctionToolset
 
 from .errors import Refused
+from .shapes import CallRow, Described, JsonObject
 from .turn import Table, Turn, offered, told_of
 
 
@@ -41,16 +44,17 @@ class Bridge:
         self.offered = offered(table.tools, table.caller, table.skip)
         self._made: set[str] = set()
 
-    def toolset(self) -> FunctionToolset:
+    def toolset(self) -> FunctionToolset[None]:
         """The offered tools, run one at a time in the order asked (rows and proposals are in
         that order), each allowed as many retries as the turn has calls."""
         tools = [self._tool(described) for described in self.offered]
         return FunctionToolset(tools, max_retries=self.table.max_calls, sequential=True)
 
-    def _tool(self, described: dict) -> Tool:
+    def _tool(self, described: Described) -> Tool[None]:
         name = described["name"]
 
-        async def call(ctx: RunContext, **args: Any) -> Any:
+        # PydanticAI hands the arguments as the model sent them; the registry checks them.
+        async def call(ctx: RunContext[None], **args: Any) -> object:
             # The handler and the watcher are the host's sync code: off the loop.
             return await asyncio.to_thread(self.call, name, args, ctx.tool_call_id or "")
 
@@ -63,7 +67,7 @@ class Bridge:
             sequential=True,
         )
 
-    def call(self, name: str, args: dict, call_id: str) -> Any:
+    def call(self, name: str, args: JsonObject, call_id: str) -> object:
         """One call made (or not: stopped, past the limit), its row added; what the model is
         told."""
         table, turn = self.table, self.turn
@@ -74,21 +78,21 @@ class Bridge:
         if len(turn.calls) >= table.max_calls:
             turn.limited = True
             return table.words.limited(table.max_calls)
-        asked = {"id": call_id, "tool": name, "args": args, "status": "done"}
+        asked: CallRow = {"id": call_id, "tool": name, "args": args, "status": "done"}
         table.watcher.calling(turn.calls, asked)
         row, told = self._run(name, args, asked)
         turn.calls.append(row)
         table.watcher.called(turn.calls)
         return told
 
-    def _run(self, name: str, args: dict, asked: dict) -> tuple[dict, Any]:
+    def _run(self, name: str, args: JsonObject, asked: CallRow) -> tuple[CallRow, object]:
         try:
             answer = self.table.tools.call(name, args, self.table.caller)
         except (Refused, *self.table.refusals) as refused:
             code = getattr(refused, "code", "agent.refused")
             message = getattr(refused, "message", str(refused))
             return self._refused(asked, code, message)
-        told = told_of(answer)
+        told: object = told_of(answer)
         if self.table.pictures and answer.image is not None:
             picture = BinaryContent(
                 base64.b64decode(answer.image["data"]), media_type=answer.image["mime"]
@@ -96,33 +100,32 @@ class Bridge:
             told = ToolReturn(return_value=told, content=[picture])
         return {**asked, "result": answer.result}, told
 
-    def _refused(self, asked: dict, code: str, message: str) -> tuple[dict, str]:
-        row = {**asked, "status": "refused", "error": {"code": code, "message": message}}
+    def _refused(self, asked: CallRow, code: str, message: str) -> tuple[CallRow, str]:
+        row: CallRow = {**asked, "status": "refused", "error": {"code": code, "message": message}}
         return row, self.table.words.refused(f"{message} ({code})")
 
-    async def run_calls(self, node, ctx) -> None:
-        """Runs the calls of one model reply, and adds a refused row for each one PydanticAI
-        answered itself."""
+    async def follow(
+        self, response: ModelResponse, events: AsyncIterator[AgentStreamEvent]
+    ) -> None:
+        """Follows the calls of one model reply as they run (``events``, the node's stream), and
+        adds a refused row for each one PydanticAI answered itself."""
         asked = {
-            part.tool_call_id: part
-            for part in node.model_response.parts
-            if isinstance(part, ToolCallPart)
+            part.tool_call_id: part for part in response.parts if isinstance(part, ToolCallPart)
         }
-        async with node.stream(ctx) as events:
-            async for event in events:
-                if isinstance(event, FunctionToolResultEvent):
-                    self._unmade(event.part, asked)
+        async for event in events:
+            if isinstance(event, FunctionToolResultEvent):
+                self._unmade(event.part, asked)
 
     def _unmade(self, result: object, asked: dict[str, ToolCallPart]) -> None:
         """A call our wrapper never answered: PydanticAI told the model why (a retry)."""
-        answered = isinstance(result, (ToolReturnPart, RetryPromptPart))
-        if not answered or result.tool_call_id in self._made:
+        if not isinstance(result, ToolReturnPart) or result.tool_call_id in self._made:
             return
+        result = cast("ToolReturnPart[object]", result)
         call = asked.get(result.tool_call_id)
         name = result.tool_name or (call.tool_name if call else "")
         known = any(tool["name"] == name for tool in self.offered)
         args = _args_of(call)
-        row = {
+        row: CallRow = {
             "id": result.tool_call_id,
             "tool": name,
             "args": args,
@@ -138,22 +141,30 @@ class Bridge:
         self.table.watcher.called(self.turn.calls)
 
 
-def _args_of(call: ToolCallPart | None) -> dict:
+def _args_of(call: ToolCallPart | None) -> JsonObject:
     """The arguments as asked, when they were an object; else none."""
     if call is None:
         return {}
-    args = call.args
+    args: object = call.args
     if isinstance(args, str):
         try:
             args = json.loads(args or "{}")
         except ValueError:
             return {}
-    return args if isinstance(args, dict) else {}
+    return cast("JsonObject", args) if isinstance(args, dict) else {}
 
 
-def _why(result: ToolReturnPart | RetryPromptPart) -> str:
+def _why(result: ToolReturnPart[object]) -> str:
     """What PydanticAI told the model, as one line."""
     content = result.content
     if isinstance(content, list):
-        return "; ".join(str(e.get("msg", e)) if isinstance(e, dict) else str(e) for e in content)
+        return "; ".join(_said(e) for e in cast("list[object]", content))
     return str(content)
+
+
+def _said(problem: object) -> str:
+    """One of a retry's problems: its ``msg``, else the whole."""
+    if isinstance(problem, dict):
+        said = cast("dict[str, object]", problem)
+        return str(said.get("msg", said))
+    return str(problem)

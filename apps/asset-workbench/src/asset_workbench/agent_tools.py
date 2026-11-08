@@ -18,7 +18,7 @@ from pathlib import Path
 
 from sprite_workbench.refusals import sub_error
 from sprite_workbench.web.errors import Invalid, Missing
-from workbench_agent import Answer, BadArgs, Caller, NoPart, NoTool, ToolRegistry
+from workbench_agent import Answer, BadArgs, Caller, Described, NoPart, NoTool, ToolRegistry
 
 __all__ = ["FILES", "Answer", "Caller", "Tools", "described"]
 
@@ -28,7 +28,7 @@ FILES = "files"
 
 
 @cache
-def described() -> tuple[dict, ...]:
+def described() -> tuple[Described, ...]:
     """Every tool as agent_tools.json describes it, in the order a model sees them."""
     return tuple(json.loads(LISTED.read_text(encoding="utf-8"))["tools"])
 
@@ -36,7 +36,7 @@ def described() -> tuple[dict, ...]:
 class Tools(ToolRegistry):
     """The registry of the described tools; a call it refuses is one of the app's coded errors."""
 
-    def __init__(self, tools: tuple[dict, ...] | list[dict] | None = None) -> None:
+    def __init__(self, tools: tuple[Described, ...] | list[Described] | None = None) -> None:
         super().__init__(described() if tools is None else tools)
 
     def call(self, name: str, args: dict, caller: Caller) -> Answer:

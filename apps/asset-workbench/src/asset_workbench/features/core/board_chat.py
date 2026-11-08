@@ -42,6 +42,8 @@ from pydantic_ai.models import Model
 from sprite_workbench.web.errors import Conflict, Invalid, Missing
 from workbench_agent import (
     MAX_CALLS,
+    CallRow,
+    ChatLine,
     ChatLog,
     Fallback,
     Recorder,
@@ -159,9 +161,12 @@ def selected(doc: BoardDoc, reads: list[str]) -> str:
 
 def build_messages(
     board: str, kept: list[dict], text: str, chosen: str, *, prompts: Render
-) -> list[dict]:
+) -> list[ChatLine]:
     """The system prompt, the chat so far (its words only), then this turn's line with the board."""
-    system = {"role": "system", "content": prompts("board.chat.system", max_calls=MAX_CALLS)}
+    system: ChatLine = {
+        "role": "system",
+        "content": prompts("board.chat.system", max_calls=MAX_CALLS),
+    }
     if chosen:
         line = prompts("board.chat.with_selection", text=text, board=board, selected=chosen)
     else:
@@ -209,10 +214,10 @@ class Watch(Watcher):
     def should_stop(self) -> bool:
         return self.job.should_stop()
 
-    def calling(self, rows: list[dict], asked: dict) -> None:
+    def calling(self, rows: list[CallRow], asked: CallRow) -> None:
         self.job.set_items(_items(rows, running=asked))
 
-    def called(self, rows: list[dict]) -> None:
+    def called(self, rows: list[CallRow]) -> None:
         proposed = len(self.scratch.proposed) if self.scratch is not None else 0
         if proposed > self._seen:
             self.changes[len(rows) - 1] = self._seen
@@ -220,9 +225,9 @@ class Watch(Watcher):
         self.job.set_items(_items(rows))
 
 
-def _items(rows: list[dict], running: dict | None = None) -> list[dict]:
+def _items(rows: list[CallRow], running: CallRow | None = None) -> list[dict[str, object]]:
     """The calls as the progress board's items: each row as ``call``, and the one running."""
-    items = [
+    items: list[dict[str, object]] = [
         {
             "index": at,
             "status": "failed" if row["status"] == "refused" else "done",
@@ -301,7 +306,7 @@ class _Ready:
     """A turn's makings, read before the model is asked."""
 
     chat: dict
-    messages: list[dict]
+    messages: list[ChatLine]
     table: Table
     watch: Watch
 

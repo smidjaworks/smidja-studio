@@ -16,6 +16,7 @@ from typing import Literal
 from fastapi import APIRouter, Body, Depends, Query, Request
 
 from sprite_workbench.web.errors import Invalid, Missing
+from workbench_agent import CallRow
 
 from ....agent_tools import Caller
 from ....audit import AgentSessions
@@ -55,10 +56,15 @@ def call_tool(
     client = asked if CLIENT.match(asked) else "agent"
     # An agent on this computer may name a file on it; the routes answer loopback only.
     caller = caller_on(Live(studio, gallery, client), files=True)
-    row = {"id": f"{client}-{time.time_ns()}", "tool": name, "args": args, "status": "done"}
+    row: CallRow = {
+        "id": f"{client}-{time.time_ns()}",
+        "tool": name,
+        "args": args,
+        "status": "done",
+    }
     started = time.monotonic()
 
-    def keep(done: dict) -> None:
+    def keep(done: CallRow) -> None:
         ms = int((time.monotonic() - started) * 1000)
         sessions.mcp_call(client, project=str(studio.folder), row=done, ms=ms)
 
@@ -67,8 +73,8 @@ def call_tool(
     except Exception as refused:
         code = getattr(refused, "code", None)
         if code is not None:
-            message = getattr(refused, "message", str(refused))
-            keep({**row, "status": "refused", "error": {"code": code, "message": message}})
+            message = str(getattr(refused, "message", refused))
+            keep({**row, "status": "refused", "error": {"code": str(code), "message": message}})
         raise
     keep({**row, "result": answer.result})
     return answer.body()

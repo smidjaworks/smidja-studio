@@ -11,11 +11,12 @@ from __future__ import annotations
 
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, cast
 
-from jsonschema import Draft202012Validator
+from jsonschema import Draft202012Validator, ValidationError
 
 from .errors import BadArgs, NoPart, NoTool, Problem
+from .shapes import Described, Image, JsonObject
 
 
 @dataclass(frozen=True)
@@ -23,12 +24,12 @@ class Answer:
     """What a tool answered: its ``result`` (as its outputSchema says), and what a model reads
     when that is not the result itself: ``text``, or an ``image`` ({data, mime}, base64)."""
 
-    result: dict
+    result: JsonObject
     text: str | None = None
-    image: dict | None = None
+    image: Image | None = None
 
-    def body(self) -> dict:
-        out: dict[str, Any] = {"result": self.result}
+    def body(self) -> dict[str, object]:
+        out: dict[str, object] = {"result": self.result}
         if self.text is not None:
             out["text"] = self.text
         if self.image is not None:
@@ -43,7 +44,8 @@ class Caller:
     words: ``files`` for naming a file on this computer)."""
 
     client: str
-    parts: Mapping[str, Any] = field(default_factory=dict)
+    # The host's own objects, by name: a handler knows what its part is.
+    parts: Mapping[str, Any] = field(default_factory=dict[str, Any])
     may: frozenset[str] = frozenset()
 
     def part(self, name: str) -> Any:
@@ -54,12 +56,12 @@ class Caller:
         return what in self.may
 
 
-Handler = Callable[[dict, Caller], Answer]
+Handler = Callable[[JsonObject, Caller], Answer]
 
 
 @dataclass(frozen=True)
 class _Tool:
-    described: dict
+    described: Described
     handler: Handler
     needs: tuple[str, ...]
     checker: Draft202012Validator
@@ -70,7 +72,7 @@ class ToolRegistry:
     refused when registered, and ``check`` refuses a described tool with no handler, so the two
     never drift."""
 
-    def __init__(self, described: Iterable[dict]) -> None:
+    def __init__(self, described: Iterable[Described]) -> None:
         self._described = {tool["name"]: tool for tool in described}
         self._tools: dict[str, _Tool] = {}
 
@@ -88,7 +90,7 @@ class ToolRegistry:
         if missing:
             raise ValueError(f"tools described with no handler: {', '.join(missing)}")
 
-    def tools(self, caller: Caller | None = None) -> list[dict]:
+    def tools(self, caller: Caller | None = None) -> list[Described]:
         """Each tool as it is described, in order; for a ``caller``, those it can reach."""
         return [
             self._tools[name].described
@@ -96,7 +98,7 @@ class ToolRegistry:
             if name in self._tools and (caller is None or not self._lacking(name, caller))
         ]
 
-    def call(self, name: str, args: dict, caller: Caller) -> Answer:
+    def call(self, name: str, args: JsonObject, caller: Caller) -> Answer:
         """The tool's answer to ``args``, checked against its schema first."""
         tool = self._tools.get(name)
         if tool is None:
@@ -104,7 +106,7 @@ class ToolRegistry:
         lacking = self._lacking(name, caller)
         if lacking:
             raise NoPart(tool=name, part=lacking[0])
-        problems = sorted(tool.checker.iter_errors(args), key=lambda e: list(e.path))
+        problems = _problems(tool.checker, args)
         if problems:
             raise BadArgs(name, [Problem(_field(p), p.message) for p in problems])
         return tool.handler(args, caller)
@@ -113,5 +115,13 @@ class ToolRegistry:
         return [part for part in self._tools[name].needs if part not in caller.parts]
 
 
-def _field(problem) -> str | None:
+def _problems(checker: Draft202012Validator, args: JsonObject) -> list[ValidationError]:
+    """Every way ``args`` do not fit, in the order of their place in them."""
+    found: list[ValidationError] = list(
+        checker.iter_errors(cast("Mapping[str, Any]", args))  # pyright: ignore[reportUnknownMemberType] -- jsonschema's own overloads
+    )
+    return sorted(found, key=lambda e: [str(part) for part in e.path])
+
+
+def _field(problem: ValidationError) -> str | None:
     return ".".join(str(part) for part in problem.path) or None

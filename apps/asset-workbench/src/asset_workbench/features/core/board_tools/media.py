@@ -13,6 +13,7 @@ from palette_extractor import extract_palette
 from PIL import Image, UnidentifiedImageError
 
 from sprite_workbench.web.errors import Invalid
+from workbench_agent import Image as ToolImage
 
 from ....agent_tools import FILES, Answer, Caller
 from ....board_shapes import InkItem, PictureItem, Stroke
@@ -216,7 +217,7 @@ def view_picture(args: dict, caller: Caller) -> Answer:
         "width": width,
         "height": height,
     }
-    image = {"data": base64.b64encode(data).decode("ascii"), "mime": mime}
+    image: ToolImage = {"data": base64.b64encode(data).decode("ascii"), "mime": mime}
     # What the picture is, beside it: for a model that reads it, and one that cannot see images.
     about = f'picture {item["id"]} "{seen["name"]}", {width}×{height}'
     return Answer(seen, text=about, image=image)

@@ -5,8 +5,9 @@ of a turn, and the chat kept of it. It knows nothing of what a tool does or of t
 from __future__ import annotations
 
 from .errors import BadArgs, NoPart, NoTool, Problem, Refused
-from .log import ChatLog, Store, history, said, you
-from .record import Recorder, TurnRecord, Usage
+from .log import Chat, ChatLog, Message, Store, history, said, you
+from .record import Recorder, TurnRecord, Usage, UsageRow
+from .shapes import CallError, CallRow, ChatLine, Described, Image, JsonObject
 from .tools import Answer, Caller, Handler, ToolRegistry
 from .turn import MAX_CALLS, Table, Turn, Watcher, Words, arun_turn, offered, run_turn, told_of
 from .written import Fallback, WrittenModel, WrittenWords
@@ -15,10 +16,18 @@ __all__ = [
     "MAX_CALLS",
     "Answer",
     "BadArgs",
+    "CallError",
+    "CallRow",
     "Caller",
+    "Chat",
+    "ChatLine",
     "ChatLog",
+    "Described",
     "Fallback",
     "Handler",
+    "Image",
+    "JsonObject",
+    "Message",
     "NoPart",
     "NoTool",
     "Problem",
@@ -30,6 +39,7 @@ __all__ = [
     "Turn",
     "TurnRecord",
     "Usage",
+    "UsageRow",
     "Watcher",
     "Words",
     "WrittenModel",

@@ -18,14 +18,13 @@ import json
 import re
 from collections.abc import Callable
 from dataclasses import dataclass, replace
-from typing import Any
+from typing import Any, cast
 
 from pydantic_ai import InstructionPart
 from pydantic_ai.messages import (
     ModelMessage,
     ModelRequest,
     ModelResponse,
-    RetryPromptPart,
     TextPart,
     ToolCallPart,
     ToolReturnPart,
@@ -48,10 +47,10 @@ class WrittenWords:
     answered: Callable[[str, str], str]
 
 
-def listed(tools: list[dict]) -> str:
+def listed(tools: list[dict[str, object]]) -> str:
     """The offered tools (``name``, ``description``, ``parameters``) as a model reads them: one
     JSON object a line."""
-    lines = []
+    lines: list[str] = []
     for tool in tools:
         shown = {
             "tool": tool["name"],
@@ -62,7 +61,7 @@ def listed(tools: list[dict]) -> str:
     return "\n".join(lines)
 
 
-def written_object(text: str) -> dict | None:
+def written_object(text: str) -> dict[str, object] | None:
     """The JSON object in a reply, if there is one, allowing a code fence or a lead-in."""
     text = _FENCE.sub("", text.strip())
     inner = text[text.find("{") : text.rfind("}") + 1] if "{" in text else ""
@@ -72,7 +71,7 @@ def written_object(text: str) -> dict | None:
         except ValueError:
             continue
         if isinstance(loaded, dict):
-            return loaded
+            return cast("dict[str, object]", loaded)
     return None
 
 
@@ -97,7 +96,7 @@ class WrittenModel(WrapperModel):
 
     def _bare(self, params: ModelRequestParameters) -> ModelRequestParameters:
         """The request with no tools, how to write them added to the instructions."""
-        tools = [
+        tools: list[dict[str, object]] = [
             {"name": t.name, "description": t.description, "parameters": t.parameters_json_schema}
             for t in params.function_tools
         ]
@@ -116,22 +115,25 @@ class WrittenModel(WrapperModel):
         say = loaded.get("say")
         parts: list[Any] = [TextPart(say.strip())] if isinstance(say, str) and say.strip() else []
         asked = loaded.get("calls")
-        parts.extend(self._call(one) for one in (asked if isinstance(asked, list) else []))
+        calls = cast("list[object]", asked) if isinstance(asked, list) else []
+        parts.extend(self._call(one) for one in calls)
         return replace(response, parts=parts)
 
-    def _call(self, one: Any) -> ToolCallPart:
+    def _call(self, one: object) -> ToolCallPart:
         """A call as written. What is not one is still a call, of no tool or with arguments that
         are not an object, so the loop refuses it and the model is told."""
         self._made += 1
         call_id = f"w{self._made}"
-        if not isinstance(one, dict) or not isinstance(one.get("tool"), str):
+        asked = cast("dict[str, object]", one) if isinstance(one, dict) else {}
+        tool = asked.get("tool")
+        if not isinstance(tool, str):
             return ToolCallPart("", "a call is an object with tool and args", call_id)
-        args = one.get("args", {})
+        args = asked.get("args", {})
         if isinstance(args, dict):
-            return ToolCallPart(one["tool"], args, call_id)
+            return ToolCallPart(tool, cast("dict[str, Any]", args), call_id)
         # Not JSON on purpose: the loop refuses arguments it cannot read, and says so.
         raw = json.dumps(args, ensure_ascii=False)
-        return ToolCallPart(one["tool"], f"its arguments are not an object: {raw}", call_id)
+        return ToolCallPart(tool, f"its arguments are not an object: {raw}", call_id)
 
 
 def plainly(messages: list[ModelMessage], words: WrittenWords) -> list[ModelMessage]:
@@ -159,8 +161,6 @@ def _told(request: ModelRequest, names: dict[str, str], words: WrittenWords) -> 
         if isinstance(part, ToolReturnPart):
             told = part.model_response_str()
             lines.append(words.answered(names.get(part.tool_call_id, part.tool_name), told))
-        elif isinstance(part, RetryPromptPart):
-            lines.append(words.answered(part.tool_name or "", part.model_response()))
         elif isinstance(part, UserPromptPart):
             lines.append(part.content if isinstance(part.content, str) else str(part.content))
         else:

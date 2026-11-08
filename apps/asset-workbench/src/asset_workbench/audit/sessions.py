@@ -18,7 +18,7 @@ from datetime import UTC, datetime, timedelta
 import sqlalchemy as sa
 from pydantic_ai.messages import ModelMessagesTypeAdapter
 
-from workbench_agent import TurnRecord, Usage
+from workbench_agent import CallRow, TurnRecord, Usage
 from workbench_audit import current
 from workbench_audit.model import now
 
@@ -62,7 +62,7 @@ class AgentSessions:
 
         self.log.later(write)
 
-    def mcp_call(self, client: str, *, project: str, row: dict, ms: int) -> None:
+    def mcp_call(self, client: str, *, project: str, row: CallRow, ms: int) -> None:
         """One call an agent made through ``/agent/tools``, filed under its client's session."""
         at = now()
         record = TurnRecord(
@@ -186,7 +186,7 @@ def _turn_row(session_id: str, at: str, record: TurnRecord, line: str, request_i
     }
 
 
-def _searched(calls: list[dict]) -> int:
+def _searched(calls: list[CallRow]) -> int:
     """The web searches a turn's tools made (``web_search``), besides any its model made itself."""
     return sum(1 for call in calls if call.get("tool") == "web_search" and call["status"] == "done")
 
