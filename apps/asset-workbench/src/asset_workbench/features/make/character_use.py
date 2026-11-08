@@ -13,7 +13,7 @@ from pathlib import Path
 
 from pydantic import BaseModel, Field, ValidationError
 
-from sprite_workbench.web.errors import Invalid
+from sprite_workbench.web.errors import Invalid, Missing
 
 from ...model_prompts import Render
 from ...services.references import store_reference
@@ -46,7 +46,7 @@ def apply_character(
     """
     character = next((c for c in snapshot["characters"] if c["id"] == use.id), None)
     if character is None:
-        raise KeyError(use.id)
+        raise Missing("character.missing", "no character {id}", id=use.id)
     prefix = None
     if use.describe:
         prefix = " ".join(character.get("description", "").split())

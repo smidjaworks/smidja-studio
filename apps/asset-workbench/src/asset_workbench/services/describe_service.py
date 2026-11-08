@@ -17,7 +17,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from comfy_batch import describe_workflow_ok, load_workflow
-from sprite_workbench.web.errors import Invalid
+from sprite_workbench.web.errors import Invalid, Missing
 from workbench_core.jsonstore import JsonFile
 
 from ..model_prompts import render
@@ -211,7 +211,7 @@ class DescribeService:
             elif preset_id not in BUILTIN_IDS and not any(
                 e.get("id") == preset_id for e in current
             ):
-                raise KeyError(preset_id)
+                raise Missing("describe.preset_missing", "no such preset")
             entry = {"id": preset_id, "name": name, "text": text}
             kept = [e for e in current if e.get("id") != preset_id]
             self._file.write([*kept, entry])
@@ -224,7 +224,7 @@ class DescribeService:
             if not any(e.get("id") == preset_id for e in current):
                 if preset_id in BUILTIN_IDS:
                     return  # nothing edited, nothing to reset
-                raise KeyError(preset_id)
+                raise Missing("describe.preset_missing", "no such preset")
             self._file.write([e for e in current if e.get("id") != preset_id])
 
     def describe(

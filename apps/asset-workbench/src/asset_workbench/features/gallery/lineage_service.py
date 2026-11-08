@@ -12,7 +12,7 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-from sprite_workbench.web.errors import Invalid
+from sprite_workbench.web.errors import Invalid, Missing
 
 from ... import frameset, lineage
 from ...projectdir import project_file
@@ -67,17 +67,19 @@ class LineageService:
     def thumb(self, name: str) -> Path:
         """A snapshot thumbnail's file. KeyError for a name that is not one."""
         if not _THUMB_NAME.match(name):
-            raise KeyError(name)
+            raise Missing("lineage.thumb_missing", "no history thumbnail {name}", name=name)
         path = self.store().thumbs / name
         if not path.is_file():
-            raise KeyError(name)
+            raise Missing("lineage.thumb_missing", "no history thumbnail {name}", name=name)
         return path
 
     def file(self, kind: str, item_id: str, project: str | None = None) -> Path:
         """The file an item of the history was made of, when it is still on disk."""
         node = self.store().node(self.ref(kind, item_id, project))
         if not node or not node.get("file") or not Path(node["file"]).is_file():
-            raise KeyError(item_id)
+            raise Missing(
+                "lineage.file_missing", "the file {id} was made of is no longer on disk", id=item_id
+            )
         return Path(node["file"])
 
     # ---- the walk ----------------------------------------------------------

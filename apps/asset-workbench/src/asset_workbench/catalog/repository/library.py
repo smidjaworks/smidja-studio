@@ -16,7 +16,7 @@ from sqlalchemy import and_, delete, exists, func, not_, or_
 from sqlalchemy.orm import aliased
 from sqlmodel import Session, col, select
 
-from sprite_workbench.web.errors import Invalid
+from sprite_workbench.web.errors import Invalid, Missing
 
 from ...marks import clean_tags
 from .. import library_query
@@ -510,7 +510,7 @@ class LibraryRepository:
         """Set an entry's star and replace its tags (``marks.apply_marks`` worked them out)."""
         row = self.session.get(LibraryEntry, entry_id)
         if row is None:
-            raise KeyError(entry_id)
+            raise Missing("library.missing", "no library entry {id}", id=entry_id)
         row.starred = bool(marks["starred"])
         self.session.add(row)
         self._set_tags(entry_id, marks["tags"])

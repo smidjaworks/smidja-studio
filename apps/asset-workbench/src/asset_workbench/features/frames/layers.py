@@ -11,6 +11,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from sprite_workbench.web.errors import Missing
+
 from ...studio import Studio
 
 
@@ -40,5 +42,5 @@ class StudioLayers:
         KeyError when it has none, so its animations are not offered."""
         sheet = self._studio.output_root_of(name) / "sheets" / f"{self.folder(name).name}.png"
         if not (sheet.is_file() and sheet.with_suffix(".json").is_file()):
-            raise KeyError(name)
+            raise Missing("sheet.missing", "frame set {name} has no saved sheet", name=name)
         return sheet

@@ -152,15 +152,15 @@ def frameset_thumb(
     points at the set rather than at one picture and for the frame sets place's strips."""
     held = set_named(known_project(registry, project), name)
     if held is None:
-        raise KeyError(name)
+        raise Missing("frameset.missing", "no frame set {name}", name=name)
     try:
         files = frameset.image_files(Path(held["path"]))
     except (
         OSError
     ):  # the set is listed but its folder has gone: the same 404 as a set that is not there
-        raise KeyError(name) from None
+        raise Missing("frameset.missing", "no frame set {name}", name=name) from None
     if not files:
-        raise KeyError(name)
+        raise Missing("frameset.missing", "no frame set {name}", name=name)
     chosen = files[min(index, len(files) - 1)]
     return thumb_response(str(chosen), f"frameset:{held['path']}:{index}", w, cache, request)
 

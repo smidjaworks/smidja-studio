@@ -15,6 +15,7 @@ from pathlib import Path
 from PIL import Image
 
 from sprite_workbench.size import Measure, measure, median_height
+from sprite_workbench.web.errors import Missing
 
 from ... import frameset
 from ...services.registry import Registry
@@ -78,7 +79,7 @@ def character_sizes(snapshot: dict, character_id: str, registry: Registry) -> di
     """
     character = next((c for c in snapshot["characters"] if c["id"] == character_id), None)
     if character is None:
-        raise KeyError(character_id)
+        raise Missing("character.missing", "no character {id}", id=character_id)
     links: dict[tuple[str, str], None] = {}
     for animation in snapshot["animations"]:
         source = animation.get("source")

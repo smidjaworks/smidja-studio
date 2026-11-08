@@ -24,7 +24,7 @@ from pathlib import Path
 from PIL import Image
 
 from sprite_workbench import operations
-from sprite_workbench.web.errors import Exists, Invalid
+from sprite_workbench.web.errors import Exists, Invalid, Missing
 from workbench_core.jsonstore import write_atomic
 
 FRAMES_DIR = "frames"
@@ -125,7 +125,7 @@ def read_set(project: Path, name: str) -> dict:
     try:
         return json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError):
-        raise KeyError(name) from None
+        raise Missing("frameset.missing", "no frame set {name}", name=name) from None
 
 
 def list_sets(project: Path) -> list[dict]:
@@ -271,7 +271,7 @@ def mirror_set(
         folder = set_path(project, source)
     except (KeyError, ValueError):
         if folder is None:
-            raise KeyError(source) from None
+            raise Missing("frameset.missing", "no frame set {name}", name=source) from None
         held = {"frames": folder_frames(folder), "order": "given"}
     if name == source:
         raise Invalid("frameset.mirror_same_name", "a mirrored copy needs a name of its own")
@@ -340,7 +340,7 @@ def remove_set(project: Path, name: str) -> None:
         recover_sets(project)
         folder = set_path(project, name)
         if not (folder / MANIFEST).is_file():
-            raise KeyError(name)
+            raise Missing("frameset.missing", "no frame set {name}", name=name)
         # Moved aside first, so a crash mid-delete never leaves a set with missing frames.
         gone = folder.with_name(folder.name + ".removing")
         if gone.exists():

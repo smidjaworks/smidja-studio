@@ -16,6 +16,8 @@ from __future__ import annotations
 
 from typing import Protocol
 
+from sprite_workbench.web.errors import Invalid
+
 SERVICE = "asset-workbench"
 
 
@@ -51,7 +53,11 @@ class KeyringStore:
         try:
             keyring.set_password(SERVICE, entry, secret)
         except KeyringError as exc:
-            raise ValueError(f"could not store the key in the OS keyring: {exc}") from exc
+            raise Invalid(
+                "settings.keyring_store",
+                "could not store the key in the OS keyring: {reason}",
+                reason=str(exc),
+            ) from exc
 
     def delete(self, entry: str) -> None:
         import keyring
@@ -62,7 +68,11 @@ class KeyringStore:
         except PasswordDeleteError:
             pass  # already absent is success enough
         except KeyringError as exc:
-            raise ValueError(f"could not remove the key from the OS keyring: {exc}") from exc
+            raise Invalid(
+                "settings.keyring_remove",
+                "could not remove the key from the OS keyring: {reason}",
+                reason=str(exc),
+            ) from exc
 
 
 class InMemoryKeyStore:

@@ -9,7 +9,7 @@ from fastapi import Request
 from fastapi.responses import FileResponse, Response
 from PIL import UnidentifiedImageError
 
-from sprite_workbench.web.errors import Invalid
+from sprite_workbench.web.errors import Invalid, Missing
 
 from ..services.thumbs_cache import ThumbCache, key_name
 from ..thumbs import clip_frame, clip_info, jpeg_thumbnail, peaks, thumbnail_of_file, thumbnail_type
@@ -29,11 +29,11 @@ def _cached(
     be. The ETag names the thumbnail, for ``_answer``."""
     file = Path(path)
     if not file.is_file():
-        raise KeyError(entry_id)  # reaches the page as a 404
+        raise Missing("picture.missing", "no picture {id}", id=entry_id)
     try:
         stamp = file.stat().st_mtime_ns
     except OSError:  # gone between the is_file check and here
-        raise KeyError(entry_id) from None
+        raise Missing("picture.missing", "no picture {id}", id=entry_id) from None
     # The path too: two games' libraries may hold an entry of the same id.
     cache_key = (f"{key}|{file.resolve()}", stamp, size)
     body = cache.get(cache_key, file)
@@ -128,7 +128,7 @@ _SHOWN = ("image/", "video/", "audio/")
 def image_response(path: str, entry_id: str) -> Response:
     file = Path(path)
     if not file.is_file():
-        raise KeyError(entry_id)
+        raise Missing("picture.missing", "no picture {id}", id=entry_id)
     content_type = CONTENT_TYPES.get(file.suffix.lower(), "")
     headers = {
         "Cache-Control": IMAGE_CACHE,

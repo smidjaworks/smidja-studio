@@ -9,6 +9,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from sprite_workbench.web.errors import Missing
+
 from ..catalog.repository import PromptRepository
 from ..catalog.repository.prompts import MAX_PROMPT_LENGTH  # noqa: F401
 
@@ -64,7 +66,7 @@ class PromptLibrary:
 
     def versions(self, entry_id: str) -> list[dict]:
         def nothing():
-            raise KeyError(entry_id)
+            raise Missing("prompts.missing", "no saved prompt {id}", id=entry_id)
 
         return self._read(lambda r: r.versions(entry_id), nothing)
 

@@ -19,6 +19,8 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from sprite_workbench.web.errors import Missing
+
 from ... import frameset
 from ...board import Boards
 from ...projectdir import state_dir
@@ -247,7 +249,7 @@ def prune(
     Answers what went, one row per candidate."""
     chosen = next((r for r in RULES if r.id == rule_id), None)
     if chosen is None:
-        raise KeyError(rule_id)
+        raise Missing("prune.rule_missing", "no clean-up rule {id}", id=rule_id)
     wanted = set(keys)
     gone = []
     for c in chosen.scan(target):

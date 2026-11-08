@@ -11,6 +11,7 @@ from glob import escape as glob_escape
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from sprite_workbench.web.errors import Missing
 from workbench_events import Removed
 
 from .. import frameset
@@ -55,7 +56,7 @@ def footprint(folder: Path, output_root: Path, name: str) -> dict:
     try:
         frames = len(frameset.read_set(folder, name)["frames"])
     except (KeyError, ValueError):
-        raise KeyError(name) from None
+        raise Missing("frameset.missing", "no frame set {name}", name=name) from None
     found = outputs(output_root, name)
     return {
         "name": name,

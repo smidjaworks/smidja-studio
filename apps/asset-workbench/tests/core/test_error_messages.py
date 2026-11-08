@@ -4,11 +4,14 @@ Refusal keeps its code, status and params."""
 
 from __future__ import annotations
 
+import logging
+
+import pytest
 from conftest import post_json
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from asset_workbench.web.errors import _missing, install_handlers
+from asset_workbench.web.errors import install_handlers
 from sprite_workbench.web.errors import Refusal
 
 
@@ -73,6 +76,10 @@ def _app() -> FastAPI:
     def bad():
         raise ValueError("width must be positive")
 
+    @app.get("/gone")
+    def gone():
+        raise KeyError("3f2a9c")
+
     @app.post("/bug")
     def bug():
         raise RuntimeError("boom")
@@ -93,26 +100,24 @@ def test_a_refusal_keeps_its_code_its_status_and_the_values_its_sentence_is_buil
     )
 
 
-def test_an_exception_without_a_code_gets_its_handlers_fallback():
+@pytest.mark.parametrize("path", ["/bad", "/gone", "/bug"])
+def test_a_builtin_nobody_turned_into_a_refusal_is_a_logged_500(path, caplog):
     client = TestClient(_app(), raise_server_exceptions=False)
-    bad = client.post("/bad")
-    assert (bad.status_code, bad.json()["code"], bad.json()["message"]) == (
-        400,
-        "bad_request",
-        "width must be positive",
-    )
-    bug = client.post("/bug")
-    assert (bug.status_code, bug.json()["code"], bug.json()["params"]) == (
+    method = client.get if path == "/gone" else client.post
+    with caplog.at_level(logging.ERROR, logger="asset_workbench.web.errors"):
+        answer = method(path)
+    kind = {"/bad": "ValueError", "/gone": "KeyError", "/bug": "RuntimeError"}[path]
+    assert (answer.status_code, answer.json()["code"], answer.json()["params"]) == (
         500,
         "internal",
-        {"type": "RuntimeError"},
+        {"type": kind},
     )
+    assert [r.exc_info is not None for r in caplog.records] == [True]
 
 
-def test_a_key_error_says_its_sentence_and_a_bare_key_says_no_such_item():
-    assert _missing(KeyError("no game abc")) == "no game abc"
-    assert _missing(KeyError("render 3 is no longer held")) == "render 3 is no longer held"
-    assert _missing(KeyError("3f2a9c")) == "no such item"
-    assert _missing(KeyError("walk cycle")) == "no such item"
-    assert _missing(KeyError(7)) == "no such item"
-    assert _missing(KeyError()) == "no such item"
+def test_a_refusal_is_logged_at_info_and_never_as_an_error(caplog):
+    with caplog.at_level(logging.INFO, logger="asset_workbench.web.errors"):
+        TestClient(_app()).post("/full")
+    assert [(r.levelname, "board.limit_reached" in r.getMessage()) for r in caplog.records] == [
+        ("INFO", True)
+    ]

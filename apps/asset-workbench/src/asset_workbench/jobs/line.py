@@ -35,7 +35,7 @@ from contextlib import AbstractContextManager as ContextManager
 from contextlib import nullcontext
 from pathlib import Path
 
-from sprite_workbench.web.errors import Invalid
+from sprite_workbench.web.errors import Invalid, Missing
 
 from .. import clock
 from ..projectdir import project_file
@@ -190,7 +190,7 @@ class Line:
         for e in self.entries:
             if e["id"] == entry_id:
                 return e
-        raise KeyError(entry_id)
+        raise Missing("job.missing", "no job {id}", id=entry_id)
 
     # ---- asking ------------------------------------------------------------------
 

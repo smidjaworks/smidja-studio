@@ -28,7 +28,7 @@ from collections.abc import Callable
 from contextlib import nullcontext
 from pathlib import Path
 
-from sprite_workbench.web.errors import Invalid
+from sprite_workbench.web.errors import Invalid, Missing
 from workbench_audit import audited
 
 from ...projectdir import project_file
@@ -253,7 +253,7 @@ class RefineLoops:
         for session in self.sessions:
             if session["id"] == session_id:
                 return session
-        raise KeyError(session_id)
+        raise Missing("refine.session_missing", "no refine loop {id}", id=session_id)
 
     def busy(self, session_id: str) -> bool:
         """Whether the loop's run is running or waiting its turn on the recipes line."""

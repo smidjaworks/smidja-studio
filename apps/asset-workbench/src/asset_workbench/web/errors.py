@@ -4,25 +4,31 @@ Every failure answers ``{"code", "message", "params", "errors"}`` (see
 sprite-workbench's ``web.errors``, whose answers and ``Refusal`` are installed
 first; ``docs/spec/errors.md``). This app adds its own failures' codes; the
 tests assert on ``message``.
+
+A builtin exception that reaches a handler (a ``KeyError``, ``ValueError``, ``TypeError`` or
+``IndexError`` nobody turned into a refusal) is a bug here, not a refusal: a lib's or a tool's
+builtin is caught where the server calls it and raised again as a coded ``Refusal``. So those
+answer 500 ``internal`` and are logged with their traceback; a refusal is logged at INFO.
 """
 
 from __future__ import annotations
 
-import traceback
+import logging
 
 from fastapi import FastAPI, Request
-from fastapi.responses import Response
+from fastapi.responses import JSONResponse, Response
 
 from comfy_batch.client import ComfyError
 from sprite_workbench.web.errors import CODES as STAGE_CODES
-from sprite_workbench.web.errors import answer
+from sprite_workbench.web.errors import Refusal, answer
 from sprite_workbench.web.errors import install_handlers as install_stage_handlers
-from workbench_audit import MUTATING, record
 
 from ..busy import Busy
 from ..catalog.db import CatalogUnreadable
 from ..services.llm_service import LlmError
 from .leaving import LEFT_STATUS, Left
+
+log = logging.getLogger(__name__)
 
 # Every code this app's failures carry, the stages' with the app's own, each with the names of
 # the params its message is built from. A Refusal raised with a code not here, or with other
@@ -476,19 +482,46 @@ CODES: dict[str, tuple[str, ...]] = {
     "level.split_not_on_disk": (),
     "level.area_missing": ("id",),
     "settings.key_provider_unknown": ("allowed",),
+    "character.missing": ("id",),
+    "tab.missing": ("id",),
+    "refine.session_missing": ("id",),
+    "frameset.missing": ("name",),
+    "job.missing": ("id",),
+    "prompts.missing": ("id",),
+    "prompts.version_missing": ("id",),
+    "reference.missing": ("name",),
+    "source.missing": ("id",),
+    "picture.missing": ("id",),
+    "prune.rule_missing": ("id",),
+    "frame.missing": ("index",),
+    "project.preview_missing": (
+        "id",
+        "index",
+    ),
+    "sheet.missing": ("name",),
+    "lineage.thumb_missing": ("name",),
+    "lineage.file_missing": ("id",),
+    "settings.keyring_store": ("reason",),
+    "settings.keyring_remove": ("reason",),
+    "update.checksum": ("name",),
 }
 
 
-def _missing(exc: KeyError) -> str:
-    """What a KeyError says to the page: its own words when it was raised with a sentence
-    ("no such area", "render 3 is no longer held"), else "no such item" -- a bare key (an id, a
-    set's name) means nothing to read on its own."""
-    said = exc.args[0] if exc.args and isinstance(exc.args[0], str) else ""
-    return said if said.startswith(("no ", "not ")) or " is " in said else "no such item"
+def _crashed(request: Request, exc: Exception) -> JSONResponse:
+    """A 500: our bug, or a builtin nobody translated. The traceback goes to the log, and so to
+    the trail (its ``AuditHandler`` keeps error lines)."""
+    kind = type(exc).__name__
+    log.error("%s %s failed: %s: %s", request.method, request.url.path, kind, exc, exc_info=exc)
+    return answer(500, "internal", f"internal error: {kind}: {exc}", {"type": kind})
 
 
 def install_handlers(app: FastAPI) -> None:
     install_stage_handlers(app)
+
+    @app.exception_handler(Refusal)
+    async def _refused(request: Request, exc: Refusal):
+        log.info("%s %s refused: %s %s", request.method, request.url.path, exc.code, exc.message)
+        return JSONResponse(exc.body(), status_code=exc.status)
 
     @app.exception_handler(Left)
     async def _page_left(request: Request, exc: Left):
@@ -515,31 +548,11 @@ def install_handlers(app: FastAPI) -> None:
         # The writer's model being unreachable or refusing the key is not this server's bug either.
         return answer(502, "upstream.llm", str(exc))
 
-    @app.exception_handler(IndexError)
-    async def _no_such_frame(request: Request, exc: IndexError):
-        # sprite-workbench's stages address frames by position and say so.
-        return answer(404, "no_frame", str(exc) or "no such frame")
-
+    # The stages' 400 and 404 nets for builtins are not this server's: see the module's docstring.
+    @app.exception_handler(ValueError)
+    @app.exception_handler(TypeError)
     @app.exception_handler(KeyError)
-    async def _no_such(request: Request, exc: KeyError):
-        return answer(404, "not_found", _missing(exc))
-
+    @app.exception_handler(IndexError)
     @app.exception_handler(Exception)
     async def _bug(request: Request, exc: Exception):
-        # Anything unexpected is our bug; keep the one shape for it. A changing
-        # request's crash is already in the audit trail (the middleware saw it); a read's is not.
-        if request.method not in MUTATING:
-            record(
-                "server",
-                f"{request.method} {request.url.path}",
-                level="error",
-                status="500",
-                target=f"{type(exc).__name__}: {exc}"[:300],
-                detail={"traceback": "".join(traceback.format_exception(exc))[-6000:]},
-            )
-        return answer(
-            500,
-            "internal",
-            f"internal error: {type(exc).__name__}: {exc}",
-            {"type": type(exc).__name__},
-        )
+        return _crashed(request, exc)
