@@ -26,16 +26,16 @@ it into characters, prompts and palettes).
   *duplicate <name>* (its things, named `<name> copy`), *from a board file…* (a `.smidjaboard` or board zip chosen, brought
   back as a new board), and *bring back <name>* for each removed board.
 - A `PageHead` on one line: *board* with its count, and *saved* / *saving…* / *not saved* at its
-  right (`aside`), then the chat's button (`ChatButton`, `board_parts.tsx`; its entry
-  `chat_entry.ts`, there only while the chat is on): an `icon-btn` pressed while the chat shows,
-  it opens or closes the chat's drawer and undocks a pinned one; alt+2 does the same.
+  right (`aside`). The chat's button is in the dock (below), since 2026-11-08.
 - **The dock** at the canvas' foot (`panels/board/dock.tsx`, `BoardDock`), centred between the
   relations panel and the minimap: each kind's adds (`adds` in `board/kinds.tsx`, each with its icon:
   note, page, pictures…, colours, draw), put in the middle of the view; then the zoom:
   zoom out / percent / zoom in (magnifier icons, so no + reads as an add) and fit (an icon too,
-  Lucide maximize-2; *fit the board · F* in its title). The empty board's
-  buttons are the same adds (`AddButtons`) and *talk to the board…*, the one filled button
-  (`chat_entry.ts`). The chat itself is not in the dock: it is a panel that stays (below).
+  Lucide maximize-2; *fit the board · F* in its title); then, after a rule, the chat's button
+  (`bd-chat-btn`, its entry `chat_entry.ts`, there only while the chat is on): pressed while the
+  chat shows, it opens or closes the chat's sheet and undocks a pinned one; alt+2 does the same.
+  The empty board's buttons are the same adds (`AddButtons`) and *talk to the board…*, the one
+  filled button. The chat itself is not in the dock: it is a sheet at the foot (below).
 - **Move / copy to board…** on a thing's and a selection's right-click menu: a dialog lists the
   other boards (and a field for a new one). What goes is the selection with what its groups hold;
   it takes the relations among itself, and a relation to a thing left behind stays behind (moved:
@@ -210,16 +210,17 @@ it into characters, prompts and palettes).
   The chat's: alt+2 shows or hides it (`chat`), heard while typing in its box too, so it closes
   what it opened.
 
-- **The board's chat** (the head's button, alt+2, the palette's *talk to the board…* and the
+- **The board's chat** (the dock's button, alt+2, the palette's *talk to the board…* and the
   empty board's filled button; the experimental feature `board-chat`, settings › features › parts
   of a place; board chat placement canvas 2026-11-07, A1 + B1, then the from-the-bottom canvas
   https://claude.ai/artifact/3MoJX78Hkb1xvJeU7BR3uk, C2 + D2): a sheet (`Drawer side="bottom"`,
-  420 px tall, 720 px wide) rising at the left of the canvas' foot with the board live above and
-  beside it, clear of where the activity rail opens; the dock rises above it while it shows. A
+  420 px tall, 720 px wide) rising centred at the canvas' foot with the board live above and
+  beside it; the dock rises above it while the chat is open (`.bd-chat-up` on the holder, with
+  the sheet's timing), and stays up while a page's or a swatch's sheet hides the chat. A
   press on the canvas does not close it (`pressAway={false}`): what is selected there is what
   the model reads. Pinned by the pin in its head (`PinButton`), it is a band under the canvas
-  (`Drawer docked` in `.bd-main`, 260 px: the head one row, the log at the left, the compose row
-  at the right, the list keeping its height). The pin is kept for every game (pref
+  (`Drawer docked` in `.bd-main`, 260 px, growing in: the head one row, the log at the left, the
+  compose row at the right, the list keeping its height). The pin is kept for every game (pref
   `board.chat.pinned`); the sheet is closed on each visit, as the activity rail's drawer is. ×
   closes the sheet and unpins the band. The person writes a line; the writer's model (settings › LLM) reads the
   board and changes it with the agent tools (`docs/spec/agent-tools.md`), a row per call as it is

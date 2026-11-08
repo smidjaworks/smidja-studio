@@ -42,7 +42,7 @@ def _open_chat(page, base):
 
 
 def _head_button(page):
-    return page.locator(".page-head").get_by_role("button", name=re.compile("talk to the board"))
+    return page.locator(".bd-dock").get_by_role("button", name=re.compile("talk to the board"))
 
 
 def _say(drawer, line):
@@ -102,12 +102,12 @@ def test_ask_first_draws_a_ghost_until_it_is_applied(workbench, page):
     assert len(get_json(workbench.base, "/board/board.json")["items"]) == 2
 
 
-def test_the_chat_is_toggled_from_the_head_or_alt_2_and_no_longer_from_the_dock(workbench, page):
+def test_the_chat_is_toggled_from_the_dock_or_alt_2_and_not_from_the_head(workbench, page):
     put_json(workbench.base, "/board/board.json", {"items": [_note("a", "# Fox Girl")]})
     page.goto(workbench.base + "/#/board")
     expect(page.locator(".bd-note").first).to_be_visible()
     expect(
-        page.locator(".bd-dock").get_by_role("button", name=re.compile("talk to the board"))
+        page.locator(".page-head").get_by_role("button", name=re.compile("talk to the board"))
     ).to_have_count(0)
     expect(_head_button(page)).to_have_attribute("aria-pressed", "false")
     page.keyboard.press("Alt+2")
@@ -126,6 +126,11 @@ def test_the_chat_is_a_sheet_the_dock_rises_above_and_a_press_on_the_canvas_keep
     dock = page.locator(".bd-dock").bounding_box()
     sheet = drawer.bounding_box()
     assert dock["y"] + dock["height"] <= sheet["y"], (dock, sheet)
+    # Centred at the canvas' foot (not at its left), as wide as 720 allows.
+    holder = page.locator(".bd-holder").bounding_box()
+    middle = holder["x"] + holder["width"] / 2
+    assert abs(sheet["x"] + sheet["width"] / 2 - middle) < 2, (sheet, holder)
+    assert page.locator(".bd-holder").get_attribute("class") == "bd-holder bd-chat-up"
     # Selecting a thing on the canvas is how the model is pointed at it: the sheet stays.
     page.locator(".bd-note").first.click()
     expect(drawer).to_be_visible()

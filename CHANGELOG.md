@@ -219,6 +219,11 @@ What changes before 1.0.0 is tagged is folded into it when it is.
 
 ### Fixed
 
+- **The board's chat sits centred at the canvas' foot**, its button is in the dock (after the
+  zoom; the head no longer holds it), the dock rises with the chat's state rather than with the
+  sheet's mounting (so it no longer drops and rises as a page or a swatch sheet passes over), and
+  the pinned band grows in instead of appearing at once.
+
 - **The board chat's band and sheet sit where they should, and move smoothly.** Pinned, the
   band had kept the sheet's 720 × 420 box, rounded corners and rise (a rule for the sheet
   outweighed the band's); it is now as wide as the canvas and 260px tall, drawn in place. The
