@@ -62,7 +62,7 @@ from .layers import Layer, Slot
 from .outputs import drop_stale, images_in
 from .pack import _whole
 from .positions import at
-from .refusals import Exists, Invalid
+from .refusals import Exists, Invalid, NoFrame
 from .resize import resize_set, resize_settings
 from .size import Measure, anchor_line, measure, normalise_set, normalise_settings, plan, survey
 
@@ -624,7 +624,7 @@ class EditStage:
         if settings is None:
             raise Invalid("edit.preview_no_size", "a preview needs a size")
         if not 0 <= index < len(self.paths):
-            raise IndexError(index)
+            raise NoFrame(index)
         resized, info = self.composed_set(frames, size=size)
         buffer = BytesIO()
         resized[index].save(buffer, "PNG")

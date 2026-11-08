@@ -51,7 +51,7 @@ ComfyUI's text as a string.
 | `forbidden`          | 403    | workbench-core's loopback guard                    |
 | `not_found`          | 404    | `FileNotFoundError`, a route's own 404             |
 | `no_route`           | 404    | a path or method nothing answers                   |
-| `no_frame`           | 404    | a frame route whose file has gone                  |
+| `no_frame`           | 404    | `NoFrame` (a position outside the frames), a frame whose file has gone |
 | `conflict`           | 409    | an `HTTPException(409)`                            |
 | `conflict.exists`    | 409    | `FileExistsError`, a refused overwrite             |
 | `conflict.stale`, `conflict.no_sheet` | 409 | the build stages' `StaleStage`, `NoSheet` |
@@ -76,6 +76,7 @@ status stays what that builtin always answered:
 | `Missing`  | `KeyError`         | 404    |
 | `Gone`     | `FileNotFoundError` | 404   |
 | `Exists`   | `FileExistsError`  | 409    |
+| `NoFrame`  | `IndexError`       | 404, `no_frame` (`positions.at`) |
 | `Conflict` | (only a `Refusal`) | 409    |
 | `Refusal`  | (the base)         | 400, or `status=` |
 

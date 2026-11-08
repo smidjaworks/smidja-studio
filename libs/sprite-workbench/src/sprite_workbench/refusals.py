@@ -101,6 +101,17 @@ class Exists(Refusal, FileExistsError):
     status = 409
 
 
+class NoFrame(Refusal, IndexError):
+    """A frame addressed by a position the list does not have: 404 ``no_frame``, an IndexError
+    to a caller."""
+
+    status = 404
+
+    def __init__(self, index: int) -> None:
+        super().__init__("no_frame", "no such frame")
+        self.index = index
+
+
 class Conflict(Refusal):
     """Nothing is wrong with what was asked, only not now (no project open, already running): 409."""
 
