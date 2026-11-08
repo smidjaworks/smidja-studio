@@ -1,9 +1,3 @@
-parameters:
-- name: recipe_id
-  in: path
-  required: true
-  schema:
-    type: string
 post:
   tags:
   - Recipes
@@ -11,6 +5,13 @@ post:
   description: >-
     A run of the recipe on what the body names (a board, a group on it), with any knob changed, put on the game's recipes line; answers at once with the run. Its steps take their turn on the other lines (a render on the render line).
   operationId: runRecipe
+  parameters:
+  - name: recipe_id
+    in: path
+    required: true
+    description: The recipe's id.
+    schema:
+      type: string
   requestBody:
     required: true
     content:

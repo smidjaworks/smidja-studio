@@ -422,3 +422,70 @@ LongSide:
   type: integer
   minimum: 16
   maximum: 2000
+
+# ---- recipes ---------------------------------------------------------------------------------
+
+ListRecipesInput:
+  type: object
+  additionalProperties: false
+  properties: {}
+
+RunRecipeInput:
+  type: object
+  additionalProperties: false
+  properties:
+    recipe:
+      type: string
+      description: The recipe's id (list_recipes names them).
+    board:
+      $ref: '#/BoardChoice'
+    group:
+      type: string
+      description: A group on the board to make the run on; the whole board when left out.
+    name:
+      type: string
+      maxLength: 80
+      description: What to call the run; the recipe's name when left out.
+    knobs:
+      type: object
+      description: A step's args changed for this run, by the step's id in the recipe.
+      additionalProperties:
+        type: object
+  required: [recipe]
+
+RecipesListed:
+  type: object
+  properties:
+    recipes:
+      type: array
+      items:
+        type: object
+        properties:
+          id:
+            type: string
+          name:
+            type: string
+          takes:
+            type: string
+            enum: [board, prompt, clip, still]
+          builtin:
+            type: boolean
+          steps:
+            type: array
+            description: The steps' names, in order (`loop` for a loop of steps).
+            items:
+              type: string
+        required: [id, name, takes, builtin, steps]
+  required: [recipes]
+
+RunStarted:
+  type: object
+  properties:
+    run:
+      type: string
+      description: The run's id on the recipes line.
+    name:
+      type: string
+    state:
+      type: string
+  required: [run, name, state]

@@ -1,0 +1,1 @@
+List the game's recipes: named plans of steps run on the server (asset from a board, refine a picture, and the ones the person saved), each with its id, what a run of it is made on, and its steps. Read it before run_recipe, to name a recipe by its id.

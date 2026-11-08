@@ -458,6 +458,7 @@ export default {
   "recipe.per_range": "per musí být mezi 1 a {max}",
   "recipe.no_pipeline": "není nastavená žádná pipeline pro {kind}; přidej ji v hra › pipelines",
   "recipe.no_prompts": "není co renderovat: žádné prompty",
+  "recipe.ask_first": "recept běží doopravdy; vypni „nejdřív se zeptej“, ať ho jde spustit z chatu",
   "line.running": "ten render běží; nejdřív ho zastav",
   "line.sweep_too_big": "čekat může nejvýš {max} renderů; tento sweep by jich udělal {count}",
   "lineage.kind_unknown": "kind musí být jedno z: {allowed}",

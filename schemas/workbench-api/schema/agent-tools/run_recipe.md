@@ -1,0 +1,1 @@
+Run a recipe on a board, or on one group of it: the run goes on the game's recipes line and the person follows it in the recipes place, where it stops for them when a step needs them (keeping what fits). Answers at once with the run's id; nothing is waited for. Only a recipe made on a board runs this way.

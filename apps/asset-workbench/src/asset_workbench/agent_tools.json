@@ -1186,6 +1186,147 @@
         ],
         "fills": {}
       }
+    },
+    {
+      "name": "list_recipes",
+      "description": "List the game's recipes: named plans of steps run on the server (asset from a board, refine a picture, and the ones the person saved), each with its id, what a run of it is made on, and its steps. Read it before run_recipe, to name a recipe by its id.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {}
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "recipes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "takes": {
+                  "type": "string",
+                  "enum": [
+                    "board",
+                    "prompt",
+                    "clip",
+                    "still"
+                  ]
+                },
+                "builtin": {
+                  "type": "boolean"
+                },
+                "steps": {
+                  "type": "array",
+                  "description": "The steps' names, in order (`loop` for a loop of steps).",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "takes",
+                "builtin",
+                "steps"
+              ]
+            }
+          }
+        },
+        "required": [
+          "recipes"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "says": {
+        "lines": [
+          {
+            "say": "list the recipes"
+          }
+        ],
+        "fills": {}
+      }
+    },
+    {
+      "name": "run_recipe",
+      "description": "Run a recipe on a board, or on one group of it: the run goes on the game's recipes line and the person follows it in the recipes place, where it stops for them when a step needs them (keeping what fits). Answers at once with the run's id; nothing is waited for. Only a recipe made on a board runs this way.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "recipe": {
+            "type": "string",
+            "description": "The recipe's id (list_recipes names them)."
+          },
+          "board": {
+            "type": "string",
+            "pattern": "^[0-9]+$",
+            "description": "The board (list_boards names them); the one open in the workbench when left out."
+          },
+          "group": {
+            "type": "string",
+            "description": "A group on the board to make the run on; the whole board when left out."
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 80,
+            "description": "What to call the run; the recipe's name when left out."
+          },
+          "knobs": {
+            "type": "object",
+            "description": "A step's args changed for this run, by the step's id in the recipe.",
+            "additionalProperties": {
+              "type": "object"
+            }
+          }
+        },
+        "required": [
+          "recipe"
+        ]
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "run": {
+            "type": "string",
+            "description": "The run's id on the recipes line."
+          },
+          "name": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "run",
+          "name",
+          "state"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": false
+      },
+      "says": {
+        "lines": [
+          {
+            "when": "name",
+            "say": "run recipe {recipe} as “{name}”"
+          },
+          {
+            "say": "run recipe {recipe}"
+          }
+        ],
+        "fills": {}
+      }
     }
   ]
 }

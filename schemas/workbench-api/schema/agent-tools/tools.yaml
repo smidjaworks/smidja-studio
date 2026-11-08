@@ -116,3 +116,16 @@
   reads: true
   says:
     - say: search the web for “{query}”
+- name: list_recipes
+  input: ListRecipesInput
+  output: RecipesListed
+  reads: true
+  says:
+    - say: list the recipes
+- name: run_recipe
+  input: RunRecipeInput
+  output: RunStarted
+  says:
+    - when: name
+      say: run recipe {recipe} as “{name}”
+    - say: run recipe {recipe}
