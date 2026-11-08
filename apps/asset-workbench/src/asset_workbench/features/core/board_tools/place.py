@@ -6,13 +6,27 @@ whose frame holds the thing's centre. Every change goes through the page's regro
 the person edits the board, so a thing is put inside its group's frame rather than only named in
 its ``group`` field, and :func:`regroup` answers the fields that agree with the frames.
 
-Items are the board's own dicts (``board.clean``'s): ``id``, ``kind``, ``x``, ``y``, ``w``, ``h``,
+Items are the board's own (``board.clean``'s :data:`~asset_workbench.board_shapes.Item`): ``id``, ``kind``, ``x``, ``y``, ``w``, ``h``,
 ``group`` when in one.
 """
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass
+from typing import TypedDict
+
+from ....board_shapes import Item
+
+
+class Frame(TypedDict):
+    """A :class:`Rect` as an item's fields."""
+
+    x: float
+    y: float
+    w: float
+    h: float
+
 
 # The space left between things placed.
 GAP = 40
@@ -50,16 +64,16 @@ class Rect:
     def holds(self, x: float, y: float) -> bool:
         return self.x <= x <= self.right and self.y <= y <= self.bottom
 
-    def fields(self) -> dict:
+    def fields(self) -> Frame:
         return {"x": self.x, "y": self.y, "w": self.w, "h": self.h}
 
 
-def of(item: dict) -> Rect:
+def of(item: Item) -> Rect:
     """An item's frame."""
     return Rect(item["x"], item["y"], item["w"], item["h"])
 
 
-def bounds(rects: list[Rect]) -> Rect:
+def bounds(rects: Sequence[Rect]) -> Rect:
     """The frame round ``rects``; an empty one for none."""
     if not rects:
         return Rect(0, 0, 0, 0)
@@ -78,7 +92,7 @@ def around(held: Rect) -> Rect:
     )
 
 
-def below(items: list[dict], w: float, h: float) -> Rect:
+def below(items: Sequence[Item], w: float, h: float) -> Rect:
     """A w×h frame under everything on the board, at its left edge: free of every thing and in
     no group."""
     if not items:
@@ -87,7 +101,7 @@ def below(items: list[dict], w: float, h: float) -> Rect:
     return Rect(every.x, every.bottom + GAP, w, h)
 
 
-def beside(items: list[dict], near: dict, w: float, h: float) -> Rect:
+def beside(items: Sequence[Item], near: Item, w: float, h: float) -> Rect:
     """A w×h frame to the right of ``near``, moved down until it overlaps nothing but the group
     ``near`` is in."""
     at = Rect(near["x"] + near["w"] + GAP, near["y"], w, h)
@@ -98,13 +112,13 @@ def beside(items: list[dict], near: dict, w: float, h: float) -> Rect:
     return at
 
 
-def _blocked(items: list[dict], at: Rect, within: str | None) -> bool:
+def _blocked(items: Sequence[Item], at: Rect, within: str | None) -> bool:
     """Whether ``at`` overlaps any thing, a group other than ``within`` (the group the new thing
     joins) counting as a thing."""
     return any(item["id"] != within and of(item).overlaps(at) for item in items)
 
 
-def into(items: list[dict], group: dict, w: float, h: float) -> tuple[Rect, Rect]:
+def into(items: Sequence[Item], group: Item, w: float, h: float) -> tuple[Rect, Rect]:
     """A w×h frame inside ``group``, under what it holds already, and the group's frame grown to
     hold it."""
     held = [of(item) for item in items if item.get("group") == group["id"]]
@@ -116,13 +130,13 @@ def into(items: list[dict], group: dict, w: float, h: float) -> tuple[Rect, Rect
     return at, bounds([of(group), room])
 
 
-def regroup(items: list[dict]) -> dict[str, str]:
+def regroup(items: Sequence[Item]) -> dict[str, str]:
     """For every thing whose ``group`` field disagrees with the frames, the group it is in (""
     for none): the smallest group holding its centre, as the page's groupAt reckons it."""
     groups = sorted(
         (item for item in items if item["kind"] == "group"), key=lambda g: g["w"] * g["h"]
     )
-    changed = {}
+    changed: dict[str, str] = {}
     for item in items:
         if item["kind"] == "group":
             continue

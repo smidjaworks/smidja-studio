@@ -33,7 +33,8 @@ from workbench_websearch import TavilySearch
 
 from .... import model_prompts, providers
 from ....audit import AgentSessions
-from ....board import Board, sync_refusal
+from ....board import Board, as_board, sync_refusal
+from ....board_shapes import BoardDoc, Source
 from ....docsync import BUS
 from ....exports.board import board_files, file_name, read_board_zip
 from ....services.gallery_service import GalleryService
@@ -187,7 +188,7 @@ def export_board(
         (b["name"] for b in studio.boards.payload()["boards"] if b["id"] == board_id), "board"
     )
 
-    def picture_of(source: dict) -> Path | None:
+    def picture_of(source: Source) -> Path | None:
         if source["kind"] == "library":
             entry = gallery.entry(source["ref"])
             return Path(entry["file"]) if entry else None
@@ -221,7 +222,7 @@ def _scope(studio: Studio) -> str:
     return hashlib.sha256(str(studio.folder.resolve()).encode("utf-8")).hexdigest()[:12]
 
 
-def _answer(studio: Studio, doc: dict, rev: int, **more) -> dict:
+def _answer(studio: Studio, doc: BoardDoc, rev: int, **more: object) -> dict[str, object]:
     return {**doc, "rev": rev, "epoch": BUS.epoch, "scope": _scope(studio), **more}
 
 
@@ -232,7 +233,7 @@ def _read(board: Board, studio: Studio) -> dict:
 
 def _write(board: Board, studio: Studio, body: BoardBody) -> dict:
     written = board.replace(body.model_dump())
-    return _answer(studio, written.doc, written.rev)
+    return _answer(studio, as_board(written.doc), written.rev)
 
 
 @router.get("/boards/{board_id}.json")
@@ -252,7 +253,7 @@ def change_board(
         raise sync_refusal(refused) from None
     return _answer(
         studio,
-        written.doc,
+        as_board(written.doc),
         written.rev,
         ignored=len(written.ignored),
         repeated=written.repeated,

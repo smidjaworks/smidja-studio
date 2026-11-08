@@ -17,6 +17,7 @@ from pydantic import BaseModel
 from sprite_workbench.web.errors import Invalid, Missing
 
 from .... import frameset, model_prompts
+from ....board_shapes import Item
 from ....catalog.db import Character
 from ....catalog.models import (
     AnimationBody,
@@ -80,11 +81,13 @@ def _sent(body: BaseModel) -> dict:
 # ---- reads -----------------------------------------------------------------------------
 
 
-def _thing(item: dict) -> dict:
+def _thing(item: Item) -> dict[str, object]:
     """A board thing as a character's board row shows it: its name, or its text's start."""
-    text = (item.get("text") or "").strip().splitlines()
-    label = item.get("name") or (text[0][:40] if text else "") or item["kind"]
-    return {"id": item["id"], "kind": item["kind"], "label": label, "source": item.get("source")}
+    text = item["text"].strip().splitlines() if item["kind"] == "note" else []
+    named = item["name"] if item["kind"] == "picture" or item["kind"] == "group" else ""
+    label = named or (text[0][:40] if text else "") or item["kind"]
+    source = item["source"] if item["kind"] == "picture" else None
+    return {"id": item["id"], "kind": item["kind"], "label": label, "source": source}
 
 
 def _name_boards(characters: list[dict], studio: Studio | None) -> None:

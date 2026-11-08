@@ -34,10 +34,11 @@ import json
 import re
 import secrets
 import threading
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from io import BytesIO
 from pathlib import Path
+from typing import TypeGuard, cast
 from urllib.parse import quote
 
 from PIL import Image, UnidentifiedImageError
@@ -47,6 +48,19 @@ from workbench_core.jsonstore import JsonFile
 from workbench_sync import Batch, DocStore, OpError, Shape, Written
 
 from . import clock
+from .board_shapes import (
+    BoardDoc,
+    Edge,
+    GroupItem,
+    InkItem,
+    Item,
+    Made,
+    NoteItem,
+    PictureItem,
+    Placed,
+    Source,
+    SwatchItem,
+)
 from .docsync import STORE, tell
 from .projectdir import project_file, state_dir
 from .vectors import REF, Vectors, clean_strokes, numbers_in
@@ -87,13 +101,25 @@ def _text(value, limit: int) -> str:
     return value[:limit] if isinstance(value, str) else ""
 
 
-def _source(value) -> dict | None:
-    if not isinstance(value, dict) or not isinstance(value.get("ref"), str):
+def _fields(value: object) -> dict[str, object]:
+    """``value`` when it is a JSON object, else an empty one: what a cleaner reads from."""
+    return cast("dict[str, object]", value) if isinstance(value, dict) else {}
+
+
+def _listed(value: object) -> list[object]:
+    """``value`` when it is a JSON array, else an empty one."""
+    return cast("list[object]", value) if isinstance(value, list) else []
+
+
+def _source(value: object) -> Source | None:
+    fields = _fields(value)
+    ref = fields.get("ref")
+    if not isinstance(ref, str):
         return None
-    if value.get("kind") == "library" and value["ref"]:
-        return {"kind": "library", "ref": value["ref"][:64]}
-    if value.get("kind") == "board" and FILE_NAME.match(value["ref"]):
-        return {"kind": "board", "ref": value["ref"]}
+    if fields.get("kind") == "library" and ref:
+        return {"kind": "library", "ref": ref[:64]}
+    if fields.get("kind") == "board" and FILE_NAME.match(ref):
+        return {"kind": "board", "ref": ref}
     return None
 
 
@@ -106,16 +132,20 @@ def _file_name(value) -> str:
     return name[:MAX_FILE_NAME]
 
 
-def _made(value) -> list[dict]:
+def _made(value: object) -> list[Made]:
     """What a thing was made into: ``{kind, label, ref?, tab?}`` each, the newest last."""
-    made = []
-    for raw in value if isinstance(value, list) else []:
-        if not isinstance(raw, dict) or raw.get("kind") not in MADE_KINDS:
+    made: list[Made] = []
+    for each in _listed(value):
+        raw = _fields(each)
+        made_kind = raw.get("kind")
+        if not isinstance(made_kind, str) or made_kind not in MADE_KINDS:
             continue
-        link = {"kind": raw["kind"], "label": _text(raw.get("label"), 80)}
-        for key, limit in (("ref", 64), ("tab", 8)):
-            if isinstance(raw.get(key), str) and raw[key]:
-                link[key] = raw[key][:limit]
+        link: Made = {"kind": made_kind, "label": _text(raw.get("label"), 80)}
+        ref, tab = raw.get("ref"), raw.get("tab")
+        if isinstance(ref, str) and ref:
+            link["ref"] = ref[:64]
+        if isinstance(tab, str) and tab:
+            link["tab"] = tab[:8]
         made.append(link)
     return made[-MAX_MADE:]
 
@@ -126,9 +156,10 @@ def _made(value) -> list[dict]:
 # picture file (``pictured``: the zip and the exports carry the file). Adding a kind is one
 # ``@kind`` here and its entry in the page's ui/static/panels/board/kinds.tsx; nothing else asks
 # what kind an item is.
-Cleaner = Callable[[dict, dict], dict | None]
-Namer = Callable[[dict], str]
-Block = Callable[[dict, dict[str, str]], str | None]
+Raw = dict[str, object]
+Cleaner = Callable[[Raw, Placed], Item | None]
+Namer = Callable[[Item], str]
+Block = Callable[[Item, dict[str, str]], str | None]
 
 # A note longer than this is shown to a model cut, with how much is left out.
 SHOWN_TEXT = 2000
@@ -171,11 +202,12 @@ def kind(
     return register
 
 
-def kind_of(item: dict) -> Kind | None:
-    return _KINDS.get(item.get("kind", ""))
+def kind_of(item: Mapping[str, object]) -> Kind | None:
+    named = item.get("kind")
+    return _KINDS.get(named) if isinstance(named, str) else None
 
 
-def name_of(item: dict | None) -> str:
+def name_of(item: Item | None) -> str:
     """What the page calls a thing in a list, a relation or a link (kinds.tsx nameOf)."""
     if item is None:
         return "?"
@@ -183,20 +215,21 @@ def name_of(item: dict | None) -> str:
     return found.name_of(item) if found else item.get("kind", "")
 
 
-def model_line(item: dict) -> str:
+def model_line(item: Item) -> str:
     """One thing as a model reads it: its kind, id and what it holds."""
     found = kind_of(item)
     return found.line(item) if found else f"{item['kind']} {item['id']}"
 
 
-def markdown_block(item: dict, paths: dict[str, str]) -> str | None:
+def markdown_block(item: Item, paths: dict[str, str]) -> str | None:
     """A thing's block in the markdown export; ``paths`` are the exported pictures' places."""
     found = kind_of(item)
     return found.markdown(item, paths) if found else None
 
 
-def is_pictured(item: dict) -> bool:
-    """Whether a thing shows a picture file, which an export carries beside it."""
+def is_pictured(item: Mapping[str, object]) -> TypeGuard[PictureItem]:
+    """Whether a thing shows a picture file, which an export carries beside it (only a picture
+    does, so a pictured thing is a :class:`PictureItem`)."""
     found = kind_of(item)
     return bool(found and found.pictured)
 
@@ -216,41 +249,38 @@ def _indented(text: str, by: str) -> str:
     return "\n".join(by + line for line in text.split("\n"))
 
 
-def _note_line(item: dict) -> str:
+def _note_line(item: Item) -> str:
     text = item.get("text", "")
     if len(text) > SHOWN_TEXT:
         text = text[:SHOWN_TEXT] + f"\n… ({len(text) - SHOWN_TEXT} more characters)"
     return f"{'page' if item.get('page') else 'note'} {item['id']}:\n{_indented(text, '    ')}"
 
 
-def _swatch_line(item: dict) -> str:
+def _named_colours(item: Item) -> list[tuple[str, str]]:
+    """A swatch's colours, each with its name ("" for none); nothing for another kind."""
+    if item["kind"] != "swatch":
+        return []
     names = item.get("names", [])
-    colours = [
-        f"{hex_} {names[i]}" if i < len(names) and names[i] else hex_
-        for i, hex_ in enumerate(item.get("colours", []))
-    ]
+    return [(c, names[i] if i < len(names) else "") for i, c in enumerate(item["colours"])]
+
+
+def _swatch_line(item: Item) -> str:
+    colours = [f"{hex_} {name}" if name else hex_ for hex_, name in _named_colours(item)]
     return f"swatch {item['id']}: {', '.join(colours)}"
 
 
-def _colour(item: dict, at: int) -> str:
-    name = (item.get("names") or [])[at : at + 1]
-    return f"`{item['colours'][at]}`" + (f" {name[0]}" if name and name[0] else "")
+def _swatch_markdown(item: Item, paths: dict[str, str]) -> str | None:
+    colours = [f"`{hex_}`" + (f" {name}" if name else "") for hex_, name in _named_colours(item)]
+    return "Colours: " + ", ".join(colours) if colours else None
 
 
-def _swatch_markdown(item: dict, paths: dict[str, str]) -> str | None:
-    colours = item.get("colours") or []
-    return (
-        "Colours: " + ", ".join(_colour(item, i) for i in range(len(colours))) if colours else None
-    )
-
-
-def _picture_markdown(item: dict, paths: dict[str, str]) -> str | None:
+def _picture_markdown(item: Item, paths: dict[str, str]) -> str | None:
     if item["id"] not in paths:
         return None
     return f"![{item.get('name') or 'picture'}]({quote(paths[item['id']])})"
 
 
-def _no_block(item: dict, paths: dict[str, str]) -> str | None:
+def _no_block(item: Item, paths: dict[str, str]) -> str | None:
     return None
 
 
@@ -261,12 +291,16 @@ def _no_block(item: dict, paths: dict[str, str]) -> str | None:
     markdown=_picture_markdown,
     pictured=True,
 )
-def _picture(raw: dict, item: dict) -> dict | None:
+def _picture(raw: Raw, placed: Placed) -> PictureItem | None:
     source = _source(raw.get("source"))
     if source is None:
         return None
-    item["source"] = source
-    item["name"] = _text(raw.get("name"), 120)
+    item: PictureItem = {
+        **placed,
+        "kind": "picture",
+        "source": source,
+        "name": _text(raw.get("name"), 120),
+    }
     # The file it came from (fox girl.PNG), kept apart from its name, which the board renames.
     file = _file_name(raw.get("file"))
     if file:
@@ -282,8 +316,8 @@ def _picture(raw: dict, item: dict) -> dict | None:
     line=_note_line,
     markdown=lambda item, paths: item.get("text", "").strip() or None,
 )
-def _note(raw: dict, item: dict) -> dict:
-    item["text"] = _text(raw.get("text"), MAX_TEXT)
+def _note(raw: Raw, placed: Placed) -> NoteItem:
+    item: NoteItem = {**placed, "kind": "note", "text": _text(raw.get("text"), MAX_TEXT)}
     if raw.get("page") is True:
         item["page"] = True
     return item
@@ -298,15 +332,15 @@ def _note(raw: dict, item: dict) -> dict:
     line=_swatch_line,
     markdown=_swatch_markdown,
 )
-def _swatch(raw: dict, item: dict) -> dict:
+def _swatch(raw: Raw, placed: Placed) -> SwatchItem:
     # A colour's name (coat, lantern) stands at its place in `names`; it goes with its colour.
-    names = raw.get("names") if isinstance(raw.get("names"), list) else []
+    names = _listed(raw.get("names"))
     kept = [
         (c.lower(), names[i] if i < len(names) else "")
-        for i, c in enumerate(raw.get("colours") or [])
+        for i, c in enumerate(_listed(raw.get("colours")))
         if isinstance(c, str) and HEX.match(c.lower())
     ][:MAX_COLOURS]
-    item["colours"] = [c for c, _ in kept]
+    item: SwatchItem = {**placed, "kind": "swatch", "colours": [c for c, _ in kept]}
     named = [_text(n, 40) for _, n in kept]
     if any(named):
         item["names"] = named
@@ -321,13 +355,18 @@ def _swatch(raw: dict, item: dict) -> dict:
         f"![drawing]({paths[item['id']]})" if item["id"] in paths else None
     ),
 )
-def _ink(raw: dict, item: dict) -> dict | None:
+def _ink(raw: Raw, placed: Placed) -> InkItem | None:
     # The box its strokes were drawn in, as an SVG viewBox: a resize scales them, never rewrites them.
-    item["vw"] = _num(raw.get("vw"), item["w"], 1, 20000)
-    item["vh"] = _num(raw.get("vh"), item["h"], 1, 20000)
+    item: InkItem = {
+        **placed,
+        "kind": "ink",
+        "vw": _num(raw.get("vw"), placed["w"], 1, 20000),
+        "vh": _num(raw.get("vh"), placed["h"], 1, 20000),
+    }
     # Its strokes: a vector file's ref, or (not stored yet) the strokes themselves.
-    if isinstance(raw.get("vector"), str) and REF.match(raw["vector"]):
-        item["vector"] = raw["vector"]
+    vector = raw.get("vector")
+    if isinstance(vector, str) and REF.match(vector):
+        item["vector"] = vector
         return item
     strokes = clean_strokes(raw.get("strokes"))
     if not strokes:
@@ -343,36 +382,31 @@ def _ink(raw: dict, item: dict) -> dict | None:
     markdown=_no_block,
     container=True,
 )
-def _group(raw: dict, item: dict) -> dict:
-    item["name"] = _text(raw.get("name"), 120)
-    return item
+def _group(raw: Raw, placed: Placed) -> GroupItem:
+    return {**placed, "kind": "group", "name": _text(raw.get("name"), 120)}
 
 
 KINDS = tuple(_KINDS)
 
 
-def _item(raw) -> dict | None:
-    if (
-        not isinstance(raw, dict)
-        or raw.get("kind") not in _KINDS
-        or not ITEM_ID.match(str(raw.get("id", "")))
-    ):
+def _item(value: object) -> Item | None:
+    raw = _fields(value)
+    item_kind, item_id = raw.get("kind"), raw.get("id")
+    if not isinstance(item_kind, str) or item_kind not in _KINDS:
         return None
-    item = {
-        "id": raw["id"],
-        "kind": raw["kind"],
+    if not isinstance(item_id, str) or not ITEM_ID.match(item_id):
+        return None
+    placed: Placed = {
+        "id": item_id,
         "x": _num(raw.get("x")),
         "y": _num(raw.get("y")),
         "w": _num(raw.get("w"), 200, 8, 20000),
         "h": _num(raw.get("h"), 160, 8, 20000),
     }
-    if (
-        isinstance(raw.get("group"), str)
-        and ITEM_ID.match(raw["group"])
-        and raw["kind"] not in CONTAINERS
-    ):
-        item["group"] = raw["group"]
-    item = _KINDS[raw["kind"]].clean(raw, item)
+    group = raw.get("group")
+    if isinstance(group, str) and ITEM_ID.match(group) and item_kind not in CONTAINERS:
+        placed["group"] = group
+    item = _KINDS[item_kind].clean(raw, placed)
     if item is None:
         return None
     made = _made(raw.get("made"))
@@ -381,35 +415,55 @@ def _item(raw) -> dict | None:
     return item
 
 
-def clean(data) -> dict:
+def clean(data: object) -> BoardDoc:
     """The board as it may be kept: unknown items, broken relations and stray fields left out."""
-    data = data if isinstance(data, dict) else {}
-    items, seen, ink = [], set(), 0
-    for raw in data.get("items") or []:
+    fields = _fields(data)
+    items = _items(_listed(fields.get("items")))
+    return {"items": items, "edges": _edges(_listed(fields.get("edges")), items)}
+
+
+def _items(listed: list[object]) -> list[Item]:
+    """The items that can be kept, each id once, at most :data:`MAX_ITEMS`; an item in a group
+    the board does not hold is taken out of it."""
+    items: list[Item] = []
+    seen: set[str] = set()
+    ink = 0
+    for raw in listed:
         item = _item(raw)
-        if item is not None and "strokes" in item:
+        if item is None or item["id"] in seen:
+            continue
+        if item["kind"] == "ink" and "strokes" in item:
             # Past the board's inline ink, a drawing is left out whole.
             ink += numbers_in(item["strokes"])
             if ink > MAX_INK_NUMBERS:
                 continue
-        if item is not None and item["id"] not in seen:
-            seen.add(item["id"])
-            items.append(item)
+        seen.add(item["id"])
+        items.append(item)
         if len(items) >= MAX_ITEMS:
             break
     groups = {i["id"] for i in items if i["kind"] in CONTAINERS}
     for item in items:
         if item.get("group") not in groups:
             item.pop("group", None)
-    edges, pairs = [], set()
-    for raw in data.get("edges") or []:
-        if not isinstance(raw, dict) or not ITEM_ID.match(str(raw.get("id", ""))):
+    return items
+
+
+def _edges(listed: list[object], items: list[Item]) -> list[Edge]:
+    """The relations between kept items, one per ordered pair, at most :data:`MAX_EDGES`."""
+    seen = {item["id"] for item in items}
+    edges: list[Edge] = []
+    pairs: set[tuple[str, str]] = set()
+    for each in listed:
+        raw = _fields(each)
+        edge_id, a, b = raw.get("id"), raw.get("from"), raw.get("to")
+        if not isinstance(edge_id, str) or not ITEM_ID.match(edge_id):
             continue
-        a, b = raw.get("from"), raw.get("to")
+        if not isinstance(a, str) or not isinstance(b, str):
+            continue
         if a not in seen or b not in seen or a == b or (a, b) in pairs:
             continue
         pairs.add((a, b))
-        edge = {"id": raw["id"], "from": a, "to": b, "label": _text(raw.get("label"), 80)}
+        edge: Edge = {"id": edge_id, "from": a, "to": b, "label": _text(raw.get("label"), 80)}
         if raw.get("loose") is True:
             edge["loose"] = True
         note = _text(raw.get("note"), MAX_EDGE_NOTE)
@@ -418,7 +472,17 @@ def clean(data) -> dict:
         edges.append(edge)
         if len(edges) >= MAX_EDGES:
             break
-    return {"items": items, "edges": edges}
+    return edges
+
+
+def as_board(doc: dict) -> BoardDoc:
+    """A document the store kept through the board's shape: cleaned, so a :class:`BoardDoc`."""
+    return cast("BoardDoc", doc)
+
+
+def synced(doc: dict) -> dict:
+    """:func:`clean` as workbench_sync takes it: a document in, a document out."""
+    return dict(clean(doc))
 
 
 def sync_refusal(refused: OpError) -> Invalid:
@@ -445,13 +509,14 @@ class Board:
         self.file = file
         self.vectors = vectors
         self.store = store
-        self.shape = Shape(("items", "edges"), self._cleaned)
+        self.shape = Shape(("items", "edges"), self._synced)
 
-    def snapshot(self) -> tuple[dict, int]:
+    def snapshot(self) -> tuple[BoardDoc, int]:
         """The board, each drawing by its ``vector`` ref, and its rev."""
-        return self.store.read(self.key, self.file.path, self.shape)
+        doc, rev = self.store.read(self.key, self.file.path, self.shape)
+        return as_board(doc), rev
 
-    def read(self, inline: bool = False) -> dict:
+    def read(self, inline: bool = False) -> BoardDoc:
         """The board, each drawing by its ``vector`` ref; ``inline`` puts its strokes back instead
         (for an export, which stands on its own)."""
         doc, _ = self.snapshot()
@@ -461,19 +526,19 @@ class Board:
                     item["strokes"] = self.vectors.get(item.pop("vector"))["strokes"]
         return doc
 
-    def write(self, data: dict) -> dict:
+    def write(self, data: Mapping[str, object]) -> BoardDoc:
         """The board replaced whole (an import, a copy, an older page), as kept."""
-        return self.replace(data).doc
+        return as_board(self.replace(data).doc)
 
-    def replace(self, data: dict) -> Written:
+    def replace(self, data: Mapping[str, object]) -> Written:
         """The board replaced whole, with its rev."""
-        return self.store.replace(self.key, self.file.path, self.shape, data)
+        return self.store.replace(self.key, self.file.path, self.shape, dict(data))
 
     def change(self, batch: Batch) -> Written:
         """``batch``'s operations applied to the board as it is now, cleaned and kept."""
         return self.store.apply(self.key, self.file.path, self.shape, batch)
 
-    def kept(self) -> dict:
+    def kept(self) -> BoardDoc:
         """The board as its file holds it, nothing stored or looked up."""
         return clean(self.file.read())
 
@@ -481,10 +546,11 @@ class Board:
         """How many things are on it; a group counts, a relation does not."""
         return len(self.kept()["items"])
 
-    def _cleaned(self, doc: dict) -> dict:
-        return self._stored(clean(doc))
+    def _synced(self, doc: dict) -> dict:
+        """The board cleaned and stored, as workbench_sync (which knows no board) keeps it."""
+        return dict(self._stored(clean(doc)))
 
-    def _stored(self, doc: dict) -> dict:
+    def _stored(self, doc: BoardDoc) -> BoardDoc:
         """Each drawing's strokes stored as a vector, by its ref; a drawing whose vector is gone,
         or that cannot be one, is left out with its relations."""
         items = []
@@ -497,7 +563,7 @@ class Board:
                         )
                     except ValueError:  # Invalid: past a vector's numbers
                         continue
-                elif not self.vectors.has(item["vector"]):
+                elif not self.vectors.has(item.get("vector", "")):
                     continue
             items.append(item)
         if len(items) < len(doc["items"]):
@@ -740,23 +806,25 @@ class Boards:
         named = {
             i["source"]["ref"]
             for i in self._every_item()
-            if i.get("source", {}).get("kind") == "board"
+            if i["kind"] == "picture" and i["source"]["kind"] == "board"
         }
         return sorted(p for p in self.pictures.iterdir() if p.is_file() and p.name not in named)
 
     def unused_vectors(self) -> list[Path]:
         """Vector files no drawing names, on any board, removed or not: the disk place's to prune."""
-        return self.vectors.unused({i["vector"] for i in self._every_item() if "vector" in i})
+        return self.vectors.unused(
+            {i["vector"] for i in self._every_item() if i["kind"] == "ink" and "vector" in i}
+        )
 
     def library_refs(self) -> set[str]:
         """The library entries the boards' pictures point at (removed boards' too)."""
         return {
             item["source"]["ref"]
             for item in self._every_item()
-            if isinstance(item.get("source"), dict) and item["source"].get("kind") == "library"
+            if item["kind"] == "picture" and item["source"]["kind"] == "library"
         }
 
-    def _every_item(self) -> list[dict]:
+    def _every_item(self) -> list[Item]:
         state = self.state()
         return [
             item

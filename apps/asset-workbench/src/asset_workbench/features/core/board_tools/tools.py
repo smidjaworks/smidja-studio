@@ -7,8 +7,10 @@ from __future__ import annotations
 from sprite_workbench.web.errors import Invalid
 
 from ....agent_tools import Answer, Caller
+from ....board_shapes import Edge, GroupItem, Item, NoteItem, SwatchItem
 from . import place
 from .opened import (
+    Op,
     Opened,
     drop_op,
     new_id,
@@ -54,7 +56,9 @@ def new_board(args: dict, caller: Caller) -> Answer:
     return Answer({"board": listed["active"], "name": name})
 
 
-def spot(board: Opened, group: str | None, near: str | None, w: float, h: float):
+def spot(
+    board: Opened, group: str | None, near: str | None, w: float, h: float
+) -> tuple[place.Rect, GroupItem | Item | None]:
     """Where a w×h thing goes (inside ``group``, beside ``near``, or below everything), and the
     group's frame grown to hold it when it joins one."""
     if group:
@@ -64,19 +68,21 @@ def spot(board: Opened, group: str | None, near: str | None, w: float, h: float)
     if near:
         by = board.thing(near)
         at = place.beside(board.items, by, w, h)
-        if not by.get("group"):
+        in_group = by.get("group")
+        if not in_group:
             return at, None
-        held_in = board.item(by["group"])
+        held_in = board.thing(in_group)
         room = place.Rect(at.x, at.y, at.w + 24, at.h + 24)
         return at, with_frame(held_in, place.bounds([place.of(held_in), room]))
     return place.below(board.items, w, h), None
 
 
-def add(target, board: Opened, item: dict, group: str | None, near: str | None) -> Answer:
+def add(target, board: Opened, item: Item, group: str | None, near: str | None) -> Answer:
     """``item`` put where :func:`spot` says; its id answered."""
     at, grown = spot(board, group, near, item["w"], item["h"])
     item = with_frame(item, at)
-    ops, after = [], board.items
+    ops: list[Op] = []
+    after = board.items
     if grown is not None:
         ops.append(set_op(grown["id"], place.of(grown).fields()))
         after = replaced(after, grown)
@@ -96,9 +102,19 @@ def add(target, board: Opened, item: dict, group: str | None, near: str | None) 
 
 def add_note(args: dict, caller: Caller) -> Answer:
     board = opened(boards_of(caller), args.get("board"))
-    item = {"id": new_id(board), "kind": "note", "w": NOTE_W, "h": NOTE_H, "text": args["text"]}
-    if args.get("page"):
-        item.update(page=True, w=PAGE_W, h=PAGE_H)
+    page = bool(args.get("page"))
+    w, h = (PAGE_W, PAGE_H) if page else (NOTE_W, NOTE_H)
+    item: NoteItem = {
+        "id": new_id(board),
+        "kind": "note",
+        "x": 0,
+        "y": 0,
+        "w": w,
+        "h": h,
+        "text": args["text"],
+    }
+    if page:
+        item["page"] = True
     return add(boards_of(caller), board, item, args.get("group"), args.get("near"))
 
 
@@ -114,7 +130,15 @@ def add_swatch(args: dict, caller: Caller) -> Answer:
     board = opened(boards_of(caller), args.get("board"))
     # The page's swatchWidth: room for each chip.
     w = max(120, len(colours) * 30 + 16)
-    item = {"id": new_id(board), "kind": "swatch", "w": w, "h": SWATCH_H, "colours": colours}
+    item: SwatchItem = {
+        "id": new_id(board),
+        "kind": "swatch",
+        "x": 0,
+        "y": 0,
+        "w": w,
+        "h": SWATCH_H,
+        "colours": colours,
+    }
     if names:
         item["names"] = names + [""] * (len(colours) - len(names))
     return add(boards_of(caller), board, item, args.get("group"), args.get("near"))
@@ -122,7 +146,15 @@ def add_swatch(args: dict, caller: Caller) -> Answer:
 
 def add_group(args: dict, caller: Caller) -> Answer:
     board = opened(boards_of(caller), args.get("board"))
-    group = {"id": new_id(board), "kind": "group", "name": args["name"]}
+    group: GroupItem = {
+        "id": new_id(board),
+        "kind": "group",
+        "x": 0,
+        "y": 0,
+        "w": 0,
+        "h": 0,
+        "name": args["name"],
+    }
     holding = args.get("holding", [])
     if not holding:
         group = with_frame(group, place.below(board.items, EMPTY_GROUP_W, EMPTY_GROUP_H))
@@ -175,7 +207,7 @@ def relate(args: dict, caller: Caller) -> Answer:
                 end=end,
                 edge=edge["id"],
             )
-    edge = {"id": new_id(board), "from": start, "to": end, "label": args["label"]}
+    edge: Edge = {"id": new_id(board), "from": start, "to": end, "label": args["label"]}
     if args.get("note"):
         edge["note"] = args["note"]
     if args.get("loose"):
@@ -188,7 +220,7 @@ def move_into_group(args: dict, caller: Caller) -> Answer:
     board = opened(boards_of(caller), args.get("board"))
     items = board.items
     group = board.group_named(args["group"]) if args.get("group") else None
-    ops = []
+    ops: list[Op] = []
     for item_id in args["ids"]:
         item = board.thing(item_id)
         if item["kind"] == "group":
@@ -197,7 +229,8 @@ def move_into_group(args: dict, caller: Caller) -> Answer:
             )
         # Taken out of where it is, then placed: so it never counts itself in the way.
         others = [other for other in items if other["id"] != item_id]
-        item = {k: v for k, v in item.items() if k != "group"}
+        item = item.copy()
+        item.pop("group", None)
         if group is not None:
             at, grown = place.into(others, group, item["w"], item["h"])
             group = with_frame(group, grown)
@@ -215,7 +248,8 @@ def move_into_group(args: dict, caller: Caller) -> Answer:
 def remove(args: dict, caller: Caller) -> Answer:
     board = opened(boards_of(caller), args.get("board"))
     edges = {edge["id"] for edge in board.edges}
-    gone, ops = set(), []
+    gone: set[str] = set()
+    ops: list[Op] = []
     for row_id in args["ids"]:
         if row_id in edges:
             ops.append(drop_op("edges", row_id))

@@ -17,7 +17,8 @@ from sprite_workbench.web.errors import Invalid
 from workbench_sync import Batch, OpError, Shape, apply, validate
 
 from ....agent_tools import FILES, Caller
-from ....board import clean, sync_refusal
+from ....board import as_board, clean, sync_refusal, synced
+from ....board_shapes import BoardDoc, Source
 from ....services.gallery_service import GalleryService
 from ....studio import Studio
 from .. import board_pictures
@@ -52,7 +53,7 @@ class Kept:
     """A board after a change: as kept, its rev, and how many operations named something no
     longer there."""
 
-    doc: dict
+    doc: BoardDoc
     rev: int
     ignored: int = 0
 
@@ -78,7 +79,7 @@ class Live:
     def new_board(self, name: str) -> dict:
         return self.studio.boards.create(name)
 
-    def read(self, board_id: str) -> tuple[dict, int]:
+    def read(self, board_id: str) -> tuple[BoardDoc, int]:
         return self.studio.boards.board(board_id).snapshot()
 
     def change(self, board_id: str, ops: list[dict]) -> Kept:
@@ -87,7 +88,7 @@ class Live:
             written = board.change(Batch(ops, self.client, _next_seq(self.client)))
         except OpError as refused:
             raise sync_refusal(refused) from None
-        return Kept(written.doc, written.rev, len(written.ignored))
+        return Kept(as_board(written.doc), written.rev, len(written.ignored))
 
     def picture_from_file(self, name: str, data: bytes) -> dict:
         return board_pictures.uploaded(self.studio, name, data)
@@ -98,11 +99,11 @@ class Live:
     def picture_from_library(self, library_id: str) -> dict:
         return board_pictures.from_library(self.gallery, library_id)
 
-    def picture_file(self, source: dict) -> Path:
+    def picture_file(self, source: Source) -> Path:
         return board_pictures.file_of(self.studio, self.gallery, source)
 
 
-_SHAPE = Shape(("items", "edges"), clean)
+_SHAPE = Shape(("items", "edges"), synced)
 
 
 @dataclass
@@ -121,7 +122,7 @@ class Scratch:
 
     live: Live
     proposed: list[Proposed] = field(default_factory=list)
-    _copies: dict[str, tuple[dict, int]] = field(default_factory=dict)
+    _copies: dict[str, tuple[BoardDoc, int]] = field(default_factory=dict)
 
     @property
     def client(self) -> str:
@@ -139,7 +140,7 @@ class Scratch:
             "a new board cannot be proposed; ask for it with ask first off",
         )
 
-    def read(self, board_id: str) -> tuple[dict, int]:
+    def read(self, board_id: str) -> tuple[BoardDoc, int]:
         if board_id not in self._copies:
             self._copies[board_id] = self.live.read(board_id)
         return self._copies[board_id]
@@ -150,7 +151,7 @@ class Scratch:
             checked = validate(ops, _SHAPE)
         except OpError as refused:
             raise sync_refusal(refused) from None
-        changed, ignored = apply(doc, checked, _SHAPE)
+        changed, ignored = apply(dict(doc), checked, _SHAPE)
         kept = clean(changed)
         self._copies[board_id] = (kept, rev + 1)
         self.proposed.append(Proposed(board_id, checked))
@@ -165,5 +166,5 @@ class Scratch:
     def picture_from_library(self, library_id: str) -> dict:
         return self.live.picture_from_library(library_id)
 
-    def picture_file(self, source: dict) -> Path:
+    def picture_file(self, source: Source) -> Path:
         return self.live.picture_file(source)

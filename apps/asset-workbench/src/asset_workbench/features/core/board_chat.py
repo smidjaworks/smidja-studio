@@ -60,6 +60,7 @@ from workbench_agent import (
 from workbench_core.jsonstore import JsonFile
 
 from ...audit.sessions import new_id
+from ...board_shapes import BoardDoc
 from ...model_prompts import Render, json_reply
 from ...projectdir import state_dir
 from ...services.progress import Job
@@ -149,7 +150,7 @@ class Speaker:
 # ---- what the model is sent ---------------------------------------------------------------------
 
 
-def selected(doc: dict, reads: list[str]) -> str:
+def selected(doc: BoardDoc, reads: list[str]) -> str:
     """The things the person chose, one a line: ``id (title)``."""
     titles = {item["id"]: title(item) for item in doc["items"]}
     lines = [f"{i} ({titles[i]})" if titles[i] else i for i in reads if i in titles]

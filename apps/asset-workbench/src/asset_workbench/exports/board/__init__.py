@@ -16,6 +16,8 @@ from __future__ import annotations
 from sprite_workbench.web.errors import Invalid
 from workbench_export import FileSet, slug
 
+from ...board_shapes import BoardDoc
+
 # Each format registers itself when imported.
 from . import board_zip, markdown  # noqa: F401 -- imported for their @board_format
 from .board_zip import read_board_zip
@@ -33,7 +35,7 @@ def _format(fmt: str):
     return FORMATS[fmt]
 
 
-def board_files(doc: dict, name: str, picture_of: PictureOf, fmt: str = "board") -> FileSet:
+def board_files(doc: BoardDoc, name: str, picture_of: PictureOf, fmt: str = "board") -> FileSet:
     """The board ``doc`` (as ``Board.read`` gives it) named ``name``, as files in ``fmt``.
 
     ``picture_of(source)`` is a picture's file on disk, or None when it is gone.

@@ -9,15 +9,21 @@ model can act on.
 from __future__ import annotations
 
 import secrets
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
+from typing import TypeVar, cast
 
 from sprite_workbench.web.errors import Invalid
 
+from ....board_shapes import BoardDoc, Edge, GroupItem, Item
 from . import place
 from .workbench import Kept
 
 ID_ALPHABET = "abcdefghijklmnopqrstuvwxyz0123456789"
 ID_LENGTH = 8
+
+Op = dict[str, object]
+Thing = TypeVar("Thing", bound=Item)
 
 
 @dataclass(frozen=True)
@@ -25,21 +31,21 @@ class Opened:
     """A board as read: its id, its things and relations, its rev."""
 
     id: str
-    doc: dict
+    doc: BoardDoc
     rev: int
 
     @property
-    def items(self) -> list[dict]:
+    def items(self) -> list[Item]:
         return self.doc["items"]
 
     @property
-    def edges(self) -> list[dict]:
+    def edges(self) -> list[Edge]:
         return self.doc["edges"]
 
-    def item(self, item_id: str) -> dict | None:
+    def item(self, item_id: str) -> Item | None:
         return next((item for item in self.items if item["id"] == item_id), None)
 
-    def thing(self, item_id: str) -> dict:
+    def thing(self, item_id: str) -> Item:
         """The item ``item_id``, or a refusal naming what to do."""
         found = self.item(item_id)
         if found is None:
@@ -51,7 +57,7 @@ class Opened:
             )
         return found
 
-    def group_named(self, item_id: str) -> dict:
+    def group_named(self, item_id: str) -> GroupItem:
         found = self.thing(item_id)
         if found["kind"] != "group":
             raise Invalid(
@@ -79,12 +85,14 @@ def new_id(board: Opened) -> str:
 # ---- operations ------------------------------------------------------------------------------
 
 
-def put_op(coll: str, entity: dict) -> dict:
+def put_op(coll: str, entity: Mapping[str, object]) -> Op:
     return {"op": "put", "coll": coll, "id": entity["id"], "entity": entity}
 
 
-def set_op(item_id: str, fields: dict | None = None, unset: list[str] | None = None) -> dict:
-    op: dict = {"op": "set", "coll": "items", "id": item_id}
+def set_op(
+    item_id: str, fields: Mapping[str, object] | None = None, unset: list[str] | None = None
+) -> Op:
+    op: Op = {"op": "set", "coll": "items", "id": item_id}
     if fields:
         op["fields"] = fields
     if unset:
@@ -92,15 +100,15 @@ def set_op(item_id: str, fields: dict | None = None, unset: list[str] | None = N
     return op
 
 
-def drop_op(coll: str, row_id: str) -> dict:
+def drop_op(coll: str, row_id: str) -> Op:
     return {"op": "drop", "coll": coll, "id": row_id}
 
 
-def with_frame(item: dict, rect: place.Rect) -> dict:
-    return {**item, **rect.fields()}
+def with_frame(item: Thing, rect: place.Rect) -> Thing:
+    return cast("Thing", {**item, **rect.fields()})
 
 
-def replaced(items: list[dict], *changed: dict) -> list[dict]:
+def replaced(items: Sequence[Thing], *changed: Thing) -> list[Thing]:
     """``items`` with each of ``changed`` put in place of the one of its id, or added."""
     out = list(items)
     for item in changed:
@@ -112,17 +120,19 @@ def replaced(items: list[dict], *changed: dict) -> list[dict]:
     return out
 
 
-def send(target, board: Opened, after: list[dict], ops: list[dict]) -> Kept:
+def send(target, board: Opened, after: Sequence[Item], ops: list[Op]) -> Kept:
     """``ops`` sent to the board, with the ``group`` fields the frames now call for. Each thing is
     judged against its group as the board has it (what was read, or what its put carries), not as
     this call placed it, so a move into a group sends the field too."""
-    judged = []
+    judged: list[Item] = []
     for item in after:
         was = board.item(item["id"])
         if was is not None:
-            item = {k: v for k, v in item.items() if k != "group"}
-            if was.get("group"):
-                item["group"] = was["group"]
+            item = item.copy()
+            item.pop("group", None)
+            group = was.get("group")
+            if group:
+                item["group"] = group
         judged.append(item)
     changed = place.regroup(judged)
     for item_id in sorted(changed):
