@@ -52,6 +52,14 @@ What changes before 1.0.0 is tagged is folded into it when it is.
   (render · describe · improve until the writer has nothing new) on the game's recipes line, not a
   thread of its own; refine's page, routes and `refine.json` are as they were. Two loops of one game
   now take turns rather than run side by side (their renders took turns already).
+- **Every lib but sprite-workbench and export-godot is type-checked strict.** What they
+  answer is typed: `JsonFile` is generic over an object or a list; prompts, providers, models,
+  a game folder's plan, a chat's call rows and lines, a described tool, and sync's
+  operations (`SetOp`, `PutOp`, `DropOp`, `OrderOp`) are TypedDicts; `@audited` keeps the
+  marked call's signature. Found on the way: the describe presets no longer fail on a
+  malformed entry when one is saved or removed, and the board chat's dead
+  `RetryPromptPart` branches are gone (PydanticAI 2.66 answers a retried call as a
+  `ToolReturnPart`). The app's baseline is down to 444.
 - **A board's shapes are typed.** `board_shapes.py` holds one TypedDict per kind of item
   (picture, note, swatch, ink, group), told apart by `kind`, plus `Edge`, `Stroke` and
   `BoardDoc`; `board.clean` makes them, and the board tools, their placing, the board
