@@ -4,16 +4,18 @@ for the person (or, in auto-run, go round again).
 
 The loop used to run in the page, which lost a round on a reload and had to stop every loop
 when another project was opened (every route acts on the active project). Here a loop
-belongs to its project's studio and runs on a thread of its own; the page only watches
-(``GET /refine``) and asks (run, stop, resume, improve again).
+belongs to its project's studio and runs as a recipe (``refine_recipe``: render, describe and
+improve inside a loop step) on the game's recipes line; the page only watches (``GET /refine``)
+and asks (run, stop, resume, improve again).
 
 Each step writes the loop to ``refine.json`` in the project's ``.asset-workbench/``, so a
 server stopped mid-round loses nothing that was done: the loop opens as ``interrupted`` with
 the step it reached and the renders already made, and **resume** carries on from there
 without rendering again.
 
-The steps themselves (render, describe, improve) are handed in as one object, so the
-routes and this share them, and tests drive the loop with fakes.
+The work of each step (render, describe, improve) is handed in as one object, so the
+routes and this share it, and tests drive the loop with fakes. The recipe's steps are
+registered at the end of this module.
 """
 
 from __future__ import annotations
@@ -30,6 +32,10 @@ from sprite_workbench.web.errors import Invalid
 from workbench_audit import audited
 
 from ...projectdir import project_file
+from ...recipes.runs import RecipeLine, RecipeRunner
+from ...recipes.steps import StepContext, step
+from ...recipes.steps import Stopped as RecipeStopped
+from ...services.progress import ProgressBoard
 from ..make.prompts_stage import clean_refine
 
 BUSY = ("render", "describe", "improve")
@@ -140,15 +146,71 @@ def _without_upload(session: dict) -> dict:
     return copied
 
 
-class RefineLoops:
-    """One project's refine loops, kept in refine.json beside its other state."""
+class _StopSignal:
+    """A loop's stop: the person's (refine's own stop, or the step's job stopped from the
+    activity bar) or the run's (the recipes line stopping it)."""
 
-    def __init__(self, folder: Path) -> None:
+    def __init__(self, event: threading.Event, ctx: StepContext | None = None) -> None:
+        self.event, self.ctx = event, ctx
+
+    def is_set(self) -> bool:
+        return self.event.is_set() or bool(self.ctx and self.ctx.stopped())
+
+    def set(self) -> None:
+        self.event.set()
+
+    def wait(self, timeout: float) -> bool:
+        return self.event.wait(timeout) or self.is_set()
+
+
+# The built-in recipe a refine loop runs: render, describe, improve, round and round until the
+# writer has nothing new to try or the rounds asked for are made. Each step works on the loop's
+# session (kept in refine.json), which is what the page reads.
+def refine_recipe(session_id: str, settings: dict, rounds: int, *, resume: bool) -> list[dict]:
+    on = {"session": session_id}
+    return [
+        {"id": "start", "step": "refine.start", "args": {**on, "settings": settings}},
+        {
+            "id": "rounds",
+            "loop": {
+                "until": "matches",
+                "max": rounds,
+                "steps": [
+                    {
+                        "id": "render",
+                        "step": "refine.render",
+                        "args": {
+                            **on,
+                            "settings": {"from": ["improve", "start"]},
+                            "resume": resume,
+                        },
+                    },
+                    {"id": "describe", "step": "refine.describe", "args": on},
+                    {"id": "improve", "step": "refine.improve", "args": on},
+                ],
+            },
+        },
+        {"id": "settle", "step": "refine.settle", "args": on},
+    ]
+
+
+class RefineLoops:
+    """One project's refine loops, kept in refine.json beside its other state.
+
+    A loop runs as a recipe on the game's recipes line (``line``; one of its own when none is
+    given, as in tests), so it takes its turn with other runs and a restart leaves it here,
+    interrupted, for the person to resume or discard.
+    """
+
+    def __init__(self, folder: Path, line: RecipeLine | None = None, board=None) -> None:
         self.file = project_file(Path(folder), "refine")
         self.path = self.file.path
         self._lock = threading.RLock()
-        self._threads: dict[str, threading.Thread] = {}
         self._stop: dict[str, threading.Event] = {}
+        # What the steps of a loop are done with: the steps object and the studio its last run
+        # was asked with (the routes hand them over on every run).
+        self._steps = None
+        self._studio = None
         # The generate tab a loop is started in, and how to run as that tab's (the Studio's tabs).
         self.tab_of = lambda: "1"
         self.scope = lambda tab: nullcontext()
@@ -160,6 +222,11 @@ class RefineLoops:
             if kept.get("step") in BUSY:
                 kept = {**kept, "step": "interrupted", "job_id": None, "phase": None, "auto": None}
             self.sessions.append(kept)
+        if line is None:
+            board = board or ProgressBoard()
+            line = RecipeLine(Path(folder))
+            line.bind(RecipeRunner(None, None, board, owners={"refine": self}), board)
+        self.line = line
 
     # ---- reading -------------------------------------------------------------
 
@@ -189,8 +256,14 @@ class RefineLoops:
         raise KeyError(session_id)
 
     def busy(self, session_id: str) -> bool:
-        thread = self._threads.get(session_id)
-        return bool(thread and thread.is_alive())
+        """Whether the loop's run is running or waiting its turn on the recipes line."""
+        try:
+            run = self._find(session_id).get("run")
+        except KeyError:
+            return False
+        if not run or not self.line.has(run):
+            return False
+        return self.line.get(run)["state"] in ("waiting", "running")
 
     # ---- writing ---------------------------------------------------------------
 
@@ -305,6 +378,11 @@ class RefineLoops:
                 event.set()
             if board is not None and session.get("job_id"):
                 board.cancel(session["job_id"])
+            run = session.get("run")
+            if run and self.line.has(run) and self.line.get(run)["state"] == "waiting":
+                # Not started yet: off the line.
+                self.line.stop_entry(run)
+                self._settle(session, step="awaiting" if session["rounds"] else "idle")
             return self._public(session)
 
     def improve_again(
@@ -320,7 +398,6 @@ class RefineLoops:
             round_ = next((r for r in session["rounds"] if r.get("n") == n), None)
             if round_ is None:
                 raise Invalid("refine.no_round", "there is no round {n}", n=n)
-            event = self._new_stop(session)
             asked = {
                 "target": target,
                 "prompt": round_["prompt"],
@@ -328,20 +405,22 @@ class RefineLoops:
                 "keep": keep,
                 "rules": rules,
             }
-
-            def improve() -> None:
-                self._improve_again(steps, session, event, n, asked)
-
-            self._spawn(session, improve)
+            on = {"session": session_id}
+            plan = [
+                {
+                    "id": "again",
+                    "step": "refine.improve_again",
+                    "args": {**on, "n": n, "asked": asked},
+                }
+            ]
+            self._submit(steps, None, session, plan, "improving again")
             return self._public(session)
 
-    def _improve_again(
-        self, steps, session: dict, event: threading.Event, n: int, asked: dict
-    ) -> None:
+    def _improve_again(self, steps, session: dict, stop, n: int, asked: dict) -> None:
         """Round ``n``'s proposal asked for again; a stop leaves the round as it was."""
         self._update(session, step="improve", failure=None, phase="asking the writer")
         try:
-            improved = self._ask_writer(steps, session, event, asked)
+            improved = self._ask_writer(steps, session, stop, asked)
             with self._lock:
                 rounds = [
                     {**r, **proposal_of(improved)} if r.get("n") == n else r
@@ -361,36 +440,35 @@ class RefineLoops:
                     self.stop(session["id"], board)
 
     def join(self, timeout: float = 5.0) -> None:
-        """Wait for the running loops to end (tests, and a server going down)."""
-        for thread in list(self._threads.values()):
-            thread.join(timeout)
-
-    def _new_stop(self, session: dict) -> threading.Event:
-        """The event a stop of this loop sets, replacing the last run's."""
-        event = threading.Event()
-        self._stop[session["id"]] = event
-        return event
-
-    def _spawn(self, session: dict, work: Callable[[], None]) -> None:
-        """Run ``work`` on a thread of the loop's own, as its tab's (whatever tab the page moves to)."""
-
-        def in_its_tab() -> None:
-            with self.scope(session.get("tab", "1")):
-                work()
-
-        thread = threading.Thread(target=in_its_tab, name=f"refine-{session['id']}", daemon=True)
-        self._threads[session["id"]] = thread
-        thread.start()
+        """Wait for the loops' runs to end (tests, and a server going down)."""
+        deadline = time.monotonic() + timeout
+        while any(self.busy(s["id"]) for s in list(self.sessions)):
+            if time.monotonic() > deadline:
+                return
+            time.sleep(0.005)
 
     def _start(
         self, steps, studio, session: dict, settings: dict, rounds: int, *, resume: bool
     ) -> None:
-        event = self._new_stop(session)
+        plan = refine_recipe(session["id"], settings, rounds, resume=resume)
+        self._submit(steps, studio, session, plan, f"refine · {session['label']}"[:80])
 
-        def loop() -> None:
-            self._loop(steps, studio, session, settings, rounds, event, resume)
+    def _submit(self, steps, studio, session: dict, plan: list[dict], name: str) -> None:
+        """Put the loop's run on the recipes line, as its tab's."""
+        self._steps, self._studio = steps, studio
+        self._stop[session["id"]] = threading.Event()
+        body = {"name": name, "owner": "refine", "steps": plan}
+        with self.scope(session.get("tab", "1")):
+            entry = self.line.submit("recipe", body, name)
+        self._update(session, run=entry["id"])
 
-        self._spawn(session, loop)
+    def _signal(self, session: dict, ctx: StepContext) -> _StopSignal:
+        event = self._stop.setdefault(session["id"], threading.Event())
+        return _StopSignal(event, ctx)
+
+    def _settle(self, session: dict, **change) -> None:
+        """A run over, however it ended: nothing is going round any more."""
+        self._update(session, auto=None, auto_left=None, job_id=None, phase=None, **change)
 
     # A step's board job is opened under an id the page can follow, and closed when it ends.
     # Each step is audited as part of its loop's job; a stop (or a busy render line) is not an error.
@@ -404,7 +482,7 @@ class RefineLoops:
         },
         stops=(Stopped, RenderBusy),
     )
-    def _step(self, steps, fn, session: dict, event: threading.Event, what: str, **kwargs):
+    def _step(self, steps, fn, session: dict, event, what: str, **kwargs):
         if event.is_set():
             raise Stopped()
         job_id = f"{session['id']}-{uuid.uuid4().hex[:8]}"
@@ -417,7 +495,7 @@ class RefineLoops:
             raise Stopped()
         return result
 
-    def _ask_writer(self, steps, session: dict, event: threading.Event, asked: dict) -> dict:
+    def _ask_writer(self, steps, session: dict, event, asked: dict) -> dict:
         """The improve step: the writer's proposal for ``asked`` (target, prompt, seen, keep, rules)."""
         reference = (session.get("reference") or {}).get("items")
         return self._step(
@@ -430,43 +508,69 @@ class RefineLoops:
             reference=reference,
         )
 
-    def _loop(self, steps, studio, session, settings, rounds, event, resume) -> None:
-        current = dict(settings)
-        for left in range(rounds, 0, -1):
-            self._update(session, auto=left if rounds > 1 else None, auto_left=left)
-            history = list(session["rounds"])
-            round_ = self._round(steps, studio, session, current, event, resume)
-            resume = False
-            if round_ is None or left == 1 or not worth_another_round(round_, history):
-                break
-            current = {**current, "prompt": round_["proposal"]}
-        self._update(session, auto=None, auto_left=None, job_id=None, phase=None)
+    # ---- the recipe's steps (registered below) ------------------------------------
 
-    def _round(self, steps, studio, session, settings, event, resume) -> dict | None:
-        """One round with these words; the finished round, or None if it stopped or failed."""
-        pending = session.get("pending") if resume else None
-        if pending is None:
-            pending = {"settings": settings, "ids": None, "seen": [], "at": "render"}
-        at = pending["at"]
-        self._update(session, pending=pending, step=at, failure=None)
+    def _guarded(self, session: dict, at: str, work: Callable[[], dict]) -> dict:
+        """A step of a round: a stop ends the round without adding one, a failure says where."""
         try:
-            if not session.get("question"):
-                self._update(session, question=steps.question(studio))
-            if pending["ids"] is None:
-                at = "render"
-                pending = self._render_round(steps, studio, session, event, pending)
-            at = "describe"
-            pending = self._describe_round(steps, studio, session, event, pending)
-            at = "improve"
-            return self._improve_round(steps, session, event, pending)
+            return work()
         except Stopped:
             # A stop during the render lets it finish what it had; nothing after it runs.
-            step = "awaiting" if session["rounds"] else "idle"
-            self._update(session, step=step, pending=None, job_id=None, phase=None)
-            return None
-        except Exception as error:  # noqa: BLE001 -- any failure ends the round as failed
+            self._settle(session, step="awaiting" if session["rounds"] else "idle", pending=None)
+            raise RecipeStopped() from None
+        except Exception as error:
             self._fail(session, at, error, pending=None)
-            return None
+            self._settle(session)
+            raise
+
+    def step_render(self, ctx: StepContext, session_id: str, settings: dict, resume: bool) -> dict:
+        session, stop = self._find(session_id), None
+        stop = self._signal(session, ctx)
+        left = ctx.rounds - ctx.round + 1
+        self._update(session, auto=left if ctx.rounds > 1 else None, auto_left=left)
+        pending = session.get("pending") if resume and ctx.round == 1 else None
+        if pending is None:
+            pending = {"settings": settings, "ids": None, "seen": [], "at": "render"}
+        self._update(session, pending=pending, step=pending["at"], failure=None)
+
+        def work() -> dict:
+            if not session.get("question"):
+                self._update(session, question=self._steps.question(self._studio))
+            if pending["ids"] is None:
+                self._render_round(self._steps, self._studio, session, stop, pending)
+            return {"ids": session["pending"]["ids"]}
+
+        return self._guarded(session, "render", work)
+
+    def step_describe(self, ctx: StepContext, session_id: str) -> dict:
+        session = self._find(session_id)
+        stop = self._signal(session, ctx)
+
+        def work() -> dict:
+            pending = self._describe_round(
+                self._steps, self._studio, session, stop, session["pending"]
+            )
+            return {"seen": pending["seen"]}
+
+        return self._guarded(session, "describe", work)
+
+    def step_improve(self, ctx: StepContext, session_id: str) -> dict:
+        session = self._find(session_id)
+        stop = self._signal(session, ctx)
+
+        def work() -> dict:
+            history = list(session["rounds"])
+            pending = session["pending"]
+            round_ = self._improve_round(self._steps, session, stop, pending)
+            settings = {**pending["settings"], "prompt": round_["proposal"]}
+            return {"settings": settings, "matches": not worth_another_round(round_, history)}
+
+        return self._guarded(session, "improve", work)
+
+    def step_improve_again(self, ctx: StepContext, session_id: str, n: int, asked: dict) -> dict:
+        session = self._find(session_id)
+        self._improve_again(self._steps, session, self._signal(session, ctx), n, asked)
+        return {}
 
     def _render_round(self, steps, studio, session, event, pending: dict) -> dict:
         """The round's renders, made and kept in the round in flight."""
@@ -581,3 +685,44 @@ class RefineLoops:
                 if event.wait(WAIT_S):
                     raise Stopped() from None
                 time.sleep(0)
+
+
+# ---- the refine recipe's steps -------------------------------------------------------
+
+
+def _loops(ctx: StepContext) -> RefineLoops:
+    """The loops a run's steps work on: the run's owner (the studio's refine loops)."""
+    return ctx.owner if isinstance(ctx.owner, RefineLoops) else ctx.studio.refine
+
+
+@step("refine.start", gives="refine settings")
+def _refine_start(ctx: StepContext, args: dict) -> dict:
+    return {"settings": args["settings"]}
+
+
+@step("refine.render", gives="renders", takes={"settings": ("refine settings",)})
+def _refine_render(ctx: StepContext, args: dict) -> dict:
+    settings = (args.get("settings") or {})["settings"]
+    return _loops(ctx).step_render(ctx, args["session"], settings, bool(args.get("resume")))
+
+
+@step("refine.describe", gives="notes")
+def _refine_describe(ctx: StepContext, args: dict) -> dict:
+    return _loops(ctx).step_describe(ctx, args["session"])
+
+
+@step("refine.improve", gives="refine settings")
+def _refine_improve(ctx: StepContext, args: dict) -> dict:
+    return _loops(ctx).step_improve(ctx, args["session"])
+
+
+@step("refine.settle", gives="nothing")
+def _refine_settle(ctx: StepContext, args: dict) -> dict:
+    loops = _loops(ctx)
+    loops._settle(loops._find(args["session"]))
+    return {}
+
+
+@step("refine.improve_again", gives="nothing")
+def _refine_improve_again(ctx: StepContext, args: dict) -> dict:
+    return _loops(ctx).step_improve_again(ctx, args["session"], args["n"], args["asked"])

@@ -118,7 +118,12 @@ written for from pictures; a video pipeline without one takes words written for 
   prompts land. A write belongs to the tab it was started in (`tab` on the job, `useJob(stage,
   {tab})`): another tab's prompts step neither shows it nor waits on it. A row's *render ×N* waits
   only on its own render; the other rows can be sent while it runs, and the line queues them.
-- **Refine loops run on the server** (`features/refine/refine_runner.py`, steps in `features/refine/refine_steps.py`):
+- **Refine loops run on the server** as a built-in recipe (`features/refine/refine_runner.py`'s
+  `refine_recipe`: start, a loop step of render · describe · improve until the writer has nothing
+  new, settle) on the game's recipes line (`recipes/`), so a loop takes its turn there with any
+  other run; the work of each step is `features/refine/refine_steps.py`. The session in
+  `refine.json` stays what the page reads (its `run` names the recipe run). A loop's run is the
+  session's to resume: a restart ends it, and never holds the recipes line.
   they survive reload and project switch; a round a stopped server cut off reopens as `interrupted`,
   to resume (without rendering again) or discard. State is `refine.json`. The page polls
   `GET /refine` (`state/refine.tsx`) and every step's job shows in the activity strip.
