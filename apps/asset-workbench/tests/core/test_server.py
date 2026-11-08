@@ -9,6 +9,7 @@ import pytest
 from conftest import SRC, get_bytes, get_json, open_url, post_json, put_json, raw_status, render
 
 from asset_workbench.ui.pagebuild import module_source
+from sprite_workbench.web.errors import Invalid
 
 
 def test_settings_are_served_redacted(workbench):
@@ -42,7 +43,11 @@ def test_a_key_is_stored_per_provider_and_never_hits_disk(workbench):
 
 def test_a_failed_key_write_leaves_the_other_settings_untouched(workbench, monkeypatch):
     def refuse(provider, key):
-        raise ValueError("could not store the key in the OS keyring: no backend")
+        raise Invalid(
+            "settings.keyring_store",
+            "could not store the key in the OS keyring: {reason}",
+            reason="no backend",
+        )
 
     monkeypatch.setattr(workbench.key_store, "set", refuse)
     before = get_json(workbench.base, "/settings.json")["llm_model"]

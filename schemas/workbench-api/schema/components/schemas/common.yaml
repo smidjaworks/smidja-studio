@@ -574,6 +574,12 @@ ErrorCode:
     - export.no_folder
     - export.not_engine_project
     - export.folder_missing
+    - export.no_target
+    - export.pattern_token_unknown
+    - export.pattern_no_token
+    - export.pattern_empty
+    - export.target_is_file
+    - export.target_unusable
     - frameset.bad_name
     - frameset.name_reserved
     - frameset.order_unknown

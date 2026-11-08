@@ -34,7 +34,7 @@ from PIL import Image
 
 from export_model import LEVEL_VERSION, Level, LevelWriter
 from sprite_workbench.web.errors import Invalid, Missing
-from workbench_export import FileSet, GameFolder, Held, slug, unique
+from workbench_export import CONFLICTS, FileSet, GameFolder, Held, slug, unique
 
 from .... import frameset
 from .. import levels
@@ -362,6 +362,12 @@ def plan(folder: str, files: FileSet, engine: str = LEVEL_ENGINE) -> dict:
 def write(folder: str, files: FileSet, conflicts: str = "ask", engine: str = LEVEL_ENGINE) -> dict:
     """Write the level into the game. A file changed in the game stops the write (``ask``), is left
     as it is (``keep``) or is written over (``replace``). Answers the plan and what was written."""
+    if conflicts not in CONFLICTS:
+        raise Invalid(
+            "export.conflicts_unknown",
+            "conflicts is one of {allowed}",
+            allowed=", ".join(CONFLICTS),
+        )
     return {
         **_target(folder, files, engine).write(files, conflicts),
         "scene": _writer(engine).reference(files.primary),

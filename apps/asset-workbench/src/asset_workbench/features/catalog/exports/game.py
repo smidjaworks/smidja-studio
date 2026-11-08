@@ -41,6 +41,7 @@ from sprite_workbench.web.errors import Invalid
 from workbench_export import (
     CONFLICTS,
     DEFAULT_PATTERN,
+    TOKENS,
     FileSet,
     GameFolder,
     Wrote,
@@ -94,6 +95,29 @@ def _options(body: dict) -> dict:
         "hold_drift": body.get("hold_drift", True) is not False,
         "conflicts": _conflicts(body),
     }
+
+
+def _check_pattern(pattern: str) -> None:
+    """Refuse an id pattern that names an unknown token, names none (every sheet would share one
+    id) or fills to nothing: what ``make_id`` raises a ValueError for, said with a code."""
+    allowed = ", ".join("{" + t + "}" for t in TOKENS)
+    used = re.findall(r"\{(\w*)\}", pattern)
+    unknown = [t for t in used if t not in TOKENS]
+    if unknown:
+        raise Invalid(
+            "export.pattern_token_unknown",
+            "id pattern has no {token}; use {allowed}",
+            token="{" + unknown[0] + "}",
+            allowed=allowed,
+        )
+    if not used:
+        raise Invalid(
+            "export.pattern_no_token", "id pattern needs at least one of {allowed}", allowed=allowed
+        )
+    try:
+        make_id(pattern, "a", "b", "c")
+    except ValueError as exc:
+        raise Invalid("export.pattern_empty", "id pattern gives an empty id") from exc
 
 
 def _conflicts(body: dict) -> str:
@@ -225,7 +249,7 @@ def plan(
     previews; left out, the rows the plan ticks itself. ``atlas_of(entry_id)`` reads a library
     sheet's atlas, for the slots that name one of its animations."""
     opts = _options(body)
-    make_id(opts["pattern"], "a", "b", "c")  # a bad pattern fails once, before any row
+    _check_pattern(opts["pattern"])  # a bad pattern fails once, before any row
     anim_types = {a["id"]: a for a in snapshot["anim_types"]}
     game = _target(opts["folder"])
     taken: dict[str, str] = {}
@@ -269,7 +293,14 @@ def _exported(animation: dict, opts: dict) -> bool:
 
 def _row(animation: dict, kind: dict, owner: str, opts: dict) -> dict:
     """A sheet's row before its frames are read: ticked, exportable, its id from the pattern."""
-    sheet_id = make_id(opts["pattern"], owner, kind.get("name", ""), animation.get("direction", ""))
+    try:
+        sheet_id = make_id(
+            opts["pattern"], owner, kind.get("name", ""), animation.get("direction", "")
+        )
+    except (
+        ValueError
+    ) as exc:  # checked once already; only this sheet's names can fill it to nothing
+        raise Invalid("export.pattern_empty", "id pattern gives an empty id") from exc
     return {
         "animation_id": animation["id"],
         "id": sheet_id,
@@ -465,10 +496,12 @@ def export(
 
     Returns ``written`` (id, the files written), ``skipped`` (id, why), the manifest's path, the
     target's file ``rows`` and ``counts``, and ``stopped`` when a file changed in the game stopped
-    the write (``conflicts`` ask): then nothing is written. ValueError for a folder that is not there."""
+    the write (``conflicts`` ask): then nothing is written. Invalid for a folder that is not there."""
     opts = _options(body)
     if not opts["folder"]:
         raise Invalid("export.no_folder", "choose the game's folder")
+    if not Path(opts["folder"]).expanduser().is_dir():
+        raise Invalid("export.folder_missing", "{path} is not a folder", path=opts["folder"])
     target = GameFolder(opts["folder"])
     rows = plan(snapshot, registry, body, atlas_of=atlas_of)["rows"]
     chosen = {r["animation_id"] for r in rows if r["on"]} if only is None else set(only)

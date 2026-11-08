@@ -30,8 +30,20 @@ def export_zip(items: list[dict], *, source: str) -> bytes:
 
 def export_folder(items: list[dict], folder: str | Path, *, source: str) -> Bundled:
     """Copy the images and a manifest into ``folder`` (made if missing); a name already taken there
-    is kept and the new file gets a number (workbench_export.bundle)."""
-    return bundle_folder(_kept(items), folder, source=source, exported=clock.now())
+    is kept and the new file gets a number (workbench_export.bundle). What the page chose is
+    checked here, so each no has its code; the lib's own ValueError is then only the folder that
+    could not be made."""
+    if not str(folder).strip():
+        raise Invalid("export.no_target", "choose a folder to copy into")
+    target = Path(folder).expanduser()
+    if target.exists() and not target.is_dir():
+        raise Invalid("export.target_is_file", "{path} is a file, not a folder", path=target)
+    if not any(Path(item["file"]).is_file() for item in items):
+        raise Invalid("export.images_gone", "none of those images are on disk any more")
+    try:
+        return bundle_folder(_kept(items), target, source=source, exported=clock.now())
+    except ValueError as exc:
+        raise Invalid("export.target_unusable", "could not use {path}", path=target) from exc
 
 
 def contact_sheet(
