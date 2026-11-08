@@ -107,6 +107,16 @@ tasks:
       - task: run:sync
       - "{{.EXE}} {{.CLI_ARGS}}"
 
+  types:
+    desc: "Type-check one project with basedpyright: task types DIR=libs/workbench-flags"
+    requires:
+      vars: [DIR]
+    dir: "{{.DIR}}"
+    cmds:
+      # The pin is tests/test_types.py's (CONTRIBUTING.md#types-basedpyright).
+      - uv sync -q
+      - uvx --native-tls basedpyright@1.40.2 --pythonpath .venv/Scripts/python.exe
+
   tool:test:
     desc: "Run one tool's tests: task tool:test TOOL=frame-picker"
     requires:

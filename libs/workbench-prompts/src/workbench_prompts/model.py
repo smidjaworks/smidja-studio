@@ -32,7 +32,7 @@ class Var:
         return {
             "name": self.name,
             "type": self.type,
-            "sample": list(self.sample) if self.type == "list" else self.sample,
+            "sample": list(self.sample) if isinstance(self.sample, (list, tuple)) else self.sample,
             "required": self.required,
             "separator": self.separator,
         }

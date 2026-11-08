@@ -34,6 +34,8 @@ def parse_color(value: str) -> RGB:
         rgba = ImageColor.getcolor(value, "RGBA")
     except ValueError:
         raise ValueError(f"not a colour: {value!r}") from None
+    if isinstance(rgba, int):  # a one-band mode answers an int; RGBA never does
+        raise ValueError(f"not a colour: {value!r}")
     return rgba[0], rgba[1], rgba[2]
 
 

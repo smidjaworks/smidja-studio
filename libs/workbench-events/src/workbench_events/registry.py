@@ -58,7 +58,8 @@ def parse(raw: object) -> Event:
     """A stored row as its current model, upgraded on the way in."""
     if not isinstance(raw, dict):
         return _unknown(raw)
-    model = _KINDS.get(raw.get("kind"))
+    kind = raw.get("kind")
+    model = _KINDS.get(kind) if isinstance(kind, str) else None
     version = raw.get("v", 1)
     if model is None or not isinstance(version, int):
         return _unknown(raw)

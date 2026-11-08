@@ -75,7 +75,7 @@ def _unique(names: list[str]) -> list[str]:
     """Unity keys sprites by name, so two frames may not share one."""
     taken = set(names)
     used: set[str] = set()
-    out = []
+    out: list[str] = []
     for name in names:
         unique, count = name, 0
         # A name already given, or one a later frame holds as its own: count on until free.

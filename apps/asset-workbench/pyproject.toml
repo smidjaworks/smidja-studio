@@ -153,3 +153,11 @@ frame-picker = { path = "../../tools/frame-picker", editable = true }
 background-remover = { path = "../../tools/background-remover", editable = true }
 sprite-packer = { path = "../../tools/sprite-packer", editable = true }
 animation-builder = { path = "../../tools/animation-builder", editable = true }
+
+[tool.basedpyright]
+# The type check (tests/test_types.py): src only, at this level; CONTRIBUTING.md#types.
+include = ["src"]
+pythonVersion = "3.11"
+# The same answer on Windows and in the Linux container.
+pythonPlatform = "All"
+typeCheckingMode = "standard"

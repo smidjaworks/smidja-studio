@@ -144,7 +144,8 @@ def close_reset_sockets(loop: asyncio.AbstractEventLoop, context: dict) -> None:
     callback = getattr(context.get("handle"), "_callback", None)
     transport = getattr(callback, "__self__", None)
     if (
-        isinstance(context.get("exception"), OSError)
+        transport is not None
+        and isinstance(context.get("exception"), OSError)
         and getattr(callback, "__name__", "") == "_call_connection_lost"
         and getattr(transport, "_sock", None) is not None
     ):

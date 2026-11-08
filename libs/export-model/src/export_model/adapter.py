@@ -23,6 +23,7 @@ class RenderSheet(Protocol):
     def __call__(
         self,
         sheet: Sheet,
+        /,
         *,
         animation: str | None = None,
         fps: float = DEFAULT_FPS,

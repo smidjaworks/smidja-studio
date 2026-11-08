@@ -146,7 +146,7 @@ def _neighbours(array: np.ndarray, fill) -> list[np.ndarray]:
     out = []
     for axis, step in ((0, 1), (0, -1), (1, 1), (1, -1)):
         shifted = np.roll(array, step, axis=axis)
-        edge = [slice(None)] * array.ndim
+        edge: list[slice | int] = [slice(None)] * array.ndim
         edge[axis] = 0 if step == 1 else -1
         shifted[tuple(edge)] = fill
         out.append(shifted)

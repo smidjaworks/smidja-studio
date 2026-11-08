@@ -64,8 +64,12 @@ def _pillow(colours: np.ndarray, counts: np.ndarray, size: int, method: str) -> 
     image = Image.fromarray(strip, "RGB")
     how = Image.Quantize.MEDIANCUT if method == "median-cut" else Image.Quantize.FASTOCTREE
     reduced = image.quantize(colors=size, method=how)
-    used = sorted(index for _, index in reduced.getcolors(maxcolors=256))
-    flat = reduced.getpalette()[: 3 * 256]
+    found = reduced.getcolors(maxcolors=256)
+    palette = reduced.getpalette()
+    if found is None or palette is None:  # a quantized picture has both, at most 256 colours
+        raise ValueError("the quantized picture came back without its palette")
+    used = sorted(index for _, index in found if isinstance(index, int))
+    flat = palette[: 3 * 256]
     table = np.array(flat, dtype=np.uint8).reshape(-1, 3)
     return table[used]
 

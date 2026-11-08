@@ -25,6 +25,7 @@ import json
 import re
 from dataclasses import dataclass
 from pathlib import Path
+from typing import TypeGuard
 
 SAMPLER_CLASSES = frozenset(
     {"KSampler", "KSamplerAdvanced", "SamplerCustom", "SamplerCustomAdvanced"}
@@ -88,7 +89,7 @@ def load_workflow(path: str | Path) -> dict:
     return data
 
 
-def _is_link(value) -> bool:
+def _is_link(value: object) -> TypeGuard[list | tuple]:
     return (
         isinstance(value, (list, tuple))
         and len(value) == 2
@@ -411,7 +412,7 @@ def _scalar_kind(value) -> str:
     return "string"
 
 
-def _sampler_field(name: str, value, spec) -> dict | None:
+def _sampler_field(name: str, value, spec) -> dict:
     """Describe one sampler input, typed from its object_info spec when given.
 
     ``spec`` is object_info's ``[type, config]`` entry for this input, or ``None``

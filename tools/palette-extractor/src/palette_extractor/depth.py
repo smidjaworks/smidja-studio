@@ -24,7 +24,8 @@ class Depth:
     @property
     def maxima(self) -> tuple[int, int, int]:
         """The highest level of each channel (31, 63, 31 for rgb565)."""
-        return tuple((1 << bits) - 1 for bits in self.channels)
+        red, green, blue = self.channels
+        return (1 << red) - 1, (1 << green) - 1, (1 << blue) - 1
 
 
 # By total bits, the flag's value. The notes are what each is known from, so the

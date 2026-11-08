@@ -196,10 +196,10 @@ def _entries(
     for rgb, level, pixels in zip(chosen, levels, covered.astype(np.int64), strict=True):
         if pixels == 0:
             continue
-        triple = tuple(int(c) for c in level)
+        triple = (int(level[0]), int(level[1]), int(level[2]))
         entries.append(
             Colour(
-                rgb=tuple(int(c) for c in rgb),
+                rgb=(int(rgb[0]), int(rgb[1]), int(rgb[2])),
                 levels=triple,
                 packed=pack(triple, depth),
                 pixels=int(pixels),
@@ -259,7 +259,9 @@ def schema() -> dict:
 
 def schema_text() -> str:
     """The JSON Schema every palette file follows, as the text the package ships."""
-    return (files(__package__) / "schema" / "palette.schema.json").read_text(encoding="utf-8")
+    return (files("palette_extractor") / "schema" / "palette.schema.json").read_text(
+        encoding="utf-8"
+    )
 
 
 def build_manifest(
@@ -407,5 +409,5 @@ def _write(
     partial = output.with_name(output.name + ".partial")
     partial.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8", newline="\n")
     os.replace(partial, output)
-    if picture is not None:
+    if picture is not None and picture_path is not None:
         picture.save(picture_path)

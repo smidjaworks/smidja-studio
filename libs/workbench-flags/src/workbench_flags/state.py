@@ -9,7 +9,7 @@ is enabled; ``filter`` does that to any list whose entries name their feature.
 from __future__ import annotations
 
 from collections.abc import Callable, Iterable, Mapping
-from typing import TYPE_CHECKING, TypeVar
+from typing import TYPE_CHECKING, TypeVar, cast
 
 if TYPE_CHECKING:
     from .registry import Registry
@@ -20,8 +20,10 @@ Item = TypeVar("Item")
 def feature_of(item: object) -> str | None:
     """The feature an entry names: a mapping's ``"feature"``, else its ``feature`` attribute."""
     if isinstance(item, Mapping):
-        return item.get("feature")
-    return getattr(item, "feature", None)
+        named = cast("Mapping[str, object]", item).get("feature")
+    else:
+        named = getattr(item, "feature", None)
+    return named if isinstance(named, str) else None
 
 
 class FeatureState:
@@ -76,7 +78,7 @@ class FeatureState:
                 kept[feature.id] = value
         return kept
 
-    def describe(self) -> list[dict]:
+    def describe(self) -> list[dict[str, object]]:
         """Each feature's words and rules with its switch, whether it is enabled, and what
         keeps it off (``blocked_by``), in the registry's order."""
         return [

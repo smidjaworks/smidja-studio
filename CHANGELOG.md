@@ -21,6 +21,17 @@ What changes before 1.0.0 is tagged is folded into it when it is.
 
 ### Changed
 
+- **Every project's Python is type-checked** by basedpyright (pinned, through uvx), each at
+  its `[tool.basedpyright]` level, by a `tests/test_types.py` in every project
+  (CONTRIBUTING.md#types-basedpyright, `task types DIR=...`). Strict: export-model,
+  export-json, export-unity, export-aseprite, workbench-flags, workbench-websearch; the rest at
+  standard, clean, but asset-workbench (482) and sprite-workbench (72), whose baselines only
+  shrink. Every package ships `py.typed`. What the check found is fixed: the Tiled and Godot
+  adapters take export-model's TypedDicts, not `dict`; an Aseprite frame without its own
+  file is named by its frame name (it raised); comfy-batch says a queued run needs a client,
+  frame-extractor a frame with nothing decoded, palette-extractor and animation-builder a
+  quantized picture with no palette (each raised an AttributeError or TypeError);
+  frame-picker resizes with `Image.Resampling.BILINEAR`.
 - **Thumbnails are kept on disk, so a big library opens fast after a restart.** They were
   made again from every full picture each run, and the memory held 512, fewer than a big
   library's grid. Each is now written once into the `.asset-workbench/thumbs/` of the game that

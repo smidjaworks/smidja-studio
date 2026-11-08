@@ -14,7 +14,7 @@ class SearchResult:
     url: str
     passage: str
 
-    def as_dict(self) -> dict:
+    def as_dict(self) -> dict[str, str]:
         return {"title": self.title, "url": self.url, "passage": self.passage}
 
 

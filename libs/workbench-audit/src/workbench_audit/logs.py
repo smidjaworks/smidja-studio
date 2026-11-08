@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import logging
 
-from .sink import record
+from .sink import record as write_entry
 
 
 class AuditHandler(logging.Handler):
@@ -13,17 +13,17 @@ class AuditHandler(logging.Handler):
     def __init__(self, level: int = logging.WARNING) -> None:
         super().__init__(level)
 
-    def emit(self, line: logging.LogRecord) -> None:
+    def emit(self, record: logging.LogRecord) -> None:
         try:
-            detail = {"logger": line.name}
-            if line.exc_info:
-                detail["traceback"] = logging.Formatter().formatException(line.exc_info)[-6000:]
-            record(
+            detail = {"logger": record.name}
+            if record.exc_info:
+                detail["traceback"] = logging.Formatter().formatException(record.exc_info)[-6000:]
+            write_entry(
                 "server",
-                line.name,
-                level="error" if line.levelno >= logging.ERROR else "warn",
-                target=line.getMessage()[:300],
+                record.name,
+                level="error" if record.levelno >= logging.ERROR else "warn",
+                target=record.getMessage()[:300],
                 detail=detail,
             )
         except Exception:  # noqa: BLE001
-            self.handleError(line)
+            self.handleError(record)

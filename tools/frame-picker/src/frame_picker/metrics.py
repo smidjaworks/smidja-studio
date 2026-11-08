@@ -48,7 +48,7 @@ def _work_image(image: Image.Image) -> Image.Image:
     image = image.convert("RGB")
     if image.width > WORK_WIDTH:
         height = max(1, round(image.height * WORK_WIDTH / image.width))
-        image = image.resize((WORK_WIDTH, height), Image.BILINEAR)
+        image = image.resize((WORK_WIDTH, height), Image.Resampling.BILINEAR)
     return image
 
 
@@ -59,7 +59,7 @@ def dhash(image: Image.Image) -> int:
     the picture and shrugs off compression noise, a slight exposure shift or a
     one-pixel camera drift.
     """
-    small = image.convert("L").resize((HASH_SIZE + 1, HASH_SIZE), Image.BILINEAR)
+    small = image.convert("L").resize((HASH_SIZE + 1, HASH_SIZE), Image.Resampling.BILINEAR)
     pixels = np.asarray(small, dtype=np.int16)
     bits = pixels[:, 1:] > pixels[:, :-1]
 

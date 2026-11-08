@@ -175,7 +175,8 @@ def build_atlas(
     if layout.mode == "grid":
         sheet["columns"] = layout.columns
         sheet["rows"] = layout.rows
-        sheet["cell"] = {"width": layout.cell[0], "height": layout.cell[1]}
+        if layout.cell is not None:
+            sheet["cell"] = {"width": layout.cell[0], "height": layout.cell[1]}
 
     return {
         "sheet": sheet,
@@ -246,19 +247,19 @@ def write_sheet(
         raise ValueError("fps must be above 0")
 
     if paths is not None:
-        paths = [Path(path) for path in paths]
+        images = [Path(path) for path in paths]
     else:
-        paths = find_images(input_dir, recursive=recursive, sort=sort)
-    if not paths:
+        images = find_images(input_dir, recursive=recursive, sort=sort)
+    if not images:
         raise ValueError(f"no images found in {input_dir}")
 
     snapping = pixel_size is not None or bool(colors)
     sources = []
-    for path in paths:
+    for path in images:
         # A snapped frame is trimmed after snapping, on its new pixels.
         sources.append(load(path, trim=trim and not snapping))
         if on_progress is not None:
-            on_progress(len(sources), len(paths))
+            on_progress(len(sources), len(images))
     snapped = None
     if snapping:
         sources, snapped = snap_sources(

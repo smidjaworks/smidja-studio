@@ -171,6 +171,9 @@ Around the code:
 - Tests run in Docker, not on this machine (antivirus). One file:
   `python scripts/docker_tests.py apps/asset-workbench tests/e2e/frames/test_edit_resize.py -x`.
   A Windows-only test carries `@pytest.mark.windows`.
+- Python type-checks with basedpyright at its project's level (`[tool.basedpyright]`;
+  `tests/test_types.py` fails otherwise): no new bare `dict`/`list` or `Any` in a signature,
+  a JSON shape is a `TypedDict`, a baseline only shrinks ([types](CONTRIBUTING.md#types-basedpyright)).
 - Python is `uvx ruff@0.17.3 format` and `check` clean, by the root `ruff.toml`
   (`test_style.py` in every project fails otherwise). Run both before
   committing; turn a rule off in `ruff.toml` with a reason, or

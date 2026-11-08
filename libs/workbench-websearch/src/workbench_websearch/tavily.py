@@ -8,6 +8,7 @@ import urllib.error
 import urllib.request
 from collections.abc import Callable
 from dataclasses import dataclass, field
+from typing import cast
 
 from .search import SearchFailed, SearchResult
 
@@ -18,10 +19,10 @@ PASSAGE = 600
 TITLE = 300
 
 # What sends a request: (url, body, headers, timeout) -> the answer's bytes.
-Post = Callable[[str, bytes, dict, float], bytes]
+Post = Callable[[str, bytes, dict[str, str], float], bytes]
 
 
-def post_request(url: str, body: bytes, headers: dict, timeout: float) -> bytes:
+def post_request(url: str, body: bytes, headers: dict[str, str], timeout: float) -> bytes:
     """A POST through urllib, answering the body's bytes."""
     request = urllib.request.Request(url, data=body, headers=headers, method="POST")
     with urllib.request.urlopen(request, timeout=timeout) as answer:
@@ -53,21 +54,29 @@ class TavilySearch:
 
 def results_of(answer: object, count: int) -> list[SearchResult]:
     """Tavily's answer as results; anything not a result is left out, none at all is a failure."""
-    listed = answer.get("results") if isinstance(answer, dict) else None
+    listed = _field(answer, "results")
     if not isinstance(listed, list):
         raise ValueError("the answer had no results")
-    found = []
-    for each in listed:
-        if not isinstance(each, dict) or not isinstance(each.get("url"), str):
+    found: list[SearchResult] = []
+    for each in cast("list[object]", listed):
+        url = _field(each, "url")
+        if not isinstance(url, str):
             continue
         found.append(
             SearchResult(
-                title=str(each.get("title") or each["url"])[:TITLE],
-                url=each["url"],
-                passage=" ".join(str(each.get("content") or "").split())[:PASSAGE],
+                title=str(_field(each, "title") or url)[:TITLE],
+                url=url,
+                passage=" ".join(str(_field(each, "content") or "").split())[:PASSAGE],
             )
         )
     return found[:count]
+
+
+def _field(value: object, key: str) -> object:
+    """``value[key]`` when ``value`` is a JSON object, else None."""
+    if isinstance(value, dict):
+        return cast("dict[str, object]", value).get(key)
+    return None
 
 
 def why_of(failed: BaseException) -> str:

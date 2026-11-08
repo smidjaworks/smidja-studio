@@ -38,7 +38,9 @@ class ChatLog:
     def read(self, key: str) -> dict:
         """``{messages, …}``: the last ``kept`` messages, and what else was written."""
         chat = self.store.read(key)
-        messages = chat.get("messages") if isinstance(chat.get("messages"), list) else []
+        messages = chat.get("messages")
+        if not isinstance(messages, list):
+            messages = []
         return {**chat, "messages": [m for m in messages if isinstance(m, dict)][-self.kept :]}
 
     def write(self, key: str, chat: dict) -> dict:

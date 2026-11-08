@@ -113,14 +113,19 @@ def to_palette(
     mode = Image.Dither.FLOYDSTEINBERG if dither else Image.Dither.NONE
     slots = colors - 1 if transparent else colors
     master = shared_palette(images, slots)
-    table = master.getpalette()[: slots * 3]
+    palette = master.getpalette()
+    if palette is None:
+        raise ValueError("the shared palette came back without colours")
+    table = palette[: slots * 3]
+    # A lookup per alpha level: under the cutoff is the transparent slot.
+    see_through = [255 if alpha < ALPHA_CUTOFF else 0 for alpha in range(256)]
 
     converted = []
     for image in images:
         frame = image.convert("RGB").quantize(palette=master, dither=mode)
         if transparent:
             frame.putpalette([*table, 0, 0, 0])
-            stencil = image.getchannel("A").point(lambda alpha: 255 if alpha < ALPHA_CUTOFF else 0)
+            stencil = image.getchannel("A").point(see_through)
             frame.paste(slots, mask=stencil.convert("1"))
         converted.append(frame)
 
