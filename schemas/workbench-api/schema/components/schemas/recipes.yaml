@@ -1,0 +1,249 @@
+RecipeTakes:
+  type: string
+  enum: [board, prompt, clip, still]
+  description: What a run of the recipe is made on.
+
+PlanStep:
+  type: object
+  description: >
+    One step of a plan: `{id, step, args, stop}`, where an arg `{"from": "s1"}` is step s1's
+    answer (`{"from": ["s5", "s1"]}` the first of them that has one) and `stop` parks the run
+    after the step; or a loop `{id, loop: {steps, until, max, stop_each}}`, `until` one of
+    `count`, `matches`, `you`.
+  additionalProperties: true
+  properties:
+    id:
+      type: string
+    step:
+      type: string
+    args:
+      type: object
+      additionalProperties: true
+    stop:
+      type: boolean
+    loop:
+      type: object
+      additionalProperties: true
+  required: [id]
+
+Recipe:
+  type: object
+  description: A named plan, built in or saved by the game, and what a run of it is made on.
+  properties:
+    id:
+      type: string
+    name:
+      type: string
+      maxLength: 80
+    takes:
+      $ref: '#/RecipeTakes'
+    builtin:
+      type: boolean
+    steps:
+      type: array
+      items:
+        $ref: '#/PlanStep'
+    saved_at:
+      type: string
+      format: date-time
+  required: [id, name, takes, builtin, steps]
+
+StepDescription:
+  type: object
+  description: >
+    A step a plan may name: what it gives, which earlier answers each of its args may take
+    (by the kind they give), whether it stops for the person, and its args as a JSON Schema,
+    from which the page draws its form.
+  properties:
+    id:
+      type: string
+    label:
+      type: string
+    gives:
+      type: string
+    takes:
+      type: object
+      additionalProperties:
+        type: array
+        items:
+          type: string
+    stops:
+      type: boolean
+    schema:
+      type: object
+      additionalProperties: true
+  required: [id, label, gives, takes, stops, schema]
+
+RecipesAnswer:
+  type: object
+  properties:
+    recipes:
+      type: array
+      items:
+        $ref: '#/Recipe'
+    steps:
+      type: array
+      items:
+        $ref: '#/StepDescription'
+  required: [recipes, steps]
+
+RecipeAnswer:
+  type: object
+  properties:
+    recipe:
+      $ref: '#/Recipe'
+  required: [recipe]
+
+SaveRecipeBody:
+  type: object
+  properties:
+    name:
+      type: string
+      minLength: 1
+      maxLength: 80
+    takes:
+      $ref: '#/RecipeTakes'
+    steps:
+      type: array
+      minItems: 1
+      items:
+        $ref: '#/PlanStep'
+  required: [name, takes, steps]
+
+RunOn:
+  type: object
+  description: What a run is made on; the active board when left out.
+  properties:
+    board:
+      type: [string, 'null']
+    group:
+      type: [string, 'null']
+
+RunRecipeBody:
+  type: object
+  properties:
+    on:
+      $ref: '#/RunOn'
+    name:
+      type: [string, 'null']
+      maxLength: 80
+      description: What the run is called; the group's and the recipe's names when left out.
+    knobs:
+      type: object
+      description: A step's args changed for this run, by step id.
+      additionalProperties:
+        type: object
+        additionalProperties: true
+
+RunPlanBody:
+  type: object
+  properties:
+    name:
+      type: string
+      minLength: 1
+      maxLength: 80
+    steps:
+      type: array
+      minItems: 1
+      items:
+        $ref: '#/PlanStep'
+    recipe:
+      type: [string, 'null']
+      description: The recipe the plan came from, when it did.
+  required: [name, steps]
+
+GoOnBody:
+  type: object
+  properties:
+    id:
+      type: string
+    given:
+      type: object
+      description: What the person gives the parked step (`kept` ids; `again` for a loop).
+      additionalProperties: true
+  required: [id]
+
+RunProgress:
+  type: object
+  description: What a run has done, written after every step.
+  properties:
+    answers:
+      type: object
+      additionalProperties: true
+    done:
+      type: array
+      items:
+        type: string
+    loops:
+      type: object
+      additionalProperties: true
+    parked_at:
+      type: [string, 'null']
+
+RecipeRun:
+  type: object
+  description: >
+    One run on the game's recipes line (`jobs/line.py`). It waits its turn, runs, parks for the
+    person (`parked` says where and why; `POST /recipe-runs/go-on` puts it back first in line)
+    and ends `done`, `failed` or `stopped`; one running when the server stopped is `interrupted`.
+  properties:
+    id:
+      type: string
+    kind:
+      type: string
+      const: recipe
+    body:
+      type: object
+      description: The run's name, its recipe and its steps.
+      additionalProperties: true
+    tab:
+      type: string
+    label:
+      type: string
+    state:
+      type: string
+      enum: [waiting, running, interrupted, parked, done, failed, stopped]
+    asked_at:
+      type: [string, 'null']
+    started_at:
+      type: [string, 'null']
+    ended_at:
+      type: [string, 'null']
+    plan:
+      oneOf:
+        - type: 'null'
+        - $ref: '#/RunProgress'
+    parked:
+      type: [object, 'null']
+      additionalProperties: true
+    result:
+      type: [object, 'null']
+      additionalProperties: true
+    error:
+      type: [string, 'null']
+    resumed:
+      type: boolean
+  required: [id, kind, body, label, state]
+
+RecipeRuns:
+  type: object
+  description: The game's recipes line, oldest first; paused after a restart until resumed.
+  properties:
+    paused:
+      type: boolean
+    reason:
+      type: [string, 'null']
+    running:
+      type: [string, 'null']
+    entries:
+      type: array
+      items:
+        $ref: '#/RecipeRun'
+  required: [paused, reason, running, entries]
+
+RunAnswer:
+  type: object
+  properties:
+    run:
+      $ref: '#/RecipeRun'
+  required: [run]

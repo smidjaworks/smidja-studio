@@ -1,0 +1,82 @@
+# Recipes
+
+## Purpose
+A recipe is a named plan of steps run on the server: *asset from a board* reads a board or one
+of its groups, describes its pictures, writes prompts from it into a generate tab of its own,
+renders them and stops for the person to keep what fits; *refine a picture* is the prompts
+step's refine loop (render · describe · improve, round and round) as a recipe. A run is a recipe
+made on something ("Ember · asset from a board" is the recipe on the Ember group) and names
+its recipe. Recipes are universal: the planner (a model) and a person compose them from the
+same steps, and a plan is kept as a recipe of the game by name.
+
+Designed on the recipes canvas (https://claude.ai/artifact/LUH6hhmJEze6iMzBPcvJ91): rows A-F
+(a run from the board), R (the planner writes the steps), L (refine as a recipe, one job line
+under everything), V (the place, V2 picked 2026-11-08: a pipeline of steps across the top, the
+chosen step's form below, the planner a band at the foot).
+
+## What the person sees
+- **The recipes place** (`panels/recipes/`, feature `recipes`, experimental and off until turned
+  on in settings › features; between board and generate in the rail). Its head picks the
+  recipe (a chip select; *built in* or *yours*), one of its runs or *a new run…*, and what the
+  next run is made on (the whole board, or a group of it); *run the recipe* starts one, *stop
+  the run* stops it.
+- **The steps across the top** are the shared `Stepper`: each step's label, with its tool, *stops
+  for you* or *running* under it; a done step ticked, the one waiting for you marked `!`. The
+  chosen step's **form** sits below (`.rc-form`): its inputs drawn from the step's schema with the
+  shared fields (a number, a text, a select, a switch), an input an earlier step fills as a
+  `Chip` (*from step read*), and *stop for me after it*. Changed inputs are the next run's knobs;
+  while a run is shown the form is read-only.
+- **Made so far** (`.rc-side`) beside it: a card per step that answered, in a line or two (the
+  prompts, the renders as thumbnails), with *open the tab →* and *open assets →*.
+- **While the run waits for you** a band under the strip (`.rc-parked`, the `.replace-ask` look)
+  says which step and why (*keep what fits in assets, then go on*), with *open assets →* and
+  *go on*. The line is read again every 0.7 s while a run is on it.
+- A run is a line in the activity rail too (`recipe` events: started, waits for you, ran,
+  stopped, failed), and the tab it wrote prompts into appears in generate, named after the run.
+
+## State
+- **Recipes** are the built-in ones (`recipes/builtin.py`, read-only) and the game's own in
+  `.asset-workbench/recipes.json` (`recipes/recipes.py`, `Recipes`): `{id, name, takes, steps}`,
+  `takes` one of `board`, `prompt`, `clip`, `still`.
+- **A plan** (`recipes/plan.py`) is a list of steps `{id, step, args, stop}` or loops
+  `{id, loop: {steps, until, max, stop_each}}`. An arg `{"from": "s1"}` is that step's answer
+  (`{"from": ["s5", "s1"]}` the first that has one: how a loop feeds a round to the next);
+  `stop: true` parks the run after the step. `check_plan` refuses with every problem named
+  (`recipe.plan_invalid`, each in `errors`: unknown step, bad `from`, wrong kind, loop limits).
+- **Steps** are registered by the areas that do them (`recipes/steps.py` `@step(id, gives,
+  takes, stops, label, schema)`): `read_board` (core) gives a `reading`; `describe`,
+  `write_prompts`, `render`, `keep` (make, `features/make/recipe_steps.py`) give `notes`,
+  `prompts`, `renders`, `kept`; the refine loop's `refine.*` (refine). A step's `schema` is its
+  args as JSON Schema, from which the page draws its form; an arg not in it is a link from an
+  earlier step. A step that needs the person answers `Wait` and the run parks.
+- **Runs** are jobs on the game's `recipes` line (`recipes/runs.py` `RecipeLine`, a
+  `jobs/line.py` `Line`; `recipe_runs.json`): one at a time per game; their progress (answers by
+  step, what is done, each loop's rounds, where it parked) is written after every step, so a run
+  resumed after a restart or *go on* never makes a step's answer twice. A step's own work takes
+  its turn on the other lines (a render on the render line), so pausing or stopping that line
+  holds the recipe too. A run that something else owns (a refine loop's session) is resumed
+  there, never by the line.
+- **Events** `recipe` (workbench-events): `started`, `waiting` (at a step), `done`, `stopped`,
+  `failed`, with the run's id, recipe and name.
+
+## API
+`GET /recipes` (the recipes and the steps as described), `POST /recipes` (save a plan by name),
+`POST /recipes/remove`, `POST /recipes/{id}/run` (`on: {board, group}`, `name`, `knobs` by
+step id), `POST /recipe-runs` (a plan as it is), `GET /recipe-runs` (the line),
+`POST /recipe-runs/go-on` (`id`, `given`: `kept` ids, `again` for a loop), `/stop`, `/remove`.
+Codes `recipe.*` and `line.not_parked` ([errors](../errors.md)). Runs, saves, stops and go-ons
+are audited (`recipes`).
+
+## Code
+- `src/asset_workbench/recipes/`: `steps.py`, `plan.py`, `runs.py`, `recipes.py`, `builtin.py`.
+- `src/asset_workbench/jobs/`: `line.py` (the line any long job is on), `lines.py` (a studio's).
+- `features/core/recipe_steps.py`, `features/make/recipe_steps.py`, `features/make/routes/recipes.py`,
+  `features/refine/refine_runner.py` (`refine_recipe`, the `refine.*` steps).
+- Tests: `tests/core/test_job_line.py`, `tests/core/test_recipes_engine.py`,
+  `tests/make/test_recipes.py`, `tests/refine/test_refine_runner.py`.
+
+## Left to build
+The place (V2), the planner (`workbench_agent` in plan mode over the step tools), the agent
+tools `list_recipes` / `run_recipe`, the steps after keep (extract, pick, remove bg, pack,
+animate, assign), *clip to sheet* and *walk cycle*, *then…*, the activity card and the assets
+band for a parked run.

@@ -1,0 +1,26 @@
+post:
+  tags:
+  - Recipes
+  summary: Remove a saved recipe
+  description: >-
+    A built-in one is refused.
+  operationId: removeRecipe
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/common.yaml#/IdBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/recipes.yaml#/RecipesAnswer
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/NoProject

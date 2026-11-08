@@ -16,6 +16,7 @@ from .kinds import (
     Picked,
     Prompts,
     Pruned,
+    Recipe,
     Removed,
     Rendered,
 )
@@ -41,6 +42,7 @@ __all__ = [
     "Picked",
     "Prompts",
     "Pruned",
+    "Recipe",
     "Removed",
     "Rendered",
     "UnknownEvent",

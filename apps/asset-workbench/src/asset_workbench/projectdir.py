@@ -44,6 +44,7 @@ STATE = {
     "recipe": StateFile("recipe.json", legacy="renders/recipe.json"),
     "refine": StateFile("refine.json", list),
     "recipe_runs": StateFile("recipe_runs.json", list),
+    "recipes": StateFile("recipes.json", list),
     "preferences": StateFile("preferences.json", sort_keys=True),
     "sources": StateFile("sources.json", list),
     "tabs": StateFile("tabs.json"),

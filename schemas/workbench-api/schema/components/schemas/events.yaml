@@ -17,6 +17,7 @@ Event:
   - $ref: '#/PackedEvent'
   - $ref: '#/AnimatedEvent'
   - $ref: '#/ComposedEvent'
+  - $ref: '#/RecipeEvent'
   - $ref: '#/PrunedEvent'
   - $ref: '#/UnknownEvent'
 Events:
@@ -485,6 +486,53 @@ ComposedEvent:
   - kind
   - at
   - v
+RecipeEvent:
+  additionalProperties: true
+  description: 'A recipe run started, stopped for the person (`waiting`, at `step`),
+    or ended
+
+    (`done`, `stopped`, `failed`). `run` is its id on the recipes line.'
+  properties:
+    kind:
+      const: recipe
+      default: recipe
+      type: string
+    at:
+      type: string
+      format: date-time
+    v:
+      default: 1
+      type: integer
+    run:
+      anyOf:
+      - type: string
+      - type: 'null'
+      default: null
+    recipe:
+      anyOf:
+      - type: string
+      - type: 'null'
+      default: null
+    name:
+      anyOf:
+      - type: string
+      - type: 'null'
+      default: null
+    state:
+      anyOf:
+      - type: string
+      - type: 'null'
+      default: null
+    step:
+      anyOf:
+      - type: string
+      - type: 'null'
+      default: null
+  type: object
+  required:
+  - kind
+  - at
+  - v
 PrunedEvent:
   additionalProperties: true
   description: Intermediates were pruned from the project; `freed` bytes, `rules`
@@ -540,6 +588,7 @@ UnknownEvent:
         - packed
         - animated
         - composed
+        - recipe
         - pruned
   required:
   - kind

@@ -1,0 +1,26 @@
+post:
+  tags:
+  - Recipes
+  summary: Forget a run
+  description: >-
+    An ended run off the list, or a waiting one off the line; a running one is refused.
+  operationId: removeRecipeRun
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/common.yaml#/IdBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/recipes.yaml#/RecipeRuns
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/NoProject

@@ -1,0 +1,24 @@
+post:
+  tags:
+  - Recipes
+  summary: Stop a run
+  description: >-
+    A waiting or parked run is taken off the line; a running one stops at its next step.
+  operationId: stopRecipeRun
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/common.yaml#/IdBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/recipes.yaml#/RunAnswer
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/NoProject
