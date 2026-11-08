@@ -105,3 +105,23 @@ def test_after_the_clip_is_kept_the_run_builds_the_sheet_and_the_animation(workb
     kinds = {e["id"]: e["kind"] for e in get_json(workbench.base, "/library.json")["entries"]}
     assert kinds[answers["pack"]["entry"]] == "sheet"
     assert kinds[answers["animate"]["entry"]] == "animation"
+
+
+def test_clip_to_sheet_runs_on_a_kept_clip_named_as_what_it_is_made_on(workbench):
+    from conftest import render
+
+    workbench.fakes.comfy = MediaComfyClient
+    clip = render(workbench, count=1)[0]["id"]
+
+    status, started = post_json(
+        workbench.base,
+        "/recipes/clip-to-sheet/run",
+        {"on": {"render": clip}, "name": "the clip, as a sheet", "knobs": {"pick": {"keep": 2}}},
+    )
+
+    assert status == 200, started
+    done = _in_state(workbench, started["run"]["id"], "done", "failed")
+    assert done["state"] == "done", done["error"]
+    answers = done["result"]["answers"]
+    assert answers["extract"]["render"] == clip
+    assert Path(answers["pack"]["sheet"]).is_file() and answers["animate"]["name"] == "walk"

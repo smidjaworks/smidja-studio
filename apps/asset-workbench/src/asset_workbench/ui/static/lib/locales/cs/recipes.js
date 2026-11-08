@@ -61,4 +61,6 @@ export default {
   "the run {name} waits for you": "běh {name} na tebe čeká",
   "keep what fits here, then go on": "tady ponech, co se hodí, a pokračuj",
   "open recipes →": "otevřít recepty →",
+  "then…": "potom…",
+  "run another recipe on what this one made": "spustit další recept na tom, co tento vyrobil",
 };

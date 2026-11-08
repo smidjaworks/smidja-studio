@@ -40,10 +40,11 @@ class SaveRecipeBody(BaseModel):
 
 class On(BaseModel):
     """What a run is made on: a board (the active one when left out) and a group on it, for a
-    recipe that takes a board."""
+    recipe that takes a board; a kept clip's render id for one that takes a clip."""
 
     board: str | None = None
     group: str | None = None
+    render: str | None = None
 
 
 class RunRecipeBody(BaseModel):

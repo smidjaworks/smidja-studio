@@ -112,11 +112,15 @@ SaveRecipeBody:
 
 RunOn:
   type: object
-  description: What a run is made on; the active board when left out.
+  description: >-
+    What a run is made on: a board (the active one when left out) and a group on it, for a recipe
+    made on a board; a kept clip's render id for one made on a clip.
   properties:
     board:
       type: [string, 'null']
     group:
+      type: [string, 'null']
+    render:
       type: [string, 'null']
 
 RunRecipeBody:
