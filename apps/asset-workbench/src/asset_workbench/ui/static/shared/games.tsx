@@ -10,6 +10,7 @@ import * as api from "../lib/api.js";
 import { Dialog, DialogHeader } from "../ui/dialog.js";
 import { SelectBox } from "../ui/select.js";
 import { IconFilm, IconFolder } from "../ui/icons.js";
+import { ListRow, ListRows } from "../ui/list_row.js";
 import { FolderField, useFolder } from "./folder_browser.js";
 import { useAction } from "../ui/action.js";
 import { useBanner } from "../ui/banner.js";
@@ -26,17 +27,11 @@ type SourceRowProps = {
   onRemove?: (() => void) | null; isBusy?: boolean;
 };
 
-function SourceRow({ icon: Icon, label, kind, path, what, onRemove, isBusy }: SourceRowProps): JSX.Element {
-  return <li class="src-row">
-    <Icon size="xl" />
-    <span class="src-name">
-      <span>{label} <span class="src-kind">{kind}</span></span>
-      <span class="src-path" title={path}>{path}</span>
-    </span>
-    <span class="src-what">{what}</span>
+function SourceRow({ icon, label, kind, path, what, onRemove, isBusy }: SourceRowProps): JSX.Element {
+  return <ListRow icon={icon} name={label} kind={kind} line={path} mono what={what}>
     {onRemove && <button type="button" class="btn text small" disabled={isBusy} title={t("stop reading this folder; nothing in it is deleted")}
       onClick={onRemove}>{t("remove…")}</button>}
-  </li>;
+  </ListRow>;
 }
 
 type SourcesOptions = { adding?: boolean; onChanged?: (() => void) | null; onBusy?: ((isBusy: boolean) => void) | null };
@@ -69,12 +64,12 @@ function SourcesBody({ sources }: { sources: Sources }): JSX.Element {
   const { listing, isAdding, setAdding, removing, setRemoving, folder, isBusy, remove } = sources;
   return <div class="src-body">
     <p class="hint">{t("The folders this game reads. The main folder keeps the game's prompts, renders, assets and catalog; footage folders only bring frame sets, and what is built from them goes to their own out/.")}</p>
-    {listing && <ul class="src-list">
+    {listing && <ListRows>
       <SourceRow icon={IconFolder} label={listing.main.label} kind={t("main folder")} path={listing.main.path}
         what={tn(listing.main.sets, "{n} set", "{n} sets")} />
       {listing.sources.map((row) => <SourceRow key={row.id || row.path} icon={IconFilm} label={row.label} kind={t("footage")}
         path={row.path} what={tn(row.sets ?? 0, "{n} set", "{n} sets")} isBusy={isBusy} onRemove={row.id ? () => setRemoving(row) : null} />)}
-    </ul>}
+    </ListRows>}
     {removing && <RemoveDialog what={t("the footage folder {name}", { name: removing.label })} kind={t("source")}
       goes={[[t("frame sets this game stops listing"), removing.sets ?? 0]]}
       stays={t("Nothing in the folder is deleted: its frames and what was built from them stay on disk, and the folder can be added again.")}
@@ -130,8 +125,8 @@ type MergeRowProps = { row: ProposedRow; rows: ProposedRow[]; becomes: Becomes; 
 // One project today: what it has, and what it becomes (its own game, or footage of another).
 function MergeRow({ row, rows, becomes, onBecome }: MergeRowProps): JSX.Element {
   return <div class="merge-row" role="row">
-    <span class="src-name" role="cell"><span>{row.label}</span><span class="src-path" title={row.path}>{row.path}</span></span>
-    <span class="src-what" role="cell">{has(row)}</span>
+    <span class="list-row-name" role="cell"><span>{row.label}</span><span class="list-row-line mono" title={row.path}>{row.path}</span></span>
+    <span class="list-row-what" role="cell">{has(row)}</span>
     <span role="cell"><SelectBox label={t("{name} becomes", { name: row.label })} value={becomes[row.id]}
       options={[
         { value: "", label: t("its own game") },

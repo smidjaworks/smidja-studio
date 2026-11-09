@@ -439,6 +439,7 @@ export default {
   "sprite sheet": "list spritů",
   "stages reached: {stages}": "dosažené fáze: {stages}",
   "start over": "začít znovu",
+  "open →": "otevřít →",
   "starter": "startovní",
   "starting": "spouští se",
   "step {n} / {count}": "krok {n} / {count}",

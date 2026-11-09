@@ -25,7 +25,7 @@ def test_the_game_place_sits_at_the_rail_s_foot_and_keeps_its_tab_in_the_address
 
     page.get_by_role("tab", name="footage sources").click()
     expect(page).to_have_url(re.compile(r"#/game\?tab=sources$"))
-    expect(page.locator(".src-list")).to_contain_text("main folder")
+    expect(page.locator(".list-rows")).to_contain_text("main folder")
 
     page.get_by_role("tab", name="about").click()
     expect(page.get_by_role("definition").filter(has_text=str(built.project))).to_be_visible()

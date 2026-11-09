@@ -53,6 +53,11 @@ const STEP_WORDS: Record<string, string> = {
   pack: w("pack the sheet"),
   animate: w("make an animation"),
   assign: w("into the catalog"),
+  "refine.start": w("start from the prompt"),
+  "refine.render": w("render"),
+  "refine.describe": w("describe the picture"),
+  "refine.improve": w("improve the prompt"),
+  "refine.settle": w("finish the loop"),
 };
 
 export const stepLabel = (desc: StepDesc | undefined, stepId: string): string =>
@@ -113,6 +118,6 @@ function fieldOf(name: string, property: Property): Field {
 
 // The runs of one recipe, newest first.
 export const runsOf = (runs: ReadonlyArray<Run>, recipeId: string | null): Run[] =>
-  runs.filter((run) => (run.body as { recipe?: string }).recipe === recipeId).reverse();
+  runs.filter((run) => ((run.body as { recipe?: string | null }).recipe ?? null) === recipeId).reverse();
 
 export const isLive = (run: Run | null): boolean => !!run && (run.state === "waiting" || run.state === "running");

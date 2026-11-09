@@ -21,6 +21,13 @@ What changes before 1.0.0 is tagged is folded into it when it is.
 
 ### Changed
 
+- **The recipes place opens on a start page.** With no run going it asks *what should the
+  board become?*: the planner's box with *made on* and *plan it*, lines to start from, and the
+  recipes as rows to open (their steps, what they run on, how often they ran). A run that is
+  going or waits for you opens the place on it; *start over* in the recipe list comes back.
+  Opened, the steps say what they give, *read the board* shows what it will read, and *made so
+  far* says *nothing run yet*. The planner's *send* is tonal now (one filled button a view).
+  The game's sources list and the recipes share one `ListRow`.
 - **The server says no with a code, never with a bare builtin.** What the app raised as a
   `KeyError` or `ValueError` (a tab, a frame set, a saved prompt, a job, a reference picture,
   a keyring that would not take the key, ...) is a `Missing` or `Invalid` with its own code

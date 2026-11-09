@@ -4,11 +4,15 @@ A recipe is a named plan of steps run on the server. **Asset from a board** read
 
 The place is experimental and off until you turn it on in settings › features.
 
+## The start page
+
+The place opens on a start page unless a run is going or waits for you (then it opens on that run). It asks **what should the board become?**: say it in the planner's box, choose what it is made on, and **plan it**; the plan opens as a draft. The lines under the box (*a walk cycle of the hero*…) fill it in for you. Or **open a recipe** from the list: each row says its steps, what it runs on and how often it ran. *Start over* at the top of the recipe list in the head comes back here.
+
 ## The place
 
 - The head picks the **recipe**, one of its **runs** or *a new run…*, and what the next run is **made on**: the whole board, or a group of it. **Run the recipe** starts one; **stop the run** stops it.
-- The steps go across the top. A done step is ticked; the one waiting for you is marked. Under each, its tool, *stops for you* or *running*.
-- Below, the chosen step's **form**: its inputs, drawn from what the step takes. An input an earlier step fills shows as a chip (*from step read*). **Stop for me after it** parks the run after that step so you can look. Changed inputs are the next run's; while a run is shown the form is read-only.
+- The steps go across the top. A done step is ticked; the one waiting for you is marked. Under each, what it gives, *stops for you* or *running*.
+- Below, the chosen step's **form**: its inputs, drawn from what the step takes. An input an earlier step fills shows as a chip (*from step read*). *Read the board* shows what it will read there: pictures, notes, pages, colours and groups. **Stop for me after it** parks the run after that step so you can look. Changed inputs are the next run's; while a run is shown the form is read-only.
 - **Made so far** beside it: a card per step that answered, with the prompts, the renders as thumbnails, *open the tab →* and *open assets →*.
 - While the run **waits for you**, a band under the steps says which step and why. Keep what fits in assets, then **go on**.
 

@@ -5,6 +5,8 @@
 import type { JSX } from "preact";
 import * as api from "../../lib/api.js";
 import { Thumb } from "../../shared/thumb.js";
+import { EmptyState } from "../../ui/empty.js";
+import { IconRepeat } from "../../ui/icons.js";
 import { WaitBand, parkedDetail } from "../../shared/run_ask.js";
 import { t, tn } from "../../lib/i18n.js";
 import { answerOf, stepLabel } from "./model.js";
@@ -50,7 +52,7 @@ export function Made({ run, steps, descs, onOpenTab, onAssets }: MadeProps): JSX
   return (
     <div class="rc-side">
       <span class="card-label">{t("made so far")}</span>
-      {made.length === 0 && <span class="hint">{run ? t("nothing yet") : t("run the recipe to see what each step makes")}</span>}
+      {made.length === 0 && <EmptyState inline icon={IconRepeat} title={run ? t("nothing yet") : t("nothing run yet")}>{t("each step's answer lands here as it runs")}</EmptyState>}
       {made.map(([step, answer]) => <MadeCard key={step.id} step={step} desc={descs[step.step]} answer={answer} onOpenTab={onOpenTab} onAssets={onAssets} />)}
     </div>
   );

@@ -18,12 +18,7 @@ type Planned = Answer<"planRecipe">;
 type Call = Planned["calls"][number] & { tool?: string; status?: string; result?: { step?: string }; error?: Schema<"Error"> };
 type Exchange = { you: string; planned: Planned | null; failed: string | null };
 
-type PlannerBandProps = {
-  on: { board?: string | null; group?: string | null };
-  steps: PlanStep[] | null;
-  descs: Record<string, StepDesc>;
-  onPlanned: (steps: PlanStep[]) => void;
-};
+type PlanTarget = { board?: string | null; group?: string | null };
 
 // One call the planner made: the step it planned, or why it was refused.
 function CallRow({ call, descs }: { call: Call; descs: Record<string, StepDesc> }): JSX.Element {
@@ -54,35 +49,44 @@ function ExchangeView({ exchange, descs }: { exchange: Exchange; descs: Record<s
   );
 }
 
-export function PlannerBand({ on, steps, descs, onPlanned }: PlannerBandProps): JSX.Element {
+export type Planner = { exchanges: Exchange[]; isAsking: boolean; ask: (text: string, steps: PlanStep[] | null) => void };
+
+// The planner's exchange while the place is open: what was asked, and what the model planned. The
+// start page and the band at the foot ask through the same one, so a plan asked for on the start
+// page is still told in the band once the place opens on it.
+export function usePlanner(on: PlanTarget, onPlanned: (steps: PlanStep[]) => void): Planner {
   const showBanner = useBanner();
-  const [line, setLine] = useState("");
   const [exchanges, setExchanges] = useState<Exchange[]>([]);
   const [isAsking, setAsking] = useState(false);
-  const ask = () => {
-    const text = line.trim();
-    if (!text || isAsking) return;
+  const ask = (text: string, steps: PlanStep[] | null) => {
+    if (!text.trim() || isAsking) return;
     setAsking(true);
-    setLine("");
-    const asked: Exchange = { you: text, planned: null, failed: null };
+    const asked: Exchange = { you: text.trim(), planned: null, failed: null };
     setExchanges((before) => [...before, asked]);
-    api.recipes.plan({ text, on, steps: steps && steps.length ? steps : null })
+    api.recipes.plan({ text: asked.you, on, steps: steps && steps.length ? steps : null })
       .then((planned) => { setExchanges((before) => before.map((e) => (e === asked ? { ...e, planned } : e))); if (planned.steps.length) onPlanned(planned.steps); })
       .catch((e) => { setExchanges((before) => before.map((x) => (x === asked ? { ...x, failed: errorText(e) } : x))); showBanner.error(e); })
       .finally(() => setAsking(false));
   };
+  return { exchanges, isAsking, ask };
+}
+
+type PlannerBandProps = { planner: Planner; steps: PlanStep[] | null; descs: Record<string, StepDesc> };
+
+export function PlannerBand({ planner, steps, descs }: PlannerBandProps): JSX.Element {
+  const [line, setLine] = useState("");
+  const ask = () => { if (line.trim() && !planner.isAsking) { planner.ask(line, steps); setLine(""); } };
   return (
     <div class="rc-planner" role="region" aria-label={t("the planner")}>
       <div class="rc-planner-log bd-chat-log">
-        <div class="rc-planner-head"><span class="card-label">{t("the planner")}</span><span class="hint">{t("says what to make; the plan it writes shows above, to run or change")}</span></div>
-        {exchanges.length === 0 && <span class="hint">{t("nothing asked yet")}</span>}
-        {exchanges.slice(-3).map((exchange, at) => <ExchangeView key={at} exchange={exchange} descs={descs} />)}
+        <div class="rc-planner-head"><span class="card-label">{t("the planner")}</span><span class="hint">{t("change a step, or say what to make instead")}</span></div>
+        {planner.exchanges.slice(-3).map((exchange, at) => <ExchangeView key={at} exchange={exchange} descs={descs} />)}
       </div>
       <div class="rc-planner-compose">
         <TextArea bare className="cat-notes" rows={3} value={line} placeholder={t("say what to make, or change a step…")} ariaLabel={t("tell the planner")}
-          onInput={(event) => setLine((event.target as HTMLTextAreaElement).value)} onSubmit={ask} disabled={isAsking} />
-        <div class="rc-planner-foot"><span class="hint grow">{isAsking ? t("planning…") : t("ctrl+enter sends")}</span>
-          <button type="button" class="btn filled small" disabled={isAsking || !line.trim()} onClick={ask}>{t("send")}</button></div>
+          onInput={(event) => setLine((event.target as HTMLTextAreaElement).value)} onSubmit={ask} disabled={planner.isAsking} />
+        <div class="rc-planner-foot"><span class="hint grow">{planner.isAsking ? t("planning…") : t("ctrl+enter sends")}</span>
+          <button type="button" class="btn tonal small" disabled={planner.isAsking || !line.trim()} onClick={ask}>{t("send")}</button></div>
       </div>
     </div>
   );

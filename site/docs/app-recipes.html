@@ -46,7 +46,7 @@
 </ul>
 <p class="side-head">Make</p><ul class="side-list">
 <li><a href="app-board.html">Idea board</a></li>
-<li><a href="app-recipes.html" aria-current="page">Recipes</a><ul class="toc"><li class="lvl2"><a href="#the-place">The place</a></li><li class="lvl2"><a href="#the-planner">The planner</a></li><li class="lvl2"><a href="#from-the-chat-and-from-an-agent">From the chat and from an agent</a></li><li class="lvl2"><a href="#where-things-land">Where things land</a></li></ul></li>
+<li><a href="app-recipes.html" aria-current="page">Recipes</a><ul class="toc"><li class="lvl2"><a href="#the-start-page">The start page</a></li><li class="lvl2"><a href="#the-place">The place</a></li><li class="lvl2"><a href="#the-planner">The planner</a></li><li class="lvl2"><a href="#from-the-chat-and-from-an-agent">From the chat and from an agent</a></li><li class="lvl2"><a href="#where-things-land">Where things land</a></li></ul></li>
 <li><a href="app-prompts.html">Prompts</a></li>
 <li><a href="app-generate.html">Generate</a></li>
 <li><a href="app-assets.html">Assets</a></li>
@@ -84,11 +84,13 @@
 <p class="note">Full detail: <a href="https://github.com/ppincak/smidja-studio/blob/main/docs/spec/sections/recipes.md">the section spec</a>.</p>
 <p>A recipe is a named plan of steps run on the server. <strong>Asset from a board</strong> reads a board or one of its groups, describes its pictures, writes prompts into a generate tab of its own, renders them and stops for you to keep what fits. <strong>Walk sheet from a board</strong> goes on from the clip you kept to a frame set, the frames that stand out, the background removed, a packed sheet and a walk animation. A run is a recipe on something: <em>Ember · asset from a board</em> is the recipe on the Ember group.</p>
 <p>The place is experimental and off until you turn it on in settings › features.</p>
+<h2 id="the-start-page">The start page</h2>
+<p>The place opens on a start page unless a run is going or waits for you (then it opens on that run). It asks <strong>what should the board become?</strong>: say it in the planner's box, choose what it is made on, and <strong>plan it</strong>; the plan opens as a draft. The lines under the box (<em>a walk cycle of the hero</em>…) fill it in for you. Or <strong>open a recipe</strong> from the list: each row says its steps, what it runs on and how often it ran. <em>Start over</em> at the top of the recipe list in the head comes back here.</p>
 <h2 id="the-place">The place</h2>
 <ul>
 <li>The head picks the <strong>recipe</strong>, one of its <strong>runs</strong> or <em>a new run…</em>, and what the next run is <strong>made on</strong>: the whole board, or a group of it. <strong>Run the recipe</strong> starts one; <strong>stop the run</strong> stops it.</li>
-<li>The steps go across the top. A done step is ticked; the one waiting for you is marked. Under each, its tool, <em>stops for you</em> or <em>running</em>.</li>
-<li>Below, the chosen step's <strong>form</strong>: its inputs, drawn from what the step takes. An input an earlier step fills shows as a chip (<em>from step read</em>). <strong>Stop for me after it</strong> parks the run after that step so you can look. Changed inputs are the next run's; while a run is shown the form is read-only.</li>
+<li>The steps go across the top. A done step is ticked; the one waiting for you is marked. Under each, what it gives, <em>stops for you</em> or <em>running</em>.</li>
+<li>Below, the chosen step's <strong>form</strong>: its inputs, drawn from what the step takes. An input an earlier step fills shows as a chip (<em>from step read</em>). <em>Read the board</em> shows what it will read there: pictures, notes, pages, colours and groups. <strong>Stop for me after it</strong> parks the run after that step so you can look. Changed inputs are the next run's; while a run is shown the form is read-only.</li>
 <li><strong>Made so far</strong> beside it: a card per step that answered, with the prompts, the renders as thumbnails, <em>open the tab →</em> and <em>open assets →</em>.</li>
 <li>While the run <strong>waits for you</strong>, a band under the steps says which step and why. Keep what fits in assets, then <strong>go on</strong>.</li>
 </ul>
