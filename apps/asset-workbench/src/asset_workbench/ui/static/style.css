@@ -2030,13 +2030,20 @@ button.log-tokens:hover { background: var(--bg-panel-hover); color: var(--text-p
 .tab .tab-menu .icon-btn { width: 20px; height: 20px; color: var(--text-secondary); }
 /* The sources and merge dialogs (shared/games.tsx). */
 .src-body, .merge-body { display: flex; flex-direction: column; gap: 10px; }
-.src-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
-.src-row { display: flex; align-items: center; gap: 14px; padding: 10px 14px; border: 1px solid var(--border-subtle);
+/* ListRow (ui/list_row.tsx): a row in a list of things; .opens when the whole row opens its thing. */
+.list-rows { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.list-row { display: flex; align-items: center; gap: 14px; padding: 10px 14px; border: 1px solid var(--border-subtle);
   border-radius: var(--radius-md); background: var(--bg-panel-raised); color: var(--text-secondary); }
-.src-name { display: flex; flex-direction: column; flex: 1; min-width: 0; line-height: 1.35; color: var(--text-primary); font-size: 13.5px; }
-.src-kind { margin-left: 6px; font-size: 11px; color: var(--text-tertiary); }
-.src-path { font-family: var(--font-mono); font-size: 11px; color: var(--text-tertiary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.src-what { font-size: 12px; color: var(--text-secondary); white-space: nowrap; }
+.list-row.opens { width: 100%; padding: 8px 14px; font: inherit; text-align: left; cursor: pointer; }
+.list-row.opens:hover { border-color: var(--border-input); background: var(--bg-panel-hover); }
+.list-row.opens:focus-visible { outline: 2px solid var(--accent-info); outline-offset: 1px; }
+.list-row-name { display: flex; flex-direction: column; flex: 1; min-width: 0; line-height: 1.35; color: var(--text-primary); font-size: 13.5px; }
+.list-row-kind { margin-left: 6px; font-size: 11px; color: var(--text-tertiary); }
+.list-row-line { font-size: 12px; color: var(--text-tertiary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.list-row-line.mono { font-family: var(--font-mono); font-size: 11px; }
+.list-row-what { font-size: 12px; color: var(--text-secondary); white-space: nowrap; }
+.list-row-open { font-size: 12px; color: var(--text-secondary); white-space: nowrap; }
+.list-row.opens:hover .list-row-open { color: var(--text-primary); }
 .src-more { align-self: flex-start; }
 .src-add-foot { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
 .merge-grid { display: flex; flex-direction: column; gap: 8px; }
@@ -2983,6 +2990,17 @@ span.srow-thumb { background: var(--bg-panel-raised); border: 1px dashed var(--b
 .rc-planner-compose .cat-notes { width: 100%; box-sizing: border-box; }
 .rc-planner-foot { display: flex; align-items: center; gap: 8px; }
 .rc-save { display: flex; flex-direction: column; gap: 12px; }
+/* The recipes place's start page (panels/recipes/start.tsx, empty-state canvas C): the planner's
+   line and the recipes to open, in one column. */
+.rc-start { width: 100%; max-width: 760px; margin: 0 auto; padding: 8px 24px 24px; display: flex; flex-direction: column; gap: 18px; }
+.rc-start .empty-state { padding: 12px 0 0; }
+.rc-start-line { display: flex; flex-direction: column; gap: 6px; padding: 12px 14px; border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md); background: var(--bg-panel); }
+.rc-start-line .cat-notes { width: 100%; }
+.rc-start-foot { display: flex; align-items: center; gap: 8px; }
+.rc-start .bd-chat-starts { margin-top: -6px; }
+.rc-start-recipes { display: flex; flex-direction: column; gap: 6px; }
+.rc-start-recipes .list-rows { gap: 6px; }
 
 /* A save refused for overwriting: asked inline, under the set bar, until answered. */
 .replace-ask { flex: none; display: flex; align-items: center; gap: 12px; margin: 12px 20px 0; padding: 10px 14px;

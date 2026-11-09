@@ -19,16 +19,27 @@ chosen step's form below, the planner a band at the foot).
 ## What the person sees
 - **The recipes place** (`panels/recipes/`, feature `recipes`, experimental and off until turned
   on in settings › features; between board and generate in the rail). Its head picks the
-  recipe (a chip select; *built in* or *yours*), one of its runs or *a new run…*, and what the
-  next run is made on (the whole board, or a group of it); *run the recipe* starts one, *stop
-  the run* stops it.
-- **The steps across the top** are the shared `Stepper`: each step's label, with its tool, *stops
-  for you* or *running* under it; a done step ticked, the one waiting for you marked `!`. The
+  recipe (a chip select, grouped *built in* and *yours*, with *start over* at the top), one of its
+  runs or *a new run…*, and what the next run is made on (the whole board, or a group of it);
+  *run the recipe* starts one, *stop the run* stops it.
+- **The start page** (`start.tsx`, empty-state canvas https://claude.ai/artifact/GYP9EjbJUQtc4b6SCVWAb8,
+  C picked 2026-11-09) is what the place opens on, unless a run on the line is going or waits for
+  you (then the place opens on that run, the newest). A `PageHead` (*recipes*, the counts), the
+  place's `EmptyState` (*what should the board become?*), the planner's box with *made on* and
+  *plan it* (its one filled button; the plan opens the place as its draft, the exchange then told
+  in the band), start lines as `Chip`s that fill the box, and *or open a recipe*: a `ListRow` per
+  recipe (its steps' labels, what it runs on, its steps and runs) that opens it. *Start over*
+  comes back here.
+- **The steps across the top** are the shared `Stepper`: each step's label, with what it gives
+  (*gives notes*), *stops for you* or *running* under it; a done step ticked, the one waiting for you marked `!`. The
   chosen step's **form** sits below (`.rc-form`): its inputs drawn from the step's schema with the
   shared fields (a number, a text, a select, a switch), an input an earlier step fills as a
-  `Chip` (*from step read*), and *stop for me after it*. Changed inputs are the next run's knobs;
+  `Chip` (*from step read*), and *stop for me after it*. *Read the board*'s form shows what it will
+  read where the run is made on (pictures, notes, pages, colours, groups: `board_scope.ts`, the
+  group and the groups inside it, as `_scoped` reads it). Changed inputs are the next run's knobs;
   while a run is shown the form is read-only.
-- **Made so far** (`.rc-side`) beside it: a card per step that answered, in a line or two (the
+- **Made so far** (`.rc-side`) beside it, an inline `EmptyState` (*nothing run yet*) until a step
+  answers: then a card per step that answered, in a line or two (the
   prompts, the renders as thumbnails), with *open the tab →* and *open assets →*.
 - **While the run waits for you** a band under the strip (`.rc-parked`, the `.replace-ask` look)
   says which step and why (*keep what fits in assets, then go on*), with *open assets →* and

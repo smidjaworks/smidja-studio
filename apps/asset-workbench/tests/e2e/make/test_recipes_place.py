@@ -1,6 +1,8 @@
-"""The recipes place (recipes canvas, V2): turned on in settings › features it joins the rail; it
-shows a recipe's steps as a strip across the top with the chosen step's form below, runs *asset
-from a board* on the board, parks where the step needs you, and goes on."""
+"""The recipes place (recipes canvas, V2; its start page, empty-state canvas C): turned on in
+settings › features it joins the rail; it opens on a start page (the planner's line, the recipes to
+open) unless a run is going; a recipe shows its steps as a strip across the top with the chosen
+step's form below, runs *asset from a board* on the board, parks where the step needs you, and
+goes on."""
 
 from __future__ import annotations
 
@@ -18,8 +20,38 @@ def open_recipes(page, workbench):
     expect(page.locator(".place-recipes")).to_have_attribute("aria-current", "page")
 
 
-def test_the_place_shows_a_recipe_s_steps_and_the_chosen_step_s_form(workbench, page):
+def open_recipe(page, workbench, name="asset from a board"):
     open_recipes(page, workbench)
+    page.locator(".rc-start .list-row", has_text=name).click()
+    expect(page.locator(".page-head .dd-value").first).to_have_text(name)
+
+
+def test_the_place_opens_on_its_start_page_and_a_recipe_opens_from_it(workbench, page):
+    put_note(workbench.base, "a fox")
+    open_recipes(page, workbench)
+
+    start = page.locator(".rc-start")
+    expect(start).to_contain_text("what should the board become?")
+    row = start.locator(".list-row", has_text="asset from a board")
+    expect(row).to_contain_text("read the board · describe the pictures")
+    expect(row).to_contain_text("on a board · 5 steps")
+    # A start line goes into the planner's box, to send or change.
+    start.get_by_role("button", name="a walk cycle of the hero").click()
+    expect(start.get_by_label("tell the planner")).to_have_value("a walk cycle of the hero")
+
+    row.click()
+    expect(page.locator(".stepper .step-name")).to_have_text(STEPS)
+    expect(page.locator(".stepper .step-note").first).to_have_text("gives reading")
+    expect(page.locator(".rc-form .fact", has_text="notes")).to_contain_text("1")
+    expect(page.locator(".rc-side .empty-inline")).to_contain_text("nothing run yet")
+
+    page.get_by_role("combobox", name="recipe").click()
+    page.locator(".dd-opt", has_text="start over").click()
+    expect(page.locator(".rc-start")).to_be_visible()
+
+
+def test_the_place_shows_a_recipe_s_steps_and_the_chosen_step_s_form(workbench, page):
+    open_recipe(page, workbench)
 
     expect(page.locator(".stepper .step-name")).to_have_text(STEPS)
     expect(page.locator(".rc-form .card-label")).to_have_text("read the board")
@@ -28,12 +60,12 @@ def test_the_place_shows_a_recipe_s_steps_and_the_chosen_step_s_form(workbench, 
     # Its inputs come from the step's schema; the reading is a link from the step before.
     expect(page.locator(".rc-form").get_by_label("count")).to_have_value("4")
     expect(page.locator(".rc-form .fchip").first).to_contain_text("from step read")
-    expect(page.locator(".rc-side")).to_contain_text("run the recipe to see what each step makes")
+    expect(page.locator(".rc-side")).to_contain_text("each step's answer lands here as it runs")
 
 
 def test_a_run_from_the_place_parks_to_keep_and_goes_on(workbench, page):
     put_note(workbench.base, "a shy fox girl with a lantern")
-    open_recipes(page, workbench)
+    open_recipe(page, workbench)
 
     page.get_by_role("button", name="run the recipe").click()
 
@@ -49,6 +81,19 @@ def test_a_run_from_the_place_parks_to_keep_and_goes_on(workbench, page):
     expect(page.locator(".page-head .hint", has_text="done")).to_be_visible(timeout=30000)
     expect(page.locator(".stepper .step.done")).to_have_count(5)
     expect(page.locator(".rc-made").last).to_contain_text("kept")
+
+
+def test_a_run_that_waits_for_you_opens_the_place_on_it(workbench, page):
+    put_note(workbench.base, "a fox")
+    open_recipe(page, workbench)
+    page.get_by_role("button", name="run the recipe").click()
+    expect(page.locator(".rc-parked")).to_contain_text("waits for you", timeout=30000)
+
+    page.goto(workbench.base + "/#/board")
+    page.locator(".place-recipes").click()
+
+    expect(page.locator(".rc-parked")).to_contain_text("waits for you")
+    expect(page.locator(".rc-start")).to_have_count(0)
 
 
 def test_the_planner_writes_a_plan_that_shows_as_the_draft_and_can_be_saved(workbench, page):
@@ -73,9 +118,11 @@ def test_the_planner_writes_a_plan_that_shows_as_the_draft_and_can_be_saved(work
     )
     open_recipes(page, workbench)
 
+    # Asked on the start page, the plan opens the place as its draft; the band tells the exchange.
+    page.locator(".rc-start").get_by_label("tell the planner").fill("two pictures of the fox")
+    page.get_by_role("button", name="plan it").click()
+
     planner = page.get_by_role("region", name="the planner")
-    planner.get_by_label("tell the planner").fill("two pictures of the fox")
-    planner.get_by_role("button", name="send").click()
 
     expect(planner).to_contain_text("Two pictures from the board", timeout=15000)
     expect(planner.locator(".bd-chat-call")).to_have_count(4)
@@ -98,7 +145,7 @@ def test_the_planner_writes_a_plan_that_shows_as_the_draft_and_can_be_saved(work
 
 def test_assets_shows_a_band_while_a_run_waits_to_have_its_renders_kept(workbench, page):
     put_note(workbench.base, "a fox")
-    open_recipes(page, workbench)
+    open_recipe(page, workbench)
     page.get_by_role("button", name="run the recipe").click()
     expect(page.locator(".rc-parked")).to_contain_text("waits for you", timeout=30000)
 
