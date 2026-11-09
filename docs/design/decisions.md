@@ -267,7 +267,6 @@ program and says what it found in the row, replacing the single "scan again". Th
 opens the dialog on the programs tab. The card keeps one size on every tab (the body scrolls), so the tab strip and
 save do not jump as you click through. Later: two more tabs (appearance, log), and the card became a
 `Dialog size="medium"`, min(640px, 84vh) tall. `.fseg` is for views of one thing, so the tabs are a new general component, `Tabs`.
-Mockup: [`mockups/settings-tabs.html`](mockups/settings-tabs.html).
 
 ## 2026-10-19 · Stop, pause and resume a render, on a line kept by the server
 
@@ -537,7 +536,7 @@ kind (host unreachable, timeout, rejected key, unknown model, rate limit, other
 server error), instead of the SDK's raw text. The headline says what was tried and
 what happened; the hint, on a dimmer second line, says what to check. A missing key
 is caught before any network call, and the test gives up after 20 seconds with no
-retries. Mockup: [`mockups/settings-connection-test.html`](mockups/settings-connection-test.html).
+retries.
 
 ## The story place grows the system by named parts
 
