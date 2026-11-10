@@ -29,13 +29,21 @@ export function WaitBand({ title, detail, className = "", children }: WaitBandPr
   );
 }
 
-// What a parked run says of itself: why it waits, in the person's words. The server says why in
-// English with no code (recipes/steps.py's Wait.why); the one it says today is matched by its words.
+type Parked = { at?: string; why?: string; code?: string; round?: number };
+
+// Why a run waits, by the code the server gives (recipes/steps.py's Wait.code).
+const PARKED_WORDS: Record<string, (parked: Parked) => string> = {
+  "recipe.wait.keep": () => t("keep what fits in assets, then go on"),
+  "recipe.wait.look": () => t("look at what it made, then go on"),
+  "recipe.wait.round": (parked) => t("round {n} is done; go round again, or stop", { n: parked.round ?? "" }),
+};
+
+// What a parked run says of itself: why it waits, in the person's words; a reason the page has no
+// words for reads as the server's English.
 export function parkedDetail(run: Run): string {
-  const parked = (run.parked || {}) as { at?: string; why?: string };
-  if ((parked.at || "").endsWith(":after")) return t("look at what it made, then go on");
-  if (parked.why === "keep what fits") return t("keep what fits in assets, then go on");
-  return parked.why || "";
+  const parked = (run.parked || {}) as Parked;
+  const words = PARKED_WORDS[parked.code || ""];
+  return words ? words(parked) : parked.why || "";
 }
 
 // `onRecipes` opens the recipes place; null while that place is off, and then the band reads nothing.

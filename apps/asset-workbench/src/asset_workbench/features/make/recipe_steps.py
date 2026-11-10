@@ -233,7 +233,8 @@ def keep(ctx: StepContext, args: dict) -> dict | Wait:
     renders = args.get("renders") or {}
     ids = list(renders.get("ids") or [])
     if ctx.given is None:
-        return Wait("keep what fits", {"renders": ids, "tab": renders.get("tab")})
+        detail = {"renders": ids, "tab": renders.get("tab")}
+        return Wait("keep what fits", detail, code="recipe.wait.keep")
     chosen = ctx.given.get("kept")
     if not isinstance(chosen, list):
         kept = ctx.app.gallery.kept_renders(ctx.studio.folder)

@@ -34,10 +34,13 @@ class Stopped(Exception):
 
 @dataclass(frozen=True)
 class Wait:
-    """A step's answer when it needs the person: what for, said to the page."""
+    """A step's answer when it needs the person: what for, said to the page in English (``why``)
+    and as a code the page words by itself (``code``, ``recipe.wait.*``; its params are in
+    ``detail``)."""
 
     why: str
     detail: dict = field(default_factory=dict)
+    code: str = ""
 
 
 class AppServices(Protocol):

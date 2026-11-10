@@ -88,7 +88,8 @@ class Walk:
         except _Parked as parked:
             self.progress["parked_at"] = parked.at
             self._save()
-            return {"parked": {"at": parked.at, "why": parked.wait.why, **parked.wait.detail}}
+            wait = parked.wait
+            return {"parked": {"at": parked.at, "why": wait.why, "code": wait.code, **wait.detail}}
         except Stopped:
             return {"stopped": True, "answers": self.progress["answers"]}
         return {"answers": self.progress["answers"]}
@@ -129,7 +130,7 @@ class Walk:
             raise _Parked(at, answer)
         self.progress["answers"][at] = answer
         if spec.get("stop"):
-            raise _Parked(after, Wait("look", {"step": at}))
+            raise _Parked(after, Wait("look", {"step": at}, code="recipe.wait.look"))
         done.append(at)
 
     def _loop(self, spec: dict) -> None:
@@ -149,7 +150,8 @@ class Walk:
                 break
             asks = loop.get("until") == "you" or loop.get("stop_each")
             if asks and state["round"] <= loop["max"]:
-                raise _Parked(lid, Wait("another round", {"round": state["round"] - 1}))
+                done = {"round": state["round"] - 1}
+                raise _Parked(lid, Wait("another round", done, code="recipe.wait.round"))
         self.ctx.round = self.ctx.rounds = 0
         return self._end_loop(lid, state)
 

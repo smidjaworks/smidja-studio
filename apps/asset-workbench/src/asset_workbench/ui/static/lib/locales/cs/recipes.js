@@ -35,6 +35,7 @@ export default {
   "open assets →": "otevřít podklady →",
   "step {step} waits for you": "krok {step} čeká na tebe",
   "look at what it made, then go on": "podívej se, co udělal, a pokračuj",
+  "round {n} is done; go round again, or stop": "kolo {n} je hotové; jdi dalším kolem, nebo skonči",
   "keep what fits in assets, then go on": "v assetech ponech, co se hodí, a pokračuj",
   "go on": "pokračovat",
   "planned": "naplánováno",

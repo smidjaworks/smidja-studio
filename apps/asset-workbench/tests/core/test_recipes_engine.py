@@ -99,7 +99,7 @@ def test_a_step_that_needs_the_person_parks_the_run_until_go_on(tmp_path):
     run = _ask(line, [*WRITE_RENDER, {"id": "s3", "step": "t.keep", "args": {}}])
 
     parked = _until(line, run, "parked")
-    assert parked["parked"] == {"at": "s3", "why": "keep what fits"}
+    assert parked["parked"] == {"at": "s3", "why": "keep what fits", "code": ""}
 
     line.go_on(run, {"ids": ["r2"]})
     done = _until(line, run, "done")
@@ -153,7 +153,12 @@ def test_a_loop_until_you_asks_after_each_round_and_ends_when_told(tmp_path):
     )
 
     parked = _until(line, run, "parked")
-    assert parked["parked"] == {"at": "l1", "why": "another round", "round": 1}
+    assert parked["parked"] == {
+        "at": "l1",
+        "why": "another round",
+        "code": "recipe.wait.round",
+        "round": 1,
+    }
     line.go_on(run, {"again": True})
     _until(line, run, "parked")
     line.go_on(run, {"again": False})

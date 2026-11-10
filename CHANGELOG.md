@@ -272,6 +272,11 @@ What changes before 1.0.0 is tagged is folded into it when it is.
   board zip's base64 `data` is refused past its size cap before it is decoded. A failed web
   search's audit entry names its provider, model and use.
 
+- **A run that waits for you says why in your language.** A parked run carries a `code`
+  (`recipe.wait.keep`, `recipe.wait.look`, `recipe.wait.round`) beside its English `why`, and
+  the recipes place and the assets band word it from the code, a loop's *round 2 is done* too,
+  instead of matching the English.
+
 - **A recipe is checked against what it is made on.** A run of a recipe made on a prompt
   (*refine a picture*) is refused (`recipe.takes_prompt`; the prompts step runs it), as is a
   clip recipe with no kept render (`recipe.needs_render`), over HTTP and from the agent tool
