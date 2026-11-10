@@ -12,18 +12,15 @@ import { Loading } from "../../ui/empty.js";
 import { Stepper } from "../stepper.js";
 import { t } from "../../lib/i18n.js";
 import { RecipesHead } from "./head.js";
-import type { RunTarget } from "./head.js";
 import { countsOn, useBoardScope } from "./board_scope.js";
 import { RecipesStart } from "./start.js";
 import { Made, ParkedBand } from "./made.js";
 import { PlannerBand, usePlanner } from "./planner.js";
 import { SaveRecipeDialog } from "./save_dialog.js";
 import { StepForm } from "./step_form.js";
-import { answerOf, isLive, runsOf, stepLabel, stepState, stripSteps } from "./model.js";
-import type { PlanStep, Recipe, Run, StepDesc, StripStep } from "./model.js";
+import { answerOf, argLabel, isLive, recipeOf, runsOf, stepLabel, stepState, stripSteps } from "./model.js";
+import type { Knobs, PlanStep, Recipe, Run, RunTarget, StepDesc, StripStep } from "./model.js";
 import { useRecipes, useRunActions } from "./use_recipes.js";
-
-type Knobs = Record<string, Record<string, unknown>>;
 
 type RecipesPlaceProps = { onOpenTab: (id: string) => void; onAssets: () => void };
 
@@ -46,8 +43,6 @@ function useChosen(recipes: Recipe[], runs: Run[], draft: PlanStep[] | null) {
   return { recipe, run, ofRecipe, steps, states, step, isStart: !recipe && !run && !draft, setRecipe, setRun: (id: string | null) => { setRunId(id); setStepId(null); }, setStep: setStepId };
 }
 
-const recipeOf = (run: Run): string | null => (run.body as { recipe?: string | null }).recipe ?? null;
-
 // Once, when the line is first read: a run that is going or waits for you is where the place opens.
 function useFollowGoing(runs: Run[], onGoing: (run: Run) => void): void {
   const settled = useRef(false);
@@ -61,7 +56,7 @@ function useFollowGoing(runs: Run[], onGoing: (run: Run) => void): void {
 
 export function RecipesPlace({ onOpenTab, onAssets }: RecipesPlaceProps): JSX.Element {
   const data = useRecipes();
-  const actions = useRunActions(data.reloadRuns);
+  const actions = useRunActions(data);
   const [draft, setDraft] = useState<PlanStep[] | null>(null);
   const [saving, setSaving] = useState(false);
   const chosen = useChosen(data.recipes, data.runs, draft);
@@ -70,11 +65,11 @@ export function RecipesPlace({ onOpenTab, onAssets }: RecipesPlaceProps): JSX.El
   const [knobs, setKnobs] = useState<Knobs>({});
   const [stops, setStops] = useState<Record<string, boolean>>({});
   const planned = (steps: PlanStep[]) => { setDraft(steps); setStops({}); setKnobs({}); chosen.setRun(null); };
-  const planner = usePlanner(target, planned);
+  const planner = usePlanner(target, chosen.recipe?.id ?? null, planned);
   if (data.loading && data.recipes.length === 0) return <Loading>{t("reading the recipes…")}</Loading>;
   if (chosen.isStart) {
     return <div class="rc-place"><RecipesStart recipes={data.recipes} runs={data.runs} descs={data.steps} groups={board.groups} target={target} onTarget={setTarget}
-      planner={planner} onOpen={chosen.setRecipe} /></div>;
+      planner={planner} onRecipe={chosen.setRecipe} failed={data.failed} onRetry={data.reloadRecipes} /></div>;
   }
   const { recipe, run, steps, states, step } = chosen;
   const planSteps: StripStep[] = steps.map((s) => ({ ...s, stop: stops[s.id] ?? s.stop }));
@@ -88,19 +83,20 @@ export function RecipesPlace({ onOpenTab, onAssets }: RecipesPlaceProps): JSX.El
   return (
     <div class="rc-place">
       <RecipesHead recipes={data.recipes} recipe={recipe} runs={chosen.ofRecipe} run={run} groups={board.groups} target={target}
-        onRecipe={(id) => { setDraft(null); chosen.setRecipe(id); }} onStartOver={startOver} onRun={chosen.setRun} onTarget={setTarget} onStart={start} onStop={() => run && actions.stop(run)}
+        onRecipe={(id) => { setDraft(null); chosen.setRecipe(id); }} onStartOver={startOver} onRun={chosen.setRun} onTarget={setTarget} onStart={start} onStop={() => run && actions.stop(run)} isBusy={actions.isBusy}
         draft={!!draft && !run} onRunPlan={runPlan} onSave={() => setSaving(true)} then={then} onThen={onThen} />
       <Stepper half="make" place="recipes" steps={planSteps.map((s) => ({ id: s.id, name: stepLabel(data.steps[s.step], s.step) }))} active={step?.id ?? ""}
         done={new Set(planSteps.filter((_, i) => states[i] === "done").map((s) => s.id))} disabled={new Set()} onStep={chosen.setStep}
         attention={new Set(planSteps.filter((_, i) => states[i] === "parked").map((s) => s.id))}
         notes={Object.fromEntries(planSteps.map((s, i) => [s.id, stepNote(states[i], s, data.steps[s.step])]))} />
-      {run?.state === "parked" && <ParkedBand run={run} descs={data.steps} steps={planSteps} onGoOn={() => actions.goOn(run)} onAssets={onAssets} />}
+      {run?.state === "parked" && <ParkedBand run={run} descs={data.steps} steps={planSteps} isBusy={actions.isBusy} onGoOn={() => actions.goOn(run)} onAssets={onAssets} />}
       <div class="rc-body">
         {step && <StepForm step={planSteps.find((s) => s.id === step.id) ?? step} desc={data.steps[step.step]} knobs={knobs[step.id] || {}} disabled={!!run && (isLive(run) || run.state === "parked")}
-          onKnob={(name, value) => setKnobs({ ...knobs, [step.id]: { ...(knobs[step.id] || {}), [name]: value } })} onStop={(stop) => setStops({ ...stops, [step.id]: stop })} reads={run ? null : countsOn(board.items, target.group)} />}
+          onKnob={(name, value) => setKnobs((now) => ({ ...now, [step.id]: { ...(now[step.id] || {}), [name]: value } }))} onStop={(stop) => setStops((now) => ({ ...now, [step.id]: stop }))}
+          reads={run ? null : board.failed ? null : countsOn(board.items, target.group)} unread={!run && board.failed} />}
         <Made run={run} steps={planSteps} descs={data.steps} onOpenTab={onOpenTab} onAssets={onAssets} />
       </div>
-      <PlannerBand planner={planner} steps={run ? null : draft} descs={data.steps} />
+      <PlannerBand planner={planner} steps={run ? null : draft ?? recipe?.steps ?? null} descs={data.steps} />
       {saving && draft && <SaveRecipeDialog steps={withStopsOn(draft, stops)} suggested={planName()} onClose={() => setSaving(false)}
         onSaved={(saved) => { setSaving(false); setDraft(null); data.reloadRecipes(); chosen.setRecipe(saved.id); }} />}
     </div>
@@ -111,7 +107,7 @@ export function RecipesPlace({ onOpenTab, onAssets }: RecipesPlaceProps): JSX.El
 function stepNote(state: string, step: StripStep, desc: StepDesc | undefined): string {
   if (state === "running") return t("running");
   if (step.stop || desc?.stops) return t("stops for you");
-  return desc?.gives ? t("gives {what}", { what: desc.gives }) : step.step;
+  return desc?.gives ? t("gives {what}", { what: argLabel(desc.gives) }) : step.step;
 }
 
 // A plan with the stops asked for on the place folded into its steps.
@@ -129,9 +125,10 @@ function keptClipOf(run: Run | null, steps: StripStep[]): string | null {
   return ids[0] ?? null;
 }
 
-// The knobs for a run: each step's changed args, with a stop asked for folded in as `stop`.
+// The knobs for a run: each step's changed args (a field left empty is none: the step's own value
+// runs), with a stop asked for folded in as `stop`.
 function withStops(knobs: Knobs, stops: Record<string, boolean>): Knobs {
-  const out: Knobs = { ...knobs };
+  const out: Knobs = Object.fromEntries(Object.entries(knobs).map(([id, args]) => [id, Object.fromEntries(Object.entries(args).filter(([, value]) => value !== ""))]));
   for (const [id, stop] of Object.entries(stops)) out[id] = { ...(out[id] || {}), stop };
   return out;
 }

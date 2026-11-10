@@ -8,13 +8,11 @@ import { MenuButton } from "../../ui/menus.js";
 import { placeItem } from "../../lib/route.js";
 import { t, tn, tw } from "../../lib/i18n.js";
 import { isLive } from "./model.js";
-import type { Recipe, Run } from "./model.js";
+import type { Recipe, Run, RunTarget } from "./model.js";
 import type { Group } from "./board_scope.js";
 
-
-type Choice = [string, string];
-
-export type RunTarget = { board: string | null; group: string | null; render?: string | null };
+// A select's row as a value and its words.
+type Pair = [string, string];
 
 const RUN_STATE: Record<string, () => string> = {
   waiting: () => t("waiting its turn"),
@@ -25,6 +23,9 @@ const RUN_STATE: Record<string, () => string> = {
   failed: () => t("failed"),
   stopped: () => t("stopped"),
 };
+
+// A run's state in words; one the page does not know yet says itself.
+const stateText = (state: string): string => (RUN_STATE[state] ? RUN_STATE[state]() : state);
 
 const NEXT = "new";
 
@@ -44,6 +45,8 @@ type HeadProps = {
   onTarget: (target: RunTarget) => void;
   onStart: () => void;
   onStop: () => void;
+  // An action on the run asked and not answered yet: its buttons wait.
+  isBusy: boolean;
   // A plan the planner wrote (or one changed by hand), not a recipe's own yet.
   draft: boolean;
   onRunPlan: () => void;
@@ -53,23 +56,37 @@ type HeadProps = {
   onThen: (recipe: Recipe) => void;
 };
 
-export function RecipesHead({ recipes, recipe, runs, run, groups, target, onRecipe, onStartOver, onRun, onTarget, onStart, onStop, draft, onRunPlan, onSave, then, onThen }: HeadProps): JSX.Element {
-  const runChoices: Choice[] = [[NEXT, t("a new run…")], ...runs.map((r): Choice => [r.id, `${r.label} · ${(RUN_STATE[r.state] || RUN_STATE.done)()}`])];
+export function RecipesHead(props: HeadProps): JSX.Element {
+  const { recipes, recipe, runs, run, groups, target, onRecipe, onStartOver, onRun, onTarget, draft } = props;
+  const runChoices: Pair[] = [[NEXT, t("a new run")], ...runs.map((r): Pair => [r.id, `${r.label} · ${stateText(r.state)}`])];
   const count = recipe ? tn(runs.length, "{n} run", "{n} runs") : "";
   return (
     <PageHead title={<SelectBox variant="chip" label={t("recipe")} value={recipe?.id ?? ""} placeholder={t("a plan")} options={recipeChoices(recipes)}
       onChange={(event) => { const id = (event.target as HTMLSelectElement).value; if (id === START) onStartOver(); else onRecipe(id); }} />}
       count={count} hint={draft ? t("planned") : recipe?.builtin ? t("built in") : recipe ? t("yours") : ""} place={placeItem("recipes")}
-      aside={run && isLive(run) ? <button type="button" class="btn tonal small" onClick={onStop}>{t("stop the run")}</button>
-        : run?.state === "done" && then.length > 0 ? <MenuButton label={t("then…")} title={t("run another recipe on what this one made")} items={then.map((r) => ({ id: r.id, label: r.name }))} onPick={(id) => { const picked = then.find((r) => r.id === id); if (picked) onThen(picked); }} caret />
-        : !run && draft ? <><button type="button" class="btn text small" onClick={onSave}>{t("save as a recipe…")}</button><button type="button" class="btn filled small" onClick={onRunPlan}>{t("run the plan")}</button></>
-        : !run && recipe?.takes === "board" ? <button type="button" class="btn filled small" onClick={onStart}>{t("run the recipe")}</button> : null}>
-      <SelectBox label={t("the run")} value={run?.id ?? NEXT} options={runChoices} onChange={(event) => { const id = (event.target as HTMLSelectElement).value; onRun(id === NEXT ? null : id); }} />
+      aside={runButtons(props)}>
+      <SelectBox label={t("run")} value={run?.id ?? NEXT} options={runChoices} onChange={(event) => { const id = (event.target as HTMLSelectElement).value; onRun(id === NEXT ? null : id); }} />
       {!run && (recipe?.takes === "board" || (!recipe && draft)) && <MadeOn groups={groups} target={target} onTarget={onTarget} />}
       {!run && recipe && recipe.takes !== "board" && <span class="hint">{t("runs from {what}", { what: tw(recipe.takes) })}</span>}
-      {run && <span class="hint">{(RUN_STATE[run.state] || RUN_STATE.done)()}{run.error ? ` · ${run.error}` : ""}</span>}
+      {run && <span class="hint">{stateText(run.state)}{run.error ? ` · ${run.error}` : ""}</span>}
     </PageHead>
   );
+}
+
+// The run's buttons, by where it is: stop it while it goes, then… once done, run the plan or
+// the recipe before one; each waits while an action is on its way.
+function runButtons({ recipe, run, isBusy, onStart, onStop, draft, onRunPlan, onSave, then, onThen }: HeadProps): JSX.Element | null {
+  if (run && isLive(run)) return <button type="button" class="btn tonal small" disabled={isBusy} onClick={onStop}>{t("stop the run")}</button>;
+  if (run?.state === "done" && then.length > 0) {
+    return <MenuButton label={t("then…")} title={t("run another recipe on what this one made")} items={then.map((r) => ({ id: r.id, label: r.name }))} disabled={isBusy}
+      onPick={(id) => { const picked = then.find((r) => r.id === id); if (picked) onThen(picked); }} caret />;
+  }
+  if (!run && draft) {
+    return <><button type="button" class="btn text small" disabled={isBusy} onClick={onSave}>{t("save as a recipe…")}</button>
+      <button type="button" class="btn filled small" disabled={isBusy} onClick={onRunPlan}>{t("run the plan")}</button></>;
+  }
+  if (!run && recipe?.takes === "board") return <button type="button" class="btn filled small" disabled={isBusy} onClick={onStart}>{t("run the recipe")}</button>;
+  return null;
 }
 
 // The recipes by where they come from, after "start over".
@@ -84,6 +101,6 @@ type MadeOnProps = { groups: Group[]; target: RunTarget; onTarget: (target: RunT
 
 // What the next run, or the plan, is made on: the whole board or one of its groups.
 export function MadeOn({ groups, target, onTarget }: MadeOnProps): JSX.Element {
-  return <SelectBox label={t("made on")} value={target.group ?? ""} options={[["", t("the whole board")], ...groups.map((g): Choice => [g.id, g.name])]}
+  return <SelectBox label={t("made on")} value={target.group ?? ""} options={[["", t("the whole board")], ...groups.map((g): Pair => [g.id, g.name])]}
     onChange={(event) => onTarget({ ...target, group: (event.target as HTMLSelectElement).value || null })} />;
 }

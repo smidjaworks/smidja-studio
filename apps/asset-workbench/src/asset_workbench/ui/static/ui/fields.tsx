@@ -170,7 +170,9 @@ export function TextField({
 // Lines of text: a prompt, an instruction, a note. With `label` it is a captioned `.field` (the
 // caption over the box, `hint` under it); `bare` draws the box alone, for a field the caller
 // captions itself (then `label`, or `ariaLabel`, only names it). Enter is a new line; `onSubmit`
-// hears ctrl+Enter (cmd+Enter on a Mac), the way a message box sends. `className` is the box's
+// hears ctrl+Enter (cmd+Enter on a Mac), the way a message box sends; with `sendsOnEnter` (a line
+// to a model: the board's chat, the planner) Enter sends and shift+Enter is the new line, and a
+// key that finishes an input method's word is left to it. `className` is the box's
 // look where a place sizes it (`notes-box`, `rf-edit`); anything else given (`rest`: the board
 // page's combobox roles, a note's onPointerDown) goes on the element, so it is loosely typed.
 type TextAreaProps = {
@@ -184,6 +186,7 @@ type TextAreaProps = {
   className?: string;
   hint?: Children;
   onSubmit?: (event: KeyboardEvent) => void;
+  sendsOnEnter?: boolean;
   onKeyDown?: (event: KeyboardEvent) => void;
   onBlur?: (event: FocusEvent) => void;
   onFocus?: (event: FocusEvent) => void;
@@ -197,11 +200,13 @@ type TextAreaProps = {
 
 export function TextArea({
   label, title, value, placeholder, onInput, rows, bare = false, className = "", hint,
-  onSubmit, onKeyDown, onBlur, onFocus, inputRef, disabled, maxLength, ariaLabel, autoFocus, spellcheck, ...rest
+  onSubmit, sendsOnEnter = false, onKeyDown, onBlur, onFocus, inputRef, disabled, maxLength, ariaLabel, autoFocus, spellcheck, ...rest
 }: TextAreaProps): JSX.Element {
   const own = useRef<HTMLTextAreaElement | null>(null);
   useAutoFocus(own, autoFocus);
-  const isSubmit = (event: KeyboardEvent) => event.key === "Enter" && (event.ctrlKey || event.metaKey);
+  const isSubmit = sendsOnEnter
+    ? (event: KeyboardEvent) => event.key === "Enter" && !event.shiftKey && !event.isComposing
+    : (event: KeyboardEvent) => event.key === "Enter" && (event.ctrlKey || event.metaKey);
   // spellcheck is set only when asked: an undefined one would turn the browser's off.
   const box = (
     <textarea class={className || undefined} rows={rows as number} value={value as string} placeholder={placeholder}

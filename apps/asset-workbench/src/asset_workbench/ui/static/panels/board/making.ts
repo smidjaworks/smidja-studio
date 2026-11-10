@@ -17,15 +17,20 @@ export const MAX_PALETTE = 16;
 // selected (a selected group counts as its things). `owners` are what the made link is kept on.
 export type Scope = { things: BoardItem[]; group: BoardItem | null; owners: BoardItem[] };
 
+// Everything inside a group: its members, and the members of the groups inside it, all the way
+// down (the groups too). The recipes place counts what its board step reads with it.
+export function insideOf(items: ReadonlyArray<BoardItem>, groupId: string, seen = new Set<string>()): BoardItem[] {
+  if (seen.has(groupId)) return [];
+  seen.add(groupId);
+  return membersOf(items, groupId).flatMap((it) => (isContainer(it) ? [it, ...insideOf(items, it.id, seen)] : [it]));
+}
+
 export function scopeOf(items: ReadonlyArray<BoardItem>, ids: ReadonlySet<string>): Scope {
   const picked = items.filter((it) => ids.has(it.id));
-  const inside = (groupId: string, seen = new Set<string>()): BoardItem[] => {
-    if (seen.has(groupId)) return [];
-    seen.add(groupId);
-    return membersOf(items, groupId).flatMap((it) => (isContainer(it) ? inside(it.id, seen) : [it]));
-  };
   const things = new Map<string, BoardItem>();
-  for (const it of picked) for (const thing of isContainer(it) ? inside(it.id) : [it]) things.set(thing.id, thing);
+  for (const it of picked) {
+    for (const thing of isContainer(it) ? insideOf(items, it.id).filter((inner) => !isContainer(inner)) : [it]) things.set(thing.id, thing);
+  }
   const group = picked.length === 1 && isContainer(picked[0]) ? picked[0] : null;
   return { things: [...things.values()], group, owners: picked };
 }

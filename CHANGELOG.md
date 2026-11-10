@@ -21,6 +21,22 @@ What changes before 1.0.0 is tagged is folded into it when it is.
 
 ### Changed
 
+- **The recipes place, the board's chat and the log, from the review of 2026-11-10.** A
+  board chat closed while its model works still shows the reply when opened again; the chat is
+  read each time it opens, its line takes the focus, an unsent line and the web chip survive a
+  pin, *clear…* asks first, and ask first, the model, apply and discard wait while one of them
+  is on its way. The recipes' run, *run the plan*, *then…*, *stop* and *go on* wait while asked,
+  so a double press starts one run; the runs are read through one `useRecipeRuns`
+  (`shared/recipe_runs.ts`) that also finds a run an agent started, and pauses while the tab is
+  hidden or recipes is off. A plan that answers after another recipe was chosen no longer
+  becomes its draft; the planner sends what the chosen recipe holds; a cleared number field
+  runs the step's own value; the save dialog's Enter keeps its guard; a list that cannot be
+  read says so with *read them again*; field labels and what a step gives are in the page's
+  words. The chat, the planner and the log's sessions draw a model's calls and lines with one
+  shared part (`shared/agent_log.tsx`, `.agent-*`), and every line to a model sends on Enter
+  (`TextArea sendsOnEnter`). The log pages back once per scroll, says *nothing logged matches*
+  as a `NoMatch` with *clear the filters*, and counts *N errors* in the page's plural.
+
 - **The recipes place opens on a start page.** With no run going it asks *what should the
   board become?*: the planner's box with *made on* and *plan it*, lines to start from, and the
   recipes as rows to open (their steps, what they run on, how often they ran). A run that is

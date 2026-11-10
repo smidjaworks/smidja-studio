@@ -37,7 +37,7 @@ export function WebSources({ message }: { message: ChatMessage }): JSX.Element |
     <ul class="bd-chat-sources" aria-label={t("pages the model found")}>
       {pages.map((page) => (
         <li key={page.url}><a href={page.url} target="_blank" rel="noopener noreferrer" title={page.url}>
-          <span class="bd-chat-source-title">{page.title}</span><span class="bd-chat-id">{hostOf(page.url)}</span></a></li>
+          <span class="bd-chat-source-title">{page.title}</span><span class="agent-call-id">{hostOf(page.url)}</span></a></li>
       ))}
     </ul>
   );

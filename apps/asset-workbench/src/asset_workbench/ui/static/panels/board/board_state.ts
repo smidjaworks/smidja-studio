@@ -66,9 +66,9 @@ function useStartFocus(start: Start, docs: DocState, sel: Selection, views: View
   }, [docs.doc, views.size.w]);
 }
 
-// The board's chat (chat.tsx): a drawer over the canvas' right, closed on each visit, or pinned, a
-// column beside the canvas, kept between visits (every game, as the activity rail's pin is). The
-// chat itself is read while it shows.
+// The board's chat (chat.tsx): a sheet rising at the canvas' foot, closed on each visit, or pinned,
+// a band under the canvas, kept between visits (every game, as the activity rail's pin is). The
+// chat itself is read each time it shows.
 const CHAT_PIN_PREF = "board.chat.pinned";
 
 function useTalk(boardId: string) {

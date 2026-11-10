@@ -9,7 +9,7 @@
 // cannot be picked.
 
 import type { JSX } from "preact";
-import { useEffect, useState } from "../../vendor/hooks.module.js";
+import { useEffect, useRef, useState } from "../../vendor/hooks.module.js";
 import * as api from "../../lib/api.js";
 import { t } from "../../lib/i18n.js";
 import { SelectBox } from "../../ui/select.js";
@@ -28,13 +28,29 @@ function modelOfValue(value: string): ChatModel | null {
   return provider && id ? { provider, id } : null;
 }
 
-// Every provider's models, read when the compose row first shows; asked again on request.
-export function useChatModels(): { models: Models | null; refresh: () => void } {
+// Every provider's models, read when the compose row first shows; asked again on request. A read
+// that fails says so (`failed`) rather than looking like no model to choose; one that answers after
+// the row is gone is dropped.
+export function useChatModels(): { models: Models | null; failed: boolean; refresh: () => void } {
   const [models, setModels] = useState<Models | null>(null);
-  const read = (refresh: boolean): void => { api.llmModels(refresh).then(setModels, () => setModels(null)); };
+  const [failed, setFailed] = useState(false);
+  const isLive = useRef(true);
+  useEffect(() => () => { isLive.current = false; }, []);
+  const read = (refresh: boolean): void => {
+    api.llmModels(refresh).then(
+      (answer) => { if (isLive.current) { setModels(answer); setFailed(false); } },
+      () => { if (isLive.current) setFailed(true); },
+    );
+  };
   useEffect(() => read(false), []);
-  return { models, refresh: () => read(true) };
+  return { models, failed, refresh: () => read(true) };
 }
+
+// The chip's rows when the models could not be read: that, and ask again.
+const failedChoices = (): Choice[] => [
+  { value: NONE, label: t("the models could not be read"), disabled: true },
+  { value: REFRESH, label: t("ask the providers again"), action: true },
+];
 
 const toolsWord = (tools: string): string =>
   tools === "yes" ? t("calls tools") : tools === "no" ? t("writes its calls") : "";
@@ -68,16 +84,17 @@ const hasChoice = (models: Models, chosen: ChatModel | null): boolean =>
 type ChatModelChipProps = { chosen: ChatModel | null; disabled: boolean; onChoose: (model: ChatModel | null) => void };
 
 export function ChatModelChip({ chosen, disabled, onChoose }: ChatModelChipProps): JSX.Element | null {
-  const { models, refresh } = useChatModels();
-  if (!models || !hasChoice(models, chosen)) return null;
+  const { models, failed, refresh } = useChatModels();
+  if (!failed && (!models || !hasChoice(models, chosen))) return null;
   const handleChange = (event: { currentTarget: { value: string } }): void => {
     const value = event.currentTarget.value;
     if (value === NONE) return;
     if (value === REFRESH) refresh();
     else onChoose(modelOfValue(value));
   };
+  const options = failed || !models ? failedChoices() : modelChoices(models, chosen);
   return (
-    <SelectBox variant="chip" label={t("the model this chat asks")} value={valueOfModel(chosen)}
-      options={modelChoices(models, chosen)} onChange={handleChange} disabled={disabled} searchable />
+    <SelectBox variant="chip" label={t("the model this chat asks")} value={failed ? NONE : valueOfModel(chosen)}
+      options={options} onChange={handleChange} disabled={disabled} searchable />
   );
 }

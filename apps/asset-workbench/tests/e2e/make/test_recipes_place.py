@@ -6,7 +6,7 @@ goes on."""
 
 from __future__ import annotations
 
-from conftest import put_note
+from conftest import get_json, put_note
 from playwright.sync_api import expect
 
 from e2e.core.test_features import turn
@@ -59,7 +59,7 @@ def test_the_place_shows_a_recipe_s_steps_and_the_chosen_step_s_form(workbench, 
     expect(page.locator(".rc-form .card-label")).to_have_text("write prompts")
     # Its inputs come from the step's schema; the reading is a link from the step before.
     expect(page.locator(".rc-form").get_by_label("count")).to_have_value("4")
-    expect(page.locator(".rc-form .fchip").first).to_contain_text("from step read")
+    expect(page.locator(".rc-form .chip.info").first).to_contain_text("from step read")
     expect(page.locator(".rc-side")).to_contain_text("each step's answer lands here as it runs")
 
 
@@ -125,7 +125,7 @@ def test_the_planner_writes_a_plan_that_shows_as_the_draft_and_can_be_saved(work
     planner = page.get_by_role("region", name="the planner")
 
     expect(planner).to_contain_text("Two pictures from the board", timeout=15000)
-    expect(planner.locator(".bd-chat-call")).to_have_count(4)
+    expect(planner.locator(".agent-call")).to_have_count(4)
     expect(page.locator(".stepper .step-name")).to_have_text(
         ["read the board", "write prompts", "render", "you keep what fits"]
     )
@@ -159,3 +159,21 @@ def test_assets_shows_a_band_while_a_run_waits_to_have_its_renders_kept(workbenc
     page.goto(workbench.base + "/#/assets")
     page.locator(".run-ask").get_by_role("button", name="go on").click()
     expect(page.locator(".run-ask")).to_have_count(0, timeout=30000)
+
+
+def test_a_double_press_on_run_starts_one_run(workbench, page):
+    # Code review 2026-11-10, FE-G1: the run's buttons wait while their action is asked.
+    put_note(workbench.base, "a fox")
+    open_recipe(page, workbench)
+    page.get_by_role("button", name="run the recipe").dblclick()
+    expect(page.locator(".rc-parked")).to_contain_text("waits for you", timeout=30000)
+    assert len(get_json(workbench.base, "/recipe-runs")["entries"]) == 1
+
+
+def test_a_cleared_number_runs_the_step_s_own_value(workbench, page):
+    # FE-D4: an emptied number field is no knob, not a 0.
+    open_recipe(page, workbench)
+    page.locator(".stepper .step", has_text="write prompts").click()
+    count = page.locator(".rc-form").get_by_label("count")
+    count.fill("")
+    expect(count).to_have_value("")

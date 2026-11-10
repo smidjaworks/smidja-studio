@@ -1,4 +1,5 @@
 import { tw, w } from "../../lib/i18n.js";
+import { isLive } from "../../shared/recipe_runs.js";
 
 // The recipes place's model (docs/spec/sections/recipes.md): a recipe is a named plan of steps, a
 // run is the plan on something, walked on the server (its progress says what each step answered
@@ -10,6 +11,13 @@ export type StepDesc = Schema<"StepDescription">;
 export type Run = Schema<"RecipeRun">;
 export type PlanStep = Schema<"PlanStep">;
 export type Progress = Schema<"RunProgress">;
+
+// What a run (or a plan) is made on: a board, a group of it, or a render (a kept clip, for "then…").
+export type RunTarget = { board: string | null; group: string | null; render?: string | null };
+
+// A step's changed args, and those of every step by its id: the next run's knobs.
+export type StepKnobs = Record<string, unknown>;
+export type Knobs = Record<string, StepKnobs>;
 
 // A step as the strip shows it: its place in the plan, and the loop it is in, if one.
 export type StripStep = { id: string; step: string; args: Record<string, unknown>; stop: boolean; loop: string | null };
@@ -62,6 +70,36 @@ const STEP_WORDS: Record<string, string> = {
 
 export const stepLabel = (desc: StepDesc | undefined, stepId: string): string =>
   STEP_WORDS[stepId] ? tw(STEP_WORDS[stepId]) : desc?.label || stepId;
+
+// A step's inputs and what it gives, as the page says them (the schemas' names are code); one
+// the page does not know reads as its name with spaces, and `fps` stays as it is.
+const ARG_WORDS: Record<string, string> = {
+  workflow: w("describe pipeline"),
+  kind: w("kind"),
+  count: w("count"),
+  rules: w("rules"),
+  pipeline: w("pipeline"),
+  per: w("per prompt"),
+  name: w("name"),
+  max_frames: w("frames at most"),
+  keep: w("keep"),
+  method: w("method"),
+  mode: w("mode"),
+  padding: w("padding"),
+  trim: w("trim"),
+  format: w("format"),
+  reading: w("reading"),
+  notes: w("notes"),
+  prompts: w("prompts"),
+  renders: w("renders"),
+  kept: w("kept"),
+  frameset: w("frame set"),
+  sheet: w("sheet"),
+  animation: w("animation"),
+  catalog: w("catalog"),
+};
+
+export const argLabel = (name: string): string => (ARG_WORDS[name] ? tw(ARG_WORDS[name]) : name.replace(/_/g, " "));
 
 // Whether a step of a run has answered: in the plan's done list, or its loop's (a round's), or
 // the loop it is in is done.
@@ -116,8 +154,12 @@ function fieldOf(name: string, property: Property): Field {
   return { name, type, options: property.enum, min: property.minimum, max: property.maximum, fallback: property.default, description: property.description };
 }
 
+// The recipe a run was made from; null for a plan run as it was.
+export const recipeOf = (run: Run): string | null => (run.body as { recipe?: string | null }).recipe ?? null;
+
 // The runs of one recipe, newest first.
 export const runsOf = (runs: ReadonlyArray<Run>, recipeId: string | null): Run[] =>
-  runs.filter((run) => ((run.body as { recipe?: string | null }).recipe ?? null) === recipeId).reverse();
+  runs.filter((run) => recipeOf(run) === recipeId).reverse();
 
-export const isLive = (run: Run | null): boolean => !!run && (run.state === "waiting" || run.state === "running");
+// A run still on its way (shared/recipe_runs.ts says it, for assets' band too).
+export { isLive };

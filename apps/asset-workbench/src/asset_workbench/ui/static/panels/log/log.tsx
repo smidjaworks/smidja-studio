@@ -95,7 +95,7 @@ function DockBar({ tab, onTab, today, isProject, onCollapse, onClose, children }
         : t("tokens the models used today: {n} calls", { n: today.calls })}>
         {t("{in} in · {out} out", { in: many(today.tokens_in), out: many(today.tokens_out) })} <span class="dim">{t("tokens today")}</span>
       </button>}
-      <button type="button" class="icon-btn" title={t("collapse to one line")} aria-label={t("collapse the log")} onClick={onCollapse}>
+      <button type="button" class="icon-btn" title={t("collapse the log to one line")} aria-label={t("collapse the log to one line")} onClick={onCollapse}>
         <IconChevronDown size="md" />
       </button>
       <button type="button" class="icon-btn" title={t("close the log")} aria-label={t("close the log")} onClick={onClose}>

@@ -9,7 +9,8 @@ import type { Fact } from "../../ui/facts.js";
 import { msText, timeText } from "../../lib/format.js";
 import { callDetail, callSays } from "../../lib/agent_tools.js";
 import type { AgentTools, ToolCall } from "../../lib/agent_tools.js";
-import { t, tw, w } from "../../lib/i18n.js";
+import { errorText, t, tw, w } from "../../lib/i18n.js";
+import { AgentCallRow, AgentCalls } from "../../shared/agent_log.js";
 import { many } from "./log_model.js";
 import { costText, useSession, whenText } from "./sessions_state.js";
 import type { AgentSession, AgentTurn } from "./sessions_state.js";
@@ -25,7 +26,7 @@ const ENDED: Record<AgentTurn["ended"], [string, string]> = {
 };
 
 // A call as the chat keeps it: the tool, its arguments, done or refused (with why).
-type CallRow = ToolCall & { status?: string; error?: { message?: string } };
+type CallRow = ToolCall & { status?: string; error?: Schema<"Error"> };
 
 const NO_NAMES = new Map<string, string>();
 const callsOf = (turn: AgentTurn): CallRow[] => turn.calls as unknown as CallRow[];
@@ -40,7 +41,7 @@ function DidLine({ turn, tools }: { turn: AgentTurn; tools: AgentTools }): JSX.E
     <span class="did">
       {done.length ? done.join(", ") : !refused.length && t("no call")}
       {refused.length > 0 && <span class="ag-refused">{(done.length ? ", " : "") +
-        t("{n} refused: {why}", { n: refused.length, why: refused[0].error?.message || "" })}</span>}
+        t("{n} refused: {why}", { n: refused.length, why: refused[0].error ? errorText(refused[0].error) : "" })}</span>}
       {turn.text && <span class="ag-reply"> · “{turn.text.length > 140 ? turn.text.slice(0, 139) + "…" : turn.text}”</span>}
     </span>
   );
@@ -101,14 +102,14 @@ function turnFacts(turn: AgentTurn): (Fact | false | "" | null)[] {
 
 type CallItemProps = { call: CallRow; tools: AgentTools };
 
+// A call as the chat draws it (shared/agent_log.tsx), with the arguments it was given under it.
 function CallItem({ call, tools }: CallItemProps): JSX.Element {
-  const detail = callDetail(tools, call);
+  const refused = isRefused(call);
   return (
-    <li class={isRefused(call) ? "ag-refused" : undefined}>
-      {callSays(tools, call, NO_NAMES)}{detail && <span class="hint"> · {detail}</span>}
-      {isRefused(call) && <span> · {call.error?.message}</span>}
+    <AgentCallRow status={refused ? "refused" : "done"} text={callSays(tools, call, NO_NAMES)}
+      hint={refused && call.error ? errorText(call.error) : callDetail(tools, call) || null}>
       <code class="ag-call-args">{call.tool} {JSON.stringify(call.args)}</code>
-    </li>
+    </AgentCallRow>
   );
 }
 
@@ -120,7 +121,7 @@ function TurnSection({ turn, tools }: { turn: AgentTurn; tools: AgentTools }): J
     <section class="ag-turn-full">
       <h4>{whenText(turn.at)} {turn.line && <span class="said">· {turn.line}</span>}</h4>
       <Facts columns="auto" items={turnFacts(turn)} />
-      {calls.length > 0 && <ol class="ag-calls">{calls.map((call, at) => <CallItem key={at} call={call} tools={tools} />)}</ol>}
+      {calls.length > 0 && <AgentCalls numbered>{calls.map((call, at) => <CallItem key={at} call={call} tools={tools} />)}</AgentCalls>}
       {turn.text && <p class="ag-said">{turn.text}</p>}
       {turn.transcript && <button type="button" class="btn text small" aria-expanded={isShown} onClick={() => setShown(!isShown)}>
         {isShown ? t("hide the transcript") : t("the transcript")}</button>}

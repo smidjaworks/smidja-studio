@@ -222,15 +222,20 @@ it into characters, prompts and palettes).
   (`Drawer docked` in `.bd-main`, 260 px, growing in: the head one row, the log at the left, the
   compose row at the right, the list keeping its height). The pin is kept for every game (pref
   `board.chat.pinned`); the sheet is closed on each visit, as the activity rail's drawer is. ×
-  closes the sheet and unpins the band. The person writes a line; the writer's model (settings › LLM) reads the
+  closes the sheet and unpins the band. Opening the sheet puts the focus in its line. The chat is
+  read each time it shows; closed mid-turn and opened again it still takes the turn's answer, and
+  the unsent line and its *web* chip are kept through a close or a pin. The person writes a line
+  (Enter sends, shift+Enter a new line); the writer's model (settings › LLM) reads the
   board and changes it with the agent tools (`docs/spec/agent-tools.md`), a row per call as it is
   made (a tick, a spinner while it runs, an eye for a read such as looking at a picture or
   reading its colours, red with the why when the tool
   refused, which the model reads too); each change lands ringed, one undo. Pointing at a row rings
-  its thing. What is selected is what the model reads as "this" (chips over the line, *none*).
+  its thing, as moving the focus onto it does. What is selected is what the model reads as "this" (chips over the line, *none*).
   *stop after this change* ends a turn; a turn makes at most 12 calls. A page that closes (or
   reloads) mid-turn cancels it, the model's request too: what it did is kept, marked stopped. The head holds *ask first*
-  (kept per board) and *clear*. With *ask first* on, a turn proposes: its changes are drawn on the
+  (kept per board) and *clear…*, which asks first (a `RemoveDialog`: the messages go, the board
+  stays). While a turn runs or a change of the chat is on its way (ask first, the model, clear,
+  apply, discard) those controls wait. With *ask first* on, a turn proposes: its changes are drawn on the
   canvas faint and dashed (`.proposed`, not to be touched) and listed as ticked rows; unticking
   one unticks those that need it, *apply N changes* sends the ticked ones, each its own undo,
   *discard* none; a new turn discards a proposal still waiting. A change the board refuses stops

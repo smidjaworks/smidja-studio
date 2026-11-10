@@ -6,18 +6,17 @@ import type { JSX } from "preact";
 import { useState } from "../../vendor/hooks.module.js";
 import { PageHead } from "../../ui/page_head.js";
 import { EmptyState } from "../../ui/empty.js";
-import { TextArea } from "../../ui/fields.js";
 import { Chip } from "../../ui/chip.js";
-import { IconRepeat } from "../../ui/icons.js";
+import { IconAlert, IconRepeat } from "../../ui/icons.js";
 import { ListRow, ListRows } from "../../ui/list_row.js";
+import { AgentCompose } from "../../shared/agent_log.js";
 import { placeItem } from "../../lib/route.js";
-import { t, tn, tw, w } from "../../lib/i18n.js";
+import { errorText, t, tn, tw, w } from "../../lib/i18n.js";
 import { MadeOn } from "./head.js";
-import type { RunTarget } from "./head.js";
 import type { Group } from "./board_scope.js";
 import type { Planner } from "./planner.js";
 import { runsOf, stepLabel, stripSteps } from "./model.js";
-import type { Recipe, Run, StepDesc } from "./model.js";
+import type { Recipe, Run, RunTarget, StepDesc } from "./model.js";
 
 // Lines to start from; a click puts one in the planner's box, to send or change.
 const STARTS = [w("a walk cycle of the hero"), w("icons for every note on the board"), w("a sound for each picture")];
@@ -32,10 +31,13 @@ type StartProps = {
   target: RunTarget;
   onTarget: (target: RunTarget) => void;
   planner: Planner;
-  onOpen: (recipeId: string) => void;
+  onRecipe: (recipeId: string) => void;
+  // Why the recipes could not be read, and reading them again.
+  failed: unknown;
+  onRetry: () => void;
 };
 
-export function RecipesStart({ recipes, runs, descs, groups, target, onTarget, planner, onOpen }: StartProps): JSX.Element {
+export function RecipesStart({ recipes, runs, descs, groups, target, onTarget, planner, onRecipe, failed, onRetry }: StartProps): JSX.Element {
   const builtin = recipes.filter((r) => r.builtin).length;
   return (
     <>
@@ -46,7 +48,10 @@ export function RecipesStart({ recipes, runs, descs, groups, target, onTarget, p
           {t("Say it, and the planner splits it into steps you can change before they run. Or open a recipe.")}
         </EmptyState>
         <PlanLine groups={groups} target={target} onTarget={onTarget} planner={planner} />
-        <RecipeList recipes={recipes} runs={runs} descs={descs} onOpen={onOpen} />
+        {failed
+          ? <EmptyState inline icon={IconAlert} title={t("the recipes could not be read")}
+            action={<button type="button" class="btn tonal small" onClick={onRetry}>{t("read them again")}</button>}>{errorText(failed)}</EmptyState>
+          : <RecipeList recipes={recipes} runs={runs} descs={descs} onRecipe={onRecipe} />}
       </div>
     </>
   );
@@ -59,16 +64,16 @@ function PlanLine({ groups, target, onTarget, planner }: PlanLineProps): JSX.Ele
   const [line, setLine] = useState("");
   const ask = () => planner.ask(line, null);
   const last = planner.exchanges[planner.exchanges.length - 1];
-  const isEmpty = !!last?.planned && !planner.isAsking && last.planned.steps.length === 0;
+  const isEmpty = !!last?.planned && !planner.isBusy && last.planned.steps.length === 0;
   return (
     <>
       <div class="rc-start-line">
-        <TextArea bare className="cat-notes" rows={3} value={line} placeholder={t("say what to make: a walk cycle of the hero, icons for the notes…")}
-          ariaLabel={t("tell the planner")} onInput={(event) => setLine((event.target as HTMLTextAreaElement).value)} onSubmit={ask} disabled={planner.isAsking} />
+        <AgentCompose rows={3} label={t("tell the planner")} value={line} placeholder={t("say what to make: a walk cycle of the hero, icons for the notes…")}
+          onLine={setLine} onSend={ask} disabled={planner.isBusy} />
         <div class="rc-start-foot">
           <MadeOn groups={groups} target={target} onTarget={onTarget} />
-          <span class="hint grow">{planner.isAsking ? t("planning…") : t("ctrl+enter sends")}</span>
-          <button type="button" class="btn filled small" disabled={planner.isAsking || !line.trim()} onClick={ask}>{t("plan it")}</button>
+          <span class="hint grow">{planner.isBusy ? t("planning…") : t("enter sends · shift+enter a new line")}</span>
+          <button type="button" class="btn filled small" disabled={planner.isBusy || !line.trim()} onClick={ask}>{t("plan it")}</button>
         </div>
         {isEmpty && <span class="hint">{last.planned?.said || t("the model planned nothing")}</span>}
       </div>
@@ -77,16 +82,16 @@ function PlanLine({ groups, target, onTarget, planner }: PlanLineProps): JSX.Ele
   );
 }
 
-type RecipeListProps = Pick<StartProps, "recipes" | "runs" | "descs" | "onOpen">;
+type RecipeListProps = Pick<StartProps, "recipes" | "runs" | "descs" | "onRecipe">;
 
-function RecipeList({ recipes, runs, descs, onOpen }: RecipeListProps): JSX.Element {
+function RecipeList({ recipes, runs, descs, onRecipe }: RecipeListProps): JSX.Element {
   return (
     <div class="rc-start-recipes">
       <span class="card-label">{t("or open a recipe")}</span>
       <ListRows label={t("recipes")}>
         {recipes.map((recipe) => {
           const steps = stripSteps(recipe.steps);
-          return <ListRow key={recipe.id} name={recipe.name} kind={recipe.builtin ? null : t("yours")} onOpen={() => onOpen(recipe.id)}
+          return <ListRow key={recipe.id} name={recipe.name} kind={recipe.builtin ? null : t("yours")} onOpen={() => onRecipe(recipe.id)}
             line={steps.map((s) => stepLabel(descs[s.step], s.step)).join(" · ")} what={whatOf(recipe, steps.length, runsOf(runs, recipe.id).length)} />;
         })}
       </ListRows>

@@ -38,8 +38,8 @@ function MadeCard({ step, desc, answer, onOpenTab, onAssets }: MadeCardProps): J
       <span class="rc-made-text">{said(gives, answer)}</span>
       {ids.length > 0 && <div class="rl-thumbs">{ids.slice(0, 8).map((id) => <Thumb key={id} src={api.generate.thumbUrl(id, 68)} className="rl-thumb" />)}</div>}
       <span class="rc-made-open">
-        {tab && gives === "prompts" && <button type="button" class="rl-open" onClick={() => onOpenTab(tab)}>{t("open the tab →")}</button>}
-        {ids.length > 0 && <button type="button" class="rl-open" onClick={onAssets}>{t("open assets →")}</button>}
+        {tab && gives === "prompts" && <button type="button" class="btn text small" onClick={() => onOpenTab(tab)}>{t("open the tab →")}</button>}
+        {ids.length > 0 && <button type="button" class="btn text small" onClick={onAssets}>{t("open assets →")}</button>}
       </span>
     </div>
   );
@@ -58,18 +58,18 @@ export function Made({ run, steps, descs, onOpenTab, onAssets }: MadeProps): JSX
   );
 }
 
-type ParkedBandProps = { run: Run; descs: Record<string, StepDesc>; steps: StripStep[]; onGoOn: () => void } & Pick<Opens, "onAssets">;
+type ParkedBandProps = { run: Run; descs: Record<string, StepDesc>; steps: StripStep[]; isBusy: boolean; onGoOn: () => void } & Pick<Opens, "onAssets">;
 
-// The run waits for you, under the steps: which step, why, and go on.
-export function ParkedBand({ run, descs, steps, onGoOn, onAssets }: ParkedBandProps): JSX.Element {
+// The run waits for you, under the steps: which step, why, and go on (waiting while it is asked).
+export function ParkedBand({ run, descs, steps, isBusy, onGoOn, onAssets }: ParkedBandProps): JSX.Element {
   const parked = (run.parked || {}) as { at?: string; renders?: string[] };
   const at = (parked.at || "").replace(/:after$/, "");
   const step = steps.find((s) => s.id === at);
   const label = step ? stepLabel(descs[step.step], step.step) : at;
   return (
-    <WaitBand title={t("step {step} waits for you", { step: label })} detail={parkedDetail(run)}>
+    <WaitBand className="rc-parked" title={t("step {step} waits for you", { step: label })} detail={parkedDetail(run)}>
       {parked.renders && <button type="button" class="btn text small" onClick={onAssets}>{t("open assets →")}</button>}
-      <button type="button" class="btn filled small" onClick={onGoOn}>{t("go on")}</button>
+      <button type="button" class="btn filled small" disabled={isBusy} onClick={onGoOn}>{t("go on")}</button>
     </WaitBand>
   );
 }

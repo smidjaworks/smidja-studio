@@ -10,7 +10,7 @@ The place opens on a start page unless a run is going or waits for you (then it 
 
 ## The place
 
-- The head picks the **recipe**, one of its **runs** or *a new run…*, and what the next run is **made on**: the whole board, or a group of it. **Run the recipe** starts one; **stop the run** stops it.
+- The head picks the **recipe**, one of its **runs** or *a new run*, and what the next run is **made on**: the whole board, or a group of it. **Run the recipe** starts one; **stop the run** stops it.
 - The steps go across the top. A done step is ticked; the one waiting for you is marked. Under each, what it gives, *stops for you* or *running*.
 - Below, the chosen step's **form**: its inputs, drawn from what the step takes. An input an earlier step fills shows as a chip (*from step read*). *Read the board* shows what it will read there: pictures, notes, pages, colours and groups. **Stop for me after it** parks the run after that step so you can look. Changed inputs are the next run's; while a run is shown the form is read-only.
 - **Made so far** beside it: a card per step that answered, with the prompts, the renders as thumbnails, *open the tab →* and *open assets →*.
@@ -18,7 +18,7 @@ The place opens on a start page unless a run is going or waits for you (then it 
 
 ## The planner
 
-- The band at the foot. Say what to make (*a walking sprite sheet of Ember, side view*) and the model writes the steps; nothing runs. Its calls show as rows, its words under them.
+- The band at the foot. Say what to make (*a walking sprite sheet of Ember, side view*), press **Enter** or **plan it**, and the model writes the steps; nothing runs. Shift+Enter starts a new line. Its calls show as rows, its words under them.
 - The plan shows above as a draft (*planned*). Change its knobs, **run the plan**, or **save as a recipe…** to keep it by name among the game's recipes.
 - Say what to change (*only one clip, and stop after picking*) and the model rewrites the plan.
 
