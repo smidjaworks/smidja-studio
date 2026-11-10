@@ -112,7 +112,7 @@ export function lookTarget(pictures: ReadonlyArray<Shown>, selected: ReadonlySet
   let why = "", note = "";
   if (pool.length < minimum) {
     why = ticked.length > 0
-      ? t("a look needs at least {n} pictures to compare; tick {more} more, or clear the selection to group the first {max}",
+      ? t("a look needs at least {n} pictures to compare; tick {more} more, or deselect them to group the first {max}",
         { n: minimum, more: minimum - ticked.length, max: MAX })
       : t("there must be at least {n} pictures shown to group", { n: minimum });
   } else if (left > 0) {
@@ -134,7 +134,7 @@ function Tools({ state, target, why, onClear }: ToolsProps): JSX.Element {
       ? <><span class="hint">{state.progress || t("describing the pictures…")}</span>
         <button type="button" class="btn text small" onClick={state.stop}>{t("stop")}</button></>
       : hint && <span class={"hint" + (why ? " warn" : "")}>{hint}</span>}
-    {target.ticked > 0 && onClear && <button type="button" class="btn text small" onClick={onClear}>{t("clear selection")}</button>}
+    {target.ticked > 0 && onClear && <button type="button" class="btn text small" onClick={onClear}>{t("deselect")}</button>}
   </>;
 }
 

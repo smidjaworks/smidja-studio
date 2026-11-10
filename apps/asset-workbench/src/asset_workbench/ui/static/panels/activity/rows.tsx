@@ -7,7 +7,7 @@ import { agoText, timeText } from "../../lib/format.js";
 import { clock } from "../../state/progress.js";
 import type { TrackedJob } from "../../state/progress.js";
 import { ProgressBar } from "../../shared/jobpanel.js";
-import { IconArrowRight, IconChevronDown, IconStop } from "../../ui/icons.js";
+import { IconChevronDown, IconStop } from "../../ui/icons.js";
 import { Thumb, renderRef } from "../../shared/thumb.js";
 import { Facts } from "../../ui/facts.js";
 import { shapeOf } from "./shapes.js";
@@ -71,7 +71,7 @@ function RowFoot({ shape, onOpen }: { shape: Shape; onOpen: () => void }): JSX.E
       {shape.chips.map((chip) => <span class="rl-chip mono" key={chip}>{chip}</span>)}
       <span class="grow"></span>
       {shape.open && <button class="rl-open" onClick={onOpen}>
-        {shape.open} <IconArrowRight size="xs" /></button>}
+        {shape.open}</button>}
     </div>
   );
 }

@@ -16,7 +16,7 @@ KNOBS_JS = """() => import("/lib/knobs.js").then((m) => m.knobsNow().map((s) => 
 
 def test_every_knob_has_a_kind_a_label_and_a_default_it_takes(workbench, page):
     page.goto(workbench.base + "/#/board")
-    expect(page.get_by_text("What is the game about?")).to_be_visible()
+    expect(page.get_by_text("what is the game about?")).to_be_visible()
     scopes = page.evaluate(KNOBS_JS)
     assert [s["id"] for s in scopes][:3] == ["shell", "canvas", "board"]
     for scope in scopes:
@@ -27,7 +27,7 @@ def test_every_knob_has_a_kind_a_label_and_a_default_it_takes(workbench, page):
 
 def test_a_knob_changes_what_a_place_does_and_is_kept(workbench, page):
     page.goto(workbench.base + "/#/board")
-    expect(page.get_by_text("What is the game about?")).to_be_visible()
+    expect(page.get_by_text("what is the game about?")).to_be_visible()
     dialog = open_settings(page)
     dialog.get_by_role("tab", name="behaviour").click()
     board = dialog.get_by_role("group", name="board")

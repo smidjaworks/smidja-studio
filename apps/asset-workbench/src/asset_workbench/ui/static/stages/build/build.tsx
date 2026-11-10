@@ -182,8 +182,8 @@ export function BuildStage(props: BuildStageProps): JSX.Element {
         onOpen={actions.open} onNewSet={props.onNewSet} newer={build.newer} onAddNewer={actions.addNewer}
         onImport={actions.importFrom} onThisSet={actions.thisSet} onFootage={props.onFootage} />
       {asks.asking && <ReplaceAsk path={asks.asking.path} onAnswer={asks.answer} />}
-      {asks.confirming && <ConfirmDialog title={asks.confirming.title as string} body={asks.confirming.body} action={asks.confirming.action || "remove"}
-        onConfirm={() => asks.confirmed(true)} onClose={() => asks.confirmed(false)} /> /* a question's title is a sentence */}
+      {asks.confirming && <ConfirmDialog title={asks.confirming.title as string} body={asks.confirming.body} action={asks.confirming.action || t("remove")}
+        danger={asks.confirming.danger} onConfirm={() => asks.confirmed(true)} onClose={() => asks.confirmed(false)} /> /* a question's title is a sentence */}
       <div class="project build-scope">
         <StepPage build={build} state={state} />
       </div>

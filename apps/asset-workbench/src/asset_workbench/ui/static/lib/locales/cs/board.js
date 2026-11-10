@@ -63,7 +63,7 @@ export default {
   "the game's ideas, before anything is made": "nápady hry, než se cokoli vytvoří",
   "saving…": "ukládám…",
   "not saved": "neuloženo",
-  "What is the game about?": "O čem hra je?",
+  "what is the game about?": "o čem hra je?",
   "Drop pictures here, paste one, or double-click anywhere to write a note.": "Přetáhni sem obrázky, vlož jeden, nebo kamkoli dvakrát klikni a napiš poznámku.",
   "Nothing here is a prompt yet; any of it can become one later.": "Nic z toho ještě není prompt; cokoli se jím může stát později.",
   "go on to generate": "pokračovat k tvorbě",

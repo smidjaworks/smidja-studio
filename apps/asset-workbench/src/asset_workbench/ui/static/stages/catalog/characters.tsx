@@ -56,7 +56,7 @@ function useCharacterForm(start: CharacterDraft, act: Act, onSaved: (id: string 
   const [isSaving, setSaving] = useState(false);
   const save = () => {
     setSaving(true);
-    return act(api.catalog.characters.save(bodyOf(draft)), isFresh ? `added ${draft.name}` : `saved ${draft.name}`)
+    return act(api.catalog.characters.save(bodyOf(draft)), isFresh ? t("added {name}", { name: draft.name }) : t("saved {name}", { name: draft.name }))
       .then((saved) => saved && onSaved(saved.id))
       .finally(() => setSaving(false));
   };
@@ -198,7 +198,7 @@ function CharacterItem({ data, character: c, byId, isOn, percent, onChoose }: Ch
     <button type="button" class={"cat-item" + (isOn ? " on" : "") + (c.variant_of ? " variant" : "")}
       aria-pressed={isOn} onClick={onChoose}>
       <Avatar name={c.name} src={linkThumb(c.portrait, byId, 96)} starred={isStarred} />
-      <span class="grow"><b>{c.name}</b><span class="hint">{c.variant_of ? "variant" : c.role} · {c.directions === 1 ? "1 direction" : c.directions + " directions"}{template}</span></span>
+      <span class="grow"><b>{c.name}</b><span class="hint">{c.variant_of ? t("variant") : c.role} · {tn(c.directions, "{n} direction", "{n} directions")}{template}</span></span>
       <Ring percent={percent} />
     </button>
   );

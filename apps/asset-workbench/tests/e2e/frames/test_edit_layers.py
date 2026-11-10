@@ -96,7 +96,7 @@ def test_solo_merge_down_and_delete(workbench, page, tmp_path):
     rows(page, "layer 1", "paint", "cut", "source")
 
     row(page, "layer 1").click(button="right")
-    page.get_by_role("menuitem", name="delete layer").click()
+    page.get_by_role("menuitem", name="remove layer").click()
     rows(page, "paint", "cut", "source")
     assert pixel(page, 3, 3) == BLUE
     page.keyboard.press("Control+z")
@@ -104,7 +104,7 @@ def test_solo_merge_down_and_delete(workbench, page, tmp_path):
 
     # The set keeps one paint layer and one mask.
     row(page, "cut").click(button="right")
-    expect(page.get_by_role("menuitem", name="delete layer")).to_have_attribute(
+    expect(page.get_by_role("menuitem", name="remove layer")).to_have_attribute(
         "aria-disabled", "true"
     )
 

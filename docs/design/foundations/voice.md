@@ -19,23 +19,27 @@ this image", "use as portrait". Never "OK", "submit" or "yes".
 | ------- | ------------------------------- | ---------------------- |
 | `…`     | it opens a question or a dialog | "remove 3…", "export…" |
 | `→`     | it takes you to another place   | "build sprites →"      |
-| nothing | it does the thing now           | "download"             |
+
+The `→` is part of the words (`t("build sprites →")`), never an `IconArrowRight` after them;
+a menu item's icon is not a label and may still be the arrow.
+| nothing | it does the thing now | "download" |
 
 A dialog's foot is cancel then the yes, the yes last. Cancel is "cancel", or
 "close" when nothing would be lost.
 
 ## One word per action
 
-| say              | not                                     |
-| ---------------- | --------------------------------------- |
-| choose files…    | browse, pick files (a file from disk)   |
-| choose pictures… | (pictures the workbench already holds)  |
-| use this         | use this one, use it, take this         |
-| add to catalog…  | assign to catalog                       |
-| build sprites →  | send to build                           |
-| download         | export, when it only saves a file       |
-| export…          | export, when it opens a dialog          |
-| remove…          | delete, drop (discard only for a draft) |
+| say              | not                                                                                          |
+| ---------------- | -------------------------------------------------------------------------------------------- |
+| choose files…    | browse, pick files (a file from disk)                                                        |
+| choose pictures… | (pictures the workbench already holds)                                                       |
+| use this         | use this one, use it, take this                                                              |
+| add to catalog…  | assign to catalog                                                                            |
+| build sprites →  | send to build                                                                                |
+| download         | export, when it only saves a file                                                            |
+| export…          | export, when it opens a dialog                                                               |
+| remove…          | delete, drop (discard only for a draft)                                                      |
+| deselect         | clear selection, clear, none, drop the selection (emptying a selection or the ticked frames) |
 
 ## Messages
 

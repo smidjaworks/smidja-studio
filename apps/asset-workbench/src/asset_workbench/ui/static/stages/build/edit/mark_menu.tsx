@@ -87,7 +87,7 @@ export function markMenu({ mark, index, count, checkedOthers, foot }: MarkMenuAb
       "divider",
       ...shapeItems(mark, box, acts),
       "divider",
-      { id: "delete", label: t("delete"), key: keyOf("edit.tools", "anchorDelete"), danger: true, run: () => acts.deleteMark(mark) },
+      { id: "delete", label: t("remove"), key: keyOf("edit.tools", "anchorDelete"), danger: true, run: () => acts.deleteMark(mark) },
     ]),
   };
 }

@@ -91,7 +91,7 @@ def test_ctrl_z_on_pick_steps_back_through_the_picks_to_the_suggestions_and_ctrl
 
     cells.nth(3).click()
     expect(picked(page)).to_have_count(1)
-    page.get_by_role("button", name="clear").click()
+    page.get_by_role("button", name="deselect").click()
     expect(picked(page)).to_have_count(0)
 
     page.keyboard.press("Control+z")

@@ -130,7 +130,7 @@ export function CellDrawer({ data, drawer, act, reload, still, onClose, onOpenSe
       {cell.isResetting && <ConfirmDialog title={t("reset {owner} · {type} to missing?", { owner: owner.name, type: type.name })}
         body={tn(picked.filter((d) => rows[d]).length, "The saved animation for {n} direction is removed: its status, notes and linked files. It cannot be undone.",
           "The saved animation for {n} directions is removed: its status, notes and linked files. It cannot be undone.")}
-        action={t("reset")} onConfirm={reset} onClose={() => cell.setResetting(false)} />}
+        action={t("reset")} danger onConfirm={reset} onClose={() => cell.setResetting(false)} />}
     </Drawer>
   );
 }

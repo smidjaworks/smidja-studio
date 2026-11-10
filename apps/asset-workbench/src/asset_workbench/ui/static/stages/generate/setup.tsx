@@ -6,7 +6,7 @@ import type { JSX } from "preact";
 import { t, tn } from "../../lib/i18n.js";
 import { Combo, Select } from "../../ui/select.js";
 import { NumberField } from "../../ui/fields.js";
-import { IconArrowRight, IconDice } from "../../ui/icons.js";
+import { IconDice } from "../../ui/icons.js";
 import { KindTag, PipelineIcon, isPicture } from "../../shared/pipeline_kind.js";
 import type { Unit } from "../../shared/pipeline_kind.js";
 import { SourceField } from "../generate_sources.js";
@@ -97,7 +97,7 @@ export function RenderSetup({ pipeline, preset, settings, sources, prompts, imag
       {preset && <KindTag type={preset.type} />}
       <span class="grow"></span>
       {goPipeline && <button type="button" class="btn text small" onClick={goPipeline}>
-        {t("change in pipeline")} <IconArrowRight size="sm" /></button>}
+        {t("change in pipeline →")}</button>}
     </div>
     <CharacterBar characters={settings.characters} value={settings.character} takesPictures={sources.sources.length > 0}
       onChange={settings.setAsked} />

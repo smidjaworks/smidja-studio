@@ -58,7 +58,7 @@ export function BoardHead({ board, doc }: PartProps): JSX.Element {
 // The empty board: what it is about, the adds, and the chat while it is on.
 export function BoardEmpty({ board }: PartProps): JSX.Element {
   return (
-    <EmptyState className="bd-empty" icon={IconBoard} title={t("What is the game about?")}
+    <EmptyState className="bd-empty" icon={IconBoard} title={t("what is the game about?")}
       action={<>
         <AddButtons onAdd={(id) => putAt(board, id, board.views.centreOfView())} onChat={() => showChat(board)} />
       </>}>

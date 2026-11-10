@@ -37,7 +37,7 @@ export type GridCursor = {
 export const gridActions = (own: Record<string, KeyAction>): Record<string, KeyAction> => ({
   move: { keys: ["arrowleft", "arrowright", "arrowup", "arrowdown"], label: w("move"), fixed: true },
   ...own,
-  clear: { keys: ["escape"], label: w("clear selection"), fixed: true },
+  clear: { keys: ["escape"], label: w("deselect"), fixed: true },
 });
 
 const SIDEWAYS: Record<string, number> = { ArrowLeft: -1, ArrowRight: 1 };

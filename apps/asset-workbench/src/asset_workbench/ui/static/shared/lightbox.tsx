@@ -39,7 +39,7 @@ export type { LightboxItem, MarkChange } from "./lightbox_details.js";
 defineKeys("viewer", {
   use: { keys: ["enter"], label: t("use"), fixed: true },
   keep: { keys: ["k"], label: t("keep") },
-  remove: { keys: ["delete", "backspace"], label: t("delete") },
+  remove: { keys: ["delete", "backspace"], label: t("remove") },
   star: { keys: ["s"], label: t("star") },
   more: { keys: ["m"], label: t("more like this") },
   tags: { keys: ["t"], label: t("tags") },

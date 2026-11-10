@@ -112,7 +112,7 @@ function Row({ line, isLit, isEditing, onEdit, onKeep, onLeave, onRemove, onOpen
       <span class="script-body">{isEditing
         ? <LineInput value={line.text_line} label={t("line {n}", { n: line.position + 1 })} onKeep={onKeep} onLeave={onLeave} />
         : <LineBody line={line} owed={owed} dialogs={dialogs} onOpenDialog={onOpenDialog} />}</span>
-      {!isEditing && <button type="button" class="icon-btn script-x" title={t("take the line out")} aria-label={t("take line {n} out", { n: line.position + 1 })}
+      {!isEditing && <button type="button" class="icon-btn script-x" title={t("remove the line…")} aria-label={t("remove line {n}…", { n: line.position + 1 })}
         onClick={(e) => { e.stopPropagation(); onRemove(); }}><IconX size="xs" /></button>}
     </div>
   );

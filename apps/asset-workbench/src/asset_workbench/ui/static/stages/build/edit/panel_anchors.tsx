@@ -47,7 +47,7 @@ type MarkRowProps = { markKey: string; kind: MarkKind; name: string; chip: strin
 function MarkRow({ markKey, kind, name, chip, isOn, onSelect, children }: MarkRowProps): JSX.Element {
   return (
     <div class={"mark-row k-" + kind + (isOn ? " on" : "")}>
-      <button type="button" class="mark-pick" aria-pressed={isOn} title={`select ${name}`} onClick={() => onSelect(markKey)}>
+      <button type="button" class="mark-pick" aria-pressed={isOn} title={t("select {name}", { name })} onClick={() => onSelect(markKey)}>
         <span class="mark-glyph" aria-hidden="true">{GLYPH[kind]}</span>
         <span class="mark-name">{name}</span>
         {chip && <span class="size-chip">{chip}</span>}

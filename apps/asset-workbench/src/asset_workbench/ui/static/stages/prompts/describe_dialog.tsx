@@ -65,7 +65,7 @@ function usePresets(question: string, setQuestion: (text: string) => void) {
     if (!name) return;
     const id = preset && !preset.builtin && !isEdited ? preset.id : null;
     api.describe.savePreset(name, question, id)
-      .then((answer) => { withPresets(answer); setPresetId(answer.saved.id); setPresetName(null); showBanner.done(`saved “${answer.saved.name}”`); })
+      .then((answer) => { withPresets(answer); setPresetId(answer.saved.id); setPresetName(null); showBanner.done(t("saved “{name}”", { name: answer.saved.name })); })
       .catch((error) => showBanner.error(error));
   };
   const remove = () => preset && api.describe.removePreset(preset.id)

@@ -72,7 +72,7 @@ export function railBadges(studio: Studio | null, toReview: number): Record<stri
 // Generate ends where its renders are reviewed: the assets, on what waits there.
 export function reviewHandoff(toReview: number, onClick: () => void) {
   return {
-    label: toReview > 0 ? tn(toReview, "review {n} in assets", "review {n} in assets") : t("on to assets"),
+    label: toReview > 0 ? tn(toReview, "review {n} in assets →", "review {n} in assets →") : t("on to assets →"),
     title: t("review the renders: keep the good ones"),
     note: toReview > 0 ? t("keep the good ones") : t("nothing waits for review"),
     onClick,

@@ -43,7 +43,7 @@ export function SetDrawer({ set, onClose, onOpen, onShow, onRemove }: SetDrawerP
       foot={<div class="lib-drawer-actions">
         {!set.external && <button class="btn text small remove" onClick={() => onRemove([set])}>{t("remove…")}</button>}
         <button class="btn tonal small" onClick={() => onShow(set)}>{t("show frames")}</button>
-        <button class="btn filled small" onClick={() => onOpen(set)}>{t("open in pick")} <IconArrowRight size="sm" /></button>
+        <button class="btn filled small" onClick={() => onOpen(set)}>{t("open in pick →")}</button>
       </div>}>
       {!set.external && <History key={keyOf(set)} kind="frameset" id={set.name} project={set.project_path}
         empty={t("Not made from another set, and nothing has been made from it yet.")} />}

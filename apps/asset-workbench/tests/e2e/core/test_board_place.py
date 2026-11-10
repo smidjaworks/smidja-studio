@@ -50,7 +50,7 @@ def test_the_board_is_first_on_the_rail_and_starts_empty(workbench, page):
     expect(places.first).to_have_class(re.compile(r"\bplace-board\b"))
     expect(places.first).to_have_attribute("aria-current", "page")
     expect(page.locator(".place-compose")).to_have_class(re.compile(r"\bflow-last\b"))
-    expect(page.get_by_text("What is the game about?")).to_be_visible()
+    expect(page.get_by_text("what is the game about?")).to_be_visible()
     _shot(page, "empty")
 
 
@@ -70,7 +70,7 @@ def test_a_double_click_on_a_groups_frame_selects_the_group(workbench, page):
 def test_a_note_is_written_in_markdown_and_kept(workbench, page):
     page.goto(workbench.base + "/#/board")
     stage = page.locator(".bd-stage")
-    expect(page.get_by_text("What is the game about?")).to_be_visible()
+    expect(page.get_by_text("what is the game about?")).to_be_visible()
     stage.dblclick(position={"x": 200, "y": 160})
     text = page.get_by_label("the note, in markdown")
     expect(text).to_be_focused()
@@ -224,7 +224,7 @@ def test_the_dock_adds_and_zooms_and_the_empty_board_offers_the_same(workbench, 
 def test_each_kind_is_added_and_changed_from_its_own_menus_and_bar(workbench, page):
     # What board/kinds.tsx gives each kind: its dock and board-menu entries, its bar, its own menu entries.
     page.goto(workbench.base + "/#/board")
-    expect(page.get_by_text("What is the game about?")).to_be_visible()
+    expect(page.get_by_text("what is the game about?")).to_be_visible()
     page.get_by_role("toolbar", name="add to the board").get_by_role(
         "button", name="colours"
     ).click()
@@ -265,7 +265,7 @@ def test_a_page_is_a_card_and_is_written_in_its_drawer(workbench, page):
     # drawer from the dock, a double-click, Enter and the bar. Page editor canvas, A: the title is the
     # head and the first heading, the text under it is written apart; a row and keys put marks in.
     page.goto(workbench.base + "/#/board")
-    expect(page.get_by_text("What is the game about?")).to_be_visible()
+    expect(page.get_by_text("what is the game about?")).to_be_visible()
     page.get_by_role("toolbar", name="add to the board").get_by_role(
         "button", name="page", exact=True
     ).click()
@@ -681,7 +681,7 @@ def test_boards_are_tabs_made_renamed_and_switched(workbench, page):
     expect(_tab(page, "ideas").locator(".rt-count")).to_have_text("1")
     _new(page, re.compile("^blank"))
     expect(_active(page)).to_have_text("board 2")
-    expect(page.get_by_text("What is the game about?")).to_be_visible()
+    expect(page.get_by_text("what is the game about?")).to_be_visible()
 
     _tab(page, "board 2").locator(".rt-open").dblclick()
     page.get_by_label("board name").fill("the world")

@@ -56,7 +56,7 @@ function BackgroundDrawer({ data, drawer, act, still, onClose }: ItemDrawerProps
       w: wholeField(draft.w), h: wholeField(draft.h), tileable: draft.tileable, variant: draft.variant,
       status: draft.status as Status, priority: draft.priority as Priority, // the form's choices are the schema's
       source: draft.source, artist: draft.artist, license: draft.license, notes: draft.notes, tags: draft.tags,
-    }), `saved ${draft.name}`).then((saved) => saved && onClose());
+    }), t("saved {name}", { name: draft.name })).then((saved) => saved && onClose());
   const remove = () => act(api.catalog.backgrounds.remove((found as Background).id), `removed ${(found as Background).name}`).then((removed) => removed && onClose()); // only a saved background offers remove
   const area = data.areas.find((a) => a.id === draft.area_id);
   return (
@@ -114,7 +114,7 @@ function AssetDrawer({ data, drawer, act, open, still, onClose }: ItemDrawerProp
       ...(found ? { id: found.id } : {}), name: draft.name, type_id: draft.type_id || null, ...(draft.status ? { status: draft.status as Status } : {}),
       priority: draft.priority as Priority, w: wholeField(draft.w), h: wholeField(draft.h), // the form's choices are the schema's
       source: draft.source, artist: draft.artist, license: draft.license, notes: draft.notes, tags: draft.tags,
-    }), `saved ${draft.name}`).then((saved) => { if (saved) { if (found) onClose(); else open({ kind: "asset", id: saved.id }); } });
+    }), t("saved {name}", { name: draft.name })).then((saved) => { if (saved) { if (found) onClose(); else open({ kind: "asset", id: saved.id }); } });
   const remove = () => act(api.catalog.assets.remove((found as Asset).id), `removed ${(found as Asset).name}`).then((removed) => removed && onClose()); // only a saved asset offers remove
   const mine = found ? data.animations.filter((a) => a.asset_id === found.id) : [];
   return (

@@ -40,7 +40,7 @@ function TypeForm({ data, item, parentId, act, onDone }: TypeFormProps): JSX.Ele
   const blocked = item.id ? within(data.asset_types, item.id) : new Set<string | null>();
   const save = () =>
     act(api.catalog.assetTypes.save({ ...(item.id ? { id: item.id } : {}), name: draft.name, default_status: draft.default_status as AssetType["default_status"], parent_id: draft.parent_id || null }), // the status picked is one of STATUS_OPTIONS
-      `saved ${draft.name}`).then((saved) => saved && onDone());
+      t("saved {name}", { name: draft.name })).then((saved) => saved && onDone());
   const remove = () =>
     act(api.catalog.assetTypes.remove(item.id as string), t("removed {name} and the types under it; its assets keep their place without a type", { name: item.name })).then((removed) => removed && onDone()); // only a saved type offers remove
   return (

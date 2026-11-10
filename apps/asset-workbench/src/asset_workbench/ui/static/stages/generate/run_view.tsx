@@ -9,7 +9,8 @@ import { Lightbox } from "../../shared/lightbox.js";
 import { ImagePicker } from "../../shared/imagepicker.js";
 import { isPicture } from "../../shared/pipeline_kind.js";
 import { tagsOf } from "../../shared/filter_bar.js";
-import { IconArrowRight } from "../../ui/icons.js";
+import { IconImage } from "../../ui/icons.js";
+import { EmptyState } from "../../ui/empty.js";
 import * as api from "../../lib/api.js";
 import { tabNames } from "../generate_tabs.js";
 import type { Workflow } from "../generate_tabs.js";
@@ -46,9 +47,10 @@ export function LineView({ line, run, tabs, workflows, onTab }: LineViewProps): 
   const { job, queued, others } = line;
   return <>
     {others.length > 0 && <div class="stage-body"><AlsoInLine entries={others} tabs={tabs} workflows={workflows} onTab={onTab} /></div>}
-    {run.isRemote && !job && others.every((entry) => entry.state !== "running") && <div class="stage-body"><div class="empty-line">
-      <span>{tx("{rendering} in progress for this project; the result will show here when it ends", { rendering: <b>{t("rendering")}</b> })}</span>
-    </div></div>}
+    {run.isRemote && !job && others.every((entry) => entry.state !== "running") && <div class="stage-body">
+      <EmptyState inline icon={IconImage} className="run-empty"
+        title={tx("{rendering} in progress for this project; the result will show here when it ends", { rendering: <b>{t("rendering")}</b> })} />
+    </div>}
     {job && <div class="stage-body">
       {/* A render's items always carry their prompt and image index; the schema leaves them open. */}
       <RenderJob job={job as Job} prompts={run.prompts} onStop={() => line.cancel(job.id)} controls={line.renders} waiting={queued.length} />
@@ -66,11 +68,9 @@ export function RunView(props: RunViewProps): JSX.Element | null {
   return <>
     <ThisRun {...props} />
     {runImages.length === 0 && failed.length === 0 && images.length > 0 && <div class="stage-body">
-      <div class="empty-line">
-        <span>{tx("{images} in this project", { images: <b>{tn(images.length, "{n} image", "{n} images")}</b> })}</span>
-        <span class="grow"></span>
-        <button class="btn tonal" onClick={props.goGallery}>{t("review in assets")} <IconArrowRight size="md" /></button>
-      </div>
+      <EmptyState inline icon={IconImage} className="run-empty"
+        title={tx("{images} in this project", { images: <b>{tn(images.length, "{n} image", "{n} images")}</b> })}
+        action={<button class="btn tonal small" onClick={props.goGallery}>{t("review in assets →")}</button>} />
     </div>}
   </>;
 }
@@ -82,7 +82,7 @@ function ThisRun({ run, onRetry, onOpen, goGallery }: RunViewProps): JSX.Element
       <div class="stage-head section">
         <span class="stage-title">{t("this run")}</span>
         <span class="grow"></span>
-        <button class="btn tonal" onClick={goGallery}>{t("review in assets")} <IconArrowRight size="md" /></button>
+        <button class="btn tonal" onClick={goGallery}>{t("review in assets →")}</button>
       </div>
       <div class="stage-body">
         {/* a run's images all carry the prompt they were rendered from */}

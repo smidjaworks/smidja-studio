@@ -31,12 +31,15 @@ type ConfirmDialogProps = {
   title: string;
   body?: ComponentChildren;
   action: ComponentChildren;
+  danger?: boolean;
   onConfirm: () => unknown;
   onClose: () => void;
 };
 
 // `onConfirm` may return a promise; the dialog closes once it settles to anything but false.
-export function ConfirmDialog({ title, body, action, onConfirm, onClose }: ConfirmDialogProps): JSX.Element {
+// `danger` draws the yes red, for a question that destroys something (a remove is a RemoveDialog);
+// a reset or any other question keeps the filled yes.
+export function ConfirmDialog({ title, body, action, danger = false, onConfirm, onClose }: ConfirmDialogProps): JSX.Element {
   const { busy, run } = useAction();
   const handleYes = () => run(onConfirm, { onDone: (answer) => answer !== false && onClose() });
   const { yesRef, handleKey } = useEnterAnswers("confirm-dialog", handleYes);
@@ -46,7 +49,7 @@ export function ConfirmDialog({ title, body, action, onConfirm, onClose }: Confi
       {body && <div class="dialog-body"><span class="hint">{body}</span></div>}
       <div class="dialog-footer">
         <button class="btn text" onClick={onClose}>{t("cancel")}</button>
-        <button class="btn filled danger" ref={yesRef} disabled={busy} onClick={handleYes}>{action}</button>
+        <button class={"btn filled" + (danger ? " danger" : "")} ref={yesRef} disabled={busy} onClick={handleYes}>{action}</button>
       </div>
     </Dialog>
   );

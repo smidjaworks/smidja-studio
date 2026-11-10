@@ -47,7 +47,7 @@ function AnimTypeForm({ data, item, act, onDone }: ListFormProps<AnimType, Lists
   const set = (change: Partial<AnimTypeDraft>) => setDraft((now) => ({ ...now, ...change }));
   const save = () =>
     act(api.catalog.animTypes.save({ ...(item.id ? { id: item.id } : {}), name: draft.name, category: draft.category, loops: draft.loops,
-      frames: wholeField(draft.frames), fps: wholeField(draft.fps) }), `saved ${draft.name}`).then((saved) => saved && onDone());
+      frames: wholeField(draft.frames), fps: wholeField(draft.fps) }), t("saved {name}", { name: draft.name })).then((saved) => saved && onDone());
   const remove = () =>
     act(api.catalog.animTypes.remove(item.id as string), t("removed {name}; it is gone from every template and character", { name: item.name })).then((removed) => removed && onDone()); // only a saved type offers remove
   return (
@@ -124,7 +124,7 @@ function PresetForm({ item, act, onDone }: ListFormProps<LayerPreset, { act: Act
   const layer = (i: number, change: Partial<PresetLayer>) => setDraft((now) => ({ ...now, layers: now.layers.map((l, at) => (at === i ? { ...l, ...change } : l)) }));
   const save = () =>
     act(api.catalog.layerPresets.save({ ...(item.id ? { id: item.id } : {}), name: draft.name, layers: draft.layers.filter((l) => l.name.trim()) }),
-      `saved ${draft.name}`).then((saved) => saved && onDone());
+      t("saved {name}", { name: draft.name })).then((saved) => saved && onDone());
   const remove = () => act(api.catalog.layerPresets.remove(item.id as string), t("removed {name}; areas keep the layers already made", { name: item.name })).then((removed) => removed && onDone()); // only a saved preset offers remove
   return (
     <div class="cat-inline">
@@ -132,7 +132,7 @@ function PresetForm({ item, act, onDone }: ListFormProps<LayerPreset, { act: Act
       <div class="cat-layers">
         {draft.layers.map((l, i) => (
           <div class="cat-row" key={i}>
-            <TextField label={`layer ${i + 1}`} value={l.name} onInput={(e) => layer(i, { name: e.currentTarget.value })} />
+            <TextField label={t("layer {n}", { n: i + 1 })} value={l.name} onInput={(e) => layer(i, { name: e.currentTarget.value })} />
             <Field label={t("type")}>
               <SelectBox label={t("layer {n} type", { n: i + 1 })} value={l.type} options={LAYER_TYPES} onChange={(e) => layer(i, { type: e.currentTarget.value as LayerType })} /></Field>
             <button type="button" class="icon-btn" title={t("remove layer")} aria-label={t("remove layer {n}", { n: i + 1 })}

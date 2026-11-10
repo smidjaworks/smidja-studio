@@ -76,7 +76,7 @@ export function Filmstrip({ frames, checked, onCheckAll, onClearChecked, ...tile
         <button type="button" class="btn tonal small" title={t("check every frame (ctrl+A)")}
           disabled={isAll} onClick={onCheckAll}>{t("select all")}</button>
         <button type="button" class="btn text small" disabled={checked.size === 0}
-          onClick={onClearChecked}>{t("clear")}</button>
+          onClick={onClearChecked}>{t("deselect")}</button>
       </div>
       {frames.map((f) => <FilmTile key={f.index} frame={f} checked={checked} {...tile} />)}
     </div>

@@ -229,7 +229,7 @@ def test_the_filmstrip_checks_every_frame_whatever_tab_is_shown_and_ctrl_a_does_
     strip = page.locator(".filmstrip")
     count = strip.locator(".film-count")
     expect(count).to_have_text("0/3 checked")
-    expect(strip.get_by_role("button", name="clear")).to_be_disabled()
+    expect(strip.get_by_role("button", name="deselect")).to_be_disabled()
 
     expect(page.locator(".edit-panel").get_by_label("method")).to_be_visible()
     strip.get_by_role("button", name="select all").click()
@@ -238,7 +238,7 @@ def test_the_filmstrip_checks_every_frame_whatever_tab_is_shown_and_ctrl_a_does_
     expect(page.locator(".hud-chip.batch")).to_have_text("batch · 3 frames")
     expect(strip.get_by_role("button", name="select all")).to_be_disabled()
 
-    strip.get_by_role("button", name="clear").click()
+    strip.get_by_role("button", name="deselect").click()
     expect(count).to_have_text("0/3 checked")
     page.keyboard.press("Control+a")
     expect(count).to_have_text("3/3 checked")

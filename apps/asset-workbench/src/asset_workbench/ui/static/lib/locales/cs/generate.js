@@ -23,7 +23,7 @@ export default {
   "the tab {name}": "záložka {name}",
   "tab name": "jméno záložky",
   "what and how to render": "co a jak vykreslit",
-  "change in pipeline": "změnit v kroku pipeline",
+  "change in pipeline →": "změnit v kroku pipeline →",
   "optional parameters": "volitelné parametry",
   "the workflow's saved values": "uložené hodnoty workflow",
   "{n} changed": { one: "{n} změněn", few: "{n} změněny", other: "{n} změněno" },

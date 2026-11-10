@@ -48,7 +48,7 @@ export function useEditorActions(d: AnimDraft, { onStored, onRemoved }: Handlers
     remove: async () => {
       if (!item) return;
       const yes = await api.askFirst({ title: t("remove “{name}” from the sheet?", { name: item.name }),
-        body: t("The animation's frames and timing are taken out of the sheet; the frames themselves stay."), action: t("remove") });
+        body: t("The animation's frames and timing are taken out of the sheet; the frames themselves stay."), action: t("remove"), danger: true });
       if (!yes) return;
       try {
         const data = await api.animate.remove({ name: item.name });

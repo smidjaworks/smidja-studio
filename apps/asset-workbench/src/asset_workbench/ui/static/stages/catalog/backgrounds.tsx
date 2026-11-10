@@ -71,7 +71,7 @@ type BackgroundsTabProps = Pick<CatalogContext, "data" | "act" | "open">;
 
 export function BackgroundsTab({ data, act, open }: BackgroundsTabProps): JSX.Element {
   const [editing, setEditing] = useState<string | null>(null);
-  const presets = data.layer_presets.map((p) => ({ value: p.id, label: p.name, detail: `${p.layers.length} layers` }));
+  const presets = data.layer_presets.map((p) => ({ value: p.id, label: p.name, detail: tn(p.layers.length, "{n} layer", "{n} layers") }));
   const apply = (area: Partial<Area>, presetId: string) =>
     act(api.catalog.layerPresets.apply({ area_id: area.id as string, preset_id: presetId }), t("layers added to {name}", { name: area.name })); // presets are offered on a saved area
   const formFor = (item: Partial<Area>, onDone: AreaFormProps["onDone"]) =>

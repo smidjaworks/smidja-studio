@@ -188,8 +188,8 @@ def test_one_or_two_ticked_renders_cannot_be_grouped_and_say_how_to_go_on(workbe
         looks.locator(".gallery-tile").nth(k).locator(".thumb img").click()
 
     expect(looks.get_by_role("button", name="group the 2 selected by look")).to_be_disabled()
-    expect(looks).to_contain_text("tick 1 more, or clear the selection")
-    looks.get_by_role("button", name="clear selection").click()
+    expect(looks).to_contain_text("tick 1 more, or deselect them")
+    looks.get_by_role("button", name="deselect").click()
     expect(looks.get_by_role("button", name="group 8 by look")).to_be_enabled()
 
 
