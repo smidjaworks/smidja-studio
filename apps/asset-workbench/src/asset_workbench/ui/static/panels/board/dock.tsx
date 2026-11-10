@@ -1,6 +1,7 @@
 // The board's dock (board add canvas 2026-10-26, D): one bar floating at the canvas' foot with what
-// can be put on the board (each kind's adds, kinds.tsx), then the zoom, then the chat's button
-// (chat_entry.ts; pressed while the chat shows): the chat is a sheet at the foot, where the dock is.
+// can be put on the board (each kind's adds, kinds.tsx), then the chat's button with its label
+// (chat_entry.ts; pressed while the chat shows), then the zoom: the chat is a sheet at the foot, where
+// the dock is.
 // The empty board's buttons are the same adds, then the chat (AddButtons; chat_entry.ts).
 
 import type { JSX } from "preact";
@@ -35,6 +36,9 @@ export function BoardDock({ onAdd, zoom, onZoom, onFit, canFit, chat }: BoardDoc
         {ADDS.map((add) => <button key={add.id} type="button" class="bd-tool" title={tipOf(add)} onClick={() => onAdd(add.id)}>
           <add.icon size="md" />{tw(add.label)}</button>)}
       </div>
+      {entry && <button type="button" class="bd-tool bd-chat-btn" aria-pressed={chat.isShown}
+        title={`${tw(entry.desc)} · ${keyOf("board", "chat")}`} onClick={chat.onToggle}>
+        <entry.icon size="md" />{tw(entry.label)}<ExperimentalMark item={entry} size="icon" /></button>}
       <span class="bd-dock-rule"></span>
       <div class="bd-dock-zoom" role="group" aria-label={t("zoom")}>
         <button type="button" class="bd-tool icon" aria-label={t("zoom out")} title={t("zoom out")} onClick={() => onZoom(1 / step())}><IconZoomOut size="md" /></button>
@@ -42,12 +46,6 @@ export function BoardDock({ onAdd, zoom, onZoom, onFit, canFit, chat }: BoardDoc
         <button type="button" class="bd-tool icon" aria-label={t("zoom in")} title={t("zoom in")} onClick={() => onZoom(step())}><IconZoomIn size="md" /></button>
         <button type="button" class="bd-tool icon" aria-label={t("fit the board")} title={t("fit the board · F")} disabled={!canFit} onClick={onFit}><IconExpand size="md" /></button>
       </div>
-      {entry && <>
-        <span class="bd-dock-rule"></span>
-        <button type="button" class="bd-tool icon bd-chat-btn" aria-pressed={chat.isShown} aria-label={tw(entry.label)}
-          title={`${tw(entry.desc)} · ${keyOf("board", "chat")}`} onClick={chat.onToggle}>
-          <entry.icon size="md" /><ExperimentalMark item={entry} size="icon" /></button>
-      </>}
     </div>
   );
 }
