@@ -9,24 +9,18 @@ at another game.
 
 from __future__ import annotations
 
+import contextlib
+
 from sprite_workbench.web.errors import Invalid
 
 from ... import media as media_kinds
 from ... import model_prompts
 from ...recipes.steps import StepContext, Stopped, Wait, step
-from ...services.describe_service import builtin_presets
 from .routes.describe import DescribeBody, describe_picture
 
 MAX_PROMPTS = 16
 MAX_PER = 8
 KINDS = tuple(m.id for m in media_kinds.MEDIA.values() if m.target_model)
-
-
-def _question(app) -> str:
-    """The question every picture is asked: the "all details" preset, as the person edited it."""
-    presets = app.describe.presets()
-    preset = next((p for p in presets if p["id"] == "all"), None)
-    return (preset or builtin_presets()[0])["text"]
 
 
 @step(
@@ -47,7 +41,8 @@ def _question(app) -> str:
 def describe(ctx: StepContext, args: dict) -> dict:
     """Each picture the reading names, through the describe pipeline: its name and what was seen."""
     reading = args.get("reading") or {}
-    app, question = ctx.app, _question(ctx.app)
+    # Every picture is asked the "all details" preset, as the person edited it.
+    app, question = ctx.app, ctx.app.describe.question()
     notes = []
     for picture in reading.get("pictures") or []:
         ctx.check()
@@ -108,7 +103,8 @@ def _idea(reading: dict, notes: list[dict]) -> str:
     },
 )
 def write_prompts(ctx: StepContext, args: dict) -> dict:
-    """The writer's prompts from the reading, into a new generate tab named after the run."""
+    """The writer's prompts from the reading, into a new generate tab named after the run; the
+    tab is closed again when the writing fails or the run is stopped."""
     reading = args.get("reading") or {}
     notes = (args.get("notes") or {}).get("notes") or []
     kind = args.get("kind") or "image"
@@ -122,26 +118,31 @@ def write_prompts(ctx: StepContext, args: dict) -> dict:
     app, studio = ctx.app, ctx.studio
     defaults = app.llm.defaults()
     target = media_kinds.of(kind).target_model or defaults["target_model"]
-    made = studio.tabs.create(name=ctx.name)
-    tab = made["active"]
-    with studio.tabs.using(tab), app.llm.explaining():
-        result = studio.prompts.generate(
-            app.llm.completer(use="prompts.write"),
-            anchor=None,
-            idea=_idea(reading, notes),
-            count=count,
-            target_model=target,
-            axes=[],
-            rules=args.get("rules") or None,
-            model=defaults["model"],
-            base_url=defaults["base_url"],
-            temperature=0.9,
-            prompts=model_prompts.render,
-            should_stop=ctx.stopped,
-        )
-        studio.prompts.save()
-    if ctx.stopped():
-        raise Stopped()
+    tab = studio.tabs.create(name=ctx.name)["active"]
+    try:
+        with studio.tabs.using(tab), app.llm.explaining():
+            result = studio.prompts.generate(
+                app.llm.completer(use="prompts.write"),
+                anchor=None,
+                idea=_idea(reading, notes),
+                count=count,
+                target_model=target,
+                axes=[],
+                rules=args.get("rules") or None,
+                model=defaults["model"],
+                base_url=defaults["base_url"],
+                temperature=0.9,
+                prompts=model_prompts.render,
+                should_stop=ctx.stopped,
+            )
+            studio.prompts.save()
+        if ctx.stopped():
+            raise Stopped()
+    except BaseException:
+        # A step that failed or was stopped leaves no empty tab behind (a retry makes its own).
+        with contextlib.suppress(KeyError, ValueError):
+            studio.tabs.close(tab)
+        raise
     prompts = [{"label": p["label"], "prompt": p["prompt"]} for p in result["prompts"]]
     return {"tab": tab, "kind": kind, "prompts": prompts, "target_model": target}
 
@@ -160,6 +161,16 @@ def _pipeline(ctx: StepContext, tab: str, kind: str, asked: str | None) -> str:
     raise Invalid(
         "recipe.no_pipeline", "no {kind} pipeline is set up; add one in game › pipelines", kind=kind
     )
+
+
+def _rendered_before(ctx: StepContext, job: str) -> dict | None:
+    """What the step's render made, when it ended done before the run could take its answer
+    (a restart in between): the render line still lists it, so it is not made twice."""
+    renders = ctx.studio.renders
+    if not renders.has(job):
+        return None
+    entry = renders.get(job)
+    return (entry.get("result") or None) if entry["state"] == "done" else None
 
 
 @step(
@@ -190,16 +201,19 @@ def render(ctx: StepContext, args: dict) -> dict:
     studio, app = ctx.studio, ctx.app
     ref = _pipeline(ctx, tab, prompts.get("kind") or "image", args.get("pipeline"))
     app.comfy.require_reachable()
-    with studio.tabs.using(tab):
-        studio.tabs.tab(tab).pipeline = ref
-        entry = studio.renders.submit(
-            "queue",
-            {"workflow": ref, "images_per_prompt": per},
-            f"{ctx.name} · render"[:80],
-            entry_id=ctx.job_for("render"),
-        )
-        # A run stopped while it renders stops the render too.
-        made = studio.renders.wait(entry["id"], gave_up=ctx.stopped, stops=True)
+    job = ctx.job_for("render")
+    made = _rendered_before(ctx, job)
+    if made is None:
+        with studio.tabs.using(tab):
+            studio.tabs.tab(tab).pipeline = ref
+            entry = studio.renders.submit(
+                "queue",
+                {"workflow": ref, "images_per_prompt": per},
+                f"{ctx.name} · render"[:80],
+                entry_id=job,
+            )
+            # A run stopped while it renders stops the render too.
+            made = studio.renders.wait(entry["id"], gave_up=ctx.stopped, stops=True)
     if made.get("stopped") or ctx.stopped():
         raise Stopped()
     return {"tab": tab, "ids": list(made.get("run_image_ids") or []), "pipeline": ref}

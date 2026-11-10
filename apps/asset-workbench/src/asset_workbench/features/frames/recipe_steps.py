@@ -6,11 +6,11 @@ routes do."""
 
 from __future__ import annotations
 
-import re
 from typing import TYPE_CHECKING, cast
 
 from sprite_workbench.web.errors import Invalid
 
+from ... import frameset
 from ...recipes.steps import StepContext, Stopped, step
 
 if TYPE_CHECKING:
@@ -22,14 +22,11 @@ METHODS = ("smooth", "hard", "chroma")
 MODES = ("grid", "rows", "columns", "packed")
 
 
-def _set_name(asked: str | None, fallback: str) -> str:
-    """A set name a run's name can be: letters, digits, spaces, dots, dashes and underscores,
-    starting with a letter or digit, at most 64 long (the studio's rule); ``clip`` when nothing
-    of it survives."""
-    wanted = (asked or "").strip() or fallback
-    kept = re.sub(r"[^A-Za-z0-9 ._-]+", " ", wanted)
-    kept = re.sub(r"\s+", " ", kept).strip(" ._-")[:64].strip()
-    return kept or "clip"
+def _set_name(ctx: StepContext, asked: str | None) -> str:
+    """The set's name: the one asked, else the run's, as a set name can hold it, and free (a
+    second run on the same clip makes ``<name>-2``)."""
+    wanted = frameset.slug((asked or "").strip() or ctx.name, room=60)
+    return frameset.free_name(ctx.studio.folder, wanted)
 
 
 def _bench(ctx: StepContext, name: str) -> Workbench:
@@ -64,15 +61,18 @@ def _entry(ctx: StepContext, made: dict) -> str | None:
     },
 )
 def extract(ctx: StepContext, args: dict) -> dict:
-    """The first kept clip decoded into a frame set, opened."""
+    """The first kept clip decoded into a frame set (the set the person has open stays open)."""
     kept = args.get("kept") or {}
     on = args.get("on") or {}
     render = on.get("render") or next(iter(kept.get("kept") or []), None)
     if not render:
         raise Invalid("recipe.no_clip", "there is no kept clip to extract frames from")
-    name = _set_name(args.get("name"), ctx.name)
     built = ctx.studio.import_render(
-        render, name, max_frames=int(args.get("max_frames") or 48), should_stop=ctx.stopped
+        render,
+        _set_name(ctx, args.get("name")),
+        max_frames=int(args.get("max_frames") or 48),
+        should_stop=ctx.stopped,
+        opens=False,
     )
     if ctx.stopped():
         raise Stopped()
@@ -137,9 +137,8 @@ def remove_bg(ctx: StepContext, args: dict) -> dict:
             "recipe.method_unknown", "method must be one of {allowed}", allowed=", ".join(METHODS)
         )
     ctx.check()
-    studio = ctx.studio
-    studio.open_set(name)
-    built = studio.derive("remove-background", key={"method": method})
+    # Made from the set named, never the one the person has open, which stays open.
+    built = ctx.studio.derive("remove-background", key={"method": method}, source=name, opens=False)
     return {"set": built["name"], "frames": len(built["frames"]), "from": name}
 
 

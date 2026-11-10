@@ -375,8 +375,10 @@ class Studio:
         on_progress=None,
         should_stop=None,
         render_id: str | None = None,
+        opens: bool = True,
     ) -> dict:
-        """Decode a video into a frame set and open it.
+        """Decode a video into a frame set and open it (unless ``opens`` is False: a recipe's
+        step makes sets without changing the one the person has open).
 
         ``render_id`` names the rendered clip the video is, when it is one (see
         `import_render`); the set's source records it.
@@ -452,7 +454,7 @@ class Studio:
                     op="extract",
                     detail=_span(start, end),
                 )
-        return self._opened(built, mode, "video")
+        return self._opened(built, mode, "video", opens=opens)
 
     def import_render(self, render_id: str, name: str, **decode) -> dict:
         """Decode a rendered clip into a frame set and open it: `import_video` on the
@@ -495,8 +497,11 @@ class Studio:
         size: dict | None = None,
         normalise: dict | None = None,
         revision: str | None = None,
+        source: str | None = None,
+        opens: bool = True,
     ) -> dict:
-        """The open set's frames, keyed, resized or normalised, as a new set made from it, opened.
+        """The open set's frames (``source``'s when named), keyed, resized or normalised, as a
+        new set made from it, opened (unless ``opens`` is False).
 
         The open set is not touched: it is the way back. ``frames`` is the edit
         page's hand work, baked in; ``key`` with ``indices`` is "remove
@@ -505,7 +510,7 @@ class Studio:
         height (see ``sprite_workbench.size``). The answer is the new set, with
         the resize's or the normalise's info.
         """
-        source = self.active_set
+        source = source or self.active_set
         if source is None:
             raise Invalid("frameset.open_first", "open a frame set first")
         bench = self.bench(source)
@@ -542,7 +547,7 @@ class Studio:
         answer = {other: None for other, each in operations.REGISTRY.items() if each.answers_info}
         if operation.answers_info:
             answer[op] = info
-        return {**self._opened(built, "new", op), **answer}
+        return {**self._opened(built, "new", op, opens=opens), **answer}
 
     def duplicate(self, name: str, *, source: str | None = None) -> dict:
         """An unchanged copy of a set (the open one by default), opened."""
@@ -625,9 +630,10 @@ class Studio:
             for stage in ("picked", "cutouts"):
                 shutil.rmtree(Path(self.output_root) / stage / name, ignore_errors=True)
 
-    def _opened(self, built: dict, mode: str, source: str) -> dict:
+    def _opened(self, built: dict, mode: str, source: str, *, opens: bool = True) -> dict:
         self._reset_set(built["name"], mode)
-        self.active_set = built["name"]
+        if opens:
+            self.active_set = built["name"]
         self.events.record(
             Built(set=built["name"], count=len(built["frames"]), mode=mode, source=source)
         )

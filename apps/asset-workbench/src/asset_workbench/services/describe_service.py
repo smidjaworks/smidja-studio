@@ -180,6 +180,12 @@ class DescribeService:
         ]
         return listed
 
+    def question(self, preset_id: str = "all") -> str:
+        """A preset's question as the person edited it ("all details" by default); the first
+        built-in's when there is no such preset (built-ins are always listed, so seldom)."""
+        preset = next((p for p in self.presets() if p["id"] == preset_id), None)
+        return (preset or builtin_presets()[0])["text"]
+
     def _stored(self) -> list[dict[str, str]]:
         """The presets in the file that are whole (an id, a name, a text); anything else is
         passed over, and left out when the file is next written."""
