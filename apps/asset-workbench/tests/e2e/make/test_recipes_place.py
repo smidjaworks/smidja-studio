@@ -200,7 +200,9 @@ def test_runs_are_tabs_and_all_runs_lists_them(workbench, page):
     expect(row).to_contain_text("step 5 of 5, you keep what fits")
     expect(runs.locator(".card-label").first).to_have_text("waits for you")
 
-    page.locator(".rc-tabs .run-tab", has_text="asset from a board").get_by_role("button", name="close asset from a board").click()
+    page.locator(".rc-tabs .run-tab", has_text="asset from a board").get_by_role(
+        "button", name="close asset from a board"
+    ).click()
     expect(page.locator(".rc-tabs .run-tab")).to_have_count(1)
     row.get_by_role("button", name="open").click()
     expect(page.locator(".rc-parked")).to_contain_text("waits for you")
