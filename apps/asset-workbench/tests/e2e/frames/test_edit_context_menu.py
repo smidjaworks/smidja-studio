@@ -142,7 +142,7 @@ def test_an_anchor_marks_menu_copies_it_to_every_frame_and_deletes_it(workbench,
 
     page.mouse.click(*corner(page, x, y), button="right")
     page.get_by_role("menu", name="pivot menu").get_by_role(
-        "menuitem", name=re.compile("^delete")
+        "menuitem", name=re.compile("^remove")
     ).click()
     expect(page.locator(".film-marks.on")).to_have_count(2)
     page.keyboard.press("Control+z")  # with the anchors tool in hand, the marks' own undo
