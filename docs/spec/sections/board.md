@@ -29,11 +29,12 @@ it into characters, prompts and palettes).
   right (`aside`). The chat's button is in the dock (below), since 2026-11-08.
 - **The dock** at the canvas' foot (`panels/board/dock.tsx`, `BoardDock`), centred between the
   relations panel and the minimap: each kind's adds (`adds` in `board/kinds.tsx`, each with its icon:
-  note, page, pictures…, colours, draw), put in the middle of the view; then the zoom:
-  zoom out / percent / zoom in (magnifier icons, so no + reads as an add) and fit (an icon too,
-  Lucide maximize-2; *fit the board · F* in its title); then, after a rule, the chat's button
-  (`bd-chat-btn`, its entry `chat_entry.ts`, there only while the chat is on): pressed while the
-  chat shows, it opens or closes the chat's sheet and undocks a pinned one; alt+2 does the same.
+  note, page, pictures…, colours, draw), put in the middle of the view; right after them the chat's
+  button with its label, *talk to the board…* (`bd-chat-btn`, its entry `chat_entry.ts`, there only
+  while the chat is on; since 2026-11-10, before that an icon after the zoom): pressed while the
+  chat shows, it opens or closes the chat's sheet and undocks a pinned one; alt+2 does the same;
+  then, after a rule, the zoom: zoom out / percent / zoom in (magnifier icons, so no + reads as an
+  add) and fit (an icon too, Lucide maximize-2; *fit the board · F* in its title).
   The empty board's buttons are the same adds (`AddButtons`) and *talk to the board…*, the one
   filled button. The chat itself is not in the dock: it is a sheet at the foot (below).
 - **Move / copy to board…** on a thing's and a selection's right-click menu: a dialog lists the
