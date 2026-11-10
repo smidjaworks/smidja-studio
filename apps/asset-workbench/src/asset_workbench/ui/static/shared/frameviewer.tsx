@@ -10,7 +10,7 @@ import { Transport } from "./anim_play.js";
 import { defineKeys, handle } from "../lib/keymap.js";
 import { bytesText, clamp } from "../lib/format.js";
 import { NumberField } from "../ui/fields.js";
-import { IconArrowRight, IconChecklist } from "../ui/icons.js";
+import { IconChecklist } from "../ui/icons.js";
 import { EmptyState } from "../ui/empty.js";
 import { History } from "./history.js";
 import * as api from "../lib/api.js";
@@ -137,7 +137,7 @@ export function FrameSetViewer({ set, onClose, onOpen, onRemove, onStep }: Frame
     <>
       {onRemove && <button class="btn text remove" onClick={() => onRemove(set)}>{t("remove…")}</button>}
       <span class="grow"></span>
-      <button class="btn filled" onClick={() => onOpen(set)}>{t("open in pick")} <IconArrowRight size="sm" /></button>
+      <button class="btn filled" onClick={() => onOpen(set)}>{t("open in pick →")}</button>
     </>
   );
   return (

@@ -38,7 +38,7 @@ export function layerMenu({ slot, solo, canMerge, canRemove, checked, busy }: La
       "divider",
       { id: "clear", label: t("clear on this frame"), run: () => acts.clearHere(slot.id) },
       checked > 0 && { id: "clear-checked", label: tn(checked, "clear on the {n} checked frame", "clear on the {n} checked frames"), run: () => acts.clearChecked(slot.id) },
-      { id: "delete", label: t("delete layer"), danger: true, disabled: !canRemove, run: () => acts.remove(slot.id) },
+      { id: "delete", label: t("remove layer"), danger: true, disabled: !canRemove, run: () => acts.remove(slot.id) },
     ]),
   };
 }

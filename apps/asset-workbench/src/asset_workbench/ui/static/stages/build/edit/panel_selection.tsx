@@ -41,8 +41,8 @@ function SelectionActs({ shade, isNone, hasFrame, onAct, onInvert, onNone }: Sel
       <ActButton kind="lighter" label={t("lighter")} keyName="" title={t("{n}% of the way to white", { n: shade })} {...act} />
       <button type="button" class="btn tonal small sel-act" disabled={!hasFrame} title={t("select what is not selected (ctrl+shift+i)")}
         onClick={onInvert}><kbd class="sel-key">^⇧I</kbd><span>{t("invert")}</span></button>
-      <button type="button" class="btn tonal small sel-act" disabled={isNone} title={t("drop the selection (ctrl+d, esc)")}
-        onClick={onNone}><kbd class="sel-key">Esc</kbd><span>{t("none")}</span></button>
+      <button type="button" class="btn tonal small sel-act" disabled={isNone} title={t("deselect (ctrl+d, esc)")}
+        onClick={onNone}><kbd class="sel-key">Esc</kbd><span>{t("deselect")}</span></button>
     </div>
   );
 }

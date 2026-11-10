@@ -52,7 +52,7 @@ const SHAPES: { [K in Kind]: (e: EventOf<K>) => Shape } = {
     chips: named(e.target),
     quote: e.snippet || "",
     stage: "prompts",
-    open: t("open prompts"),
+    open: t("open prompts →"),
   }),
   described: (e) => ({
     icon: IconImage,
@@ -60,14 +60,14 @@ const SHAPES: { [K in Kind]: (e: EventOf<K>) => Shape } = {
     chips: named(e.workflow),
     quote: e.snippet || "",
     stage: "prompts",
-    open: t("open prompts"),
+    open: t("open prompts →"),
   }),
   rendered: (e) => ({
     icon: IconImage,
     label: t("rendered {n}", { n: e.count }),
     chips: named(e.seed != null ? t("seed {seed}", { seed: e.seed }) : null, e.workflow),
     stage: "generate",
-    open: Array.isArray(e.image_ids) ? t("open images") : "",
+    open: Array.isArray(e.image_ids) ? t("open images →") : "",
   }),
   kept: (e) => ({
     icon: IconCheck,
@@ -75,7 +75,7 @@ const SHAPES: { [K in Kind]: (e: EventOf<K>) => Shape } = {
     label: t("kept {n} · saved", { n: e.count }),
     chips: [t("to assets")],
     stage: "assets",
-    open: t("open assets"),
+    open: t("open assets →"),
   }),
   deleted: (e) => ({
     icon: IconTrash,
@@ -88,7 +88,7 @@ const SHAPES: { [K in Kind]: (e: EventOf<K>) => Shape } = {
     label: (RECIPE_LINES[e.state ?? ""] ?? RECIPE_LINES.started)(),
     chips: named(e.name),
     stage: "recipes",
-    open: t("open recipes"),
+    open: t("open recipes →"),
   }),
   // The build half: each save names its frame set and jumps to its own step.
   built: (e) => ({
@@ -97,7 +97,7 @@ const SHAPES: { [K in Kind]: (e: EventOf<K>) => Shape } = {
     label: t("built a set of {n}", { n: e.count }),
     chips: named(e.set, tn(e.count ?? 0, "from {n} render", "from {n} renders")),
     stage: "pick",
-    open: t("open pick"),
+    open: t("open pick →"),
   }),
   removed: (e) => ({
     icon: IconTrash,
@@ -121,7 +121,7 @@ const SHAPES: { [K in Kind]: (e: EventOf<K>) => Shape } = {
       label: likenessLine(isRenders, e.odd ?? 0, e.checked ?? 0),
       chips: named(e.set, e.workflow),
       stage: isRenders ? "assets" : "pick",
-      open: isRenders ? t("open assets") : t("open pick"),
+      open: isRenders ? t("open assets →") : t("open pick →"),
     };
   },
   grouped: (e) => ({
@@ -129,7 +129,7 @@ const SHAPES: { [K in Kind]: (e: EventOf<K>) => Shape } = {
     label: tn(e.groups ?? 0, "grouped {count} renders into {n} look", "grouped {count} renders into {n} looks", { count: e.count }),
     chips: named(e.workflow),
     stage: "assets",
-    open: t("open assets"),
+    open: t("open assets →"),
   }),
   picked: (e) => ({
     icon: IconCheck,
@@ -137,7 +137,7 @@ const SHAPES: { [K in Kind]: (e: EventOf<K>) => Shape } = {
     label: tn(e.count ?? 0, "picked {n} frame", "picked {n} frames"),
     chips: named(e.set),
     stage: "pick",
-    open: t("open pick"),
+    open: t("open pick →"),
   }),
   cutout: (e) => ({
     icon: IconExpand,
@@ -145,7 +145,7 @@ const SHAPES: { [K in Kind]: (e: EventOf<K>) => Shape } = {
     label: tn(e.count ?? 0, "cut out {n} frame", "cut out {n} frames"),
     chips: named(e.set),
     stage: "edit",
-    open: t("open edit"),
+    open: t("open edit →"),
   }),
   packed: (e) => ({
     icon: IconLibrary,
@@ -153,7 +153,7 @@ const SHAPES: { [K in Kind]: (e: EventOf<K>) => Shape } = {
     label: e.name ? t("packed {name}", { name: e.name }) : t("packed a sheet"),
     chips: named(e.set),
     stage: "pack",
-    open: t("open the sheet"),
+    open: t("open the sheet →"),
   }),
   animated: (e) => ({
     icon: IconFilm,
@@ -161,7 +161,7 @@ const SHAPES: { [K in Kind]: (e: EventOf<K>) => Shape } = {
     label: e.name ? t("animated {name}", { name: e.name }) : t("animated an animation"),
     chips: named(e.set),
     stage: "animate",
-    open: t("open the animations"),
+    open: t("open the animations →"),
   }),
   composed: (e) => ({
     icon: IconFilm,
@@ -169,7 +169,7 @@ const SHAPES: { [K in Kind]: (e: EventOf<K>) => Shape } = {
     label: e.name ? t("composed {name}", { name: e.name }) : t("composed an animation"),
     chips: named(e.set),
     stage: "compose",
-    open: t("open the scene"),
+    open: t("open the scene →"),
   }),
 };
 

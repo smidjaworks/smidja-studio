@@ -8,7 +8,7 @@ import { useEffect, useState } from "../vendor/hooks.module.js";
 import { copyText } from "../lib/download.js";
 import * as api from "../lib/api.js";
 import { useBanner } from "../ui/banner.js";
-import { IconAlert, IconArrowRight, IconCheck, IconComfy, IconPlus } from "../ui/icons.js";
+import { IconAlert, IconCheck, IconComfy, IconPlus } from "../ui/icons.js";
 import { EmptyState } from "../ui/empty.js";
 import { KINDS, KindTag, PipelineIcon, kindOf, makesLine } from "../shared/pipeline_kind.js";
 import type { PipelineKind } from "../shared/pipeline_kind.js";
@@ -177,7 +177,7 @@ export function PipelineStage({ selected, onSelect, onContinue, comfyHost, onMan
           <IconPlus size="md" /> {selected ? t("change pipeline") : t("choose pipeline")}
         </button>
         <button class="btn filled" disabled={!selected} onClick={onContinue}>
-          {t("continue to prompts")} <IconArrowRight size="md" />
+          {t("continue to prompts →")}
         </button>
       </div>
     </div>

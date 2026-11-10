@@ -65,7 +65,6 @@ export default {
   "Their renders stay in assets, and saved prompts are not touched.": "Jejich rendery zůstanou v podkladech a uložených promptů se to nedotkne.",
   "added {n} prompts of your own": { one: "přidán {n} vlastní prompt", few: "přidány {n} vlastní prompty", other: "přidáno {n} vlastních promptů" },
   "edit the row in place": "upravit řádek na místě",
-  "clear the selection": "zrušit výběr",
   "culled": "vyřazeno",
   "rewriting…": "přepisuje se…",
   "rendered": "vykresleno",
@@ -125,5 +124,4 @@ export default {
   "nothing yet": "zatím nic",
   "number": "číslo",
   "select": "vybrat",
-  "delete": "smazat",
 };

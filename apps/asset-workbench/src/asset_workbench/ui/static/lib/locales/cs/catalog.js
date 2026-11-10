@@ -297,6 +297,7 @@ export default {
   "save {n} directions": "uložit {n} směrů",
   "saved the rule for {tag}": "pravidlo pro {tag} uloženo",
   "saved {name}": "uloženo {name}",
+  "added {name}": "přidáno {name}",
   "saved {name}; {n} characters now require the new set": { one: "uloženo {name}; {n} postava teď vyžaduje novou sadu", few: "uloženo {name}; {n} postavy teď vyžadují novou sadu", other: "uloženo {name}; {n} postav teď vyžaduje novou sadu" },
   "scope": "rozsah",
   "search assets": "hledat v podkladech",

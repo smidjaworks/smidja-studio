@@ -5,7 +5,7 @@
 // `title` and `note`, what waits there): the renders to review in the assets place.
 
 import type { JSX } from "preact";
-import { IconArrowRight, IconCheck, IconGrid } from "../ui/icons.js";
+import { IconCheck, IconGrid } from "../ui/icons.js";
 import { t, tw } from "../lib/i18n.js";
 
 type Step = { id: string; name: string };
@@ -52,7 +52,7 @@ function HandoffButton({ handoff }: { handoff: Handoff }): JSX.Element {
       <button class="step-handoff" title={handoff.title} onClick={handoff.onClick}>
         <IconGrid size="md" />
         <span class="step-text">
-          <span class="step-name">{handoff.label} <IconArrowRight size="xs" /></span>
+          <span class="step-name">{handoff.label}</span>
           <span class="step-note">{handoff.note}</span>
         </span>
       </button>

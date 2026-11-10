@@ -49,12 +49,12 @@ function SceneDrawer({ data, scene, character, act, still, onClose }: SceneDrawe
   const save = () => act(api.catalog.scenes.save({
     id: scene.id, name: form.name, status: form.status as Scene["status"], priority: form.priority as Scene["priority"], // the form's choices are the schema's
     source: form.source || null, notes: form.notes, layers: form.layers,
-  }), `${scene.name} saved`).then((saved) => saved && onClose());
+  }), t("saved {name}", { name: scene.name })).then((saved) => saved && onClose());
   const remove = () => act(api.catalog.scenes.remove(scene.id), `removed ${scene.name}`).then((removed) => removed && onClose());
   const facts = [scene.length_ms && ms(scene.length_ms), tn(scene.layers.length, "{n} layer", "{n} layers"),
     tn(scene.cues.length, "{n} sound", "{n} sounds")].filter(Boolean).join(" · ");
   return (
-    <Drawer still={still} label={`${character.name} ${scene.name}`} title={`${character.name} · ${scene.name}`} hint={`scene · ${facts}`}
+    <Drawer still={still} label={`${character.name} ${scene.name}`} title={`${character.name} · ${scene.name}`} hint={`${t("scene")} · ${facts}`}
       lead={<Avatar name={character.name} />} onClose={onClose}
       foot={<><ConfirmButton what={t("this scene")} kind={t("scene")} onConfirm={remove}
           used={scene.layers.length + scene.cues.length > 0 ? t("it holds {what}", { what: facts }) : ""} />

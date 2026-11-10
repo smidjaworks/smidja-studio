@@ -439,7 +439,7 @@ def test_the_generate_page_shows_only_the_latest_runs_images_grouped_by_prompt(w
     # The server remembers the newest run, so a fresh page shows that run, not the
     # whole project: the earlier 8 images are all there is to see.
     expect(page.locator(".rbox img")).to_have_count(8)
-    expect(page.locator(".empty-line")).to_have_count(0)
+    expect(page.locator(".run-empty")).to_have_count(0)
 
     page.get_by_role("main").get_by_role("button", name=re.compile(r"^render \d+ images?$")).click()
     expect(page.locator(".job-title")).to_contain_text("Rendered 8 images from 8 prompts")

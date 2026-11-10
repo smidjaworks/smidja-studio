@@ -19,7 +19,7 @@ export function SelectionBar({ count, label, onClear, under = null, children }: 
   return <div class="bulk" role="group" aria-label={label}>
     <div class="bulk-row">
       <span class="bulk-count">{count} selected
-        <button type="button" class="icon-btn" aria-label={t("clear selection")} title={t("clear selection (esc)")}
+        <button type="button" class="icon-btn" aria-label={t("deselect")} title={t("deselect (esc)")}
           onClick={onClear}><IconX size="sm" /></button></span>
       {children}
     </div>

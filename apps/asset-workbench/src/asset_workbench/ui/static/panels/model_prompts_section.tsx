@@ -59,7 +59,7 @@ function usePromptEdits(): PromptEdits {
 export function ModelPromptsSection(): JSX.Element {
   const edits = usePromptEdits();
   const [isResetting, setResetting] = useState(false);
-  if (edits.problem) return <p class="set-quiet">{errorText(edits.problem)}</p>;
+  if (edits.problem) return <div class="note-error" role="alert">{errorText(edits.problem)}</div>;
   if (!edits.prompts) return <Loading inline>{t("reading the model prompts…")}</Loading>;
   const edited = edits.prompts.filter((prompt) => prompt.edited);
   return (

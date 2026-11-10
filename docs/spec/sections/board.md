@@ -173,7 +173,7 @@ it into characters, prompts and palettes).
 - **Minimap** at bottom-right (click to move there), and above it the dashed hand-off **on to
   generate →** with what waits there (prompts, or "write prompts there").
 - Right-click menus (`ContextMenu`) on the plane, a thing, a selection and a relation; the empty
-  board asks *What is the game about?* with the dock's adds (`AddButtons`: note, page, pictures…,
+  board asks *what is the game about?* with the dock's adds (`AddButtons`: note, page, pictures…,
   colours) and, while the chat is on, **talk to the board…** as the one filled button, with a hint
   of what it does for a board that holds nothing (`chat_entry.ts`, so nothing is
   offered while the feature is off). `KeyHints` at the foot.

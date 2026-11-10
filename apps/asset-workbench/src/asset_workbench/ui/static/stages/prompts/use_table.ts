@@ -17,8 +17,8 @@ defineKeys("prompts", {
   select: { keys: ["x"], label: w("select") },
   edit: { keys: ["enter"], label: w("edit the row in place"), fixed: true },
   render: { keys: ["r"], label: w("render") },
-  remove: { keys: ["d"], label: w("delete") },
-  clear: { keys: ["escape"], label: w("clear the selection"), fixed: true },
+  remove: { keys: ["d"], label: w("remove") },
+  clear: { keys: ["escape"], label: w("deselect"), fixed: true },
 });
 
 // The rows the filter leaves, by their place in the batch.

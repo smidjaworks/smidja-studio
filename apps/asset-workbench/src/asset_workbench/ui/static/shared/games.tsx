@@ -98,8 +98,8 @@ type SourcesDialogProps = { game: string; adding?: boolean; onChanged?: (() => v
 export function SourcesDialog({ game, adding = false, onChanged, onClose }: SourcesDialogProps): JSX.Element {
   const [isBusy, setBusy] = useState(false);
   const sources = useSources({ adding, onChanged, onBusy: setBusy });
-  return <Dialog size="medium" label={`${game} sources`} locked={isBusy} onClose={onClose}>
-    <DialogHeader title={`${game} · sources`} disabled={isBusy} onClose={onClose} />
+  return <Dialog size="medium" label={t("{game} · sources", { game })} locked={isBusy} onClose={onClose}>
+    <DialogHeader title={t("{game} · sources", { game })} disabled={isBusy} onClose={onClose} />
     <div class="dialog-body">
       <SourcesBody sources={sources} />
     </div>

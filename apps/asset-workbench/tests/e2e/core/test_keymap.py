@@ -20,7 +20,7 @@ SCOPES_JS = """() => import("/lib/keymap.js").then((m) => m.scopesNow().map((s) 
 
 def test_no_two_default_keys_clash_in_a_scope_and_every_action_is_labelled(workbench, page):
     page.goto(workbench.base + "/#/board")
-    expect(page.get_by_text("What is the game about?")).to_be_visible()
+    expect(page.get_by_text("what is the game about?")).to_be_visible()
     scopes = page.evaluate(SCOPES_JS)
     ids = [s["id"] for s in scopes]
     assert ids[:3] == ["shell", "board", "board.page"], ids
@@ -44,7 +44,7 @@ def test_no_two_default_keys_clash_in_a_scope_and_every_action_is_labelled(workb
 
 def test_a_key_is_rebound_in_settings_and_the_board_hints_and_palette_follow(workbench, page):
     page.goto(workbench.base + "/#/board")
-    expect(page.get_by_text("What is the game about?")).to_be_visible()
+    expect(page.get_by_text("what is the game about?")).to_be_visible()
     page.get_by_role("toolbar", name="add to the board").get_by_role(
         "button", name="note", exact=True
     ).click()

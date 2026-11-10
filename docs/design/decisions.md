@@ -8,6 +8,17 @@ first, so a later change can see what it is overturning.
 Scope: these decisions were made in asset-workbench. Where sprite-workbench is
 affected it is said so.
 
+## 2026-11-10 · Deselect, an arrow in the words, a red yes only when it destroys
+
+The review of 2026-11-10 found one action under five words (*clear selection*, *clear*, *none*,
+*drop the selection*, *deselect*); *deselect* was already the keymaps' and the edit HUD's, and
+Czech said *zrušit výběr* for all of them, so it is the one word (the board chat's *none* is a
+filter of its own and stays). A label that goes elsewhere writes its `→` in the sentence, so a
+translation can place it and the arrow is one size everywhere. `ConfirmDialog`'s yes was always
+red; a reset of keys or prompts is not a loss worth the alarm, so red is the caller's `danger`,
+set where something is destroyed (an animation off the sheet, a catalog cell's saved files).
+The shared `WaitBand` is `.wait-band`, its margin the place's.
+
 ## 2026-11-08 · A recipe's steps are the stepper, and a run that waits is one band
 
 The recipes place (recipes canvas, V2) draws a plan's steps with the shared `Stepper`, the

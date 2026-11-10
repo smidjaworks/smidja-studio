@@ -99,6 +99,7 @@ export default {
   "labelled lines": "řádky se štítky",
   "length, style, things to leave out; applied to every variation": "délka, styl, co vynechat; platí pro každou variantu",
   "line": "řádek",
+  "saved “{name}”": "uloženo „{name}“",
   "lines to keep": "řádky k ponechání",
   "long": "dlouhý",
   "made from {source}": "vzniklo z {source}",

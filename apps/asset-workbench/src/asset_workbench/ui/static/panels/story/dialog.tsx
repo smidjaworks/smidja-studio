@@ -137,10 +137,13 @@ function DialogHead({ data, view, isBeside, onBeside, onRename, onRemove }: Dial
   );
 }
 
-type DialogBodyProps = { data: DialogView; page: PageState; view: string; isBeside: boolean; onChanged: () => void; onOpenDialog: (id: string) => void };
+type DialogBodyProps = {
+  data: DialogView; page: PageState; view: string; isBeside: boolean; onChanged: () => void; onOpenDialog: (id: string) => void;
+  onRemoveLine: (line: DialogLine) => void;
+};
 
 // The script, the flow, or the script with the flow beside it; a block and a row light each other.
-function DialogBody({ data, page, view, isBeside, onChanged, onOpenDialog }: DialogBodyProps): JSX.Element {
+function DialogBody({ data, page, view, isBeside, onChanged, onOpenDialog, onRemoveLine }: DialogBodyProps): JSX.Element {
   const blocks = blocksOf(data);
   const lineOf = (nodeId: string): string | undefined => data.flow.nodes.find((node) => node.id === nodeId)?.line_id;
   const flowProps = {
@@ -153,7 +156,7 @@ function DialogBody({ data, page, view, isBeside, onChanged, onOpenDialog }: Dia
     <div class={"story-dialog-body" + (isBeside ? " beside" : "")}>
       <Script data={data} blocks={blocks} picked={page.picked} editing={page.editing} adding={page.adding}
         onEdit={(line) => { page.setEditing(line.id); page.setAdding(null); page.setPicked(blocks.get(line.id) ?? null); }}
-        onKeep={(line, text) => page.keepLine(line.id, text)} onLeave={() => page.setEditing(null)} onRemove={page.removeLine}
+        onKeep={(line, text) => page.keepLine(line.id, text)} onLeave={() => page.setEditing(null)} onRemove={onRemoveLine}
         onAdd={page.addLine} onStopAdding={() => page.setAdding(null)} onOpenDialog={onOpenDialog} />
       {isBeside && <div class="story-flow-side"><DialogFlow {...flowProps} beside={true} /></div>}
     </div>
@@ -165,16 +168,20 @@ export function DialogPage(props: DialogPageProps): JSX.Element {
   const page = useDialogPage(props);
   const [isBeside, setBeside] = useState(false);
   const [isRemoving, setRemoving] = useState(false);
+  const [removingLine, setRemovingLine] = useState<DialogLine | null>(null);
   const { data } = page;
   if (data === null) return <div class="story-card"><Loading>{t("reading the dialog…")}</Loading></div>;
   return (
     <div class="story-card story-dialog" aria-label={data.dialog.name}>
       <Crumb data={data} onBack={props.onBack} onOpenQuest={props.onOpenQuest} />
       <DialogHead data={data} view={view} isBeside={isBeside} onBeside={setBeside} onRename={page.rename} onRemove={() => setRemoving(true)} />
-      <DialogBody data={data} page={page} view={view} isBeside={isBeside} onChanged={props.onChanged} onOpenDialog={props.onOpenDialog} />
+      <DialogBody data={data} page={page} view={view} isBeside={isBeside} onChanged={props.onChanged} onOpenDialog={props.onOpenDialog}
+        onRemoveLine={setRemovingLine} />
       <OwedStrip items={data.owed} onMake={makeOwed} />
       {isRemoving && <RemoveDialog what={data.dialog.name} kind={t("dialog")} goes={[[t("lines"), data.lines.length]]}
         stays={t("The step and the catalog's characters stay.")} onConfirm={page.removeDialog} onClose={() => setRemoving(false)} />}
+      {removingLine && <RemoveDialog what={t("line {n}", { n: removingLine.position + 1 })} kind={t("line")}
+        onConfirm={() => page.removeLine(removingLine)} onClose={() => setRemovingLine(null)} />}
     </div>
   );
 }

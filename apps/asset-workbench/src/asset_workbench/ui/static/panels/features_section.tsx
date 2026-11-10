@@ -102,7 +102,7 @@ export function FeatureRow({ feature, crumb = null }: FeatureRowProps): JSX.Elem
 // The section's body under its head: every place, then every part of one.
 export function FeaturesSection(): JSX.Element {
   const { answer } = useFlags();
-  if (!answer) return <p class="set-quiet">{t("the features could not be read")}</p>;
+  if (!answer) return <div class="note-error" role="alert">{t("the features could not be read")}</div>;
   return (
     <>
       <p class="set-quiet">{t("a change reloads the page")}</p>

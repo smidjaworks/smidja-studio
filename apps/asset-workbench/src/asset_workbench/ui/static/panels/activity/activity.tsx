@@ -13,7 +13,7 @@ import * as api from "../../lib/api.js";
 import { BatchView } from "./batchview.js";
 import type { BatchEvent } from "./batchview.js";
 import { useLiveJob } from "../../state/progress.js";
-import { IconActivity, IconArrowRight, IconClock, IconX } from "../../ui/icons.js";
+import { IconActivity, IconClock, IconX } from "../../ui/icons.js";
 import { PinButton } from "../../ui/pin_button.js";
 import { Segmented } from "../../ui/toggles.js";
 import { EmptyState } from "../../ui/empty.js";
@@ -102,7 +102,7 @@ function RailBody({ activity, live, onCancel, onJump }: RailBodyProps): JSX.Elem
       {live && <LiveCard job={live} onCancel={onCancel} />}
       {events.length === 0
         ? <EmptyState inline className="rail-empty" icon={IconActivity} title={t("nothing yet")}
-          action={<button class="rl-open" onClick={() => onJump("prompts")}>{t("start with prompts")} <IconArrowRight size="xs" /></button>}>
+          action={<button class="rl-open" onClick={() => onJump("prompts")}>{t("start with prompts →")}</button>}>
           {t("Write prompts, render a batch or keep an image and each step lands here, newest first.")}</EmptyState>
         : <div class="rail-list">
           {shown.length === 0 && <EmptyState inline className="rail-empty" icon={IconActivity}

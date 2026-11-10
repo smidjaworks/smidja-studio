@@ -226,6 +226,18 @@ What changes before 1.0.0 is tagged is folded into it when it is.
 
 ### Fixed
 
+- **Words, questions and focus the review of 2026-11-10 found off.** Emptying a selection is
+  *deselect* everywhere (the selection bar, pick, edit's filmstrip and selection tab, the looks,
+  the prompts table); edit's layer and mark menus and the viewer's key say *remove*, not
+  *delete*; a label that goes elsewhere ends in `→` in its words instead of an arrow icon; the
+  prune sheet, a mark's tip, the catalog's banners, a character's directions and the sources
+  dialog's title are translated; the empty board asks *what is the game about?* in lower case.
+  A question's yes is red only when it destroys (`ConfirmDialog`'s `danger`): resetting keys,
+  knobs or prompts keeps the filled yes. A dialog line is removed through *remove line 3?* like a
+  quest's step. A drawer that took the focus gives it back as it closes, as a dialog does. The
+  features' and model prompts' read errors are red notes; generate's *in this project* line is
+  an inline empty state.
+
 - **Styles the review of 2026-11-10 found off.** The model prompts' list rows, the moves' rows
   and the seam pill had corners from tokens no theme declared (square); they take 4px, 6px and
   999px. The build steps' lightbox sits on the viewer's rung (30), over the rail and its scrim.

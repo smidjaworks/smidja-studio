@@ -117,7 +117,7 @@ export function PickHead({ pick, folder, standing }: PickHeadProps): JSX.Element
       actions={<>{isOffSuggestions && <button class="btn text"
           title={t("pick the frame each run would give up, and follow the knobs again")}
           onClick={() => choose(suggested, true)}>{t("back to suggestions")}</button>}
-        <button class="btn tonal" disabled={!count} onClick={() => choose(new Set())}>{t("clear")}</button></>}
+        <button class="btn tonal" disabled={!count} onClick={() => choose(new Set())}>{t("deselect")}</button></>}
     />
   );
 }
