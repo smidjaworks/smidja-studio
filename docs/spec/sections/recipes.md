@@ -18,15 +18,33 @@ chosen step's form below, the planner a band at the foot).
 
 ## What the person sees
 - **The recipes place** (`panels/recipes/`, feature `recipes`, experimental and off until turned
-  on in settings › features; between board and generate in the rail). Its head picks the
-  recipe (a chip select, grouped *built in* and *yours*, with *start over* at the top), one of its
-  runs or *a new run*, and what the next run is made on (the whole board, or a group of it);
-  *run the recipe* starts one, *stop the run* stops it. While an action on a run is asked (run,
+  on in settings › features; between board and generate in the rail).
+- **Runs as tabs** (`run_tabs.tsx`, recipes canvas https://claude.ai/artifact/7JQoA3uEUPRWQJxUM6GAJw,
+  4A3 picked 2026-11-10): the shared `TabStrip` over the place, as generate's run tabs. *All runs*
+  first (`fixed`, never closes), then a tab per run that goes or waits for you (it joins once; a
+  closed tab stays closed) and per run opened from all runs, those waiting for you first; then the
+  new run being set up. A run's tab says its name, the step it is on (or when it ended), a ring of
+  its steps done with *2/5*, *waits for you* (`.k-wait`, warn) or its end state (`.k-failed` when it
+  failed); its title the run's number among its recipe's (*run 2*) and when it started. × closes a
+  tab, the run stays in all runs. *+ new run* opens *plan it from a line…* (the start page) or a
+  recipe in the new run's tab. The run's state is said on its tab and the running step's under the
+  step; the head no longer repeats it (the place said *running* three times before).
+- **All runs** (`all_runs.tsx`): a `PageHead` (*all runs*, the count, *n going · m wait for you*, a
+  `Segmented` *all / going / ended*) and a `ListRow` per run (`lead` the tab's ring) under *waits
+  for you*, *going* and *ended*: its name and number, *step 3 of 5, write prompts* or what it ended
+  with (the error when it failed), when it started or ended; *open* (filled when it waits for you)
+  and *stop the run* while it goes. With no runs on the line the tab is the start page.
+- **The head**: on a run's tab the run's name, its number, when it started (and the error when it
+  failed) and its buttons at the right of the second line; on the new run's tab the recipe (a chip
+  select, grouped *built in* and *yours*, with *start over* at the top) and what the run is made on
+  (the whole board, or a group of it); *run the recipe* starts one and opens its tab, *stop the
+  run* stops it. While an action on a run is asked (run,
   run the plan, then…, stop, go on) its buttons wait, so a double press starts one run; the run
   it answered shows at once. A run state the page does not know reads as itself.
 - **The start page** (`start.tsx`, empty-state canvas https://claude.ai/artifact/GYP9EjbJUQtc4b6SCVWAb8,
-  C picked 2026-11-09) is what the place opens on, unless a run on the line is going or waits for
-  you (then the place opens on that run, the newest). A `PageHead` (*recipes*, the counts), the
+  C picked 2026-11-09) is the all runs tab while the line has no runs, and the new run's tab with
+  nothing chosen. The place opens on the newest run that waits for you, else one going, else all
+  runs. A `PageHead` (*recipes*, the counts), the
   place's `EmptyState` (*what should the board become?*), the planner's box with *made on* and
   *plan it* (its one filled button; the plan opens the place as its draft, the exchange then told
   in the band), start lines as `Chip`s that fill the box, and *or open a recipe*: a `ListRow` per

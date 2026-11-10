@@ -2968,6 +2968,21 @@ span.srow-thumb { background: var(--bg-panel-raised); border: 1px dashed var(--b
 /* ---- the recipes place (recipes canvas, V2) ------------------------------------ */
 .rc-place { display: flex; flex-direction: column; min-height: 100%; }
 .rc-place > .stepper { flex-wrap: wrap; row-gap: 8px; }
+/* The runs as tabs (recipes canvas 2026-11-10, 4A3): a run's tab underlined in the recipes' colour,
+   one waiting for you in warn, a failed one in danger; all runs' rows draw the tab's ring bigger. */
+.run-tab.k-recipe { --kind: var(--accent-info); }
+.run-tab.k-wait { --kind: var(--accent-warn); }
+.run-tab.k-failed { --kind: var(--accent-danger); }
+.rc-runs { width: 100%; max-width: 920px; padding: 4px 24px 24px; display: flex; flex-direction: column; gap: 10px; }
+.rc-runs .card-label:not(:first-child) { margin-top: 8px; }
+.rc-runs .rt-ring { flex: none; --kind: var(--accent-info); }
+.rc-runs .rt-ring-track, .rc-runs .rt-ring-fill { fill: none; stroke-width: 2; }
+.rc-runs .rt-ring-track { stroke: var(--bg-panel-hover); }
+.rc-runs .rt-ring-fill { stroke: var(--kind); }
+.rc-runs .list-row:has(.rc-run-state.parked) .rt-ring { --kind: var(--accent-warn); }
+.rc-run-state { font-family: var(--font-mono); font-size: 11px; }
+.rc-run-state.parked { font-family: var(--font-ui); font-weight: 600; color: var(--accent-warn); }
+.rc-run-state.failed { color: var(--accent-danger); }
 .rc-body { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(280px, 1fr); gap: 16px; padding: 14px 24px 20px; }
 @media (max-width: 1100px) { .rc-body { grid-template-columns: 1fr; } }
 .rc-form { display: flex; flex-direction: column; gap: 12px; padding: 14px 16px; border: 1px solid var(--accent-info); border-radius: var(--radius-md); background: var(--bg-panel); align-self: start; }
