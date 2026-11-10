@@ -99,8 +99,11 @@ chosen step's form below, the planner a band at the foot).
   step, what is done, each loop's rounds, where it parked) is written after every step, so a run
   resumed after a restart or *go on* never makes a step's answer twice. A step's own work takes
   its turn on the other lines (a render on the render line), so pausing or stopping that line
-  holds the recipe too. A run that something else owns (a refine loop's session) is resumed
-  there, never by the line.
+  holds the recipe too, and stopping a run stops the render it waits on. A restart that leaves
+  runs waiting or cut off opens the line paused (`reason` *restarted*), as the render line
+  does: `POST /recipe-runs/resume` lets it go on, a cut-off run first, from the step it was on.
+  A run that something else owns (a refine loop's session) is resumed there, never by the line.
+  A line whose file cannot be written goes on in memory and logs it.
 - **Events** `recipe` (workbench-events): `started`, `waiting` (at a step), `done`, `stopped`,
   `failed`, with the run's id, recipe and name.
 
@@ -108,8 +111,9 @@ chosen step's form below, the planner a band at the foot).
 `GET /recipes` (the recipes and the steps as described), `POST /recipes` (save a plan by name),
 `POST /recipes/remove`, `POST /recipes/{id}/run` (`on: {board, group}`, `name`, `knobs` by
 step id), `POST /recipe-runs` (a plan as it is), `GET /recipe-runs` (the line),
-`POST /recipe-runs/go-on` (`id`, `given`: `kept` ids, `again` for a loop), `/stop`, `/remove`.
-Codes `recipe.*` and `line.not_parked` ([errors](../errors.md)). Runs, saves, stops and go-ons
+`POST /recipe-runs/go-on` (`id`, `given`: `kept` ids, `again` for a loop), `/stop`, `/remove`,
+`/pause`, `/resume` (the line, as `GET` answers it). Codes `recipe.*`, and `line.not_parked`,
+`line.running` as 409 ([errors](../errors.md)). Runs, saves, stops and go-ons
 are audited (`recipes`).
 
 ## Code
@@ -123,4 +127,5 @@ are audited (`recipes`).
 ## Left to build
 *walk cycle* (an H3 clip from a kept still), the activity rail's own live
 card for a run (canvas C1; today the run's job shows there like any job), a run made on a clip or
-a still from the place (today the place runs recipes made on a board; a clip recipe runs from a plan or an agent).
+a still from the place (today the place runs recipes made on a board; a clip recipe runs from a plan or an agent),
+the place's control to resume the line after a restart (the route is there; design first).

@@ -202,8 +202,12 @@ class RecipeRunner:
         fresh = body.get("progress") is None and body.get("given") is None
         if fresh:
             self._record(entry_id, body, "started")
-        with self.board.job(entry_id, ctx.name):
-            answer = Walk(body["steps"], ctx, progress, keep).run()
+        try:
+            with self.board.job(entry_id, ctx.name):
+                answer = Walk(body["steps"], ctx, progress, keep).run()
+        except Exception:
+            self._record(entry_id, body, "failed")
+            raise
         if "parked" in answer:
             self._record(entry_id, body, "waiting", step=answer["parked"].get("at"))
         else:

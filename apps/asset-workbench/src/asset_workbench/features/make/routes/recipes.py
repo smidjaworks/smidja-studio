@@ -156,6 +156,18 @@ def runs(studio: Studio = Depends(get_studio)) -> dict:
     return studio.recipe_runs.state()
 
 
+@router.post("/recipe-runs/pause")
+def pause(studio: Studio = Depends(get_studio)) -> dict:
+    """Hold the line: no run starts, and the running one holds at its next safe point."""
+    return studio.recipe_runs.pause()
+
+
+@router.post("/recipe-runs/resume")
+def resume(studio: Studio = Depends(get_studio)) -> dict:
+    """Let the line go on; a run a restart interrupted goes first, from the step it was on."""
+    return studio.recipe_runs.resume()
+
+
 @router.post("/recipe-runs/go-on")
 def go_on(body: GoOnBody, studio: Studio = Depends(get_studio)) -> dict:
     return {"run": studio.recipe_runs.go_on(body.id, body.given)}

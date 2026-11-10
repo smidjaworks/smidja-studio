@@ -3,7 +3,9 @@
 
 from __future__ import annotations
 
-from conftest import get_json, post_json, put_note, wait_run
+import time
+
+from conftest import get_json, post_json, put_note, recipe_run, wait_run
 
 from asset_workbench.events import EventLog
 
@@ -129,5 +131,28 @@ def test_only_a_parked_run_goes_on_and_a_saved_recipe_runs_like_a_built_in_one(w
     assert done["state"] == "done" and done["result"]["answers"]["s2"]["prompts"]
 
     status, refused = post_json(workbench.base, "/recipe-runs/go-on", {"id": started["run"]["id"]})
-    assert status == 400 and refused["code"] == "line.not_parked"
+    assert status == 409 and refused["code"] == "line.not_parked"
     assert post_json(workbench.base, "/recipes/nope/run", {})[0] == 404
+
+
+def test_a_paused_recipes_line_holds_its_runs_until_it_is_resumed(workbench):
+    put_note(workbench.base, "a deer")
+    status, line = post_json(workbench.base, "/recipe-runs/pause", {})
+    assert status == 200 and line["paused"] and line["reason"] == "asked"
+    steps = [
+        {"id": "s1", "step": "read_board", "args": {}},
+        {
+            "id": "s2",
+            "step": "write_prompts",
+            "args": {"reading": {"from": "s1"}, "kind": "image", "count": 2},
+        },
+    ]
+    _, started = post_json(workbench.base, "/recipe-runs", {"name": "held", "steps": steps})
+    run_id = started["run"]["id"]
+    time.sleep(0.3)
+    assert recipe_run(workbench.base, run_id)["state"] == "waiting"
+
+    status, line = post_json(workbench.base, "/recipe-runs/resume", {})
+
+    assert status == 200 and not line["paused"]
+    assert wait_run(workbench.base, run_id, "done", "failed")["state"] == "done"

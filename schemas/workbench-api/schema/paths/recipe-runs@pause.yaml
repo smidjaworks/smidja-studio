@@ -1,0 +1,17 @@
+post:
+  tags:
+  - Recipes
+  summary: Pause the recipes line
+  description: >-
+    No run starts, and the running one holds at its next safe point. Nothing is lost: resume
+    carries on from the step it was on.
+  operationId: pauseRecipeRuns
+  responses:
+    '200':
+      description: The line as it is now.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/recipes.yaml#/RecipeRuns
+    '409':
+      $ref: ../components/responses/errors.yaml#/NoProject

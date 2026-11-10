@@ -176,6 +176,20 @@ def test_a_run_a_restart_cut_off_resumes_without_making_a_step_twice(tmp_path):
     assert [n for n, _ in CALLS] == ["keep"]
 
 
+def test_a_run_left_waiting_by_a_restart_runs_once_the_line_is_resumed(tmp_path):
+    # Asked of a line with no runner, as if the server stopped before its turn came.
+    run = _ask(RecipeLine(tmp_path), WRITE_RENDER)
+
+    again = _line(tmp_path)
+    assert again.paused and again.reason == "restarted"
+    time.sleep(0.1)
+    assert again.get(run)["state"] == "waiting" and CALLS == []
+    again.resume()
+
+    assert _until(again, run, "done")["state"] == "done"
+    assert [n for n, _ in CALLS] == ["write", "render"]
+
+
 def test_a_stopped_run_ends_stopped_and_takes_no_more_steps(tmp_path):
     line = _line(tmp_path)
     run = _ask(line, [*WRITE_RENDER, {"id": "s3", "step": "t.keep", "args": {}}])

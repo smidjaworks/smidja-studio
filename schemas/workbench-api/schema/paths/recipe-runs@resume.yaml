@@ -1,0 +1,18 @@
+post:
+  tags:
+  - Recipes
+  summary: Resume the recipes line
+  description: >-
+    The line opens paused after a restart that left runs on it (`reason` is `restarted`); this
+    lets it go on. A run the restart interrupted goes first, from the step it was on: a step
+    that answered is never run again.
+  operationId: resumeRecipeRuns
+  responses:
+    '200':
+      description: The line as it is now.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/recipes.yaml#/RecipeRuns
+    '409':
+      $ref: ../components/responses/errors.yaml#/NoProject
