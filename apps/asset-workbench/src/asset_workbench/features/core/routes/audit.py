@@ -81,14 +81,23 @@ def token_use(
     return audit.tokens(days=days, project=project or None, by=by, day=day)
 
 
+def _resumed(last_event_id: str | None) -> int | None:
+    """The entry a reconnecting page saw last, or None when it sent no id to go on from."""
+    text = (last_event_id or "").strip()
+    return int(text) if text.isdigit() else None
+
+
 @router.get("/audit/stream")
 async def stream(
     request: Request, after_id: int | None = None, audit: AuditLog = Depends(get_audit)
 ):
     """Server-sent events: one ``entry`` event per entry written after ``after_id`` (by default,
-    from now on), and a comment line now and then so a quiet stream is not taken for dead."""
+    from now on), and a comment line now and then so a quiet stream is not taken for dead. A
+    reconnecting page's ``Last-Event-ID`` wins over ``after_id``, as on ``/sync/stream``."""
+    resumed = _resumed(request.headers.get("last-event-id"))  # the schema names it
+    start = resumed if resumed is not None else after_id
     # Off the event loop: the writer may still be opening (migrating) the file at start-up.
-    last = await run_in_threadpool(lambda: audit.last_id) if after_id is None else after_id
+    last = await run_in_threadpool(lambda: audit.last_id) if start is None else start
 
     async def events():
         nonlocal last

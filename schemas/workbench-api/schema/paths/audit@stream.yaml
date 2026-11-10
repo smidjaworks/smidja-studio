@@ -5,7 +5,8 @@ get:
   description: >-
     Server-sent events: one `entry` event per audit entry written after `after_id` (by
     default, from the moment of asking), its data an `AuditEntry` as JSON and its `id` the
-    entry's. A comment line comes every 15 seconds of quiet. The stream ends when the
+    entry's. A reconnecting browser's `Last-Event-ID` wins over `after_id`, so nothing is lost
+    or told twice. A comment line comes every 15 seconds of quiet. The stream ends when the
     page goes away or the server stops.
   operationId: streamAudit
   parameters:
@@ -15,6 +16,14 @@ get:
     description: Send what was written after this id; by default only what is written from now on.
     schema:
       type: integer
+  - name: Last-Event-ID
+    in: header
+    required: false
+    description: >-
+      The id of the last entry the page had; the browser sends it when it reconnects. Not a
+      whole number: ignored.
+    schema:
+      type: string
   responses:
     '200':
       description: An open event stream.

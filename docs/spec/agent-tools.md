@@ -252,6 +252,8 @@ sequenceDiagram
   applying one without them is refused (`board.chat.needs`).
 - Nothing reaches the board, other pages or the undo stack until *apply*. A new turn, or
   `DELETE …/chat/proposal`, discards a waiting proposal; it stays in the chat as discarded.
+- An apply the board refuses partway keeps what it sent: those changes leave the waiting
+  proposal's `changes` for its `applied`, and applying again sends only the rest.
 - A new board cannot be proposed (`agent.not_proposed`), and is not offered to the chat anyway.
 - A line sent with *web* on is proposed the same way whatever the switch, and its message is
   marked `web` (its foot says "searched the web, so its changes were proposed").

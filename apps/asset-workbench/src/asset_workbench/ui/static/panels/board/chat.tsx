@@ -205,7 +205,9 @@ function whoSaid(message: ChatMessage, chat: BoardChatState): string {
 function TurnFoot({ message, words, chat }: { message: ChatMessage; words: RowWords; chat: BoardChatState }): JSX.Element | null {
   const changes = (message.calls ?? []).filter((call) => call.status === "done" && !isReading(call, words)).length;
   const proposal = message.proposal;
-  const said = proposal?.state === "applied" ? t("applied {n} of {all} changes", { n: proposal.applied?.length ?? 0, all: (proposal.applied?.length ?? 0) + (proposal.skipped?.length ?? 0) })
+  // A discarded proposal an apply had sent part of (it failed partway) says what was applied.
+  const sentSome = proposal?.state === "applied" || (proposal?.state === "discarded" && (proposal.applied?.length ?? 0) > 0);
+  const said = sentSome ? t("applied {n} of {all} changes", { n: proposal.applied?.length ?? 0, all: (proposal.applied?.length ?? 0) + (proposal.skipped?.length ?? 0) })
     : proposal?.state === "discarded" ? t("discarded · nothing changed")
     : message.stopped ? tn(changes, "stopped · {n} change kept", "stopped · {n} changes kept")
     : message.limited ? t("stopped at the turn's limit of calls")

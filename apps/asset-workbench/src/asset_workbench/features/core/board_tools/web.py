@@ -56,9 +56,7 @@ class Searcher:
             status="done",
             duration_ms=_ms(started),
             detail={
-                "model": self.name,
-                "provider": self.name,
-                "use": self.use,
+                **self._who(),
                 "tokens_in": 0,
                 "tokens_out": 0,
                 "searches": 1,
@@ -74,8 +72,12 @@ class Searcher:
             target=self.name,
             status="failed",
             duration_ms=_ms(started),
-            detail={"error": why[:2000]},
+            detail={**self._who(), "error": why[:2000]},
         )
+
+    def _who(self) -> dict[str, str]:
+        """Who was asked, and for what: on a search's entry, done or failed."""
+        return {"model": self.name, "provider": self.name, "use": self.use}
 
 
 def _ms(started: float) -> int:

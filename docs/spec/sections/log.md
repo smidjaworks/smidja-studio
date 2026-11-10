@@ -158,8 +158,9 @@ The marks live in `libs/workbench-audit`. The store is asset-workbench's (`audit
   `provider`, `model`, `use`, `project`), with cache reads, searches and the cost estimate.
 - `GET /agent/sessions.json?kind=&project=&board=&days=&q=`, `GET /agent/sessions/{id}.json` (its
   turns), `DELETE /agent/sessions/{id}`: the agent sessions (below).
-- `GET /audit/stream?after_id=`: server-sent events, one `entry` event per entry and a comment
-  line every 15 s of quiet. This is the app's first SSE route.
+- `GET /audit/stream?after_id=`: server-sent events, one `entry` event per entry (its `id` the
+  entry's) and a comment line every 15 s of quiet; a reconnecting browser's `Last-Event-ID` wins
+  over `after_id`, so nothing is lost or told twice. This is the app's first SSE route.
 - `POST /settings {show_log}`.
 
 Contract: `schemas/workbench-api/schema/` (`audit.yaml`, `paths/audit*.yaml`).

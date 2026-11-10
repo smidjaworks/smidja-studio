@@ -89,10 +89,14 @@ export function useBoardChat(boardId: string, isOpen: boolean) {
     const isNewest = newest();
     if (isOpen && !chat) api.board.chat.read(boardId).then((next) => isNewest() && setChat(next)).catch(setProblem);
   }, [isOpen, boardId]);
+  // A refused change rereads the chat: an apply that failed partway kept what it had sent.
   const changed = (answer: Promise<Chat>): void => {
     const isNewest = newest();
     setProblem(null);
-    answer.then((next) => { if (isNewest()) { setChat(next); setOff(new Set()); } }).catch(setProblem);
+    answer.then((next) => { if (isNewest()) { setChat(next); setOff(new Set()); } }).catch((error) => {
+      setProblem(error);
+      api.board.chat.read(boardId).then((next) => isNewest() && setChat(next)).catch(() => {});
+    });
   };
   const send = async (text: string, reads: string[], web = false): Promise<void> => {
     const isNewest = newest();

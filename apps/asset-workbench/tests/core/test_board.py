@@ -9,13 +9,21 @@ import re
 import urllib.request
 from pathlib import Path
 
+import pytest
 import yaml
 from conftest import get_json, post_json, put_json, render
 from PIL import Image
+from pydantic import ValidationError
 
 from asset_workbench.board import CONTAINERS, KINDS, Boards, clean
 from asset_workbench.features.core import prune
+from asset_workbench.features.core.routes.board import (
+    MAX_BOARD_ZIP_BYTES,
+    BoardUpload,
+    BoardZipBody,
+)
 from asset_workbench.features.core.routes.static import STATIC
+from asset_workbench.web.wire import MAX_UPLOAD_BYTES, base64_length
 
 APP = Path(__file__).resolve().parents[2]
 API_BOARD = (
@@ -201,6 +209,24 @@ def test_every_kind_is_known_to_the_page_and_the_schema():
             if "kind" in p and "picture" in p["kind"].get("enum", [])
         ]
         assert enums and all(sorted(e) == sorted(KINDS) for e in enums)
+
+
+def test_base64_data_past_its_cap_is_refused_before_it_is_decoded():
+    longest = base64_length(MAX_UPLOAD_BYTES)
+    assert len(base64.b64decode("A" * longest)) == MAX_UPLOAD_BYTES
+    BoardUpload.model_validate({"name": "a.png", "data": "A" * longest})
+    with pytest.raises(ValidationError):
+        BoardUpload.model_validate({"name": "a.png", "data": "A" * (longest + 4)})
+    caps = {
+        "upload": base64_length(MAX_UPLOAD_BYTES),
+        "zip": base64_length(MAX_BOARD_ZIP_BYTES),
+    }
+    zip_field = BoardZipBody.model_fields["data"]
+    assert any(getattr(m, "max_length", None) == caps["zip"] for m in zip_field.metadata)
+    schema = yaml.safe_load(API_BOARD.read_text(encoding="utf-8"))
+    upload = schema["BoardPictureBody"]["properties"]["upload"]["properties"]["data"]
+    assert upload["maxLength"] == caps["upload"]
+    assert schema["BoardZipBody"]["properties"]["data"]["maxLength"] == caps["zip"]
 
 
 def _properties(node):
