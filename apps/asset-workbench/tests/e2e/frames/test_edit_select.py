@@ -187,7 +187,7 @@ def test_the_selection_stays_through_other_tools_and_a_colour_and_the_chips_x_dr
         expect(chip(page)).to_have_text("30 px selected")
         expect(ants(page)).to_have_count(1)
 
-    page.get_by_role("button", name="deselect").click()
+    page.locator(".hud-chip.selected button.deselect").click()
     expect(chip(page)).to_have_count(0)
     expect(ants(page)).to_have_count(0)
     tab = panel.get_by_role("tab", name="selection", exact=True)

@@ -126,7 +126,7 @@ def test_with_three_or_more_picked_the_likeness_check_compares_only_those(workbe
     cells = page.locator(".grid .cell")
     expect(cells).to_have_count(5)
     # The page opens with the suggestions picked; start from none.
-    page.get_by_role("button", name="clear").click()
+    page.get_by_role("button", name="deselect").click()
     expect(page.locator(".grid .cell.selected")).to_have_count(0)
     for at in (0, 2, 4):
         cells.nth(at).click()
