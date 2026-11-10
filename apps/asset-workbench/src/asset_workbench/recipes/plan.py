@@ -19,7 +19,7 @@ from __future__ import annotations
 
 from sprite_workbench.web.errors import Invalid
 
-from .steps import step_of
+from .steps import is_owned, step_of
 
 UNTIL = ("count", "matches", "you")
 MAX_ROUNDS = 10
@@ -35,13 +35,30 @@ def from_ids(value) -> list[str]:
     return []
 
 
+def is_loop(spec: object) -> bool:
+    """Whether a plan's entry is a loop: it names ``loop``, whatever that holds (the check says
+    what is wrong with it); the check and the walk both ask this."""
+    return isinstance(spec, dict) and "loop" in spec
+
+
+def loop_of(spec: dict) -> dict:
+    """A loop's own part; empty when it is not an object."""
+    loop = spec.get("loop")
+    return loop if isinstance(loop, dict) else {}
+
+
+def _inner(spec: dict) -> list[dict]:
+    steps = loop_of(spec).get("steps")
+    return [s for s in steps if isinstance(s, dict)] if isinstance(steps, list) else []
+
+
 def flat_steps(steps: list[dict]) -> list[dict]:
     """Every step of a plan in order, a loop's own steps where the loop is."""
     out: list[dict] = []
     for spec in steps:
-        if isinstance(spec, dict) and isinstance(spec.get("loop"), dict):
+        if is_loop(spec):
             out.append(spec)
-            out.extend(s for s in spec["loop"].get("steps") or [] if isinstance(s, dict))
+            out.extend(_inner(spec))
         elif isinstance(spec, dict):
             out.append(spec)
     return out
@@ -53,7 +70,7 @@ def _problem(code: str, message: str, at: str, **params) -> dict:
 
 
 def _check_loop(spec: dict, at: str) -> list[dict]:
-    loop = spec["loop"]
+    loop = loop_of(spec)
     problems = []
     if loop.get("until", "count") not in UNTIL:
         problems.append(
@@ -72,14 +89,17 @@ def _check_loop(spec: dict, at: str) -> list[dict]:
     inner = loop.get("steps")
     if not isinstance(inner, list) or not inner:
         problems.append(_problem("recipe.loop_empty", "a loop holds at least one step", at))
-    elif any(isinstance(s, dict) and "loop" in s for s in inner):
+    elif any(is_loop(s) for s in inner):
         problems.append(_problem("recipe.loop_nested", "a loop cannot hold another loop", at))
     return problems
 
 
-def _check_step(spec: dict, at: str, seen: dict[str, str], later: set[str]) -> list[dict]:
-    known = step_of(spec.get("step", ""))
-    if known is None:
+def _check_step(
+    spec: dict, at: str, seen: dict[str, str], later: set[str], owned: bool
+) -> list[dict]:
+    known = step_of(spec.get("step"))
+    # A step that runs only under an owner (the refine loop's) is no step of a plan of its own.
+    if known is None or (is_owned(known.id) and not owned):
         return [
             _problem(
                 "recipe.step_unknown", "there is no step {step}", at, step=str(spec.get("step"))
@@ -117,12 +137,13 @@ def _check_step(spec: dict, at: str, seen: dict[str, str], later: set[str]) -> l
 
 
 def _gives(spec: dict) -> str:
-    found = step_of(str(spec.get("step", "")))
+    found = step_of(spec.get("step"))
     return found.gives if found else "?"
 
 
-def check_plan(steps) -> None:
-    """Refuse a plan that cannot run, naming every problem (``recipe.plan_invalid``)."""
+def check_plan(steps, *, owned: bool = False) -> None:
+    """Refuse a plan that cannot run, naming every problem (``recipe.plan_invalid``). An
+    ``owned`` plan (a refine loop's run) may name the steps only an owner runs."""
     if not isinstance(steps, list) or not steps:
         raise Invalid("recipe.plan_empty", "a recipe has at least one step")
     flat = flat_steps(steps)
@@ -139,20 +160,16 @@ def check_plan(steps) -> None:
         if not isinstance(spec, dict):
             problems.append(_problem("recipe.step_not_object", "a step is an object", "?"))
             continue
-        if isinstance(spec.get("loop"), dict):
-            problems += _check_loop(spec, spec.get("id", "?"))
-            inner = [
-                s
-                for s in spec["loop"].get("steps") or []
-                if isinstance(s, dict) and "loop" not in s
-            ]
+        if is_loop(spec):
+            problems += _check_loop(spec, str(spec.get("id", "?")))
+            inner = [s for s in _inner(spec) if not is_loop(s)]
             later = {str(s.get("id")) for s in inner}
             for one in inner:
-                problems += _check_step(one, str(one.get("id", "?")), seen, later)
+                problems += _check_step(one, str(one.get("id", "?")), seen, later, owned)
                 seen[str(one.get("id"))] = _gives(one)
             seen[str(spec.get("id"))] = "rounds"
         else:
-            problems += _check_step(spec, str(spec.get("id", "?")), seen, set())
+            problems += _check_step(spec, str(spec.get("id", "?")), seen, set(), owned)
             seen[str(spec.get("id"))] = _gives(spec)
     if problems:
         raise Invalid(

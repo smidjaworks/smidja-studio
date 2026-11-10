@@ -19,7 +19,7 @@ from .. import clock
 from ..board import name_of
 from ..projectdir import project_file
 from .builtin import BUILTIN, TAKES
-from .plan import check_plan, flat_steps
+from .plan import check_plan, flat_steps, is_loop
 
 MAX_RECIPES = 200
 MAX_NAME = 80
@@ -104,13 +104,13 @@ def plan_for(recipe: dict, on: dict, knobs: dict[str, dict] | None = None) -> li
     """The recipe's steps as a run of it on ``on`` (put into the first step's ``on`` arg), with
     each step's args changed by ``knobs`` (step id -> args), checked."""
     steps = copy.deepcopy(recipe["steps"])
-    first = next((s for s in flat_steps(steps) if "loop" not in s), None)
+    first = next((s for s in flat_steps(steps) if not is_loop(s)), None)
     if first is None:
         raise Invalid("recipe.plan_empty", "a recipe has at least one step")
     first["args"] = {**(first.get("args") or {}), "on": on}
     for spec in flat_steps(steps):
         change = (knobs or {}).get(spec.get("id", ""))
-        if isinstance(change, dict) and "loop" not in spec:
+        if isinstance(change, dict) and not is_loop(spec):
             spec["args"] = {**(spec.get("args") or {}), **change}
     check_plan(steps)
     return steps
@@ -134,11 +134,29 @@ def run_name(recipe: dict, on: dict, asked: str | None, boards: Boards) -> str:
     return recipe["name"]
 
 
+def check_on(recipe: dict, on: dict) -> None:
+    """Refuse a run on what its recipe is not made on: a recipe made on a prompt is the refine
+    loop's (the prompts step starts it), and one made on a clip or a still needs that render."""
+    takes = recipe["takes"]
+    if takes == "prompt":
+        raise Invalid(
+            "recipe.takes_prompt",
+            "a recipe made on a prompt runs from the prompts step, as its refine loop",
+        )
+    if takes in ("clip", "still") and not on.get("render"):
+        raise Invalid(
+            "recipe.needs_render",
+            "a recipe made on a {takes} runs on a kept render; name its id",
+            takes=takes,
+        )
+
+
 def start_run(
     line: RecipeLine, boards: Boards, recipe: dict, on: dict, knobs: dict | None, name: str | None
 ) -> dict:
     """A run of ``recipe`` on ``on`` put on the recipes line, named; answers its entry at once.
     The one way the routes and the agent tools start one."""
+    check_on(recipe, on)
     steps = plan_for(recipe, on, knobs)
     called = run_name(recipe, on, name, boards)
     body = {"name": called, "recipe": recipe["id"], "steps": steps}

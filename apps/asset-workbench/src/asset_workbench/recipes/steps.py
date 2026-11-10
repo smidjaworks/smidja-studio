@@ -144,9 +144,23 @@ def step(
     return register
 
 
+# Steps that run only in a run something owns (the refine loop's ``refine.*``: its store
+# hands them what they work on). They check in their owner's plans only, and are never listed.
+OWNED_PREFIXES = ("refine.",)
+
+
+def is_owned(step_id: str) -> bool:
+    return step_id.startswith(OWNED_PREFIXES)
+
+
 def listed(hidden_prefix: str = "t.") -> list[dict]:
-    """Every step as described, in registration order; a test's steps (``t.``) left out."""
-    return [s.described() for s in STEPS.values() if not s.id.startswith(hidden_prefix)]
+    """Every step a plan may name, as described, in registration order; a test's steps
+    (``t.``) and the owned ones left out."""
+    return [
+        s.described()
+        for s in STEPS.values()
+        if not s.id.startswith(hidden_prefix) and not is_owned(s.id)
+    ]
 
 
 def step_of(id: object) -> Step | None:

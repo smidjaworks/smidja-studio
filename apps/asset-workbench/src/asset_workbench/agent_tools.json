@@ -1257,7 +1257,7 @@
     },
     {
       "name": "run_recipe",
-      "description": "Run a recipe on a board, or on one group of it: the run goes on the game's recipes line and the person follows it in the recipes place, where it stops for them when a step needs them (keeping what fits). Answers at once with the run's id; nothing is waited for. Only a recipe made on a board runs this way.",
+      "description": "Run a recipe on a board, or on one group of it: the run goes on the game's recipes line and the person follows it in the recipes place, where it stops for them when a step needs them (keeping what fits). Answers at once with the run's id; nothing is waited for. A recipe made on a clip runs on a kept render (`render`); one made on a prompt is the prompts step's refine loop and is refused.",
       "inputSchema": {
         "type": "object",
         "additionalProperties": false,
@@ -1274,6 +1274,10 @@
           "group": {
             "type": "string",
             "description": "A group on the board to make the run on; the whole board when left out."
+          },
+          "render": {
+            "type": "string",
+            "description": "A kept render's id (a clip), for a recipe made on a clip or a still; a recipe made on a board leaves it out."
           },
           "name": {
             "type": "string",
@@ -1295,7 +1299,7 @@
       "outputSchema": {
         "type": "object",
         "properties": {
-          "run": {
+          "run_id": {
             "type": "string",
             "description": "The run's id on the recipes line."
           },
@@ -1307,7 +1311,7 @@
           }
         },
         "required": [
-          "run",
+          "run_id",
           "name",
           "state"
         ]

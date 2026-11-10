@@ -46,15 +46,20 @@ def test_run_recipe_puts_a_run_on_the_line_and_answers_at_once(workbench):
     )
 
     assert status == 200, answer
-    run_id = answer["result"]["run"]
+    run_id = answer["result"]["run_id"]
     assert answer["result"]["name"] == "the fox" and answer["result"]["state"] == "waiting"
     assert answer["text"].startswith(f"started run {run_id}")
     entry = wait_run(workbench.base, run_id, "parked", "done", "failed")
     assert entry["state"] == "parked" and entry["body"]["steps"][2]["args"]["count"] == 2
 
 
-def test_a_recipe_not_made_on_a_board_and_an_unknown_one_are_refused(workbench):
+def test_a_recipe_made_on_a_prompt_or_a_clip_with_none_and_an_unknown_one_are_refused(
+    workbench,
+):
     status, refused = _tool(workbench, "run_recipe", {"recipe": "refine-a-picture"})
-    assert status == 400 and refused["code"] == "recipe.takes_unknown"
+    assert status == 400 and refused["code"] == "recipe.takes_prompt"
+    status, refused = _tool(workbench, "run_recipe", {"recipe": "clip-to-sheet"})
+    assert status == 400 and refused["code"] == "recipe.needs_render"
+    assert refused["params"] == {"takes": "clip"}
     status, missing = _tool(workbench, "run_recipe", {"recipe": "nope"})
     assert status == 404 and missing["code"] == "recipe.missing"

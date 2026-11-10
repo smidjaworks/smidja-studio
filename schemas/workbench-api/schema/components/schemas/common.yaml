@@ -465,6 +465,8 @@ ErrorCode:
     - recipe.missing
     - recipe.name_empty
     - recipe.takes_unknown
+    - recipe.takes_prompt
+    - recipe.needs_render
     - recipe.limit_reached
     - recipe.builtin
     - recipe.group_missing

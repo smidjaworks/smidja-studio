@@ -450,6 +450,8 @@ export default {
   "recipe.missing": "recept {id} neexistuje",
   "recipe.name_empty": "recept potřebuje jméno",
   "recipe.takes_unknown": "recept se dělá na jednom z: {allowed}",
+  "recipe.takes_prompt": "recept dělaný na promptu se spouští z kroku prompty, jako jeho smyčka zlepšování",
+  "recipe.needs_render": "recept dělaný na {takes} běží na ponechaném renderu; uveď jeho id",
   "recipe.limit_reached": "hra má nejvýš {max} receptů",
   "recipe.builtin": "vestavěný recept nejde odstranit",
   "recipe.group_missing": "na té nástěnce není skupina {id}",

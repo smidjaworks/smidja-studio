@@ -48,7 +48,8 @@ def test_a_plan_is_saved_as_a_named_recipe_of_the_game_and_can_be_removed(workbe
     status, refused = post_json(workbench.base, "/recipes/remove", {"id": "asset-from-board"})
     assert status == 400 and refused["code"] == "recipe.builtin"
     status, after = post_json(workbench.base, "/recipes/remove", {"id": saved["recipe"]["id"]})
-    assert status == 200 and [r["name"] for r in after["recipes"]] == [
+    assert status == 200 and after == {"removed": saved["recipe"]["id"]}
+    assert [r["name"] for r in get_json(workbench.base, "/recipes")["recipes"]] == [
         "asset from a board",
         "walk sheet from a board",
         "clip to sheet",
@@ -156,3 +157,27 @@ def test_a_paused_recipes_line_holds_its_runs_until_it_is_resumed(workbench):
 
     assert status == 200 and not line["paused"]
     assert wait_run(workbench.base, run_id, "done", "failed")["state"] == "done"
+
+
+def test_a_plan_that_is_not_shaped_as_one_is_refused_never_a_500(workbench):
+    for steps in (
+        [{"id": "s1", "step": ["read_board"]}],
+        [{"id": "s1", "step": {"x": 1}}],
+        [{"id": "l1", "loop": None}],
+        [{"id": "l1", "loop": {"max": 2, "steps": "read_board"}}],
+    ):
+        status, refused = post_json(workbench.base, "/recipe-runs", {"name": "x", "steps": steps})
+        assert status == 400 and refused["code"] == "recipe.plan_invalid", (steps, refused)
+
+
+def test_the_refine_loop_s_steps_are_not_offered_and_its_recipe_runs_only_from_prompts(workbench):
+    listed = get_json(workbench.base, "/recipes")
+    assert not [s["id"] for s in listed["steps"] if s["id"].startswith("refine.")]
+
+    status, refused = post_json(workbench.base, "/recipes/refine-a-picture/run", {})
+    assert status == 400 and refused["code"] == "recipe.takes_prompt"
+    plan = [{"id": "s1", "step": "refine.start", "args": {}}]
+    status, refused = post_json(workbench.base, "/recipe-runs", {"name": "x", "steps": plan})
+    assert status == 400 and refused["errors"][0]["code"] == "recipe.step_unknown"
+    status, refused = post_json(workbench.base, "/recipes/clip-to-sheet/run", {})
+    assert status == 400 and refused["code"] == "recipe.needs_render"
