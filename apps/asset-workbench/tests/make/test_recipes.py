@@ -83,6 +83,7 @@ def test_asset_from_a_board_reads_the_board_writes_prompts_renders_and_parks_to_
     parked = wait_run(workbench.base, run_id, "parked", "failed", "done")
     assert parked["state"] == "parked", parked
     assert parked["parked"]["at"] == "keep" and parked["parked"]["why"] == "keep what fits"
+    assert parked["parked"]["code"] == "recipe.wait.keep"
     answers = parked["plan"]["answers"]
     assert "Ember" in answers["read"]["text"] and "lantern" in answers["read"]["text"]
     assert answers["describe"] == {"notes": []}

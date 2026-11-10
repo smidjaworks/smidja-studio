@@ -219,6 +219,18 @@ RecipeRun:
         - $ref: '#/RunProgress'
     parked:
       type: [object, 'null']
+      description: >-
+        Where and why a run waits for the person: `at` (a step id, `<id>:after` when it stopped
+        after the step, or a loop's id), `why` in English, and `code`, which the page words:
+        `recipe.wait.keep` (keep what fits; `renders`, `tab`), `recipe.wait.look` (look at what
+        the step made; `step`) or `recipe.wait.round` (a round is done; `round`).
+      properties:
+        at:
+          type: string
+        why:
+          type: string
+        code:
+          type: string
       additionalProperties: true
     result:
       type: [object, 'null']

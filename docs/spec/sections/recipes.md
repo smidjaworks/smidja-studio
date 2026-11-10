@@ -99,7 +99,10 @@ chosen step's form below, the planner a band at the foot).
   their owner asks for (`steps.is_owned`): they are not listed nor offered to the planner, and
   check in no other plan. A step's `schema` is its
   args as JSON Schema, from which the page draws its form; an arg not in it is a link from an
-  earlier step. A step that needs the person answers `Wait` and the run parks.
+  earlier step. A step that needs the person answers `Wait` and the run parks; its `parked`
+  says where (`at`) and why, in English (`why`) and as a code the page words (`code`:
+  `recipe.wait.keep`, `recipe.wait.look` after a step marked stop, `recipe.wait.round` after a
+  loop's round, with `round`).
 - **Runs** are jobs on the game's `recipes` line (`recipes/runs.py` `RecipeLine`, a
   `jobs/line.py` `Line`; `recipe_runs.json`): one at a time per game; their progress (answers by
   step, what is done, each loop's rounds, where it parked) is written after every step, so a run
