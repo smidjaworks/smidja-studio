@@ -71,7 +71,7 @@ comes back (a value let back in is a row here, `| 3px | aw N | why |`).
 
 ## Elsewhere
 
-- **The build steps' stylesheet.** `build.css` holds only the edit workspace's seven stage
+- **The build steps' stylesheet.** `build.css` holds only the edit workspace's six stage
   tokens and reads every shared one from `style.css`, which always loads first; its fallbacks
   (`var(--accent-warn, #e0a93b)`) went on 2026-11-06. It is served under `.build-scope`
   (`web/scopecss.py`).

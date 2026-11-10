@@ -2,7 +2,7 @@
 // handle, a picture, an eye, its name (the button that selects it) and a detail.
 
 import type { JSX } from "preact";
-import { IconChevronDown, IconChevronRight, IconGrip } from "../../ui/icons.js";
+import { IconChevronRight, IconGrip } from "../../ui/icons.js";
 import type { ReorderRow } from "../../lib/hooks.js";
 import { t } from "../../lib/i18n.js";
 
@@ -12,7 +12,7 @@ function Thumb({ image, isTile = false }: { image: string | null; isTile?: boole
 }
 
 export function Chevron({ isOpen }: { isOpen: boolean }): JSX.Element {
-  return <span class="lv-chev" aria-hidden="true">{isOpen ? <IconChevronDown size="xs" /> : <IconChevronRight size="xs" />}</span>;
+  return <span class={"lv-chev" + (isOpen ? " open" : "")} aria-hidden="true"><IconChevronRight size="xs" /></span>;
 }
 
 type HeadProps = { label: string; detail: Children; isOpen: boolean; onToggle: () => void };

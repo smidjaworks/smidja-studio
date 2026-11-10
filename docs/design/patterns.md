@@ -76,7 +76,8 @@ picks, save the sheet). Everything else is tonal or text.
   step, and the body scrolls, so nothing jumps. A dialog with one field and a list
   under it may take its own width between small and medium through `className`:
   the board's make dialogs are min(560px, 92vw) (`.bd-make-dialog`), the ctrl+K
-  palette 620px, the pipeline dialog 600px. Nothing else sets a width.
+  palette 620px, the pipeline dialog 600px. A question (`ConfirmDialog`, `RemoveDialog`:
+  `.confirm-dialog`) is narrower than small, min(400px, 90vw). Nothing else sets a width.
 - Sections are `Tabs` under the header (`.tabstrip`); a dot marks a tab with
   unsaved edits.
 - The foot: on the left a quiet extra (`.btn.text.remove`, a hint), then

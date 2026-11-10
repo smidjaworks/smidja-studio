@@ -122,7 +122,8 @@ Defined in the build steps' stylesheet (`build.css`), used only by the edit work
 | `--grid-line`    | the pixel grid over the canvas                    |
 | `--rail-on-bg`   | the current tool's and layer's fill (an ember)    |
 | `--rail-on-fg`   | the current tool's icon                           |
-| `--ok-mark`      | a kept frame's mark on the canvas                 |
+
+A kept frame's mark on the canvas (`.keyed-mark`) is `--accent-ok`, its tick `--bg-app`.
 
 ## Values
 
@@ -160,14 +161,14 @@ and pasted; the shapes and fonts are listed here too because they are tokens.
 | `--kind-video`        | `#d6b0ff`                      | `#c4a5ff`                       | `#7240c9`                        |
 | `--kind-audio`        | `#7fd8c8`                      | `#5fd4c8`                       | `#0d7a70`                        |
 | `--kind-text`         | `#c0aea6`                      | `#a3a6ae`                       | `#63666c`                        |
-| `--id-0`              | `#d9702f`                      | `#d9702f`                       | `#c4601f`                        |
-| `--id-1`              | `#b8452f`                      | `#b8452f`                       | `#a8382a`                        |
-| `--id-2`              | `#4f8f5a`                      | `#4f8f5a`                       | `#3d7a49`                        |
-| `--id-3`              | `#5b78a6`                      | `#5b78a6`                       | `#476a99`                        |
-| `--id-4`              | `#8566b8`                      | `#8566b8`                       | `#7352a8`                        |
-| `--id-5`              | `#b08a2e`                      | `#b08a2e`                       | `#8f6c14`                        |
+| `--id-0`              | `#e8834a`                      | `#d9702f`                       | `#c4601f`                        |
+| `--id-1`              | `#d0604c`                      | `#b8452f`                       | `#a8382a`                        |
+| `--id-2`              | `#6aa877`                      | `#4f8f5a`                       | `#3d7a49`                        |
+| `--id-3`              | `#7592c8`                      | `#5b78a6`                       | `#476a99`                        |
+| `--id-4`              | `#a083d2`                      | `#8566b8`                       | `#7352a8`                        |
+| `--id-5`              | `#c9a24a`                      | `#b08a2e`                       | `#8f6c14`                        |
 | `--scrim`             | `rgba(20, 10, 12, .62)`        | `rgba(0, 0, 0, .7)`             | `rgba(0, 0, 0, .55)`             |
-| `--rail-scrim`        | `rgba(20, 10, 12, .28)`        | `rgba(0, 0, 0, .28)`            | `rgba(0, 0, 0, .28)`             |
+| `--rail-scrim`        | `rgba(20, 10, 12, .28)`        | `rgba(0, 0, 0, .28)`            | `rgba(0, 0, 0, .18)`             |
 | `--on-media-bg`       | `rgba(20, 22, 26, .66)`        | `rgba(20, 22, 26, .66)`         | `rgba(20, 22, 26, .66)`          |
 | `--on-media-text`     | `#e6e6e8`                      | `#e6e6e8`                       | `#e6e6e8`                        |
 | `--mark-fill`         | `#f6e27a`                      | `#f6e27a`                       | `#f6e27a`                        |
@@ -186,7 +187,6 @@ and pasted; the shapes and fonts are listed here too because they are tokens.
 | `--grid-line`         | `rgba(255, 235, 225, .16)`     | `rgba(255, 255, 255, .16)`      | `rgba(0, 0, 0, .22)`             |
 | `--rail-on-bg`        | `#4a2f22`                      | `#2a2015`                       | `#fbe6d8`                        |
 | `--rail-on-fg`        | `#ffb27f`                      | `#f0a875`                       | `#b8541f`                        |
-| `--ok-mark`           | `#3aa76d`                      | `#3aa76d`                       | `#3aa76d`                        |
 
 ## Outside the system on purpose
 
@@ -197,7 +197,7 @@ A few colours belong to something else and are not tokens:
   ComfyUI's own colours;
 - the colours a picture or a swatch *is* (a palette chip, a board swatch, the
   colour picker), which are data;
-- white on a solid accent (`.btn.danger`, a checked switch's thumb, a kept frame's mark, a
+- white on a solid accent (`.btn.danger`, a checked switch's thumb, a
   suggested cell's number) and on a picture's dark caption (`.lightbox .cap`);
 - thin white or black lines and washes laid over a picture or a level's art, which must read
   on whatever is under them, not on the theme: the level's grid, cut lines and ghosts, a
@@ -216,7 +216,7 @@ Anything else written as a value in component CSS is drift (see
 
 1. Name it by role (`--accent-…`, `--bg-…`, `--kind-…`), not by hue.
 2. Give it a value in all three blocks (dark, light, dusk) unless dark's is
-   right for another theme, as with `--id-*` in dusk and `--rail-scrim` in light
-   (black at .28 washes both themes alike).
+   truly right for another theme (`--on-media-*` and `--mark-*` sit on pictures,
+   which no theme changes).
 3. `python scripts/design-tokens.py`, then add it to the role table and the
    value table above.
