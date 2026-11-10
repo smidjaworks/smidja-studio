@@ -81,3 +81,26 @@ def test_clip_to_sheet_runs_on_a_kept_clip_named_as_what_it_is_made_on(workbench
     answers = done["result"]["answers"]
     assert answers["extract"]["render"] == clip
     assert Path(answers["pack"]["sheet"]).is_file() and answers["animate"]["name"] == "walk"
+
+
+def test_a_sheet_recipe_run_twice_on_one_clip_makes_a_set_each_and_leaves_the_open_one(workbench):
+    from conftest import render
+
+    workbench.fakes.comfy = MediaComfyClient
+    clip = render(workbench, count=1)[0]["id"]
+    before = get_json(workbench.base, "/state.json")["build"]["active"]
+
+    sets = []
+    for _ in range(2):
+        status, started = post_json(
+            workbench.base,
+            "/recipes/clip-to-sheet/run",
+            {"on": {"render": clip}, "name": "twice", "knobs": {"pick": {"keep": 2}}},
+        )
+        assert status == 200, started
+        done = wait_run(workbench.base, started["run"]["id"], "done", "failed")
+        assert done["state"] == "done", done["error"]
+        sets.append(done["result"]["answers"]["extract"]["set"])
+
+    assert sets == ["twice", "twice-2"]
+    assert get_json(workbench.base, "/state.json")["build"]["active"] == before

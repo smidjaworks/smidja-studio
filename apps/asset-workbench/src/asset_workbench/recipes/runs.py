@@ -119,6 +119,7 @@ class Walk:
             done.append(at)
             return
         self.ctx.given = self.given.pop(at, None)
+        self.ctx.at_step(at)
         args = _resolve(spec.get("args") or {}, self.progress["answers"])
         found = step_of(spec["step"])
         if found is None:  # the plan was checked when it was asked; a step since unregistered

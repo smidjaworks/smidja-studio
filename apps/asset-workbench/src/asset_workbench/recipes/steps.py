@@ -72,12 +72,21 @@ class StepContext:
     # Inside a loop: this round (from 1) and the most there can be; 0 outside one.
     round: int = 0
     rounds: int = 0
+    # The id of the step running, in the plan.
+    step: str = ""
     _made: int = 0
 
+    def at_step(self, step_id: str) -> None:
+        """The walk is at this step now: its jobs are numbered from 1 again."""
+        self.step, self._made = step_id, 0
+
     def job_for(self, what: str) -> str:
-        """A new board job id for a step's work, unique within the run."""
+        """A board job id for a step's work: the run's, the step's and the round's, numbered
+        within the step. A walk resumed or gone on asks the same work under the same id (a
+        render already made is found again), and another round under another."""
         self._made += 1
-        return f"{self.run_id}-{what}-{self._made}"[:80]
+        where = f"{self.step}-r{self.round}" if self.round else self.step
+        return f"{self.run_id}-{where}-{what}-{self._made}"[:80]
 
     def check(self) -> None:
         """Raise :class:`Stopped` when the run was asked to stop (a step calls it between parts)."""
@@ -140,5 +149,6 @@ def listed(hidden_prefix: str = "t.") -> list[dict]:
     return [s.described() for s in STEPS.values() if not s.id.startswith(hidden_prefix)]
 
 
-def step_of(id: str) -> Step | None:
-    return STEPS.get(id)
+def step_of(id: object) -> Step | None:
+    """The step registered as ``id``; None for any other id, or one that is not a string."""
+    return STEPS.get(id) if isinstance(id, str) else None

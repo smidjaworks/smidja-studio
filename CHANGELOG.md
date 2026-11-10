@@ -272,6 +272,12 @@ What changes before 1.0.0 is tagged is folded into it when it is.
   board zip's base64 `data` is refused past its size cap before it is decoded. A failed web
   search's audit entry names its provider, model and use.
 
+- **A recipe's steps keep to their own work.** *Extract* and *remove the background* no
+  longer change the frame set the person has open; a sheet recipe run twice on one clip makes
+  `<name>-2` instead of failing; a step's render is named after the run, the step and the
+  round, so another round renders anew and a resumed run finds the render it had made; *write
+  prompts* closes the tab it opened when the writing fails or the run is stopped.
+
 - **The recipes line can be resumed after a restart.** A restart that left runs on it opens
   the line paused, as the render line does, and nothing let it go on: every run and refine
   loop waited for good. `POST /recipe-runs/resume` and `/pause` do now (the place's control

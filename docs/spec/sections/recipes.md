@@ -90,14 +90,19 @@ chosen step's form below, the planner a band at the foot).
   `prompts`, `renders`, `kept`; `extract`, `pick`, `remove_bg`, `pack`, `animate` (frames,
   `features/frames/recipe_steps.py`) take a kept clip to a frame set, its frames that stand out
   (the pick page's suggestions, spread over the clip), the background removed, a sheet and an
-  animation, each through the build flow as the build pages save; `assign` (catalog) puts what
+  animation, each through the build flow as the build pages save, never changing the set the
+  person has open (`extract` names its set after the run, `-2` when that is taken, and
+  `remove_bg` derives from the set it is handed); `assign` (catalog) puts what
   was made into a catalog slot; the refine loop's `refine.*` (refine). A step's `schema` is its
   args as JSON Schema, from which the page draws its form; an arg not in it is a link from an
   earlier step. A step that needs the person answers `Wait` and the run parks.
 - **Runs** are jobs on the game's `recipes` line (`recipes/runs.py` `RecipeLine`, a
   `jobs/line.py` `Line`; `recipe_runs.json`): one at a time per game; their progress (answers by
   step, what is done, each loop's rounds, where it parked) is written after every step, so a run
-  resumed after a restart or *go on* never makes a step's answer twice. A step's own work takes
+  resumed after a restart or *go on* never makes a step's answer twice. A step's own jobs are
+  named after the run, the step and the round (`StepContext.job_for`), so a resumed walk finds
+  a render it already made, and each round's render is its own. *Write prompts* closes the tab
+  it opened when the writing fails or the run is stopped. A step's own work takes
   its turn on the other lines (a render on the render line), so pausing or stopping that line
   holds the recipe too, and stopping a run stops the render it waits on. A restart that leaves
   runs waiting or cut off opens the line paused (`reason` *restarted*), as the render line

@@ -41,6 +41,12 @@ def _keep(ctx, args):
     return {"kept": ctx.given.get("ids", [])}
 
 
+@step("t.job", gives="renders")
+def _job(ctx, args):
+    CALLS.append(("job", {"id": ctx.job_for("render")}))
+    return {"ids": []}
+
+
 @pytest.fixture(autouse=True)
 def _calls():
     CALLS.clear()
@@ -157,6 +163,19 @@ def test_a_loop_until_you_asks_after_each_round_and_ends_when_told(tmp_path):
     assert CALLS[-1] == ("write", {"idea": "after"})
 
 
+def test_each_round_s_work_has_its_own_job_id_after_go_on(tmp_path):
+    line = _line(tmp_path)
+    step_in = {"id": "s1", "step": "t.job", "args": {}}
+    run = _ask(line, [{"id": "l1", "loop": {"until": "you", "max": 3, "steps": [step_in]}}])
+
+    _until(line, run, "parked")
+    line.go_on(run, {"again": True})
+    _until(line, run, "parked")
+
+    ids = [args["id"] for name, args in CALLS if name == "job"]
+    assert ids == [f"{run}-s1-r1-render-1", f"{run}-s1-r2-render-1"]
+
+
 def test_a_run_a_restart_cut_off_resumes_without_making_a_step_twice(tmp_path):
     line = _line(tmp_path)
     run = _ask(line, [*WRITE_RENDER, {"id": "s3", "step": "t.keep", "args": {}}])
@@ -251,4 +270,4 @@ def test_a_step_that_takes_another_kind_than_it_is_given_is_refused():
 
 
 def test_the_test_steps_are_registered_beside_the_areas_own():
-    assert {"t.write", "t.render", "t.improve", "t.keep"} <= set(STEPS)
+    assert {"t.write", "t.render", "t.improve", "t.keep", "t.job"} <= set(STEPS)

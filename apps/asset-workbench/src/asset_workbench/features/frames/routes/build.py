@@ -9,6 +9,8 @@ frame set (see ``app.create_app`` for how its dependencies are pointed here).
 
 from __future__ import annotations
 
+from typing import Any
+
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field, field_validator, model_validator
 
@@ -189,7 +191,8 @@ def import_frames(
     if body.source == "folder":
         return studio.import_folder(body.path, body.name, mode=body.mode)
     job = board.job(watch, "decoding video", total=body.max_frames)
-    decode = dict(
+    # Keyword args of import_video, each of its own type.
+    decode: dict[str, Any] = dict(
         mode=body.mode,
         start=body.start,
         end=body.end,

@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from sprite_workbench.web.errors import Invalid
 
-from ...services.describe_service import builtin_presets, chosen_pipeline
+from ...services.describe_service import chosen_pipeline
 from ...web.deps import bind_lines
 from ...web.wire import Upload
 from ..make.routes.describe import DescribeBody, describe_picture
@@ -48,10 +48,7 @@ class RefineSteps:
                 "describe.no_pipeline_set",
                 "no describe pipeline is set up; add one in settings, or use the bundled starter",
             )
-        presets = self.state.describe.presets()
-        preset = next((preset for preset in presets if preset["id"] == "all"), None)
-        # The built-in, if the presets cannot be read: always listed, so never really needed.
-        return (preset or builtin_presets()[0])["text"]
+        return self.state.describe.question()
 
     def render(
         self, job_id: str, *, studio, label: str, slot: int, count: int, text: str, seed: int | None
