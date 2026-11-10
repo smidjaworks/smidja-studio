@@ -105,10 +105,11 @@ export function kindTotals(days: ReadonlyArray<{ kinds?: Record<string, number> 
 // indexed  colour by place, not by kind: the first three ak-i0…ak-i2, an "other" last grey (ak-irest)
 //          (groups that are not event kinds: providers, uses)
 // format   how a count reads (many() for tokens)
-type KindBarProps = { kinds: KindTotal[]; label?: string; indexed?: boolean; format?: (count: number) => string };
+// legend   false where something beside the bar names its colours already (the usage table's rows)
+type KindBarProps = { kinds: KindTotal[]; label?: string; indexed?: boolean; format?: (count: number) => string; legend?: boolean };
 
 // A bar split by how much of each kind, with its legend. `kinds` is `kindTotals`' answer.
-export function KindBar({ kinds, label = t("Events by kind"), indexed = false, format = String }: KindBarProps): JSX.Element {
+export function KindBar({ kinds, label = t("Events by kind"), indexed = false, format = String, legend = true }: KindBarProps): JSX.Element {
   const colour = (kind: string, index: number): string => (!indexed ? "ak-" + kind : kind === "other" ? "ak-irest" : "ak-i" + index);
   return (
     <div class="activity-kinds" role="img"
@@ -116,9 +117,9 @@ export function KindBar({ kinds, label = t("Events by kind"), indexed = false, f
       <div class="activity-bar">
         {kinds.map(([kind, count], index) => <span key={kind} class={colour(kind, index)} style={"flex-grow:" + count}></span>)}
       </div>
-      <div class="activity-key">
+      {legend && <div class="activity-key">
         {kinds.map(([kind, count], index) => <span key={kind}><i class={colour(kind, index)}></i><b>{format(count)}</b>{kind}</span>)}
-      </div>
+      </div>}
     </div>
   );
 }

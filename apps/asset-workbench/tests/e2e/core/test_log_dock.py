@@ -3,6 +3,8 @@ along the bottom of the stage."""
 
 from __future__ import annotations
 
+import re
+
 from conftest import get_json, post_json, render
 from playwright.sync_api import expect
 
@@ -159,12 +161,24 @@ def test_usage_counts_the_tokens_by_model_and_by_use(workbench, page):
     dock = page.locator(".log-dock")
     dock.locator(".log-tokens").click()  # today's count opens usage
     expect(dock.get_by_role("tab", name="usage")).to_have_attribute("aria-selected", "true")
-    expect(dock.locator(".facts")).to_contain_text("120 in · 340 out")
+    tiles = dock.get_by_role("group", name="period")
+    expect(tiles.get_by_role("button", name="today")).to_contain_text("120 in")
+    expect(tiles.get_by_role("button", name="today")).to_contain_text("340 out")
+    expect(tiles.get_by_role("button", name="30 days")).to_have_attribute("aria-pressed", "true")
     table = dock.locator(".use-table")
     expect(table.locator("tbody tr").first).to_contain_text("stub-model")
+    expect(table.locator("tbody tr").first.locator(".use-key.ak-i0")).to_have_count(1)
+    dock.get_by_role("group", name="group by").get_by_role("button", name="provider").click()
+    expect(table.locator("tbody tr").first).to_contain_text("local")
+    expect(dock.locator(".activity-kinds")).to_have_attribute(
+        "aria-label", re.compile("by provider: 120 local")
+    )
     dock.get_by_role("group", name="group by").get_by_role("button", name="use").click()
     expect(table.locator("tbody tr").first).to_contain_text("prompts.write")
-    expect(dock.locator(".activity-kinds")).to_contain_text("local")
+    # A tile picked is the period the table counts.
+    tiles.get_by_role("button", name="7 days").click()
+    expect(dock.locator(".use-side .use-row .hint").first).to_contain_text("7 days, by")
+    tiles.get_by_role("button", name="30 days").click()
     # A day picked on the calendar narrows the table to it; "all 30 days" goes back.
     side = dock.locator(".use-side")
     dock.locator(".activity-cell[aria-label^='120 tokens in']").click()
