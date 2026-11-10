@@ -28,7 +28,7 @@ from collections.abc import Callable
 from contextlib import nullcontext
 from pathlib import Path
 
-from sprite_workbench.web.errors import Invalid, Missing
+from sprite_workbench.web.errors import Conflict, Invalid, Missing
 from workbench_audit import audited
 
 from ...projectdir import project_file
@@ -307,7 +307,7 @@ class RefineLoops:
         """Drop a loop that is not running (its row was removed, or the person discarded it)."""
         with self._lock:
             if self.busy(session_id):
-                raise Invalid("refine.loop_running", "that loop is running; stop it first")
+                raise Conflict("refine.loop_running", "that loop is running; stop it first")
             self.sessions = [session for session in self.sessions if session["id"] != session_id]
             self._save()
 
@@ -331,7 +331,7 @@ class RefineLoops:
         with self._lock:
             session = self.ensure(label, slot, record)
             if self.busy(session["id"]):
-                raise Invalid(
+                raise Conflict(
                     "refine.prompt_busy", "this prompt is already being refined; stop it first"
                 )
             session["slot"] = slot
@@ -351,7 +351,7 @@ class RefineLoops:
         with self._lock:
             session = self._find(session_id)
             if self.busy(session_id):
-                raise Invalid("refine.already_running", "this loop is already running")
+                raise Conflict("refine.already_running", "this loop is already running")
             if session["step"] != "interrupted" or not session.get("pending"):
                 raise Invalid("refine.nothing_to_resume", "there is no interrupted round to resume")
             pending = session["pending"]
@@ -365,7 +365,7 @@ class RefineLoops:
         with self._lock:
             session = self._find(session_id)
             if self.busy(session_id):
-                raise Invalid("refine.loop_running", "this loop is running; stop it first")
+                raise Conflict("refine.loop_running", "this loop is running; stop it first")
             step = "awaiting" if session["rounds"] else "idle"
             self._update(session, pending=None, step=step, failure=None)
             return self._public(session)
@@ -392,7 +392,7 @@ class RefineLoops:
         with self._lock:
             session = self._find(session_id)
             if self.busy(session_id):
-                raise Invalid(
+                raise Conflict(
                     "refine.loop_running_wait", "this loop is running; wait for it or stop it"
                 )
             round_ = next((r for r in session["rounds"] if r.get("n") == n), None)
@@ -454,8 +454,11 @@ class RefineLoops:
         self._submit(steps, studio, session, plan, f"refine · {session['label']}"[:80])
 
     def _submit(self, steps, studio, session: dict, plan: list[dict], name: str) -> None:
-        """Put the loop's run on the recipes line, as its tab's."""
-        self._steps, self._studio = steps, studio
+        """Put the loop's run on the recipes line, as its tab's. A run asked with no studio
+        (improve again) keeps the one another loop's steps are rendering with."""
+        self._steps = steps
+        if studio is not None:
+            self._studio = studio
         self._stop[session["id"]] = threading.Event()
         body = {"name": name, "owner": "refine", "steps": plan}
         with self.scope(session.get("tab", "1")):

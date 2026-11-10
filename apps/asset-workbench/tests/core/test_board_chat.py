@@ -335,6 +335,30 @@ def test_clear_empties_the_chat_and_keeps_ask_first(tmp_path):
     assert cleared["messages"] == [] and cleared["ask_first"] is True
 
 
+def test_while_a_turn_runs_the_chat_is_not_changed_under_it(tmp_path):
+    # A turn writes back the chat it read: a clear (or a switch) during it would be undone.
+    service = chat(tmp_path)
+    turn(service, ChatLive(), "hi", Reply("hello"))
+    refused: list[str] = []
+
+    def meanwhile(asked):
+        for change in (
+            lambda: service.clear("1"),
+            lambda: service.ask_first("1", True),
+            lambda: service.set_model("1", {"provider": "ollama", "id": "qwen"}),
+            lambda: service.discard("1"),
+            lambda: service.apply(ChatLive(), "1", []),
+        ):
+            with pytest.raises(Conflict) as caught:
+                change()
+            refused.append(caught.value.code)
+
+    kept, _ = turn(service, ChatLive(), "again", Reply("hello again"), on_ask=meanwhile)
+    assert refused == ["board.chat.busy"] * 5
+    assert len(kept["messages"]) == 4 and kept["ask_first"] is False and kept["model"] is None
+    assert service.clear("1")["messages"] == []
+
+
 # ---- ask first ---------------------------------------------------------------------------------
 
 
@@ -373,6 +397,29 @@ def test_applying_sends_each_kept_change_as_its_own_batch(tmp_path):
     assert settled["applied"] == ["c3"] and settled["skipped"] == ["c1"]
     with pytest.raises(Missing):
         service.apply(live, "1", ["c3"])
+
+
+class RefusesSecond(ChatLive):
+    """A board that takes the first batch and refuses the next."""
+
+    def change(self, board_id, ops):
+        if self.batches:
+            raise ValueError("the board refused it")
+        return super().change(board_id, ops)
+
+
+def test_an_apply_refused_partway_keeps_what_it_sent_and_leaves_the_rest_waiting(tmp_path):
+    service, _, _ = _proposed(tmp_path)
+    live = RefusesSecond(note("a1", "# Fox Girl"))
+    with pytest.raises(ValueError, match="refused"):
+        service.apply(live, "1", ["c1", "c3"])
+    waiting = service.chats.read("1")["messages"][-1]["proposal"]
+    assert waiting["state"] == "waiting" and waiting["applied"] == ["c1"]
+    assert [c["call"] for c in waiting["changes"]] == ["c3"] and len(live.batches) == 1
+
+    applied = service.apply(ChatLive(note("a1")), "1", ["c1", "c3"])
+    settled = applied["messages"][-1]["proposal"]
+    assert settled["state"] == "applied" and settled["applied"] == ["c1", "c3"]
 
 
 def test_a_relation_between_new_things_needs_them(tmp_path):

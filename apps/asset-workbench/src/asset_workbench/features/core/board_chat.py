@@ -22,7 +22,9 @@ its turn is always proposed, as with ask first: what a page said reaches the boa
 person keeps it. Its message is marked ``web``.
 
 A chat is kept per board in ``.asset-workbench/chats/<id>.json``, its last :data:`KEPT` messages;
-only the server writes it, one turn at a time per board.
+only the server writes it, one turn at a time per board. A turn writes back the chat it read, so
+while one runs, nothing else changes the chat (clear, ask first, the model, apply, discard): each
+is refused with ``board.chat.busy``, as a second turn is.
 
 The turn itself, the registry and the chat's log are ``workbench_agent``'s, which knows no board.
 This module is the board's side: what the model is sent (the board as text, what was chosen), the
@@ -33,8 +35,8 @@ from __future__ import annotations
 
 import asyncio
 import threading
-from collections.abc import Callable
-from contextlib import AbstractContextManager, nullcontext
+from collections.abc import Callable, Iterator
+from contextlib import AbstractContextManager, contextmanager, nullcontext
 from dataclasses import dataclass, replace
 
 from pydantic_ai.models import Model
@@ -127,6 +129,21 @@ class Chats:
 
     def turn_lock(self, board_id: str) -> threading.Lock:
         return self.log.turn_lock(board_id)
+
+    @contextmanager
+    def between_turns(self, board_id: str) -> Iterator[None]:
+        """Hold the board's turn lock for a change to its chat; refused while a turn holds it."""
+        lock = self.turn_lock(board_id)
+        if not lock.acquire(blocking=False):
+            raise _busy()
+        try:
+            yield
+        finally:
+            lock.release()
+
+
+def _busy() -> Conflict:
+    return Conflict("board.chat.busy", "this board's chat is still answering")
 
 
 def model_of(kept: object) -> dict | None:
@@ -328,7 +345,7 @@ class BoardChat:
         chat's agent session, one per chat until it is cleared."""
         lock = self.chats.turn_lock(talk.board)
         if not lock.acquire(blocking=False):
-            raise Conflict("board.chat.busy", "this board's chat is still answering")
+            raise _busy()
         try:
             ready = await asyncio.to_thread(self._ready, live, talk, job, prompts, recorder)
             written = WrittenModel(model, written_words(prompts))
@@ -386,15 +403,23 @@ class BoardChat:
         return self.chats.write(chat)
 
     def apply(self, live: Live, board_id: str, keep: list[str]) -> dict:
-        """The waiting proposal's kept changes sent, each its own batch, in order."""
-        chat = self.chats.read(board_id)
-        waiting = _waiting(chat)
-        if waiting is None:
-            raise Missing("board.chat.no_proposal", "nothing is waiting to be applied")
-        changes = waiting["proposal"]["changes"]
+        """The waiting proposal's kept changes sent, each its own batch, in order. A change the
+        board refuses leaves the proposal waiting with what was sent before it as ``applied``
+        (and out of ``changes``), so trying again does not send those twice."""
+        with self.chats.between_turns(board_id):
+            chat = self.chats.read(board_id)
+            waiting = _waiting(chat)
+            if waiting is None:
+                raise Missing("board.chat.no_proposal", "nothing is waiting to be applied")
+            self._send(live, chat, waiting["proposal"], keep)
+            return self.chats.write(chat)
+
+    def _send(self, live: Live, chat: dict, proposal: dict, keep: list[str]) -> None:
+        changes = proposal["changes"]
+        done: list[str] = list(proposal.get("applied") or [])
         kept = [c for c in changes if c["call"] in keep]
         for change in kept:
-            missing = [n for n in change["needs"] if n not in keep]
+            missing = [n for n in change["needs"] if n not in keep and n not in done]
             if missing:
                 raise Invalid(
                     "board.chat.needs",
@@ -402,40 +427,52 @@ class BoardChat:
                     call=change["call"],
                     needs=", ".join(missing),
                 )
-        ignored = 0
+        ignored = int(proposal.get("ignored") or 0)
         for change in kept:
-            ignored += live.change(change["board"], change["ops"]).ignored
-        waiting["proposal"] = {
-            "state": "applied",
-            "applied": [c["call"] for c in kept],
-            "skipped": [c["call"] for c in changes if c not in kept],
-            "ignored": ignored,
-        }
-        return self.chats.write(chat)
+            try:
+                ignored += live.change(change["board"], change["ops"]).ignored
+            except Exception:
+                # What was sent stays sent: the proposal waits with the rest.
+                left = [c for c in changes if c["call"] not in done]
+                proposal.update(changes=left, applied=done, ignored=ignored)
+                self.chats.write(chat)
+                raise
+            done.append(change["call"])
+        proposal.clear()
+        proposal.update(
+            state="applied",
+            applied=done,
+            skipped=[c["call"] for c in changes if c["call"] not in done],
+            ignored=ignored,
+        )
 
     def discard(self, board_id: str) -> dict:
-        chat = self.chats.read(board_id)
-        if _waiting(chat) is None:
-            raise Missing("board.chat.no_proposal", "nothing is waiting to be applied")
-        return self.chats.write(_settled(chat))
+        with self.chats.between_turns(board_id):
+            chat = self.chats.read(board_id)
+            if _waiting(chat) is None:
+                raise Missing("board.chat.no_proposal", "nothing is waiting to be applied")
+            return self.chats.write(_settled(chat))
 
     def set_model(self, board_id: str, model: dict | None) -> dict:
         """The model this board's chat asks from now on (None: the settings' model)."""
-        chat = self.chats.read(board_id)
-        chat["model"] = model_of(model)
-        return self.chats.write(chat)
+        with self.chats.between_turns(board_id):
+            chat = self.chats.read(board_id)
+            chat["model"] = model_of(model)
+            return self.chats.write(chat)
 
     def ask_first(self, board_id: str, on: bool) -> dict:
-        chat = self.chats.read(board_id)
-        chat["ask_first"] = on
-        return self.chats.write(chat)
+        with self.chats.between_turns(board_id):
+            chat = self.chats.read(board_id)
+            chat["ask_first"] = on
+            return self.chats.write(chat)
 
     def clear(self, board_id: str) -> dict:
         """The chat emptied; its next turn starts a new agent session."""
-        chat = self.chats.read(board_id)
-        chat["messages"] = []
-        chat["session"] = None
-        return self.chats.write(chat)
+        with self.chats.between_turns(board_id):
+            chat = self.chats.read(board_id)
+            chat["messages"] = []
+            chat["session"] = None
+            return self.chats.write(chat)
 
 
 def _caller(boards: Live | Scratch, searcher: Searcher | None):
@@ -483,8 +520,10 @@ def _settled(chat: dict) -> dict:
     """The chat with a waiting proposal discarded: a new turn, or the person, let it go."""
     waiting = _waiting(chat)
     if waiting is not None:
-        skipped = [c["call"] for c in waiting["proposal"]["changes"]]
-        waiting["proposal"] = {"state": "discarded", "applied": [], "skipped": skipped}
+        proposal = waiting["proposal"]
+        skipped = [c["call"] for c in proposal["changes"]]
+        applied = list(proposal.get("applied") or [])
+        waiting["proposal"] = {"state": "discarded", "applied": applied, "skipped": skipped}
     return chat
 
 

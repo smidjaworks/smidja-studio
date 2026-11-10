@@ -53,6 +53,12 @@ THUMB_CACHE = "no-cache"
 MAX_UPLOAD_BYTES = 12 * 1024 * 1024
 
 
+def base64_length(size: int) -> int:
+    """The longest base64 text of ``size`` bytes: a body's ``data`` past it is refused before it
+    is decoded."""
+    return 4 * ((size + 2) // 3)
+
+
 class Upload(BaseModel):
     name: str
     data: str  # base64, as a FileReader hands it over

@@ -79,7 +79,17 @@ Upstream:
 
 ChatConflict:
   description: >
-    No project is open, or this board's chat is still answering a turn (`board.chat.busy`).
+    No project is open, or this board's chat is still answering a turn (`board.chat.busy`):
+    the chat is changed only between turns.
+  content:
+    application/json:
+      schema:
+        $ref: '../schemas/common.yaml#/Error'
+
+RefineConflict:
+  description: >
+    No project is open, or the loop is running (`refine.loop_running`, `refine.prompt_busy`,
+    `refine.already_running`, `refine.loop_running_wait`): stop it or wait for it first.
   content:
     application/json:
       schema:

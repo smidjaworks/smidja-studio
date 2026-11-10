@@ -190,6 +190,32 @@ def test_the_stream_sends_what_is_written_after_it_opened(workbench):
     assert entry["action"] == "POST /settings" and entry["id"] > last
 
 
+def test_a_reconnecting_stream_goes_on_from_its_last_event_id(workbench):
+    # The browser sends Last-Event-ID when it reconnects; it wins over the after_id in the URL.
+    post_json(workbench.base, "/settings", {"show_log": True})
+    until(workbench, lambda es: bool(es))
+    last = get_json(workbench.base, "/audit.json")["last_id"]
+    assert last > 0
+    first: list[dict] = []
+
+    def tail():
+        asked = urllib.request.Request(
+            f"{workbench.base}/audit/stream?after_id=0", headers={"Last-Event-ID": str(last)}
+        )
+        with urllib.request.urlopen(asked, timeout=10) as stream:
+            for raw in stream:
+                line = raw.decode("utf-8").rstrip("\n")
+                if line.startswith("data: "):
+                    first.append(json.loads(line.removeprefix("data: ")))
+                    return
+
+    reader = threading.Thread(target=tail, daemon=True)
+    reader.start()
+    post_json(workbench.base, "/settings", {"show_log": False})
+    reader.join(10)
+    assert first and first[0]["id"] > last
+
+
 def test_the_log_button_is_off_until_settings_turn_it_on(workbench):
     assert get_json(workbench.base, "/settings.json")["show_log"] is False
     status, saved = post_json(workbench.base, "/settings", {"show_log": True})

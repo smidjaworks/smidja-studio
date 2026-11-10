@@ -16,6 +16,7 @@ from asset_workbench.features.refine.refine_runner import (
     RenderBusy,
     worth_another_round,
 )
+from sprite_workbench.web.errors import Conflict
 
 
 class Steps:
@@ -100,11 +101,11 @@ def _until(test, timeout=5.0):
         time.sleep(0.005)
 
 
-def _run(loops, steps, rounds=1, prompt="a fox"):
+def _run(loops, steps, rounds=1, prompt="a fox", *, studio=None, label="V1"):
     s = loops.run(
         steps,
-        None,
-        label="V1",
+        studio,
+        label=label,
         slot=0,
         record=None,
         form=FORM,
@@ -235,8 +236,9 @@ def test_a_loop_that_is_running_cannot_be_run_again(tmp_path):
     loops = RefineLoops(tmp_path)
     _run(loops, Steps(hold={"render": release}))
 
-    with pytest.raises(ValueError, match="already being refined"):
+    with pytest.raises(Conflict, match="already being refined") as refused:
         _run(loops, Steps())
+    assert refused.value.status == 409
     release.set()
     loops.join()
 
@@ -252,6 +254,26 @@ def test_asking_again_replaces_that_round_s_proposal(tmp_path):
     loops.join()
 
     assert loops.get(sid)["rounds"][0]["proposal"] == "a scarlet fox"
+
+
+def test_asking_again_on_one_loop_leaves_another_loop_s_studio_alone(tmp_path):
+    # Loop A is between rounds when B's proposal is asked again (with no studio): A's next
+    # render still has the studio it was started with.
+    studio = object()
+    loops = RefineLoops(tmp_path)
+    other = _run(loops, Steps(), studio=studio, label="V2")
+    loops.join()
+    release = threading.Event()
+    steps = Steps(proposals=("fox two", "fox three"), hold={"improve": release})
+    _run(loops, steps, rounds=2, studio=studio)
+    _until(lambda: any(name == "improve" for name, _ in steps.calls))
+
+    loops.improve_again(steps, other, n=1, target="scarlet", keep=[], rules="")
+    release.set()
+    loops.join()
+
+    renders = [kw for name, kw in steps.calls if name == "render"]
+    assert len(renders) == 2 and all(kw["studio"] is studio for kw in renders)
 
 
 def test_a_loop_starts_from_the_rounds_its_row_kept(tmp_path):

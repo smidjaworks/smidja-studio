@@ -247,6 +247,15 @@ What changes before 1.0.0 is tagged is folded into it when it is.
   second toast block, `.bd-make-pictures`, the recipes start page's list gap) are gone. The
   shared wait band is `.wait-band`; a question dialog's 400px is listed among the sizes.
 
+- **Review 2026-11-10, backend.** *Improve again* on one refine loop no longer takes the studio
+  from another loop between its rounds. While the board's chat answers a turn, *clear*, *ask
+  first*, the model, *apply* and *discard* are refused (`board.chat.busy`) instead of being
+  undone when the turn ends; an apply the board refuses partway keeps what it sent (`applied`)
+  and leaves the rest waiting. A running refine loop's refusals are 409s (`Conflict`).
+  `/audit/stream` goes on from a reconnecting browser's `Last-Event-ID`. A board picture's and a
+  board zip's base64 `data` is refused past its size cap before it is decoded. A failed web
+  search's audit entry names its provider, model and use.
+
 - **The board's chat sits centred at the canvas' foot**, its button is in the dock (after the
   zoom; the head no longer holds it), the dock rises with the chat's state rather than with the
   sheet's mounting (so it no longer drops and rises as a page or a swatch sheet passes over), and

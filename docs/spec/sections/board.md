@@ -233,8 +233,12 @@ it into characters, prompts and palettes).
   (kept per board) and *clear*. With *ask first* on, a turn proposes: its changes are drawn on the
   canvas faint and dashed (`.proposed`, not to be touched) and listed as ticked rows; unticking
   one unticks those that need it, *apply N changes* sends the ticked ones, each its own undo,
-  *discard* none; a new turn discards a proposal still waiting. While one waits, *apply* is the
-  drawer's filled button and *send* drops to tonal. An empty chat offers a few lines to
+  *discard* none; a new turn discards a proposal still waiting. A change the board refuses stops
+  the apply there: what was sent before it stays applied (out of the list, in `applied`), the rest
+  waits, and the chat is read again under the error. While one waits, *apply* is the
+  drawer's filled button and *send* drops to tonal. While a turn runs, nothing else changes the
+  chat: *clear*, *ask first*, the model, *apply* and *discard* are refused with `board.chat.busy`
+  (the turn writes back the chat it started from). An empty chat offers a few lines to
   start from (one that ends in … fills the line for the person to finish: *a few notes and a
   palette for a game about …*); a model that cannot call tools writes its calls
   as JSON instead (`docs/spec/agent-tools.md`), and its turn says so in a hint under it. An unpinned
@@ -270,8 +274,9 @@ it into characters, prompts and palettes).
   `{ask_first, model?, messages}` (`model`: `{provider, id}`, none for the settings' model), the last 200 messages. A message is the person's (`role: you`, `text`,
   `reads`, `at`) or the model's (`role: model`, `model?` (the chat's choice that answered), `text`, `calls`: `{id, tool, args, status:
   done|refused, result?, error?}`, `stopped?`, `limited?`, `error?`, `web?` (the line could search), `proposal?`: `{state:
-  waiting|applied|discarded, changes: [{call, board, ops, needs}], applied, skipped}`). Only the
-  server writes it, one turn at a time per board. The model reads the last 40 messages' words.
+  waiting|applied|discarded, changes: [{call, board, ops, needs}], applied, skipped, ignored}`; a
+  waiting one's `applied` names what a failed apply had sent). Only the
+  server writes it, one turn at a time per board, and nothing else while a turn runs. The model reads the last 40 messages' words.
 - **What a model does** (`services/model_service.py`): settings.json's `llm_models`
   (`{provider: {model: {label?, tools?}}}`). A model that refused tools is written there as
   `tools: "no"`, so its next turn writes its calls at once, without a refused request; a person

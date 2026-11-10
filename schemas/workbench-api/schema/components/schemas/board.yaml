@@ -167,7 +167,8 @@ BoardZipBody:
     name: {type: string, maxLength: 200, description: The file's name; the board's name when its board.json has none.}
     data:
       type: string
-      description: The zip's bytes, as base64.
+      maxLength: 279620268
+      description: The zip's bytes, as base64; at most 200 MB of them.
   required: [data]
 
 BoardBody:
@@ -239,7 +240,7 @@ BoardPictureBody:
       type: object
       properties:
         name: {type: string, maxLength: 200}
-        data: {type: string, description: The file's bytes in base64.}
+        data: {type: string, maxLength: 16777216, description: 'The file''s bytes in base64; at most 12 MB of them.'}
       required: [name, data]
 
 BoardPicture:
@@ -434,7 +435,8 @@ BoardChatProposal:
   type: object
   description: >-
     What an ask-first turn changed on a copy of the board. `waiting` until the person applies or
-    discards it, or starts another turn (which discards it).
+    discards it, or starts another turn (which discards it). An apply the board refuses partway
+    leaves it `waiting` with what it sent before as `applied`, out of `changes`.
   properties:
     state: {type: string, enum: [waiting, applied, discarded]}
     changes:
@@ -443,6 +445,7 @@ BoardChatProposal:
     applied:
       type: array
       items: {type: string}
+      description: The changes sent to the board, by call id; on a waiting proposal, those a failed apply had sent.
     skipped:
       type: array
       items: {type: string}
