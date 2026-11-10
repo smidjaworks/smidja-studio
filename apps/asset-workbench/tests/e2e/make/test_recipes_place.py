@@ -1,10 +1,12 @@
 """The recipes place (recipes canvas, V2; its start page, empty-state canvas C): turned on in
 settings › features it joins the rail; it opens on a start page (the planner's line, the recipes to
-open) unless a run is going; a recipe shows its steps as a strip across the top with the chosen
+open) unless a run is going; the runs are tabs, all runs first (4A3); a recipe shows its steps as a strip across the top with the chosen
 step's form below, runs *asset from a board* on the board, parks where the step needs you, and
 goes on."""
 
 from __future__ import annotations
+
+import re
 
 from conftest import get_json, put_note
 from playwright.sync_api import expect
@@ -78,7 +80,7 @@ def test_a_run_from_the_place_parks_to_keep_and_goes_on(workbench, page):
 
     parked.get_by_role("button", name="go on").click()
 
-    expect(page.locator(".page-head .hint", has_text="done")).to_be_visible(timeout=30000)
+    expect(page.locator(".rc-tabs .run-tab.on")).to_contain_text("done", timeout=30000)
     expect(page.locator(".stepper .step.done")).to_have_count(5)
     expect(page.locator(".rc-made").last).to_contain_text("kept")
 
@@ -177,3 +179,41 @@ def test_a_cleared_number_runs_the_step_s_own_value(workbench, page):
     count = page.locator(".rc-form").get_by_label("count")
     count.fill("")
     expect(count).to_have_value("")
+
+
+def test_runs_are_tabs_and_all_runs_lists_them(workbench, page):
+    # Recipes canvas 2026-11-10, 4A3: a run's tab says the step it is on and that it waits for
+    # you; all runs lists it; a closed tab leaves the run in all runs, and open brings it back.
+    put_note(workbench.base, "a fox")
+    open_recipe(page, workbench)
+    page.get_by_role("button", name="run the recipe").click()
+
+    tab = page.locator(".rc-tabs .run-tab.on")
+    expect(tab).to_contain_text("waits for you", timeout=30000)
+    expect(tab).to_contain_text("you keep what fits")
+    expect(tab).to_have_class(re.compile("k-wait"))
+
+    page.locator(".rc-tabs .run-tab", has_text="all runs").get_by_role("button").first.click()
+    runs = page.locator(".rc-runs")
+    row = runs.locator(".list-row", has_text="asset from a board")
+    expect(row).to_contain_text("run 1")
+    expect(row).to_contain_text("step 5 of 5, you keep what fits")
+    expect(runs.locator(".card-label").first).to_have_text("waits for you")
+
+    page.locator(".rc-tabs .run-tab", has_text="asset from a board").get_by_role("button", name="close asset from a board").click()
+    expect(page.locator(".rc-tabs .run-tab")).to_have_count(1)
+    row.get_by_role("button", name="open").click()
+    expect(page.locator(".rc-parked")).to_contain_text("waits for you")
+    expect(page.locator(".rc-tabs .run-tab")).to_have_count(2)
+
+
+def test_new_run_opens_a_recipe_or_the_planner_s_line(workbench, page):
+    open_recipes(page, workbench)
+    page.get_by_role("button", name="new run", exact=True).click()
+    page.locator(".dd-opt", has_text="asset from a board").click()
+    expect(page.locator(".rc-tabs .run-tab.on")).to_contain_text("asset from a board")
+    expect(page.locator(".stepper .step-name")).to_have_text(STEPS)
+
+    page.get_by_role("button", name="new run", exact=True).click()
+    page.locator(".dd-opt", has_text="plan it from a line").click()
+    expect(page.locator(".rc-start")).to_be_visible()

@@ -1,4 +1,4 @@
-import { tw, w } from "../../lib/i18n.js";
+import { t, tw, w } from "../../lib/i18n.js";
 import { isLive } from "../../shared/recipe_runs.js";
 
 // The recipes place's model (docs/spec/sections/recipes.md): a recipe is a named plan of steps, a
@@ -163,3 +163,31 @@ export const runsOf = (runs: ReadonlyArray<Run>, recipeId: string | null): Run[]
 
 // A run still on its way (shared/recipe_runs.ts says it, for assets' band too).
 export { isLive };
+
+const RUN_STATE: Record<string, () => string> = {
+  waiting: () => t("waiting its turn"),
+  running: () => t("running"),
+  parked: () => t("waits for you"),
+  interrupted: () => t("interrupted"),
+  done: () => t("done"),
+  failed: () => t("failed"),
+  stopped: () => t("stopped"),
+};
+
+// A run's state in words; one the page does not know yet says itself.
+export const stateText = (state: string): string => (RUN_STATE[state] ? RUN_STATE[state]() : state);
+
+// A run that waits for you (parked at a step).
+export const isWaiting = (run: Run): boolean => run.state === "parked";
+
+// How far a run is: its steps answered of all, and the step it is on (running, or waiting for you).
+export function progressOf(run: Run): { done: number; total: number; at: StripStep | null } {
+  const steps = stripSteps((run.body as { steps?: PlanStep[] }).steps || []);
+  const states = steps.map((step) => stepState(run, step, steps));
+  const at = steps[states.findIndex((state) => state === "running" || state === "parked")] ?? null;
+  return { done: states.filter((state) => state === "done").length, total: steps.length, at };
+}
+
+// A run's number among its recipe's runs, oldest first ("run 2").
+export const runNumber = (runs: ReadonlyArray<Run>, run: Run): number =>
+  runs.filter((r) => recipeOf(r) === recipeOf(run)).findIndex((r) => r.id === run.id) + 1;

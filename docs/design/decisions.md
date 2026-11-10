@@ -765,6 +765,16 @@ taking one. No token was added; the order is the bar's, not the sheet's (`--id-0
 The dock's tabs are the shared `Tabs`, small (`.dock-tabs`), not `TabStrip`: they are views of the
 dock, not things a person opens and closes.
 
+## Runs are tabs, their state said once (2026-11-10)
+
+The recipes place showed a run through a select in its head (*run 2 · running*), a hint beside
+it (*running*) and the step's note (*running*): three words for one state, and a run of
+another recipe was not to be seen at all. Recipe runs are tabs now, as generate's runs are
+(`TabStrip`): the tab says the run's state (a ring, *2/5*, *waits for you* in warn, those
+first), the step says its own, the head says neither. *All runs* is a fixed first tab listing
+every run as `ListRow`s, so no run hides behind its recipe (recipes canvas 2026-11-10, 4A3 over
+4A2's menu: a page has room for what a run made and why it failed).
+
 ## Where the mockups live
 
 The progress and form-control designs were drawn as Claude Design canvases (private

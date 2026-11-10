@@ -21,6 +21,11 @@ What changes before 1.0.0 is tagged is folded into it when it is.
 
 ### Changed
 
+- **Recipes: the runs are tabs (recipes canvas 2026-11-10, 4A3).** Each run that goes or
+  waits for you is a tab over the place, as generate's are: the step it is on, a ring and
+  *2/5*, or *waits for you* in amber, those first. *All runs*, the first tab, lists every run
+  with *open* and *stop the run*; *+ new run* opens a recipe or the planner's line. The head
+  lost its run select and no longer says the run's state a second and third time.
 - **The recipes place, the board's chat and the log, from the review of 2026-11-10.** A
   board chat closed while its model works still shows the reply when opened again; the chat is
   read each time it opens, its line takes the focus, an unsent line and the web chip survive a

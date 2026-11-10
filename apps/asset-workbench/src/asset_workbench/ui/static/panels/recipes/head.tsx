@@ -1,33 +1,21 @@
-// The recipes place's head (recipes canvas, V2): which recipe, which of its runs (or the next
-// one), what the next run is made on (a board, or a group on it), and the run's buttons.
+// The recipes place's head (recipes canvas, V2; 4A3 of 2026-11-10): on a run's tab, the run (its name
+// says the group it is made on), its number, when it started and its buttons at the right of the
+// second line; on the new run's tab, which recipe, what the run is made on (a board, or a group on
+// it) and its buttons. Which run is shown, and its state, is the tab's.
 
 import type { JSX } from "preact";
 import { PageHead } from "../../ui/page_head.js";
 import { SelectBox } from "../../ui/select.js";
 import { MenuButton } from "../../ui/menus.js";
 import { placeItem } from "../../lib/route.js";
-import { t, tn, tw } from "../../lib/i18n.js";
-import { isLive } from "./model.js";
+import { t, tw } from "../../lib/i18n.js";
+import { timeText } from "../../lib/format.js";
+import { isLive, runNumber, stateText } from "./model.js";
 import type { Recipe, Run, RunTarget } from "./model.js";
 import type { Group } from "./board_scope.js";
 
 // A select's row as a value and its words.
 type Pair = [string, string];
-
-const RUN_STATE: Record<string, () => string> = {
-  waiting: () => t("waiting its turn"),
-  running: () => t("running"),
-  parked: () => t("waits for you"),
-  interrupted: () => t("interrupted"),
-  done: () => t("done"),
-  failed: () => t("failed"),
-  stopped: () => t("stopped"),
-};
-
-// A run's state in words; one the page does not know yet says itself.
-const stateText = (state: string): string => (RUN_STATE[state] ? RUN_STATE[state]() : state);
-
-const NEXT = "new";
 
 // The recipe list's first row: back to the start page.
 const START = "start";
@@ -41,7 +29,6 @@ type HeadProps = {
   target: RunTarget;
   onRecipe: (id: string) => void;
   onStartOver: () => void;
-  onRun: (id: string | null) => void;
   onTarget: (target: RunTarget) => void;
   onStart: () => void;
   onStop: () => void;
@@ -57,18 +44,25 @@ type HeadProps = {
 };
 
 export function RecipesHead(props: HeadProps): JSX.Element {
-  const { recipes, recipe, runs, run, groups, target, onRecipe, onStartOver, onRun, onTarget, draft } = props;
-  const runChoices: Pair[] = [[NEXT, t("a new run")], ...runs.map((r): Pair => [r.id, `${r.label} · ${stateText(r.state)}`])];
-  const count = recipe ? tn(runs.length, "{n} run", "{n} runs") : "";
+  const { recipes, recipe, runs, run, groups, target, onRecipe, onStartOver, onTarget, draft } = props;
+  const kept = recipe?.builtin ? t("built in") : recipe ? t("yours") : "";
+  if (run) {
+    return (
+      <PageHead title={run.label} count={t("run {n}", { n: runNumber(runs, run) })} hint={kept} place={placeItem("recipes")}>
+        <span class="hint">{t("started {when}", { when: timeText(run.started_at ?? run.asked_at) })}{run.error ? ` · ${stateText(run.state)}: ${run.error}` : ""}</span>
+        <span class="grow"></span>
+        {runButtons(props)}
+      </PageHead>
+    );
+  }
   return (
     <PageHead title={<SelectBox variant="chip" label={t("recipe")} value={recipe?.id ?? ""} placeholder={t("a plan")} options={recipeChoices(recipes)}
       onChange={(event) => { const id = (event.target as HTMLSelectElement).value; if (id === START) onStartOver(); else onRecipe(id); }} />}
-      count={count} hint={draft ? t("planned") : recipe?.builtin ? t("built in") : recipe ? t("yours") : ""} place={placeItem("recipes")}
-      aside={runButtons(props)}>
-      <SelectBox label={t("run")} value={run?.id ?? NEXT} options={runChoices} onChange={(event) => { const id = (event.target as HTMLSelectElement).value; onRun(id === NEXT ? null : id); }} />
-      {!run && (recipe?.takes === "board" || (!recipe && draft)) && <MadeOn groups={groups} target={target} onTarget={onTarget} />}
-      {!run && recipe && recipe.takes !== "board" && <span class="hint">{t("runs from {what}", { what: tw(recipe.takes) })}</span>}
-      {run && <span class="hint">{stateText(run.state)}{run.error ? ` · ${run.error}` : ""}</span>}
+      hint={draft ? t("planned") : kept} place={placeItem("recipes")}>
+      {(recipe?.takes === "board" || (!recipe && draft)) && <MadeOn groups={groups} target={target} onTarget={onTarget} />}
+      {recipe && recipe.takes !== "board" && <span class="hint">{t("runs from {what}", { what: tw(recipe.takes) })}</span>}
+      <span class="grow"></span>
+      {runButtons(props)}
     </PageHead>
   );
 }

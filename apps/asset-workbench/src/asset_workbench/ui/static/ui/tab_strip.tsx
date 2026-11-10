@@ -11,6 +11,7 @@ import { t } from "../lib/i18n.js";
 // kind   a class suffix (`k-image`) that sets the underline's colour
 // lead   what goes before the name (generate's pipeline icon or render ring)
 // tail   what goes in the count's place (generate's done / total)
+// fixed  a tab that never closes (the recipes place's all runs)
 export type StripTab = {
   id: string;
   name: ComponentChildren;
@@ -22,6 +23,7 @@ export type StripTab = {
   tail?: ComponentChildren;
   title?: string;
   closeLabel?: string;
+  fixed?: boolean;
 };
 
 type Point = { x: number; y: number };
@@ -51,7 +53,7 @@ function StripTabView({ tab, isActive, canClose, closeTitle, onOpen, onClose, on
         {tab.sub && <span class="rt-task">· {tab.sub}</span>}
         {tab.tail || (tab.count != null && <span class="rt-count" title={tab.countTitle}>{tab.count}</span>)}
       </button>
-      {onClose && canClose && (
+      {onClose && canClose && !tab.fixed && (
         <button type="button" class="close" title={closeTitle}
           aria-label={tab.closeLabel || t("close {name}", { name: tab.name })} onClick={() => onClose(tab.id)}><IconX size="sm" /></button>
       )}
