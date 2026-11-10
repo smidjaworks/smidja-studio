@@ -72,19 +72,25 @@ MCP did) and **usage** (the tokens every model used, and about what they cost).
     with their arguments, the reply, and the transcript on asking), *open the board →* (a chat of
     the open project) and *remove…* (`RemoveDialog`: its turns and calls go, the trail's lines and
     the board stay).
-- **Usage** (`panels/log/usage.tsx`, 3B), from `/audit/usage.json`, with no chart of its own:
-  - facts for today, 7 days and 30 days: tokens in and out, and the cost where one was priced
+- **Usage** (`panels/log/usage.tsx`, 3B; laid out as the usage tab canvas's B, 2026-11-10), from
+  `/audit/usage.json`, with no chart of its own, in two columns that keep their widths (520 and
+  640 px, left-aligned) and wrap under each other in a narrow dock:
+  - three tiles, *today / 7 days / 30 days* (`.activity-stats` as buttons): tokens in large, out
+    and the cost where one was priced under it. They are also the period: the one picked
+    (`aria-pressed`, ringed in `accent-info`) is what the table counts; the bar has only *this
+    project / all*.
   - tokens in per day over 26 weeks on the game's activity calendar (`ActivityGrid`); a day
-    clicked there narrows the split and the table to it (`/audit/usage.json?day=`), the table's
-    hint then names the day with *all N days* to go back; clicking it again, or another period,
-    goes back too. The facts stay. The day is not remembered.
-  - the split *by provider / use* on a `KindBar` coloured by place (`indexed`): the three groups that
-    took most tokens in, in `--id-0`, `--id-4`, `--id-2`, the rest one grey *other*
-  - a table (`use-table`) over the period (*today / 7 days / 30 days* on the bar), grouped *by
-    model / use / project / provider*: calls, in, cached, out, searches and cost, a total row
-    under it; a group counted before uses and providers were is *unknown*. Under it, how many
-    calls had no price (local models), and that cost is an estimate from the agent library's
-    price list.
+    clicked there narrows the table to it (`/audit/usage.json?day=`), the table's hint then names
+    the day with *all N days* to go back; clicking it again, or a tile, goes back too. The tiles
+    stay. The day is not remembered.
+  - a table (`use-table`) over the period, grouped *by model / use / project / provider*: calls,
+    in, cached, out, searches and cost, a total row under it. Above it a `KindBar` split the same
+    way, coloured by place (`indexed`, no legend): the three groups that took most tokens in, in
+    `--id-0`, `--id-4`, `--id-2`, the rest one grey *other*; each row carries its colour
+    (`.use-key`). A provider or use counted before they were kept reads *kept before providers
+    were* / *kept before uses were*. Under it, how many calls have no price (a local model, one
+    the price list does not know, or one kept before costs were), and that cost is an estimate from the agent library's price
+    list.
 
 ## What is recorded, and how
 The marks live in `libs/workbench-audit`. The store is asset-workbench's (`audit/`).
@@ -219,3 +225,11 @@ Contract: `schemas/workbench-api/schema/` (`audit.yaml`, `paths/audit*.yaml`).
   were; turning it off forgets nothing already kept, since a transcript goes with its session
   after 30 days anyway. The usage calendar's day narrows the split and the table, not the facts,
   which are fixed periods already.
+- 2026-11-10, usage tab canvas (https://claude.ai/artifact/Vq4Zfytp2nhRQ7HSPoZQ1T): on a wide window
+  the left column grew to the whole width, so the facts spread apart, the calendar stayed small
+  while its legend went to the far right, and the split bar ran across the screen. B (picked, over
+  A's layout fix alone): the columns keep their widths; the periods are tiles that are also the
+  period choice, so the bar loses its period switch; *split by* went, the table's grouping draws
+  the bar above it and its rows key the colours. *unknown* and *unpriced (local models)* said what
+  was not so (deepseek is not local): they say when the call was kept, and that a price can be
+  missing for a model the price list does not know.

@@ -12,9 +12,15 @@ export type TokenGroups = Answer<"auditUsage">;
 export type TokenRow = TokenGroups["rows"][number];
 export type UsageBy = TokenGroups["by"];
 
-// How a group's rows are named: a project by its folder, a key counted before keys were by "unknown".
+// A provider or use counted before they were kept (an empty key, audit migration 0004) says so.
+const BEFORE_KEPT: Partial<Record<UsageBy, () => string>> = {
+  provider: () => t("kept before providers were"),
+  use: () => t("kept before uses were"),
+};
+
+// How a group's rows are named: a project by its folder, an empty key by when it was counted.
 export function keyName(by: UsageBy, key: string): string {
-  if (!key) return t("unknown");
+  if (!key) return (BEFORE_KEPT[by] || (() => t("unknown")))();
   return by === "project" ? folderName(key) : key;
 }
 
@@ -50,11 +56,22 @@ export function periodSums(rows: ReadonlyArray<TokenRow>, days: number, today: D
 export const calendarDays = (rows: ReadonlyArray<TokenRow>): ActivityDay[] =>
   rows.map((row) => ({ date: row.key, total: row.tokens_in }));
 
-// The split the bar draws: the three groups that took most tokens in, the rest as one "other"
-// (the bar keeps three colours apart for colour-blind eyes; a fourth would not be).
+// The bar keeps three colours apart for colour-blind eyes; a fourth would not be.
+const COLOURED = 3;
+
+const byTokensIn = (rows: ReadonlyArray<TokenRow>): TokenRow[] =>
+  rows.filter((row) => row.tokens_in > 0).sort((a, b) => b.tokens_in - a.tokens_in);
+
+// The split the bar draws: the three groups that took most tokens in, the rest as one "other".
 export function splitOf(by: UsageBy, rows: ReadonlyArray<TokenRow>): KindTotal[] {
-  const sorted = rows.filter((row) => row.tokens_in > 0).sort((a, b) => b.tokens_in - a.tokens_in);
-  const top: KindTotal[] = sorted.slice(0, 3).map((row) => [keyName(by, row.key), row.tokens_in]);
-  const rest = sorted.slice(3).reduce((sum, row) => sum + row.tokens_in, 0);
+  const sorted = byTokensIn(rows);
+  const top: KindTotal[] = sorted.slice(0, COLOURED).map((row) => [keyName(by, row.key), row.tokens_in]);
+  const rest = sorted.slice(COLOURED).reduce((sum, row) => sum + row.tokens_in, 0);
   return rest ? [...top, ["other", rest]] : top;
+}
+
+// Each row's colour on that bar (KindBar's indexed classes), so the table's rows key it; a row
+// that took no tokens in is not on the bar and has none.
+export function splitColours(rows: ReadonlyArray<TokenRow>): Map<string, string> {
+  return new Map(byTokensIn(rows).map((row, at) => [row.key, at < COLOURED ? "ak-i" + at : "ak-irest"]));
 }
