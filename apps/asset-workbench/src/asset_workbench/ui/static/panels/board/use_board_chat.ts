@@ -73,6 +73,53 @@ function useAgentTools(isOpen: boolean): AgentTools | null {
   return tools;
 }
 
+type Requests = { newest: () => () => boolean; pending: { current: number } };
+
+// Only the newest request's answer is kept: an older one (ask first turned, then a line sent at
+// once) may arrive after it and would put the chat back as it was. A request that changes the chat
+// is pending until it answers; while one is, no other change is sent and showing the chat reads
+// nothing, so a chat closed mid-turn and opened again still takes the turn's answer.
+function useRequests(): Requests {
+  const latest = useRef(0);
+  const pending = useRef(0);
+  const newest = (): (() => boolean) => { latest.current += 1; const asked = latest.current; return () => asked === latest.current; };
+  return { newest, pending };
+}
+
+// The chat read each time it shows (an agent or another window may have changed it meanwhile),
+// unless a change of it is on its way.
+function useChatRead(boardId: string, isOpen: boolean, requests: Requests, onRead: (chat: Chat) => void, onProblem: (problem: unknown) => void): void {
+  useEffect(() => {
+    if (!isOpen || requests.pending.current) return;
+    const isNewest = requests.newest();
+    api.board.chat.read(boardId).then((next) => { if (isNewest()) onRead(next); }, (error) => { if (isNewest()) onProblem(error); });
+  }, [isOpen, boardId]);
+}
+
+// The line being written and its web chip, kept with the chat so pinning it (another drawer) keeps them.
+function useDraftLine() {
+  const [line, setLine] = useState("");
+  const [isWeb, setWeb] = useState(false);
+  return { line, setLine, isWeb, setWeb };
+}
+
+// A request that changes the chat (ask first, its model, clear, apply, discard): one at a time,
+// busy while it runs.
+type Settles<T> = (isNewest: () => boolean) => (value: T) => void;
+
+function useChange(requests: Requests, onAnswer: Settles<Chat>, onRefused: Settles<unknown>, onProblem: (problem: unknown) => void) {
+  const [isChanging, setChanging] = useState(false);
+  const changed = (ask: () => Promise<Chat>): void => {
+    if (requests.pending.current) return;
+    requests.pending.current += 1;
+    setChanging(true);
+    onProblem(null);
+    const isNewest = requests.newest();
+    ask().then(onAnswer(isNewest), onRefused(isNewest)).finally(() => { requests.pending.current -= 1; setChanging(false); });
+  };
+  return { isChanging, changed };
+}
+
 // A board's chat, read while the drawer is open, and every way it changes.
 export function useBoardChat(boardId: string, isOpen: boolean) {
   const track = useProgress();
@@ -81,47 +128,44 @@ export function useBoardChat(boardId: string, isOpen: boolean) {
   const [asked, setAsked] = useState<Asked | null>(null);
   const [problem, setProblem] = useState<unknown>(null);
   const [off, setOff] = useState<ReadonlySet<string>>(new Set());
-  // Only the newest request's answer is kept: an older one (ask first turned, then a line sent at
-  // once) may arrive after it and would put the chat back as it was.
-  const latest = useRef(0);
-  const newest = () => { latest.current += 1; const asked = latest.current; return () => asked === latest.current; };
-  useEffect(() => {
-    const isNewest = newest();
-    if (isOpen && !chat) api.board.chat.read(boardId).then((next) => isNewest() && setChat(next)).catch(setProblem);
-  }, [isOpen, boardId]);
+  const draft = useDraftLine();
+  const requests = useRequests();
+  useChatRead(boardId, isOpen, requests, setChat, setProblem);
+  const answered = (isNewest: () => boolean) => (next: Chat): void => { if (isNewest()) { setChat(next); setOff(new Set()); } };
   // A refused change rereads the chat: an apply that failed partway kept what it had sent.
-  const changed = (answer: Promise<Chat>): void => {
-    const isNewest = newest();
-    setProblem(null);
-    answer.then((next) => { if (isNewest()) { setChat(next); setOff(new Set()); } }).catch((error) => {
-      setProblem(error);
-      api.board.chat.read(boardId).then((next) => isNewest() && setChat(next)).catch(() => {});
-    });
+  const refused = (isNewest: () => boolean) => (error: unknown): void => {
+    setProblem(error);
+    api.board.chat.read(boardId).then((next) => isNewest() && setChat(next)).catch(() => {});
   };
+  const { isChanging, changed } = useChange(requests, answered, refused, setProblem);
   const send = async (text: string, reads: string[], web = false): Promise<void> => {
-    const isNewest = newest();
+    if (requests.pending.current) return;
+    requests.pending.current += 1;
+    const isNewest = requests.newest();
     setAsked({ text, reads, web });
     setProblem(null);
     try {
-      const next = await track(t("talking to the board"), (id) => api.board.chat.talk(boardId, { text, reads, web }, id), { stage: CHAT_STAGE });
-      if (isNewest()) { setChat(next); setOff(new Set()); }
+      answered(isNewest)(await track(t("talking to the board"), (id) => api.board.chat.talk(boardId, { text, reads, web }, id), { stage: CHAT_STAGE }));
     } catch (error) {
       setProblem(error);
       api.board.chat.read(boardId).then((next) => isNewest() && setChat(next)).catch(() => {});
     } finally {
+      requests.pending.current -= 1;
       setAsked(null);
     }
   };
   const changes = waitingOf(chat)?.proposal?.changes ?? [];
   const flip = (call: string): void => setOff(off.has(call) ? withNeeded(changes, off, call) : withNeeding(changes, new Set([...off, call])));
   return {
-    chat, tools, asked, problem, off, changes, send, flip,
+    chat, tools, asked, problem, off, changes, send, flip, ...draft,
     isAskFirst: !!chat?.ask_first,
-    setAskFirst: (on: boolean) => changed(api.board.chat.askFirst(boardId, on)),
-    setModel: (model: Schema<"BoardChatModel"> | null) => changed(api.board.chat.model(boardId, model)),
-    clear: () => changed(api.board.chat.clear(boardId)),
-    apply: () => changed(api.board.chat.apply(boardId, changes.filter((change) => !off.has(change.call)).map((change) => change.call))),
-    discard: () => changed(api.board.chat.discard(boardId)),
+    // A turn running, or a change of the chat on its way: the chat's controls wait for it.
+    isBusy: !!asked || isChanging,
+    setAskFirst: (on: boolean) => changed(() => api.board.chat.askFirst(boardId, on)),
+    setModel: (model: Schema<"BoardChatModel"> | null) => changed(() => api.board.chat.model(boardId, model)),
+    clear: () => changed(() => api.board.chat.clear(boardId)),
+    apply: () => changed(() => api.board.chat.apply(boardId, changes.filter((change) => !off.has(change.call)).map((change) => change.call))),
+    discard: () => changed(() => api.board.chat.discard(boardId)),
   };
 }
 

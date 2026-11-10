@@ -1733,7 +1733,6 @@ button.log-tokens:hover { background: var(--bg-panel-hover); color: var(--text-p
 .ag-turn-full { display: flex; flex-direction: column; gap: 8px; padding-bottom: 14px; border-bottom: 1px solid var(--border-subtle); }
 .ag-turn-full > .btn { align-self: flex-start; }
 .ag-turn-full h4 { margin: 0; font-size: 13px; font-weight: 600; color: var(--text-secondary); }
-.ag-calls { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; }
 .ag-call-args { display: block; font: 11px var(--font-mono); color: var(--text-tertiary); white-space: pre-wrap; word-break: break-all; }
 .ag-said { margin: 0; white-space: pre-wrap; }
 .ag-transcript { margin: 0; max-height: 320px; overflow: auto; padding: 10px; border-radius: var(--radius-md); background: var(--bg-input);
@@ -2980,15 +2979,16 @@ span.srow-thumb { background: var(--bg-panel-raised); border: 1px dashed var(--b
 .rc-made-open { display: flex; gap: 12px; }
 .rc-made .rl-thumb { width: 56px; height: 56px; }
 /* WaitBand (shared/run_ask.tsx): a `.replace-ask` in the warning colour; each place gives its margin. */
-.wait-band, .rc-parked { border-color: var(--accent-warn); }
-.wait-band > svg, .rc-parked > svg { color: var(--accent-warn); flex: none; }
+.wait-band { border-color: var(--accent-warn); }
+.wait-band > svg { color: var(--accent-warn); flex: none; }
+/* The recipes place's wait band, under its steps: in line with the place's sides. */
 .rc-parked { margin: 0 24px; }
 .rc-planner { flex: none; display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 16px; padding: 12px 24px; border-top: 1px solid var(--border-subtle); background: var(--bg-panel); min-height: 150px; }
 @media (max-width: 1100px) { .rc-planner { grid-template-columns: 1fr; } }
 .rc-planner-log { gap: 8px; min-width: 0; }
 .rc-planner-head { display: flex; align-items: baseline; gap: 10px; }
 .rc-planner-compose { display: flex; flex-direction: column; gap: 6px; }
-.rc-planner-compose .cat-notes { width: 100%; box-sizing: border-box; }
+.rc-planner-compose .agent-compose-box { width: 100%; box-sizing: border-box; }
 .rc-planner-foot { display: flex; align-items: center; gap: 8px; }
 .rc-save { display: flex; flex-direction: column; gap: 12px; }
 /* The recipes place's start page (panels/recipes/start.tsx, empty-state canvas C): the planner's
@@ -2997,7 +2997,7 @@ span.srow-thumb { background: var(--bg-panel-raised); border: 1px dashed var(--b
 .rc-start .empty-state { padding: 12px 0 0; }
 .rc-start-line { display: flex; flex-direction: column; gap: 6px; padding: 12px 14px; border: 1px solid var(--border-subtle);
   border-radius: var(--radius-md); background: var(--bg-panel); }
-.rc-start-line .cat-notes { width: 100%; }
+.rc-start-line .agent-compose-box { width: 100%; }
 .rc-start-foot { display: flex; align-items: center; gap: 8px; }
 .rc-start-recipes { display: flex; flex-direction: column; gap: 6px; }
 
@@ -3495,9 +3495,9 @@ section:first-of-type > .cat-gh { border-top: 1px solid var(--border-subtle); }
 .cat-view .dd-box, .cat-export .dd-box { height: 36px; }
 .cat-view .select.text, .cat-view .num-input { height: 34px; }
 .cat-form .select.text, .cat-drawer-body .select.text, .cat-inline .select.text { width: 100%; height: 36px; padding: 0 12px; }
-.notes-box { width: 100%; min-height: 72px; resize: vertical; padding: 8px 12px; font: inherit; font-size: 13px; color: var(--text-primary);
+.notes-box, .agent-compose-box { width: 100%; min-height: 72px; resize: vertical; padding: 8px 12px; font: inherit; font-size: 13px; color: var(--text-primary);
   background: var(--bg-input); border: 1px solid var(--border-strong); border-radius: var(--radius-sm); }
-.notes-box:focus { outline: 2px solid var(--accent-info); outline-offset: 1px; border-color: var(--border-input); }
+.notes-box:focus, .agent-compose-box:focus { outline: 2px solid var(--accent-info); outline-offset: 1px; border-color: var(--border-input); }
 .cat-link { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-height: 36px; }
 .cat-linkname { font-size: 12.5px; color: var(--text-body); overflow-wrap: anywhere; }
 .cat-linkname.broken { color: var(--accent-danger); }
@@ -4622,22 +4622,22 @@ label.clip-note { flex: 1 1 260px; min-width: 0; margin: 0; } /* label.field wou
 .bd-chat-drawer .cat-drawer-head { padding: 12px 16px; }
 .bd-chat-drawer .cat-drawer-body { padding: 14px 16px; gap: 12px; }
 .bd-chat-drawer .cat-drawer-foot { display: block; padding: 12px 16px; }
-.bd-chat-log { display: flex; flex-direction: column; gap: 12px; }
-.bd-chat-msg { font-size: 13px; line-height: 1.5; color: var(--text-body); white-space: pre-wrap; overflow-wrap: anywhere; }
-.bd-chat-msg.you { align-self: flex-end; max-width: 85%; padding: 6px 10px; color: var(--text-primary);
+.agent-log { display: flex; flex-direction: column; gap: 12px; }
+.agent-msg { font-size: 13px; line-height: 1.5; color: var(--text-body); white-space: pre-wrap; overflow-wrap: anywhere; }
+.agent-msg.you { align-self: flex-end; max-width: 85%; padding: 6px 10px; color: var(--text-primary);
   background: var(--bg-panel-raised); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); }
-.bd-chat-calls { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
-.bd-chat-call { display: flex; align-items: flex-start; gap: 8px; padding: 6px 8px; border-radius: var(--radius-sm);
+.agent-calls { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.agent-call { display: flex; align-items: flex-start; gap: 8px; padding: 6px 8px; border-radius: var(--radius-sm);
   font-size: 12.5px; color: var(--text-body); }
-.bd-chat-call:hover { background: var(--bg-panel-hover); }
-.bd-chat-call.refused { background: var(--accent-danger-bg); }
-.bd-chat-call.off .bd-chat-what > span:first-child { color: var(--text-tertiary); text-decoration: line-through; }
-.bd-chat-mark { flex: none; display: inline-flex; margin-top: 2px; color: var(--text-tertiary); }
-.bd-chat-call.done .bd-chat-mark { color: var(--accent-ok); }
-.bd-chat-call.running .bd-chat-mark { color: var(--accent-brand); }
-.bd-chat-call.refused .bd-chat-mark { color: var(--accent-danger); }
-.bd-chat-what { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
-.bd-chat-id { font-family: var(--font-mono); font-size: 11px; color: var(--text-tertiary); overflow-wrap: anywhere; }
+.agent-call:hover { background: var(--bg-panel-hover); }
+.agent-call.refused { background: var(--accent-danger-bg); }
+.agent-call.off .agent-call-what > span:first-child { color: var(--text-tertiary); text-decoration: line-through; }
+.agent-call-mark { flex: none; display: inline-flex; margin-top: 2px; color: var(--text-tertiary); }
+.agent-call.done .agent-call-mark { color: var(--accent-ok); }
+.agent-call.running .agent-call-mark { color: var(--accent-brand); }
+.agent-call.refused .agent-call-mark { color: var(--accent-danger); }
+.agent-call-what { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.agent-call-id { font-family: var(--font-mono); font-size: 11px; color: var(--text-tertiary); overflow-wrap: anywhere; }
 .bd-chat-turn-foot { display: flex; align-items: center; gap: 8px; }
 .bd-chat-turn-foot .grow { flex: 1; min-width: 0; }
 /* The chat's "web" chip: its globe and its word, apart. */
@@ -4651,7 +4651,7 @@ label.clip-note { flex: 1 1 260px; min-width: 0; margin: 0; } /* label.field wou
 .bd-chat-source-title { color: var(--accent-brand); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .bd-chat-starts { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-top: 4px; }
 .bd-chat-compose { display: flex; flex-direction: column; gap: 8px; }
-.bd-chat-compose textarea { width: 100%; box-sizing: border-box; resize: none; }
+.bd-chat-compose .agent-compose-box { width: 100%; box-sizing: border-box; resize: none; }
 .bd-chat-compose-foot { display: flex; align-items: center; gap: 8px; }
 .bd-chat-compose-foot .grow { flex: 1; min-width: 0; }
 /* What the chat proposes, on the canvas: dashed, faint, not to be touched until applied. */

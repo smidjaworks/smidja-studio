@@ -86,7 +86,7 @@ ends a turn.
 
 Turn on **ask first** in the chat's head and the LLM only proposes: its changes are drawn on the
 board dashed and listed with tick boxes. Untick what you do not want (what depends on it goes too)
-and **apply**, or **discard** them all. The chat is kept per board; **clear** empties it.
+and **apply**, or **discard** them all. The chat is kept per board; **clear…** empties it, once you say yes.
 
 The chat can also look things up on the web. Turn on **web search in the board's chat** in
 settings › features (it is experimental and off at first), store a Tavily key in settings › LLM

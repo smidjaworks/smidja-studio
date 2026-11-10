@@ -49,12 +49,14 @@ MCP did) and **usage** (the tokens every model used, and about what they cost).
   - buttons for *all of <request>*, *all of job <id>* and *copy*
 - **The live tail.** New entries stream in and the list follows the newest one. Scrolling up, or
   *hold*, stops following. A pill (`N new ↓`) counts what came in meanwhile and, when clicked,
-  follows again. Scrolling to the top loads 200 older entries.
+  follows again. Scrolling to the top loads 200 older entries, one page at a time; a page asked
+  under filters since changed is dropped.
 - **Resizing and collapsing.** Dragging the top edge resizes the dock between 140 px and 75% of the
   window. Collapsing it leaves one line: the newest entry, the warning and error counts, and a
   chevron that opens it again.
 - **The empty state.** It reads "Nothing logged for this project yet" and offers *show all
-  projects*.
+  projects*. When the filters hide everything it is a `NoMatch` (*nothing logged matches*) with
+  *clear the filters*; the sessions tab says *no session matches* the same way.
 - **Sessions** (`panels/log/sessions.tsx`, 2B): a row per session, newest first, dense like the
   trail's: when it was last active, a mark (a speech bubble for a chat, a plug for an agent), its
   title (the chat's first line, or the agent's client), where and on what (the board and the model;

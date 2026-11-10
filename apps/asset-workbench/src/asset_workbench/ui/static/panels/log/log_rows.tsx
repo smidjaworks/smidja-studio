@@ -9,7 +9,7 @@ import { Facts } from "../../ui/facts.js";
 import type { Fact } from "../../ui/facts.js";
 import { detailOf, logTime } from "./log_model.js";
 import type { AuditEntry } from "./log_model.js";
-import { t } from "../../lib/i18n.js";
+import { t, tn } from "../../lib/i18n.js";
 
 // The facts an entry's detail lists, those it has.
 function factsOf(entry: AuditEntry): (Fact | null | false | "" | undefined)[] {
@@ -82,8 +82,8 @@ export function CollapsedLog({ rows, isLive, className, onOpen }: CollapsedLogPr
             <span class={"log-source log-src-" + newest.source}>{newest.source}</span>
             <span class="log-strip-text">{newest.action}{newest.status ? " · " + newest.status : ""}{newest.duration_ms != null ? " · " + msText(newest.duration_ms) : ""}</span></>
           : <span class="log-strip-text">{t("nothing yet")}</span>}
-        {warns > 0 && <span class="log-count warn">{t("{n} warn", { n: warns })}</span>}
-        {errors > 0 && <span class="log-count error">{t("{n} error", { n: errors })}</span>}
+        {warns > 0 && <span class="log-count warn">{tn(warns, "{n} warning", "{n} warnings")}</span>}
+        {errors > 0 && <span class="log-count error">{tn(errors, "{n} error", "{n} errors")}</span>}
         <span class="log-chevron up"><IconChevronDown size="md" /></span>
       </button>
     </section>

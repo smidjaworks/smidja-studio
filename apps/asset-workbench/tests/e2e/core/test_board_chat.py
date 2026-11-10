@@ -3,12 +3,15 @@
 it rises as a sheet at the canvas' foot, and its pin docks it as a band under the canvas,
 remembered. A turn of a scripted model adds a note that lands
 ringed with a row for its call; with ask first on, the note is a ghost until it is applied. An
-empty board offers the chat as its filled button, while the chat is on."""
+empty board offers the chat as its filled button, while the chat is on. A turn's answer lands
+though the chat was closed while it ran; opening the chat puts the focus in its line, pinning
+keeps what was typed, and clear asks first."""
 
 from __future__ import annotations
 
 import json
 import re
+import threading
 
 from conftest import ScriptedModel, get_json, post_json, put_json
 from playwright.sync_api import expect
@@ -59,8 +62,8 @@ def test_a_turn_adds_a_note_ringed_with_its_call_as_a_row(workbench, page):
     _moths_turn(workbench)
     drawer = _open_chat(page, workbench.base)
     _say(drawer, "add a note about her moths")
-    expect(drawer.locator(".bd-chat-call.done")).to_have_text(re.compile("add note “Moths”"))
-    expect(drawer.locator(".bd-chat-msg").last).to_have_text("I added a note about the moths.")
+    expect(drawer.locator(".agent-call.done")).to_have_text(re.compile("add note “Moths”"))
+    expect(drawer.locator(".agent-msg").last).to_have_text("I added a note about the moths.")
     expect(_moths(page)).to_be_visible()
     expect(_moths(page)).to_have_class(re.compile(r"\bchanged\b"))
     kept = get_json(workbench.base, "/board/boards/1/chat")
@@ -94,7 +97,7 @@ def test_ask_first_draws_a_ghost_until_it_is_applied(workbench, page):
     _say(drawer, "add a note about her moths")
     expect(_moths(page)).to_have_class(re.compile(r"\bproposed\b"))
     assert len(get_json(workbench.base, "/board/board.json")["items"]) == 1
-    row = drawer.locator(".bd-chat-call", has_text="add note “Moths”")
+    row = drawer.locator(".agent-call", has_text="add note “Moths”")
     expect(row.get_by_role("checkbox")).to_be_checked()
     drawer.get_by_role("button", name="apply 1 change").click()
     expect(drawer.get_by_text("applied 1 of 1 changes")).to_be_visible()
@@ -213,7 +216,62 @@ def test_the_web_chip_searches_and_lists_the_pages_found(workbench, page, monkey
     expect(source).to_contain_text("Luna moth")
     expect(chip).to_have_attribute("aria-pressed", "false")
     drawer.get_by_role("button", name=re.compile("apply 1 change")).click()
-    expect(drawer.locator(".bd-chat-call.done").first).to_have_text(
+    expect(drawer.locator(".agent-call.done").first).to_have_text(
         re.compile("search the web for “luna moth”")
     )
     expect(drawer.locator(".bd-chat-turn-foot", has_text="searched the web")).to_be_visible()
+
+
+def test_a_reply_shows_after_the_chat_was_closed_mid_turn_and_opened_again(workbench, page):
+    # Code review 2026-11-10, FE-D1: closing the sheet while the model worked dropped its answer.
+    asked = threading.Event()
+    answer = threading.Event()
+
+    def hold(count):
+        if count == 1:
+            asked.set()
+            answer.wait(15)
+
+    model = ScriptedModel(
+        Reply("", [ToolCall("c1", "add_note", {"text": "# Moths", "near": "a"}, raw="{}")]),
+        Reply("I added a note about the moths."),
+        on_ask=hold,
+    )
+    workbench.fakes.chat = lambda: model
+    drawer = _open_chat(page, workbench.base)
+    _say(drawer, "add a note about her moths")
+    assert asked.wait(15)
+    _head_button(page).click()
+    expect(drawer).to_have_count(0)
+    answer.set()
+    expect(_moths(page)).to_be_visible()
+    _head_button(page).click()
+    drawer = page.get_by_role("dialog", name="talk to the board")
+    expect(drawer.locator(".agent-msg").last).to_have_text("I added a note about the moths.")
+
+
+def test_opening_the_chat_focuses_its_line_and_pinning_keeps_what_was_typed(workbench, page):
+    drawer = _open_chat(page, workbench.base)
+    box = drawer.get_by_role("textbox", name="ask the board")
+    expect(box).to_be_focused()
+    box.fill("half a thought")
+    drawer.get_by_role("button", name="pin the chat").click()
+    band = page.locator(".bd-main > .bd-chat-drawer.docked")
+    expect(band.get_by_role("textbox", name="ask the board")).to_have_value("half a thought")
+
+
+def test_clear_asks_first_and_keeps_the_chat_when_declined(workbench, page):
+    _moths_turn(workbench)
+    drawer = _open_chat(page, workbench.base)
+    _say(drawer, "add a note about her moths")
+    expect(drawer.locator(".agent-msg").last).to_have_text("I added a note about the moths.")
+    drawer.get_by_role("button", name="clear…").click()
+    ask = page.get_by_role("alertdialog", name="clear the chat?")
+    expect(ask).to_contain_text("messages")
+    ask.get_by_role("button", name="cancel").click()
+    expect(ask).to_have_count(0)
+    assert len(get_json(workbench.base, "/board/boards/1/chat")["messages"]) == 2
+    drawer.get_by_role("button", name="clear…").click()
+    ask.get_by_role("button", name="clear the chat").click()
+    expect(drawer.locator(".agent-msg")).to_have_count(0)
+    assert get_json(workbench.base, "/board/boards/1/chat")["messages"] == []

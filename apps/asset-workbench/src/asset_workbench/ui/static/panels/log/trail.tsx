@@ -11,7 +11,7 @@ import { Segmented } from "../../ui/toggles.js";
 import { TextField } from "../../ui/fields.js";
 import { ChipGroup } from "../../ui/chip.js";
 import { IconArrowDown, IconPause, IconPlay, IconTerminal } from "../../ui/icons.js";
-import { EmptyState } from "../../ui/empty.js";
+import { EmptyState, NoMatch } from "../../ui/empty.js";
 import { LEVELS, SOURCES } from "./log_model.js";
 import type { AuditEntry, LogFilters } from "./log_model.js";
 import { CollapsedLog, LogRow } from "./log_rows.js";
@@ -57,21 +57,27 @@ function TrailControls({ filters, project, isHeld, isLive, onHold }: TrailContro
   );
 }
 
-// Why the list is empty: nothing at all, or nothing in this project, or nothing that the filters let through.
-function emptyTitle(isProject: boolean, isNarrowed: boolean): string {
-  if (isProject) return isNarrowed ? t("nothing logged for this project that matches yet.") : t("nothing logged for this project yet.");
-  return isNarrowed ? t("nothing logged that matches yet.") : t("nothing logged yet.");
+// The filters back as they start: every level from info, every source, no words.
+function clearFilters(filters: Filters): void {
+  filters.setLevel("info");
+  filters.setSources(SOURCES);
+  filters.find("");
 }
 
 type LogEntriesProps = { rows: AuditEntry[]; filters: Filters; openId: number | null; onOpen: (id: number | null) => void };
 
-// The rows, one open at a time, or why there are none.
+// The rows, one open at a time, or why there are none: the filters hide them (with the way back),
+// or nothing was logged (in this project) yet.
 function LogEntries({ rows, filters, openId, onOpen }: LogEntriesProps): JSX.Element {
   const { level, sources, filters: asked } = filters;
   if (rows.length === 0) {
     const isNarrowed = !!(asked.q || level !== "info" || sources.length < SOURCES.length);
+    if (isNarrowed) {
+      return <NoMatch className="log-empty" title={asked.project ? t("nothing logged for this project matches") : t("nothing logged matches")}
+        clear={t("clear the filters")} onClear={() => clearFilters(filters)} />;
+    }
     return (
-      <EmptyState className="log-empty" icon={IconTerminal} title={emptyTitle(!!asked.project, isNarrowed)}
+      <EmptyState className="log-empty" icon={IconTerminal} title={asked.project ? t("nothing logged for this project yet") : t("nothing logged yet")}
         action={asked.project && <button type="button" class="btn tonal small" onClick={() => filters.setScope("all")}>{t("show all projects")}</button>}>
         {t("Saves, renders, ComfyUI and LLM calls show here as they happen. Reads are not logged.")}</EmptyState>
     );

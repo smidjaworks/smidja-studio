@@ -35,9 +35,15 @@ export function useLogRows(filters: LogFilters, isHeldRef: { current: boolean },
   const [hasMore, setMore] = useState(true);
   const [waiting, setWaiting] = useState(0);
   const [isLive, setLive] = useState(false);
+  // Which filters the rows are for (a page asked under others is dropped), and a page on its way
+  // (one scroll asks once).
+  const generation = useRef(0);
+  const isPaging = useRef(false);
   useEffect(() => {
     let source: EventSource | null = null;
     let isGone = false;
+    generation.current += 1;
+    isPaging.current = false;
     setRows([]);
     setWaiting(0);
     setLive(false);
@@ -54,14 +60,17 @@ export function useLogRows(filters: LogFilters, isHeldRef: { current: boolean },
     return () => { isGone = true; if (source) source.close(); };
   }, [JSON.stringify(filters)]);
   const older = (): void => {
-    if (!hasMore || !rows.length) return;
+    if (!hasMore || !rows.length || isPaging.current) return;
+    isPaging.current = true;
+    const asked = generation.current;
     const list = listRef.current;
     const before = list ? list.scrollHeight : 0;
     api.audit.list({ ...filterQuery(filters), limit: PAGE, before_id: rows[0].id }).then((page) => {
+      if (asked !== generation.current) return;
       setMore(page.entries.length === PAGE);
       setRows((now) => [...page.entries.slice().reverse(), ...now]);
       requestAnimationFrame(() => { if (list) list.scrollTop += list.scrollHeight - before; });
-    }).catch(() => {});
+    }).catch(() => {}).finally(() => { if (asked === generation.current) isPaging.current = false; });
   };
   return { rows, waiting, setWaiting, isLive, older };
 }

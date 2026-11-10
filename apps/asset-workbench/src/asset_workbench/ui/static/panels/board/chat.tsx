@@ -1,7 +1,7 @@
 // The board's chat (board chat canvas 2026-11-05: 1B, 3A-C, 4B; from the bottom canvas
-// 2026-11-07: C2 + D2): a sheet rising at the left of the canvas' foot, the board live above and
-// beside it (clear of where the activity rail opens), or pinned (its head's pin, kept), a band
-// under the canvas. A press on the canvas does not close the sheet: what is selected there is
+// 2026-11-07: C2 + D2): a sheet rising centred at the canvas' foot, opened from the board's dock
+// (or alt+2), the board live above and beside it, or pinned (its head's pin, kept), a band under
+// the canvas. Opening the sheet puts the focus in its line. A press on the canvas does not close the sheet: what is selected there is
 // what the model reads. The person says what they want; the board's model (the writer's, set
 // in settings › LLM) reads the board and changes it with the agent tools, each call a row as it is
 // made, each change one undo, ringed as it lands. Pointing at a row rings its thing.
@@ -12,7 +12,8 @@
 // chat offers a few starts (3A), a model that cannot call tools writes its calls instead and its turn
 // says so (in place of 3B), and a refused call is a red row the model reads too (3C). A line sent
 // with the "web" chip on may search the web: its turn is proposed, and the pages it found are
-// links under it (chat_web.tsx). The state is use_board_chat.ts's.
+// links under it (chat_web.tsx). The rows, messages and the line are the shared agent log's
+// (shared/agent_log.tsx). The state is use_board_chat.ts's, the unsent line too, so pinning keeps it.
 
 import type { JSX } from "preact";
 import { useEffect, useRef, useState } from "../../vendor/hooks.module.js";
@@ -21,9 +22,10 @@ import { Drawer } from "../../ui/drawer.js";
 import { PinButton } from "../../ui/pin_button.js";
 import { EmptyState, Loading } from "../../ui/empty.js";
 import { Chip } from "../../ui/chip.js";
-import { TextArea } from "../../ui/fields.js";
 import { Check, Switch } from "../../ui/toggles.js";
-import { IconChat, IconCheck, IconEye, IconNote, IconPage, IconPalette, IconRectDashed, IconSpinner, IconStop, IconX } from "../../ui/icons.js";
+import { IconChat, IconNote, IconPage, IconPalette, IconRectDashed, IconStop } from "../../ui/icons.js";
+import { AgentCallRow, AgentCallWhat, AgentCalls, AgentCompose, AgentMessage } from "../../shared/agent_log.js";
+import { RemoveDialog } from "../../shared/remove_dialog.js";
 import { useJob } from "../../state/progress.js";
 import type { TrackedJob } from "../../state/progress.js";
 import { pictureUrl } from "./model.js";
@@ -44,8 +46,8 @@ const MAX_TEXT = 4000;
 // the person to finish.
 const STARTS = [w("a few notes and a palette for a game about …"), w("group what belongs together"), w("relate the things that are about each other"), w("a note for each character")];
 
-// open    shown or not, while it is a drawer (the Drawer slides it in and away)
-// docked  pinned: a column beside the board, drawn as long as it is pinned
+// open    shown or not, while it is a sheet (the Drawer slides it in and away)
+// docked  pinned: a band under the canvas, drawn as long as it is pinned
 // onPin   the head's pin; onClose its × (the column's unpins it)
 export type ChatPanelProps = {
   chat: BoardChatState;
@@ -60,18 +62,18 @@ export type ChatPanelProps = {
   onClose: () => void;
 };
 
-// Drawn all along while it is a sheet, so an unsent line survives a close.
+// Drawn all along while it is a sheet; the unsent line is the chat state's, so it survives a close
+// and a pin.
 export function ChatPanel(props: ChatPanelProps): JSX.Element {
   const { chat, open, docked = false, isPinned, onPin, onClose } = props;
   const { job, cancel } = useJob(CHAT_STAGE);
-  const [line, setLine] = useState("");
   const running = chat.asked ? job : null;
   return (
     <Drawer side="bottom" pressAway={false} title={t("talk to the board")} hint={headHint(chat, running)} className="bd-chat-drawer" escape={!chat.asked}
       open={open} docked={docked} closeLabel={t("close the chat")} onClose={onClose}
       actions={<ChatHeadActions chat={chat} isPinned={isPinned} onPin={onPin} />}
-      foot={<ChatCompose {...props} line={line} onLine={setLine} isRunning={!!chat.asked} onStop={() => cancel()} />}>
-      <ChatLog {...props} job={running} onStart={setLine} />
+      foot={<ChatCompose {...props} isRunning={!!chat.asked} isOpening={!!open && !docked} onStop={() => cancel()} />}>
+      <ChatLog {...props} job={running} onStart={chat.setLine} />
     </Drawer>
   );
 }
@@ -84,16 +86,19 @@ function headHint(chat: BoardChatState, job: TrackedJob | null): string {
 
 type ChatHeadProps = { chat: BoardChatState; isPinned: boolean; onPin: () => void };
 
-// Ask first, clear, and the pin that docks the chat beside the board.
+// Ask first, clear (asked first), and the pin that docks the chat under the board.
 function ChatHeadActions({ chat, isPinned, onPin }: ChatHeadProps): JSX.Element {
-  const isBusy = !!chat.asked;
+  const [isClearing, setClearing] = useState(false);
+  const said = chat.chat?.messages.length ?? 0;
   return (
     <>
       <Switch label={t("ask first")} title={t("the model proposes; nothing changes until you apply")} checked={chat.isAskFirst}
-        disabled={isBusy || !chat.chat} onChange={(event) => chat.setAskFirst((event.currentTarget as HTMLInputElement).checked)} />
-      <button type="button" class="btn text small" disabled={isBusy || !chat.chat?.messages.length} onClick={chat.clear}>{t("clear")}</button>
+        disabled={chat.isBusy || !chat.chat} onChange={(event) => chat.setAskFirst((event.currentTarget as HTMLInputElement).checked)} />
+      <button type="button" class="btn text small" disabled={chat.isBusy || !said} onClick={() => setClearing(true)}>{t("clear…")}</button>
       <PinButton isPinned={isPinned} onPin={onPin} label={isPinned ? t("unpin the chat") : t("pin the chat")}
-        title={isPinned ? t("unpin the chat: show it only when opened") : t("pin the chat beside the board")} />
+        title={isPinned ? t("unpin the chat: show it only when opened") : t("pin the chat under the board")} />
+      {isClearing && <RemoveDialog title={t("clear the chat?")} action={t("clear the chat")} goes={[[t("messages"), said]]}
+        stays={t("The board stays as it is.")} onConfirm={chat.clear} onClose={() => setClearing(false)} />}
     </>
   );
 }
@@ -110,9 +115,9 @@ function ChatLog(props: ChatLogProps): JSX.Element {
   if (!messages.length && !chat.asked) return <><ChatEmpty {...props} /><ChatProblem {...props} /></>;
   const words = wordsOf(chat.tools ?? NO_TOOLS, doc);
   return (
-    <div class="bd-chat-log">
+    <div class="agent-log">
       {messages.map((message, at) => (message.role === "you"
-        ? <div key={at} class="bd-chat-msg you">{message.text}</div>
+        ? <AgentMessage key={at} isYou>{message.text}</AgentMessage>
         : <ModelSaid key={at} message={message} words={words} props={props} />))}
       {chat.asked && <TurnRunning asked={chat.asked} job={job} words={words} onHover={props.onHover} />}
       <ChatProblem {...props} />
@@ -145,7 +150,7 @@ function ModelSaid({ message, words, props }: ModelSaidProps): JSX.Element {
   return (
     <>
       {!isWaiting && !!message.calls?.length && <CallRows calls={message.calls} words={words} onHover={props.onHover} />}
-      {message.text && <div class="bd-chat-msg">{message.text}</div>}
+      {message.text && <AgentMessage>{message.text}</AgentMessage>}
       <WebSources message={message} />
       {isWaiting ? <Proposal chat={props.chat} message={message} words={words} onHover={props.onHover} /> : <TurnFoot message={message} words={words} chat={props.chat} />}
     </>
@@ -156,27 +161,16 @@ type CallRowsProps = { calls: ReadonlyArray<ChatCall>; words: RowWords; onHover:
 
 function CallRows({ calls, words, onHover, runningAt = -1 }: CallRowsProps): JSX.Element {
   return (
-    <ul class="bd-chat-calls">
+    <AgentCalls>
       {calls.map((call, at) => {
         const status = at === runningAt ? "running" : call.status;
         return (
-          <li key={call.id + at} class={"bd-chat-call " + status} onPointerEnter={() => onHover(ringOf(call))} onPointerLeave={() => onHover(null)}>
-            <span class="bd-chat-mark">{callMark(call, status, words)}</span>
-            <span class="bd-chat-what"><span>{callText(call, words)}</span>
-              {status === "refused" && call.error
-                ? <span class="hint">{errorText(call.error)}</span>
-                : detailOf(call, words) && <span class="bd-chat-id">{detailOf(call, words)}</span>}</span>
-          </li>
+          <AgentCallRow key={call.id + at} status={status} isReading={isReading(call, words)} text={callText(call, words)}
+            hint={status === "refused" && call.error ? errorText(call.error) : null} detail={detailOf(call, words)} ring={ringOf(call)} onRing={onHover} />
         );
       })}
-    </ul>
+    </AgentCalls>
   );
-}
-
-function callMark(call: ChatCall, status: string, words: RowWords): JSX.Element {
-  if (status === "running") return <IconSpinner size="sm" />;
-  if (status === "refused") return <IconX size="sm" />;
-  return isReading(call, words) ? <IconEye size="sm" /> : <IconCheck size="sm" />;
 }
 
 type TurnRunningProps = { asked: Asked; job: TrackedJob | null; words: RowWords; onHover: (id: string | null) => void };
@@ -187,9 +181,9 @@ function TurnRunning({ asked, job, words, onHover }: TurnRunningProps): JSX.Elem
   const runningAt = (job?.items ?? []).findIndex((item) => item.status === "running");
   return (
     <>
-      <div class="bd-chat-msg you">{asked.text}</div>
+      <AgentMessage isYou>{asked.text}</AgentMessage>
       {calls.length > 0 && <CallRows calls={calls} words={words} onHover={onHover} runningAt={runningAt} />}
-      <div class="bd-chat-msg"><span class="hint">{job?.cancelling ? t("stopping after this change…") : t("working…")}</span></div>
+      <AgentMessage isHint>{job?.cancelling ? t("stopping after this change…") : t("working…")}</AgentMessage>
     </>
   );
 }
@@ -229,13 +223,13 @@ function Proposal({ chat, message, words, onHover }: ProposalProps): JSX.Element
   const kept = changes.filter((change) => !chat.off.has(change.call)).length;
   return (
     <>
-      <ul class="bd-chat-calls" aria-label={t("the changes proposed")}>
-        {changes.map((change) => <ProposedRow key={change.call} change={change} call={callOf(message, change.call)}
+      <AgentCalls label={t("the changes proposed")}>
+        {changes.map((change) => <ProposedRow key={change.call} change={change} call={callOf(message, change.call)} isBusy={chat.isBusy}
           textOf={(id) => callText(callOf(message, id), words)} isOff={chat.off.has(change.call)} onFlip={() => chat.flip(change.call)} onHover={onHover} />)}
-      </ul>
+      </AgentCalls>
       <div class="bd-chat-turn-foot"><span class="hint grow">{t("{kept} of {all} changes · each lands as its own undo", { kept, all: changes.length })}</span>
-        <button type="button" class="btn text small" onClick={chat.discard}>{t("discard")}</button>
-        <button type="button" class="btn filled small" disabled={!kept} onClick={chat.apply}>{tn(kept, "apply {n} change", "apply {n} changes")}</button></div>
+        <button type="button" class="btn text small" disabled={chat.isBusy} onClick={chat.discard}>{t("discard")}</button>
+        <button type="button" class="btn filled small" disabled={!kept || chat.isBusy} onClick={chat.apply}>{tn(kept, "apply {n} change", "apply {n} changes")}</button></div>
     </>
   );
 }
@@ -249,51 +243,56 @@ type ProposedRowProps = {
   call: ChatCall;
   textOf: (id: string) => string;
   isOff: boolean;
+  isBusy: boolean;
   onFlip: () => void;
   onHover: (id: string | null) => void;
 };
 
 // One change: ticked to land, with the changes it needs named (unticking those unticks it).
-function ProposedRow({ change, call, textOf, isOff, onFlip, onHover }: ProposedRowProps): JSX.Element {
+function ProposedRow({ change, call, textOf, isOff, isBusy, onFlip, onHover }: ProposedRowProps): JSX.Element {
   const what = textOf(call.id);
+  const needs = change.needs.length > 0 ? t("needs {changes}", { changes: change.needs.map(textOf).join(", ") }) : null;
   return (
-    <li class={"bd-chat-call" + (isOff ? " off" : "")} onPointerEnter={() => onHover(ringOf(call))} onPointerLeave={() => onHover(null)}>
-      <Check checked={!isOff} ariaLabel={what} onChange={onFlip} label={<span class="bd-chat-what"><span>{what}</span>
-        {isOff ? <span class="hint">{t("left out")}</span>
-          : change.needs.length > 0 && <span class="bd-chat-id">{t("needs {changes}", { changes: change.needs.map(textOf).join(", ") })}</span>}
-      </span>} />
-    </li>
+    <AgentCallRow className={isOff ? "off" : ""} ring={ringOf(call)} onRing={onHover}
+      lead={<Check checked={!isOff} ariaLabel={what} onChange={onFlip} disabled={isBusy}
+        label={<AgentCallWhat text={what} hint={isOff ? t("left out") : null} detail={needs} />} />} />
   );
 }
 
-type ChatComposeProps = ChatPanelProps & { line: string; onLine: (line: string) => void; isRunning: boolean; onStop: () => void };
+type ChatComposeProps = ChatPanelProps & { isRunning: boolean; isOpening: boolean; onStop: () => void };
+
+// The sheet just opened: its line takes the focus, without scrolling the page under it.
+function useFocusOnOpen(isOpening: boolean) {
+  const boxRef = useRef<HTMLTextAreaElement | null>(null);
+  useEffect(() => { if (isOpening) boxRef.current?.focus({ preventScroll: true }); }, [isOpening]);
+  return boxRef;
+}
 
 // What the model reads besides the board, the line, and send (or stop, while it works).
 function ChatCompose(props: ChatComposeProps): JSX.Element {
-  const { chat, selection, line, onLine, isRunning, onStop } = props;
-  const [isWeb, setWeb] = useState(false);
-  const clean = line.trim();
+  const { chat, selection, isRunning, isOpening, onStop } = props;
+  const boxRef = useFocusOnOpen(isOpening);
+  const clean = chat.line.trim();
   // While a proposal waits, its apply is the drawer's one filled button and send steps down.
   const isWaiting = chat.changes.length > 0;
   const send = () => {
-    if (!clean || isRunning) return;
-    chat.send(clean, [...selection], isWeb);
-    onLine("");
-    setWeb(false);
+    if (!clean || chat.isBusy) return;
+    chat.send(clean, [...selection], chat.isWeb);
+    chat.setLine("");
+    chat.setWeb(false);
   };
   return (
     <div class="bd-chat-compose">
       <ChatReads {...props} />
-      <TextArea bare className="notes-box" rows="2" label={t("ask the board")} value={line} maxLength={MAX_TEXT} disabled={isRunning}
-        placeholder={t("ask the board, or tell it what to add…")} onInput={(e) => onLine(e.currentTarget.value)}
-        onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } }} />
+      <AgentCompose label={t("ask the board")} value={chat.line} maxLength={MAX_TEXT} disabled={isRunning} inputRef={boxRef}
+        placeholder={t("ask the board, or tell it what to add…")} onLine={chat.setLine} onSend={send} />
       <div class="bd-chat-compose-foot">
-        <ChatModelChip chosen={chat.chat?.model ?? null} disabled={isRunning} onChoose={chat.setModel} />
-        <WebChip on={isWeb} disabled={isRunning} onChange={setWeb} />
-        <span class="hint grow">{composeHint(chat.isAskFirst, isWeb)}</span>
+        <ChatModelChip chosen={chat.chat?.model ?? null} disabled={chat.isBusy} onChoose={chat.setModel} />
+        <WebChip on={chat.isWeb} disabled={isRunning} onChange={chat.setWeb} />
+        <span class="hint grow">{composeHint(chat.isAskFirst, chat.isWeb)}</span>
         {isRunning
           ? <button type="button" class="btn tonal" onClick={onStop}><IconStop size="sm" />{t("stop after this change")}</button>
-          : <button type="button" class={"btn " + (isWaiting ? "tonal" : "filled")} disabled={!clean} onClick={send}>{t("send")}</button>}
+          : <button type="button" class={"btn " + (isWaiting ? "tonal" : "filled")} disabled={!clean || chat.isBusy} onClick={send}>{t("send")}</button>}
       </div>
     </div>
   );

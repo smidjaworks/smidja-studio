@@ -127,7 +127,7 @@ export function Usage({ filters, project, bar }: UsageProps): JSX.Element {
     </>
   );
   if (byDay && !byDay.total.calls) {
-    return <>{bar(controls)}<EmptyState className="log-empty" icon={IconChart} title={t("no model was asked yet.")}>
+    return <>{bar(controls)}<EmptyState className="log-empty" icon={IconChart} title={t("no model was asked yet")}>
       {t("Every call to a model counts here: the board's chat, writing prompts, tags, looks, story.")}</EmptyState></>;
   }
   return (
