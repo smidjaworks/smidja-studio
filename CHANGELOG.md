@@ -226,6 +226,15 @@ What changes before 1.0.0 is tagged is folded into it when it is.
 
 ### Fixed
 
+- **Styles the review of 2026-11-10 found off.** The model prompts' list rows, the moves' rows
+  and the seam pill had corners from tokens no theme declared (square); they take 4px, 6px and
+  999px. The build steps' lightbox sits on the viewer's rung (30), over the rail and its scrim.
+  A kept frame's mark is `--accent-ok` (`--ok-mark` is gone), plum dusk has its own six identity
+  colours, light its own rail wash, every chevron turns at .12s (the level list's too, now a
+  turn rather than a swap), a card's upper-case label is 11px, and dead rules (build.css's
+  second toast block, `.bd-make-pictures`, the recipes start page's list gap) are gone. The
+  shared wait band is `.wait-band`; a question dialog's 400px is listed among the sizes.
+
 - **The board's chat sits centred at the canvas' foot**, its button is in the dock (after the
   zoom; the head no longer holds it), the dock rises with the chat's state rather than with the
   sheet's mounting (so it no longer drops and rises as a page or a swatch sheet passes over), and
