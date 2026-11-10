@@ -100,7 +100,8 @@ flowchart LR
   the colours on the board with `add_swatch`.
 - **The recipes.** `list_recipes` names the game's recipes (built in and saved, each with what a
   run is made on and its steps) and `run_recipe` puts a run of one on the recipes line, on a
-  board or a group of it, answering at once; the person follows it in the recipes place
+  board or a group of it (or a kept render, `render`, for a recipe made on a clip), answering at
+  once with its `run_id`; the person follows it in the recipes place
   (`board_tools/recipes.py`, docs/spec/sections/recipes.md). A turn with *ask first* on refuses
   to run one (`recipe.ask_first`): a run is a real thing, not a proposal.
 - **The web, for the chat only.** `web_search` (`board_tools/web.py`) asks a `WebSearch` of

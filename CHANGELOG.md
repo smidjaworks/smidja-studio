@@ -272,6 +272,14 @@ What changes before 1.0.0 is tagged is folded into it when it is.
   board zip's base64 `data` is refused past its size cap before it is decoded. A failed web
   search's audit entry names its provider, model and use.
 
+- **A recipe is checked against what it is made on.** A run of a recipe made on a prompt
+  (*refine a picture*) is refused (`recipe.takes_prompt`; the prompts step runs it), as is a
+  clip recipe with no kept render (`recipe.needs_render`), over HTTP and from the agent tool
+  alike; `run_recipe` takes a `render` for a clip recipe and answers `run_id`. The refine
+  loop's `refine.*` steps are no longer listed, offered to the planner or accepted in a plan of
+  one's own. A plan with `"loop": null` or a `step` that is not a name is refused with its
+  problems instead of failing with a 500. Removing a recipe or a run answers `{removed: id}`.
+
 - **A recipe's steps keep to their own work.** *Extract* and *remove the background* no
   longer change the frame set the person has open; a sheet recipe run twice on one clip makes
   `<name>-2` instead of failing; a step's render is named after the run, the step and the

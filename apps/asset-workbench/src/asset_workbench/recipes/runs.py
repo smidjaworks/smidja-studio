@@ -18,7 +18,7 @@ from workbench_audit import audited
 from workbench_events import Recipe
 
 from ..jobs.line import Line
-from .plan import check_plan, from_ids
+from .plan import check_plan, from_ids, is_loop
 from .steps import StepContext, Stopped, Wait, step_of
 
 
@@ -98,7 +98,7 @@ class Walk:
 
     def _one(self, spec: dict) -> None:
         done = self.progress["done"]
-        if "loop" in spec:
+        if is_loop(spec):
             if spec["id"] not in done:
                 self._loop(spec)
                 done.append(spec["id"])
@@ -174,7 +174,8 @@ class RecipeRunner:
         self.owners = dict(owners or {})
 
     def validate(self, kind: str, body: dict) -> None:
-        check_plan(body.get("steps"))
+        # Only a run something owns (a refine loop's) may name the steps its owner runs.
+        check_plan(body.get("steps"), owned=bool(body.get("owner")))
 
     # A run goes on the recipes line's thread: it is audited as a job, and what its steps call
     # (a render, the writer, the describe pipeline) is filed under it.

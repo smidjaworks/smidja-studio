@@ -271,3 +271,29 @@ def test_a_step_that_takes_another_kind_than_it_is_given_is_refused():
 
 def test_the_test_steps_are_registered_beside_the_areas_own():
     assert {"t.write", "t.render", "t.improve", "t.keep", "t.job"} <= set(STEPS)
+
+
+def test_a_loop_that_holds_no_loop_and_a_step_that_is_not_a_name_are_refused_not_crashed():
+    refused = _problems(
+        [
+            {"id": "s1", "step": ["t.write"]},
+            {"id": "l1", "loop": None},
+        ]
+    )
+
+    codes = sorted(p["code"] for p in refused.errors)
+    assert refused.code == "recipe.plan_invalid"
+    assert codes == ["recipe.loop_empty", "recipe.loop_max", "recipe.step_unknown"]
+
+
+@step("refine.t-owned", gives="nothing")
+def _owned(ctx, args):
+    return {}
+
+
+def test_an_owned_step_checks_only_in_a_run_its_owner_asks_for():
+    plan = [{"id": "s1", "step": "refine.t-owned", "args": {}}]
+
+    refused = _problems(plan)
+    assert [p["code"] for p in refused.errors] == ["recipe.step_unknown"]
+    check_plan(plan, owned=True)

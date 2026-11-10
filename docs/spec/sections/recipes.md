@@ -83,7 +83,9 @@ chosen step's form below, the planner a band at the foot).
   `{id, loop: {steps, until, max, stop_each}}`. An arg `{"from": "s1"}` is that step's answer
   (`{"from": ["s5", "s1"]}` the first that has one: how a loop feeds a round to the next);
   `stop: true` parks the run after the step. `check_plan` refuses with every problem named
-  (`recipe.plan_invalid`, each in `errors`: unknown step, bad `from`, wrong kind, loop limits).
+  (`recipe.plan_invalid`, each in `errors`: unknown step, bad `from`, wrong kind, loop limits);
+  an entry naming `loop` is a loop whatever it holds (`plan.is_loop`, which the walk asks too), and
+  a `step` that is not a name is an unknown step.
 - **Steps** are registered by the areas that do them (`recipes/steps.py` `@step(id, gives,
   takes, stops, label, schema)`): `read_board` (core) gives a `reading`; `describe`,
   `write_prompts`, `render`, `keep` (make, `features/make/recipe_steps.py`) give `notes`,
@@ -93,7 +95,9 @@ chosen step's form below, the planner a band at the foot).
   animation, each through the build flow as the build pages save, never changing the set the
   person has open (`extract` names its set after the run, `-2` when that is taken, and
   `remove_bg` derives from the set it is handed); `assign` (catalog) puts what
-  was made into a catalog slot; the refine loop's `refine.*` (refine). A step's `schema` is its
+  was made into a catalog slot; the refine loop's `refine.*` (refine), which run only in a run
+  their owner asks for (`steps.is_owned`): they are not listed nor offered to the planner, and
+  check in no other plan. A step's `schema` is its
   args as JSON Schema, from which the page draws its form; an arg not in it is a link from an
   earlier step. A step that needs the person answers `Wait` and the run parks.
 - **Runs** are jobs on the game's `recipes` line (`recipes/runs.py` `RecipeLine`, a
@@ -114,12 +118,15 @@ chosen step's form below, the planner a band at the foot).
 
 ## API
 `GET /recipes` (the recipes and the steps as described), `POST /recipes` (save a plan by name),
-`POST /recipes/remove`, `POST /recipes/{id}/run` (`on: {board, group}`, `name`, `knobs` by
-step id), `POST /recipe-runs` (a plan as it is), `GET /recipe-runs` (the line),
+`POST /recipes/remove`, `POST /recipes/{id}/run` (`on: {board, group}`, or `on: {render}` for a
+recipe made on a clip or a still, `name`, `knobs` by step id; a recipe made on a prompt is the
+refine loop's and is refused, `recipe.takes_prompt`, as is a clip recipe with no render,
+`recipe.needs_render`: `recipes.start_run`, which the agent tool `run_recipe` goes through too), `POST /recipe-runs` (a plan as it is), `GET /recipe-runs` (the line),
 `POST /recipe-runs/go-on` (`id`, `given`: `kept` ids, `again` for a loop), `/stop`, `/remove`,
 `/pause`, `/resume` (the line, as `GET` answers it). Codes `recipe.*`, and `line.not_parked`,
-`line.running` as 409 ([errors](../errors.md)). Runs, saves, stops and go-ons
-are audited (`recipes`).
+`line.running` as 409 ([errors](../errors.md)). A run is audited as a job (`RecipeRunner.run`,
+its steps' calls under it); the routes are logged as requests, as any changing request is
+([log](log.md)). Both removes answer `{removed: id}`.
 
 ## Code
 - `src/asset_workbench/recipes/`: `steps.py`, `plan.py`, `runs.py`, `recipes.py`, `builtin.py`.

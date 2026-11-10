@@ -98,8 +98,9 @@ async def plan_recipe(
     watch: str | None = Depends(progress_id),
 ) -> dict:
     """The planner: the model, offered the steps as tools, writes a plan for what the person
-    asked (or changes the one sent). Nothing runs; the plan comes back with its problems, if any,
-    for the person to run, change or save. A page that leaves cancels the turn."""
+    asked (the one sent is shown to it, and its calls write the changed plan in full; see
+    ``recipes/planner.py``). Nothing runs; the plan comes back with its problems, if any, for the
+    person to run, change or save. A page that leaves cancels the turn."""
     on = body.on.model_dump(exclude_none=True)
     on_text = await run_in_threadpool(_on_text, studio, body.on)
     model = llm.model(use="recipes.plan")
@@ -133,7 +134,7 @@ def save_recipe(body: SaveRecipeBody, studio: Studio = Depends(get_studio)) -> d
 @router.post("/recipes/remove")
 def remove_recipe(body: IdBody, studio: Studio = Depends(get_studio)) -> dict:
     studio.recipes.remove(body.id)
-    return {"recipes": studio.recipes.list()}
+    return {"removed": body.id}
 
 
 @router.post("/recipes/{recipe_id}/run")
@@ -181,4 +182,4 @@ def stop(body: IdBody, studio: Studio = Depends(get_studio)) -> dict:
 @router.post("/recipe-runs/remove")
 def remove_run(body: IdBody, studio: Studio = Depends(get_studio)) -> dict:
     studio.recipe_runs.remove(body.id)
-    return studio.recipe_runs.state()
+    return {"removed": body.id}

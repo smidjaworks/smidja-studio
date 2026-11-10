@@ -5,8 +5,10 @@ entry: what it gives, which earlier answers each arg may take, its args' schema)
 in **plan mode**: a call is not made, it is written down as a step of the plan and answered
 with what it would give, so the model can hand that on (``{"from": "s3"}``) to the next. What
 the person asked, and what the run is made on, come with the message; a plan already there is
-sent too, so the model changes it rather than starting over. The plan is checked when the turn
-ends; its problems come back with it, for the person to see.
+sent too, as text, and the model changes it by calling every step again in full, changed as
+asked (``recipes.plan.system`` says so): its calls replace the plan, and a turn that calls
+nothing leaves it as it was. The plan is checked when the turn ends; its problems come back with
+it, for the person to see.
 
 The words the model is told of a refused or stopped call are the board chat's (the same
 sentences); the planner's own prompts are ``recipes.plan.*``.

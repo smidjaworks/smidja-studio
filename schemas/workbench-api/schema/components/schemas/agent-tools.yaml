@@ -442,6 +442,11 @@ RunRecipeInput:
     group:
       type: string
       description: A group on the board to make the run on; the whole board when left out.
+    render:
+      type: string
+      description: >-
+        A kept render's id (a clip), for a recipe made on a clip or a still; a recipe made on a
+        board leaves it out.
     name:
       type: string
       maxLength: 80
@@ -481,11 +486,11 @@ RecipesListed:
 RunStarted:
   type: object
   properties:
-    run:
+    run_id:
       type: string
       description: The run's id on the recipes line.
     name:
       type: string
     state:
       type: string
-  required: [run, name, state]
+  required: [run_id, name, state]

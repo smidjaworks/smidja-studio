@@ -17,7 +17,7 @@ post:
       content:
         application/json:
           schema:
-            $ref: ../components/schemas/recipes.yaml#/RecipesAnswer
+            $ref: ../components/schemas/common.yaml#/Removed
     '400':
       $ref: ../components/responses/errors.yaml#/BadRequest
     '404':

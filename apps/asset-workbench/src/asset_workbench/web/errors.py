@@ -271,6 +271,8 @@ CODES: dict[str, tuple[str, ...]] = {
     "recipe.missing": ("id",),
     "recipe.name_empty": (),
     "recipe.takes_unknown": ("allowed",),
+    "recipe.takes_prompt": (),
+    "recipe.needs_render": ("takes",),
     "recipe.limit_reached": ("max",),
     "recipe.builtin": (),
     "recipe.group_missing": ("id",),

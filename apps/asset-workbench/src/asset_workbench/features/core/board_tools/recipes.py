@@ -1,6 +1,7 @@
 """The recipe tools: what a model (the board's chat, an MCP agent) may do with the game's recipes.
 ``list_recipes`` names them; ``run_recipe`` puts a run of one on the recipes line, on a board or
-a group of it, which the person then follows in the recipes place (docs/spec/sections/recipes.md).
+a group of it (or a kept render, for a recipe made on a clip), which the person then follows in the
+recipes place (docs/spec/sections/recipes.md).
 A chat turn with *ask first* on proposes to a copy of the board; a run is a real thing, so it is
 refused there."""
 
@@ -45,15 +46,12 @@ def list_recipes(args: dict, caller: Caller) -> Answer:
 def run_recipe(args: dict, caller: Caller) -> Answer:
     studio = _studio(caller)
     recipe = studio.recipes.get(args["recipe"])
-    if recipe["takes"] != "board":
-        raise Invalid(
-            "recipe.takes_unknown", "a recipe is made on one of {allowed}", allowed="board"
-        )
-    on = {k: args[k] for k in ("board", "group") if args.get(k)}
+    # start_run refuses what the recipe is not made on, as it does over HTTP.
+    on = {k: args[k] for k in ("board", "group", "render") if args.get(k)}
     run = start_run(
         studio.recipe_runs, studio.boards, recipe, on, args.get("knobs") or {}, args.get("name")
     )
     return Answer(
-        {"run": run["id"], "name": run["label"], "state": run["state"]},
+        {"run_id": run["id"], "name": run["label"], "state": run["state"]},
         text=f"started run {run['id']} ({run['label']}); the person follows it in recipes",
     )
