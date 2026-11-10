@@ -28,6 +28,7 @@ that are its own (the render line: which images were left, what a stopped render
 from __future__ import annotations
 
 import copy
+import logging
 import threading
 import uuid
 from collections.abc import Callable
@@ -35,10 +36,12 @@ from contextlib import AbstractContextManager as ContextManager
 from contextlib import nullcontext
 from pathlib import Path
 
-from sprite_workbench.web.errors import Invalid, Missing
+from sprite_workbench.web.errors import Conflict, Invalid, Missing
 
 from .. import clock
 from ..projectdir import project_file
+
+log = logging.getLogger(__name__)
 
 ENDED = ("done", "failed", "stopped")
 # ``parked``: the job stopped for the person (a review, a pick) and goes on when they say so;
@@ -254,23 +257,33 @@ class Line:
         if self._board is not None:
             self._board.unmark_stopped(entry_id)
 
-    def wait(self, entry_id: str, gave_up: Callable[[], bool] | None = None) -> dict:
+    def wait(
+        self, entry_id: str, gave_up: Callable[[], bool] | None = None, *, stops: bool = False
+    ) -> dict:
         """Block until the job ends and return its answer, or raise what it raised.
 
         ``gave_up`` is asked while it waits; a True takes a job that has not started off the
-        line (its caller stopped while it was waiting) and answers as stopped.
+        line (its caller stopped while it was waiting) and answers as stopped. With ``stops``
+        a running job is stopped too, at once (a recipe run stopped stops the render it waits
+        on). A job a restart interrupted is waited for: it goes on when the line is resumed.
         """
         with self._lock:
             entry = None
+            stopping = False
             while True:
                 entry = next((e for e in self.entries if e["id"] == entry_id), None)
                 # Gone means taken off the line before its turn.
-                if entry is None or entry["state"] in (*ENDED, "interrupted", "parked"):
+                if entry is None or entry["state"] in (*ENDED, "parked"):
                     break
-                if entry["state"] == "waiting" and gave_up is not None and gave_up():
-                    self._end(entry, "stopped")
-                    self._save()
-                    break
+                held = entry["state"] in ("waiting", "interrupted")
+                if (held or (stops and not stopping)) and gave_up is not None and gave_up():
+                    if held:
+                        self._end(entry, "stopped")
+                        self._save()
+                        break
+                    stopping = True
+                    if self._board is not None:
+                        self._stop_running(self._board, entry_id, True)
                 self._changed.wait(WAIT_S)
             if entry_id in self._errors:
                 raise self._errors.pop(entry_id)
@@ -350,7 +363,7 @@ class Line:
         with self._lock:
             entry = self._find(entry_id)
             if entry["state"] != "parked":
-                raise Invalid("line.not_parked", f"that {self.NOUN} is not waiting for you")
+                raise Conflict("line.not_parked", f"that {self.NOUN} is not waiting for you")
             entry["body"] = {**entry["body"], "given": given or {}}
             entry.pop("parked", None)
             self._requeue(entry)
@@ -365,7 +378,7 @@ class Line:
         with self._lock:
             entry = self._find(entry_id)
             if entry["state"] == "running":
-                raise Invalid("line.running", f"that {self.NOUN} is running; stop it first")
+                raise Conflict("line.running", f"that {self.NOUN} is running; stop it first")
             if entry["state"] in ("waiting", "interrupted") and self._board is not None:
                 self._board.mark_stopped(entry_id)
             self.entries = [e for e in self.entries if e["id"] != entry_id]
@@ -382,7 +395,7 @@ class Line:
         with self._lock:
             entry = self._find(entry_id)
             if entry["state"] != "running":
-                raise Invalid("line.not_running", f"that {self.NOUN} is not running")
+                raise Conflict("line.not_running", f"that {self.NOUN} is not running")
             return copy.deepcopy(entry)
 
     # ---- the worker -------------------------------------------------------------
@@ -405,26 +418,45 @@ class Line:
                     break
                 # Its caller stopped it while it waited.
                 self._end(entry, "stopped")
-                self._save()
+                self._save_quietly()
             entry.update(state="running", started_at=clock.now())
-            self._save()
+            self._save_quietly()
             self._changed.notify_all()
             return copy.deepcopy(entry)
 
     def _work(self) -> None:
         while (entry := self._take_next()) is not None:
-            entry_id, runner = entry["id"], self._runner
+            runner = self._runner
             if runner is None:  # the worker starts only once a runner is bound
                 return
             try:
-                with self.scope(entry.get("tab")):
-                    answer = runner.run(
-                        entry_id, entry["kind"], entry["body"], self._keeper(entry_id)
-                    )
-            except Exception as e:  # noqa: BLE001 -- handed to whoever waits, kept as text
-                self._failed(entry_id, e)
-                continue
-            self._finished(entry_id, answer)
+                self._run_one(runner, entry)
+            except Exception as e:  # the worker outlives any one job's keeping
+                # Keeping its end failed (a full disk, a locked file): the line goes on in
+                # memory, and the job ends failed there rather than staying running for good.
+                log.exception("the %s line could not keep %s", self.NOUN, entry["id"])
+                self._fail_in_memory(entry["id"], e)
+
+    def _run_one(self, runner, entry: dict) -> None:
+        entry_id = entry["id"]
+        try:
+            with self.scope(entry.get("tab")):
+                answer = runner.run(entry_id, entry["kind"], entry["body"], self._keeper(entry_id))
+        except Exception as e:  # noqa: BLE001 -- handed to whoever waits, kept as text
+            self._failed(entry_id, e)
+            return
+        self._finished(entry_id, answer)
+
+    def _fail_in_memory(self, entry_id: str, error: Exception) -> None:
+        with self._lock:
+            try:
+                entry = self._find(entry_id)
+            except KeyError:
+                return
+            if entry["state"] == "running":
+                self._errors[entry_id] = error
+                self._end(entry, "failed", error=str(error))
+            self._changed.notify_all()
 
     def _failed(self, entry_id: str, error: Exception) -> None:
         with self._lock:
@@ -433,14 +465,14 @@ class Line:
             reason = self.holds_line(error)
             if reason is not None and self._next() is not None:
                 self.paused, self.reason = True, reason
-            self._save()
+            self._save_quietly()
             self._changed.notify_all()
 
     def _finished(self, entry_id: str, answer: dict) -> None:
         with self._lock:
             if isinstance(answer.get("parked"), dict):
                 self._park(self._find(entry_id), answer["parked"])
-                self._save()
+                self._save_quietly()
                 self._changed.notify_all()
                 return
             self._answers[entry_id] = answer
@@ -450,7 +482,7 @@ class Line:
             )
             if stopped:
                 self._release_if_idle()
-            self._save()
+            self._save_quietly()
             self._changed.notify_all()
 
     def _release_if_idle(self) -> None:
@@ -479,7 +511,7 @@ class Line:
                     last[0] = shape
                     keys = (*self.ITEM_KEYS, "status", "image_id")
                     entry["items"] = [{k: i.get(k) for k in keys} for i in items]
-                self._save()
+                self._save_quietly()
 
         return keep
 
@@ -520,3 +552,11 @@ class Line:
     def _save(self) -> None:
         self._trim()
         self.file.write(self.entries)
+
+    def _save_quietly(self) -> None:
+        """Keep the line where the worker changes it: a file that cannot be written is logged,
+        and the line goes on in memory (the next save that works writes it all)."""
+        try:
+            self._save()
+        except OSError:
+            log.exception("the %s line could not be written to %s", self.NOUN, self.path)

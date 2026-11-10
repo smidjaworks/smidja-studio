@@ -94,3 +94,12 @@ RefineConflict:
     application/json:
       schema:
         $ref: '../schemas/common.yaml#/Error'
+
+LineConflict:
+  description: >
+    No project is open, or the job is not in the state the control needs: not waiting for
+    the person (`line.not_parked`), running (`line.running`), or not running (`line.not_running`).
+  content:
+    application/json:
+      schema:
+        $ref: '../schemas/common.yaml#/Error'

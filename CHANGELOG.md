@@ -272,6 +272,14 @@ What changes before 1.0.0 is tagged is folded into it when it is.
   board zip's base64 `data` is refused past its size cap before it is decoded. A failed web
   search's audit entry names its provider, model and use.
 
+- **The recipes line can be resumed after a restart.** A restart that left runs on it opens
+  the line paused, as the render line does, and nothing let it go on: every run and refine
+  loop waited for good. `POST /recipe-runs/resume` and `/pause` do now (the place's control
+  is still to be drawn). Stopping a run stops the render it waits on; a run that fails is a
+  `failed` line in the activity; a line whose file cannot be written goes on in memory and
+  logs it instead of its worker dying. `line.not_parked`, `line.running` and
+  `line.not_running` answer 409, as a state refusal should.
+
 - **The board's chat sits centred at the canvas' foot**, its button is in the dock (after the
   zoom; the head no longer holds it), the dock rises with the chat's state rather than with the
   sheet's mounting (so it no longer drops and rises as a page or a swatch sheet passes over), and

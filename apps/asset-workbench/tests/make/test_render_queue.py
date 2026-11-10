@@ -271,7 +271,7 @@ def test_prompt_controls_are_refused_for_a_render_that_is_not_running(workbench)
 
     status, data = post_json(workbench.base, f"/renders/{id}/prompts/0/hold", {})
 
-    assert status == 400 and "not running" in json.dumps(data)
+    assert status == 409 and "not running" in json.dumps(data)
 
 
 # ---- the line on its own, with a fake runner ---------------------------------------

@@ -269,6 +269,10 @@ paths:
     $ref: ./paths/recipes@{recipe_id}@run.yaml
   /recipe-runs:
     $ref: ./paths/recipe-runs.yaml
+  /recipe-runs/pause:
+    $ref: ./paths/recipe-runs@pause.yaml
+  /recipe-runs/resume:
+    $ref: ./paths/recipe-runs@resume.yaml
   /recipe-runs/go-on:
     $ref: ./paths/recipe-runs@go-on.yaml
   /recipe-runs/stop:
