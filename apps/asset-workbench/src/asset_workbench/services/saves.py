@@ -64,7 +64,7 @@ class SaveFlow:
         entries, notes = self._copy_in(
             studio, [image for _, image in rows], report, ids=[row_id for row_id, _ in rows]
         )
-        result = self._record(entries, notes)
+        result = self._record(studio, entries, notes)
         return {**result, "kept": [entry["id"] for entry in entries]}
 
     def library_entries(self, studio: Studio, render_ids: list[str]) -> list[dict]:
@@ -73,7 +73,7 @@ class SaveFlow:
         A character is drawn from library entries, which outlive the render and the server.
         """
         here = str(studio.folder.resolve())
-        library = self._gallery.annotated_entries()
+        library = self._library(studio).annotated_entries()
         held = {
             (e["render_id"], e["project_path"]): e
             for e in library
@@ -104,7 +104,7 @@ class SaveFlow:
                     "library.save_failed",
                     notes[0] if notes else "could not save the images to the library",
                 )
-            self._record(entries, notes)
+            self._record(studio, entries, notes)
             found.update({e["render_id"]: e for e in entries})
         return [found[render_id] for render_id in render_ids]
 
@@ -148,7 +148,9 @@ class SaveFlow:
         stem = _UNSAFE_IN_NAMES.sub("_", label) + "-"
 
         def held() -> dict[str, dict]:
-            return {os.path.normcase(e["file"]): e for e in self._gallery.annotated_entries()}
+            return {
+                os.path.normcase(e["file"]): e for e in self._library(studio).annotated_entries()
+            }
 
         def landed(picture: Path) -> str:
             """Where ``_copy_in`` puts the picture's entry: its copy in the library folder, or itself."""
@@ -168,7 +170,7 @@ class SaveFlow:
                     "library.keep_failed",
                     notes[0] if notes else "could not keep the files in the library",
                 )
-            self._record(entries, notes)
+            self._record(studio, entries, notes)
             # A copy may have landed under another name than ``landed`` guessed (see ``_land``).
             where.update({p: _normcased(e["file"]) for p, e in zip(missing, entries, strict=True)})
             library = held()
@@ -189,7 +191,8 @@ class SaveFlow:
         root = self._settings.library_root()
         _, label = self._registry.project_identity(studio.folder.name)
         safe_label = _UNSAFE_IN_NAMES.sub("_", label)
-        held = self._gallery.files()
+        library = self._library(studio)
+        held = library.files()
 
         entries: list[dict] = []
         notes: list[str] = []
@@ -227,8 +230,8 @@ class SaveFlow:
                 # AssetsService._mirror): a read that mirrors the renders meanwhile then makes the
                 # same row, not one of another id that the kept entry is folded into.
                 entry["id"] = (
-                    self._gallery.row_of(image["id"], studio.folder)
-                    or (None if self._gallery.entry(image["id"]) else image["id"])
+                    library.row_of(image["id"], studio.folder)
+                    or (None if library.entry(image["id"]) else image["id"])
                     or entry["id"]
                 )
             entries.append(
@@ -240,10 +243,14 @@ class SaveFlow:
             notes.insert(0, f"{already} already in the library")
         return entries, notes
 
-    def _record(self, entries: list[dict], notes: list[str]) -> dict:
+    def _library(self, studio: Studio) -> GalleryService:
+        """The library of ``studio``'s game, whichever game is open by the time a keep writes."""
+        return self._gallery.pinned(studio.folder)
+
+    def _record(self, studio: Studio, entries: list[dict], notes: list[str]) -> dict:
         root = self._settings.library_root()
         if entries:
-            self._gallery.append(entries)
+            self._library(studio).append(entries)
         if self._on_save is not None:
             self._on_save("keep", len(entries), root)
         return {"saved": len(entries), "library": str(root) if root else None, "notes": notes}
