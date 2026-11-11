@@ -160,9 +160,8 @@ class StoryRepository:
             if "name" in data:
                 item.name = self._act_name(data)
         else:
-            item = Act(
-                name=self._act_name(data), position=next_position(self._s.exec(select(Act)).all())
-            )
+            given_name = self._act_name(data)
+            item = Act(name=given_name, position=next_position(self._s.exec(select(Act)).all()))
         if "notes" in data:
             item.notes = _text(data, "notes", MAX_SUMMARY, "the notes")
         item.updated = now()
