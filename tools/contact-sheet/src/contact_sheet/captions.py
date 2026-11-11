@@ -3,7 +3,9 @@
 Two manifests in this repository say what made each image, and either works:
 
 * ``manifest.json``, what asset-workbench's export writes beside a folder of
-  renders: ``{"images": [{"file", "prompt", "seed", ...}]}``;
+  renders: ``{"images": [{"file", "prompt", "seed", ...}]}``, or the one
+  comfy-batch writes, which names each image ``saved_as`` (its path) and
+  ``filename`` (ComfyUI's name) instead of ``file``;
 * ``frameset.json``, what a frame set holds: ``{"frames": [{"file", "prompt",
   "seed", ...}]}``.
 
@@ -38,9 +40,17 @@ def read_captions(path: str | Path) -> dict[str, dict]:
         raise ValueError(f"{path} lists no images (no 'images' or 'frames')")
     out = {}
     for entry in entries:
-        if isinstance(entry, dict) and entry.get("file"):
-            out[Path(str(entry["file"])).name] = {
-                "prompt": entry.get("prompt") or None,
-                "seed": entry.get("seed"),
-            }
+        name = _entry_name(entry) if isinstance(entry, dict) else None
+        if name:
+            out[name] = {"prompt": entry.get("prompt") or None, "seed": entry.get("seed")}
     return out
+
+
+def _entry_name(entry: dict[str, object]) -> str | None:
+    """The file name an entry is about: ``file``, else comfy-batch's ``saved_as``, else
+    ``filename``. A Windows path is split on its backslashes on any machine."""
+    for key in ("file", "saved_as", "filename"):
+        value = entry.get(key)
+        if value:
+            return Path(str(value).replace("\\", "/")).name
+    return None

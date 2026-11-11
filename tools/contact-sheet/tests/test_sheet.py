@@ -91,6 +91,16 @@ def test_a_long_prompt_wraps_and_ends_in_an_ellipsis():
     assert wrapped("a deer", font, 120, 3) == ["a deer"]
 
 
+def test_a_word_wider_than_the_tile_is_cut_short_with_an_ellipsis():
+    font = ImageFont.load_default(size=12)
+    name = "a_very_long_render_name_without_any_spaces_at_all_000123.png"
+    (line,) = wrapped(name, font, 120, 1)
+    assert line.endswith("…") and font.getlength(line) <= 120
+    lines = wrapped(f"a {name} deer", font, 120, 3)
+    assert lines[0] == "a" and lines[1].endswith("…") and lines[2] == "deer"
+    assert all(font.getlength(line) <= 120 for line in lines)
+
+
 # --- the command line -----------------------------------------------------------
 
 

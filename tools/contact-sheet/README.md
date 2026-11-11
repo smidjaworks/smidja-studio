@@ -56,9 +56,9 @@ Under each tile goes the caption `--caption` names:
 | `none`   | nothing                                                                            |
 
 Prompts and seeds come from a manifest beside the images: the `manifest.json`
-asset-workbench's export writes, or a frame set's `frameset.json`. An image the
-manifest does not mention gets no prompt. `--manifest` points at one kept
-elsewhere. With `auto` and no manifest at all, a note says so and how to give
+asset-workbench's export or `comfy-batch` writes, or a frame set's
+`frameset.json`. An image the manifest does not mention gets no prompt.
+`--manifest` points at one kept elsewhere. With `auto` and no manifest at all, a note says so and how to give
 one.
 
 A file that does not open as an image is left out, and a note names it.

@@ -84,7 +84,7 @@ def _add_input_arguments(parser: argparse.ArgumentParser) -> None:
         type=Path,
         help="output directory (default: picked/<folder name>/)",
     )
-    parser.add_argument("-r", "--recursive", action="store_true", help="also pick from subfolders")
+    parser.add_argument("--recursive", action="store_true", help="also pick from subfolders")
     parser.add_argument(
         "--sort",
         choices=SORTS,
