@@ -93,9 +93,12 @@ def sheet_size(count: int, *, columns: int, tile: int, caption: str) -> tuple[in
 
 def wrapped(text: str, font, width: int, lines: int) -> list[str]:
     """``text`` broken into at most ``lines`` lines no wider than ``width``; the
-    last ends in an ellipsis when the text runs on."""
+    last ends in an ellipsis when the text runs on, and a word wider than
+    ``width`` on its own is cut short with one."""
     words, out, line = text.split(), [], ""
-    for word in words:
+    for count, word in enumerate(words):
+        if len(out) == lines:
+            return _ran_on(out, font, width)
         trial = f"{line} {word}".strip()
         if font.getlength(trial) <= width:
             line = trial
@@ -103,16 +106,33 @@ def wrapped(text: str, font, width: int, lines: int) -> list[str]:
         if line:
             out.append(line)
         line = word
-        if len(out) == lines:
-            break
+        if font.getlength(word) > width:
+            out.append(_cut(word, font, width))
+            line = ""
+            if len(out) > lines or (len(out) == lines and count + 1 < len(words)):
+                return _ran_on(out[:lines], font, width)
     if line and len(out) < lines:
         out.append(line)
-    if len(out) == lines and " ".join(out) != " ".join(words):
-        last = out[-1]
-        while last and font.getlength(last + "…") > width:
-            last = last[:-1]
-        out[-1] = last.rstrip() + "…"
+    elif line:
+        return _ran_on(out, font, width)
     return out
+
+
+def _ran_on(out: list[str], font, width: int) -> list[str]:
+    """``out`` with its last line ending in an ellipsis: there was more to say."""
+    if not out[-1].endswith("…"):
+        out[-1] = _cut(out[-1] + "…", font, width)
+    return out
+
+
+def _cut(text: str, font, width: int) -> str:
+    """``text`` as it is when it fits ``width``, else shortened to end in an ellipsis."""
+    if font.getlength(text) <= width:
+        return text
+    text = text.removesuffix("…")
+    while text and font.getlength(text + "…") > width:
+        text = text[:-1]
+    return text.rstrip() + "…"
 
 
 def readable(tiles: list[Tile]) -> tuple[list[Tile], list[str]]:

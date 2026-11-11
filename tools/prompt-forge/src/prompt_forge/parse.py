@@ -247,9 +247,6 @@ def _line_above(text: str, pos: int) -> str:
 
 
 def _label_above(text: str, fence_start: int) -> str:
-    """The nearest non-empty, non-fence line before a fence — its label."""
-    for line in reversed(text[:fence_start].splitlines()):
-        stripped = line.strip()
-        if stripped and not stripped.startswith("```"):
-            return stripped
-    return ""
+    """The nearest non-empty line before a fence — its label — or "" when that line
+    closes the block before, whose body is no label."""
+    return _line_above(text, fence_start)

@@ -45,6 +45,14 @@ def test_the_fenced_block_fallback_reads_labels_and_blocks():
     assert variations[1].prompt == "a massive elder stag"
 
 
+def test_a_block_right_after_another_takes_no_label_from_its_body():
+    text = "Fawn\n```\na small fawn\nlast line of fawn\n```\n```\na stag\n```\n"
+    variations = parse_variations(text)
+
+    assert [v.label for v in variations] == ["Fawn", "Variation 2"]
+    assert variations[1].prompt == "a stag"
+
+
 def test_an_empty_reply_is_an_error():
     with pytest.raises(ValueError, match="empty"):
         parse_variations("   ")

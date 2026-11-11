@@ -157,11 +157,16 @@ def _add_shared_flags(parser: argparse.ArgumentParser) -> None:
 
 
 def _read_arg(value: str | None) -> str | None:
-    """Resolve an argument that may be ``@path``; raise on a bad path."""
+    """Resolve an argument that may be ``@path``; raise on a bad path, and
+    ValueError on a file that is not UTF-8 text (a BOM is fine: Notepad writes one)."""
     if value is None:
         return None
     if value.startswith("@"):
-        return Path(value[1:]).read_text(encoding="utf-8").strip()
+        path = Path(value[1:])
+        try:
+            return path.read_text(encoding="utf-8-sig").strip()
+        except UnicodeDecodeError:
+            raise ValueError(f"{path} is not UTF-8 text; save it as UTF-8") from None
     return value
 
 
@@ -169,7 +174,7 @@ def _read_existing(path: Path | None) -> list[str]:
     """The prompt texts in an earlier prompts file; raises on a file that isn't one."""
     if path is None:
         return []
-    data = json.loads(path.read_text(encoding="utf-8"))
+    data = json.loads(path.read_text(encoding="utf-8-sig"))
     items = data.get("prompts") if isinstance(data, dict) else None
     if not isinstance(items, list):
         raise ValueError(f"{path} has no prompts list")
@@ -188,7 +193,7 @@ def main(argv: list[str] | None = None) -> int:
         anchor = _read_arg(args.anchor)
         idea = _read_arg(args.idea)
         rules = _read_arg(args.rules)
-    except OSError as exc:
+    except (OSError, ValueError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
 

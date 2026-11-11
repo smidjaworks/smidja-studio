@@ -7,7 +7,7 @@ import sys
 from pathlib import Path
 
 from .color import BUSY_SHARE, parse_color
-from .cutout import DEFAULT_DEFRINGE, DEFAULT_METHOD, METHODS, Cutout, cut_out
+from .cutout import DEFAULT_DEFRINGE, DEFAULT_METHOD, METHODS, Cutout, cut_out, plan
 from .mask import (
     DEFAULT_HALO_TOLERANCE,
     DEFAULT_HALO_WIDTH,
@@ -216,6 +216,7 @@ def main(argv: list[str] | None = None) -> int:
     try:
         _validate(args)
         color = parse_color(args.color) if args.color else None
+        plan(args.input, args.output, recursive=args.recursive)  # two images, one cutout?
     except ValueError as exc:  # UsageError is one
         print(f"error: {exc}", file=sys.stderr)
         return 2

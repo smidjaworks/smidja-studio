@@ -228,14 +228,16 @@ def pick_frames(
     paths = find_images(folder, recursive=recursive, sort=sort)
     if on_found is not None:
         on_found(len(paths))
+    # Numbered before --every thins them: an index is a position in the folder.
+    numbered = list(enumerate(paths))
     if every:
-        paths = paths[::every]
+        numbered = numbered[::every]
 
     scanned = 0
 
     def measured() -> Iterator[FrameStats]:
         nonlocal scanned
-        for index, path in enumerate(paths):
+        for index, path in numbered:
             stats = stats_for(path, index)
             scanned += 1
             yield stats
