@@ -60,7 +60,12 @@ def contact_sheet(
 
     from contact_sheet import Tile, build_manifest, check_settings, compose, readable
 
-    check_settings(columns, tile, caption)
+    try:
+        check_settings(columns, tile, caption)
+    except ValueError as exc:
+        raise Invalid(
+            "export.sheet_settings", "contact sheet settings: {reason}", reason=str(exc)
+        ) from None
     pictures = [item for item in items if (item.get("media") or "image") == "image"]
     skipped = [Path(item["file"]).name for item in items if item not in pictures]
     if not pictures:

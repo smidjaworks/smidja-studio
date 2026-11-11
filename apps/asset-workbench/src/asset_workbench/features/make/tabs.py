@@ -257,11 +257,16 @@ class GenerateTabs:
             row = self._row(tab_id)
             self._state["tabs"] = [t for t in self._state["tabs"] if t["id"] != tab_id]
             self._state["closed"].insert(0, {**row, "closed_at": clock.now()})
-            for gone in self._state["closed"][MAX_CLOSED:]:
-                if gone["id"] != MAIN:
-                    shutil.rmtree(state_dir(self.folder) / "tabs" / gone["id"], ignore_errors=True)
+            # The main tab is never dropped: its files are the game's own and it must reopen.
+            kept = [t for t in self._state["closed"] if t["id"] == MAIN]
+            others = [t for t in self._state["closed"] if t["id"] != MAIN]
+            room = MAX_CLOSED - len(kept)
+            for gone in others[room:]:
+                shutil.rmtree(state_dir(self.folder) / "tabs" / gone["id"], ignore_errors=True)
                 self._tabs.pop(gone["id"], None)
-            del self._state["closed"][MAX_CLOSED:]
+            self._state["closed"] = [
+                t for t in self._state["closed"] if t["id"] == MAIN or t in others[:room]
+            ]
             if self._state["active"] == tab_id:
                 self._state["active"] = self._state["tabs"][min(at, len(self._state["tabs"]) - 1)][
                     "id"
