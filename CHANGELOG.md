@@ -270,6 +270,15 @@ What changes before 1.0.0 is tagged is folded into it when it is.
   turn.
 - **Refusals instead of 500s:** a file that is not a video (`frameset.video_unreadable`) and
   contact sheet settings out of range (`export.sheet_settings`).
+- **Levels:** changes to several layers in quick succession are all saved, not only the last;
+  level saves land in the order they were made; Enter in *new level* makes one level.
+- **Pick, sheet, animate and compose show the answer for the knobs as they are now**; a slow
+  answer to an earlier turn no longer overwrites it.
+- **Prompts:** an autosave that failed is sent again on the next change or when leaving.
+- **Czech:** the catalog's toasts and buttons, edit's frame and layer words, animate's run row,
+  change view's sides, catalog directions, roles, layer types and a slot's status.
+- **Edit's *work not kept* says the error in the page's language**; compare and the background
+  method tiles no longer leak pictures when closed early.
 - **Work lands in its own game, also after switching games.** A build save (pick, edit, pack,
   animate, a recipe's pack) writes its log, library and catalog slots to the game whose set it
   ran on; a game closed meanwhile is refused, not a server error. A refine loop's describe step
