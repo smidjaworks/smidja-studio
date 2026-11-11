@@ -11,8 +11,11 @@ but export-model and the standard library.
 | `sheet_json` | the export as a dict; each animation lists its played frames under its tag  |
 | `sheet_file` | `fox.png` -> `fox.aseprite.json`                                            |
 
-A trimmed frame keeps its registration through `spriteSourceSize`; an animation that plays
-`N` times carries Aseprite's `repeat`. `tests/golden/` holds the output byte for byte.
+Each played frame is named by its place (`"0"`, `"1"`, ...), as Aseprite writes it with the item
+filename `{frame}`: a picture that plays twice is two frames of two names, and Phaser's
+`createFromAseprite` finds them (it looks a tag's frames up by place). A trimmed frame keeps its
+registration through `spriteSourceSize`; an animation that plays `N` times carries Aseprite's
+`repeat`. `tests/golden/` holds the output byte for byte.
 
 ## Tests
 

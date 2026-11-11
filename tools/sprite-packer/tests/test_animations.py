@@ -80,12 +80,9 @@ def test_aseprite_lists_each_animation_s_played_frames_under_its_own_tag(frames,
     atlas = write_sheet(frames, tmp_path / "fox.png", animations=[IDLE, RUN, HURT])
     data = aseprite_json(atlas)
 
-    assert [f["filename"] for f in data["frames"]][3:7] == [
-        "f_3.png",
-        "f_4.png",
-        "f_5.png",
-        "f_4.png",
-    ]
+    # Named by place, as Phaser's createFromAseprite looks them up: a frame played twice is two.
+    assert [f["filename"] for f in data["frames"]] == [str(i) for i in range(8)]
+    assert data["frames"][6]["frame"] == data["frames"][4]["frame"]
     assert [f["duration"] for f in data["frames"]] == [125, 125, 125, 80, 80, 120, 80, 300]
     assert data["meta"]["frameTags"] == [
         {"name": "idle", "from": 0, "to": 2, "direction": "forward"},

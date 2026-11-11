@@ -54,3 +54,10 @@ def test_trimming_is_recorded_as_aseprite_does():
 def test_the_adapter_writes_beside_the_sheet_and_knows_no_folder():
     assert ADAPTER.sheet.file_of("fox.png") == "fox.aseprite.json"
     assert ADAPTER.recognises is None
+
+
+def test_a_frame_is_named_by_its_place_as_phaser_looks_it_up():
+    # Phaser's createFromAseprite finds a tag's frames by place ("0", "1", ...): Aseprite's
+    # item filename "{frame}". A picture that plays twice is two frames, never one name twice.
+    frames = sheet_json(_atlas())["frames"]
+    assert [f["filename"] for f in frames] == [str(i) for i in range(len(frames))]

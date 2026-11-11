@@ -1,7 +1,9 @@
 """Aseprite: a packed sheet as Aseprite's JSON export in its array form (``<sheet>.aseprite.json``).
 
 A frame tag per animation. Most 2D engines and loaders read this one (Phaser, LÖVE libraries,
-Defold, ...). A trimmed frame keeps its registration through ``spriteSourceSize``. There is no
+Defold, ...). Each played frame is named by its place (``"0"``, ``"1"``, ...), as Aseprite writes
+it with the item filename ``{frame}``, which Phaser's ``createFromAseprite`` asks for. A trimmed
+frame keeps its registration through ``spriteSourceSize``. There is no
 Aseprite game folder, so the adapter recognises none.
 """
 
@@ -31,7 +33,9 @@ def sheet_json(
             trimmed = (frame["w"], frame["h"]) != (source["w"], source["h"])
             frames.append(
                 {
-                    "filename": frame.get("file", frame["name"]),
+                    # Its place, as Aseprite's "{frame}" item filename writes it: unique when a
+                    # picture plays twice, and the name Phaser's createFromAseprite looks up.
+                    "filename": str(len(frames)),
                     "frame": {"x": frame["x"], "y": frame["y"], "w": frame["w"], "h": frame["h"]},
                     "rotated": False,
                     "trimmed": trimmed,
