@@ -56,6 +56,23 @@ class Registry:
                 (s for s in self._open.values() if Path(s.folder).resolve() == folder), None
             )
 
+    def studio_holding(self, bench: object) -> Studio | None:
+        """The open studio whose set ``bench`` (its build stages) is, whichever game is active."""
+        with self._lock:
+            studios = list(self._open.values())
+        return next((s for s in studios if s.holds(bench)), None)
+
+    def identity_of(self, folder: str | Path, fallback: str) -> tuple[str | None, str]:
+        """The listed project in ``folder``'s id and label, or ``(None, fallback)``."""
+        here = Path(folder).resolve()
+        matched = next(
+            (e for e in self.entries() if Path(e["path"]).resolve() == here),
+            None,
+        )
+        if matched is None:
+            return None, fallback
+        return matched["id"], matched["label"]
+
     def busy(self) -> str | None:
         """What is running in any open project, in a few words, or None when nothing is."""
         with self._lock:
