@@ -7,8 +7,9 @@ the finished file and its manifest are copied into it, and `_record` is
 handed the result for the host to keep however it keeps its library.
 
 An animation itself is not a file: it is stored in its sheet's atlas, so a
-save rewrites the atlas (and the library copy's), and `_record_animation`
-tells the host which sheet and name.
+save rewrites the atlas (and copies the sheet over its library copy, when that
+copy is this workbench's own), and `_record_animation` tells the host which
+sheet and name.
 """
 
 from __future__ import annotations
@@ -23,7 +24,6 @@ from sprite_packer import export_path, write_exports
 from workbench_events import Animated, BuildEvent, Composed, Cutout, EventSink, Packed, Picked
 
 from ..animate import SUFFIX, animation_args
-from ..atomic import write_json
 from ..chain import Workbench
 from ..compose import ComposeStage
 
@@ -142,7 +142,7 @@ class SaveFlow:
             (a for a in animations if name.strip() in (a["name"], a.get("part_of"))), None
         )
         stored_name = (stored.get("part_of") or stored["name"]) if stored else name.strip()
-        self._refresh_library_sheet(workbench, animations)
+        self._refresh_library_sheet(workbench)
         self._record_animation(workbench, stored_name, previous)
         self._log(workbench, Animated(name=f"{stage.sheet.stem} › {stored_name}"))
         return {"sheet": str(stage.sheet), "name": stored_name, "animations": animations}
@@ -150,14 +150,14 @@ class SaveFlow:
     def remove_animation(self, workbench: Workbench, name: str) -> dict:
         stage = workbench.sheet_stage()
         animations = stage.remove(name)
-        self._refresh_library_sheet(workbench, animations)
+        self._refresh_library_sheet(workbench)
         return {"sheet": str(stage.sheet), "animations": animations}
 
     def order_animations(self, workbench: Workbench, names: list[str]) -> dict:
         """Keep the sheet's animations in the order ``names`` gives; the engine files follow."""
         stage = workbench.sheet_stage()
         animations = stage.order(names)
-        self._refresh_library_sheet(workbench, animations)
+        self._refresh_library_sheet(workbench)
         return {"sheet": str(stage.sheet), "animations": animations}
 
     def export_animation(
@@ -206,20 +206,19 @@ class SaveFlow:
             root / "sheets" / f"{_UNSAFE_IN_NAMES.sub('_', self._label(workbench))}-{output.name}"
         )
 
-    def _refresh_library_sheet(self, workbench: Workbench, animations: list[dict]) -> None:
-        """Carry the sheet's animations into its library copy, and that copy's exports."""
+    def _refresh_library_sheet(self, workbench: Workbench) -> None:
+        """Copy the sheet into its library copy again, picture and atlas whole (a flip adds
+        frames to both), and that copy's exports; only when the copy is this workbench's own."""
         destination = self._library_sheet(workbench)
         if destination is None or not destination.is_file():
             return
-        atlas_file = destination.with_suffix(".json")
+        if not _packed_here(workbench, destination):
+            return  # another project's sheet of the same name: never written over
+        output = workbench.sheet_output()
         try:
-            atlas = json.loads(atlas_file.read_text(encoding="utf-8"))
-            atlas["animations"] = animations
-            engines = [e["engine"] for e in atlas.get("exports") or []]
-            if engines:
-                renamed = {**atlas, "sheet": {**atlas["sheet"], "file": destination.name}}
-                write_exports(renamed, destination, engines)
-            write_json(atlas_file, atlas)
+            atlas = json.loads(output.with_suffix(".json").read_text(encoding="utf-8"))
+            _copy_whole(output, destination)
+            self._export_copy(atlas, destination, replace=True)
         except (OSError, ValueError):
             pass  # the project's sheet holds the animations either way
 
@@ -231,6 +230,8 @@ class SaveFlow:
         Returns what the caller should say about it: `library_copy` where
         the copy landed, or a `note` when it did not happen -- no library
         named, a file of that name already there, or the disk refusing. A
+        sheet packed again replaces its own earlier copy (one packed from this
+        workbench's frames); any other file of that name is left alone. A
         collision skips rather than refuses: the project's own output is
         already written, and undoing it now would leave a half-told story.
         """
@@ -242,7 +243,8 @@ class SaveFlow:
         subfolder = "sheets" if stage == "pack" else "anims"
         name = f"{_UNSAFE_IN_NAMES.sub('_', self._label(workbench))}-{output.name}"
         destination = root / subfolder / name
-        if destination.exists():
+        again = stage == "pack" and destination.is_file() and _packed_here(workbench, destination)
+        if destination.exists() and not again:
             extra["note"] = (
                 f"{subfolder}/{name} is already in the library, "
                 "so this save stayed in the project folder"
@@ -250,14 +252,8 @@ class SaveFlow:
             return extra
         try:
             destination.parent.mkdir(parents=True, exist_ok=True)
-            # Copied under another name first, so a library never holds half a sheet.
-            partial = destination.with_name(destination.name + ".part")
-            shutil.copy2(output, partial)
-            partial.replace(destination)
-            sidecar = output.with_suffix(".json")
-            if sidecar.is_file():
-                shutil.copy2(sidecar, destination.with_suffix(".json"))
-            self._export_copy(manifest, destination)
+            _copy_whole(output, destination)
+            self._export_copy(manifest, destination, replace=again)
         except OSError as exc:
             extra["note"] = f"could not copy into the library: {exc}"
             return extra
@@ -265,16 +261,18 @@ class SaveFlow:
         return extra
 
     @staticmethod
-    def _export_copy(manifest: dict | None, destination: Path) -> None:
+    def _export_copy(manifest: dict | None, destination: Path, *, replace: bool = False) -> None:
         """Write a sheet's engine exports again beside its library copy.
 
         Copied as they are, they would name the project's sheet; the copy is
         renamed `<project>-<sheet>`, so each is written again for that name.
+        A file already there is left, unless the copy is this workbench's own
+        (``replace``).
         """
         if not manifest or not manifest.get("exports"):
             return
         engines = [e["engine"] for e in manifest["exports"]]
-        if any(export_path(destination, e).exists() for e in engines):
+        if not replace and any(export_path(destination, e).exists() for e in engines):
             return
         renamed = {**manifest, "sheet": {**manifest["sheet"], "file": destination.name}}
         write_exports(renamed, destination, engines)
@@ -303,3 +301,35 @@ class SaveFlow:
         """Note the save in the activity log, when the host keeps one."""
         if self._events is not None:
             self._events(workbench).record(event)
+
+
+def _copy_whole(output: Path, destination: Path) -> None:
+    """Copy a finished file and its manifest beside it, each under another name first, so a
+    library never holds half a sheet."""
+    for source, target in (
+        (output, destination),
+        (output.with_suffix(".json"), destination.with_suffix(".json")),
+    ):
+        if source is not output and not source.is_file():
+            continue
+        partial = target.with_name(target.name + ".part")
+        shutil.copy2(source, partial)
+        partial.replace(target)
+
+
+def _packed_here(workbench: Workbench, copy: Path) -> bool:
+    """Whether the library's sheet ``copy`` is this workbench's own earlier copy: its atlas says
+    it was packed from a folder this workbench packs (its set, its picks or its cutouts). Another
+    project's sheet of the same name was packed from that project's frames."""
+    try:
+        atlas = json.loads(copy.with_suffix(".json").read_text(encoding="utf-8"))
+        packed_from = atlas["source"]["dir"]
+    except (OSError, ValueError, KeyError, TypeError):
+        return False
+    if not isinstance(packed_from, str) or not packed_from:
+        return False
+    mine = (workbench.folder, workbench.pick.output, workbench.edit.output)
+    try:
+        return Path(packed_from).resolve() in {folder.resolve() for folder in mine}
+    except OSError:
+        return False

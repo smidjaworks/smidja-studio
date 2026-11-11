@@ -20,7 +20,8 @@ ticked. Pack reads the cutouts (falling back to the picks, then the raw set) and
   at most N colours, and *keep size* (scale the clean pixels back up). A before/after preview of
   one frame (`snap-preview`) shows the new pixels as squares; the palette is drawn as swatches.
 - **Exports**: Godot `.tres` (a SpriteFrames of AtlasTexture regions, one entry per animation),
-  Aseprite `.aseprite.json` (one frame tag per animation), Unity `.png.meta`, each beside the
+  Aseprite `.aseprite.json` (one frame tag per animation, each played frame named by its place,
+  `"0"`, `"1"`, ..., as Aseprite's `{frame}` item filename and Phaser's `createFromAseprite` want), Unity `.png.meta`, each beside the
   sheet; the button reads `save sheet + N exports`. A sheet with no animations yet exports the
   whole sheet as one, named after the set, at 12 fps.
 - **Animations line**: the saved sheet's animation names (`animations: idle, run`), with *edit →*
@@ -91,6 +92,10 @@ joined set edited in its own tab) is loaded again.
 Knobs are remembered between visits (the old `animation`, `fps` and `loop` knobs are dropped).
 Save refuses an existing sheet or export file unless overwrite is on, copies the finished sheet
 and its manifest into the library when the host names one, and records it (`SaveFlow.pack`).
+Packed again, the sheet replaces its own earlier library copy (picture, atlas and engine files);
+a copy is the workbench's own when its atlas's `source.dir` is a folder this set packs (the set,
+its picks or its cutouts). A file of the same name packed from anything else is never written
+over: the save stays in the project and says so.
 Packing again over a sheet **keeps its animations**, less the frames it no longer has (one left
 with none goes); the answer's `changed` names them and the banner asks to check them. A flip
 (see [animate](animate.md)) is packed without its copies and made again after, from its source.
