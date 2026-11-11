@@ -101,6 +101,19 @@ class _Overwriting:
         return self._flow.compose(workbench, stage, knobs, overwrite=True)
 
 
+def own_copy(workbench: Workbench, sheet: Path) -> bool:
+    """Whether the library copy ``sheet`` was packed from this workbench's set (its frames, picks
+    or cutouts), by the ``source.dir`` its atlas names: another project's sheet of the same name
+    is not this one's."""
+    try:
+        atlas = json.loads(sheet.with_suffix(".json").read_text(encoding="utf-8"))
+        packed_from = Path(atlas["source"]["dir"]).resolve()
+    except (OSError, ValueError, KeyError, TypeError):
+        return False
+    own = (workbench.folder, workbench.pick.output, workbench.edit.output)
+    return any(packed_from == Path(folder).resolve() for folder in own)
+
+
 class BuildFlow(SaveFlow):
     """sprite-workbench's save flow, recording into the merged library.
 
@@ -234,7 +247,9 @@ class BuildFlow(SaveFlow):
         sheet = self._library_sheet(workbench)
         gallery_here = self._gallery.pinned(studio.folder)
         sheet_id = (
-            gallery_here.id_of(sheet.resolve()) if sheet is not None and sheet.is_file() else None
+            gallery_here.id_of(sheet.resolve())
+            if sheet is not None and sheet.is_file() and own_copy(workbench, sheet)
+            else None
         )
         folder = str(studio.folder)
         set_name = self._provenance(workbench, "animate")["set"]

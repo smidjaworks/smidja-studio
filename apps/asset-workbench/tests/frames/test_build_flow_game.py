@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import json
+
 import pytest
 
-from asset_workbench.features.frames.build_flow import BuildFlow
+from asset_workbench.features.frames.build_flow import BuildFlow, own_copy
 from asset_workbench.keystore import InMemoryKeyStore
 from asset_workbench.services.catalog_database import GameDatabase, close_shared, shared
 from asset_workbench.services.gallery_service import GalleryService
@@ -59,3 +61,17 @@ def test_a_save_of_a_game_since_closed_is_refused_not_a_crash(two_games):
         flow.pick(bench, [0, 1])
 
     assert getattr(refused.value, "code", None) == "project.none_open"
+
+
+def test_a_library_sheet_of_the_same_name_from_another_set_is_not_this_ones(two_games, tmp_path):
+    _, bench, *_ = two_games
+    sheet = tmp_path / "library" / "sheets" / "forest-walk.png"
+    sheet.parent.mkdir(parents=True)
+    sheet.write_bytes(b"png")
+
+    for packed_from, own in ((bench.folder, True), (tmp_path / "elsewhere" / "walk", False)):
+        atlas = {"source": {"dir": str(packed_from)}}
+        sheet.with_suffix(".json").write_text(json.dumps(atlas), encoding="utf-8")
+        assert own_copy(bench, sheet) is own
+    sheet.with_suffix(".json").unlink()
+    assert own_copy(bench, sheet) is False
