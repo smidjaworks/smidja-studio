@@ -422,7 +422,9 @@ class Studio:
                 # The decoder reports any failure, ours included, as a ValueError.
                 if should_stop is not None and should_stop():
                     raise Stopped() from None
-                raise
+                raise Invalid(
+                    "frameset.video_unreadable", "{path} could not be decoded", path=path
+                ) from None
             files = sorted(scratch.glob("frame_*.png"))
             source = {
                 "kind": "video",

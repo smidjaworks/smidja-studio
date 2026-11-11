@@ -586,6 +586,7 @@ ErrorCode:
     - catalog.directions_unknown
     - catalog.view_unknown
     - export.sheet_no_pictures
+    - export.sheet_settings
     - export.images_gone
     - export.engine_unknown
     - export.which_unknown
@@ -705,6 +706,7 @@ ErrorCode:
     - tab.missing
     - refine.session_missing
     - frameset.missing
+    - frameset.video_unreadable
     - job.missing
     - prompts.missing
     - prompts.version_missing

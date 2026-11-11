@@ -41,7 +41,7 @@ _NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9 _.-]{0,63}")
 # Folders the builder makes beside a set; a set called "x.building" would be wiped
 # when "x" is built. Windows also treats these device names, and a trailing dot or
 # space, as something else.
-_STAGING = (".building", ".replaced", ".extracting")
+_STAGING = (".building", ".replaced", ".extracting", ".removing")
 _DEVICES = {
     "con",
     "prn",
@@ -137,8 +137,8 @@ def list_sets(project: Path) -> list[dict]:
     found = []
     for folder in sorted(root.iterdir()):
         manifest = folder / MANIFEST
-        # A ".building" or ".replaced" folder is a build in flight or its leftover.
-        if folder.suffix in (".building", ".replaced"):
+        # A staging folder is a build, extract or removal in flight, or its leftover.
+        if folder.suffix in _STAGING:
             continue
         if not folder.is_dir() or not manifest.is_file():
             continue
