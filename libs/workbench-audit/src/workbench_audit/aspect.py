@@ -131,7 +131,7 @@ def audited(
                 if streams and isinstance(result, Iterator):
                     chunks = cast("Iterator[object]", result)
                     followed = _followed(
-                        chunks, source, name, aim, started, context.current(), after
+                        chunks, source, name, aim, started, context.current(), after, stops
                     )
                     # The same stream, handed on: what the call answered, as it answered it.
                     return cast("R", followed)
@@ -166,13 +166,38 @@ def _followed(
     started: float,
     fields: dict[str, str],
     after: Fn | None = None,
+    stops: tuple[type[BaseException], ...] = (),
 ) -> Iterator[object]:
-    """Hand on a stream's chunks, and record the call when the stream ends."""
+    """Hand on a stream's chunks, and record the call when the stream ends: used up, stopped
+    as asked (``stops``), failed, or abandoned by its reader part-way (closed, or let go)."""
     count = 0
     try:
         for chunk in chunks:
             count += 1
             yield chunk
+    except GeneratorExit:
+        _close(chunks)
+        with context.scope(**fields):
+            record(
+                source,
+                name,
+                target=aim,
+                status="abandoned",
+                duration_ms=_ms(started),
+                detail={"chunks": count},
+            )
+        raise
+    except stops:
+        with context.scope(**fields):
+            record(
+                source,
+                name,
+                target=aim,
+                status="stopped",
+                duration_ms=_ms(started),
+                detail={"chunks": count},
+            )
+        raise
     except Exception as exc:
         with context.scope(**fields):
             record(
@@ -194,6 +219,13 @@ def _followed(
             duration_ms=_ms(started),
             detail=_extra(after),
         )
+
+
+def _close(chunks: Iterator[object]) -> None:
+    """Let the stream behind go too (a reply it holds open), as its reader let this one go."""
+    close = getattr(chunks, "close", None)
+    if callable(close):
+        _safely(close)
 
 
 def audited_class(

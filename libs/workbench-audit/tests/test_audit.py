@@ -155,6 +155,37 @@ def test_a_stream_is_recorded_when_used_up(kept):
     assert kept[0].status == "3 chunks"
 
 
+def test_a_stream_its_reader_lets_go_is_recorded_as_abandoned(kept):
+    let_go = []
+
+    def reply():
+        try:
+            yield from ("a", "b", "c")
+        finally:
+            let_go.append(True)
+
+    @audited("llm", streams=True)
+    def stream():
+        return reply()
+
+    chunks = stream()
+    assert next(chunks) == "a"
+    chunks.close()
+    assert [(e.level, e.status, e.detail) for e in kept] == [("info", "abandoned", {"chunks": 1})]
+    assert let_go == [True]
+
+
+def test_a_stream_stopped_as_asked_is_not_an_error(kept):
+    @audited("llm", streams=True, stops=(Stopped,))
+    def stream():
+        yield "a"
+        raise Stopped()
+
+    with pytest.raises(Stopped):
+        "".join(stream())
+    assert [(e.level, e.status) for e in kept] == [("info", "stopped")]
+
+
 def test_after_adds_what_is_only_known_once_the_call_has_ended(kept):
     counts = {}
 
