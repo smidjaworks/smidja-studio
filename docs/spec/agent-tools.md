@@ -2,8 +2,9 @@
 
 **Status: built (2026-11-05).** Built: the tools described once in workbench-api
 (`schema/agent-tools/`, `components/schemas/agent-tools.yaml`), written into asset-workbench's
-`agent_tools.json` by `scripts/agent_tools.py`; the server's registry (`agent_tools.py`) and the
-16 tools in Python (`features/core/board_tools/`: 14 on the board, 2 on the recipes), served at `GET /agent/tools` and `POST
+`agent_tools.json` by workbench-api's `scripts/agent_tools.py`; the server's registry
+(`agent_tools.py`) and the 17 tools in Python (`features/core/board_tools/`: 14 on the board, 2 on
+the recipes, and the chat's `web_search`), served at `GET /agent/tools` and `POST
 /agent/tools/{name}`; workbench-mcp as a relay of those routes (`docs/spec/mcp.md`); the chat
 loop and its routes (`features/core/board_chat.py`, `/board/boards/{id}/chat…`), ask first
 included; the page's chat drawer (`panels/board/chat.tsx`, `docs/spec/sections/board.md`). The plan
@@ -109,7 +110,9 @@ flowchart LR
   characters. It needs the part `web`, which only a chat's turn carries, and only when the person
   asked that line to search (the *web* chip by send, shown while the experimental feature
   `web-search` is on). `GET /agent/tools` lists by an agent's parts, so an MCP agent (which has
-  its own search) is never offered it and a call is refused (`agent.no_part`); the chat's page
+  its own search) is never offered it and a call is refused (`agent.no_part`). It is marked
+  `chat_only` in `tools.yaml` (`chatOnly` in the list), so workbench-mcp's built-in copy of the
+  list leaves it out too, and a test holds the mark to what an agent is offered; the chat's page
   reads `?for=chat`, every tool, to word its rows. A turn that may search is proposed, as with
   ask first: a page's text is not an instruction, and nothing it said reaches the board until
   the person applies it. Each search is an `llm` entry in the audit trail (provider `tavily`),
@@ -259,7 +262,14 @@ sequenceDiagram
 - A line sent with *web* on is proposed the same way whatever the switch, and its message is
   marked `web` (its foot says "searched the web, so its changes were proposed").
 
-## What it entails
+## What it entailed (the plan of 2026-11-05)
+
+The steps as they were planned, kept as written. What was built differs where later picks
+changed it: the tools are in `features/core/board_tools/` (there is no `features/agent/` area),
+their inputs and answers in `components/schemas/agent-tools.yaml`, `schemas/workbench-mcp` was
+retired, and the chat's turn runs on PydanticAI in `libs/workbench-agent`
+([ADR 0001](../adr/0001-agent-loop-on-pydantic-ai.md)), not on prompt-forge's `complete_tools`.
+The sections above are the spec.
 
 1. **Schema** (`schemas/workbench-api`): the 13 tools' inputs and answers move from
    `schemas/workbench-mcp/schema/tools/board.yaml` into `components/schemas/agent_tools.yaml`,

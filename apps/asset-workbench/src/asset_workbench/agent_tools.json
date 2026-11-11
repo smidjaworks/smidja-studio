@@ -1178,6 +1178,7 @@
       "annotations": {
         "readOnlyHint": true
       },
+      "chatOnly": true,
       "says": {
         "lines": [
           {

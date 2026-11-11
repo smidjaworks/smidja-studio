@@ -30,6 +30,8 @@ The spec is `docs/spec/mcp.md`.
 | `remove`          | things or relations                                             |
 | `view_picture`    | a picture on the board, as an image the agent sees              |
 | `read_palette`    | a picture's colours, the most important first                   |
+| `list_recipes`    | the game's recipes, each with its id, what it runs on and its steps |
+| `run_recipe`      | a run of a recipe on a board or one group of it, followed in recipes |
 
 The agent never names coordinates: the workbench works out placement and group membership, the
 way the page reckons them. The tools are described in workbench-api (`schema/agent-tools/`) and
@@ -56,7 +58,9 @@ every call. A workbench started from the command line writes no lock, so pass it
 
 When the workbench is not running at start, the relay offers the list built into it,
 `internal/relay/tools.json`: a copy of asset-workbench's `agent_tools.json`, made by `test.sh` and
-`task mcp:tools` (not tracked). Once the workbench answers, its own list replaces it.
+`task mcp:tools` (not tracked), less the tools marked `chatOnly` (`web_search`, which only the
+board's chat is offered). The relay asks the workbench for its list every 5 seconds: a tool added
+there is offered, one it no longer lists is taken away, so a new tool arrives without a rebuild.
 
 ## Tests
 

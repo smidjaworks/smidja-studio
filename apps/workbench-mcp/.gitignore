@@ -1,4 +1,5 @@
 # The workbench's tool list, copied in by test.sh and `task mcp:tools`, never tracked
 internal/relay/tools.json
-# Built
+# Built (`task mcp:build`: the .exe on Windows, the bare name elsewhere)
 *.exe
+/workbench-mcp
