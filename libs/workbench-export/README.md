@@ -37,6 +37,7 @@ target.write(files, "ask")  # stops on a changed file; "keep" leaves it, "replac
 Each file is *new* (nothing there), *unchanged* (the same bytes), an *update* (what is there is
 what was written last) or *changed* (edited since, or never written by the workbench:
 `recorded` false). The ledger, `{"files": {path: sha256}}`, is a dot-file Godot and Unity skip.
+It is written even when a write fails halfway, so what was written stays the workbench's.
 `plan(files, compare=False)` answers without reading the new bytes, for an export that makes them
 only when it writes; a file that is there is then an update or changed.
 
