@@ -21,6 +21,14 @@ What changes before 1.0.0 is tagged is folded into it when it is.
 
 ### Changed
 
+- **The log's usage tab: periods as tiles (usage tab canvas 2026-11-10, B).** *today*, *7
+  days* and *30 days* are tiles that pick the period, so the split bar lost its period switch;
+  *split by* is gone, the bar above the table follows the table's grouping and each row keys its
+  colour. The columns keep 520 and 640 px on a wide window instead of the left one growing to
+  the whole width. An empty provider or use says it was kept before they were, and the unpriced
+  line no longer calls every unpriced call a local model.
+- **The board dock's chat button sits after the adds, with its label** (*talk to the
+  board…*), instead of an icon after the zoom; the zoom follows it after the rule.
 - **Recipes: the runs are tabs (recipes canvas 2026-11-10, 4A3).** Each run that goes or
   waits for you is a tab over the place, as generate's are: the step it is on, a ring and
   *2/5*, or *waits for you* in amber, those first. *All runs*, the first tab, lists every run
@@ -247,6 +255,19 @@ What changes before 1.0.0 is tagged is folded into it when it is.
 
 ### Fixed
 
+- **workbench-mcp keeps its tool list in step with the workbench's.** It asks for the list
+  every 5 seconds for as long as it runs, also when the workbench answered at start: a tool
+  added there is offered, one no longer listed is removed. Before, the list was only added to,
+  so the built-in copy's `web_search`, which only the board's chat is offered, stayed offered to
+  an agent and was refused when called. A tool only the chat is offered is marked `chat_only` in
+  workbench-api's `tools.yaml` (`chatOnly` in `agent_tools.json` and the `AgentTool` schema), and
+  the built-in copy leaves it out. A refusal's text names every problem in its `errors` (each
+  bad argument of `agent.bad_args`), not only the first. A binary built off Windows is ignored.
+- **Docs that had fallen behind.** workbench-mcp's README and spec list `list_recipes` and
+  `run_recipe`; the agent tools are 17 with `web_search`; the next steps drop what is built (the
+  coded refusals, the recipes' *then…*, C2 band and runs on a clip) and say phase 9 waits on
+  recording the planner's turns; the site's tools are nine with palette-extractor, which has its
+  docs page; the root README's tree names workbench-mcp and the export adapters.
 - **Words, questions and focus the review of 2026-11-10 found off.** Emptying a selection is
   *deselect* everywhere (the selection bar, pick, edit's filmstrip and selection tab, the looks,
   the prompts table); edit's layer and mark menus and the viewer's key say *remove*, not
