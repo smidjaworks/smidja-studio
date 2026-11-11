@@ -122,16 +122,20 @@ note: gif stores delays in hundredths of a second, so 6 of 7 frames moved and th
 
 ```
 apps/asset-workbench/   Smidja Studio: the app (FastAPI + Preact, TypeScript per file)
+apps/workbench-mcp/     an MCP server (Go) that offers an agent the app's board tools
 tools/                  the nine command-line tools
-libs/                   sprite-workbench (the build stages) and the workbench-* libraries
-schemas/workbench-api/  the app's HTTP API as an OpenAPI 3.1 schema
+libs/                   sprite-workbench (the build stages), the workbench-* libraries, and
+                        export-model with one export-* adapter per engine
+schemas/workbench-api/  the app's HTTP API as an OpenAPI 3.1 schema, and its agent tools
 docs/                   design system, specs, next steps
 samples/                the clip above, and real ComfyUI workflows the tests load
 site/                   the project page
 ```
 
-Every project is its own [uv](https://docs.astral.sh/uv/) project with its own lockfile and
-`.venv`; there is no workspace. Run a project's tests from its folder with `uv run pytest`.
+Every Python project is its own [uv](https://docs.astral.sh/uv/) project with its own lockfile
+and `.venv`; there is no workspace. The tests run in Docker: `task test` (or `python
+scripts/affected-tests.py --run`) runs those a change can break, `task test:all` every suite;
+workbench-mcp's run through its `test.sh` (`task mcp:test`).
 How a tool is built, tested and documented is in [CONTRIBUTING.md](CONTRIBUTING.md); what
 changed is in the [CHANGELOG](CHANGELOG.md).
 
