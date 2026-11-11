@@ -52,7 +52,7 @@ Give it a sheet with its atlas beside it. Trimmed frames are put back at their o
 | `--durations`    |                      | ms per frame, as a list                  |
 | `--hold`         |                      | one frame's duration; repeatable         |
 | `--repeat`       |                      | play a frame N times; repeatable         |
-| `--loop`         | 0                    | times to loop, 0 for forever             |
+| `--loop`         | 0                    | times to play, 0 for forever             |
 | `--reverse`      | off                  | play backwards                           |
 | `--boomerang`    | off                  | play there and back                      |
 | `--scale`        |                      | resize by a factor                       |

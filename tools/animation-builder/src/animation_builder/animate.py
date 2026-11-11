@@ -50,6 +50,10 @@ ALPHA_CUTOFF = 128
 # nothing the first sixty-four did not.
 PALETTE_SAMPLE_FRAMES = 64
 
+# How many distinct colours the palette is counted from before the strip is
+# sampled down: a list that size stays a few megabytes.
+PALETTE_DISTINCT_COLOURS = 1 << 18
+
 
 def resolve_format(output: Path, fmt: str | None = None) -> str:
     """Decide which of the three formats to write.
@@ -73,26 +77,66 @@ def resolve_format(output: Path, fmt: str | None = None) -> str:
     return fmt
 
 
-def shared_palette(images: Sequence[Image.Image], colors: int) -> Image.Image:
+def shared_palette(
+    images: Sequence[Image.Image], colors: int, *, opaque_only: bool = True
+) -> Image.Image:
     """Work out one palette for the whole animation.
 
     Quantising each frame on its own gives every frame its own idea of the
     colours and the result visibly shimmers. Stacking them into a single tall
     image and quantising that once gives them all the same palette to answer
-    to. Alpha is dropped rather than composited, so a transparent edge does not
-    drag a fringe of matte colour into the palette.
+    to. Only the pixels that will be drawn are counted (alpha at or above
+    ``ALPHA_CUTOFF``, the side GIF transparency puts them on): the colour
+    hiding under a transparent hole never takes a slot, and a transparent edge
+    does not drag a fringe of matte colour into the palette.
 
     Long animations are sampled evenly rather than read whole, which keeps the
     strip a sane size without changing the colours it finds.
     """
-    step = max(1, len(images) // PALETTE_SAMPLE_FRAMES)
-    sample = list(images[::step])[:PALETTE_SAMPLE_FRAMES]
+    step = max(1, -(-len(images) // PALETTE_SAMPLE_FRAMES))
+    sample = list(images[::step])
 
     width, height = images[0].size
-    strip = Image.new("RGB", (width, height * len(sample)))
+    strip = Image.new("RGBA", (width, height * len(sample)))
     for index, image in enumerate(sample):
-        strip.paste(image.convert("RGB"), (0, index * height))
-    return strip.quantize(colors=colors, method=Image.Quantize.MEDIANCUT)
+        strip.paste(image.convert("RGBA"), (0, index * height))
+    pixels = _drawn_pixels(strip) if opaque_only else strip.convert("RGB")
+    return pixels.quantize(colors=colors, method=Image.Quantize.MEDIANCUT)
+
+
+def _drawn_pixels(strip: Image.Image) -> Image.Image:
+    """The pixels of ``strip`` that are drawn, as one RGB row in no order.
+
+    Counted by colour rather than pixel by pixel, so it stays in C; a strip of
+    more than ``PALETTE_DISTINCT_COLOURS`` colours is halved until it has fewer,
+    a sample that teaches the quantiser the same colours.
+    """
+    counts = strip.getcolors(PALETTE_DISTINCT_COLOURS)
+    while counts is None:
+        strip = strip.resize(
+            (max(1, strip.width // 2), max(1, strip.height // 2)), Image.Resampling.NEAREST
+        )
+        counts = strip.getcolors(PALETTE_DISTINCT_COLOURS)
+    drawn = b"".join(
+        bytes(colour[:3]) * count
+        for count, colour in counts
+        if isinstance(colour, tuple) and colour[3] >= ALPHA_CUTOFF  # RGBA: always a tuple
+    )
+    if not drawn:  # nothing is drawn at all: any palette will do
+        return Image.new("RGB", (1, 1))
+    return Image.frombytes("RGB", (len(drawn) // 3, 1), drawn)
+
+
+def gif_loop(plays: int) -> dict[str, int]:
+    """Pillow's ``loop`` for a GIF that plays ``plays`` times (0 for forever).
+
+    APNG and WebP count plays; a GIF's NETSCAPE block counts repeats after the
+    first, and a GIF without one plays once. So once is no block at all, and
+    three plays are two repeats.
+    """
+    if plays == 1:
+        return {}
+    return {"loop": max(0, plays - 1)}
 
 
 def to_palette(
@@ -112,7 +156,7 @@ def to_palette(
 
     mode = Image.Dither.FLOYDSTEINBERG if dither else Image.Dither.NONE
     slots = colors - 1 if transparent else colors
-    master = shared_palette(images, slots)
+    master = shared_palette(images, slots, opaque_only=transparent)
     palette = master.getpalette()
     if palette is None:
         raise ValueError("the shared palette came back without colours")
@@ -145,7 +189,10 @@ def encode(
     lossless: bool = True,
     quality: int = DEFAULT_QUALITY,
 ) -> None:
-    """Write the animation. Frames arrive RGBA and already the right size."""
+    """Write the animation. Frames arrive RGBA and already the right size.
+
+    ``loop`` is how many times it plays, ``0`` for forever, in every format.
+    """
     output = Path(output)
     output.parent.mkdir(parents=True, exist_ok=True)
     delays = list(durations)
@@ -165,7 +212,7 @@ def encode(
             save_all=True,
             append_images=palette_frames[1:],
             duration=delays,
-            loop=loop,
+            **gif_loop(loop),
             # Pillow's optimiser renumbers palettes frame by frame, which is
             # the shimmer the shared palette was built to prevent. --colors is
             # the size lever here instead.
