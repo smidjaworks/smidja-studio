@@ -138,14 +138,22 @@ class GameFolder:
             return {**answer, "written": [], "stopped": True}
         ledger = self.recorded()
         written: list[str] = []
-        for row in answer["rows"]:
-            data = data_of(files.files[row["path"]])
-            if row["state"] == "unchanged" or (row["state"] == "changed" and conflicts == "keep"):
-                if row["state"] == "unchanged":
-                    ledger[row["path"]] = _hash(data)
-                continue
-            write_atomic(self.root / row["path"], data)
-            ledger[row["path"]] = _hash(data)
-            written.append(row["path"])
-        write_atomic(self.ledger, json.dumps({"files": ledger}, indent=1, sort_keys=True).encode())
+        try:
+            for row in answer["rows"]:
+                data = data_of(files.files[row["path"]])
+                if row["state"] == "unchanged" or (
+                    row["state"] == "changed" and conflicts == "keep"
+                ):
+                    if row["state"] == "unchanged":
+                        ledger[row["path"]] = _hash(data)
+                    continue
+                write_atomic(self.root / row["path"], data)
+                ledger[row["path"]] = _hash(data)
+                written.append(row["path"])
+        finally:
+            # Kept even when a file fails halfway: what was written is the workbench's, and the
+            # next write sees it as an update, not as a file changed in the game.
+            write_atomic(
+                self.ledger, json.dumps({"files": ledger}, indent=1, sort_keys=True).encode()
+            )
         return {**answer, "written": written, "stopped": False}

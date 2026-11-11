@@ -140,3 +140,23 @@ def test_a_missing_folder_a_ledger_outside_and_an_unknown_choice_are_refused(tmp
         GameFolder(tmp_path, ledger="../.workbench.json")
     with pytest.raises(ValueError, match="conflicts is one of ask, keep, replace"):
         GameFolder(tmp_path).write(FileSet(), "maybe")
+
+
+def test_a_write_that_fails_halfway_still_records_what_it_wrote(tmp_path):
+    target = GameFolder(tmp_path, ledger="levels/cave/.workbench.json")
+    # A folder where the second file goes: that file cannot be written.
+    (tmp_path / "levels/cave/tiles/rock.png").mkdir(parents=True)
+
+    with pytest.raises(OSError):
+        target.write(_files())
+
+    assert (tmp_path / "levels/cave/cave.tscn").read_bytes() == b"scene"
+    assert list(target.recorded()) == ["levels/cave/cave.tscn"]
+    # Written again, the scene is the workbench's own: an update, never a file changed in the game.
+    (tmp_path / "levels/cave/tiles/rock.png").rmdir()
+    assert (
+        _states(target.plan(_files(**{"levels/cave/cave.tscn": b"scene 2"})))[
+            "levels/cave/cave.tscn"
+        ]
+        == "update"
+    )
