@@ -106,8 +106,10 @@ uv run asset-workbench
   the animations' sheet strip share.
 - `services/saves.py` is the `SaveFlow`: everything after a stage's save,
   the re-aiming, the copy of a finished sheet or preview file into a library
-  folder (an animation stored on the sheet refreshes the library's copy of the
-  sheet), and the note in the host's activity log.
+  folder (a sheet packed again, or an animation stored on it, copies the sheet
+  over its own earlier library copy, picture and atlas whole; a copy is its own
+  when its atlas was packed from this workbench's set, picks or cutouts, and any
+  other file of that name is left alone), and the note in the host's activity log.
 - `services/extraction.py` is stage zero, `extract_frames`: a video decoded
   into a folder of frames by frame-extractor's `write_frames`, for a host to
   open like any other folder.

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 import pytest
@@ -255,3 +256,80 @@ def test_an_animation_with_flips_does_not_split_into_parts(workbench, tmp_path):
             {"frames": [0, 1, 2], "runs": [{"start": 1, "end": 1, "times": 0}]},
             previous="run",
         )
+
+
+def test_a_whole_sheet_animation_plays_the_packed_frames_not_the_flips_copies(workbench, tmp_path):
+    from sprite_workbench.refusals import Invalid
+
+    flow = make_flow(tmp_path)
+    flow.pack(workbench, {})
+    packed = workbench.animate.count
+    flow.animate(workbench, "run", {"frames": [0, 1]})
+    flow.animate(workbench, "run_left", {}, flip_of="run")
+    assert len(workbench.animate.paths) == packed + 2
+
+    # The page sends no frames for the whole sheet: the packed ones, never the mirrored copies.
+    stored = flow.animate(workbench, "all", {"frames": []})["animations"]
+    assert next(a for a in stored if a["name"] == "all")["frames"] == list(range(packed))
+    with pytest.raises(Invalid, match=f"there is no frame {packed}"):
+        flow.animate(workbench, "copy", {"frames": [packed]})
+
+
+def test_a_flip_cannot_take_the_name_of_an_animation_kept_in_parts(workbench, tmp_path):
+    from sprite_workbench.refusals import Invalid
+
+    flow = make_flow(tmp_path)
+    flow.pack(workbench, {})
+    flow.animate(workbench, "run", {"frames": [0, 1]})
+    knobs = {"frames": [0, 1, 2], "runs": [{"start": 1, "end": 1, "times": 0}]}
+    flow.animate(workbench, "jump", knobs)
+
+    with pytest.raises(Invalid, match="already has an animation called 'jump'"):
+        flow.animate(workbench, "jump", {}, flip_of="run")
+
+
+def test_the_library_copy_follows_its_sheet_packed_again_and_flipped(workbench, tmp_path):
+    library = tmp_path / "library"
+    flow = make_flow(tmp_path, library=library)
+    copy = Path(flow.pack(workbench, {"exports": ["godot", "aseprite"]})["library_copy"])
+
+    flow.animate(workbench, "run", {"frames": [0, 1]})
+    flow.animate(workbench, "run_left", {}, flip_of="run")
+
+    # A flip adds mirrored copies to the sheet: the library's copy carries them, picture and all.
+    sheet = Path(workbench.animate.sheet)
+    assert copy.read_bytes() == sheet.read_bytes()
+    atlas = json.loads(copy.with_suffix(".json").read_text(encoding="utf-8"))
+    left = next(a for a in atlas["animations"] if a["name"] == "run_left")
+    assert max(left["frames"]) < len(atlas["frames"])
+    assert '&"run_left"' in copy.with_suffix(".tres").read_text(encoding="utf-8")
+
+    # Packed again from fewer frames, the sheet replaces its own earlier copy.
+    workbench.pick.save([0, 1])
+    workbench.note_saved_picks()
+    result = flow.pack(workbench, {"exports": ["godot"]}, overwrite=True)
+    assert result["library_copy"] == str(copy) and result["note"] is None
+    assert copy.read_bytes() == sheet.read_bytes()
+    assert json.loads(copy.with_suffix(".json").read_text(encoding="utf-8")) == json.loads(
+        sheet.with_suffix(".json").read_text(encoding="utf-8")
+    )
+
+
+def test_another_projects_sheet_of_the_same_name_is_never_written_over(
+    workbench, tmp_path, make_frames
+):
+    library = tmp_path / "library"
+    other = Workbench(make_frames([3], name="elsewhere"), output_root=tmp_path / "other")
+    other.pack.save({}, other.sheet_output())
+    copy = library / "sheets" / f"capture-{workbench.sheet_output().name}"
+    copy.parent.mkdir(parents=True)
+    copy.write_bytes(other.sheet_output().read_bytes())
+    copy.with_suffix(".json").write_bytes(other.sheet_output().with_suffix(".json").read_bytes())
+    before = (copy.read_bytes(), copy.with_suffix(".json").read_bytes())
+
+    flow = make_flow(tmp_path, library=library)
+    result = flow.pack(workbench, {})
+    flow.animate(workbench, "run", {"frames": [0]})
+
+    assert result["library_copy"] is None and "already in the library" in result["note"]
+    assert (copy.read_bytes(), copy.with_suffix(".json").read_bytes()) == before

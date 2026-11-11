@@ -433,23 +433,20 @@ class AnimateStage:
 
     def base(self, knobs: dict) -> list[int]:
         """The frames an animation is made of, before its timing: ``frames`` (indices, in the
-        order they play) or every frame in order."""
+        order they play) or every frame in order. Only the frames an animation is made of
+        (``count``) count: a sheet's mirrored copies are its flips' own."""
         frames = knobs.get("frames")
         if frames in (None, "", []):
-            return list(range(len(self.paths)))
+            return list(range(self.count))
         if not isinstance(frames, list):
             raise Invalid("animate.frames_not_list", "frames must be a list of frame numbers")
         for index in frames:
-            if (
-                not isinstance(index, int)
-                or isinstance(index, bool)
-                or not 0 <= index < len(self.paths)
-            ):
+            if not isinstance(index, int) or isinstance(index, bool) or not 0 <= index < self.count:
                 raise Invalid(
                     "animate.no_frame",
                     "there is no frame {frame!r}; there are {count}",
                     frame=index,
-                    count=len(self.paths),
+                    count=self.count,
                 )
         return list(frames)
 
@@ -713,7 +710,8 @@ class SheetStage(AnimateStage):
         if name == of:
             raise Invalid("animate.flip_of_itself", "a flip needs a name of its own")
         names = [a["name"] for a in animations]
-        if name != previous and name in names:
+        parts_of = {a["part_of"] for a in animations if a.get("part_of")}
+        if name != previous and (name in names or name in parts_of):
             raise Invalid(
                 "animate.name_taken",
                 "the sheet already has an animation called {name!r}",

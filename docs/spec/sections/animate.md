@@ -100,7 +100,10 @@ store; the server mirrors `write_animation`'s arithmetic (gif's rounding include
   and loop its source's. `animate.reflipped` makes every flip again whenever the animations are
   stored (a source stored, renamed or removed) and when the sheet is packed again
   (`PackStage.save`, which packs without the flips and adds them after); the copies no flip plays
-  are taken off. `SheetStage.count` (the strip, `state.json`'s `count`) is the packed frames only.
+  are taken off. `SheetStage.count` (the strip, `state.json`'s `count`) is the packed frames only,
+  and so is an animation's base: none sent (the whole sheet) is every packed frame, and a copy is
+  no frame to name (`animate.no_frame`). A flip's name is refused when an animation in parts is
+  called that (`animate.name_taken`).
   Engines get plain frames; the atlas's `flip_of` and `flip` are there for one that flips at play.
   Refusals: `animate.flip_of_flip`, `animate.bad_flip`, `animate.flip_of_itself`.
 - Page state: the drafts, repeats and runs (by sheet frame; sent as positions), the strip's mode
@@ -122,8 +125,9 @@ store; the server mirrors `write_animation`'s arithmetic (gif's rounding include
 - A new animation starts on every frame of the sheet, or on the open set's own frames when other
   sets joined it: their frames may differ in size, and a plan of the whole sheet is then refused
   (`animate.sizes_differ`).
-- `SaveFlow.animate` stores (and renames with `previous`), refreshes the library's copy of the
-  sheet (its atlas and engine files), logs `animated` as `<sheet> › <name>` and calls the host's
+- `SaveFlow.animate` stores (and renames with `previous`), copies the sheet into its library
+  copy again, picture and atlas whole (a flip's copies change both), and its engine files, when
+  that copy is the workbench's own (see [pack](pack.md)), logs `animated` as `<sheet> › <name>` and calls the host's
   `_record_animation`. `SaveFlow.export_animation` writes the preview file (refusing an existing
   one unless overwrite is on), copies it to the library and records it as kind `animation`.
 
