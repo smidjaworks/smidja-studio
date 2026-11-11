@@ -26,6 +26,8 @@ class Feed:
 
     def __init__(self) -> None:
         self.files: dict[str, bytes] = {}
+        # Set to an event to hold a setup's download halfway until it is set.
+        self.held: threading.Event | None = None
         feed = self
 
         class Handler(BaseHTTPRequestHandler):
@@ -33,6 +35,12 @@ class Feed:
                 body = feed.files.get(self.path)
                 self.send_response(404 if body is None else 200)
                 self.end_headers()
+                if body is not None and feed.held is not None and self.path.endswith(".exe"):
+                    half = len(body) // 2
+                    self.wfile.write(body[:half])
+                    self.wfile.flush()
+                    feed.held.wait(10)
+                    body = body[half:]
                 self.wfile.write(body or b"{}")
 
             def log_message(self, *args):
@@ -210,6 +218,27 @@ def test_a_download_that_does_not_match_its_checksum_is_thrown_away(workbench, f
     assert not list((workbench.home / "updates").glob("*.exe*"))
     status, answer = post_json(workbench.base, "/updates/install", {})
     assert status == 409 and answer["code"] == "update.not_downloaded"
+
+
+def test_a_download_asked_again_after_a_cancel_is_the_only_one_written(workbench, feed, installed):
+    feed.release("9.0.0")
+    feed.held = threading.Event()
+    post_json(workbench.base, "/updates/check", {})
+    post_json(workbench.base, "/updates/download", {})
+
+    assert post_json(workbench.base, "/updates/cancel", {})[1]["download"]["state"] == "idle"
+    assert post_json(workbench.base, "/updates/download", {})[0] == 200
+    feed.held.set()
+
+    answer = _wait_download(workbench)
+    assert answer["download"]["done"] == len(SETUP)
+    folder = workbench.home / "updates"
+    assert (folder / "SmidjaStudio-Setup-9.0.0.exe").read_bytes() == SETUP
+    for _ in range(200):  # the cancelled worker throws its own part away
+        if not list(folder.glob("*.part")):
+            break
+        time.sleep(0.02)
+    assert list(folder.glob("*.part")) == []
 
 
 def test_a_release_without_a_setup_cannot_be_downloaded(workbench, feed, installed):
