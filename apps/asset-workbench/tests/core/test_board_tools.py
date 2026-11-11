@@ -19,7 +19,7 @@ from PIL import Image
 
 from asset_workbench.agent_tools import Caller, Tools, described
 from asset_workbench.board import clean
-from asset_workbench.features.core.board_tools import TOOLS, Scratch, caller_on, place
+from asset_workbench.features.core.board_tools import PART, TOOLS, Scratch, caller_on, place
 from asset_workbench.features.core.board_tools.media import drawn, fit, fitted
 from asset_workbench.features.core.board_tools.workbench import Kept
 from sprite_workbench.web.errors import Invalid, Missing
@@ -546,6 +546,15 @@ def test_every_described_tool_has_a_handler_and_none_more():
         lonely.check()
     with pytest.raises(ValueError):
         Tools().register("not_described", lambda args, caller: None)
+
+
+def test_chat_only_marks_exactly_the_tools_an_agent_is_not_offered():
+    # workbench-mcp's built-in copy of the list leaves out what is marked; the route leaves out
+    # what an agent's caller cannot reach. The two have to agree.
+    marked = [t["name"] for t in described() if t.get("chatOnly")]
+    reached = {t["name"] for t in TOOLS.tools(Caller("agent", {PART: None}))}
+    assert marked == [t["name"] for t in described() if t["name"] not in reached]
+    assert marked == ["web_search"]
 
 
 def test_a_proposal_leaves_the_board_as_it_was():

@@ -5,7 +5,9 @@ words each is introduced with) and ``components/schemas/agent-tools.yaml`` (inpu
 Each tool is ``{name, description, inputSchema, outputSchema, annotations}`` (an MCP tool), every
 ``$ref`` inlined, so the server checks arguments with no resolver and a model reads one plain
 schema. A ``$ref``'s sibling keys (a description, a tighter limit) are laid over what it names.
-Beside those, ``says`` is what a call is called where a person watches (tools.yaml says how).
+Beside those, ``says`` is what a call is called where a person watches (tools.yaml says how), and
+``chatOnly`` marks a tool only the board's chat is offered, so workbench-mcp's built-in copy of
+this file leaves it out.
 
 The file is tracked, as ``tokens.json`` is: the server reads it at start, and the installed app has
 no ``schemas/``. ``tests/test_agent_tools.py`` fails while it is stale.
@@ -75,6 +77,7 @@ def tools() -> list[dict]:
                 "inputSchema": resolve(components[tool["input"]], COMPONENTS),
                 "outputSchema": resolve(components[tool["output"]], COMPONENTS),
                 "annotations": {"readOnlyHint": tool.get("reads") is True},
+                **({"chatOnly": True} if tool.get("chat_only") is True else {}),
                 "says": says(tool),
             }
         )

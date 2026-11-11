@@ -25,6 +25,12 @@ AgentTool:
           type: boolean
           description: Whether it only reads (a call to it changes nothing).
       required: [readOnlyHint]
+    chatOnly:
+      type: boolean
+      description: >-
+        Set on a tool only the board's chat is offered (`web_search`), which the list for an agent
+        never holds; workbench-mcp's built-in copy of the list leaves it out. Not a part of the MCP
+        tool.
     says:
       $ref: '#/AgentToolSays'
   required: [name, description, inputSchema, outputSchema, annotations, says]
