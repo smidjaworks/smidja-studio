@@ -104,6 +104,22 @@ def test_steps_keep_their_order_are_reordered_and_the_quest_status_follows_them(
     assert status == 400 and refused["code"] == "catalog.order_incomplete"
 
 
+def test_a_new_step_or_area_goes_last_after_others_were_removed(workbench):
+    quest = _quest(workbench)
+    first, second, third = (_step(workbench, quest["id"], goal) for goal in ("a", "b", "c"))
+    for gone in (first, second):
+        post_json(workbench.base, "/story/steps/remove", {"id": gone["id"]})
+    _step(workbench, quest["id"], "d")
+    areas = [_area(workbench, name) for name in ("x", "y", "z")]
+    for gone in areas[:2]:
+        post_json(workbench.base, "/catalog/areas/remove", {"id": gone["id"]})
+    _area(workbench, "w")
+
+    card = get_json(workbench.base, f"/story/quest.json?quest={quest['id']}")
+    assert [st["goal"] for st in card["quest"]["steps"]] == ["c", "d"]
+    assert [a["name"] for a in get_json(workbench.base, "/catalog.json")["areas"]] == ["z", "w"]
+
+
 def test_a_step_owes_a_background_a_portrait_and_a_flag_nobody_gives(workbench):
     quest = _quest(workbench)
     area = _area(workbench)

@@ -31,7 +31,7 @@ from ..db.story import (
     QuestStep,
     QuestStepWho,
 )
-from .mapper import row
+from .mapper import next_position, row
 
 MAX_FLAG = 60
 MAX_FLAGS = 20
@@ -160,7 +160,9 @@ class StoryRepository:
             if "name" in data:
                 item.name = self._act_name(data)
         else:
-            item = Act(name=self._act_name(data), position=len(self._s.exec(select(Act)).all()))
+            item = Act(
+                name=self._act_name(data), position=next_position(self._s.exec(select(Act)).all())
+            )
         if "notes" in data:
             item.notes = _text(data, "notes", MAX_SUMMARY, "the notes")
         item.updated = now()
@@ -208,12 +210,14 @@ class StoryRepository:
             if data.get("act_id") and data["act_id"] != item.act_id:
                 self._get(Act, data["act_id"], "act")
                 item.act_id = data["act_id"]
-                item.position = len(self._quests_of(item.act_id))
+                item.position = next_position(self._quests_of(item.act_id))
         else:
             act_id = data.get("act_id") or self._default_act().id
             self._get(Act, act_id, "act")
             item = Quest(
-                act_id=act_id, name=self._quest_name(data), position=len(self._quests_of(act_id))
+                act_id=act_id,
+                name=self._quest_name(data),
+                position=next_position(self._quests_of(act_id)),
             )
         if "kind" in data:
             item.kind = _one_of(data["kind"], QUEST_KINDS, "kind")
@@ -261,7 +265,7 @@ class StoryRepository:
         else:
             quest_id = str(data.get("quest_id") or "")
             self._get(Quest, quest_id, "quest")
-            item = QuestStep(quest_id=quest_id, position=len(self._steps_of(quest_id)))
+            item = QuestStep(quest_id=quest_id, position=next_position(self._steps_of(quest_id)))
         if "goal" in data:
             item.goal = _text(data, "goal", MAX_GOAL, "the goal")
         if "area_id" in data:
@@ -439,7 +443,9 @@ class StoryRepository:
             item = self._get(DialogLine, data["id"], "line")
         else:
             dialog = self._get(Dialog, str(data.get("dialog_id") or ""), "dialog")
-            item = DialogLine(dialog_id=dialog.id, position=len(self._lines_of(dialog.id)))
+            item = DialogLine(
+                dialog_id=dialog.id, position=next_position(self._lines_of(dialog.id))
+            )
         if "kind" in data:
             kind = _one_of(data["kind"], LINE_KINDS, "kind")
             item.kind = kind
