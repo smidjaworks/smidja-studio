@@ -245,8 +245,8 @@ def _sprites(snapshot, level, entry_of, gathering: _Gathering) -> tuple[list[dic
             why = "no sheet" if sheet is None else None
             if sheet is not None:
                 sheets[slot["sheet_ref"]] = sheet
-        if why:
-            gathering.hold(label, why)
+        if why or slot is None:  # no slot means no info, held above
+            gathering.hold(label, why or "its slot is gone")
             continue
         first = info["draw"]["frames"][0]
         sprites.append(
