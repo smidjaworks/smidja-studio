@@ -9,7 +9,7 @@ import { useState } from "../../vendor/hooks.module.js";
 import { EmptySlot } from "../../ui/empty.js";
 import { IconFilm } from "../../ui/icons.js";
 import { Segmented } from "../../ui/toggles.js";
-import { StatusTag, directionLabel, statusMeta } from "../../shared/catalog_status.js";
+import { StatusTag, directionText, statusMeta } from "../../shared/catalog_status.js";
 import { useAssign } from "../../shared/assign_dialog.js";
 import { useLibrary } from "./portrait.js";
 import type { LibraryById, LibraryEntry } from "./portrait.js";
@@ -32,7 +32,7 @@ type FileLineProps = {
 };
 
 function FileLine({ slot, row, byId, show, onAssign }: FileLineProps): JSX.Element {
-  const direction = directionLabel(slot.direction) || t("single direction");
+  const direction = directionText(slot.direction) || t("single direction");
   const anim = row?.anim_ref && row.anim_ok !== false ? byId.get(row.anim_ref) : undefined;
   const sheet = row?.sheet_ref && row.sheet_ok !== false ? byId.get(row.sheet_ref) : undefined;
   const pic = show === "sheet" ? sheet || anim : anim || sheet;

@@ -43,9 +43,11 @@ function keyThumbs(keyed: (method: string) => Promise<Blob>, thumbKey: string, u
     for (const method of THUMBED) {
       if (isCancelled()) return;
       try {
-        const url = URL.createObjectURL(await keyed(method));
+        const blob = await keyed(method);
+        if (isCancelled()) return; // the tiles moved on while it was keyed: no picture to make
+        const url = URL.createObjectURL(blob);
         urls.push(url);
-        if (!isCancelled()) setThumbs((was) => ({ key: thumbKey, urls: { ...(was.key === thumbKey ? was.urls : {}), [method]: url } }));
+        setThumbs((was) => ({ key: thumbKey, urls: { ...(was.key === thumbKey ? was.urls : {}), [method]: url } }));
       } catch (error) {
         // The name stands in for a picture that could not be keyed.
       }

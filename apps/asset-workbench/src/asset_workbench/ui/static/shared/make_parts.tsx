@@ -26,8 +26,6 @@ const GROUPS: Record<KindGroup, { head: string; about: string; icon: typeof Icon
   asset: { head: w("asset"), about: w("an asset · one picture, its source"), icon: IconBox },
   background: { head: w("background"), about: w("a background · one picture, its source"), icon: IconImage },
 };
-// The background layers' names, for tw().
-w("parallax"); w("scene"); w("tileset"); w("skybox"); w("overlay");
 
 // A picture drawn by its ref, or a board picture by its `src`.
 const PictureThumb = ({ picture, w: width, alt, lazy }: { picture: MakePicture; w?: number; alt: string; lazy?: boolean }): JSX.Element => (

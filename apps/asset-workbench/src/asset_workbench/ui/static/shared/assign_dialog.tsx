@@ -15,7 +15,7 @@ import { ChipGroup } from "../ui/chip.js";
 import { useAction } from "../ui/action.js";
 import { PickerBody } from "./picker.js";
 import { Media } from "./media.js";
-import { directionLabel } from "./catalog_status.js";
+import { directionText } from "./catalog_status.js";
 import * as api from "../lib/api.js";
 import { useAnswer } from "../lib/hooks.js";
 import { folderName } from "../lib/format.js";
@@ -148,10 +148,10 @@ function SlotFields({ assigning }: { assigning: Assigning }): JSX.Element {
           options={catalog.anim_types.map((one) => ({ value: one.id, label: who ? `${one.name} · ${statusOf(catalog, one.id, who)}` : one.name }))} /></div>
       {names.length > 1 && <div class="knob cat-field"><span class="knob-label">{t("directions")}</span>
         <ChipGroup label={t("directions")} value={directions} onChange={setPicked} className="cat-chips"
-          options={names.map((direction) => [direction, directionLabel(direction)])} /></div>}
+          options={names.map((direction) => [direction, directionText(direction)])} /></div>}
       {(taken || already.length > 0) && <div class="assign-taken" role="status">
         <b>{taken || tn(already.length, "{which} already points at another {use}", "{which} already point at another {use}",
-          { which: already.map((slot) => directionLabel(slot.direction) || t("the slot")).join(", "), use })}</b>
+          { which: already.map((slot) => directionText(slot.direction) || t("the slot")).join(", "), use })}</b>
         <span class="hint">{t("Replace it? The status stays as it is; frames, fps and size are read from this file where the slot has none.")}</span>
       </div>}
     </>

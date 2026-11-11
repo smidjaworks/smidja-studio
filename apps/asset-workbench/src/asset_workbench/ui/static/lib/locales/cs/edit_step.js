@@ -337,5 +337,12 @@ export default {
   "{pct} of the set": "{pct} od sady",
   "{pct}% cleared": "vyčištěno {pct} %",
   "{point} is not on this frame: click the canvas to place it": "{point} na tomto snímku není: klikni na plátno a umístíš ho",
+  "cleaned": "vyčištěný",
+  "raw": "surový",
+  "mask": "maska",
+  "on {n}": "na {n}",
+  "background removed": "bez pozadí",
+  "original": "originál",
+  "read-only": "jen ke čtení",
   "| frame | height | against the median |": "| snímek | výška | proti mediánu |",
 };

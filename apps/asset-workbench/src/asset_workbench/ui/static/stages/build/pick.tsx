@@ -11,6 +11,7 @@ import * as api from "./api.js";
 import { useBanner } from "../../ui/banner.js";
 import { remember, remembered, useKnobs } from "./stage_hooks.js";
 import { useHistory, useUndoKeys } from "../../lib/history.js";
+import { useLatestAsk } from "../../lib/hooks.js";
 import "./stage_keys.js";
 import { DEFAULT_FLAG, percent } from "./sizes.js";
 import { PicksTray } from "./pick_tray.js";
@@ -91,12 +92,14 @@ function useUndoSteps(history: ReturnType<typeof useHistory<Step>>, following: {
 // may remember them) win over the server's, which start on the defaults for a set opened afresh.
 function usePickKnobs(selectionKey: string, setFrames: (frames: PickFrame[]) => void, hold: (set: Selection) => void) {
   const showBanner = useBanner();
+  const latestAsk = useLatestAsk(); // a regroup answered after a newer one was asked is dropped
   const knobs = useKnobs<PickKnobs>(EMPTY_KNOBS, async (next) => {
+    const isLatest = latestAsk();
     try {
       const data = await api.pick.group(next);
-      setFrames(data.frames);
+      if (isLatest()) setFrames(data.frames);
     } catch (error) {
-      showBanner.error(error as Error); // what an api call throws
+      if (isLatest()) showBanner.error(error as Error); // what an api call throws
     }
   }, { key: "pick.knobs" });
   useEffect(() => {

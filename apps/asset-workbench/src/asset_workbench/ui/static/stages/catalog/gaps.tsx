@@ -10,7 +10,7 @@ import { useBanner } from "../../ui/banner.js";
 import { Segmented } from "../../ui/toggles.js";
 import { SelectBox } from "../../ui/select.js";
 import { IconCheck, IconChecklist, IconChevronDown } from "../../ui/icons.js";
-import { Avatar, PRIORITIES, Ring, STATUSES, StatusTag, directionLabel, nextStage, stagesOf } from "../../shared/catalog_status.js";
+import { Avatar, PRIORITIES, Ring, STATUSES, StatusTag, directionText, nextStage, stagesOf } from "../../shared/catalog_status.js";
 import type { StageInfo } from "../../shared/catalog_status.js";
 import * as api from "../../lib/api.js";
 import { Chip } from "../../ui/chip.js";
@@ -42,7 +42,7 @@ export function fold(items: ReadonlyArray<WorkItem>, directionsOf: Map<string, n
     const every = directionsOf.get(line.owner_id) ?? 0;
     line.directionText = line.directions.length === 0 ? "-"
       : every > 1 && line.directions.length === every ? `all ${every}`
-      : line.directions.map(directionLabel).join(", ");
+      : line.directions.map(directionText).join(", ");
     return line;
   });
 }

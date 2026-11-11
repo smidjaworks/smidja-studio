@@ -2,7 +2,7 @@
 // directions a count means, whose slots an owner has, which of them already point elsewhere, and
 // who else uses a sheet's animation.
 
-import { directionLabel, statusMeta } from "./catalog_status.js";
+import { directionText, statusMeta } from "./catalog_status.js";
 
 type CatalogAnswer = Answer<"getCatalog">;
 // The parts of the catalog the dialog reads (empty lists until it is read).
@@ -45,7 +45,7 @@ export const slotsOf = (catalog: AssignCatalog, typeId: string, owner: Owner | n
 // How far the owner's slots of an anim type have got, or "missing".
 export function statusOf(catalog: AssignCatalog, typeId: string, owner: Owner | null): string {
   const own = slotsOf(catalog, typeId, owner);
-  return own.length ? statusMeta(own[0].status).label : "missing";
+  return statusMeta(own.length ? own[0].status : "missing").label;
 }
 
 // The slots of the directions asked that already point at another file, or another animation of the sheet.
@@ -62,6 +62,6 @@ export function usedByOf(catalog: AssignCatalog, entryId: string, animation: She
     .map((slot) => {
       const by = catalog.characters.find((one) => one.id === slot.character_id) || catalog.assets.find((one) => one.id === slot.asset_id);
       const kind = catalog.anim_types.find((one) => one.id === slot.anim_type_id);
-      return `${by?.name || "?"} › ${kind?.name || "?"}${slot.direction ? " " + directionLabel(slot.direction) : ""}`;
+      return `${by?.name || "?"} › ${kind?.name || "?"}${slot.direction ? " " + directionText(slot.direction) : ""}`;
     });
 }

@@ -17,7 +17,7 @@ import { Switch } from "../../ui/toggles.js";
 import { PlayBar, Sprite, behindClass, standsOf, standsOff, useAnims, usePlayback } from "../../shared/anim_play.js";
 import type { AnimState, Clock } from "../../shared/anim_play.js";
 import { DIRECTIONS, useAssign } from "../../shared/assign_dialog.js";
-import { directionLabel } from "../../shared/catalog_status.js";
+import { directionText } from "../../shared/catalog_status.js";
 import { SlotPlayer, sceneOf } from "./slot_player.js";
 import type { SceneWay } from "./slot_player.js";
 import { useLibrary } from "./portrait.js";
@@ -116,8 +116,8 @@ type ReelStripProps = { strip: Strip; reel: Reel; character: Character; menus: R
 // One direction's floor: the standing line and a column per anim type.
 function ReelStrip({ strip, reel, character, menus, onOpenSet }: ReelStripProps): JSX.Element {
   const { layout, standing } = reel;
-  const side = directionLabel(strip.direction) || t("one direction");
-  const labelOf = (shown: Shown) => `${character.name} ${shown.type.name}${strip.direction ? " " + directionLabel(strip.direction) : ""}`;
+  const side = directionText(strip.direction) || t("one direction");
+  const labelOf = (shown: Shown) => `${character.name} ${shown.type.name}${strip.direction ? " " + directionText(strip.direction) : ""}`;
   return (
     <div class="reel-strip" role="group" aria-label={side}>
       <span class="reel-side" style={{ paddingBottom: `${FLOOR}px` }}>{side}</span>
@@ -167,7 +167,7 @@ function ReelSprite({ shown, label, anim, layout, clock, standing, scene, onPlay
       <div class="reel-say" style={{ height: `${FLOOR}px` }}>
         <b>{shown.type.name}</b>
         {shown.isMirrored
-          ? <span class="mono reel-read">{t("{side}, mirrored", { side: directionLabel(shown.from) })}</span>
+          ? <span class="mono reel-read">{t("{side}, mirrored", { side: directionText(shown.from) })}</span>
           : <span class={"mono reel-read" + (isWarn ? " warn" : "")}
               title={isWarn ? t("set to stand {n} px", { n: standing }) : undefined}>{anim ? `${standsOf(anim) ? standsOf(anim) + " px · " : ""}${anim.fps} fps` : ""}</span>}
         {scene && onScene && <button type="button" class="btn text small reel-scene" disabled={!scene.lineage}

@@ -10,7 +10,7 @@ import { IconFilm } from "../../ui/icons.js";
 import { PlayBar, Sprite, behindClass } from "../../shared/anim_play.js";
 import type { Anim, AnimState, Playback } from "../../shared/anim_play.js";
 import { DIRECTIONS } from "../../shared/assign_dialog.js";
-import { directionLabel } from "../../shared/catalog_status.js";
+import { directionText } from "../../shared/catalog_status.js";
 import * as api from "../../lib/api.js";
 import { FLOOR, linesOf, median, signed } from "./lineup_model.js";
 import type { Line, Member } from "./lineup_model.js";
@@ -156,8 +156,8 @@ type CheckTableProps = { lines: Line[]; type: AnimType | undefined; onSetFromFil
 function notesOf(line: Line, type: AnimType | undefined): string[] {
   if (!line.shows) return [type ? t("no {type} yet", { type: type.name }) : t("no file yet")];
   const said: string[] = [];
-  if (line.shows.mirrored) said.push(t("{side}, mirrored", { side: directionLabel(line.shows.direction) }));
-  if (line.shows.asDrawn) said.push(t("only {side}", { side: directionLabel(line.shows.direction) }));
+  if (line.shows.mirrored) said.push(t("{side}, mirrored", { side: directionText(line.shows.direction) }));
+  if (line.shows.asDrawn) said.push(t("only {side}", { side: directionText(line.shows.direction) }));
   return said;
 }
 

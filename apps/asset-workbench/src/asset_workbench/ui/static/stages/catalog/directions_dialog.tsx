@@ -9,7 +9,7 @@ import { IconFilm } from "../../ui/icons.js";
 import { Check, Segmented } from "../../ui/toggles.js";
 import { SelectBox } from "../../ui/select.js";
 import { NumberField, TextField } from "../../ui/fields.js";
-import { directionLabel } from "../../shared/catalog_status.js";
+import { directionText, statusMeta } from "../../shared/catalog_status.js";
 import { folderName } from "../../lib/format.js";
 import { t, tn, tw, w, errorText } from "../../lib/i18n.js";
 import { OPPOSITE, SEEDS, mirrorName, useDirections } from "./directions.js";
@@ -42,7 +42,7 @@ export function DirectionsDialog(props: DirectionsDialogProps): JSX.Element {
   const dirs = useDirections(props);
   const { base } = dirs;
   const shell = (body: ComponentChildren, foot: ComponentChildren) => (
-    <Shell title={t("{owner}'s {type}: the missing directions", { owner: owner.name, type: type.name })} step={base ? t("has {these} ({ref})", { these: dirs.have.map(directionLabel).join(", "), ref: base.ref }) : ""}
+    <Shell title={t("{owner}'s {type}: the missing directions", { owner: owner.name, type: type.name })} step={base ? t("has {these} ({ref})", { these: dirs.have.map(directionText).join(", "), ref: base.ref }) : ""}
       isBusy={dirs.busy} problem={dirs.problem} foot={foot} onClose={onClose}>{body}</Shell>
   );
   if (!base) {
@@ -107,7 +107,7 @@ function AskBody({ dirs, props, base }: AskBodyProps): JSX.Element {
         <div class="dirs-row head" role="row"><span>{t("direction")}</span><span>{t("made by")}</span><span>{t("start frame and view")}</span><span>{t("the clip")}</span></div>
         {directions.filter(dirs.linked).map((d) => (
           <div key={d} class="dirs-row has" role="row">
-            <b>{directionLabel(d)}</b><span class="hint">{t("has it")}</span><span>{dirs.linked(d)?.ref}</span><span class="hint">{rows[d]?.status.replace("_", " ")}</span></div>
+            <b>{directionText(d)}</b><span class="hint">{t("has it")}</span><span>{dirs.linked(d)?.ref}</span><span class="hint">{rows[d] && statusMeta(rows[d].status).label}</span></div>
         ))}
         {dirs.order.map((d) => <AskRow key={d} direction={d} row={dirs.session.rows[d]} dirs={dirs} />)}
         {dirs.order.length === 0 && <p class="hint">{t("Every direction is linked or approved.")}</p>}
@@ -147,19 +147,19 @@ function AskRow({ direction: d, row, dirs }: AskRowProps): JSX.Element {
   const canMirror = !!(OPPOSITE[d] && opposite);
   return (
     <div class="dirs-row" role="row">
-      <b>{directionLabel(d)}</b>
-      <Segmented label={t("{direction} made by", { direction: directionLabel(d) })} value={row.choice} onChange={(choice) => dirs.setRow(d, { choice })}
-        options={[{ value: "mirror", label: t("mirror"), disabled: !canMirror, title: canMirror ? t("{ref}, flipped", { ref: opposite?.ref }) : t("no {direction} to flip", { direction: directionLabel(OPPOSITE[d] || "opposite") }) },
+      <b>{directionText(d)}</b>
+      <Segmented label={t("{direction} made by", { direction: directionText(d) })} value={row.choice} onChange={(choice) => dirs.setRow(d, { choice })}
+        options={[{ value: "mirror", label: t("mirror"), disabled: !canMirror, title: canMirror ? t("{ref}, flipped", { ref: opposite?.ref }) : t("no {direction} to flip", { direction: directionText(OPPOSITE[d] || "opposite") }) },
           ["edit", "edit + clip"], ["skip", "skip"]]} />
       {row.choice === "mirror"
         ? <span class="dirs-span hint">{opposite?.ref}, flipped: the same frames, no clip; at once, for review</span>
         : row.choice === "skip" ? <span class="dirs-span hint">{t("left as it is")}</span>
         : (
           <>
-            <TextField label={`${directionLabel(d)} view`} value={row.instruction}
+            <TextField label={t("{side} view", { side: directionText(d) })} value={row.instruction}
               onInput={(e) => dirs.setRow(d, { instruction: e.currentTarget.value })} />
             <div class="dirs-clip">
-              <TextField label={`${directionLabel(d)} clip`} value={row.motion} onInput={(e) => dirs.setRow(d, { motion: e.currentTarget.value })} />
+              <TextField label={t("{side} clip", { side: directionText(d) })} value={row.motion} onInput={(e) => dirs.setRow(d, { motion: e.currentTarget.value })} />
               <button type="button" class="btn text small" disabled={dirs.drafting !== null}
                 title={t("ask the writer for the clip's prompt")} onClick={() => dirs.draft(d)}>{dirs.drafting === d ? t("drafting…") : t("draft with the writer")}</button>
             </div>
@@ -186,7 +186,7 @@ function AskFoot({ dirs, onClose }: FootProps): JSX.Element {
       ].filter(Boolean).join(" · ")}</span>
       <button type="button" class="btn text" onClick={onClose}>{t("cancel")}</button>
       <button type="button" class="btn filled" disabled={dirs.busy || !isReady} onClick={dirs.begin}>{dirs.busy ? t("starting…")
-        : [mirrors.length && t("make {what}", { what: mirrors.map(directionLabel).join(", ") }), edits.length && t("render the views")].filter(Boolean).join(", ")}</button>
+        : [mirrors.length && t("make {what}", { what: mirrors.map(directionText).join(", ") }), edits.length && t("render the views")].filter(Boolean).join(", ")}</button>
     </>
   );
 }

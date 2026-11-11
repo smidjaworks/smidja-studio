@@ -24,8 +24,8 @@ type LayerMenuAbout = { slot: Slot; solo: boolean; canMerge: boolean; canRemove:
 
 export function layerMenu({ slot, solo, canMerge, canRemove, checked, busy }: LayerMenuAbout, acts: LayerMenuActs): EditMenu {
   return {
-    label: `${slot.name} menu`,
-    head: <><span>{slot.name}</span><span>{slot.kind === "mask" ? "mask" : "pixels"}</span></>,
+    label: t("{name} menu", { name: slot.name }),
+    head: <><span>{slot.name}</span><span>{slot.kind === "mask" ? t("mask") : t("pixels")}</span></>,
     items: tidy([
       { id: "new", label: t("new paint layer above"), key: keyOf("edit", "newLayer"), run: () => acts.add("pixels") },
       { id: "new-mask", label: t("new mask above"), run: () => acts.add("mask") },
