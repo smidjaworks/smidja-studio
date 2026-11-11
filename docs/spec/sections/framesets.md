@@ -48,8 +48,9 @@ build half still works on one open set ([build](build.md)); this is the overview
 ## State
 Nothing of its own. Sets are `<project>/frames/<name>/` ([build](build.md)); the size is the set
 plus what the stages wrote for it (`picked/`, `cutouts/`, `sheets/`, `anims/` under the output
-root). *Used by* is read from the catalog's links (`services/catalog_links.used_by`: portrait,
-references, animation / background / asset sources); library sheets and animations built from a set
+root). *Used by* is read from the links in the catalog of each game that reads the set's folder
+(its own, or as footage), whichever game is open (`features/catalog/catalog_links.set_users` and
+`used_by`: portrait, references, animation / background / asset sources); library sheets and animations built from a set
 are counted in the remove dialog, not in *used by*.
 
 ## Routes

@@ -9,7 +9,10 @@ from conftest import get_json, post_json
 from PIL import Image
 
 from asset_workbench import frameset
+from asset_workbench.catalog.repository import CatalogRepository
+from asset_workbench.features.catalog.catalog_service import CatalogService
 from asset_workbench.features.core import prune
+from asset_workbench.services.catalog_database import for_project
 from frames.test_framesets_place import make_set
 
 
@@ -245,6 +248,29 @@ def test_a_prune_deletes_only_what_a_rule_finds_and_logs_one_event(bare_workbenc
     assert event["kind"] == "pruned"
     assert set(event["rules"]) == {"built-picks", "compose-cache"}
     assert event["freed"] == answer["freed"]
+
+
+def _link_in_its_own_catalog(folder: Path, name: str) -> None:
+    """A character of the game in ``folder`` whose portrait is its set ``name``, kept in that
+    game's own catalog file."""
+    with for_project(folder).writing() as session:
+        CatalogService(CatalogRepository(session)).save_character(
+            {"name": "Fox", "portrait": {"kind": "frameset", "ref": name, "project": str(folder)}}
+        )
+
+
+def test_a_set_a_game_links_to_is_never_offered_with_no_game_open(bare_workbench, tmp_path):
+    folder = game(tmp_path / "forest")
+    _link_in_its_own_catalog(folder, "raw")
+    post_json(bare_workbench.base, "/projects/add", {"path": str(folder)})  # listed, not open
+
+    plan = get_json(bare_workbench.base, "/disk/prune-plan")
+    overview = get_json(bare_workbench.base, "/framesets/overview.json")
+
+    assert "source-sets" not in {r["id"] for r in plan["rules"]}
+    (project,) = overview["projects"]
+    used = {s["name"]: s["used_by"] for s in project["sets"]}
+    assert used["raw"] == ["character Fox (portrait)"] and used["walk"] == []
 
 
 def test_a_prune_that_finds_nothing_logs_nothing(bare_workbench, tmp_path):
