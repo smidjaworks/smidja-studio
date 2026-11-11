@@ -76,7 +76,7 @@ Libs marked stdlib-only in their README stay that way. No lib knows the app.
 - workbench-mcp depends on no project's code; its tests run through `test.sh`
   ([mcp](docs/spec/mcp.md)).
 - Agent tools are described once in workbench-api (`schema/agent-tools/`, never
-  words in code); `scripts/agent_tools.py` regenerates the app's
+  words in code); `schemas/workbench-api/scripts/agent_tools.py` regenerates the app's
   `agent_tools.json` (a test fails while it is stale). Handlers live in
   `features/core/board_tools/`
   ([agent-tools](docs/spec/agent-tools.md)).

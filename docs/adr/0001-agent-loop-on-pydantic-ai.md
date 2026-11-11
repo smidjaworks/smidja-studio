@@ -419,7 +419,11 @@ Progress (2026-11-07): phases 0, 1, 2, 4, 5, 6, 7 and 8 are on main (6: the canv
 picked; 7: the log dock's tabs trail · sessions · usage; 8: `web_search` over Tavily on every
 provider, the *web* chip by send, `web-search` off by default, rows, sources and the proposed
 turn). Phase 3 is put off, Anthropic and Gemini not being needed for now (the user), and the
-provider's own search comes with it. Phase 9 waits on the recipes canvas.
+provider's own search comes with it. Phase 9: the recipes planner runs on the bridge
+(`recipes/planner.py`, a `Table` with the caller `planner`, on main since 2026-11-08), but its
+turns are not recorded: `POST /recipes/plan` passes no `recorder`, and an agent session's kind is
+`chat` or `mcp` only (`audit/sessions.py`, `KINDS`). What is left of phase 9 is that recording
+caller: a session kind for the planner and its turns in the log's sessions tab.
 
 The spike checks, each a yes or no written into this ADR:
 

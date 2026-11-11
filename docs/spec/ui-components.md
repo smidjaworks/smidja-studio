@@ -7,8 +7,8 @@ the pieces many pages share are used and built. The catalogue of every class and
 look is [`../design/components.md`](../design/components.md).
 
 The rules are drawn from asset-workbench's `src/asset_workbench/ui/static/`, which has
-the most shared widgets. sprite-workbench follows the same contract with a copy of the general controls
-(see [Where the browser tools differ](#where-the-browser-tools-differ)).
+the most shared widgets. The build steps' pages, which came from sprite-workbench, now live there
+too and import the same controls (see [The build pages](#the-build-pages)).
 
 [`component-catalog.md`](component-catalog.md) lists every reusable component with its
 props, what it replaces and the known hand-rolled copies still to retire. Look there first.
