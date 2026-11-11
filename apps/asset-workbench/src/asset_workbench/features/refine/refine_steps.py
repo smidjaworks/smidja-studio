@@ -90,7 +90,8 @@ class RefineSteps:
             body,
             studio,
             self.state.comfy,
-            self.state.gallery,
+            # The loop's own game's library, whichever game is open while it runs.
+            self.state.gallery.pinned(studio.folder),
             self.state.settings,
             self.state.describe,
             self.state.progress,

@@ -1,12 +1,14 @@
 """The library's search, sorts, pages and counts, as the server answers them."""
 
 import urllib.parse
+from pathlib import Path
 
 import pytest
 from conftest import get_json, post_json, render
 
 from asset_workbench.catalog import library_query
-from asset_workbench.services.catalog_database import CatalogDatabase
+from asset_workbench.catalog.repository import LibraryRepository
+from asset_workbench.services.catalog_database import CatalogDatabase, for_project
 from asset_workbench.services.gallery_service import GalleryService
 
 
@@ -232,3 +234,35 @@ def test_renders_named_are_kept_in_the_library_as_their_assets(workbench):
     assert len(get_json(workbench.base, "/library.json")["entries"]) == 2
     status, refused = post_json(workbench.base, "/library/keep", {"render_ids": ["nope"]})
     assert status == 404 and refused["code"] == "render.no_longer_held"
+
+
+def test_a_copy_left_in_the_library_folder_is_kept_again_not_refused(workbench):
+    image = render(workbench, count=1)[0]
+    _, first = post_json(workbench.base, "/library/keep", {"render_ids": [image["id"]]})
+    (entry,) = get_json(workbench.base, "/library.json")["entries"]
+    # The entry forgotten, its copy left in the library folder.
+    with for_project(workbench.project).writing() as session:
+        LibraryRepository(session).remove(first["ids"][0])
+
+    status, kept = post_json(workbench.base, "/library/keep", {"render_ids": [image["id"]]})
+
+    assert status == 200, kept
+    (again,) = get_json(workbench.base, "/library.json")["entries"]
+    assert again["file"] == entry["file"] and kept["ids"] == [again["id"]]
+    assert [p.name for p in workbench.library.iterdir()] == [Path(entry["file"]).name]
+
+
+def test_another_picture_under_a_copys_name_is_left_alone(workbench, tmp_path):
+    image = render(workbench, count=1)[0]
+    _, first = post_json(workbench.base, "/library/keep", {"render_ids": [image["id"]]})
+    (entry,) = get_json(workbench.base, "/library.json")["entries"]
+    with for_project(workbench.project).writing() as session:
+        LibraryRepository(session).remove(first["ids"][0])
+    Path(entry["file"]).write_bytes(b"another picture")
+
+    status, _ = post_json(workbench.base, "/library/keep", {"render_ids": [image["id"]]})
+
+    assert status == 200
+    (again,) = get_json(workbench.base, "/library.json")["entries"]
+    assert again["file"] != entry["file"] and Path(again["file"]).is_file()
+    assert Path(entry["file"]).read_bytes() == b"another picture"

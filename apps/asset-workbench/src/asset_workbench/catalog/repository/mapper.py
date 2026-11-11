@@ -2,11 +2,24 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterable
+from typing import Protocol
+
 from sqlmodel import SQLModel
 
 from sprite_workbench.web.errors import Invalid
 
 from ..vocab import LINK_KINDS
+
+
+class Placed(Protocol):
+    position: int
+
+
+def next_position(rows: Iterable[Placed]) -> int:
+    """Where a new row goes after ``rows``: past the last one (0 when there are none). Not their
+    count: once a row is removed the count is a place a row already holds, or one before it."""
+    return max((r.position for r in rows), default=-1) + 1
 
 
 def link_of(kind: str | None, ref: str | None, project: str | None = None) -> dict | None:

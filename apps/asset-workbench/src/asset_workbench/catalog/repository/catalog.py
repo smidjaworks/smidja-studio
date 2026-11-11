@@ -46,7 +46,7 @@ from ..db import (
 )
 from ..db.base import now
 from ..db.story import Act, Dialog, DialogLine, Quest, QuestRelation, QuestStep, QuestStepWho
-from .mapper import link_fields, link_of, row
+from .mapper import link_fields, link_of, next_position, row
 from .story import StoryRepository
 from .tags import aliases_of
 
@@ -452,7 +452,7 @@ class CatalogRepository(StoryRepository):
             else AnimType(name=name, category="movement")
         )
         if not data.get("id"):
-            item.position = len(self._s.exec(select(AnimType)).all())
+            item.position = next_position(self._s.exec(select(AnimType)).all())
         item.name = name
         if "category" in data or not data.get("id"):
             item.category = _one_of(
@@ -1052,7 +1052,7 @@ class CatalogRepository(StoryRepository):
         item = (
             self._get(Area, data["id"], "area")
             if data.get("id")
-            else Area(name=name, position=len(self._s.exec(select(Area)).all()))
+            else Area(name=name, position=next_position(self._s.exec(select(Area)).all()))
         )
         item.name = name
         if "kind" in data:
@@ -1463,7 +1463,7 @@ class CatalogRepository(StoryRepository):
         name = _name(data, "asset type")
         creating = not data.get("id")
         item = (
-            AssetType(name=name, position=len(self._s.exec(select(AssetType)).all()))
+            AssetType(name=name, position=next_position(self._s.exec(select(AssetType)).all()))
             if creating
             else self._get(AssetType, data["id"], "asset type")
         )

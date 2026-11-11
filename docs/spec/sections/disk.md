@@ -36,7 +36,9 @@ the plan route and the event need no change for a new rule. `risk` is `safe` (re
 | `board-pictures` | way-back | pictures dropped or pasted on a board and since taken off it, held by no board, removed or not ([board](board.md))                         |
 | `board-vectors`  | way-back | drawings' vector files (`vectors/`) no board, removed or not, names: rubbed out, changed or removed ([board](board.md))                    |
 
-Renders, the library and sets used by a catalog entry are never candidates.
+Renders, the library and sets used by a catalog entry are never candidates. What uses a set is
+read from the catalog of each game that reads its folder (its own, or as footage), whichever game
+is open, or none (`features/catalog/catalog_links.set_users`).
 
 ## State
 Nothing of its own. Bytes are read from disk on each load (`services/set_admin.breakdown`,
