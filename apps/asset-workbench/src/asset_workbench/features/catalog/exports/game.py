@@ -231,10 +231,10 @@ def _sheet_animation(animation: dict, atlas_of) -> dict | None:
     if len(homes) > 1:
         return {"name": found["name"], "mixed": True}
     (home,) = homes
-    joined = home is not None and home != own
+    folder = {"folder": spans[home]["folder"]} if home is not None and home != own else {}
     return {
         "name": found["name"],
-        **({"folder": spans[home]["folder"]} if joined else {}),
+        **folder,
         "stems": stems,
         "durations": [int(ms) for ms in found.get("durations") or []],
         "loop": int(found.get("loop", 0)),
