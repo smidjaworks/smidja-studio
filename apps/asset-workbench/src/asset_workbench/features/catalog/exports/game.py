@@ -35,7 +35,7 @@ from PIL import Image
 
 from export_model import whole_sheet
 from sprite_workbench import anchors
-from sprite_workbench.pack import PackStage
+from sprite_workbench.pack import PackStage, marked
 from sprite_workbench.size import DEFAULT_FLAG
 from sprite_workbench.web.errors import Invalid
 from workbench_export import (
@@ -221,17 +221,20 @@ def _sheet_animation(animation: dict, atlas_of) -> dict | None:
         stems = [Path(frames[i].get("file") or frames[i]["name"]).stem for i in found["frames"]]
     except (IndexError, KeyError, TypeError):
         return None
-    spans = atlas.get("sets") or []
+    # The open set's span is the one marked ``own`` (packing may put it after the others).
+    spans = marked(atlas.get("sets") or [])
+    own = next((at for at, s in enumerate(spans) if s["own"]), None)
     homes = {
-        next((at for at, s in enumerate(spans) if s["first"] <= i < s["first"] + s["count"]), 0)
+        next((at for at, s in enumerate(spans) if s["first"] <= i < s["first"] + s["count"]), own)
         for i in found["frames"]
     }
     if len(homes) > 1:
         return {"name": found["name"], "mixed": True}
     (home,) = homes
+    joined = home is not None and home != own
     return {
         "name": found["name"],
-        **({"folder": spans[home]["folder"]} if home > 0 else {}),
+        **({"folder": spans[home]["folder"]} if joined else {}),
         "stems": stems,
         "durations": [int(ms) for ms in found.get("durations") or []],
         "loop": int(found.get("loop", 0)),

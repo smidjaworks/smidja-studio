@@ -33,6 +33,17 @@ def _manifest(entry: dict | None) -> dict | None:
     return found if isinstance(found.get("frames"), list) else None
 
 
+def played_name(atlas: dict, anim_name: str | None) -> str | None:
+    """The sheet animation a sprite of ``anim_name`` plays: that one, or for one kept in parts (a
+    run until the game says: ``walk_start``, ``walk_loop``, ``walk_end``) its loop, else its
+    start; ``anim_name`` itself when the atlas has neither."""
+    animations = [a for a in atlas.get("animations") or [] if isinstance(a, dict)]
+    if any(a.get("name") == anim_name for a in animations):
+        return anim_name
+    parts = {a.get("part"): a.get("name") for a in animations if a.get("part_of") == anim_name}
+    return parts.get("loop") or parts.get("start") or anim_name
+
+
 def drawing(
     sheet_ref: str,
     anim_name: str | None,
@@ -46,6 +57,7 @@ def drawing(
     if atlas is None:
         return None
     frames = atlas["frames"]
+    anim_name = played_name(atlas, anim_name)
     named = next(
         (
             a

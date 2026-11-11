@@ -253,7 +253,9 @@ def _sprites(snapshot, level, entry_of, gathering: _Gathering) -> tuple[list[dic
             {
                 "name": label,
                 "sheet": sheets[slot["sheet_ref"]]["picture"],
-                "animation": slot.get("anim_name"),
+                "animation": levels.played_name(
+                    sheets[slot["sheet_ref"]]["atlas"], slot.get("anim_name")
+                ),
                 "x": sprite["x"],
                 "y": sprite["y"],
                 "scale": round(

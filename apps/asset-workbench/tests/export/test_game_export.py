@@ -292,6 +292,29 @@ def test_an_animation_of_a_set_that_joined_the_sheet_is_packed_from_that_set():
     assert named("idle_left") == {"name": "idle_left", "flip_of": "idle"}
 
 
+def test_an_animation_of_the_open_set_packed_after_the_others_needs_no_folder():
+    # Packed with own_at, the open set's frames follow a joined set's; its span is marked own.
+    from asset_workbench.features.catalog.exports.game import _sheet_animation
+
+    atlas = {
+        "frames": [{"file": f"frame_{i % 3}.png"} for i in range(5)],
+        "sets": [
+            {"set": "fox-run", "first": 0, "count": 2, "folder": "/cutouts/fox-run", "own": False},
+            {"set": "fox", "first": 2, "count": 3, "folder": "/sets/fox", "own": True},
+        ],
+        "animations": [
+            {"name": "idle", "frames": [2, 3], "durations": [100, 100], "loop": 0},
+            {"name": "run", "frames": [0, 1], "durations": [80, 80], "loop": 0},
+        ],
+    }
+
+    def named(name):
+        return _sheet_animation({"sheet_ref": "s", "anim_name": name}, lambda ref: atlas)
+
+    assert "folder" not in named("idle")
+    assert named("run")["folder"] == "/cutouts/fox-run"
+
+
 def test_an_animation_kept_in_parts_is_played_once_through():
     # Sheet grid + section loops canvas, L3: a loop until the game says is three animations.
     from asset_workbench.features.catalog.exports.game import _sheet_animation

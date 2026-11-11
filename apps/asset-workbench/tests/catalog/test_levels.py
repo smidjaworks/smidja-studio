@@ -388,3 +388,27 @@ def test_a_sprite_draws_its_slots_animation_from_the_sheets_atlas(tmp_path):
         levels.drawing("p1", None, entries.get) is None
         and levels.drawing("gone", None, entries.get) is None
     )
+
+
+def test_a_sprite_of_an_animation_kept_in_parts_plays_its_loop(tmp_path):
+    # A run until the game says is kept as walk_start, walk_loop and walk_end; the slot names walk.
+    def part(name, part, frames):
+        return {"name": f"walk_{part}", "part_of": name, "part": part, "frames": frames}
+
+    atlas = {
+        "sheet": {"file": "imp.png", "width": 96, "height": 32},
+        "frames": [{"x": 32 * i, "y": 0, "w": 32, "h": 32} for i in range(3)],
+        "animations": [
+            {**part("walk", "start", [0]), "durations": [100], "loop": 1},
+            {**part("walk", "loop", [1, 2]), "durations": [80, 80], "loop": 0},
+        ],
+    }
+    (tmp_path / "imp.json").write_text(json.dumps(atlas), encoding="utf-8")
+    entries = {"s1": {"kind": "sheet", "manifest_file": str(tmp_path / "imp.json")}}
+
+    assert levels.played_name(atlas, "walk") == "walk_loop"
+    assert levels.played_name(atlas, "walk_start") == "walk_start"
+    assert levels.played_name({"animations": atlas["animations"][:1]}, "walk") == "walk_start"
+    assert levels.played_name(atlas, "run") == "run"
+    drawn = levels.drawing("s1", "walk", entries.get)
+    assert [f["x"] for f in drawn["frames"]] == [32, 64] and drawn["durations"] == [80, 80]
