@@ -163,7 +163,9 @@ class ModelRegistry:
         """One model as far as is known without asking: the cached listing, what calls showed and
         what the host knows; a model none of them names is ``tools: unknown``."""
         self.providers.get(provider_id)
-        under = [m for (pid, _), (_, ms) in self._listed.items() if pid == provider_id for m in ms]
+        # A snapshot: listings land from other threads (the app lists providers in parallel).
+        listed = list(self._listed.items())
+        under = [m for (pid, _), (_, ms) in listed if pid == provider_id for m in ms]
         found = merge(under, self._over(provider_id))
         return found.get(model_id, ModelInfo(id=model_id))
 
@@ -201,4 +203,5 @@ class ModelRegistry:
             if isinstance(mine, Mapping)
             else []
         )
-        return list(merge(self._seen.get(provider_id, {}).values(), host).values())
+        seen = list(self._seen.get(provider_id, {}).values())  # a snapshot, as in ``get``
+        return list(merge(seen, host).values())

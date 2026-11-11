@@ -92,6 +92,7 @@ class DocStore:
         self._guard = threading.Lock()
         self._locks: dict[str, threading.RLock] = {}
         self._digests: dict[str, str] = {}
+        self._revs: dict[str, int] = {}
         self._answered: dict[str, OrderedDict[tuple[str, int], Written]] = {}
 
     # ---- reading ----------------------------------------------------------------
@@ -160,17 +161,23 @@ class DocStore:
         return Written(cleaned, rev)
 
     def _load(self, key: str, path: Path, shape: Shape) -> tuple[Doc, int]:
+        name = self._name(path)
+        # A rev never goes below one this store gave out: a page ignores a lower one.
+        last = self._revs.get(name, 0)
         try:
-            text = path.read_text(encoding="utf-8")
+            text = path.read_text(encoding="utf-8-sig")
         except FileNotFoundError:
-            return shape.clean(shape.empty()), 0
+            return shape.clean(shape.empty()), last
+        except UnicodeDecodeError:  # not UTF-8: as broken as bad JSON
+            _set_aside(path)
+            return shape.clean(shape.empty()), last
         data = self._parsed(path, text)
         if data is None:
-            return shape.clean(shape.empty()), 0
+            return shape.clean(shape.empty()), last
         kept = data.pop(REV, 0)
         rev = kept if isinstance(kept, int) and not isinstance(kept, bool) and kept >= 0 else 0
+        rev = max(rev, last)
         doc = shape.clean(data)
-        name = self._name(path)
         known = self._digests.get(name)
         self._digests[name] = _digest(text)
         if known is not None and known != self._digests[name]:
@@ -194,6 +201,7 @@ class DocStore:
         text = json.dumps({**doc, REV: rev}, indent=2, ensure_ascii=False)
         self._write_file(path, text)
         self._digests[self._name(path)] = _digest(text)
+        self._revs[self._name(path)] = rev
 
     def _tell(self, key: str, rev: int, client: str, seq: int) -> None:
         if self.bus is not None:
