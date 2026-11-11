@@ -6,7 +6,7 @@ import pytest
 from conftest import run_cli
 from PIL import Image
 
-from animation_builder.animate import resolve_format, write_animation
+from animation_builder.animate import resolve_format, shared_palette, write_animation
 from animation_builder.timing import parse_hold, parse_repeat
 
 
@@ -442,3 +442,34 @@ def _colour_tables(path):
         else:
             break
     return tables
+
+
+def _palette_colours(master):
+    flat = master.getpalette() or []
+    return {tuple(flat[i : i + 3]) for i in range(0, len(flat), 3)}
+
+
+def test_the_shared_palette_spends_no_slot_on_the_colour_under_the_holes():
+    frame = Image.new("RGBA", (8, 8), (255, 0, 255, 0))  # a magenta key, fully clear
+    frame.paste((255, 0, 0, 255), (0, 0, 4, 8))
+    frame.paste((0, 0, 255, 255), (4, 0, 8, 4))
+    colours = _palette_colours(shared_palette([frame], 255))
+    assert (255, 0, 255) not in colours
+    assert {(255, 0, 0), (0, 0, 255)} <= colours
+
+
+def test_the_shared_palette_samples_the_whole_animation_not_its_first_64_frames():
+    frames = [Image.new("RGBA", (2, 2), (index, 255 - index, 7, 255)) for index in range(100)]
+    colours = _palette_colours(shared_palette(frames, 255))
+    assert (98, 157, 7) in colours
+
+
+@pytest.mark.parametrize(("plays", "gif_loop"), [(0, 0), (1, None), (3, 2)])
+def test_loop_counts_plays_in_every_format(folder, tmp_path, plays, gif_loop):
+    gif, apng = tmp_path / "a.gif", tmp_path / "a.png"
+    write_animation(folder, gif, duration=100, loop=plays)
+    write_animation(folder, apng, duration=100, loop=plays)
+    with Image.open(gif) as opened:
+        assert opened.info.get("loop") == gif_loop
+    with Image.open(apng) as opened:
+        assert opened.info["loop"] == plays

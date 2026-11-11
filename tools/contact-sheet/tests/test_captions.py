@@ -31,3 +31,20 @@ def test_no_manifest_is_none_and_a_bad_one_is_refused(tmp_path):
     (tmp_path / "manifest.json").write_text("not json")
     with pytest.raises(ValueError, match="cannot read"):
         read_captions(tmp_path / "manifest.json")
+
+
+def test_a_comfy_batch_manifest_gives_captions_by_saved_as_or_filename(tmp_path):
+    (tmp_path / "manifest.json").write_text(
+        json.dumps(
+            {
+                "images": [
+                    {"saved_as": "renders\\p00_s7_00.png", "filename": "C_1.png", "seed": 7},
+                    {"filename": "C_2.png", "prompt": "a fox", "seed": 8},
+                ]
+            }
+        )
+    )
+    assert read_captions(tmp_path / "manifest.json") == {
+        "p00_s7_00.png": {"prompt": None, "seed": 7},
+        "C_2.png": {"prompt": "a fox", "seed": 8},
+    }

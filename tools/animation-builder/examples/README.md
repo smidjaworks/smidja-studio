@@ -105,7 +105,7 @@ this tool writes:
 | command                 | file          | bytes   |                                       |
 | ----------------------- | ------------- | ------- | ------------------------------------- |
 | `-o lossy.webp --lossy` | webp, lossy   | 37,646  | smallest, and softens the flat colour |
-| `-o held.gif`           | gif           | 62,169  | 256 colours, 1-bit alpha, 10ms steps  |
+| `-o held.gif`           | gif           | 63,851  | 256 colours, 1-bit alpha, 10ms steps  |
 | `-o exact.webp`         | webp lossless | 130,482 | exact timing, full alpha, every pixel |
 | `-o apng.png`           | apng          | 173,825 | the same, and always the largest      |
 

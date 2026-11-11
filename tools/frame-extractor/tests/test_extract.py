@@ -62,6 +62,43 @@ def test_time_range_limits_what_is_decoded(video):
     assert all(1.0 <= f.time_s <= 1.9 for f in frames)
 
 
+@pytest.fixture(scope="module")
+def keyed_video(tmp_path_factory):
+    """Six seconds at 10 fps with a keyframe every five frames, so a seek lands
+    well after the first frame."""
+    path = tmp_path_factory.mktemp("keyed") / "keyed.mp4"
+    with av.open(str(path), mode="w") as container:
+        stream = container.add_stream("libx264", rate=FPS)
+        stream.width = SIZE
+        stream.height = SIZE
+        stream.pix_fmt = "yuv420p"
+        stream.codec_context.gop_size = 5
+        stream.options = {"preset": "veryfast", "keyint_min": "5", "sc_threshold": "0"}
+        for index in range(60):
+            shade = index * 4
+            image = Image.new("RGB", (SIZE, SIZE), (shade, shade, shade))
+            container.mux(stream.encode(av.VideoFrame.from_image(image)))
+        container.mux(stream.encode())
+    return path
+
+
+def test_a_frame_after_a_seek_keeps_its_source_frame_number(keyed_video):
+    frames = list(iter_frames(keyed_video, start=4.0, end=4.4))
+
+    assert [f.index for f in frames] == list(range(40, 45))
+    assert [round(f.time_s, 3) for f in frames] == [round(i / FPS, 3) for i in range(40, 45)]
+
+
+def test_max_frames_below_one_is_refused(video, tmp_path):
+    with pytest.raises(ValueError, match="1 or more"):
+        list(iter_frames(video, max_frames=0))
+    for bad in ("0", "-3"):
+        result = run_cli(video, "--max-frames", bad, "-o", tmp_path / "none")
+        assert result.returncode == 2
+        assert "--max-frames must be 1 or more" in result.stderr
+    assert not (tmp_path / "none").exists()
+
+
 def test_write_frames_produces_pngs_and_a_matching_manifest(video, tmp_path):
     out = tmp_path / "out"
     manifest = write_frames(video, out)

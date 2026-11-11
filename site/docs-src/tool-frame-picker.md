@@ -28,7 +28,7 @@ Output goes to `picked/<folder>/` by default. To pick by hand with the same grou
 | ------------------- | ------------------ | --------------------------------------------- |
 | `input`             |                    | folder of frames                              |
 | `-o, --output`      | `picked/<folder>/` | output folder                                 |
-| `-r, --recursive`   | off                | include subfolders                            |
+| `--recursive`       | off                | include subfolders                            |
 | `--sort`            | `natural`          | `natural`, `name`, `mtime`, `none`            |
 | `--every`           |                    | consider only every Nth frame                 |
 | `--unique`          | off                | group near-duplicates                         |

@@ -19,7 +19,7 @@ from .animate import (
 )
 from .frames import RESAMPLES
 from .images import SORTS
-from .sheet import is_sheet
+from .sheet import atlas_path, is_sheet
 from .timing import DEFAULT_FPS, parse_durations, parse_hold, parse_repeat
 
 PROGRESS_INTERVAL_S = 0.25
@@ -148,7 +148,7 @@ def _add_timing_arguments(parser: argparse.ArgumentParser) -> None:
         "--loop",
         type=int,
         default=0,
-        help="times to repeat, 0 for forever (default: 0)",
+        help="times to play, 0 for forever (default: 0)",
     )
     parser.add_argument("--reverse", action="store_true", help="play the frames backwards")
     parser.add_argument(
@@ -287,6 +287,7 @@ def main(argv: list[str] | None = None) -> int:
         repeats = [parse_repeat(text) for text in args.repeats]
         output = _resolve_output(args)
         _refuse_existing(output, dry_run=args.dry_run, force=args.force)
+        _refuse_sidecar(output, args.input, dry_run=args.dry_run, force=args.force)
     except ValueError as exc:  # UsageError is one
         print(f"error: {exc}", file=sys.stderr)
         return 2
@@ -367,6 +368,18 @@ def _refuse_existing(output: Path, *, dry_run: bool, force: bool) -> None:
         raise UsageError(f"{output} already exists; pass --force to overwrite it")
 
 
+def _refuse_sidecar(output: Path, source: Path, *, dry_run: bool, force: bool) -> None:
+    """The manifest lands beside the animation as ``<name>.json``: never over the
+    sheet's own atlas, and over another file only with --force."""
+    sidecar = output.with_suffix(".json")
+    if is_sheet(source) and sidecar.resolve() == atlas_path(source).resolve():
+        raise UsageError(
+            f"{sidecar} is the atlas of {source}, and the manifest would replace it; "
+            "pick another --output"
+        )
+    _refuse_existing(sidecar, dry_run=dry_run, force=force)
+
+
 def _resolve_output(args: argparse.Namespace) -> Path:
     if args.output is not None:
         return args.output
@@ -380,7 +393,7 @@ def _resolve_output(args: argparse.Namespace) -> Path:
 def _summarize(manifest: dict, output: Path, *, dry_run: bool) -> None:
     animation = manifest["animation"]
     loop = animation["loop"]
-    repeat = "loops forever" if loop == 0 else f"loops {loop}x"
+    repeat = "loops forever" if loop == 0 else f"plays {loop}x"
 
     print(
         f"\r{animation['frames']} frames, {animation['duration_ms']}ms, "

@@ -119,7 +119,7 @@ comparison a run needs.
 | ------------------- | ----------------------- | ---------------------------------------------------------------- |
 | `input`             | —                       | the folder of frames                                             |
 | `-o, --output`      | `picked/<folder name>/` | output directory                                                 |
-| `-r, --recursive`   | off                     | also pick from subfolders                                        |
+| `--recursive`       | off                     | also pick from subfolders                                        |
 | `--sort`            | `natural`               | `natural`, `name`, `mtime` or `none`                             |
 | `--every`           | —                       | consider only every Nth frame                                    |
 | `--unique`          | off                     | group near-duplicates and keep one of each                       |
