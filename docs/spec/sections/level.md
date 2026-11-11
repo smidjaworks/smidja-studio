@@ -175,7 +175,9 @@ catalog's Scene (sprites + sound cues, a sword swing); a level is never called a
   size the game wants.
 - What a sprite draws is read on every level read (`services/levels.drawing`): the slot's
   `sheet_ref` library sheet, its atlas beside it, the frames of the slot's `anim_name` (every frame
-  at the slot's fps when it names none), each frame's rectangle, its place in the untrimmed frame
+  at the slot's fps when it names none; for one kept in parts, a run until the game says, its
+  `<name>_loop`, else its `<name>_start`: `levels.played_name`, which the exported level's sprite
+  plays too), each frame's rectangle, its place in the untrimmed frame
   and its pivot (edit's anchors; bottom centre when none).
 - A layer's suggested scroll comes from its place among the drawn types (skybox, parallax, scene,
   overlay) by depth: 0 for a skybox, 0.1 at the back to 1 at the front. A tileset background is
