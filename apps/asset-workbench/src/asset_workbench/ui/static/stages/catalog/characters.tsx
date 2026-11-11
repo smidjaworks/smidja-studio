@@ -62,7 +62,7 @@ function useCharacterForm(start: CharacterDraft, act: Act, onSaved: (id: string 
   };
   const remove = () => {
     if (!draft.id) return;
-    return act(api.catalog.characters.remove(draft.id), `removed ${draft.name}`).then((ok) => ok && onSaved(null));
+    return act(api.catalog.characters.remove(draft.id), t("removed {name}", { name: draft.name })).then((ok) => ok && onSaved(null));
   };
   return { draft, set, isFresh, isSaving, save, remove };
 }

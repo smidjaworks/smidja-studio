@@ -59,9 +59,9 @@ function keyAll(index: number, knobsFor: (variant: Variant) => Knobs, urls: stri
       .keyed(index, knobsFor(variant))
       .then(async (blob) => {
         const stats = measure(await imageDataOf(blob));
+        if (isCancelled()) return; // its tiles are gone, and what they held let go of: no picture to make
         const url = URL.createObjectURL(blob);
         urls.push(url);
-        if (isCancelled()) return;
         setTiles((was) => ({ ...was, [variant.id]: { url, ...stats } }));
       })
       .catch((error: Error) => {

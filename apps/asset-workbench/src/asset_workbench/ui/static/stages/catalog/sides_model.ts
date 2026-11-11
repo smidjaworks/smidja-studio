@@ -5,7 +5,7 @@
 import { fitZoom, standsOf } from "../../shared/anim_play.js";
 import type { Anim, AnimState, Zoom } from "../../shared/anim_play.js";
 import { MIRROR } from "../../shared/assign_dialog.js";
-import { directionLabel } from "../../shared/catalog_status.js";
+import { directionText } from "../../shared/catalog_status.js";
 import type { Layout } from "../../shared/game_view.js";
 import { t } from "../../lib/i18n.js";
 import { playsOf, slotOf } from "./slot_player.js";
@@ -63,14 +63,14 @@ export function placeOf(direction: string, layout: Layout, count: number): { gri
 // What a side's cell says under it.
 export function readoutOf(side: Side, anim: AnimState): string {
   if (side.isEmpty) return side.isRequired ? t("required") : t("no file");
-  if (side.isMirrored) return t("{side}, mirrored", { side: directionLabel(side.from) });
+  if (side.isMirrored) return t("{side}, mirrored", { side: directionText(side.from) });
   return anim ? `${standsOf(anim) ? standsOf(anim) + " px · " : ""}${anim.fps} fps` : "";
 }
 
 // What the list beside says of a side.
 export function listedOf(side: Side): string {
   if (side.isEmpty) return side.isRequired ? t("missing") : t("no file");
-  return side.isMirrored ? t("{side}, mirrored", { side: directionLabel(side.from) }) : t("made");
+  return side.isMirrored ? t("{side}, mirrored", { side: directionText(side.from) }) : t("made");
 }
 
-export const sideName = (direction: string): string => directionLabel(direction) || t("one direction");
+export const sideName = (direction: string): string => directionText(direction) || t("one direction");

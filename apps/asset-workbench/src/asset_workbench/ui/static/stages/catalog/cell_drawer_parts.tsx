@@ -4,7 +4,7 @@
 
 import type { JSX } from "preact";
 import { NumberField } from "../../ui/fields.js";
-import { Avatar, STAGES, directionLabel, nextStage, statusMeta } from "../../shared/catalog_status.js";
+import { Avatar, STAGES, directionText, nextStage, statusMeta } from "../../shared/catalog_status.js";
 import type { StageInfo, Stages } from "../../shared/catalog_status.js";
 import { LinkField } from "./link_field.js";
 import type { FieldLink } from "./link_field.js";
@@ -43,7 +43,7 @@ export function Compass({ name, layout, rows, picked, onToggle }: CompassProps):
         : (
           <button type="button" key={d} class={"cat-dir" + (picked.includes(d) ? " on" : "")}
             aria-pressed={picked.includes(d)} onClick={() => onToggle(d)}>
-            <span>{directionLabel(d) || t("single direction")}</span>
+            <span>{directionText(d) || t("single direction")}</span>
             <i class={"dot " + statusMeta(rows[d] ? rows[d]?.status : "missing").cls}></i></button>
         )))}
     </div>
@@ -56,7 +56,7 @@ export function MakeOffer({ toMake, from, onMake }: MakeOfferProps): JSX.Element
   return (
     <div class="cat-stage-note dirs-offer">
       <span>{tn(toMake.length, "{these} has no frames yet; make it from {from}", "{these} have no frames yet; make them from {from}",
-        { these: toMake.map(directionLabel).join(", "), from: from.map(directionLabel).join(", ") })}</span>
+        { these: toMake.map(directionText).join(", "), from: from.map(directionText).join(", ") })}</span>
       <button type="button" class="btn tonal small" onClick={onMake}>{t("make {n} more", { n: toMake.length })} <IconChevronRight size="sm" /></button></div>
   );
 }

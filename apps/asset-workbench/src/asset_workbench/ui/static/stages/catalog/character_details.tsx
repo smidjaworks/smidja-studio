@@ -12,7 +12,7 @@ import { MenuButton } from "../../ui/menus.js";
 import { RotateDialog } from "../../shared/rotate_dialog.js";
 import type { RotateSource } from "../../shared/rotate_model.js";
 import { MovesDialog } from "../build/moves.js";
-import { ROLES } from "../../shared/catalog_status.js";
+import { ROLE_OPTIONS } from "../../shared/catalog_status.js";
 import { countsFor } from "../../shared/game_view.js";
 import * as api from "../../lib/api.js";
 import { t, tn } from "../../lib/i18n.js";
@@ -110,7 +110,7 @@ function IdentityFields({ data, draft, set, directions }: DraftFieldsProps & { d
     <div class="cat-grid3 identity">
       <TextField label={t("name")} value={draft.name} placeholder={t("Fox Girl")} onInput={(e) => set({ name: e.currentTarget.value })} />
       <Field label={t("role")}>
-        <SelectBox label={t("role")} value={draft.role} options={ROLES}
+        <SelectBox label={t("role")} value={draft.role} options={ROLE_OPTIONS}
           onChange={(e) => set({ role: roleOf(e.currentTarget.value) })} /></Field>
       <Field label={t("directions")}>
         <Segmented wide label={t("directions")} value={draft.directions} onChange={(n) => set({ directions: n })}

@@ -3,7 +3,7 @@
 
 import type { JSX } from "preact";
 import { EditTiles, useEditRun } from "../../shared/edit_render.js";
-import { directionLabel } from "../../shared/catalog_status.js";
+import { directionText } from "../../shared/catalog_status.js";
 import type { DirectionRow } from "./directions.js";
 import { t } from "../../lib/i18n.js";
 
@@ -12,8 +12,8 @@ type ViewPickProps = { direction: string; runKey: string; row: DirectionRow; onP
 export function ViewPick({ direction: d, runKey, row, onPick }: ViewPickProps): JSX.Element {
   const run = useEditRun(runKey);
   return (
-    <section class="dirs-pick" aria-label={`${directionLabel(d)} view`}>
-      <h4>{directionLabel(d)} · <span class="hint">{row.instruction}</span></h4>
+    <section class="dirs-pick" aria-label={t("{side} view", { side: directionText(d) })}>
+      <h4>{directionText(d)} · <span class="hint">{row.instruction}</span></h4>
       {run ? (
         <>
           <EditTiles run={run} chosen={row.pick} onChoose={onPick} />
@@ -29,8 +29,8 @@ type ClipLandingProps = { direction: string; runKey: string };
 export function ClipLanding({ direction: d, runKey }: ClipLandingProps): JSX.Element {
   const run = useEditRun(runKey);
   return (
-    <section class="dirs-pick" aria-label={`${directionLabel(d)} clip`}>
-      <h4>{directionLabel(d)} · <span class="hint">{t("clip")}</span></h4>
+    <section class="dirs-pick" aria-label={t("{side} clip", { side: directionText(d) })}>
+      <h4>{directionText(d)} · <span class="hint">{t("clip")}</span></h4>
       {run && (
         <>
           <EditTiles run={run} />

@@ -8,6 +8,7 @@
 import type { JSX } from "preact";
 import { useEffect, useState } from "../../vendor/hooks.module.js";
 import * as api from "../../lib/api.js";
+import * as buildApi from "./api.js";
 import { errorText, t, tn } from "../../lib/i18n.js";
 import { folderName } from "../../lib/format.js";
 import { laneKnobs } from "./lane.js";
@@ -63,13 +64,13 @@ type LaneRun = {
 // Pick the frames that stand out, by the grouping knobs; false when too few do.
 async function pickStep(lane: LaneRun, knobs: ReturnType<typeof laneKnobs>): Promise<boolean> {
   lane.mark("pick", "running");
-  const grouped = await api.postJson<Answer<"regroupFrames">>("/build/pick/group", knobs.pick);
+  const grouped = await buildApi.pick.group(knobs.pick);
   const picks = grouped.frames.filter((frame) => frame.suggested).map((frame) => frame.index);
   if (picks.length < 2) {
     lane.stop("pick", tn(picks.length, "only {n} frame stands out: pick them by hand", "only {n} frames stand out: pick them by hand"));
     return false;
   }
-  await api.postJson("/build/pick/save", { indices: picks });
+  await buildApi.pick.save(picks);
   lane.mark("pick", "done", t("{picked} of {count}", { picked: picks.length, count: grouped.count }));
   return true;
 }
