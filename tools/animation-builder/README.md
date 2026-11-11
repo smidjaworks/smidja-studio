@@ -202,7 +202,7 @@ uv run build-animation sheets/fox.png --animation run --format webp
 | `--durations`    | —                    | milliseconds per frame, as `100x3,500,100x2`         |
 | `--hold`         | —                    | `3=200`, `4-7=200`, `first=200`, `last=200`; repeats |
 | `--repeat`       | —                    | `3=2`, `4-7=2`, `first=2`, `last=3`; repeats         |
-| `--loop`         | `0`                  | times to repeat, 0 for forever                       |
+| `--loop`         | `0`                  | times to play, 0 for forever                         |
 | `--reverse`      | off                  | play the frames backwards                            |
 | `--boomerang`    | off                  | append the return leg                                |
 | `--scale`        | —                    | resize by a factor                                   |
