@@ -76,6 +76,9 @@ def main(argv: list[str] | None = None) -> int:
     if args.start is not None and args.end is not None and args.end <= args.start:
         print("error: --end must be greater than --start", file=sys.stderr)
         return 2
+    if args.max_frames is not None and args.max_frames < 1:
+        print("error: --max-frames must be 1 or more", file=sys.stderr)
+        return 2
 
     output = args.output or Path("frames") / args.input.stem
     if not args.dry_run and not args.force and output.is_dir() and any(output.iterdir()):

@@ -54,6 +54,20 @@ def test_cli_takes_rules_inline_or_from_a_file(tmp_path):
     assert from_file.returncode == 0, from_file.stderr
 
 
+def test_cli_reads_a_file_with_a_bom_and_refuses_one_that_is_not_utf8(tmp_path):
+    bom = tmp_path / "bom.txt"
+    bom.write_text("under 40 words", encoding="utf-8-sig")
+    read = run_cli("a deer", "--rules", f"@{bom}", "--dry-run")
+    assert read.returncode == 0, read.stderr
+    assert "rules: under 40 words" in read.stderr
+
+    wide = tmp_path / "wide.txt"
+    wide.write_text("under 40 words", encoding="utf-16")
+    refused = run_cli("a deer", "--rules", f"@{wide}", "--dry-run")
+    assert refused.returncode == 2
+    assert refused.stderr.startswith("error:") and "not UTF-8 text" in refused.stderr
+
+
 def test_cli_refuses_rules_from_a_missing_file(tmp_path):
     result = run_cli("a deer", "--rules", f"@{tmp_path / 'nope.txt'}", "--dry-run")
 

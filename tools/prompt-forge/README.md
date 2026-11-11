@@ -40,7 +40,8 @@ uv run forge-prompts "a potion bottle icon" --axis tier --axis element -o prompt
 ```
 
 The anchor (or `--idea`) accepts `@path` to read the text from a file, which keeps
-a long prompt out of the shell.
+a long prompt out of the shell. The file is UTF-8, with or without a BOM; another
+encoding is refused.
 
 See [examples/README.md](examples/README.md) for a full worked run and its output.
 

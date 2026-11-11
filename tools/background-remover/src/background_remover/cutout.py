@@ -302,7 +302,9 @@ def plan(
 
     A single image becomes ``cutouts/<name>.png``; a folder becomes a folder of
     them, keeping the subfolder structure when the walk was recursive so two
-    ``idle.png`` files in different animations cannot land on each other.
+    ``idle.png`` files in different animations cannot land on each other. Two
+    images of one name in one folder (``idle.png``, ``idle.jpg``) are refused
+    with a ValueError: their cutouts would be the same file.
     """
     source = Path(source)
 
@@ -320,7 +322,21 @@ def plan(
     for path in find_images(source, recursive=recursive):
         rel = path.relative_to(source).parent
         pairs.append((path, out_dir / rel / f"{path.stem}.png"))
+    _refuse_shared_targets(pairs, source)
     return pairs
+
+
+def _refuse_shared_targets(pairs: list[tuple[Path, Path]], source: Path) -> None:
+    """Every cutout is a PNG named after its image, so ``idle.png`` and ``idle.jpg``
+    would land on one file and the second would silently replace the first."""
+    seen: dict[Path, Path] = {}
+    for path, target in pairs:
+        first = seen.setdefault(target, path)
+        if first != path:
+            raise ValueError(
+                f"{first.relative_to(source)} and {path.relative_to(source)} would both be "
+                f"written to {target}; rename one of them"
+            )
 
 
 def cut_out(

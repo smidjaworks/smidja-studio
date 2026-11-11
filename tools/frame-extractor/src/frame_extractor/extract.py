@@ -19,7 +19,7 @@ SEEK_BACKOFF_S = 2.0
 class ExtractedFrame:
     """A decoded frame that falls inside the requested range."""
 
-    index: int  # ordinal of the frame in the decoded stream
+    index: int  # the frame's number in the source video, counted from its first frame
     time_s: float  # presentation time in seconds
     frame: av.VideoFrame | None = None  # absent in unit tests
 
@@ -36,6 +36,32 @@ def _frame_time(frame, stream, index: int) -> float:
     return index / float(rate) if rate else 0.0
 
 
+def _require_one_or_more(max_frames: int | None) -> None:
+    if max_frames is not None and max_frames < 1:
+        raise ValueError(f"max_frames must be 1 or more, not {max_frames}")
+
+
+def _seek_before(container, stream, start: float) -> None:
+    """Seek is keyframe-granular, so land early; the caller drops the excess."""
+    target = max(0.0, start - SEEK_BACKOFF_S)
+    offset = int(target / float(stream.time_base or Fraction(1, 1000)))
+    container.seek(offset, stream=stream)
+
+
+def _first_index(frame, stream) -> int:
+    """The source frame number of the first frame decoded after a seek.
+
+    Seeking lands on a keyframe somewhere before ``start``, so counting from
+    there would number frames from the seek point. The frame's own time says
+    where it sits; the frames after it are counted on from that.
+    """
+    rate = stream.average_rate or stream.guessed_rate
+    if frame.pts is None or stream.time_base is None or not rate:
+        return 0
+    first_pts = stream.start_time or 0
+    return max(0, round(float((frame.pts - first_pts) * stream.time_base * rate)))
+
+
 def iter_frames(
     path: str | Path,
     *,
@@ -48,9 +74,12 @@ def iter_frames(
 
     ``on_progress`` is called with (frames decoded, frames kept) as it goes.
     The two differ only where ``start``/``end`` exclude part of the video.
+    ``max_frames``, when given, must be 1 or more.
     """
+    _require_one_or_more(max_frames)
     kept = 0
     decoded = 0
+    first = 0  # the source frame number of the first frame decoded
 
     with av.open(str(path)) as container:
         if not container.streams.video:
@@ -59,13 +88,12 @@ def iter_frames(
         stream.thread_type = "AUTO"
 
         if start:
-            # Seek is keyframe-granular, so land early and drop the excess below.
-            target = max(0.0, start - SEEK_BACKOFF_S)
-            offset = int(target / float(stream.time_base or Fraction(1, 1000)))
-            container.seek(offset, stream=stream)
+            _seek_before(container, stream, start)
 
         for frame in container.decode(stream):
-            index = decoded
+            if start and decoded == 0:
+                first = _first_index(frame, stream)
+            index = first + decoded
             time_s = _frame_time(frame, stream, index)
             decoded += 1
             if on_progress is not None:

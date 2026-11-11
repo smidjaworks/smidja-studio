@@ -101,3 +101,22 @@ def test_cli_plays_a_sheet_animation_into_anims_by_sheet_and_name(sheet, tmp_pat
     refused = run_cli(sheet, "--animation", "still", "--fps", "8", "--dry-run")
     assert refused.returncode == 2
     assert "timed by the sheet" in refused.stderr
+
+
+def test_cli_never_writes_its_manifest_over_the_sheets_atlas(sheet):
+    atlas = sheet.with_suffix(".json").read_text(encoding="utf-8")
+    for extra in ([], ["--force"], ["--dry-run"]):
+        result = run_cli(sheet, "-o", sheet.with_suffix(".gif"), *extra)
+        assert result.returncode == 2
+        assert "is the atlas of" in result.stderr
+    assert sheet.with_suffix(".json").read_text(encoding="utf-8") == atlas
+    assert not sheet.with_suffix(".gif").exists()
+
+
+def test_cli_refuses_another_files_json_beside_the_output_without_force(sheet, tmp_path):
+    other = tmp_path / "other.json"
+    other.write_text("{}", encoding="utf-8")
+    refused = run_cli(sheet, "-o", tmp_path / "other.gif")
+    assert refused.returncode == 2
+    assert f"{other} already exists" in refused.stderr
+    assert run_cli(sheet, "-o", tmp_path / "other.gif", "--force").returncode == 0

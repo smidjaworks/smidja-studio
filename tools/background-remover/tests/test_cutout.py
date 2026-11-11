@@ -98,6 +98,19 @@ def test_a_folder_keeps_its_shape(tmp_path):
     assert [target.parent.name for _, target in deep] == ["out", "run"]
 
 
+def test_two_images_of_one_name_are_refused_not_written_over_each_other(tmp_path, capsys):
+    source = tmp_path / "in"
+    source.mkdir()
+    sprite_on().save(source / "idle.png")
+    sprite_on().convert("RGB").save(source / "idle.jpg")
+    with pytest.raises(ValueError, match="would both be written to"):
+        plan(source, tmp_path / "out")
+
+    assert main([str(source), "-o", str(tmp_path / "out")]) == 2
+    assert "idle.jpg and idle.png would both be written to" in capsys.readouterr().err
+    assert not (tmp_path / "out").exists()
+
+
 def test_a_folder_is_cut_out_image_by_image(tmp_path):
     source = tmp_path / "in"
     source.mkdir()

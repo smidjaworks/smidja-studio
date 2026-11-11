@@ -121,7 +121,10 @@ def test_scenes_cuts_on_a_new_shot(tmp_path):
 
 def test_every_thins_before_anything_else(frames):
     folder, _ = frames
-    assert len(pick_frames(folder, every=3)) == RUNS * PER_RUN // 3
+    picks = pick_frames(folder, every=3)
+    assert len(picks) == RUNS * PER_RUN // 3
+    # Each keeps its position in the folder, not its place in the thinned list.
+    assert [p.index for p in picks] == list(range(0, RUNS * PER_RUN, 3))
 
 
 def test_min_sharpness_drops_the_blurred_frames(frames):
@@ -260,6 +263,12 @@ def test_cli_refuses_a_non_empty_output(frames, tmp_path):
 
     assert result.returncode == 2
     assert "--force" in result.stderr
+
+
+def test_recursive_has_no_short_form_since_sprite_packer_owns_r(frames, tmp_path):
+    folder, _ = frames
+    assert run_cli(str(folder), "-r", "--dry-run", cwd=tmp_path).returncode == 2
+    assert run_cli(str(folder), "--recursive", "--dry-run", cwd=tmp_path).returncode == 0
 
 
 def test_cli_rejects_a_missing_folder(tmp_path):
