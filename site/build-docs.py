@@ -68,7 +68,11 @@ GROUPS = [
         "Make",
         [
             ("board", "Idea board", "pictures, notes, groups and links for a game"),
-            ("recipes", "Recipes", "named plans of steps run on the server, from a board to what you keep"),
+            (
+                "recipes",
+                "Recipes",
+                "named plans of steps run on the server, from a board to what you keep",
+            ),
             ("prompts", "Prompts", "a batch written by an LLM, the prompt library, refine"),
             ("generate", "Generate", "pipelines and the render line: images, clips, music"),
             ("assets", "Assets", "review renders, keep them, search what is kept; history"),
@@ -105,6 +109,7 @@ TOOLS = [
     ("background-remover", "remove-background", "key a flat background out"),
     ("sprite-packer", "pack-sprites", "a folder of images into a sheet plus an atlas"),
     ("animation-builder", "build-animation", "gif, apng or animated webp"),
+    ("palette-extractor", "extract-palette", "the colours of an image or a folder, as JSON"),
 ]
 
 # Tracked pictures shown under each tool on the examples page: (repo path, caption).
@@ -726,7 +731,7 @@ levels.</p>
 <span class="p">&gt;</span> uv run asset-workbench       <span class="c"># add a game folder from the page</span></pre>
 {chr(10).join(groups)}
 <h2>Tools</h2>
-<p>Eight command-line tools. Each works without the app, from a script or as a Python library.</p>
+<p>Nine command-line tools. Each works without the app, from a script or as a Python library.</p>
 <div class="table-box"><table><tbody>{rows}</tbody></table></div>
 <h2>Examples</h2>
 <div class="cards"><a class="card open" href="examples.html"><span class="pixel">examples</span>
