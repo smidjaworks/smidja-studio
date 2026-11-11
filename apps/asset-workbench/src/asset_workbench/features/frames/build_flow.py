@@ -15,6 +15,7 @@ import json
 from pathlib import Path
 
 from sprite_workbench import SaveFlow, Workbench
+from sprite_workbench.web.errors import Conflict
 from workbench_events import BuildEvent
 
 from ... import frameset, gallery
@@ -25,6 +26,7 @@ from ...services.gallery_service import GalleryService
 from ...services.library_keeper import LibraryKeeper
 from ...services.registry import Registry
 from ...services.settings_service import SettingsService
+from ...studio import Studio
 from ..catalog.catalog_links import same_path
 
 # The build steps a sheet's history names between it and its frame set.
@@ -99,8 +101,26 @@ class _Overwriting:
         return self._flow.compose(workbench, stage, knobs, overwrite=True)
 
 
+def own_copy(workbench: Workbench, sheet: Path) -> bool:
+    """Whether the library copy ``sheet`` was packed from this workbench's set (its frames, picks
+    or cutouts), by the ``source.dir`` its atlas names: another project's sheet of the same name
+    is not this one's."""
+    try:
+        atlas = json.loads(sheet.with_suffix(".json").read_text(encoding="utf-8"))
+        packed_from = Path(atlas["source"]["dir"]).resolve()
+    except (OSError, ValueError, KeyError, TypeError):
+        return False
+    own = (workbench.folder, workbench.pick.output, workbench.edit.output)
+    return any(packed_from == Path(folder).resolve() for folder in own)
+
+
 class BuildFlow(SaveFlow):
-    """sprite-workbench's save flow, recording into the merged library."""
+    """sprite-workbench's save flow, recording into the merged library.
+
+    A save belongs to the game whose set it ran on, not to whichever game is open when it
+    ends: a recipe's pack in one game finishing after a switch to another still lands in its
+    own game's log, library and catalog.
+    """
 
     def overwriting(self) -> _Overwriting:
         return _Overwriting(self)
@@ -156,13 +176,22 @@ class BuildFlow(SaveFlow):
     ) -> None:
         self._registry = registry
         self._gallery = gallery_service
-        self._keeper = LibraryKeeper(gallery_service)
         self._catalog = catalog
         super().__init__(
             library_root=settings.library_root,
-            label=lambda workbench: registry.project_identity(workbench.folder.name)[1],
-            events=lambda _workbench: registry.active().events,
+            label=lambda workbench: self._identity(workbench)[1],
+            events=lambda workbench: self._studio(workbench).events,
         )
+
+    def _studio(self, workbench: Workbench) -> Studio:
+        """The game ``workbench`` is a set of; refused when that game has been closed."""
+        studio = self._registry.studio_holding(workbench)
+        if studio is None:
+            raise Conflict("project.none_open", "no project open")
+        return studio
+
+    def _identity(self, workbench: Workbench) -> tuple[str | None, str]:
+        return self._registry.identity_of(self._studio(workbench).folder, workbench.folder.name)
 
     def _log(self, workbench: Workbench, event: BuildEvent) -> None:
         # Every build event says which frame set it belongs to.
@@ -172,7 +201,8 @@ class BuildFlow(SaveFlow):
         self, workbench: Workbench, stage: str, manifest: dict, output: Path, extra: dict
     ) -> None:
         """Add the finished sheet or animation to the library, with its lineage."""
-        project_id, label = self._registry.project_identity(workbench.folder.name)
+        studio = self._studio(workbench)
+        project_id, label = self._identity(workbench)
         recorded = Path(extra["library_copy"]) if extra["library_copy"] else output
         provenance = self._provenance(workbench, stage)
         entry = gallery.make_build_entry(
@@ -185,55 +215,68 @@ class BuildFlow(SaveFlow):
                 "project_id": project_id,
                 # By path as well: a project opened from the command line
                 # has no id to reopen it by, but can always be added again.
-                "project_path": str(self._registry.active().folder),
+                "project_path": str(studio.folder),
             },
         )
         # Packed again to the same file: the entry it updates keeps its id, and the link names it.
-        entry["id"] = self._gallery.id_of(entry["file"]) or entry["id"]
-        self._keep(entry, provenance)
-        self._fill_catalog(entry, provenance["set"], (manifest.get("sheet") or {}).get("animation"))
+        entry["id"] = self._gallery.pinned(studio.folder).id_of(entry["file"]) or entry["id"]
+        self._keep(studio, entry, provenance)
+        self._fill_catalog(
+            studio, entry, provenance["set"], (manifest.get("sheet") or {}).get("animation")
+        )
 
-    def _fill_catalog(self, entry: dict, set_name: str, anim_name: str | None = None) -> None:
+    def _fill_catalog(
+        self, studio: Studio, entry: dict, set_name: str, anim_name: str | None = None
+    ) -> None:
         """Point the catalog slots built from this set at the new sheet, or at the preview of
         the sheet animation ``anim_name`` for the slots that are it, where they point at none
         yet. A home with no catalog file yet has no slots to point."""
         field = "sheet_ref" if entry["kind"] == "sheet" else "anim_ref"
-        folder = str(self._registry.active().folder)
+        folder = str(studio.folder)
         self._in_catalog(
+            studio,
             lambda repo: repo.fill_files(
                 lambda path: same_path(path, folder), set_name, field, entry["id"], anim_name
-            )
+            ),
         )
 
     def _record_animation(self, workbench: Workbench, name: str, previous: str | None) -> None:
         """An animation stored on the sheet: the set's slots of the anim type it is named after
         (or that named it before a rename) now name it, beside the sheet's library entry."""
+        studio = self._studio(workbench)
         sheet = self._library_sheet(workbench)
+        gallery_here = self._gallery.pinned(studio.folder)
         sheet_id = (
-            self._gallery.id_of(sheet.resolve()) if sheet is not None and sheet.is_file() else None
+            gallery_here.id_of(sheet.resolve())
+            if sheet is not None and sheet.is_file() and own_copy(workbench, sheet)
+            else None
         )
-        folder = str(self._registry.active().folder)
+        folder = str(studio.folder)
         set_name = self._provenance(workbench, "animate")["set"]
         self._in_catalog(
+            studio,
             lambda repo: repo.name_animation(
                 lambda path: same_path(path, folder), set_name, sheet_id, name, previous
-            )
+            ),
         )
 
-    def _in_catalog(self, change) -> None:
-        """``change(repository)`` in a catalog write, when there is a catalog to write."""
-        if self._catalog is None or not self._catalog.exists():
+    def _in_catalog(self, studio: Studio, change) -> None:
+        """``change(repository)`` in a write of ``studio``'s game's catalog, when there is one."""
+        if self._catalog is None:
+            return
+        for_folder = getattr(self._catalog, "for_folder", None)
+        db = self._catalog if for_folder is None else for_folder(studio.folder)
+        if not db.exists():
             return
         try:
-            with self._catalog.writing() as session:
+            with db.writing() as session:
                 change(CatalogRepository(session))
         except (OSError, CatalogUnreadable):
             pass  # the save stands; only the catalog's pointer is left for the person to set
 
-    def _keep(self, entry: dict, provenance: dict) -> None:
-        """Keep a sheet or animation in the library, linked to the frame set it was made from
-        and saying which build steps ran between them."""
-        studio = self._registry.active()
+    def _keep(self, studio: Studio, entry: dict, provenance: dict) -> None:
+        """Keep a sheet or animation in ``studio``'s game's library, linked to the frame set it
+        was made from and saying which build steps ran between them."""
         done = [STEP_WORDS[s] for s in provenance["steps"] if s in STEP_WORDS]
         sheet = entry["kind"] == "sheet"
         parent = {
@@ -241,7 +284,7 @@ class BuildFlow(SaveFlow):
             "role": "packed from" if sheet else "animated from",
             "count": entry.get("count"),
         }
-        self._keeper.keep(
+        LibraryKeeper(self._gallery.pinned(studio.folder)).keep(
             entry,
             [parent],
             op="pack" if sheet else "animate",

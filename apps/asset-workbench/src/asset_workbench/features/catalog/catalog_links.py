@@ -2,14 +2,18 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from pathlib import Path
 
 from sprite_workbench.web.errors import Missing
 
-from ... import frameset
+from ... import frameset, sources
+from ...catalog.repository import CatalogRepository
+from ...services.catalog_database import for_project
 from ...services.gallery_service import GalleryService
 from ...services.registry import Registry
 from ...studio import project_sets
+from .catalog_service import CatalogService
 
 
 def same_path(a: str, b: str) -> bool:
@@ -131,6 +135,45 @@ _LINKED = {
     "backgrounds": ("source",),
     "assets": ("source",),
 }
+
+
+def game_snapshot(folder: str | Path) -> dict:
+    """The catalog of the game in ``folder``, read from that game's own file (links live in
+    each game's catalog), whichever game is open, or none."""
+    with for_project(folder).reading() as session:
+        return CatalogService(None if session is None else CatalogRepository(session)).snapshot()
+
+
+def set_users(registry: Registry) -> Callable[[dict, str], list[str]]:
+    """``users(project, name)``: what links to a set of ``project`` (a ``known`` folder), from
+    the catalog of every game that reads that folder (its own, or as footage), each read once.
+
+    Links live in each game's own catalog, so neither the open game's nor the home's says what
+    another game uses; a footage folder two games read is used by either one's links."""
+    games = [e["path"] for e in registry.entries()]
+    snapshots: dict[str, dict] = {}
+    readers: dict[str, list[str]] = {}
+
+    def reading(project: dict) -> list[str]:
+        folder = project["path"]
+        if folder not in readers:
+            found = [project.get("game") or folder]
+            for game in games:
+                own = same_path(game, folder)
+                if own or any(same_path(s["path"], folder) for s in sources.load(game)):
+                    found.append(game)
+            readers[folder] = list({str(Path(g).resolve()): g for g in found}.values())
+        return readers[folder]
+
+    def users(project: dict, name: str) -> list[str]:
+        found: list[str] = []
+        for game in reading(project):
+            if game not in snapshots:
+                snapshots[game] = game_snapshot(game)
+            found += used_by(snapshots[game], project["path"], name)
+        return found
+
+    return users
 
 
 def used_by(snapshot: dict, project: str, name: str) -> list[str]:

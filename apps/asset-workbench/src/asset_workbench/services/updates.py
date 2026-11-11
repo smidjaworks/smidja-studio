@@ -145,6 +145,10 @@ def stop_server(app) -> None:
         threading.Timer(0.3, server.request_stop).start()
 
 
+# No download: what the state starts as, and goes back to on a cancel.
+_IDLE = {"state": "idle", "done": 0, "total": 0, "error": None, "file": None}
+
+
 class Updates:
     """The update check and the download, for the whole app; ``status()`` is what the page sees."""
 
@@ -158,7 +162,10 @@ class Updates:
         self._lock = threading.Lock()
         self._checking = False
         self._checked_this_run = False
-        self._download = {"state": "idle", "done": 0, "total": 0, "error": None, "file": None}
+        self._download = dict(_IDLE)
+        # Which download is the current one: each has its own number, and a worker whose number
+        # is no longer it (cancelled, or another download started since) stops and changes nothing.
+        self._generation = 0
         # A setup named and never started (the launcher was not there to start it).
         (home / "updates" / PENDING).unlink(missing_ok=True)
         self._after_install()
@@ -309,6 +316,8 @@ class Updates:
         with self._lock:
             if self._download["state"] == "downloading":
                 return self.status()
+            self._generation += 1
+            generation = self._generation
             self._download = {
                 "state": "downloading",
                 "done": 0,
@@ -318,29 +327,36 @@ class Updates:
                 "version": latest["version"],
             }
         threading.Thread(
-            target=self._fetch_setup, args=(latest,), name="update-download", daemon=True
+            target=self._fetch_setup,
+            args=(latest, generation),
+            name="update-download",
+            daemon=True,
         ).start()
         return self.status()
 
     def cancel(self) -> dict:
+        """Stop the download under way (its worker stops at its next chunk and throws its part
+        away) or forget a finished one; a download asked for next starts afresh."""
         with self._lock:
-            if self._download["state"] == "downloading":
-                self._download["state"] = "cancelled"
-            else:
-                self._download = {
-                    "state": "idle",
-                    "done": 0,
-                    "total": 0,
-                    "error": None,
-                    "file": None,
-                }
+            self._generation += 1
+            self._download = dict(_IDLE)
         return self.status()
 
-    def _fetch_setup(self, latest: dict) -> None:
+    def _current(self, generation: int) -> bool:
+        return self._generation == generation
+
+    def _settle(self, generation: int, **change) -> None:
+        """Change the download's state, when ``generation`` is still the current download."""
+        with self._lock:
+            if self._current(generation):
+                self._download.update(change)
+
+    def _fetch_setup(self, latest: dict, generation: int) -> None:
         folder = self.home / "updates"
         folder.mkdir(parents=True, exist_ok=True)
         target = folder / latest["setup"]["name"]
-        part = target.with_name(target.name + ".part")
+        # A part file of its own: a worker still finishing a chunk never writes into the next's.
+        part = target.with_name(f"{target.name}.{generation}.part")
         try:
             want = fetch(latest["checksum"]).decode("utf-8", "replace").split()[0].lower()
             digest = hashlib.sha256()
@@ -352,25 +368,29 @@ class Updates:
                 open(part, "wb") as out,
             ):
                 while chunk := answer.read(1 << 16):
-                    if self._download["state"] == "cancelled":
+                    if not self._current(generation):
                         raise InterruptedError
                     out.write(chunk)
                     digest.update(chunk)
-                    self._download["done"] += len(chunk)
+                    with self._lock:
+                        if self._current(generation):
+                            self._download["done"] += len(chunk)
             if digest.hexdigest() != want:
                 raise Invalid(
                     "update.checksum",
                     "the download of {name} does not match its checksum",
                     name=target.name,
                 )
-            part.replace(target)
-            self._download.update(state="ready", file=str(target))
+            with self._lock:
+                if not self._current(generation):
+                    raise InterruptedError
+                part.replace(target)
+                self._download.update(state="ready", file=str(target))
         except InterruptedError:
             part.unlink(missing_ok=True)
-            self._download = {"state": "idle", "done": 0, "total": 0, "error": None, "file": None}
         except (OSError, ValueError, IndexError) as e:
             part.unlink(missing_ok=True)
-            self._download.update(state="failed", error=str(getattr(e, "reason", None) or e))
+            self._settle(generation, state="failed", error=str(getattr(e, "reason", None) or e))
 
     def install(self, busy: str | None) -> Path:
         """Copy the databases aside and name the setup for the launcher; the caller stops the server."""

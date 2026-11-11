@@ -14,22 +14,18 @@ from fastapi import APIRouter, Depends
 
 from ....services import set_admin
 from ....services.registry import Registry
-from ....web.deps import get_catalog, get_registry
-from ...catalog.catalog_links import known_project, sets_of, used_by
-from ...catalog.catalog_service import CatalogService
+from ....web.deps import get_registry
+from ...catalog.catalog_links import known_project, set_users, sets_of
 
 router = APIRouter(prefix="/framesets")
 
 
 @router.get("/overview.json")
-def overview(
-    project: str | None = None,
-    registry: Registry = Depends(get_registry),
-    catalog: CatalogService = Depends(get_catalog),
-) -> dict:
+def overview(project: str | None = None, registry: Registry = Depends(get_registry)) -> dict:
     """Each known project's sets with their size on disk and the catalog entries that use them;
-    ``project`` (a folder) narrows it to one. ``active`` is the open project's open set."""
-    snapshot = catalog.snapshot()
+    ``project`` (a folder) narrows it to one. ``active`` is the open project's open set. What
+    uses a set is read from the catalogs of the games reading it, whichever game is open."""
+    users = set_users(registry)
     shown = [known_project(registry, project)] if project else registry.known()
     studio = registry.active()
     out = []
@@ -45,7 +41,7 @@ def overview(
                     "bytes": set_admin.disk_bytes(
                         Path(p["path"]), set_admin.project_root(p), held["name"]
                     ),
-                    "used_by": used_by(snapshot, p["path"], held["name"]),
+                    "used_by": users(p, held["name"]),
                 }
             )
         out.append({"id": p["id"], "label": p["label"], "path": p["path"], "sets": sets})

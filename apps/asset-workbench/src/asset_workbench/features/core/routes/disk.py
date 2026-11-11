@@ -8,6 +8,7 @@ answers for any project the workbench knows, open or not.
 from __future__ import annotations
 
 from collections import defaultdict
+from collections.abc import Callable
 from pathlib import Path
 
 from fastapi import APIRouter, Depends
@@ -18,26 +19,25 @@ from workbench_events import Pruned
 from ....events import EventLog
 from ....services import set_admin
 from ....services.registry import Registry
-from ....web.deps import get_catalog, get_registry
-from ...catalog.catalog_links import known_project, sets_of, used_by
-from ...catalog.catalog_service import CatalogService
+from ....web.deps import get_registry
+from ...catalog.catalog_links import known_project, set_users, sets_of
 from .. import prune
 
 router = APIRouter(prefix="/disk")
 
+Users = Callable[[dict, str], list[str]]
 
-def _target(registry: Registry, snapshot: dict, p: dict) -> prune.Target:
+
+def _target(registry: Registry, users: Users, p: dict) -> prune.Target:
+    """What the rules look at in one project. What links to its sets is read from the catalog of
+    each game reading it, never the open game's alone, so a set a game uses is never offered."""
     studio = registry.studio_at(p["path"])
     sets = sets_of(p)
     return prune.Target(
         folder=Path(p["path"]),
         output_root=set_admin.project_root(p),
         sets=sets,
-        used={
-            s["name"]: used_by(snapshot, p["path"], s["name"])
-            for s in sets
-            if not s.get("external")
-        },
+        used={s["name"]: users(p, s["name"]) for s in sets if not s.get("external")},
         active=studio.active_set if studio is not None else None,
     )
 
@@ -50,15 +50,14 @@ def _shown(registry: Registry, project: str | None) -> list[dict]:
 def overview(
     project: str | None = None,
     registry: Registry = Depends(get_registry),
-    catalog: CatalogService = Depends(get_catalog),
 ) -> dict:
     """Each known project's sets with their bytes by kind and what a prune could free, and the
     project's own total (its sets and the caches the stages keep for it). ``project`` (a folder)
     narrows it to one project."""
-    snapshot = catalog.snapshot()
+    users = set_users(registry)
     out = []
     for p in _shown(registry, project):
-        target = _target(registry, snapshot, p)
+        target = _target(registry, users, p)
         prunable = prune.prunable_by_set(target)
         sets = []
         for held in target.sets:
@@ -109,14 +108,13 @@ def _rule(r: prune.Rule) -> dict:
 def prune_plan(
     project: str | None = None,
     registry: Registry = Depends(get_registry),
-    catalog: CatalogService = Depends(get_catalog),
 ) -> dict:
     """What each rule would delete, across the projects asked for: one row per rule with its
     items. Only rules that found something are listed."""
-    snapshot = catalog.snapshot()
+    users = set_users(registry)
     items: dict[str, list[dict]] = defaultdict(list)
     for p in _shown(registry, project):
-        for rule_id, found in prune.scan(_target(registry, snapshot, p)).items():
+        for rule_id, found in prune.scan(_target(registry, users, p)).items():
             items[rule_id] += [
                 {
                     "project": p["path"],
@@ -155,18 +153,17 @@ class PruneBody(BaseModel):
 def prune_items(
     body: PruneBody,
     registry: Registry = Depends(get_registry),
-    catalog: CatalogService = Depends(get_catalog),
 ) -> dict:
     """Delete what the plan listed, by project, rule and key. Nothing is taken from the request
     but those three: a key the rule does not find any more is left alone."""
-    snapshot = catalog.snapshot()
+    users = set_users(registry)
     by_project: dict[str, dict[str, list[str]]] = defaultdict(lambda: defaultdict(list))
     for item in body.items:
         by_project[item.project][item.rule].append(item.key)
     gone: list[dict] = []
     for path, rules in by_project.items():
         p = known_project(registry, path)
-        target = _target(registry, snapshot, p)
+        target = _target(registry, users, p)
         done: list[dict] = []
         for rule_id, keys in rules.items():
             done += prune.prune(

@@ -87,6 +87,18 @@ class AssetsService:
         # What sync last saw of each game's images.json: (its folder, mtime, size, renders held).
         self._seen: dict[str, tuple] = {}
 
+    def _db_of(self, studio: Studio | None):
+        """The catalog file of ``studio``'s game (the home's for none): the game the request
+        or the work began on, whichever game is open by the time it writes."""
+        for_folder = getattr(self._db, "for_folder", None)
+        if for_folder is None:
+            return self._db
+        return for_folder(None if studio is None else studio.folder)
+
+    def _library_of(self, studio: Studio | None) -> GalleryService:
+        """The library held to ``studio``'s game, as ``_db_of``."""
+        return self._gallery.pinned(None if studio is None else studio.folder)
+
     # ---- keeping the rows in step with the renders -----------------------------------------
 
     def sync(self, studio: Studio | None) -> None:
@@ -113,7 +125,7 @@ class AssetsService:
         """Bring the rows of this game's renders in line with its ``images.json``."""
         images = studio.generate.snapshot()
         label = self._label(studio.folder)
-        with self._db.writing() as session:
+        with self._db_of(studio).writing() as session:
             repo = LibraryRepository(session)
             rows = repo.render_rows()
             matched = _match_renders(images, rows, here)
@@ -147,7 +159,7 @@ class AssetsService:
         rows = [
             row_id
             for render_id in ids
-            if (row_id := self._gallery.row_of(render_id, studio.folder)) is not None
+            if (row_id := self._library_of(studio).row_of(render_id, studio.folder)) is not None
         ]
         if rows:
             self._set_state(studio, rows, KEPT)
@@ -167,7 +179,7 @@ class AssetsService:
         page of them in ``sort`` order, and how many fit. Each says whether its file is there."""
         self.sync(studio)
         q = library_query.parse(text)
-        with self._db.reading() as session:
+        with self._db_of(studio).reading() as session:
             if session is None:
                 return {"entries": [], "total": 0}
             repo = LibraryRepository(session)
@@ -183,7 +195,7 @@ class AssetsService:
         how many of the rows in ``text``'s states have lost their file."""
         self.sync(studio)
         q = library_query.parse(text)
-        with self._db.reading() as session:
+        with self._db_of(studio).reading() as session:
             if session is None:
                 return {
                     "total": 0,
@@ -368,7 +380,7 @@ class AssetsService:
     def _set_state(
         self, studio: Studio, ids: list[str], state: str, report: Report | None = None
     ) -> dict:
-        rows = [row for row in self._rows(ids) if row["state"] != state]
+        rows = [row for row in self._rows(studio, ids) if row["state"] != state]
         notes: list[str] = []
         changed: list[str] = []
         if state == KEPT:
@@ -386,28 +398,29 @@ class AssetsService:
             notes = saved["notes"]
             changed += saved["kept"]
             rest = [row["id"] for row in rows if row["id"] not in set(changed)]
-            changed += self._flip(rest, KEPT)
+            changed += self._flip(studio, rest, KEPT)
             if changed:
                 studio.events.record(Kept(count=len(changed)))
         else:
-            changed = self._flip([row["id"] for row in rows], state)
+            changed = self._flip(studio, [row["id"] for row in rows], state)
         if studio is not None:
             self._seen.pop(str(studio.folder.resolve()), None)
         return {"changed": changed, "notes": notes, "state": state}
 
-    def _rows(self, ids: list[str]) -> list[dict]:
-        """The rows of ``ids``; an unknown one is refused before anything changes."""
+    def _rows(self, studio: Studio | None, ids: list[str]) -> list[dict]:
+        """The rows of ``ids`` in ``studio``'s game; an unknown one is refused before anything
+        changes."""
         wanted = list(dict.fromkeys(ids))
-        rows = self._gallery.rows(wanted)
+        rows = self._library_of(studio).rows(wanted)
         if len(rows) != len(wanted):
             missing = set(wanted) - {row["id"] for row in rows}
             raise Missing("assets.unknown", "no asset {id}", id=sorted(missing)[0])
         return rows
 
-    def _flip(self, ids: list[str], state: str) -> list[str]:
+    def _flip(self, studio: Studio | None, ids: list[str], state: str) -> list[str]:
         if not ids:
             return []
-        with self._db.writing() as session:
+        with self._db_of(studio).writing() as session:
             repo = LibraryRepository(session)
             changed = repo.set_state(ids, state)
             if state == KEPT:
@@ -421,10 +434,10 @@ class AssetsService:
     def mark(self, studio: Studio | None, ids: list[str], **change) -> list[dict]:
         """Star and tag rows (``marks.apply_marks``). A row that mirrors a render held here marks
         the render too, so the two agree and the next sync changes nothing."""
-        rows = self._rows(ids)
+        rows = self._rows(studio, ids)
         for row in rows:
             apply_marks(row, **change)  # every change is checked before any is made
-        marked = self._gallery.mark(ids, **change)
+        marked = self._library_of(studio).mark(ids, **change)
         if studio is not None:
             held = {image["id"] for image in studio.generate.snapshot()}
             here = str(studio.folder.resolve())
@@ -443,7 +456,7 @@ class AssetsService:
         """Remove for good: each render held here is deleted (its file too, unless a kept entry
         still is that file), and every row is forgotten; a kept file other than a render's stays
         on disk, as the library's remove left it. The files that could not be deleted."""
-        rows = self._rows(ids)
+        rows = self._rows(studio, ids)
         left: list[str] = []
         gone = {row["id"] for row in rows}
         if studio is not None:
@@ -457,11 +470,11 @@ class AssetsService:
             if renders:
                 kept = {
                     _norm(f)
-                    for f in self._gallery.files()
+                    for f in self._library_of(studio).files()
                     if _norm(f) not in {_norm(r["file"]) for r in rows}
                 }
                 left = studio.generate.delete(renders, keep_files=frozenset(kept))
-        with self._db.writing() as session:
+        with self._db_of(studio).writing() as session:
             repo = LibraryRepository(session)
             for row_id in gone:
                 repo.remove(row_id)

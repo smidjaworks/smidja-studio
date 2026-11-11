@@ -100,6 +100,11 @@ and mounts the step pages on whichever is open.
 - The open set (`Studio.active_set`) and each set's built stages (`Studio._benches`, one
   sprite-workbench `Workbench` per set, measuring every frame on first use).
 - Measuring a new set is watched through the progress board (`measuring frames`).
+- A save belongs to the game whose set it ran on (`Studio.holds`, `Registry.studio_holding`):
+  its log, library entry and catalog slots are that game's, even when another game was opened
+  meanwhile (a recipe's pack); a game closed meanwhile answers `project.none_open`. A slot names
+  the library copy of the sheet only when that copy's atlas `source.dir` is this set's frames,
+  picks or cutouts.
 
 ## Routes
 `features/frames/routes/build.py`, prefix `/build`: `state.json`, `frames/{sets,newer,build,import,mirror,
