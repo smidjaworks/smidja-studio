@@ -1,7 +1,7 @@
 {
   "frames": [
     {
-      "filename": "walk_1.png",
+      "filename": "0",
       "frame": {
         "x": 0,
         "y": 0,
@@ -23,7 +23,7 @@
       "duration": 125
     },
     {
-      "filename": "walk_2.png",
+      "filename": "1",
       "frame": {
         "x": 32,
         "y": 0,
@@ -45,7 +45,7 @@
       "duration": 125
     },
     {
-      "filename": "walk_3.png",
+      "filename": "2",
       "frame": {
         "x": 52,
         "y": 0,
@@ -67,7 +67,7 @@
       "duration": 125
     },
     {
-      "filename": "walk_3.png",
+      "filename": "3",
       "frame": {
         "x": 0,
         "y": 32,
@@ -89,7 +89,7 @@
       "duration": 80
     },
     {
-      "filename": "walk_2~h.png",
+      "filename": "4",
       "frame": {
         "x": 32,
         "y": 32,
@@ -111,7 +111,7 @@
       "duration": 80
     },
     {
-      "filename": "walk_3.png",
+      "filename": "5",
       "frame": {
         "x": 52,
         "y": 0,
@@ -133,7 +133,7 @@
       "duration": 120
     },
     {
-      "filename": "walk_2~h.png",
+      "filename": "6",
       "frame": {
         "x": 32,
         "y": 32,
@@ -155,7 +155,7 @@
       "duration": 80
     },
     {
-      "filename": "walk_2.png",
+      "filename": "7",
       "frame": {
         "x": 32,
         "y": 0,

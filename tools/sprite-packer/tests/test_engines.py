@@ -87,7 +87,7 @@ def test_aseprite_json_lists_every_frame_with_a_duration_and_one_tag(frames, tmp
     atlas = write_sheet(frames, tmp_path / "deer.png")
     data = aseprite_json(atlas, animation="walk", fps=8)
 
-    assert [f["filename"] for f in data["frames"]] == [f"walk_{i}.png" for i in range(1, 7)]
+    assert [f["filename"] for f in data["frames"]] == [str(i) for i in range(6)]
     assert {f["duration"] for f in data["frames"]} == {125}
     assert data["frames"][1]["frame"] == {"x": 16, "y": 0, "w": 16, "h": 16}
     assert data["frames"][0]["trimmed"] is False
