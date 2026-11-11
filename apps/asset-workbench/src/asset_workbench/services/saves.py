@@ -4,13 +4,16 @@ The kept images already sit in the project's ``renders/`` folder. Saving copies
 each into the library folder (when one is set) under a project-labelled name and
 records a library entry; with no library folder the render itself is what the
 entry points at. An image already in the library (its file, or its copy in the
-library folder) is skipped, and the answer says how many were: saving the same kept
-images again adds nothing. Skipping rather than refusing loses nothing, since the
-render is already on disk.
+library folder held by a kept entry) is skipped, and the answer says how many were: saving
+the same kept images again adds nothing. Skipping rather than refusing loses nothing, since
+the render is already on disk. A copy in the library folder that no kept entry holds (its
+entry forgotten) is the image's again when it is the same picture; another picture under
+that name is left alone and the copy takes the next free name.
 """
 
 from __future__ import annotations
 
+import filecmp
 import os
 import re
 from collections.abc import Callable
@@ -154,7 +157,8 @@ class SaveFlow:
             )
 
         library = held()
-        missing = [p for p in dict.fromkeys(pictures) if landed(p) not in library]
+        where = {p: landed(p) for p in dict.fromkeys(pictures)}
+        missing = [p for p, file in where.items() if file not in library]
         if missing:
             entries, notes = self._copy_in(
                 studio, [{"file": str(p), "label": labels[p], "media": media} for p in missing]
@@ -165,8 +169,10 @@ class SaveFlow:
                     notes[0] if notes else "could not keep the files in the library",
                 )
             self._record(entries, notes)
+            # A copy may have landed under another name than ``landed`` guessed (see ``_land``).
+            where.update({p: _normcased(e["file"]) for p, e in zip(missing, entries, strict=True)})
             library = held()
-        return [library[landed(p)] for p in pictures]
+        return [library[where[p]] for p in pictures]
 
     def _copy_in(
         self,
@@ -202,15 +208,14 @@ class SaveFlow:
                 run = source.parent.name if source.parent.name.startswith("run-") else None
                 stem = f"{safe_label}-{run}-" if run else f"{safe_label}-"
                 destination = root / f"{stem}{source.name}"
-                if destination.exists():
+                if _normcased(destination) in held:
                     already += 1
                     continue
                 try:
-                    write_whole(source, destination)
+                    recorded = _land(source, destination)
                 except OSError as exc:
                     notes.append(f"could not copy {source.name}: {exc}")
                     continue
-                recorded = destination
             entry = gallery.make_entry(
                 image, recorded, project_label=label, project_path=studio.folder
             )
@@ -242,6 +247,24 @@ class SaveFlow:
         if self._on_save is not None:
             self._on_save("keep", len(entries), root)
         return {"saved": len(entries), "library": str(root) if root else None, "notes": notes}
+
+
+def _normcased(file: str | Path) -> str:
+    return os.path.normcase(str(Path(file).resolve()))
+
+
+def _land(source: Path, destination: Path) -> Path:
+    """Where ``source``'s copy in the library folder is: ``destination``, written now or the
+    same picture already there (left by an entry since forgotten, whose row the record then
+    revives). Another picture under that name is left alone; the copy takes the next free one."""
+    candidate = destination
+    number = 1
+    while candidate.exists():
+        if filecmp.cmp(source, candidate, shallow=False):
+            return candidate
+        number += 1
+        candidate = destination.with_name(f"{destination.stem}-{number}{destination.suffix}")
+    return write_whole(source, candidate)
 
 
 def _kept_from(studio: Studio, image: dict) -> list[dict]:
