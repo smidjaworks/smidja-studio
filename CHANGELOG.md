@@ -21,6 +21,9 @@ What changes before 1.0.0 is tagged is folded into it when it is.
 
 ### Changed
 
+- **The Aseprite JSON export names each frame by its place** (`"0"`, `"1"`, …), as Phaser's
+  `createFromAseprite` expects; a frame played twice no longer repeats a name. Exported
+  `.aseprite.json` files show as updates once.
 - **The log's usage tab: periods as tiles (usage tab canvas 2026-11-10, B).** *today*, *7
   days* and *30 days* are tiles that pick the period, so the split bar lost its period switch;
   *split by* is gone, the bar above the table follows the table's grouping and each row keys its
@@ -255,6 +258,49 @@ What changes before 1.0.0 is tagged is folded into it when it is.
 
 ### Fixed
 
+- **A JSON file saved with a BOM, or not as UTF-8, is no longer lost.** workbench-core and
+  workbench-sync read UTF-8 with or without a BOM; before, such a `settings.json` was set aside
+  and every setting went back to its default, and a board saved so was emptied. Text in another
+  encoding is set aside like broken JSON instead of answering 500 on every read.
+- **A board's rev never goes back.** After a file was set aside or edited by hand to a lower
+  rev, open pages ignored the next changes until they reconnected.
+- **The model list no longer answers 500 when two providers list at once** (a dict read while
+  another thread wrote it), and a truncated or non-HTTP answer from a provider or from Tavily is
+  a failed listing or search, so the board chat's web tool tells the model instead of ending the
+  turn.
+- **Refusals instead of 500s:** a file that is not a video (`frameset.video_unreadable`) and
+  contact sheet settings out of range (`export.sheet_settings`).
+- **A frame set called `x.removing` is refused**, since removing `x` deleted it; the main make
+  tab never drops off the closed list, so it can always be reopened.
+- **Sheets and exports:**
+  - an animation of the whole sheet no longer plays the mirrored copies a flip added;
+  - a flip can no longer take the name of an animation kept in parts;
+  - a sheet packed again, or given a flip, replaces its own copy in the library (picture,
+    atlas, engine files). Before, the copy kept the old picture and its exports pointed past its
+    frames, so Godot could not load the `.tres` and Aseprite and Tiled exports failed. A library
+    file of the same name from another project is never written over;
+  - the game export finds the open set's animation on a sheet where other sets were packed
+    before it;
+  - a level sprite whose animation runs until the game says plays its loop, on the level page
+    and in the exported Godot and Tiled levels, not the sheet's first animation;
+  - a game-folder export that fails halfway still records the files it wrote.
+- **Tools:**
+  - animation-builder: `--loop N` counts plays in every format (0 forever); a GIF no longer
+    plays once more than asked. The manifest beside `-o` never replaces the input sheet's atlas,
+    and replaces another `.json` only with `--force`. The GIF palette is built from drawn pixels
+    only, sampled across the whole animation;
+  - contact-sheet: captions come from a comfy-batch `manifest.json` too (`saved_as`,
+    `filename`); a word wider than the tile is cut short with "…";
+  - frame-extractor: frames after a `--start` seek keep their frame number in the video;
+    `--max-frames` below 1 is refused;
+  - frame-picker: a pick's `index` is its place in the folder before `--every`; `--recursive`
+    lost its `-r`, which sprite-packer uses for `--rows`;
+  - background-remover: two images of one name (`idle.png`, `idle.jpg`) are refused instead of
+    the second cutout overwriting the first;
+  - prompt-forge: `@path` files are read as UTF-8 with or without a BOM, another encoding is an
+    `error:`; a block right after another no longer takes its label from the previous block.
+- **`affected-tests.py` keeps ruff.toml's excludes** for a changed file it names
+  (`--force-exclude`), so `site/build-docs.py` is no longer checked.
 - **workbench-mcp keeps its tool list in step with the workbench's.** It asks for the list
   every 5 seconds for as long as it runs, also when the workbench answered at start: a tool
   added there is offered, one no longer listed is removed. Before, the list was only added to,
