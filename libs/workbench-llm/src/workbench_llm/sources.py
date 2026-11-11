@@ -10,6 +10,7 @@ A listing that fails raises ``ListingFailed``; the host decides what to show.
 
 from __future__ import annotations
 
+import http.client
 import json
 import urllib.error
 import urllib.request
@@ -48,7 +49,7 @@ class OpenAICompatibleModels:
             answer = self.fetch(url, headers, self.timeout)
         except urllib.error.HTTPError as refused:
             raise ListingFailed(provider.id, f"{url} answered HTTP {refused.code}") from None
-        except (OSError, ValueError) as failed:
+        except (OSError, ValueError, http.client.HTTPException) as failed:
             raise ListingFailed(provider.id, f"could not ask {url}: {failed}") from None
         return sorted(_ids_in(provider.id, answer), key=lambda model: model.id)
 

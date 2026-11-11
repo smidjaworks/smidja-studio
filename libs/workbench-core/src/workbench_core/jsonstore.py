@@ -161,7 +161,8 @@ def read_text_shared(path: Path) -> str:
     for attempt in range(10):
         try:
             with _open_shared(path) as handle:
-                return handle.read().decode("utf-8")
+                # utf-8-sig: a file saved by an editor that writes a BOM reads the same.
+                return handle.read().decode("utf-8-sig")
         except PermissionError:
             if attempt == 9:
                 raise
@@ -180,6 +181,9 @@ def _read(path: Path, kind: type[Held]) -> Held:
     try:
         text = read_text_shared(path)
     except (FileNotFoundError, NotADirectoryError):
+        return kind()
+    except UnicodeDecodeError:  # not UTF-8 (an ANSI or UTF-16 save): as broken as bad JSON
+        _set_aside(path)
         return kind()
     if not text.strip():
         return kind()

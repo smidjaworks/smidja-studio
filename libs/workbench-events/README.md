@@ -45,7 +45,7 @@ class Tiled(BuildEvent):
 ```
 
 Then give it a shape in asset-workbench's activity rail (`SHAPES` in
-`ui/static/panels/activity.js`) and regenerate the API component (below).
+`ui/static/panels/activity/shapes.ts`) and regenerate the API component (below).
 asset-workbench's tests fail until both are done.
 
 ## Changing a kind

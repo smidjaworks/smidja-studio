@@ -3,6 +3,7 @@ the query leave the computer. ``post`` sends it (``post_request`` unless given: 
 
 from __future__ import annotations
 
+import http.client
 import json
 import urllib.error
 import urllib.request
@@ -48,7 +49,7 @@ class TavilySearch:
         try:
             raw = (self.post or post_request)(ENDPOINT, body.encode("utf-8"), headers, self.timeout)
             return results_of(json.loads(raw), count)
-        except (OSError, ValueError) as failed:
+        except (OSError, ValueError, http.client.HTTPException) as failed:
             raise SearchFailed(why_of(failed)) from failed
 
 
