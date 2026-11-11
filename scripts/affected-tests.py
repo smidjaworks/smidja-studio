@@ -360,9 +360,10 @@ def ruff_commands(paths):
         return []
     pin = re.search(r'^required-version = "==(.+)"', config.read_text(encoding="utf-8"), re.M)
     ruff = ["uvx", "--native-tls", f"ruff@{pin.group(1)}"]
+    # --force-exclude: a file named here still obeys ruff.toml's exclude (site/, ...).
     return [
-        (["check"], [*ruff, "check", *targets]),
-        (["format", "--check"], [*ruff, "format", "--check", *targets]),
+        (["check"], [*ruff, "check", "--force-exclude", *targets]),
+        (["format", "--check"], [*ruff, "format", "--check", "--force-exclude", *targets]),
     ]
 
 
