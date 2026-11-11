@@ -6,6 +6,7 @@ import { useEffect, useState } from "../../../vendor/hooks.module.js";
 import type { RefObject } from "preact";
 import { useBanner } from "../../../ui/banner.js";
 import * as api from "../api.js";
+import { useLatestAsk } from "../../../lib/hooks.js";
 import { useKnobs } from "../stage_hooks.js";
 import { DEFAULTS, joinedBody, payload } from "./pack_model.js";
 import type { Joining, Layout, PackKnobs } from "./pack_model.js";
@@ -16,6 +17,13 @@ const swap = (url: string | null) => (old: string | null) => {
   return url;
 };
 
+// A picture asked for the knobs that are no longer the newest: let go of, not drawn.
+const keptIf = (isLatest: () => boolean, url: string): string | null => {
+  if (isLatest()) return url;
+  URL.revokeObjectURL(url);
+  return null;
+};
+
 // The knobs (remembered under "pack.knobs") and what they lay out. `joining` holds the sets on
 // the sheet, which every layout is asked with; it is kept with the sheet, not with the knobs.
 export function usePackLayout(joining: RefObject<Joining>) {
@@ -24,27 +32,34 @@ export function usePackLayout(joining: RefObject<Joining>) {
   const [preview, setPreview] = useState<string | null>(null);
   // One frame before and after pixel snap, while it is on.
   const [snapPair, setSnapPair] = useState<string | null>(null);
+  // A knob turned while an answer is on its way asks again; only the newest ask is drawn.
+  const latestAsk = useLatestAsk();
   const knobs = useKnobs(
     DEFAULTS,
     async (next: PackKnobs) => {
+      const isLatest = latestAsk();
       const body = { ...payload(next), ...joinedBody(joining.current!) };
       try {
-        setLayout(await api.pack.layout(body));
+        const laidOut = await api.pack.layout(body);
+        if (isLatest()) setLayout(laidOut);
       } catch (error) {
-        setLayout(null);
-        showBanner.error(error as Error);
+        if (isLatest()) { setLayout(null); showBanner.error(error as Error); }
         return;
       }
+      if (!isLatest()) return;
       try {
-        setPreview(swap(await api.pack.preview(body)));
+        const url = keptIf(isLatest, await api.pack.preview(body));
+        if (url) setPreview(swap(url));
       } catch (error) {
-        showBanner.error(error as Error);
+        if (isLatest()) showBanner.error(error as Error);
       }
+      if (!isLatest()) return;
       if (!next.pixel_snap) { setSnapPair(null); return; }
       try {
-        setSnapPair(swap(await api.pack.snapPreview(body)));
+        const url = keptIf(isLatest, await api.pack.snapPreview(body));
+        if (url) setSnapPair(swap(url));
       } catch (error) {
-        showBanner.error(error as Error);
+        if (isLatest()) showBanner.error(error as Error);
       }
     },
     { initial: true, key: "pack.knobs" },

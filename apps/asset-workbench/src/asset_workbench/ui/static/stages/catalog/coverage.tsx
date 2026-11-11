@@ -17,7 +17,7 @@ import { Chip } from "../../ui/chip.js";
 import { EmptyState, GoTo, NoMatch } from "../../ui/empty.js";
 import { PageHead } from "../../ui/page_head.js";
 import type { AnimType, CatalogAnimation, CatalogContext, CatalogDrawer, Character, CoverageMatrix } from "./state.js";
-import { t } from "../../lib/i18n.js";
+import { t, tw } from "../../lib/i18n.js";
 
 type CoverageRow = Schema<"CoverageRow">;
 type Filters = { role: string; isMustOnly: boolean; isHidingDone: boolean };
@@ -52,7 +52,7 @@ export function CoverageTab({ data, matrix, open, onGo }: CoverageTabProps): JSX
   return (
     <div class="cat-page">
       <PageHead title={t("coverage")} hint={t("which animations each character has, and which it lacks")}>
-        <Segmented label={t("role")} value={role} onChange={setRole} options={["all", ...ROLES].map((name) => [name, name])} />
+        <Segmented label={t("role")} value={role} onChange={setRole} options={[["all", t("all")], ...ROLES.map((name) => [name, tw(name)])] as [string, string][]} />
         <Chip on={isMustOnly} onClick={() => setMustOnly(!isMustOnly)}>{t("must only")}</Chip>
         <Chip on={isHidingDone} onClick={() => setHidingDone(!isHidingDone)}>{t("hide complete")}</Chip>
         <span class="grow"></span>

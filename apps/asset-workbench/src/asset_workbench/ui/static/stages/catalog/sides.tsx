@@ -15,7 +15,7 @@ import { Segmented, Switch } from "../../ui/toggles.js";
 import { PlayBar, Sprite, behindClass, useAnims, usePlayback } from "../../shared/anim_play.js";
 import type { Anim, AnimState, Clock } from "../../shared/anim_play.js";
 import { DIRECTIONS, useAssign } from "../../shared/assign_dialog.js";
-import { directionLabel } from "../../shared/catalog_status.js";
+import { directionText } from "../../shared/catalog_status.js";
 import { layoutOf } from "../../shared/game_view.js";
 import type { Layout, View } from "../../shared/game_view.js";
 import { SlotPlayer } from "./slot_player.js";
@@ -111,7 +111,7 @@ type SidesStageProps = {
 function SidesStage({ sides, type, character, onPlay, onAssign }: SidesStageProps): JSX.Element {
   const { layout, size, names, playback } = sides;
   const cells = sides.sides.map((side) => <SideCell side={side} anim={side.isEmpty ? null : sides.anims[side.url]} size={size}
-    clock={playback.clock} label={`${character.name} ${type.name}${side.direction ? " " + directionLabel(side.direction) : ""}`}
+    clock={playback.clock} label={`${character.name} ${type.name}${side.direction ? " " + directionText(side.direction) : ""}`}
     place={placeOf(side.direction, layout, names.length)} onPlay={onPlay} onAssign={onAssign} />);
   if (layout === "floor") {
     return (

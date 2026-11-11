@@ -14,7 +14,7 @@ import * as api from "../../lib/api.js";
 import { Chip } from "../../ui/chip.js";
 import { ConfirmButton, EditableList, Field, FormActions, counted, usedBy } from "./fields.js";
 import type { ListFormProps } from "./fields.js";
-import { LAYER_TYPES } from "../../shared/catalog_status.js";
+import { LAYER_OPTIONS } from "../../shared/catalog_status.js";
 import { text, wholeField } from "./state.js";
 import type { Act, AnimType, CatalogData } from "./state.js";
 import { t, tn } from "../../lib/i18n.js";
@@ -134,7 +134,7 @@ function PresetForm({ item, act, onDone }: ListFormProps<LayerPreset, { act: Act
           <div class="cat-row" key={i}>
             <TextField label={t("layer {n}", { n: i + 1 })} value={l.name} onInput={(e) => layer(i, { name: e.currentTarget.value })} />
             <Field label={t("type")}>
-              <SelectBox label={t("layer {n} type", { n: i + 1 })} value={l.type} options={LAYER_TYPES} onChange={(e) => layer(i, { type: e.currentTarget.value as LayerType })} /></Field>
+              <SelectBox label={t("layer {n} type", { n: i + 1 })} value={l.type} options={LAYER_OPTIONS} onChange={(e) => layer(i, { type: e.currentTarget.value as LayerType })} /></Field>
             <button type="button" class="icon-btn" title={t("remove layer")} aria-label={t("remove layer {n}", { n: i + 1 })}
               onClick={() => setDraft({ ...draft, layers: draft.layers.filter((_, at) => at !== i) })}><IconTrash size="md" /></button>
           </div>

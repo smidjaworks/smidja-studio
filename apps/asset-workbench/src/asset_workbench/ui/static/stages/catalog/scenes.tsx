@@ -10,7 +10,7 @@ import { TextField } from "../../ui/fields.js";
 import { IconAudio, IconPlus, IconTrash } from "../../ui/icons.js";
 import { EmptySlot, EmptyState } from "../../ui/empty.js";
 import { Drawer, useWasOpen } from "../../ui/drawer.js";
-import { Avatar, StatusTag, directionLabel, statusMeta } from "../../shared/catalog_status.js";
+import { Avatar, StatusTag, directionText, statusMeta } from "../../shared/catalog_status.js";
 import { LinkField } from "./link_field.js";
 import type { FieldLink } from "./link_field.js";
 import { useLibrary } from "./portrait.js";
@@ -34,7 +34,7 @@ function slotOptions(data: CatalogData): Array<{ value: string; label: string }>
   const owners = new Map([...data.characters, ...data.assets].map((owner) => [owner.id, owner.name]));
   return data.animations.map((a) => ({
     value: a.id,
-    label: [owners.get(a.character_id || a.asset_id || ""), types.get(a.anim_type_id), directionLabel(a.direction)].filter(Boolean).join(" · "),
+    label: [owners.get(a.character_id || a.asset_id || ""), types.get(a.anim_type_id), directionText(a.direction)].filter(Boolean).join(" · "),
   }));
 }
 
@@ -50,7 +50,7 @@ function SceneDrawer({ data, scene, character, act, still, onClose }: SceneDrawe
     id: scene.id, name: form.name, status: form.status as Scene["status"], priority: form.priority as Scene["priority"], // the form's choices are the schema's
     source: form.source || null, notes: form.notes, layers: form.layers,
   }), t("saved {name}", { name: scene.name })).then((saved) => saved && onClose());
-  const remove = () => act(api.catalog.scenes.remove(scene.id), `removed ${scene.name}`).then((removed) => removed && onClose());
+  const remove = () => act(api.catalog.scenes.remove(scene.id), t("removed {name}", { name: scene.name })).then((removed) => removed && onClose());
   const facts = [scene.length_ms && ms(scene.length_ms), tn(scene.layers.length, "{n} layer", "{n} layers"),
     tn(scene.cues.length, "{n} sound", "{n} sounds")].filter(Boolean).join(" · ");
   return (
@@ -151,7 +151,7 @@ export function ScenesView({ data, character, act }: ScenesViewProps): JSX.Eleme
   const scenes = data.scenes.filter((s) => s.character_id === character.id);
   const [open, setOpen] = useState<string | null>(null); // a scene's id
   const [name, setName] = useState("");
-  const add = () => act(api.catalog.scenes.save({ character_id: character.id, name: name.trim() }), `added ${name.trim()}`)
+  const add = () => act(api.catalog.scenes.save({ character_id: character.id, name: name.trim() }), t("added {name}", { name: name.trim() }))
     .then((made) => { if (made) { setName(""); setOpen(made.id); } });
   const shown = scenes.find((s) => s.id === open);
   // Saved, a scene's drawer is drawn afresh (its key), in place.

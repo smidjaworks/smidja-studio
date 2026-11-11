@@ -7,7 +7,7 @@ import { useState } from "../../vendor/hooks.module.js";
 import { Switch } from "../../ui/toggles.js";
 import { SelectBox } from "../../ui/select.js";
 import { NumberField, TextField } from "../../ui/fields.js";
-import { LAYER_TYPES, StatusTag } from "../../shared/catalog_status.js";
+import { LAYER_OPTIONS, StatusTag } from "../../shared/catalog_status.js";
 import { LinkField } from "./link_field.js";
 import type { FieldLink } from "./link_field.js";
 import * as api from "../../lib/api.js";
@@ -57,7 +57,7 @@ function BackgroundDrawer({ data, drawer, act, still, onClose }: ItemDrawerProps
       status: draft.status as Status, priority: draft.priority as Priority, // the form's choices are the schema's
       source: draft.source, artist: draft.artist, license: draft.license, notes: draft.notes, tags: draft.tags,
     }), t("saved {name}", { name: draft.name })).then((saved) => saved && onClose());
-  const remove = () => act(api.catalog.backgrounds.remove((found as Background).id), `removed ${(found as Background).name}`).then((removed) => removed && onClose()); // only a saved background offers remove
+  const remove = () => act(api.catalog.backgrounds.remove((found as Background).id), t("removed {name}", { name: (found as Background).name })).then((removed) => removed && onClose()); // only a saved background offers remove
   const area = data.areas.find((a) => a.id === draft.area_id);
   return (
     <Drawer still={still} title={found ? `${area?.name || "?"} · ${found.name}` : t("new background")} hint={found ? t("background") : t("one layer or scene an area needs")} onClose={onClose}
@@ -68,7 +68,7 @@ function BackgroundDrawer({ data, drawer, act, still, onClose }: ItemDrawerProps
       <TextField label={t("name")} value={draft.name} placeholder={t("far hills")} onInput={(e) => set({ name: e.currentTarget.value })} />
       <div class="cat-grid2">
         <Field label={t("type")}>
-          <SelectBox label={t("type")} value={draft.type} options={LAYER_TYPES} onChange={(e) => set({ type: e.currentTarget.value as Background["type"] })} /></Field>
+          <SelectBox label={t("type")} value={draft.type} options={LAYER_OPTIONS} onChange={(e) => set({ type: e.currentTarget.value as Background["type"] })} /></Field>
         <NumberField label={t("layer depth")} title={t("parallax order: lower is further back")} value={draft.depth} min={0} onInput={(e) => set({ depth: e.currentTarget.value })} />
         <NumberField label={t("width")} value={draft.w} min={1} unit="px" stepper={false} onInput={(e) => set({ w: e.currentTarget.value })} />
         <NumberField label={t("height")} value={draft.h} min={1} unit="px" stepper={false} onInput={(e) => set({ h: e.currentTarget.value })} />
@@ -115,13 +115,13 @@ function AssetDrawer({ data, drawer, act, open, still, onClose }: ItemDrawerProp
       priority: draft.priority as Priority, w: wholeField(draft.w), h: wholeField(draft.h), // the form's choices are the schema's
       source: draft.source, artist: draft.artist, license: draft.license, notes: draft.notes, tags: draft.tags,
     }), t("saved {name}", { name: draft.name })).then((saved) => { if (saved) { if (found) onClose(); else open({ kind: "asset", id: saved.id }); } });
-  const remove = () => act(api.catalog.assets.remove((found as Asset).id), `removed ${(found as Asset).name}`).then((removed) => removed && onClose()); // only a saved asset offers remove
+  const remove = () => act(api.catalog.assets.remove((found as Asset).id), t("removed {name}", { name: (found as Asset).name })).then((removed) => removed && onClose()); // only a saved asset offers remove
   const mine = found ? data.animations.filter((a) => a.asset_id === found.id) : [];
   return (
     <Drawer still={still} title={found ? found.name : t("new asset")} hint={found ? typePath(data.asset_types, found.type_id) || t("asset") : t("a prop, item, pickup, effect or UI element")} onClose={onClose}
       foot={<>{found && <ConfirmButton what={t("this asset")} kind={t("asset")} onConfirm={remove} used={[found.source && t("its file is linked"),
         usedBy([counted(mine.length, (n) => tn(n, "{n} animation", "{n} animations"))])].filter(Boolean).join("; ")} />}
-        <button type="button" class="btn filled" disabled={!draft.name.trim()} onClick={save}>{found ? "save" : "add"}</button></>}>
+        <button type="button" class="btn filled" disabled={!draft.name.trim()} onClick={save}>{found ? t("save") : t("add")}</button></>}>
       <TextField label={t("name")} value={draft.name} placeholder={t("Lantern")} onInput={(e) => set({ name: e.currentTarget.value })} />
       <div class="cat-grid2">
         <Field label={t("type")}>

@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from "../../vendor/hooks.module.js";
 import type { StateUpdater } from "../../vendor/hooks.module.js";
 import * as api from "./api.js";
 import { useBanner } from "../../ui/banner.js";
-import { useDebounced } from "../../lib/hooks.js";
+import { useDebounced, useLatestAsk } from "../../lib/hooks.js";
 import { useKnobs } from "./stage_hooks.js";
 import { useHistory, useUndoKeys } from "../../lib/history.js";
 import { usePlayer } from "../../lib/player.js";
@@ -30,13 +30,18 @@ export type ComposeKnobs = typeof DEFAULTS;
 export type ComposePlan = Answer<"planCompose">;
 type Commit = (next: ComposeDoc, group?: string | null) => void;
 
-// The knobs' plan of the composed animation: asked again whenever the knobs or layers change.
+// The knobs' plan of the composed animation: asked again whenever the knobs or layers change, and
+// only the newest ask's answer drawn.
 function usePlan(showBanner: ReturnType<typeof useBanner>) {
   const [plan, setPlan] = useState<ComposePlan | null>(null);
+  const latestAsk = useLatestAsk();
   const replan = async (knobs: ComposeKnobs) => {
+    const isLatest = latestAsk();
     try {
-      setPlan(await api.compose.plan(payload(knobs)));
+      const answer = await api.compose.plan(payload(knobs));
+      if (isLatest()) setPlan(answer);
     } catch (error) {
+      if (!isLatest()) return;
       setPlan(null);
       showBanner.error(error as Error);
     }
@@ -68,9 +73,13 @@ export function useComposeDoc(stage: ComposeStageInfo) {
     }
   };
   useEffect(() => { load(); }, [stage.revision]);
+  const latestSend = useLatestAsk(); // layers sent again before the last answered: the newest wins
   const send = useDebounced(async (next: ComposeDoc) => {
+    const isLatest = latestSend();
     try {
-      setData(composeData(await api.compose.setLayers(next.layers, next.base, next.holds)));
+      const answer = composeData(await api.compose.setLayers(next.layers, next.base, next.holds));
+      if (!isLatest()) return;
+      setData(answer);
       await replan(live.current!.knobs);
     } catch (error) {
       showBanner.error(error as Error);

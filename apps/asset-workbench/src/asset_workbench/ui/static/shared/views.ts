@@ -3,21 +3,23 @@
 // own words (up is the back, down the front), share them so the two never ask differently.
 
 import { modelPrompt } from "../lib/model_prompts.js";
+import { tc } from "../lib/i18n.js";
 
 export type Side = "front" | "front_right" | "right" | "back_right" | "back" | "back_left" | "left" | "front_left";
 
-export type SideInfo = { id: Side; label: string; catalog: string };
+// `label` is the English a job's name and tags keep; `text` the word the page draws.
+export type SideInfo = { id: Side; label: string; text: string; catalog: string };
 
 // In turnaround order: from the front, turning to the right.
 export const SIDES: ReadonlyArray<SideInfo> = [
-  { id: "front", label: "front", catalog: "down" },
-  { id: "front_right", label: "front-right", catalog: "down_right" },
-  { id: "right", label: "right", catalog: "right" },
-  { id: "back_right", label: "back-right", catalog: "up_right" },
-  { id: "back", label: "back", catalog: "up" },
-  { id: "back_left", label: "back-left", catalog: "up_left" },
-  { id: "left", label: "left", catalog: "left" },
-  { id: "front_left", label: "front-left", catalog: "down_left" },
+  { id: "front", label: "front", text: tc("side", "front"), catalog: "down" },
+  { id: "front_right", label: "front-right", text: tc("side", "front-right"), catalog: "down_right" },
+  { id: "right", label: "right", text: tc("side", "right"), catalog: "right" },
+  { id: "back_right", label: "back-right", text: tc("side", "back-right"), catalog: "up_right" },
+  { id: "back", label: "back", text: tc("side", "back"), catalog: "up" },
+  { id: "back_left", label: "back-left", text: tc("side", "back-left"), catalog: "up_left" },
+  { id: "left", label: "left", text: tc("side", "left"), catalog: "left" },
+  { id: "front_left", label: "front-left", text: tc("side", "front-left"), catalog: "down_left" },
 ];
 
 // How each side is seen, in the words an edit pipeline reads (model prompts view.*).

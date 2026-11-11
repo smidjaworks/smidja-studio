@@ -52,6 +52,8 @@ export const newSession = (): RotateSession => ({
 
 export const canClip = (workflow: Workflow): boolean => workflow.type === "video" && (workflow.needs || []).length > 0;
 export const sideLabel = (id: string): string => (id === OTHER ? t("other") : SIDES.find((side) => side.id === id)?.label || id);
+// The side as the page draws it, in its language (sideLabel stays the English a job's name keeps).
+export const sideText = (id: string): string => (id === OTHER ? t("other") : SIDES.find((side) => side.id === id)?.text || id);
 
 // What a side asks for: what was written for it, else its view in the game's camera.
 export const instructionOf = (session: RotateSession, id: string, camera: string): string =>

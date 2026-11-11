@@ -50,7 +50,7 @@ export function useRunMenu({ r, turned, pause, takeOut }: RunMenuOptions): { ope
   return {
     open,
     menu: menu && <ContextMenu at={menu.at} label={t("the frames picked")}
-      head={<span>{menu.run ? "run" : "frames"} <b class="mono">{shown}</b></span>}
+      head={<span>{menu.run ? t("run") : t("frames")} <b class="mono">{shown}</b></span>}
       items={menuItems(menu, r, turned)} onPick={(id: string) => pick(menu, id)} onClose={() => setMenu(null)} />,
   };
 }

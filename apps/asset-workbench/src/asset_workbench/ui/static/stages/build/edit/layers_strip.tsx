@@ -69,7 +69,8 @@ function rowsOf({ layout, frame, acts, stamp }: Pick<LayersStripProps, "layout" 
     return {
       id: slot.id,
       name: slot.name,
-      kind: `${slot.kind === "mask" ? "mask" : "pixels"}${slot.opacity < 1 ? ` · ${Math.round(slot.opacity * 100)}%` : ""}${painted ? ` · on ${painted}` : ""}`,
+      kind: [slot.kind === "mask" ? t("mask") : t("pixels"), slot.opacity < 1 && `${Math.round(slot.opacity * 100)}%`,
+        painted && t("on {n}", { n: painted })].filter(Boolean).join(" · "),
       thumb: layer && frame && <LayerThumb frame={frame} layer={layer} stamp={stamp} />,
       visible: slot.visible,
       on: slot.id === layout.active,
@@ -78,8 +79,8 @@ function rowsOf({ layout, frame, acts, stamp }: Pick<LayersStripProps, "layout" 
   }).reverse();
   rows.push({
     id: "source",
-    name: "source",
-    kind: `${frame && frame.sourceOp ? "background removed" : "original"} · read-only`,
+    name: t("source"),
+    kind: `${frame && frame.sourceOp ? t("background removed") : t("original")} · ${t("read-only")}`,
     thumb: frame && <LayerThumb frame={frame} source stamp={stamp} />,
     fixed: true,
     fixedTitle: t("the source is changed by remove background or reset"),
