@@ -39,7 +39,8 @@ func main() {
 	defer stop()
 	client := api.New(func(ctx context.Context) (string, error) { return find.Base(ctx, *url) })
 	server := mcp.NewServer(&mcp.Implementation{Name: "workbench-mcp", Title: "Smidja Studio boards", Version: Version}, nil)
-	// The workbench's own list when it answers now; else the one built in, until it does.
+	// The workbench's own list when it answers now; else the one built in. Either way it is asked
+	// again every few seconds, so a tool added or removed there is added or removed here.
 	asking, cancel := context.WithTimeout(ctx, 5*time.Second)
 	tools, err := client.Tools(asking)
 	cancel()
@@ -47,9 +48,9 @@ func main() {
 		if tools, err = relay.Embedded(); err != nil {
 			log.Fatal(err)
 		}
-		go relay.Follow(ctx, server, client, 5*time.Second)
 	}
 	relay.Register(server, client, tools)
+	go relay.Follow(ctx, server, client, tools, 5*time.Second)
 	if err := server.Run(ctx, &mcp.StdioTransport{}); err != nil && ctx.Err() == nil {
 		log.Fatal(err)
 	}

@@ -25,14 +25,19 @@ The architecture is drawn in `docs/spec/agent-tools.md`.
   for a call) is left out.
 - **When the workbench is not running at start,** the list built in is offered:
   `internal/relay/tools.json`, a copy of asset-workbench's `agent_tools.json` made by `test.sh`
-  and `task mcp:tools` (untracked) and embedded. A call then says the workbench is not running.
-  The relay asks again every 5 seconds; once the workbench answers, its list replaces the built-in
-  one and the client is told the list changed (`notifications/tools/list_changed`).
+  and `task mcp:tools` (untracked) and embedded, less the tools marked `chatOnly` (`web_search`:
+  the server offers it only to the board's chat, and never lists it for an agent). A call then
+  says the workbench is not running.
+- **The list follows the workbench's.** The relay asks `GET /agent/tools` every 5 seconds, whether
+  or not the workbench answered at start: a tool it lists that is new or changed is registered,
+  one it no longer lists is removed, and the client is told the list changed
+  (`notifications/tools/list_changed`). While the workbench does not answer the list stays as it
+  is.
 - **A call** is forwarded unchanged as `POST /agent/tools/{name}` with `X-Agent-Client:
   mcp-<hex>`, one id per process. The workbench checks the arguments against the schema. Its
   answer is mapped: `image` to `ImageContent`, `text` to `TextContent` (the result's JSON when
   there is neither), `result` to the structured content. A refusal is the tool's error text,
-  `message (code)`.
+  `message (code)`, followed by each problem in its `errors` (`; field: message`).
 
 ## Tools
 
@@ -52,6 +57,8 @@ The architecture is drawn in `docs/spec/agent-tools.md`.
 | `remove`          | things or relations; a thing's relations go too, a group's things stay | `drop`s             |
 | `view_picture`    | a picture on the board as an image the model sees, shrunk to `size` (1024) on its long side | (read) |
 | `read_palette`    | a picture's colours, the most important first, with role and share; accents kept unless `fold` | (read) |
+| `list_recipes`    | the game's recipes, each with its id, what a run of it is made on, and its steps | (read) |
+| `run_recipe`      | a run of a recipe on a board or one group of it, on the recipes line; answers the run's id at once | (a run, not a batch) |
 
 - **One call is one change.** Each tool call is one batch, so it is one rev and one undo on the
   page.
@@ -91,7 +98,7 @@ A workbench started from the command line writes no lock, so it needs `--url`.
 ## Errors
 
 - A call the schema refuses (too long, a bad id, an unknown field) is `agent.bad_args`, with each
-  problem in `errors`.
+  problem in `errors`; the error text names every one, so a model puts them right in one go.
 - A refusal by the workbench comes back as its message with its code, for example
   `there is no board 9 (board.missing)`.
 - An id the board does not have is refused with what to do ("read_board names them",
@@ -103,9 +110,9 @@ All of these are the tool's error text, which a model can act on.
 
 - **The tools** are asset-workbench's: `tests/core/test_board_tools.py` (placement, each tool's
   batch, the registry's checks, the routes), ported from the Go tests by name.
-- **Go unit tests:** the client (refusal shape, the writer's name) and the relay over the SDK's
-  in-memory pipes (a call forwarded, the answer mapped, the embedded list, the workbench's list
-  replacing it).
+- **Go unit tests:** the client (refusal shape and its problems, the writer's name) and the relay
+  over the SDK's in-memory pipes (a call forwarded, the answer mapped, the embedded list without
+  the chat's tools, the workbench's list replacing it, a tool it stops listing removed).
 - **`cmd/workbench-mcp/workbench_test.go`** (Linux, `WORKBENCH_MCP_E2E=1`, so only in the Docker
   runner) builds the binary, starts asset-workbench on a new game, and drives the binary over
   stdio. It did not change when the tools moved into the workbench, as the proof that an agent
@@ -138,6 +145,15 @@ All of these are the tool's error text, which a model can act on.
   workbench-api and run in Python (`features/core/board_tools/`); this server became a relay of
   `/agent/tools`, and `schemas/workbench-mcp`, `internal/{board,place,picture,contract,tools}` and
   go-jsonschema went. The integration test stayed as it was and passes.
+- 2026-11-08. `list_recipes` and `run_recipe` joined the list (recipes canvas, E1, 97bdd5ec): an
+  agent starts a run the person follows in the recipes place, so the server is no longer boards
+  only. They came through the relay unchanged; the tables here caught up on 2026-11-11.
+- 2026-11-11 (review). The list is kept in step with the workbench's for as long as the relay
+  runs, removals included; before, it was asked for only until the workbench first answered and
+  was only ever added to, so the built-in copy's `web_search` (the chat's own) stayed offered to an
+  agent. A tool only the chat is offered is marked `chatOnly` in `tools.yaml` and the list, and the
+  built-in copy leaves it out; `test_board_tools.py` checks the mark against what an agent is
+  offered. A refusal's text carries its `errors` too.
 - **Left out:**
   - generating pictures (an agent has its own ways);
   - make…;

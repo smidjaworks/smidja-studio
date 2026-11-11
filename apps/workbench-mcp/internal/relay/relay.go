@@ -4,9 +4,10 @@
 // knows a board, so a tool added there reaches an agent without rebuilding this.
 //
 // When the workbench is not running at start, the tools are listed from tools.json, a copy of the
-// workbench's list embedded at build (test.sh, `task mcp:tools`), so an agent still sees them; a
-// call then says the workbench is not running. Once the workbench answers, its own list replaces
-// the embedded one and the client is told the list changed.
+// workbench's list embedded at build (test.sh, `task mcp:tools`) less the tools only its chat is
+// offered, so an agent still sees them; a call then says the workbench is not running. The list is
+// asked for again every so often: a tool the workbench added is offered, one it no longer lists is
+// taken away, and the client is told the list changed.
 package relay
 
 import (
@@ -31,6 +32,9 @@ type Tool struct {
 	InputSchema  json.RawMessage      `json:"inputSchema"`
 	OutputSchema json.RawMessage      `json:"outputSchema"`
 	Annotations  *mcp.ToolAnnotations `json:"annotations,omitempty"`
+	// ChatOnly is a tool only the workbench's own chat is offered (web_search); the workbench
+	// never lists it for an agent, so the embedded copy leaves it out too.
+	ChatOnly bool `json:"chatOnly,omitempty"`
 }
 
 // Image is a picture a tool answered, base64.
@@ -52,15 +56,26 @@ type Workbench interface {
 	Call(ctx context.Context, name string, args json.RawMessage) (Answer, error)
 }
 
-// Embedded answers the tools as they were when this was built.
+// Embedded answers the tools an agent was offered when this was built.
 func Embedded() ([]Tool, error) {
+	return forAgent(embedded)
+}
+
+// forAgent answers the tools of a copy of the workbench's agent_tools.json an agent is offered.
+func forAgent(data []byte) ([]Tool, error) {
 	var listed struct {
 		Tools []Tool `json:"tools"`
 	}
-	if err := json.Unmarshal(embedded, &listed); err != nil {
+	if err := json.Unmarshal(data, &listed); err != nil {
 		return nil, fmt.Errorf("tools.json: %w", err)
 	}
-	return listed.Tools, nil
+	tools := make([]Tool, 0, len(listed.Tools))
+	for _, tool := range listed.Tools {
+		if !tool.ChatOnly {
+			tools = append(tools, tool)
+		}
+	}
+	return tools, nil
 }
 
 // Register adds each tool to server, its calls forwarded to wb. A tool of a name already added is
@@ -77,9 +92,10 @@ func Register(server *mcp.Server, wb Workbench, tools []Tool) {
 	}
 }
 
-// Follow asks the workbench for its tools every so often until it answers, then registers them
-// and stops.
-func Follow(ctx context.Context, server *mcp.Server, wb Workbench, every time.Duration) {
+// Follow keeps server offering the workbench's tools, where it offers offered now: every so often
+// it asks for them, and while the workbench answers, Sync makes the offered list its list. While
+// it does not answer, the list stays as it is.
+func Follow(ctx context.Context, server *mcp.Server, wb Workbench, offered []Tool, every time.Duration) {
 	ticker := time.NewTicker(every)
 	defer ticker.Stop()
 	for {
@@ -88,11 +104,45 @@ func Follow(ctx context.Context, server *mcp.Server, wb Workbench, every time.Du
 			return
 		case <-ticker.C:
 			if tools, err := wb.Tools(ctx); err == nil {
-				Register(server, wb, tools)
-				return
+				offered = Sync(server, wb, offered, tools)
 			}
 		}
 	}
+}
+
+// Sync makes server, which offers offered, offer tools instead: a tool no longer listed is
+// removed, a new or changed one registered, and one unchanged left alone (so a client is told
+// only of a real change). It answers what is offered now.
+func Sync(server *mcp.Server, wb Workbench, offered, tools []Tool) []Tool {
+	listed := make(map[string]bool, len(tools))
+	for _, tool := range tools {
+		listed[tool.Name] = true
+	}
+	was := make(map[string]Tool, len(offered))
+	var gone []string
+	for _, tool := range offered {
+		was[tool.Name] = tool
+		if !listed[tool.Name] {
+			gone = append(gone, tool.Name)
+		}
+	}
+	if len(gone) > 0 {
+		server.RemoveTools(gone...)
+	}
+	var changed []Tool
+	for _, tool := range tools {
+		if old, ok := was[tool.Name]; !ok || !same(old, tool) {
+			changed = append(changed, tool)
+		}
+	}
+	Register(server, wb, changed)
+	return tools
+}
+
+func same(a, b Tool) bool {
+	left, errA := json.Marshal(a)
+	right, errB := json.Marshal(b)
+	return errA == nil && errB == nil && string(left) == string(right)
 }
 
 func forward(wb Workbench, name string) mcp.ToolHandler {

@@ -16,6 +16,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"strings"
 	"time"
 
 	"github.com/ppincak/smidja-studio/apps/workbench-mcp/internal/relay"
@@ -26,13 +27,35 @@ type Refusal struct {
 	Status  int
 	Code    string
 	Message string
+	// Errors are the problems behind it (every bad argument of agent.bad_args), when it names any.
+	Errors []Problem
 }
 
+// Problem is one entry of a refusal's errors: what is wrong, and with which field when one is.
+type Problem struct {
+	Field   string `json:"field"`
+	Message string `json:"message"`
+}
+
+// Error is the refusal as a model reads it: the message and its code, then every problem behind
+// it, so a call with three bad arguments is put right in one go.
 func (r *Refusal) Error() string {
+	said := fmt.Sprintf("%s (%s)", r.Message, r.Code)
 	if r.Code == "" {
-		return fmt.Sprintf("the workbench answered %d: %s", r.Status, r.Message)
+		said = fmt.Sprintf("the workbench answered %d: %s", r.Status, r.Message)
 	}
-	return fmt.Sprintf("%s (%s)", r.Message, r.Code)
+	problems := make([]string, 0, len(r.Errors))
+	for _, problem := range r.Errors {
+		if problem.Field != "" {
+			problems = append(problems, problem.Field+": "+problem.Message)
+		} else if problem.Message != "" {
+			problems = append(problems, problem.Message)
+		}
+	}
+	if len(problems) == 0 {
+		return said
+	}
+	return said + "; " + strings.Join(problems, "; ")
 }
 
 // Client calls one workbench, wherever base says it is at the moment of each call.
@@ -96,11 +119,12 @@ func (c *Client) call(ctx context.Context, method, path string, body json.RawMes
 
 func refusal(status int, data []byte) error {
 	var shaped struct {
-		Code    string `json:"code"`
-		Message string `json:"message"`
+		Code    string    `json:"code"`
+		Message string    `json:"message"`
+		Errors  []Problem `json:"errors"`
 	}
 	if json.Unmarshal(data, &shaped) == nil && shaped.Message != "" {
-		return &Refusal{Status: status, Code: shaped.Code, Message: shaped.Message}
+		return &Refusal{Status: status, Code: shaped.Code, Message: shaped.Message, Errors: shaped.Errors}
 	}
 	return &Refusal{Status: status, Message: http.StatusText(status)}
 }

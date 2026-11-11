@@ -28,6 +28,21 @@ func TestARefusalIsTheWorkbenchsMessageAndCode(t *testing.T) {
 	}
 }
 
+func TestARefusalSaysEveryProblemBehindIt(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusBadRequest)
+		w.Write([]byte(`{"code": "agent.bad_args", "message": "add_swatch: too many colours", "params": {}, "errors": [
+			{"code": "agent.bad_args", "message": "too many colours", "field": "colours", "params": {}},
+			{"code": "agent.bad_args", "message": "not a colour", "field": "colours.2", "params": {}}]}`))
+	}))
+	defer server.Close()
+	_, err := New(at(server)).Call(context.Background(), "add_swatch", json.RawMessage(`{}`))
+	want := "add_swatch: too many colours (agent.bad_args); colours: too many colours; colours.2: not a colour"
+	if err == nil || err.Error() != want {
+		t.Fatalf("%v", err)
+	}
+}
+
 func TestACallIsForwardedAsItCameWithThisWritersName(t *testing.T) {
 	var clients []string
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
