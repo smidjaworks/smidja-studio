@@ -270,6 +270,22 @@ What changes before 1.0.0 is tagged is folded into it when it is.
   turn.
 - **Refusals instead of 500s:** a file that is not a video (`frameset.video_unreadable`) and
   contact sheet settings out of range (`export.sheet_settings`).
+- **Work lands in its own game, also after switching games.** A build save (pick, edit, pack,
+  animate, a recipe's pack) writes its log, library and catalog slots to the game whose set it
+  ran on; a game closed meanwhile is refused, not a server error. A refine loop's describe step
+  reads its own game's library, and the assets place and its keeps write to the game the request
+  began on. An animate save's catalog slot names the library sheet only when that copy was
+  packed from this set.
+- **The disk and frame sets places read what uses a set from each game's own catalog**, so a
+  prune with no game open never offers a set a game links to.
+- **Keeping a picture whose copy is still in the library folder** from a forgotten entry keeps
+  it again instead of refusing for good; another picture under that name is left alone.
+- **A new act, quest, step, dialog line, area, asset type or animation type goes after the
+  last one**, even after others were removed.
+- **Cancelling an update download and downloading again** no longer runs two downloads into one
+  file.
+- **Audit trail:** a stream its reader lets go is recorded as abandoned, and one stopped as asked
+  as stopped, not as an error.
 - **A frame set called `x.removing` is refused**, since removing `x` deleted it; the main make
   tab never drops off the closed list, so it can always be reopened.
 - **Sheets and exports:**
