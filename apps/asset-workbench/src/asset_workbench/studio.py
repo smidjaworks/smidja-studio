@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import shutil
 import threading
+import weakref
 from pathlib import Path
 
 from sprite_workbench import operations
@@ -130,6 +131,9 @@ class Studio:
         # a render's file does not change under its id.
         self.descriptions: dict[tuple[str, str], list[dict]] = {}
         self._benches: dict[str, object] = {}
+        # Every set's stages this studio made, dropped from ``_benches`` or not: a save still
+        # under way on one says which game it belongs to (``holds``).
+        self._made: weakref.WeakSet[object] = weakref.WeakSet()
         self._bench_lock = threading.RLock()
 
     def tag_aliases(self) -> dict[str, str]:
@@ -677,7 +681,13 @@ class Studio:
                 self._benches[name] = Workbench(
                     folder, output_root=self.output_root_of(name), on_progress=on_progress
                 )
+                self._made.add(self._benches[name])
             return self._benches[name]
+
+    def holds(self, bench: object) -> bool:
+        """Whether ``bench`` is the build stages of one of this studio's sets."""
+        with self._bench_lock:
+            return bench in self._made
 
     def state(self) -> dict:
         """The whole studio as the page sees it."""
