@@ -116,21 +116,73 @@ func TestARefusalIsTheToolsAnswerAsText(t *testing.T) {
 	}
 }
 
-func TestTheWorkbenchsListReplacesTheEmbeddedOneOnceItAnswers(t *testing.T) {
-	wb := &fake{sent: map[string]string{}, tools: []Tool{tool("list_boards"), tool("draw_map")}}
-	server := mcp.NewServer(&mcp.Implementation{Name: "relay", Version: "test"}, nil)
-	Register(server, wb, []Tool{tool("list_boards")})
-	s := connected(t, server)
-	ctx, cancel := context.WithCancel(context.Background())
-	defer cancel()
-	go Follow(ctx, server, wb, 10*time.Millisecond)
-	time.Sleep(50 * time.Millisecond)
-	wb.up.Store(true)
+// listedAs waits until the client is offered exactly names, in any order.
+func listedAs(t *testing.T, s *mcp.ClientSession, names ...string) {
+	t.Helper()
+	want := map[string]bool{}
+	for _, name := range names {
+		want[name] = true
+	}
+	var got []string
 	for deadline := time.Now().Add(5 * time.Second); time.Now().Before(deadline); time.Sleep(20 * time.Millisecond) {
 		listed, err := s.ListTools(context.Background(), nil)
-		if err == nil && len(listed.Tools) == 2 {
+		if err != nil {
+			continue
+		}
+		got = got[:0]
+		for _, tool := range listed.Tools {
+			if want[tool.Name] {
+				got = append(got, tool.Name)
+			}
+		}
+		if len(got) == len(names) && len(listed.Tools) == len(names) {
 			return
 		}
 	}
-	t.Fatal("the workbench's new tool never reached the client")
+	t.Fatalf("never offered %v, last %v", names, got)
+}
+
+func TestTheWorkbenchsListReplacesTheEmbeddedOneOnceItAnswers(t *testing.T) {
+	wb := &fake{sent: map[string]string{}, tools: []Tool{tool("list_boards"), tool("draw_map")}}
+	server := mcp.NewServer(&mcp.Implementation{Name: "relay", Version: "test"}, nil)
+	offered := []Tool{tool("list_boards"), tool("old_tool")}
+	Register(server, wb, offered)
+	s := connected(t, server)
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	go Follow(ctx, server, wb, offered, 10*time.Millisecond)
+	time.Sleep(50 * time.Millisecond)
+	listedAs(t, s, "list_boards", "old_tool")
+	wb.up.Store(true)
+	// A tool the workbench added is offered; one it does not list is taken away.
+	listedAs(t, s, "list_boards", "draw_map")
+}
+
+func TestAToolTheWorkbenchStopsListingIsRemovedLater(t *testing.T) {
+	wb := &fake{sent: map[string]string{}, tools: []Tool{tool("list_boards"), tool("draw_map")}}
+	server := mcp.NewServer(&mcp.Implementation{Name: "relay", Version: "test"}, nil)
+	offered := []Tool{tool("list_boards"), tool("draw_map")}
+	Register(server, wb, offered)
+	s := connected(t, server)
+	offered = Sync(server, wb, offered, []Tool{tool("list_boards")})
+	listedAs(t, s, "list_boards")
+	if len(offered) != 1 {
+		t.Fatalf("%v", offered)
+	}
+}
+
+func TestTheEmbeddedCopyLeavesOutWhatOnlyTheChatIsOffered(t *testing.T) {
+	tools, err := forAgent([]byte(`{"tools": [
+		{"name": "list_boards", "description": "d", "inputSchema": {"type": "object"}},
+		{"name": "web_search", "description": "d", "inputSchema": {"type": "object"}, "chatOnly": true}
+	]}`))
+	if err != nil || len(tools) != 1 || tools[0].Name != "list_boards" {
+		t.Fatalf("%+v, %v", tools, err)
+	}
+	embedded, _ := Embedded()
+	for _, tool := range embedded {
+		if tool.ChatOnly || tool.Name == "web_search" {
+			t.Errorf("%s is the chat's, yet built in", tool.Name)
+		}
+	}
 }

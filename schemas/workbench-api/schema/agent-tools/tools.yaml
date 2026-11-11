@@ -8,7 +8,9 @@
 # `say` changes with the count `n`. A {name} is the argument of that name, or what `fills` makes
 # of one: `title` (a text's first line), `name` (the thing an id names), `names` (the things a
 # list of ids names) or `count` (how many a list holds). `detail` is the row's small line, said
-# when its arguments were given.
+# when its arguments were given. `chat_only: true` is a tool only the board's chat is offered (the
+# server never lists it for an agent); it is `chatOnly` in the list, so workbench-mcp's built-in
+# copy leaves it out too.
 
 - name: list_boards
   input: ListBoardsInput
@@ -114,6 +116,7 @@
   input: WebSearchInput
   output: WebResults
   reads: true
+  chat_only: true
   says:
     - say: search the web for “{query}”
 - name: list_recipes

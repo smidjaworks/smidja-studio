@@ -73,9 +73,10 @@
 <li><a href="tool-background-remover.html">background-remover</a></li>
 <li><a href="tool-sprite-packer.html">sprite-packer</a></li>
 <li><a href="tool-animation-builder.html">animation-builder</a></li>
+<li><a href="tool-palette-extractor.html">palette-extractor</a></li>
 </ul>
 <p class="side-head">Runs</p><ul class="side-list">
-<li><a href="examples.html" aria-current="page">Examples <small>on the fox clip</small></a><ul class="toc"><li class="lvl2"><a href="#ex-prompt-forge">prompt-forge</a></li><li class="lvl2"><a href="#ex-comfy-batch">comfy-batch</a></li><li class="lvl2"><a href="#ex-contact-sheet">contact-sheet</a></li><li class="lvl2"><a href="#ex-frame-extractor">frame-extractor</a></li><li class="lvl2"><a href="#ex-frame-picker">frame-picker</a></li><li class="lvl2"><a href="#ex-background-remover">background-remover</a></li><li class="lvl2"><a href="#ex-sprite-packer">sprite-packer</a></li><li class="lvl2"><a href="#ex-animation-builder">animation-builder</a></li></ul></li>
+<li><a href="examples.html" aria-current="page">Examples <small>on the fox clip</small></a><ul class="toc"><li class="lvl2"><a href="#ex-prompt-forge">prompt-forge</a></li><li class="lvl2"><a href="#ex-comfy-batch">comfy-batch</a></li><li class="lvl2"><a href="#ex-contact-sheet">contact-sheet</a></li><li class="lvl2"><a href="#ex-frame-extractor">frame-extractor</a></li><li class="lvl2"><a href="#ex-frame-picker">frame-picker</a></li><li class="lvl2"><a href="#ex-background-remover">background-remover</a></li><li class="lvl2"><a href="#ex-sprite-packer">sprite-packer</a></li><li class="lvl2"><a href="#ex-animation-builder">animation-builder</a></li><li class="lvl2"><a href="#ex-palette-extractor">palette-extractor</a></li></ul></li>
 </ul>
     </nav>
   </details>
@@ -614,6 +615,73 @@ note: the loop jumps from frame_000040_t1.667s back to frame_000030_t1.250s (0.1
       a step too many, or play it there and back so it closes:
         build-animation &lt;sheet&gt; --animation run --boomerang</code></pre>
 <p>The four frames and their timing come from the atlas, so <code>--fps</code> and friends are refused beside <code>--animation</code>. The notes point at the atlas too: that is where <code>run</code> is timed.</p>
+</section>
+<section class="example">
+<h2 id="ex-palette-extractor">palette-extractor</h2>
+<p class="note"><code>extract-palette</code> · <a href="tool-palette-extractor.html">the tool's page</a> · <a href="https://github.com/ppincak/smidja-studio/tree/main/tools/palette-extractor/examples">the folder on GitHub</a></p>
+<p><code>input/</code> holds the seven cutouts <code>remove-background</code> produced from <code>samples/fox-girl.mp4</code>: 128x128 RGBA, each on its full canvas.</p>
+<p><code>result/fox-girl-15bit.png</code> is example 2's swatch, committed so the palette can be looked at without running anything.</p>
+<p>Run every example:</p>
+<pre><code class="language-powershell">pwsh examples/run.ps1</code></pre>
+<p>or, from bash:</p>
+<pre><code class="language-bash">bash examples/run.sh</code></pre>
+<p>Output goes to <code>examples/out/</code>, which is not tracked.</p>
+<h3 id="1-the-frames-palette-written-nowhere">1. The frames' palette, written nowhere</h3>
+<pre><code class="language-powershell">uv run extract-palette examples/input --dry-run</code></pre>
+<pre><code>16 colours from 7 images (57357 pixels, 34879 distinct at 24-bit rgb888, median-cut)
+  dominant  #831113  10.1%   #371921   9.5%   #ecceb5   7.8%
+  secondary #040101   7.6%   #dc402c   7.5%   #d4af93   6.1%   #2c151a   6.1%   #b08166   5.8%   #d02e23   5.7%
+            #1b0f10   5.7%   #fae2c7   5.3%   #a51317   5.0%
+  detail    #442e2c   4.9%   #130404   4.6%   #560e12   4.5%   #833e2e   3.8%
+dry run: nothing written</code></pre>
+<p>One palette for all seven frames, listed by role and, within a role, most used first. 57357 of the 114688 pixels count: the rest are the cutouts' clear background, under the alpha threshold. The three dominant colours are the deep red of the outfit, the dark of the hair and the light skin. Median cut has no accent here: at 16 colours it merges the small bright ones into their neighbours (example 3 keeps one).</p>
+<h3 id="2-eight-colours-a-snes-could-show-dark-to-light-with-a-swatch">2. Eight colours a SNES could show, dark to light, with a swatch</h3>
+<pre><code class="language-powershell">uv run extract-palette examples/input -n 8 -d 15 --order luminance --swatch -o examples/out/fox-girl-15bit.json</code></pre>
+<pre><code>8 colours from 7 images (57357 pixels, 3283 distinct at 15-bit rgb555, median-cut)
+  dominant  #421019  14.9%   #941010  15.2%   #efd6bd  14.9%
+  secondary #080000  11.2%   #211010  11.8%   #5a3129   7.8%   #d63a29  14.2%   #bd8c73   9.9%
+written to examples\out\fox-girl-15bit.json and examples\out\fox-girl-15bit.png</code></pre>
+<p><img src="../assets/docs/palette-extractor-examples-result-fox-girl-15bit.png" alt="the eight colours, dark to light"></p>
+<p>At 15 bits the 34879 colours fall to 3283 before the palette is chosen. Each colour in the JSON carries its 5-bit <code>levels</code> and the <code>packed</code> 15-bit value a SNES or GBA palette entry would hold. The swatch follows <code>--order</code>, dark to light; the summary groups by role whatever the order.</p>
+<h3 id="3-one-frame-k-means-round-the-colour-wheel">3. One frame, k-means, round the colour wheel</h3>
+<pre><code class="language-powershell">uv run extract-palette examples/input/frame_000005_t0.208s.png -m kmeans --order hue --swatch -o examples/out/frame-5.json</code></pre>
+<pre><code>16 colours from 1 image (8117 pixels, 6090 distinct at 24-bit rgb888, kmeans)
+  dominant  #da3526  10.1%   #321a21  10.5%   #841315  12.2%
+  secondary #040101   7.7%   #472525   5.3%   #eecfb2   9.8%   #230f12   7.0%   #120708   5.3%   #b7181b   6.7%
+  accent    #df9545   3.5%
+  detail    #847672   3.2%   #5f473f   2.5%   #fce7db   4.3%   #c8a997   5.0%   #a75b2b   2.8%   #510709   4.1%
+written to examples\out\frame-5.json and examples\out\frame-5.png</code></pre>
+<p>k-means keeps the orange of the ears and tail (<code>#df9545</code>) apart: it covers 3.5%, but it is saturated and far from every larger colour, so it is an accent. The pale and muted tones under 5% that sit close to a larger colour are detail.</p>
+<h3 id="4-every-colour-left-at-6-bits">4. Every colour left at 6 bits</h3>
+<pre><code class="language-powershell">uv run extract-palette examples/input -d 6 -m exact -n 64 --dry-run</code></pre>
+<pre><code>34 colours from 7 images (57357 pixels, 34 distinct at 6-bit rgb222, exact)
+  dominant  #550000  21.2%   #000000  20.9%   #aa0000  14.3%
+  secondary #ff5500   7.3%   #ffaaaa   6.0%   #ffffaa   5.6%
+  accent    #aa5555   3.1%   #aa5500   2.7%   #ff5555   2.0%   #ffaa55   1.7%   #aaaa55   1.2%   #555500   1.0%
+            #550055   0.3%   #ffff55   0.2%
+  detail    #aaaaaa   4.9%   #555555   4.5%   #ffffff   2.6%   #aa0055   0.1%   #ffff00   0.1%   #ffaa00   0.1%
+            #ff0000   0.1%   #aaaa00   0.1%   #aa55aa   0.1%   #aaaaff   0.0%   #55aa55   0.0%   #55aaaa   0.0%
+            #005555   0.0%   #aaffaa   0.0%   #5555aa   0.0%   #ff0055   0.0%   #ffaaff   0.0%   #000055   0.0%
+            #005500   0.0%   #aaffff   0.0%
+dry run: nothing written
+
+note: the images hold only 34 distinct colours at 6-bit, so the palette
+      has 34, not the 64 asked for.</code></pre>
+<p>A Master System has 64 colours in all; these frames use 34 of them. <code>exact</code> keeps every one as it is, and would refuse with an error if there were more than <code>-n</code>. At 2 bits a channel every colour is far from its neighbours, so more of them pass as accents; the specks under 0.1% stay detail.</p>
+<h3 id="5-five-colours-small-bright-ones-folded-away">5. Five colours, small bright ones folded away</h3>
+<pre><code class="language-powershell">uv run extract-palette examples/input/frame_000005_t0.208s.png -n 5 -m kmeans --order importance --dry-run</code></pre>
+<pre><code>5 colours from 1 image (8117 pixels, 6090 distinct at 24-bit rgb888, kmeans)
+  dominant  #251013  37.1%   #7d1d1b  19.6%
+  secondary #ce2e23  16.5%   #edd1ba  16.6%   #b58a64  10.2%
+dry run: nothing written</code></pre>
+<p>The five colours that cover the frame best. At five, even k-means melts the orange of the ears and tail and the yellow eyes into the reds and the skin.</p>
+<h3 id="6-the-same-five-accents-kept">6. The same five, accents kept</h3>
+<pre><code class="language-powershell">uv run extract-palette examples/input/frame_000005_t0.208s.png -n 5 -m kmeans --order importance --accents keep --dry-run</code></pre>
+<pre><code>5 colours from 1 image (8117 pixels, 6090 distinct at 24-bit rgb888, kmeans)
+  dominant  #321a21  40.1%   #841315  18.6%
+  secondary #da3526  15.4%   #df9545   8.0%   #eecfb2  18.0%
+dry run: nothing written</code></pre>
+<p><code>--accents keep</code> reads sixteen colours, keeps the five most important and shares the pixels out among them again: the orange (<code>#df9545</code>) is one of the five, and the tan of example 5 goes. It covers 8% here because the pixels it stood for among the sixteen now count toward it.</p>
 </section>
 
   </main>

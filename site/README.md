@@ -1,6 +1,6 @@
 # site
 
-The public project page: what Smidja Studio (asset-workbench) is, the eight tools under it, how to
+The public project page: what Smidja Studio (asset-workbench) is, the nine tools under it, how to
 start, and links into this repository. One static page, plain HTML and CSS, no build
 step. It is not published yet; any static host can serve the folder as it is (GitHub
 Pages' "deploy from a branch" serves only `/` or `/docs`, not `site/`).

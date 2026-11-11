@@ -20,11 +20,6 @@ From the release review of 2026-10-28. The repository has a remote (`origin`,
    (sprite-workbench's page too), activity/log, disk, library, frame sets, game, editors and
    music have no `lib/locales/cs/` file; about 140 modules never import `i18n.js`. Then a test
    that fails on an English literal outside `t()`.
-4. **Coded refusals left**: `HTTPException` in sprite-workbench's `routes/compose.py`, and plain
-   `ValueError`/`KeyError`/`RuntimeError` reaching the page from `features/frames/routes/build.py`, `prompts.py`,
-   `projects.py`, `sources.py`, `editors.py`, `gallery.py`, `games.py`, `catalog.py`, `tabs.py`,
-   `keystore.py`, `server.py`, `catalog_service.py`, `prompt_library.py`, sprite-workbench's
-   `pick.py` and `extraction.py`, and workbench-export's `ValueError`s uncaught at the route.
 5. **Contrast**: white on the brand orange in the light theme is 3.0:1 and dark `--accent-info`
    text 3.7:1 (`docs/design/drift.md`); the layers strip never seen in the light theme.
 6. **Docs a user can follow**: the app README's setup says `cd asset-workbench`; no first-run
@@ -90,7 +85,7 @@ Sizes: S days, M about a week, L several weeks.
 | 8B       | compare downscales                      | S–M  | nearest, snap, k-centroid (new), palette quantise, outline; compare grid as in background methods                                                                                                                   |
 | 13B      | bin with restore                        | M    | files to `<home>/bin/<id>/` with a manifest, `deleted_at` on catalog rows (alembic), restore with a free name, emptying as a prune rule; a set's footprint moves as one                                             |
 | 13C      | Aseprite/Krita round trip               | S–M  | open-a-copy exists; new: write the set as `.aseprite` or PNGs, poll the file's mtime, diff frames back, bring them in as **derive**                                                                                 |
-| R9       | recipes: what is left                   | M    | built 2026-11-08 (docs/spec/sections/recipes.md): the place (V2), planner, built-ins, agent tools. Left: *walk cycle* (an H3 clip from a kept still), *then…* after a run, the activity rail's live card and the assets band for a parked run (canvas C1, C2), a run made on a clip or a still from the place; a real run on ComfyUI + an LLM is owed |
+| R9       | recipes: what is left                   | M    | built 2026-11-08 (docs/spec/sections/recipes.md): the place (V2), planner, built-ins, agent tools, *then…* on a kept clip (D1), the assets band for a parked run (C2). Left: *walk cycle* (an H3 clip from a kept still), the activity rail's live card (C1), a run made on a clip or a still started from the place, the control to resume the line after a restart; a real run on ComfyUI + an LLM is owed |
 | 2A/2B    | normal maps                             | M    | height field from alpha distance + luminance in sprite-packer (or a ComfyUI normal pipeline); WebGL light preview; `_n.png` packed in the same layout; Godot `CanvasTexture`                                        |
 | 5A       | in-between frames                       | M    | RIFE/FILM **pipeline** 2×–4×, blend in-process, palette snap after; **derive** with `made: true` frames                                                                                                             |
 | 7A       | effects as additive sheets              | M    | pipeline kind `effect` on black; alpha = max(R,G,B), un-premultiply; `blend: add` sheet, additive material in Godot                                                                                                 |
@@ -123,7 +118,7 @@ export played once through as one; exporting its parts to the game folder, chain
   trail · sessions · usage show the agent sessions and token use from `audit.sqlite3`; the
   board chat's *web* chip searches through Tavily, behind `web-search`, off by default).
   Phase 3 (Anthropic and Gemini on their own APIs, and with it the provider's own search) is put
-  off: not needed for now (user, 2026-11-06). Left: 9 recipes planning, a real Tavily search
+  off: not needed for now (user, 2026-11-06). Left: of 9, recording the recipes planner's turns as agent sessions (the planner runs on the bridge, but `POST /recipes/plan` passes no `recorder` and a session's kind is `chat` or `mcp` only), a real Tavily search
   (only a fake ran), and `web_fetch` for a page a search found (ADR 0001). Live runs owed:
   Ollama and LM Studio (DeepSeek was run), and pictures to a model that sees them (`Table.pictures` is off in the chat until a model says
   it sees).
