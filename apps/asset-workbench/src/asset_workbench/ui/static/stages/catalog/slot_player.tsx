@@ -11,7 +11,7 @@ import { ChipGroup } from "../../ui/chip.js";
 import { AnimPlayer } from "../../shared/anim_player.js";
 import { sheetAnimUrl } from "../../shared/anim_play.js";
 import { DIRECTIONS, useAssign } from "../../shared/assign_dialog.js";
-import { StatusTag, directionLabel } from "../../shared/catalog_status.js";
+import { StatusTag, directionText } from "../../shared/catalog_status.js";
 import { useLibrary } from "./portrait.js";
 import type { LibraryById, LibraryEntry } from "./portrait.js";
 import * as api from "../../lib/api.js";
@@ -108,7 +108,7 @@ export function SlotPlayer({ data, character, typeId: startType, direction: star
   const type = data.anim_types.find((a) => a.id === typeId);
 
   if (dialog) return dialog;
-  const title = [character.name, type ? type.name : "", directionLabel(direction)].filter(Boolean).join(" · ");
+  const title = [character.name, type ? type.name : "", directionText(direction)].filter(Boolean).join(" · ");
   const actions = <SlotActions slot={slot} scene={sceneOf(slot, byId)} onClose={onClose} onOpenSet={onOpenSet}
     onOpenSlot={() => open({ kind: "cell", ownerId: character.id, typeId })}
     onAssign={() => assign({ character, animTypeId: typeId, directions: [direction] })} />;
@@ -128,7 +128,7 @@ function SlotHead({ choice }: SlotHeadProps): JSX.Element {
       <ChipGroup label={t("animation")} value={typeId} className="cat-chips" onChange={choice.pickType}
         options={types.map((a) => ({ value: a.id, label: a.name }))} />
       {names.length > 1 && <Segmented label={t("direction")} value={direction} onChange={choice.setDirection}
-        options={names.map((side) => ({ value: side, label: directionLabel(side), disabled: !isPlayable(typeId, side) }))} />}
+        options={names.map((side) => ({ value: side, label: directionText(side), disabled: !isPlayable(typeId, side) }))} />}
     </>
   );
 }

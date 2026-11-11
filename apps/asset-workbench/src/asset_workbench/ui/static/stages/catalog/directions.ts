@@ -12,13 +12,13 @@ import { modelPrompt } from "../../lib/model_prompts.js";
 import { useEffect, useState } from "../../vendor/hooks.module.js";
 import { useProgress } from "../../state/progress.js";
 import { forgetEdit, startEdit } from "../../shared/edit_render.js";
-import { directionLabel } from "../../shared/catalog_status.js";
+import { directionLabel, directionText } from "../../shared/catalog_status.js";
 import { stillText, viewOf, viewText } from "../../shared/views.js";
 import { cameraOf } from "../../shared/game_view.js";
 import type { View } from "../../shared/game_view.js";
 import { usePref } from "../../lib/prefs.js";
 import * as api from "../../lib/api.js";
-import { errorText } from "../../lib/i18n.js";
+import { errorText, t } from "../../lib/i18n.js";
 import type { Act, AnimType, CatalogAnimation, CatalogLink, UseProject } from "./state.js";
 
 // The character (or asset) whose cell it is.
@@ -174,7 +174,7 @@ function useRuns({ owner, type, act, reload, onClose }: DirectionsDialogProps, s
     workflow: state.editWf, set: base?.ref, frames: [Math.max(0, (Number(state.start) || 1) - 1)],
     instruction: session.rows[d].instruction.trim(), seeds: SEEDS, ...(state.snap ? { snap: SNAP_COLOURS } : {}),
     label: `${label(d)} · view`,
-  }, `${owner.name} ${type.name} · ${directionLabel(d)} view`, SEEDS);
+  }, t("{name} · {side} view", { name: `${owner.name} ${type.name}`, side: directionText(d) }), SEEDS);
   // Step 1: the mirrors at once, and the views on the render line.
   const begin = async () => {
     state.setBusy(true);
@@ -200,7 +200,7 @@ function useRuns({ owner, type, act, reload, onClose }: DirectionsDialogProps, s
         workflow: state.clipWf, images: [row.pick], instruction: row.motion.trim(), seeds: 1,
         label: label(d),
         ...(state.tag ? { tags: [owner.name, type.name, directionLabel(d)] } : {}),
-      }, `${owner.name} ${type.name} · ${directionLabel(d)} clip`, 1);
+      }, t("{name} · {side} clip", { name: `${owner.name} ${type.name}`, side: directionText(d) }), 1);
       act(slot(d, { status: "in_progress" }), null);
     }
     state.update({ phase: "clips" });

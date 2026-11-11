@@ -9,7 +9,7 @@ import { dirtyWork, ensureLoaded, restoreFrame, storeFor } from "./store.js";
 import type { EditStore } from "./store.js";
 import { conform, takeLayout } from "./model/layout.js";
 import type { Toaster } from "../../../ui/banner.js";
-import { tn } from "../../../lib/i18n.js";
+import { errorText, tn } from "../../../lib/i18n.js";
 
 // The hand work kept on the server, as the panel's foot says it.
 export type KeepState = { state: "kept" | "keeping" | "failed"; at?: string | null; error?: string } | null;
@@ -117,7 +117,7 @@ export function useKeptWork(env: KeptWorkEnv): KeptWork {
         store.keptAt = answer.at;
         setKeep({ state: "kept", at: answer.at });
       } catch (error) {
-        setKeep({ state: "failed", error: (error as Error).message || String(error) }); // a failed send throws an Error
+        setKeep({ state: "failed", error: errorText(error) }); // said in the page's language, by its code
       }
     });
     return keeping.current;

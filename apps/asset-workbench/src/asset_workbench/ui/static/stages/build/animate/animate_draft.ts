@@ -9,6 +9,7 @@ import { useBanner } from "../../../ui/banner.js";
 import { useReorder } from "../../../ui/reorder.js";
 import { moved } from "../../../lib/collections.js";
 import { useHistory, useUndoKeys } from "../../../lib/history.js";
+import { useLatestAsk } from "../../../lib/hooks.js";
 import * as api from "../api.js";
 import { remember, remembered, useKnobs } from "../stage_hooks.js";
 import { useLoopPlayer } from "./animate_play.js";
@@ -33,15 +34,20 @@ function useDraftPlan(sheet: SheetState, first: Draft, current: Current) {
   const showBanner = useBanner();
   const [plan, setPlan] = useState<Plan | null>(null);
   const play = useLoopPlayer(plan);
+  const latestAsk = useLatestAsk(); // a plan answered after a newer one was asked is dropped
   const knobs = useKnobs(
     // the remembered file knobs lay over the draft's: an AnimKnobs either way
     { ...first.knobs, ...remembered(FILE_KEY, FILE) } as AnimKnobs,
     async (next: AnimKnobs, reps: Repeats = current().repeats, rs: Run[] = current().runs) => {
+      const isLatest = latestAsk();
       try {
         const base = baseOf(next, sheet.count);
-        setPlan(await api.animate.plan(payload(next, byPosition(reps, base), runsAt(rs, base))));
+        const answer = await api.animate.plan(payload(next, byPosition(reps, base), runsAt(rs, base)));
+        if (!isLatest()) return;
+        setPlan(answer);
         play.restart();
       } catch (error) {
+        if (!isLatest()) return;
         setPlan(null);
         showBanner.error(error as Error);
       }

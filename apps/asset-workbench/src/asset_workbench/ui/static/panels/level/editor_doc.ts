@@ -3,7 +3,7 @@
 // which are its background's (saved as that background).
 
 import { useEffect, useRef, useState } from "../../vendor/hooks.module.js";
-import { useAnswer, useDebounced } from "../../lib/hooks.js";
+import { useAnswer, useDebounced, useInOrder } from "../../lib/hooks.js";
 import { indexById } from "../../lib/collections.js";
 import { useBanner } from "../../ui/banner.js";
 import * as api from "../../lib/api.js";
@@ -40,9 +40,11 @@ function slotsById(data: LevelView | null): Map<string, Slot> {
 // A save, a moment after the last change: the level without what the server fills in.
 function useStore(areaId: string, setSaved: (state: SaveState) => void, setWritten: (written: Written) => void) {
   const showBanner = useBanner();
+  // One save at a time, in the order made: a slow save cannot land after the one that followed it.
+  const inOrder = useInOrder();
   return useDebounced((next: Level) => {
     const { id, area_id, created, updated, ...rest } = next;
-    api.levels.save({ area_id: areaId, ...rest, props: (rest.props || []).map(({ draw, ...kept }) => kept) })
+    inOrder(() => api.levels.save({ area_id: areaId, ...rest, props: (rest.props || []).map(({ draw, ...kept }) => kept) }))
       .then((answer) => {
         setSaved("saved");
         if (answer.exported) setWritten(answer.exported);
@@ -113,12 +115,20 @@ export type LevelDoc = ReturnType<typeof useLevelDoc>;
 // background changed under them (made, given a picture, restacked), leaving the level as it is.
 export function useLayerChanges(areaId: string, doc: LevelDoc) {
   const showBanner = useBanner();
-  const storeLayer = useDebounced((id: string, patch: Partial<Layer>) => {
-    api.catalog.backgrounds.save({ id, ...patch } as BodyOf<"saveBackground">).catch((error) => showBanner.error(error)); // a layer's patch is its background's fields
+  // Every layer's changes since the last save, merged, so a second layer (or a second field)
+  // changed within the moment is saved too, not dropped for the last one.
+  const pending = useRef(new Map<string, Partial<Layer>>());
+  const flushLayers = useDebounced(() => {
+    const patches = [...pending.current];
+    pending.current.clear();
+    for (const [id, patch] of patches) {
+      api.catalog.backgrounds.save({ id, ...patch } as BodyOf<"saveBackground">).catch((error) => showBanner.error(error)); // a layer's patch is its background's fields
+    }
   }, 400);
   const changeLayer = (id: string, patch: Partial<Layer>): void => {
     doc.setLayers(doc.layers.map((layer) => (layer.id === id ? { ...layer, ...patch } : layer)));
-    storeLayer(id, patch);
+    pending.current.set(id, { ...pending.current.get(id), ...patch });
+    flushLayers();
   };
   const reloadLayers = (): Promise<unknown> => api.levels.level(areaId).then((view) => doc.setLayers(view.layers)).catch((e) => showBanner.error(e));
   return { changeLayer, reloadLayers };

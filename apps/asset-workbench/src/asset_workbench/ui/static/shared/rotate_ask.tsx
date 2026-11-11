@@ -13,7 +13,7 @@ import { Thumb } from "./thumb.js";
 import { SIDES } from "./views.js";
 import * as api from "../lib/api.js";
 import { t, tn } from "../lib/i18n.js";
-import { AT, SEEDS, askedSides, facing, instructionOf, sideLabel, toggledSide, viewBody } from "./rotate_model.js";
+import { AT, SEEDS, askedSides, facing, instructionOf, sideText, toggledSide, viewBody } from "./rotate_model.js";
 import type { Rotate } from "./rotate_dialog.js";
 
 // Whether a Check was ticked by the change it hears.
@@ -46,13 +46,13 @@ function Compass({ rotate, ask }: AskPartProps): JSX.Element {
       <span class="rot-ring" aria-hidden="true"></span>
       <figure class="rot-source">
         <Thumb src={source.thumb} alt={t("the picture to see from another side")} lazy={false} />
-        <figcaption>{t("this picture · {side}", { side: sideLabel(session.faces) })}</figcaption>
+        <figcaption>{t("this picture · {side}", { side: sideText(session.faces) })}</figcaption>
       </figure>
       {SIDES.map((side) => side.id === session.faces
         ? <Chip key={side.id} className={"rot-side rot-" + AT[side.id] + " here"} disabled={true}
-          title={t("the picture already faces this way")}>{t("{side} (this)", { side: side.label })}</Chip>
+          title={t("the picture already faces this way")}>{t("{side} (this)", { side: side.text })}</Chip>
         : <Chip key={side.id} className={"rot-side rot-" + AT[side.id] + (ask.focus === side.id ? " focus" : "")}
-          on={session.chosen.includes(side.id)} onClick={() => update((now) => toggledSide(now, side.id))}>{side.label}</Chip>)}
+          on={session.chosen.includes(side.id)} onClick={() => update((now) => toggledSide(now, side.id))}>{side.text}</Chip>)}
     </div>
   );
 }
@@ -63,8 +63,8 @@ function FocusField({ rotate, ask }: AskPartProps): JSX.Element {
   const { focus } = ask;
   if (!focus) return <p class="hint">{t("Choose the sides to render on the compass; the one chosen last shows what it asks for here.")}</p>;
   return (
-    <label class="rot-field"><span class="rot-cap">{t("{side} · what to ask for", { side: sideLabel(focus) })}</span>
-      <TextArea bare rows={4} label={t("{side} view", { side: sideLabel(focus) })} value={instructionOf(session, focus, camera)}
+    <label class="rot-field"><span class="rot-cap">{t("{side} · what to ask for", { side: sideText(focus) })}</span>
+      <TextArea bare rows={4} label={t("{side} view", { side: sideText(focus) })} value={instructionOf(session, focus, camera)}
         onInput={(event) => { const text = event.currentTarget.value; update((now) => ({ instructions: { ...now.instructions, [focus]: text } })); }} /></label>
   );
 }
@@ -119,7 +119,7 @@ export function AskBody({ rotate }: StepProps): JSX.Element {
       <div class="rot-form">
         <div class="rot-field"><span class="rot-cap">{t("this picture faces")}</span>
           <SelectBox label={t("this picture faces")} value={session.faces}
-            options={SIDES.map((side) => ({ value: side.id, label: side.label }))}
+            options={SIDES.map((side) => ({ value: side.id, label: side.text }))}
             onChange={(event) => { const faces = event.currentTarget.value; update((now) => facing(now, faces)); }} /></div>
         <FocusField rotate={rotate} ask={ask} />
         <div class="rot-field"><span class="rot-cap">{t("other direction")}</span>
@@ -141,7 +141,7 @@ function begin(rotate: Rotate, ask: Ask) {
     const viewKnobs = { workflow: knobs.workflow, seeds: knobs.seeds, fromSeed: ask.fromSeed, isEnhanced: ask.isEnhanced, skipEnhancer: knobs.skipEnhancer, snap: knobs.snap };
     for (const side of ask.asked) {
       startEdit(track, runKey(side.id), viewBody(source, image, side, viewKnobs, character),
-        t("{name} · {side} view", { name: source.name, side: sideLabel(side.id) }), knobs.seeds);
+        t("{name} · {side} view", { name: source.name, side: sideText(side.id) }), knobs.seeds);
     }
     update({ phase: "pick", asked: ask.asked, picks: {}, seeds: knobs.seeds, fromSeed: ask.fromSeed, image });
   });

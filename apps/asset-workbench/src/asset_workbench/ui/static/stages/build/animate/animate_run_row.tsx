@@ -5,11 +5,10 @@
 import type { JSX } from "preact";
 import { IconRepeat } from "../../../ui/icons.js";
 import { Segmented } from "../../../ui/toggles.js";
-import { plural } from "../../../lib/format.js";
 import { runLabel } from "./animate_model.js";
 import type { Run } from "./animate_model.js";
 import type { Runs } from "./animate_runs.js";
-import { t } from "../../../lib/i18n.js";
+import { t, tn } from "../../../lib/i18n.js";
 
 // The times a run may play: 2 to 4 (or more, as typed), and until the game says unless another
 // run already does or the animation plays turned round.
@@ -37,8 +36,8 @@ export function RunRow({ r, chosen, turned, playing, stem, onEnd }: RunRowProps)
   const label = runLabel(chosen.from, chosen.to);
   return (
     <div class="strip-run-row" role="group" aria-label={t("the run")}>
-      <span class="hint">{chosen.times === 0 ? "loop" : "run"} <b class="mono">{label}</b>
-        {" "}· {plural(r.at(chosen.to) - r.at(chosen.from) + 1, "frame")}</span>
+      <span class="hint">{chosen.times === 0 ? t("loop") : t("run")} <b class="mono">{label}</b>
+        {" "}· {tn(r.at(chosen.to) - r.at(chosen.from) + 1, "{n} frame", "{n} frames")}</span>
       <Segmented label={t("how often the run plays")} value={chosen.times} options={timesOptions(chosen, r.hasUntil, turned)} onChange={r.setTimes} />
       {chosen.times === 0 && <button type="button" class="btn tonal small" disabled={!playing}
         title={t("leave the loop and play the end, as the game does when it moves on")}

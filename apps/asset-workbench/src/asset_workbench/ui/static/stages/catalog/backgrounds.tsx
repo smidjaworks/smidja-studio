@@ -39,7 +39,7 @@ function AreaForm({ item, backgrounds, presets, act, onDone, onApply }: AreaForm
   const [draft, setDraft] = useState<AreaDraft>({ name: item.name || "", kind: item.kind || "level", notes: item.notes || "" });
   // A new area stays open for editing, so its layer preset is one step away.
   const save = () =>
-    act(api.catalog.areas.save({ ...(item.id ? { id: item.id } : {}), ...draft }), `saved ${draft.name}`).then((saved) => saved && onDone(item.id ? null : saved));
+    act(api.catalog.areas.save({ ...(item.id ? { id: item.id } : {}), ...draft }), t("saved {name}", { name: draft.name })).then((saved) => saved && onDone(item.id ? null : saved));
   const remove = () => act(api.catalog.areas.remove(item.id as string), t("removed {name} and its backgrounds", { name: item.name })).then((removed) => removed && onDone()); // only a saved area offers remove
   return (
     <div class="cat-inline panel">
@@ -125,7 +125,7 @@ function AreaRow({ area, mine, names, grid, open, onEdit }: AreaRowProps): JSX.E
       <div class="cat-who" role="rowheader">
         <Avatar name={area.name} />
         <div><b>{area.name}</b>
-          <small>{area.kind} · <button type="button" class="cat-link-btn" aria-label={`edit ${area.name}`} onClick={() => onEdit(area.id)}>{t("edit")}</button></small></div>
+          <small>{area.kind} · <button type="button" class="cat-link-btn" aria-label={t("edit {name}", { name: area.name })} onClick={() => onEdit(area.id)}>{t("edit")}</button></small></div>
       </div>
       {names.map((name) => <AreaCell key={name} area={area} name={name} cell={mine.filter((b) => b.name === name)} open={open} />)}
       {names.length === 0 && <div></div>}
@@ -150,7 +150,7 @@ function AreaCell({ area, name, cell, open }: AreaCellProps): JSX.Element {
     <div role="cell"><button type="button" class={"cat-cell " + statusMeta(low).cls + (low === "missing" && cell.some((b) => b.priority === "must") ? " must" : "")}
       aria-label={`${area.name} ${name}: ${statusMeta(low).label}`} onClick={() => open({ kind: "background", id: first.id })}>
       <StatusTag status={low} />
-      <span class="hint">{cell.length > 1 ? `${cell.length} variants` : sizeText(first.w, first.h) || first.type}</span></button></div>
+      <span class="hint">{cell.length > 1 ? tn(cell.length, "{n} variant", "{n} variants") : sizeText(first.w, first.h) || first.type}</span></button></div>
   );
 }
 

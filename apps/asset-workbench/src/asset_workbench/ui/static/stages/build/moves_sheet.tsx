@@ -7,6 +7,7 @@ import type { JSX } from "preact";
 import { useState } from "../../vendor/hooks.module.js";
 import { TextField } from "../../ui/fields.js";
 import * as api from "../../lib/api.js";
+import * as buildApi from "./api.js";
 import { errorText, t, tn } from "../../lib/i18n.js";
 import { laneKnobs } from "./lane.js";
 import { heightSpread } from "./clip_lane.js";
@@ -51,13 +52,13 @@ async function throughLane(run: SheetRun, move: SheetMove, knobs: Knobs, taken: 
     ...(move.range ? { start: move.range.start, end: move.range.end } : {}),
   }) as FrameSet;
   run.line(move.id, "running", t("{n} frames · picking", { n: made.frames.length }));
-  const grouped = await api.postJson<Answer<"regroupFrames">>("/build/pick/group", knobs.pick);
+  const grouped = await buildApi.pick.group(knobs.pick);
   const picks = grouped.frames.filter((frame) => frame.suggested).map((frame) => frame.index);
   if (picks.length < 2) {
     run.lineWith(move.id, "stopped", tn(picks.length, "only {n} frame stands out: pick them by hand", "only {n} frames stand out: pick them by hand"), made);
     return null;
   }
-  await api.postJson("/build/pick/save", { indices: picks });
+  await buildApi.pick.save(picks);
   run.line(move.id, "running", t("picked {n} · removing the background", { n: picks.length }));
   // The remembered key knobs, as the derive route takes them.
   const cut = await api.build.derive({ op: "remove-background", knobs: knobs.background as BodyOf<"deriveFrameSet">["knobs"] });

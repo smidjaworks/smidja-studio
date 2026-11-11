@@ -4,6 +4,7 @@
 
 import { useCallback } from "../vendor/hooks.module.js";
 import * as api from "../lib/api.js";
+import { t } from "../lib/i18n.js";
 import { freshJob, newId } from "./progress_model.js";
 import type { RenderResult } from "./progress_model.js";
 import { STALL_AFTER } from "./progress_line.js";
@@ -86,7 +87,7 @@ function trackRequest<T>(store: JobStore, givingUp: GivingUp, label: string, run
     // Raced with a way out: a request that never answers would otherwise hold its job for
     // ever. The request itself is left to finish or fail on its own.
     const gone = new Promise<never>((_, reject) => {
-      givingUp.current.set(id, () => reject(new Error("the server stopped answering, so the wait for it was given up")));
+      givingUp.current.set(id, () => reject(new Error(t("the server stopped answering, so the wait for it was given up"))));
     });
     promise = Promise.race([Promise.resolve(run(id)), gone]);
   } catch (error) {

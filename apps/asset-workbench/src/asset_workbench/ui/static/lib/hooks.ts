@@ -33,6 +33,17 @@ export function useInOrder(): <T>(send: () => Promise<T>) => Promise<T> {
   };
 }
 
+// Asks of which only the newest counts (a preview asked again as a knob turns): `begin()` at each
+// ask answers `isLatest()`, true until another ask begins, so a slow answer to an older ask is
+// dropped rather than drawn over a newer one.
+export function useLatestAsk(): () => () => boolean {
+  const asked = useRef(0);
+  return () => {
+    const mine = ++asked.current;
+    return () => mine === asked.current;
+  };
+}
+
 // ---- a server answer that follows its inputs ----
 
 export type AnswerOptions<T> = {

@@ -7,7 +7,7 @@ import type { JSX } from "preact";
 import { IconStar } from "../ui/icons.js";
 import { Thumb } from "./thumb.js";
 import { clamp } from "../lib/format.js";
-import { t } from "../lib/i18n.js";
+import { t, tc, tw, w } from "../lib/i18n.js";
 
 // Lowest first, as the server orders them: a cell shows the lowest among its directions.
 export type StatusInfo = { id: string; label: string; cls: string };
@@ -20,9 +20,12 @@ export const STATUSES: StatusInfo[] = [
   { id: "approved", label: t("approved"), cls: "done" },
 ];
 
-// A character's role, and the types a background layer may be.
-export const ROLES = ["player", "npc", "enemy", "boss", "other"];
-export const LAYER_TYPES = ["parallax", "scene", "tileset", "skybox", "overlay"];
+// A character's role, and the types a background layer may be: the values the server keeps, drawn
+// with tw() (ROLE_OPTIONS, LAYER_OPTIONS).
+export const ROLES = [w("player"), w("npc"), w("enemy"), w("boss"), w("other")];
+export const LAYER_TYPES = [w("parallax"), w("scene"), w("tileset"), w("skybox"), w("overlay")];
+export const ROLE_OPTIONS = ROLES.map((role) => ({ value: role, label: tw(role) }));
+export const LAYER_OPTIONS = LAYER_TYPES.map((type) => ({ value: type, label: tw(type) }));
 
 export const PRIORITIES = [{ id: "must", label: t("must") }, { id: "nice", label: t("nice") }];
 
@@ -30,7 +33,18 @@ export const STATUS_OPTIONS = STATUSES.map((status) => ({ value: status.id, labe
 
 export const statusMeta = (id: string | null | undefined): StatusInfo => STATUSES.find((status) => status.id === id) || STATUSES[0];
 
+// A direction in English words ("up left"), as a job's name and tags keep it.
 export const directionLabel = (name: string | null | undefined): string => (name ? name.replace(/_/g, " ") : "");
+
+// The eight directions in the page's language; a set's own direction reads as it is.
+const DIRECTION_WORDS: Record<string, string> = {
+  up: tc("direction", "up"), down: tc("direction", "down"), left: tc("direction", "left"), right: tc("direction", "right"),
+  up_left: tc("direction", "up left"), up_right: tc("direction", "up right"),
+  down_left: tc("direction", "down left"), down_right: tc("direction", "down right"),
+};
+
+// A direction as the page draws it.
+export const directionText = (name: string | null | undefined): string => (name ? DIRECTION_WORDS[name] ?? directionLabel(name) : "");
 
 // A status as a word with its mark; `none` draws a requirement that does not apply.
 type StatusTagProps = { status?: string | null; none?: boolean; title?: string };
@@ -51,7 +65,7 @@ type DirectionSquaresProps = { slots: ReadonlyArray<StatusSlot> };
 export function DirectionSquares({ slots }: DirectionSquaresProps): JSX.Element {
   return <span class="sq" aria-hidden="true">
     {slots.map((slot, i) => <i key={slot.direction || i} class={statusMeta(slot.status).cls}
-      title={(directionLabel(slot.direction) || t("single direction")) + ": " + statusMeta(slot.status).label}></i>)}
+      title={(directionText(slot.direction) || t("single direction")) + ": " + statusMeta(slot.status).label}></i>)}
   </span>;
 }
 

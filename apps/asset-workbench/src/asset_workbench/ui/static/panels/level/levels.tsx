@@ -5,7 +5,7 @@
 // layers are the same rows as catalog › Backgrounds, and removing the level removes the area and them.
 
 import type { JSX } from "preact";
-import { useState } from "../../vendor/hooks.module.js";
+import { useRef, useState } from "../../vendor/hooks.module.js";
 import { placeItem, setHashParams, useHashParam } from "../../lib/route.js";
 import { useBanner } from "../../ui/banner.js";
 import { SelectBox } from "../../ui/select.js";
@@ -103,11 +103,15 @@ function NewLevel({ presets, onMade, onClose }: NewLevelProps): JSX.Element {
   const showBanner = useBanner();
   const [draft, setDraft] = useState<Draft>({ name: "", kind: "level", preset_id: presets[0]?.id || "", w: "1920", h: "360", tile: "16" });
   const [isBusy, setBusy] = useState(false);
+  // Held in a ref too: a second Enter before the redraw would otherwise make a second level.
+  const making = useRef(false);
   const make = (): void => {
+    if (making.current) return;
+    making.current = true;
     setBusy(true);
     api.levels.make({ name: draft.name.trim(), kind: draft.kind, preset_id: draft.preset_id || null, w: Number(draft.w), h: Number(draft.h), tile: Number(draft.tile) })
       .then((made) => onMade(made.area_id))
-      .catch((error) => { setBusy(false); showBanner.error(error); });
+      .catch((error) => { making.current = false; setBusy(false); showBanner.error(error); });
   };
   return (
     <Dialog label={t("new level")} size="small" onClose={onClose} locked={isBusy}>

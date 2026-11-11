@@ -22,7 +22,7 @@ function FrameCell({ index, isOn, isClean, isCurrent, thumb, onToggle }: FrameCe
         <span class={"frames-check" + (isOn ? " on" : "")} aria-hidden="true">{isOn && <IconCheck size="xs" />}</span>
       </span>
       <span class="frames-meta"><span class="frames-num">{String(index + 1).padStart(3, "0")}</span>
-        <span class={isClean ? "frames-clean" : "frames-raw"}>{isClean ? "cleaned" : "raw"}</span></span>
+        <span class={isClean ? "frames-clean" : "frames-raw"}>{isClean ? t("cleaned") : t("raw")}</span></span>
     </button>
   );
 }

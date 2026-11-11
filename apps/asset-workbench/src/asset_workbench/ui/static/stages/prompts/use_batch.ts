@@ -85,8 +85,14 @@ export function useBatchSync(batch: BatchRows, { isWriting, onChanged, onRead }:
     const now = snapshot(rows, reference);
     if (now === synced.current) return undefined;
     const timer = setTimeout(() => {
+      // Counted as sent while it is on its way (no second send of the same); a failure takes that
+      // back, so leaving the page or the next change sends it again.
+      const before = synced.current;
       synced.current = now;
-      sendEdit(rows, reference).then(() => onChanged && onChanged()).catch((error) => showBanner.error(error));
+      sendEdit(rows, reference).then(() => onChanged && onChanged()).catch((error) => {
+        if (synced.current === now) synced.current = before;
+        showBanner.error(error);
+      });
     }, SAVE_MS);
     return () => clearTimeout(timer);
   }, [rows, reference, isWriting]);

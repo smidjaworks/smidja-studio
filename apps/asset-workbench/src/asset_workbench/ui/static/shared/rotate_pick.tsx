@@ -15,7 +15,7 @@ import { EditTiles, useEditRun } from "./edit_render.js";
 import { Thumb } from "./thumb.js";
 import * as api from "../lib/api.js";
 import { t, tn } from "../lib/i18n.js";
-import { canClip, clipSides, sideLabel, stillOf, tagsOf } from "./rotate_model.js";
+import { canClip, clipSides, sideLabel, sideText, stillOf, tagsOf } from "./rotate_model.js";
 import type { AskedSide, ClipSide } from "./rotate_model.js";
 import type { Rotate } from "./rotate_dialog.js";
 
@@ -29,7 +29,7 @@ type ViewPickProps = { side: AskedSide; runKey: string; chosen: string | null; o
 // One side's column: the view picked big, its renders under it to pick from, and what it asked.
 function ViewPick({ side, runKey, chosen, onPick }: ViewPickProps): JSX.Element {
   const run = useEditRun(runKey);
-  const label = sideLabel(side.id);
+  const label = sideText(side.id);
   // A side with one view has nothing to choose between: it is picked as it lands.
   const only = run && run.done && run.ids.length === 1 ? run.ids[0] : null;
   useEffect(() => { if (only && !chosen) onPick(only); }, [only]);
@@ -56,8 +56,8 @@ export function PickBody({ rotate }: StepProps): JSX.Element {
   return (
     <>
       <div class="rot-cols">
-        <section class="rot-col here" aria-label={t("{side} view", { side: sideLabel(session.faces) })}>
-          <div class="rot-col-head"><h4>{sideLabel(session.faces)}</h4><span class="rot-head">{t("this picture")}</span></div>
+        <section class="rot-col here" aria-label={t("{side} view", { side: sideText(session.faces) })}>
+          <div class="rot-col-head"><h4>{sideText(session.faces)}</h4><span class="rot-head">{t("this picture")}</span></div>
           <div class="rot-big"><Thumb src={source.thumb} lazy={false} /></div>
           <span class="hint">{t("what the others are rendered from")}</span>
         </section>
@@ -126,15 +126,15 @@ function ClipColumn({ rotate, side }: { rotate: Rotate; side: ClipSide }): JSX.E
       .finally(() => setDrafting(null));
   };
   return (
-    <section class={"rot-col" + (side.isOwn ? " here" : "")} aria-label={t("{side} clip", { side: sideLabel(side.id) })}>
-      <div class="rot-col-head"><h4>{sideLabel(side.id)}</h4>
+    <section class={"rot-col" + (side.isOwn ? " here" : "")} aria-label={t("{side} clip", { side: sideText(side.id) })}>
+      <div class="rot-col-head"><h4>{sideText(side.id)}</h4>
         {side.isOwn ? <><span class="rot-head">{t("this picture")}</span><span class="grow"></span>
           <Check label={t("a clip too")} checked={session.clipSource}
             onChange={(event) => update({ clipSource: (event.currentTarget as HTMLInputElement).checked })} /></>
           : null}</div>
       <div class="rot-big"><Thumb src={side.isOwn ? source.thumb : api.generate.thumbUrl(side.image, 320)} lazy={false} /></div>
       {(!side.isOwn || session.clipSource) && <><label class="rot-field"><span class="rot-cap">{t("how it moves")}</span>
-        <TextArea bare rows={4} label={t("{side} clip", { side: sideLabel(side.id) })} value={motionOf(rotate, side.id)}
+        <TextArea bare rows={4} label={t("{side} clip", { side: sideText(side.id) })} value={motionOf(rotate, side.id)}
           placeholder={t("what the character does in this clip")}
           onInput={(event) => setMotion(event.currentTarget.value)} /></label>
         <button type="button" class="btn text small rot-draft" disabled={drafting !== null}
@@ -154,7 +154,7 @@ function startClips(rotate: Rotate, wanted: ClipSide[]) {
     startEdit(track, clipKeyOf(rotate, side.id), {
       workflow: knobs.clipWorkflow, images: [side.image], instruction: motionOf(rotate, side.id).trim(), seeds: 1,
       label: `${source.name} · ${sideLabel(side.id)} · clip`, tags: tagsOf(side.id, character),
-    }, t("{name} · {side} clip", { name: source.name, side: sideLabel(side.id) }), 1);
+    }, t("{name} · {side} clip", { name: source.name, side: sideText(side.id) }), 1);
   }
   update({ phase: "clipping", clipped: wanted.map((side) => side.id) });
 }
@@ -198,7 +198,7 @@ export function LandingBody({ rotate }: StepProps): JSX.Element {
   return (
     <>
       <div class="rot-cols">
-        {rotate.session.clipped.map((id) => <ClipLanding key={id} label={sideLabel(id)} runKey={clipKeyOf(rotate, id)} />)}
+        {rotate.session.clipped.map((id) => <ClipLanding key={id} label={sideText(id)} runKey={clipKeyOf(rotate, id)} />)}
       </div>
       <p class="hint">{t("From here it is the usual build steps: open each clip in assets and build sprites from it, one frame set per side. The clips go on if you close this.")}</p>
     </>
