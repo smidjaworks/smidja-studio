@@ -46,7 +46,9 @@ the page's script the panels stand one under the other.
 The guide's media in `assets/guide/` are one run each: `<run>.mp4` and a still per step,
 `<run>-<n>.jpg`. Each run is its own recording (`guide-runs/<run>/scenario.yaml`). *Before you
 start* comes first: it shows the settings for ComfyUI and the LLM on an empty game of its own and
-leaves nothing behind. Each run after it carries on in the game the one before it made: *start on
+leaves nothing behind, and *a board for a cast* comes last, on a new game of its own too (its
+layout follows where the model puts things: look at every still after a take). Each run between
+carries on in the game the one before it made: *start on
 the board* starts a new game, which is then copied to `J:/smidja-demo/sii2-game`; the runs after
 it open that folder in place, so back
 it up before a take (a take changes it). Open only that folder as the game: a backup opened as
@@ -64,6 +66,7 @@ iex "$rec -o J:/smidja-demo/board2 site/guide-runs/more-of-the-board/scenario.ya
 iex "$rec -o J:/smidja-demo/walk site/guide-runs/make-her-walk/scenario.yaml"
 iex "$rec -o J:/smidja-demo/sheet site/guide-runs/sheet-and-animation/scenario.yaml"
 iex "$rec -o J:/smidja-demo/catalog site/guide-runs/into-the-catalog/scenario.yaml"
+iex "$rec -o J:/smidja-demo/cast site/guide-runs/a-board-for-a-cast/scenario.yaml"
 python site/guide-media.py J:/smidja-demo/setup before-you-start
 python site/guide-media.py J:/smidja-demo/board start-on-the-board
 python site/guide-media.py J:/smidja-demo/character make-the-character
@@ -71,6 +74,7 @@ python site/guide-media.py J:/smidja-demo/board2 more-of-the-board
 python site/guide-media.py J:/smidja-demo/walk make-her-walk
 python site/guide-media.py J:/smidja-demo/sheet sheet-and-animation
 python site/guide-media.py J:/smidja-demo/catalog into-the-catalog
+python site/guide-media.py J:/smidja-demo/cast a-board-for-a-cast
 ```
 
 The walk and the sheet runs name frames by number (the turn they drop, `frame_000` to

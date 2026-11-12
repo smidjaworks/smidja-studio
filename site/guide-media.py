@@ -36,7 +36,10 @@ def cut(source: Path, name: str, steps: list[dict]) -> None:
     print(f"## {name}")
     for n, scene in enumerate(steps, 1):
         start = scene["start"] - begin
-        at = max(start, scene["end"] - begin - 0.4)
+        # A second before the scene ends: the recording shows the next caption a little before
+        # its scene's start, so 0.4 s caught it on some stills. A short scene takes its middle.
+        end = scene["end"] - begin
+        at = max(start + (end - start) / 2, end - 1.0)
         still = GUIDE / f"{name}-{n}.jpg"
         ffmpeg("-ss", f"{at:.2f}", "-i", str(video), "-frames:v", "1", "-q:v", "4", str(still))
         minutes, seconds = divmod(int(start), 60)

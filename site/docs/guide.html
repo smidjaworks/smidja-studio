@@ -34,7 +34,7 @@
     <nav aria-label="Docs">
 <ul class="side-list">
 <li><a href="index.html">Overview</a></li>
-<li><a href="guide.html" aria-current="page">Guide <small>start here</small></a><ul class="toc"><li class="lvl2"><a href="#before-you-start">Before you start</a></li><li class="lvl2"><a href="#start-on-the-board">Start on the board</a></li><li class="lvl2"><a href="#make-the-character">Make the character</a></li><li class="lvl2"><a href="#more-of-the-board">More of the board</a></li><li class="lvl2"><a href="#make-her-walk">Make her walk</a></li><li class="lvl2"><a href="#sheet-and-animation">Sheet and animation</a></li><li class="lvl2"><a href="#into-the-catalog">Into the catalog</a></li></ul></li>
+<li><a href="guide.html" aria-current="page">Guide <small>start here</small></a><ul class="toc"><li class="lvl2"><a href="#before-you-start">Before you start</a></li><li class="lvl2"><a href="#start-on-the-board">Start on the board</a></li><li class="lvl2"><a href="#make-the-character">Make the character</a></li><li class="lvl2"><a href="#more-of-the-board">More of the board</a></li><li class="lvl2"><a href="#make-her-walk">Make her walk</a></li><li class="lvl2"><a href="#sheet-and-animation">Sheet and animation</a></li><li class="lvl2"><a href="#into-the-catalog">Into the catalog</a></li><li class="lvl2"><a href="#a-board-for-a-cast">A board for a cast</a></li></ul></li>
 </ul>
 <p class="side-head">Around the app</p><ul class="side-list">
 <li><a href="app-shell.html">Shell</a></li>
@@ -83,7 +83,7 @@
   <main class="doc">
 <h1 id="guide">Guide</h1>
 <p>The workbench needs two things it does not bring: a running ComfyUI, which renders, and an LLM that speaks the OpenAI API (a local server such as ollama or LM Studio, or a cloud provider), which writes. The first run sets both up. Start the workbench as its <a href="https://github.com/ppincak/smidja-studio/blob/main/apps/asset-workbench/README.md">README</a> says, or with the Windows setup.</p>
-<p>A game is a folder: open one from <strong>+ open</strong> in the title bar, or from the landing page. The six runs after the first follow one character, Sii, through a new game: from a line on the board, to a render, to a walk, to a sheet, to the catalog. Each run carries on where the one before it stopped. Each is a short video; a step plays it from there.</p>
+<p>A game is a folder: open one from <strong>+ open</strong> in the title bar, or from the landing page. The six runs after the first follow one character, Sii, through a new game: from a line on the board, to a render, to a walk, to a sheet, to the catalog. Each run carries on where the one before it stopped. The last starts a game of its own and puts a cast on the board: groups, ties between them, and places. Each is a short video; a step plays it from there.</p>
 <section class="flow">
 <h2 id="before-you-start">Before you start</h2>
 <div class="flow-video"><video controls muted playsinline preload="metadata" poster="../assets/guide/before-you-start-1.jpg" src="../assets/guide/before-you-start.mp4" aria-label="Run 0, 39 seconds: settings for ComfyUI and the LLM, and the pipelines generate finds"></video></div>
@@ -155,6 +155,21 @@
 <li data-t="0"><img src="../assets/guide/into-the-catalog-1.jpg" alt="" loading="lazy"><p><span class="step-t">0:00</span> <strong>Make her a character.</strong> Select her kept render in the assets and add it to the catalog under her name and role; it becomes her portrait. See <a href="app-catalog.html">Catalog</a>.</p></li>
 <li data-t="16"><img src="../assets/guide/into-the-catalog-2.jpg" alt="" loading="lazy"><p><span class="step-t">0:16</span> <strong>Give her the walk.</strong> From the sheet, add it to the catalog as Sii's walk.</p></li>
 <li data-t="31"><img src="../assets/guide/into-the-catalog-3.jpg" alt="" loading="lazy"><p><span class="step-t">0:31</span> <strong>See her walk.</strong> The catalog's reel plays every animation she has.</p></li>
+</ol>
+</section>
+<section class="flow">
+<h2 id="a-board-for-a-cast">A board for a cast</h2>
+<div class="flow-video"><video controls muted playsinline preload="metadata" poster="../assets/guide/a-board-for-a-cast-1.jpg" src="../assets/guide/a-board-for-a-cast.mp4" aria-label="Run 7, 74 seconds; the model&#x27;s answers are sped up"></video></div>
+<ol class="steps">
+<li data-t="0"><img src="../assets/guide/a-board-for-a-cast-1.jpg" alt="" loading="lazy"><p><span class="step-t">0:00</span> <strong>One character first.</strong> In a new game, ask the board's chat for one character: a note on who they are, one on what they wear, a palette, and a group named after them. See <a href="app-board.html">Board</a>.</p></li>
+<li data-t="6"><img src="../assets/guide/a-board-for-a-cast-2.jpg" alt="" loading="lazy"><p><span class="step-t">0:06</span> <strong>Then the next, one message each.</strong> A message per character keeps each one's things in their own group. Ask for each group beside the last one, so the cast reads as a row.</p></li>
+<li data-t="13"><img src="../assets/guide/a-board-for-a-cast-3.jpg" alt="" loading="lazy"><p><span class="step-t">0:13</span> <strong>How they stand to each other.</strong> Ask for the ties between the groups: each becomes an arrow with its name on it, here <em>mentor of</em> and <em>rival of</em>.</p></li>
+<li data-t="16"><img src="../assets/guide/a-board-for-a-cast-4.jpg" alt="" loading="lazy"><p><span class="step-t">0:16</span> <strong>Look at what landed.</strong> Close the chat and fit the board (F): three groups, a palette in each, the arrows between them.</p></li>
+<li data-t="23"><img src="../assets/guide/a-board-for-a-cast-5.jpg" alt="" loading="lazy"><p><span class="step-t">0:23</span> <strong>Say why.</strong> Click an arrow's name to select the relation; <strong>note</strong> writes why the two are tied. The note shows while the relation is selected.</p></li>
+<li data-t="32"><img src="../assets/guide/a-board-for-a-cast-6.jpg" alt="" loading="lazy"><p><span class="step-t">0:32</span> <strong>Places by hand.</strong> <strong>N</strong> adds a note in free space. Select two (shift-click the second) and <strong>Ctrl+G</strong> groups them; type the group's name.</p></li>
+<li data-t="46"><img src="../assets/guide/a-board-for-a-cast-7.jpg" alt="" loading="lazy"><p><span class="step-t">0:46</span> <strong>Relate by key.</strong> Select a character, shift-click a place, press <strong>L</strong> and say what the first is to the second: <em>lives in</em>, <em>works at</em>.</p></li>
+<li data-t="58"><img src="../assets/guide/a-board-for-a-cast-8.jpg" alt="" loading="lazy"><p><span class="step-t">0:58</span> <strong>The list reads the board.</strong> A group's row folds; <strong>find on the board</strong> keeps what matches, with its group.</p></li>
+<li data-t="66"><img src="../assets/guide/a-board-for-a-cast-9.jpg" alt="" loading="lazy"><p><span class="step-t">1:06</span> <strong>A character's ties.</strong> Select a group: the foot of the list shows its relations, both ways, and a row there selects that relation.</p></li>
 </ol>
 </section>
 <script>
