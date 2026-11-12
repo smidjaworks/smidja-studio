@@ -50,6 +50,10 @@ it into characters, prompts and palettes).
   overlapped, a thing placed with no `group` landing in none); with no room within 1600 px it
   goes under everything, as `below` does. Since 2026-11-12; before, it landed in the middle
   of the view, over whatever was there and into the group there.
+  A thing an agent tool puts beside a member joins that group, whose frame grows to take it; when
+  another group then takes the thing (`add_group` holding it, `move_into_group`), the first frame is
+  fitted round what it still holds (`place.given_away`), so the two never stay over each other.
+  A group left holding nothing keeps its frame. Since 2026-11-12.
 - **Move / copy to board…** on a thing's and a selection's right-click menu: a dialog lists the
   other boards (and a field for a new one). What goes is the selection with what its groups hold;
   it takes the relations among itself, and a relation to a thing left behind stays behind (moved:

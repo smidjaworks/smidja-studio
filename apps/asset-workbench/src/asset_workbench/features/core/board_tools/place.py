@@ -145,3 +145,24 @@ def regroup(items: Sequence[Item]) -> dict[str, str]:
         if inside != (item.get("group") or ""):
             changed[item["id"]] = inside
     return changed
+
+
+def given_away(items: Sequence[Item], changed: dict[str, str]) -> dict[str, Rect]:
+    """For every group a thing leaves in ``changed`` (what :func:`regroup` answered), its frame
+    fitted round what it still holds. A frame grows to take a thing in (beside a member, or
+    into it); once another group takes that thing, the first frame shrinks back, so two frames
+    never stay over each other. A group left holding nothing keeps its frame."""
+    was = {item["id"]: item.get("group") or "" for item in items}
+    left = {
+        was[item_id] for item_id, now in changed.items() if was.get(item_id) and was[item_id] != now
+    }
+    frames: dict[str, Rect] = {}
+    for group_id in sorted(left):
+        kept = [
+            of(item)
+            for item in items
+            if item["kind"] != "group" and changed.get(item["id"], was[item["id"]]) == group_id
+        ]
+        if kept:
+            frames[group_id] = around(bounds(kept))
+    return frames

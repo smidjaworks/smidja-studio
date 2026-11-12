@@ -255,6 +255,27 @@ def test_a_group_holding_things_is_drawn_round_them_where_they_are():
     assert board.item("a")["x"] == 0 and g["x"] < 0 and g["name"] == "heroes"
 
 
+def test_a_group_taking_a_thing_from_another_shrinks_that_one_back():
+    # Beside Sii's note, Wren's note joins Sii's group and its frame grows; grouped as Wren, it
+    # leaves, and Sii's frame fits her own things again instead of reaching over Wren's.
+    sii = note("a", "# Sii", 0, 0, "g")
+    board = Board(group("g", "Sii", -24, -44, 268, 208), sii)
+    wren = board.call("add_note", text="# Wren", near="a").result["id"]
+    assert board.item(wren)["group"] == "g" and board.item("g")["w"] > 268
+    w = board.item(board.call("add_group", name="Wren", holding=[wren]).result["id"])
+    g = board.item("g")
+    assert board.item(wren)["group"] == w["id"]
+    assert (g["x"], g["y"], g["w"], g["h"]) == (-24, -44, 268, 208)
+    assert not centre_in(board.item(wren), g)
+
+
+def test_a_group_left_with_nothing_keeps_its_frame():
+    board = Board(group("g", "heroes", -24, -44, 400, 300), note("a", "# Fox Girl", 0, 0, "g"))
+    fox = board.call("add_group", name="Fox", holding=["a"]).result["id"]
+    assert board.item("a")["group"] == fox
+    assert (board.item("g")["w"], board.item("g")["h"]) == (400, 300)
+
+
 def test_an_empty_group_is_placed_below_everything():
     board = Board(note("a", "# Fox Girl"))
     g = board.item(board.call("add_group", name="later").result["id"])

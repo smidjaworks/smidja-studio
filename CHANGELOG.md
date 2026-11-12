@@ -21,6 +21,9 @@ What changes before 1.0.0 is tagged is folded into it when it is.
 
 ### Changed
 
+- **A board group gives back the room it lent.** A thing the board's model puts beside a member
+  joins that group, whose frame grows; when another group then takes it, the first frame now
+  fits round what it still holds instead of staying over the other. `near` says it joins.
 - **The quick start names Node.js.** A checkout builds the page's TypeScript on first start
   through `npx`, so the site, the root README and asset-workbench's README now list it beside uv;
   the Windows setup exe is described as built from `installer/`, since no release is published.
