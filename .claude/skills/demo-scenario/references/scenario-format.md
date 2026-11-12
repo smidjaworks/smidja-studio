@@ -75,20 +75,21 @@ by `speed`. Raise `hold` if it doesn't.
 
 Each action is a one-key mapping.
 
-| action     | argument                                  | what it does                                              |
-| ---------- | ----------------------------------------- | --------------------------------------------------------- |
-| `goto`     | `"#/library"`, `"/?stage=pick"`, full URL | navigate; `#…` and `/…` are joined to the app's URL       |
-| `reload`   | `true`                                    | reload the page                                           |
-| `back`     | `true`                                    | browser Back                                              |
-| `click`    | a target                                  | move the visible cursor there, then click                 |
-| `dblclick` | a target                                  | the same, with a double click                             |
-| `hover`    | a target                                  | move the cursor there and hover                           |
-| `fill`     | a target + `text`                         | put the text in at once                                   |
-| `type`     | a target + `text` (+ `delay` ms, 45)      | type it key by key; use it when the typing is the point   |
-| `press`    | `key` (+ an optional target)              | a key, e.g. `Enter`, `Escape`, `ArrowRight`               |
-| `scroll`   | a target, or `{y: 400}`                   | scroll a target into view, or wheel by `y` pixels         |
-| `wait_for` | a target (+ `state`, default `visible`)   | wait until it's there; `state: hidden` waits for it to go |
-| `pause`    | seconds                                   | do nothing, so the viewer can look                        |
+| action       | argument                                  | what it does                                              |
+| ------------ | ----------------------------------------- | --------------------------------------------------------- |
+| `goto`       | `"#/library"`, `"/?stage=pick"`, full URL | navigate; `#…` and `/…` are joined to the app's URL       |
+| `reload`     | `true`                                    | reload the page                                           |
+| `back`       | `true`                                    | browser Back                                              |
+| `click`      | a target                                  | move the visible cursor there, then click                 |
+| `dblclick`   | a target                                  | the same, with a double click                             |
+| `rightclick` | a target                                  | the same, with the right button (a thing's menu)          |
+| `hover`      | a target                                  | move the cursor there and hover                           |
+| `fill`       | a target + `text`                         | put the text in at once                                   |
+| `type`       | a target + `text` (+ `delay` ms, 45)      | type it key by key; use it when the typing is the point   |
+| `press`      | `key` (+ an optional target)              | a key, e.g. `Enter`, `Escape`, `ArrowRight`               |
+| `scroll`     | a target, or `{y: 400}`                   | scroll a target into view, or wheel by `y` pixels         |
+| `wait_for`   | a target (+ `state`, default `visible`)   | wait until it's there; `state: hidden` waits for it to go |
+| `pause`      | seconds                                   | do nothing, so the viewer can look                        |
 
 Any action that has a target also takes `timeout` in **seconds** (default 15). Waits for a
 real render or a real LLM answer need minutes, e.g. `timeout: 900`.

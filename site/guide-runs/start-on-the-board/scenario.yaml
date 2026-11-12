@@ -1,0 +1,53 @@
+title: "Smidja Studio guide: start on the board"
+covers: the site guide, run 1 (site/docs-src/guide.md)
+viewport: {width: 1440, height: 860}
+theme: dusk
+needs_comfy: false
+# A new game; the runs after it carry on in a copy of it (site/README.md). Each caption scene is
+# one step on the guide page. The board's model names and words things as it likes: the line asks
+# for one group called Sii so the last scene can find it.
+project: empty
+start: "/#/board"
+scenes:
+  - caption: "A new game opens on an empty board"
+    actions:
+      - wait_for: {css: ".bd-empty", timeout: 60}
+      - pause: 2
+      - click: {role: button, name: "talk to the board…", within: {css: ".bd-empty"}}
+      - wait_for: {role: dialog, name: "talk to the board"}
+      - pause: 1
+    hold: 2
+
+  - caption: "Say what the game is about; notes and a palette land"
+    speed: 3
+    actions:
+      - type: {role: textbox, name: "ask the board", text: "Sii is a chibi fox-girl fire oracle, a pixel-art game sprite on a plain white background. Start the board with a few notes (who she is, what she wears, the fire orb she carries) and her palette, in one group called Sii.", delay: 15}
+      - pause: 0.6
+      - press: {role: textbox, name: "ask the board", key: Enter}
+      - wait_for: {css: ".agent-call.done", timeout: 300}
+      - wait_for: {role: button, name: "stop after this change", state: hidden, timeout: 300}
+      - pause: 1
+    hold: 9
+
+  - caption: "What it made is on the board, in one group"
+    actions:
+      - click: {role: button, name: "close the chat"}
+      - pause: 0.8
+      - click: {role: button, name: "fit the board"}
+      - pause: 2
+    hold: 3
+
+  - caption: "Make prompts from the group, for an image pipeline"
+    speed: 3
+    actions:
+      - rightclick: {css: ".bd-group-title"}
+      - pause: 1
+      - click: {role: menuitem, name_re: "^prompts"}
+      - wait_for: {css: ".dialog[aria-label='prompts from the board']"}
+      - pause: 1.5
+      - fill: {label: "how many", text: "2", within: {css: ".dialog[aria-label='prompts from the board']"}}
+      - pause: 1
+      - click: {role: button, name: "write, open in generate"}
+      - wait_for: {css: ".prow", nth: 1, timeout: 600}
+      - pause: 1
+    hold: 12
