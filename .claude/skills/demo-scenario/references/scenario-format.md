@@ -84,6 +84,7 @@ Each action is a one-key mapping.
 | `dblclick`   | a target                                  | the same, with a double click                             |
 | `rightclick` | a target                                  | the same, with the right button (a thing's menu)          |
 | `hover`      | a target                                  | move the cursor there and hover                           |
+| `drag`       | a target + `dx`, `dy` (pixels)            | press on it, move by that much, let go                    |
 | `fill`       | a target + `text`                         | put the text in at once                                   |
 | `type`       | a target + `text` (+ `delay` ms, 45)      | type it key by key; use it when the typing is the point   |
 | `press`      | `key` (+ an optional target)              | a key, e.g. `Enter`, `Escape`, `ArrowRight`               |

@@ -383,6 +383,20 @@ def run_action(page, base: str, action: dict) -> None:
         elif verb != "hover":
             page.evaluate("window.__demo && window.__demo.click()")
             (locator.dblclick if verb == "dblclick" else locator.click)(timeout=timeout)
+    elif verb == "drag":
+        locator = target(page, arg)
+        locator.wait_for(state="visible", timeout=timeout)
+        move_cursor(page, locator)
+        box = locator.bounding_box()
+        if not box:
+            raise StepError(f"nothing to drag at {arg}")
+        x, y = box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
+        to = {"x": x + float(arg.get("dx", 0)), "y": y + float(arg.get("dy", 0))}
+        page.mouse.move(x, y)
+        page.mouse.down()
+        page.mouse.move(to["x"], to["y"], steps=24)
+        page.evaluate("p => window.__demo && window.__demo.set(p)", to)
+        page.mouse.up()
     elif verb in ("fill", "type"):
         locator = target(page, arg)
         locator.wait_for(state="visible", timeout=timeout)
