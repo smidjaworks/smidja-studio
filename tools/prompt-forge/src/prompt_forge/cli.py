@@ -47,12 +47,12 @@ dry run
   the message sizes, a preview -- without calling the model or writing anything.
 
 examples
-  forge-prompts "a 2D pixel art sprite of a deer, side view, flat white background"
+  forge-prompts "a 2D pixel art sprite of a deer, side view, flat white background" --model qwen2.5:14b
   forge-prompts "@idea.txt" -n 12 --model qwen2.5:14b
   forge-prompts "a knight" --idea "a knight" --target-model h3 --dry-run
-  forge-prompts "a 2D pixel art sprite of a deer" --rules "no wings, under 40 words"
-  forge-prompts "a 2D pixel art sprite of a deer" --avoid-existing prompts/deer.json -o prompts/deer-more.json
-  forge-prompts "a potion bottle icon" --axis tier --axis element -o prompts/potions.json
+  forge-prompts "a 2D pixel art sprite of a deer" --rules "no wings, under 40 words" --model qwen2.5:14b
+  forge-prompts "a 2D pixel art sprite of a deer" --avoid-existing prompts/deer.json -o prompts/deer-more.json --model qwen2.5:14b
+  forge-prompts "a potion bottle icon" --axis tier --axis element -o prompts/potions.json --model qwen2.5:14b
 """
 
 

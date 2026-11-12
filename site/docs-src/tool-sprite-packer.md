@@ -4,6 +4,8 @@ Packs a folder of images into one sprite sheet PNG and a `.json` atlas recording
 
 ## Usage
 
+Run these from the tool's folder, `tools/sprite-packer/`.
+
 ```
 uv sync
 uv run pack-sprites frames/run
@@ -69,4 +71,4 @@ By default the export holds one animation over every frame (`--animation`, `--fp
 | `--force`       | off                   | overwrite                                |
 | `-q, --quiet`   | off                   | no output                                |
 
-It can also be used as a Python library (`pack`, `compose`, `write_sheet`), including Godot level and tileset export. See the [full README](https://github.com/ppincak/smidja-studio/blob/main/tools/sprite-packer/README.md).
+It can also be used as a Python library (`pack`, `compose`, `write_sheet`). A whole Godot level and its tilesets come from the Godot adapter, [export-godot](https://github.com/ppincak/smidja-studio/tree/main/libs/export-godot). See the [full README](https://github.com/ppincak/smidja-studio/blob/main/tools/sprite-packer/README.md).

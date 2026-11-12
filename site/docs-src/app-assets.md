@@ -31,9 +31,9 @@ One box. Type a word to find it in prompts, tags and labels, or a term like `tag
 ## Sending work on
 
 - **Build sprites →**: copies the chosen renders into a frame set and opens the build steps on it. **Check they match** asks whether they all show the same character.
-- **Add to the catalog**: makes a character, asset or background from the pictures. Kept sheets and animations can be assigned to a catalog character.
+- **Add to the catalog**: makes a character, asset or background from the pictures (see [Catalog](app-catalog.md)). Kept sheets and animations can be assigned to a catalog character.
 - **Edit with a pipeline**: runs the chosen pictures through a pipeline that takes a picture, with an instruction ("seen from behind", "holding a staff"), a few seeds each. The results wait for review as *<name> · edited*, linked to the render they came from; the render is not changed.
-- **Change view**: renders the character seen from up to eight sides and lets you pick one view per side; the picks are kept. **Keep and make clips** goes on to a clip from each side, since every side is animated on its own; build each clip into its own frame set.
+- **Change view**: renders the character seen from up to eight sides and lets you pick one view per side; the picks are kept (not yet tried on a real ComfyUI). **Keep and make clips** goes on to a clip from each side, since every side is animated on its own; build each clip into its own frame set.
 - **Export**: a zip, a folder copy, a contact sheet, or on to build.
 
 ## History

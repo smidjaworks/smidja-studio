@@ -4,7 +4,7 @@ Choose the ComfyUI pipeline, then render every prompt through it and watch the r
 
 ## Tabs
 
-Each tab is its own run setup, with its own pipeline, prompts and settings. Several tabs can use the same pipeline. All tabs share one render queue, and ComfyUI renders their jobs in turn. **+ new tab** duplicates a tab, starts a blank one, or starts one from a pipeline. Closing a tab keeps its files and renders.
+Each tab is its own run setup, with its own pipeline, prompts and settings. Several tabs can use the same pipeline. All tabs share one render queue, and ComfyUI renders their jobs in turn. **+ new tab** duplicates a tab, starts a blank one, starts one from a pipeline, or reopens a closed one. Double-click a tab (or *rename…* on its right-click menu) to rename it. Closing a tab keeps its files and renders. The render step shows only its own tab's renders; another tab's waiting in the same queue are named in an **also in the line** bar, each opening its tab.
 
 ## Pipeline step
 
@@ -14,12 +14,12 @@ Pick a ComfyUI workflow: one of the game's, a shared one, or a bundled starter. 
 
 The page is one column. What every render needs is always on screen; the rest is folded to one line that says what it is set to.
 
-- **Always shown**: the pipeline (with **change in pipeline →**), images per prompt, size, seed (the dice picks a random one), seed strategy and seed scope. Video pipelines add size, length and steps. Music pipelines add a length cap and tiled decode.
-- **Source image**, for a workflow that starts from a picture: one picture for all prompts, or one per prompt. It can be a render, a library picture, or a file dropped or pasted. A picture the render still needs is marked in amber.
-- **Picture to edit and references**: an edit pipeline that can take several pictures (Qwen-Image 2.1 edit) asks only for the *picture to edit*. **+ add a reference picture** adds a *reference* beside it, named by its place in the prompt (*image 2*); **take out** removes it again. Without a reference the render uses only the picture to edit.
+- **Always shown**: the pipeline (with **change in pipeline →**), images per prompt, size, seed (the dice picks a random one), seed strategy and seed scope. Video pipelines add size, length and steps. Music pipelines add a length cap and tiled decode (a music pipeline has not yet been tried on a real ComfyUI).
+- **Source image**, for a workflow that starts from a picture: one picture for all prompts, or one per prompt. It can be a render, a picture from the assets, or a file dropped or pasted. A picture the render still needs is marked in amber.
+- **Picture to edit and references**: an edit pipeline that can take several pictures (Qwen-Image 2.1 edit) asks only for the *picture to edit*. **+ add a reference picture** adds a *reference* beside it, named by its place in the prompt (*image 2*); **take out** removes it again. Without a reference the render uses only the picture to edit. Leaving the reference out has not yet been tried on a real ComfyUI.
 - **Character**: a catalog character's description goes before every prompt, and its references become the source pictures (the picture to edit, never a reference slot).
 - **Folded below**: each line turns blue when it is not at its default. Pin a fold to keep it open; which folds are open and pinned is remembered.
-  - **Palette** (image only, off by default): up to 16 colours, sent in the prompt, as a swatch picture, and/or snapped onto the result after rendering. The original is kept beside a snapped picture.
+  - **Palette** (image only, off by default): up to 16 colours, sent in the prompt, as a swatch picture, and/or snapped onto the result after rendering. The original is kept beside a snapped picture. How far a model follows the colours in the prompt or as a picture has not yet been tried on a real ComfyUI; the snap is exact.
   - **Sweep**: render the same prompts and seeds over one or two numeric settings (up to 48 combinations) to compare them.
   - **Optional parameters**: the workflow's own steps, cfg, sampler and negative prompt. Only the ones you change are sent.
 
@@ -27,4 +27,4 @@ The bar shows how many renders the run makes and how long it should take. When s
 
 ## While it runs
 
-Each image shows its progress, then its thumbnail or error. You can star results, retry failed ones, render more like one, stop now or after the current image, and pause or resume the queue or a single prompt.
+Each image shows its progress, then its thumbnail or error. You can star results, retry failed ones, stop now or after the current image, and pause or resume the queue or a single prompt. In the assets, **more like this** puts a picture's prompt back in the prompts step, to render again from there.

@@ -4,6 +4,8 @@ Turns one prompt into a batch of variation prompts, using any OpenAI-compatible 
 
 ## Usage
 
+Run these from the tool's folder, `tools/prompt-forge/`.
+
 ```
 uv sync
 uv run forge-prompts "a 2D pixel art sprite of a deer, side view, flat white background" --model qwen2.5:14b

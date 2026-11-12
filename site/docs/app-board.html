@@ -57,7 +57,7 @@
 <li><a href="app-edit.html">Edit</a></li>
 <li><a href="app-pack.html">Sheet</a></li>
 <li><a href="app-animate.html">Animate</a></li>
-<li><a href="app-compose.html">Compose</a></li>
+<li><a href="app-compose.html">Scene</a></li>
 </ul>
 <p class="side-head">Game</p><ul class="side-list">
 <li><a href="app-catalog.html">Catalog</a></li>
@@ -76,7 +76,7 @@
 <li><a href="tool-palette-extractor.html">palette-extractor</a></li>
 </ul>
 <p class="side-head">Runs</p><ul class="side-list">
-<li><a href="examples.html">Examples <small>on the fox clip</small></a></li>
+<li><a href="examples.html">Examples <small>real runs</small></a></li>
 </ul>
     </nav>
   </details>
@@ -88,7 +88,7 @@
 <p>A game can have several boards, each a tab. <strong>+ new board</strong> makes a blank one, a copy, or one from a board file. A board can be renamed, duplicated, exported as a board file (<code>.smidjaboard</code>, with its pictures under the names they came with; also offered as a plain <code>.zip</code>) or as markdown, and removed (removed boards can be brought back).</p>
 <h2 id="what-goes-on-a-board">What goes on a board</h2>
 <ul>
-<li><strong>Pictures</strong>: from the library, a render, or a file dropped or pasted.</li>
+<li><strong>Pictures</strong>: from the assets, a render, or a file dropped or pasted.</li>
 <li><strong>Notes</strong>: short markdown stickies, for a thought or a comment on something. A note does not scroll: when its text is longer than its frame it fades out and says how many words are left. <code>[[name]]</code> links to another thing on the board.</li>
 <li><strong>Pages</strong>: documents for long or formatted text, written in a drawer with a preview. A note's bar turns it into a page.</li>
 <li><strong>Swatches</strong>: a row of up to 16 named colours. They can be picked from a picture on the board.</li>
@@ -103,6 +103,7 @@
 <li>Paste a file to add a picture, or text to add a note.</li>
 <li>What you add from the dock, with <strong>N</strong> or by pasting lands in free space near the middle of the view, beside what is already there and outside any group; drag it into a group to make it part of one. A double-click, a drop or the right-click menu's <em>… here</em> puts it under the pointer.</li>
 <li>Right-click a thing or a selection to move or copy it to another board.</li>
+<li>The minimap in the bottom-right corner shows the whole board; click it to move there. Above it, the dashed <strong>on to generate →</strong> says what waits there (prompts, or a hint to write some) and takes you to it.</li>
 </ul>
 <h2 id="the-list-beside-the-board">The list beside the board</h2>
 <p>Everything on the board is listed in a strip at its left, the way the editor lists layers: groups top to bottom with their things under them, then the things in no group, each with a thumbnail and what it is.</p>
@@ -142,18 +143,15 @@
 <li>If another window removes the board you are looking at, the active board is shown, with a toast that can <strong>bring it back</strong>.</li>
 </ul>
 <h2 id="talk-to-the-board">Talk to the board</h2>
-<p>The chat button at the right of the board's head (or alt+2, or <strong>talk to the board…</strong> in the palette, ctrl+K) opens a chat rising at the foot of the board, with the board still there above it; clicking things on the board does not close it. Pin it with the pin in its head and it stays as a band under the board, on every board and every game, until you unpin it. Say what you want ("a few notes and a palette for a game about a fox who carries lanterns", "group what belongs together", "add a note for each character", "put her kept render beside her notes": it can list the game's renders and what you kept, and put one on the board); the LLM reads the board and changes it while you watch, each change a row in the chat and one undo on the board, ringed as it lands. Point at a row to see its thing. Select things on the board first and the LLM reads them as "this". <strong>stop after this change</strong> ends a turn.</p>
+<p><strong>talk to the board…</strong> in the dock at the board's foot, right after the add buttons (or <strong>Alt+2</strong>, or the same line in the Ctrl+K palette), opens a chat rising at the foot of the board, with the board still there above it; clicking things on the board does not close it. Pin it with the pin in its head and it stays as a band under the board, on every board and every game, until you unpin it. Say what you want ("a few notes and a palette for a game about a fox who carries lanterns", "group what belongs together", "add a note for each character", "put her kept render beside her notes": it can list the game's renders and what you kept, and put one on the board); the LLM reads the board and changes it while you watch, each change a row in the chat and one undo on the board, ringed as it lands. Point at a row to see its thing. Select things on the board first and the LLM reads them as "this". <strong>stop after this change</strong> ends a turn.</p>
 <p>Turn on <strong>ask first</strong> in the chat's head and the LLM only proposes: its changes are drawn on the board dashed and listed with tick boxes. Untick what you do not want (what depends on it goes too) and <strong>apply</strong>, or <strong>discard</strong> them all. The chat is kept per board; <strong>clear…</strong> empties it, once you say yes.</p>
 <p>An empty board offers the chat as its first button: say what the game is about and the LLM starts the board with a few notes and a palette.</p>
 <p>The chat works best with an LLM that can call tools (Qwen 3, Llama 3.1 or newer, GPT-4.1). One that cannot writes down the changes it wants and the workbench makes them for it, which is less sure; the turn says so, and the workbench remembers that model so its next turn writes at once. The chip beside <strong>send</strong> picks which model this board's chat asks: the one in settings, or any model of a provider you have set up and tested in settings › LLM (its <strong>test</strong> passed; each says whether it calls tools); a provider with no key, one never tested at its URL, or one not answering, is not offered. With none tested the chip says so. Each board keeps its own. The chat is experimental: settings › features turns it off.</p>
 <h2 id="let-an-agent-work-on-it">Let an agent work on it</h2>
-<p><code>workbench-mcp</code> is an MCP server through which an agent such as Claude Code reads your boards and works on them while you watch. It can add notes, pages, swatches, pictures (from a file, the library or a render), drawings and groups, look at the pictures, relate things, move them into groups, edit and remove them (the same tools the board's chat uses). Its changes arrive like any change made elsewhere: ringed, with <strong>undo</strong>, one undo per thing it did.</p>
-<p>Install it with <code>task mcp:install</code> (it lands on your PATH as <code>workbench-mcp</code>), then add it to Claude Code:</p>
-<pre><code>claude mcp add smidja -- workbench-mcp</code></pre>
-<p>Claude Code started in the repo finds it by itself, through the repo's <code>.mcp.json</code>.</p>
-<p>It finds the running desktop app by itself. For a workbench started from the command line, add <code>--url http://127.0.0.1:&lt;port&gt;</code>. It places things for you, never asks for coordinates, and cannot remove a board or make anything.</p>
+<p>An agent connected over MCP, such as Claude Code, can work on your boards while you watch. It can read the boards and change them: add notes, pages, swatches, pictures (from a file, the assets or a render), drawings and groups, look at the pictures, read a picture's colours, relate things, move them into groups, edit and remove them, and make a new board. It can also list the game's recipes and run one on a board or a group; the run shows in recipes. It cannot remove a board, and it never asks for coordinates: the workbench places what it adds. Its changes arrive like any change made elsewhere: ringed, with <strong>undo</strong>, one undo per thing it did.</p>
+<p>How to set it up is in the MCP server's <a href="https://github.com/ppincak/smidja-studio/blob/main/apps/workbench-mcp/README.md">README</a>.</p>
 <h2 id="keys">Keys</h2>
-<p><strong>Ctrl+Z</strong> / <strong>Ctrl+Shift+Z</strong> undo and redo, <strong>Ctrl+G</strong> groups, <strong>F</strong> fits the board, <strong>L</strong> links the two selected things, <strong>N</strong> adds a note, <strong>P</strong> picks up the pen, <strong>F2</strong> renames, <strong>Alt+1</strong> shows or folds the list, <strong>Delete</strong> removes.</p>
+<p><strong>Ctrl+Z</strong> / <strong>Ctrl+Shift+Z</strong> undo and redo, <strong>Ctrl+G</strong> groups, <strong>Ctrl+Shift+G</strong> ungroups, <strong>F</strong> fits the board, <strong>L</strong> links the two selected things, <strong>N</strong> adds a note, <strong>P</strong> picks up the pen, <strong>F2</strong> renames, <strong>Alt+1</strong> shows or folds the list, <strong>Alt+2</strong> shows or hides the chat, <strong>Delete</strong> removes.</p>
 <p class="source">Made from <a href="https://github.com/ppincak/smidja-studio/blob/main/site/docs-src/app-board.md"><code>site/docs-src/app-board.md</code></a>.</p>
   </main>
 </div>

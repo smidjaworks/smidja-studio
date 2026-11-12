@@ -4,6 +4,8 @@ Thins a folder of frames down to the ones that differ. A video gives hundreds of
 
 ## Usage
 
+Run these from the tool's folder, `tools/frame-picker/`.
+
 ```
 uv sync
 uv run pick-frames frames/capture --unique
@@ -17,8 +19,8 @@ Output goes to `picked/<folder>/` by default. To pick by hand with the same grou
 
 ## How it groups
 
-- `--unique` starts a new group when a frame's perceptual hash differs from the previous one by more than `-t`. 0 keeps only identical frames, 5 is a good start, 10 is loose.
-- `--scenes` starts a new group at a hard cut.
+- `--unique` starts a new group when a frame's perceptual hash differs from the previous one by more than `-t`. 0 keeps only identical frames, 5 is a good start, 10 is loose. Giving `-t` alone turns `--unique` on.
+- `--scenes` starts a new group at a hard cut. Giving `--scene-threshold` alone turns `--scenes` on.
 - `--compare` sets what a frame is compared with: `last` (the frame before it), `first` (the first frame of its group), or `all` (also drops groups that repeat an earlier one).
 - `--pick` chooses which frame of a group to keep: `first`, `middle` or `sharpest`.
 

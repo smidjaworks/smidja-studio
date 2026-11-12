@@ -35,8 +35,9 @@ another branch.
   read the same list. A new place is an item there and a view in `app/place_views.tsx`'s `PLACE_VIEWS`; a new run
   is a `heading` on its first item (and its Czech in `cs/shell.js`).
   Every item is a feature (`"feature": "<id>"`, its own id; `feature_registry.py` lists the same
-  places with the same labels, `tests/ui/test_nav.py`). The *catalog*, *levels* and *story* can
-  be turned off (settings › features; levels and story are experimental); every other place is
+  places with the same labels, `tests/ui/test_nav.py`). *Recipes*, the *catalog*, *levels* and
+  *story* can be turned off (settings › features; recipes, levels and story are experimental,
+  and recipes is off until turned on); every other place is
   locked on. A place turned off is not in the rail (`navItems()` in `lib/route.ts` answers only
   the places on, and the next place of a run carries the heading of a first place that is off),
   nor anywhere else: see *Feature flags* below. An experimental place (levels, story) says so

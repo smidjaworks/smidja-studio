@@ -57,7 +57,7 @@
 <li><a href="app-edit.html">Edit</a></li>
 <li><a href="app-pack.html">Sheet</a></li>
 <li><a href="app-animate.html">Animate</a></li>
-<li><a href="app-compose.html">Compose</a></li>
+<li><a href="app-compose.html">Scene</a></li>
 </ul>
 <p class="side-head">Game</p><ul class="side-list">
 <li><a href="app-catalog.html">Catalog</a></li>
@@ -76,7 +76,7 @@
 <li><a href="tool-palette-extractor.html">palette-extractor</a></li>
 </ul>
 <p class="side-head">Runs</p><ul class="side-list">
-<li><a href="examples.html">Examples <small>on the fox clip</small></a></li>
+<li><a href="examples.html">Examples <small>real runs</small></a></li>
 </ul>
     </nav>
   </details>
@@ -85,6 +85,7 @@
 <p class="note">Command: <code>build-animation</code></p>
 <p>Builds a GIF, APNG or animated WebP from a folder of frames or from a sheet packed by <a href="tool-sprite-packer.html"><code>pack-sprites</code></a>. A <code>.json</code> manifest beside it records how long each frame lasts and which file it came from.</p>
 <h2 id="usage">Usage</h2>
+<p>Run these from the tool's folder, <code>tools/animation-builder/</code>.</p>
 <pre><code>uv sync
 uv run build-animation cutouts
 uv run build-animation cutouts --fps 8 --hold last=400
@@ -112,14 +113,14 @@ uv run build-animation cutouts --dry-run</code></pre>
 </table></div>
 <p>The <code>-o</code> file extension picks the format. GIF uses one palette across all frames so colours don't shimmer, and rounds delays (the summary says by how much). WebP is lossless unless <code>--lossy</code> is given.</p>
 <h2 id="from-a-packed-sheet">From a packed sheet</h2>
-<p>Give it a sheet with its atlas beside it. Trimmed frames are put back at their offsets so nothing jumps. <code>--animation NAME</code> plays one of the atlas's named animations with its own timing.</p>
+<p>Give it a sheet with its atlas beside it. Trimmed frames are put back at their offsets so nothing jumps. <code>--animation NAME</code> plays one of the atlas's named animations with its own timing, and writes <code>anims/&lt;sheet&gt;.&lt;name&gt;.gif</code> by default. The timing flags are refused beside it; <code>--reverse</code> and <code>--boomerang</code> still work.</p>
 <h2 id="options">Options</h2>
 <div class="table-box"><table>
 <thead><tr><th>Option</th><th>Default</th><th>Meaning</th></tr></thead>
 <tbody>
 <tr><td><code>input</code></td><td></td><td>folder of frames, or a packed sheet</td></tr>
 <tr><td><code>--animation</code></td><td></td><td>a named animation of the sheet</td></tr>
-<tr><td><code>-o, --output</code></td><td><code>anims/&lt;folder&gt;.gif</code></td><td>output file</td></tr>
+<tr><td><code>-o, --output</code></td><td><code>anims/&lt;folder&gt;.gif</code></td><td>output file; see From a packed sheet</td></tr>
 <tr><td><code>--format</code></td><td>from the extension</td><td><code>gif</code>, <code>apng</code>, <code>webp</code></td></tr>
 <tr><td><code>--fps</code></td><td>12</td><td>frames per second</td></tr>
 <tr><td><code>-d, --duration</code></td><td></td><td>ms per frame</td></tr>

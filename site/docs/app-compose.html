@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Compose · Smidja Studio docs</title>
+  <title>Scene · Smidja Studio docs</title>
   <meta name="theme-color" content="#2A2226">
   <link rel="icon" href="../assets/logo.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -57,7 +57,7 @@
 <li><a href="app-edit.html">Edit</a></li>
 <li><a href="app-pack.html">Sheet</a></li>
 <li><a href="app-animate.html">Animate</a></li>
-<li><a href="app-compose.html" aria-current="page">Compose</a><ul class="toc"><li class="lvl2"><a href="#what-you-can-do">What you can do</a></li></ul></li>
+<li><a href="app-compose.html" aria-current="page">Scene</a><ul class="toc"><li class="lvl2"><a href="#what-you-can-do">What you can do</a></li></ul></li>
 </ul>
 <p class="side-head">Game</p><ul class="side-list">
 <li><a href="app-catalog.html">Catalog</a></li>
@@ -76,19 +76,19 @@
 <li><a href="tool-palette-extractor.html">palette-extractor</a></li>
 </ul>
 <p class="side-head">Runs</p><ul class="side-list">
-<li><a href="examples.html">Examples <small>on the fox clip</small></a></li>
+<li><a href="examples.html">Examples <small>real runs</small></a></li>
 </ul>
     </nav>
   </details>
   <main class="doc">
-<h1 id="compose">Compose</h1>
+<h1 id="scene">Scene</h1>
 <p class="note">Full detail: <a href="https://github.com/ppincak/smidja-studio/blob/main/docs/spec/sections/compose.md">the section spec</a>.</p>
-<p>Attach sprites to one of the sheet's animations (a sword on a hand) and see how they move together. The base is a sheet animation with its own frames and timing. Each layer rides a point placed in edit's anchors tool.</p>
+<p>The last step of the rail's compose place. Attach sprites to one of the sheet's animations (a sword on a hand) and see how they move together. The base is a sheet animation with its own frames and timing. Each layer rides a point placed in edit's anchors tool.</p>
 <h2 id="what-you-can-do">What you can do</h2>
 <ul>
 <li>Pick the base animation from the sheet.</li>
 <li>Play it with the controls under the preview (<strong>space</strong> plays and pauses); they are greyed until there are two frames to play.</li>
-<li>Add up to 8 layers from another sheet's animations, renders and library pictures, a frame set, or a file. You can also drop a picture on the preview.</li>
+<li>Add up to 8 layers from another sheet's animations, renders and kept pictures from the assets, a frame set, or a file. You can also drop a picture on the preview.</li>
 <li>The layers list works like edit's: the base is a row too. Drag a layer above the base to put it in front, below to put it behind. Double-click a name (or press <strong>F2</strong>) to rename it.</li>
 <li>The eye hides a layer; <strong>alt+click</strong> it to see that layer alone. The base's eye hides it in the preview only. The lock keeps a layer from moving when you drag on the preview.</li>
 <li>Right-click a layer to rename, duplicate, replace its picture, bring it to the front, send it behind the base or remove it.</li>
@@ -100,7 +100,7 @@
 <li>The timeline shows every frame: base frame, duration, layer frame, keys, and whether the layer is in front or behind.</li>
 <li>Set the output format, scale and background.</li>
 </ul>
-<p>The catalog's <strong>open in scene</strong> opens the right set here with its animation as the base. Compose needs a saved sheet.</p>
+<p>The catalog's <strong>open in scene</strong> opens the right set here with its animation as the base. The scene step needs a saved sheet.</p>
 <p class="source">Made from <a href="https://github.com/ppincak/smidja-studio/blob/main/site/docs-src/app-compose.md"><code>site/docs-src/app-compose.md</code></a>.</p>
   </main>
 </div>

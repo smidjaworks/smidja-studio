@@ -21,6 +21,14 @@ What changes before 1.0.0 is tagged is folded into it when it is.
 
 ### Changed
 
+- **The quick start names Node.js.** A checkout builds the page's TypeScript on first start
+  through `npx`, so the site, the root README and asset-workbench's README now list it beside uv;
+  the Windows setup exe is described as built from `installer/`, since no release is published.
+- **The site's docs caught up with the app.** The guide opens with *before you start* (ComfyUI,
+  the LLM, pipelines); pick and edit are tabs of their own on the front page; the docs fix the
+  chat button's place, which places can be turned off, *assets* for the old library, the scene
+  page's name, the MCP agent's reach, and flag what has not yet run on a real ComfyUI.
+- **prompt-forge's `--help` examples give `--model`**, which they need.
 - **A sheet's atlas and an animation's record name their source folder relatively.**
   sprite-packer and animation-builder write `source.dir` as a path from the file's own folder
   (`../input`), not the machine's absolute path, so a committed or shared result names no

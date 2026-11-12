@@ -4,7 +4,7 @@ Wherever you choose a picture the app already has, you get the same picker.
 
 ## What you see
 
-- Tabs for where pictures come from: renders, library, frame sets, from disk. Only the tabs that fit the place are shown.
+- Tabs for where pictures come from: renders, assets, frame sets, from disk. Only the tabs that fit the place are shown.
 - A search, a starred filter and tags. Renders are grouped by run, newest first.
 - Tiles in three sizes. A dialog picker has a side pane with the picture's prompt and seed.
 - **Show…** picks what the tiles say, for every picker; settings › tiles and viewer holds the defaults.
@@ -17,4 +17,4 @@ Wherever you choose a picture the app already has, you get the same picker.
 
 ## Where it appears
 
-Generate's source image, refine's picture to match, describe an image, prompt clip sources, compose's gallery tab, catalog portraits and references, the idea board, and levels.
+Generate's source image, refine's picture to match, describe an image, prompt clip sources, the scene step's assets tab, catalog portraits and references, the idea board, and levels.

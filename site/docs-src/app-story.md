@@ -2,6 +2,8 @@
 
 What the game tells: acts, quests and their steps, what each beat still needs from the catalog, and what is said in a step. Two views of the same quests: the **outline**, with a quest's card beside it, and the **map**; a step's **dialog** has a page of its own.
 
+The place is experimental: settings › features turns it off.
+
 ## The outline
 
 Acts are groups; quests are the rows under them. Each row shows its steps as pips (empty, half for begun, full for done), its kind, and how much it still owes. Click a quest to open it on the right. Drag rows by their handle to reorder them. **+ quest** and **+ act** ask for a name; the first quest makes *act 1* by itself.

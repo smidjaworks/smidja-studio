@@ -26,6 +26,10 @@ cd asset-workbench
 uv sync
 ```
 
+From a checkout it also needs [Node.js](https://nodejs.org/) on the PATH: on start the server
+compiles the page's TypeScript with esbuild through `npx` (`ui/pagebuild.py`), and stops with
+a message saying so when it cannot. An installed copy has it compiled already.
+
 Or, with no Python or uv, install it with the Windows setup exe that
 [`installer/`](installer/README.md) builds: it starts with a tray icon and opens the page in
 the browser. From a checkout, `uv run asset-workbench-desktop` starts the same way.

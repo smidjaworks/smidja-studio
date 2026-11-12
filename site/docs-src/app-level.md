@@ -2,6 +2,8 @@
 
 Each catalog area as a level of the game: its parallax layers, the sprites and props placed in it, tile layers and markers. It exports as a Godot scene, a Tiled map or plain JSON.
 
+The place is experimental: settings › features turns it off.
+
 ## The list
 
 Each level has a card with its layers, size and what stands in it. **+ level** makes a new area from a name, kind, layer preset, size and tile size.
@@ -24,7 +26,7 @@ Select a tile layer, pick a tileset, and paint with the brush, box, fill or eras
 
 ## Split a picture into layers
 
-Run a picture through a layered-image workflow and send each layer it returns to a background layer of the level.
+Run a picture through a layered-image workflow and send each layer it returns to a background layer of the level. Not yet tried on a real ComfyUI.
 
 ## Budget
 

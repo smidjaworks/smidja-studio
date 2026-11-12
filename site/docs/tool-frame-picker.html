@@ -57,7 +57,7 @@
 <li><a href="app-edit.html">Edit</a></li>
 <li><a href="app-pack.html">Sheet</a></li>
 <li><a href="app-animate.html">Animate</a></li>
-<li><a href="app-compose.html">Compose</a></li>
+<li><a href="app-compose.html">Scene</a></li>
 </ul>
 <p class="side-head">Game</p><ul class="side-list">
 <li><a href="app-catalog.html">Catalog</a></li>
@@ -76,7 +76,7 @@
 <li><a href="tool-palette-extractor.html">palette-extractor</a></li>
 </ul>
 <p class="side-head">Runs</p><ul class="side-list">
-<li><a href="examples.html">Examples <small>on the fox clip</small></a></li>
+<li><a href="examples.html">Examples <small>real runs</small></a></li>
 </ul>
     </nav>
   </details>
@@ -85,6 +85,7 @@
 <p class="note">Command: <code>pick-frames</code></p>
 <p>Thins a folder of frames down to the ones that differ. A video gives hundreds of near-identical stills; this groups neighbouring frames that look the same and keeps one from each group, optionally the sharpest. It writes a smaller folder and a <code>manifest.json</code> saying why each frame was kept.</p>
 <h2 id="usage">Usage</h2>
+<p>Run these from the tool's folder, <code>tools/frame-picker/</code>.</p>
 <pre><code>uv sync
 uv run pick-frames frames/capture --unique
 uv run pick-frames frames/capture --unique --dry-run
@@ -94,8 +95,8 @@ uv run pick-frames frames/capture --every 5</code></pre>
 <p>Output goes to <code>picked/&lt;folder&gt;/</code> by default. To pick by hand with the same grouping, use the app's <a href="app-pick.html">pick step</a>.</p>
 <h2 id="how-it-groups">How it groups</h2>
 <ul>
-<li><code>--unique</code> starts a new group when a frame's perceptual hash differs from the previous one by more than <code>-t</code>. 0 keeps only identical frames, 5 is a good start, 10 is loose.</li>
-<li><code>--scenes</code> starts a new group at a hard cut.</li>
+<li><code>--unique</code> starts a new group when a frame's perceptual hash differs from the previous one by more than <code>-t</code>. 0 keeps only identical frames, 5 is a good start, 10 is loose. Giving <code>-t</code> alone turns <code>--unique</code> on.</li>
+<li><code>--scenes</code> starts a new group at a hard cut. Giving <code>--scene-threshold</code> alone turns <code>--scenes</code> on.</li>
 <li><code>--compare</code> sets what a frame is compared with: <code>last</code> (the frame before it), <code>first</code> (the first frame of its group), or <code>all</code> (also drops groups that repeat an earlier one).</li>
 <li><code>--pick</code> chooses which frame of a group to keep: <code>first</code>, <code>middle</code> or <code>sharpest</code>.</li>
 </ul>

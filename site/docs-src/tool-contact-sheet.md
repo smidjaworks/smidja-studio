@@ -4,6 +4,8 @@ Lays a folder of images out on one page, with each image's prompt and seed (or f
 
 ## Usage
 
+Run these from the tool's folder, `tools/contact-sheet/`.
+
 ```
 uv sync
 uv run contact-sheet renders/run-20261012-162200

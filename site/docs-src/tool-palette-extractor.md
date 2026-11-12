@@ -4,6 +4,8 @@ Reads the colour palette out of an image, or one palette shared by a folder of i
 
 ## Usage
 
+Run these from the tool's folder, `tools/palette-extractor/`.
+
 ```
 uv sync
 uv run extract-palette cutouts/fox-girl

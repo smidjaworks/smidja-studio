@@ -57,7 +57,7 @@
 <li><a href="app-edit.html">Edit</a></li>
 <li><a href="app-pack.html">Sheet</a></li>
 <li><a href="app-animate.html">Animate</a></li>
-<li><a href="app-compose.html">Compose</a></li>
+<li><a href="app-compose.html">Scene</a></li>
 </ul>
 <p class="side-head">Game</p><ul class="side-list">
 <li><a href="app-catalog.html">Catalog</a></li>
@@ -76,7 +76,7 @@
 <li><a href="tool-palette-extractor.html">palette-extractor</a></li>
 </ul>
 <p class="side-head">Runs</p><ul class="side-list">
-<li><a href="examples.html">Examples <small>on the fox clip</small></a></li>
+<li><a href="examples.html">Examples <small>real runs</small></a></li>
 </ul>
     </nav>
   </details>
@@ -85,6 +85,7 @@
 <p class="note">Command: <code>remove-background</code></p>
 <p>Erases a flat background colour from an image and writes a cutout with real transparency. It works on one PNG or a whole folder.</p>
 <h2 id="usage">Usage</h2>
+<p>Run these from the tool's folder, <code>tools/background-remover/</code>.</p>
 <pre><code>uv sync
 uv run remove-background hero.png white
 uv run remove-background hero.png "#2b8a3e"
@@ -101,6 +102,7 @@ uv run remove-background render.png --method pixel --grid auto</code></pre>
 <li><code>--despill</code>: removes the key colour's tint from faded edge pixels.</li>
 <li><code>--defringe</code> (default 2): cleans the pale ring the key leaves on the edge.</li>
 </ul>
+<p>These three work only with the default <code>smooth</code> method; the others refuse them.</p>
 <h2 id="methods">Methods</h2>
 <p><code>-m/--method</code> picks how background is told from sprite. All methods except <code>smooth</code> keep or clear each pixel, with nothing in between, which suits pixel art.</p>
 <div class="table-box"><table>
@@ -113,7 +115,7 @@ uv run remove-background render.png --method pixel --grid auto</code></pre>
 <tr><td><code>halo</code></td><td><code>pixel</code>, then repaints the pale rim in the sprite's colours</td></tr>
 </tbody>
 </table></div>
-<p><code>--grid auto</code> (or a size) snaps pixel art to its grid before keying.</p>
+<p><code>--grid auto</code> (or a size) snaps pixel art to its grid before keying. It needs one of the hard methods; <code>smooth</code> refuses it.</p>
 <h2 id="options">Options</h2>
 <div class="table-box"><table>
 <thead><tr><th>Option</th><th>Default</th><th>Meaning</th></tr></thead>
@@ -128,7 +130,7 @@ uv run remove-background render.png --method pixel --grid auto</code></pre>
 <tr><td><code>--everywhere</code></td><td>off</td><td>remove every matching pixel</td></tr>
 <tr><td><code>--border</code></td><td>1</td><td>how deep to sample the colour</td></tr>
 <tr><td><code>-m, --method</code></td><td><code>smooth</code></td><td><code>smooth</code>, <code>pixel</code>, <code>checker</code>, <code>outline</code>, <code>halo</code></td></tr>
-<tr><td><code>--grid</code></td><td>off</td><td><code>auto</code> or a block size</td></tr>
+<tr><td><code>--grid</code></td><td>off</td><td><code>auto</code> or a block size; not with <code>smooth</code></td></tr>
 <tr><td><code>--halo-width</code></td><td>2</td><td>halo: rows to repaint</td></tr>
 <tr><td><code>--halo-tolerance</code></td><td>128</td><td>halo: how close to the key counts</td></tr>
 <tr><td><code>--outline-dark</code></td><td>60</td><td>outline: how dark the outline is</td></tr>

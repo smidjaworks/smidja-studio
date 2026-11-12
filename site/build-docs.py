@@ -86,14 +86,14 @@ GROUPS = [
             ("edit", "Edit", "paint, remove the background, resize, anchors"),
             ("pack", "Sheet", "a sprite sheet, its atlas and engine files"),
             ("animate", "Animate", "the sheet's named animations and their timing"),
-            ("compose", "Compose", "layers riding one of the sheet's animations"),
+            ("compose", "Scene", "the last step: layers riding one of the sheet's animations"),
         ],
     ),
     (
         "Game",
         [
             ("catalog", "Catalog", "what the game needs, and exporting it to the game"),
-            ("level", "Levels", "each area as a level, exported as a Godot scene"),
+            ("level", "Levels", "each area as a level, exported to Godot, Tiled or JSON"),
             ("story", "Story", "acts, quests and their steps, what each owes, and the map"),
         ],
     ),
@@ -463,7 +463,7 @@ class Site:
         parts += [link(f"tool-{tool}.html", tool) for tool, _, _ in TOOLS]
         parts.append("</ul>")
         parts.append('<p class="side-head">Runs</p><ul class="side-list">')
-        parts.append(link("examples.html", "Examples", "on the fox clip"))
+        parts.append(link("examples.html", "Examples", "real runs"))
         parts.append("</ul>")
         return "\n".join(parts)
 
@@ -566,8 +566,9 @@ class Site:
     def examples(self) -> str:
         parts = [
             '<h1 id="examples">Examples</h1>',
-            '<p class="lede">Each tool run on frames of <code>samples/fox-girl.mp4</code>, with '
-            "what it printed. To run them, use <code>pwsh examples/run.ps1</code> or "
+            '<p class="lede">Each tool run for real, with what it printed: the frame tools on '
+            "frames of <code>samples/fox-girl.mp4</code>, prompt-forge and comfy-batch as dry runs "
+            "on a prompt of their own. To run them, use <code>pwsh examples/run.ps1</code> or "
             "<code>bash examples/run.sh</code> in a tool's folder.</p>",
         ]
         toc: list[tuple[int, str, str]] = []
@@ -725,6 +726,7 @@ levels.</p>
 <p>Click a box for its page.</p>
 {map_body()}
 <h2>Install</h2>
+<p>Bring <a href="https://docs.astral.sh/uv/">uv</a>, <a href="https://nodejs.org/">Node.js</a> (the page is built on its first start), a running ComfyUI and an LLM that speaks the OpenAI API. Then set ComfyUI and the LLM up in settings, as the <a href="guide.html#before-you-start">guide's first run</a> shows.</p>
 <pre class="terminal"><span class="p">&gt;</span> git clone {GITHUB}
 <span class="p">&gt;</span> cd smidja-studio/apps/asset-workbench
 <span class="p">&gt;</span> uv sync
@@ -735,7 +737,7 @@ levels.</p>
 <div class="table-box"><table><tbody>{rows}</tbody></table></div>
 <h2>Examples</h2>
 <div class="cards"><a class="card open" href="examples.html"><span class="pixel">examples</span>
-<span>Every tool run on frames of the fox clip, with what it printed.</span></a></div>
+<span>Every tool run for real, with what it printed.</span></a></div>
 """
 
 

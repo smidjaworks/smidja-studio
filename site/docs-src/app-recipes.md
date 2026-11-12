@@ -1,6 +1,6 @@
 # Recipes
 
-A recipe is a named plan of steps run on the server. **Asset from a board** reads a board or one of its groups, describes its pictures, writes prompts into a generate tab of its own, renders them and stops for you to keep what fits. **Walk sheet from a board** goes on from the clip you kept to a frame set, the frames that stand out, the background removed, a packed sheet and a walk animation. A run is a recipe on something: *Ember · asset from a board* is the recipe on the Ember group.
+A recipe is a named plan of steps run on the server. **Asset from a board** reads a board or one of its groups, describes its pictures, writes prompts into a generate tab of its own, renders them and stops for you to keep what fits. **Walk sheet from a board** goes on from the clip you kept to a frame set, the frames that stand out, the background removed, a packed sheet and a walk animation. **Clip to sheet** is that second half on a clip you kept, offered by **then…** after a run that made clips. **Refine a picture** is the prompts step's refine loop (render, describe, improve, round after round) as a recipe. These four come built in; the game's own recipes join them. A run is a recipe on something: *Ember · asset from a board* is the recipe on the Ember group.
 
 The place is experimental and off until you turn it on in settings › features.
 
@@ -20,7 +20,7 @@ With no runs yet the place opens on a start page; once there are runs it opens o
 - The steps go across the top. A done step is ticked; the one waiting for you is marked. Under each, what it gives, *stops for you* or *running*.
 - Below, the chosen step's **form**: its inputs, drawn from what the step takes. An input an earlier step fills shows as a chip (*from step read*). *Read the board* shows what it will read there: pictures, notes, pages, colours and groups. **Stop for me after it** parks the run after that step so you can look. Changed inputs are the next run's; while a run is shown the form is read-only.
 - **Made so far** beside it: a card per step that answered, with the prompts, the renders as thumbnails, *open the tab →* and *open assets →*.
-- While the run **waits for you**, a band under the steps says which step and why. Keep what fits in assets, then **go on**.
+- While the run **waits for you**, a band under the steps says which step and why. Keep what fits in assets, then **go on**. The assets place shows a band too while a run waits there: it names the run and offers **open recipes →** and **go on**.
 
 ## The planner
 
@@ -35,5 +35,5 @@ The board's chat and an MCP agent can **list the recipes** and **run one** on a 
 ## Where things land
 
 - Prompts go into a generate tab named after the run; renders are that tab's, reviewed in assets.
-- A sheet and its animation are kept in the library; the *into the catalog* step puts them into a character's or an asset's slot.
+- A sheet and its animation are kept in the assets; the *into the catalog* step puts them into a character's or an asset's slot.
 - Every run is a line in the activity rail: started, waits for you, ran, stopped, failed.

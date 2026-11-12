@@ -57,7 +57,7 @@
 <li><a href="app-edit.html">Edit</a></li>
 <li><a href="app-pack.html">Sheet</a></li>
 <li><a href="app-animate.html">Animate</a></li>
-<li><a href="app-compose.html">Compose</a></li>
+<li><a href="app-compose.html">Scene</a></li>
 </ul>
 <p class="side-head">Game</p><ul class="side-list">
 <li><a href="app-catalog.html">Catalog</a></li>
@@ -76,7 +76,7 @@
 <li><a href="tool-palette-extractor.html" aria-current="page">palette-extractor</a><ul class="toc"><li class="lvl2"><a href="#usage">Usage</a></li><li class="lvl2"><a href="#how-it-chooses-the-colours">How it chooses the colours</a></li><li class="lvl2"><a href="#which-colours-matter">Which colours matter</a></li><li class="lvl2"><a href="#options">Options</a></li></ul></li>
 </ul>
 <p class="side-head">Runs</p><ul class="side-list">
-<li><a href="examples.html">Examples <small>on the fox clip</small></a></li>
+<li><a href="examples.html">Examples <small>real runs</small></a></li>
 </ul>
     </nav>
   </details>
@@ -85,6 +85,7 @@
 <p class="note">Command: <code>extract-palette</code></p>
 <p>Reads the colour palette out of an image, or one palette shared by a folder of images, and writes it as JSON: each colour's hex and RGB, how much of the image it covers, whether it is one of the dominant colours or a small accent that still matters (the eyes, a gem), and its value at a chosen bit depth. Use it to keep a character's colours in one place, to see what a render loses on a retro target, or to hand a palette to an engine or a prompt.</p>
 <h2 id="usage">Usage</h2>
+<p>Run these from the tool's folder, <code>tools/palette-extractor/</code>.</p>
 <pre><code>uv sync
 uv run extract-palette cutouts/fox-girl
 uv run extract-palette hero.png -n 8 --depth 15 --order luminance --swatch
