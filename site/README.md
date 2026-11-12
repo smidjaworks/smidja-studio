@@ -44,26 +44,36 @@ the page's script the panels stand one under the other.
 
 The guide's media in `assets/guide/` are one run each: `<run>.mp4` and a still per step,
 `<run>-<n>.jpg`. Each run is its own recording (`guide-runs/<run>/scenario.yaml`), and each
-carries on in the game the one before it made: run 1 starts a new game, which is then copied to
-`J:/smidja-demo/sii-game`; runs 2-4 open that folder in place, so back it up before a take (a
-take changes it). The catalog lives in the app's home, which every recording starts afresh, so
-run 4 makes all of it. Record each with the `demo-record` skill, then copy it in; the script
-prints each step's start time for `docs-src/guide.md`:
+carries on in the game the one before it made: *start on the board* starts a new game, which is
+then copied to `J:/smidja-demo/sii2-game`; the runs after it open that folder in place, so back
+it up before a take (a take changes it). Open only that folder as the game: a backup opened as
+a game of its own lists its renders a second time under its own name. Record each with the
+`demo-record` skill, in this order, then copy it in; the script prints each step's start time
+for `docs-src/guide.md`:
 
 ```powershell
-uv run --project apps/asset-workbench --with pyyaml python .claude/skills/demo-record/scripts/record_demo.py -o J:/smidja-demo/sii site/guide-runs/make-the-character/scenario.yaml
-cp -r J:/smidja-demo/sii/run/project J:/smidja-demo/sii-game
-uv run --project apps/asset-workbench --with pyyaml python .claude/skills/demo-record/scripts/record_demo.py -o J:/smidja-demo/walk site/guide-runs/make-her-walk/scenario.yaml
-uv run --project apps/asset-workbench --with pyyaml python .claude/skills/demo-record/scripts/record_demo.py -o J:/smidja-demo/sheet site/guide-runs/sheet-and-animation/scenario.yaml
-uv run --project apps/asset-workbench --with pyyaml python .claude/skills/demo-record/scripts/record_demo.py -o J:/smidja-demo/catalog site/guide-runs/into-the-catalog/scenario.yaml
-python site/guide-media.py J:/smidja-demo/sii make-the-character
+$rec = "uv run --project apps/asset-workbench --with pyyaml python .claude/skills/demo-record/scripts/record_demo.py"
+iex "$rec -o J:/smidja-demo/board site/guide-runs/start-on-the-board/scenario.yaml"
+cp -r J:/smidja-demo/board/run/project J:/smidja-demo/sii2-game
+iex "$rec -o J:/smidja-demo/character site/guide-runs/make-the-character/scenario.yaml"
+iex "$rec -o J:/smidja-demo/board2 site/guide-runs/more-of-the-board/scenario.yaml"
+iex "$rec -o J:/smidja-demo/walk site/guide-runs/make-her-walk/scenario.yaml"
+iex "$rec -o J:/smidja-demo/sheet site/guide-runs/sheet-and-animation/scenario.yaml"
+iex "$rec -o J:/smidja-demo/catalog site/guide-runs/into-the-catalog/scenario.yaml"
+python site/guide-media.py J:/smidja-demo/board start-on-the-board
+python site/guide-media.py J:/smidja-demo/character make-the-character
+python site/guide-media.py J:/smidja-demo/board2 more-of-the-board
 python site/guide-media.py J:/smidja-demo/walk make-her-walk
 python site/guide-media.py J:/smidja-demo/sheet sheet-and-animation
 python site/guide-media.py J:/smidja-demo/catalog into-the-catalog
 ```
 
-Runs 2 and 3 name frames by number (the turn they drop, `frame_000` to `frame_030`); those
-follow the clip run 2 renders, so a clip from another seed or prompt needs them looked at again.
+The walk and the sheet runs name frames by number (the turn they drop, `frame_000` to
+`frame_018`). Those follow the clip the walk run renders, and its prompt is written by the LLM
+anew each take, so the same seed does not give the same clip: look at the picks again after a
+new take. The walk on the page is joined from two recordings for that reason, the clip of one
+take (steps 1-4) and the pick steps recorded again on its game; `guide-media.py` reads the
+joined video's `manifest.json` like any other.
 
 Record into a short folder outside the repository (`-o`): the page's toasts show where files
 were written, and that path ends up in the video. A new file there needs `git add` before

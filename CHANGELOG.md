@@ -21,6 +21,11 @@ What changes before 1.0.0 is tagged is folded into it when it is.
 
 ### Changed
 
+- **The guide is recorded again on today's page, with the board in it.** Six runs follow Sii
+  where there were four: *start on the board* (a line to the chat, notes and a palette, prompts
+  from the group) and *more of the board* (her kept render on it, colours read from a picture,
+  ask first, find) are new; the character, the walk, the sheet and the catalog are taken again.
+  The recorder gained `rightclick` and `drag`.
 - **Agent tool `list_pictures`**: the board's chat and an MCP agent list the open game's
   renders (the newest first) and what else the library keeps, each with its `render_id`, its
   `library_id` once kept, name, kind, tags and the start of its prompt, narrowed by `kept` and

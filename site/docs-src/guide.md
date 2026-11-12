@@ -1,42 +1,59 @@
 # Guide
 
-A game is a folder: open one from **+ open** in the title bar, or from the landing page. These four runs follow one character, Sii, through a new game: from a prompt, to a walk, to a sheet, to the catalog. Each run carries on where the one before it stopped. Each is a short video; a step plays it from there.
+A game is a folder: open one from **+ open** in the title bar, or from the landing page. These six runs follow one character, Sii, through a new game: from a line on the board, to a render, to a walk, to a sheet, to the catalog. Each run carries on where the one before it stopped. Each is a short video; a step plays it from there.
+
+## Start on the board
+
+![Run 1, 29 seconds; the model's answers are sped up](../assets/guide/start-on-the-board.mp4)
+
+1. `0:00` **An empty board.** A new game opens on the board, the place for its ideas before anything is made. **Talk to the board…** opens the chat. See [Board](app-board.md).
+2. `0:05` **Say what the game is about.** One line about the character; the board's model writes notes and reads a palette out of it, and puts them in a group.
+3. `0:13` **Look at what it made.** Close the chat and fit the board: the notes and the swatch are things like any you add by hand.
+4. `0:21` **Prompts from the group.** Right-click the group, **prompts…**: the model writes prompts from what the group says, for an image pipeline, and opens them in generate.
 
 ## Make the character
 
-![Run 1, 67 seconds; the render is sped up](../assets/guide/make-the-character.mp4)
+![Run 2, 63 seconds; the writer and the render are sped up](../assets/guide/make-the-character.mp4)
 
-1. `0:00` **Choose a pipeline.** A new game opens on generate with the pipeline chooser. Pick an image workflow; it says whether your ComfyUI has what it needs. See [Generate](app-generate.md).
-2. `0:06` **Describe her once.** Write the character as the anchor, say what the variations may change (here only her eyes), and how many. The LLM writes them. See [Prompts](app-prompts.md).
-3. `0:13` **One size and seed.** On render, set the size and a fixed seed, so the two differ only where the prompts do. **Edit optional parameters** opens the workflow's own settings, the negative prompt among them.
-4. `0:30` **Render.** Each prompt renders through ComfyUI, and each picture shows up as it finishes.
-5. `0:59` **See them.** Both wait for review in the assets, with the seed that made them.
+1. `0:00` **A first sketch.** The board's prompts wait in a generate tab. They are a start; a character you mean to keep wants one exact description. See [Generate](app-generate.md).
+2. `0:08` **Describe her once.** Write the character as the anchor, say what the variations may change (here only her eyes), and how many. **Replace all** swaps the board's prompts for the two the LLM writes. See [Prompts](app-prompts.md).
+3. `0:16` **One size and seed.** On render, set the size and a fixed seed, so the two differ only where the prompts do. **Optional parameters** holds the workflow's own settings, the negative prompt among them.
+4. `0:23` **Render.** Each prompt renders through ComfyUI, and each picture shows up as it finishes.
+5. `0:53` **Keep one.** Both wait for review in the assets, with the seed that made them. Select the one she will be and press **K**. See [Assets](app-assets.md).
+
+## More of the board
+
+![Run 3, 54 seconds; the model's answers are sped up](../assets/guide/more-of-the-board.mp4)
+
+1. `0:00` **Put her on the board.** **Pictures…** in the dock offers the game's renders and what it keeps. The picture lands in free space; drag it where it belongs.
+2. `0:15` **Ask about what is selected.** With the picture selected, the chat reads it as "this": here it reads the picture's colours into a swatch beside it.
+3. `0:25` **Ask first.** With **ask first** on, the model only proposes: a page, a note and a relation here. Nothing changes until you apply what you ticked.
+4. `0:38` **Find things.** Everything on the board is in the list beside it. **Find** narrows the list, and a double-click goes to the thing.
 
 ## Make her walk
 
-![Run 2, 66 seconds; the clip render is sped up](../assets/guide/make-her-walk.mp4)
+![Run 4, 70 seconds; the clip render is sped up](../assets/guide/make-her-walk.mp4)
 
-1. `0:00` **A tab for the clip.** **+ new tab** opens a picture-to-video pipeline beside the first, in the same game.
+1. `0:00` **A tab for the clip.** **+ new tab** opens a picture-to-video pipeline beside the others, in the same game.
 2. `0:07` **Start from a render.** Choose her picture as the clip's first frame and say what moves: here, a side-on walk as in a platformer. The LLM writes the clip prompt from the prompt that made the picture.
 3. `0:15` **Render the clip.** One clip, a few seconds long.
-4. `0:31` **Build sprites from it.** Open the clip in the assets and import its frames as a frame set. See [Assets](app-assets.md).
-5. `0:39` **Let pick choose.** Pick groups the frames into runs and keeps one of each. A smooth clip makes long runs; finer runs (a lower **t**, measured against each run's first frame) keep a frame every few steps of the walk. See [Pick](app-pick.md).
-6. `0:54` **Drop what is not the walk.** Click a picked frame to unpick it: here her front pose and the turn. The tray plays the picks as a loop.
+4. `0:33` **Build sprites from it.** Open the clip in the assets and import its frames as a frame set.
+5. `0:40` **Let pick choose.** Pick groups the frames into runs and keeps one of each. A smooth clip makes long runs; finer runs (a lower **t**, measured against each run's first frame) keep a frame every few steps of the walk. See [Pick](app-pick.md).
+6. `0:53` **Drop what is not the walk.** Click a picked frame to unpick it: here her front pose and the turn. The tray plays the picks as a loop.
 
 ## Sheet and animation
 
-![Run 3, 52 seconds](../assets/guide/sheet-and-animation.mp4)
+![Run 5, 35 seconds](../assets/guide/sheet-and-animation.mp4)
 
-1. `0:00` **Pick more of it.** The same runs, finer still, keep 37 frames of the walk.
-2. `0:08` **Cut them out.** Save the picks, select every frame on edit and remove the background. For pixel art, **halo** with the **pixel grid** (under **more**) keys hard on the art's own grid and leaves no pale rim. The cut frames are a new set; the old one stays. See [Edit](app-edit.md).
-3. `0:22` **Save the sheet.** The frames are packed into a sprite sheet and its atlas. See [Sheet](app-pack.md).
-4. `0:30` **Name the animation.** Call it walk, set its speed, and save it to the sheet. See [Animate](app-animate.md).
-5. `0:40` **Write a gif.** A preview file of the animation, next to the sheet.
+1. `0:00` **Cut them out.** Save the picks; on edit, the background tab removes the background from all of them. For pixel art, **halo** with the **pixel grid** (under **more**) keys hard on the art's own grid and leaves no pale rim. The cut frames are a new set; the old one stays. See [Edit](app-edit.md).
+2. `0:11` **Save the sheet.** The frames are packed into a sprite sheet and its atlas. See [Sheet](app-pack.md).
+3. `0:18` **Name the animation.** Call it walk, set its speed, and save it to the sheet. See [Animate](app-animate.md).
+4. `0:29` **Write a gif.** A preview file of the animation, next to the sheet.
 
 ## Into the catalog
 
-![Run 4, 46 seconds](../assets/guide/into-the-catalog.mp4)
+![Run 6, 45 seconds](../assets/guide/into-the-catalog.mp4)
 
-1. `0:00` **Make her a character.** Select her renders in the assets and add them to the catalog under her name and role; one is the portrait, the rest references. See [Catalog](app-catalog.md).
+1. `0:00` **Make her a character.** Select her kept render in the assets and add it to the catalog under her name and role; it becomes her portrait. See [Catalog](app-catalog.md).
 2. `0:16` **Give her the walk.** From the sheet, add it to the catalog as Sii's walk.
-3. `0:32` **See her walk.** The catalog's reel plays every animation she has.
+3. `0:31` **See her walk.** The catalog's reel plays every animation she has.
