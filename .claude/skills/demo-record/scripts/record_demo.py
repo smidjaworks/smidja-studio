@@ -373,11 +373,14 @@ def run_action(page, base: str, action: dict) -> None:
         page.wait_for_timeout(float(arg) * 1000)
     elif verb == "wait_for":
         target(page, arg).wait_for(state=arg.get("state", "visible"), timeout=timeout)
-    elif verb in ("click", "dblclick", "hover"):
+    elif verb in ("click", "dblclick", "rightclick", "hover"):
         locator = target(page, arg)
         locator.wait_for(state="visible", timeout=timeout)
         move_cursor(page, locator)
-        if verb != "hover":
+        if verb == "rightclick":
+            page.evaluate("window.__demo && window.__demo.click()")
+            locator.click(button="right", timeout=timeout)
+        elif verb != "hover":
             page.evaluate("window.__demo && window.__demo.click()")
             (locator.dblclick if verb == "dblclick" else locator.click)(timeout=timeout)
     elif verb in ("fill", "type"):
