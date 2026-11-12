@@ -1,58 +1,49 @@
 title: "Smidja Studio guide: sheet and animation"
-covers: the site guide, run 3 (site/docs-src/guide.md)
+covers: the site guide, run 5 (site/docs-src/guide.md)
 viewport: {width: 1440, height: 860}
 theme: dusk
-# Carries on in the game runs 1 and 2 made (opened in place, so back it up before a take). Each
-# caption scene is one step on the guide page.
-project: "J:/smidja-demo/sii-game"
-stage: gallery
+needs_comfy: false
+# Carries on in the game the runs before it made (opened in place, so back it up before a take).
+# Each caption scene is one step on the guide page.
+project: "J:/smidja-demo/sii2-game"
+start: "/?stage=pick"
 scenes:
-  # Run 2 left its picks unsaved, and a new recording starts from a fresh home. Runs finer than
-  # run 2's (t 1 against the run's first frame) keep twice the frames; the eleven before 033 are
-  # her front pose and the turn (the clip's seed, 271828, decides them).
-  - caption: "Finer runs keep more of the walk; drop the turn"
+  # "Make her walk" left its picks unsaved, and a recording starts from a fresh home, so its last
+  # step is done again here, quickly, before the save.
+  - caption: "Save the picks; halo on the pixel grid cuts them out cleanly"
     speed: 3
     actions:
-      - click: {css: ".place-compose"}
       - wait_for: {css: ".grid > div[title^='frame_100']", timeout: 60}
       - pause: 1
       - click: {role: button, name: "run grouping"}
-      - pause: 0.5
       - click: {role: combobox, name: "compare"}
-      - pause: 0.4
       - click: {role: option, name_re: "^first"}
-      - pause: 0.5
       - fill: {role: slider, name: "t", exact: true, text: "1"}
       - pause: 1
       - click: {css: ".grid > div[title^='frame_000']"}
-      - click: {css: ".grid > div[title^='frame_019']"}
-      - click: {css: ".grid > div[title^='frame_020']"}
-      - click: {css: ".grid > div[title^='frame_022']"}
-      - click: {css: ".grid > div[title^='frame_023']"}
-      - click: {css: ".grid > div[title^='frame_024']"}
-      - click: {css: ".grid > div[title^='frame_025']"}
-      - click: {css: ".grid > div[title^='frame_026']"}
-      - click: {css: ".grid > div[title^='frame_027']"}
-      - click: {css: ".grid > div[title^='frame_028']"}
-      - click: {css: ".grid > div[title^='frame_030']"}
-      - pause: 1.5
-    hold: 4
-
-  - caption: "Save them; halo on the pixel grid cuts them out cleanly"
-    speed: 2
-    actions:
+      - click: {css: ".grid > div[title^='frame_002']"}
+      - click: {css: ".grid > div[title^='frame_003']"}
+      - click: {css: ".grid > div[title^='frame_005']"}
+      - click: {css: ".grid > div[title^='frame_008']"}
+      - click: {css: ".grid > div[title^='frame_013']"}
+      - click: {css: ".grid > div[title^='frame_014']"}
+      - click: {css: ".grid > div[title^='frame_016']"}
+      - click: {css: ".grid > div[title^='frame_017']"}
+      - click: {css: ".grid > div[title^='frame_018']"}
+      - wait_for: {role: button, name_re: "^save 20 picks", timeout: 30}
+      - pause: 1
       - click: {role: button, name_re: '^save \d+ picks?'}
-      - wait_for: {css: ".edit-panel", timeout: 60}
+      - wait_for: {css: ".bg-tab", timeout: 60}
       - pause: 1.5
-      - click: {role: combobox, name: "method", exact: true}
-      - pause: 0.5
-      - click: {role: option, name_re: "^halo"}
+      - click: {css: ".ptabs-scope-seg button", has_text: "all 20"}
       - pause: 0.6
-      - click: {role: button, name: "auto", exact: true, within: {role: group, name: "pixel grid"}}
+      - click: {role: button, name: halo, exact: true, within: {role: group, name: method}}
       - pause: 0.8
-      - click: {role: button, name: "select all", within: {role: group, name: batch}}
+      - click: {css: ".bg-tab .fold-more"}
+      - pause: 0.5
+      - click: {role: button, name: auto, exact: true, within: {role: group, name: "pixel grid"}}
       - pause: 0.8
-      - click: {role: button, name_re: "^remove background", within: {css: ".edit-panel"}}
+      - click: {role: button, name_re: "^remove background", within: {css: ".bg-tab"}}
       - wait_for: {css: ".setbar-from", timeout: 600}
       - pause: 1.5
     hold: 4
@@ -86,7 +77,7 @@ scenes:
       - click: {css: ".anim-file summary"}
       - pause: 0.8
       - click: {role: button, name: "write gif file"}
-      - pause: 2
-      - scroll: {y: -380}
       - pause: 1
-    hold: 6
+      - scroll: {y: -380}
+      - pause: 0.5
+    hold: 2
