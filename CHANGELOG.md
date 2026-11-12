@@ -263,6 +263,11 @@ What changes before 1.0.0 is tagged is folded into it when it is.
 
 ### Fixed
 
+- **A thing added from the board's dock no longer lands on top of what is there.** A note, a
+  page, a picture or colours from the dock (and from N, the palette or a paste) went to the
+  middle of the view, covering what was there and joining the group there. It now goes in
+  the nearest free space, outside any group, and the view moves to show it; a double-click, a
+  drop and the board menu's *… here* still put it under the pointer.
 - **The optional parameters no longer say *ComfyUI offline* while it runs.** comfy-batch asked
   ComfyUI to close each connection (urllib's `Connection: close`); where an antivirus filters
   HTTP on loopback (Avast, AVG), the end of ComfyUI's 2 MB node info was then lost three times

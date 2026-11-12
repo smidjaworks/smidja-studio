@@ -42,7 +42,7 @@ import { handoffLine, openPageOf, regroup } from "./board_model.js";
 import type { OnList, Start } from "./board_others.js";
 import { useBoardState } from "./board_state.js";
 import type { BoardEditorProps, BoardState, PlaceProps } from "./board_state.js";
-import { oneSelected, putAt, useBoardActions } from "./board_actions.js";
+import { oneSelected, putInView, useBoardActions } from "./board_actions.js";
 import { useBoardKeys } from "./board_keys.js";
 import { useFollowedList } from "./board_sync.js";
 import { BoardDialogs, BoardEmpty, BoardHead, BoardHints, addOnDoubleClick, allowDrop, dropOn, savingText } from "./board_parts.js";
@@ -160,7 +160,7 @@ function BoardOver({ board, actions, doc }: PartProps): JSX.Element {
       {one && isFree && !lists.isListOpen && <Relations doc={doc} item={one} onPick={sel.selectEdge} />}
       {pen.pen
         ? <PenBar pen={pen.pen} colours={pen.penColours} onPen={pen.penWith} onDone={pen.stopPen} />
-        : <BoardDock onAdd={(id) => putAt(board, id, views.centreOfView())} chat={{ isShown: board.talk.isShown, onToggle: board.talk.toggle }}
+        : <BoardDock onAdd={(id) => putInView(board, id)} chat={{ isShown: board.talk.isShown, onToggle: board.talk.toggle }}
           zoom={views.view.zoom} onZoom={views.zoomBy} onFit={() => views.fit(doc.items)} canFit={doc.items.length > 0} />}
       <Minimap doc={doc} view={views.view} size={views.size} onView={views.setView} />
     </>

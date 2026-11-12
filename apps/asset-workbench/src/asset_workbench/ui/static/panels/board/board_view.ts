@@ -1,6 +1,6 @@
 // Where the board place (board.tsx) looks at its board from: the view (remembered per board, a
 // moment after it stops moving), the holder's size, and the moves of the view: fit, frame some
-// things, zoom about the middle, bring a thing into the middle.
+// things, zoom about the middle, bring a thing into the middle or just into view.
 
 import { useEffect, useRef, useState } from "../../vendor/hooks.module.js";
 import { pref, setPref } from "../../lib/prefs.js";
@@ -36,6 +36,21 @@ function useHolderSize(isReady: boolean) {
   return { holderRef, size };
 }
 
+// How far `from`..`to` on screen has to move to lie within `first`..`last`; its start wins when it is longer.
+const shiftInto = (from: number, to: number, first: number, last: number): number =>
+  (from < first ? first - from : to > last ? Math.max(last - to, first - from) : 0);
+
+// The view moved just enough to show the whole thing, clear of the holder's sides and of the dock at its foot.
+function revealing(was: View, size: Size, item: Frame): View {
+  const side = 24;
+  const foot = 96;
+  const left = was.x + item.x * was.zoom;
+  const top = was.y + item.y * was.zoom;
+  const dx = shiftInto(left, left + item.w * was.zoom, side, size.w - side);
+  const dy = shiftInto(top, top + item.h * was.zoom, side, size.h - foot);
+  return dx || dy ? { ...was, x: was.x + dx, y: was.y + dy } : was;
+}
+
 export function useBoardView(boardId: string, isReady: boolean) {
   const [view, setView] = useState<View>(() => pref(viewPref(boardId), { x: 80, y: 60, zoom: 1 },
     (value) => !!value && typeof (value as { zoom?: unknown }).zoom === "number")); // a stored pref is checked before it is used
@@ -63,6 +78,8 @@ export function useBoardView(boardId: string, isReady: boolean) {
   // The thing in the middle of the view, at the same zoom.
   const centreOn = (item: Frame) =>
     setView((was) => ({ ...was, x: size.w / 2 - (item.x + item.w / 2) * was.zoom, y: size.h / 2 - (item.y + item.h / 2) * was.zoom }));
+  // The thing brought wholly into view, the view moved no more than that takes.
+  const reveal = (item: Frame) => setView((was) => (size.w ? revealing(was, size, item) : was));
   // Whether the thing is off screen.
   const isAway = (item: Frame): boolean => {
     const left = view.x + item.x * view.zoom;
@@ -80,7 +97,7 @@ export function useBoardView(boardId: string, isReady: boolean) {
     const rect = (holderRef.current as HTMLDivElement).getBoundingClientRect(); // a drop lands on the holder, so it is there
     return { x: (clientX - rect.left - view.x) / view.zoom, y: (clientY - rect.top - view.y) / view.zoom };
   };
-  return { view, setView, size, holderRef, centreOfView, fit, frameThings, zoomBy, centreOn, isAway, keepAbove, pointAt };
+  return { view, setView, size, holderRef, centreOfView, fit, frameThings, zoomBy, centreOn, reveal, isAway, keepAbove, pointAt };
 }
 
 export type ViewState = ReturnType<typeof useBoardView>;

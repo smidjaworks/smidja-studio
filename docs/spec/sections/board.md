@@ -29,7 +29,8 @@ it into characters, prompts and palettes).
   right (`aside`). The chat's button is in the dock (below), since 2026-11-08.
 - **The dock** at the canvas' foot (`panels/board/dock.tsx`, `BoardDock`), centred between the
   relations panel and the minimap: each kind's adds (`adds` in `board/kinds.tsx`, each with its icon:
-  note, page, pictures…, colours, draw), put in the middle of the view; right after them the chat's
+  note, page, pictures…, colours, draw), put in free space near the middle of the view (below);
+  right after them the chat's
   button with its label, *talk to the board…* (`bd-chat-btn`, its entry `chat_entry.ts`, there only
   while the chat is on; since 2026-11-10, before that an icon after the zoom): pressed while the
   chat shows, it opens or closes the chat's sheet and undocks a pinned one; alt+2 does the same;
@@ -37,6 +38,18 @@ it into characters, prompts and palettes).
   add) and fit (an icon too, Lucide maximize-2; *fit the board · F* in its title).
   The empty board's buttons are the same adds (`AddButtons`) and *talk to the board…*, the one
   filled button. The chat itself is not in the dock: it is a sheet at the foot (below).
+- **Where an added thing lands.** One given a point stays there: a double-click, a drop, the
+  board menu's *… here*. One given none (the dock, the empty board's buttons, N, the palette's
+  *a note* / *a page*, a paste) goes in the free spot nearest the middle of the view
+  (`freeSpot` in `panels/board/model.ts`): its frame centred there, moved in steps of 40 px
+  to the nearest place 20 px clear of every thing. A group's frame counts as a thing, so it
+  lands in no group, even when the view's middle is inside one; drag it in, or *move into* from
+  the list, to make it a member. The view moves just enough to show it (`reveal` in
+  `board_view.ts`). The rule is the one the agent tools place by
+  (`features/core/board_tools/place.py`: the same 40 px, `beside` stepping until nothing is
+  overlapped, a thing placed with no `group` landing in none); with no room within 1600 px it
+  goes under everything, as `below` does. Since 2026-11-12; before, it landed in the middle
+  of the view, over whatever was there and into the group there.
 - **Move / copy to board…** on a thing's and a selection's right-click menu: a dialog lists the
   other boards (and a field for a new one). What goes is the selection with what its groups hold;
   it takes the relations among itself, and a relation to a thing left behind stays behind (moved:

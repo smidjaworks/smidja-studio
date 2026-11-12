@@ -5,7 +5,7 @@
 import * as api from "../../lib/api.js";
 import { useBanner } from "../../ui/banner.js";
 import { readImageFile } from "../../shared/picker.js";
-import { bounds, coloursOf, fitted, newId, pictureUrl } from "./model.js";
+import { about, bounds, coloursOf, fitted, freeSpot, newId, pictureUrl } from "./model.js";
 import type { BoardItem, PictureItem, Point } from "./model.js";
 import { KINDS, isContainer, kindFor } from "./kinds.js";
 import type { BoardPicture } from "./picture_dialog.js";
@@ -15,23 +15,34 @@ import type { ViewState } from "./board_view.js";
 
 type EditsOptions = { docs: DocState; sel: Selection; views: ViewState };
 
+// `near`: the thing was given no point of its own (the dock, a key, a paste), so it goes in free
+// space nearest that one (model.ts, freeSpot) and is brought into view.
+export type AddOptions = { select?: boolean; write?: boolean; near?: Point };
+
 // Adding: a thing selected once it is on the board, and written at once when asked (`write`: a
-// note in place, a page in its drawer); pictures dropped, pasted or chosen.
-function useAdding({ docs, sel }: EditsOptions) {
+// note in place, a page in its drawer); pictures dropped, pasted or chosen. One put at a point (a
+// double-click, a drop, the board's menu) stays there; one with none (`near`, `isFree`) goes in
+// free space near the middle of the view.
+function useAdding({ docs, sel, views }: EditsOptions) {
   const showBanner = useBanner();
-  const add = (item: BoardItem, { select = true, write = false }: { select?: boolean; write?: boolean } = {}) => {
+  const add = (made: BoardItem, { select = true, write = false, near }: AddOptions = {}) => {
+    const item = near ? { ...made, ...freeSpot(docs.current().items, about(near, made)) } : made;
     docs.change((doc) => withItems(doc, [item]));
+    if (near) views.reveal(item);
     if (select) sel.select(new Set([item.id]));
     if (write) { if (item.kind === "note" && item.page) sel.setPageOpen(item.id); else sel.setEditing(item.id); }
   };
   const addNote = (p: Point, isPage = false) => add(KINDS.note.create(p, { page: isPage }), { write: true });
-  const addPicture = (answer: BoardPicture, p: Point) =>
-    add(KINDS.picture.create(p, { ...fitted(answer.w, answer.h), source: answer.source, name: answer.name || "", file: answer.file }));
-  const upload = (files: File[], p: Point) => {
+  const addNoteInView = (isPage = false) =>
+    add(KINDS.note.create(views.centreOfView(), { page: isPage }), { write: true, near: views.centreOfView() });
+  const addPicture = (answer: BoardPicture, p: Point, isFree = false) =>
+    add(KINDS.picture.create(p, { ...fitted(answer.w, answer.h), source: answer.source, name: answer.name || "", file: answer.file }),
+      isFree ? { near: p } : {});
+  const upload = (files: File[], p: Point, isFree = false) => {
     files.filter((file) => file.type.startsWith("image/")).forEach((file, i) => {
       readImageFile(file)
         .then((read) => api.board.picture({ upload: { name: read.name, data: read.data } }))
-        .then((answer) => addPicture(answer, { x: p.x + i * 30, y: p.y + i * 30 }))
+        .then((answer) => addPicture(answer, { x: p.x + i * 30, y: p.y + i * 30 }, isFree))
         .catch((e) => showBanner.error(e));
     });
   };
@@ -39,7 +50,7 @@ function useAdding({ docs, sel }: EditsOptions) {
   const coloursFrom = (item: PictureItem) => pictureColours(item)
     .then((colours) => add(KINDS.swatch.create({ x: item.x, y: item.y + item.h + 16 }, { colours })))
     .catch((e) => showBanner.error(e));
-  return { add, addNote, addPicture, upload, pictureColours, coloursFrom };
+  return { add, addNote, addNoteInView, addPicture, upload, pictureColours, coloursFrom };
 }
 
 // Grouping and relating: a group round the things selected, its name field asked for; a relation

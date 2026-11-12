@@ -260,6 +260,75 @@ def test_each_kind_is_added_and_changed_from_its_own_menus_and_bar(workbench, pa
     expect(page.locator(".bd-bar")).to_contain_text("write")
 
 
+def _apart(a, b):
+    return (
+        a["x"] + a["w"] <= b["x"]
+        or b["x"] + b["w"] <= a["x"]
+        or a["y"] + a["h"] <= b["y"]
+        or b["y"] + b["h"] <= a["y"]
+    )
+
+
+def _landed_free(base, page, count):
+    """The newest of `count` things on the saved board, once it is there: clear of every other
+    thing (a group's frame too), in no group, and in sight."""
+    board = _saved(base, lambda b: len(b["items"]) == count)
+    new = board["items"][-1]
+    over = [it["id"] for it in board["items"][:-1] if not _apart(new, it)]
+    assert over == [] and "group" not in new, (new, over)
+    expect(page.locator(f'[data-id="{new["id"]}"]')).to_be_in_viewport(ratio=0.9)
+    return new
+
+
+def test_a_thing_added_from_the_dock_lands_in_free_space(workbench, page, tmp_path):
+    # 2026-11-12: a picture from the dock landed in the middle of the view, over the notes of
+    # the group fitted there. A thing given no point goes beside what the board holds.
+    _hero(workbench.base)
+    page.goto(workbench.base + "/#/board")
+    expect(page.locator(".bd-group[data-id='g']")).to_be_visible()
+    page.get_by_role("group", name="zoom").get_by_role("button", name="fit").click()
+    dock = page.get_by_role("toolbar", name="add to the board")
+
+    # One put at a point stays under the pointer: the board menu's note, on the bare plane.
+    stage = page.locator(".bd-stage")
+    stage.click(button="right", position={"x": 40, "y": 40})
+    page.get_by_role("menuitem", name="note here").click()
+    text = page.get_by_label("the note, in markdown")
+    text.fill("at the pointer")
+    text.press("Escape")
+    at_pointer = page.locator(".bd-note", has_text="at the pointer").bounding_box()
+    plane = stage.bounding_box()
+    assert abs(at_pointer["x"] - plane["x"] - 40) < 3 and abs(at_pointer["y"] - plane["y"] - 40) < 3
+    _saved(workbench.base, lambda b: len(b["items"]) == 5)
+
+    dock.get_by_role("button", name="note", exact=True).click()
+    text = page.get_by_label("the note, in markdown")
+    expect(text).to_be_focused()
+    text.fill("from the dock")
+    text.press("Escape")
+    _landed_free(workbench.base, page, 6)
+
+    dock.get_by_role("button", name="colours", exact=True).click()
+    assert _landed_free(workbench.base, page, 7)["kind"] == "swatch"
+
+    dock.get_by_role("button", name="pictures…", exact=True).click()
+    dialog = page.get_by_role("dialog", name="a picture for the board")
+    dialog.get_by_role("tab", name="from disk").click()
+    file = tmp_path / "lantern.png"
+    Image.new("RGB", (120, 90), (240, 190, 90)).save(file, "PNG")
+    dialog.get_by_label("choose an image file").set_input_files(str(file))
+    expect(dialog).to_have_count(0)
+    assert _landed_free(workbench.base, page, 8)["kind"] == "picture"
+
+    # The N key's note has no point either.
+    page.keyboard.press("n")
+    text = page.get_by_label("the note, in markdown")
+    expect(text).to_be_focused()
+    text.press("Escape")
+    _landed_free(workbench.base, page, 9)
+    _shot(page, "dock-free")
+
+
 def test_a_page_is_a_card_and_is_written_in_its_drawer(workbench, page):
     # Board page canvas 2026-10-27, P1 + E1: a page is a document card on the board; it opens in a wide
     # drawer from the dock, a double-click, Enter and the bar. Page editor canvas, A: the title is the

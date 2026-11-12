@@ -131,11 +131,18 @@ export function showChat(board: BoardState): void {
   board.talk.setOpen(true);
 }
 
-// What the dock, the empty board and the board's menu put at a point (kinds.tsx, `adds`).
-
-export function putAt(board: BoardState, id: string, p: Point): void {
-  ADDS.find((add) => add.id === id)?.put(p, { add: board.edits.add, pick: board.setPicking, draw: () => board.pen.startPen() });
+// What the board's menu puts at its point (kinds.tsx, `adds`), and, `isFree`, what the dock and
+// the empty board put in free space near `p`, the middle of the view (board_edits.ts, `near`).
+export function putAt(board: BoardState, id: string, p: Point, isFree = false): void {
+  const near = isFree ? { near: p } : {};
+  ADDS.find((add) => add.id === id)?.put(p, {
+    add: (item, opts) => board.edits.add(item, { ...opts, ...near }),
+    pick: (at) => board.setPicking({ at, isFree }),
+    draw: () => board.pen.startPen(),
+  });
 }
+
+export const putInView = (board: BoardState, id: string): void => putAt(board, id, board.views.centreOfView(), true);
 
 export function useBoardActions(board: BoardState) {
   const { props } = board;

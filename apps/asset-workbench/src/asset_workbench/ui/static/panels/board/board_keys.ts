@@ -100,7 +100,7 @@ function useBoardScope(board: BoardState, actions: BoardActions, act: Act) {
       return true;
     }),
     relate: act(() => (sel.selection.size === 2 ? actions.action("relate") : false)),
-    note: act(() => edits.addNote(views.centreOfView())),
+    note: act(() => edits.addNoteInView()),
   });
 }
 
@@ -122,18 +122,18 @@ function usePenScope(board: BoardState, act: Act) {
   }, { active: !!pen.pen });
 }
 
-// A paste: pictures go on the board in the middle of the view, text becomes a note there.
+// A paste: pictures go on the board in free space near the middle of the view, text becomes a note there.
 function usePaste(board: BoardState) {
   const { picking, sel, edits, views } = board;
   const pasteRef = useRef<(e: ClipboardEvent) => void>(() => {});
   pasteRef.current = (e) => {
     if (isTyping(e) || picking || sel.pageOpen || document.querySelector(".dialog-scrim")) return;
     const files = [...(e.clipboardData?.files || [])];
-    if (files.length) { e.preventDefault(); edits.upload(files, views.centreOfView()); return; }
+    if (files.length) { e.preventDefault(); edits.upload(files, views.centreOfView(), true); return; }
     const text = e.clipboardData?.getData("text/plain");
     if (text && text.trim()) {
       e.preventDefault();
-      edits.add(KINDS.note.create(views.centreOfView(), { w: 240, h: 160, text: text.slice(0, 20000) }));
+      edits.add(KINDS.note.create(views.centreOfView(), { w: 240, h: 160, text: text.slice(0, 20000) }), { near: views.centreOfView() });
     }
   };
   useEffect(() => {
@@ -151,8 +151,8 @@ export function useBoardKeys(board: BoardState, actions: BoardActions) {
   usePenScope(board, act);
   // The palette (ctrl+K) offers the board's own doings, with their keys.
   useCommands(t("on the board"), docs.doc ? [
-    { id: "note", label: t("a note"), key: "board.note", run: () => edits.addNote(views.centreOfView()) },
-    { id: "page", label: t("a page"), run: () => edits.addNote(views.centreOfView(), true) },
+    { id: "note", label: t("a note"), key: "board.note", run: () => edits.addNoteInView() },
+    { id: "page", label: t("a page"), run: () => edits.addNoteInView(true) },
     { id: "draw", label: t("draw"), key: "board.draw", run: () => pen.startPen() },
     { id: "chat", label: t("talk to the board…"), key: "board.chat", feature: "board-chat", run: () => board.talk.toggle() },
     { id: "fit", label: t("fit the board"), key: "board.fit", disabled: !docs.doc.items.length, run: () => views.fit(docs.current().items) },

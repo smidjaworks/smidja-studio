@@ -23,7 +23,7 @@ import { CatalogDialog } from "./make.js";
 import { PromptsDialog } from "./prompts_dialog.js";
 import { BoardPictureDialog } from "./picture_dialog.js";
 import { menuItems } from "./board_menus.js";
-import { showChat, putAt } from "./board_actions.js";
+import { showChat, putInView } from "./board_actions.js";
 import type { BoardActions } from "./board_actions.js";
 import { tabItems } from "./board_others.js";
 import type { BoardState } from "./board_state.js";
@@ -60,7 +60,7 @@ export function BoardEmpty({ board }: PartProps): JSX.Element {
   return (
     <EmptyState className="bd-empty" icon={IconBoard} title={t("what is the game about?")}
       action={<>
-        <AddButtons onAdd={(id) => putAt(board, id, board.views.centreOfView())} onChat={() => showChat(board)} />
+        <AddButtons onAdd={(id) => putInView(board, id)} onChat={() => showChat(board)} />
       </>}>
       {t("Drop pictures here, paste one, or double-click anywhere to write a note.")}<br />
       {t("Nothing here is a prompt yet; any of it can become one later.")}
@@ -131,7 +131,7 @@ export function BoardDialogs({ board, actions, doc }: PartProps): JSX.Element {
       {asking?.what === "send" && <SendDialog list={props.list} count={carried(doc.items, asking.ids).size} copy={asking.copy}
         onPick={(target) => others.send(target, asking.ids, asking.copy)} onClose={() => others.setAsking(null)} />}
       {picking && <BoardPictureDialog onClose={() => setPicking(null)}
-        onPicked={(answer) => { edits.addPicture(answer, picking); setPicking(null); }} />}
+        onPicked={(answer) => { edits.addPicture(answer, picking.at, picking.isFree); setPicking(null); }} />}
     </>
   );
 }
