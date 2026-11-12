@@ -21,7 +21,9 @@ uv sync
 You also need ComfyUI running (`python main.py` in its own checkout, by default on
 `http://127.0.0.1:8188`) with the models your workflow references. comfy-batch
 talks to it over its HTTP + websocket API; for a localhost server the corporate
-proxy is bypassed automatically.
+proxy is bypassed automatically. It closes each connection itself rather than
+asking ComfyUI to (`Connection: close`): an antivirus that filters loopback HTTP
+otherwise cuts the end off a big answer such as `/object_info`.
 
 ## Usage
 

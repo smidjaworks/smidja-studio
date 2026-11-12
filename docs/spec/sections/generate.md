@@ -56,6 +56,9 @@ per setup, shown on every generate step.
   through `ComfyService.object_info`, one ask at a time and shared by whoever waited for it;
   while it is being answered the health check keeps its last answer, since ComfyUI builds it
   on its one event loop and a check sent then would time out and call a busy ComfyUI offline.
+  comfy-batch's client never asks ComfyUI to close the connection (`_ClientClosesConnection`):
+  on a machine whose antivirus filters loopback HTTP the node info's tail (some 2 MB) was lost
+  when it did, and the optional parameters said *ComfyUI offline* about a running one.
 - A **describe** pipeline (vision) is a separate preset, chosen in the describe dialogs. The one a
   describe was asked to use is saved as the `describe_workflow` setting, so every later describe
   (the dialogs, likeness, describe-from-image) starts from it; settings has no field of its own.

@@ -11,6 +11,7 @@ TLS-inspecting proxy never sits between the tool and a local server.
 
 from __future__ import annotations
 
+import http.client
 import json
 import time
 import urllib.error
@@ -383,15 +384,37 @@ class ComfyClient:
         raise TimeoutError(f"no sign of {prompt_id} for {self.timeout:.0f} s")
 
 
+class _ClientClosesConnection(http.client.HTTPConnection):
+    """A request without urllib's ``Connection: close``, so this side closes once it has read.
+
+    Asked to close, ComfyUI closes the moment it has written. Where an antivirus filters HTTP
+    on loopback (Avast's and AVG's web shield), a close right after a big answer loses its
+    tail: the read stalls and is then reset. ``/object_info`` is some 2 MB on a full install
+    and failed that way most times it was asked, so a running ComfyUI read as one that could
+    not be asked. A browser keeps the connection and closes it itself; so does this client:
+    urllib closes the socket when the response is closed.
+    """
+
+    def request(self, method, url, body=None, headers=None, **kwargs) -> None:
+        kept = {k: v for k, v in (headers or {}).items() if k.lower() != "connection"}
+        super().request(method, url, body, kept, **kwargs)
+
+
+class _ClientClosesHandler(urllib.request.HTTPHandler):
+    def http_open(self, req: urllib.request.Request) -> http.client.HTTPResponse:
+        return self.do_open(_ClientClosesConnection, req)
+
+
 def _build_opener(host: str) -> urllib.request.OpenerDirector:
-    """An opener that bypasses the proxy for a local host."""
+    """An opener that bypasses the proxy for a local host, and leaves closing a connection
+    to this side (:class:`_ClientClosesConnection`)."""
     hostname = urllib.parse.urlparse(host).hostname or ""
     if hostname in _LOCAL_HOSTS:
         # Empty ProxyHandler => no proxy, so a TLS-inspecting proxy can't intercept
         # traffic to a local ComfyUI.
-        return urllib.request.build_opener(urllib.request.ProxyHandler({}))
+        return urllib.request.build_opener(urllib.request.ProxyHandler({}), _ClientClosesHandler)
     # A remote host keeps the environment's proxy settings and system trust store.
-    return urllib.request.build_opener()
+    return urllib.request.build_opener(_ClientClosesHandler)
 
 
 # Where a node reports the files it saved. SaveImage and ComfyUI's own SaveVideo use
