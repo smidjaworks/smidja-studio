@@ -21,6 +21,11 @@ What changes before 1.0.0 is tagged is folded into it when it is.
 
 ### Changed
 
+- **The site shows the app's places** (site canvas 2026-11-12, B): *what is in it* replaces the
+  make and build lists with a tab per place (board, recipes, generate, compose, sheet, assets,
+  catalog), each a screenshot of today's page in a window, three lines on what it does and a
+  link to its docs page. The board's chat, recipes, the other engines' files, the MCP server
+  and Czech are named there for the first time.
 - **The Aseprite JSON export names each frame by its place** (`"0"`, `"1"`, …), as Phaser's
   `createFromAseprite` expects; a frame played twice no longer repeats a name. Exported
   `.aseprite.json` files show as updates once.

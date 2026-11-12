@@ -22,6 +22,7 @@
     <a class="brand" href="#top"><img src="assets/logo.svg" alt="">smidja studio</a>
     <div class="links">
       <a href="#how">How</a>
+      <a href="#places">Places</a>
       <a href="#tools">Tools</a>
       <a href="#start">Quick start</a>
       <a href="docs/index.html">Docs</a>
@@ -78,27 +79,137 @@
     </div>
   </section>
 
-  <section class="wrap section">
-    <div class="halves">
-      <div class="half">
-        <h2><span>01</span> make</h2>
-        <ul>
-          <li><b>Idea board</b> — pictures, notes and links for a game; prompts or a character made from them.</li>
-          <li><b>Prompts</b> — an LLM writes a batch from one anchor or a picture; a library keeps every version.</li>
-          <li><b>Generate</b> — images, video clips and music through ComfyUI; pause, stop, resume, sweeps.</li>
-          <li><b>Assets + refine</b> — review, keep, compare, group by look; render, describe, improve.</li>
-        </ul>
-      </div>
-      <div class="half">
-        <h2><span>02</span> build</h2>
-        <ul>
-          <li><b>Pick + edit</b> — drop duplicates, cut out, resize to a pixel grid, pencil, layers.</li>
-          <li><b>Sheet + scene</b> — atlases and anchors; a sword on a hand; gif, apng, webp.</li>
-          <li><b>Engine files</b> — Godot .tres, Aseprite and Unity .meta beside each sheet.</li>
-          <li><b>Catalog + levels</b> — what the game still needs; areas exported as a Godot 4 scene.</li>
-          <li><b>Story</b> — acts, quests and their steps, what each still owes, and its dialog.</li>
-        </ul>
-      </div>
+  <section id="places" class="wrap section">
+    <h2>What is in it</h2>
+    <p class="lede">One page with a rail of places, in the order a game is made: ideas, renders, sprites, then what the game still needs.</p>
+    <div class="ftabs" role="tablist" aria-label="Places" hidden>
+        <button class="ftab" role="tab" id="tab-board" aria-controls="place-board" aria-selected="true">board<small>make</small></button>
+        <button class="ftab" role="tab" id="tab-recipes" aria-controls="place-recipes" aria-selected="false" tabindex="-1">recipes<small>make</small></button>
+        <button class="ftab" role="tab" id="tab-generate" aria-controls="place-generate" aria-selected="false" tabindex="-1">generate<small>make</small></button>
+        <button class="ftab" role="tab" id="tab-compose" aria-controls="place-compose" aria-selected="false" tabindex="-1">compose<small>make</small></button>
+        <button class="ftab" role="tab" id="tab-sheet" aria-controls="place-sheet" aria-selected="false" tabindex="-1">sheet<small>make</small></button>
+        <button class="ftab" role="tab" id="tab-assets" aria-controls="place-assets" aria-selected="false" tabindex="-1">assets<small>kept</small></button>
+        <button class="ftab" role="tab" id="tab-catalog" aria-controls="place-catalog" aria-selected="false" tabindex="-1">catalog<small>plan</small></button>
+    </div>
+    <div class="places">
+      <article class="place" id="place-board" role="tabpanel" aria-labelledby="tab-board">
+        <figure class="window">
+          <div class="window-bar" aria-hidden="true"><i></i><i></i><i></i><span>127.0.0.1:31288/#/board</span></div>
+          <img src="assets/places/board.jpg" alt="the board place" loading="lazy" width="1440" height="860">
+        </figure>
+        <div class="place-copy">
+          <h3>The idea board</h3>
+          <p>Where a game starts: what it is about, before anything is made.</p>
+          <ul>
+            <li><span class="pixel">+</span>Notes, pictures, pages, named colours and drawings, on several boards.</li>
+            <li><span class="pixel">+</span>Talk to the board: its model adds notes and a palette, reads a picture, searches the web, and asks first.</li>
+            <li><span class="pixel">+</span>Anything on it can become a prompt or a character.</li>
+          </ul>
+          <a class="btn small secondary" href="docs/app-board.html">board in the docs →</a>
+        </div>
+      </article>
+      <article class="place" id="place-recipes" role="tabpanel" aria-labelledby="tab-recipes">
+        <figure class="window">
+          <div class="window-bar" aria-hidden="true"><i></i><i></i><i></i><span>127.0.0.1:31288/#/recipes</span></div>
+          <img src="assets/places/recipes.jpg" alt="the recipes place" loading="lazy" width="1440" height="860">
+        </figure>
+        <div class="place-copy">
+          <h3>Recipes</h3>
+          <p>A named plan of steps, run on the server while you do something else.</p>
+          <ul>
+            <li><span class="pixel">+</span>Say what the board should become; the planner splits it into steps you can change.</li>
+            <li><span class="pixel">+</span>Four built in: an asset or a walk sheet from a board, a clip to a sheet, refine a picture.</li>
+            <li><span class="pixel">+</span>A run waits for you where a choice is yours. Experimental.</li>
+          </ul>
+          <a class="btn small secondary" href="docs/app-recipes.html">recipes in the docs →</a>
+        </div>
+      </article>
+      <article class="place" id="place-generate" role="tabpanel" aria-labelledby="tab-generate">
+        <figure class="window">
+          <div class="window-bar" aria-hidden="true"><i></i><i></i><i></i><span>127.0.0.1:31288/#/projects/generate</span></div>
+          <img src="assets/places/generate.jpg" alt="the generate place" loading="lazy" width="1440" height="860">
+        </figure>
+        <div class="place-copy">
+          <h3>Generate</h3>
+          <p>Pipeline, prompts, render: images, clips and music through your own ComfyUI.</p>
+          <ul>
+            <li><span class="pixel">+</span>An LLM writes the batch from one idea or a picture.</li>
+            <li><span class="pixel">+</span>One tab per run; pause, stop, resume, sweep a setting, hold a palette.</li>
+            <li><span class="pixel">+</span>A character rotated to its other sides, a move from one picture.</li>
+          </ul>
+          <a class="btn small secondary" href="docs/app-generate.html">generate in the docs →</a>
+        </div>
+      </article>
+      <article class="place" id="place-compose" role="tabpanel" aria-labelledby="tab-compose">
+        <figure class="window">
+          <div class="window-bar" aria-hidden="true"><i></i><i></i><i></i><span>127.0.0.1:31288/#/projects/compose</span></div>
+          <img src="assets/places/compose.jpg" alt="the compose place" loading="lazy" width="1440" height="860">
+        </figure>
+        <div class="place-copy">
+          <h3>Compose: pick and edit</h3>
+          <p>A clip becomes frames, and the frames worth keeping become cutouts.</p>
+          <ul>
+            <li><span class="pixel">+</span>Pick drops near-duplicates and plays what is left as a loop.</li>
+            <li><span class="pixel">+</span>Edit removes backgrounds, snaps to a pixel grid, and has a pencil and layers.</li>
+            <li><span class="pixel">+</span>Every result is a new frame set; the old one stays.</li>
+          </ul>
+          <a class="btn small secondary" href="docs/app-build.html">compose in the docs →</a>
+        </div>
+      </article>
+      <article class="place" id="place-sheet" role="tabpanel" aria-labelledby="tab-sheet">
+        <figure class="window">
+          <div class="window-bar" aria-hidden="true"><i></i><i></i><i></i><span>127.0.0.1:31288/#/projects/compose</span></div>
+          <img src="assets/places/sheet.jpg" alt="the sheet place" loading="lazy" width="1440" height="860">
+        </figure>
+        <div class="place-copy">
+          <h3>Compose: sheet and scene</h3>
+          <p>Cutouts packed into a sprite sheet, with its animations named on it.</p>
+          <ul>
+            <li><span class="pixel">+</span>Grid or packed atlases, anchors, several sets on one sheet.</li>
+            <li><span class="pixel">+</span>Godot, Unity and Aseprite files written beside it.</li>
+            <li><span class="pixel">+</span>A scene puts a sword on a hand; gif, apng or webp out.</li>
+          </ul>
+          <a class="btn small secondary" href="docs/app-pack.html">sheet in the docs →</a>
+        </div>
+      </article>
+      <article class="place" id="place-assets" role="tabpanel" aria-labelledby="tab-assets">
+        <figure class="window">
+          <div class="window-bar" aria-hidden="true"><i></i><i></i><i></i><span>127.0.0.1:31288/#/assets</span></div>
+          <img src="assets/places/assets.jpg" alt="the assets place" loading="lazy" width="1440" height="860">
+        </figure>
+        <div class="place-copy">
+          <h3>Assets</h3>
+          <p>Everything the game made, and what it keeps.</p>
+          <ul>
+            <li><span class="pixel">+</span>Review renders by run, prompt or look; keep, drop, compare.</li>
+            <li><span class="pixel">+</span>Search what is kept by tag, prompt, pipeline or seed.</li>
+            <li><span class="pixel">+</span>Each item shows what it was made from and what was made of it.</li>
+          </ul>
+          <a class="btn small secondary" href="docs/app-assets.html">assets in the docs →</a>
+        </div>
+      </article>
+      <article class="place" id="place-catalog" role="tabpanel" aria-labelledby="tab-catalog">
+        <figure class="window">
+          <div class="window-bar" aria-hidden="true"><i></i><i></i><i></i><span>127.0.0.1:31288/#/catalog</span></div>
+          <img src="assets/places/catalog.jpg" alt="the catalog place" loading="lazy" width="1440" height="860">
+        </figure>
+        <div class="place-copy">
+          <h3>The catalog</h3>
+          <p>What the game needs, against what exists.</p>
+          <ul>
+            <li><span class="pixel">+</span>Characters, their animations and directions, backgrounds, assets.</li>
+            <li><span class="pixel">+</span>Coverage shows each gap; a gap opens the place that fills it.</li>
+            <li><span class="pixel">+</span>Its areas become levels, exported as a Godot 4 scene.</li>
+          </ul>
+          <a class="btn small secondary" href="docs/app-catalog.html">catalog in the docs →</a>
+        </div>
+      </article>
+    </div>
+    <div class="also">
+      <a class="chip" href="docs/index.html">also: frame sets · prompts · levels · story · log</a>
+      <span class="chip">godot · unity · aseprite · tiled · json</span>
+      <span class="chip">mcp server for agents</span>
+      <span class="chip">english · czech</span>
     </div>
   </section>
 
@@ -161,6 +272,31 @@
     hero.pause();
     hero.controls = true;
   }
+
+  // The places are tabs when this runs; without it they stand one under the other.
+  const tablist = document.querySelector(".ftabs");
+  const tabs = [...tablist.querySelectorAll(".ftab")];
+  const show = (tab) => {
+    for (const other of tabs) {
+      const on = other === tab;
+      other.setAttribute("aria-selected", String(on));
+      other.tabIndex = on ? 0 : -1;
+      document.getElementById(other.getAttribute("aria-controls")).hidden = !on;
+    }
+  };
+  tablist.hidden = false;
+  show(tabs[0]);
+  tablist.addEventListener("click", (event) => {
+    const tab = event.target.closest(".ftab");
+    if (tab) show(tab);
+  });
+  tablist.addEventListener("keydown", (event) => {
+    const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
+    if (!step) return;
+    const next = tabs[(tabs.indexOf(document.activeElement) + step + tabs.length) % tabs.length];
+    show(next);
+    next.focus();
+  });
 </script>
 </body>
 </html>
