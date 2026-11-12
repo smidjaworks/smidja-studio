@@ -16,6 +16,9 @@ scenes:
       - click: {role: button, name_re: "^pictures", within: {css: ".bd-dock"}}
       - wait_for: {role: dialog, timeout: 30}
       - pause: 1.5
+      # The renders tab lists both; what she kept is under assets.
+      - click: {role: tab, name_re: "^assets", within: {role: dialog}}
+      - pause: 1.2
       - click: {css: ".dialog .ptile-pick", nth: 0}
       - pause: 1
       - click: {css: ".dialog .dialog-footer .btn.filled"}
@@ -58,7 +61,7 @@ scenes:
       - pause: 1.5
     hold: 6
 
-  - caption: "Everything is in the list beside the board; find narrows it, a double-click goes there"
+  - caption: "The list beside the board finds anything; a double-click goes there"
     actions:
       - click: {role: button, name: "close the chat"}
       - pause: 0.8
