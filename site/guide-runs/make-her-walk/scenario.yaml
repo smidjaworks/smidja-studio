@@ -77,19 +77,35 @@ scenes:
       - pause: 0.5
       - click: {role: option, name_re: "^first"}
       - pause: 0.8
-      - fill: {role: slider, name: "t", exact: true, text: "3"}
+      - fill: {role: slider, name: "t", exact: true, text: "1"}
       - pause: 2
     hold: 2
 
-  # At t 3 the picks before frame 021 are her front pose and the turn; the clip's seed (271828)
-  # and her picture decide them, so a clip from another seed needs them looked at again.
+  # At t 1 the picks before frame 021 are her front pose and the turn; her picture and the clip
+  # decide them (the clip's prompt is written anew each take), so another clip needs them
+  # looked at again.
   - caption: "Drop the turn; the rest is one stride after another"
     actions:
       - click: {css: ".grid > div[title^='frame_000']"}
-      - pause: 0.6
+      - pause: 0.35
+      - click: {css: ".grid > div[title^='frame_002']"}
+      - pause: 0.35
+      - click: {css: ".grid > div[title^='frame_003']"}
+      - pause: 0.35
+      - click: {css: ".grid > div[title^='frame_005']"}
+      - pause: 0.35
+      - click: {css: ".grid > div[title^='frame_008']"}
+      - pause: 0.35
+      - click: {css: ".grid > div[title^='frame_013']"}
+      - pause: 0.35
       - click: {css: ".grid > div[title^='frame_014']"}
-      - pause: 0.6
+      - pause: 0.35
+      - click: {css: ".grid > div[title^='frame_016']"}
+      - pause: 0.35
+      - click: {css: ".grid > div[title^='frame_017']"}
+      - pause: 0.35
       - click: {css: ".grid > div[title^='frame_018']"}
+      - pause: 0.35
       - pause: 1
       - scroll: {y: 400}
       - pause: 1.5
