@@ -1,0 +1,73 @@
+title: "Smidja Studio guide: more of the board"
+covers: the site guide, the board's second run (site/docs-src/guide.md)
+viewport: {width: 1440, height: 860}
+theme: dusk
+needs_comfy: false
+# Carries on in the game after "make the character" (opened in place, so back it up before a
+# take): her kept render goes onto the board. Each caption scene is one step on the guide page.
+# The board's model words things as it likes; nothing later depends on what it writes here.
+project: "J:/smidja-demo/sii2-game"
+start: "/#/board"
+scenes:
+  - caption: "Put her kept render on the board and move it beside her notes"
+    actions:
+      - wait_for: {css: ".bd-note", timeout: 60}
+      - pause: 1.5
+      - click: {role: button, name_re: "^pictures", within: {css: ".bd-dock"}}
+      - wait_for: {role: dialog, timeout: 30}
+      - pause: 1.5
+      - click: {css: ".dialog .ptile-pick", nth: 0}
+      - pause: 1
+      - click: {css: ".dialog .dialog-footer .btn.filled"}
+      - wait_for: {css: ".bd-picture", timeout: 60}
+      - pause: 1
+      - drag: {css: ".bd-picture img", dx: 300, dy: -60}
+      - pause: 1
+      - click: {role: button, name: "fit the board"}
+      - pause: 1.5
+    hold: 2.5
+
+  - caption: "Select the picture; the chat reads it as \"this\""
+    speed: 2
+    actions:
+      - click: {css: ".bd-picture"}
+      - pause: 0.8
+      - click: {role: button, name_re: "^talk to the board", within: {css: ".bd-dock"}}
+      - wait_for: {role: textbox, name: "ask the board"}
+      - pause: 0.8
+      - type: {role: textbox, name: "ask the board", text: "read the colours of this picture and add them as a swatch beside it", delay: 20}
+      - pause: 0.5
+      - press: {role: textbox, name: "ask the board", key: Enter}
+      - wait_for: {css: ".agent-call.done", has_text: "swatch", timeout: 300}
+      - wait_for: {role: button, name: "stop after this change", state: hidden, timeout: 300}
+      - pause: 1
+    hold: 8
+
+  - caption: "With ask first on, the model only proposes; tick what lands"
+    speed: 2
+    actions:
+      - click: {text: "ask first", exact: true}
+      - pause: 0.8
+      - type: {role: textbox, name: "ask the board", text: "write a page called Backstory with her backstory, add a note for her rival, a frost wolf oracle, and relate the rival to her", delay: 20}
+      - pause: 0.5
+      - press: {role: textbox, name: "ask the board", key: Enter}
+      - wait_for: {role: button, name_re: "^apply \\d+ changes?", timeout: 300}
+      - pause: 5
+      - click: {role: button, name_re: "^apply \\d+ changes?"}
+      - wait_for: {text: "applied", timeout: 60}
+      - pause: 1.5
+    hold: 6
+
+  - caption: "Everything is in the list beside the board; find narrows it, a double-click goes there"
+    actions:
+      - click: {role: button, name: "close the chat"}
+      - pause: 0.8
+      - click: {role: button, name: "fit the board"}
+      - pause: 2
+      - type: {role: searchbox, name: "find on the board", text: "rival", delay: 120}
+      - pause: 2.5
+      - fill: {role: searchbox, name: "find on the board", text: ""}
+      - pause: 0.8
+      - dblclick: {css: ".layer-name", has_text: "Backstory"}
+      - pause: 2.5
+    hold: 3
