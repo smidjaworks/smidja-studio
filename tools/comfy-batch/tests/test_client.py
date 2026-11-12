@@ -251,3 +251,59 @@ def test_waiting_for_a_prompt_that_was_stopped_raises_interrupted(monkeypatch):
 
     with pytest.raises(Interrupted):
         client.await_prompt("job-1")
+
+
+def _history_failing(monkeypatch, client, failures):
+    """Make ``client.history`` raise Unreachable ``failures`` times, then answer."""
+    from comfy_batch import Unreachable
+
+    calls = []
+
+    def history(prompt_id):
+        calls.append(prompt_id)
+        if len(calls) <= failures:
+            raise Unreachable("ComfyUI stopped answering")
+        return {"outputs": {"9": {}}}
+
+    monkeypatch.setattr(client, "history", history)
+    monkeypatch.setattr(client, "_await_ws", lambda *args, **kwargs: None)
+    monkeypatch.setattr("comfy_batch.client._POLL_INTERVAL_S", 0.01)
+    return calls
+
+
+def test_a_finished_prompt_is_not_lost_to_one_refused_request(monkeypatch):
+    client = ComfyClient("http://127.0.0.1:1", timeout=5)
+    calls = _history_failing(monkeypatch, client, failures=2)
+
+    assert client.await_prompt("job-1") == {"outputs": {"9": {}}}
+    assert len(calls) == 3
+
+
+def test_a_finished_prompt_gives_up_when_comfyui_stays_silent(monkeypatch):
+    from comfy_batch import Unreachable
+
+    client = ComfyClient("http://127.0.0.1:1", timeout=5)
+    _history_failing(monkeypatch, client, failures=10**6)
+    monkeypatch.setattr("comfy_batch.client._UNREACHABLE_AFTER_S", 0.05)
+
+    with pytest.raises(Unreachable):
+        client.await_prompt("job-1")
+
+
+def test_windows_out_of_sockets_is_said_as_that(monkeypatch):
+    import urllib.error
+
+    from comfy_batch import Unreachable
+
+    client = ComfyClient("http://127.0.0.1:1", timeout=5)
+    no_buffers = OSError(10055, "No buffer space available")
+
+    def refused(*args, **kwargs):
+        raise urllib.error.URLError(no_buffers)
+
+    monkeypatch.setattr(client._opener, "open", refused)
+
+    with pytest.raises(Unreachable, match="run out of sockets"):
+        client.history("job-1")
+    with pytest.raises(ComfyError, match="run out of sockets"):
+        client.system_stats()

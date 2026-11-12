@@ -236,6 +236,9 @@ All but the last are `ComfyError`s. The `timeout` counts time without a sign of 
 (a message about it, or its place in the queue), so a long job still running is not cut
 off. `run_batch` records a `Gone` as one failed generation, like any other, but re-raises
 `Unreachable` even with `continue_on_error`: every generation after it would fail the same way.
+Once the prompt is done, its history entry is asked for with the same 15 s of patience, so one
+refused request does not lose a finished render. When Windows has no socket left to give
+(WinError 10055), the error says that instead of *No buffer space available*.
 
 `client.system_stats(timeout=3)` asks ComfyUI's `/system_stats` (its version and
 devices) with a timeout of its own, so a caller can check that ComfyUI is up in seconds

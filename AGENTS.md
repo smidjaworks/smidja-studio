@@ -168,7 +168,7 @@ Around the code:
 - Work inside a project's folder, never at the root: `cd tools/sprite-packer`,
   then `uv run pytest`. `task --list` names the common commands.
 - Test what a change touches: `python scripts/affected-tests.py --run` from the
-  root (runs in Docker when it answers; `--full` adds browser areas). Run `--all`
+  root (runs in Docker, and refuses when Docker is down: start it; `--full` adds browser areas). Run `--all`
   once before fast-forwarding `main`. See [tests/README.md](apps/asset-workbench/tests/README.md).
 - Tests run in Docker, not on this machine (antivirus). One file:
   `python scripts/docker_tests.py apps/asset-workbench tests/e2e/frames/test_edit_resize.py -x`.
