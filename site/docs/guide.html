@@ -34,7 +34,7 @@
     <nav aria-label="Docs">
 <ul class="side-list">
 <li><a href="index.html">Overview</a></li>
-<li><a href="guide.html" aria-current="page">Guide <small>start here</small></a><ul class="toc"><li class="lvl2"><a href="#start-on-the-board">Start on the board</a></li><li class="lvl2"><a href="#make-the-character">Make the character</a></li><li class="lvl2"><a href="#more-of-the-board">More of the board</a></li><li class="lvl2"><a href="#make-her-walk">Make her walk</a></li><li class="lvl2"><a href="#sheet-and-animation">Sheet and animation</a></li><li class="lvl2"><a href="#into-the-catalog">Into the catalog</a></li></ul></li>
+<li><a href="guide.html" aria-current="page">Guide <small>start here</small></a><ul class="toc"><li class="lvl2"><a href="#before-you-start">Before you start</a></li><li class="lvl2"><a href="#start-on-the-board">Start on the board</a></li><li class="lvl2"><a href="#make-the-character">Make the character</a></li><li class="lvl2"><a href="#more-of-the-board">More of the board</a></li><li class="lvl2"><a href="#make-her-walk">Make her walk</a></li><li class="lvl2"><a href="#sheet-and-animation">Sheet and animation</a></li><li class="lvl2"><a href="#into-the-catalog">Into the catalog</a></li></ul></li>
 </ul>
 <p class="side-head">Around the app</p><ul class="side-list">
 <li><a href="app-shell.html">Shell</a></li>
@@ -82,7 +82,19 @@
   </details>
   <main class="doc">
 <h1 id="guide">Guide</h1>
-<p>A game is a folder: open one from <strong>+ open</strong> in the title bar, or from the landing page. These six runs follow one character, Sii, through a new game: from a line on the board, to a render, to a walk, to a sheet, to the catalog. Each run carries on where the one before it stopped. Each is a short video; a step plays it from there.</p>
+<p>The workbench needs two things it does not bring: a running ComfyUI, which renders, and an LLM that speaks the OpenAI API (a local server such as ollama or LM Studio, or a cloud provider), which writes. The first run sets both up. Start the workbench as its <a href="https://github.com/ppincak/smidja-studio/blob/main/apps/asset-workbench/README.md">README</a> says, or with the Windows setup.</p>
+<p>A game is a folder: open one from <strong>+ open</strong> in the title bar, or from the landing page. The six runs after the first follow one character, Sii, through a new game: from a line on the board, to a render, to a walk, to a sheet, to the catalog. Each run carries on where the one before it stopped. Each is a short video; a step plays it from there.</p>
+<section class="flow">
+<h2 id="before-you-start">Before you start</h2>
+<div class="flow-video"><video controls muted playsinline preload="metadata" poster="../assets/guide/before-you-start-1.jpg" src="../assets/guide/before-you-start.mp4" aria-label="Run 0, 39 seconds: settings for ComfyUI and the LLM, and the pipelines generate finds"></video></div>
+<ol class="steps">
+<li data-t="0"><img src="../assets/guide/before-you-start-1.jpg" alt="" loading="lazy"><p><span class="step-t">0:00</span> <strong>ComfyUI.</strong> The gear in the title bar opens settings. Under <strong>ComfyUI</strong>, give the address ComfyUI serves on (<code>http://127.0.0.1:8188</code> when it runs on this machine) and press <strong>test</strong>. The <strong>workflow folder</strong> is where pipelines you import are kept, for every game. See <a href="app-shell.html">Settings and shell</a>.</p></li>
+<li data-t="8"><img src="../assets/guide/before-you-start-2.jpg" alt="" loading="lazy"><p><span class="step-t">0:08</span> <strong>The LLM.</strong> Under <strong>LLM</strong>, pick a provider: its address and a model fill in. Local needs no key; for a cloud provider press <strong>store key</strong>, and the key goes to the OS keyring, one per provider, never into the settings file. <strong>Custom</strong> takes any address that speaks the OpenAI API.</p></li>
+<li data-t="18"><img src="../assets/guide/before-you-start-3.jpg" alt="" loading="lazy"><p><span class="step-t">0:18</span> <strong>Test it.</strong> <strong>test</strong> sends the model one short request with what the form holds, and says how long it took, or why it failed.</p></li>
+<li data-t="25"><img src="../assets/guide/before-you-start-4.jpg" alt="" loading="lazy"><p><span class="step-t">0:25</span> <strong>Is ComfyUI there?</strong> The <strong>ComfyUI</strong> mark in the title bar is green while ComfyUI answers and red while it does not. Click it to check again or to change the host.</p></li>
+<li data-t="32"><img src="../assets/guide/before-you-start-5.jpg" alt="" loading="lazy"><p><span class="step-t">0:32</span> <strong>Pipelines.</strong> A pipeline is a ComfyUI workflow saved with <strong>Save (API Format)</strong>. Generate lists the ones it found: a game's own, the workflow folder's (<strong>everywhere</strong>) and the bundled <strong>starters</strong>, each marked when it needs a model or a node your ComfyUI does not have. Import your own under <strong>manage pipelines…</strong>. See <a href="app-generate.html">Generate</a>.</p></li>
+</ol>
+</section>
 <section class="flow">
 <h2 id="start-on-the-board">Start on the board</h2>
 <div class="flow-video"><video controls muted playsinline preload="metadata" poster="../assets/guide/start-on-the-board-1.jpg" src="../assets/guide/start-on-the-board.mp4" aria-label="Run 1, 29 seconds; the model&#x27;s answers are sped up"></video></div>
