@@ -98,7 +98,8 @@ export function useBoardState(props: BoardEditorProps) {
   const pen = useBoardPen(docs, sel);
   const making = useBoardMaking({ docs, tabs, onTabs, onOpenTab });
   const others = useOtherBoards({ boardId, list, onList, docs, sel });
-  const [picking, setPicking] = useState<Point | null>(null);
+  // The picture dialog, open for a point: the board menu's, or (`isFree`) the middle of the view, from the dock.
+  const [picking, setPicking] = useState<{ at: Point; isFree: boolean } | null>(null);
   const [menu, setMenu] = useState<BoardMenu | null>(null);
   const lists = useListState();
   const talk = useTalk(boardId);

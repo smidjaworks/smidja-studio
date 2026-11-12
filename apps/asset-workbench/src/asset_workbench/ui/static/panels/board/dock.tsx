@@ -26,7 +26,7 @@ type BoardDockProps = {
   chat: { isShown: boolean; onToggle: () => void };
 };
 
-// onAdd(id) puts an add in the middle of the view.
+// onAdd(id) puts an add in free space near the middle of the view.
 export function BoardDock({ onAdd, zoom, onZoom, onFit, canFit, chat }: BoardDockProps): JSX.Element {
   const step = () => knob<number>("canvas", "zoom_step");
   const entry = chatEntry();

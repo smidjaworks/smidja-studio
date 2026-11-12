@@ -21,6 +21,7 @@ A game can have several boards, each a tab. **+ new board** makes a blank one, a
 - The mouse wheel zooms. Hold **space** or the middle button to pan.
 - Drag on empty space to select. Drag the dot on a thing's right edge onto another thing to link them.
 - Paste a file to add a picture, or text to add a note.
+- What you add from the dock, with **N** or by pasting lands in free space near the middle of the view, beside what is already there and outside any group; drag it into a group to make it part of one. A double-click, a drop or the right-click menu's *… here* puts it under the pointer.
 - Right-click a thing or a selection to move or copy it to another board.
 
 ## The list beside the board

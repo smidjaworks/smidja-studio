@@ -82,6 +82,42 @@ export function bounds(items: ReadonlyArray<Frame>): Frame | null {
   return { x, y, w: Math.max(...items.map((i) => i.x + i.w)) - x, h: Math.max(...items.map((i) => i.y + i.h)) - y };
 }
 
+// The space kept between things placed, the server's too (board_tools/place.py, GAP).
+export const GAP = 40;
+// How far from where it was asked for a free spot is looked for, in steps of GAP.
+const REACH = 40;
+
+// The steps from an asked spot out to REACH, nearest first; of two as near, the one beside it
+// before the one above or below.
+function stepsOut(): Point[] {
+  const steps: Point[] = [];
+  for (let x = -REACH; x <= REACH; x++) for (let y = -REACH; y <= REACH; y++) steps.push({ x, y });
+  const far = (step: Point) => step.x * step.x + step.y * step.y;
+  return steps.sort((a, b) => far(a) - far(b) || Math.abs(a.y) - Math.abs(b.y) || b.x - a.x || b.y - a.y);
+}
+const STEPS = stepsOut();
+
+// A frame `size` wide and high with `point` in its middle.
+export const about = (point: Point, size: { w: number; h: number }): Frame =>
+  ({ x: Math.round(point.x - size.w / 2), y: Math.round(point.y - size.h / 2), w: size.w, h: size.h });
+
+// Where a thing put on the board without a point goes (the dock, a key, a paste): the spot nearest
+// `wanted` that keeps half a GAP clear of everything there. A group's frame counts as a thing, so
+// it lands in no group, as a thing the server places for a model does (board_tools/place.py:
+// `beside` steps by GAP until it overlaps nothing; `below`, under everything, is what is left when
+// there is no room within reach).
+export function freeSpot(items: ReadonlyArray<Frame>, wanted: Frame): Frame {
+  const clear = GAP / 2;
+  const isFree = (at: Frame) =>
+    !items.some((it) => overlaps({ x: at.x - clear, y: at.y - clear, w: at.w + GAP, h: at.h + GAP }, it));
+  for (const step of STEPS) {
+    const at = { x: wanted.x + step.x * GAP, y: wanted.y + step.y * GAP, w: wanted.w, h: wanted.h };
+    if (isFree(at)) return at;
+  }
+  const all = bounds(items) as Frame; // with nothing on the board the first step is free
+  return { x: all.x, y: all.y + all.h + GAP, w: wanted.w, h: wanted.h };
+}
+
 // Where the line from a frame's centre towards `to` leaves the frame.
 function edgePoint(frame: Frame, to: Point): Point {
   const middle = centre(frame);
