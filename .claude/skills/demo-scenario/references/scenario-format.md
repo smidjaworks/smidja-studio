@@ -113,5 +113,9 @@ These modifiers can be added to any of them:
 - `exact: true` for an exact name, label or text match.
 - `has_text: "..."` filters to the elements that contain that text.
 - `nth: 2` picks a match (0-based). Without it, the **first** match is used.
+
+`click`, `dblclick`, `rightclick`, `hover` and `drag` also take `at: {x: 150, y: 430}`, a point
+in pixels from the target's top-left corner, for one spot on a big target such as the edit
+picture (`{css: "canvas.pixels"}`). Without it they land on the target's middle.
 - `within: <target>` searches inside another target, e.g.
   `{role: button, name: prompts, within: {role: navigation, name: stages}}`.

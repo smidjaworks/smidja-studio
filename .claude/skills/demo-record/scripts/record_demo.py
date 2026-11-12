@@ -343,14 +343,21 @@ def target(page, spec: dict):
     return locator.nth(nth) if nth is not None else locator.first
 
 
-def move_cursor(page, locator) -> None:
-    locator.scroll_into_view_if_needed(timeout=15_000)
+def point_on(locator, at: dict | None) -> dict | None:
+    """Where on the page an action lands: `at` (pixels from the target's top-left) or its middle."""
     box = locator.bounding_box()
-    if box:
-        page.evaluate(
-            "p => window.__demo && window.__demo.set(p)",
-            {"x": box["x"] + box["width"] / 2, "y": box["y"] + box["height"] / 2},
-        )
+    if not box:
+        return None
+    if at:
+        return {"x": box["x"] + float(at["x"]), "y": box["y"] + float(at["y"])}
+    return {"x": box["x"] + box["width"] / 2, "y": box["y"] + box["height"] / 2}
+
+
+def move_cursor(page, locator, at: dict | None = None) -> None:
+    locator.scroll_into_view_if_needed(timeout=15_000)
+    point = point_on(locator, at)
+    if point:
+        page.evaluate("p => window.__demo && window.__demo.set(p)", point)
         page.wait_for_timeout(550)
 
 
@@ -376,23 +383,27 @@ def run_action(page, base: str, action: dict) -> None:
     elif verb in ("click", "dblclick", "rightclick", "hover"):
         locator = target(page, arg)
         locator.wait_for(state="visible", timeout=timeout)
-        move_cursor(page, locator)
+        # `at: {x, y}` lands on one spot of a big target, such as a place on the picture.
+        at = arg.get("at")
+        move_cursor(page, locator, at)
+        where = {"position": at} if at else {}
         if verb == "rightclick":
             page.evaluate("window.__demo && window.__demo.click()")
-            locator.click(button="right", timeout=timeout)
+            locator.click(button="right", timeout=timeout, **where)
         elif verb != "hover":
             page.evaluate("window.__demo && window.__demo.click()")
             # `modifiers: [Shift]` adds to a selection, as a person's shift-click does.
             keys = arg.get("modifiers") or []
-            (locator.dblclick if verb == "dblclick" else locator.click)(modifiers=keys, timeout=timeout)
+            click = locator.dblclick if verb == "dblclick" else locator.click
+            click(modifiers=keys, timeout=timeout, **where)
     elif verb == "drag":
         locator = target(page, arg)
         locator.wait_for(state="visible", timeout=timeout)
-        move_cursor(page, locator)
-        box = locator.bounding_box()
-        if not box:
+        move_cursor(page, locator, arg.get("at"))
+        start = point_on(locator, arg.get("at"))
+        if not start:
             raise StepError(f"nothing to drag at {arg}")
-        x, y = box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
+        x, y = start["x"], start["y"]
         to = {"x": x + float(arg.get("dx", 0)), "y": y + float(arg.get("dy", 0))}
         page.mouse.move(x, y)
         page.mouse.down()
