@@ -297,6 +297,10 @@ What changes before 1.0.0 is tagged is folded into it when it is.
 
 ### Fixed
 
+- **Compare methods no longer shows *internal error* on frames that were never on a
+  checkerboard.** The checker tile said `internal error: ValueError: …` (a logged 500); a
+  border of one colour is now refused with `edit.not_a_checkerboard` (400), and the tile
+  says so in the page's language.
 - **A thing added from the board's dock no longer lands on top of what is there.** A note, a
   page, a picture or colours from the dock (and from N, the palette or a paste) went to the
   middle of the view, covering what was there and joining the group there. It now goes in

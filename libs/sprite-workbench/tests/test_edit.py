@@ -11,6 +11,7 @@ import pytest
 from PIL import Image
 
 from sprite_workbench.edit import EditStage, edit_settings
+from sprite_workbench.refusals import Invalid
 
 SIZE = 64
 FRAMES = 4
@@ -323,6 +324,13 @@ def test_a_composed_set_resizes_every_frame_as_one(stage):
 def test_a_composed_set_refuses_a_frame_it_does_not_have(stage):
     with pytest.raises(ValueError, match="no frame 9 to key"):
         stage.composed_set(key={}, indices=[9])
+
+
+def test_a_checker_key_on_a_flat_border_is_refused_with_a_code(stage):
+    with pytest.raises(Invalid) as refused:
+        stage.cutout(0, {"method": "checker"})
+
+    assert refused.value.code == "edit.not_a_checkerboard"
 
 
 def test_the_method_defaults_to_smooth():

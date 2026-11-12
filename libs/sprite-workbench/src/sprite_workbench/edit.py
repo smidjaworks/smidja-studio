@@ -45,7 +45,7 @@ from background_remover import (
     remove_background,
     sample_key,
 )
-from background_remover.cutout import DEFAULT_DEFRINGE, DEFAULT_METHOD
+from background_remover.cutout import DEFAULT_DEFRINGE, DEFAULT_METHOD, Key
 from background_remover.mask import (
     DEFAULT_HALO_TOLERANCE,
     DEFAULT_HALO_WIDTH,
@@ -226,6 +226,20 @@ class FrameEdits:
     def edited(self) -> bool:
         """Whether there is hand work on top of the source."""
         return bool(self.layers)
+
+
+def _sampled_key(image: Image.Image, settings: EditSettings) -> Key:
+    """The key the method samples off the frame's border. A checker key on a border that is
+    one colour (or already clear) is refused, not a fault: the frame was never on a checkerboard."""
+    try:
+        return sample_key(image, settings.method, color=settings.color, border=settings.border)
+    except ValueError as exc:
+        if settings.method != "checker" or isinstance(exc, Invalid):
+            raise
+        raise Invalid(
+            "edit.not_a_checkerboard",
+            "the border is not a checkerboard; use the pixel or smooth method instead",
+        ) from exc
 
 
 def _hex(color: RGB) -> str:
@@ -453,7 +467,7 @@ class EditStage:
     ) -> Cutout:
         """Frame ``index`` keyed under ``settings``: the original, or ``image`` (a turned frame)."""
         image = self._original(index) if image is None else image
-        key = sample_key(image, settings.method, color=settings.color, border=settings.border)
+        key = _sampled_key(image, settings)
         cutout = remove_background(
             image,
             key,
