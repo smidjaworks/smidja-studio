@@ -10,13 +10,13 @@
 </p>
 
 <p align="center">
-  <img src="docs/images/gallery.png" alt="The gallery: every render of the game, kept, starred and filtered by run tab and pipeline" width="900">
+  <img src="docs/images/sheet.png" alt="The sheet step: twenty frames of a walk, cut out and packed into a sprite sheet" width="900">
 </p>
 
 ## What it does
 
 - **Generate**: an LLM writes variation prompts, ComfyUI renders them (images, clips, music),
-  and you keep the best in one gallery.
+  and you keep the best in the game's assets.
 - **Build**: turn renders, a video or a folder of frames into clean cutouts, a sprite sheet and
   an animation. Pick frames, remove the background, edit by hand, pack.
 - **Plan**: an idea board, a catalog of what the game needs against what exists, and levels.
