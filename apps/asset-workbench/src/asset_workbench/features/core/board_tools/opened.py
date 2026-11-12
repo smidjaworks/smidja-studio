@@ -123,7 +123,8 @@ def replaced(items: Sequence[Thing], *changed: Thing) -> list[Thing]:
 def send(target, board: Opened, after: Sequence[Item], ops: list[Op]) -> Kept:
     """``ops`` sent to the board, with the ``group`` fields the frames now call for. Each thing is
     judged against its group as the board has it (what was read, or what its put carries), not as
-    this call placed it, so a move into a group sends the field too."""
+    this call placed it, so a move into a group sends the field too. A group that gives a thing
+    away is fitted round what it keeps (``place.given_away``)."""
     judged: list[Item] = []
     for item in after:
         was = board.item(item["id"])
@@ -140,4 +141,6 @@ def send(target, board: Opened, after: Sequence[Item], ops: list[Op]) -> Kept:
             ops.append(set_op(item_id, {"group": changed[item_id]}))
         else:
             ops.append(set_op(item_id, unset=["group"]))
+    for group_id, frame in place.given_away(judged, changed).items():
+        ops.append(set_op(group_id, frame.fields()))
     return target.change(board.id, ops)

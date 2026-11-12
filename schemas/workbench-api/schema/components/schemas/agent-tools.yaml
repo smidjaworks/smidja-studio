@@ -47,7 +47,7 @@ AddNoteInput:
       description: The id of a group to put it in (read_board names them).
     near:
       $ref: '#/ThingId'
-      description: The id of a thing to place it beside.
+      description: The id of a thing to place it beside. Beside a thing in a group, it joins that group.
   required: [text]
 
 AddSwatchInput:
@@ -68,7 +68,7 @@ AddSwatchInput:
       description: The id of a group to put it in.
     near:
       $ref: '#/ThingId'
-      description: The id of a thing to place it beside.
+      description: The id of a thing to place it beside. Beside a thing in a group, it joins that group.
   required: [colours]
 
 AddGroupInput:
@@ -180,7 +180,7 @@ AddPictureInput:
       description: The id of a group to put it in.
     near:
       $ref: '#/ThingId'
-      description: The id of a thing to place it beside.
+      description: The id of a thing to place it beside. Beside a thing in a group, it joins that group.
   oneOf:
   - required: [file]
   - required: [library_id]
@@ -211,7 +211,7 @@ AddDrawingInput:
       description: The id of a group to put it in.
     near:
       $ref: '#/ThingId'
-      description: The id of a thing to place it beside.
+      description: The id of a thing to place it beside. Beside a thing in a group, it joins that group.
   required: [strokes]
 
 ViewPictureInput:
