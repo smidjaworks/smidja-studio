@@ -1,16 +1,16 @@
 title: "Smidja Studio guide: make her walk"
-covers: the site guide, run 2 (site/docs-src/guide.md)
+covers: the site guide, run 3 (site/docs-src/guide.md)
 viewport: {width: 1440, height: 860}
 theme: dusk
 needs_comfy: true
-# Carries on in the game run 1 made (opened in place, so back it up before a take). Each caption
+# Carries on in the game the runs before it made (opened in place, so back it up before a take). Each caption
 # scene is one step on the guide page; a click that leaves the page opens the next scene.
-project: "J:/smidja-demo/sii-game"
-stage: gallery
+project: "J:/smidja-demo/sii2-game"
+start: "/?stage=generate"
 scenes:
   - caption: "A new tab with the picture-to-video pipeline"
     actions:
-      - wait_for: {css: ".gallery-tile", nth: 1, timeout: 60}
+      - wait_for: {role: button, name: "new tab", timeout: 60}
       - pause: 1.5
       - click: {role: button, name: "new tab"}
       - pause: 0.8
@@ -25,7 +25,7 @@ scenes:
       - click: {role: button, name_re: "^choose pictures", within: {role: region, name: "source pictures"}}
       - wait_for: {role: dialog, name: "choose source pictures"}
       - pause: 0.8
-      - click: {css: ".ptile-pick:has(img[src*='dfea5bf8'])", within: {role: dialog, name: "choose source pictures"}}
+      - click: {css: ".ptile-pick", nth: 0, within: {role: dialog, name: "choose source pictures"}}
       - pause: 0.6
       - click: {role: button, name: "use 1 picture"}
       - pause: 0.6
@@ -39,11 +39,9 @@ scenes:
   - caption: "One clip renders through MiniMax H3"
     speed: 24
     actions:
-      - click: {role: button, name: "save prompts"}
-      - pause: 0.8
       - click: {css: ".step", has_text: "render"}
       - pause: 0.8
-      - fill: {label: "base seed", text: "271828"}
+      - fill: {label: "seed", exact: true, text: "271828"}
       - pause: 0.4
       - click: {role: button, name_re: "^render \\d+ clips?$", within: {role: main}}
       - wait_for: {css: ".job-title", has_text: "Rendered", timeout: 2400}
@@ -52,7 +50,7 @@ scenes:
   - caption: "Open the clip and build sprites from it"
     speed: 3
     actions:
-      - click: {css: ".step", has_text: "gallery"}
+      - click: {css: ".step-handoff"}
       - wait_for: {css: ".gallery-tile:has(.media-badge.k-video)", timeout: 60}
       - pause: 0.8
       - click: {role: button, name: "enlarge and show details", within: {css: ".gallery-tile:has(.media-badge.k-video)"}}
@@ -83,18 +81,15 @@ scenes:
       - pause: 2
     hold: 2
 
-  # The frames before 033 are her front pose and the turn; the clip's seed (271828) decides them.
+  # At t 3 the picks before frame 021 are her front pose and the turn; the clip's seed (271828)
+  # and her picture decide them, so a clip from another seed needs them looked at again.
   - caption: "Drop the turn; the rest is one stride after another"
     actions:
       - click: {css: ".grid > div[title^='frame_000']"}
-      - pause: 0.5
-      - click: {css: ".grid > div[title^='frame_020']"}
-      - pause: 0.5
-      - click: {css: ".grid > div[title^='frame_024']"}
-      - pause: 0.5
-      - click: {css: ".grid > div[title^='frame_026']"}
-      - pause: 0.5
-      - click: {css: ".grid > div[title^='frame_028']"}
+      - pause: 0.6
+      - click: {css: ".grid > div[title^='frame_014']"}
+      - pause: 0.6
+      - click: {css: ".grid > div[title^='frame_018']"}
       - pause: 1
       - scroll: {y: 400}
       - pause: 1.5
