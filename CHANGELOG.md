@@ -263,6 +263,12 @@ What changes before 1.0.0 is tagged is folded into it when it is.
 
 ### Fixed
 
+- **The optional parameters no longer say *ComfyUI offline* while it runs.** comfy-batch asked
+  ComfyUI to close each connection (urllib's `Connection: close`); where an antivirus filters
+  HTTP on loopback (Avast, AVG), the end of ComfyUI's 2 MB node info was then lost three times
+  in four, after a wait of some 20 seconds. So the fold opened late with sampler and scheduler
+  as free text, and the pipelines' check of missing nodes said nothing. The client now closes
+  the connection itself, as a browser does.
 - **A JSON file saved with a BOM, or not as UTF-8, is no longer lost.** workbench-core and
   workbench-sync read UTF-8 with or without a BOM; before, such a `settings.json` was set aside
   and every setting went back to its default, and a board saved so was emptied. Text in another

@@ -23,7 +23,7 @@ DEFAULT_OUTPUTS = {
 }
 
 
-def _make_handler(outputs: dict, node_errors: dict | None, uploads: list):
+def _make_handler(outputs: dict, node_errors: dict | None, uploads: list, asked: list):
     class Handler(BaseHTTPRequestHandler):
         def _send(self, code: int, body: bytes, content_type: str) -> None:
             self.send_response(code)
@@ -33,6 +33,7 @@ def _make_handler(outputs: dict, node_errors: dict | None, uploads: list):
             self.wfile.write(body)
 
         def do_POST(self):  # noqa: N802
+            asked.append({"path": self.path, "connection": self.headers.get("Connection")})
             length = int(self.headers.get("Content-Length", 0))
             raw = self.rfile.read(length)
             if urlparse(self.path).path == "/upload/image":
@@ -59,6 +60,7 @@ def _make_handler(outputs: dict, node_errors: dict | None, uploads: list):
             )
 
         def do_GET(self):  # noqa: N802
+            asked.append({"path": self.path, "connection": self.headers.get("Connection")})
             path = urlparse(self.path).path
             if path.startswith("/history/"):
                 prompt_id = path.rsplit("/", 1)[-1]
@@ -89,7 +91,10 @@ def comfy_server():
 
     def start(outputs: dict | None = None, node_errors: dict | None = None) -> str:
         handler = _make_handler(
-            outputs if outputs is not None else DEFAULT_OUTPUTS, node_errors, start.uploads
+            outputs if outputs is not None else DEFAULT_OUTPUTS,
+            node_errors,
+            start.uploads,
+            start.asked,
         )
         server = HTTPServer(("127.0.0.1", 0), handler)
         threading.Thread(target=server.serve_forever, daemon=True).start()
@@ -98,6 +103,7 @@ def comfy_server():
         return f"http://{host}:{port}"
 
     start.uploads = []  # what /upload/image received, for a test to look at
+    start.asked = []  # every request's path and its Connection header
     yield start
     for server in servers:
         server.shutdown()

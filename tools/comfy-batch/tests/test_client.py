@@ -48,6 +48,24 @@ def test_system_stats_answers_what_comfyui_reports(comfy_server):
     assert client.system_stats(timeout=2)["system"]["comfyui_version"] == "0.3.99"
 
 
+def test_no_request_asks_comfyui_to_close_the_connection(comfy_server):
+    # Asked to close, ComfyUI closes as soon as it has written, and an antivirus filtering
+    # loopback HTTP then loses the tail of a big answer (/object_info): the read was reset and
+    # a running ComfyUI read as offline. The client closes the connection itself instead.
+    client = ComfyClient(comfy_server(), timeout=5)
+    client.object_info()
+    client.system_stats()
+    client.queue(txt2img())
+    client.upload_image(PNG_1x1, "fox.png")
+    assert [each["path"] for each in comfy_server.asked] == [
+        "/object_info",
+        "/system_stats",
+        "/prompt",
+        "/upload/image",
+    ]
+    assert [each["connection"] for each in comfy_server.asked] == [None] * 4
+
+
 def test_system_stats_turns_an_unreachable_host_into_a_comfy_error(monkeypatch):
     import urllib.error
 
