@@ -57,7 +57,7 @@
 <li><a href="app-edit.html">Edit</a></li>
 <li><a href="app-pack.html">Sheet</a></li>
 <li><a href="app-animate.html">Animate</a></li>
-<li><a href="app-compose.html">Compose</a></li>
+<li><a href="app-compose.html">Scene</a></li>
 </ul>
 <p class="side-head">Game</p><ul class="side-list">
 <li><a href="app-catalog.html">Catalog</a></li>
@@ -76,7 +76,7 @@
 <li><a href="tool-palette-extractor.html">palette-extractor</a></li>
 </ul>
 <p class="side-head">Runs</p><ul class="side-list">
-<li><a href="examples.html">Examples <small>on the fox clip</small></a></li>
+<li><a href="examples.html">Examples <small>real runs</small></a></li>
 </ul>
     </nav>
   </details>
@@ -85,6 +85,7 @@
 <p class="note">Command: <code>extract-frames</code></p>
 <p>Writes the frames of a video as PNGs, with a <code>manifest.json</code> recording which source frame and timestamp each came from. FFmpeg comes inside the PyAV package, so there is nothing else to install.</p>
 <h2 id="usage">Usage</h2>
+<p>Run these from the tool's folder, <code>tools/frame-extractor/</code>.</p>
 <pre><code>uv sync
 uv run extract-frames capture.mp4
 uv run extract-frames capture.mp4 --dry-run

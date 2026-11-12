@@ -57,7 +57,7 @@
 <li><a href="app-edit.html">Edit</a></li>
 <li><a href="app-pack.html">Sheet</a></li>
 <li><a href="app-animate.html">Animate</a></li>
-<li><a href="app-compose.html">Compose</a></li>
+<li><a href="app-compose.html">Scene</a></li>
 </ul>
 <p class="side-head">Game</p><ul class="side-list">
 <li><a href="app-catalog.html">Catalog</a></li>
@@ -76,7 +76,7 @@
 <li><a href="tool-palette-extractor.html">palette-extractor</a></li>
 </ul>
 <p class="side-head">Runs</p><ul class="side-list">
-<li><a href="examples.html">Examples <small>on the fox clip</small></a></li>
+<li><a href="examples.html">Examples <small>real runs</small></a></li>
 </ul>
     </nav>
   </details>
@@ -85,6 +85,7 @@
 <p class="note">Command: <code>pack-sprites</code></p>
 <p>Packs a folder of images into one sprite sheet PNG and a <code>.json</code> atlas recording where each frame landed. It can also write Godot, Aseprite and Unity files beside the sheet.</p>
 <h2 id="usage">Usage</h2>
+<p>Run these from the tool's folder, <code>tools/sprite-packer/</code>.</p>
 <pre><code>uv sync
 uv run pack-sprites frames/run
 uv run pack-sprites frames/run -c 12 --padding 2
@@ -144,7 +145,7 @@ uv run pack-sprites cutouts/run --export godot --export aseprite</code></pre>
 <tr><td><code>-q, --quiet</code></td><td>off</td><td>no output</td></tr>
 </tbody>
 </table></div>
-<p>It can also be used as a Python library (<code>pack</code>, <code>compose</code>, <code>write_sheet</code>), including Godot level and tileset export. See the <a href="https://github.com/ppincak/smidja-studio/blob/main/tools/sprite-packer/README.md">full README</a>.</p>
+<p>It can also be used as a Python library (<code>pack</code>, <code>compose</code>, <code>write_sheet</code>). A whole Godot level and its tilesets come from the Godot adapter, <a href="https://github.com/ppincak/smidja-studio/tree/main/libs/export-godot">export-godot</a>. See the <a href="https://github.com/ppincak/smidja-studio/blob/main/tools/sprite-packer/README.md">full README</a>.</p>
 <p class="source">Made from <a href="https://github.com/ppincak/smidja-studio/blob/main/site/docs-src/tool-sprite-packer.md"><code>site/docs-src/tool-sprite-packer.md</code></a>.</p>
   </main>
 </div>

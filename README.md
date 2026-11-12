@@ -30,8 +30,8 @@
 
 ## Get started
 
-You need [uv](https://docs.astral.sh/uv/), a running [ComfyUI](https://github.com/comfyanonymous/ComfyUI),
-and an OpenAI-compatible LLM (ollama, LM Studio, vLLM or a cloud endpoint).
+You need [uv](https://docs.astral.sh/uv/), [Node.js](https://nodejs.org/) (its `npx` builds the page on
+first start), a running [ComfyUI](https://github.com/comfyanonymous/ComfyUI), and an OpenAI-compatible LLM (ollama, LM Studio, vLLM or a cloud endpoint).
 
 ```powershell
 git clone https://github.com/ppincak/smidja-studio
@@ -40,7 +40,7 @@ uv run asset-workbench
 ```
 
 The page opens in your browser. Set the ComfyUI host and the LLM in settings, then open or
-start a game. On Windows there is also a setup exe that needs no Python or uv; see
+start a game. On Windows the app can also be built into a setup exe that needs no Python, uv or Node; see
 [`apps/asset-workbench/installer`](apps/asset-workbench/installer/README.md).
 
 The app's own [README](apps/asset-workbench/README.md) covers every place in it.

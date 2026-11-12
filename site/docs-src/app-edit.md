@@ -1,6 +1,6 @@
 # Edit
 
-Turn the picked frames into clean cutouts. You can paint, remove the background, resize, even out the character's height across the set, and place anchors. Edit writes one transparent PNG per frame to `cutouts/<set>/`, which the sheet and scene steps use.
+Turn the picked frames into clean cutouts. You can paint, remove the background, resize, even out the character's height across the set, and place anchors. Edit writes a transparent picture per frame, which the sheet and scene steps read.
 
 ## Tools
 

@@ -8,7 +8,7 @@ A game can have several boards, each a tab. **+ new board** makes a blank one, a
 
 ## What goes on a board
 
-- **Pictures**: from the library, a render, or a file dropped or pasted.
+- **Pictures**: from the assets, a render, or a file dropped or pasted.
 - **Notes**: short markdown stickies, for a thought or a comment on something. A note does not scroll: when its text is longer than its frame it fades out and says how many words are left. `[[name]]` links to another thing on the board.
 - **Pages**: documents for long or formatted text, written in a drawer with a preview. A note's bar turns it into a page.
 - **Swatches**: a row of up to 16 named colours. They can be picked from a picture on the board.
@@ -23,6 +23,7 @@ A game can have several boards, each a tab. **+ new board** makes a blank one, a
 - Paste a file to add a picture, or text to add a note.
 - What you add from the dock, with **N** or by pasting lands in free space near the middle of the view, beside what is already there and outside any group; drag it into a group to make it part of one. A double-click, a drop or the right-click menu's *… here* puts it under the pointer.
 - Right-click a thing or a selection to move or copy it to another board.
+- The minimap in the bottom-right corner shows the whole board; click it to move there. Above it, the dashed **on to generate →** says what waits there (prompts, or a hint to write some) and takes you to it.
 
 ## The list beside the board
 
@@ -76,8 +77,8 @@ changes to different things, or to different parts of one thing, are both kept.
 
 ## Talk to the board
 
-The chat button at the right of the board's head (or alt+2, or **talk to the board…** in the
-palette, ctrl+K) opens a chat rising at the foot of the board, with the board still there
+**talk to the board…** in the dock at the board's foot, right after the add buttons (or **Alt+2**,
+or the same line in the Ctrl+K palette), opens a chat rising at the foot of the board, with the board still there
 above it; clicking things on the board does not close it. Pin it with the pin in its head
 and it stays as a band under the board, on every board and every game, until you unpin it. Say what you want ("a few notes and a palette for a game about a fox who carries lanterns",
 "group what belongs together", "add a note for each character", "put her kept render beside her notes": it can list the game's renders and what you kept, and put one on the board); the LLM reads the board and changes it while you watch, each change a
@@ -103,25 +104,16 @@ The chat is experimental: settings › features turns it off.
 
 ## Let an agent work on it
 
-`workbench-mcp` is an MCP server through which an agent such as Claude Code reads your boards and
-works on them while you watch. It can add notes, pages, swatches, pictures (from a file, the library or a
-render), drawings and groups, look at the pictures, relate things, move them into groups, edit
-and remove them (the same tools the board's chat uses). Its changes arrive like any change made
+An agent connected over MCP, such as Claude Code, can work on your boards while you watch. It can
+read the boards and change them: add notes, pages, swatches, pictures (from a file, the assets or a
+render), drawings and groups, look at the pictures, read a picture's colours, relate things, move
+them into groups, edit and remove them, and make a new board. It can also list the game's recipes
+and run one on a board or a group; the run shows in recipes. It cannot remove a board, and it never
+asks for coordinates: the workbench places what it adds. Its changes arrive like any change made
 elsewhere: ringed, with **undo**, one undo per thing it did.
 
-Install it with `task mcp:install` (it lands on your PATH as `workbench-mcp`), then add it to
-Claude Code:
-
-```
-claude mcp add smidja -- workbench-mcp
-```
-
-Claude Code started in the repo finds it by itself, through the repo's `.mcp.json`.
-
-It finds the running desktop app by itself. For a workbench started from the command line, add
-`--url http://127.0.0.1:<port>`. It places things for you, never asks for coordinates, and cannot
-remove a board or make anything.
+How to set it up is in the MCP server's [README](../../apps/workbench-mcp/README.md).
 
 ## Keys
 
-**Ctrl+Z** / **Ctrl+Shift+Z** undo and redo, **Ctrl+G** groups, **F** fits the board, **L** links the two selected things, **N** adds a note, **P** picks up the pen, **F2** renames, **Alt+1** shows or folds the list, **Delete** removes.
+**Ctrl+Z** / **Ctrl+Shift+Z** undo and redo, **Ctrl+G** groups, **Ctrl+Shift+G** ungroups, **F** fits the board, **L** links the two selected things, **N** adds a note, **P** picks up the pen, **F2** renames, **Alt+1** shows or folds the list, **Alt+2** shows or hides the chat, **Delete** removes.

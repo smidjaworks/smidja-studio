@@ -1,12 +1,12 @@
 # Sheet
 
-Pack the set's frames into a sprite sheet and atlas, using the same packer as the [`pack-sprites`](tool-sprite-packer.md) tool. The preview updates as you change settings. Saving writes `sheets/<set>.png` and `.json`.
+Pack the set's frames into a sprite sheet and atlas, using the same packer as the [`pack-sprites`](tool-sprite-packer.md) tool. The preview updates as you change settings. Saving writes the sheet picture and its atlas, named after the set.
 
 ## Sets on this sheet
 
 Other frame sets can join the sheet, so one character's idle, run and attack share one atlas and one Godot file. **+ add a set** picks one; each set brings an animation named in its row (its own name when left empty), and its frames are tinted on the preview. Drag a row by its grip (or **alt+↑** / **alt+↓**) to put the sets in another order, the open set's too; the sheet packs their frames in that order. Saving gives every set the sheet has no animation for one that plays its frames in order; an animation already made keeps its timing and moves with its set. The sets come back when the sheet is opened again. Frame data is written only for a sheet of one set.
 
-A single picture can join too, a fireball or an icon: **+ add › a picture…** picks one from your renders, the library or disk, or drop a picture file on the list. It is copied into the project, so the sheet finds it again later, and gets a row of its own with one frame and an animation named after the file.
+A single picture can join too, a fireball or an icon: **+ add › a picture…** picks one from your renders, the assets or disk, or drop a picture file on the list. It is copied into the project, so the sheet finds it again later, and gets a row of its own with one frame and an animation named after the file.
 
 ## Frame order
 

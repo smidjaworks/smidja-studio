@@ -7,16 +7,17 @@ The frame around every page: the open games, the places rail, the steps and sett
 - Each open game is a tab. **+ open** opens a game folder, or a folder of footage straight onto the build steps. A closed game can be reopened from the same dialog.
 - On the right: activity, the log (once turned on in settings), ComfyUI status, dark mode and settings.
 - A pill shows a job running on a step you are not looking at, with its progress. Click it to see the job.
+- Messages drop in as toasts under the title bar; an error stays until you close it. When the workbench server stops answering, a toast says so with **check again**, and gives way to *answers again* once it is back.
 
 ## Places rail
 
 The left edge lists the open game's places in three groups:
 
-- **make**: the idea board, generate and compose.
+- **make**: the idea board, recipes (once turned on), generate and compose.
 - **kept**: the assets (renders to review and everything kept), frame sets, and saved prompts.
 - **plan**: the catalog, levels and the story.
 
-At the bottom is the game itself: disk use, pipelines and footage folders.
+At the bottom is the game itself: disk use, pipelines, footage folders, its tags, and about, where the game's view is set.
 
 ## Steps
 
@@ -32,11 +33,11 @@ The activity button slides in a timeline of what the game has made, grouped by d
 
 ## Settings
 
-Sections for ComfyUI, the LLM, model prompts, the assets folder (where kept pictures land), tiles and viewer (what tiles and the viewer show in each place), external programs, appearance, features, keys, behaviour, the log and updates. Every setting saves as you change it, except the LLM API key, which is kept in the OS keyring once you press **store key**. Use the search box to find one.
+Sections for ComfyUI, the LLM, model prompts, the assets folder (where kept pictures land), tiles and viewer (what tiles and the viewer show in each place), external programs, appearance (the theme, dark mode, and the **language**, English or Czech; picking one reloads the page), features, keys, behaviour, the log and updates. Every setting saves as you change it, except the LLM API key, which is kept in the OS keyring once you press **store key**. Use the search box to find one.
 
 **Model prompts** holds what the workbench says to a model in its own words: the chat's system prompt, describe's questions, refine's and the nudges' words, and the rest, grouped as the list shows them. Pick one to change its text; it is kept when you leave the box, and every later call (and what the page builds itself) uses it. Its variables (`$name`) are listed under the box, a click puts one where the cursor is, and a preview shows the text with each one's sample. **reset to default** takes one edit back; **reset all…** takes back every one. A reply's shape the workbench reads word for word is shown with a lock and cannot be edited.
 
-**Features** lists every place of the rail with the version it came in. The catalog, levels and the story can be turned off (levels and the story are marked *experimental*: a flask in their corner of the rail, a badge by their title that says what it means, and a small badge on their Ctrl+K row); the other places are always on. A place you turn off is gone everywhere: from the rail, from Ctrl+K (its characters and assets too), and from settings › keys and behaviour. The page reloads when you turn one, and turning it back on brings it all back, nothing lost.
+**Features** lists every place of the rail with the version it came in, and the parts of a place that can be switched. Recipes, the catalog, levels and the story can be turned off; the other places are always on. Recipes, levels and the story are *experimental* (a flask in their corner of the rail, a badge by their title that says what it means, and a small badge on their Ctrl+K row), and recipes is off until you turn it on. The board's chat (experimental) and its web search (experimental, off until turned on, and only with the chat on) are switches too. A place you turn off is gone everywhere: from the rail, from Ctrl+K (its characters and assets too), and from settings › keys and behaviour. The page reloads when you turn one, and turning it back on brings it all back, nothing lost.
 
 **Updates** checks GitHub for a new version once a day, each time it starts, or never, and **check now** asks at once. A new version is told once by a toast, and the gear has a dot until you open the section. There you can read its notes or **skip this version**; the installed app can **download** it and **close and install**, and a checkout is shown the commands to type.
 

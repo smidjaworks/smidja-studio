@@ -1,12 +1,12 @@
-# Compose
+# Scene
 
-Attach sprites to one of the sheet's animations (a sword on a hand) and see how they move together. The base is a sheet animation with its own frames and timing. Each layer rides a point placed in edit's anchors tool.
+The last step of the rail's compose place. Attach sprites to one of the sheet's animations (a sword on a hand) and see how they move together. The base is a sheet animation with its own frames and timing. Each layer rides a point placed in edit's anchors tool.
 
 ## What you can do
 
 - Pick the base animation from the sheet.
 - Play it with the controls under the preview (**space** plays and pauses); they are greyed until there are two frames to play.
-- Add up to 8 layers from another sheet's animations, renders and library pictures, a frame set, or a file. You can also drop a picture on the preview.
+- Add up to 8 layers from another sheet's animations, renders and kept pictures from the assets, a frame set, or a file. You can also drop a picture on the preview.
 - The layers list works like edit's: the base is a row too. Drag a layer above the base to put it in front, below to put it behind. Double-click a name (or press **F2**) to rename it.
 - The eye hides a layer; **alt+click** it to see that layer alone. The base's eye hides it in the preview only. The lock keeps a layer from moving when you drag on the preview.
 - Right-click a layer to rename, duplicate, replace its picture, bring it to the front, send it behind the base or remove it.
@@ -18,4 +18,4 @@ Attach sprites to one of the sheet's animations (a sword on a hand) and see how 
 - The timeline shows every frame: base frame, duration, layer frame, keys, and whether the layer is in front or behind.
 - Set the output format, scale and background.
 
-The catalog's **open in scene** opens the right set here with its animation as the base. Compose needs a saved sheet.
+The catalog's **open in scene** opens the right set here with its animation as the base. The scene step needs a saved sheet.

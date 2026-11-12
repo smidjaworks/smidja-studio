@@ -57,7 +57,7 @@
 <li><a href="app-edit.html">Edit</a></li>
 <li><a href="app-pack.html">Sheet</a></li>
 <li><a href="app-animate.html">Animate</a></li>
-<li><a href="app-compose.html">Compose</a></li>
+<li><a href="app-compose.html">Scene</a></li>
 </ul>
 <p class="side-head">Game</p><ul class="side-list">
 <li><a href="app-catalog.html">Catalog</a></li>
@@ -76,7 +76,7 @@
 <li><a href="tool-palette-extractor.html">palette-extractor</a></li>
 </ul>
 <p class="side-head">Runs</p><ul class="side-list">
-<li><a href="examples.html">Examples <small>on the fox clip</small></a></li>
+<li><a href="examples.html">Examples <small>real runs</small></a></li>
 </ul>
     </nav>
   </details>
@@ -84,6 +84,7 @@
 <h1 id="levels">Levels</h1>
 <p class="note">Full detail: <a href="https://github.com/ppincak/smidja-studio/blob/main/docs/spec/sections/level.md">the section spec</a>.</p>
 <p>Each catalog area as a level of the game: its parallax layers, the sprites and props placed in it, tile layers and markers. It exports as a Godot scene, a Tiled map or plain JSON.</p>
+<p>The place is experimental: settings › features turns it off.</p>
 <h2 id="the-list">The list</h2>
 <p>Each level has a card with its layers, size and what stands in it. <strong>+ level</strong> makes a new area from a name, kind, layer preset, size and tile size.</p>
 <h2 id="the-editor">The editor</h2>
@@ -98,7 +99,7 @@
 <h2 id="play">Play</h2>
 <p><strong>▶ play</strong> runs a character through the level from the spawn marker. <strong>← →</strong> or <strong>A D</strong> move, <strong>space</strong> jumps, <strong>X</strong> attacks, <strong>Esc</strong> goes back. Solid tiles and props stop the character. The side panel says what's missing, such as an animation with no sprite. Nothing is saved.</p>
 <h2 id="split-a-picture-into-layers">Split a picture into layers</h2>
-<p>Run a picture through a layered-image workflow and send each layer it returns to a background layer of the level.</p>
+<p>Run a picture through a layered-image workflow and send each layer it returns to a background layer of the level. Not yet tried on a real ComfyUI.</p>
 <h2 id="budget">Budget</h2>
 <p>How much memory the level's pictures take in the game, by kind, against a budget you set (32 MB by default). It also lists sheets drawn much smaller than they were packed.</p>
 <h2 id="export">Export</h2>

@@ -57,7 +57,7 @@
 <li><a href="app-edit.html">Edit</a></li>
 <li><a href="app-pack.html">Sheet</a></li>
 <li><a href="app-animate.html">Animate</a></li>
-<li><a href="app-compose.html">Compose</a></li>
+<li><a href="app-compose.html">Scene</a></li>
 </ul>
 <p class="side-head">Game</p><ul class="side-list">
 <li><a href="app-catalog.html">Catalog</a></li>
@@ -76,13 +76,13 @@
 <li><a href="tool-palette-extractor.html">palette-extractor</a></li>
 </ul>
 <p class="side-head">Runs</p><ul class="side-list">
-<li><a href="examples.html" aria-current="page">Examples <small>on the fox clip</small></a><ul class="toc"><li class="lvl2"><a href="#ex-prompt-forge">prompt-forge</a></li><li class="lvl2"><a href="#ex-comfy-batch">comfy-batch</a></li><li class="lvl2"><a href="#ex-contact-sheet">contact-sheet</a></li><li class="lvl2"><a href="#ex-frame-extractor">frame-extractor</a></li><li class="lvl2"><a href="#ex-frame-picker">frame-picker</a></li><li class="lvl2"><a href="#ex-background-remover">background-remover</a></li><li class="lvl2"><a href="#ex-sprite-packer">sprite-packer</a></li><li class="lvl2"><a href="#ex-animation-builder">animation-builder</a></li><li class="lvl2"><a href="#ex-palette-extractor">palette-extractor</a></li></ul></li>
+<li><a href="examples.html" aria-current="page">Examples <small>real runs</small></a><ul class="toc"><li class="lvl2"><a href="#ex-prompt-forge">prompt-forge</a></li><li class="lvl2"><a href="#ex-comfy-batch">comfy-batch</a></li><li class="lvl2"><a href="#ex-contact-sheet">contact-sheet</a></li><li class="lvl2"><a href="#ex-frame-extractor">frame-extractor</a></li><li class="lvl2"><a href="#ex-frame-picker">frame-picker</a></li><li class="lvl2"><a href="#ex-background-remover">background-remover</a></li><li class="lvl2"><a href="#ex-sprite-packer">sprite-packer</a></li><li class="lvl2"><a href="#ex-animation-builder">animation-builder</a></li><li class="lvl2"><a href="#ex-palette-extractor">palette-extractor</a></li></ul></li>
 </ul>
     </nav>
   </details>
   <main class="doc">
 <h1 id="examples">Examples</h1>
-<p class="lede">Each tool run on frames of <code>samples/fox-girl.mp4</code>, with what it printed. To run them, use <code>pwsh examples/run.ps1</code> or <code>bash examples/run.sh</code> in a tool's folder.</p>
+<p class="lede">Each tool run for real, with what it printed: the frame tools on frames of <code>samples/fox-girl.mp4</code>, prompt-forge and comfy-batch as dry runs on a prompt of their own. To run them, use <code>pwsh examples/run.ps1</code> or <code>bash examples/run.sh</code> in a tool's folder.</p>
 <section class="example">
 <h2 id="ex-prompt-forge">prompt-forge</h2>
 <p class="note"><code>forge-prompts</code> · <a href="tool-prompt-forge.html">the tool's page</a> · <a href="https://github.com/ppincak/smidja-studio/tree/main/tools/prompt-forge/examples">the folder on GitHub</a></p>
@@ -198,7 +198,7 @@ written to examples\out\seeds.png and examples\out\seeds.json</code></pre>
 <p class="note"><code>extract-frames</code> · <a href="tool-frame-extractor.html">the tool's page</a> · <a href="https://github.com/ppincak/smidja-studio/tree/main/tools/frame-extractor/examples">the folder on GitHub</a></p>
 <div class="figures"><figure><div class="checker"><img src="../assets/stage-frame.png" alt="a frame of samples/fox-girl.mp4"></div><figcaption>a frame of samples/fox-girl.mp4</figcaption></figure></div>
 <p>Worked examples over <code>samples/fox-girl.mp4</code>, the clip in the root of the repository: 640x640, 5.167 seconds, 24 fps, 124 frames of a chibi fox character animating against white.</p>
-<p>That clip is the input for every example in every tool, so there is no sample video in this folder — the commands below point back up at it.</p>
+<p>The image tools' examples start from frames of the same clip. It is not copied into frame-extractor's own <code>examples/</code> folder; the commands below point back up at it.</p>
 <p>Run them all:</p>
 <pre><code class="language-powershell">pwsh examples/run.ps1</code></pre>
 <p>or, from bash:</p>

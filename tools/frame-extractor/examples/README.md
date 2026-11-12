@@ -4,8 +4,8 @@ Worked examples over `samples/fox-girl.mp4`, the clip in the root of the
 repository: 640x640, 5.167 seconds, 24 fps, 124 frames of a chibi fox character
 animating against white.
 
-That clip is the input for every example in every tool, so there is no sample
-video in this folder — the commands below point back up at it.
+The image tools' examples start from frames of the same clip. It is not copied
+into frame-extractor's own `examples/` folder; the commands below point back up at it.
 
 Run them all:
 

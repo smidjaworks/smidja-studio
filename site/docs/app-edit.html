@@ -57,7 +57,7 @@
 <li><a href="app-edit.html" aria-current="page">Edit</a><ul class="toc"><li class="lvl2"><a href="#tools">Tools</a></li><li class="lvl2"><a href="#layers">Layers</a></li><li class="lvl2"><a href="#panel">Panel</a></li><li class="lvl2"><a href="#size-strip">Size strip</a></li><li class="lvl2"><a href="#other">Other</a></li></ul></li>
 <li><a href="app-pack.html">Sheet</a></li>
 <li><a href="app-animate.html">Animate</a></li>
-<li><a href="app-compose.html">Compose</a></li>
+<li><a href="app-compose.html">Scene</a></li>
 </ul>
 <p class="side-head">Game</p><ul class="side-list">
 <li><a href="app-catalog.html">Catalog</a></li>
@@ -76,14 +76,14 @@
 <li><a href="tool-palette-extractor.html">palette-extractor</a></li>
 </ul>
 <p class="side-head">Runs</p><ul class="side-list">
-<li><a href="examples.html">Examples <small>on the fox clip</small></a></li>
+<li><a href="examples.html">Examples <small>real runs</small></a></li>
 </ul>
     </nav>
   </details>
   <main class="doc">
 <h1 id="edit">Edit</h1>
 <p class="note">Full detail: <a href="https://github.com/ppincak/smidja-studio/blob/main/docs/spec/sections/edit.md">the section spec</a>.</p>
-<p>Turn the picked frames into clean cutouts. You can paint, remove the background, resize, even out the character's height across the set, and place anchors. Edit writes one transparent PNG per frame to <code>cutouts/&lt;set&gt;/</code>, which the sheet and scene steps use.</p>
+<p>Turn the picked frames into clean cutouts. You can paint, remove the background, resize, even out the character's height across the set, and place anchors. Edit writes a transparent picture per frame, which the sheet and scene steps read.</p>
 <h2 id="tools">Tools</h2>
 <p>Hand <strong>h</strong>, restore brush <strong>b</strong>, eraser <strong>e</strong>, colour brush <strong>c</strong>, magic wand <strong>w</strong>, lasso <strong>l</strong>, pencil <strong>p</strong>, colour picker <strong>i</strong>, anchors <strong>a</strong>, transform <strong>t</strong>. Hold <strong>space</strong> to pan. <strong>[</strong> and <strong>]</strong> change the brush size. The options bar at the top changes with the tool.</p>
 <ul>

@@ -4,6 +4,8 @@ Writes the frames of a video as PNGs, with a `manifest.json` recording which sou
 
 ## Usage
 
+Run these from the tool's folder, `tools/frame-extractor/`.
+
 ```
 uv sync
 uv run extract-frames capture.mp4

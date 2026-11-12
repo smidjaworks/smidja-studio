@@ -1,6 +1,6 @@
 # Build
 
-The build steps (pick, edit, sheet, scene) work on one frame set at a time: a folder of frames plus a record of where each one came from.
+The build steps (pick, edit, sheet, scene) make up the place the rail calls *compose*. They work on one frame set at a time: a folder of frames plus a record of where each one came from.
 
 ## The set bar
 

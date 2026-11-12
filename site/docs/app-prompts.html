@@ -47,7 +47,7 @@
 <p class="side-head">Make</p><ul class="side-list">
 <li><a href="app-board.html">Idea board</a></li>
 <li><a href="app-recipes.html">Recipes</a></li>
-<li><a href="app-prompts.html" aria-current="page">Prompts</a><ul class="toc"><li class="lvl2"><a href="#writing-a-batch">Writing a batch</a></li><li class="lvl2"><a href="#your-own-prompts">Your own prompts</a></li><li class="lvl2"><a href="#the-list">The list</a></li><li class="lvl2"><a href="#each-row">Each row</a></li><li class="lvl2"><a href="#the-library">The library</a></li><li class="lvl2"><a href="#other">Other</a></li></ul></li>
+<li><a href="app-prompts.html" aria-current="page">Prompts</a><ul class="toc"><li class="lvl2"><a href="#writing-a-batch">Writing a batch</a></li><li class="lvl2"><a href="#your-own-prompts">Your own prompts</a></li><li class="lvl2"><a href="#the-list">The list</a></li><li class="lvl2"><a href="#each-row">Each row</a></li><li class="lvl2"><a href="#saved-prompts">Saved prompts</a></li><li class="lvl2"><a href="#other">Other</a></li></ul></li>
 <li><a href="app-generate.html">Generate</a></li>
 <li><a href="app-assets.html">Assets</a></li>
 </ul>
@@ -57,7 +57,7 @@
 <li><a href="app-edit.html">Edit</a></li>
 <li><a href="app-pack.html">Sheet</a></li>
 <li><a href="app-animate.html">Animate</a></li>
-<li><a href="app-compose.html">Compose</a></li>
+<li><a href="app-compose.html">Scene</a></li>
 </ul>
 <p class="side-head">Game</p><ul class="side-list">
 <li><a href="app-catalog.html">Catalog</a></li>
@@ -76,7 +76,7 @@
 <li><a href="tool-palette-extractor.html">palette-extractor</a></li>
 </ul>
 <p class="side-head">Runs</p><ul class="side-list">
-<li><a href="examples.html">Examples <small>on the fox clip</small></a></li>
+<li><a href="examples.html">Examples <small>real runs</small></a></li>
 </ul>
     </nav>
   </details>
@@ -89,7 +89,7 @@
 <li>The writer is one line over the list: what to write about, the target model, how many, and the write button. <strong>From an image</strong> sits inside the idea field.</li>
 <li>The write button says what it does: <strong>add 8</strong>, <strong>refill 2 culled</strong> or <strong>replace all 8</strong>. Its arrow switches between them; replace all can be undone for 30 seconds.</li>
 <li>The rules and axes fold under the line. Folded, the line still shows what they are set to.</li>
-<li><strong>From an image</strong>: pick a picture and the LLM describes it. Tick the lines to add to the anchor or the rules.</li>
+<li><strong>From an image</strong>: pick a picture and the LLM describes it. Tick the lines to add to the anchor or the rules. Not yet tried with a real model.</li>
 <li><strong>Clip prompts</strong>: pick renders or pictures, and each becomes a clip prompt that starts from that picture.</li>
 </ul>
 <h2 id="your-own-prompts">Your own prompts</h2>
@@ -116,16 +116,16 @@
 <li><strong>Rewrite</strong>: a nudge (shorter, different pose, more detail) or your own words. <strong>Edit this one</strong> shows only what changed before you use it. The old text stays for undo.</li>
 <li><strong>Refine</strong>: render, describe and improve in rounds (up to 5 automatic ones) until the render matches what you asked for, or a reference picture.</li>
 </ul>
-<h2 id="the-library">The library</h2>
+<h2 id="saved-prompts">Saved prompts</h2>
 <ul>
-<li>A drawer of the game's saved prompts and styles. Search them and add them to the batch. A style adds one more clause to a prompt.</li>
-<li>The prompts place on the rail shows the library as a full page. Each prompt has tags, its versions with a diff and restore, and its variations. You can save searches and copy prompts from another game.</li>
+<li><strong>Saved prompts</strong> in the head opens a drawer of the game's saved prompts and styles. Search them and add them to the batch. A style adds one more clause to a prompt.</li>
+<li>The prompts place on the rail shows them as a full page. Each prompt has tags, its versions with a diff and restore, and its variations. You can save searches and copy prompts from another game.</li>
 </ul>
 <h2 id="other">Other</h2>
 <ul>
 <li><strong>Copy to tab</strong>, in the selection bar, puts the selected prompts into another generate tab, or a new one.</li>
 <li><strong>Download prompts.json</strong>, under ⋯ in the list's head, is for the <code>forge-prompts</code> and <code>batch-comfy</code> tools.</li>
-<li>For music, a prompt is a song's caption and its lyrics travel with it.</li>
+<li>For music, a prompt is a song's caption and its lyrics travel with it. <strong>What the writer is given</strong> picks what you hand it: an idea, <em>my lyrics</em> (kept word for word), or <em>instrumental</em>. Editing a song opens <strong>caption</strong> and <strong>lyrics</strong> tabs. A music pipeline has not yet been tried on a real ComfyUI.</li>
 </ul>
 <p class="source">Made from <a href="https://github.com/ppincak/smidja-studio/blob/main/site/docs-src/app-prompts.md"><code>site/docs-src/app-prompts.md</code></a>.</p>
   </main>

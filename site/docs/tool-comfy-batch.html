@@ -57,7 +57,7 @@
 <li><a href="app-edit.html">Edit</a></li>
 <li><a href="app-pack.html">Sheet</a></li>
 <li><a href="app-animate.html">Animate</a></li>
-<li><a href="app-compose.html">Compose</a></li>
+<li><a href="app-compose.html">Scene</a></li>
 </ul>
 <p class="side-head">Game</p><ul class="side-list">
 <li><a href="app-catalog.html">Catalog</a></li>
@@ -76,7 +76,7 @@
 <li><a href="tool-palette-extractor.html">palette-extractor</a></li>
 </ul>
 <p class="side-head">Runs</p><ul class="side-list">
-<li><a href="examples.html">Examples <small>on the fox clip</small></a></li>
+<li><a href="examples.html">Examples <small>real runs</small></a></li>
 </ul>
     </nav>
   </details>
@@ -85,6 +85,7 @@
 <p class="note">Command: <code>batch-comfy</code></p>
 <p>Renders a batch of prompts through a running ComfyUI and saves the images, clips and audio it makes, with a manifest that ties each file to its prompt and seed. The prompts come from a <a href="tool-prompt-forge.html"><code>prompt-forge</code></a> <code>prompts.json</code>, a JSON list, or the command line.</p>
 <h2 id="usage">Usage</h2>
+<p>Run these from the tool's folder, <code>tools/comfy-batch/</code>.</p>
 <p>Export the workflow from ComfyUI with <strong>Save (API Format)</strong>, then:</p>
 <pre><code>uv sync
 uv run batch-comfy prompts/deer.json --workflow flux.json

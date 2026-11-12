@@ -4,6 +4,8 @@ Renders a batch of prompts through a running ComfyUI and saves the images, clips
 
 ## Usage
 
+Run these from the tool's folder, `tools/comfy-batch/`.
+
 Export the workflow from ComfyUI with **Save (API Format)**, then:
 
 ```

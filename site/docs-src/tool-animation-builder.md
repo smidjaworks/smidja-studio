@@ -4,6 +4,8 @@ Builds a GIF, APNG or animated WebP from a folder of frames or from a sheet pack
 
 ## Usage
 
+Run these from the tool's folder, `tools/animation-builder/`.
+
 ```
 uv sync
 uv run build-animation cutouts
@@ -37,7 +39,7 @@ The `-o` file extension picks the format. GIF uses one palette across all frames
 
 ## From a packed sheet
 
-Give it a sheet with its atlas beside it. Trimmed frames are put back at their offsets so nothing jumps. `--animation NAME` plays one of the atlas's named animations with its own timing.
+Give it a sheet with its atlas beside it. Trimmed frames are put back at their offsets so nothing jumps. `--animation NAME` plays one of the atlas's named animations with its own timing, and writes `anims/<sheet>.<name>.gif` by default. The timing flags are refused beside it; `--reverse` and `--boomerang` still work.
 
 ## Options
 
@@ -45,7 +47,7 @@ Give it a sheet with its atlas beside it. Trimmed frames are put back at their o
 | ---------------- | -------------------- | ---------------------------------------- |
 | `input`          |                      | folder of frames, or a packed sheet      |
 | `--animation`    |                      | a named animation of the sheet           |
-| `-o, --output`   | `anims/<folder>.gif` | output file                              |
+| `-o, --output`   | `anims/<folder>.gif` | output file; see From a packed sheet    |
 | `--format`       | from the extension   | `gif`, `apng`, `webp`                    |
 | `--fps`          | 12                   | frames per second                        |
 | `-d, --duration` |                      | ms per frame                             |

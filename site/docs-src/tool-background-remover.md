@@ -4,6 +4,8 @@ Erases a flat background colour from an image and writes a cutout with real tran
 
 ## Usage
 
+Run these from the tool's folder, `tools/background-remover/`.
+
 ```
 uv sync
 uv run remove-background hero.png white
@@ -26,6 +28,8 @@ A pixel is removed when it matches the colour and can be reached from the image'
 - `--despill`: removes the key colour's tint from faded edge pixels.
 - `--defringe` (default 2): cleans the pale ring the key leaves on the edge.
 
+These three work only with the default `smooth` method; the others refuse them.
+
 ## Methods
 
 `-m/--method` picks how background is told from sprite. All methods except `smooth` keep or clear each pixel, with nothing in between, which suits pixel art.
@@ -38,7 +42,7 @@ A pixel is removed when it matches the colour and can be reached from the image'
 | `outline` | everything outside the sprite's dark outline, any background |
 | `halo`    | `pixel`, then repaints the pale rim in the sprite's colours  |
 
-`--grid auto` (or a size) snaps pixel art to its grid before keying.
+`--grid auto` (or a size) snaps pixel art to its grid before keying. It needs one of the hard methods; `smooth` refuses it.
 
 ## Options
 
@@ -54,7 +58,7 @@ A pixel is removed when it matches the colour and can be reached from the image'
 | `--everywhere`     | off                  | remove every matching pixel                     |
 | `--border`         | 1                    | how deep to sample the colour                   |
 | `-m, --method`     | `smooth`             | `smooth`, `pixel`, `checker`, `outline`, `halo` |
-| `--grid`           | off                  | `auto` or a block size                          |
+| `--grid`           | off                  | `auto` or a block size; not with `smooth`       |
 | `--halo-width`     | 2                    | halo: rows to repaint                           |
 | `--halo-tolerance` | 128                  | halo: how close to the key counts               |
 | `--outline-dark`   | 60                   | outline: how dark the outline is                |
