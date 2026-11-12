@@ -1,0 +1,129 @@
+title: "Smidja Studio guide: on the edit page"
+covers: the site guide, run 8 (site/docs-src/guide.md)
+viewport: {width: 1440, height: 860}
+theme: dusk
+needs_comfy: true
+# A copy of Sii's game as the runs before the cast left it (copy J:/smidja-demo/sii2-game to
+# sii2-game-edit, as site/README.md says): the walk's 20 picks, and their cut set from
+# "sheet and animation" (sii-walk-nobg), so the set made here is sii-walk-nobg-2. Opened in
+# place, so copy it afresh before each take. Points on the picture are pixels from the top-left
+# of the edit canvas at fit (461x461 at 1440x860): the floor shadow is at (152, 429), the
+# sparkles left of her at about (89, 190) and (120, 231), her open hand at (347, 239).
+project: "J:/smidja-demo/sii2-game-edit"
+start: "/#/projects/compose"
+scenes:
+  - caption: "Edit: the picks of a frame set, one frame at a time"
+    actions:
+      - wait_for: {role: combobox, name: "frame set", timeout: 60}
+      - pause: 1
+      - click: {role: combobox, name: "frame set"}
+      - click: {text: "sii-walk · 107 frames"}
+      - pause: 1
+      - click: {css: ".step", has_text: "edit"}
+      - wait_for: {css: "canvas.pixels", timeout: 60}
+      - pause: 1
+      - click: {role: button, name: "fold this dock", within: {role: tablist, name: "dock 2"}}
+      - pause: 1.5
+    hold: 2
+
+  - caption: "Compare methods keys the frame every way, side by side"
+    actions:
+      - click: {role: button, name: "compare methods…"}
+      - wait_for: {role: button, name: "in use", timeout: 60}
+      - pause: 3
+      - click: {role: button, name: "close compare"}
+      - pause: 1
+    hold: 1.5
+
+  - caption: "Remove the background from all 20: the cut frames are a new set"
+    speed: 2
+    actions:
+      - click: {role: button, name: "all 20", within: {role: group, name: "work on"}}
+      - pause: 0.8
+      - click: {role: button, name_re: "^remove background"}
+      - wait_for: {role: combobox, name: "frame set", has_text: "nobg-2", timeout: 300}
+      - pause: 1.5
+    hold: 3
+
+  - caption: "The wand (W) picks the floor shadow; Del erases it"
+    actions:
+      - press: {key: w}
+      - pause: 0.6
+      - click: {css: "canvas.pixels", at: {x: 152, y: 429}}
+      - pause: 1.8
+      - press: {key: Delete}
+      - pause: 1
+      - press: {key: Escape}
+      - pause: 1
+    hold: 2
+
+  - caption: "The eraser (E) takes stray pixels off by hand"
+    actions:
+      - press: {key: e}
+      - pause: 0.6
+      - drag: {css: "canvas.pixels", at: {x: 82, y: 184}, dx: 16, dy: 12}
+      - pause: 0.5
+      - drag: {css: "canvas.pixels", at: {x: 112, y: 224}, dx: 16, dy: 14}
+      - pause: 1.2
+    hold: 2
+
+  - caption: "Transform: Shift+H flips her across; history steps back"
+    actions:
+      - press: {key: Shift+H}
+      - pause: 1.5
+      - click: {role: tab, name: history}
+      - pause: 1.2
+      - click: {role: button, name_re: "eraser stroke", nth: 1}
+      - pause: 1.5
+    hold: 2
+
+  - caption: "Anchors on all 20: a pivot on the feet, a hurtbox, a named hand"
+    actions:
+      - click: {role: tab, name: anchors}
+      - pause: 0.8
+      - click: {role: button, name: "all 20", within: {role: group, name: "place marks on"}}
+      - click: {role: button, name: "+ add"}
+      - click: {role: menuitem, name: "pivot on the feet"}
+      - pause: 1
+      - click: {role: button, name: "+ add"}
+      - click: {role: menuitem, name: "hurtbox where it can be hit"}
+      - pause: 1.2
+      - click: {role: button, name: "+ add"}
+      - click: {role: menuitem, name_re: "^point"}
+      - type: {role: textbox, name: "new point", text: "hand", delay: 80}
+      - click: {role: button, name: "+ point"}
+      - press: {key: a}
+      - pause: 0.5
+      - click: {css: "canvas.pixels", at: {x: 347, y: 239}}
+      - pause: 1.5
+    hold: 2
+
+  - caption: "Size: a preset with a before and after, made as a new set"
+    actions:
+      - click: {role: tab, name: size}
+      - pause: 0.8
+      - click: {role: button, name: side, exact: true, within: {role: group, name: preset}}
+      - pause: 3
+      - click: {role: button, name: source, exact: true, within: {role: group, name: preset}}
+      - pause: 1
+    hold: 2
+
+  - caption: "Normalise evens out her height across the frames"
+    actions:
+      - click: {role: button, name: "normalise…"}
+      - wait_for: {role: dialog, name: "normalise character size"}
+      - pause: 2
+      - click: {role: button, name: "onion skin", within: {role: dialog}}
+      - pause: 2.5
+      - click: {role: button, name: cancel, within: {role: dialog}}
+      - pause: 0.8
+    hold: 1.5
+
+  - caption: "Save writes the cutouts; press again for the sheet"
+    actions:
+      - click: {role: button, name_re: "^save & continue"}
+      - pause: 2
+      - click: {role: button, name_re: "continue to sheet"}
+      - wait_for: {css: ".step.on", has_text: "sheet", timeout: 60}
+      - pause: 2
+    hold: 2

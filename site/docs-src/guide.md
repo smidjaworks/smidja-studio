@@ -2,7 +2,7 @@
 
 The workbench needs two things it does not bring: a running ComfyUI, which renders, and an LLM that speaks the OpenAI API (a local server such as ollama or LM Studio, or a cloud provider), which writes. The first run sets both up. Start the workbench as its [README](../../apps/asset-workbench/README.md) says, or with the Windows setup.
 
-A game is a folder: open one from **+ open** in the title bar, or from the landing page. The six runs after the first follow one character, Sii, through a new game: from a line on the board, to a render, to a walk, to a sheet, to the catalog. Each run carries on where the one before it stopped. The last starts a game of its own and puts a cast on the board: groups, ties between them, and places. Each is a short video; a step plays it from there.
+A game is a folder: open one from **+ open** in the title bar, or from the landing page. The six runs after the first follow one character, Sii, through a new game: from a line on the board, to a render, to a walk, to a sheet, to the catalog. Each run carries on where the one before it stopped. Then one starts a game of its own and puts a cast on the board: groups, ties between them, and places. The last goes back to a copy of Sii's game for a longer look at the edit page. Each is a short video; a step plays it from there.
 
 ## Before you start
 
@@ -84,3 +84,17 @@ A game is a folder: open one from **+ open** in the title bar, or from the landi
 8. `0:58` **The list reads the board.** A group's row folds; **find on the board** keeps what matches, with its group.
 9. `1:06` **A character's ties.** Select a group: the foot of the list shows its relations, both ways, and a row there selects that relation.
 
+## On the edit page
+
+![Run 8, 85 seconds; the background removal is sped up](../assets/guide/on-the-edit-page.mp4)
+
+1. `0:00` **Open edit on a set.** On compose, choose the frame set and press **edit**: its picks, one frame at a time, with the tools on the left, the layers beside them and the tabs on the right. See [Edit](app-edit.md).
+2. `0:12` **Compare methods.** On the background tab, **compare methods…** keys the frame with every method at once, side by side; **use this** takes one. A method that cannot key the frame says why (here checker, since the frames were never on a checkerboard).
+3. `0:19` **Remove the background from all of them.** Choose **all 20** under *on*, then **remove background**. The cut frames become a new set beside the old one, which stays as it was.
+4. `0:24` **Select and erase.** The wand (**W**) selects a colour region, here the shadow under her feet; **Del** erases it and **Esc** drops the selection.
+5. `0:32` **Paint by hand.** The eraser (**E**) takes off stray pixels; **alt** brings them back. **[** and **]** change the brush size.
+6. `0:38` **Flip, then step back.** **Shift+H** flips the frame across, with any tool. The history tab lists the frame's steps; click one to go back to it.
+7. `0:46` **Anchors.** On the anchors tab, with **all 20** chosen, **+ add** places a pivot on the feet and a hurtbox round her on every frame. A named point (*hand*) is placed by clicking the frame with the anchors tool (**A**).
+8. `1:00` **Size.** A preset (*side*, 64 px) shows the frame before and after; **resize** writes a new set.
+9. `1:09` **Even out her height.** **Normalise…** under the character-height strip measures her in each frame against the median and shows them before and after, side by side or as an onion skin. Frames close to the median keep their pixels.
+10. `1:18` **Save.** The first press of **save** writes the cutouts; the second goes on to the sheet. See [Sheet](app-pack.md).
