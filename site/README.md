@@ -25,7 +25,7 @@ copies. Replace a copy when its source changes.
 
 | file                      | source                                                                                      |
 | ------------------------- | ------------------------------------------------------------------------------------------- |
-| `assets/hero.mp4`         | `docs/demos/site-hero/out/site-hero.mp4`, recorded with the `demo-record` skill, theme dusk |
+| `assets/hero.mp4`         | a montage cut with ffmpeg from the six guide recordings, a few seconds of each run in order |
 | `assets/hero-poster.jpg`  | frame at 2 s of `hero.mp4` (`ffmpeg -ss 2 -i hero.mp4 -frames:v 1 hero-poster.jpg`)         |
 | `assets/stage-frame.png`  | `tools/background-remover/examples/input/frame_000005_t0.208s.png`                          |
 | `assets/stage-cutout.png` | `tools/background-remover/examples/out/cutouts/frame_000005_t0.208s.png`                    |
