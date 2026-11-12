@@ -90,8 +90,10 @@ helpers in `scripts/docker_tests.py`.
 
 A test that holds only on Windows (a `.exe`, the setup's processes) is marked
 `@pytest.mark.windows`. In the container the run is `-m "... and not windows"`, and the
-`windows` group runs on the host after it. `--host` runs everything on the host, as before;
-without Docker that happens anyway, with a line saying so.
+`windows` group runs on the host after it. `--host` runs everything on the host, as before.
+Without a Docker engine `affected-tests.py --run` runs nothing and says so (start Docker, or
+pass `--host`): a host run nobody asked for opens hundreds of loopback connections a minute,
+enough for Windows to run out of sockets (WinError 10055) under whatever else is running.
 
 ## Where a test file goes
 

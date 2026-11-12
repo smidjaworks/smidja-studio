@@ -30,7 +30,7 @@ tasks:
       - "{{.RUFF}} check --fix ."
 
   test:
-    desc: Run the tests the diff against main can break, in Docker when it answers (BASE=main)
+    desc: Run the tests the diff against main can break, in Docker; refuses when Docker is down (BASE=main)
     vars:
       BASE: '{{.BASE | default "main"}}'
     cmds:

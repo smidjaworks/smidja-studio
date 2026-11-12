@@ -32,6 +32,8 @@ _CHECK_EVERY_S = 5.0
 _ASK_TIMEOUT_S = 10.0
 _UNREACHABLE_AFTER_S = 15.0
 _LOCAL_HOSTS = frozenset({"127.0.0.1", "localhost", "::1"})
+# WSAENOBUFS: Windows has no socket (or no ephemeral port) left to give.
+_NO_SOCKETS = 10055
 
 # (done_steps, total_steps) for one generation; total is None while unknown.
 ProgressFn = Callable[[int, int | None], None]
@@ -55,6 +57,18 @@ class Gone(ComfyError):
 class Unreachable(ComfyError):
     """ComfyUI stopped answering while a prompt was waiting on it: crashed, closed or hung.
     Every prompt after it would fail the same way."""
+
+
+def _why(exc: BaseException) -> str:
+    """What stopped a request, in words. Windows out of sockets is said as that: its own
+    "No buffer space available" names neither the cause nor what to do about it."""
+    reason = getattr(exc, "reason", exc)
+    if _NO_SOCKETS in (getattr(reason, "winerror", None), getattr(reason, "errno", None)):
+        return (
+            "this machine has run out of sockets (WinError 10055): something on it opens "
+            "connections faster than Windows frees them; stop that, or wait a minute"
+        )
+    return str(reason)
 
 
 class ComfyClient:
@@ -101,7 +115,7 @@ class ComfyClient:
             detail = exc.read().decode("utf-8", "replace")
             raise ComfyError(f"ComfyUI rejected the workflow: {detail}") from None
         except urllib.error.URLError as exc:
-            raise Unreachable(f"could not reach ComfyUI at {self.host}: {exc.reason}") from None
+            raise Unreachable(f"could not reach ComfyUI at {self.host}: {_why(exc)}") from None
         if payload.get("node_errors"):
             raise ComfyError(f"ComfyUI reported node errors: {payload['node_errors']}")
         return payload["prompt_id"]
@@ -119,7 +133,7 @@ class ComfyClient:
             detail = exc.read().decode("utf-8", "replace")
             raise ComfyError(f"ComfyUI refused {path}: {detail}") from None
         except urllib.error.URLError as exc:
-            raise Unreachable(f"could not reach ComfyUI at {self.host}: {exc.reason}") from None
+            raise Unreachable(f"could not reach ComfyUI at {self.host}: {_why(exc)}") from None
 
     def interrupt(self, prompt_id: str) -> str:
         """Stop ``prompt_id`` wherever it is, and say where that was.
@@ -156,8 +170,7 @@ class ComfyClient:
         except urllib.error.HTTPError as exc:
             raise ComfyError(f"ComfyUI at {self.host} answered {exc.code} {exc.reason}") from None
         except OSError as exc:  # refused, reset, timed out mid-read
-            reason = getattr(exc, "reason", exc)
-            raise Unreachable(f"ComfyUI at {self.host} stopped answering: {reason}") from None
+            raise Unreachable(f"ComfyUI at {self.host} stopped answering: {_why(exc)}") from None
 
     def _where(self, prompt_id: str) -> str:
         """Where ``prompt_id`` stands: ``"done"`` or ``"queued"`` (running or pending).
@@ -201,8 +214,7 @@ class ComfyClient:
                 f"ComfyUI could not serve {filename}: {exc.code} {exc.reason}"
             ) from None
         except (urllib.error.URLError, OSError) as exc:
-            reason = getattr(exc, "reason", exc)
-            raise Unreachable(f"ComfyUI at {self.host} stopped answering: {reason}") from None
+            raise Unreachable(f"ComfyUI at {self.host} stopped answering: {_why(exc)}") from None
 
     def upload_image(self, data: bytes, filename: str, *, overwrite: bool = True) -> str:
         """Put an image in ComfyUI's input folder and return the name to give a
@@ -236,7 +248,7 @@ class ComfyClient:
             detail = exc.read().decode("utf-8", "replace")
             raise ComfyError(f"ComfyUI rejected the image upload: {detail}") from None
         except urllib.error.URLError as exc:
-            raise Unreachable(f"could not reach ComfyUI at {self.host}: {exc.reason}") from None
+            raise Unreachable(f"could not reach ComfyUI at {self.host}: {_why(exc)}") from None
         name = payload.get("name")
         if not name:
             raise ComfyError(f"ComfyUI answered the upload without a name: {payload}")
@@ -258,9 +270,9 @@ class ComfyClient:
         except urllib.error.HTTPError as exc:
             raise ComfyError(f"ComfyUI at {self.host} answered {exc.code} {exc.reason}") from None
         except urllib.error.URLError as exc:
-            raise ComfyError(f"could not reach ComfyUI at {self.host}: {exc.reason}") from None
+            raise ComfyError(f"could not reach ComfyUI at {self.host}: {_why(exc)}") from None
         except (OSError, ValueError) as exc:  # a timeout mid-read, or not ComfyUI at all
-            raise ComfyError(f"could not reach ComfyUI at {self.host}: {exc}") from None
+            raise ComfyError(f"could not reach ComfyUI at {self.host}: {_why(exc)}") from None
 
     # -- waiting ----------------------------------------------------------
 
@@ -282,7 +294,19 @@ class ComfyClient:
             raise  # an answer about the prompt, not trouble with the socket
         except Exception:  # noqa: BLE001 - any ws trouble means fall back to polling
             self._await_poll(prompt_id)
-        return self.history(prompt_id)
+        return self._finished(prompt_id)
+
+    def _finished(self, prompt_id: str) -> dict:
+        """The history entry of a prompt that is done, forgiving ComfyUI the same short
+        silence the wait does: one refused request must not lose a finished render."""
+        since = time.monotonic()
+        while True:
+            try:
+                return self.history(prompt_id)
+            except Unreachable:
+                if time.monotonic() - since >= _UNREACHABLE_AFTER_S:
+                    raise
+                time.sleep(_POLL_INTERVAL_S)
 
     def _checker(self, prompt_id: str) -> Callable[[], str]:
         """:meth:`_where`, forgiving ComfyUI a short silence (a slow answer, a busy moment)

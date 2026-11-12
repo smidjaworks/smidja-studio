@@ -26,6 +26,12 @@ What changes before 1.0.0 is tagged is folded into it when it is.
   `library_id` once kept, name, kind, tags and the start of its prompt, narrowed by `kept` and
   `kind`. Until now `add_picture` took those ids but no tool named them, so *put her kept
   render on the board* ended with the model saying no render id was exposed.
+- **A finished render is not lost to one refused request.** comfy-batch asks for a done
+  prompt's history with the same 15 s of patience as the wait before it, and when Windows has
+  no socket left (WinError 10055) the error says the machine ran out of sockets.
+  `scripts/affected-tests.py --run` no longer falls back to the host when Docker is down (the
+  host run is what used the sockets up): it runs nothing and says to start Docker or pass
+  `--host`.
 - **The site shows the app's places** (site canvas 2026-11-12, B): *what is in it* replaces the
   make and build lists with a tab per place (board, recipes, generate, compose, sheet, assets,
   catalog), each a screenshot of today's page in a window, three lines on what it does and a

@@ -21,8 +21,10 @@ asset-workbench's browser tests are nine tenths of its time. A change that leave
 files alone (ui/static/, the page build, tests/e2e/) runs its areas' regular tests and only the
 smoke set of browser tests (`smoke`, tests/e2e/core/test_smoke.py); `--full` runs the areas'
 browser tests as well, and `--all` runs everything, as before main.
-Without Docker, or with --host, everything runs here as before. Ruff and the docs check
-always run here.
+With --host everything runs here as before. Without a Docker engine `--run` refuses and
+says so, rather than run here unasked: a host run opens hundreds of loopback connections a
+minute, which the antivirus slows and Windows can run out of sockets under (WinError 10055).
+Ruff and the docs check always run here.
 
 A path nothing maps runs its whole project; one outside every project is ignored
 when it is documentation or tooling, and reported otherwise. A changed site/docs-src/
@@ -414,6 +416,12 @@ def command(project, wanted, docker=False, full=True):
     return cmd
 
 
+NO_DOCKER = """
+[docker] no Docker engine answers, so nothing was run.
+  Start Docker Desktop and run this again, or pass --host to run the tests on this machine
+  (slower under an antivirus, and heavy on sockets: close what else is running first)."""
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--run", action="store_true", help="run the plan, not just print it")
@@ -467,7 +475,10 @@ def main():
             failed.append(f"ruff {what}")
     docker = not args.host and bool(runs) and docker_ready()
     if not args.host and runs and not docker:
-        print("\n[docker] no Docker engine answers: the tests run on this machine", flush=True)
+        if args.run:
+            print(NO_DOCKER, flush=True)
+            return 2
+        print("\n[docker] no Docker engine answers: --run would refuse (see --host)", flush=True)
     # (label, where it runs from, the command, whether it goes into the container)
     steps = [(p, p, command(p, runs[p], docker, full), docker) for p in sorted(runs)]
     if docker and WB in runs:

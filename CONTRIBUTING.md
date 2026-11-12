@@ -51,7 +51,8 @@ file changed; `--full` for all of the areas'). When a Docker engine answers, it 
 container (`docker/tests/Dockerfile`: Playwright's Chromium, uv, node with the page's esbuild
 and tsc, the host's root certificates) with the working tree streamed in, so the antivirus on a Windows machine never
 sees what a run makes; asset-workbench's `windows` tests, which hold only there, then run on
-the host. `--host` runs everything on the host. One file or test:
+the host. `--host` runs everything on the host; with no Docker engine
+answering, `--run` refuses rather than fall back to it. One file or test:
 `python scripts/docker_tests.py <project> <pytest args>` (`task test:docker`). The layout and markers are in
 `apps/asset-workbench/tests/README.md`.
 

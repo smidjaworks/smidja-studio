@@ -189,7 +189,9 @@ per setup, shown on every generate step.
   is *aborted*; removed from its queue or forgotten by a restart, the image *failed*; ComfyUI
   not answering for 15 s (`Unreachable`), the render *failed* and, with renders waiting behind
   it, the line pauses (`reason: comfy`) under the stepper note *ComfyUI stopped answering*, to
-  resume once it is back or clear.
+  resume once it is back or clear. A finished render's history is asked for with the same 15 s
+  of patience. Windows out of sockets (WinError 10055) is `Unreachable` too, and its message
+  says the machine ran out of sockets, not that ComfyUI is down.
 - Renders are held in `images.json`; the last recipe in `recipe.json`; the files under
   `<project>/renders/`. Each image has an id, seed, params and marks (star, tags).
 - Progress is watched through the progress board (`GET /progress/{id}`, `X-Progress-Id`).
