@@ -13,7 +13,7 @@ import io
 from pathlib import Path
 
 import pytest
-from conftest import get_json, post_json
+from conftest import get_json, post_json, render
 from jsonschema import Draft202012Validator
 from PIL import Image
 
@@ -54,6 +54,7 @@ class FakeLive:
         self.made = []
         self.asked = []
         self.file: Path | None = None
+        self.has: list[dict] = []
 
     def default_board(self):
         return "1"
@@ -96,6 +97,9 @@ class FakeLive:
 
     def picture_file(self, source):
         return self.file
+
+    def pictures(self):
+        return self.has
 
 
 class Board:
@@ -364,6 +368,40 @@ def test_a_picture_from_the_library_takes_the_name_and_size_asked():
     assert got["name"] == "hero" and (got["w"], got["h"]) == (1000, 500)
 
 
+def _has(name, kind="still", **more):
+    return {"name": name, "kind": kind, "kept": False, "starred": False, "tags": [], **more}
+
+
+def test_what_the_game_has_is_listed_with_the_ids_a_picture_is_added_by():
+    board = Board()
+    board.live.has = [
+        _has("fox-2", render_id="r2", prompt="a fox girl, lantern"),
+        _has("fox-1", render_id="r1", library_id="e7", kept=True, starred=True, tags=["hero"]),
+        _has("run", "clip", render_id="r0"),
+        _has("fox-sheet", "sheet", library_id="e3", kept=True),
+    ]
+    answer = board.call("list_pictures")
+    assert answer.result == {"pictures": board.live.has, "total": 4}
+    assert answer.text.split("\n") == [
+        'render_id r2 · still · "fox-2": a fox girl, lantern',
+        'library_id e7 · render_id r1 · still · "fox-1" · kept · starred · #hero',
+        'render_id r0 · clip · "run"',
+        'library_id e3 · sheet · "fox-sheet" · kept',
+    ]
+    kept = board.call("list_pictures", kept=True, kind="still").result
+    assert [row["library_id"] for row in kept["pictures"]] == ["e7"] and kept["total"] == 1
+    cut = board.call("list_pictures", limit=1)
+    assert len(cut.result["pictures"]) == 1 and cut.result["total"] == 4
+    assert cut.text.endswith("(1 of 4; ask for a higher limit to list more)")
+    assert not board.batches
+
+
+def test_a_game_with_nothing_made_lists_nothing():
+    answer = Board().call("list_pictures")
+    assert answer.result == {"pictures": [], "total": 0} and answer.text == "nothing to list"
+    refused("agent.bad_args", Board().call, "list_pictures", kind="picture")
+
+
 def test_a_picture_needs_exactly_one_source_and_a_picture_file(tmp_path):
     board = Board()
     refused("agent.bad_args", board.call, "add_picture")
@@ -593,6 +631,33 @@ def test_the_tools_are_listed_and_called_over_http(workbench, tmp_path):
     assert read["result"]["colours"][0]["role"] == "dominant"
     read = _call(workbench.base, "read_board", {})
     assert "# Lantern" in read["text"] and "picture" in read["text"]
+
+
+def test_a_kept_render_is_found_in_the_list_and_put_on_the_board(workbench):
+    # What the board's chat was asked on 2026-11-12: "put her kept render on the board".
+    held = render(workbench, count=2)
+    old, new = held[0], held[-1]
+    post_json(workbench.base, "/assets/state", {"ids": [old["id"]], "state": "kept"})
+    entry = get_json(workbench.base, "/library.json")["entries"][0]
+
+    listed = _call(workbench.base, "list_pictures", {})
+    rows = listed["result"]["pictures"]
+    # The newest first.
+    assert [row["render_id"] for row in rows] == [image["id"] for image in reversed(held)]
+    assert [row["kept"] for row in rows] == [False] * (len(held) - 1) + [True]
+    assert listed["result"]["total"] == len(held)
+    assert rows[-1]["library_id"] == entry["id"] and "library_id" not in rows[0]
+    assert rows[0]["kind"] == "still" and rows[0]["prompt"] == new["prompt"][:160]
+    assert f"library_id {entry['id']} · render_id {old['id']} · still" in listed["text"]
+
+    kept = _call(workbench.base, "list_pictures", {"kept": True})["result"]["pictures"]
+    assert [row["render_id"] for row in kept] == [old["id"]]
+    pointed = _call(workbench.base, "add_picture", {"library_id": kept[0]["library_id"]})
+    copied = _call(workbench.base, "add_picture", {"render_id": rows[0]["render_id"]})
+    board = get_json(workbench.base, "/board/board.json")
+    sources = {item["id"]: item["source"] for item in board["items"]}
+    assert sources[pointed["result"]["id"]] == {"kind": "library", "ref": entry["id"]}
+    assert sources[copied["result"]["id"]]["kind"] == "board"
 
 
 def test_a_bad_call_over_http_is_the_one_error_shape(workbench):

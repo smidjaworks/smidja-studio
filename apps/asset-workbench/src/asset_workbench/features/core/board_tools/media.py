@@ -1,5 +1,6 @@
-"""The board tools for pictures and drawings: put a picture on a board (a file, a library entry,
-a render), draw strokes, look at a picture on a board and read its colours."""
+"""The board tools for pictures and drawings: list what the game has to put on a board, put a
+picture on one (a file, a library entry, a render), draw strokes, look at a picture on a board and
+read its colours."""
 
 from __future__ import annotations
 
@@ -18,6 +19,7 @@ from workbench_agent import Image as ToolImage
 from ....agent_tools import FILES, Answer, Caller
 from ....board_shapes import InkItem, PictureItem, Stroke
 from ....web.wire import MAX_UPLOAD_BYTES
+from ..board_pictures import Listed
 from .opened import new_id, opened
 from .text import title
 from .tools import add
@@ -34,6 +36,8 @@ VIEW_SIDE = 1024
 MAX_RAW = 4 << 20
 # How many colours read_palette reads when no count is asked, as the generate step does.
 PALETTE_COLOURS = 5
+# How many list_pictures lists when no limit is asked.
+LISTED = 40
 IMAGE_FILES = {".png", ".jpg", ".jpeg", ".webp", ".gif", ".bmp"}
 
 
@@ -72,6 +76,30 @@ def _read_file(path: str) -> tuple[str, bytes]:
         raise Invalid(
             "agent.file.unreadable", "cannot read {path}: {why}", path=path, why=failed.strerror
         ) from None
+
+
+def _line(row: Listed) -> str:
+    """A listed row as a line a model reads: its ids first, as add_picture takes them."""
+    ids = {"library_id": row.get("library_id"), "render_id": row.get("render_id")}
+    said = [f"{key} {value}" for key, value in ids.items() if value]
+    said += [row["kind"], f'"{row["name"]}"']
+    said += ["kept"] * row["kept"] + ["starred"] * row["starred"]
+    said += [" ".join(f"#{tag}" for tag in row["tags"])] * bool(row["tags"])
+    prompt = row.get("prompt")
+    return " · ".join(said) + (f": {prompt}" if prompt else "")
+
+
+def list_pictures(args: dict, caller: Caller) -> Answer:
+    rows = boards_of(caller).pictures()
+    if args.get("kept"):
+        rows = [row for row in rows if row["kept"]]
+    if args.get("kind"):
+        rows = [row for row in rows if row["kind"] == args["kind"]]
+    shown = rows[: args.get("limit") or LISTED]
+    text = "\n".join(_line(row) for row in shown) or "nothing to list"
+    if len(shown) < len(rows):
+        text += f"\n({len(shown)} of {len(rows)}; ask for a higher limit to list more)"
+    return Answer({"pictures": shown, "total": len(rows)}, text=text)
 
 
 def _chosen(args: dict, caller: Caller) -> dict:

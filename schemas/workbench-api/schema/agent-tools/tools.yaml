@@ -46,6 +46,14 @@
       say: add a swatch of {n} colours
   fills:
     n: {arg: colours, as: count}
+- name: list_pictures
+  input: ListPicturesInput
+  output: PicturesListed
+  reads: true
+  says:
+    - when: kept
+      say: list the kept pictures
+    - say: list the pictures
 - name: add_picture
   input: AddPictureInput
   output: Added

@@ -3,7 +3,7 @@
 **Status: built (2026-11-05).** Built: the tools described once in workbench-api
 (`schema/agent-tools/`, `components/schemas/agent-tools.yaml`), written into asset-workbench's
 `agent_tools.json` by workbench-api's `scripts/agent_tools.py`; the server's registry
-(`agent_tools.py`) and the 17 tools in Python (`features/core/board_tools/`: 14 on the board, 2 on
+(`agent_tools.py`) and the 18 tools in Python (`features/core/board_tools/`: 15 on the board, 2 on
 the recipes, and the chat's `web_search`), served at `GET /agent/tools` and `POST
 /agent/tools/{name}`; workbench-mcp as a relay of those routes (`docs/spec/mcp.md`); the chat
 loop and its routes (`features/core/board_chat.py`, `/board/boards/{id}/chat…`), ask first
@@ -95,6 +95,15 @@ flowchart LR
 - **The relay.** workbench-mcp asks the server for its tools at start and forwards each call
   unchanged. A tool added on the server reaches agents without rebuilding Go. `view_picture`'s
   image comes back as `{image: {data, mime}}` and the relay turns it into `ImageContent`.
+- **What there is to put on a board.** `list_pictures` (2026-11-12) names the open game's
+  renders, the newest first, then what else the library keeps (`board_pictures.listed`): each
+  one's `render_id`, its `library_id` once the person kept it (`kept`), its name, kind (`still`,
+  `clip`, `track`, `sheet`, `animation`), star, tags and the first 160 characters of its
+  prompt; `kept: true` and `kind` narrow it, `limit` (40, at most 200) cuts it and `total`
+  says how many there were. These are the ids `add_picture` takes (and `run_recipe`'s
+  `render`). Before it a model could only guess one: asked for *her kept render* it answered
+  that no tool exposed a render's id. It changes nothing, and reads the live game under ask
+  first too.
 - **A picture's colours.** `read_palette` reads a picture on a board through palette-extractor,
   as the generate step's *from an image* does (k-means, the most important first, accents kept
   unless `accents: fold`): each colour's hex, role and share. It changes nothing; a model puts

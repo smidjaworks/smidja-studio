@@ -37,6 +37,7 @@ for _handler in (
     tools.new_board,
     tools.add_note,
     tools.add_swatch,
+    media.list_pictures,
     media.add_picture,
     media.add_drawing,
     tools.add_group,

@@ -21,6 +21,11 @@ What changes before 1.0.0 is tagged is folded into it when it is.
 
 ### Changed
 
+- **Agent tool `list_pictures`**: the board's chat and an MCP agent list the open game's
+  renders (the newest first) and what else the library keeps, each with its `render_id`, its
+  `library_id` once kept, name, kind, tags and the start of its prompt, narrowed by `kept` and
+  `kind`. Until now `add_picture` took those ids but no tool named them, so *put her kept
+  render on the board* ended with the model saying no render id was exposed.
 - **The site shows the app's places** (site canvas 2026-11-12, B): *what is in it* replaces the
   make and build lists with a tab per place (board, recipes, generate, compose, sheet, assets,
   catalog), each a screenshot of today's page in a window, three lines on what it does and a

@@ -21,6 +21,7 @@ The spec is `docs/spec/mcp.md`.
 | `new_board`       | a new board, made the active one                                |
 | `add_note`        | a note or a page: below everything, beside `near`, or into `group` |
 | `add_swatch`      | colours with optional names                                     |
+| `list_pictures`   | the game's renders and kept pictures, each with its ids         |
 | `add_picture`     | a picture from a file, a library entry or a render              |
 | `add_drawing`     | a drawing of strokes, in any coordinates                        |
 | `add_group`       | a named group round things where they are, or an empty one      |
