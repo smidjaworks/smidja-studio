@@ -86,7 +86,8 @@
         <button class="ftab" role="tab" id="tab-board" aria-controls="place-board" aria-selected="true">board<small>make</small></button>
         <button class="ftab" role="tab" id="tab-recipes" aria-controls="place-recipes" aria-selected="false" tabindex="-1">recipes<small>make</small></button>
         <button class="ftab" role="tab" id="tab-generate" aria-controls="place-generate" aria-selected="false" tabindex="-1">generate<small>make</small></button>
-        <button class="ftab" role="tab" id="tab-compose" aria-controls="place-compose" aria-selected="false" tabindex="-1">compose<small>make</small></button>
+        <button class="ftab" role="tab" id="tab-pick" aria-controls="place-pick" aria-selected="false" tabindex="-1">pick<small>make</small></button>
+        <button class="ftab" role="tab" id="tab-edit" aria-controls="place-edit" aria-selected="false" tabindex="-1">edit<small>make</small></button>
         <button class="ftab" role="tab" id="tab-sheet" aria-controls="place-sheet" aria-selected="false" tabindex="-1">sheet<small>make</small></button>
         <button class="ftab" role="tab" id="tab-assets" aria-controls="place-assets" aria-selected="false" tabindex="-1">assets<small>kept</small></button>
         <button class="ftab" role="tab" id="tab-catalog" aria-controls="place-catalog" aria-selected="false" tabindex="-1">catalog<small>plan</small></button>
@@ -140,20 +141,36 @@
           <a class="btn small secondary" href="docs/app-generate.html">generate in the docs →</a>
         </div>
       </article>
-      <article class="place" id="place-compose" role="tabpanel" aria-labelledby="tab-compose">
+      <article class="place" id="place-pick" role="tabpanel" aria-labelledby="tab-pick">
         <figure class="window">
           <div class="window-bar" aria-hidden="true"><i></i><i></i><i></i><span>127.0.0.1:31288/#/projects/compose</span></div>
-          <img src="assets/places/compose.jpg" alt="the compose place" loading="lazy" width="1440" height="860">
+          <img src="assets/places/pick.jpg" alt="the pick stage" loading="lazy" width="1440" height="860">
         </figure>
         <div class="place-copy">
-          <h3>Compose: pick and edit</h3>
-          <p>A clip becomes frames, and the frames worth keeping become cutouts.</p>
+          <h3>Compose: pick</h3>
+          <p>A clip becomes frames, and you keep the ones worth keeping.</p>
           <ul>
-            <li><span class="pixel">+</span>Pick drops near-duplicates and plays what is left as a loop.</li>
-            <li><span class="pixel">+</span>Edit removes backgrounds, snaps to a pixel grid, and has a pencil and layers.</li>
+            <li><span class="pixel">+</span>Groups the frames into runs and keeps one of each; near-duplicates drop.</li>
+            <li><span class="pixel">+</span>Click a frame to pick or drop it; the tray plays the picks as a loop.</li>
+            <li><span class="pixel">+</span>Saved picks are a new frame set; the old one stays.</li>
+          </ul>
+          <a class="btn small secondary" href="docs/app-pick.html">pick in the docs →</a>
+        </div>
+      </article>
+      <article class="place" id="place-edit" role="tabpanel" aria-labelledby="tab-edit">
+        <figure class="window">
+          <div class="window-bar" aria-hidden="true"><i></i><i></i><i></i><span>127.0.0.1:31288/#/projects/compose</span></div>
+          <img src="assets/places/edit.jpg" alt="the edit stage" loading="lazy" width="1440" height="860">
+        </figure>
+        <div class="place-copy">
+          <h3>Compose: edit</h3>
+          <p>The picked frames become cutouts, ready for a sheet.</p>
+          <ul>
+            <li><span class="pixel">+</span>Removes the background from one frame or all; halo keys pixel art hard.</li>
+            <li><span class="pixel">+</span>A pencil, an eraser and layers; resize, anchors and a pixel grid.</li>
             <li><span class="pixel">+</span>Every result is a new frame set; the old one stays.</li>
           </ul>
-          <a class="btn small secondary" href="docs/app-build.html">compose in the docs →</a>
+          <a class="btn small secondary" href="docs/app-edit.html">edit in the docs →</a>
         </div>
       </article>
       <article class="place" id="place-sheet" role="tabpanel" aria-labelledby="tab-sheet">

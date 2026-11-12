@@ -38,7 +38,7 @@ copies. Replace a copy when its source changes.
 The `out/` files are what each tool's `examples/run.ps1` writes; run it to make them.
 
 `assets/places/<place>.jpg` are the windows of the page's places section (board, recipes,
-generate, compose, sheet, assets, catalog): the running app in plum dusk at 1440x860, on the
+generate, pick, edit, sheet, assets, catalog): the running app in plum dusk at 1440x860, on the
 guide's game, saved as JPEG (`ffmpeg -i shot.png -q:v 3 <place>.jpg`). Take them again when a
 place's look changes. A place added there needs its tab and its panel in `index.html`; without
 the page's script the panels stand one under the other.
