@@ -1,6 +1,18 @@
 # Guide
 
-A game is a folder: open one from **+ open** in the title bar, or from the landing page. These six runs follow one character, Sii, through a new game: from a line on the board, to a render, to a walk, to a sheet, to the catalog. Each run carries on where the one before it stopped. Each is a short video; a step plays it from there.
+The workbench needs two things it does not bring: a running ComfyUI, which renders, and an LLM that speaks the OpenAI API (a local server such as ollama or LM Studio, or a cloud provider), which writes. The first run sets both up. Start the workbench as its [README](../../apps/asset-workbench/README.md) says, or with the Windows setup.
+
+A game is a folder: open one from **+ open** in the title bar, or from the landing page. The six runs after the first follow one character, Sii, through a new game: from a line on the board, to a render, to a walk, to a sheet, to the catalog. Each run carries on where the one before it stopped. Each is a short video; a step plays it from there.
+
+## Before you start
+
+![Run 0, 39 seconds: settings for ComfyUI and the LLM, and the pipelines generate finds](../assets/guide/before-you-start.mp4)
+
+1. `0:00` **ComfyUI.** The gear in the title bar opens settings. Under **ComfyUI**, give the address ComfyUI serves on (`http://127.0.0.1:8188` when it runs on this machine) and press **test**. The **workflow folder** is where pipelines you import are kept, for every game. See [Settings and shell](app-shell.md).
+2. `0:08` **The LLM.** Under **LLM**, pick a provider: its address and a model fill in. Local needs no key; for a cloud provider press **store key**, and the key goes to the OS keyring, one per provider, never into the settings file. **Custom** takes any address that speaks the OpenAI API.
+3. `0:18` **Test it.** **test** sends the model one short request with what the form holds, and says how long it took, or why it failed.
+4. `0:25` **Is ComfyUI there?** The **ComfyUI** mark in the title bar is green while ComfyUI answers and red while it does not. Click it to check again or to change the host.
+5. `0:32` **Pipelines.** A pipeline is a ComfyUI workflow saved with **Save (API Format)**. Generate lists the ones it found: a game's own, the workflow folder's (**everywhere**) and the bundled **starters**, each marked when it needs a model or a node your ComfyUI does not have. Import your own under **manage pipelines…**. See [Generate](app-generate.md).
 
 ## Start on the board
 

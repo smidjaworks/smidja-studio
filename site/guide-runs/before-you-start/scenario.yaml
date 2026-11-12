@@ -1,0 +1,60 @@
+title: "Smidja Studio guide: before you start"
+covers: the site guide, run 0 (site/docs-src/guide.md)
+viewport: {width: 1440, height: 860}
+theme: dusk
+needs_comfy: true
+# Settings as the recorder copies them in (site/README.md): ComfyUI on this machine, the LLM a
+# provider whose key is already in the keyring. Nothing is rendered; the test sends one short
+# request. A new, empty game, so none of the runs after it is touched.
+project: empty
+start: "/#/board"
+scenes:
+  - caption: "Settings › ComfyUI: where it serves, and where its workflows are kept"
+    actions:
+      - wait_for: {css: ".bd-empty", timeout: 60}
+      - pause: 1.5
+      - click: {role: button, name: "settings"}
+      - wait_for: {role: dialog, name: "settings"}
+      - pause: 1.2
+      - click: {role: button, name: "test connection", within: {role: tabpanel, name: "ComfyUI"}}
+      - wait_for: {role: status, has_text: "connected", within: {role: tabpanel, name: "ComfyUI"}}
+      - pause: 1
+    hold: 3
+
+  - caption: "Settings › LLM: pick a provider, and its address and model fill in"
+    actions:
+      - click: {role: tab, name: "LLM"}
+      - wait_for: {role: tabpanel, name: "LLM"}
+      - pause: 1.2
+      - click: {role: radio, name_re: "^OpenAI"}
+      - pause: 2.5
+      - click: {role: radio, name_re: "^DeepSeek"}
+      - pause: 1.5
+      - hover: {text: "kept in the OS keyring", within: {role: tabpanel, name: "LLM"}}
+    hold: 3
+
+  - caption: "Test sends the model one short request"
+    actions:
+      - click: {role: button, name: "test connection", within: {role: tabpanel, name: "LLM"}}
+      - wait_for: {role: status, has_text: "replied", within: {role: tabpanel, name: "LLM"}, timeout: 120}
+      - pause: 1
+    hold: 3
+
+  - caption: "The ComfyUI mark is green while it answers"
+    actions:
+      - click: {role: button, name: "close", within: {role: dialog, name: "settings"}}
+      - wait_for: {role: dialog, name: "settings", state: hidden}
+      - pause: 0.8
+      - click: {text: "ComfyUI", exact: true, within: {css: "header"}}
+      - wait_for: {role: menu}
+      - pause: 1
+      - hover: {role: menuitem, name_re: "^check again"}
+    hold: 3
+
+  - caption: "Generate lists every pipeline it can render with"
+    actions:
+      - goto: "#/projects/generate"
+      - wait_for: {role: dialog, name: "choose a pipeline", timeout: 30}
+      - pause: 2
+      - hover: {text: "starter", exact: true, within: {role: dialog, name: "choose a pipeline"}}
+    hold: 4

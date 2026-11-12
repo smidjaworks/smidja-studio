@@ -44,9 +44,11 @@ place's look changes. A place added there needs its tab and its panel in `index.
 the page's script the panels stand one under the other.
 
 The guide's media in `assets/guide/` are one run each: `<run>.mp4` and a still per step,
-`<run>-<n>.jpg`. Each run is its own recording (`guide-runs/<run>/scenario.yaml`), and each
-carries on in the game the one before it made: *start on the board* starts a new game, which is
-then copied to `J:/smidja-demo/sii2-game`; the runs after it open that folder in place, so back
+`<run>-<n>.jpg`. Each run is its own recording (`guide-runs/<run>/scenario.yaml`). *Before you
+start* comes first: it shows the settings for ComfyUI and the LLM on an empty game of its own and
+leaves nothing behind. Each run after it carries on in the game the one before it made: *start on
+the board* starts a new game, which is then copied to `J:/smidja-demo/sii2-game`; the runs after
+it open that folder in place, so back
 it up before a take (a take changes it). Open only that folder as the game: a backup opened as
 a game of its own lists its renders a second time under its own name. Record each with the
 `demo-record` skill, in this order, then copy it in; the script prints each step's start time
@@ -54,6 +56,7 @@ for `docs-src/guide.md`:
 
 ```powershell
 $rec = "uv run --project apps/asset-workbench --with pyyaml python .claude/skills/demo-record/scripts/record_demo.py"
+iex "$rec -o J:/smidja-demo/setup site/guide-runs/before-you-start/scenario.yaml"
 iex "$rec -o J:/smidja-demo/board site/guide-runs/start-on-the-board/scenario.yaml"
 cp -r J:/smidja-demo/board/run/project J:/smidja-demo/sii2-game
 iex "$rec -o J:/smidja-demo/character site/guide-runs/make-the-character/scenario.yaml"
@@ -61,6 +64,7 @@ iex "$rec -o J:/smidja-demo/board2 site/guide-runs/more-of-the-board/scenario.ya
 iex "$rec -o J:/smidja-demo/walk site/guide-runs/make-her-walk/scenario.yaml"
 iex "$rec -o J:/smidja-demo/sheet site/guide-runs/sheet-and-animation/scenario.yaml"
 iex "$rec -o J:/smidja-demo/catalog site/guide-runs/into-the-catalog/scenario.yaml"
+python site/guide-media.py J:/smidja-demo/setup before-you-start
 python site/guide-media.py J:/smidja-demo/board start-on-the-board
 python site/guide-media.py J:/smidja-demo/character make-the-character
 python site/guide-media.py J:/smidja-demo/board2 more-of-the-board
