@@ -29,7 +29,8 @@ copies. Replace a copy when its source changes.
 | `assets/hero-poster.jpg`  | frame at 2 s of `hero.mp4` (`ffmpeg -ss 2 -i hero.mp4 -frames:v 1 hero-poster.jpg`)         |
 | `assets/stage-frame.png`  | `tools/background-remover/examples/input/frame_000005_t0.208s.png`                          |
 | `assets/stage-cutout.png` | `tools/background-remover/examples/out/cutouts/frame_000005_t0.208s.png`                    |
-| `assets/stage-pixel.png`  | `tools/background-remover/examples/out/pixel-hard.png`                                      |
+| `assets/stage-halo.png`   | the same input frame through `remove-background -m halo -t 24`                              |
+| `assets/stage-pixel.png`  | `tools/background-remover/examples/out/pixel-hard.png` (the examples page only)             |
 | `assets/fox-walk.png`     | `tools/sprite-packer/examples/out/fox-walk.png`                                             |
 | `assets/fox.gif`          | `tools/animation-builder/examples/out/fox.gif`                                              |
 | `assets/logo.svg`         | `apps/asset-workbench/branding/smidja-studio/smidja-studio-logo.svg`                        |
