@@ -23,9 +23,7 @@ From the release review of 2026-10-28. The repository has a remote (`origin`,
 5. **Contrast**: white on the brand orange in the light theme is 3.0:1 and dark `--accent-info`
    text 3.7:1 (`docs/design/drift.md`); the layers strip never seen in the light theme.
 6. **Docs a user can follow**: the app README's setup says `cd asset-workbench`; no first-run
-   page naming the ComfyUI models and custom nodes each starter workflow needs. The root README's
-   screenshots (`docs/images/`, 1440×860 from the fox game) were taken with ComfyUI down, so the
-   title bar reads *ComfyUI offline*; retake them with it running.
+   page naming the ComfyUI models and custom nodes each starter workflow needs.
 7. **Third-party notices** for what the setup bundles (Python, PyAV with FFmpeg, numpy, openai,
    Preact/htm), and the `.iss`'s `LicenseFile`/`AppURL`.
 9. **"replace?" on save** (§1, item 1).
