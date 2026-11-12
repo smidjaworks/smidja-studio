@@ -1,0 +1,140 @@
+title: "Smidja Studio guide: a board for a cast"
+covers: the site guide, run 7 (site/docs-src/guide.md)
+viewport: {width: 1440, height: 860}
+theme: dusk
+needs_comfy: true
+# A new, empty game of its own: none of the runs before it is touched. The cast comes from the
+# board's model one message per character, then one for the ties: a turn stops after twelve calls,
+# and a character finished before the next keeps each group's palette inside its own frame. The
+# model words the notes and lays the groups in a row or a column as it likes; the groups are named
+# Bram, Sii and Wren, in that order, and both ties go to Sii, the one in the middle, so no arrow
+# runs behind a group whichever way they land. The scenes below find those names and labels.
+project: empty
+start: "/#/board"
+scenes:
+  - caption: "A new game: ask the board for its first character"
+    speed: 3
+    actions:
+      - wait_for: {css: ".bd-empty", timeout: 60}
+      - pause: 1
+      - click: {role: button, name: "talk to the board…", within: {css: ".bd-empty"}}
+      - wait_for: {role: dialog, name: "talk to the board"}
+      - type: {role: textbox, name: "ask the board", text: "A cosy fantasy game about a village and its people. Start with Bram, an old badger blacksmith: two short notes (who he is, what he wears) and his palette, then a group called just Bram holding those three.", delay: 12}
+      - press: {role: textbox, name: "ask the board", key: Enter}
+      - wait_for: {css: ".bd-group-title", has_text: "Bram", timeout: 300}
+      - wait_for: {role: button, name: "stop after this change", state: hidden, timeout: 300}
+      - pause: 1
+    hold: 3
+
+  - caption: "One message each: two more join, each in a group of their own"
+    speed: 3
+    actions:
+      - type: {role: textbox, name: "ask the board", text: "Next Sii, a chibi fox-girl fire oracle, the same way, to the right of Bram's group, in a group called just Sii.", delay: 15}
+      - press: {role: textbox, name: "ask the board", key: Enter}
+      - wait_for: {css: ".bd-group-title", has_text: "Sii", timeout: 300}
+      - wait_for: {role: button, name: "stop after this change", state: hidden, timeout: 300}
+      - pause: 1
+      - type: {role: textbox, name: "ask the board", text: "And Wren, a quick crow thief, the same way, to the right of Sii's group, in a group called just Wren.", delay: 15}
+      - press: {role: textbox, name: "ask the board", key: Enter}
+      - wait_for: {css: ".bd-group-title", has_text: "Wren", timeout: 300}
+      - wait_for: {role: button, name: "stop after this change", state: hidden, timeout: 300}
+      - pause: 1
+    hold: 3
+
+  - caption: "Then how they stand to each other: each tie a named arrow"
+    speed: 3
+    actions:
+      - type: {role: textbox, name: "ask the board", text: "Now relate the groups, not the notes: Bram is Sii's mentor, and Wren is Sii's rival.", delay: 15}
+      - press: {role: textbox, name: "ask the board", key: Enter}
+      - wait_for: {css: ".bd-edge-label", has_text: "rival", timeout: 300}
+      - wait_for: {css: ".bd-edge-label", has_text: "mentor", timeout: 300}
+      - wait_for: {role: button, name: "stop after this change", state: hidden, timeout: 300}
+      - pause: 1
+    hold: 4
+
+  - caption: "Three groups, a palette in each, and the arrows between them"
+    actions:
+      - click: {role: button, name: "close the chat"}
+      - pause: 0.8
+      - click: {role: button, name: "fit the board"}
+      - pause: 1.5
+    hold: 3
+
+  - caption: "A relation can carry a note: why the two are tied"
+    actions:
+      - click: {css: ".bd-edge-label", has_text: "rival"}
+      - pause: 0.8
+      - click: {role: button, name: "note", exact: true, within: {css: ".bd-bar"}}
+      - type: {label: "the relation's note, in markdown", text: "They both wanted the old oracle's ember bowl. Sii got it; Wren still says she was robbed.", delay: 22}
+      - pause: 0.8
+    hold: 3
+
+  - caption: "Places by hand: N adds a note, Ctrl+G groups what is selected"
+    actions:
+      - press: {key: Escape}
+      - pause: 0.4
+      - press: {key: Escape}
+      - press: {key: n}
+      - type: {label: "the note, in markdown", text: "# Hollowmere\nThe village under the old ash tree.", delay: 25}
+      - press: {key: Escape}
+      - pause: 0.4
+      - press: {key: Escape}
+      - press: {key: n}
+      - type: {label: "the note, in markdown", text: "# Cinderhall\nBram's forge at the edge of the village; it never goes cold.", delay: 25}
+      - press: {key: Escape}
+      - pause: 0.4
+      - press: {key: Escape}
+      - click: {role: button, name: "fit the board"}
+      - pause: 1
+      - click: {css: ".bd-note", has_text: "Hollowmere"}
+      - click: {css: ".bd-note", has_text: "Cinderhall", modifiers: [Shift]}
+      - pause: 0.6
+      - press: {key: Control+g}
+      - pause: 0.6
+      - type: {label: "name", exact: true, text: "places", delay: 60}
+      - press: {key: Enter}
+      - pause: 0.4
+      - press: {key: Escape}
+    hold: 2.5
+
+  - caption: "L relates the two selected; say what one is to the other"
+    actions:
+      - click: {role: button, name: "fit the board"}
+      - pause: 1
+      - click: {role: button, name_re: "^Sii group", within: {role: region, name: "on the board"}}
+      - click: {css: ".bd-note", has_text: "Hollowmere", modifiers: [Shift]}
+      - press: {key: l}
+      - type: {role: combobox, name: "what it is to it", text: "lives in", delay: 60}
+      - press: {key: Enter}
+      - pause: 0.6
+      - press: {key: Escape}
+      - press: {key: Escape}
+      - click: {role: button, name_re: "^Bram group", within: {role: region, name: "on the board"}}
+      - click: {css: ".bd-note", has_text: "Cinderhall", modifiers: [Shift]}
+      - press: {key: l}
+      - type: {role: combobox, name: "what it is to it", text: "works at", delay: 60}
+      - press: {key: Enter}
+      - pause: 0.6
+      - press: {key: Escape}
+      - press: {key: Escape}
+      - click: {role: button, name: "fit the board"}
+      - pause: 1
+    hold: 3
+
+  - caption: "The list reads the board: a group's row folds, find narrows it"
+    actions:
+      - click: {role: button, name: "fold Bram"}
+      - pause: 0.6
+      - click: {role: button, name: "fold Wren"}
+      - pause: 1
+      - type: {role: searchbox, name: "find on the board", text: "hollow", delay: 90}
+      - pause: 2
+    hold: 2
+
+  - caption: "Select a character: the foot of the list shows its ties, both ways"
+    actions:
+      - fill: {role: searchbox, name: "find on the board", text: ""}
+      - pause: 0.6
+      - click: {role: button, name_re: "^Sii group", within: {role: region, name: "on the board"}}
+      - pause: 1.5
+    hold: 4

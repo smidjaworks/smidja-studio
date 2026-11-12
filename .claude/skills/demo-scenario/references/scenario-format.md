@@ -80,7 +80,7 @@ Each action is a one-key mapping.
 | `goto`       | `"#/library"`, `"/?stage=pick"`, full URL | navigate; `#…` and `/…` are joined to the app's URL       |
 | `reload`     | `true`                                    | reload the page                                           |
 | `back`       | `true`                                    | browser Back                                              |
-| `click`      | a target                                  | move the visible cursor there, then click                 |
+| `click`      | a target (+ `modifiers`, e.g. `[Shift]`)  | move the visible cursor there, then click                 |
 | `dblclick`   | a target                                  | the same, with a double click                             |
 | `rightclick` | a target                                  | the same, with the right button (a thing's menu)          |
 | `hover`      | a target                                  | move the cursor there and hover                           |

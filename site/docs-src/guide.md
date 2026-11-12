@@ -2,7 +2,7 @@
 
 The workbench needs two things it does not bring: a running ComfyUI, which renders, and an LLM that speaks the OpenAI API (a local server such as ollama or LM Studio, or a cloud provider), which writes. The first run sets both up. Start the workbench as its [README](../../apps/asset-workbench/README.md) says, or with the Windows setup.
 
-A game is a folder: open one from **+ open** in the title bar, or from the landing page. The six runs after the first follow one character, Sii, through a new game: from a line on the board, to a render, to a walk, to a sheet, to the catalog. Each run carries on where the one before it stopped. Each is a short video; a step plays it from there.
+A game is a folder: open one from **+ open** in the title bar, or from the landing page. The six runs after the first follow one character, Sii, through a new game: from a line on the board, to a render, to a walk, to a sheet, to the catalog. Each run carries on where the one before it stopped. The last starts a game of its own and puts a cast on the board: groups, ties between them, and places. Each is a short video; a step plays it from there.
 
 ## Before you start
 
@@ -69,3 +69,18 @@ A game is a folder: open one from **+ open** in the title bar, or from the landi
 1. `0:00` **Make her a character.** Select her kept render in the assets and add it to the catalog under her name and role; it becomes her portrait. See [Catalog](app-catalog.md).
 2. `0:16` **Give her the walk.** From the sheet, add it to the catalog as Sii's walk.
 3. `0:31` **See her walk.** The catalog's reel plays every animation she has.
+
+## A board for a cast
+
+![Run 7, 74 seconds; the model's answers are sped up](../assets/guide/a-board-for-a-cast.mp4)
+
+1. `0:00` **One character first.** In a new game, ask the board's chat for one character: a note on who they are, one on what they wear, a palette, and a group named after them. See [Board](app-board.md).
+2. `0:06` **Then the next, one message each.** A message per character keeps each one's things in their own group. Ask for each group beside the last one, so the cast reads as a row.
+3. `0:13` **How they stand to each other.** Ask for the ties between the groups: each becomes an arrow with its name on it, here *mentor of* and *rival of*.
+4. `0:16` **Look at what landed.** Close the chat and fit the board (F): three groups, a palette in each, the arrows between them.
+5. `0:23` **Say why.** Click an arrow's name to select the relation; **note** writes why the two are tied. The note shows while the relation is selected.
+6. `0:32` **Places by hand.** **N** adds a note in free space. Select two (shift-click the second) and **Ctrl+G** groups them; type the group's name.
+7. `0:46` **Relate by key.** Select a character, shift-click a place, press **L** and say what the first is to the second: *lives in*, *works at*.
+8. `0:58` **The list reads the board.** A group's row folds; **find on the board** keeps what matches, with its group.
+9. `1:06` **A character's ties.** Select a group: the foot of the list shows its relations, both ways, and a row there selects that relation.
+

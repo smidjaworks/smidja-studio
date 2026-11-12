@@ -382,7 +382,9 @@ def run_action(page, base: str, action: dict) -> None:
             locator.click(button="right", timeout=timeout)
         elif verb != "hover":
             page.evaluate("window.__demo && window.__demo.click()")
-            (locator.dblclick if verb == "dblclick" else locator.click)(timeout=timeout)
+            # `modifiers: [Shift]` adds to a selection, as a person's shift-click does.
+            keys = arg.get("modifiers") or []
+            (locator.dblclick if verb == "dblclick" else locator.click)(modifiers=keys, timeout=timeout)
     elif verb == "drag":
         locator = target(page, arg)
         locator.wait_for(state="visible", timeout=timeout)
