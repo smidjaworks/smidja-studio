@@ -119,6 +119,14 @@ def test_frame_data_rides_in_the_atlas_under_the_frames_it_names(frames, tmp_pat
     assert json.loads((tmp_path / "d.json").read_text(encoding="utf-8")) == atlas
 
 
+def test_the_atlas_names_its_source_folder_from_where_it_lies(frames, tmp_path):
+    beside = write_sheet(frames, tmp_path / "out" / "run.png")
+    assert beside["source"]["dir"] == "../frames"
+
+    elsewhere = write_sheet(frames, tmp_path / "s.png", atlas=tmp_path / "meta" / "deep" / "s.json")
+    assert elsewhere["source"]["dir"] == "../../frames"
+
+
 def test_atlas_can_be_put_somewhere_else_or_skipped(frames, tmp_path):
     write_sheet(frames, tmp_path / "a.png", atlas=tmp_path / "meta" / "a.json")
     assert (tmp_path / "meta" / "a.json").is_file()

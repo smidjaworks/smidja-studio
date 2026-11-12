@@ -1,6 +1,8 @@
 """Building the three formats, and driving the whole thing from the CLI."""
 
 import json
+import os
+from pathlib import Path
 
 import pytest
 from conftest import run_cli
@@ -202,6 +204,14 @@ def test_a_webp_wider_than_the_format_allows_is_refused(tmp_path):
 
 
 # --- order and size, end to end -------------------------------------------
+
+
+def test_the_record_names_its_source_folder_from_the_animation(folder, tmp_path):
+    manifest = write_animation(folder, tmp_path / "out" / "run.gif", duration=100)
+
+    expected = Path(os.path.relpath(folder, tmp_path / "out")).as_posix()
+    assert manifest["source"]["dir"] == expected
+    assert (tmp_path / "out" / manifest["source"]["dir"]).resolve() == folder.resolve()
 
 
 def test_a_boomerang_writes_more_frames_than_there_are_images(folder, tmp_path):

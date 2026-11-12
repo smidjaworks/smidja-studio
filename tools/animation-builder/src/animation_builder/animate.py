@@ -9,6 +9,7 @@ disagree about colour, alpha and time.
 from __future__ import annotations
 
 import json
+import os
 from collections.abc import Callable, Sequence
 from pathlib import Path
 
@@ -264,6 +265,14 @@ def stored_frame_count(path: str | Path) -> int:
         return getattr(opened, "n_frames", 1)
 
 
+def _folder_seen_from(folder: Path, here: Path) -> str:
+    """``folder`` as a path from ``here``: relative, or absolute on another drive."""
+    try:
+        return Path(os.path.relpath(folder.resolve(), here.resolve())).as_posix()
+    except ValueError:
+        return str(folder.resolve())
+
+
 def build_manifest(
     folder: Path,
     output: Path,
@@ -278,7 +287,9 @@ def build_manifest(
     stored: int | None,
     settings: dict,
 ) -> dict:
-    """The record of what was built, written beside the animation as JSON."""
+    """The record of what was built, written beside the animation as JSON. ``source.dir``
+    names the folder from the animation's own folder, so the record names no drive or home
+    folder (absolute only when no relative path reaches it: another drive)."""
     starts = timeline(effective)
     return {
         "animation": {
@@ -291,7 +302,7 @@ def build_manifest(
             "duration_ms": sum(effective),
             "loop": loop,
         },
-        "source": {"dir": str(folder.resolve()), "count": found},
+        "source": {"dir": _folder_seen_from(folder, output.parent), "count": found},
         "settings": settings,
         "frames": [
             {

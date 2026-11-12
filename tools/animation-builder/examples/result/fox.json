@@ -10,7 +10,7 @@
     "loop": 0
   },
   "source": {
-    "dir": "J:\\programming-projects\\games\\scripts\\animation-builder\\examples\\input",
+    "dir": "../input",
     "count": 7
   },
   "settings": {

@@ -238,7 +238,7 @@ anims/
     "duration_ms": 1180,
     "loop": 0
   },
-  "source": { "dir": "J:\\...\\frame-extractor\\cutouts", "count": 7 },
+  "source": { "dir": "../cutouts", "count": 7 },
   "frames": [
     {
       "name": "frame_000004_t0.167s", "file": "frame_000004_t0.167s.png",
@@ -248,6 +248,9 @@ anims/
   ]
 }
 ```
+
+`source.dir` is the folder (or sheet) the frames came from, as a path from the
+animation's own folder: absolute only when the two are on different drives.
 
 `duration_ms` is what was asked for and `effective_ms` is what the file holds;
 on APNG and WebP they are always the same, and on GIF they are the rounding.

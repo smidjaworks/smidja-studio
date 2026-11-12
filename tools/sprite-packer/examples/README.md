@@ -64,7 +64,7 @@ the default for animation frames.
     "columns": 3, "rows": 3,
     "cell": { "width": 128, "height": 128 }
   },
-  "source": { "dir": "...\sprite-packer\examples\input", "count": 7 }
+  "source": { "dir": "../input", "count": 7 }
 }
 ```
 

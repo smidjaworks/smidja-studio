@@ -107,7 +107,7 @@ def own_copy(workbench: Workbench, sheet: Path) -> bool:
     is not this one's."""
     try:
         atlas = json.loads(sheet.with_suffix(".json").read_text(encoding="utf-8"))
-        packed_from = Path(atlas["source"]["dir"]).resolve()
+        packed_from = (sheet.parent / atlas["source"]["dir"]).resolve()
     except (OSError, ValueError, KeyError, TypeError):
         return False
     own = (workbench.folder, workbench.pick.output, workbench.edit.output)
