@@ -80,7 +80,7 @@ The chat button at the right of the board's head (or alt+2, or **talk to the boa
 palette, ctrl+K) opens a chat rising at the foot of the board, with the board still there
 above it; clicking things on the board does not close it. Pin it with the pin in its head
 and it stays as a band under the board, on every board and every game, until you unpin it. Say what you want ("a few notes and a palette for a game about a fox who carries lanterns",
-"group what belongs together", "add a note for each character"); the LLM reads the board and changes it while you watch, each change a
+"group what belongs together", "add a note for each character", "put her kept render beside her notes": it can list the game's renders and what you kept, and put one on the board); the LLM reads the board and changes it while you watch, each change a
 row in the chat and one undo on the board, ringed as it lands. Point at a row to see its thing.
 Select things on the board first and the LLM reads them as "this". **stop after this change**
 ends a turn.

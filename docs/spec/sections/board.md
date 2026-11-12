@@ -241,10 +241,12 @@ it into characters, prompts and palettes).
   the unsent line and its *web* chip are kept through a close or a pin. The person writes a line
   (Enter sends, shift+Enter a new line); the writer's model (settings › LLM) reads the
   board and changes it with the agent tools (`docs/spec/agent-tools.md`), a row per call as it is
-  made (a tick, a spinner while it runs, an eye for a read such as looking at a picture or
-  reading its colours, red with the why when the tool
+  made (a tick, a spinner while it runs, an eye for a read such as looking at a picture,
+  reading its colours or listing the game's pictures, red with the why when the tool
   refused, which the model reads too); each change lands ringed, one undo. Pointing at a row rings
   its thing, as moving the focus onto it does. What is selected is what the model reads as "this" (chips over the line, *none*).
+  The model finds the game's renders and kept pictures itself (`list_pictures`: ids, names,
+  kept or not, the start of each prompt), so *put her kept render beside her notes* needs no id from the person.
   *stop after this change* ends a turn; a turn makes at most 12 calls. A page that closes (or
   reloads) mid-turn cancels it, the model's request too: what it did is kept, marked stopped. The head holds *ask first*
   (kept per board) and *clear…*, which asks first (a `RemoveDialog`: the messages go, the board

@@ -102,6 +102,9 @@ class Live:
     def picture_file(self, source: Source) -> Path:
         return board_pictures.file_of(self.studio, self.gallery, source)
 
+    def pictures(self) -> list[board_pictures.Listed]:
+        return board_pictures.listed(self.studio, self.gallery)
+
 
 _SHAPE = Shape(("items", "edges"), synced)
 
@@ -168,3 +171,6 @@ class Scratch:
 
     def picture_file(self, source: Source) -> Path:
         return self.live.picture_file(source)
+
+    def pictures(self) -> list[board_pictures.Listed]:
+        return self.live.pictures()

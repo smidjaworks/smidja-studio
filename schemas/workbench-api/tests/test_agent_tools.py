@@ -82,6 +82,7 @@ def test_a_tool_that_only_reads_says_so():
     assert reads == {
         "list_boards",
         "read_board",
+        "list_pictures",
         "view_picture",
         "read_palette",
         "web_search",

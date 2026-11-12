@@ -5,12 +5,14 @@ it on a board themselves (``board_tools/media.py``)."""
 from __future__ import annotations
 
 from pathlib import Path
+from typing import NotRequired, TypedDict
 
 from PIL import Image
 
 from comfy_batch import media_of
 from sprite_workbench.web.errors import Invalid, Missing
 
+from ... import media as media_kinds
 from ...board_shapes import Source
 from ...services.gallery_service import GalleryService
 from ...studio import Studio
@@ -57,6 +59,63 @@ def from_library(gallery: GalleryService, library_id: str) -> dict:
         "name": file.stem[:120],
         "file": file.name,
     }
+
+
+class Listed(TypedDict):
+    """One thing the game has to put on a board, as ``list_pictures`` answers it."""
+
+    render_id: NotRequired[str]
+    library_id: NotRequired[str]
+    name: str
+    kind: str
+    kept: bool
+    starred: bool
+    tags: list[str]
+    prompt: NotRequired[str]
+
+
+# How much of a prompt a row carries: enough to tell two renders apart.
+PROMPT_START = 160
+
+
+def _row(found: dict, kind: str, render_id: str | None, library_id: str | None) -> Listed:
+    """A render or a library entry as a row, with the ids it has."""
+    row: Listed = {
+        "name": found.get("label") or Path(found["file"]).stem[:120],
+        "kind": kind,
+        "kept": bool(library_id),
+        "starred": bool(found.get("starred")),
+        "tags": list(found.get("tags") or []),
+    }
+    if render_id:
+        row["render_id"] = render_id
+    if library_id:
+        row["library_id"] = library_id
+    words = " ".join((found.get("prompt") or "").split())
+    if words:
+        row["prompt"] = words if len(words) <= PROMPT_START else words[: PROMPT_START - 1] + "…"
+    return row
+
+
+def listed(studio: Studio, gallery: GalleryService) -> list[Listed]:
+    """What the open game has to put on a board: its renders, the newest first, each with the
+    library entry it was kept as, then the library's other kept entries, the newest first."""
+    here = str(Path(studio.folder).resolve())
+    entries = [e for e in gallery.annotated_entries() if e["exists"]]
+    kept_as = {
+        e["render_id"]: e["id"]
+        for e in entries
+        if e.get("render_id") and e.get("project_path") in (here, None)
+    }
+    rows: list[Listed] = []
+    shown: set[str | None] = set()
+    for image in reversed(studio.generate.snapshot()):
+        kind = media_kinds.library_kind(image.get("media") or media_of(image["file"]))
+        library_id = kept_as.get(image["id"])
+        shown.add(library_id)
+        rows.append(_row(image, kind, image["id"], library_id))
+    others = [e for e in reversed(entries) if e["id"] not in shown]
+    return rows + [_row(e, e["kind"], None, e["id"]) for e in others]
 
 
 def file_of(studio: Studio, gallery: GalleryService, source: Source) -> Path:

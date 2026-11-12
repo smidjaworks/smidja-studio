@@ -423,6 +423,67 @@ LongSide:
   minimum: 16
   maximum: 2000
 
+# ---- what the game has to put on a board -------------------------------------------------------
+
+ListPicturesInput:
+  type: object
+  additionalProperties: false
+  properties:
+    kept:
+      type: boolean
+      description: '`true` lists only what was kept (the library); everything when left out.'
+    kind:
+      type: string
+      enum: [still, clip, track, sheet, animation]
+      description: Only this kind; every kind when left out. A `still` is a picture.
+    limit:
+      type: integer
+      minimum: 1
+      maximum: 200
+      description: How many to list at most; 40 when left out.
+
+PicturesListed:
+  type: object
+  description: >-
+    The open game's renders, the newest first, then what else the library keeps, the newest
+    first.
+  properties:
+    pictures:
+      type: array
+      items:
+        type: object
+        properties:
+          render_id:
+            type: string
+            description: Its id as a render of the open game (add_picture's `render_id`).
+          library_id:
+            type: string
+            description: Its id in the library, when it was kept (add_picture's `library_id`).
+          name:
+            type: string
+          kind:
+            type: string
+            description: >-
+              `still` (a picture), `clip` (a video), `track` (audio), `sheet` (a packed sprite
+              sheet) or `animation`.
+          kept:
+            type: boolean
+            description: Whether the person kept it (it is in the library).
+          starred:
+            type: boolean
+          tags:
+            type: array
+            items:
+              type: string
+          prompt:
+            type: string
+            description: The start of the prompt it was rendered from, when it has one.
+        required: [name, kind, kept, starred, tags]
+    total:
+      type: integer
+      description: How many there are to list; more than `pictures` holds when `limit` cut it.
+  required: [pictures, total]
+
 # ---- recipes ---------------------------------------------------------------------------------
 
 ListRecipesInput:
@@ -445,8 +506,8 @@ RunRecipeInput:
     render:
       type: string
       description: >-
-        A kept render's id (a clip), for a recipe made on a clip or a still; a recipe made on a
-        board leaves it out.
+        A kept render's id (a clip), for a recipe made on a clip or a still (list_pictures names
+        them, as `render_id`); a recipe made on a board leaves it out.
     name:
       type: string
       maxLength: 80

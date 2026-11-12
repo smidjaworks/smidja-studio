@@ -329,8 +329,115 @@
       }
     },
     {
+      "name": "list_pictures",
+      "description": "List what the open game has to put on a board: its renders (the assets place), the newest first, then what else its library keeps. Each has its `render_id`, its `library_id` once the person kept it (`kept`), its name, kind (`still` is a picture; a `clip` or a `track` is not one), tags and the start of its prompt. `kept: true` lists only what was kept, `kind` only that kind; at most `limit` of them (40 when left out) out of `total`. Read it before add_picture, to name a picture by its id, and before run_recipe on a clip. Never guess an id.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "kept": {
+            "type": "boolean",
+            "description": "`true` lists only what was kept (the library); everything when left out."
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "still",
+              "clip",
+              "track",
+              "sheet",
+              "animation"
+            ],
+            "description": "Only this kind; every kind when left out. A `still` is a picture."
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 200,
+            "description": "How many to list at most; 40 when left out."
+          }
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "description": "The open game's renders, the newest first, then what else the library keeps, the newest first.",
+        "properties": {
+          "pictures": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "render_id": {
+                  "type": "string",
+                  "description": "Its id as a render of the open game (add_picture's `render_id`)."
+                },
+                "library_id": {
+                  "type": "string",
+                  "description": "Its id in the library, when it was kept (add_picture's `library_id`)."
+                },
+                "name": {
+                  "type": "string"
+                },
+                "kind": {
+                  "type": "string",
+                  "description": "`still` (a picture), `clip` (a video), `track` (audio), `sheet` (a packed sprite sheet) or `animation`."
+                },
+                "kept": {
+                  "type": "boolean",
+                  "description": "Whether the person kept it (it is in the library)."
+                },
+                "starred": {
+                  "type": "boolean"
+                },
+                "tags": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "prompt": {
+                  "type": "string",
+                  "description": "The start of the prompt it was rendered from, when it has one."
+                }
+              },
+              "required": [
+                "name",
+                "kind",
+                "kept",
+                "starred",
+                "tags"
+              ]
+            }
+          },
+          "total": {
+            "type": "integer",
+            "description": "How many there are to list; more than `pictures` holds when `limit` cut it."
+          }
+        },
+        "required": [
+          "pictures",
+          "total"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "says": {
+        "lines": [
+          {
+            "when": "kept",
+            "say": "list the kept pictures"
+          },
+          {
+            "say": "list the pictures"
+          }
+        ],
+        "fills": {}
+      }
+    },
+    {
       "name": "add_picture",
-      "description": "Add a picture to a board: an image file on this computer (`file`, a path), a library entry (`library_id`) or a render of the open game (`render_id`), exactly one. It is placed for you, like a note, its long side 240 board pixels unless `size` says otherwise. Answers its id.",
+      "description": "Add a picture to a board: an image file on this computer (`file`, a path), a library entry (`library_id`) or a render of the open game (`render_id`), exactly one; list_pictures names the game's renders and kept pictures with their ids, the kept ones as `library_id`. It is placed for you, like a note, its long side 240 board pixels unless `size` says otherwise. Answers its id.",
       "inputSchema": {
         "type": "object",
         "additionalProperties": false,
@@ -1278,7 +1385,7 @@
           },
           "render": {
             "type": "string",
-            "description": "A kept render's id (a clip), for a recipe made on a clip or a still; a recipe made on a board leaves it out."
+            "description": "A kept render's id (a clip), for a recipe made on a clip or a still (list_pictures names them, as `render_id`); a recipe made on a board leaves it out."
           },
           "name": {
             "type": "string",
