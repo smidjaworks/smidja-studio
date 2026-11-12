@@ -140,6 +140,7 @@ CODES: dict[str, tuple[str, ...]] = {
     "edit.grid_unknown": ("value",),
     "edit.method_unknown": ("allowed", "value"),
     "edit.outline_dark_range": ("max",),
+    "edit.not_a_checkerboard": (),
     "edit.indices_not_whole": (),
     "edit.index_not_whole": ("value",),
     "edit.layer.not_data_url": ("layer", "frame"),

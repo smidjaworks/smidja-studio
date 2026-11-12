@@ -14,7 +14,7 @@ import { routes } from "./routes.js";
 import { imageDataOf } from "./pixels.js";
 import { ZoomBox } from "./zoom_box.js";
 import type { Size } from "./model/types.js";
-import { t, tw, w } from "../../../lib/i18n.js";
+import { errorText, t, tw, w } from "../../../lib/i18n.js";
 
 // What is compared: a method, and whether it snaps to the art's grid first.
 export type Variant = { id: string; method: string; grid: string; label: string };
@@ -64,8 +64,8 @@ function keyAll(index: number, knobsFor: (variant: Variant) => Knobs, urls: stri
         urls.push(url);
         setTiles((was) => ({ ...was, [variant.id]: { url, ...stats } }));
       })
-      .catch((error: Error) => {
-        if (!isCancelled()) setTiles((was) => ({ ...was, [variant.id]: { error: error.message || String(error) } }));
+      .catch((error: unknown) => {
+        if (!isCancelled()) setTiles((was) => ({ ...was, [variant.id]: { error: errorText(error) } }));
       });
   });
 }

@@ -306,6 +306,7 @@ export default {
   "edit.layout.name_length": "název {id} musí mít 1 až {max} znaků",
   "edit.layout.opacity_range": "krytí {id} musí být 0 až 1",
   "edit.method_unknown": "method musí být jedno z: {allowed}, ne „{value}“",
+  "edit.not_a_checkerboard": "okraj není šachovnice; použij metodu pixel nebo hladké",
   "edit.name_clash": "dva snímky by se zapsaly jako {name}; jeden přejmenuj",
   "edit.no_frame": "snímek {frame} k úpravě není",
   "edit.op_unknown": "op musí být jedno z: {allowed}",
