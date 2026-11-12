@@ -305,7 +305,8 @@ class SaveFlow:
 
 def _copy_whole(output: Path, destination: Path) -> None:
     """Copy a finished file and its manifest beside it, each under another name first, so a
-    library never holds half a sheet."""
+    library never holds half a sheet. The manifest names its source folder from where it was
+    written; the copy names it in full, since it no longer sits there."""
     for source, target in (
         (output, destination),
         (output.with_suffix(".json"), destination.with_suffix(".json")),
@@ -313,8 +314,22 @@ def _copy_whole(output: Path, destination: Path) -> None:
         if source is not output and not source.is_file():
             continue
         partial = target.with_name(target.name + ".part")
-        shutil.copy2(source, partial)
+        if source is output:
+            shutil.copy2(source, partial)
+        else:
+            partial.write_text(_source_named_in_full(source), encoding="utf-8")
         partial.replace(target)
+
+
+def _source_named_in_full(manifest: Path) -> str:
+    """The manifest's text with its ``source.dir`` made absolute; as it is when it has none."""
+    text = manifest.read_text(encoding="utf-8")
+    try:
+        data = json.loads(text)
+        data["source"]["dir"] = str((manifest.parent / data["source"]["dir"]).resolve())
+    except (ValueError, KeyError, TypeError):
+        return text
+    return json.dumps(data, indent=2)
 
 
 def _packed_here(workbench: Workbench, copy: Path) -> bool:
@@ -330,6 +345,6 @@ def _packed_here(workbench: Workbench, copy: Path) -> bool:
         return False
     mine = (workbench.folder, workbench.pick.output, workbench.edit.output)
     try:
-        return Path(packed_from).resolve() in {folder.resolve() for folder in mine}
+        return (copy.parent / packed_from).resolve() in {folder.resolve() for folder in mine}
     except OSError:
         return False

@@ -310,9 +310,14 @@ def test_the_library_copy_follows_its_sheet_packed_again_and_flipped(workbench, 
     result = flow.pack(workbench, {"exports": ["godot"]}, overwrite=True)
     assert result["library_copy"] == str(copy) and result["note"] is None
     assert copy.read_bytes() == sheet.read_bytes()
-    assert json.loads(copy.with_suffix(".json").read_text(encoding="utf-8")) == json.loads(
-        sheet.with_suffix(".json").read_text(encoding="utf-8")
+    copied = json.loads(copy.with_suffix(".json").read_text(encoding="utf-8"))
+    packed = json.loads(sheet.with_suffix(".json").read_text(encoding="utf-8"))
+    # The project's atlas names its frames from beside it; the copy, elsewhere, names them in full.
+    assert not Path(packed["source"]["dir"]).is_absolute()
+    assert copied["source"].pop("dir") == str(
+        (sheet.parent / packed["source"].pop("dir")).resolve()
     )
+    assert copied == packed
 
 
 def test_another_projects_sheet_of_the_same_name_is_never_written_over(

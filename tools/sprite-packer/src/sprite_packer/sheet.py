@@ -9,6 +9,7 @@ image headers.
 from __future__ import annotations
 
 import json
+import os
 from collections.abc import Callable
 from pathlib import Path
 
@@ -128,16 +129,32 @@ def _trimmed(source: Source) -> Source:
     return Source(path=source.path, image=image, source_size=source.source_size, offset=offset)
 
 
+def _folder_seen_from(folder: Path, here: Path | None) -> str:
+    """``folder`` as a path from ``here``: relative, or absolute when there is no ``here`` or
+    no relative path reaches it (another drive)."""
+    if here is not None:
+        try:
+            return Path(os.path.relpath(folder.resolve(), here.resolve())).as_posix()
+        except ValueError:
+            pass
+    return str(folder.resolve())
+
+
 def build_atlas(
     sources: list[Source],
     layout: Layout,
     *,
     sheet_file: str,
     input_dir: Path | None = None,
+    atlas_dir: Path | None = None,
     settings: dict | None = None,
     frame_data: dict[str, dict] | None = None,
 ) -> dict:
     """Describe the sheet: its shape, the settings used, and every frame.
+
+    ``source.dir`` names ``input_dir`` from ``atlas_dir`` (the folder the atlas is written
+    to) when one is given, so a written atlas names no drive or home folder; absolute without
+    one, or when no relative path reaches it (another drive).
 
     ``frame_data`` maps a frame's name (its file stem) to anything the caller wants kept with
     it -- pivots, hit boxes -- and lands under that frame's ``data``. A frame it does not
@@ -181,7 +198,7 @@ def build_atlas(
     return {
         "sheet": sheet,
         "source": {
-            "dir": str(input_dir.resolve()) if input_dir else None,
+            "dir": _folder_seen_from(input_dir, atlas_dir) if input_dir else None,
             "count": len(frames),
         },
         "settings": settings or {},
@@ -286,6 +303,7 @@ def write_sheet(
         layout,
         sheet_file=output.name,
         input_dir=input_dir,
+        atlas_dir=(Path(atlas) if atlas else output).parent,
         settings=settings,
         frame_data=frame_data,
     )

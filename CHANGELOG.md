@@ -21,6 +21,12 @@ What changes before 1.0.0 is tagged is folded into it when it is.
 
 ### Changed
 
+- **A sheet's atlas and an animation's record name their source folder relatively.**
+  sprite-packer and animation-builder write `source.dir` as a path from the file's own folder
+  (`../input`), not the machine's absolute path, so a committed or shared result names no
+  drive or home folder; on another drive it stays absolute. A library copy names the folder in
+  full, since it lies elsewhere, and the workbench reads a relative one from beside its atlas.
+
 - **The guide is recorded again on today's page, with the board in it.** Six runs follow Sii
   where there were four: *start on the board* (a line to the chat, notes and a palette, prompts
   from the group) and *more of the board* (her kept render on it, colours read from a picture,

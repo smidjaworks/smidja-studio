@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import json
+import os
+from pathlib import Path
 
 import pytest
 
@@ -75,3 +77,15 @@ def test_a_library_sheet_of_the_same_name_from_another_set_is_not_this_ones(two_
         assert own_copy(bench, sheet) is own
     sheet.with_suffix(".json").unlink()
     assert own_copy(bench, sheet) is False
+
+
+def test_a_source_folder_named_relatively_is_read_from_beside_the_atlas(two_games, tmp_path):
+    _, bench, *_ = two_games
+    sheet = tmp_path / "library" / "sheets" / "forest-walk.png"
+    sheet.parent.mkdir(parents=True)
+    sheet.write_bytes(b"png")
+    relative = os.path.relpath(bench.folder, sheet.parent)
+    atlas = {"source": {"dir": Path(relative).as_posix()}}
+    sheet.with_suffix(".json").write_text(json.dumps(atlas), encoding="utf-8")
+
+    assert own_copy(bench, sheet) is True

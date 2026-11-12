@@ -12,7 +12,7 @@
     }
   },
   "source": {
-    "dir": "examples/input",
+    "dir": "../input",
     "count": 7
   },
   "settings": {

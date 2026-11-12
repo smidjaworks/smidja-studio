@@ -204,7 +204,7 @@ sheets/
     "columns": 4, "rows": 4,
     "cell": { "width": 96, "height": 64 }
   },
-  "source": { "dir": "J:\\...\\frames\\run", "count": 16 },
+  "source": { "dir": "../frames/run", "count": 16 },
   "occupancy": 1.0,
   "frames": [
     {
@@ -215,6 +215,10 @@ sheets/
   ]
 }
 ```
+
+`source.dir` names the folder the frames came from as a path from the atlas's
+own folder, so it names no drive or home folder (it is absolute only when the
+two are on different drives).
 
 `x/y/w/h` is the rectangle on the sheet. `source` is the image it came from:
 its full size, and where the kept pixels sat inside it. Without `--trim` those
