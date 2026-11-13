@@ -87,6 +87,8 @@ defineKeys("compose", {
 
 defineKeys("animate", {
   play: { keys: ["space"], label: w("play or pause") },
+  hold: { keys: ["h"], label: w("hold the position twice as long") },
+  release: { keys: ["shift+h"], label: w("let the position play as the timing says") },
   letGo: { keys: ["escape"], label: w("let go of the frames picked or the run chosen"), fixed: true },
   ...UNDO_ACTIONS,
 });

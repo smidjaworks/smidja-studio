@@ -19,12 +19,24 @@ store; the server mirrors `write_animation`'s arithmetic (gif's rounding include
   drags into another place by its grip (`ReorderList`; alt+↑/↓ on a focused row): the atlas keeps
   the new order (`animate/order`) and the engine files follow; what each one plays does not change.
 - **Editor**: the *name* (letters, digits, space, `_ . -`, up to 64; a name another one has is
-  refused), the summary (played · ms · loop), **save to sheet**. The head has no play: `Transport`
-  under the player plays, pauses and steps (space plays and pauses anywhere in the view), its
-  counter reading `6 / 11`. Timing knobs:
+  refused), the summary (played · ms · loop), **save to sheet**. The head has no play: under the
+  player its **view row** (`ViewBar`, canvas MLVWGWDS26dGAm4NevsYAT, V1, the scene's and the
+  lightbox's too): `Transport` plays, pauses and steps (space plays and pauses anywhere in the
+  view), its counter reading `6 / 11`; then *speed* ½× 1× 2× (only how fast it plays here, not the
+  timing), *zoom* fit 1× 2× 4× (fit: the largest whole zoom in 640 × 300; past the box it
+  scrolls), *onion skin* (the frame played before at 25 % beneath), *pixel grid* (from 3×) and
+  *behind* checker / dark / light, then the pass the counter is on. Speed, zoom, onion skin and grid
+  are remembered for the person (`animate.view.*`), behind for every player alike
+  (`anim.behind`). Timing knobs:
   fps *or* a per-frame duration *or* `durations`, `holds` (`last=400`, `5-8=200`: positions in the
   animation, counted from 1 like every frame on the page; the builder counts from 0, so the page
   shifts a hold down when it sends it and up when it opens a saved one), loop (0 forever), reverse, boomerang.
+- **Hold** under *what plays* (`HoldRow`, the scene's too): *position k plays [ms]* for the frame
+  playing now, k its place among the frames the animation is made of (as the holds knob counts,
+  before repeats and runs, so it can differ from the counter); the frame's ms is the placeholder,
+  *×2* doubles it, `h` doubles it too and shift+h lets it go. Each writes the holds knob: the
+  position's own `k=ms` is taken out and the new one put last, so it wins over a range that covers
+  it (shift+h then leaves the range's hold).
 - **Sheet strip** under the player: every frame of the sheet, the animation's own in the order it
   plays them in the places they take (a frame left out keeps its place). A `Segmented` *frames |
   runs* over it says what a click does, with a hint beside it.
@@ -75,7 +87,8 @@ store; the server mirrors `write_animation`'s arithmetic (gif's rounding include
   on the loop part. The list shows them as one row (*6 frames · start, loop, end*); renaming,
   saving and removing work on the three. It has no *+ flip of* (`animate.flip_of_parts`), one with
   flips cannot be split (`animate.parts_flipped`), and its preview file is not offered.
-- **Loop seam card**, as before: *show the seam*, *play there and back*, *it is fine*.
+- **Loop seam card** (`SeamCard`, the scene's too), as before: *show the seam*, *play there and
+  back*, *it is fine*.
 - **Preview file** (folded): format, scale, resize, resample, background, gif colours and dither,
   webp lossless and quality; *write gif file* once the animation is saved. These knobs are
   remembered (`animate.file`) and are not part of the animation.
@@ -152,6 +165,9 @@ parts by the animation its parts are of, else `animate.order_mismatch`; `SheetSt
   `animate_seam.tsx` (`SeamCard`), `animate_play.ts` (`useLoopPlayer`, the loop until the game
   says), `animate_actions.ts` (save, preview file, remove), `animate_file.tsx` (`PreviewFile`),
   `animate_flip.tsx` (`FlipEditor`), `animate_seq.tsx` (`PlayedSequence`, what plays));
+  `static/stages/build/holds.tsx` (`HoldRow`, `holdKeys`: the hold of the position in view, the
+  scene's too); `static/shared/anim_play.tsx` (`ViewBar`, `PixelGrid`) and `anim_clock.ts`
+  (`useViewChoices`);
   `static/lib/history.ts` (the undo history and its keys)
 - `libs/sprite-workbench/src/sprite_workbench/animate.py` (`AnimateStage`, `SheetStage`,
   `clean_name`, `animation_args`), `chain.py` (`NoSheet`, `note_saved_sheet`)
@@ -159,9 +175,14 @@ parts by the animation its parts are of, else `animate.order_mismatch`; `SheetSt
   plays a packed sheet or one of its animations; timing, seam, encoders)
 - Tests: `libs/sprite-workbench/tests/test_{animate,chain,saves,routes}.py`;
   `tests/e2e/frames/test_animate_seam.py`, `test_animate_runs.py`, `test_animate_new.py`,
-  `test_sheet_what_plays.py`, `test_undo.py`.
+  `test_sheet_what_plays.py`, `test_undo.py`, `test_animate_view.py` (the view row and the hold).
 
 ## Decisions and open
+- 2026-11-13, scene + sheet animate controls canvas (https://claude.ai/artifact/MLVWGWDS26dGAm4NevsYAT),
+  U + V1 picked: one animate block on the sheet and the scene (see [compose](compose.md)). The sheet
+  gained the view row under its player (V1: a row; V2's view menu not picked) and the scene's
+  per-position hold field and keys, writing the holds knob. The flip editor's player keeps its
+  plain `Transport` (it was not drawn).
 - 2026-11-03, sheet canvas (https://claude.ai/artifact/3PjAwHLG25CyARCxCUSrWx): P2 (one play
   control, `Transport` under the player, the head's text play / pause gone, space plays), R2 (the
   strip's *frames | runs* switch, so no click does two things) and O1 (the list and the strip's

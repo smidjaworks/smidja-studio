@@ -204,9 +204,3 @@ export function offsetOf(row: PlanRow | null | undefined): Offset {
 
 export const label = (key: Offset | null): string =>
   (key ? `${key.dx >= 0 ? "+" : "−"}${Math.abs(key.dx)},${key.dy >= 0 ? "+" : "−"}${Math.abs(key.dy)}` : "");
-
-// The scale the player draws a canvas at: whole numbers while they fit, so pixels stay square.
-export function fitScale(size: number[], width: number, height: number): number {
-  const fit = Math.min(width / size[0], height / size[1]);
-  return fit >= 1 ? Math.min(8, Math.floor(fit)) : fit;
-}

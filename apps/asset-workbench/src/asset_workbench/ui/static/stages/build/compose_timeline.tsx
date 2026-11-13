@@ -104,7 +104,7 @@ function KeyCell({ row, position, onSeek }: KeyCellProps): JSX.Element {
   const isHere = !!row && row.keyed;
   return (
     <button type="button" class={"tl-key" + (isHere ? " on" : "")}
-      aria-label={isHere ? t("position {n}: moved", { n: position }) : t("position {n}: follows the hand", { n: position })}
+      aria-label={isHere ? t("position {n}: moved", { n: position + 1 }) : t("position {n}: follows the hand", { n: position + 1 })}
       title={row && row.missing ? t("no point on this frame of the base") : isHere ? t("moved by you; Del follows the hand again") : t("follows the hand")}
       onClick={onSeek}>
       <span class={"tl-diamond" + (isHere ? " on" : "") + (row && row.missing ? " warn" : "")}></span>

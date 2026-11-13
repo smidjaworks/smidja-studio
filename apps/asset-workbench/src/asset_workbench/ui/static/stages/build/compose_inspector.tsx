@@ -197,15 +197,15 @@ function TimingSection({ layer, set, position, shown, onPatch, onPin, onWindow }
           onInput={(e) => { const n = typedNumber(e); if (n !== null) onPatch({ start: n }); }} />
       </div>}
       {layer.mode === "once" && <div class="ci-fields">
-        <NumberField label={t("from position")} min="0" value={layer.at}
-          onInput={(e) => { const n = typedNumber(e); if (n !== null) onPatch({ at: n }); }} />
+        <NumberField label={t("from position")} min="1" value={layer.at + 1}
+          onInput={(e) => { const n = typedNumber(e); if (n !== null && n >= 1) onPatch({ at: n - 1 }); }} />
         <Select label={t("before")} value={layer.before} options={["first", "hidden"]}
           onChange={(e) => onPatch({ before: e.currentTarget.value })} />
         <Select label={t("after")} value={layer.after} options={["last", "first", "hidden"]}
           onChange={(e) => onPatch({ after: e.currentTarget.value })} />
       </div>}
-      {layer.mode === "pin" && <Select label={t("position {n} shows", { n: position })} value={shown}
-        options={["hidden", ...Array.from({ length: framesOf(layer, set) }, (_, n) => String(n))]}
+      {layer.mode === "pin" && <Select label={t("position {n} shows", { n: position + 1 })} value={shown}
+        options={[["hidden", t("hidden")] as [string, string], ...Array.from({ length: framesOf(layer, set) }, (_, n): [string, string] => [String(n), t("frame {n}", { n: n + 1 })])]}
         onChange={(e) => onPin(e.currentTarget.value)} />}
     </>
   );

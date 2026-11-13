@@ -1,5 +1,6 @@
 // The rows animate's editor is drawn from, top to bottom: the head (name, what plays, save), the
-// timing knobs, the player with its Transport, the switch of what a click on the strip does, and
+// timing knobs, the player with its view row (ViewBar: Transport, speed, zoom, onion skin, pixel
+// grid, behind), the switch of what a click on the strip does, and
 // the line that spells the order dragged. Each takes values and callbacks; the editor
 // (animate_editor.tsx) holds the state.
 
@@ -8,10 +9,10 @@ import { IconFilm } from "../../../ui/icons.js";
 import { EmptySlot } from "../../../ui/empty.js";
 import { NumberField, TextField } from "../../../ui/fields.js";
 import { Segmented, Switch } from "../../../ui/toggles.js";
-import { Transport } from "../../../shared/anim_play.js";
+import { behindClass, PixelGrid, viewScale, ViewBar } from "../../../shared/anim_play.js";
+import type { ViewChoices } from "../../../shared/anim_play.js";
 import { moved } from "../../../lib/collections.js";
 import * as api from "../api.js";
-import { playerStyle } from "./animate_model.js";
 import type { AnimKnobs, Picking, Plan } from "./animate_model.js";
 import type { StripReorder } from "./animate_strip.js";
 import { t, tx } from "../../../lib/i18n.js";
@@ -88,13 +89,18 @@ export function TimingKnobs({ knobs, set, runs, onRuns, onRunsBlur, looping }: T
   );
 }
 
+// The room the player's "fit" fits a frame in.
+const ROOM = [640, 300];
+
 type AnimPlayerProps = {
   plan: Plan | null;
   count: number;
   position: number;
-  // The sheet frame showing now.
+  // The sheet frame showing now, and the one played before it (the onion skin).
   now: number;
+  before: number;
   resample: string;
+  view: Required<ViewChoices>;
   playing: boolean;
   onToggle: () => void;
   onStep: (by: number) => void;
@@ -102,22 +108,32 @@ type AnimPlayerProps = {
   v: string;
 };
 
-// The frame playing now, at the plan's size, and its Transport; an empty slot until there is a plan.
-export function AnimPlayer({ plan, count, position, now, resample, playing, onToggle, onStep, hint, v }: AnimPlayerProps): JSX.Element {
+// The frame playing now, at the view's zoom, and its view row; an empty slot until there is a plan.
+export function AnimPlayer({ plan, count, position, now, before, resample, view, playing, onToggle, onStep, hint, v }: AnimPlayerProps): JSX.Element {
   if (!plan) return <EmptySlot className="stage-slot" icon={IconFilm}>{t("set the knobs to see the animation")}</EmptySlot>;
   return (
     <div class="player">
-      <div class="checker frame">
-        {count
-          ? <img src={api.animate.frameUrl(now, v)} style={playerStyle(plan, resample)} alt={t("frame")} />
-          : null}
+      <div class={"checker frame anim-view-frame " + behindClass(view.behind)}>
+        {count ? <FramePicture size={plan.size} now={now} before={view.onion ? before : -1} grid={view.grid}
+          scale={viewScale(view.zoom, plan.size, ROOM[0], ROOM[1])} resample={resample} v={v} /> : null}
       </div>
-      <div class="controls">
-        <Transport playing={playing} onToggle={onToggle} onStep={onStep} disabled={count < 2} keys="space">
-          {count ? position + 1 : 0} / {count}</Transport>
-        {hint && <span class="hint mono">{hint}</span>}
-      </div>
+      <ViewBar view={view} playing={playing} onToggle={onToggle} onStep={onStep} disabled={count < 2} keys="space"
+        counter={<>{count ? position + 1 : 0} / {count}</>} extra={hint && <span class="hint mono">{hint}</span>} />
     </div>
+  );
+}
+
+type FramePictureProps = { size: number[]; now: number; before: number; grid: boolean; scale: number; resample: string; v: string };
+
+// A sheet frame at `scale`, the frame `before` faintly beneath it (-1: none), the pixel grid over it.
+function FramePicture({ size, now, before, grid, scale, resample, v }: FramePictureProps): JSX.Element {
+  const look = `image-rendering: ${resample === "nearest" ? "pixelated" : "auto"}`;
+  return (
+    <span class="anim-pic" style={`width: ${size[0] * scale}px; height: ${size[1] * scale}px`}>
+      {before >= 0 && before !== now && <img class="anim-onion" src={api.animate.frameUrl(before, v)} alt="" style={look} />}
+      <img src={api.animate.frameUrl(now, v)} style={look} alt={t("frame")} />
+      {grid && <PixelGrid scale={scale} />}
+    </span>
   );
 }
 

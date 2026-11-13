@@ -7,11 +7,10 @@
 import type { JSX, RefObject } from "preact";
 import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
 import { defineKeys, handle } from "../lib/keymap.js";
-import { usePref } from "../lib/prefs.js";
 import { usePlayer } from "../lib/player.js";
 import { Segmented, Switch } from "../ui/toggles.js";
-import { BEHIND, behindClass, drawFrame, sequence, Sprite, standsOf, Transport, useAnim, useBehind } from "./anim_play.js";
-import type { Anim, Behind, Zoom } from "./anim_play.js";
+import { behindClass, drawFrame, sequence, Sprite, standsOf, useAnim, useViewChoices, ViewBar } from "./anim_play.js";
+import type { Anim, Behind, ViewChoices, Zoom } from "./anim_play.js";
 import { FrameStrip, useViewerKeys, ViewerShell } from "./viewer_shell.js";
 import { Loading } from "../ui/empty.js";
 import { Facts } from "../ui/facts.js";
@@ -33,12 +32,12 @@ const STRIP = 64;
 type Fact = [string, Children];
 
 // Where the frames are in their play order, and the frame that is.
-function useAnimPlay(anim: Anim | null | undefined, url: string, trySpeed: TrySpeed, isPingpong: boolean) {
+function useAnimPlay(anim: Anim | null | undefined, url: string, trySpeed: TrySpeed, isPingpong: boolean, speed: number) {
   const count = anim ? anim.frames.length : 0;
   const plays = sequence(count, isPingpong);
   const msOf = (frame: number) => (!anim ? 0 : trySpeed === "file" ? anim.frames[frame].ms : 1000 / trySpeed);
   // `at` is a place in the play order, not a frame.
-  const player = usePlayer(plays.length, (at) => msOf(plays[at % plays.length]));
+  const player = usePlayer(plays.length, (at) => msOf(plays[at % plays.length]), { speed });
   const { at, setAt, setPlaying } = player;
   const index = count ? plays[at % plays.length] : 0;
   const before = plays[(at - 1 + plays.length) % plays.length];
@@ -60,18 +59,7 @@ function useStageRoom(stage: RefObject<HTMLDivElement | null>) {
   return room;
 }
 
-type AnimView = { onion: boolean; setOnion: (on: boolean) => void; grid: boolean; setGrid: (on: boolean) => void;
-  zoom: Zoom; setZoom: (zoom: Zoom) => void; behind: Behind; setBehind: (behind: Behind) => void };
-
-// How the player shows the file: onion skin, pixel grid, zoom and what is behind, remembered.
-function useAnimView(): AnimView {
-  const [onion, setOnion] = usePref("anim.player.onion", false, { scope: "global" });
-  const [grid, setGrid] = usePref("anim.player.grid", true, { scope: "global" });
-  const isZoom = (value: unknown) => ZOOMS.includes(value as Zoom);
-  const [zoom, setZoom] = usePref<Zoom>("anim.player.zoom", "fit", { valid: isZoom, scope: "global" });
-  const [behind, setBehind] = useBehind();
-  return { onion, setOnion, grid, setGrid, zoom, setZoom, behind, setBehind };
-}
+type AnimView = Required<ViewChoices>;
 
 function factsOf(anim: Anim | null | undefined, facts: Fact[]): Fact[] {
   if (!anim) return facts;
@@ -110,20 +98,10 @@ function AnimStage({ anim, url, title, index, ms, scale, behind, stage, canvas }
 
 type AnimBarProps = { view: AnimView; playing: boolean; isPingpong: boolean; onToggle: () => void; onStep: (by: number) => void; onPingpong: () => void };
 
+// The shared view row, with there and back at its end.
 function AnimBar({ view, playing, isPingpong, onToggle, onStep, onPingpong }: AnimBarProps): JSX.Element {
-  const { onion, setOnion, grid, setGrid, zoom, setZoom, behind, setBehind } = view;
-  return (
-    <div class="fsv-bar anim-bar">
-      <Transport playing={playing} onToggle={onToggle} onStep={onStep} keys />
-      <span class="hint">{t("zoom")}</span>
-      <Segmented label={t("zoom")} value={zoom} onChange={setZoom} options={ZOOMS.map((option) => [option, option === "fit" ? t("fit") : `${option}×`])} />
-      <Switch label={t("onion skin")} checked={onion} onChange={() => setOnion(!onion)} />
-      <Switch label={t("pixel grid")} checked={grid} onChange={() => setGrid(!grid)} />
-      <Switch label={t("there and back")} checked={isPingpong} onChange={onPingpong} />
-      <span class="hint">{t("behind")}</span>
-      <Segmented label={t("behind")} value={behind} onChange={setBehind} options={BEHIND} />
-    </div>
-  );
+  return <ViewBar className="fsv-bar" view={view} zooms={ZOOMS} playing={playing} onToggle={onToggle} onStep={onStep} keys
+    extra={<Switch label={t("there and back")} checked={isPingpong} onChange={onPingpong} />} />;
 }
 
 type AnimStripProps = { anim: Anim; index: number; behind: Behind; msOf: (frame: number) => number; onPick: (frame: number) => void };
@@ -190,8 +168,8 @@ export function AnimPlayer({ url, title, status = null, facts = [], head = null,
   const anim = useAnim(url);
   const [trySpeed, setTrySpeed] = useState<TrySpeed>("file");
   const [isPingpong, setPingpong] = useState(false);
-  const view = useAnimView();
-  const play = useAnimPlay(anim, url, trySpeed, isPingpong);
+  const view: AnimView = useViewChoices("anim.player", { zooms: ZOOMS, grid: true });
+  const play = useAnimPlay(anim, url, trySpeed, isPingpong, view.speed);
   const stage = useRef<HTMLDivElement | null>(null);
   const canvas = useRef<HTMLCanvasElement | null>(null);
   const room = useStageRoom(stage);

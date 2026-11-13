@@ -6,24 +6,32 @@
 //   const playback = usePlayback("catalog.reel");      // playing, speed, zoom, behind; the clock
 //   <PlayBar playback={playback} zooms={[1, 2, 4]} />
 //   <Sprite url={url} clock={playback.clock} zoom={2} mirror />
+//
+// One player of its own (the lightbox's, animate's, compose's) keeps its view in useViewChoices and
+// draws the same row under its picture, ViewBar: Transport, speed, zoom, onion skin, pixel grid and
+// what is behind (canvas MLVWGWDS26dGAm4NevsYAT, V1).
 
 import type { JSX } from "preact";
 import { useEffect, useRef } from "../vendor/hooks.module.js";
 import { t } from "../lib/i18n.js";
-import { Segmented } from "../ui/toggles.js";
+import { Segmented, Switch } from "../ui/toggles.js";
 import { IconPause, IconPlay, IconStepBack, IconStepForward } from "../ui/icons.js";
 import { useAnim } from "./anim_decode.js";
 import type { Anim, AnimState } from "./anim_decode.js";
-import { BEHIND, frameAt } from "./anim_clock.js";
-import type { Clock, Playback, Zoom } from "./anim_clock.js";
+import { BEHIND, frameAt, SPEEDS, VIEW_ZOOMS } from "./anim_clock.js";
+import type { Clock, Playback, ViewChoices, Zoom } from "./anim_clock.js";
 
 export { HEIGHT_OFF, loadAnim, sheetAnimUrl, standsOf, standsOff, useAnim, useAnims } from "./anim_decode.js";
 export type { Anim, AnimState, SheetDraw } from "./anim_decode.js";
-export { BEHIND, behindClass, frameAt, sequence, useBehind, usePlayback } from "./anim_clock.js";
-export type { Behind, Clock, Playback, Zoom } from "./anim_clock.js";
+export {
+  BEHIND, behindClass, fitScale, frameAt, sequence, useBehind, usePlayback, useViewChoices, VIEW_ZOOMS, viewScale,
+} from "./anim_clock.js";
+export type { Behind, Clock, Playback, ViewChoices, Zoom } from "./anim_clock.js";
 
-// The pixel grid shows from this zoom up, when pixels are big enough to see.
+// The pixel grid shows from this zoom up, when pixels are big enough to see; over an editor's
+// picture, whose zooms stop at 4×, from 3×.
 const GRID_FROM = 6;
+const GRID_OVER_FROM = 3;
 
 type DrawOptions = { zoom?: number; mirror?: boolean; onion?: number | null; grid?: boolean };
 
@@ -150,21 +158,55 @@ export function Transport({ playing, onToggle, onStep, keys = false, disabled = 
   );
 }
 
-type PlayBarProps = { playback: Playback; zooms?: Zoom[]; extra?: Children };
+type ViewBarProps = {
+  view: ViewChoices;
+  playing: boolean;
+  onToggle: () => void;
+  onStep: (by: number) => void;
+  zooms?: Zoom[];
+  keys?: boolean | string;
+  disabled?: boolean;
+  counter?: Children;
+  extra?: Children;
+  label?: string;
+  className?: string;
+};
 
-// Play / pause, a frame back and on, speed, zoom and what is behind, for every sprite of a view.
-// `zooms` are the zooms offered; `extra` goes at the end of the bar.
-export function PlayBar({ playback, zooms = ["fit", 1, 2, 4], extra = null }: PlayBarProps): JSX.Element {
-  const { playing, setPlaying, speed, setSpeed, zoom, setZoom, behind, setBehind, step } = playback;
+// The view row under a player (V1): Transport and its counter, then speed, zoom, onion skin, pixel
+// grid and what is behind, each only when `view` has it; `extra` goes at the end of the row.
+// `counter` (`6 / 11`) follows Transport, as its children do.
+export function ViewBar({ view, playing, onToggle, onStep, zooms = VIEW_ZOOMS, keys = false, disabled = false,
+  counter = null, extra = null, label, className = "" }: ViewBarProps): JSX.Element {
+  const { speed, setSpeed, zoom, setZoom, onion, setOnion, grid, setGrid, behind, setBehind } = view;
   return (
-    <div class="anim-bar" role="toolbar" aria-label={t("playback")}>
-      <Transport playing={playing} onToggle={() => setPlaying(!playing)} onStep={step} />
-      <Segmented label={t("speed")} value={speed} onChange={setSpeed} options={[[0.5, "½×"], [1, "1×"], [2, "2×"]]} />
+    <div class={"anim-bar" + (className ? " " + className : "")} role="toolbar" aria-label={label ?? t("playback")}>
+      <Transport playing={playing} onToggle={onToggle} onStep={onStep} keys={keys} disabled={disabled}>{counter}</Transport>
+      {setSpeed && <><span class="hint">{t("speed")}</span>
+        <Segmented label={t("speed")} value={speed} onChange={setSpeed} options={SPEEDS} /></>}
       <span class="hint">{t("zoom")}</span>
-      <Segmented label={t("zoom")} value={zoom} onChange={setZoom} options={zooms.map((option) => [option, option === "fit" ? "fit" : `${option}×`])} />
+      <Segmented label={t("zoom")} value={zoom} onChange={setZoom} options={zooms.map((option) => [option, option === "fit" ? t("fit") : `${option}×`])} />
+      {setOnion && <Switch label={t("onion skin")} checked={!!onion} onChange={() => setOnion(!onion)} />}
+      {setGrid && <Switch label={t("pixel grid")} checked={!!grid} onChange={() => setGrid(!grid)} />}
       <span class="hint">{t("behind")}</span>
       <Segmented label={t("behind")} value={behind} onChange={setBehind} options={BEHIND} />
       {extra}
     </div>
   );
+}
+
+// The pixel grid over a picture drawn at `scale` (an <img>, a stack of them), once pixels are big
+// enough to see; the canvas players draw theirs in drawFrame. It lies over its box, which is
+// positioned, and takes no pointer.
+export function PixelGrid({ scale }: { scale: number }): JSX.Element | null {
+  if (scale < GRID_OVER_FROM) return null;
+  return <span class="anim-grid" aria-hidden="true" style={`background-size: ${scale}px ${scale}px`}></span>;
+}
+
+type PlayBarProps = { playback: Playback; zooms?: Zoom[]; extra?: Children };
+
+// Play / pause, a frame back and on, speed, zoom and what is behind, for every sprite of a view.
+// `zooms` are the zooms offered; `extra` goes at the end of the bar.
+export function PlayBar({ playback, zooms = ["fit", 1, 2, 4], extra = null }: PlayBarProps): JSX.Element {
+  const { playing, setPlaying, step } = playback;
+  return <ViewBar view={playback} playing={playing} onToggle={() => setPlaying(!playing)} onStep={step} zooms={zooms} extra={extra} />;
 }

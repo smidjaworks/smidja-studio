@@ -33,6 +33,14 @@ What changes before 1.0.0 is tagged is folded into it when it is.
 
 ### Changed
 
+- **One animate block on the sheet and the scene** (canvas MLVWGWDS26dGAm4NevsYAT, U + V1).
+  Under the sheet animation's player and the scene's, as under the lightbox's, a view row
+  (`ViewBar`): play, speed ½× 1× 2×, zoom, onion skin, pixel grid and what is behind,
+  remembered per place. The scene gains the sheet's *what plays* timeline (a held position
+  marked with a warn foot), its loop seam card and its preview file knobs (colours, dither,
+  quality, lossless, lanczos). The sheet gains the scene's hold of the position in view:
+  *position 3 plays*, ×2, `h` and shift+h, written into the holds knob (`3=166`). The scene's
+  inspector and timeline count positions from 1, like the rest of the page.
 - **A board group gives back the room it lent.** A thing the board's model puts beside a member
   joins that group, whose frame grows; when another group then takes it, the first frame now
   fits round what it still holds instead of staying over the other. `near` says it joins.

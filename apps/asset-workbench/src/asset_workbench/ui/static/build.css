@@ -1143,6 +1143,21 @@ canvas.pixels {
 .player { display: flex; flex-direction: column; align-items: center; gap: 4px; }
 .player .checker { width: 100%; min-height: 200px; }
 .player .frame { width: min(640px, 100%); }
+/* The editors' players (animate, compose) under a view row (ViewBar): a backdrop chosen there is
+   a colour, not the checker, and a zoom past the box scrolls rather than cutting the left off. */
+.checker.anim-behind-dark { background: #101012; }
+.checker.anim-behind-light { background: #f1f1ee; }
+.anim-view-frame, .cp-frame { overflow: auto; justify-content: safe center; align-items: safe center; }
+/* A sheet frame at the view's zoom, the one before it faintly beneath (onion skin). */
+.anim-pic { position: relative; display: block; flex: none; }
+.anim-pic img { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; }
+.anim-pic .anim-onion, .cp-onion { opacity: 0.25; }
+.cp-onion { position: absolute; inset: 0; pointer-events: none; }
+.cp-box .anim-grid { z-index: 98; }
+/* The hold of the position in view (holds.tsx), on the sheet and the scene. */
+.hold-row { display: flex; align-items: flex-end; gap: 12px; flex-wrap: wrap; }
+.hold-row.held .dd-box { border-color: var(--accent-warn); }
+.hold-row .hint { align-self: center; }
 .player .controls {
   display: flex;
   align-items: center;
@@ -1439,13 +1454,12 @@ button.size-chip:hover { color: var(--text-primary); }
 .compose-main { flex: 1; min-width: 380px; align-items: center; }
 .compose-main .card-label, .compose-main .note, .compose-main .notes { align-self: stretch; }
 .compose-inspector { flex: 0 0 300px; min-width: 260px; }
-.compose-timeline { margin: 18px 24px 24px; }
-.compose-controls { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; justify-content: center; }
+.compose-timeline { margin: 18px 24px 24px; gap: 12px; }
+.compose-file { margin: 0 24px 24px; }
+.compose-controls { align-self: stretch; }
 .compose-hint { font-size: 11.5px; }
-.compose-controls .pills { display: inline-flex; gap: 2px; width: auto; }
 .ci .pills { width: 100%; }
 
-.cp-frame { overflow: auto; }
 .cp-box { position: relative; flex: none; }
 .cp-box.grab { cursor: grab; touch-action: none; }
 .cp-box.turn { cursor: crosshair; }
@@ -1613,6 +1627,8 @@ button.size-chip:hover { color: var(--text-primary); }
 .seq-seg.on { box-shadow: inset 0 2px 0 var(--accent-info), inset 0 -2px 0 var(--accent-info); }
 .seq-seg.picking { box-shadow: inset 0 0 0 1px var(--accent-info); background: color-mix(in srgb, var(--accent-info-bg) 50%, transparent); }
 .seq-seg.now { color: var(--text-primary); font-weight: 600; }
+/* A position the scene holds longer: an accent-warn foot (canvas MLVWGWDS26dGAm4NevsYAT, U2). */
+.seq-seg.held { box-shadow: inset 0 -2px 0 var(--accent-warn); }
 .seq-head-px { position: absolute; top: -8px; bottom: -4px; width: 2px; margin-left: -1px; background: var(--accent-warn); pointer-events: none; }
 .seq-head-px::before { content: ""; position: absolute; top: -4px; left: -4px; width: 10px; height: 10px; border-radius: 50%; background: var(--accent-warn); }
 .seq-peek { position: absolute; top: calc(100% + 8px); z-index: 5; transform: translateX(-50%); display: flex; flex-direction: column;
@@ -1629,6 +1645,7 @@ button.size-chip:hover { color: var(--text-primary); }
 .seq-pic .mono { font: 10px var(--font-mono); }
 .seq-pic:hover { border-color: var(--border-input); }
 .seq-pic.now { border-color: var(--accent-warn); }
+.seq-pic.held img { box-shadow: 0 2px 0 var(--accent-warn); }
 .seq-pic.picking { border-style: dashed; border-color: var(--accent-info); }
 .seq-group { flex: none; display: flex; flex-direction: column; gap: 2px; padding: 4px; border-radius: var(--radius-sm);
   background: var(--accent-info-bg); border: 1px solid transparent; }
