@@ -7,7 +7,7 @@ What the game needs and how far along each part is: characters and their animati
 - **Coverage**: characters down the side and animations across the top. Each cell shows its status per direction and how far it has got through the build steps (frames, picked, cutouts, sheet, animation). Click a cell to edit it.
 - **Characters**: name, description, role, directions (1, 2, 4 or 8), standing height, portrait, references and tags. A character made on the idea board links back to it. Its views:
   - **sheets**: each animation type and direction, with the sheet or file it plays.
-  - **scenes**: composed scenes with their layers.
+  - **scenes**: composed scenes with their layers. A card plays its composed animation while you point at it; open it for a player with frame stepping, **view…** for the full player, and **open in scene** to go back to compose. Saving in compose offers to add the animation here as a scene.
   - **reel**: every animation side by side on one floor at one scale, playing together. Animations whose height is off are marked.
   - **sides**: one animation from every direction the character faces, each placed where it faces: one floor for a side view, a square from above for top-down, a diamond for isometric (set under game › about). A missing side shows the opposite one mirrored, or offers **assign animation…**; **make the missing sides…** opens the slot that makes them.
   - **sounds**: one row per action, each animation and each voice line (*greet*, *win*), with its sounds. **add…** takes files from disk, tracks from the library, or **generate…**, which opens a generate tab with a prompt made from the character's description and the action; pick an audio pipeline there. **missing** shows the actions with no sound yet.

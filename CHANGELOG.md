@@ -10,6 +10,18 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 What changes before 1.0.0 is tagged is folded into it when it is.
 
+### Added
+
+- **Catalog scenes play, and compose fills them** (scene canvas, C1). A scene's card plays its
+  composed file while pointed at; its drawer opens on a player (the transport, its `n / N`, the
+  cue ruler showing where it is, *view…* for the full player, *open in scene →* back to compose
+  on the set and animation it was made on). Compose's save now also keeps the composed file in
+  the library (`anims/`, with its manifest and layers file; saved again with overwrite on, its own
+  copy is replaced) and its toast offers *add to catalog as a scene…*, or *update the scene …*
+  when the scene step was opened from one. `POST /build/compose/save` answers `set`,
+  `library_copy`, `note` and `library_id`; a library entry's provenance may name the
+  `animation` a composed file rides, and `compose` joins its steps and the lineage ops.
+
 ### Removed
 
 - **The board's *start from a sentence…*.** The chat does what it did (notes and a palette

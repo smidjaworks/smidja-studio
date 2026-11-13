@@ -49,7 +49,17 @@ chip that opens the gap list. The tab is remembered (`catalog.tab`) and is in th
   - **scenes** (`scenes.tsx`): a card per scene (its file, layers, sound chips, cues on a ruler), an
     add-by-name row, and a drawer: name, status, priority, the composed file (an animation),
     layers bottom to top (a slot, or a name for a sprite with no slot), the cues read-only (compose
-    writes them, step 3), notes.
+    writes them, step 3), notes. The composed file plays (canvas C1, `scene_player.tsx`): on its
+    card from the first frame while the card is pointed at or focused, back to the first frame
+    when let go; at the drawer's top in a player with the shared `Transport` and its `n / N`, the
+    cue ruler under it marking where the file is now, *view…* (the full `AnimPlayer` over the
+    drawer: onion, zoom, speed; Escape closes it, not the drawer) and *open in scene →*: compose
+    on the set the file was composed in, with the sheet animation it rides as the base (the
+    library entry's provenance `set` and `animation`), else the scene step of its first layer
+    that is a slot, else disabled with why. A scene with no file has no player. *Or save one
+    from compose* is true: compose's save keeps the composed file in the library and its toast
+    offers *add to catalog as a scene…* (*update the scene {name}…* when the scene step was
+    opened from that scene's drawer), see [compose](compose.md).
   - **reel** (`reel.tsx`, canvas C *all on one floor*): a floor strip per direction it has, in
     compass order, the direction named at its left. On a strip every anim type it requires or has
     a slot for stands side by side on one floor at one zoom (a file's pixel a game pixel), each by
@@ -279,10 +289,16 @@ templates, characters (and `from-images`, `add-references`, `sound-tab`; a save'
   (an `edit` render followed by a key, and its tiles), `static/shared/rotate_dialog.tsx` (with `rotate_ask.tsx`, `rotate_pick.tsx`, `rotate_model.ts`) and
   `views.ts` (change view, and the eight sides' words), `static/stages/build/moves.tsx` (make moves)
 - Tests: `tests/catalog/`, `tests/e2e/catalog/` (`test_missing_directions.py`; the reel, line-up,
-  player, open in scene and the sides in `test_catalog_playing.py`), `tests/e2e/gallery/test_rotate.py` (change view, from a portrait too), `test_moves.py` (make moves, from a portrait too); the game export's are
+  player, open in scene and the sides in `test_catalog_playing.py`; a scene's card and drawer
+  playing and compose's save offering itself in `test_catalog_scenes_play.py`), `tests/e2e/gallery/test_rotate.py` (change view, from a portrait too), `test_moves.py` (make moves, from a portrait too); the game export's are
   `tests/export/test_game_export.py` and `tests/e2e/export/test_game_export.py`.
 
 ## Decisions and open
+- 2026-11-13, scene + sheet animate controls canvas (https://claude.ai/artifact/MLVWGWDS26dGAm4NevsYAT),
+  C1: a scene's composed file plays on its card while pointed at, and in a player at its drawer's
+  top; compose's save keeps a library copy (`anims/<game>-<set>.<animation>-compose.<ext>`, with
+  its manifest and layers file) and offers it to the catalog as a scene, new or the one it came
+  from. A playhead on the cards' ruler was not built: only the drawer's ruler shows one.
 - 2026-10-29, sides (same canvas, its *sides* row): A (each side where it faces) with P2 (the
   game says how it is seen, side view, top-down or isometric, set once in game › about, not per
   character). B (a turnaround floor) and C (directions by animations) were not picked.

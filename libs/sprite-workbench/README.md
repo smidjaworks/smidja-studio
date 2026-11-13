@@ -105,11 +105,13 @@ uv run asset-workbench
 - `thumbs.py` shrinks frames into the JPEG thumbnails pick's grid and
   the animations' sheet strip share.
 - `services/saves.py` is the `SaveFlow`: everything after a stage's save,
-  the re-aiming, the copy of a finished sheet or preview file into a library
-  folder (a sheet packed again, or an animation stored on it, copies the sheet
-  over its own earlier library copy, picture and atlas whole; a copy is its own
-  when its atlas was packed from this workbench's set, picks or cutouts, and any
-  other file of that name is left alone), and the note in the host's activity log.
+  the re-aiming, the copy of a finished sheet, preview file or composed animation
+  into a library folder (a sheet packed again, or an animation stored on it, copies
+  the sheet over its own earlier library copy, picture and atlas whole; a copy is its
+  own when its atlas was packed from this workbench's set, picks or cutouts, and any
+  other file of that name is left alone; a composed animation takes its layers file
+  along, and saved again with overwrite on replaces the copy whose layers file names
+  the same base, sheet and animation), and the note in the host's activity log.
 - `services/extraction.py` is stage zero, `extract_frames`: a video decoded
   into a folder of frames by frame-extractor's `write_frames`, for a host to
   open like any other folder.
@@ -133,6 +135,7 @@ out/
 <library>/                 only when the host names a library folder
   sheets/capture-capture.png   copies of every saved sheet, atlas beside
   anims/capture-capture.gif    copies of every saved animation, manifest beside
+  anims/capture-capture.walk-compose.gif   a composed one, its .layers.json beside too
 ```
 
 Each file is written by the tool whose page asked for it, so every manifest

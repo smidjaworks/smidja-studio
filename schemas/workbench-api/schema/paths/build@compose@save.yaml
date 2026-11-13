@@ -7,7 +7,11 @@ post:
     and a `.layers.json` beside it, the sockets an engine can put the layers together from,
     naming the sheet and the animation, with how long each composed position plays
     (`durations`, holds included; left out when reversed or boomeranged). Refused (409) when either exists, unless the save may
-    overwrite, and before the sheet is saved.
+    overwrite, and before the sheet is saved. The file, its manifest and its layers file are
+    copied into the library's `anims/` and kept as an animation entry (`library_id`), which a
+    catalog scene can then point at (`POST /catalog/scenes/save` with it as `source`). A save
+    with overwrite on replaces its own earlier copy; another file of that name is left, and
+    `note` says so.
   operationId: saveCompose
   parameters:
   - $ref: ../components/parameters/parameters.yaml#/Overwrite
@@ -32,7 +36,19 @@ post:
               animation:
                 type: object
                 additionalProperties: true
-            required: [output, layers_file, animation]
+              set:
+                type: string
+                description: The frame set it was composed in.
+              library_copy:
+                type: [string, 'null']
+                description: Where the library copy landed; null when there is none (see `note`).
+              note:
+                type: [string, 'null']
+                description: Why there is no library copy, when there is none.
+              library_id:
+                type: [string, 'null']
+                description: The library entry it is kept as.
+            required: [output, layers_file, animation, set, library_copy, note, library_id]
     '400':
       $ref: ../components/responses/errors.yaml#/BadRequest
     '409':

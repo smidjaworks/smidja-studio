@@ -1,23 +1,27 @@
 // A character's scenes: several sprites animated together, with sound cues along the way (a sword
 // swing with its swoosh). A scene is a row of the catalog like a slot, with a status of its own;
 // its layers are the slots it is made of, its cues the sounds and when they start. The composed
-// file is the truth: compose writes the cues, and the drawer shows them.
+// file is the truth: compose writes the cues, and the drawer shows them. The file plays on the card
+// while it is pointed at, and at the top of the drawer (scene_player.tsx).
 
 import type { JSX } from "preact";
 import { useState } from "../../vendor/hooks.module.js";
 import { SelectBox } from "../../ui/select.js";
 import { TextField } from "../../ui/fields.js";
 import { IconAudio, IconPlus, IconTrash } from "../../ui/icons.js";
-import { EmptySlot, EmptyState } from "../../ui/empty.js";
+import { EmptyState } from "../../ui/empty.js";
 import { Drawer, useWasOpen } from "../../ui/drawer.js";
+import { AnimPlayer } from "../../shared/anim_player.js";
+import { rememberSceneOrigin } from "../../shared/scene_origin.js";
 import { Avatar, StatusTag, directionText, statusMeta } from "../../shared/catalog_status.js";
 import { LinkField } from "./link_field.js";
 import type { FieldLink } from "./link_field.js";
 import { useLibrary } from "./portrait.js";
-import type { LibraryById } from "./portrait.js";
+import type { LibraryById, LibraryEntry } from "./portrait.js";
+import { ScenePicture, ScenePlayer, sceneFileOf, sceneWayOf } from "./scene_player.js";
 import * as api from "../../lib/api.js";
 import { ConfirmButton, Field, NotesField, PriorityField, StatusField } from "./fields.js";
-import type { Act, CatalogData, Character } from "./state.js";
+import type { Act, CatalogData, Character, OpenSet } from "./state.js";
 import { t, tn } from "../../lib/i18n.js";
 
 type Scene = Schema<"Scene">;
@@ -38,9 +42,28 @@ function slotOptions(data: CatalogData): Array<{ value: string; label: string }>
   }));
 }
 
-type SceneDrawerProps = { data: CatalogData; scene: Scene; character: Character; act: Act; still: boolean; onClose: () => void };
+type SceneDrawerProps = {
+  data: CatalogData; scene: Scene; character: Character; act: Act; still: boolean; viewing: boolean;
+  onView: (file: LibraryEntry) => void; onOpenSet?: OpenSet; onClose: () => void;
+};
 
-function SceneDrawer({ data, scene, character, act, still, onClose }: SceneDrawerProps): JSX.Element {
+type SceneTopProps = { data: CatalogData; scene: Scene; character: Character; onView: (file: LibraryEntry) => void; onOpenSet?: OpenSet };
+
+// The composed file playing at the drawer's top, with the full player and the scene step a click away.
+function SceneTop({ data, scene, character, onView, onOpenSet }: SceneTopProps): JSX.Element | null {
+  const { byId } = useLibrary();
+  const file = sceneFileOf(scene, byId);
+  if (!file) return null;
+  const way = sceneWayOf(scene, data, byId);
+  const openScene = () => {
+    if (!way.lineage || !onOpenSet) return;
+    rememberSceneOrigin({ scene_id: scene.id, name: scene.name, owner: "c:" + character.id, set: way.lineage.set });
+    onOpenSet(way.lineage, "compose");
+  };
+  return <ScenePlayer scene={scene} file={file} way={way} onView={() => onView(file)} onOpenScene={onOpenSet ? openScene : null} />;
+}
+
+function SceneDrawer({ data, scene, character, act, still, viewing, onView, onOpenSet, onClose }: SceneDrawerProps): JSX.Element {
   const [form, setForm] = useState<SceneForm>({
     name: scene.name, status: scene.status, priority: scene.priority, source: scene.source,
     notes: scene.notes, layers: scene.layers.map(({ animation_id, label }) => ({ animation_id, label })),
@@ -54,11 +77,12 @@ function SceneDrawer({ data, scene, character, act, still, onClose }: SceneDrawe
   const facts = [scene.length_ms && ms(scene.length_ms), tn(scene.layers.length, "{n} layer", "{n} layers"),
     tn(scene.cues.length, "{n} sound", "{n} sounds")].filter(Boolean).join(" · ");
   return (
-    <Drawer still={still} label={`${character.name} ${scene.name}`} title={`${character.name} · ${scene.name}`} hint={`${t("scene")} · ${facts}`}
+    <Drawer still={still} escape={!viewing} label={`${character.name} ${scene.name}`} title={`${character.name} · ${scene.name}`} hint={`${t("scene")} · ${facts}`}
       lead={<Avatar name={character.name} />} onClose={onClose}
       foot={<><ConfirmButton what={t("this scene")} kind={t("scene")} onConfirm={remove}
           used={scene.layers.length + scene.cues.length > 0 ? t("it holds {what}", { what: facts }) : ""} />
         <button type="button" class="btn filled" disabled={!form.name.trim()} onClick={save}>{t("save")}</button></>}>
+      <SceneTop data={data} scene={scene} character={character} onView={onView} onOpenSet={onOpenSet} />
       <TextField label={t("name")} value={form.name} onInput={(e) => set({ name: e.currentTarget.value })} />
       <div class="cat-grid2">
         <StatusField value={form.status} onChange={(status) => set({ status })} />
@@ -125,14 +149,15 @@ function CueTable({ cues }: CueTableProps): JSX.Element {
 
 type SceneCardProps = { scene: Scene; byId: LibraryById; onOpen: () => void };
 
+// A scene's card: its file (playing while pointed at or focused), layers, sounds and cues.
 function SceneCard({ scene, byId, onOpen }: SceneCardProps): JSX.Element {
   const meta = statusMeta(scene.status);
-  const file = scene.source && scene.source.kind === "library" && scene.source.ok !== false ? byId.get(scene.source.ref) : null;
+  const [isLive, setLive] = useState(false);
   const length = scene.length_ms;
   return (
-    <button type="button" class={"cat-scene-card " + meta.cls} onClick={onOpen}>
-      {file ? <span class="cat-sheet-pic checker"><img class="px" src={api.library.imageUrl(file.id)} alt={scene.name} /></span>
-        : <EmptySlot className="cat-sheet-pic">{t("no picture")}</EmptySlot>}
+    <button type="button" class={"cat-scene-card " + meta.cls} onClick={onOpen}
+      onPointerEnter={() => setLive(true)} onPointerLeave={() => setLive(false)} onFocus={() => setLive(true)} onBlur={() => setLive(false)}>
+      <ScenePicture scene={scene} file={sceneFileOf(scene, byId)} live={isLive} />
       <span class="grow cat-scene-facts">
         <span class="cat-row"><b class="grow">{scene.name}</b><StatusTag status={scene.status} /></span>
         <span class="cat-chips">{scene.layers.map((layer, i) => <span key={i} class="badge">{layer.label || "slot"}</span>)}
@@ -144,12 +169,13 @@ function SceneCard({ scene, byId, onOpen }: SceneCardProps): JSX.Element {
   );
 }
 
-type ScenesViewProps = { data: CatalogData; character: Character; act: Act };
+type ScenesViewProps = { data: CatalogData; character: Character; act: Act; onOpenSet?: OpenSet };
 
-export function ScenesView({ data, character, act }: ScenesViewProps): JSX.Element {
+export function ScenesView({ data, character, act, onOpenSet }: ScenesViewProps): JSX.Element {
   const { byId } = useLibrary();
   const scenes = data.scenes.filter((s) => s.character_id === character.id);
   const [open, setOpen] = useState<string | null>(null); // a scene's id
+  const [viewed, setViewed] = useState<LibraryEntry | null>(null); // the file the full player shows
   const [name, setName] = useState("");
   const add = () => act(api.catalog.scenes.save({ character_id: character.id, name: name.trim() }), t("added {name}", { name: name.trim() }))
     .then((made) => { if (made) { setName(""); setOpen(made.id); } });
@@ -165,7 +191,10 @@ export function ScenesView({ data, character, act }: ScenesViewProps): JSX.Eleme
         <button type="button" class="btn tonal" disabled={!name.trim()} onClick={add}><IconPlus size="md" /> {t("scene")}</button>
         <span class="hint">{t("or save one from compose: it offers to add itself here")}</span>
       </div>
-      {shown && <SceneDrawer key={shown.id + shown.updated} data={data} scene={shown} character={character} act={act} still={still} onClose={() => setOpen(null)} />}
+      {shown && <SceneDrawer key={shown.id + shown.updated} data={data} scene={shown} character={character} act={act} still={still}
+        viewing={!!viewed} onView={setViewed} onOpenSet={onOpenSet} onClose={() => setOpen(null)} />}
+      {shown && viewed && <AnimPlayer url={api.library.imageUrl(viewed.id)} title={`${character.name} · ${shown.name}`}
+        status={<StatusTag status={shown.status} />} onClose={() => setViewed(null)} />}
     </div>
   );
 }

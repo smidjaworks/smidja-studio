@@ -39,4 +39,8 @@ export default {
   "play": "přehrát",
   "pause": "pozastavit",
   "{what} ({key})": "{what} ({key})",
+  // ---- a scene's composed file playing (stages/catalog/scene_player.tsx) ----------------
+  "view…": "zobrazit…",
+  "open the set it was composed in, in the scene step": "otevřít sadu, ve které vznikla, v kroku scény",
+  "no composed file or slot yet: give the scene a layer that is a slot": "zatím žádný složený soubor ani slot: dej scéně vrstvu, která je slotem",
 };

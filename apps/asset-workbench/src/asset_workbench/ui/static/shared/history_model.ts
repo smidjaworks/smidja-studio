@@ -75,6 +75,7 @@ const FORWARD: Record<string, string> = {
   "frames of": "frames in",
   "packed from": "packed into",
   "animated from": "animated into",
+  "composed from": "composed into",
   "mirrored from": "mirrored into",
   "background removed from": "background removed into",
   "resized from": "resized into",

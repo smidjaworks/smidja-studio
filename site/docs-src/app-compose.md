@@ -19,3 +19,5 @@ The last step of the rail's compose place. Attach sprites to one of the sheet's 
 - Set the output format, scale and background.
 
 The catalog's **open in scene** opens the right set here with its animation as the base. The scene step needs a saved sheet.
+
+**save composed animation** writes the animation beside the sheet and keeps a copy in the assets. The message after it offers **add to catalog as a scene…**: pick a character or asset and a new or existing scene, and the catalog plays it there. Opened from a scene's **open in scene**, it offers to update that scene.

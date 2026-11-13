@@ -6,6 +6,7 @@ import json
 import urllib.error
 import urllib.parse
 import urllib.request
+from pathlib import Path
 
 from conftest import get_bytes, get_json, post_json, render, save_animation
 
@@ -1180,6 +1181,83 @@ def _built_files(wb):
     post_json(wb.base, "/build/pack/save", {"mode": "grid", "columns": 3})
     save_animation(wb.base)
     return {e["kind"]: e["id"] for e in get_json(wb.base, "/library.json")["entries"]}
+
+
+def _composed(wb, headers=None):
+    """deer-walk's sheet with its animation "anim", composed and saved; the save's answer."""
+    _built_files(wb)
+    status, saved = post_json(wb.base, "/build/compose/save", {"format": "gif"}, headers=headers)
+    assert status == 200, saved
+    return saved
+
+
+def test_a_compose_save_keeps_the_composed_animation_in_the_library_for_a_scene(workbench):
+    saved = _composed(workbench)
+
+    assert saved["set"] == "deer-walk" and saved["note"] is None
+    copy = saved["library_copy"]
+    assert copy.endswith("deer-walk.anim-compose.gif") and "anims" in copy
+    assert Path(copy[: -len(".gif")] + ".layers.json").is_file()
+    entry = next(
+        e
+        for e in get_json(workbench.base, "/library.json")["entries"]
+        if e["id"] == saved["library_id"]
+    )
+    assert entry["kind"] == "animation" and entry["file"] == copy
+    made = entry["provenance"]
+    assert made["set"] == "deer-walk" and made["animation"] == "anim"
+    assert made["steps"][-1] == "compose" and made["project_path"] == str(workbench.project)
+    # Composed, it is a scene's to point at, not a slot's: no slot of the set is filled with it.
+    slots = get_json(workbench.base, "/catalog.json")["animations"]
+    assert all(s["anim_ref"] != saved["library_id"] for s in slots)
+
+
+def test_composing_again_with_overwrite_replaces_its_own_library_copy_and_keeps_its_id(workbench):
+    first = _composed(workbench)
+
+    status, again = post_json(
+        workbench.base, "/build/compose/save", {"format": "gif"}, headers={"X-Overwrite": "1"}
+    )
+
+    assert status == 200, again
+    assert again["library_copy"] == first["library_copy"] and again["note"] is None
+    assert again["library_id"] == first["library_id"]
+    kept = [
+        e
+        for e in get_json(workbench.base, "/library.json")["entries"]
+        if e["file"] == first["library_copy"]
+    ]
+    assert len(kept) == 1
+
+
+def test_a_composed_animation_becomes_a_scenes_file_new_or_already_there(workbench):
+    saved = _composed(workbench)
+    _, character, _ = enemy(workbench)
+    source = {"kind": "library", "ref": saved["library_id"]}
+
+    status, made = post_json(
+        workbench.base,
+        "/catalog/scenes/save",
+        {
+            "character_id": character,
+            "name": "graze",
+            "source": source,
+            "length_ms": saved["animation"]["duration_ms"],
+        },
+    )
+
+    assert status == 200, made
+    assert made["source"]["ref"] == saved["library_id"]
+    assert made["length_ms"] == saved["animation"]["duration_ms"] > 0
+    _, other = post_json(
+        workbench.base, "/catalog/scenes/save", {"character_id": character, "name": "rest"}
+    )
+    _, linked = post_json(
+        workbench.base, "/catalog/scenes/save", {"id": other["id"], "source": source}
+    )
+    assert linked["source"]["ref"] == saved["library_id"] and linked["name"] == "rest"
+    listed = get_json(workbench.base, "/catalog.json")["scenes"]
+    assert [(s["name"], s["source"]["ok"]) for s in listed] == [("graze", True), ("rest", True)]
 
 
 def test_assigning_an_animation_makes_the_slots_and_fills_what_they_leave_blank(workbench):

@@ -131,6 +131,21 @@ survive a re-sorted folder), each `{dx, dy, rot, opacity, z}`. `set` `shadow:` i
   `durations` per composed position, holds included, unless the file is reversed or boomeranged); it
   refuses an existing layers file unless overwrite is on. The layers file keeps each layer's
   `blend`, `opacity` and a shadow's numbers, for an engine that lays the layers itself.
+- The save also copies the file, its manifest and its layers file into the library's `anims/`
+  (named `<game>-<set>.<animation>-compose.<ext>`, as animate's preview files are) and keeps it as an
+  animation entry (`BuildFlow._record`, op `compose`, *composed from* the set; its provenance names
+  the sheet `animation` it rides; the `composed` activity event as before). A save with overwrite
+  on replaces its own earlier copy (the copy's layers file names the same base, sheet and
+  animation, `_composed_here`); another file of that name stays, and `note` says so. No catalog
+  slot is filled with it: a scene points at it once the person says which. The answer carries
+  `set`, `library_copy`, `note` and `library_id`.
+- After the save the toast offers *add to catalog as a scene…* (catalog canvas C1,
+  `compose_scene.tsx`, `useSceneOffer`): a dialog with the file, *character or asset*, *scene* (*a
+  new scene*, named after the base animation, or one the owner has) and *add scene* / *update
+  {name}*, which is `POST /catalog/scenes/save` with the library entry as `source` and the file's
+  `duration_ms` as `length_ms`. Opened from a scene's drawer (*open in scene →*,
+  `shared/scene_origin.ts`), the toast says *update the scene {name}…* and that scene is chosen;
+  else a scene already showing this file is.
 
 ## Routes
 `libs/sprite-workbench/.../web/routes/compose.py` (under `/build`): `compose/state.json`,
@@ -150,7 +165,7 @@ compose/images/{name}` (one picture, the request body, as the next frame of `ima
   `moved`, `toFront`, `behindBase`, `nameOf`),
   `compose_model.ts`, `compose_state.ts` (the page's hooks), `compose_rows.tsx` (the strip's rows and menu), `compose_inspector.tsx`,
   `compose_player.tsx`, `compose_timeline.tsx`, `compose_sources.tsx` (drawer), `compose_strip.tsx`;
-  `edit/pills.tsx`. The drawer's gallery tab is the host's `stages/build/compose_gallery.tsx`, passed
+  `edit/pills.tsx`; `compose_scene.tsx` (the save's offer to the catalog). The drawer's gallery tab is the host's `stages/build/compose_gallery.tsx`, passed
   to the page as `Gallery`.
 - `libs/sprite-workbench/src/sprite_workbench/compose.py` (maths and `ComposeStage`),
   `anchors.py`, `animate.py`
@@ -159,9 +174,13 @@ compose/images/{name}` (one picture, the request body, as the next frame of `ima
 - Tests: `libs/sprite-workbench/tests/{test_compose,test_compose_routes}.py`;
   `tests/e2e/frames/test_compose_sheet.py`, `test_compose_blend_shadow.py`,
   `test_compose_layers_strip.py` (the stack, rename, lock, menu, solo); opened from the catalog with a base,
-  `tests/e2e/catalog/test_catalog_playing.py`.
+  `tests/e2e/catalog/test_catalog_playing.py`; the library copy and the scene it becomes,
+  `tests/catalog/test_catalog_routes.py` and `tests/e2e/catalog/test_catalog_scenes_play.py`.
 
 ## Decisions and open
+- 2026-11-13, catalog canvas C1 (https://claude.ai/artifact/MLVWGWDS26dGAm4NevsYAT): a composed
+  animation is kept in the library like animate's preview files, and offered to the catalog as a
+  scene after the save. The page's change is the save handler's alone (`useSceneOffer`).
 - 2026-11-03, sheet canvas (https://claude.ai/artifact/3PjAwHLG25CyARCxCUSrWx), P2: the head's
   text play / pause went; `Transport` under the preview is the one control, as in animate, the
   sheet's play view and the frame set viewer.

@@ -140,7 +140,7 @@ type CharacterViewProps = Omit<CatalogWays, "onOpenBoard"> & {
 function CharacterView({ data, matrix, character, view, act, open, onOpenSet, onSoundTab }: CharacterViewProps): JSX.Element {
   if (view === "sounds") return <SoundsView data={data} matrix={matrix} character={character} act={act} onSoundTab={onSoundTab} />;
   if (view === "sheets") return <SheetsView data={data} matrix={matrix} character={character} act={act} />;
-  if (view === "scenes") return <ScenesView data={data} character={character} act={act} />;
+  if (view === "scenes") return <ScenesView data={data} character={character} act={act} onOpenSet={onOpenSet} />;
   if (view === "reel") return <ReelView data={data} matrix={matrix} character={character} act={act} open={open} onOpenSet={onOpenSet} />;
   return <SidesView data={data} matrix={matrix} character={character} act={act} open={open} onOpenSet={onOpenSet} />;
 }
