@@ -303,6 +303,8 @@ What changes before 1.0.0 is tagged is folded into it when it is.
 
 ### Fixed
 
+- **A picture dialog of hundreds opens at once.** The picker (the board's *a picture*, and every
+  other) drew all of a place's tiles on open; it now draws 96 and the next batch as you scroll.
 - **Compare methods no longer shows *internal error* on frames that were never on a
   checkerboard.** The checker tile said `internal error: ValueError: …` (a logged 500); a
   border of one colour is now refused with `edit.not_a_checkerboard` (400), and the tile
