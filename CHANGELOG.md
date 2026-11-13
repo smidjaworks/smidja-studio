@@ -44,6 +44,12 @@ What changes before 1.0.0 is tagged is folded into it when it is.
   ask first, find) are new; the character, the walk, the sheet and the catalog are taken again.
   The recorder gained `rightclick` and `drag`. The landing page's video is a montage of the six runs,
   and its board tab no longer says the chat searches the web.
+- **Agent tool `list_characters`**: the board's chat and an MCP agent list the open game's
+  catalog characters, each with its role, the start of its description and the pictures it
+  is drawn from: portrait, references and the sheets its animations are packed in, by
+  `library_id`. `add_picture` takes that id, so *put Fox's references on the board* works
+  without the person naming one. A reference that is a frame set is listed but cannot be
+  added yet.
 - **Agent tool `list_pictures`**: the board's chat and an MCP agent list the open game's
   renders (the newest first) and what else the library keeps, each with its `render_id`, its
   `library_id` once kept, name, kind, tags and the start of its prompt, narrowed by `kept` and

@@ -13,7 +13,7 @@ part ``web`` instead, which only a chat's turn the person asked to search is giv
 from __future__ import annotations
 
 from ....agent_tools import Tools
-from . import media, recipes, tools, web
+from . import characters, media, recipes, tools, web
 from .web import WEB, Searcher
 from .workbench import PART, Kept, Live, Proposed, Scratch, boards_of, caller_on
 
@@ -38,6 +38,7 @@ for _handler in (
     tools.add_note,
     tools.add_swatch,
     media.list_pictures,
+    characters.list_characters,
     media.add_picture,
     media.add_drawing,
     tools.add_group,

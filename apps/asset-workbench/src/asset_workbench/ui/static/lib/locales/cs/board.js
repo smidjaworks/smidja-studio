@@ -395,6 +395,7 @@ export default {
   "read the board": "přečíst nástěnku",
   "list the recipes": "vypsat recepty",
   "list the pictures": "vypsat obrázky",
+  "list the characters": "vypsat postavy",
   "list the kept pictures": "vypsat ponechané obrázky",
   "run recipe {recipe}": "spustit recept {recipe}",
   "run recipe {recipe} as “{name}”": "spustit recept {recipe} jako „{name}“",

@@ -54,6 +54,12 @@
     - when: kept
       say: list the kept pictures
     - say: list the pictures
+- name: list_characters
+  input: ListCharactersInput
+  output: CharactersListed
+  reads: true
+  says:
+    - say: list the characters
 - name: add_picture
   input: AddPictureInput
   output: Added
