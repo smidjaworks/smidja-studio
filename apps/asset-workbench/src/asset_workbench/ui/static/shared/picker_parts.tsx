@@ -18,6 +18,7 @@ import { FilterBar, FilterNoMatch, NO_FILTER } from "./filter_bar.js";
 import { TABS, nameOf, tileLabel, wordsOf } from "./picker_model.js";
 import type { CustomPlace, PickerGroup, PickerItem, PlaceId } from "./picker_model.js";
 import { Disk } from "./picker_disk.js";
+import { useProgressive } from "../lib/hooks.js";
 import { t } from "../lib/i18n.js";
 
 const NO_KEPT = new Set<string>();
@@ -144,14 +145,39 @@ function PickerGrid({ picker, options }: PickerPartProps): JSX.Element {
         onClear={() => { picker.setFilter(NO_FILTER); picker.setScope(NO_SCOPE); }} />
     );
   }
+  return <PickerTiles key={tab} picker={picker} options={options} groups={groups} count={shown.length} />;
+}
+
+// The first `limit` tiles of the groups, in order; a group cut short keeps its head.
+function groupsUpTo(groups: PickerGroup[], limit: number): PickerGroup[] {
+  const drawn: PickerGroup[] = [];
+  let left = limit;
+  for (const group of groups) {
+    if (left <= 0) break;
+    drawn.push(group.items.length <= left ? group : { ...group, items: group.items.slice(0, left) });
+    left -= group.items.length;
+  }
+  return drawn;
+}
+
+type PickerTilesProps = PickerPartProps & { groups: PickerGroup[]; count: number };
+
+// The tiles under their groups, a batch at a time (useProgressive): a place of hundreds of
+// pictures opens on the first batch, and the next is drawn as the grid scrolls near its end.
+function PickerTiles({ picker, options, groups, count }: PickerTilesProps): JSX.Element {
+  const batches = useProgressive(count);
   return (
     <>
-      {groups.map((group) => (
+      {groupsUpTo(groups, batches.limit).map((group) => (
         <section key={group.id}>
           {group.title && <div class="pkr-grp">{group.title}{group.hint && <> <span class="hint">{group.hint}</span></>}</div>}
           <div class="pkr-grid">{group.items.map((item) => <PickerTile key={item.key} item={item} picker={picker} refuse={options.refuse} onUse={options.onUse} />)}</div>
         </section>
       ))}
+      {batches.held > 0 && <div class="lib-more" ref={(element) => { batches.sentinelRef.current = element; }}>
+        <span class="hint">{t("showing {n} of {total}", { n: batches.limit, total: count })}</span>
+        <button type="button" class="btn tonal" onClick={batches.more}>{t("show {n} more", { n: Math.min(96, batches.held) })}</button>
+      </div>}
     </>
   );
 }
