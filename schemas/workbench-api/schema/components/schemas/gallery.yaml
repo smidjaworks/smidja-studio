@@ -187,7 +187,12 @@ Provenance:
       description: 'The steps it went through, e.g. `[render, build, pick, pack]`.'
       items:
         type: string
-        enum: [render, build, pick, edit, pack, animate]
+        enum: [render, build, pick, edit, pack, animate, compose]
+    animation:
+      type: [string, 'null']
+      description: >-
+        A composed animation's: the sheet animation it rides, which the catalog opens in the
+        scene step again.
     project_id:
       type: [string, 'null']
     project_path:

@@ -50,11 +50,11 @@ Origin:
   description: >
     What an item was made from, carried by the item itself: a render made with a start
     frame or an init image, or "more like" another; a library entry kept from a render; a
-    sheet or animation packed from a frame set.
+    sheet or animation packed from a frame set, or an animation composed on one.
   properties:
     op:
       type: string
-      enum: [render, more, keep, build, extract, mirror, remove-background, resize, pack, animate]
+      enum: [render, more, keep, build, extract, mirror, remove-background, resize, pack, animate, compose]
     at:
       type: string
       format: date-time

@@ -22,6 +22,7 @@ import { LayersStrip } from "./layers_strip.js";
 import { Pills } from "./edit/pills.js";
 import { payload } from "./animate/animate.js";
 import { ComposePlayer } from "./compose_player.js";
+import { useSceneOffer } from "./compose_scene.js";
 import { Timeline } from "./compose_timeline.js";
 import { Inspector } from "./compose_inspector.js";
 import { SourceDrawer, filesOf, pace } from "./compose_sources.js";
@@ -139,10 +140,11 @@ function ComposeEditor({ stage, composed, data, onSaved, Gallery, onStep }: Comp
   const showBanner = useBanner();
   const editor = useComposeEditor(stage, composed, data);
   const { doc, plan, knobs } = composed;
+  const sceneOffer = useSceneOffer();
   const save = async () => {
     try {
       const saved = await api.compose.save(payload(knobs));
-      showBanner.done(t("written to {output} and {atlas}", { output: saved.output, atlas: saved.layers_file }));
+      sceneOffer.tell(saved, data.base.animation || sheet, t("written to {output} and {atlas}", { output: saved.output, atlas: saved.layers_file }));
       if (onSaved) onSaved();
     } catch (error) {
       showBanner.error(error as Error);
@@ -169,6 +171,7 @@ function ComposeEditor({ stage, composed, data, onSaved, Gallery, onStep }: Comp
           onOrder={editor.placing.orderAt} v={stage.revision} />
       </div>}
       {view.menu && <LayerMenuAt editor={editor} doc={doc.layers} rows={rows} menu={view.menu} onSelect={composed.setSelected} />}
+      {sceneOffer.dialog}
     </div>
   );
 }
