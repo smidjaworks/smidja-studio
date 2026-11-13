@@ -89,6 +89,7 @@ export type SheetState = {
 export type Seam = { from: number; to: number; difference: number; typical: number; jumps: boolean };
 export type Plan = {
   order: number[];
+  durations?: number[];
   effective: number[];
   passes?: ([number, number] | null)[];
   parts?: { start: number; loop: number; end: number } | null;
@@ -145,11 +146,22 @@ export function payload(
   };
 }
 
-export function playerStyle(plan: { size: number[] }, resample: string): string {
-  return (
-    `width: ${plan.size[0]}px; max-width: 100%; image-rendering: ` +
-    (resample === "nearest" ? "pixelated" : "auto")
-  );
+// The holds knob's own hold of one position (`k`, from 0; the text counts from 1, `6=280`), the
+// last one typed winning as the builder's does; null when only a range or none holds it.
+export function heldAt(text: string, k: number): number | null {
+  let ms: number | null = null;
+  for (const part of text.split(",")) {
+    const match = /^\s*(\d+)\s*=\s*(\d+)\s*$/.exec(part);
+    if (match && Number(match[1]) === k + 1) ms = Number(match[2]);
+  }
+  return ms;
+}
+
+// The holds knob with position `k` (from 0) held `ms`, or let go (null): its own holds taken out
+// and the new one put last, so it wins over a range that covers it too.
+export function withHold(text: string, k: number, ms: number | null): string {
+  const kept = text.split(",").map((part) => part.trim()).filter((part) => part && heldAt(part, k) === null);
+  return [...kept, ...(ms === null ? [] : [`${k + 1}=${ms}`])].join(", ");
 }
 
 // The frames an animation is made of: its own list, or the whole sheet.

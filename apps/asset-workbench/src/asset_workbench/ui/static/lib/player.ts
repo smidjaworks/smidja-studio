@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
 type PlayerOptions = {
   playing?: boolean;
   next?: ((at: number) => number) | null;
+  speed?: number;
 };
 
 export type Player = {
@@ -21,18 +22,19 @@ export type Player = {
 // A loop over `count` frames: `at` moves on after `msOf(at)` ms (20 at the
 // least, 100 when it says nothing) while `playing`. `step(by)` pauses and moves
 // one either way, around the ends. `next(at)`, when given, says where the loop goes from `at`
-// instead of the next frame (animate's loop until the game says goes back to its start).
+// instead of the next frame (animate's loop until the game says goes back to its start). `speed`
+// plays every frame that much faster (2) or slower (0.5), the view row's speed (ViewBar).
 export function usePlayer(
   count: number,
   msOf: (at: number) => number | null | undefined,
-  { playing: start = true, next = null }: PlayerOptions = {},
+  { playing: start = true, next = null, speed = 1 }: PlayerOptions = {},
 ): Player {
   const [at, setAt] = useState<number>(0);
   const [playing, setPlaying] = useState<boolean>(start);
   // The latest `next`: it closes over the page's plan, which changes without the timer's deps.
   const nextRef = useRef(next);
   nextRef.current = next;
-  const ms = count ? Math.max(20, msOf(Math.min(at, count - 1)) || 100) : 0;
+  const ms = count ? Math.max(20, (msOf(Math.min(at, count - 1)) || 100) / (speed > 0 ? speed : 1)) : 0;
   useEffect(() => {
     if (!playing || count < 2) return undefined;
     const timer = setTimeout(

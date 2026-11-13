@@ -1,26 +1,29 @@
 // "preview file" under animate's editor: a gif, apng or webp of a saved animation, a separate,
 // optional file (for assets and for sharing). Its knobs only shape that file and are remembered
-// between visits; the timing comes from the atlas.
+// between visits; the timing comes from the atlas. The scene shapes its composed file with the
+// same knobs (canvas MLVWGWDS26dGAm4NevsYAT, U): there it has no write button of its own, since
+// the scene's save writes it.
 
 import type { JSX } from "preact";
 import { NumberField, TextField } from "../../../ui/fields.js";
 import { Switch } from "../../../ui/toggles.js";
 import { Select } from "../../../ui/select.js";
-import type { AnimKnobs, AnimRow } from "./animate_model.js";
+import type { AnimRow, FileKnobs } from "./animate_model.js";
 import { t } from "../../../lib/i18n.js";
 
-type SetKnob = <N extends keyof AnimKnobs>(name: N, value: AnimKnobs[N]) => void;
+type SetKnob = (name: keyof FileKnobs, value: FileKnobs[keyof FileKnobs]) => void;
 type Value = { currentTarget: { value: string } };
 
 type PreviewFileProps = {
-  knobs: AnimKnobs;
+  knobs: FileKnobs;
   set: SetKnob;
-  item: AnimRow | null;
-  dirty: boolean;
-  onWrite: () => void;
+  item?: AnimRow | null;
+  dirty?: boolean;
+  // Writes the file; none, and there is no button.
+  onWrite?: (() => void) | null;
 };
 
-export function PreviewFile({ knobs, set, item, dirty, onWrite }: PreviewFileProps): JSX.Element {
+export function PreviewFile({ knobs, set, item = null, dirty = false, onWrite = null }: PreviewFileProps): JSX.Element {
   return (
     <details class="anim-file">
       <summary>{t("preview file")}{item ? ` · ${item.name}` : ""}</summary>
@@ -42,17 +45,24 @@ export function PreviewFile({ knobs, set, item, dirty, onWrite }: PreviewFilePro
           onInput={(e: Value) => set("background", e.currentTarget.value)} />
         {knobs.format === "gif" && <FormatKnobs knobs={knobs} set={set} format="gif" />}
         {knobs.format === "webp" && <FormatKnobs knobs={knobs} set={set} format="webp" />}
-        <button class="btn tonal" disabled={!item || dirty || !!item.parts} onClick={onWrite}
-          title={item && item.parts ? t("it is kept in parts (start, loop, end): its loop has no single file")
-            : !item || dirty ? t("save it to the sheet first") : t("encode this animation as a file, for assets and for sharing")}>
-          {t("write {format} file", { format: knobs.format })}</button>
+        {onWrite && <WriteButton format={knobs.format} item={item} dirty={dirty} onWrite={onWrite} />}
       </div>
     </details>
   );
 }
 
+// Writing the preview file of a saved animation; not while it is changed, nor of one in parts.
+function WriteButton({ format, item, dirty, onWrite }: { format: string; item: AnimRow | null; dirty: boolean; onWrite: () => void }): JSX.Element {
+  return (
+    <button class="btn tonal" disabled={!item || dirty || !!item.parts} onClick={onWrite}
+      title={item && item.parts ? t("it is kept in parts (start, loop, end): its loop has no single file")
+        : !item || dirty ? t("save it to the sheet first") : t("encode this animation as a file, for assets and for sharing")}>
+      {t("write {format} file", { format })}</button>
+  );
+}
+
 // The knobs only one format has: a gif's palette, a webp's compression.
-function FormatKnobs({ knobs, set, format }: { knobs: AnimKnobs; set: SetKnob; format: "gif" | "webp" }): JSX.Element {
+function FormatKnobs({ knobs, set, format }: { knobs: FileKnobs; set: SetKnob; format: "gif" | "webp" }): JSX.Element {
   if (format === "gif") {
     return (
       <>

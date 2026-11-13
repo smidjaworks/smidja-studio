@@ -20,8 +20,10 @@ import {
 } from "./compose_model.js";
 import type { ComposeData, ComposeDoc, ComposeLayout, Layer, LayerKey, PlanRow } from "./compose_model.js";
 import type { LayerSource, PicturePick } from "./compose_sources.js";
+import { holdKeys } from "./holds.js";
+import type { Holding } from "./holds.js";
 
-export const MAX_HOLD_MS = 60000; // compose.py's MAX_HOLD_MS
+export { MAX_HOLD_MS } from "./holds.js";
 export const MAX_LAYERS = 8; // compose.py's MAX_LAYERS
 
 // The open set's build stage, as the host hands it to a page.
@@ -96,22 +98,29 @@ export function useComposeDoc(stage: ComposeStageInfo) {
   return { data, doc, plan, knobs, setKnob, commit, selected, setSelected };
 }
 
-// The position played: the plan's order at its effective timing, paused at first.
-export function usePlayback(plan: ComposePlan | null, layout: ComposeLayout | null) {
+// The position played: the plan's order at its effective timing (at the view row's `speed`), paused
+// at first. `at` is the place in the order, `position` the composed position there, `before` the
+// one played before it (the onion skin).
+export function usePlayback(plan: ComposePlan | null, layout: ComposeLayout | null, speed = 1) {
   const order = plan ? plan.animate.order : layout ? layout.base.map((_, p) => p) : [];
   const durations = plan ? plan.animate.effective : [];
-  const { at, setAt, playing, setPlaying } = usePlayer(order.length, (i) => durations[i], { playing: false });
-  const position = order.length ? order[Math.min(at, order.length - 1)] : 0;
-  const seek = (p: number) => {
+  const { at, setAt, playing, setPlaying } = usePlayer(order.length, (i) => durations[i], { playing: false, speed });
+  const place = Math.min(at, order.length - 1);
+  const position = order.length ? order[place] : 0;
+  const before = order.length ? order[(place - 1 + order.length) % order.length] : 0;
+  const seekPlayed = (i: number) => {
     setPlaying(false);
+    setAt(i);
+  };
+  const seek = (p: number) => {
     const index = order.indexOf(p);
-    setAt(index >= 0 ? index : p);
+    seekPlayed(index >= 0 ? index : p);
   };
   const step = (delta: number) => {
     setPlaying(false);
     setAt((now) => (now + delta + order.length) % order.length);
   };
-  return { order, at, position, isPlaying: playing, setPlaying, seek, step };
+  return { order, at, position, before, isPlaying: playing, setPlaying, seek, seekPlayed, step };
 }
 
 // How long a composed position plays: its hold, else its base frame's milliseconds in the sheet
@@ -122,7 +131,11 @@ export function useHolds(doc: ComposeDoc, data: ComposeData, knobs: ComposeKnobs
   const ownMs = (p: number) => (data.base.durations ? data.base.durations[data.plan!.base[p]] : Math.round(1000 / (Number(knobs.fps) || 12)));
   const msAt = (p: number) => holds[String(p)] ?? ownMs(p);
   const hold = (p: number, ms: number | null, group?: string) => commit(held(doc, p, ms), group);
-  return { holds, ownMs, msAt, hold };
+  // The position in view, as the shared hold field and keys take it (holds.tsx).
+  const holdingAt = (p: number): Holding => ({
+    position: p, held: holds[String(p)] ?? null, own: ownMs(p), hold: (ms, typed) => hold(p, ms, typed ? `hold-${p}` : undefined),
+  });
+  return { holds, ownMs, msAt, hold, holdingAt };
 }
 
 type PlacingOptions = {
@@ -262,8 +275,7 @@ export function useComposeKeys({ layer, row, layout, position, canPlay, holds, p
   const onLayer = (handler: Handler): Handler => (event, key) => (layer && row ? handler(event, key) : false);
   const onPicked = (handler: (id: string) => void): Handler => (event) => (layer ? (event.preventDefault(), handler(layer.id), true) : false);
   useKeymap("compose", {
-    hold: () => (layout ? holds.hold(position, Math.min(MAX_HOLD_MS, holds.msAt(position) * 2)) : false),
-    release: () => (layout ? holds.hold(position, null) : false),
+    ...holdKeys(layout ? holds.holdingAt(position) : null),
     nudge: onLayer((event, key) => {
       if (layer!.lock) return false; // onLayer runs this only with a layer
       const by = event.shiftKey ? knob("compose", "nudge_shift", 5) : 1;

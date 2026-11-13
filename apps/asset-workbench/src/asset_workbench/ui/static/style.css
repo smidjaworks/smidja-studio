@@ -4016,6 +4016,11 @@ label.clip-note { flex: 1 1 260px; min-width: 0; margin: 0; } /* label.field wou
 
 /* Animations playing (shared/anim_play.js, anim_player.js; the catalog's reel and line-up). */
 .anim-sprite { display: block; image-rendering: pixelated; }
+/* PixelGrid: a line around every pixel over a picture drawn at a whole zoom, mid-grey like
+   drawFrame's so it shows on whichever backdrop is behind. Its box is positioned. */
+.anim-grid { position: absolute; inset: 0; pointer-events: none;
+  background-image: linear-gradient(to right, rgb(128 128 128 / 25%) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(128 128 128 / 25%) 1px, transparent 1px); }
 .anim-sprite.loading { display: block; width: 48px; height: 48px; padding: 0; }
 .flip { transform: scaleX(-1); }
 /* The backdrop a viewer picks behind an animation is a chosen colour, not the theme's. */

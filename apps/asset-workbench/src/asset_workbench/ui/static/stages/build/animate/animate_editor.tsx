@@ -1,11 +1,13 @@
-// One animation of the sheet being made or changed: its name, its timing, the player, what plays,
-// the sheet strip, the run chosen, the loop's seam, and its preview file. The state is useDraft's
+// One animation of the sheet being made or changed: its name, its timing, the player and its view
+// row, what plays, the hold of the position in view, the sheet strip, the run chosen, the loop's
+// seam, and its preview file. The state is useDraft's
 // (animate_draft.ts), the runs useRuns' (animate_runs.ts); this draws them from the rows in
 // animate_parts.tsx and the strip in animate_strip.tsx.
 
 import type { JSX } from "preact";
 import { useState } from "../../../vendor/hooks.module.js";
 import { useKeymap } from "../../../lib/keymap.js";
+import * as api from "../api.js";
 import { PlayedSequence } from "./animate_seq.js";
 import { SheetStrip } from "./animate_strip.js";
 import { SeamCard } from "./animate_seam.js";
@@ -14,8 +16,11 @@ import { useRunMenu } from "./animate_run_menu.js";
 import { PreviewFile } from "./animate_file.js";
 import { AnimHead, AnimPlayer, StripMode, StripOrderHint, TimingKnobs } from "./animate_parts.js";
 import { useDraft, useFrameEdits } from "./animate_draft.js";
+import type { AnimDraft } from "./animate_draft.js";
 import { useEditorActions } from "./animate_actions.js";
-import { runsText } from "./animate_model.js";
+import { heldAt, runsText, withHold } from "./animate_model.js";
+import { holdKeys, HoldRow } from "../holds.js";
+import type { Holding } from "../holds.js";
 import type { AnimRow, Draft, Plan, SheetAnimation, SheetState } from "./animate_model.js";
 import { t } from "../../../lib/i18n.js";
 
@@ -46,6 +51,18 @@ function seamOf(plan: Plan | null, fine: Set<string>) {
   return { seamKey, shownSeam: seam && seamKey !== null && !fine.has(seamKey) ? seam : null };
 }
 
+// The position in view held longer, as the holds knob says it (`6=280`, positions of the frames it
+// is made of, from 1): the frame playing now's place among them. None without a plan.
+function sheetHolding({ plan, play, base, knobs, set }: AnimDraft): Holding | null {
+  const k = base.indexOf(play.now);
+  if (!plan || !play.order.length || k < 0) return null;
+  const p = Math.min(play.position, play.order.length - 1);
+  return {
+    position: k, held: heldAt(knobs.holds, k), own: (plan.durations ?? plan.effective)[p],
+    hold: (ms) => set("holds", withHold(knobs.holds, k, ms)),
+  };
+}
+
 // The editor's state: the draft, the strip's edits and mode, the run menu, the actions, the keys.
 function useAnimationEditor({ sheet, item, start, names, onStored, onDraft, onRemoved }: AnimationEditorProps) {
   const draft = useDraft(sheet, item, start, onDraft);
@@ -58,16 +75,18 @@ function useAnimationEditor({ sheet, item, start, names, onStored, onDraft, onRe
   // What a click on the strip means (sheet canvas, R2): frames in or out, or picking runs.
   const [mode, setModeState] = useState("frames");
   const setMode = (to: string) => { setModeState(to); runs.setPicking(null); };
-  // Escape lets go of the frames picked, then of the run chosen; space plays and pauses.
+  const holding = sheetHolding(draft);
+  // Escape lets go of the frames picked, then of the run chosen; space plays and pauses; h holds.
   useKeymap("animate", {
     letGo: runs.letGo,
     play: (event: KeyboardEvent) => (order.length > 1 ? (event.preventDefault(), player.setPlaying((p) => !p), true) : false),
+    ...holdKeys(holding),
   });
   const trimmed = draft.name.trim();
   const isTaken = !!trimmed && trimmed !== (item && item.name) && names.includes(trimmed);
   const reorder = mode === "frames" && frames.unique ? frames.reorder : null;
   return {
-    sheet, item, draft, frames, actions, runMenu, mode, setMode, isTurned, trimmed, isTaken, reorder,
+    sheet, item, draft, frames, actions, runMenu, mode, setMode, isTurned, trimmed, isTaken, reorder, holding,
     revision: sheet.revision, ...seamOf(plan, draft.fine),
   };
 }
@@ -78,7 +97,7 @@ type Editor = ReturnType<typeof useAnimationEditor>;
 // unsaved, or a copy).
 export function AnimationEditor(props: AnimationEditorProps): JSX.Element {
   const editor = useAnimationEditor(props);
-  const { draft, actions, mode, trimmed, isTaken, revision } = editor;
+  const { draft, actions, mode, trimmed, isTaken, holding, revision } = editor;
   const { knobs, plan, play, runs, base } = draft;
   const { player, order } = play;
   return (
@@ -86,12 +105,13 @@ export function AnimationEditor(props: AnimationEditorProps): JSX.Element {
       <AnimHead name={draft.name} onName={(name) => { draft.setName(name); draft.changed(); }} summary={planSummary(plan, knobs.loop)}
         dirty={draft.dirty} taken={isTaken} canSave={!!plan && !!trimmed && !isTaken} onSave={actions.store} />
       <TimingKnobs knobs={knobs} set={draft.set} runs={runs.draft ?? runsText(runs.runs)} onRuns={runs.type} onRunsBlur={runs.blur} looping={!!runs.loopRun} />
-      <AnimPlayer plan={plan} count={order.length} position={play.position} now={play.now} resample={knobs.resample}
-        playing={player.playing} onToggle={() => player.setPlaying((p) => !p)} onStep={player.step} hint={play.hint(runs.runs)} v={revision} />
+      <AnimPlayer plan={plan} count={order.length} position={play.position} now={play.now} before={play.before} resample={knobs.resample}
+        view={play.view} playing={player.playing} onToggle={() => player.setPlaying((p) => !p)} onStep={player.step} hint={play.hint(runs.runs)} v={revision} />
       {plan && order.length > 0 && <PlayedSequence plan={plan} runs={runs.runs} selected={runs.selected} picking={runs.picking}
-        base={base} mode={mode} position={play.position} v={revision}
+        base={base} mode={mode} position={play.position} thumbOf={(frame) => api.animate.thumbUrl(frame, 96, revision)}
         onSeek={(p) => { player.setPlaying(false); player.setAt(p); }}
         onChooseRun={runs.choose} />}
+      {holding && <HoldRow holding={holding} title={t("hold this position longer: written into the holds knob; empty plays it as the timing says")} />}
       <EditorStrip editor={editor} />
       <EditorFoot editor={editor} />
     </div>
@@ -125,7 +145,7 @@ function EditorFoot({ editor }: { editor: Editor }): JSX.Element {
   return (
     <>
       {shownSeam
-        ? <SeamCard v={revision} seam={shownSeam} inLoop={!!play.parts}
+        ? <SeamCard thumbOf={(frame) => api.animate.thumbUrl(frame, 96, revision)} seam={shownSeam} inLoop={!!play.parts}
             onShow={() => { play.player.setPlaying(false); play.player.setAt(play.order.length - 1); }}
             onBoomerang={() => draft.set("boomerang", true)}
             onFine={() => { draft.history.record(draft.before()); draft.setFine((now) => new Set([...now, seamKey!])); }} /* a shown seam has a key */ />

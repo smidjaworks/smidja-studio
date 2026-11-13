@@ -24,10 +24,12 @@ served by played position (`compose/base/{i}`, `compose/base-thumb/{i}`).
   state is refused (409) until the sheet is saved.
 - **Header**: *on `<sheet>` ›* picks the base among the sheet's animations (each with its frames
   and pace); the count reads positions · ms · size · layers.
-- Knobs: format, scale, resample (`nearest`, `bilinear`, `bicubic`), background. The timing is the
-  base animation's own (*run's own · 7 · 12 fps · loops*, with *change it on the sheet →*); fps,
+- Knobs: the timing only. It is the base animation's own (*run's own · 7 · 12 fps · loops*, with *change it on the sheet →*); fps,
   loop, reverse and boomerang come back only when the sheet has no animation and the base is
   every frame of it (*make an animation on the sheet →*). With holds it adds *N positions held here*.
+  The file's knobs are the sheet's **preview file** fold (`PreviewFile`, under the timeline):
+  format, scale, resize, resample (`lanczos` too), background, gif colours and dither, webp
+  lossless and quality; it has no write button here, since *save composed animation* writes it.
 - **Layers strip** (canvas 5B, the shared `LayersStrip`, edit's and the board's too): one list,
   top drawn last, with the **base** a row like the others (the base frame's thumbnail, *base*,
   *sheet › animation · N frames*). Any row drags to a new place, the base included: a layer
@@ -51,17 +53,21 @@ served by played position (`compose/base/{i}`, `compose/base-thumb/{i}`).
   renders and library through the shared inline picker, `pickers.md`; several pictures numbered in pick order become one layer), *frame sets*
   (first frame shown; a strip picks the window of frames, click starts it, shift-click ends it) and
   *file*; *ride* picks the point. Picture files dropped on the preview, or the drawer, add a layer.
-- **Player**: base and layers drawn where the server says. Under it the shared `Transport` (a frame
-  back, play / pause, a frame on, its counter `1 / 8`) is the scene's one play control: the head
-  keeps only *save composed animation*, and space plays and pauses anywhere in the view (sheet
-  canvas P2). Any row of the strip drags with an accent line where it lands (`useReorder`), and
+- **Player**: base and layers drawn where the server says. Under it the **view row**, the sheet
+  animations' own (`ViewBar`, canvas MLVWGWDS26dGAm4NevsYAT, V1): `Transport` (a frame back, play /
+  pause, a frame on, its counter `1 / 8`) is the scene's one play control (the head keeps only
+  *save composed animation*, and space plays and pauses anywhere in the view, sheet canvas P2);
+  then *speed* ½× 1× 2× (only how fast it plays here), *zoom* fit 1× 2× 4× (fit: the largest whole
+  zoom in 640 × 300; past the box it scrolls), *onion skin* (the position played before, layers and
+  base, at 25 % beneath), *pixel grid* (from 3×), *behind* checker / dark / light, *show the point*,
+  and at the row's end what a drag does, a `Segmented` *move | turn*. Speed, zoom, onion skin and
+  grid are remembered for the person (`compose.view.*`), behind for every player alike
+  (`anim.behind`). Any row of the strip drags with an accent line where it lands (`useReorder`), and
   alt+↑/↓ moves the focused row a place. Tools: *move* (drag the selected layer
   on the frame in view) and *turn* (rotate clockwise about the grip). Arrows nudge (shift = 5 px),
   Del lets it follow the hand again, ctrl+d copies the previous frame's key; a locked layer
   says so in the hint instead. *Show the point*
-  draws the point it rides. *position k plays [ms]* holds the position in view longer (empty plays
-  it as the base does; the base's ms is the placeholder), *×2* doubles it; `h` doubles it too and
-  shift+h lets it go, with or without a layer selected.
+  draws the point it rides.
 - **Inspector**: duplicate / replace / remove, the layer's set and its frame window, the point and grip, its place on the frame in view, and how its
   frames line up with the base (see modes). A change applies to **this frame**, **from here**, or
   **all frames** (`SCOPES`). Its **look**: *blend* (normal, add, multiply, each with a line on what
@@ -71,10 +77,23 @@ served by played position (`compose/base/{i}`, `compose/base-thumb/{i}`).
   base draws), *softness px*, *shrink as the pivot rises*, opacity, and a nudge; it starts behind
   the base (the row right under the base). It stays on the ground line of the lowest frame, so
   a jump leaves it on the ground, smaller. The strip and the timeline draw it as a small ellipse.
-- **Timeline**: one column per composed position; rows for the base frame, how long it plays
+- **Timeline**: first **what plays**, the sheet's own (`PlayedSequence`, U2), drawn from the
+  plan's `animate`: a segment per played position as wide as it lasts (or the pictures), a
+  dragged playhead and a peek, and a held position marked with an `--accent-warn` foot. Its
+  pictures are the base's frames (`compose/base-thumb`): the server keeps no small picture of a
+  composed frame. Under it one column per composed position; rows for the base frame, how long it plays
   (held ones in the accent), the layer frame, where it was moved (a key), and in front or behind (a frame's `z`,
   which takes it to the other side of the base on that frame only). Frames and positions are numbered from 1, like
-  everywhere else on the page.
+  everywhere else on the page: the inspector's *from position*, *position N shows* and its
+  frames, and the timeline's labels too (the document keeps them from 0).
+- **Hold** under the timeline (`HoldRow`, shared with the sheet): *position k plays [ms]* holds the
+  position in view longer (empty plays it as the base does; the base's ms is the placeholder, the
+  box in `--accent-warn` while held), *×2* doubles it; `h` doubles it too and shift+h lets it go,
+  with or without a layer selected. Typing undoes as one step, each key as its own.
+- **Loop seam** (`SeamCard`, the sheet's): when the composed loop jumps where it starts again
+  (`plan.animate.seam`, between composed positions), *position 14 to 1 differs by …*, *show the
+  seam* (the last position), *it is fine* (for this visit; not saved), and *play there and back*
+  only where the scene times its frames itself (a base that is every frame of the sheet).
 
 ## Document (`compose.json`, one per base set)
 `base` names the sheet animation the layers ride (left out: the sheet's first). Keys may name
@@ -159,7 +178,9 @@ compose/images/{name}` (one picture, the request body, as the next frame of `ima
   settings › keys: `h` hold, `shift+H` release, arrows nudge the layer (fixed; shift 5 px), Del
   lets it follow the hand, ctrl+D copies the previous frame's placement, F2 renames the layer,
   ctrl+J duplicates it, `}` brings it to the front, space plays and pauses, undo and redo; the
-  loop is `lib/player.ts`'s `usePlayer`, its control `shared/anim_play.tsx`'s `Transport`; the shift nudge is a knob,
+  loop is `lib/player.ts`'s `usePlayer`, its control `shared/anim_play.tsx`'s `ViewBar` (`Transport`
+  and the view); what plays, the seam and the preview file are animate's `animate_seq.tsx`,
+  `animate_seam.tsx`, `animate_file.tsx`, the hold `holds.tsx`; the shift nudge is a knob,
   settings › behaviour; save; the strip's rows and menu), `layers_strip.tsx` (the shared strip,
   props only; `compose_model.ts` has the stack's arithmetic: `BASE`, `stackOf`, `restacked`,
   `moved`, `toFront`, `behindBase`, `nameOf`),
@@ -173,14 +194,21 @@ compose/images/{name}` (one picture, the request body, as the next frame of `ima
   other sets' sheets from its `sheet(name)` (asset-workbench's `features/frames/layers.py`).
 - Tests: `libs/sprite-workbench/tests/{test_compose,test_compose_routes}.py`;
   `tests/e2e/frames/test_compose_sheet.py`, `test_compose_blend_shadow.py`,
-  `test_compose_layers_strip.py` (the stack, rename, lock, menu, solo); opened from the catalog with a base,
+  `test_compose_layers_strip.py` (the stack, rename, lock, menu, solo), `test_animate_view.py` (the
+  view row, what plays, the seam); opened from the catalog with a base,
   `tests/e2e/catalog/test_catalog_playing.py`; the library copy and the scene it becomes,
   `tests/catalog/test_catalog_routes.py` and `tests/e2e/catalog/test_catalog_scenes_play.py`.
 
 ## Decisions and open
-- 2026-11-13, catalog canvas C1 (https://claude.ai/artifact/MLVWGWDS26dGAm4NevsYAT): a composed
-  animation is kept in the library like animate's preview files, and offered to the catalog as a
-  scene after the save. The page's change is the save handler's alone (`useSceneOffer`).
+- 2026-11-13, scene + sheet animate controls canvas (https://claude.ai/artifact/MLVWGWDS26dGAm4NevsYAT),
+  U + V1 picked: one animate block on the sheet and the scene. The scene gained the view row
+  (V1, a row rather than V2's menu), what plays, the loop seam and the preview file's knobs; the
+  hold field and keys became one shared piece the sheet has too. Page only: the plan already
+  answered the sheet's whole timing. Who owns the scene's timing (row A) was not picked; the
+  read-only *timing: idle's own* line stays.
+- 2026-11-13, the same canvas, C1: a composed animation is kept in the library like animate's
+  preview files, and offered to the catalog as a scene after the save. The page's change is the
+  save handler's alone (`useSceneOffer`).
 - 2026-11-03, sheet canvas (https://claude.ai/artifact/3PjAwHLG25CyARCxCUSrWx), P2: the head's
   text play / pause went; `Transport` under the preview is the one control, as in animate, the
   sheet's play view and the frame set viewer.

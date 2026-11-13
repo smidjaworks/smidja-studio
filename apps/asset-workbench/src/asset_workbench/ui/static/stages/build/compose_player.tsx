@@ -2,14 +2,18 @@
 // selected layer dragged or turned on the frame in view. The server works out every position
 // (compose.py); this only places pictures, so what is drawn is what a save will encode. `solo`
 // (a layer's id, or BASE) draws that one alone and `baseHidden` leaves the base out, both only
-// here; a locked layer is not dragged.
+// here; a locked layer is not dragged. The view row's choices (`view`) zoom it, draw the position
+// played before (`before`) faintly beneath as an onion skin, lay the pixel grid over it and put
+// the backdrop behind it.
 
 import type { JSX, RefObject } from "preact";
 import { useRef, useState } from "../../vendor/hooks.module.js";
 import { EmptySlot } from "../../ui/empty.js";
 import { IconFilm } from "../../ui/icons.js";
 import * as api from "./api.js";
-import { BASE, fitScale, offsetOf } from "./compose_model.js";
+import { BASE, offsetOf } from "./compose_model.js";
+import { behindClass, PixelGrid, viewScale } from "../../shared/anim_play.js";
+import type { ViewChoices } from "../../shared/anim_play.js";
 import type { ComposeBase, ComposeLayout, Layer, Offset, PlanRow } from "./compose_model.js";
 import { t } from "../../lib/i18n.js";
 
@@ -128,6 +132,7 @@ type ComposePlayerProps = {
   layout: ComposeLayout | null; base: ComposeBase; layers: Layer[]; selected: string | null; position: number; tool: string;
   onPlace: (id: string, change: { dx: number; dy: number }) => void; onTurn: (id: string, rot: number) => void;
   showPoints: boolean; resample: string; v?: string | null; solo?: string | null; baseHidden?: boolean;
+  view: Required<ViewChoices>; before: number;
 };
 
 export function ComposePlayer(props: ComposePlayerProps): JSX.Element {
@@ -137,39 +142,56 @@ export function ComposePlayer(props: ComposePlayerProps): JSX.Element {
 
 type DrawnLayer = { layer: Layer; row: PlanRow };
 
-function PlayerCanvas({
-  layout, base, layers, selected, position, tool, onPlace, onTurn, showPoints, resample, v, solo = null, baseHidden = false,
-}: ComposePlayerProps & { layout: ComposeLayout }): JSX.Element {
-  const boxRef = useRef<HTMLDivElement | null>(null);
-  const { size, origin } = layout.canvas;
-  const scale = fitScale(size, MAX_W, MAX_H);
-  const index = layout.base[position] ?? 0;
-  const rowOf = (layer: Layer) => (layout.layers[layer.id] || [])[position] || null;
-  const current = layers.find((layer) => layer.id === selected && !layer.lock);
-  const currentRow = current && rowOf(current);
-  const { live, down, move, up } = usePlayerDrag({ boxRef, current, currentRow, origin, scale, tool, onPlace, onTurn });
+type StackProps = {
+  layout: ComposeLayout; base: ComposeBase; layers: Layer[]; selected: string | null; at: number; scale: number;
+  live: Live | null; v?: string | null; solo: string | null; baseHidden: boolean;
+};
 
+// Everything drawn at composed position `at`: the layers behind the base, the base, those in front.
+function PositionStack({ layout, base, layers, selected, at, scale, live, v, solo, baseHidden }: StackProps): JSX.Element {
+  const { origin } = layout.canvas;
+  const index = layout.base[at] ?? 0;
+  const rowOf = (layer: Layer) => (layout.layers[layer.id] || [])[at] || null;
   const drawn = layers
     .filter((layer) => !solo || layer.id === solo)
     .flatMap((layer) => { const row = placed(layer, rowOf(layer), live); return row ? [{ layer, row }] : []; });
   const behind = drawn.filter(({ row }) => row.z === "behind");
   const front = drawn.filter(({ row }) => row.z !== "behind");
   const showBase = solo ? solo === BASE : !baseHidden;
-  const hand = currentRow && showPoints ? currentRow.hand : null;
   const image = ({ layer, row }: DrawnLayer, order: number) => <LayerImage key={layer.id} set={layer.set} row={row}
     scale={scale} origin={origin} selected={layer.id === selected} v={v} order={order} />;
   return (
-    <div class="checker frame cp-frame">
+    <>
+      {behind.map((item, i) => image(item, i))}
+      {showBase && <img class="cp-img cp-base" draggable={false} alt={t("frame")}
+           src={api.compose.baseUrl(index, v)}
+           style={`left: ${origin[0] * scale}px; top: ${origin[1] * scale}px; width: ${base.sizes[index][0] * scale}px; z-index: ${behind.length}`} />}
+      {front.map((item, i) => image(item, behind.length + 1 + i))}
+    </>
+  );
+}
+
+function PlayerCanvas(props: ComposePlayerProps & { layout: ComposeLayout }): JSX.Element {
+  const { layout, layers, selected, position, tool, onPlace, onTurn, showPoints, resample, view, before } = props;
+  const boxRef = useRef<HTMLDivElement | null>(null);
+  const { size, origin } = layout.canvas;
+  const scale = viewScale(view.zoom, size, MAX_W, MAX_H);
+  const current = layers.find((layer) => layer.id === selected && !layer.lock);
+  const currentRow = current && ((layout.layers[current.id] || [])[position] || null);
+  const { live, down, move, up } = usePlayerDrag({ boxRef, current, currentRow, origin, scale, tool, onPlace, onTurn });
+  const hand = currentRow && showPoints ? currentRow.hand : null;
+  const stack = { layout, base: props.base, layers, scale, v: props.v, solo: props.solo ?? null, baseHidden: !!props.baseHidden };
+  return (
+    <div class={"checker frame cp-frame " + behindClass(view.behind)}>
       <div class={"cp-box" + (current ? " grab" : "") + (tool === "turn" ? " turn" : "")} ref={boxRef}
            style={`width: ${size[0] * scale}px; height: ${size[1] * scale}px; image-rendering: ${resample === "nearest" ? "pixelated" : "auto"}`}
            onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
-        {behind.map((item, i) => image(item, i))}
-        {showBase && <img class="cp-img cp-base" draggable={false} alt={t("frame")}
-             src={api.compose.baseUrl(index, v)}
-             style={`left: ${origin[0] * scale}px; top: ${origin[1] * scale}px; width: ${base.sizes[index][0] * scale}px; z-index: ${behind.length}`} />}
-        {front.map((item, i) => image(item, behind.length + 1 + i))}
+        {view.onion && before !== position && <div class="cp-onion" aria-hidden="true">
+          <PositionStack {...stack} selected={null} at={before} live={null} /></div>}
+        <PositionStack {...stack} selected={selected} at={position} live={live} />
         {hand && <span class="cp-point hand" title={t("the point it rides")}
           style={`left: ${(hand[0] + origin[0]) * scale}px; top: ${(hand[1] + origin[1]) * scale}px`}></span>}
+        {view.grid && <PixelGrid scale={scale} />}
       </div>
     </div>
   );

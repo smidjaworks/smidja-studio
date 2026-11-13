@@ -7,20 +7,26 @@
 // file, beside the sheet animation's own preview.
 //
 // This module draws the page; its state (the document, the plan, the position played, the edits a
-// layer takes, the keys) is compose_state.ts's, the strip's rows and menu compose_rows.tsx's.
+// layer takes, the keys) is compose_state.ts's, the strip's rows and menu compose_rows.tsx's. The
+// player's view row, what plays, the hold of the position in view, the loop seam and the preview
+// file are the sheet animations' own (canvas MLVWGWDS26dGAm4NevsYAT, U: one animate block on both).
 
 import type { JSX } from "preact";
-import { useEffect, useState } from "../../vendor/hooks.module.js";
+import { useState } from "../../vendor/hooks.module.js";
 import { EmptyState, Loading } from "../../ui/empty.js";
 import * as api from "./api.js";
 import { useBanner } from "../../ui/banner.js";
 import { dragsFiles } from "../../lib/hooks.js";
-import { Transport } from "../../shared/anim_play.js";
+import { useViewChoices, ViewBar } from "../../shared/anim_play.js";
 import { StageHead } from "./chrome.js";
 import { ContextMenu } from "../../ui/menus.js";
 import { LayersStrip } from "./layers_strip.js";
-import { Pills } from "./edit/pills.js";
 import { payload } from "./animate/animate.js";
+import { PlayedSequence } from "./animate/animate_seq.js";
+import { SeamCard } from "./animate/animate_seam.js";
+import { PreviewFile } from "./animate/animate_file.js";
+import { HoldRow } from "./holds.js";
+import type { Seam } from "./animate/animate_model.js";
 import { ComposePlayer } from "./compose_player.js";
 import { useSceneOffer } from "./compose_scene.js";
 import { Timeline } from "./compose_timeline.js";
@@ -28,9 +34,9 @@ import { Inspector } from "./compose_inspector.js";
 import { SourceDrawer, filesOf, pace } from "./compose_sources.js";
 import type { GalleryTab } from "./compose_sources.js";
 import { BASE, behindBase, framesOf, isShadow, moved, nameOf, toFront } from "./compose_model.js";
-import type { ComposeData, Layer } from "./compose_model.js";
+import type { ComposeData, ComposeLayout, Layer } from "./compose_model.js";
 import {
-  MAX_HOLD_MS, MAX_LAYERS, useComposeDoc, useComposeKeys, useHolds, useLayerPlacing, useLayerRows, useLayerSources, usePlayback,
+  MAX_LAYERS, useComposeDoc, useComposeKeys, useHolds, useLayerPlacing, useLayerRows, useLayerSources, usePlayback,
 } from "./compose_state.js";
 import type { ComposeKnobs, ComposeStageInfo } from "./compose_state.js";
 import { layerMenu, menuRun, stripRows } from "./compose_rows.js";
@@ -38,34 +44,9 @@ import type { LayerRowData } from "../../shared/layers_strip.js";
 import "./stage_keys.js";
 import { t, tn } from "../../lib/i18n.js";
 import { folderName } from "../../lib/format.js";
-import { NumberField, TextField } from "../../ui/fields.js";
+import { NumberField } from "../../ui/fields.js";
 import { Select } from "../../ui/select.js";
-import { Switch } from "../../ui/toggles.js";
-
-type HoldFieldProps = { position: number; held: number | null; own: number; onHold: (ms: number | null) => void };
-
-// How long the position in view plays, typed: empty plays it as the base does, ×2 doubles it.
-// A number is sent once it is one the server takes (10 ms or more), so typing 400 sends no 4.
-function HoldField({ position, held: ms, own, onHold }: HoldFieldProps): JSX.Element {
-  const [text, setText] = useState(ms == null ? "" : String(ms));
-  useEffect(() => setText(ms == null ? "" : String(ms)), [ms, position]);
-  const typed = (value: string) => {
-    setText(value);
-    const asNumber = Number(value);
-    if (value.trim() === "") onHold(null);
-    else if (Number.isInteger(asNumber) && asNumber >= 10 && asNumber <= MAX_HOLD_MS) onHold(asNumber);
-  };
-  return (
-    <>
-      <NumberField label={t("position {n} plays", { n: position + 1 })} unit="ms" min="10" max={MAX_HOLD_MS} step="10"
-        stepper={false} placeholder={String(own)} value={text}
-        title={t("hold this position longer in the composed animation only; empty plays it as the base does")}
-        onInput={(e) => typed(e.currentTarget.value)} />
-      <button type="button" class="btn text small" title={t("hold it twice as long (h)")}
-        onClick={() => onHold(Math.min(MAX_HOLD_MS, (ms ?? own) * 2))}>×2</button>
-    </>
-  );
-}
+import { Segmented, Switch } from "../../ui/toggles.js";
 
 type ComposeStageProps = {
   stage: ComposeStageInfo; onSaved?: (() => void) | null; Gallery?: GalleryTab | null; onStep?: ((step: string) => void) | null;
@@ -101,9 +82,11 @@ function useComposeView() {
   const [isStripOpen, setStripOpen] = useState(true);
   const [menu, setMenu] = useState<{ id: string; at: { x: number; y: number } } | null>(null);
   const [nameAsk, setNameAsk] = useState<{ id: string; n: number } | null>(null);
+  // The loop seams waved through ("it is fine"), by their from, to and difference.
+  const [fine, setFine] = useState<Set<string>>(() => new Set());
   return {
     tool, setTool, scope, setScope, showPoints, setShowPoints, drawer, setDrawer, solo, setSolo,
-    isBaseHidden, setBaseHidden, isStripOpen, setStripOpen, menu, setMenu, nameAsk, setNameAsk,
+    isBaseHidden, setBaseHidden, isStripOpen, setStripOpen, menu, setMenu, nameAsk, setNameAsk, fine, setFine,
   };
 }
 
@@ -113,8 +96,10 @@ type View = ReturnType<typeof useComposeView>;
 function useComposeEditor(stage: ComposeStageInfo, composed: Composed, data: ComposeData) {
   const { doc, plan, knobs, commit, selected, setSelected } = composed;
   const view = useComposeView();
+  // How the player is looked at: its view row (speed, zoom, onion skin, grid, behind), remembered.
+  const viewing = useViewChoices("compose.view");
   const layout = data.plan;
-  const playback = usePlayback(plan, layout);
+  const playback = usePlayback(plan, layout, viewing.speed);
   const { position } = playback;
   const holds = useHolds(doc, data, knobs, commit);
   const layer = doc.layers.find((l) => l.id === selected) || null;
@@ -129,7 +114,7 @@ function useComposeEditor(stage: ComposeStageInfo, composed: Composed, data: Com
     onRename: askName, onDuplicate: sources.duplicateOf, onFront: (id) => rowEdits.restack(toFront(doc.layers, id)),
     onPlay: () => playback.setPlaying((isPlaying) => !isPlaying),
   });
-  return { view, layout, playback, holds, layer, row, placing, sources, rowEdits, askName };
+  return { view, viewing, layout, playback, holds, layer, row, placing, sources, rowEdits, askName };
 }
 
 type Editor = ReturnType<typeof useComposeEditor>;
@@ -164,12 +149,8 @@ function ComposeEditor({ stage, composed, data, onSaved, Gallery, onStep }: Comp
           <InspectorCard editor={editor} data={data} sheet={sheet} />
         </div>
       </div>
-      {layout && <div class="card compose-timeline">
-        <div class="card-label">{tn(layout.length, "timeline · {n} position", "timeline · {n} positions")}</div>
-        <Timeline layout={layout} layer={editor.layer} position={editor.playback.position}
-          ms={editor.holds.msAt} held={(p) => String(p) in editor.holds.holds} onSeek={editor.playback.seek}
-          onOrder={editor.placing.orderAt} v={stage.revision} />
-      </div>}
+      {layout && <TimelineCard editor={editor} composed={composed} data={data} layout={layout} v={stage.revision} />}
+      <div class="compose-file"><PreviewFile knobs={knobs} set={composed.setKnob} /></div>
       {view.menu && <LayerMenuAt editor={editor} doc={doc.layers} rows={rows} menu={view.menu} onSelect={composed.setSelected} />}
       {sceneOffer.dialog}
     </div>
@@ -200,7 +181,8 @@ type ComposeKnobsProps = {
   composed: Composed; data: ComposeData; sheet: string; layout: ComposeData["plan"]; onStep?: ((step: string) => void) | null;
 };
 
-// The file's knobs, and the timing: the sheet animation's own, or every frame timed here.
+// The timing: the sheet animation's own, or every frame timed here. The file's knobs are the
+// preview file's, under the timeline.
 function ComposeKnobs({ composed, data, sheet, layout, onStep }: ComposeKnobsProps): JSX.Element {
   const { knobs, setKnob } = composed;
   const holds = composed.doc.holds || {};
@@ -211,18 +193,10 @@ function ComposeKnobs({ composed, data, sheet, layout, onStep }: ComposeKnobsPro
   const set = <N extends keyof ComposeKnobs>(name: N, value: ComposeKnobs[N]) => setKnob(name, value);
   return (
     <div class="knobs">
-      <Select label={t("format")} value={knobs.format} options={["gif", "apng", "webp"]}
-        onChange={(e) => set("format", e.currentTarget.value)} />
       {chosen
         ? <div class="compose-timing">{t("timing")} <b>{t("{name}'s own", { name: on })} · {pace(chosen)} · {chosen.loop ? t("plays {n}×", { n: chosen.loop + 1 }) : t("loops")}</b>{heldNote}
             {onStep && <button class="btn text small" onClick={() => onStep("animate")}>{t("change it on the sheet →")}</button>}</div>
         : <OwnTiming knobs={knobs} set={set} sheet={sheet} heldNote={heldNote} onStep={onStep} />}
-      <NumberField label={t("scale")} step="0.1" value={knobs.scale} placeholder="1"
-        onInput={(e) => set("scale", e.currentTarget.value)} />
-      <Select label={t("resample")} value={knobs.resample} options={["nearest", "bilinear", "bicubic"]}
-        onChange={(e) => set("resample", e.currentTarget.value)} />
-      <TextField label={t("background")} value={knobs.background}
-        onInput={(e) => set("background", e.currentTarget.value)} />
     </div>
   );
 }
@@ -286,12 +260,12 @@ function StripSide({ editor, composed, data, sheet, rows, Gallery }: SideProps):
 
 type PreviewProps = { editor: Editor; composed: Composed; data: ComposeData; stage: ComposeStageInfo };
 
-// The preview: the player (a drop of pictures adds a layer), its transport, the hold, the tool.
+// The preview: the player (a drop of pictures adds a layer), its view row and the tool.
 function PreviewCard({ editor, composed, data, stage }: PreviewProps): JSX.Element {
-  const { view, layout, playback, holds, layer, placing, sources } = editor;
+  const { view, viewing, layout, playback, layer, placing, sources } = editor;
   const { doc, plan, knobs, selected } = composed;
   const [isDropping, setDropping] = useState(false);
-  const { position, order, at, isPlaying, setPlaying } = playback;
+  const { position } = playback;
   const notes = [...(layout ? layout.notes : []), ...(plan ? plan.animate.notes : [])];
   const dropped = (event: DragEvent) => {
     event.preventDefault();
@@ -308,24 +282,82 @@ function PreviewCard({ editor, composed, data, stage }: PreviewProps): JSX.Eleme
         <ComposePlayer layout={layout} base={data.base} layers={doc.layers} selected={selected}
           solo={view.solo} baseHidden={view.isBaseHidden}
           position={position} tool={view.tool} onPlace={placing.place} onTurn={(id, rot) => placing.place(id, { rot })}
-          showPoints={view.showPoints} resample={knobs.resample} v={stage.revision} />
+          showPoints={view.showPoints} resample={knobs.resample} v={stage.revision}
+          view={viewing} before={playback.before} />
       </div>
-      <div class="controls compose-controls">
-        <Transport playing={isPlaying} onToggle={() => setPlaying((p) => !p)} onStep={playback.step} disabled={!plan || order.length < 2} keys="space">
-          {order.length ? at + 1 : 0} / {order.length}</Transport>
-        {layout && <HoldField position={position} held={holds.holds[String(position)] ?? null} own={holds.ownMs(position)}
-          onHold={(ms) => holds.hold(position, ms, `hold-${position}`)} />}
-        <Pills label="" value={view.tool} options={[["move", "move"], ["turn", "turn"]]} onPick={view.setTool} />
-        <Switch label={t("show the point")} checked={view.showPoints} onChange={(e) => view.setShowPoints((e.currentTarget as HTMLInputElement).checked)} />
-      </div>
+      <PreviewBar editor={editor} canPlay={!!plan && playback.order.length > 1} />
       <p class="note compose-hint">{layer
         ? layer.lock
           ? t("{name} is locked: unlock it in the layers to move it here", { name: nameOf(layer) })
-          : t("drag to move it on this frame (or turn it, with the turn tool) · arrows nudge, shift 5 px · Del follows the hand again · ctrl+d copies the previous frame · h holds this position twice as long, shift+h lets it go")
-        : t("add a layer, or drop a picture here, to begin · h holds this position twice as long, shift+h lets it go")}</p>
+          : t("drag to move it on this frame (or turn it, with the turn tool) · arrows nudge, shift 5 px · Del follows the hand again · ctrl+d copies the previous frame")
+        : t("add a layer, or drop a picture here, to begin")}</p>
       {notes.length ? <div class="notes">{notes.map((note) => <p class="note">{note}</p>)}</div> : null}
     </div>
   );
+}
+
+// The player's view row (the sheet's, V1), with showing the point and what a drag does at its end.
+function PreviewBar({ editor, canPlay }: { editor: Editor; canPlay: boolean }): JSX.Element {
+  const { view, viewing, playback } = editor;
+  const { order, at, isPlaying, setPlaying } = playback;
+  const extra = (
+    <>
+      <Switch label={t("show the point")} checked={view.showPoints} onChange={(e) => view.setShowPoints((e.currentTarget as HTMLInputElement).checked)} />
+      <span class="grow"></span>
+      <Segmented label={t("what dragging on the preview does")} value={view.tool} onChange={view.setTool}
+        options={[["move", t("move")], ["turn", t("turn")]]} />
+    </>
+  );
+  return <ViewBar className="compose-controls" view={viewing} playing={isPlaying} onToggle={() => setPlaying((p) => !p)} onStep={playback.step}
+    disabled={!canPlay} keys="space" counter={<>{order.length ? at + 1 : 0} / {order.length}</>} extra={extra} />;
+}
+
+type TimelineCardProps = { editor: Editor; composed: Composed; data: ComposeData; layout: ComposeLayout; v?: string | null };
+
+// What plays (the sheet's timeline, from the plan's `animate`), the per-layer timeline under it, the
+// hold of the position in view, and the loop seam. The pictures are the base's frames: the server
+// keeps no small picture of a composed one.
+function TimelineCard({ editor, composed, data, layout, v }: TimelineCardProps): JSX.Element {
+  const { playback, holds, placing } = editor;
+  const animate = composed.plan && composed.plan.animate;
+  const thumbOf = (p: number) => api.compose.baseThumbUrl(layout.base[p] ?? 0, 96, v);
+  return (
+    <div class="card compose-timeline">
+      <div class="card-label">{tn(layout.length, "timeline · {n} position", "timeline · {n} positions")}</div>
+      {animate && animate.order.length > 0 && <PlayedSequence plan={animate} position={playback.at} thumbOf={thumbOf}
+        onSeek={playback.seekPlayed} held={(i) => String(animate.order[i]) in holds.holds} />}
+      <Timeline layout={layout} layer={editor.layer} position={playback.position}
+        ms={holds.msAt} held={(p) => String(p) in holds.holds} onSeek={playback.seek}
+        onOrder={placing.orderAt} v={v} />
+      <HoldRow holding={holds.holdingAt(playback.position)}
+        title={t("hold this position longer in the composed animation only; empty plays it as the base does")} />
+      <ComposeSeam editor={editor} composed={composed} data={data} thumbOf={thumbOf} />
+    </div>
+  );
+}
+
+// The plan's seam when the loop jumps, whole.
+function seamOf(plan: Composed["plan"]): Seam | null {
+  const raw = plan && plan.animate.seam;
+  if (!raw || !raw.jumps || raw.from == null || raw.to == null) return null;
+  return { from: raw.from, to: raw.to, difference: raw.difference ?? 0, typical: raw.typical ?? 0, jumps: true };
+}
+
+type ComposeSeamProps = { editor: Editor; composed: Composed; data: ComposeData; thumbOf: (p: number) => string };
+
+// The loop's seam between composed positions, unless it was waved through; there and back only
+// where the scene times its frames itself (a base that is every frame of the sheet).
+function ComposeSeam({ editor, composed, data, thumbOf }: ComposeSeamProps): JSX.Element | null {
+  const { view, playback } = editor;
+  const seam = seamOf(composed.plan);
+  if (!seam) return null;
+  const key = `${seam.from}-${seam.to}-${seam.difference}`;
+  if (view.fine.has(key)) return null;
+  const isTimedHere = !data.base.animations.some((a) => a.name === data.base.animation);
+  return <SeamCard seam={seam} thumbOf={thumbOf} positions
+    onShow={() => playback.seekPlayed(playback.order.length - 1)}
+    onBoomerang={isTimedHere ? () => composed.setKnob("boomerang", true) : null}
+    onFine={() => view.setFine((now) => new Set([...now, key]))} />;
 }
 
 type PreviewLabelProps = { view: View; layer: Layer | null; doc: Layer[]; format: string };

@@ -775,6 +775,17 @@ first), the step says its own, the head says neither. *All runs* is a fixed firs
 every run as `ListRow`s, so no run hides behind its recipe (recipes canvas 2026-11-10, 4A3 over
 4A2's menu: a page has room for what a run made and why it failed).
 
+## One view row under every player (2026-11-13)
+
+The lightbox's player had a row of view tools (zoom, onion skin, pixel grid, behind), the
+catalog's reels a bar with speed, and the sheet's and the scene's editors only `Transport`. They
+are one `ViewBar` now: `Transport`, speed ½× 1× 2×, zoom, onion skin, pixel grid, behind, and the
+caller's parts last (the lightbox's *there and back*, compose's *move | turn*). A row, not a
+*view…* menu, so each tool is one click and its state shows (canvas MLVWGWDS26dGAm4NevsYAT, V1
+over V2's menu; the row wraps where it must). Speed only plays faster or slower here; it never
+changes the timing a file keeps. Over an `<img>` the pixel grid is a CSS layer from 3×, since
+the editors' zooms stop at 4×; the canvas players keep drawing theirs from 6×.
+
 ## Where the mockups live
 
 The progress and form-control designs were drawn as Claude Design canvases (private
