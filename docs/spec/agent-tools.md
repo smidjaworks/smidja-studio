@@ -3,7 +3,7 @@
 **Status: built (2026-11-05).** Built: the tools described once in workbench-api
 (`schema/agent-tools/`, `components/schemas/agent-tools.yaml`), written into asset-workbench's
 `agent_tools.json` by workbench-api's `scripts/agent_tools.py`; the server's registry
-(`agent_tools.py`) and the 18 tools in Python (`features/core/board_tools/`: 15 on the board, 2 on
+(`agent_tools.py`) and the 19 tools in Python (`features/core/board_tools/`: 16 on the board, 2 on
 the recipes, and the chat's `web_search`), served at `GET /agent/tools` and `POST
 /agent/tools/{name}`; workbench-mcp as a relay of those routes (`docs/spec/mcp.md`); the chat
 loop and its routes (`features/core/board_chat.py`, `/board/boards/{id}/chat…`), ask first
@@ -104,6 +104,16 @@ flowchart LR
   `render`). Before it a model could only guess one: asked for *her kept render* it answered
   that no tool exposed a render's id. It changes nothing, and reads the live game under ask
   first too.
+- **The catalog's characters.** `list_characters` (2026-11-13) names the open game's
+  catalog characters (`board_characters.listed`): each one's id, name, role and the first
+  160 characters of its description, with the pictures it is drawn from: its `portrait`,
+  its `references` and the `sheets` its animations are packed in (each once, with which
+  animations). A picture kept in the library carries its `library_id`, the id
+  `add_picture` takes, so *put Fox's references beside her notes* is one read and an add
+  per picture; there is no second way to add one. A library entry no longer on disk is
+  left out. A reference or portrait that is a frame set is named with no id: it is
+  frames, not a picture `add_picture` takes. It changes nothing, takes no arguments, and
+  reads the game's own catalog file under ask first too.
 - **A picture's colours.** `read_palette` reads a picture on a board through palette-extractor,
   as the generate step's *from an image* does (k-means, the most important first, accents kept
   unless `accents: fold`): each colour's hex, role and share. It changes nothing; a model puts

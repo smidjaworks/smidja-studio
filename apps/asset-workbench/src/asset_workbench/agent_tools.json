@@ -436,8 +436,148 @@
       }
     },
     {
+      "name": "list_characters",
+      "description": "List the characters in the open game's catalog: each one's id, name, role and the start of its description, with the pictures it is drawn from: its `portrait`, its `references` and the `sheets` its animations are packed in (with which animations). Each picture kept in the library has a `library_id`: pass it to add_picture to put a character's reference or sheet on a board. A reference that is a frame set has no id and is not a picture to add. Read it when the person names a character (*put Fox's references beside her notes*). Never guess an id.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {}
+      },
+      "outputSchema": {
+        "type": "object",
+        "description": "The open game's catalog characters, by name.",
+        "properties": {
+          "characters": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "role": {
+                  "type": "string",
+                  "description": "What it is in the game: `player`, `npc`, `enemy`, `boss` or `other`."
+                },
+                "description": {
+                  "type": "string",
+                  "description": "The start of how the catalog describes it, when it does."
+                },
+                "portrait": {
+                  "type": "object",
+                  "description": "The picture the catalog shows it by, when it has one.",
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "library",
+                        "frameset"
+                      ]
+                    },
+                    "name": {
+                      "type": "string",
+                      "description": "The library entry's name, or the frame set's."
+                    },
+                    "library_id": {
+                      "type": "string",
+                      "description": "Its id in the library (add_picture's `library_id`); a frame set has none."
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "name"
+                  ]
+                },
+                "references": {
+                  "type": "array",
+                  "description": "The pictures it is drawn from, in the catalog's order.",
+                  "items": {
+                    "type": "object",
+                    "description": "A picture a character links to: a library entry, with the `library_id` add_picture takes, or a frame set, which is frames and not a picture to add.",
+                    "properties": {
+                      "kind": {
+                        "type": "string",
+                        "enum": [
+                          "library",
+                          "frameset"
+                        ]
+                      },
+                      "name": {
+                        "type": "string",
+                        "description": "The library entry's name, or the frame set's."
+                      },
+                      "library_id": {
+                        "type": "string",
+                        "description": "Its id in the library (add_picture's `library_id`); a frame set has none."
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "name"
+                    ]
+                  }
+                },
+                "sheets": {
+                  "type": "array",
+                  "description": "The packed sprite sheets its animations are in, each once.",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "library_id": {
+                        "type": "string",
+                        "description": "The sheet's id in the library (add_picture's `library_id`)."
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "animations": {
+                        "type": "array",
+                        "description": "Which of its animations the sheet holds (idle, walk east).",
+                        "items": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "required": [
+                      "library_id",
+                      "name",
+                      "animations"
+                    ]
+                  }
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "role",
+                "references",
+                "sheets"
+              ]
+            }
+          }
+        },
+        "required": [
+          "characters"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "says": {
+        "lines": [
+          {
+            "say": "list the characters"
+          }
+        ],
+        "fills": {}
+      }
+    },
+    {
       "name": "add_picture",
-      "description": "Add a picture to a board: an image file on this computer (`file`, a path), a library entry (`library_id`) or a render of the open game (`render_id`), exactly one; list_pictures names the game's renders and kept pictures with their ids, the kept ones as `library_id`. It is placed for you, like a note, its long side 240 board pixels unless `size` says otherwise. Answers its id.",
+      "description": "Add a picture to a board: an image file on this computer (`file`, a path), a library entry (`library_id`) or a render of the open game (`render_id`), exactly one; list_pictures names the game's renders and kept pictures with their ids, the kept ones as `library_id`, and list_characters names a catalog character's portrait, references and sheets the same way. It is placed for you, like a note, its long side 240 board pixels unless `size` says otherwise. Answers its id.",
       "inputSchema": {
         "type": "object",
         "additionalProperties": false,

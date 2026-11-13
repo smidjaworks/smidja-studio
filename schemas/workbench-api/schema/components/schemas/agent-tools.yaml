@@ -484,6 +484,77 @@ PicturesListed:
       description: How many there are to list; more than `pictures` holds when `limit` cut it.
   required: [pictures, total]
 
+# ---- the catalog's characters ------------------------------------------------------------------
+
+ListCharactersInput:
+  type: object
+  additionalProperties: false
+  properties: {}
+
+CharacterPicture:
+  type: object
+  description: >-
+    A picture a character links to: a library entry, with the `library_id` add_picture takes,
+    or a frame set, which is frames and not a picture to add.
+  properties:
+    kind:
+      type: string
+      enum: [library, frameset]
+    name:
+      type: string
+      description: The library entry's name, or the frame set's.
+    library_id:
+      type: string
+      description: Its id in the library (add_picture's `library_id`); a frame set has none.
+  required: [kind, name]
+
+CharactersListed:
+  type: object
+  description: The open game's catalog characters, by name.
+  properties:
+    characters:
+      type: array
+      items:
+        type: object
+        properties:
+          id:
+            type: string
+          name:
+            type: string
+          role:
+            type: string
+            description: 'What it is in the game: `player`, `npc`, `enemy`, `boss` or `other`.'
+          description:
+            type: string
+            description: The start of how the catalog describes it, when it does.
+          portrait:
+            $ref: '#/CharacterPicture'
+            description: The picture the catalog shows it by, when it has one.
+          references:
+            type: array
+            description: The pictures it is drawn from, in the catalog's order.
+            items:
+              $ref: '#/CharacterPicture'
+          sheets:
+            type: array
+            description: The packed sprite sheets its animations are in, each once.
+            items:
+              type: object
+              properties:
+                library_id:
+                  type: string
+                  description: The sheet's id in the library (add_picture's `library_id`).
+                name:
+                  type: string
+                animations:
+                  type: array
+                  description: Which of its animations the sheet holds (idle, walk east).
+                  items:
+                    type: string
+              required: [library_id, name, animations]
+        required: [id, name, role, references, sheets]
+  required: [characters]
+
 # ---- recipes ---------------------------------------------------------------------------------
 
 ListRecipesInput:

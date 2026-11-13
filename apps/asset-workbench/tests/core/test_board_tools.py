@@ -19,6 +19,7 @@ from PIL import Image
 
 from asset_workbench.agent_tools import Caller, Tools, described
 from asset_workbench.board import clean
+from asset_workbench.features.core.board_characters import characters_of
 from asset_workbench.features.core.board_tools import PART, TOOLS, Scratch, caller_on, place
 from asset_workbench.features.core.board_tools.media import drawn, fit, fitted
 from asset_workbench.features.core.board_tools.workbench import Kept
@@ -55,6 +56,7 @@ class FakeLive:
         self.asked = []
         self.file: Path | None = None
         self.has: list[dict] = []
+        self.cast: list[dict] = []
 
     def default_board(self):
         return "1"
@@ -100,6 +102,9 @@ class FakeLive:
 
     def pictures(self):
         return self.has
+
+    def characters(self):
+        return self.cast
 
 
 class Board:
@@ -423,6 +428,88 @@ def test_a_game_with_nothing_made_lists_nothing():
     refused("agent.bad_args", Board().call, "list_pictures", kind="picture")
 
 
+def _entry(entry_id, file, label=""):
+    return {"id": entry_id, "file": file, "label": label}
+
+
+def test_a_catalogs_characters_name_their_pictures_by_library_id():
+    catalog = {
+        "anim_types": [{"id": "t1", "name": "idle"}, {"id": "t2", "name": "walk"}],
+        "characters": [
+            {
+                "id": "c1",
+                "name": "Fox",
+                "role": "player",
+                "description": "a red  fox girl\nwith a lantern " + "x" * 200,
+                "portrait": {"kind": "library", "ref": "e7", "project": None},
+                "references": [
+                    {"kind": "library", "ref": "e7", "project": None},
+                    {"kind": "library", "ref": "gone", "project": None},
+                    {"kind": "frameset", "ref": "fox-run", "project": "/games/fox"},
+                ],
+            },
+            {
+                "id": "c2",
+                "name": "Moth",
+                "role": "npc",
+                "description": "",
+                "portrait": None,
+                "references": [],
+            },
+        ],
+        "animations": [
+            {"character_id": "c1", "anim_type_id": "t1", "direction": "", "sheet_ref": "e3"},
+            {"character_id": "c1", "anim_type_id": "t2", "direction": "east", "sheet_ref": "e3"},
+            {"character_id": "c1", "anim_type_id": "t2", "direction": "west", "sheet_ref": None},
+            {"character_id": None, "anim_type_id": "t1", "direction": "", "sheet_ref": "e3"},
+        ],
+    }
+    entries = {"e7": _entry("e7", "/lib/fox-front.png"), "e3": _entry("e3", "/lib/s.png", "fox")}
+
+    fox, moth = characters_of(catalog, entries)
+
+    front = {"kind": "library", "name": "fox-front", "library_id": "e7"}
+    assert fox["portrait"] == front
+    # A library entry no longer on disk is left out; a frame set is named, with no id.
+    assert fox["references"] == [front, {"kind": "frameset", "name": "fox-run"}]
+    assert fox["sheets"] == [
+        {"library_id": "e3", "name": "fox", "animations": ["idle", "walk east"]}
+    ]
+    assert fox["description"].startswith("a red fox girl with a lantern x")
+    assert len(fox["description"]) == 160 and fox["description"].endswith("…")
+    assert moth == {"id": "c2", "name": "Moth", "role": "npc", "references": [], "sheets": []}
+
+
+def test_the_characters_are_listed_as_lines_with_the_ids_a_picture_is_added_by():
+    board = Board()
+    front = {"kind": "library", "name": "fox-front", "library_id": "e7"}
+    board.live.cast = [
+        {
+            "id": "c1",
+            "name": "Fox",
+            "role": "player",
+            "description": "a red fox girl",
+            "portrait": front,
+            "references": [front, {"kind": "frameset", "name": "fox-run"}],
+            "sheets": [{"library_id": "e3", "name": "fox", "animations": ["idle", "walk east"]}],
+        },
+        {"id": "c2", "name": "Moth", "role": "npc", "references": [], "sheets": []},
+    ]
+    answer = board.call("list_characters")
+    assert answer.result == {"characters": board.live.cast}
+    assert answer.text.split("\n") == [
+        'character c1 "Fox" (player): a red fox girl',
+        '  portrait · library_id e7 · "fox-front"',
+        '  reference · library_id e7 · "fox-front"',
+        '  reference · frame set "fox-run" (frames, not a picture to add)',
+        '  sheet · library_id e3 · "fox" · idle, walk east',
+        'character c2 "Moth" (npc)',
+    ]
+    assert not board.batches
+    assert Board().call("list_characters").text == "the catalog has no characters"
+    refused("agent.bad_args", Board().call, "list_characters", name="Fox")
+
+
 def test_a_picture_needs_exactly_one_source_and_a_picture_file(tmp_path):
     board = Board()
     refused("agent.bad_args", board.call, "add_picture")
@@ -679,6 +766,31 @@ def test_a_kept_render_is_found_in_the_list_and_put_on_the_board(workbench):
     sources = {item["id"]: item["source"] for item in board["items"]}
     assert sources[pointed["result"]["id"]] == {"kind": "library", "ref": entry["id"]}
     assert sources[copied["result"]["id"]]["kind"] == "board"
+
+
+def test_a_characters_reference_is_found_in_the_catalog_and_put_on_the_board(workbench):
+    assert _call(workbench.base, "list_characters", {})["result"] == {"characters": []}
+    ids = [image["id"] for image in render(workbench, save=False)[:2]]
+    status, made = post_json(
+        workbench.base,
+        "/catalog/characters/from-images",
+        {"name": "Mira", "render_ids": ids, "portrait": 1, "description": "a red fox girl"},
+    )
+    assert status == 200, made
+
+    listed = _call(workbench.base, "list_characters", {})
+    [mira] = listed["result"]["characters"]
+    assert (mira["id"], mira["name"]) == (made["id"], "Mira")
+    assert mira["description"] == "a red fox girl" and mira["sheets"] == []
+    library = {entry["id"] for entry in get_json(workbench.base, "/library.json")["entries"]}
+    refs = [link["library_id"] for link in mira["references"]]
+    assert len(refs) == 2 and set(refs) <= library and mira["portrait"]["library_id"] == refs[1]
+    assert f"reference · library_id {refs[0]}" in listed["text"]
+
+    added = _call(workbench.base, "add_picture", {"library_id": refs[0]})
+    board = get_json(workbench.base, "/board/board.json")
+    [item] = [i for i in board["items"] if i["id"] == added["result"]["id"]]
+    assert item["source"] == {"kind": "library", "ref": refs[0]}
 
 
 def test_a_bad_call_over_http_is_the_one_error_shape(workbench):

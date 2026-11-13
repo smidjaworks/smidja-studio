@@ -21,7 +21,7 @@ from ....board import as_board, clean, sync_refusal, synced
 from ....board_shapes import BoardDoc, Source
 from ....services.gallery_service import GalleryService
 from ....studio import Studio
-from .. import board_pictures
+from .. import board_characters, board_pictures
 
 # Each client's batches are numbered in the order sent: the store takes a (client, seq) it has
 # seen as a resend and answers it without applying it again.
@@ -105,6 +105,9 @@ class Live:
     def pictures(self) -> list[board_pictures.Listed]:
         return board_pictures.listed(self.studio, self.gallery)
 
+    def characters(self) -> list[board_characters.Character]:
+        return board_characters.listed(self.studio, self.gallery)
+
 
 _SHAPE = Shape(("items", "edges"), synced)
 
@@ -174,3 +177,6 @@ class Scratch:
 
     def pictures(self) -> list[board_pictures.Listed]:
         return self.live.pictures()
+
+    def characters(self) -> list[board_characters.Character]:
+        return self.live.characters()

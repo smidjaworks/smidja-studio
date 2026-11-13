@@ -251,6 +251,8 @@ it into characters, prompts and palettes).
   its thing, as moving the focus onto it does. What is selected is what the model reads as "this" (chips over the line, *none*).
   The model finds the game's renders and kept pictures itself (`list_pictures`: ids, names,
   kept or not, the start of each prompt), so *put her kept render beside her notes* needs no id from the person.
+  It finds the catalog's characters the same way (`list_characters`: each one's portrait, references and
+  sheets by library id), so *put Fox's references on the board* needs none either.
   *stop after this change* ends a turn; a turn makes at most 12 calls. A page that closes (or
   reloads) mid-turn cancels it, the model's request too: what it did is kept, marked stopped. The head holds *ask first*
   (kept per board) and *clear…*, which asks first (a `RemoveDialog`: the messages go, the board
