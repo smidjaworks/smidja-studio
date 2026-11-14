@@ -4548,11 +4548,28 @@ label.clip-note { flex: 1 1 260px; min-width: 0; margin: 0; } /* label.field wou
 .bd-char-sounds { display: flex; flex-direction: column; gap: 4px; flex: none; min-width: 0; }
 .bd-char-sound { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .bd-char-sound-name { font-size: 11px; color: var(--text-tertiary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-/* The character dialog's rows: a portrait, a name, a role. */
-.bd-cast { display: flex; flex-direction: column; gap: 2px; }
-.bd-cast-row { display: flex; align-items: center; gap: 10px; padding: 6px 8px; border: 0; border-radius: 6px; background: none; color: inherit;
-  font: inherit; text-align: left; cursor: pointer; }
-.bd-cast-row:hover, .bd-cast-row:focus-visible { background: var(--bg-panel-hover); }
+/* The character dialog (character_pick.tsx): as big as what it holds, a search over a grid of
+   character tiles, three to a row. A tile is a portrait, a name, a line of what is made and the
+   made animations small; `.on` is the one picked, `.there` one already on the board. */
+.dialog.bd-cast-dialog { width: min(720px, 94vw); }
+.bd-cast { display: flex; flex-direction: column; gap: 12px; }
+.bd-cast-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.bd-cast-tile { display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 10px; border: 1px solid var(--border-subtle); border-radius: 8px;
+  background: var(--bg-app); color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.bd-cast-tile:hover { border-color: var(--border-input); }
+.bd-cast-tile:focus-visible { outline: 2px solid var(--accent-info); outline-offset: 2px; }
+.bd-cast-tile.on { border-color: var(--accent-brand); }
+.bd-cast-tile.there { opacity: .55; cursor: default; }
+.bd-cast-tile.there:hover { border-color: var(--border-subtle); }
+.bd-cast-head { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.bd-cast-head .bd-char-portrait { width: 64px; height: 64px; }
+.bd-cast-who { display: flex; flex-direction: column; gap: 2px; min-width: 0; line-height: 1.35; }
+.bd-cast-name { color: var(--text-primary); }
+.bd-cast-name, .bd-cast-who .hint { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bd-cast-anims { display: flex; align-items: flex-end; gap: 6px; min-height: 40px; overflow: hidden; pointer-events: none; }
+.bd-cast-anims .anim-sprite { width: 40px; height: 40px; flex: none; object-fit: contain; }
+.bd-cast-foot { align-items: center; }
+.bd-cast-count { display: flex; align-items: center; gap: 10px; margin-right: auto; }
 .bd-caption { position: absolute; left: 0; top: calc(100% + 4px); font-size: 11px; color: var(--text-tertiary); white-space: nowrap; }
 .bd-note { background: var(--accent-warn-bg); color: var(--text-body); padding: 10px 12px; overflow: hidden; display: flex; }
 .bd-note.page { background: var(--bg-panel); border: 1px solid var(--border-strong); padding: 0; flex-direction: column; }

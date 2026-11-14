@@ -6,6 +6,7 @@ sheets and gifs are real, saved by the sheet step, so the page decodes them."""
 
 from __future__ import annotations
 
+import re
 import time
 
 from conftest import get_json, post_json, put_json
@@ -64,8 +65,19 @@ def test_a_characters_card_shows_it_as_the_catalog_has_it_and_links_the_board(
         "button", name="character…"
     ).click()
     dialog = page.get_by_role("dialog", name="a character for the board")
-    expect(dialog.locator(".bd-cast-row")).to_have_count(3)
-    dialog.locator(".bd-cast-row").filter(has_text="Fox Girl").click()
+    tiles = dialog.locator(".bd-cast-tile")
+    expect(tiles).to_have_count(3)
+    # A tile says what the card will: the role, how much is made, the made animations.
+    tile = tiles.filter(has_text="Fox Girl")
+    expect(tile.locator(".hint").first).to_have_text("player · 2 of 3 made")
+    expect(tile.locator(".bd-cast-anims canvas")).to_have_count(2)
+    expect(dialog).to_contain_text("3 characters in the catalog")
+    # Nothing is picked yet; a click picks, and the filled button puts it on.
+    put = dialog.get_by_role("button", name="put on the board")
+    expect(put).to_be_disabled()
+    tile.click()
+    expect(tile).to_have_attribute("aria-pressed", "true")
+    put.click()
     expect(dialog).to_have_count(0)
 
     card = page.locator(".bd-item .bd-char-card")
@@ -161,3 +173,53 @@ def test_a_card_takes_the_catalogs_name_and_is_dashed_once_the_character_is_gone
     expect(bar.get_by_role("button", name="open in the catalog →")).to_have_count(0)
     bar.get_by_role("button", name="take off the board").click()
     _saved(workbench.base, lambda b: b["items"] == [])
+
+
+def test_the_character_dialog_searches_and_marks_who_is_on_the_board(workbench, page):
+    _card(workbench, "Moss Imp")
+    for name, role in (("Ember", "player"), ("Old Guard", "npc")):
+        body = {"name": name, "role": role}
+        assert post_json(workbench.base, "/catalog/characters/save", body)[0] == 200
+    page.goto(workbench.base + "/#/board")
+    expect(page.locator('[data-id="c1"] .bd-char-card')).to_be_visible()
+    page.get_by_role("toolbar", name="add to the board").get_by_role(
+        "button", name="character…"
+    ).click()
+    dialog = page.get_by_role("dialog", name="a character for the board")
+    tiles = dialog.locator(".bd-cast-tile")
+    expect(tiles).to_have_count(3)
+    # The dialog is as big as what it holds: one row of tiles, not a library's height.
+    assert dialog.bounding_box()["height"] < 400
+    # The one with a card here is marked and is no button.
+    there = dialog.locator(".bd-cast-tile.there")
+    expect(there).to_have_count(1)
+    expect(there).to_contain_text("Moss Imp")
+    expect(there).to_contain_text("on this board")
+    expect(dialog.get_by_role("button", name=re.compile("Moss Imp"))).to_have_count(0)
+    expect(tiles.filter(has_text="Ember")).to_contain_text("player · nothing made")
+    expect(tiles.filter(has_text="Ember")).to_contain_text("nothing made yet")
+
+    # The search reads names and roles; nothing matching says so and clears.
+    search = dialog.get_by_label("search a name or a role")
+    expect(search).to_be_focused()
+    search.fill("zzz")
+    expect(tiles).to_have_count(0)
+    dialog.get_by_role("button", name="clear the search").click()
+    expect(tiles).to_have_count(3)
+    search.fill("npc")
+    expect(tiles).to_have_count(1)
+    expect(tiles).to_contain_text("Old Guard")
+    # Enter in the search puts on the one it leaves.
+    search.press("Enter")
+    expect(dialog).to_have_count(0)
+    board = _saved(workbench.base, lambda b: len(b["items"]) == 2)
+    assert board["items"][1]["name"] == "Old Guard"
+
+    # A double-click on a tile puts it on too.
+    page.get_by_role("toolbar", name="add to the board").get_by_role(
+        "button", name="character…"
+    ).click()
+    expect(dialog.locator(".bd-cast-tile.there")).to_have_count(2)
+    tiles.filter(has_text="Ember").dblclick()
+    expect(dialog).to_have_count(0)
+    _saved(workbench.base, lambda b: len(b["items"]) == 3)
