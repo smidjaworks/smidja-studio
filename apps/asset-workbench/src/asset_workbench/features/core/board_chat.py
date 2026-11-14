@@ -82,6 +82,8 @@ MAX_TEXT = 4000
 MAX_READS = 50
 # A chat runs on its own board: a new board is the page's to make.
 NOT_OFFERED = frozenset({"new_board"})
+# The tool only a model that sees images is offered.
+VIEWS = "view_picture"
 # A handler's no, of any kind: told to the model, which may try again. Anything else a handler
 # raises is a fault, which the bridge tells as agent.tool_failed.
 REFUSALS = (Refusal,)
@@ -162,10 +164,13 @@ def model_of(kept: object) -> dict | None:
 @dataclass(frozen=True)
 class Speaker:
     """The model a turn is asked of: who it is (kept on its message), whether it is known not to
-    call tools (it then writes its calls at once), and what to do when it refuses them."""
+    call tools (it then writes its calls at once), whether it ``sees`` images (``view_picture``
+    sends it the picture; one that does not is not offered the tool), and what to do when it
+    refuses tools."""
 
     model: dict | None = None
     writes: bool = False
+    sees: bool = False
     on_refused: Callable[[], None] = lambda: None
 
 
@@ -351,10 +356,12 @@ class BoardChat:
         lock = self.chats.turn_lock(talk.board)
         if not lock.acquire(blocking=False):
             raise _busy()
+        speaker = speaker or Speaker()
         try:
-            ready = await asyncio.to_thread(self._ready, live, talk, job, prompts, recorder)
+            ready = await asyncio.to_thread(
+                self._ready, live, talk, job, prompts, recorder, speaker.sees
+            )
             written = WrittenModel(model, written_words(prompts))
-            speaker = speaker or Speaker()
             asked = written if speaker.writes else Fallback(model, written, refuses)
             turn = Turn()
             try:
@@ -365,6 +372,7 @@ class BoardChat:
                 await asyncio.to_thread(self._keep, ready.chat, kept)
                 raise
             except asyncio.CancelledError:  # the page left: what was done is kept, stopped
+                live.left = True  # a call still running in its thread changes nothing more
                 kept = await asyncio.to_thread(_said, turn, asked, speaker)
                 await asyncio.to_thread(self._keep, ready.chat, kept)
                 raise
@@ -376,10 +384,17 @@ class BoardChat:
             lock.release()
 
     def _ready(
-        self, live: Live, talk: Talk, job: Job, prompts: Render, recorder: RecorderFor | None
+        self,
+        live: Live,
+        talk: Talk,
+        job: Job,
+        prompts: Render,
+        recorder: RecorderFor | None,
+        sees: bool,
     ) -> _Ready:
-        """What a turn starts from: the chat with the person's line, the messages the model is
-        sent, the table it calls on, and the watch of its rows."""
+        """What a turn starts from: the chat with the person's line (kept at once, so a reload
+        shows it while the turn runs), the messages the model is sent, the table it calls on,
+        and the watch of its rows."""
         chat = _settled(self.chats.read(talk.board))
         chat["session"] = chat["session"] or new_id("chat")
         doc, _ = live.read(talk.board)
@@ -396,11 +411,13 @@ class BoardChat:
             _caller(scratch or live, talk),
             words(prompts),
             watch,
-            skip=_skipped(scratch, talk.searcher),
+            skip=_skipped(scratch, talk.searcher, sees),
             refusals=REFUSALS,
+            pictures=sees,
             recorder=recorder(chat["session"], talk.text) if recorder else None,
         )
         chat["messages"].append(you(talk.text, reads=talk.reads))
+        self.chats.write(chat)
         return _Ready(chat, messages, table, watch)
 
     def _keep(self, chat: dict, said: dict) -> dict:
@@ -489,10 +506,13 @@ def _caller(boards: Live | Scratch, talk: Talk):
     return replace(caller, parts={**caller.parts, WEB: talk.searcher})
 
 
-def _skipped(scratch: Scratch | None, searcher: Searcher | None) -> frozenset[str]:
+def _skipped(scratch: Scratch | None, searcher: Searcher | None, sees: bool) -> frozenset[str]:
     """What the turn is not offered: a new board; a run when it only proposes (a run is real);
-    ``web_read`` when the provider reads no pages."""
+    ``web_read`` when the provider reads no pages; ``view_picture`` to a model that sees no
+    images (it would read only the picture's size)."""
     skip = set(NOT_OFFERED)
+    if not sees:
+        skip.add(VIEWS)
     if scratch is not None:
         skip.add(RUNS)
     if searcher is not None and not searcher.engine.capabilities.reads:

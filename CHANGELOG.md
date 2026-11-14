@@ -31,6 +31,11 @@ What changes before 1.0.0 is tagged is folded into it when it is.
   web search is off (`board.chat.web_off`), and the recipe tools are offered to the chat and to
   agents only while recipes are on. `web_read` is not offered when the provider reads no pages.
   Web search's hint names no provider and says where to pick one.
+- **The chat's model and its turn.** A model that sees images is sent the picture `view_picture`
+  looks at (it used to read only its size); one that does not is not offered the tool
+  (`workbench_llm.ModelInfo.sees`/`seeing`, settings.json's `llm_models` `sees` wins over a
+  guess by its id). A 400 that only names a tool no longer reads as a refusal of tools. The
+  person's line is kept as the turn starts, and a turn its page left changes the board no more.
 
 ### Added
 

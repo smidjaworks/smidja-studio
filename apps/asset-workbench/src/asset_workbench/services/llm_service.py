@@ -14,6 +14,7 @@ network, and settings with their own keystore to keep off the OS vault.
 
 from __future__ import annotations
 
+import re
 import time
 from contextlib import contextmanager
 from datetime import UTC, datetime
@@ -157,14 +158,21 @@ def _from_the_sdk(exc: BaseException) -> bool:
     return isinstance(exc, (openai.OpenAIError, ModelAPIError))
 
 
+# How a provider says a model takes no tools, beside the word "tool": Ollama's "does not support
+# tools", OpenAI-compatible servers' "tools are not supported", "tool use is not available".
+NO_TOOLS = re.compile(r"not supported|does not support|doesn't support|unsupported|not available")
+
+
 def refuses_tools(exc: BaseException) -> bool:
     """Whether a model's request failed because the model will not be offered tools: a 400
-    that names them, from any provider."""
+    that names tools and says they are not supported, from any provider. A 400 that only names
+    a tool (a malformed history: "role 'tool' must follow 'tool_calls'") is not one."""
     from pydantic_ai.exceptions import ModelHTTPError
 
     if not isinstance(exc, ModelHTTPError) or exc.status_code != 400:
         return False
-    return "tool" in f"{exc.body} {exc.message}".lower()
+    said = f"{exc.body} {exc.message}".lower()
+    return "tool" in said and NO_TOOLS.search(said) is not None
 
 
 class LlmService:

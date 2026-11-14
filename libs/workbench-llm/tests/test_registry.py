@@ -18,6 +18,7 @@ from workbench_llm import (
     ProviderRegistry,
     StaticModels,
     UnknownProvider,
+    model_from,
 )
 
 
@@ -212,3 +213,29 @@ def test_junk_the_host_keeps_is_read_as_nothing():
     for junk in (None, [], {"local": "no"}, {"local": {"m": "yes"}}):
         models = ModelRegistry(registry(StaticModels(["m"])), known=lambda junk=junk: junk)
         assert [m.tools for m in models.models("local")] == ["unknown"]
+
+
+@pytest.mark.parametrize(
+    ("model_id", "seeing"),
+    [
+        ("gpt-4o-mini", True),
+        ("claude-sonnet-5-5", True),
+        ("qwen2.5vl:7b", True),
+        ("llama3.2-vision:11b", True),
+        ("o3", True),
+        ("deepseek-chat", False),
+        ("qwen3:14b", False),
+        ("llama3-70b", False),
+    ],
+)
+def test_whether_a_model_sees_is_guessed_by_its_id_until_someone_says(model_id, seeing):
+    assert ModelInfo(model_id).seeing is seeing
+
+
+def test_what_the_host_says_a_model_sees_wins_over_the_guess():
+    assert model_from("gpt-4o", {"sees": "no"}).seeing is False
+    assert model_from("qwen3:14b", {"sees": "yes"}).seeing is True
+    assert model_from("qwen3:14b", {"sees": "maybe"}).sees == "unknown"
+    assert ModelInfo("m", sees="yes").over(ModelInfo("m", sees="no")).sees == "yes"
+    with pytest.raises(ValueError):
+        ModelInfo("m", sees="sometimes")  # pyright: ignore[reportArgumentType] -- what is refused

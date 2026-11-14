@@ -272,6 +272,7 @@ ErrorCode:
     - board.chat.no_search_key
     - board.chat.no_search_address
     - board.chat.web_off
+    - board.chat.left
     - web.search_failed
     - web.search_unreachable
     - web.search_unauthorized

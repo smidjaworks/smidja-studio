@@ -101,6 +101,9 @@ def no_tools() -> ModelHTTPError:
 def test_a_400_that_names_tools_is_a_model_that_will_not_take_them():
     assert refuses_tools(no_tools())
     assert not refuses_tools(ModelHTTPError(400, "m", {"message": "context too long"}))
+    malformed = {"message": "messages with role 'tool' must be a response to 'tool_calls'"}
+    assert not refuses_tools(ModelHTTPError(400, "m", malformed))
+    assert refuses_tools(ModelHTTPError(400, "m", {"message": "tools are not supported"}))
     assert not refuses_tools(ModelHTTPError(500, "m", {"message": "tools crashed"}))
     assert not refuses_tools(ValueError("tools"))
 
