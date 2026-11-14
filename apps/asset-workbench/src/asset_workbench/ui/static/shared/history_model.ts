@@ -80,6 +80,7 @@ const FORWARD: Record<string, string> = {
   "background removed from": "background removed into",
   "resized from": "resized into",
   "normalised from": "normalised into",
+  "recoloured from": "recoloured into",
   "more like": "rendered again as",
 };
 

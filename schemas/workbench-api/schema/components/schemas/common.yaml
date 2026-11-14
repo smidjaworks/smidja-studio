@@ -228,6 +228,13 @@ ErrorCode:
     - extract.not_empty
     - edit.op_unknown
     - edit.op_needs
+    - recolour.table_invalid
+    - recolour.look_invalid
+    - recolour.look_name
+    - recolour.too_many_looks
+    - recolour.no_look
+    - recolour.set_count
+    - recolour.not_the_open_set
     - stage.no_folder
     - edit.layer_kind_unknown
     - busy

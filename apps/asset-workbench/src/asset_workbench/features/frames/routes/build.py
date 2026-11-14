@@ -103,7 +103,7 @@ class DuplicateBody(BaseModel):
 
 
 class DeriveBody(BaseModel):
-    # "remove-background", "resize" or "normalise"; the studio checks it.
+    # "remove-background", "resize", "normalise" or "recolour"; the studio checks it.
     op: str
     # The edit page's hand work per frame, as /build/edit/save takes it.
     frames: dict[int, dict] | None = None
@@ -115,6 +115,8 @@ class DeriveBody(BaseModel):
     # normalise: the character height and how to place it (target, anchor, flag, resample,
     # grow, force, keep), as /build/edit/size takes it.
     normalise: dict | None = None
+    # recolour: a look, as {name, groups, table} (see /build/recolour/looks).
+    recolour: dict | None = None
     # The edit stage's revision the page opened with; other frames are refused (409).
     revision: str | None = None
 
@@ -245,6 +247,7 @@ def derive(body: DeriveBody, studio: Studio = Depends(get_studio)) -> dict:
         indices=body.indices,
         size=body.size,
         normalise=body.normalise,
+        recolour=body.recolour,
         revision=body.revision,
     )
 

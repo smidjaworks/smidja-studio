@@ -1,0 +1,318 @@
+Shade:
+  type: object
+  description: One colour of a group, and how many pixels of the set are nearest to it.
+  properties:
+    colour:
+      $ref: '#/Colour'
+    count:
+      type: integer
+  required: [colour, count]
+
+Colour:
+  type: string
+  pattern: '^#[0-9a-f]{6}$'
+
+ColourGroup:
+  type: object
+  description: >
+    A material of the set: its shades dark to light, the shade standing for it (`colour`) and
+    what its hue is called (`tone`). `name` and `locked` are a person's: a locked group is left
+    out of every look.
+  properties:
+    id:
+      type: string
+      pattern: '^g[1-9][0-9]{0,3}$'
+    tone:
+      type: string
+      enum: [black, grey, white, brown, pink, red, orange, yellow, green, teal, blue, purple]
+    colour:
+      $ref: '#/Colour'
+    count:
+      type: integer
+    shades:
+      type: array
+      items:
+        $ref: '#/Shade'
+    name:
+      type: string
+      maxLength: 40
+    locked:
+      type: boolean
+  required: [id, tone, colour, count, shades]
+
+GroupTable:
+  type: object
+  description: >
+    A set's colour groups, most pixels first, and what they were found in. A pixel belongs to
+    the group of the shade nearest to its colour in OKLab (the first in this order when two are
+    as near), so the table alone decides it.
+  properties:
+    version:
+      type: integer
+    groups:
+      type: array
+      items:
+        $ref: '#/ColourGroup'
+    frames:
+      type: integer
+    pixels:
+      type: integer
+      description: Opaque pixels read.
+    colours:
+      type: integer
+      description: Distinct colours in the set (counted at 5 bits a channel when `reduced`).
+    considered:
+      type: integer
+      description: How many colours the gathering read.
+    reduced:
+      type: boolean
+      description: The set had more colours than are read one by one.
+    merged:
+      type: integer
+      description: How many small groups were folded into their nearest to stay within 12.
+  required: [version, groups, frames, pixels, colours, considered, reduced, merged]
+
+SetGroups:
+  type: object
+  properties:
+    set:
+      type: string
+    table:
+      oneOf:
+        - type: 'null'
+        - $ref: '#/GroupTable'
+  required: [set, table]
+
+GroupTableBody:
+  type: object
+  properties:
+    table:
+      type: object
+      description: A `GroupTable`; only `groups` (ids, shades, names, locks) is read.
+      additionalProperties: true
+  required: [table]
+
+Move:
+  type: object
+  description: >
+    What happens to one group. `target` first (the group takes that colour's hue and chroma,
+    each shade its own step in lightness; `flat` fills with it instead), then the sliders.
+  properties:
+    hue:
+      type: number
+      minimum: -180
+      maximum: 180
+      description: Degrees the hue turns.
+    saturation:
+      type: number
+      minimum: 0
+      maximum: 4
+      description: A factor on the chroma; 1 leaves it.
+    lightness:
+      type: number
+      minimum: -100
+      maximum: 100
+    target:
+      $ref: '#/Colour'
+    flat:
+      type: boolean
+
+LookBody:
+  type: object
+  properties:
+    name:
+      type: string
+      description: 1 to 40 characters.
+    groups:
+      type: object
+      description: Per group id, what happens to it.
+      additionalProperties:
+        type: object
+        additionalProperties: true
+    table:
+      type: object
+      description: The `GroupTable` the ids come from.
+      additionalProperties: true
+  required: [name, groups, table]
+
+KeptLook:
+  type: object
+  description: A look as the game keeps it.
+  properties:
+    name:
+      type: string
+    groups:
+      type: object
+      additionalProperties:
+        $ref: '#/Move'
+    table:
+      $ref: '#/GroupTable'
+    set:
+      type: string
+      description: The set it was made on.
+    family:
+      type: array
+      description: That set's roots in the item history; a set sharing one is offered the look.
+      items:
+        type: string
+    at:
+      type: string
+      format: date-time
+  required: [name, groups, table, set, family, at]
+
+SetLooks:
+  type: object
+  properties:
+    set:
+      type: string
+    looks:
+      type: array
+      items:
+        $ref: '#/KeptLook'
+  required: [set, looks]
+
+KeptLookAnswer:
+  type: object
+  properties:
+    look:
+      $ref: '#/KeptLook'
+    looks:
+      type: array
+      items:
+        $ref: '#/KeptLook'
+  required: [look, looks]
+
+RemovedLook:
+  type: object
+  properties:
+    removed:
+      type: string
+    looks:
+      type: array
+      items:
+        $ref: '#/KeptLook'
+  required: [removed, looks]
+
+FamilySet:
+  type: object
+  properties:
+    name:
+      type: string
+    count:
+      type: integer
+    sheet:
+      type: boolean
+      description: Whether a sheet was saved from it, which `pack` would replay.
+  required: [name, count, sheet]
+
+RecolourPlan:
+  type: object
+  properties:
+    set:
+      type: string
+    sets:
+      type: array
+      description: The open set first, then the others made from the same source.
+      items:
+        $ref: '#/FamilySet'
+    looks:
+      type: array
+      items:
+        $ref: '#/KeptLook'
+    character:
+      description: The catalog character the sets belong to; null when none uses them.
+      oneOf:
+        - type: 'null'
+        - type: object
+          properties:
+            id:
+              type: string
+            name:
+              type: string
+          required: [id, name]
+  required: [set, sets, looks, character]
+
+RecolourSetsBody:
+  type: object
+  properties:
+    look:
+      $ref: '#/LookBody'
+    sets:
+      type: array
+      description: The sets to recolour, the open one first.
+      minItems: 1
+      maxItems: 64
+      items:
+        type: string
+    frames:
+      type: [object, 'null']
+      description: The edit page's hand work on the open set, as `/build/edit/save` takes it.
+      additionalProperties:
+        type: object
+    revision:
+      $ref: './stages.yaml#/StageRevisionAsked'
+    pack:
+      type: boolean
+      default: false
+    variant:
+      type: boolean
+      default: false
+  required: [look, sets]
+
+RecolouredSet:
+  type: object
+  properties:
+    source:
+      type: string
+    name:
+      type: string
+    frames:
+      type: integer
+    sheet:
+      type: [string, 'null']
+      description: With `pack`, the sheet's file; null when the source has none or the pack was refused.
+    animations:
+      type: array
+      items:
+        type: string
+    note:
+      type: string
+      description: Why the sheet was not packed.
+  required: [source, name, frames]
+
+RecolouredSets:
+  type: object
+  properties:
+    look:
+      $ref: '#/KeptLook'
+    sets:
+      type: array
+      items:
+        $ref: '#/RecolouredSet'
+    opened:
+      type: [string, 'null']
+      description: The open set now, the one made from the set that was open.
+    variant:
+      description: The variant made or filled in; null when none was asked for or no character uses the sets.
+      oneOf:
+        - type: 'null'
+        - type: object
+          properties:
+            id:
+              type: string
+            name:
+              type: string
+            variant_of:
+              type: string
+            slots:
+              type: array
+              description: The animation types its slots were made for.
+              items:
+                type: string
+          required: [id, name, variant_of, slots]
+    all:
+      type: array
+      description: Every set of the game now.
+      items:
+        $ref: './build.yaml#/FrameSetSummary'
+  required: [look, sets, opened, variant, all]

@@ -298,6 +298,9 @@ CODES: dict[str, tuple[str, ...]] = {
     "extract.not_empty": ("path",),
     "edit.op_unknown": ("allowed",),
     "edit.op_needs": (),
+    "recolour.table_invalid": ("reason",),
+    "recolour.look_invalid": ("reason",),
+    "recolour.look_name": ("max",),
     "stage.no_folder": (),
     "edit.layer_kind_unknown": ("allowed", "value"),
 }

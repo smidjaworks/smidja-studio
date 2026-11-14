@@ -502,6 +502,13 @@ export default {
   "motion.rules_too_long": "pravidla jsou delší než {max} znaků",
 
   // ---- pack, palette, pick, pipeline ----------------------------------------------
+  "recolour.table_invalid": "skupiny barev nejdou přečíst: {reason}",
+  "recolour.look_invalid": "vzhled nejde přečíst: {reason}",
+  "recolour.look_name": "vzhled potřebuje jméno o 1 až {max} znacích",
+  "recolour.too_many_looks": "hra si pamatuje nejvýš {max} vzhledů",
+  "recolour.no_look": "vzhled {name} neexistuje",
+  "recolour.set_count": "vyber 1 až {max} sad",
+  "recolour.not_the_open_set": "první přebarvovaná sada je ta otevřená, {name}",
   "pack.below_minimum": "{field} musí být >= {min}",
   "pack.cell_malformed": "cell musí vypadat jako 64x64, ne „{value}“",
   "pack.cell_too_small": "cell musí být aspoň 1x1",

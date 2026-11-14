@@ -1,0 +1,22 @@
+get:
+  tags:
+  - Edit
+  summary: What recolour · new set would be laid on
+  description: >
+    The open set and every other set of the game made from the same source, each with its
+    frames and whether it has a saved sheet; the looks kept; and the catalog character the sets
+    belong to, when one does (a variant answers for its original).
+  operationId: recolourPlan
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/recolour.yaml#/RecolourPlan
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/ProjectConflict

@@ -1,0 +1,150 @@
+"""A character's recoloured variant: "<character> · <look>", a variant of the character.
+
+A recolour makes new frame sets from a character's; the variant is the catalog's word for
+what they are together. It starts as its original (the catalog's own rule for a variant:
+template, directions, role) and gets a slot for each of the original's whose frame set was
+recoloured, pointing at the new set. A slot whose set was not recoloured is left out: the
+variant then lacks that animation, and says so.
+"""
+
+from __future__ import annotations
+
+from typing import TypedDict
+
+from .catalog_links import same_path
+from .catalog_service import CatalogService
+
+SEPARATOR = " · "
+MAX_NAME = 64
+
+# What a variant's slot takes from its original's: how it is played, not how far along it is.
+_CARRIED = ("priority", "frames", "fps", "frame_w", "frame_h", "anim_name", "notes")
+
+
+class VariantOf(TypedDict):
+    """The character a recolour would make a variant of."""
+
+    id: str
+    name: str
+
+
+class MadeVariant(TypedDict):
+    """The variant a recolour made: its id and name, whose it is, and its slots' animation types."""
+
+    id: str
+    name: str
+    variant_of: str
+    slots: list[str]
+
+
+def _is_set(link: object, project: str, sets: set[str]) -> bool:
+    return (
+        isinstance(link, dict)
+        and link.get("kind") == "frameset"
+        and link.get("ref") in sets
+        and bool(link.get("project"))
+        and same_path(str(link["project"]), project)
+    )
+
+
+def _slots(snapshot: dict, character_id: str) -> list[dict]:
+    return [a for a in snapshot.get("animations", []) if a.get("character_id") == character_id]
+
+
+def character_using(snapshot: dict, project: str, sets: list[str]) -> VariantOf | None:
+    """The character one of ``sets`` (frame sets of ``project``) belongs to: the one with the
+    most slots, or a portrait, made of them. A variant answers for its original, since a
+    variant of a variant is not kept."""
+    wanted = set(sets)
+    by_id = {c["id"]: c for c in snapshot.get("characters", [])}
+    best: tuple[int, str] | None = None
+    for character in by_id.values():
+        count = sum(
+            1
+            for slot in _slots(snapshot, character["id"])
+            if _is_set(slot.get("source"), project, wanted)
+        ) + (1 if _is_set(character.get("portrait"), project, wanted) else 0)
+        if count and (best is None or count > best[0]):
+            best = (count, character["id"])
+    if best is None:
+        return None
+    found = by_id[best[1]]
+    original = by_id.get(found.get("variant_of") or "", found)
+    return {"id": original["id"], "name": original["name"]}
+
+
+def variant_name(character: str, look: str) -> str:
+    return f"{character}{SEPARATOR}{look}"[:MAX_NAME]
+
+
+def _swapped(link: dict | None, project: str, renamed: dict[str, str]) -> dict | None:
+    """A frame-set link to a set that was recoloured, pointing at the new set; else None."""
+    if not _is_set(link, project, set(renamed)) or link is None:
+        return None
+    return {**link, "ref": renamed[link["ref"]]}
+
+
+def make_variant(
+    service: CatalogService,
+    character_id: str,
+    look: str,
+    project: str,
+    renamed: dict[str, str],
+) -> MadeVariant:
+    """Create (or fill in) the variant of ``character_id`` for ``look``: a character named
+    "<character> · <look>" with a slot for each of the original's whose frame set is a key of
+    ``renamed`` (source set -> the recoloured one). Made again for the same look, the variant
+    of that name gains the slots it lacked and its links move to the newest sets."""
+    snapshot = service.snapshot()
+    original = next(c for c in snapshot["characters"] if c["id"] == character_id)
+    name = variant_name(original["name"], look)
+    held = next(
+        (
+            c
+            for c in snapshot["characters"]
+            if c.get("variant_of") == character_id and c["name"] == name
+        ),
+        None,
+    )
+    body: dict = {"name": name, "variant_of": character_id}
+    if held is not None:
+        body["id"] = held["id"]
+    portrait = _swapped(original.get("portrait"), project, renamed)
+    if portrait is not None:
+        body["portrait"] = portrait
+    elif held is None and original.get("portrait"):
+        body["portrait"] = original["portrait"]
+    variant_id = service.save_character(body)["id"]
+    slots: list[str] = []
+    for slot in _slots(snapshot, character_id):
+        source = _swapped(slot.get("source"), project, renamed)
+        if source is None:
+            continue
+        service.save_animation(
+            {
+                "character_id": variant_id,
+                "anim_type_id": slot["anim_type_id"],
+                "direction": slot.get("direction") or "",
+                "status": "in_progress",
+                "source": source,
+                # A sheet is packed after: the pack fills the slot's file, as it does any slot's.
+                "sheet_ref": "",
+                **{key: slot[key] for key in _CARRIED if slot.get(key) not in (None, "")},
+            }
+        )
+        slots.append(slot["anim_type_id"])
+    return {"id": variant_id, "name": name, "variant_of": character_id, "slots": slots}
+
+
+def lacking(snapshot: dict, variant_id: str) -> list[dict]:
+    """The original's slots a variant has no slot for: what it lacks, each as the original's
+    slot (its animation type, direction and source)."""
+    variant = next((c for c in snapshot.get("characters", []) if c["id"] == variant_id), None)
+    if variant is None or not variant.get("variant_of"):
+        return []
+    have = {(s["anim_type_id"], s.get("direction") or "") for s in _slots(snapshot, variant_id)}
+    return [
+        slot
+        for slot in _slots(snapshot, variant["variant_of"])
+        if slot.get("source") and (slot["anim_type_id"], slot.get("direction") or "") not in have
+    ]

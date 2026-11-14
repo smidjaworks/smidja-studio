@@ -19,6 +19,7 @@ from typing import TYPE_CHECKING
 
 from PIL import Image
 
+from . import colours
 from .refusals import Invalid
 
 if TYPE_CHECKING:  # the stage imports this module
@@ -134,5 +135,18 @@ register(
         needs="normalising needs the character height to bring frames to",
         field="normalise",
         answers_info=True,
+    )
+)
+
+register(
+    Operation(
+        name="recolour",
+        scope="set",
+        run=colours.run,
+        suffix=colours.suffix,
+        detail=colours.detail,
+        role="recoloured from",
+        needs="a recolour needs a look: its name and what happens to which colour group",
+        field="recolour",
     )
 )

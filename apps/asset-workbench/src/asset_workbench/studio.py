@@ -502,6 +502,7 @@ class Studio:
         indices: list[int] | None = None,
         size: dict | None = None,
         normalise: dict | None = None,
+        recolour: dict | None = None,
         revision: str | None = None,
         source: str | None = None,
         opens: bool = True,
@@ -513,7 +514,8 @@ class Studio:
         page's hand work, baked in; ``key`` with ``indices`` is "remove
         background" on those frames (every one when None), ``size`` is a resize
         of the whole set, ``normalise`` brings the character in every frame to one
-        height (see ``sprite_workbench.size``). The answer is the new set, with
+        height (see ``sprite_workbench.size``), ``recolour`` moves its colour groups by a
+        look (see ``sprite_workbench.colours``). The answer is the new set, with
         the resize's or the normalise's info.
         """
         source = source or self.active_set
@@ -527,7 +529,9 @@ class Studio:
                 "frameset.source_empty", "{name} has no frames to make a set from", name=source
             )
         operation = operations.get(op)
-        knobs = {"key": key, "size": size, "normalise": normalise}[operation.field]
+        knobs = {"key": key, "size": size, "normalise": normalise, "recolour": recolour}[
+            operation.field
+        ]
         images, info = operations.run(stage, op, frames, knobs, indices)
         suffix, detail = operation.suffix(knobs, info), operation.detail(knobs, info)
         # The source's name made into a stem a set name may hold, with room left for the suffix.

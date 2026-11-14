@@ -129,12 +129,13 @@ FrameSet:
       type: object
       description: >
         What an imported, mirrored or derived set was made from; a derived one also
-        says the key's `method` or the `size` (`WxH`).
+        says the key's `method` or the `size` (`WxH`), a recoloured one its `look` and, under
+        `recolour`, the moves and the group table it was made by.
       additionalProperties: true
       properties:
         kind:
           type: string
-          enum: [folder, video, mirror, copy, remove-background, resize, normalise]
+          enum: [folder, video, mirror, copy, remove-background, resize, normalise, recolour]
         path:
           type: string
         set:
@@ -356,7 +357,7 @@ DeriveBody:
   properties:
     op:
       type: string
-      enum: [remove-background, resize, normalise]
+      enum: [remove-background, resize, normalise, recolour]
     frames:
       type: [object, 'null']
       description: The edit page's hand work per frame, baked in, as `/build/edit/save` takes it.
@@ -382,6 +383,25 @@ DeriveBody:
       oneOf:
         - type: 'null'
         - $ref: './stages.yaml#/NormaliseKnobs'
+    recolour:
+      description: >-
+        recolour's look. The set is named `<set>-<look>` and recorded as recoloured from the
+        open one. Without a `table` the set's kept groups are read, found first when there
+        are none.
+      oneOf:
+        - type: 'null'
+        - type: object
+          additionalProperties: true
+          properties:
+            name:
+              type: string
+            groups:
+              type: object
+              additionalProperties: true
+            table:
+              type: [object, 'null']
+              additionalProperties: true
+          required: [name, groups]
     revision:
       $ref: './stages.yaml#/StageRevisionAsked'
   required:
