@@ -176,6 +176,28 @@ def test_a_library_picture_that_moves_keeps_what_it_plays_and_nothing_else():
     assert _kept_source(**own, media="animation", anim="idle") == own
 
 
+def test_a_sound_keeps_the_library_track_it_points_at_and_its_name():
+    def kept(**fields):
+        return clean({"items": [{"id": "s", "kind": "sound", **fields}]})["items"]
+
+    track = {"kind": "library", "ref": "t1"}
+    (sound,) = kept(
+        source={**track, "media": "sheet", "anim": "idle"}, name="n" * 200, file="a.wav"
+    )
+    assert sound["source"] == track and sound["name"] == "n" * 120 and "file" not in sound
+    # A sound is a library track, never a file of the board's own, and never without one.
+    assert kept(source={"kind": "board", "ref": "0123456789ab.png"}, name="x") == []
+    assert kept(source={"kind": "library", "ref": ""}, name="x") == []
+    assert kept(name="x") == []
+
+
+def test_the_schema_knows_the_kinds_the_board_keeps():
+    if not API_BOARD.is_file():
+        pytest.skip("needs schemas/workbench-api")
+    item = yaml.safe_load(API_BOARD.read_text(encoding="utf-8"))["BoardItem"]["properties"]
+    assert sorted(item["kind"]["enum"]) == sorted(KINDS)
+
+
 def test_the_schema_says_what_a_moving_picture_keeps():
     if not API_BOARD.is_file():
         pytest.skip("needs schemas/workbench-api")
@@ -730,3 +752,21 @@ def test_a_board_file_edited_by_hand_is_taken_and_told(workbench):
     assert [it["id"] for it in board["items"]] == ["a", "hand"]
     assert board["rev"] == on_disk["rev"] + 1
     assert any(e["kind"] == "doc" and e["rev"] == board["rev"] for e in BUS.since(last))
+
+
+def test_a_library_track_is_answered_as_a_sound_and_counts_as_on_a_board(workbench):
+    wav = base64.b64encode(b"RIFF$\x00\x00\x00WAVEfmt " + bytes(28)).decode()
+    _, kept = post_json(
+        workbench.base, "/library/sounds", {"files": [{"name": "growl.wav", "data": wav}]}
+    )
+    (track,) = kept["ids"]
+    status, made = post_json(workbench.base, "/board/picture", {"library_id": track})
+    assert status == 200, made
+    assert made["kind"] == "sound" and made["name"] == "growl"
+    assert made["source"] == {"kind": "library", "ref": track}
+
+    frame = {"x": 0, "y": 0, "w": made["w"], "h": made["h"]}
+    sound = {"id": "s", "kind": "sound", **frame, "source": made["source"], "name": made["name"]}
+    status, board = put_json(workbench.base, "/board/board.json", {"items": [sound], "edges": []})
+    assert status == 200 and board["items"] == [sound]
+    assert Boards(workbench.project).library_refs() == {track}

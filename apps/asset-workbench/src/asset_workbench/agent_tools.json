@@ -66,7 +66,7 @@
     },
     {
       "name": "read_board",
-      "description": "Read a board as text: its groups and what each holds, its notes and pages (title and text), swatches, pictures and drawings, and its relations, every one with its id. Read a board before changing it, to know the ids to relate, group, edit or remove.",
+      "description": "Read a board as text: its groups and what each holds, its notes and pages (title and text), swatches, pictures, sounds and drawings, and its relations, every one with its id. Read a board before changing it, to know the ids to relate, group, edit or remove.",
       "inputSchema": {
         "type": "object",
         "additionalProperties": false,
@@ -330,7 +330,7 @@
     },
     {
       "name": "list_pictures",
-      "description": "List what the open game has to put on a board: its renders (the assets place), the newest first, then what else its library keeps. Each has its `render_id`, its `library_id` once the person kept it (`kept`), its name, kind (`still` is a picture; a `clip` or a `track` is not one), tags and the start of its prompt. `kept: true` lists only what was kept, `kind` only that kind; at most `limit` of them (40 when left out) out of `total`. Read it before add_picture, to name a picture by its id, and before run_recipe on a clip. Never guess an id.",
+      "description": "List what the open game has to put on a board: its renders (the assets place), the newest first, then what else its library keeps. Each has its `render_id`, its `library_id` once the person kept it (`kept`), its name, kind (`still` is a picture; a `clip` or a `track` is not one), tags and the start of its prompt. `kept: true` lists only what was kept, `kind` only that kind; at most `limit` of them (40 when left out) out of `total`. Read it before add_picture, to name a picture by its id, before add_sound, to name a kept `track`, and before run_recipe on a clip. Never guess an id.",
       "inputSchema": {
         "type": "object",
         "additionalProperties": false,
@@ -577,7 +577,7 @@
     },
     {
       "name": "add_picture",
-      "description": "Add a picture to a board: an image file on this computer (`file`, a path), a library entry (`library_id`) or a render of the open game (`render_id`), exactly one; list_pictures names the game's renders and kept pictures with their ids, the kept ones as `library_id`, and list_characters names a catalog character's portrait, references and sheets the same way. It is placed for you, like a note, its long side 240 board pixels unless `size` says otherwise. A library entry that is an animation or a sheet is drawn playing on the board (a sheet its first animation), sized by one frame. Answers its id.",
+      "description": "Add a picture to a board: an image file on this computer (`file`, a path), a library entry (`library_id`) or a render of the open game (`render_id`), exactly one; list_pictures names the game's renders and kept pictures with their ids, the kept ones as `library_id`, and list_characters names a catalog character's portrait, references and sheets the same way. It is placed for you, like a note, its long side 240 board pixels unless `size` says otherwise. A library entry that is an animation or a sheet is drawn playing on the board (a sheet its first animation), sized by one frame. A library entry that is a track is no picture: add_sound puts it on. Answers its id.",
       "inputSchema": {
         "type": "object",
         "additionalProperties": false,
@@ -676,6 +676,82 @@
           },
           {
             "say": "add a picture"
+          }
+        ],
+        "fills": {}
+      }
+    },
+    {
+      "name": "add_sound",
+      "description": "Add a sound to a board: a track the library keeps (`library_id`; list_pictures with `kind: track` and `kept: true` names them). The board points at it, never copies it, and shows it as a small card a person plays: its name, its waveform and its length. It is placed for you, like a note. A picture goes on with add_picture, not this. Answers its id.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "board": {
+            "type": "string",
+            "pattern": "^[0-9]+$",
+            "description": "The board (list_boards names them); the one open in the workbench when left out."
+          },
+          "library_id": {
+            "type": "string",
+            "description": "A library track's id (list_pictures, kind `track`); the board points at it rather than copying it."
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 120,
+            "description": "Its name on the board; the library's name for it when left out."
+          },
+          "group": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,24}$",
+            "description": "The id of a group to put it in."
+          },
+          "near": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,24}$",
+            "description": "The id of a thing to place it beside. Beside a thing in a group, it joins that group."
+          }
+        },
+        "required": [
+          "library_id"
+        ]
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "board": {
+            "type": "string",
+            "pattern": "^[0-9]+$"
+          },
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,24}$",
+            "description": "The new thing's or relation's id."
+          },
+          "rev": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "How many times the board has changed; one more with every change kept. Answered on a read and a write, never taken from a body.\n"
+          }
+        },
+        "required": [
+          "board",
+          "id",
+          "rev"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": false
+      },
+      "says": {
+        "lines": [
+          {
+            "when": "name",
+            "say": "add sound “{name}”"
+          },
+          {
+            "say": "add a sound"
           }
         ],
         "fills": {}

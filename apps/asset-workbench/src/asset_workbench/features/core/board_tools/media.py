@@ -1,6 +1,6 @@
-"""The board tools for pictures and drawings: list what the game has to put on a board, put a
-picture on one (a file, a library entry, a render), draw strokes, look at a picture on a board and
-read its colours."""
+"""The board tools for pictures, sounds and drawings: list what the game has to put on a board,
+put a picture on one (a file, a library entry, a render) or a sound (a library track), draw
+strokes, look at a picture on a board and read its colours."""
 
 from __future__ import annotations
 
@@ -17,7 +17,7 @@ from sprite_workbench.web.errors import Invalid
 from workbench_agent import Image as ToolImage
 
 from ....agent_tools import FILES, Answer, Caller
-from ....board_shapes import InkItem, PictureItem, Stroke
+from ....board_shapes import InkItem, PictureItem, SoundItem, Stroke
 from ....web.wire import MAX_UPLOAD_BYTES
 from ..board_pictures import Listed
 from .opened import new_id, opened
@@ -139,6 +139,12 @@ def _chosen(args: dict, caller: Caller) -> dict:
 
 def add_picture(args: dict, caller: Caller) -> Answer:
     chosen = _chosen(args, caller)
+    if chosen.get("kind") == "sound":
+        raise Invalid(
+            "agent.picture.is_sound",
+            "library entry {id} is a sound, not a picture; put it on the board with add_sound",
+            id=args["library_id"],
+        )
     board = opened(boards_of(caller), args.get("board"))
     w, h = _frame(chosen, args.get("size"))
     item: PictureItem = {
@@ -153,6 +159,28 @@ def add_picture(args: dict, caller: Caller) -> Answer:
     }
     if chosen.get("file"):
         item["file"] = chosen["file"]
+    return add(boards_of(caller), board, item, args.get("group"), args.get("near"))
+
+
+def add_sound(args: dict, caller: Caller) -> Answer:
+    chosen = boards_of(caller).picture_from_library(args["library_id"])
+    if chosen.get("kind") != "sound":
+        raise Invalid(
+            "agent.sound.not_track",
+            "library entry {id} is no sound; put a picture on the board with add_picture",
+            id=args["library_id"],
+        )
+    board = opened(boards_of(caller), args.get("board"))
+    item: SoundItem = {
+        "id": new_id(board),
+        "kind": "sound",
+        "x": 0,
+        "y": 0,
+        "w": chosen["w"],
+        "h": chosen["h"],
+        "source": chosen["source"],
+        "name": args.get("name") or chosen["name"],
+    }
     return add(boards_of(caller), board, item, args.get("group"), args.get("near"))
 
 

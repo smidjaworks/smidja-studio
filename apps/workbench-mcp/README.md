@@ -24,6 +24,7 @@ The spec is `docs/spec/mcp.md`.
 | `list_pictures`   | the game's renders and kept pictures, each with its ids         |
 | `list_characters` | the catalog's characters, each with its portrait, references and sheets by library id |
 | `add_picture`     | a picture from a file, a library entry or a render              |
+| `add_sound`       | a sound: a track kept in the library, by its id                 |
 | `add_drawing`     | a drawing of strokes, in any coordinates                        |
 | `add_group`       | a named group round things where they are, or an empty one      |
 | `edit_note`       | a note's or page's whole text                                   |

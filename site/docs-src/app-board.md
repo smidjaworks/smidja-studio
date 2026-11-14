@@ -10,6 +10,7 @@ A game can have several boards, each a tab. **+ new board** makes a blank one, a
 
 - **Pictures**: from the assets, a render, or a file dropped or pasted.
 - **Animations and sheets**: a kept animation or sheet chosen in the picture dialog plays on the board (see *Animations on the board*).
+- **Sounds**: a track kept in the assets, as a small card you can play (see *Sounds on the board*).
 - **Notes**: short markdown stickies, for a thought or a comment on something. A note does not scroll: when its text is longer than its frame it fades out and says how many words are left. `[[name]]` links to another thing on the board.
 - **Pages**: documents for long or formatted text, written in a drawer with a preview. A note's bar turns it into a page.
 - **Swatches**: a row of up to 16 named colours. They can be picked from a picture on the board.
@@ -49,6 +50,15 @@ Everything on the board is listed in a strip at its left, the way the editor lis
 - It is still a picture: it moves, resizes, groups and links, **its colours** makes a swatch from it, and an exported board carries its file.
 
 A gif dropped or pasted onto the board stays a still picture. Keep it in the assets and add it from there to see it play.
+
+## Sounds on the board
+
+**sound…** in the dock offers the tracks kept in the assets. The one you choose lands as a small card with its name, a play button, its waveform and its length.
+
+- Press play to hear it. A sound never starts by itself, and only one plays at a time.
+- Pressing play does not select or move the card. Take the card anywhere else to move it; selected, its bar shows its length and lets you rename it.
+- The board points at the track in the assets; it does not copy it. An exported board file carries no audio.
+- **animate** does not affect sounds.
 
 ## Drawing
 
@@ -119,7 +129,7 @@ The chat is experimental: settings › features turns it off.
 
 An agent connected over MCP, such as Claude Code, can work on your boards while you watch. It can
 read the boards and change them: add notes, pages, swatches, pictures (from a file, the assets or a
-render), drawings and groups, look at the pictures, read a picture's colours, relate things, move
+render), sounds (kept tracks), drawings and groups, look at the pictures, read a picture's colours, relate things, move
 them into groups, edit and remove them, and make a new board. It can also list the game's recipes
 and run one on a board or a group; the run shows in recipes. It cannot remove a board, and it never
 asks for coordinates: the workbench places what it adds. Its changes arrive like any change made

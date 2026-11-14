@@ -1,6 +1,7 @@
 """A picture chosen for a board: a render copied in, a library entry pointed at, or a file's bytes
 kept as the board's own. ``POST /board/picture`` answers it for the page, and the agent tools put
-it on a board themselves (``board_tools/media.py``)."""
+it on a board themselves (``board_tools/media.py``). A library entry that is a track is answered
+as a sound (``kind: "sound"``), which the board keeps as a thing of its own kind."""
 
 from __future__ import annotations
 
@@ -61,14 +62,33 @@ def _sheet_frame(entry: dict) -> tuple[int, int] | None:
     return max(w for w, _ in sizes), max(h for _, h in sizes)
 
 
+# A sound's card as it is put on a board: room for its name over its line (the page's kinds.tsx).
+SOUND_W, SOUND_H = 240, 64
+
+
+def _sound(entry: dict, file: Path) -> dict:
+    """{kind: "sound", source, w, h, name, file} for a library track: named as the library labels
+    it, else by its file; ``w`` and ``h`` are its card's."""
+    return {
+        "kind": "sound",
+        "source": {"kind": "library", "ref": entry["id"]},
+        "w": SOUND_W,
+        "h": SOUND_H,
+        "name": (entry.get("label") or file.stem)[:120],
+        "file": file.name,
+    }
+
+
 def from_library(gallery: GalleryService, library_id: str) -> dict:
     """{source, w, h, name, file} for a library entry, pointed at. An animation file or a sheet
     says what it is in its ``source`` (``media``), so the board plays it, and its size is one
-    frame's, not the whole sheet's."""
+    frame's, not the whole sheet's. A track is answered as a sound (:func:`_sound`)."""
     entry = gallery.entry(library_id)
     if entry is None:
         raise Missing("library.missing", "no library entry {id}", id=library_id)
     file = Path(entry["file"])
+    if media_of(file.name) == "audio" and file.is_file():
+        return _sound(entry, file)
     if media_of(file.name) != "image" or not file.is_file():
         raise Invalid("board.picture.library_not_image", "that library entry is no picture")
     w, h = _size(file)

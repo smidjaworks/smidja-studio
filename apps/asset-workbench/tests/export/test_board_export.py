@@ -382,3 +382,21 @@ def test_a_file_name_keeps_only_its_last_part():
     ]:
         (picture,) = clean({"items": [item | {"file": given}]})["items"]
         assert picture.get("file") == kept, given
+
+
+def test_a_sound_goes_out_as_the_library_track_it_points_at_and_a_line_in_markdown(workbench):
+    wav = base64.b64encode(b"RIFF$\x00\x00\x00WAVEfmt " + bytes(28)).decode()
+    _, kept = post_json(
+        workbench.base, "/library/sounds", {"files": [{"name": "growl.wav", "data": wav}]}
+    )
+    source = {"kind": "library", "ref": kept["ids"][0]}
+    sound = {"id": "s1", "kind": "sound", "x": 0, "y": 0, "w": 240, "h": 64, "source": source}
+    board = {"items": [{**sound, "name": "growl"}], "edges": []}
+    assert put_json(workbench.base, "/board/board.json", board)[0] == 200
+
+    # The zip carries no audio: the sound stays a pointer at the library.
+    _, archive = _zip(workbench, "board")
+    assert archive.namelist() == ["board.json"]
+    assert json.loads(archive.read("board.json"))["items"] == board["items"]
+    _, archive = _zip(workbench, "markdown")
+    assert archive.read("board.md").decode() == "# ideas\n\nSound: growl\n"

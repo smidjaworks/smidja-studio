@@ -87,7 +87,15 @@ class GroupItem(Placed):
     name: str
 
 
-Item = PictureItem | NoteItem | SwatchItem | InkItem | GroupItem
+class SoundItem(Placed):
+    """A library track, pointed at and never copied: ``source`` is always a library entry."""
+
+    kind: Literal["sound"]
+    source: Source
+    name: str
+
+
+Item = PictureItem | NoteItem | SwatchItem | InkItem | GroupItem | SoundItem
 
 # "from" is a keyword, so the functional form.
 Edge = TypedDict(

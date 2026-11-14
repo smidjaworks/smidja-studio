@@ -86,6 +86,10 @@ class FakeLive:
 
     def picture_from_library(self, library_id):
         self.asked.append(("library", library_id))
+        if library_id.startswith("track"):
+            # A track, as board_pictures.from_library answers one: a sound, its card's size.
+            source = {"kind": "library", "ref": library_id}
+            return {"kind": "sound", "source": source, "w": 240, "h": 64, "name": "growl"}
         if library_id.startswith("sheet"):
             # A sheet, as board_pictures.from_library answers one: what it is, one frame big.
             source = {"kind": "library", "ref": library_id, "media": "sheet"}
@@ -398,6 +402,23 @@ def test_a_sheet_from_the_library_plays_on_the_board_grown_until_it_can_be_seen(
     asked = board.item(board.call("add_picture", library_id="sheet9", size=64).result["id"])
     assert (asked["w"], asked["h"]) == (64, 48)
     assert f'picture {got["id"]}: "walk" (sheet)' in board.call("read_board").text
+
+
+def test_a_library_track_goes_on_the_board_as_a_sound_and_only_through_add_sound():
+    board = Board(note("a", "# Fox Girl"))
+    got = board.item(board.call("add_sound", library_id="track1", near="a").result["id"])
+    assert got["kind"] == "sound" and got["name"] == "growl"
+    assert got["source"] == {"kind": "library", "ref": "track1"}
+    assert (got["w"], got["h"]) == (240, 64)
+    named = board.item(board.call("add_sound", library_id="track1", name="steps").result["id"])
+    assert f'sound {named["id"]}: "steps"' in board.call("read_board").text
+    # Each tool takes its own: a track is no picture, a picture no sound.
+    assert "add_sound" in refused(
+        "agent.picture.is_sound", board.call, "add_picture", library_id="track1"
+    )
+    assert "add_picture" in refused(
+        "agent.sound.not_track", board.call, "add_sound", library_id="e7"
+    )
 
 
 def test_a_picture_from_the_library_takes_the_name_and_size_asked():

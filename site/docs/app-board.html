@@ -45,7 +45,7 @@
 <li><a href="app-log.html">Log</a></li>
 </ul>
 <p class="side-head">Make</p><ul class="side-list">
-<li><a href="app-board.html" aria-current="page">Idea board</a><ul class="toc"><li class="lvl2"><a href="#boards">Boards</a></li><li class="lvl2"><a href="#what-goes-on-a-board">What goes on a board</a></li><li class="lvl2"><a href="#working-on-the-canvas">Working on the canvas</a></li><li class="lvl2"><a href="#the-list-beside-the-board">The list beside the board</a></li><li class="lvl2"><a href="#animations-on-the-board">Animations on the board</a></li><li class="lvl2"><a href="#drawing">Drawing</a></li><li class="lvl2"><a href="#make">Make…</a></li><li class="lvl2"><a href="#changed-elsewhere">Changed elsewhere</a></li><li class="lvl2"><a href="#talk-to-the-board">Talk to the board</a></li><li class="lvl2"><a href="#let-an-agent-work-on-it">Let an agent work on it</a></li><li class="lvl2"><a href="#keys">Keys</a></li></ul></li>
+<li><a href="app-board.html" aria-current="page">Idea board</a><ul class="toc"><li class="lvl2"><a href="#boards">Boards</a></li><li class="lvl2"><a href="#what-goes-on-a-board">What goes on a board</a></li><li class="lvl2"><a href="#working-on-the-canvas">Working on the canvas</a></li><li class="lvl2"><a href="#the-list-beside-the-board">The list beside the board</a></li><li class="lvl2"><a href="#animations-on-the-board">Animations on the board</a></li><li class="lvl2"><a href="#sounds-on-the-board">Sounds on the board</a></li><li class="lvl2"><a href="#drawing">Drawing</a></li><li class="lvl2"><a href="#make">Make…</a></li><li class="lvl2"><a href="#changed-elsewhere">Changed elsewhere</a></li><li class="lvl2"><a href="#talk-to-the-board">Talk to the board</a></li><li class="lvl2"><a href="#let-an-agent-work-on-it">Let an agent work on it</a></li><li class="lvl2"><a href="#keys">Keys</a></li></ul></li>
 <li><a href="app-recipes.html">Recipes</a></li>
 <li><a href="app-prompts.html">Prompts</a></li>
 <li><a href="app-generate.html">Generate</a></li>
@@ -90,6 +90,7 @@
 <ul>
 <li><strong>Pictures</strong>: from the assets, a render, or a file dropped or pasted.</li>
 <li><strong>Animations and sheets</strong>: a kept animation or sheet chosen in the picture dialog plays on the board (see <em>Animations on the board</em>).</li>
+<li><strong>Sounds</strong>: a track kept in the assets, as a small card you can play (see <em>Sounds on the board</em>).</li>
 <li><strong>Notes</strong>: short markdown stickies, for a thought or a comment on something. A note does not scroll: when its text is longer than its frame it fades out and says how many words are left. <code>[[name]]</code> links to another thing on the board.</li>
 <li><strong>Pages</strong>: documents for long or formatted text, written in a drawer with a preview. A note's bar turns it into a page.</li>
 <li><strong>Swatches</strong>: a row of up to 16 named colours. They can be picked from a picture on the board.</li>
@@ -127,6 +128,14 @@
 <li>It is still a picture: it moves, resizes, groups and links, <strong>its colours</strong> makes a swatch from it, and an exported board carries its file.</li>
 </ul>
 <p>A gif dropped or pasted onto the board stays a still picture. Keep it in the assets and add it from there to see it play.</p>
+<h2 id="sounds-on-the-board">Sounds on the board</h2>
+<p><strong>sound…</strong> in the dock offers the tracks kept in the assets. The one you choose lands as a small card with its name, a play button, its waveform and its length.</p>
+<ul>
+<li>Press play to hear it. A sound never starts by itself, and only one plays at a time.</li>
+<li>Pressing play does not select or move the card. Take the card anywhere else to move it; selected, its bar shows its length and lets you rename it.</li>
+<li>The board points at the track in the assets; it does not copy it. An exported board file carries no audio.</li>
+<li><strong>animate</strong> does not affect sounds.</li>
+</ul>
 <h2 id="drawing">Drawing</h2>
 <p><strong>draw</strong> in the dock at the foot of the board (or <strong>P</strong>) picks up the pen. While you hold it, the dock becomes the pen's bar: pen, marker, highlighter and eraser, a colour (the board's colours are offered beside the picker), and three widths. <strong>done</strong> or <strong>Esc</strong> puts it down.</p>
 <ul>
@@ -159,7 +168,7 @@
 <p>An empty board offers the chat as its first button: say what the game is about and the LLM starts the board with a few notes and a palette.</p>
 <p>The chat works best with an LLM that can call tools (Qwen 3, Llama 3.1 or newer, GPT-4.1). One that cannot writes down the changes it wants and the workbench makes them for it, which is less sure; the turn says so, and the workbench remembers that model so its next turn writes at once. The chip beside <strong>send</strong> picks which model this board's chat asks: the one in settings, or any model of a provider you have set up and tested in settings › LLM (its <strong>test</strong> passed; each says whether it calls tools); a provider with no key, one never tested at its URL, or one not answering, is not offered. With none tested the chip says so. Each board keeps its own. The chat is experimental: settings › features turns it off.</p>
 <h2 id="let-an-agent-work-on-it">Let an agent work on it</h2>
-<p>An agent connected over MCP, such as Claude Code, can work on your boards while you watch. It can read the boards and change them: add notes, pages, swatches, pictures (from a file, the assets or a render), drawings and groups, look at the pictures, read a picture's colours, relate things, move them into groups, edit and remove them, and make a new board. It can also list the game's recipes and run one on a board or a group; the run shows in recipes. It cannot remove a board, and it never asks for coordinates: the workbench places what it adds. Its changes arrive like any change made elsewhere: ringed, with <strong>undo</strong>, one undo per thing it did.</p>
+<p>An agent connected over MCP, such as Claude Code, can work on your boards while you watch. It can read the boards and change them: add notes, pages, swatches, pictures (from a file, the assets or a render), sounds (kept tracks), drawings and groups, look at the pictures, read a picture's colours, relate things, move them into groups, edit and remove them, and make a new board. It can also list the game's recipes and run one on a board or a group; the run shows in recipes. It cannot remove a board, and it never asks for coordinates: the workbench places what it adds. Its changes arrive like any change made elsewhere: ringed, with <strong>undo</strong>, one undo per thing it did.</p>
 <p>How to set it up is in the MCP server's <a href="https://github.com/ppincak/smidja-studio/blob/main/apps/workbench-mcp/README.md">README</a>.</p>
 <h2 id="keys">Keys</h2>
 <p><strong>Ctrl+Z</strong> / <strong>Ctrl+Shift+Z</strong> undo and redo, <strong>Ctrl+G</strong> groups, <strong>Ctrl+Shift+G</strong> ungroups, <strong>F</strong> fits the board, <strong>L</strong> links the two selected things, <strong>N</strong> adds a note, <strong>P</strong> picks up the pen, <strong>F2</strong> renames, <strong>Alt+1</strong> shows or folds the list, <strong>Alt+2</strong> shows or hides the chat, <strong>Delete</strong> removes.</p>

@@ -5,9 +5,9 @@
 import * as api from "../../lib/api.js";
 import { useBanner } from "../../ui/banner.js";
 import { readImageFile } from "../../shared/picker.js";
-import { about, bounds, coloursOf, frameOf, freeSpot, newId, pictureUrl } from "./model.js";
+import { about, bounds, coloursOf, freeSpot, newId, pictureUrl } from "./model.js";
 import type { BoardItem, PictureItem, Point } from "./model.js";
-import { KINDS, isContainer, kindFor } from "./kinds.js";
+import { KINDS, isContainer, kindFor, pickedItem } from "./kinds.js";
 import type { BoardPicture } from "./picture_dialog.js";
 import { movedInto, regroup, reversed, toBack, toFront, ungrouped, withItems, without } from "./board_model.js";
 import type { DocState, Selection } from "./board_doc.js";
@@ -36,8 +36,7 @@ function useAdding({ docs, sel, views }: EditsOptions) {
   const addNoteInView = (isPage = false) =>
     add(KINDS.note.create(views.centreOfView(), { page: isPage }), { write: true, near: views.centreOfView() });
   const addPicture = (answer: BoardPicture, p: Point, isFree = false) =>
-    add(KINDS.picture.create(p, { ...frameOf(answer.w, answer.h, !!answer.source.media), source: answer.source, name: answer.name || "", file: answer.file }),
-      isFree ? { near: p } : {});
+    add(pickedItem(answer, p), isFree ? { near: p } : {});
   const upload = (files: File[], p: Point, isFree = false) => {
     files.filter((file) => file.type.startsWith("image/")).forEach((file, i) => {
       readImageFile(file)

@@ -29,6 +29,8 @@ def test_a_thing_is_named_as_the_page_names_it():
     assert board.name_of({"kind": "picture", "name": ""}) == "picture"
     assert board.name_of({"kind": "ink"}) == "drawing"
     assert board.name_of({"kind": "group", "name": "Later"}) == "Later"
+    assert board.name_of({"kind": "sound", "name": ""}) == "sound"
+    assert board.name_of({"kind": "sound", "name": "footsteps"}) == "footsteps"
     assert board.name_of(None) == "?"
 
 
@@ -46,6 +48,14 @@ def test_a_model_reads_what_a_moving_picture_is():
         line(kind="library", ref="e1", media="sheet", anim="idle")
         == 'picture p3: "Ember idle" (sheet, animation idle)'
     )
+
+
+def test_a_model_reads_a_sound_by_its_name():
+    sound = {"kind": "sound", "id": "s2", "name": "footsteps on leaves"}
+    source = {"kind": "library", "ref": "t1"}
+    (kept,) = board.clean({"items": [{**sound, "source": source}]})["items"]
+    assert board.model_line(kept) == 'sound s2: "footsteps on leaves"'
+    assert board.markdown_block(kept, {}) == "Sound: footsteps on leaves"
 
 
 def test_only_a_picture_carries_a_file_and_only_a_group_holds_others():

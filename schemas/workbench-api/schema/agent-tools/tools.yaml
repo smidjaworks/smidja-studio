@@ -67,6 +67,13 @@
     - when: name
       say: add picture “{name}”
     - say: add a picture
+- name: add_sound
+  input: AddSoundInput
+  output: Added
+  says:
+    - when: name
+      say: add sound “{name}”
+    - say: add a sound
 - name: add_drawing
   input: AddDrawingInput
   output: Added

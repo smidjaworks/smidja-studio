@@ -1,0 +1,1 @@
+Add a sound to a board: a track the library keeps (`library_id`; list_pictures with `kind: track` and `kept: true` names them). The board points at it, never copies it, and shows it as a small card a person plays: its name, its waveform and its length. It is placed for you, like a note. A picture goes on with add_picture, not this. Answers its id.

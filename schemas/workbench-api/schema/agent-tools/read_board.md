@@ -1,1 +1,1 @@
-Read a board as text: its groups and what each holds, its notes and pages (title and text), swatches, pictures and drawings, and its relations, every one with its id. Read a board before changing it, to know the ids to relate, group, edit or remove.
+Read a board as text: its groups and what each holds, its notes and pages (title and text), swatches, pictures, sounds and drawings, and its relations, every one with its id. Read a board before changing it, to know the ids to relate, group, edit or remove.
