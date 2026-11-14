@@ -305,6 +305,8 @@ ErrorCode:
     - agent.sound.not_track
     - agent.character.missing
     - agent.not_kept
+    - agent.board_full
+    - agent.remote_file
     - agent.too_many_names
     - agent.group_in_group
     - agent.same_ends

@@ -107,3 +107,18 @@ def test_asset_workbench_has_the_tools_as_the_schema_says():
         "agent_tools.json is stale: run `uv run python scripts/agent_tools.py` in schemas/workbench-api"
     )
     assert json.loads(kept)["tools"][0]["name"] == "list_boards"
+
+
+def test_mcp_hints_say_what_may_be_undone_and_what_reaches_the_web():
+    tools = {t["name"]: t["annotations"] for t in agent_tools.tools()}
+    assert {n for n, a in tools.items() if a["destructiveHint"]} == {"remove"}
+    assert {n for n, a in tools.items() if a["openWorldHint"]} == {"web_search", "web_read"}
+    assert all(a["idempotentHint"] == a["readOnlyHint"] for a in tools.values())
+    assert tools["list_boards"]["title"] == "List boards"
+
+
+@pytest.mark.parametrize("bad", [{"reads": "yes"}, {"chat_only": 1}, {"chatonly": True}])
+def test_a_flag_that_is_not_true_or_false_or_not_a_flag_is_refused(bad):
+    tool = {"name": "x", "input": "i", "output": "o", "says": [], **bad}
+    with pytest.raises(ValueError):
+        agent_tools.checked(tool)

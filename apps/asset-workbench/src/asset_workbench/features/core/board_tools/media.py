@@ -69,7 +69,20 @@ def _round(value: float) -> float:
     return float(math.floor(value + 0.5))
 
 
+def _remote(path: str) -> bool:
+    """Whether ``path`` names another computer or a device (a UNC path, as ``//host/share``,
+    either slash): opening one would send this computer's sign-in to it, so a file must be on
+    this one."""
+    return path.replace("\\", "/").startswith("//")
+
+
 def _read_file(path: str) -> tuple[str, bytes]:
+    if _remote(path):
+        raise Invalid(
+            "agent.remote_file",
+            "{path} is on another computer; add_picture reads a file on this one only",
+            path=path,
+        )
     file = Path(path)
     if file.suffix.lower() not in IMAGE_FILES:
         raise Invalid(

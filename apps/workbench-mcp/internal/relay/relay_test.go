@@ -186,3 +186,38 @@ func TestTheEmbeddedCopyLeavesOutWhatOnlyTheChatIsOffered(t *testing.T) {
 		}
 	}
 }
+
+func TestALiveListNeverOffersWhatOnlyTheChatIsOffered(t *testing.T) {
+	wb := &fake{sent: map[string]string{}}
+	server := mcp.NewServer(&mcp.Implementation{Name: "relay", Version: "test"}, nil)
+	s := connected(t, server)
+	chat := tool("web_search")
+	chat.ChatOnly = true
+	offered := Sync(server, wb, nil, []Tool{tool("list_boards"), chat})
+	listedAs(t, s, "list_boards")
+	if len(offered) != 1 {
+		t.Fatalf("%v", offered)
+	}
+}
+
+func TestTheEmbeddedListSaysWhichToolsChangeNothingAndWhichReachOut(t *testing.T) {
+	embedded, err := Embedded()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tool := range embedded {
+		a := tool.Annotations
+		if a == nil || a.Title == "" {
+			t.Fatalf("%s has no annotations or title", tool.Name)
+		}
+		if tool.Name == "remove" && (a.DestructiveHint == nil || !*a.DestructiveHint) {
+			t.Errorf("remove is not marked destructive")
+		}
+		if tool.Name == "add_note" && (a.DestructiveHint == nil || *a.DestructiveHint) {
+			t.Errorf("add_note is marked destructive")
+		}
+		if a.OpenWorldHint == nil || *a.OpenWorldHint {
+			t.Errorf("%s reaches out of the workbench", tool.Name)
+		}
+	}
+}

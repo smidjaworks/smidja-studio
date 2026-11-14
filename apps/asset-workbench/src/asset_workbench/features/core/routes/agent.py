@@ -31,6 +31,15 @@ from ..board_tools import PART, RECIPES, TOOLS, Live, caller_on
 router = APIRouter(prefix="/agent")
 
 CLIENT = re.compile(r"^[A-Za-z0-9-]{1,64}$")
+# A board chat's own batches are named `chat-…`; an agent may not pass for one.
+CHAT = "chat-"
+
+
+def client_of(asked: str) -> str:
+    """The name an agent's batches go by: what it asked for when that is a fit name, else
+    ``agent``."""
+    fit = CLIENT.match(asked) and not asked.lower().startswith(CHAT)
+    return asked if fit else "agent"
 
 
 def _recipes_on(features: FeatureService) -> bool:
@@ -62,8 +71,7 @@ def call_tool(
     features: FeatureService = Depends(get_features),
 ) -> dict:
     """{result, text?, image?}: the tool's answer to ``args``, checked against its schema."""
-    asked = request.headers.get("x-agent-client", "")
-    client = asked if CLIENT.match(asked) else "agent"
+    client = client_of(request.headers.get("x-agent-client", ""))
     # An agent on this computer may name a file on it; the routes answer loopback only.
     caller = caller_on(Live(studio, gallery, client), files=True, recipes=_recipes_on(features))
     row: CallRow = {
@@ -85,6 +93,9 @@ def call_tool(
         if code is not None:
             message = str(getattr(refused, "message", refused))
             keep({**row, "status": "refused", "error": {"code": str(code), "message": message}})
+        else:  # a crash: a logged 500 for the agent, and the call is in its session all the same
+            why = {"code": "agent.tool_failed", "message": type(refused).__name__}
+            keep({**row, "status": "refused", "error": why})
         raise
     keep({**row, "result": answer.result})
     return answer.body()

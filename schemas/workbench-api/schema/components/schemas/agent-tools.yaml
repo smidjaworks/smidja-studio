@@ -23,7 +23,6 @@ NewBoardInput:
     name:
       $ref: 'board.yaml#/NewBoardBody/properties/name'
       description: Its name; `board N` when left out, and a number after a name another board has.
-  required: [name]
 
 AddNoteInput:
   type: object
@@ -33,6 +32,7 @@ AddNoteInput:
       $ref: '#/BoardChoice'
     text:
       $ref: 'board.yaml#/BoardItem/properties/text'
+      minLength: 1
       description: >-
         The text in markdown. Its first line, as `# Title`, is the title the board shows. A note
         is short, a thought or a comment in a few lines (about 40 words fit its frame); longer or
@@ -47,7 +47,9 @@ AddNoteInput:
       description: The id of a group to put it in (read_board names them).
     near:
       $ref: '#/ThingId'
-      description: The id of a thing to place it beside. Beside a thing in a group, it joins that group.
+      description: >-
+        The id of a thing to place it beside. Beside a thing in a group, it joins that group.
+        `group` wins when both are given.
   required: [text]
 
 AddSwatchInput:
@@ -68,7 +70,9 @@ AddSwatchInput:
       description: The id of a group to put it in.
     near:
       $ref: '#/ThingId'
-      description: The id of a thing to place it beside. Beside a thing in a group, it joins that group.
+      description: >-
+        The id of a thing to place it beside. Beside a thing in a group, it joins that group.
+        `group` wins when both are given.
   required: [colours]
 
 AddGroupInput:
@@ -79,12 +83,14 @@ AddGroupInput:
       $ref: '#/BoardChoice'
     name:
       $ref: 'board.yaml#/BoardItem/properties/name'
+      minLength: 1
       description: The group's title.
     holding:
       $ref: '#/ThingIds'
       description: >-
-        Things already on the board for the group to hold; its frame is drawn round them where they
-        are. An empty group is placed below what is on the board.
+        Things already on the board for the group to hold (never a group: a group is in no other);
+        its frame is drawn round them where they are, and a thing that stands inside that frame
+        joins it too, as on the page. An empty group is placed below what is on the board.
   required: [name]
 
 EditNoteInput:
@@ -98,6 +104,7 @@ EditNoteInput:
       description: The note's or page's id.
     text:
       $ref: 'board.yaml#/BoardItem/properties/text'
+      minLength: 1
       description: Its whole new text, in markdown. A note stays a few lines; a page may be long.
   required: [id, text]
 
@@ -109,8 +116,10 @@ RelateInput:
       $ref: '#/BoardChoice'
     from:
       $ref: '#/ThingId'
+      description: The id of the thing the relation starts at (read_board names them).
     to:
       $ref: '#/ThingId'
+      description: The id of the thing it points to; not `from` itself.
     label:
       $ref: 'board.yaml#/BoardEdge/properties/label'
       description: What the relation is (rivals, lives in, made from); may be "".
@@ -153,21 +162,24 @@ RemoveInput:
 AddPictureInput:
   type: object
   additionalProperties: false
-  description: Exactly one of `file`, `library_id` and `render_id`.
+  description: Exactly one of `file`, `library_id` and `render_id` (a call with none or two is refused).
   properties:
     board:
       $ref: '#/BoardChoice'
     file:
       type: string
       maxLength: 1024
+      minLength: 1
       description: >-
         The path of an image file on this computer (PNG, JPEG, WebP, GIF or BMP, 12 MB at most); it
-        is copied into the board's own folder.
+        is copied into the board's own folder. Not in the board's chat, which names pictures by id.
     library_id:
       $ref: 'board.yaml#/BoardPictureBody/properties/library_id'
+      minLength: 1
       description: A library entry's id; the board points at it rather than copying it.
     render_id:
       $ref: 'board.yaml#/BoardPictureBody/properties/render_id'
+      minLength: 1
       description: A render's id in the open game; it is copied into the board's own folder.
     name:
       $ref: 'board.yaml#/BoardItem/properties/name'
@@ -180,11 +192,9 @@ AddPictureInput:
       description: The id of a group to put it in.
     near:
       $ref: '#/ThingId'
-      description: The id of a thing to place it beside. Beside a thing in a group, it joins that group.
-  oneOf:
-  - required: [file]
-  - required: [library_id]
-  - required: [render_id]
+      description: >-
+        The id of a thing to place it beside. Beside a thing in a group, it joins that group.
+        `group` wins when both are given.
 
 AddSoundInput:
   type: object
@@ -194,6 +204,7 @@ AddSoundInput:
       $ref: '#/BoardChoice'
     library_id:
       $ref: 'board.yaml#/BoardPictureBody/properties/library_id'
+      minLength: 1
       description: A library track's id (list_pictures, kind `track`); the board points at it rather than copying it.
     name:
       $ref: 'board.yaml#/BoardItem/properties/name'
@@ -203,7 +214,9 @@ AddSoundInput:
       description: The id of a group to put it in.
     near:
       $ref: '#/ThingId'
-      description: The id of a thing to place it beside. Beside a thing in a group, it joins that group.
+      description: >-
+        The id of a thing to place it beside. Beside a thing in a group, it joins that group.
+        `group` wins when both are given.
   required: [library_id]
 
 AddCharacterInput:
@@ -222,7 +235,9 @@ AddCharacterInput:
       description: The id of a group to put it in.
     near:
       $ref: '#/ThingId'
-      description: The id of a thing to place it beside. Beside a thing in a group, it joins that group.
+      description: >-
+        The id of a thing to place it beside. Beside a thing in a group, it joins that group.
+        `group` wins when both are given.
   required: [character_id]
 
 AddDrawingInput:
@@ -250,7 +265,9 @@ AddDrawingInput:
       description: The id of a group to put it in.
     near:
       $ref: '#/ThingId'
-      description: The id of a thing to place it beside. Beside a thing in a group, it joins that group.
+      description: >-
+        The id of a thing to place it beside. Beside a thing in a group, it joins that group.
+        `group` wins when both are given.
   required: [strokes]
 
 ViewPictureInput:
@@ -299,6 +316,7 @@ WebSearchInput:
       type: string
       minLength: 2
       maxLength: 300
+      pattern: '\S'
       description: What to search for, in a few words.
     results:
       type: integer
@@ -324,8 +342,8 @@ WebReadInput:
       minLength: 8
       maxLength: 2000
       description: >-
-        The page's address, as a search this turn found it or the person wrote it; no other
-        address is read.
+        The page's address, exactly as a search this turn answered it or the person wrote it; no
+        other address is read.
     offset:
       type: integer
       minimum: 0
@@ -560,7 +578,9 @@ PicturesListed:
         properties:
           render_id:
             type: string
-            description: Its id as a render of the open game (add_picture's `render_id`).
+            description: >-
+              Its id as a render of the open game (add_picture's `render_id`); a kept picture that
+              is no render of the open game has none.
           library_id:
             type: string
             description: Its id in the library, when it was kept (add_picture's `library_id`).
@@ -568,6 +588,7 @@ PicturesListed:
             type: string
           kind:
             type: string
+            enum: [still, clip, track, sheet, animation]
             description: >-
               `still` (a picture), `clip` (a video), `track` (audio), `sheet` (a packed sprite
               sheet) or `animation`.
@@ -628,6 +649,7 @@ CharactersListed:
             type: string
           role:
             type: string
+            enum: [player, npc, enemy, boss, other]
             description: 'What it is in the game: `player`, `npc`, `enemy`, `boss` or `other`.'
           description:
             type: string

@@ -7,6 +7,7 @@ from __future__ import annotations
 from sprite_workbench.web.errors import Invalid
 
 from ....agent_tools import Answer, Caller
+from ....board import MAX_ITEMS
 from ....board_shapes import Edge, GroupItem, Item, NoteItem, SwatchItem
 from . import place
 from .opened import (
@@ -80,6 +81,13 @@ def spot(
 
 def add(target, board: Opened, item: Item, group: str | None, near: str | None) -> Answer:
     """``item`` put where :func:`spot` says; its id answered."""
+    if len(board.items) >= MAX_ITEMS:
+        raise Invalid(
+            "agent.board_full",
+            "board {board} holds {most} things, as many as a board keeps; remove some first",
+            board=board.id,
+            most=MAX_ITEMS,
+        )
     at, grown = spot(board, group, near, item["w"], item["h"])
     item = with_frame(item, at)
     ops: list[Op] = []
@@ -214,6 +222,13 @@ def relate(args: dict, caller: Caller) -> Answer:
     if args.get("loose"):
         edge["loose"] = True
     kept = boards_of(caller).change(board.id, [put_op("edges", edge)])
+    # The board cleans what it is sent: past its relation limit, the relation is left out.
+    if not any(there["id"] == edge["id"] for there in kept.doc["edges"]):
+        raise Invalid(
+            "agent.not_kept",
+            "the workbench did not keep the {kind} (the board holds as many as it keeps)",
+            kind="relation",
+        )
     return Answer({"board": board.id, "id": edge["id"], "rev": kept.rev})
 
 
@@ -228,6 +243,8 @@ def move_into_group(args: dict, caller: Caller) -> Answer:
             raise Invalid(
                 "agent.group_in_group", "{id} is a group; a group is never in another", id=item_id
             )
+        if group is None and not item.get("group"):
+            continue  # out of every group already: it stays where it is
         # Taken out of where it is, then placed: so it never counts itself in the way.
         others = [other for other in items if other["id"] != item_id]
         item = item.copy()
@@ -251,7 +268,7 @@ def remove(args: dict, caller: Caller) -> Answer:
     edges = {edge["id"] for edge in board.edges}
     gone: set[str] = set()
     ops: list[Op] = []
-    for row_id in args["ids"]:
+    for row_id in dict.fromkeys(args["ids"]):  # each once, in the order named
         if row_id in edges:
             ops.append(drop_op("edges", row_id))
             continue
