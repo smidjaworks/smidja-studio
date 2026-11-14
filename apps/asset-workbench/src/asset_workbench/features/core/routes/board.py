@@ -436,6 +436,7 @@ def _speaker(models: ModelService, chosen: dict | None) -> Speaker:
     return Speaker(
         model=chosen,
         writes=models.tools(provider, model) == "no",
+        sees=models.sees(provider, model),
         on_refused=lambda: models.remember_no_tools(provider, model),
     )
 

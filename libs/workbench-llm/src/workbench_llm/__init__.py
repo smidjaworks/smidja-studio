@@ -17,6 +17,7 @@ from .model import (
     ModelSource,
     Provider,
     ProviderRow,
+    Sees,
     Tools,
     model_from,
 )
@@ -37,6 +38,7 @@ __all__ = [
     "Provider",
     "ProviderRegistry",
     "ProviderRow",
+    "Sees",
     "StaticModels",
     "Tools",
     "UnknownProvider",

@@ -174,7 +174,9 @@ flowchart LR
   not read `web.page_not_read`. The provider's own search comes with native providers (ADR 0001,
   phase 3).
 - **The chat** runs in the server, not the page, so a model's key never reaches the browser and
-  a chat goes on when the page reloads. A turn is one request, watched like any long one
+  a chat outlives a reload: the person's line is kept as the turn starts, and a page that leaves
+  ends the turn as stopped (a call still running in its thread then changes the board no more,
+  `board.chat.left`). A turn is one request, watched like any long one
   (`X-Progress-Id`): each call is a row of the job as it is made, and *stop* ends the turn after
   the call that is running. The model is offered every tool but `new_board` (a chat runs on its
   own board, the default for a tool that names none). A refused call goes back to the model as
@@ -182,7 +184,9 @@ flowchart LR
   are not JSON, a tool not offered). A handler that raises what is no refusal is a fault: it is
   logged and told to the model as `agent.tool_failed`, and the turn goes on. Bad arguments are
   told with their first five problems, each cut to 200 characters. A whole number written as a
-  float (`40.0`) is no integer, and `Infinity`/`NaN` no number. One turn at a time per board (`board.chat.busy`); the
+  float (`40.0`) is no integer, and `Infinity`/`NaN` no number. A model that sees images
+  (`workbench_llm.ModelInfo.seeing`: settings.json's `llm_models` `sees`, else a guess by its id)
+  is offered `view_picture` and sent the picture; one that does not is not offered it. One turn at a time per board (`board.chat.busy`); the
   chat keeps its last 200 messages, and the model reads the last 40 of their words each turn,
   not the calls (the board as text says what they did).
 
@@ -267,7 +271,8 @@ A backend or model that refuses tools (a 400 that names them, `llm_service.refus
 not end the turn. The chat's model is `Fallback(model, WrittenModel(model, words), refuses)`: the
 first request is offered the tools, and once that is refused the same model **writes its calls**
 for the rest of the turn. Only the first request decides: a later 400 (a context too long, a
-malformed history) is that error, not a refusal of tools, and nothing is remembered.
+malformed history) is that error, not a refusal of tools, and nothing is remembered. A refusal
+is a 400 naming tools that says they are not supported; one that only names a tool is not.
 
 - What it is told is added to the instructions (`board.chat.written`): the tools, one JSON object
   a line (`tool`, `description`, `args` as a JSON Schema), and the reply's shape

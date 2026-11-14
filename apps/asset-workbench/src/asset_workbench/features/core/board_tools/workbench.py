@@ -13,7 +13,7 @@ import threading
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from sprite_workbench.web.errors import Invalid
+from sprite_workbench.web.errors import Conflict, Invalid
 from workbench_sync import Batch, Op, OpError, Shape, apply, validate
 
 from ....agent_tools import FILES, Caller
@@ -75,6 +75,9 @@ class Live:
         self.gallery = gallery
         self.client = client
         self.pinned = board
+        # Set once the turn it serves was given up (its page left): a call still running in its
+        # worker thread then sends nothing.
+        self.left = False
 
     def default_board(self) -> str:
         return self.pinned or self.studio.boards.active_id
@@ -89,6 +92,8 @@ class Live:
         return self.studio.boards.board(board_id).snapshot()
 
     def change(self, board_id: str, ops: list[dict]) -> Kept:
+        if self.left:
+            raise Conflict("board.chat.left", "the turn was given up; nothing more is changed")
         board = self.studio.boards.board(board_id)
         try:
             written = board.change(Batch(ops, self.client, _next_seq(self.client)))

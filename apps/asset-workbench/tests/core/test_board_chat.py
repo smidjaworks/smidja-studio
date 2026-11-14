@@ -15,8 +15,8 @@ from pydantic_ai.models.function import FunctionModel
 
 from asset_workbench.board import clean
 from asset_workbench.features.core import board_chat
-from asset_workbench.features.core.board_chat import BoardChat, Chats, Talk
-from asset_workbench.features.core.board_tools import TOOLS, Scratch
+from asset_workbench.features.core.board_chat import BoardChat, Chats, Speaker, Talk
+from asset_workbench.features.core.board_tools import TOOLS, Live, Scratch
 from asset_workbench.model_prompts import render
 from prompt_forge import Reply, ToolCall
 from sprite_workbench.web.errors import Conflict, Invalid, Missing
@@ -124,6 +124,37 @@ def test_the_chat_is_offered_every_tool_but_a_new_board(tmp_path):
     _, model = turn(chat(tmp_path), ChatLive(), "hi", Reply("hello"))
     names = model.offered[0]
     assert "add_note" in names and "new_board" not in names
+
+
+def test_only_a_model_that_sees_images_is_offered_a_look_at_a_picture(tmp_path):
+    _, blind = turn(chat(tmp_path), ChatLive(), "hi", Reply("hello"))
+    assert "view_picture" not in blind.offered[0]
+    seeing = Model(Reply("hello"))
+    talk = Talk("1", "hi", [])
+    service = chat(tmp_path)
+    awaited(
+        service.turn(seeing, ChatLive(), talk, Job(), prompts=render, speaker=Speaker(sees=True))
+    )
+    assert "view_picture" in seeing.offered[0]
+
+
+def test_the_persons_line_is_kept_before_the_model_answers(tmp_path):
+    service = chat(tmp_path)
+    seen: list[list[str]] = []
+
+    def meanwhile(asked):
+        seen.append([m["text"] for m in service.chats.read("1")["messages"]])
+
+    turn(service, ChatLive(), "add moths", Reply("done"), on_ask=meanwhile)
+    assert seen[0] == ["add moths"]
+
+
+def test_a_turn_given_up_changes_the_live_board_no_more():
+    live = Live(None, None, "chat-1", board="1")  # pyright: ignore[reportArgumentType] -- never read
+    live.left = True
+    with pytest.raises(Conflict) as caught:
+        live.change("1", [])
+    assert caught.value.code == "board.chat.left"
 
 
 def test_what_the_person_chose_is_named_to_the_model(tmp_path):

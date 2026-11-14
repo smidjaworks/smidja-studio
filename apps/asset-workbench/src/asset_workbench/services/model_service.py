@@ -67,6 +67,13 @@ class ModelService:
             self.registry.get(provider, model).tools if providers.is_known(provider) else "unknown"
         )
 
+    def sees(self, provider: str, model: str) -> bool:
+        """Whether ``model`` is sent images: as settings.json's ``sees`` says, else as its id
+        suggests (``workbench_llm.ModelInfo.seeing``)."""
+        if not providers.is_known(provider):
+            return ModelInfo(id=model).seeing
+        return self.registry.get(provider, model).seeing
+
     def remember_no_tools(self, provider: str, model: str) -> None:
         """A refusal of tools, kept; unless settings.json already says what the model does (a
         person's word there is not overwritten by a call)."""
