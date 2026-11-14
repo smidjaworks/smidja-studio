@@ -8,7 +8,7 @@ import { folderName } from "../lib/format.js";
 import { t, tw, w } from "../lib/i18n.js";
 import { navItems } from "../lib/route.js";
 import { TABS } from "../stages/catalog/state.js";
-import { TABS as SETTINGS_TABS, sectionName } from "../panels/settings/settings.js";
+import { PAGES as SETTINGS_PAGES } from "../panels/settings/settings.js";
 import { STEPS, placeOfHalf } from "./steps.js";
 import type { ShellCore } from "./core.js";
 import type { ShellActions } from "./navigation.js";
@@ -17,7 +17,8 @@ import type { SettingsDialog } from "./settings_dialog.js";
 
 // What the palette says for each settings tab (panels/settings/settings.tsx names them by id).
 const SETTINGS_NAMES: Record<string, string> = {
-  comfyui: w("ComfyUI host"), llm: w("LLM provider, key and model"), library: w("assets folder"),
+  comfyui: w("ComfyUI host"), llm: w("LLM provider, key and model"), web_search: w("web search provider, and its key or address"),
+  library: w("assets folder"),
   programs: w("programs images open in"), appearance: w("theme and language"), keys: w("what each key does; change a key"),
   behaviour: w("sizes, steps and delays of the places"), log: w("the log button"),
 };
@@ -71,8 +72,8 @@ export function useShellCommands({ core, actions, isDark, toggleDark, logDock, s
       run: () => logDock.setOpen(!logDock.isOpen),
     }] : []),
   ]);
-  useCommands(t("settings"), SETTINGS_TABS.map((id: string) => ({
-    id, label: t("settings › {tab}", { tab: sectionName(id) }), detail: tw(SETTINGS_NAMES[id] || id),
+  useCommands(t("settings"), SETTINGS_PAGES.map(({ id, name, feature }) => ({
+    id, feature, label: t("settings › {tab}", { tab: tw(name) }), detail: tw(SETTINGS_NAMES[id] || id),
     run: () => settingsDialog.open(id),
   })));
 }

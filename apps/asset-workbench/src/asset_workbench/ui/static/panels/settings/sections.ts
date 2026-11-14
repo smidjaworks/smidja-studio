@@ -4,7 +4,7 @@
 
 import type { ComponentType } from "preact";
 import {
-  IconChat, IconComfy, IconDownload, IconExternal, IconFlag, IconGrid, IconKeyboard, IconLibrary, IconPalette, IconSliders, IconSparkles, IconTerminal,
+  IconChat, IconComfy, IconDownload, IconExternal, IconFlag, IconGlobe, IconGrid, IconKeyboard, IconLibrary, IconPalette, IconSliders, IconSparkles, IconTerminal,
 } from "../../ui/icons.js";
 import type { IconProps } from "../../ui/icons.js";
 import type { Binding } from "../../lib/keymap.js";
@@ -15,7 +15,9 @@ import { tw, w } from "../../lib/i18n.js";
 export type SettingsAnswer = Schema<"Settings">;
 // What the form holds: the settings as read, and what was typed over them.
 export type SettingsForm = Record<string, unknown>;
-export type Section = { id: string; name: string; icon: ComponentType<IconProps>; about: string };
+// `feature` names the feature a section belongs to (the palette leaves its entry out while that
+// is off, lib/commands.ts); the side list has it only while the server sends it a row.
+export type Section = { id: string; name: string; icon: ComponentType<IconProps>; about: string; feature?: string };
 
 // A row of a section: one the server describes (its key as `id`), or one of the page's own.
 export type SettingRowDef = {
@@ -41,7 +43,8 @@ export type FoundRow = SettingRowDef | FeatureSearchRow | KeySearchRow | KnobSea
 export const SECTIONS: (string | Section)[] = [
   w("services"),
   { id: "comfyui", name: w("ComfyUI"), icon: IconComfy, about: w("generate, refine and describe render here") },
-  { id: "llm", name: w("LLM"), icon: IconSparkles, about: w("writes and rewrites prompts") },
+  { id: "llm", name: w("LLM"), icon: IconSparkles, about: w("writes and rewrites prompts, and answers in the board chat") },
+  { id: "web_search", name: w("web search"), icon: IconGlobe, about: w("the board chat's web line searches through this"), feature: "web-search" },
   { id: "model_prompts", name: w("model prompts"), icon: IconChat, about: w("what the workbench says to a model, in its own words; edit one to change what every later call sends") },
   w("workbench"),
   { id: "library", name: w("assets"), icon: IconLibrary, about: w("where kept pictures land, for every game") },
@@ -57,6 +60,11 @@ export const SECTIONS: (string | Section)[] = [
 export const PAGES: Section[] = SECTIONS.filter((section): section is Section => typeof section !== "string");
 export const TABS = PAGES.map((section) => section.id);
 export const sectionName = (id: string): string => tw(PAGES.find((section) => section.id === id)?.name ?? id);
+
+// The side list as it stands now: a feature's section is there only while the server sends its
+// rows (a row of a feature that is off is not sent).
+export const sectionsShown = (rows: SettingRowDef[]): (string | Section)[] => SECTIONS.filter((section) =>
+  typeof section === "string" || !section.feature || rows.some((row) => row.section === section.id));
 
 // Every setting, in its section's order: what a section draws and what the search reads. The
 // server's settings come from its registry (settings_registry.py, sent as `settings.described`:

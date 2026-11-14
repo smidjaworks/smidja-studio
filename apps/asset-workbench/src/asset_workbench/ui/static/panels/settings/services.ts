@@ -98,6 +98,7 @@ export function useLlm({ settings, formState, onChanged }: UseLlmOptions) {
     ...keyField, provider, providers, pickProvider, clearKey, storeKey, runTest,
     test: test.status !== "idle" ? test : remembered(settings?.llm_tested?.[provider]),
     isTesting: test.status === "testing",
+    label: providers.find((each) => each.id === provider)?.label ?? provider,
     hasStoredKey: !!settings?.keys_set?.[provider],
     needsKey: !!providers.find((each) => each.id === provider)?.needs_key,
   };
@@ -105,12 +106,12 @@ export function useLlm({ settings, formState, onChanged }: UseLlmOptions) {
 
 export type LlmState = ReturnType<typeof useLlm>;
 
-// A web search key: Tavily's (`search_api_key`) or the search service's (`search_service_key`).
+// A web search key: Tavily's (`search_api_key`) or smidja-search's (`search_service_key`).
 export type SearchKeyId = "search_api_key" | "search_service_key";
 
 // Which setting holds each web search provider's key (settings_registry.SEARCH_KEYS), and the
-// provider each provider-only row belongs to (provider settings canvas, A: the rows of the
-// provider not chosen are not drawn).
+// provider each provider-only row belongs to (the rows of the provider not chosen are not drawn,
+// and a search does not find them).
 const KEY_OF: Record<string, SearchKeyId> = { tavily: "search_api_key", "smidja-search": "search_service_key" };
 const PROVIDER_ROWS: Record<string, string> = { search_api_key: "tavily", search_address: "smidja-search", search_service_key: "smidja-search" };
 
@@ -132,7 +133,7 @@ export function useSearchKey({ settings, formState, onChanged }: UseLlmOptions, 
   const clearKey = () => api.settings.clearSearchKey(id)
     .then((answer) => { showBanner.done(t("key removed")); onChanged(answer); })
     .catch((e) => showBanner.error(e));
-  return { ...keyField, id, storeKey, clearKey, hasStoredKey: keyHeld(settings, id) };
+  return { ...keyField, id, provider: PROVIDER_ROWS[id], storeKey, clearKey, hasStoredKey: keyHeld(settings, id) };
 }
 
 export type SearchKeyState = ReturnType<typeof useSearchKey>;
@@ -143,9 +144,18 @@ function searchTestOf(answer: Schema<"SearchTest">): Test {
     : { status: "ok", reads: answer.reads, detail: answer.detail };
 }
 
+// A provider's last test as the server remembers it (settings.search_tested), shown until a fresh
+// one; a test at another address than the one kept now says nothing of this one.
+function rememberedSearch(settings: SettingsAnswer | null, id: string): Test | undefined {
+  const record = settings?.search_tested?.[id];
+  if (!record || (record.address && record.address !== settings?.search_address)) return undefined;
+  return record.ok ? { status: "ok", reads: record.reads, at: record.at, remembered: true }
+    : { status: "err", error: record.detail, at: record.at, remembered: true };
+}
+
 // The web search's provider (settings.search_provider, kept when picked) and a test of each, run
 // here: the address typed is kept first (as leaving the field would), the key is the stored one.
-export function useSearch({ settings, formState }: UseLlmOptions) {
+export function useSearch({ settings, formState, onChanged }: UseLlmOptions) {
   const { form, pick, keepField } = formState;
   const [tests, setTests] = useState<Record<string, Test>>({});
   const provider = String(form.search_provider ?? settings?.search_provider ?? "tavily");
@@ -156,11 +166,16 @@ export function useSearch({ settings, formState }: UseLlmOptions) {
     (chosen === "smidja-search" ? keepField("search_address") : Promise.resolve(true))
       .then((isKept) => (isKept ? api.settings.testSearch({ search_provider: chosen }) : null))
       .then((answer) => setTest(chosen, answer === null ? { status: "idle" } : searchTestOf(answer)))
+      // The server kept what the test showed: read it, so a later look agrees with this one.
+      .then(() => api.settings.read().then(onChanged).catch(() => {}))
       .catch((e) => setTest(chosen, { status: "err", error: errorText(e) }));
   };
+  const testOf = (id: string): Test | undefined => tests[id] ?? rememberedSearch(settings, id);
+  const providers = settings?.search_providers ?? [];
+  const labelOf = (id: string): string => providers.find((each) => each.id === id)?.label ?? id;
   return {
-    provider, providers: settings?.search_providers ?? [], pickProvider: (id: string) => pick("search_provider", id),
-    test: tests[provider] ?? { status: "idle" }, testOf: (id: string): Test | undefined => tests[id], runTest,
+    provider, providers, pickProvider: (id: string) => pick("search_provider", id), label: labelOf(provider), labelOf,
+    test: testOf(provider) ?? { status: "idle" }, testOf, runTest,
   };
 }
 

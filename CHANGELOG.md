@@ -10,6 +10,27 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 What changes before 1.0.0 is tagged is folded into it when it is.
 
+### Changed
+
+- **Web search has its own settings section, and says what is what (2026-11-14).** Its four
+  rows sat inside settings › LLM, between the LLM key and *writes prompts for*, under no
+  heading. Now *settings › web search* (under *services*, after LLM, while the feature is on)
+  holds them: the test in the head as the LLM's, the two providers as cards in a row *searches
+  through*, then one group named for the chosen provider with only its rows: *Tavily key*, or
+  *smidja-search address* and *smidja-search key*. The test is remembered per provider
+  (`Settings.search_tested`, written by `POST /settings/test-search`), so the card, the head
+  and a dot in the side list still say *works* after a reload. smidja-search's key is asked
+  for only when the service wants one (`needs_key` false: no *needs a key* on its card, no
+  refused line in the chat). The settings search finds only the chosen provider's rows; the
+  remove dialogs say *the stored Tavily key* and *the stored smidja-search key*; the palette
+  has *settings › web search*. The LLM section is three groups: the provider cards in a row,
+  the chosen provider's *base URL*, *model* and *API key* under its name, and *writes prompts
+  for*. Every pointer says *settings › web search* (the feature's hint,
+  `board.chat.no_search_key`, `board.chat.no_search_address`, which now names its provider,
+  `web.search_unauthorized`). The words are one rule now (`docs/design/foundations/voice.md`):
+  the feature is web search, who answers is its provider, by name. API 2.2.0. Setting keys are
+  unchanged.
+
 ### Fixed
 
 - **A board chat's turn ends on words, and a web turn has room to write (2026-11-14).** A turn

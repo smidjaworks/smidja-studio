@@ -65,7 +65,9 @@ unless a test gives its fake); `timeout` bounds each (20 s for Tavily, 30 s for 
 which is told to answer two seconds sooner with what it finished).
 
 `PROVIDERS` lists both, Tavily first (the default): `get(id)`, `ids()`, `described()` (what a
-settings page draws: `needs_key`, `needs_address`, `default_address`, `sends_queries_away`),
+settings page draws: `needs_key`, `needs_address`, `default_address`, `sends_queries_away`;
+`needs_key` is whether it cannot be asked without a key, true for Tavily and false for
+smidja-search, whose key is the service's own choice),
 and `make(key, address)` for each.
 
 ## Adding a provider

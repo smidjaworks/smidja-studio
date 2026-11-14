@@ -380,8 +380,8 @@ def test_a_setting_is_kept_when_its_field_is_left_and_shown_again_after_a_reload
     dialog.get_by_label("ComfyUI host").press("Tab")
     expect(dialog.locator(".field-saved")).to_have_count(1)
     dialog.get_by_role("tab", name="LLM").click()
-    dialog.get_by_label("LLM model").fill("qwen3-writer")
-    dialog.get_by_label("LLM model").press("Enter")
+    dialog.get_by_label("model", exact=True).fill("qwen3-writer")
+    dialog.get_by_label("model", exact=True).press("Enter")
     expect(dialog.locator(".field-saved")).to_have_count(1)
 
     saved = get_json(workbench.base, "/settings.json")
@@ -390,14 +390,14 @@ def test_a_setting_is_kept_when_its_field_is_left_and_shown_again_after_a_reload
     dialog = open_settings(page)
     expect(dialog.get_by_label("ComfyUI host")).to_have_value("http://render-box:8188")
     dialog.get_by_role("tab", name="LLM").click()
-    expect(dialog.get_by_label("LLM model")).to_have_value("qwen3-writer")
+    expect(dialog.get_by_label("model", exact=True)).to_have_value("qwen3-writer")
 
 
 def test_closing_settings_straight_from_a_field_keeps_what_was_typed(workbench, page):
     open_stage(page, workbench, "prompts")
     dialog = open_settings(page)
     dialog.get_by_role("tab", name="LLM").click()
-    dialog.get_by_label("LLM model").fill("typed-then-closed")
+    dialog.get_by_label("model", exact=True).fill("typed-then-closed")
     page.keyboard.press("Escape")
 
     expect(dialog).to_have_count(0)
@@ -408,7 +408,7 @@ def test_closing_settings_straight_from_a_field_keeps_what_was_typed(workbench, 
     assert get_json(workbench.base, "/settings.json")["llm_model"] == "typed-then-closed"
     reopened = open_settings(page)
     reopened.get_by_role("tab", name="LLM").click()
-    expect(reopened.get_by_label("LLM model")).to_have_value("typed-then-closed")
+    expect(reopened.get_by_label("model", exact=True)).to_have_value("typed-then-closed")
 
 
 def test_settings_reopened_before_the_closing_save_answers_show_the_saved_value(workbench, page):
@@ -426,7 +426,7 @@ def test_settings_reopened_before_the_closing_save_answers_show_the_saved_value(
     open_stage(page, workbench, "prompts")
     dialog = open_settings(page)
     dialog.get_by_role("tab", name="LLM").click()
-    dialog.get_by_label("LLM model").fill("typed-then-closed")
+    dialog.get_by_label("model", exact=True).fill("typed-then-closed")
     page.keyboard.press("Escape")
     expect(dialog).to_have_count(0)
     # Route handlers only run while the page is being driven, so wait through it.
@@ -441,7 +441,7 @@ def test_settings_reopened_before_the_closing_save_answers_show_the_saved_value(
     reopened.get_by_role("tab", name="LLM").click()
     route, answer = held[0]
     route.fulfill(response=answer)
-    expect(reopened.get_by_label("LLM model")).to_have_value("typed-then-closed")
+    expect(reopened.get_by_label("model", exact=True)).to_have_value("typed-then-closed")
 
 
 SECTIONS = [
@@ -465,12 +465,12 @@ def test_settings_are_sections_in_a_side_list_and_arrow_keys_move_between_them(w
     dialog = open_settings(page)
     expect(dialog.get_by_role("tab")).to_have_text(SECTIONS)
     expect(dialog.get_by_role("tab", name="ComfyUI")).to_have_attribute("aria-selected", "true")
-    expect(dialog.get_by_label("LLM model")).to_have_count(0)
+    expect(dialog.get_by_label("model", exact=True)).to_have_count(0)
 
     dialog.get_by_role("tab", name="ComfyUI").focus()
     page.keyboard.press("ArrowDown")
     expect(dialog.get_by_role("tab", name="LLM")).to_have_attribute("aria-selected", "true")
-    expect(dialog.get_by_label("LLM model")).to_be_visible()
+    expect(dialog.get_by_label("model", exact=True)).to_be_visible()
     expect(dialog.get_by_label("ComfyUI host")).to_have_count(0)
 
 
@@ -535,12 +535,7 @@ def test_the_settings_card_keeps_one_size_in_every_section(workbench, page):
         expect(dialog.get_by_role("tab", name=name)).to_have_attribute("aria-selected", "true")
         box = dialog.bounding_box()
         sizes.append((round(box["width"]), round(box["height"])))
-        # The LLM section is the tallest, so it sets the height and fits without scrolling.
-        body = dialog.locator(".settings-page")
-        if name == "LLM":
-            assert body.evaluate("e => e.scrollHeight <= e.clientHeight + 1"), (
-                "the LLM section should fit without scrolling"
-            )
+    # A long section (the LLM's three groups) scrolls inside the card; the card does not grow.
     assert len(set(sizes)) == 1, sizes
 
 
@@ -556,7 +551,7 @@ def test_the_connection_test_tries_the_typed_values_and_says_it_connected(workbe
     expect(dialog.locator(".set-providers")).to_contain_text("works")
 
     # An empty model is caught before anything is sent.
-    dialog.get_by_label("LLM model").fill("")
+    dialog.get_by_label("model", exact=True).fill("")
     dialog.get_by_role("button", name="test connection").click()
     expect(dialog.locator(".set-problem")).to_contain_text("no LLM model set")
 
@@ -595,12 +590,12 @@ def test_an_api_key_is_kept_in_the_keyring_never_shown_back_and_can_be_removed(w
         "needs an API key, and none is typed or stored"
     )
 
-    dialog.get_by_label("LLM API key", exact=True).fill("sk-test-123")
-    dialog.get_by_label("LLM API key", exact=True).press("Tab")
+    dialog.get_by_label("API key", exact=True).fill("sk-test-123")
+    dialog.get_by_label("API key", exact=True).press("Tab")
     assert workbench.key_store.get("llm:openai") in (None, "")  # a key waits for "store key"
     dialog.get_by_role("button", name="store key").click()
     expect(page.locator(".toast", has_text="key stored")).to_be_visible()
-    expect(dialog.get_by_label("LLM API key", exact=True)).to_have_count(0)
+    expect(dialog.get_by_label("API key", exact=True)).to_have_count(0)
     expect(dialog.locator(".set-stored")).to_have_text("stored")
     assert workbench.key_store.get("llm:openai") == "sk-test-123"
     shown = get_json(workbench.base, "/settings.json")
@@ -618,11 +613,12 @@ def test_an_api_key_is_kept_in_the_keyring_never_shown_back_and_can_be_removed(w
     ).click()
     expect(page.locator(".toast", has_text="key removed")).to_be_visible()
     assert workbench.key_store.get("llm:openai") in (None, "")
-    expect(dialog.get_by_label("LLM API key", exact=True)).to_have_value("")
+    expect(dialog.get_by_label("API key", exact=True)).to_have_value("")
 
 
 def test_the_web_search_provider_is_a_card_and_only_its_rows_show(workbench, page, monkeypatch):
-    # Provider settings canvas 2026-11-14, A: the cards, the chosen provider's rows under them.
+    # Settings canvas 2026-11-14, 2A: a section of its own; the cards in a row, then the chosen
+    # provider's rows in a group under its name; the test in the head.
     import json
 
     from workbench_websearch import smidja
@@ -631,30 +627,98 @@ def test_the_web_search_provider_is_a_card_and_only_its_rows_show(workbench, pag
     monkeypatch.setattr(
         smidja, "get_request", lambda url, headers, timeout: json.dumps(health).encode()
     )
+    open_stage(page, workbench, "prompts")
+    dialog = open_settings(page)
+    # While the feature is off, the side list has no such section.
+    expect(dialog.get_by_role("tab", name="web search")).to_have_count(0)
+    page.keyboard.press("Escape")
+    post_json(workbench.base, "/features", {"changes": {"web-search": True}})
+    page.reload()
+    dialog = open_settings(page)
+    dialog.get_by_role("tab", name="LLM").click()
+    expect(dialog.get_by_role("radiogroup", name="web search provider")).to_have_count(0)
+    dialog.get_by_role("tab", name="web search").click()
+    expect(dialog.locator(".set-head h3")).to_have_text("web search")
+    tavily = dialog.get_by_role("radio", name=re.compile("^Tavily"))
+    expect(tavily).to_have_attribute("aria-checked", "true")
+    expect(tavily).to_contain_text("a hosted search · what is searched for is sent to Tavily")
+    expect(tavily).to_contain_text("needs a key")
+    expect(dialog.get_by_role("group", name="Tavily")).to_be_visible()
+    expect(dialog.get_by_label("Tavily key", exact=True)).to_be_visible()
+    expect(dialog.get_by_label("smidja-search address", exact=True)).to_have_count(0)
+
+    smidja_card = dialog.get_by_role("radio", name=re.compile("^smidja-search"))
+    expect(smidja_card).to_contain_text("your own search service · the query stays with it")
+    # Its key is the service's own choice, so the card does not ask for one.
+    expect(smidja_card).not_to_contain_text("needs a key")
+    smidja_card.click()
+    group = dialog.get_by_role("group", name="smidja-search")
+    expect(group.get_by_label("smidja-search address", exact=True)).to_have_value(
+        "http://127.0.0.1:8644"
+    )
+    expect(group.get_by_label("smidja-search key", exact=True)).to_be_visible()
+    expect(dialog.get_by_label("Tavily key", exact=True)).to_have_count(0)
+
+    head = dialog.locator(".set-head")
+    head.get_by_role("button", name="test connection").click()
+    expect(head.locator(".conn.pill")).to_contain_text("connected")
+    expect(head.locator(".conn.pill")).to_contain_text("reads no pages")
+    address = dialog.locator(".set-row", has_text="smidja-search address")
+    expect(address.locator(".set-row-warn")).to_contain_text("start the service with its crawler")
+    expect(smidja_card).to_contain_text("works")
+    web_tab = dialog.get_by_role("tab", name="web search")
+    expect(web_tab.locator(".set-nav-dot.ok")).to_be_visible()
+    assert get_json(workbench.base, "/settings.json")["search_provider"] == "smidja-search"
+
+    # The test is remembered: after a reload the card, the head and the side list still say so.
+    page.reload()
+    dialog = open_settings(page)
+    dialog.get_by_role("tab", name="web search").click()
+    expect(dialog.get_by_role("radio", name=re.compile("^smidja-search"))).to_contain_text("works")
+    expect(dialog.locator(".set-head .conn.pill")).to_contain_text("tested")
+    expect(dialog.get_by_role("tab", name="web search").locator(".set-nav-dot.ok")).to_be_visible()
+    # The quiet line under the group goes to the feature's switch.
+    dialog.get_by_role("button", name="settings › features →").click()
+    expect(dialog.locator(".set-head h3")).to_have_text("features")
+
+
+def test_a_search_for_key_finds_only_the_chosen_web_search_providers_key(workbench, page):
     post_json(workbench.base, "/features", {"changes": {"web-search": True}})
     open_stage(page, workbench, "prompts")
     dialog = open_settings(page)
+    dialog.get_by_label("search settings").fill("key")
+    found = dialog.get_by_role("group", name="search results")
+    expect(found.locator(".set-row-name", has_text="Tavily key")).to_have_count(1)
+    expect(found.locator(".set-row-name", has_text="smidja-search key")).to_have_count(0)
+    expect(found.locator(".set-row", has_text="Tavily key").locator(".set-row-crumb")).to_have_text(
+        "web search ›"
+    )
+    post_json(workbench.base, "/settings", {"search_provider": "smidja-search"})
+    page.reload()
+    dialog = open_settings(page)
+    dialog.get_by_label("search settings").fill("key")
+    found = dialog.get_by_role("group", name="search results")
+    expect(found.locator(".set-row-name", has_text="smidja-search key")).to_have_count(1)
+    expect(found.locator(".set-row-name", has_text="Tavily key")).to_have_count(0)
+
+
+def test_the_llm_section_groups_the_chosen_providers_rows_under_its_name(workbench, page):
+    open_stage(page, workbench, "prompts")
+    dialog = open_settings(page)
     dialog.get_by_role("tab", name="LLM").click()
-    tavily = dialog.get_by_role("radio", name=re.compile("^Tavily"))
-    expect(tavily).to_have_attribute("aria-checked", "true")
-    expect(tavily).to_contain_text("what is searched for is sent to Tavily")
-    expect(dialog.get_by_label("web search key (Tavily)", exact=True)).to_be_visible()
-    expect(dialog.get_by_label("service address", exact=True)).to_have_count(0)
-
-    dialog.get_by_role("radio", name=re.compile("^smidja-search")).click()
-    address_field = dialog.get_by_label("service address", exact=True)
-    expect(address_field).to_have_value("http://127.0.0.1:8644")
-    expect(dialog.get_by_label("service key", exact=True)).to_be_visible()
-    expect(dialog.get_by_label("web search key (Tavily)", exact=True)).to_have_count(0)
-
-    address = dialog.locator(".set-row", has_text="service address")
-    address.get_by_role("button", name="test connection").click()
-    expect(address.locator(".conn")).to_contain_text("connected")
-    expect(address.locator(".conn")).to_contain_text("reads no pages")
-    expect(address.locator(".set-row-warn")).to_contain_text("start the service with its crawler")
-    smidja_card = dialog.get_by_role("radio", name=re.compile("^smidja-search"))
-    expect(smidja_card).to_contain_text("works")
-    assert get_json(workbench.base, "/settings.json")["search_provider"] == "smidja-search"
+    expect(dialog.locator(".set-head-words")).to_contain_text(
+        "writes and rewrites prompts, and answers in the board chat"
+    )
+    provider = dialog.locator(".set-row.wide", has_text="picking one fills the URL and a model")
+    expect(provider.get_by_role("radiogroup", name="LLM provider")).to_be_visible()
+    own = dialog.get_by_role("group", name=re.compile("^Local"))
+    expect(own.locator(".set-group-title")).to_contain_text("Local")
+    for label in ("base URL", "model", "API key"):
+        expect(own.locator(".set-row-name", has_text=re.compile(f"^{label}"))).to_have_count(1)
+    expect(own.locator(".set-row-name", has_text="writes prompts for")).to_have_count(0)
+    expect(dialog.get_by_role("group", name="prompts").locator(".set-row-name")).to_have_text(
+        "writes prompts for"
+    )
 
 
 # ---- theme -------------------------------------------------------------------

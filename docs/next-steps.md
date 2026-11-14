@@ -118,7 +118,7 @@ export played once through as one; exporting its parts to the game folder, chain
   model runs on PydanticAI with its `use`, OpenAI-compatible providers only; the log dock's tabs
   trail · sessions · usage show the agent sessions and token use from `audit.sqlite3`; the
   board chat's *web* chip searches and reads pages through Tavily or a smidja-search service,
-  chosen in settings › LLM, behind `web-search`, off by default).
+  chosen in settings › web search, behind `web-search`, off by default).
   Phase 3 (Anthropic and Gemini on their own APIs, and with it the provider's own search) is put
   off: not needed for now (user, 2026-11-06). Left: of 9, recording the recipes planner's turns as agent sessions (the planner runs on the bridge, but `POST /recipes/plan` passes no `recorder` and a session's kind is `chat` or `mcp` only), a real Tavily search and
   read, and a real smidja-search one (only fakes ran). Live runs owed:

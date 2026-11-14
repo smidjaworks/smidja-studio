@@ -41,6 +41,13 @@ A dialog's foot is cancel then the yes, the yes last. Cancel is "cancel", or
 | remove…          | delete, drop (discard only for a draft)                                                      |
 | deselect         | clear selection, clear, none, drop the selection (emptying a selection or the ticked frames) |
 
+## Web search
+
+The feature is **web search**. Who answers it is its **provider**, called by its own name:
+Tavily, smidja-search. A row names its provider (*Tavily key*, *smidja-search address*), because
+the settings search shows a row without its section. Never "service" on its own, and never
+"adapter": that stays the library's word. A pointer says *settings › web search*.
+
 ## Messages
 
 - **Done** says what was done, in the past: "copied 3 renders", "saved the sheet".

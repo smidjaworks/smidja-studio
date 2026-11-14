@@ -277,7 +277,7 @@ SETTINGS: tuple[Setting, ...] = (
         provider,
         choices=providers.PROVIDERS.ids,
         section="llm",
-        label="LLM provider",
+        label="provider",
         hint="picking one fills the URL and a model",
         kind="choice",
         wide=True,
@@ -287,10 +287,10 @@ SETTINGS: tuple[Setting, ...] = (
         "http://127.0.0.1:11434/v1",
         url,
         section="llm",
-        label="LLM base URL",
+        label="base URL",
         kind="text",
     ),
-    Setting("llm_model", "", text, section="llm", label="LLM model", kind="text"),
+    Setting("llm_model", "", text, section="llm", label="model", kind="text"),
     Setting(
         "llm_api_key",
         check=text,
@@ -299,21 +299,23 @@ SETTINGS: tuple[Setting, ...] = (
         entry_prefix="llm",
         held_as="keys_set",
         section="llm",
-        label="LLM API key",
+        label="API key",
         hint="kept in the OS keyring, one per provider, never shown back",
         kind="secret",
     ),
     # Who answers the board chat's web search (workbench_websearch.PROVIDERS): Tavily, or a
-    # smidja-search service at search_address with its own key (provider settings canvas, A:
-    # cards, the chosen provider's rows under them; the page hides the other one's rows).
+    # smidja-search service at search_address with its own key. A section of their own (settings
+    # › web search; settings canvas 2026-11-14, 2A): cards, then the chosen provider's rows under
+    # its name; the page hides the other one's rows. A row names its provider, since a search
+    # shows it without its section.
     Setting(
         "search_provider",
         websearch.PROVIDERS.default.id,
         search_provider,
         choices=websearch.PROVIDERS.ids,
-        section="llm",
-        label="web search by",
-        hint="who answers the board chat's web line",
+        section="web_search",
+        label="searches through",
+        hint="one provider answers; the other keeps its key",
         kind="choice",
         wide=True,
         feature="web-search",
@@ -325,9 +327,9 @@ SETTINGS: tuple[Setting, ...] = (
         store="keyring",
         entry_prefix="tavily",
         held_as="search_key_set",
-        section="llm",
-        label="web search key (Tavily)",
-        hint="for the board chat's web search; what is searched for is sent to Tavily",
+        section="web_search",
+        label="Tavily key",
+        hint="kept in the OS keyring, never shown back",
         kind="secret",
         feature="web-search",
     ),
@@ -335,9 +337,9 @@ SETTINGS: tuple[Setting, ...] = (
         "search_address",
         websearch.smidja.ADDRESS,
         url,
-        section="llm",
-        label="service address",
-        hint="where smidja-search answers",
+        section="web_search",
+        label="smidja-search address",
+        hint="where your service answers",
         kind="text",
         feature="web-search",
     ),
@@ -347,9 +349,9 @@ SETTINGS: tuple[Setting, ...] = (
         store="keyring",
         entry_prefix="smidja-search",
         held_as="search_service_key_set",
-        section="llm",
-        label="service key",
-        hint="smidja-search's key, kept in the OS keyring, never shown back",
+        section="web_search",
+        label="smidja-search key",
+        hint="only when your service asks for one · kept in the OS keyring, never shown back",
         kind="secret",
         feature="web-search",
     ),
@@ -366,6 +368,10 @@ SETTINGS: tuple[Setting, ...] = (
     # whose test passed at the URL they are asked at (services/model_service.py); removing a
     # provider's key forgets its test.
     Setting("llm_tested", {}),
+    # Each web search provider's last test ({provider: {ok, at, reads, address, detail}}), written
+    # by settings › web search's *test* (routes/settings.py), so the page says whether it works
+    # after a reload; removing a provider's key forgets its test.
+    Setting("search_tested", {}),
     # Which model's formatting rules prompts are written for. The page names them from the list
     # the prompts stage shares (TARGET_MODELS in ui/static/lib/target_models.js).
     Setting(

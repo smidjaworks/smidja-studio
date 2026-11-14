@@ -21,14 +21,14 @@ import { language, LANGUAGES, t, tw } from "../../lib/i18n.js";
 import type { Language } from "../../lib/i18n.js";
 import { setLanguage } from "../../lib/language.js";
 import { searchKeyHeld } from "./services.js";
-import type { LlmState, SearchKeyState, Test } from "./services.js";
+import type { LlmState, SearchKeyState, SearchState, Test } from "./services.js";
 import type { SettingRowDef } from "./sections.js";
 import type { SettingsState } from "./state.js";
 
 type StatusProps = { test: Test; ok: string; testing: string; err: string; pill?: boolean };
 
 // Where a connection stands: a dot and a word, the detail after it in mono. At the end of the
-// field it tested (ComfyUI), or as a pill in a section's head (`pill`, the LLM).
+// field it tested (ComfyUI), or as a pill in a section's head (`pill`: the LLM, web search).
 export function Status({ test, ok, testing, err, pill = false }: StatusProps): JSX.Element | null {
   if (test.status === "idle") return null;
   const words = test.status === "ok" ? t("connected") : test.status === "testing" ? testing : err;
@@ -127,7 +127,7 @@ const testWord = (record: Schema<"ProviderTest"> | undefined): string =>
 
 // The provider cards, each saying whether it needs a key and whether one is stored, and whether
 // its last test passed (the board chat offers only a provider that works).
-export function ProviderCards({ state }: { state: SettingsState }): JSX.Element {
+function ProviderCards({ state }: { state: SettingsState }): JSX.Element {
   const { llm, settings } = state;
   const keyWord = (provider: { id: string; needs_key: boolean }): string =>
     !provider.needs_key ? t("no key needed") : settings?.keys_set?.[provider.id] ? t("key stored") : t("needs a key");
@@ -168,78 +168,50 @@ function KeyField({ state, keyState, id, label, placeholder }: KeyFieldProps): J
 }
 
 // The LLM key: none needed, stored (replace or remove), or a field and "store key".
-function ApiKey({ state }: { state: SettingsState }): JSX.Element {
+function ApiKey({ state, row }: ControlProps): JSX.Element {
   const { llm } = state;
-  const { provider } = llm;
+  const provider = llm.label;
   if (!llm.needsKey) return <span class="set-quiet">{t("{provider} needs no key", { provider })}</span>;
   if (llm.hasStoredKey && !llm.isReplacing) return <StoredKey keyState={llm} />;
-  return <KeyField state={state} keyState={llm} id="llm_api_key" label={t("LLM API key")} placeholder={t("paste a {provider} key", { provider })} />;
+  return <KeyField state={state} keyState={llm} id="llm_api_key" label={tw(row.label)} placeholder={t("paste a {provider} key", { provider })} />;
 }
 
-// What a web search provider's card says: where the query goes, its key, and a test run here.
+// What a web search provider's card says: what it is, where the query goes, its key (said only
+// when one is stored or needed), and what its last test showed.
 function searchCardBody(state: SettingsState, provider: Schema<"SearchProvider">): string {
-  const where = provider.sends_queries_away ? t("what is searched for is sent to {provider}", { provider: provider.label })
-    : t("your own search service; the query stays with it");
-  const key = searchKeyHeld(state.settings, provider.id) ? t("key stored") : t("needs a key");
+  const what = provider.sends_queries_away
+    ? [t("a hosted search"), t("what is searched for is sent to {provider}", { provider: provider.label })]
+    : [t("your own search service"), t("the query stays with it")];
+  const key = searchKeyHeld(state.settings, provider.id) ? t("key stored") : provider.needs_key ? t("needs a key") : "";
   const test = state.search.testOf(provider.id);
   const tested = test?.status === "ok" ? t("works") : test?.status === "err" ? t("test failed") : "";
-  return [where, key, tested].filter(Boolean).join(" · ");
+  return [...what, key, tested].filter(Boolean).join(" · ");
 }
 
-// The web search's providers as cards (provider settings canvas, A); the chosen one's rows
-// follow (pages.tsx draws only those).
+// The web search's providers as cards; the chosen one's rows follow under its name
+// (service_pages.tsx draws only those).
 function SearchProviderCards({ state }: { state: SettingsState }): JSX.Element {
   const { search } = state;
-  return <OptionCards label={t("web search by")} columns={2} value={search.provider}
+  return <OptionCards label={t("web search provider")} columns={2} value={search.provider}
     options={search.providers.map((provider) => ({ id: provider.id, title: provider.label, body: searchCardBody(state, provider) }))}
     onChange={search.pickProvider} />;
 }
 
-// The web search's test: where it stands, and the button (it searches nothing).
-function SearchTest({ state }: { state: SettingsState }): JSX.Element {
-  const { provider, test, runTest } = state.search;
-  const okWords = provider === "tavily" ? t("key works") : test.reads ? t("reads pages") : t("reads no pages");
-  return (
-    <>
-      <Status test={test} ok={okWords} testing={t("asking…")} err={t("failed")} />
-      <button type="button" class="btn tonal" aria-label={t("test connection")}
-        title={provider === "tavily" ? t("asks Tavily for the key's usage; spends no search") : t("asks the service for its health; searches nothing")}
-        disabled={test.status === "testing"} onClick={runTest}>{test.status === "testing" ? t("testing…") : t("test")}</button>
-    </>
-  );
+// A web search key: stored, or a field and "store key". The row and the field name the provider.
+function SearchKey({ state, row, keyState }: ControlProps & { keyState: SearchKeyState }): JSX.Element {
+  if (keyState.hasStoredKey && !keyState.isReplacing) return <StoredKey keyState={keyState} />;
+  return <KeyField state={state} keyState={keyState} id={keyState.id} label={tw(row.label)}
+    placeholder={t("paste a {provider} key", { provider: state.search.labelOf(keyState.provider) })} />;
 }
 
-// A web search key: stored, or a field and "store key"; Tavily's carries the test, having no
-// address to carry it.
-function SearchKey({ state, keyState }: { state: SettingsState; keyState: SearchKeyState }): JSX.Element {
-  const tavily = keyState.id === "search_api_key";
-  const label = tavily ? t("web search key (Tavily)") : t("service key");
-  const placeholder = tavily ? t("paste a Tavily key") : t("paste the service's key");
-  return (
-    <>
-      {keyState.hasStoredKey && !keyState.isReplacing ? <StoredKey keyState={keyState} />
-        : <KeyField state={state} keyState={keyState} id={keyState.id} label={label} placeholder={placeholder} />}
-      {tavily && <SearchTest state={state} />}
-    </>
-  );
-}
+// The row a web search provider's failed test is said under: its address, or its key.
+const carriesTest = (search: SearchState): string => (search.provider === "tavily" ? "search_api_key" : "search_address");
 
-// The search service's address, with where it stands and its test, as ComfyUI's host has them.
-function ServiceAddress({ state }: { state: SettingsState }): JSX.Element {
-  return (
-    <div class="set-input-end">
-      <TextSetting state={state} row={state.rowById.search_address} />
-      <SearchTest state={state} />
-    </div>
-  );
-}
-
-// Why the web search test failed, under the row that carries it; and a service that answers but
+// Why the web search test failed, under the row that carries it; and a provider that answers but
 // reads no page, said as a warning.
 function searchError(state: SettingsState, id: string): string | null {
-  const { provider, test } = state.search;
-  const carries = provider === "tavily" ? "search_api_key" : "search_address";
-  return id === carries && test.status === "err" ? test.error ?? null : null;
+  const { test } = state.search;
+  return id === carriesTest(state.search) && test.status === "err" ? test.error ?? null : null;
 }
 
 function searchWarn(state: SettingsState, id: string): string | null {
@@ -283,11 +255,10 @@ function OwnControl({ state, row }: ControlProps): JSX.Element | null {
   switch (row.id) {
     case "comfy_host": return <ComfyHost state={state} />;
     case "llm_provider": return <ProviderCards state={state} />;
-    case "llm_api_key": return <ApiKey state={state} />;
+    case "llm_api_key": return <ApiKey state={state} row={row} />;
     case "search_provider": return <SearchProviderCards state={state} />;
-    case "search_api_key": return <SearchKey state={state} keyState={state.tavilyKey} />;
-    case "search_address": return <ServiceAddress state={state} />;
-    case "search_service_key": return <SearchKey state={state} keyState={state.serviceKey} />;
+    case "search_api_key": return <SearchKey state={state} row={row} keyState={state.tavilyKey} />;
+    case "search_service_key": return <SearchKey state={state} row={row} keyState={state.serviceKey} />;
     case "target_model":
       return <SelectBox label={tw(row.label)} value={(valueOf(state, "target_model") as string | undefined) ?? "qwen"}
         options={TARGET_MODELS.map(([id, name, what]) => [id, name, tw(what)])} onChange={(e) => pick("target_model", e.currentTarget.value)} />;

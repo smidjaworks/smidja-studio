@@ -69,7 +69,7 @@ CODES: dict[str, tuple[str, ...]] = {
     "board.chat.no_proposal": (),
     "board.chat.needs": ("call", "needs"),
     "board.chat.no_search_key": ("provider",),
-    "board.chat.no_search_address": (),
+    "board.chat.no_search_address": ("provider",),
     "board.chat.web_off": (),
     "board.chat.left": (),
     "web.search_failed": ("why",),

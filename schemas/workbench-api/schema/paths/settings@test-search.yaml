@@ -5,7 +5,8 @@ post:
   description: >-
     Ask the posted web search provider (falling back to the saved one, its address and key)
     whether it answers, so a key or an address can be tried before it is saved. Tavily is asked
-    its usage, a search service its health; nothing is searched.
+    its usage, smidja-search its health; nothing is searched. What it showed is kept per provider
+    in `Settings.search_tested`.
   operationId: testWebSearch
   requestBody:
     required: true

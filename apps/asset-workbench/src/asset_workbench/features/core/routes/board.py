@@ -129,7 +129,8 @@ class ChatTurnBody(BaseModel):
 
     text: str = Field(min_length=1, max_length=MAX_TEXT, pattern=r"\S")
     reads: list[str] = Field(default_factory=list, max_length=MAX_READS)
-    # Search the web on this line (Tavily): the turn is then proposed, as with ask first.
+    # Search the web on this line (through the provider settings › web search names): the turn
+    # is then proposed, as with ask first.
     web: bool = False
 
 
@@ -422,14 +423,15 @@ def _searcher(settings: SettingsService, text: str) -> Searcher:
     if provider.needs_key and not key:
         raise Invalid(
             "board.chat.no_search_key",
-            "store a key for {provider} in settings › LLM to search the web",
+            "store a key for {provider} in settings › web search to search the web",
             provider=provider.label,
         )
     address = current["search_address"] if provider.needs_address else None
     if provider.needs_address and not address:
         raise Invalid(
             "board.chat.no_search_address",
-            "store the search service's address in settings › LLM to search the web",
+            "store {provider}'s address in settings › web search to search the web",
+            provider=provider.label,
         )
     return Searcher(provider.make(key, address), known=addresses_in(text))
 

@@ -35,7 +35,7 @@ class ProviderDict(TypedDict):
 
 @dataclass(frozen=True)
 class SearchProvider:
-    """A provider: ``id`` (``tavily``), ``label``, whether it takes a key (``needs_key``) and an
+    """A provider: ``id`` (``tavily``), ``label``, whether it cannot be asked without a key (``needs_key``) and an
     address (``needs_address``, with ``default_address``), whether what is searched for leaves
     this computer (``sends_queries_away``), and how it is ``make``-d."""
 
@@ -96,6 +96,8 @@ PROVIDERS = ProviderRegistry(
             "smidja-search",
             "smidja-search",
             _smidja,
+            # Its key is the service's own choice: asked without one, it answers or says 401.
+            needs_key=False,
             needs_address=True,
             default_address=smidja.ADDRESS,
             sends_queries_away=False,

@@ -71,7 +71,7 @@ FEATURES = Registry(
             FIRST,
             hint=(
                 "the chat's model may search the web and read what it finds, when you ask a "
-                "line to; pick who answers in settings › LLM"
+                "line to; pick its provider in settings › web search"
             ),
             parent="board",
             requires=("board-chat",),

@@ -21,13 +21,12 @@ import { defineKeys, handle, resetAllKeys } from "../../lib/keymap.js";
 import { resetAllKnobs } from "../../lib/knobs.js";
 import { offered } from "../../state/updates.js";
 import { t, tw, w } from "../../lib/i18n.js";
-import { PAGES, SECTIONS } from "./sections.js";
 import type { SettingsAnswer } from "./sections.js";
 import { useSettingsState } from "./state.js";
 import type { SettingsState } from "./state.js";
 import { SearchResults, SectionPage } from "./pages.js";
 
-export { TABS, sectionName } from "./sections.js";
+export { PAGES, TABS, sectionName } from "./sections.js";
 
 // The dialog's own key: "/" puts the cursor in the search, as it does in a place's search.
 defineKeys("settings", { search: { keys: ["/"], label: w("search the settings") } });
@@ -40,6 +39,8 @@ function NavMark({ state, id }: { state: SettingsState; id: string }): JSX.Eleme
     return <span class={"set-nav-dot " + comfy.status} title={comfy.status === "ok" ? t("connected") : comfy.status === "err" ? t("not reachable") : t("asking…")}></span>;
   }
   if (id === "llm" && test.status !== "idle") return <span class={"set-nav-dot " + test.status}></span>;
+  const searchTest = state.search.test;
+  if (id === "web_search" && searchTest.status !== "idle") return <span class={"set-nav-dot " + searchTest.status}></span>;
   const out = id === "updates" ? (offered(state.updates.status) as { version: string } | null) : null; // the release on offer
   if (out) return <span class="set-nav-new" title={t("{version} is out", { version: out.version })}>{out.version}</span>;
   return null;
@@ -49,7 +50,7 @@ function NavMark({ state, id }: { state: SettingsState; id: string }): JSX.Eleme
 function navTabs(state: SettingsState) {
   const { found } = state;
   const hits = (id: string): number => (found ? found.filter((row) => row.section === id).length : 0);
-  return SECTIONS.map((section) => (typeof section === "string" ? tw(section) : [section.id, (
+  return state.sections.map((section) => (typeof section === "string" ? tw(section) : [section.id, (
     <span class={"set-nav-it" + (found && !hits(section.id) ? " dim" : "")}>
       <section.icon size="md" /><span class="set-nav-name">{tw(section.name)}</span>
       {found ? hits(section.id) > 0 && <span class="set-nav-hits">{hits(section.id)}</span> : <NavMark state={state} id={section.id} />}
@@ -77,18 +78,16 @@ function SettingsSearch({ state }: { state: SettingsState }): JSX.Element {
 // What the page asks before it acts: removing the stored key, resetting every key or knob.
 function SettingsAsks({ state }: { state: SettingsState }): JSX.Element {
   const { llm, resetting, setResetting } = state;
-  const { provider } = llm;
+  const provider = llm.label;
   return (
     <>
       {llm.isForgetting && <RemoveDialog what={t("the stored {provider} key", { provider })} kind={t("key")}
         stays={t("It is deleted from the system keyring; to use {provider} again, paste the key in once more.", { provider })}
         onConfirm={llm.clearKey} onClose={() => llm.setForgetting(false)} />}
-      {state.tavilyKey.isForgetting && <RemoveDialog what={t("the stored web search key")} kind={t("key")}
-        stays={t("It is deleted from the system keyring; to search the web again, paste the key in once more.")}
-        onConfirm={state.tavilyKey.clearKey} onClose={() => state.tavilyKey.setForgetting(false)} />}
-      {state.serviceKey.isForgetting && <RemoveDialog what={t("the stored search service key")} kind={t("key")}
-        stays={t("It is deleted from the system keyring; to search the web again, paste the key in once more.")}
-        onConfirm={state.serviceKey.clearKey} onClose={() => state.serviceKey.setForgetting(false)} />}
+      {[state.tavilyKey, state.serviceKey].map((keyState) => keyState.isForgetting &&
+        <RemoveDialog key={keyState.id} what={t("the stored {provider} key", { provider: state.search.labelOf(keyState.provider) })} kind={t("key")}
+          stays={t("It is deleted from the system keyring; to search the web through it again, paste the key in once more.")}
+          onConfirm={keyState.clearKey} onClose={() => keyState.setForgetting(false)} />)}
       {resetting === "keys" && <ConfirmDialog title={t("reset every key?")} body={t("Every key goes back to its default, in every place.")}
         action={t("reset every key")} onConfirm={() => resetAllKeys()} onClose={() => setResetting(null)} />}
       {resetting === "knobs" && <ConfirmDialog title={t("reset every knob?")} body={t("Every size, step and delay goes back to its default, in every place.")}
@@ -102,7 +101,7 @@ type SettingsProps = { settings: SettingsAnswer | null; tab?: string | null; onC
 export function Settings({ settings, tab, onChanged, onClose }: SettingsProps): JSX.Element {
   const state = useSettingsState({ settings, tab, onChanged });
   const { found, formState } = state;
-  const page = PAGES.find((section) => section.id === state.tab) || PAGES[0];
+  const page = state.pages.find((section) => section.id === state.tab) || state.pages[0];
   // Closed straight from a field (Esc, ×): what was typed is kept, as leaving the field would.
   const handleClose = (): void => {
     const patch = formState.unkept();

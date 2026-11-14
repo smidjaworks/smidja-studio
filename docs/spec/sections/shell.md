@@ -108,18 +108,26 @@ another branch.
   of parts by place. *reset every place to these* forgets each place's *show…* choice. A place's
   *show…* menu ends on a line that opens this page (the `open-settings` event, which `app/settings_dialog.ts` hears).
 - **Settings dialog** (`panels/settings/settings.tsx`): a side list of sections under two heads, *services*
-  (ComfyUI, LLM, model prompts, library, gallery, programs) and *workbench* (appearance, features, keys, behaviour, log, updates), drawn by `Tabs vertical`
-  (arrow keys up and down), with the section's page beside it. Each setting is one `SettingRow`
+  (ComfyUI, LLM, web search while its feature is on, model prompts) and *workbench* (assets, tiles
+  and viewer, programs, appearance, features, keys, behaviour, log, updates), `SECTIONS` in
+  `sections.ts`, drawn by `Tabs vertical`
+  (arrow keys up and down), with the section's page beside it. A section tagged with a `feature`
+  is in the list only while the server sends it a row (it sends none for a feature that is off),
+  and its palette entry carries the tag. Each setting is one `SettingRow`
   (`ui/setting_row.tsx`: name, a short hint, the control at the right, "saved ✓" and the server's
-  reason) listed in `ROWS`, which also feeds the **search** above the list: it matches names and
+  reason): the server's from `settings.described`, the page's own from `PAGE_ROWS`, joined by
+  `rowsFrom` into the rows that also feed the **search** above the list: it matches names and
   hints without accents or case, counts the hits per section in the list and shows the matching
   settings themselves, live, under a crumb ("library ›"); Enter goes to the first hit's section,
   Esc clears, `/` focuses it. ComfyUI: the host with its status at the field's end (`.conn`: ok with
   the version, not reachable, testing) and *test* (a host typed and not yet kept is kept, then asked,
-  `/comfy/health?force=true`), and the workflow folder. LLM: the provider as cards (each says no
+  `/comfy/health?force=true`), and the workflow folder. LLM (`service_pages.tsx`; settings canvas
+  2026-11-14, 2A): three groups. The provider as cards in a wide row *provider* (each says no
   key needed, key stored or needs a key, and whether its last test passed: works, test failed,
-  not tested), the key (a "stored" pill with *replace…* and *remove…*
-  once kept; a provider with no key says so), the model, the target model; the head holds the
+  not tested); then a group titled with the chosen provider's name holding *base URL*, *model*
+  and *API key* (a "stored" pill with *replace…* and *remove…*
+  once kept; a provider with no key says so), so no row repeats "LLM"; then *writes prompts for*
+  in a group of its own. The head holds the
   connection status and *test* (the form's live values; a test that reached the model is
   remembered per provider, `llm_tested`: ok, when, model, base URL, shown in the head as
   *works · tested <day>* or *failed* until a fresh one, and read by the board chat's picker;
@@ -175,22 +183,36 @@ another branch.
   no window and gives up), backs up the home's `.sqlite3` files and hands the setup to the launcher (see
   the installer's README, *Updating*). Every setting is kept as it is changed (audit canvas 2026-10-23, 6A): a text field when
   it is left, on Enter, or when the dialog closes from it; a choice when it is made; a folder on
-  *use this folder*. No section has a save, the foot only *close*. A key (the LLM's, and in
-  settings › LLM while `web-search` is on the *web search key (Tavily)*, one for every provider,
-  kept in the keyring as `tavily`) waits for its own **store key** button, so a secret is never
+  *use this folder*. No section has a save, the foot only *close*. A key (the LLM's, Tavily's,
+  smidja-search's) waits for its own **store key** button, so a secret is never
   written because the focus moved; a stored one is replaced or removed the same way
-  (`POST /settings/clear-key` `{key: "search_api_key"}`). Which provider searches
-  (`search_provider`, `tavily` or `smidja-search`), the service's address (`search_address`,
-  `http://127.0.0.1:8644`) and its key (`search_service_key`, kept as `smidja-search`; cleared
-  with `{key: "search_service_key"}`) are rows of settings › LLM under *web search by*, two
-  provider cards (provider settings canvas 2026-11-14, A: each says where the query goes, whether
-  its key is stored and a test run here); only the chosen provider's rows are drawn
-  (`shownForProvider` in `services.ts`): Tavily's key, or the service's address and key. The test
-  sits at the end of the Tavily key's row, or of the address (as ComfyUI's host has it), its
-  failure under that row and a service with no crawler as a warning. `GET /settings.json` sends
-  the `search_providers` and `search_service_key_set`; `POST /settings/test-search` asks the
-  posted (or saved) provider whether it answers, searching nothing (Tavily its usage, the service
-  its health): `{provider, status: ok|degraded|down, detail, reads}`.
+  (`POST /settings/clear-key`; the remove dialog names it, *the stored Tavily key*).
+- **Settings › web search** (settings canvas 2026-11-14, 2A; `service_pages.tsx`): the board
+  chat's web search has a section of its own under *services*, after LLM, there only while the
+  `web-search` feature is on. Its head says what it is for and holds the test as the LLM's does
+  (a `Status` pill and *test*). A wide row *searches through* holds the two provider cards
+  (`search_provider`, `tavily` or `smidja-search`); each says what it is and where the query
+  goes (*a hosted search · what is searched for is sent to Tavily*, *your own search service ·
+  the query stays with it*), *key stored* or, for a provider that cannot be asked without one,
+  *needs a key*, and *works* or *test failed* from its last test. Under them one group titled
+  with the chosen provider's name holds only its rows (`shownForProvider` in `services.ts`):
+  *Tavily key* (`search_api_key`, kept in the keyring as `tavily`, cleared with
+  `{key: "search_api_key"}`), or *smidja-search address* (`search_address`,
+  `http://127.0.0.1:8644`) and *smidja-search key* (`search_service_key`, kept as
+  `smidja-search`, cleared with `{key: "search_service_key"}`; only when the service asks for
+  one: `needs_key` is false for it, so its card never says *needs a key* and the chat does not
+  refuse a line for it). A row names its provider, since a search shows it without its section;
+  the search finds only the chosen provider's rows. A failed test says why under the row that
+  carries it (the Tavily key, the address), a smidja-search with no crawler is a warning under
+  its address. A quiet line under the group says the board chat's web line is all that uses it,
+  with *settings › features →* to its switch. `GET /settings.json` sends the `search_providers`,
+  `search_key_set`, `search_service_key_set` and `search_tested`;
+  `POST /settings/test-search` asks the posted (or saved) provider whether it answers, searching
+  nothing (Tavily its usage, smidja-search its health): `{provider, status: ok|degraded|down,
+  detail, reads}`, and keeps what it showed in `search_tested` (`{provider: {ok, at, reads,
+  address, detail}}`), so the head, the card and the side list's dot say so after a reload; a
+  record made at another address than the one kept now is not shown, and removing a provider's
+  key forgets its test.
 - **Which choices are whose**: how things are looked at (zooms, speeds, the player's backdrop) is
   remembered for every project (`scope: "global"`, or `{global: true}` in a sprite stage's
   `remember`); what is made, and how a stage saves it, is remembered per project and as the last

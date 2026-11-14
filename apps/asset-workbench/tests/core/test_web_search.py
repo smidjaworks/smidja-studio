@@ -437,6 +437,50 @@ def test_the_search_test_says_whether_the_provider_answers(workbench, monkeypatc
     assert status == 400 and refused["code"] == "settings.search_provider_unknown"
 
 
+def test_a_search_test_is_remembered_per_provider_until_its_key_goes(workbench, monkeypatch):
+    service = Service()
+    monkeypatch.setattr(smidja_module, "get_request", service.get)
+    assert get_json(workbench.base, "/settings.json")["search_tested"] == {}
+    body = {"search_provider": "smidja-search", "key": "sk-right"}
+    post_json(workbench.base, "/settings/test-search", body)
+    kept = get_json(workbench.base, "/settings.json")["search_tested"]
+    assert set(kept) == {"smidja-search"}
+    record = kept["smidja-search"]
+    assert record["ok"] is True and record["reads"] is False and record["detail"] == ""
+    assert record["address"] == "http://127.0.0.1:8644" and record["at"].endswith("+00:00")
+    # A test that fails replaces the record; the key that was tried is in neither.
+    post_json(workbench.base, "/settings/test-search", {**body, "key": "no"})
+    failed = get_json(workbench.base, "/settings.json")["search_tested"]["smidja-search"]
+    assert failed["ok"] is False and "401" in failed["detail"] and "no" not in failed.values()
+    # The record is the server's: the form cannot write it.
+    status, _ = post_json(workbench.base, "/settings", {"search_tested": {}})
+    assert status in (400, 422)
+    # Removing the provider's key forgets what was known of it.
+    post_json(workbench.base, "/settings/clear-key", {"key": "search_service_key"})
+    assert get_json(workbench.base, "/settings.json")["search_tested"] == {}
+
+
+def test_the_service_is_searched_without_a_key_and_its_card_asks_for_none(
+    workbench, monkeypatch, recorded
+):
+    features_on(workbench.base, "web-search")
+    described = {p["id"]: p for p in get_json(workbench.base, "/settings.json")["search_providers"]}
+    assert described["tavily"]["needs_key"] is True
+    assert described["smidja-search"]["needs_key"] is False
+    service = Service()
+    monkeypatch.setattr(smidja_module, "post_request", service.post)
+    post_json(workbench.base, "/settings", {"search_provider": "smidja-search"})
+    workbench.fakes.chat = lambda: ScriptedModel(
+        Reply("", [ToolCall("c1", "web_search", {"query": "luna moth"}, raw="{}")]),
+        Reply("found it"),
+    )
+    board_id = get_json(workbench.base, "/board/boards")["active"]
+    path = f"/board/boards/{board_id}/chat"
+    status, kept = post_json(workbench.base, path, {"text": "luna?", "web": True})
+    assert status == 200, kept
+    assert "Authorization" not in service.sent[0]["headers"]
+
+
 # ---- a turn's research, and pictures from the web ----------------------------------------------
 
 
