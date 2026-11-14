@@ -496,6 +496,19 @@ export const build = {
 
 type ComposeLayers = BodyOf<"putComposeLayers">;
 
+// Recolour (edit's colours tab): the open set's colour groups, the looks the game keeps, and a look
+// laid on sets as new sets.
+export const recolour = {
+  groups: (): Promise<Answer<"colourGroups">> => getJson("/build/recolour/groups.json"),
+  find: (progressId?: ProgressId): Promise<Answer<"findColourGroups">> => postJson("/build/recolour/groups/find", {}, watching(progressId)),
+  keep: (table: BodyOf<"keepColourGroups">["table"]): Promise<Answer<"keepColourGroups">> => sendJson("PUT", "/build/recolour/groups", { table }),
+  looks: (): Promise<Answer<"recolourLooks">> => getJson("/build/recolour/looks.json"),
+  keepLook: (body: BodyOf<"keepRecolourLook">): Promise<Answer<"keepRecolourLook">> => postJson("/build/recolour/looks", body),
+  forgetLook: (name: string): Promise<Answer<"removeRecolourLook">> => sendJson("DELETE", `/build/recolour/looks/${encodeURIComponent(name)}`),
+  plan: (): Promise<Answer<"recolourPlan">> => getJson("/build/recolour/plan.json"),
+  sets: (body: BodyOf<"recolourSets">, progressId?: ProgressId): Promise<Answer<"recolourSets">> => postJson("/build/recolour/sets", body, watching(progressId)),
+};
+
 // The catalog: what the game needs and which of it exists. Each kind of thing has a save (an id
 // updates it, none creates it) and a remove, named by their operations.
 type CatalogEntity<Save extends keyof WireOperations, Remove extends keyof WireOperations> = {

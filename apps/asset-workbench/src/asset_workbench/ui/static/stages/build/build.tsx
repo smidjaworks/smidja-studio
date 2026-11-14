@@ -131,6 +131,8 @@ function useBuildSheets() {
   const [isQwenEditing, setQwenEditing] = useState(false);
   // Raised to open the size dialog in edit from the set bar.
   const [sizeAsk, setSizeAsk] = useState(0);
+  // Raised to show edit's colours tab from the set bar.
+  const [recolourAsk, setRecolourAsk] = useState(0);
   // The remove-set sheet: the set it is for, or null.
   const [removing, setRemoving] = useState<string | null>(null);
   // The newest sheet or animation saved from the open set, offered to the catalog.
@@ -140,6 +142,7 @@ function useBuildSheets() {
   const [added, setAdded] = useState(0);
   return {
     importing, setImporting, isMirroring, setMirroring, isQwenEditing, setQwenEditing, sizeAsk, setSizeAsk,
+    recolourAsk, setRecolourAsk,
     removing, setRemoving, assigning, setAssigning, added, setAdded,
   };
 }
@@ -160,7 +163,8 @@ function useBuildBase(props: BuildStageProps) {
   // The likeness check on pick, kept here so the page being made again does not lose it.
   const like = useLikeness(active);
   const Page = useStepPage(props.name);
-  return { props, ...base, replace, setReplace, asks, ...reads, sheets, like, Page };
+  const track = useProgress();
+  return { props, track, ...base, replace, setReplace, asks, ...reads, sheets, like, Page };
 }
 
 // ... and what it does, offered to the palette too.
@@ -221,6 +225,8 @@ function StepPage({ build, state }: { build: Build; state: BuildState }): JSX.El
     Normalise={name === "edit" ? NormaliseDialog : undefined}
     MenuButton={name === "edit" ? HostMenuButton : undefined}
     sizeAsk={name === "edit" ? sheets.sizeAsk : undefined}
+    onRecolour={name === "edit" ? actions.recolour : undefined}
+    recolourAsk={name === "edit" ? sheets.recolourAsk : undefined}
     Gallery={name === "compose" ? HostGallery : undefined}
     onStep={name === "compose" ? props.onStart : undefined}
     startView={name === "pack" && (props.animationsAsk || 0) > 0 ? "animations" : undefined}

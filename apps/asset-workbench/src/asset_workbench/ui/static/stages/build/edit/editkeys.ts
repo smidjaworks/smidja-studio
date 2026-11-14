@@ -45,6 +45,7 @@ export type KeysEnv = {
   sample: (sampler: Sampler | null) => void;
   sampler: RefObject<Sampler | null>;
   setAltHeld: StateSetter<boolean>;
+  setBefore: (isBefore: boolean) => void;
   setComparing: StateSetter<boolean>;
   setSettings: (patch: SettingsPatch) => void;
   setSpaceHeld: StateSetter<boolean>;
@@ -109,6 +110,8 @@ function viewHandlers(env: KeysEnv): Record<string, ActionHandler> {
     fit: () => env.fit(shown()),
     actualSize: () => env.actualSize(shown()),
     pixelGrid: () => env.setSettings({ pixelGrid: !live.current.settings.pixelGrid }),
+    // Held: the frame without recolour's preview (colours.ts); any key let go ends it.
+    showOriginal: () => env.setBefore(true),
     flipAcross: taking(() => transforming.byKey(SPECS.flipX)),
     flipDown: taking(() => transforming.byKey(SPECS.flipY)),
     turnLeft: taking(() => transforming.byKey(SPECS.left)),
@@ -156,6 +159,7 @@ export function useEditKeys(env: KeysEnv): EditKeys {
     onUp: (event, key) => {
       if (key === " ") env.setSpaceHeld(false);
       if (key === "alt") env.setAltHeld(false);
+      env.setBefore(false);
     },
   });
 

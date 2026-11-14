@@ -12,6 +12,7 @@ import { useAnchorDrafts, useCanvasRefs, useDocks, useEditSettings, useMeasure, 
 import type { CanvasRefs, DocksState, DraftState, SamplerState, SettingsState } from "./state_parts.js";
 import type { CharacterSettings, NormaliseKnobs } from "./settings.js";
 import type { OnDerive } from "./actions.js";
+import type { OnRecolour } from "./colour_acts.js";
 import type { MenuAsk, TurnAsk } from "./frame_menus.js";
 import type { MenuButtonType } from "./panel_anchors.js";
 import type { ToolCtx } from "./tools/index.js";
@@ -34,12 +35,16 @@ export type NormaliseProps = {
 // `Normalise`, when the host passes one with `onDerive`, is the dialog behind the size strip's
 // "normalise…"; it is handed the knobs, the hand work and what to derive with. `sizeAsk` is a count
 // the host raises to open it from outside (the set bar's "character size…").
+// `onRecolour(body)` lays a look on sets as new sets (the colours tab's "recolour · new set…");
+// `recolourAsk` is a count the host raises to show the colours tab (the set bar's "recolour…").
 // `standing` ({name, height}) is the catalog height of the character the set belongs to, offered as a target.
 export type EditStageProps = {
   stage: { input: string; revision: string };
   onSaved?: (() => void) | null;
   onContinue?: (() => void) | null;
   onDerive?: OnDerive | null;
+  onRecolour?: OnRecolour | null;
+  recolourAsk?: number;
   Normalise?: ComponentType<NormaliseProps> | null;
   standing?: { name: string; height: number } | null;
   MenuButton?: MenuButtonType | null;
@@ -72,10 +77,13 @@ function useViewState() {
   const [turnText, setTurnText] = useState("");
   const [turnAsk, setTurnAsk] = useState<TurnAsk | null>(null);
   const [normalising, setNormalising] = useState(false);
+  // "recolour · new set…" is up (recolour_dialog.tsx).
+  const [recolouring, setRecolouring] = useState(false);
   return {
     zoom, setZoom, pan, setPan, previewMask, setPreviewMask, solo, setSolo, nameAsk, setNameAsk, comparing, setComparing,
     sizeView, setSizeView, spaceHeld, setSpaceHeld, altHeld, setAltHeld, hovering, setHovering, hover, setHover,
     selLoop, setSelLoop, menu, setMenu, turnText, setTurnText, turnAsk, setTurnAsk, normalising, setNormalising,
+    recolouring, setRecolouring,
   };
 }
 

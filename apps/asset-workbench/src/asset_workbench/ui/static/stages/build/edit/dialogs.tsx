@@ -1,4 +1,4 @@
-// What the edit stage opens over itself: the host's normalise dialog, a right-click menu (the
+// What the edit stage opens over itself: the host's normalise dialog, recolour's "new set…", a right-click menu (the
 // frame's, a tile's, a mark's or a layer's) and the "turn by…" dialog.
 
 import type { JSX } from "preact";
@@ -7,6 +7,8 @@ import { slotOf } from "./model/layout.js";
 import { exportStore } from "./store.js";
 import { layerMenu } from "./layer_menu.js";
 import { TurnDialog } from "./transform_dialog.js";
+import { RecolourDialog } from "./recolour_dialog.js";
+import { recolourSets } from "./colour_acts.js";
 import { batchOf } from "./editor_derived.js";
 import type { EditMenu } from "./menus.js";
 import type { MenuAsk } from "./frame_menus.js";
@@ -59,6 +61,13 @@ function Normalising({ editor: e }: EditorProps): JSX.Element | null {
     }} />;
 }
 
+// "recolour · new set…": which sets, under what name, with what besides.
+function Recolouring({ editor: e }: EditorProps): JSX.Element | null {
+  if (!e.recolouring || !e.colours.table) return null;
+  return <RecolourDialog colours={e.colours} display={e.display.current} busy={e.busy} onClose={() => e.setRecolouring(false)}
+    onMake={(name, sets, options) => { recolourSets(e, name, sets, options); }} />;
+}
+
 function Turning({ editor: e }: EditorProps): JSX.Element | null {
   const { turnAsk, frame, settings } = e;
   if (!turnAsk) return null;
@@ -77,6 +86,7 @@ export function EditDialogs({ editor: e }: EditorProps): JSX.Element {
   return (
     <>
       <Normalising editor={e} />
+      <Recolouring editor={e} />
       {e.menu && <EditContextMenu editor={e} menu={e.menu} />}
       <Turning editor={e} />
     </>

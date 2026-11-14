@@ -35,6 +35,7 @@ type SetAction = { id: string; label: string; desc: string; disabled?: boolean; 
 // A folder of frames opened as it is was not made here: it can be mirrored, not copied or removed.
 export const THIS_SET = (set: string | null, external: boolean, step: string): (SetAction | "divider")[] => [
   ...(step === "edit" ? [{ id: "size", label: t("character size…"), desc: t("the heights of the frames, and a new set at one height") }] : []),
+  ...(step === "edit" ? [{ id: "recolour", label: t("recolour…"), desc: t("its colours as groups, moved in place or into a new set") }] : []),
   { id: "duplicate", label: t("duplicate"), desc: external ? t("import the folder first") : t("{set}-copy, the same frames", { set }), disabled: external },
   { id: "mirror", label: t("mirrored copy…"), desc: t("every frame flipped, as a set of its own") },
   { id: "qwen-edit", label: t("edit with a pipeline…"), desc: t("an instruction for one frame or all of them, as a new set") },

@@ -33,6 +33,8 @@ import type { Live } from "./live.js";
 import type { Frame, Pixels, Point, Rect, Side } from "./model/types.js";
 
 let GROUP = 0;
+// A step on several frames that undo takes as one (model/history.ts stepGroup): its number.
+export const nextGroup = (): number => ++GROUP;
 const PAD: Spec = { flip: null, angle: 0 };
 
 export type TransformingEnv = {

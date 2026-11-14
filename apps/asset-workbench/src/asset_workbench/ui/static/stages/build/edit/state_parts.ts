@@ -16,6 +16,7 @@ import type { EditStore } from "./store.js";
 import type { Gesture } from "./tools/index.js";
 import type { RightPress } from "./pointer.js";
 import type { Rect } from "./model/types.js";
+import type { Over } from "./colour_over.js";
 
 export type SettingsState = {
   settings: EditSettings;
@@ -143,6 +144,7 @@ export type CanvasRefs = {
   readoutSwatch: { current: HTMLElement | null };
   readoutText: { current: HTMLSpanElement | null };
   display: { current: ImageData | null };
+  over: { current: Over | null };
   dirty: { current: Rect | null };
   raf: { current: number };
   gesture: { current: Gesture | null };
@@ -153,7 +155,8 @@ export type CanvasRefs = {
 // The elements the pointer writes to (the readout chip and its swatch are written as the pointer
 // moves rather than rendered), the frame's picture as drawn, the rect waiting to be drawn, and what
 // the press in progress is doing -- a stroke, a pan, a box being dragged -- as the tool that
-// started it returned it. A right press that has not moved yet: a still click opens the menu, a
+// started it returned it. `over` is what is laid over the picture as it goes to the canvas, never
+// into `display`, which the tools read: recolour's preview (colours.ts). A right press that has not moved yet: a still click opens the menu, a
 // drag is the tool's own right drag (the pencil erases).
 export function useCanvasRefs(): CanvasRefs {
   return {
@@ -164,6 +167,7 @@ export function useCanvasRefs(): CanvasRefs {
     readoutSwatch: useRef<HTMLElement | null>(null),
     readoutText: useRef<HTMLSpanElement | null>(null),
     display: useRef<ImageData | null>(null),
+    over: useRef<Over | null>(null),
     dirty: useRef<Rect | null>(null),
     raf: useRef(0),
     gesture: useRef<Gesture | null>(null),

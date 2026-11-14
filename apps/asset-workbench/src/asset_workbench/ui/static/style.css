@@ -3814,6 +3814,24 @@ label.clip-note { flex: 1 1 260px; min-width: 0; margin: 0; } /* label.field wou
 .sweep-cell { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 6px; padding: 6px;
   border: 1px solid var(--border-subtle); border-radius: 8px; min-height: 60px; }
 
+/* "recolour · new set": a look tile (the frame in the look's colours over its name), the sets it
+   is laid on and what goes with them. */
+.recolour-body { display: flex; flex-direction: column; gap: 12px; }
+.look-tiles { display: flex; flex-wrap: wrap; gap: 8px; }
+.look-tile { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 96px; padding: 6px; font: inherit; cursor: pointer;
+  color: var(--text-secondary); background: var(--bg-panel); border: 1px solid var(--border-subtle); border-radius: 8px; }
+.look-tile:hover { background: var(--bg-panel-hover); }
+.look-tile.on { border-color: var(--accent-brand); color: var(--text-primary); }
+.look-tile-art { display: flex; align-items: center; justify-content: center; width: 80px; height: 80px; }
+.look-tile-art img { max-width: 100%; max-height: 100%; object-fit: contain; image-rendering: pixelated; }
+.look-tile-name { max-width: 100%; font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.recolour-sets { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.recolour-set { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 12px; }
+.recolour-new { font-size: 11px; color: var(--text-tertiary); }
+.recolour-switches { display: flex; flex-direction: column; gap: 6px; }
+.recolour-foot { margin-right: auto; }
+.recolour-body .hint.warn { color: var(--accent-warn); }
+
 /* "normalise · new set": the dialog that brings a set's frames to one character height. */
 .norm-sub { margin-left: 8px; font-weight: 400; }
 .norm-body { display: grid; grid-template-columns: 292px minmax(0, 1fr); gap: 24px; overflow: auto; }
