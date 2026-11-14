@@ -137,7 +137,7 @@ def settle(page):
     board's chat), which move boxes while they run."""
     page.wait_for_function(
         "document.getAnimations().every(a => a instanceof CSSAnimation"
-        " && a.animationName !== 'rail-in' && a.animationName !== 'sheet-in')"
+        " && !['rail-in', 'sheet-in', 'chat-rise'].includes(a.animationName))"
     )
 
 

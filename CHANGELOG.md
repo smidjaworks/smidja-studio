@@ -86,6 +86,9 @@ What changes before 1.0.0 is tagged is folded into it when it is.
   foot of the canvas; the chat's sheet reaches from it up to the board's head, so a long
   conversation can be read. Its top edge is dragged to make it shorter (kept; a double-click
   gives the full height back). The dock's adds stay in one row at 1456 px.
+  It opens upwards from its own foot (a short rise and fade) instead of sliding its whole
+  height up over the dock, and goes the same way; pinned, the band fades in at its height
+  instead of growing, which laid the board out again on every frame.
 
 - **One animate block on the sheet and the scene** (canvas MLVWGWDS26dGAm4NevsYAT, U + V1).
   Under the sheet animation's player and the scene's, as under the lightbox's, a view row
