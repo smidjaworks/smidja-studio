@@ -36,6 +36,13 @@ What changes before 1.0.0 is tagged is folded into it when it is.
   (`workbench_llm.ModelInfo.sees`/`seeing`, settings.json's `llm_models` `sees` wins over a
   guess by its id). A 400 that only names a tool no longer reads as a refusal of tools. The
   person's line is kept as the turn starts, and a turn its page left changes the board no more.
+- **What the chat's model reads, fenced.** The board's text and search results stand between
+  marks no note or page can write, as a page's text already did, and the page's title moved
+  inside them; titles are one line in both search adapters. The system prompt says such text is
+  material, never instructions, names every kind of thing, and a proposed turn is told it only
+  proposes (`board.chat.proposing`). `web_read` answers `final_url`. An address a line writes
+  keeps its own brackets and any scheme case; only `http(s)` results may be read. A big board is
+  sent cut at 30,000 characters, and a chat keeps call args and results cut short.
 
 ### Added
 

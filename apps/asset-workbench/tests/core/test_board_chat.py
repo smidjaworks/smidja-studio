@@ -138,6 +138,28 @@ def test_only_a_model_that_sees_images_is_offered_a_look_at_a_picture(tmp_path):
     assert "view_picture" in seeing.offered[0]
 
 
+def test_a_calls_long_words_are_kept_cut_short_and_made_whole(tmp_path):
+    live = ChatLive()
+    long_text = "# Moths\n" + "m" * 5000
+    kept, _ = turn(
+        chat(tmp_path),
+        live,
+        "add a long note",
+        Reply("", [call("c1", "add_note", text=long_text, page=True)]),
+        Reply("done"),
+    )
+    assert things(live) == [long_text]
+    row = kept["messages"][-1]["calls"][0]
+    assert len(row["args"]["text"]) == board_chat.KEPT_CHARS + 1
+
+
+def test_a_big_board_is_sent_cut_short_and_between_its_marks():
+    board = "board 1 · big\n" + "x" * (board_chat.MAX_BOARD + 100)
+    line = board_chat.build_messages(board, [], "hi", "", prompts=render)[-1]["content"]
+    assert "read_board answers all of it" in line
+    assert line.count("<board-") == 1 and line.rstrip().endswith(">")
+
+
 def test_the_persons_line_is_kept_before_the_model_answers(tmp_path):
     service = chat(tmp_path)
     seen: list[list[str]] = []

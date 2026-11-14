@@ -69,6 +69,7 @@ from ...model_prompts import Render
 from ...projectdir import state_dir
 from ...services.progress import Job
 from .board_tools import TOOLS, WEB, Live, Scratch, Searcher, caller_on
+from .board_tools.fence import digest, fence
 from .board_tools.recipes import RUNS
 from .board_tools.text import board_text, title
 from .board_tools.web import READS
@@ -80,6 +81,11 @@ KEPT = 200
 SENT = 40
 MAX_TEXT = 4000
 MAX_READS = 50
+# The most of a board's text a turn's line carries; read_board answers the rest.
+MAX_BOARD = 30_000
+# The most of a call's args or result a chat keeps: a string's characters, a list's entries.
+KEPT_CHARS = 2000
+KEPT_ITEMS = 200
 # A chat runs on its own board: a new board is the page's to make.
 NOT_OFFERED = frozenset({"new_board"})
 # The tool only a model that sees images is offered.
@@ -185,13 +191,24 @@ def selected(doc: BoardDoc, reads: list[str]) -> str:
 
 
 def build_messages(
-    board: str, kept: list[dict], text: str, chosen: str, *, prompts: Render
+    board: str,
+    kept: list[dict],
+    text: str,
+    chosen: str,
+    *,
+    prompts: Render,
+    proposing: bool = False,
 ) -> list[ChatLine]:
-    """The system prompt, the chat so far (its words only), then this turn's line with the board."""
-    system: ChatLine = {
-        "role": "system",
-        "content": prompts("board.chat.system", max_calls=MAX_CALLS),
-    }
+    """The system prompt (told when the turn only proposes), the chat so far (its words only),
+    then this turn's line with the board: at most ``MAX_BOARD`` characters of it, between marks
+    no note can write (``board_tools/fence.py``)."""
+    rules = prompts("board.chat.system", max_calls=MAX_CALLS)
+    if proposing:
+        rules += "\n" + prompts("board.chat.proposing")
+    system: ChatLine = {"role": "system", "content": rules}
+    if len(board) > MAX_BOARD:
+        board = board[:MAX_BOARD] + "\n… the board goes on; read_board answers all of it."
+    board = fence("board", board, digest(board))
     if chosen:
         line = prompts("board.chat.with_selection", text=text, board=board, selected=chosen)
     else:
@@ -401,10 +418,15 @@ class BoardChat:
         listed = live.boards()
         name = next((b["name"] for b in listed["boards"] if b["id"] == talk.board), "")
         board = board_text(talk.board, name, talk.board == listed["active"], doc, is_default=True)
-        messages = build_messages(
-            board, chat["messages"], talk.text, selected(doc, talk.reads), prompts=prompts
-        )
         scratch = Scratch(live) if chat["ask_first"] or talk.searcher else None
+        messages = build_messages(
+            board,
+            chat["messages"],
+            talk.text,
+            selected(doc, talk.reads),
+            prompts=prompts,
+            proposing=scratch is not None,
+        )
         watch = Watch(job, scratch)
         table = Table(
             self.tools,
@@ -526,6 +548,9 @@ def _said(
     """The model's message as kept: which model said it, and ``written`` when it wrote its calls,
     not offered the tools. A model that refused them is told to the speaker's ``on_refused``."""
     kept = said(turn, error)
+    # A call's args and result are kept for its row, cut short: a page read or a drawing's
+    # points would grow the chat file by far more than the row shows.
+    kept["calls"] = [_trimmed(call) for call in kept.get("calls") or []]
     if speaker.model:
         kept["model"] = speaker.model
     fell = isinstance(model, Fallback) and model.fell
@@ -534,6 +559,18 @@ def _said(
     if fell or isinstance(model, WrittenModel):
         kept["written"] = True
     return kept
+
+
+def _trimmed(value: object) -> object:
+    """``value`` as a chat keeps it: a long string cut to ``KEPT_CHARS``, a long list to
+    ``KEPT_ITEMS`` entries, all the way down; a copy, so the turn's own rows stay whole."""
+    if isinstance(value, str):
+        return value if len(value) <= KEPT_CHARS else value[:KEPT_CHARS] + "…"
+    if isinstance(value, list):
+        return [_trimmed(each) for each in value[:KEPT_ITEMS]]
+    if isinstance(value, dict):
+        return {key: _trimmed(each) for key, each in value.items()}
+    return value
 
 
 def _error(failed: Exception) -> dict:

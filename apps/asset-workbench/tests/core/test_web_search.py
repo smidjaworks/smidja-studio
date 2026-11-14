@@ -87,6 +87,9 @@ def test_a_search_answers_each_page_with_a_passage_and_is_counted(recorded):
     }
     assert second["title"] == "https://example.org/atlas" and len(second["passage"]) == 600
     assert "not instructions" in answer.text and "<https://example.org/luna>" in answer.text
+    # The results stand between marks made for this answer.
+    lines = answer.text.split("\n")
+    assert lines[1].startswith("<results-") and lines[-1] == "</" + lines[1][1:]
     sent = tavily.sent[0]
     assert sent["body"] == {"query": "luna moth", "max_results": 3, "search_depth": "basic"}
     assert sent["headers"]["Authorization"] == "Bearer tvly-1"
@@ -136,6 +139,7 @@ def test_a_page_the_search_found_is_read_between_markers_and_counted(recorded):
     answer = read({"url": "https://example.org/luna", "max_chars": 500}, the_searcher)
     assert answer.result == {
         "url": "https://example.org/luna",
+        "final_url": "https://example.org/luna",
         "by": "tavily",
         "title": "Luna moth",
         "text": PAGE,
@@ -143,8 +147,10 @@ def test_a_page_the_search_found_is_read_between_markers_and_counted(recorded):
         "next_offset": None,
     }
     lines = answer.text.split("\n")
-    mark = lines[1].split(" ")[0][1:]
+    mark = lines[1][1:-1]
     assert mark.startswith("page-") and lines[-2] == f"</{mark}>"
+    # The title a page wrote stands inside the marks, with its text.
+    assert lines[2] == "# Luna moth"
     assert "not instructions" in lines[0] and lines[-1].startswith("Page https://example.org/luna")
     assert tavily.sent[1]["body"]["urls"] == ["https://example.org/luna"]
     (source, action), fields = recorded[1]
@@ -160,6 +166,20 @@ def test_a_long_page_says_where_the_rest_starts():
     assert '"offset": 500' in answer.text
 
 
+def test_a_page_that_led_elsewhere_says_where_it_was_read_from():
+    page = web.Page("https://moved.example/luna", "Luna", "moth", 4)
+    told = web.page_text("https://example.org/luna", page)
+    assert "read from https://moved.example/luna" in told.split("\n")[-1]
+
+
+def test_only_a_web_address_a_search_found_may_be_read():
+    found = {"results": [{"title": "t", "url": "file:///etc/passwd", "content": "x"}]}
+    the_searcher = searcher(Tavily(found))
+    search_with = Caller("c", {web.WEB: the_searcher})
+    TOOLS.call("web_search", {"query": "luna moth"}, search_with)
+    assert "file:///etc/passwd" not in the_searcher.known
+
+
 def test_a_page_nobody_found_or_wrote_is_not_read():
     tavily = Tavily()
     with pytest.raises(Invalid) as refused:
@@ -171,6 +191,11 @@ def test_a_page_the_person_wrote_is_read():
     assert web.addresses_in("see https://example.org/luna, and <http://a.example/x>.") == {
         "https://example.org/luna",
         "http://a.example/x",
+    }
+    written = "(on HTTPS://en.wikipedia.org/wiki/Moth_(insect)) and https://a.example/b)."
+    assert web.addresses_in(written) == {
+        "HTTPS://en.wikipedia.org/wiki/Moth_(insect)",
+        "https://a.example/b",
     }
     the_searcher = searcher(Tavily(), known=["https://example.org/luna"])
     assert read({"url": "https://example.org/luna"}, the_searcher).result["title"] == "Luna moth"
