@@ -74,7 +74,7 @@
           "board": {
             "type": "string",
             "pattern": "^[0-9]+$",
-            "description": "The board (list_boards names them); the one open in the workbench when left out."
+            "description": "The board (list_boards names them). Left out: the board you are on, which read_board marks (the chat's own board; for an agent, the one open in the workbench)."
           }
         }
       },
@@ -169,7 +169,7 @@
           "board": {
             "type": "string",
             "pattern": "^[0-9]+$",
-            "description": "The board (list_boards names them); the one open in the workbench when left out."
+            "description": "The board (list_boards names them). Left out: the board you are on, which read_board marks (the chat's own board; for an agent, the one open in the workbench)."
           },
           "text": {
             "type": "string",
@@ -250,7 +250,7 @@
           "board": {
             "type": "string",
             "pattern": "^[0-9]+$",
-            "description": "The board (list_boards names them); the one open in the workbench when left out."
+            "description": "The board (list_boards names them). Left out: the board you are on, which read_board marks (the chat's own board; for an agent, the one open in the workbench)."
           },
           "colours": {
             "type": "array",
@@ -586,7 +586,7 @@
           "board": {
             "type": "string",
             "pattern": "^[0-9]+$",
-            "description": "The board (list_boards names them); the one open in the workbench when left out."
+            "description": "The board (list_boards names them). Left out: the board you are on, which read_board marks (the chat's own board; for an agent, the one open in the workbench)."
           },
           "file": {
             "type": "string",
@@ -691,7 +691,7 @@
           "board": {
             "type": "string",
             "pattern": "^[0-9]+$",
-            "description": "The board (list_boards names them); the one open in the workbench when left out."
+            "description": "The board (list_boards names them). Left out: the board you are on, which read_board marks (the chat's own board; for an agent, the one open in the workbench)."
           },
           "library_id": {
             "type": "string",
@@ -767,7 +767,7 @@
           "board": {
             "type": "string",
             "pattern": "^[0-9]+$",
-            "description": "The board (list_boards names them); the one open in the workbench when left out."
+            "description": "The board (list_boards names them). Left out: the board you are on, which read_board marks (the chat's own board; for an agent, the one open in the workbench)."
           },
           "character_id": {
             "type": "string",
@@ -836,7 +836,7 @@
           "board": {
             "type": "string",
             "pattern": "^[0-9]+$",
-            "description": "The board (list_boards names them); the one open in the workbench when left out."
+            "description": "The board (list_boards names them). Left out: the board you are on, which read_board marks (the chat's own board; for an agent, the one open in the workbench)."
           },
           "strokes": {
             "type": "array",
@@ -957,7 +957,7 @@
           "board": {
             "type": "string",
             "pattern": "^[0-9]+$",
-            "description": "The board (list_boards names them); the one open in the workbench when left out."
+            "description": "The board (list_boards names them). Left out: the board you are on, which read_board marks (the chat's own board; for an agent, the one open in the workbench)."
           },
           "name": {
             "type": "string",
@@ -1024,7 +1024,7 @@
           "board": {
             "type": "string",
             "pattern": "^[0-9]+$",
-            "description": "The board (list_boards names them); the one open in the workbench when left out."
+            "description": "The board (list_boards names them). Left out: the board you are on, which read_board marks (the chat's own board; for an agent, the one open in the workbench)."
           },
           "id": {
             "type": "string",
@@ -1093,7 +1093,7 @@
           "board": {
             "type": "string",
             "pattern": "^[0-9]+$",
-            "description": "The board (list_boards names them); the one open in the workbench when left out."
+            "description": "The board (list_boards names them). Left out: the board you are on, which read_board marks (the chat's own board; for an agent, the one open in the workbench)."
           },
           "from": {
             "type": "string",
@@ -1180,7 +1180,7 @@
           "board": {
             "type": "string",
             "pattern": "^[0-9]+$",
-            "description": "The board (list_boards names them); the one open in the workbench when left out."
+            "description": "The board (list_boards names them). Left out: the board you are on, which read_board marks (the chat's own board; for an agent, the one open in the workbench)."
           },
           "ids": {
             "type": "array",
@@ -1261,7 +1261,7 @@
           "board": {
             "type": "string",
             "pattern": "^[0-9]+$",
-            "description": "The board (list_boards names them); the one open in the workbench when left out."
+            "description": "The board (list_boards names them). Left out: the board you are on, which read_board marks (the chat's own board; for an agent, the one open in the workbench)."
           },
           "ids": {
             "type": "array",
@@ -1329,7 +1329,7 @@
           "board": {
             "type": "string",
             "pattern": "^[0-9]+$",
-            "description": "The board (list_boards names them); the one open in the workbench when left out."
+            "description": "The board (list_boards names them). Left out: the board you are on, which read_board marks (the chat's own board; for an agent, the one open in the workbench)."
           },
           "id": {
             "type": "string",
@@ -1405,7 +1405,7 @@
           "board": {
             "type": "string",
             "pattern": "^[0-9]+$",
-            "description": "The board (list_boards names them); the one open in the workbench when left out."
+            "description": "The board (list_boards names them). Left out: the board you are on, which read_board marks (the chat's own board; for an agent, the one open in the workbench)."
           },
           "id": {
             "type": "string",
@@ -1692,7 +1692,7 @@
     },
     {
       "name": "list_recipes",
-      "description": "List the game's recipes: named plans of steps run on the server (asset from a board, refine a picture, and the ones the person saved), each with its id, what a run of it is made on, and its steps. Read it before run_recipe, to name a recipe by its id.",
+      "description": "List the game's recipes: named plans of steps run on the server (asset from a board, refine a picture, and the ones the person saved), each with its id, what a run of it is made on (a board, a clip, a still, a prompt), whether it is built in, and its steps, each with its id and the args a run's `knobs` may change. Read it before run_recipe, to name a recipe by its id. It only reads, so it works in a turn that proposes too.",
       "inputSchema": {
         "type": "object",
         "additionalProperties": false,
@@ -1726,9 +1726,31 @@
                 },
                 "steps": {
                   "type": "array",
-                  "description": "The steps' names, in order (`loop` for a loop of steps).",
+                  "description": "Its steps in order (a loop's own steps among them), each with what a run's `knobs` name.",
                   "items": {
-                    "type": "string"
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "description": "The step's id, the key of a run's `knobs`."
+                      },
+                      "step": {
+                        "type": "string",
+                        "description": "What the step does (a step tool's name)."
+                      },
+                      "args": {
+                        "type": "array",
+                        "description": "The args it is given now, which a run's `knobs` may change.",
+                        "items": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "step",
+                      "args"
+                    ]
                   }
                 }
               },
@@ -1760,27 +1782,30 @@
     },
     {
       "name": "run_recipe",
-      "description": "Run a recipe on a board, or on one group of it: the run goes on the game's recipes line and the person follows it in the recipes place, where it stops for them when a step needs them (keeping what fits). Answers at once with the run's id; nothing is waited for. A recipe made on a clip runs on a kept render (`render`); one made on a prompt is the prompts step's refine loop and is refused.",
+      "description": "Run a recipe on a board, or on one group of it: the run goes on the game's recipes line and the person follows it in the recipes place, where it stops for them when a step needs them (keeping what fits). Answers at once with the run's id; nothing is waited for. With no `board`, the run is on this board (the chat's own; for an agent, the one open in the workbench). A recipe made on a clip or a still runs on a render (`render`, a `render_id` from list_pictures); one made on a prompt is the prompts step's refine loop and is refused. A board, group or render that is not there is refused now, not when the run starts. A run is real work, so a turn that only proposes (ask first, or a line with the web) cannot start one.",
       "inputSchema": {
         "type": "object",
         "additionalProperties": false,
         "properties": {
           "recipe": {
             "type": "string",
+            "minLength": 1,
             "description": "The recipe's id (list_recipes names them)."
           },
           "board": {
             "type": "string",
             "pattern": "^[0-9]+$",
-            "description": "The board (list_boards names them); the one open in the workbench when left out."
+            "description": "The board (list_boards names them). Left out: the board you are on, which read_board marks (the chat's own board; for an agent, the one open in the workbench)."
           },
           "group": {
             "type": "string",
-            "description": "A group on the board to make the run on; the whole board when left out."
+            "pattern": "^[A-Za-z0-9_-]{1,24}$",
+            "description": "The id of a group on the board to make the run on; the whole board when left out."
           },
           "render": {
             "type": "string",
-            "description": "A kept render's id (a clip), for a recipe made on a clip or a still (list_pictures names them, as `render_id`); a recipe made on a board leaves it out."
+            "minLength": 1,
+            "description": "A render's id, for a recipe made on a clip or a still: list_pictures names it as `render_id` (not `library_id`). A recipe made on a board leaves it out."
           },
           "name": {
             "type": "string",
@@ -1789,7 +1814,7 @@
           },
           "knobs": {
             "type": "object",
-            "description": "A step's args changed for this run, by the step's id in the recipe.",
+            "description": "Args changed for this run, by step id: `{\"<step id>\": {\"<arg>\": value}}`. list_recipes names each step's id and the args it takes; a step id the recipe has not is refused.",
             "additionalProperties": {
               "type": "object"
             }
@@ -1807,10 +1832,12 @@
             "description": "The run's id on the recipes line."
           },
           "name": {
-            "type": "string"
+            "type": "string",
+            "description": "What the run is called on the recipes line."
           },
           "state": {
-            "type": "string"
+            "type": "string",
+            "description": "Where the run is on the line now; `waiting` until the line takes it."
           }
         },
         "required": [

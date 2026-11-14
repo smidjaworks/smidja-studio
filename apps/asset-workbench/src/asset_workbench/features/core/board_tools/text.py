@@ -8,9 +8,15 @@ from ....board import CONTAINERS, model_line, name_of, quoted
 from ....board_shapes import BoardDoc, Edge, Item
 
 
-def board_text(board_id: str, name: str, is_open: bool, doc: BoardDoc) -> str:
+def board_text(
+    board_id: str, name: str, is_open: bool, doc: BoardDoc, is_default: bool = False
+) -> str:
+    """The board as lines; ``is_default`` marks the board a tool naming none acts on (the chat's
+    own), which need not be the one ``is_open`` in the workbench."""
     items, edges = doc["items"], doc["edges"]
     head = f"board {board_id} · {quoted(name)} · {len(items)} things, {len(edges)} relations"
+    if is_default:
+        head += " · the board you are on (a tool naming no board acts on it)"
     if is_open:
         head += " · open in the workbench"
     out = [head]

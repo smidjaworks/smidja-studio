@@ -13,7 +13,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import TypeVar, cast
 
-from sprite_workbench.web.errors import Invalid
+from sprite_workbench.web.errors import Invalid, Missing
 
 from ....board_shapes import BoardDoc, Edge, GroupItem, Item
 from . import place
@@ -67,8 +67,15 @@ class Opened:
 
 
 def opened(target, asked: str | None) -> Opened:
-    """The board asked for, else the one the tools act on by default."""
+    """The board asked for, else the one the tools act on by default; a removed one is refused,
+    since nobody sees what lands on it."""
     board_id = asked or target.default_board()
+    if any(row["id"] == board_id for row in target.boards().get("removed") or []):
+        raise Missing(
+            "agent.board_removed",
+            "board {id} was removed; list_boards names the open ones",
+            id=board_id,
+        )
     doc, rev = target.read(board_id)
     return Opened(board_id, doc, rev)
 

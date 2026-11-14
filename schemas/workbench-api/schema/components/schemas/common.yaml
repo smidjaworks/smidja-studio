@@ -288,6 +288,7 @@ ErrorCode:
     - agent.no_tool
     - agent.bad_args
     - agent.tool_failed
+    - agent.board_removed
     - agent.picture.unreadable
     - agent.drawing.too_wide
     - agent.no_part
@@ -498,6 +499,8 @@ ErrorCode:
     - recipe.no_pipeline
     - recipe.no_prompts
     - recipe.ask_first
+    - recipe.no_group
+    - recipe.unknown_knob
     - recipe.nothing_made
     - recipe.no_clip
     - recipe.no_frameset

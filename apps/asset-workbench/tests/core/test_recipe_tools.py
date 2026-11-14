@@ -6,6 +6,7 @@ from __future__ import annotations
 from conftest import get_json, post_json, wait_run
 
 from asset_workbench.agent_tools import described
+from asset_workbench.features.core.board_tools.recipes import _on
 
 
 def _tool(workbench, name, args):
@@ -27,15 +28,20 @@ def test_list_recipes_names_the_built_in_ones_with_their_steps(workbench):
 
     assert status == 200, answer
     rows = {r["id"]: r for r in answer["result"]["recipes"]}
-    assert rows["asset-from-board"]["steps"] == [
+    steps = rows["asset-from-board"]["steps"]
+    assert [s["step"] for s in steps] == [
         "read_board",
         "describe",
         "write_prompts",
         "render",
         "keep",
     ]
-    assert rows["refine-a-picture"]["steps"] == ["refine.start", "loop", "refine.settle"]
-    assert "asset-from-board: asset from a board (on a board;" in answer["text"]
+    write = next(s for s in steps if s["step"] == "write_prompts")
+    assert write["id"] == "write" and "count" in write["args"]
+    refine = [s["step"] for s in rows["refine-a-picture"]["steps"]]
+    assert refine[0] == "refine.start" and refine[-1] == "refine.settle" and "loop" not in refine
+    assert "asset-from-board: asset from a board (on a board; built in;" in answer["text"]
+    assert "write_prompts (write: " in answer["text"]
 
 
 def test_run_recipe_puts_a_run_on_the_line_and_answers_at_once(workbench):
@@ -63,3 +69,30 @@ def test_a_recipe_made_on_a_prompt_or_a_clip_with_none_and_an_unknown_one_are_re
     assert refused["params"] == {"takes": "clip"}
     status, missing = _tool(workbench, "run_recipe", {"recipe": "nope"})
     assert status == 404 and missing["code"] == "recipe.missing"
+
+
+def test_a_run_on_what_is_not_there_is_refused_when_asked(workbench):
+    status, refused = _tool(
+        workbench, "run_recipe", {"recipe": "asset-from-board", "group": "nogroup1"}
+    )
+    assert status == 404 and refused["code"] == "recipe.no_group"
+    status, refused = _tool(
+        workbench, "run_recipe", {"recipe": "asset-from-board", "knobs": {"nope": {"count": 2}}}
+    )
+    assert status == 400 and refused["code"] == "recipe.unknown_knob"
+    assert refused["params"]["steps"] == "nope"
+    status, refused = _tool(workbench, "run_recipe", {"recipe": "clip-to-sheet", "render": "gone"})
+    assert status == 404 and refused["code"] == "board.picture.render_gone"
+
+
+class _Pinned:
+    """A chat's live boards: pinned to board 7, whatever the workbench shows."""
+
+    def default_board(self):
+        return "7"
+
+
+def test_a_run_naming_no_board_is_on_the_callers_own_board():
+    on = _on({}, {"takes": "board"}, _Pinned())
+    assert on == {"board": "7"}
+    assert _on({"board": "2"}, {"takes": "board"}, _Pinned()) == {"board": "2"}

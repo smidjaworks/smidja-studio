@@ -69,6 +69,7 @@ from ...model_prompts import Render
 from ...projectdir import state_dir
 from ...services.progress import Job
 from .board_tools import TOOLS, WEB, Live, Scratch, Searcher, caller_on
+from .board_tools.recipes import RUNS
 from .board_tools.text import board_text, title
 
 __all__ = ["KEPT", "MAX_CALLS", "MAX_READS", "MAX_TEXT", "BoardChat", "Chats", "Talk", "chat_of"]
@@ -381,7 +382,7 @@ class BoardChat:
         doc, _ = live.read(talk.board)
         listed = live.boards()
         name = next((b["name"] for b in listed["boards"] if b["id"] == talk.board), "")
-        board = board_text(talk.board, name, talk.board == listed["active"], doc)
+        board = board_text(talk.board, name, talk.board == listed["active"], doc, is_default=True)
         messages = build_messages(
             board, chat["messages"], talk.text, selected(doc, talk.reads), prompts=prompts
         )
@@ -392,7 +393,8 @@ class BoardChat:
             _caller(scratch or live, talk.searcher),
             words(prompts),
             watch,
-            skip=NOT_OFFERED,
+            # A proposed turn changes nothing for real, so it is not offered a run.
+            skip=NOT_OFFERED | {RUNS} if scratch else NOT_OFFERED,
             refusals=REFUSALS,
             recorder=recorder(chat["session"], talk.text) if recorder else None,
         )
