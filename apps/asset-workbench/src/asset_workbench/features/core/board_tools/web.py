@@ -219,7 +219,7 @@ def refusal(failed: SearchFailed, provider: str, reading: bool) -> Invalid:
     if failed.code == "unauthorized":
         return Invalid(
             "web.search_unauthorized",
-            "{provider} refused the key; store another in settings › LLM",
+            "{provider} refused the key; store another in settings › web search",
             provider=provider,
         )
     if failed.code == "rate_limited":

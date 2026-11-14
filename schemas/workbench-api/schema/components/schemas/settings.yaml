@@ -40,6 +40,15 @@ Settings:
         removing a provider's key forgets its test. The settings form does not take it.
       additionalProperties:
         $ref: '#/ProviderTest'
+    search_tested:
+      type: object
+      description: >
+        Each web search provider's last test (settings › web search's *test*),
+        `{provider: SearchProviderTest}`: whether it answered, when, whether it reads pages, and at
+        which address. Written by `POST /settings/test-search`; removing a provider's key forgets
+        its test. The settings form does not take it.
+      additionalProperties:
+        $ref: '#/SearchProviderTest'
     target_model:
       type: string
       description: The image model prompts are written for by default.
@@ -131,6 +140,7 @@ Settings:
     - llm_model
     - llm_models
     - llm_tested
+    - search_tested
     - target_model
     - workflow_dir
     - library_path
@@ -158,7 +168,11 @@ SearchProvider:
   properties:
     id: {type: string, examples: [tavily]}
     label: {type: string}
-    needs_key: {type: boolean, description: Whether it is asked with a key.}
+    needs_key:
+      type: boolean
+      description: >-
+        Whether it cannot be asked without a key. smidja-search takes one only when the service
+        asks for it, so it does not.
     needs_address:
       type: boolean
       description: Whether it is asked at an address (`search_address`), a service of one's own.
@@ -177,7 +191,7 @@ SettingDescribed:
       description: The setting, as `Settings` names it (or `llm_api_key`, `search_api_key`, kept in the keyring).
     section:
       type: string
-      enum: [comfyui, llm, gallery, library, log, updates]
+      enum: [comfyui, llm, web_search, gallery, library, log, updates]
       description: The settings page's section the row is in.
     label:
       type: string
@@ -370,6 +384,21 @@ ProviderTest:
     model: {type: string, description: The model asked.}
     base_url: {type: string, description: The base URL it was asked at.}
   required: [ok, at, model, base_url]
+
+SearchProviderTest:
+  type: object
+  description: What one web search provider's last test showed.
+  properties:
+    ok: {type: boolean, description: Whether it answered (`ok` or `degraded`).}
+    at: {type: string, format: date-time, description: When it was tested.}
+    reads: {type: boolean, description: Whether it read pages then.}
+    address:
+      type: string
+      description: The address it was asked at; empty for a provider with none (Tavily).
+    detail:
+      type: string
+      description: Why, in a few words, when it did not answer.
+  required: [ok, at, reads, address, detail]
 
 ClearKeyBody:
   type: object

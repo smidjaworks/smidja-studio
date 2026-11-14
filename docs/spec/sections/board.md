@@ -416,9 +416,10 @@ it into characters, prompts and palettes).
   search is a row (*search the web for "…"*, its small line *N results · tavily*), the pages it
   found are links under the model's words (`.bd-chat-sources`, title and host, opening in a new
   tab), and once applied or discarded its foot says *searched the web, so its changes were
-  proposed*. Without the provider's key (Tavily's in settings › LLM, *web search key (Tavily)*;
-  the service's `search_service_key`) the line is refused (`board.chat.no_search_key`, naming the
-  provider), as it is without the service's address (`board.chat.no_search_address`); a search
+  proposed*. Without a key for a provider that cannot be asked without one (Tavily's, *Tavily
+  key* in settings › web search; smidja-search takes its key only when the service asks for one)
+  the line is refused (`board.chat.no_search_key`, naming the
+  provider), as it is without smidja-search's address (`board.chat.no_search_address`); a search
   or read that fails is a red row the model reads (`web.search_*`, `web.read_failed`,
   `web.page_not_read`).
 
@@ -850,8 +851,9 @@ items. `test_board.py` fails when the server's kinds, the page's and the schema'
 - 2026-11-07, ADR 0001 phase 8 (agent sessions canvas https://claude.ai/artifact/RLCWtX1kKovY9aNJ1Z2Zys,
   4B): the chat may search the web. A chip by *send* asks one line to, rather than a switch kept
   per board, so a search is asked for each time; the turn is then proposed, since a page's text
-  may carry instructions. Tavily on every provider for now; the provider's own search comes with
-  native providers (phase 3). MCP agents are never offered `web_search`: they have their own.
+  may carry instructions. The search is Tavily's or a smidja-search service's (settings › web
+  search), whatever the LLM provider; the LLM provider's own search comes with native providers
+  (phase 3). MCP agents are never offered `web_search`: they have their own.
 - 2026-11-07, board chat placement canvas (https://claude.ai/artifact/AZToRScp31puazWzzQeRFQ):
   the chat left the dock (user: a panel that stays is not an add). Picked A1 (a button in the
   board's head, alt+2) over A2 (the boards' tab strip), and B1 (the drawer slides; its pin

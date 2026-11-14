@@ -10,9 +10,9 @@ import type { Updates } from "../../state/updates.js";
 import { setPref } from "../../lib/prefs.js";
 import { useFeatureSearchRows } from "../features_section.js";
 import { useSettingsForm } from "./form.js";
-import { useComfyTest, useLlm, useSearch, useSearchKey } from "./services.js";
-import { TABS, keySearchRows, knobSearchRows, matches, rowsFrom } from "./sections.js";
-import type { FoundRow, SettingsAnswer } from "./sections.js";
+import { shownForProvider, useComfyTest, useLlm, useSearch, useSearchKey } from "./services.js";
+import { TABS, keySearchRows, knobSearchRows, matches, rowsFrom, sectionsShown } from "./sections.js";
+import type { FoundRow, Section, SettingsAnswer } from "./sections.js";
 
 // What state/updates.tsx hands out.
 export type UpdatesState = Updates;
@@ -55,13 +55,18 @@ export function useSettingsState({ settings, tab: wanted, onChanged }: UseSettin
   const [resetting, setResetting] = useState<"keys" | "knobs" | null>(null);
   const featureSearchRows = useFeatureSearchRows();
   const { query } = tabState;
+  // What a search reads: every row a section would draw, so of the web search's only the chosen
+  // provider's.
+  const searched = rows.filter((row) => shownForProvider(row.id, search.provider));
   const found: FoundRow[] | null = query.trim()
-    ? [...rows, ...featureSearchRows, ...keySearchRows(scopes), ...knobSearchRows(knobScopes)].filter((row) => matches(row, query))
+    ? [...searched, ...featureSearchRows, ...keySearchRows(scopes), ...knobSearchRows(knobScopes)].filter((row) => matches(row, query))
     : null;
   const searchRef = useRef<HTMLInputElement | null>(null);
+  const sections = sectionsShown(rows);
+  const pages = sections.filter((section): section is Section => typeof section !== "string");
   return {
     settings, rows, rowById, formState, comfy, comfyTest, runComfyTest, llm, search, tavilyKey, serviceKey, look, updates, isAsking, setAsking,
-    ...tabState, scopes, knobScopes, resetting, setResetting, found, searchRef,
+    ...tabState, scopes, knobScopes, resetting, setResetting, found, searchRef, sections, pages,
   };
 }
 
