@@ -25,14 +25,16 @@ export type PictureItem = ItemBase & { kind: "picture"; source: PictureSource; n
 export type SwatchItem = ItemBase & { kind: "swatch"; colours: string[]; names?: string[] };
 export type InkItem = ItemBase & { kind: "ink"; vw: number; vh: number; strokes: Stroke[] };
 export type GroupItem = ItemBase & { kind: "group"; name: string };
-export type BoardItem = NoteItem | PictureItem | SwatchItem | InkItem | GroupItem;
+// A library track, pointed at: its `source` is always a library entry (sound.tsx).
+export type SoundItem = ItemBase & { kind: "sound"; source: PictureSource; name: string };
+export type BoardItem = NoteItem | PictureItem | SwatchItem | InkItem | GroupItem | SoundItem;
 export type KindName = BoardItem["kind"];
 export type BoardEdge = Schema<"BoardEdge">;
 export type BoardDoc = { items: BoardItem[]; edges: BoardEdge[] };
 
 // A change to one item: any of the fields of its own kind (a field set to undefined goes).
 type Fields<I> = Partial<Omit<I, "kind" | "id">>;
-export type ItemPatch = Fields<NoteItem> & Fields<PictureItem> & Fields<SwatchItem> & Fields<InkItem> & Fields<GroupItem>;
+export type ItemPatch = Fields<NoteItem> & Fields<PictureItem> & Fields<SwatchItem> & Fields<InkItem> & Fields<GroupItem> & Fields<SoundItem>;
 // `loose: false` makes it firm again (patchedEdge drops it).
 export type EdgePatch = Partial<Omit<BoardEdge, "id" | "loose">> & { loose?: boolean };
 // `history: false`: the change is not a step of undo of its own (a keystroke, a picker's drag).

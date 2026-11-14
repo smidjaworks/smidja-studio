@@ -12,6 +12,16 @@ What changes before 1.0.0 is tagged is folded into it when it is.
 
 ### Added
 
+- **Sounds on the board** (board prototyping canvas, M1; step 2 of 3). *sound…* in the board's
+  dock, its empty state and its menu puts a track kept in the assets on the board as a small
+  card: its name, a play button, its waveform and its length. It is pointed at, never copied;
+  it never starts by itself, and playing it neither selects nor moves the card. A new item kind
+  `sound` (`{source: {kind: "library", ref}, name}`); `POST /board/picture` answers a library
+  track as one (`kind: "sound"`); a model reads `sound s2: "footsteps on leaves"` and puts one
+  on with the new agent tool `add_sound`; the markdown export names it, and a board zip keeps
+  it as a pointer (no audio in the zip). The empty board's words no longer take a press: a
+  double-click on them writes a note and the pen draws through them; its buttons wrap.
+
 - **Animations and sheets play on the board** (board prototyping canvas, M1; step 1 of 3). A
   board picture that points at a kept animation (gif, apng, webp) or sheet is drawn playing: an
   animation its file, a sheet one of its named animations, chosen from the picture's bar (its

@@ -305,6 +305,7 @@ export default {
   "no longer a variation": "už není variace",
   "no longer held · file on disk": "už se nedrží · soubor na disku",
   "no other game": "žádná jiná hra",
+  "no sounds kept in assets yet; keep a track made on an audio pipeline, or add sound files there": "v podkladech zatím nejsou žádné zvuky; ulož si tam stopu z audio pipeline, nebo tam přidej zvukové soubory",
   "no renders held in this project yet; render something, or pick from assets": "v tomto projektu zatím nejsou rendery; něco vyrenderuj, nebo vyber z podkladů",
   "no renders yet; render some pictures with an image pipeline first": "zatím žádné rendery; nejdřív vyrenderuj obrázky obrázkovou pipeline",
   "no renders yet; render something first, then come back": "zatím žádné rendery; nejdřív něco vyrenderuj, pak se vrať",

@@ -11,6 +11,8 @@ A picture is a library entry, pointed at and never copied, or a file of the boar
 ``.asset-workbench/board/`` (a dropped or pasted file, a render, which the gallery may let go of).
 A library entry that moves (an animation file, a sheet with its animations) says so in its
 ``source`` and is drawn playing; the board takes its word for it.
+A sound is a library track, pointed at the same way; the board keeps its ref and its name, and
+the page plays it.
 A board file no item names any more is left on disk until the disk place prunes it, so an undo on
 the page can bring the item back.
 
@@ -60,6 +62,7 @@ from .board_shapes import (
     NoteItem,
     PictureItem,
     Placed,
+    SoundItem,
     Source,
     SwatchItem,
 )
@@ -416,6 +419,26 @@ def _ink(raw: Raw, placed: Placed) -> InkItem | None:
 )
 def _group(raw: Raw, placed: Placed) -> GroupItem:
     return {**placed, "kind": "group", "name": _text(raw.get("name"), 120)}
+
+
+@kind(
+    "sound",
+    name_of=lambda item: item.get("name") or "sound",
+    line=lambda item: f"sound {item['id']}: {quoted(item.get('name', ''))}",
+    markdown=lambda item, paths: f"Sound: {item.get('name') or 'sound'}",
+)
+def _sound(raw: Raw, placed: Placed) -> SoundItem | None:
+    # A library track only: a sound is never a file of the board's own.
+    source = _fields(raw.get("source"))
+    ref = source.get("ref")
+    if source.get("kind") != "library" or not isinstance(ref, str) or not ref:
+        return None
+    return {
+        **placed,
+        "kind": "sound",
+        "source": {"kind": "library", "ref": ref[:64]},
+        "name": _text(raw.get("name"), 120),
+    }
 
 
 KINDS = tuple(_KINDS)
@@ -849,11 +872,12 @@ class Boards:
         )
 
     def library_refs(self) -> set[str]:
-        """The library entries the boards' pictures point at (removed boards' too)."""
+        """The library entries the boards' pictures and sounds point at (removed boards' too)."""
         return {
             item["source"]["ref"]
             for item in self._every_item()
-            if item["kind"] == "picture" and item["source"]["kind"] == "library"
+            if (item["kind"] == "picture" or item["kind"] == "sound")
+            and item["source"]["kind"] == "library"
         }
 
     def _every_item(self) -> list[Item]:

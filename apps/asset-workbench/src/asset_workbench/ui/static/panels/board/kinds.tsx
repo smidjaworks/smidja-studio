@@ -24,26 +24,31 @@
 //   bar(item, ctx)      the bar's controls while it alone is selected
 //   menu(item)          the entries of its own in its right-click menu; act(id, item, ctx) does one
 //   adds                its entries in the board's dock, the empty board and the board's menu:
-//                       {id, label, here, icon, key?, desc, put(point, ctx)}
+//                       {id, label, here, icon, key?, desc, put(point, ctx), Dialog?}; `Dialog`
+//                       is what `ctx.pick(point)` opens for the add: it chooses what to put
+//                       there and hands the thing made to `onPut`
 //   icon(item)          its icon in the board's list (list.tsx), drawn in its thumbnail's place
 //   line(item)          what the list says under its name (a note's words, a drawing's strokes)
 //   thumb(item)         its thumbnail in the list, when it is more than its icon (a picture, a swatch)
 //
 // `ctx` is the place's: patch(patch, opts), edit(), draw() (the pen, into it), remove(), coloursFrom(), count(id) (what a container holds),
-// nameField (the bar's), add(item, {write?}), pick(point) (the picture dialog, for there),
+// nameField (the bar's), add(item, {write?}), pick(point) (the add's own dialog, for there),
 // pictures (the board's), colours(picture) (a picture's colours), boardColours (the swatches').
 // The bodies, bars and thumbnails drawn are kind_parts.tsx's.
 
 import type { ComponentChildren, ComponentType, JSX } from "preact";
 import { countsOf, titleOf } from "../../lib/markdown.js";
 import type { MarkdownOptions } from "../../lib/markdown.js";
-import { IconImage, IconNote, IconPage, IconPalette, IconPencil, IconRectDashed } from "../../ui/icons.js";
+import { IconImage, IconNote, IconPage, IconPalette, IconPencil, IconRectDashed, IconVolume } from "../../ui/icons.js";
 import type { IconProps } from "../../ui/icons.js";
 import { t, tn, w } from "../../lib/i18n.js";
-import { isMoving, newId } from "./model.js";
+import { frameOf, isMoving, newId } from "./model.js";
 import type {
-  BoardItem, ChangeOptions, Frame, GroupItem, InkItem, ItemPatch, NoteItem, PictureItem, PictureSource, Point, SwatchItem,
+  BoardItem, ChangeOptions, Frame, GroupItem, InkItem, ItemPatch, NoteItem, PictureItem, PictureSource, Point, SoundItem, SwatchItem,
 } from "./model.js";
+import { BoardPictureDialog } from "./picture_dialog.js";
+import type { BoardPicture } from "./picture_dialog.js";
+import { SoundBar, SoundBody } from "./sound.js";
 import { Ink } from "./ink.js";
 import { FIRST_COLOUR, swatchWidth } from "./swatch_model.js";
 import {
@@ -67,8 +72,10 @@ export type KindContext = {
 };
 export type MenuContext = Pick<KindContext, "patch" | "coloursFrom" | "draw">;
 // What an add is handed: `add` puts a thing on the board (`write`: written at once), `pick` opens
-// the picture dialog for a point, `draw` picks the pen up.
+// the add's own dialog for a point, `draw` picks the pen up.
 export type AddContext = { add: (item: BoardItem, opts?: { write?: boolean }) => void; pick: (point: Point) => void; draw: () => void };
+// An add's dialog: what is chosen in it is made a thing at `at` and handed to `onPut`.
+export type AddDialogProps = { at: Point; onPut: (item: BoardItem) => void; onClose: () => void };
 
 export type BodyProps<I> = {
   item: I;
@@ -87,6 +94,7 @@ export type KindAdd = {
   key?: string;
   desc: string;
   put: (point: Point, ctx: AddContext) => void;
+  Dialog?: ComponentType<AddDialogProps>;
 };
 
 // A kind's entry, for items of the kind `I`. Its functions are written as methods so an entry for
@@ -130,6 +138,17 @@ const createPicture = (at: Point, { source, name = "", file, w, h }: PictureFiel
 const createSwatch = (at: Point, { colours = [] }: { colours?: string[] } = {}): SwatchItem => ({
   id: newId(), kind: "swatch", x: Math.round(at.x), y: Math.round(at.y), w: swatchWidth(colours.length), h: 46, colours,
 });
+// A sound's card, its middle at `at`; `w` and `h` as the server answers them for a track.
+type SoundFields = { source: PictureSource; name?: string; w: number; h: number };
+const createSound = (at: Point, { source, name = "", w, h }: SoundFields): SoundItem => ({
+  id: newId(), kind: "sound", x: Math.round(at.x - w / 2), y: Math.round(at.y - h / 2), w, h, source, name,
+});
+// What the server answered for a choice (`POST /board/picture`), as a thing at `at`: a library
+// track is a sound, the rest a picture, one that moves sized so it can be seen.
+export function pickedItem(answer: BoardPicture, at: Point): BoardItem {
+  if (answer.kind === "sound") return createSound(at, { source: answer.source, name: answer.name, w: answer.w, h: answer.h });
+  return createPicture(at, { ...frameOf(answer.w, answer.h, !!answer.source.media), source: answer.source, name: answer.name || "", file: answer.file });
+}
 // `at` is the frame of what it holds; the title sits above it.
 const createGroup = (at: Frame): GroupItem => ({ id: newId(), kind: "group", x: at.x - 24, y: at.y - 44, w: at.w + 48, h: at.h + 68, name: "" });
 
@@ -192,7 +211,23 @@ export const KINDS = {
     },
     adds: [
       { id: "pictures", label: w("pictures…"), here: w("pictures here…"), icon: IconImage, desc: w("renders, assets or a file; or drop or paste them"),
-        put: (p, ctx) => ctx.pick(p) },
+        put: (p, ctx) => ctx.pick(p),
+        Dialog: ({ at, onPut, onClose }) => <BoardPictureDialog onClose={onClose} onPicked={(answer) => onPut(pickedItem(answer, at))} /> },
+    ],
+  },
+  sound: {
+    label: w("sound"),
+    named: true,
+    create: createSound,
+    nameOf: (it) => it.name || t("sound"),
+    icon: () => IconVolume,
+    line: () => t("sound"),
+    Body: SoundBody,
+    bar: (it, ctx) => <SoundBar item={it} ctx={ctx} />,
+    adds: [
+      { id: "sounds", label: w("sound…"), here: w("sound here…"), icon: IconVolume, desc: w("a track kept in assets, to play on the board"),
+        put: (p, ctx) => ctx.pick(p),
+        Dialog: ({ at, onPut, onClose }) => <BoardPictureDialog sounds onClose={onClose} onPicked={(answer) => onPut(pickedItem(answer, at))} /> },
     ],
   },
   swatch: {
@@ -243,7 +278,9 @@ export const KINDS = {
     line: () => t("group"),
     bar: (it, ctx) => <GroupBar item={it} ctx={ctx} />,
   },
-} satisfies { note: Kind<NoteItem>; picture: Kind<PictureItem>; swatch: Kind<SwatchItem>; ink: Kind<InkItem>; group: Kind<GroupItem> };
+} satisfies {
+  note: Kind<NoteItem>; picture: Kind<PictureItem>; sound: Kind<SoundItem>; swatch: Kind<SwatchItem>; ink: Kind<InkItem>; group: Kind<GroupItem>;
+};
 
 // A thing's entry; a kind the page does not know (a newer server's) is drawn as a bare frame.
 const UNKNOWN: Kind = { label: w("thing"), nameOf: (it) => it.kind, icon: () => IconRectDashed, line: (it) => it.kind };

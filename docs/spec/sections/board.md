@@ -33,7 +33,7 @@ it into characters, prompts and palettes).
   motion, `prefers-reduced-motion`) and remembered for every game (pref `board.animate`).
 - **The dock** at the canvas' foot (`panels/board/dock.tsx`, `BoardDock`), centred between the
   relations panel and the minimap: each kind's adds (`adds` in `board/kinds.tsx`, each with its icon:
-  note, page, pictures…, colours, draw), put in free space near the middle of the view (below);
+  note, page, pictures…, sound…, colours, draw), put in free space near the middle of the view (below);
   right after them the chat's
   button with its label, *talk to the board…* (`bd-chat-btn`, its entry `chat_entry.ts`, there only
   while the chat is on; since 2026-11-10, before that an icon after the zoom): pressed while the
@@ -82,6 +82,15 @@ it into characters, prompts and palettes).
     least 24 screen px: until it has been both, nothing of it is read and its thumbnail is
     drawn, as a still picture's is; panned out, it stops. It moves, resizes (keeping its
     shape), groups, relates, copies and undoes as any picture does;
+  - **sounds** (`sound`, `panels/board/sound.tsx`; since 2026-11-14): a track kept in the assets,
+    pointed at and never copied, drawn as a small card (`.bd-sound`): its name over the shared
+    `TrackLine` (`shared/track_player.tsx`): a play button, its waveform with the part heard
+    lit, its length. A sound never starts by itself and the head's *animate* does not drive it
+    (a board of sounds alone has no switch); one track plays at a time, wherever it was started
+    (`track_audio.ts`). A press on play is the button's alone: it neither selects the card nor
+    drags it; the card is taken anywhere else. It moves, resizes, groups, relates, copies and
+    undoes as any thing does. Its bar says *sound · 0:01* (its length, once read) and holds its
+    name field; the list names it with a speaker icon and *sound*. Make… reads nothing of it;
   - **notes** drawn as markdown (`lib/markdown.tsx`: headings, lists, to-dos that tick in place,
     quotes, code, a rule, bold, italic, struck, links, `#hex` shown with its colour, and `[[name]]`
     that selects and shows the thing of that name, dim when nothing has it). A note is a sticky,
@@ -218,9 +227,12 @@ it into characters, prompts and palettes).
   generate →** with what waits there (prompts, or "write prompts there").
 - Right-click menus (`ContextMenu`) on the plane, a thing, a selection and a relation; the empty
   board asks *what is the game about?* with the dock's adds (`AddButtons`: note, page, pictures…,
-  colours) and, while the chat is on, **talk to the board…** as the one filled button, with a hint
+  sound…, colours) and, while the chat is on, **talk to the board…** as the one filled button, with a hint
   of what it does for a board that holds nothing (`chat_entry.ts`, so nothing is
-  offered while the feature is off). `KeyHints` at the foot.
+  offered while the feature is off). The empty board's words take no press (`.bd-empty`,
+  `pointer-events: none`, since 2026-11-14): a double-click on them writes a note and the pen
+  draws through them, as anywhere on the plane; only its buttons are pressed, and they wrap
+  when the plane is narrow. `KeyHints` at the foot.
 - **Make…** (canvas M, `panels/board/board_making.ts`, `make.tsx`, `prompts_dialog.tsx`): a thing's or a selection's menu opens with what can
   be made of it. Its *scope* is a group's things (with the things of the groups inside it), or the
   things selected (a selected group counts as its things); what is made is kept on the group, or on
@@ -251,6 +263,12 @@ it into characters, prompts and palettes).
   `model.ts`; the agent tools' `add_picture` does the same, `board_tools/media.py`), so pixel
   art lands big enough to see and its pixels stay square. A sheet with no atlas to cut frames
   from lands as a still picture of itself, as before.
+- **The sound dialog** (the dock's *sound…*, the board menu's *sound here…*): the same dialog
+  and picker with `sounds` (`PicturePicker tracks`): only the assets tab, only the tracks kept
+  there. The one chosen is asked of the same route, which answers a track as a sound (`kind:
+  "sound"`, its card's size), and the page puts a `sound` on the board (`pickedItem`,
+  `kinds.tsx`). Which dialog an add opens is the add's own (`Dialog` in its `adds` entry); the
+  place opens whatever the add names.
 - **Keys**: the `board` scope of the keymap (`lib/keymap.ts`, declared in `board_keys.ts`;
   rebound in settings › keys), defaults: ctrl+Z / ctrl+shift+Z (ctrl+Y), ctrl+G group,
   ctrl+shift+G ungroup, ctrl+A, Delete, F fit, L relate the two selected, N a note; fixed: Escape,
@@ -391,7 +409,12 @@ it into characters, prompts and palettes).
   animation, nor that the sheet has the animation: a link is never checked, and the page draws
   a still picture when the entry plays nothing. A model reads what it is in the picture's line
   (`picture p3: "Ember idle" (animation)`, `(sheet)`, `(sheet, animation idle)`). In a board
-  zip a moving picture is its file (the sheet's picture, the gif), and comes back a still one. A
+  zip a moving picture is its file (the sheet's picture, the gif), and comes back a still one.
+  A sound is `{kind: "sound", source: {kind: "library", ref}, name}`: the cleaner keeps a
+  library ref (64 characters) and the name, and drops a sound whose source is anything else (a
+  sound is never a file of the board's own). The track is not checked; one gone from the
+  library is a card that plays nothing. A library entry a sound points at counts as on a board
+  (`Boards.library_refs`), as a picture's does. A model reads `sound s2: "footsteps on leaves"`. A
   picture keeps the file name it came with as `file` (`fox girl.PNG`: its last part, without what no
   file name may hold; a pasted screenshot's is the browser's, `image.png`), apart from its `name`,
   which the board renames; one put on the board before there was `file` has none. A
@@ -427,6 +450,9 @@ packed by `workbench_export.zip_files`), in one of the formats below, each a mod
   active one, named as it was (`ideas 2` when taken); its pictures become board pictures; a picture
   not in the zip, outside `pictures/` or no picture is left out; anything else goes through
   `board.clean`. A zip of anything else is refused (`board.import.not_zip`, `board.import.no_board`).
+  A sound stays what it is in `board.json`, a pointer at its library track: no audio is put in
+  the zip, so brought back beside the same library it plays, and elsewhere it is a card that
+  plays nothing. In the markdown it is a line, `Sound: <name>`.
 - **markdown** (`<name>-markdown.zip`): `board.md`, to read anywhere: the title, the things in no
   group in reading order (top to bottom, then left to right), then a `##` section per group, then
   `## Relations` (`- A — label → B`, *(loose)*, the note quoted under it). Notes as written,
@@ -500,7 +526,8 @@ saved from. Contract: `schemas/workbench-api/schema/` (`paths/board@*.yaml`,
   `swatch_model.ts` (the add menu, `boardColours`), `dock.tsx` (`BoardDock`, `AddButtons`),
   `live.tsx` (what is live on a board: `useBoardLive`, the one clock and its switch `LiveSwitch`,
   `LiveProvider`; `MovingPicture` and `MovingBar`, a picture that moves; `usePlayed`, what its
-  entry plays; the next live kinds, a sound and a character's card, are to play by the same clock and switch),
+  entry plays; the next live kind, a character's card, is to play by the same clock and switch),
+  `sound.tsx` (a sound's card and bar, over the shared `TrackLine`),
   `list.tsx` (`BoardList`, the list of what the board holds), `boards.tsx` (`BoardTabs`,
   `SendDialog`, `carried`, `parcel`), `canvas.tsx` (`BoardCanvas`) with `canvas_pointer.ts` (presses,
   drags, lets-go), `canvas_edges.tsx` (the relations drawn) and `minimap.tsx` (`Minimap`),
@@ -517,6 +544,7 @@ saved from. Contract: `schemas/workbench-api/schema/` (`paths/board@*.yaml`,
   `tests/core/test_board_tools.py`, `tests/export/test_board_export.py`,
   `tests/e2e/core/test_board_place.py`, `tests/e2e/core/test_board_drawing.py`,
   `tests/e2e/core/test_board_live.py` (moving pictures, the switch, the dialog, the bar),
+  `tests/e2e/core/test_board_sound.py` (a sound put on, named and played; the picture dialog offers no track),
   `tests/e2e/core/test_board_sync.py` (changes from elsewhere, offline, parity) (the list: `test_the_list_beside_the_board_holds_everything_on_it` in `test_board_place.py`) (`BOARD_SHOTS=<folder>`
   writes screenshots).
 
@@ -755,6 +783,23 @@ items. `test_board.py` fails when the server's kinds, the page's and the schema'
     plays everywhere;
   - a sheet saved again while the board is open plays as it was until the board is opened again;
   - the list's thumbnail of a sheet is the whole sheet, not one frame;
-  - step 2 (a `sound` kind) and step 3 (a `character` kind, a catalog character's card) are to
+  - step 2 (a `sound` kind) is built, below; step 3 (a `character` kind, a catalog character's card) is to
     use the same clock and switch (`live.tsx`); not built;
   - not eyeballed beyond the browser test (`test_board_live.py`).
+- 2026-11-14, the same canvas, M1 step 2 of 3: a **sound** is a kind of its own (`sound`), since
+  nothing a picture does holds for it (no colours, no make…, no frame to keep in shape). It is
+  a library track pointed at, played by the shared `TrackLine`, which the board did not change:
+  the card stretches the line's waveform in CSS and stops a press on its button from reaching
+  the canvas. Choices made while building: the sound dialog is the picture dialog and the
+  shared `PicturePicker` with a `tracks` prop (assets tab only, tracks only), not a picker of
+  its own; `POST /board/picture` answers a library track as a sound (`kind: "sound"`) rather
+  than a second route, and the page makes the thing from the answer (`pickedItem`); an add
+  names its own dialog (`Dialog` in `adds`), so the place no longer knows the picture dialog;
+  a sound's card lands 240 × 64; the agent tools got `add_sound`, and `add_picture` refuses a
+  track by naming it (`agent.picture.is_sound`) as `add_sound` refuses a picture
+  (`agent.sound.not_track`); a board zip carries no audio. Open:
+  - no *open in assets →* in a sound's bar: the assets place cannot be opened on one entry yet;
+  - a sound whose track is gone from the library is not marked as gone: its card draws a flat
+    waveform and plays nothing;
+  - a render that is a track cannot be put on before it is kept (only the assets tab is offered);
+  - not eyeballed beyond the browser test (`test_board_sound.py`).

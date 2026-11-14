@@ -22,7 +22,7 @@ import { AddButtons } from "./dock.js";
 import { CatalogDialog } from "./make.js";
 import { PromptsDialog } from "./prompts_dialog.js";
 import { LiveSwitch } from "./live.js";
-import { BoardPictureDialog } from "./picture_dialog.js";
+import { ADDS } from "./kinds.js";
 import { menuItems } from "./board_menus.js";
 import { showChat, putInView } from "./board_actions.js";
 import type { BoardActions } from "./board_actions.js";
@@ -120,6 +120,7 @@ export function BoardDialogs({ board, actions, doc }: PartProps): JSX.Element {
   const { props, sel, menu, setMenu, making, others, picking, setPicking, edits } = board;
   const asking = others.asking;
   const opened = making.making;
+  const Picker = picking && ADDS.find((add) => add.id === picking.id)?.Dialog;
   return (
     <>
       {menu && <ContextMenu at={menu.at} label={t("the board")} items={menuItems(menu, doc, sel.selection)} onPick={actions.pickMenu} onClose={() => setMenu(null)} />}
@@ -132,8 +133,8 @@ export function BoardDialogs({ board, actions, doc }: PartProps): JSX.Element {
       <BoardQuestions board={board} actions={actions} doc={doc} />
       {asking?.what === "send" && <SendDialog list={props.list} count={carried(doc.items, asking.ids).size} copy={asking.copy}
         onPick={(target) => others.send(target, asking.ids, asking.copy)} onClose={() => others.setAsking(null)} />}
-      {picking && <BoardPictureDialog onClose={() => setPicking(null)}
-        onPicked={(answer) => { edits.addPicture(answer, picking.at, picking.isFree); setPicking(null); }} />}
+      {picking && Picker && <Picker at={picking.at} onClose={() => setPicking(null)}
+        onPut={(item) => { edits.add(item, picking.isFree ? { near: picking.at } : {}); setPicking(null); }} />}
     </>
   );
 }

@@ -137,7 +137,7 @@ export function putAt(board: BoardState, id: string, p: Point, isFree = false): 
   const near = isFree ? { near: p } : {};
   ADDS.find((add) => add.id === id)?.put(p, {
     add: (item, opts) => board.edits.add(item, { ...opts, ...near }),
-    pick: (at) => board.setPicking({ at, isFree }),
+    pick: (at) => board.setPicking({ id, at, isFree }),
     draw: () => board.pen.startPen(),
   });
 }

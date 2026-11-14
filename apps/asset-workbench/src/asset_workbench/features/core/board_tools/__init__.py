@@ -40,6 +40,7 @@ for _handler in (
     media.list_pictures,
     characters.list_characters,
     media.add_picture,
+    media.add_sound,
     media.add_drawing,
     tools.add_group,
     tools.edit_note,

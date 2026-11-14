@@ -186,6 +186,26 @@ AddPictureInput:
   - required: [library_id]
   - required: [render_id]
 
+AddSoundInput:
+  type: object
+  additionalProperties: false
+  properties:
+    board:
+      $ref: '#/BoardChoice'
+    library_id:
+      $ref: 'board.yaml#/BoardPictureBody/properties/library_id'
+      description: A library track's id (list_pictures, kind `track`); the board points at it rather than copying it.
+    name:
+      $ref: 'board.yaml#/BoardItem/properties/name'
+      description: Its name on the board; the library's name for it when left out.
+    group:
+      $ref: '#/ThingId'
+      description: The id of a group to put it in.
+    near:
+      $ref: '#/ThingId'
+      description: The id of a thing to place it beside. Beside a thing in a group, it joins that group.
+  required: [library_id]
+
 AddDrawingInput:
   type: object
   additionalProperties: false

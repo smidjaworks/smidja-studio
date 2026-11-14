@@ -106,6 +106,12 @@ flowchart LR
   first too. A `library_id` that is a `sheet` or an `animation` lands as a picture that plays
   (2026-11-14; [board](sections/board.md)): its frame is one frame's, grown by a whole number
   to 96 px, and `read_board` says what it is (`picture p3: "walk" (sheet)`).
+- **A sound.** `add_sound` (2026-11-14) puts a kept track on a board by its `library_id`
+  (`list_pictures` with `kind: track`): a `sound`, pointed at and never copied, placed like a
+  note, named as the library labels it unless `name` says otherwise. A track is no picture and
+  a picture no sound: `add_picture` refuses a track (`agent.picture.is_sound`) and `add_sound`
+  anything else (`agent.sound.not_track`), each naming the other tool. `read_board` reads it
+  as `sound s2: "footsteps on leaves"`.
 - **The catalog's characters.** `list_characters` (2026-11-13) names the open game's
   catalog characters (`board_characters.listed`): each one's id, name, role and the first
   160 characters of its description, with the pictures it is drawn from: its `portrait`,

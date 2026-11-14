@@ -280,6 +280,8 @@ ErrorCode:
     - agent.not_group
     - agent.not_note
     - agent.not_picture
+    - agent.picture.is_sound
+    - agent.sound.not_track
     - agent.not_kept
     - agent.too_many_names
     - agent.group_in_group

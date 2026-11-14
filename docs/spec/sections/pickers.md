@@ -16,6 +16,7 @@ hand-built pickers with four tile markups, three thumbnail sizes and three kinds
 | catalog: a character's references              | `stages/catalog/references_dialog.tsx` (`ReferencesDialog`) | side list of places, a picked column; shift-click a range    | several | its board, its references, renders, library, frame sets, boards, disk |
 | catalog: assign a sheet to a slot              | `shared/assign_dialog.tsx` (`PickerBody inline`)            | picks a library sheet, then its animation; inline            | one     | library (sheets)                                                      |
 | board: a picture for the board                 | `panels/board/picture_dialog.tsx` (`PicturePicker moving`)  | choose, then use; animations offered too                     | one     | renders, library, disk                                                |
+| board: a sound for the board                   | `panels/board/picture_dialog.tsx` (`PicturePicker tracks`)  | choose, then use; tracks only                                | one     | library (tracks)                                                      |
 | levels: a picture for the level                | `panels/level/picture.tsx` (`PicturePicker`)                | choose, then use                                             | one     | renders, library, disk                                                |
 | levels: the picture to split                   | `panels/level/split.tsx` (`PicturePicker`)                  | choose, then use                                             | one     | renders, library, disk                                                |
 
@@ -85,6 +86,9 @@ filmstrip and compose.
   one picture to describe or load into a workflow). `PicturePicker` took a `moving` prop that
   widens its `keep` to them, rather than the board getting a picker of its own: the same tabs,
   tiles and pane, and a sheet was offered already. Every other caller is as it was.
+- 2026-11-14: the board's *sound…* picks a track kept in assets. `PicturePicker` took a `tracks`
+  prop for it (only the assets tab, `keep` only audio, no recents, no disk), again rather than a
+  second picker: a track's tile is its waveform already, and the pane and search are the same.
 
 ## Open
 - Not eyeballed on real data beyond the test fixtures.

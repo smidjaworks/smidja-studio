@@ -2,7 +2,7 @@ Board:
   type: object
   description: >
     The open game's board: its ideas before anything is made. Items are pictures, markdown notes,
-    colour swatches, drawings and groups, placed in board pixels; edges are the relations drawn between them.
+    colour swatches, drawings, sounds and groups, placed in board pixels; edges are the relations drawn between them.
     Only the server writes it: a writer sends changes (`PATCH`, `BoardChangeBody`), applied to the
     board as it is then. On a write, what cannot be kept is left out: an unknown kind, an item id
     seen twice, a `group` that names no group, a relation to an item not on the board or a second
@@ -41,10 +41,10 @@ BoardItem:
     `kind`. A picture has `source`, `name` and, when known, `file`; a note `text` (markdown, 20 000 characters at most):
     a short sticky, a thought or a comment, shown as far as its frame goes and never scrolled; with
     `page` it is a page, a document for long or formatted text; a swatch `colours` and, when any is named, `names` (one per
-    colour, "" for none); a drawing (`ink`) `vw`, `vh` and `vector`; a group `name`. Any but a group may name the group it belongs to. Anything may carry `made`: what it was made into (*make…*).
+    colour, "" for none); a drawing (`ink`) `vw`, `vh` and `vector`; a group `name`; a sound `source` (a library track, always `kind: library`, pointed at and never copied) and `name`. Any but a group may name the group it belongs to. Anything may carry `made`: what it was made into (*make…*).
   properties:
     id: {type: string, pattern: '^[A-Za-z0-9_-]{1,24}$'}
-    kind: {type: string, enum: [picture, note, swatch, ink, group]}
+    kind: {type: string, enum: [picture, note, swatch, ink, group, sound]}
     x: {type: number}
     y: {type: number}
     w: {type: number, minimum: 8}
@@ -262,8 +262,14 @@ BoardPicture:
   description: >
     A picture item's source, size and a name to start with. A library entry is pointed at; a render
     or a dropped file is copied into the board's own folder. A library animation or sheet says so
-    in its source's `media`, and `w` and `h` are then one frame's, not the whole sheet's.
+    in its source's `media`, and `w` and `h` are then one frame's, not the whole sheet's. A
+    library entry that is a track is answered as a sound: `kind` says so, `w` and `h` are its
+    card's, and the page puts a `sound` on the board, not a picture.
   properties:
+    kind:
+      type: string
+      enum: [sound]
+      description: Only for a library track, which goes on the board as a sound. Left out, a picture.
     source:
       $ref: '#/BoardSource'
     w: {type: integer}
