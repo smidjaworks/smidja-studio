@@ -9,6 +9,8 @@ it is told.
 
 A picture is a library entry, pointed at and never copied, or a file of the board's own under
 ``.asset-workbench/board/`` (a dropped or pasted file, a render, which the gallery may let go of).
+A library entry that moves (an animation file, a sheet with its animations) says so in its
+``source`` and is drawn playing; the board takes its word for it.
 A board file no item names any more is left on disk until the disk place prunes it, so an undo on
 the page can bring the item back.
 
@@ -75,6 +77,8 @@ MAX_TEXT = 20000
 MAX_EDGE_NOTE = 4000
 MAX_COLOURS = 16
 MAX_FILE_NAME = 255
+# The name of the sheet animation a picture shows.
+MAX_ANIM_NAME = 64
 # Strokes sent inline (before they are stored as vectors): past this many numbers on one board,
 # a drawing is left out whole.
 MAX_INK_NUMBERS = 400_000
@@ -117,10 +121,24 @@ def _source(value: object) -> Source | None:
     if not isinstance(ref, str):
         return None
     if fields.get("kind") == "library" and ref:
-        return {"kind": "library", "ref": ref[:64]}
+        return _moving({"kind": "library", "ref": ref[:64]}, fields)
     if fields.get("kind") == "board" and FILE_NAME.match(ref):
         return {"kind": "board", "ref": ref}
     return None
+
+
+def _moving(source: Source, fields: dict[str, object]) -> Source:
+    """A library picture's ``source`` with what makes it move, when it says so: ``media`` (an
+    animation file, or a sheet) and, for a sheet, ``anim``, the one of its animations it shows.
+    Anything else is left out, and the picture is a still one."""
+    media, anim = fields.get("media"), fields.get("anim")
+    if media == "animation":
+        source["media"] = "animation"
+    elif media == "sheet":
+        source["media"] = "sheet"
+        if isinstance(anim, str) and anim and len(anim) <= MAX_ANIM_NAME:
+            source["anim"] = anim
+    return source
 
 
 def _file_name(value) -> str:
@@ -280,6 +298,20 @@ def _picture_markdown(item: Item, paths: dict[str, str]) -> str | None:
     return f"![{item.get('name') or 'picture'}]({quote(paths[item['id']])})"
 
 
+def _picture_line(item: Item) -> str:
+    """A picture as a model reads it, with what it is when it moves: ``picture p3: "Ember idle"
+    (animation)``, ``(sheet, animation idle)``."""
+    line = f"picture {item['id']}: {quoted(item.get('name', ''))}"
+    if item["kind"] != "picture":
+        return line
+    source = item["source"]
+    media = source.get("media")
+    if media == "sheet":
+        anim = source.get("anim")
+        return line + (f" (sheet, animation {anim})" if anim else " (sheet)")
+    return line + " (animation)" if media else line
+
+
 def _no_block(item: Item, paths: dict[str, str]) -> str | None:
     return None
 
@@ -287,7 +319,7 @@ def _no_block(item: Item, paths: dict[str, str]) -> str | None:
 @kind(
     "picture",
     name_of=lambda item: item.get("name") or "picture",
-    line=lambda item: f"picture {item['id']}: {quoted(item.get('name', ''))}",
+    line=_picture_line,
     markdown=_picture_markdown,
     pictured=True,
 )

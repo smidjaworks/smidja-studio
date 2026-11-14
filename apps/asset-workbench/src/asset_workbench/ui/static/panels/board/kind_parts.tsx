@@ -13,9 +13,10 @@ import { ColorBox } from "../../ui/color_box.js";
 import { TextArea } from "../../ui/fields.js";
 import { IconPlus } from "../../ui/icons.js";
 import { t, tn } from "../../lib/i18n.js";
-import { pictureUrl } from "./model.js";
+import { isMoving, pictureUrl } from "./model.js";
 import type { GroupItem, InkItem, ItemPatch, NoteItem, PictureItem, SwatchItem } from "./model.js";
 import { PageCard } from "./page.js";
+import { MovingBar, MovingPicture } from "./live.js";
 import { SIZES } from "./ink_model.js";
 import { widthOptions } from "./ink.js";
 import { MAX_COLOURS, addItems, addTo } from "./swatch_model.js";
@@ -89,10 +90,12 @@ export function SwatchBody({ item }: BodyProps<SwatchItem>): JSX.Element {
   );
 }
 
+// A picture that moves (a library animation, a sheet) is drawn playing (live.tsx); its name stays under it.
 export function PictureBody({ item, zoom }: BodyProps<PictureItem>): JSX.Element {
   return (
     <>
-      <img src={pictureUrl(item, item.w * zoom > 300 ? 0 : 400)} alt={item.name || "picture"} draggable={false} />
+      {isMoving(item) ? <MovingPicture item={item} zoom={zoom} />
+        : <img src={pictureUrl(item, item.w * zoom > 300 ? 0 : 400)} alt={item.name || "picture"} draggable={false} />}
       {item.name && <span class="bd-caption">{item.name}</span>}
     </>
   );
@@ -112,7 +115,8 @@ export function NoteBar({ item, ctx }: BarProps<NoteItem>): JSX.Element {
   );
 }
 
-export function PictureBar({ ctx }: BarProps<PictureItem>): JSX.Element {
+export function PictureBar({ item, ctx }: BarProps<PictureItem>): JSX.Element {
+  if (isMoving(item)) return <MovingBar item={item} ctx={ctx} />;
   return (
     <>
       <span class="hint">{t("picture")}</span>{ctx.nameField}

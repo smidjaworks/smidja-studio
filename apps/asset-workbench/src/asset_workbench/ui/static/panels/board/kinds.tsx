@@ -40,7 +40,7 @@ import type { MarkdownOptions } from "../../lib/markdown.js";
 import { IconImage, IconNote, IconPage, IconPalette, IconPencil, IconRectDashed } from "../../ui/icons.js";
 import type { IconProps } from "../../ui/icons.js";
 import { t, tn, w } from "../../lib/i18n.js";
-import { newId } from "./model.js";
+import { isMoving, newId } from "./model.js";
 import type {
   BoardItem, ChangeOptions, Frame, GroupItem, InkItem, ItemPatch, NoteItem, PictureItem, PictureSource, Point, SwatchItem,
 } from "./model.js";
@@ -140,6 +140,13 @@ function noteLine(item: NoteItem): string {
   return `${item.page ? t("page") : t("note")} · ${tn(counts.words, "{n} word", "{n} words")}`;
 }
 
+// A picture's line in the list: what it is when it moves (a sheet with the animation it shows).
+function pictureLine(item: PictureItem): string {
+  if (!isMoving(item)) return t("picture");
+  if (item.source.media !== "sheet") return t("animation");
+  return item.source.anim ? `${t("sheet")} · ${item.source.anim}` : t("sheet");
+}
+
 // Each kind's entry, checked against Kind for its own items (`satisfies` keeps each one's `create`).
 export const KINDS = {
   note: {
@@ -173,7 +180,7 @@ export const KINDS = {
     create: createPicture,
     nameOf: (it) => it.name || t("picture"),
     icon: () => IconImage,
-    line: () => t("picture"),
+    line: pictureLine,
     thumb: (it) => <PictureThumb item={it} />,
     Body: PictureBody,
     bar: (it, ctx) => <PictureBar item={it} ctx={ctx} />,

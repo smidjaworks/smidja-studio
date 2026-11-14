@@ -1,0 +1,31 @@
+get:
+  tags:
+  - Catalog
+  summary: What a library sheet or animation plays
+  description: >-
+    What a library entry plays, for a place that points at it by its library id and draws it live
+    (a picture on a board): an animation file's frame count; a sheet's named animations and the
+    frames of the one asked for (its first when that one is not named or is gone). Read from the
+    entry and the atlas beside it on every ask.
+  operationId: getCatalogPlayed
+  parameters:
+  - name: entry_id
+    in: query
+    required: true
+    description: The library entry.
+    schema:
+      type: string
+  - name: animation
+    in: query
+    description: The sheet animation to play; left out, the sheet's first.
+    schema:
+      type: string
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/catalog.yaml#/Played
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound

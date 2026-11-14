@@ -32,6 +32,22 @@ def test_a_thing_is_named_as_the_page_names_it():
     assert board.name_of(None) == "?"
 
 
+def test_a_model_reads_what_a_moving_picture_is():
+    def line(**source):
+        picture = {"kind": "picture", "id": "p3", "name": "Ember idle", "source": source}
+        return board.model_line(board.clean({"items": [picture]})["items"][0])
+
+    assert line(kind="library", ref="e1") == 'picture p3: "Ember idle"'
+    assert (
+        line(kind="library", ref="e1", media="animation") == 'picture p3: "Ember idle" (animation)'
+    )
+    assert line(kind="library", ref="e1", media="sheet") == 'picture p3: "Ember idle" (sheet)'
+    assert (
+        line(kind="library", ref="e1", media="sheet", anim="idle")
+        == 'picture p3: "Ember idle" (sheet, animation idle)'
+    )
+
+
 def test_only_a_picture_carries_a_file_and_only_a_group_holds_others():
     assert [k for k in board.KINDS if board.is_pictured({"kind": k})] == ["picture"]
     assert {"group"} == board.CONTAINERS

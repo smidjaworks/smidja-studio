@@ -8,7 +8,7 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
-from conftest import get_bytes, get_json, post_json, render, save_animation
+from conftest import get_bytes, get_json, post_json, raw_status, render, save_animation
 
 
 def types(wb):
@@ -1413,6 +1413,52 @@ def test_a_sheet_is_assigned_with_one_of_its_animations_and_the_slot_reads_its_f
         workbench.base, "/catalog/animations/assign", {**body, "animation": "anim", "replace": True}
     )
     assert answer["animations"][0]["anim_name"] == "anim"
+
+
+def test_what_a_library_entry_plays_is_read_by_its_id(workbench):
+    files = _built_files(workbench)
+    post_json(workbench.base, "/build/animate/save", {"name": "slow", "knobs": {"fps": 4}})
+
+    def played(entry_id, animation=None):
+        asked = f"/catalog/played?entry_id={entry_id}"
+        return get_json(workbench.base, asked + (f"&animation={animation}" if animation else ""))
+
+    # A sheet plays the animation asked for; its first when none, or one it has not, is.
+    sheet = played(files["sheet"])
+    assert (sheet["kind"], sheet["animation"], sheet["frames"]) == ("sheet", "anim", 3)
+    assert [a["name"] for a in sheet["animations"]] == ["anim", "slow"]
+    assert sheet["draw"]["image"] == f"/library/image/{files['sheet']}"
+    assert len(sheet["draw"]["frames"]) == 3 and sheet["draw"]["durations"] == [125] * 3
+    slow = played(files["sheet"], "slow")
+    assert slow["animation"] == "slow" and slow["draw"]["durations"] == [250] * 3
+    assert played(files["sheet"], "gone")["animation"] == "anim"
+    # Where it is changed: the set it was saved from.
+    assert sheet["made_on"]["set"] == "deer-walk"
+    assert Path(sheet["made_on"]["project_path"]).resolve() == Path(workbench.project).resolve()
+
+    # An animation file plays from its own url: its frames are counted, nothing is cut.
+    anim = played(files["animation"])
+    assert (anim["kind"], anim["frames"], anim["draw"], anim["animations"]) == (
+        "animation",
+        3,
+        None,
+        [],
+    )
+    assert anim["made_on"]["set"] == "deer-walk"
+
+    # A still plays nothing, and an entry that is gone is missing.
+    image = render(workbench, count=1)[0]
+    post_json(workbench.base, "/assets/state", {"ids": [image["id"]], "state": "kept"})
+    entries = get_json(workbench.base, "/library.json")["entries"]
+    still = next(e["id"] for e in entries if e["kind"] == "still")
+    assert played(still) == {
+        "kind": "still",
+        "frames": 0,
+        "animations": [],
+        "animation": None,
+        "draw": None,
+    }
+    assert raw_status(workbench.base, "/catalog/played?entry_id=nope") == 404
 
 
 def test_a_sheet_animation_assigned_is_refused_in_words(workbench):

@@ -64,7 +64,7 @@ from ....web.deps import (
 )
 from ....web.imaging import thumb_response
 from ....web.wire import IdBody, IdsBody, attachment
-from .. import catalog_assign, levels
+from .. import catalog_assign, levels, played
 from .. import recipe_steps as _recipe_steps  # noqa: F401 -- registers the assign step
 from ..catalog_links import known_project, link_check, same_path, set_named, sets_of
 from ..catalog_service import CatalogService
@@ -606,6 +606,18 @@ def sheet_animations(entry_id: str, gallery: GalleryService = Depends(get_galler
     if entry is None:
         raise Missing("library.entry_missing", "no such entry in the library")
     return {"animations": catalog_assign.sheet_animations(entry)}
+
+
+@router.get("/catalog/played")
+def played_entry(
+    entry_id: str, animation: str = "", gallery: GalleryService = Depends(get_gallery)
+) -> dict:
+    """What a library sheet or animation file plays, for a place that draws it live by its
+    library id (a picture on a board): a sheet's ``animation``, or its first."""
+    entry = gallery.entry(entry_id)
+    if entry is None:
+        raise Missing("library.entry_missing", "no such entry in the library")
+    return dict(played.played(entry, animation or None))
 
 
 @router.post("/catalog/animations/assign")

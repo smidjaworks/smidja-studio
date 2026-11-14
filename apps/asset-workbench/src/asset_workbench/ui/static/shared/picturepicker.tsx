@@ -66,13 +66,16 @@ function recentIn(tab: string, all: PickerItem[]): PickerItem[] {
   return readRecent().filter((recent) => recent.kind === from && byId.has(recent.id)).map((recent) => byId.get(recent.id) as PickerItem);
 }
 
+// `moving`: the place takes what moves too, so the library's animation files are offered beside
+// its pictures and sheets (the board plays them).
 type PicturePickerProps = {
+  moving?: boolean;
   picked: PictureRef | null;
   onPick: (choice: PictureChoice) => void;
   onUse: (choice: PictureChoice) => void;
 };
 
-export function PicturePicker({ picked, onPick, onUse }: PicturePickerProps): JSX.Element {
+export function PicturePicker({ moving = false, picked, onPick, onUse }: PicturePickerProps): JSX.Element {
   const showBanner = useBanner();
   const handleTake = (file: File) => {
     if (!file) return;
@@ -80,7 +83,7 @@ export function PicturePicker({ picked, onPick, onUse }: PicturePickerProps): JS
       .catch((error: Error) => showBanner.error(error));
   };
   return (
-    <PickerBody places={["renders", "library", "disk"]} keep={isPictureItem} recent={recentIn} empty={EMPTY}
+    <PickerBody places={["renders", "library", "disk"]} keep={moving ? isPicture : isPictureItem} recent={recentIn} empty={EMPTY}
       chosen={picked ? [keyOf({ kind: picked.kind, id: picked.id })] : []}
       onClick={(item) => onPick(choiceOf(item))} onUse={(item) => onUse(choiceOf(item))} onTake={handleTake} />
   );

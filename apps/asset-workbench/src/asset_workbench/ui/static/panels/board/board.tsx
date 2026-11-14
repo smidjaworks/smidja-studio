@@ -17,6 +17,8 @@
 // The board's chat (chat.tsx), from the head's button or alt+2, is a sheet rising at the left of
 // the canvas' foot, or pinned, a band under the canvas; with ask first on, what its model
 // proposes is drawn on the canvas as ghosts until it is applied (use_board_chat.ts).
+// A picture that points at a library animation or sheet plays (live.tsx), on one clock for the
+// board, which the head's *animate* switch stops.
 // This file wires them together; the editor's parts are board_parts.tsx.
 
 import type { JSX } from "preact";
@@ -38,6 +40,7 @@ import { proposedOf } from "./use_board_chat.js";
 import type { BoardList as BoardListAnswer } from "./boards.js";
 import { Relations, BoardSelectionBar } from "./selection_bar.js";
 import { BoardList } from "./list.js";
+import { LiveProvider } from "./live.js";
 import { handoffLine, openPageOf, regroup } from "./board_model.js";
 import type { OnList, Start } from "./board_others.js";
 import { useBoardState } from "./board_state.js";
@@ -84,24 +87,26 @@ function BoardEditor(props: BoardEditorProps): JSX.Element {
   if (failed) return <div class="bd-place"><p class="hint">{t("the board could not be read: {why}", { why: failed })}</p></div>;
   if (!doc) return <Loading>{t("reading the board…")}</Loading>;
   return (
-    <div class="bd-place">
-      <BoardHead board={board} actions={actions} doc={doc} />
-      <div class="bd-body">
-        <BoardRows board={board} actions={actions} doc={doc} />
-        <div class="bd-main">
-          <div class={"bd-holder" + (board.talk.isOpen && !board.talk.isPinned ? " bd-chat-up" : "")} ref={board.views.holderRef}
-            onDragOver={allowDrop} onDrop={(e) => dropOn(board, e)}>
-            <BoardPlane board={board} actions={actions} doc={doc} />
-            {!doc.items.length && <BoardEmpty board={board} actions={actions} doc={doc} />}
-            <BoardOver board={board} actions={actions} doc={doc} />
-            <BoardSheets board={board} actions={actions} doc={doc} />
+    <LiveProvider value={board.live}>
+      <div class="bd-place">
+        <BoardHead board={board} actions={actions} doc={doc} />
+        <div class="bd-body">
+          <BoardRows board={board} actions={actions} doc={doc} />
+          <div class="bd-main">
+            <div class={"bd-holder" + (board.talk.isOpen && !board.talk.isPinned ? " bd-chat-up" : "")} ref={board.views.holderRef}
+              onDragOver={allowDrop} onDrop={(e) => dropOn(board, e)}>
+              <BoardPlane board={board} actions={actions} doc={doc} />
+              {!doc.items.length && <BoardEmpty board={board} actions={actions} doc={doc} />}
+              <BoardOver board={board} actions={actions} doc={doc} />
+              <BoardSheets board={board} actions={actions} doc={doc} />
+            </div>
+            {board.talk.isPinned && <BoardChat board={board} doc={doc} docked />}
           </div>
-          {board.talk.isPinned && <BoardChat board={board} doc={doc} docked />}
         </div>
+        <BoardHints board={board} />
+        <BoardDialogs board={board} actions={actions} doc={doc} />
       </div>
-      <BoardHints board={board} />
-      <BoardDialogs board={board} actions={actions} doc={doc} />
-    </div>
+    </LiveProvider>
   );
 }
 

@@ -264,7 +264,9 @@ added.
 ## Routes
 `features/catalog/routes/catalog.py` (reads: `catalog.json`, `framesets.json`, `frameset/thumb`, `characters/{id}/
 sizes.json`, `standing.json`, `coverage.json`, `gaps.json`, `history.json`; `export`, `export/game[/plan]`,
-`dump`, `restore`, `sheet-animations`; a `save` and `remove` per kind: anim-types (and `reorder`),
+`dump`, `restore`, `sheet-animations`, `played` (what a library sheet or animation file plays, by
+its library id: a sheet's named animations and the frames of one, for a place that draws it live,
+such as a picture on a board; `played.py`); a `save` and `remove` per kind: anim-types (and `reorder`),
 templates, characters (and `from-images`, `add-references`, `sound-tab`; a save's `sounds` replaces the list), animations (and `assign`), scenes, areas, layer-presets
 (and `apply`), tag-rules (and `apply`), backgrounds (and `from-images`), asset-types, assets (and `from-images`); `requirements/set` and
 `apply-template`). Bodies are in `catalog/models.py`.

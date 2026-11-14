@@ -4,25 +4,13 @@ sheets had named animations); the page offers sheets."""
 
 from __future__ import annotations
 
-import json
-from pathlib import Path
-
 from sprite_workbench.web.errors import Invalid, Missing
 
+from ...gallery import manifest_of
 from ...services.gallery_service import GalleryService
 from .catalog_service import CatalogService
 
 FIELDS = {"sheet": "sheet_ref", "animation": "anim_ref"}
-
-
-def manifest_of(entry: dict) -> dict:
-    """The manifest saved beside a library entry's file (a sheet's atlas, an animation's
-    timing); empty when there is none or it cannot be read."""
-    try:
-        manifest = json.loads(Path(entry.get("manifest_file") or "").read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return {}
-    return manifest if isinstance(manifest, dict) else {}
 
 
 def fps_of(durations: list | None) -> int | None:
