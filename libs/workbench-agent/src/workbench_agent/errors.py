@@ -63,6 +63,14 @@ def why_of(problems: list[Problem], told: int = 5) -> str:
     return f"{said}; and {more} more" if more > 0 else said
 
 
+class Repeated(Refused):
+    """A reading call asked again in one turn, with nothing changed since: its answer is already
+    before the model, and asking again would only spend the turn's calls."""
+
+    code = "agent.repeated_call"
+    template = "{tool} was already asked just this in this turn; its answer is above, use it"
+
+
 class Failed(Refused):
     """A handler raised what is no refusal: a fault, logged by the host; the model is told the
     tool failed, and may go on without it."""

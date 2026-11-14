@@ -26,6 +26,7 @@ DESCRIBED = [
         "description": "Read the list.",
         "inputSchema": {"type": "object", "additionalProperties": False, "properties": {}},
         "outputSchema": {"type": "object"},
+        "annotations": {"readOnlyHint": True},
     },
 ]
 
@@ -62,6 +63,7 @@ WORDS = Words(
     refused=lambda why: f"refused: {why}",
     stopped=lambda: "stopped",
     limited=lambda max_calls: f"limited to {max_calls}",
+    left=lambda calls: f"{calls} left",
 )
 
 

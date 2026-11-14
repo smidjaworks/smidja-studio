@@ -112,7 +112,11 @@ def test_asset_workbench_has_the_tools_as_the_schema_says():
 def test_mcp_hints_say_what_may_be_undone_and_what_reaches_the_web():
     tools = {t["name"]: t["annotations"] for t in agent_tools.tools()}
     assert {n for n, a in tools.items() if a["destructiveHint"]} == {"remove"}
-    assert {n for n, a in tools.items() if a["openWorldHint"]} == {"web_search", "web_read"}
+    assert {n for n, a in tools.items() if a["openWorldHint"]} == {
+        "web_search",
+        "web_read",
+        "add_web_picture",
+    }
     assert all(a["idempotentHint"] == a["readOnlyHint"] for a in tools.values())
     assert tools["list_boards"]["title"] == "List boards"
 

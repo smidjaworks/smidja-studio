@@ -5,19 +5,23 @@ keys, kept in the keyring like the LLM's. Tavily and the service are fakes here.
 
 from __future__ import annotations
 
+import base64
 import json
 import urllib.error
+from dataclasses import replace
+from typing import ClassVar
 
 import pytest
 from conftest import ScriptedModel, awaited, features_on, get_json, post_json
 
+from asset_workbench.features.core import board_chat
 from asset_workbench.features.core.board_chat import Talk
-from asset_workbench.features.core.board_tools import TOOLS, Searcher, web
+from asset_workbench.features.core.board_tools import TOOLS, Searcher, caller_on, web
 from asset_workbench.model_prompts import render
 from prompt_forge import Reply, ToolCall
 from sprite_workbench.web.errors import Invalid
 from workbench_agent import Caller
-from workbench_websearch import Capabilities, TavilySearch
+from workbench_websearch import Capabilities, FetchedImage, ImageFetch, ReadError, TavilySearch
 from workbench_websearch import smidja as smidja_module
 from workbench_websearch import tavily as tavily_module
 
@@ -145,6 +149,7 @@ def test_a_page_the_search_found_is_read_between_markers_and_counted(recorded):
         "text": PAGE,
         "total_chars": len(PAGE),
         "next_offset": None,
+        "images": [],
     }
     lines = answer.text.split("\n")
     mark = lines[1][1:-1]
@@ -430,3 +435,176 @@ def test_the_search_test_says_whether_the_provider_answers(workbench, monkeypatc
     assert wrong["status"] == "down" and "401" in wrong["detail"]
     status, refused = post_json(workbench.base, "/settings/test-search", {"search_provider": "x"})
     assert status == 400 and refused["code"] == "settings.search_provider_unknown"
+
+
+# ---- a turn's research, and pictures from the web ----------------------------------------------
+
+
+def test_a_turn_searches_and_reads_only_so_often(recorded):
+    tavily = Tavily()
+    the_searcher = Searcher(TavilySearch("k", post=tavily), most=2)
+    caller = Caller("chat-1", {web.WEB: the_searcher})
+    TOOLS.call("web_search", {"query": "luna moth"}, caller)
+    TOOLS.call("web_read", {"url": "https://example.org/luna"}, caller)
+    with pytest.raises(Invalid) as refused:
+        TOOLS.call("web_search", {"query": "atlas moth"}, caller)
+    assert refused.value.code == "web.research_spent" and "write what you found" in str(
+        refused.value
+    )
+    assert len(tavily.sent) == 2
+
+
+PICTURES = ["https://example.org/luna.jpg", "https://example.org/wing.png"]
+
+
+def test_a_read_that_asks_lists_the_pages_pictures_inside_its_marks():
+    extract = {"results": [{**EXTRACT["results"][0], "images": PICTURES}]}
+    tavily = Tavily(extract=extract)
+    the_searcher = searcher(tavily, known=["https://example.org/luna"])
+    answer = read({"url": "https://example.org/luna", "images": True}, the_searcher)
+    assert tavily.sent[0]["body"]["include_images"] is True
+    assert answer.result["images"] == [{"url": url, "alt": ""} for url in PICTURES]
+    lines = answer.text.split("\n")
+    assert "- <https://example.org/luna.jpg>" in lines[2:-2]
+    assert the_searcher.pictures == set(PICTURES)
+    # A read that did not ask lists none.
+    plain = read({"url": "https://example.org/luna", "max_chars": 600}, the_searcher)
+    assert plain.result["images"] == [] and "Pictures on the page" not in plain.text
+
+
+PNG = base64.b64decode(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="
+)
+
+
+class Fetches(TavilySearch):
+    """A provider that fetches pictures (smidja-search), answering ``fetched`` for each."""
+
+    fetched: ClassVar[dict] = {}
+    asked: ClassVar[list] = []
+
+    @property
+    def capabilities(self):
+        return Capabilities(reads=True, images=True, fetches=True)
+
+    def fetch_images(self, request):
+        Fetches.asked.append(request)
+        return [Fetches.fetched.get(url, ImageFetch(url)) for url in request.urls]
+
+
+class WithFiles(ChatLive):
+    """A board that keeps a picture's bytes as a board file."""
+
+    def __init__(self, *items):
+        super().__init__(*items)
+        self.files = []
+
+    def picture_from_file(self, name, data):
+        self.files.append((name, data))
+        source = {"kind": "board", "ref": "0123456789ab.png"}
+        return {"source": source, "w": 640, "h": 480, "name": name.rsplit(".", 1)[0], "file": name}
+
+
+def fetching(known=(), pictures=()):
+    Fetches.asked = []
+    url = "https://example.org/Luna%20moth.webp"
+    image = FetchedImage("https://cdn.example.org/Luna%20moth.webp", "image/png", 640, 480, PNG)
+    Fetches.fetched = {
+        url: ImageFetch(url, image=image),
+        "https://example.org/gone.png": ImageFetch(
+            "https://example.org/gone.png", error=ReadError("failed", "HTTP 404")
+        ),
+    }
+    return Searcher(Fetches("k", post=Tavily()), known=set(known), pictures=set(pictures))
+
+
+def test_a_listed_picture_is_fetched_kept_and_placed(recorded):
+    url = "https://example.org/Luna%20moth.webp"
+    live = WithFiles(note("a1", "# Moths"))
+    caller = caller_on(live)
+    caller = replace(caller, parts={**caller.parts, web.WEB: fetching(pictures=[url])})
+    answer = TOOLS.call("add_web_picture", {"url": url, "near": "a1", "size": 320}, caller)
+    assert live.files == [("Luna moth.png", PNG)]
+    assert Fetches.asked[0].urls == (url,) and Fetches.asked[0].max_side == web.MAX_SIDE
+    placed = live.read("1")[0]["items"][-1]
+    assert placed["kind"] == "picture" and placed["name"] == "Luna moth"
+    assert (placed["w"], placed["h"]) == (320, 240)
+    assert answer.result["id"] == placed["id"] and answer.result["by"] == "tavily"
+    assert answer.result["final_url"] == "https://cdn.example.org/Luna%20moth.webp"
+    assert (answer.result["width"], answer.result["height"]) == (640, 480)
+    assert answer.image == {"data": base64.b64encode(PNG).decode(), "mime": "image/png"}
+    (source, action), fields = recorded[0]
+    assert (source, action, fields["status"]) == ("llm", "image", "done")
+
+
+def test_a_picture_nobody_listed_or_wrote_is_not_fetched():
+    live = WithFiles()
+    caller = caller_on(live)
+    caller = replace(caller, parts={**caller.parts, web.WEB: fetching()})
+    with pytest.raises(Invalid) as refused:
+        TOOLS.call("add_web_picture", {"url": "https://example.org/Luna%20moth.webp"}, caller)
+    assert refused.value.code == "web.image_unknown_address"
+    assert Fetches.asked == [] and live.files == []
+
+
+def test_a_picture_that_was_not_fetched_is_refused_with_why(recorded):
+    url = "https://example.org/gone.png"
+    live = WithFiles()
+    caller = caller_on(live)
+    caller = replace(caller, parts={**caller.parts, web.WEB: fetching(known=[url])})
+    with pytest.raises(Invalid) as refused:
+        TOOLS.call("add_web_picture", {"url": url}, caller)
+    assert refused.value.code == "web.image_not_fetched" and "HTTP 404" in str(refused.value)
+    assert live.files == [] and recorded[0][1]["status"] == "failed"
+
+
+def test_a_web_turn_is_offered_the_picture_tool_only_where_pictures_are_fetched(tmp_path):
+    model = ScriptedModel(Reply("hello"))
+    talk = Talk("1", "look it up", [], Searcher(TavilySearch("k", post=Tavily())))
+    awaited(chat(tmp_path).turn(model, ChatLive(), talk, Job(), prompts=render))
+    assert "web_read" in model.offered[0] and "add_web_picture" not in model.offered[0]
+    model = ScriptedModel(Reply("hello"))
+    awaited(
+        chat(tmp_path).turn(
+            model, ChatLive(), Talk("1", "again", [], fetching()), Job(), prompts=render
+        )
+    )
+    assert "add_web_picture" in model.offered[0]
+
+
+def test_a_web_turn_proposes_the_picture_it_fetched(tmp_path):
+    url = "https://example.org/Luna%20moth.webp"
+    live = WithFiles(note("a1", "# Moths"))
+    model = ScriptedModel(
+        Reply("", [ToolCall("c1", "add_web_picture", {"url": url, "near": "a1"}, raw="{}")]),
+        Reply("I propose her picture."),
+    )
+    talk = Talk("1", f"put {url} on the board", [], fetching(known=[url]))
+    kept = awaited(chat(tmp_path).turn(model, live, talk, Job(), prompts=render))
+    said = kept["messages"][-1]
+    assert said["calls"][0]["status"] == "done"
+    assert [c["call"] for c in said["proposal"]["changes"]] == ["c1"]
+    assert live.batches == [] and len(live.files) == 1
+
+
+def test_a_web_turn_makes_more_calls_and_is_told_it_may_search(tmp_path):
+    many = [ToolCall(f"c{i}", "add_note", {"text": f"# {i}"}, raw="{}") for i in range(30)]
+    model = ScriptedModel(Reply("", many), Reply("that is all I could do"))
+    talk = Talk("1", "add lots", [], Searcher(TavilySearch("k", post=Tavily())))
+    kept = awaited(chat(tmp_path).turn(model, ChatLive(), talk, Job(), prompts=render))
+    said = kept["messages"][-1]
+    assert len(said["calls"]) == board_chat.WEB_CALLS == 24 and said["limited"] is True
+    rules = model.instructions[0]
+    assert "At most 24 tool calls" in rules and "This turn you can search the web" in rules
+
+
+def test_a_line_sent_without_the_web_is_told_how_it_is_switched_on(tmp_path):
+    model = ScriptedModel(Reply("hello"))
+    talk = Talk("1", "look it up", [], web_offered=True)
+    awaited(chat(tmp_path).turn(model, ChatLive(), talk, Job(), prompts=render))
+    assert "the web chip beside send" in model.instructions[0]
+    # While web search is off in settings, nothing is said of it.
+    model = ScriptedModel(Reply("hello"))
+    awaited(chat(tmp_path).turn(model, ChatLive(), Talk("1", "hi", []), Job(), prompts=render))
+    assert "web chip" not in model.instructions[0]
+    assert "This turn you can" not in model.instructions[0]

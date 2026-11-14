@@ -3,7 +3,8 @@
 ``WebSearch`` (``search(SearchRequest)``) and ``PageReader`` (``read(ReadRequest)``) are what a
 host asks; a ``SearchService`` does both and says whether it answers (``check``). Each provider
 is an adapter: ``TavilySearch`` (api.tavily.com) and ``SmidjaSearch`` (a self-hosted
-smidja-search). ``PROVIDERS`` lists them for a settings page. Standard library only: the host
+smidja-search). A read may list a page's pictures; a provider that ``fetches`` them is an
+``ImageFetcher`` too. ``PROVIDERS`` lists them for a settings page. Standard library only: the host
 keeps the keys, records what was asked and says no in its words.
 """
 
@@ -14,10 +15,16 @@ from .search import (
     OPTIONS,
     Capabilities,
     FailureCode,
+    FetchedImage,
     Health,
+    ImageFetch,
+    ImageFetcher,
+    ImageRequest,
     Option,
     Page,
     PageDict,
+    PageImage,
+    PageImageDict,
     PageRead,
     PageReader,
     ReadError,
@@ -41,10 +48,16 @@ __all__ = [
     "PROVIDERS",
     "Capabilities",
     "FailureCode",
+    "FetchedImage",
     "Health",
+    "ImageFetch",
+    "ImageFetcher",
+    "ImageRequest",
     "Option",
     "Page",
     "PageDict",
+    "PageImage",
+    "PageImageDict",
     "PageRead",
     "PageReader",
     "ProviderRegistry",

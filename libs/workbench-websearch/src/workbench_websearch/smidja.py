@@ -1,6 +1,8 @@
 """smidja-search (a self-hosted search: SearXNG finds, Crawl4AI reads) as a ``SearchService``.
 
-A search is ``POST {address}/v1/search``, a read ``POST {address}/v1/read``, the health
+A search is ``POST {address}/v1/search``, a read ``POST {address}/v1/read``, pictures
+``POST {address}/v1/image`` (fetched and written again by the service, never by this
+computer), the health
 ``GET {address}/v1/health``, each with the service's own key. Run on this computer, nothing
 leaves it but the service's own requests to the engines and the pages. Its failures carry a
 ``code`` (``auth.invalid``, ``search.rate_limited``), mapped here to the interface's words.
@@ -8,14 +10,20 @@ leaves it but the service's own requests to the engines and the pages. Its failu
 
 from __future__ import annotations
 
+import base64
+import binascii
 import json
 from dataclasses import dataclass, field
 
 from .search import (
     Capabilities,
     FailureCode,
+    FetchedImage,
     Health,
+    ImageFetch,
+    ImageRequest,
     Page,
+    PageImage,
     PageRead,
     ReadError,
     ReadErrorCode,
@@ -47,6 +55,8 @@ MARGIN_MS = 2000
 # The service's own limits.
 MOST_RESULTS = 20
 MOST_URLS = 5
+MOST_IMAGES = 3
+ALT = 300
 # The API this client speaks; a health that names another is reported, not refused.
 API = "v1"
 PASSAGE = 600
@@ -57,6 +67,8 @@ CAPABILITIES = Capabilities(
     reads=True,
     offset=True,
     excerpt=True,
+    images=True,
+    fetches=True,
 )
 
 # A failure's code in the service's words -> the interface's.
@@ -69,6 +81,8 @@ FAILURES: dict[str, FailureCode] = {
     "search.engines_failed": "unavailable",
     "search.unavailable": "unavailable",
     "read.unavailable": "unavailable",
+    "image.unavailable": "unavailable",
+    "image.rate_limited": "rate_limited",
     "deadline.exceeded": "timeout",
     "request.invalid": "invalid",
 }
@@ -83,6 +97,13 @@ PAGE_ERRORS: dict[str, ReadErrorCode] = {
     "read.rate_limited": "rate_limited",
     "busy": "rate_limited",
     "read.unavailable": "unavailable",
+    "image.blocked_address": "blocked",
+    "image.unsupported_type": "unsupported",
+    "image.too_large": "unsupported",
+    "image.timeout": "timeout",
+    "image.failed": "failed",
+    "image.rate_limited": "rate_limited",
+    "image.unavailable": "unavailable",
 }
 
 
@@ -118,6 +139,18 @@ class SmidjaSearch:
         except SENDING as failed:
             raise self._failed(failed, ReadFailed) from failed
         return pages_of(answer, urls)
+
+    def fetch_images(self, request: ImageRequest) -> list[ImageFetch]:
+        """The pictures at ``request.urls``, each decoded and written again by the service."""
+        urls = request.urls[:MOST_IMAGES]
+        body: dict[str, object] = {"urls": list(urls), "deadline_ms": self._deadline_ms()}
+        if request.max_side is not None:
+            body["max_side"] = request.max_side
+        try:
+            answer = json.loads(self._post("/v1/image", body))
+        except SENDING as failed:
+            raise self._failed(failed, ReadFailed) from failed
+        return images_of(answer, urls)
 
     def check(self) -> Health:
         """Whether the service answers, and reads: its health, asked with the key so a wrong key
@@ -156,6 +189,8 @@ class SmidjaSearch:
             body["offset"] = request.offset
         if request.excerpt_for:
             body["excerpt_for"] = request.excerpt_for
+        if request.images:
+            body["images"] = True
         return body
 
     def _post(self, path: str, body: dict[str, object]) -> bytes:
@@ -227,13 +262,61 @@ def page_of(url: str, page: object) -> Page:
     text = text_of(field_of(page, "text"))
     total = field_of(page, "total_chars")
     next_offset = field_of(page, "next_offset")
+    more = field_of(page, "images_more")
     return Page(
         final_url=text_of(field_of(page, "final_url")) or url,
         title=one_line(text_of(field_of(page, "title")) or url, TITLE),
         text=text,
         total_chars=total if isinstance(total, int) else len(text),
         next_offset=next_offset if isinstance(next_offset, int) else None,
+        images=page_images_of(field_of(page, "images")),
+        images_more=more if isinstance(more, int) else 0,
     )
+
+
+def page_images_of(listed: object) -> tuple[PageImage, ...]:
+    """A page's pictures as the service listed them; one with no web address is left out."""
+    found: list[PageImage] = []
+    for each in list_of(listed):
+        url = field_of(each, "url")
+        if isinstance(url, str) and url.lower().startswith(("http://", "https://")):
+            found.append(PageImage(url, one_line(text_of(field_of(each, "alt")), ALT)))
+    return tuple(found)
+
+
+def images_of(answer: object, urls: tuple[str, ...]) -> list[ImageFetch]:
+    """One ``ImageFetch`` per address asked, in that order; an address the service left out
+    was not fetched."""
+    entries: dict[str, object] = {}
+    for each in list_of(field_of(answer, "images")):
+        url = field_of(each, "url")
+        if isinstance(url, str):
+            entries.setdefault(url, each)
+    return [_image_fetch(url, entries.get(url)) for url in urls]
+
+
+def _image_fetch(url: str, entry: object) -> ImageFetch:
+    image = mapping_of(field_of(entry, "image"))
+    if not image:
+        error = mapping_of(field_of(entry, "error"))
+        code = PAGE_ERRORS.get(text_of(error.get("code")), "failed")
+        why = text_of(error.get("message")) or "not fetched"
+        return ImageFetch(url, error=ReadError(code, why))
+    try:
+        data = base64.b64decode(text_of(image.get("data")), validate=True)
+    except (binascii.Error, ValueError):
+        data = b""
+    width, height = image.get("width"), image.get("height")
+    if not data or not isinstance(width, int) or not isinstance(height, int):
+        return ImageFetch(url, error=ReadError("failed", "the service answered no picture"))
+    fetched = FetchedImage(
+        final_url=text_of(image.get("final_url")) or url,
+        media_type=text_of(image.get("media_type")) or "image/png",
+        width=width,
+        height=height,
+        data=data,
+    )
+    return ImageFetch(url, image=fetched)
 
 
 def health_of(answer: object) -> Health:
@@ -243,10 +326,13 @@ def health_of(answer: object) -> Health:
     api = text_of(field_of(answer, "api"))
     reader = text_of(field_of(field_of(answer, "read"), "status"))
     reads = reader in ("ok", "degraded")
+    fetches = text_of(field_of(field_of(answer, "image"), "status")) in ("ok", "degraded")
     if api and api != API:
-        return Health("degraded", f"the service speaks API {api}, this client {API}", reads)
+        detail = f"the service speaks API {api}, this client {API}"
+        return Health("degraded", detail, reads, fetches)
     if status == "ok":
-        return Health("ok", "" if reads or not reader else "reads no pages (no crawler)", reads)
+        detail = "" if reads or not reader else "reads no pages (no crawler)"
+        return Health("ok", detail, reads, fetches)
     if status == "degraded":
-        return Health("degraded", "the service answers with less", reads)
-    return Health("down", "the service says it is down", reads)
+        return Health("degraded", "the service answers with less", reads, fetches)
+    return Health("down", "the service says it is down", reads, fetches)

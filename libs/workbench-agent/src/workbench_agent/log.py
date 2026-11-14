@@ -86,11 +86,55 @@ def said(turn: Turn, error: Mapping[str, object] | None = None) -> Message:
 
 
 def history(messages: Sequence[Mapping[str, object]], sent: int = SENT) -> list[ChatLine]:
-    """The chat so far as a model reads it again: its last ``sent`` messages, their words only."""
+    """The chat so far as a model reads it again: its last ``sent`` messages, their words, and
+    under a model's words what its calls were (:func:`calls_line`), so a later turn knows what
+    was already searched, read and made, and does not do it again."""
     lines: list[ChatLine] = []
     for message in messages[-sent:]:
         text = message.get("text")
-        if isinstance(text, str) and text:
-            role = "user" if message.get("role") == "you" else "assistant"
-            lines.append({"role": role, "content": text})
+        text = text if isinstance(text, str) else ""
+        if message.get("role") == "you":
+            if text:
+                lines.append({"role": "user", "content": text})
+            continue
+        parts = (text, calls_line(message.get("calls")))
+        content = "\n".join(part for part in parts if part)
+        if content:
+            lines.append({"role": "assistant", "content": content})
     return lines
+
+
+# How many of a turn's calls a later turn is told of, and how much of each one's argument.
+TOLD_CALLS = 24
+TOLD_CHARS = 80
+
+
+def calls_line(calls: object) -> str:
+    """A turn's calls as one line: ``(calls: web_search "foxes"; add_note "# Fox" -> ab12;
+    remove refused)``. Each is its tool, its first argument that is words, and the id it
+    answered."""
+    if not isinstance(calls, list):
+        return ""
+    listed = cast("list[object]", calls)
+    rows = [cast("Mapping[str, object]", row) for row in listed if isinstance(row, dict)]
+    told = [_call_said(row) for row in rows[:TOLD_CALLS]]
+    if len(rows) > TOLD_CALLS:
+        told.append(f"and {len(rows) - TOLD_CALLS} more")
+    return f"(calls: {'; '.join(told)})" if told else ""
+
+
+def _call_said(row: Mapping[str, object]) -> str:
+    said = str(row.get("tool", ""))
+    args = row.get("args")
+    if isinstance(args, dict):
+        values = cast("dict[str, object]", args).values()
+        words = [value for value in values if isinstance(value, str) and value]
+        if words:
+            first = " ".join(words[0].split())
+            cut = first if len(first) <= TOLD_CHARS else first[:TOLD_CHARS] + "…"
+            said += f' "{cut}"'
+    if row.get("status") == "refused":
+        return said + " refused"
+    result = row.get("result")
+    made = cast("dict[str, object]", result).get("id") if isinstance(result, dict) else None
+    return said + (f" -> {made}" if isinstance(made, str) and made else "")

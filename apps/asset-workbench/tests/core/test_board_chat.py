@@ -216,12 +216,17 @@ def test_arguments_that_are_not_json_are_refused_without_running(tmp_path):
 def test_a_turn_makes_at_most_twelve_calls(tmp_path):
     many = [call(f"c{i}", "add_note", text=f"# {i}") for i in range(15)]
     live = ChatLive()
-    kept, model = turn(chat(tmp_path), live, "add lots", Reply("", many))
+    last = Reply("I added twelve; three are left.", [call("c99", "add_note", text="# no")])
+    kept, model = turn(chat(tmp_path), live, "add lots", Reply("", many), last, Reply("no"))
     said = kept["messages"][-1]
     assert len(said["calls"]) == board_chat.MAX_CALLS and said["limited"] is True
     assert len(live.batches) == board_chat.MAX_CALLS
-    # A turn at its limit asks the model nothing more.
-    assert len(model.sent) == 1
+    # A turn at its limit is asked once more, for its words; a call it still asks is not run.
+    assert len(model.sent) == 2 and said["text"] == "I added twelve; three are left."
+    assert "3 tool calls left" in model.told("c8")
+    assert "0 tool calls left" in model.told("c11")
+    assert model.told("c12").startswith("not run")
+    assert "answer the person now" in model.told("c12")
 
 
 def test_a_stop_ends_the_turn_and_says_so(tmp_path):
@@ -347,14 +352,16 @@ def test_ask_first_proposes_what_a_model_wrote(tmp_path):
     assert things(live) == ["# Fox Girl", "# Moths"]
 
 
-def test_the_chat_so_far_is_sent_back_its_words_only(tmp_path):
+def test_the_chat_so_far_is_sent_back_its_words_and_what_its_calls_were(tmp_path):
     service = chat(tmp_path)
     live = ChatLive()
     turn(service, live, "first", Reply("", [call("c1", "add_note", text="# A")]), Reply("one"))
     _, model = turn(service, live, "second", Reply("two"))
     first, answered, _ = model.sent[0]
     assert isinstance(first, ModelRequest) and first.parts[0].content == "first"
-    assert isinstance(answered, ModelResponse) and answered.parts == [TextPart("one")]
+    assert isinstance(answered, ModelResponse)
+    [said] = answered.parts
+    assert isinstance(said, TextPart) and said.content.startswith('one\n(calls: add_note "# A" -> ')
 
 
 def test_a_chat_keeps_its_last_messages(tmp_path, monkeypatch):

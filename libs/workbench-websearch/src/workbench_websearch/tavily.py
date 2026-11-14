@@ -1,16 +1,18 @@
 """Tavily (api.tavily.com) as a ``SearchService``: a search is a POST to ``/search``, a read a POST
 to ``/extract``, both with the key, so the query and the addresses leave the computer. ``post``
-and ``get`` send them (urllib unless given: a test's fake)."""
+and ``get`` send them (urllib unless given: a test's fake). A read may list a page's pictures
+(``include_images``); Tavily fetches none, so it is no ``ImageFetcher``."""
 
 from __future__ import annotations
 
 import json
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 from .search import (
     Capabilities,
     Health,
     Page,
+    PageImage,
     PageRead,
     ReadError,
     ReadFailed,
@@ -52,7 +54,10 @@ CAPABILITIES = Capabilities(
     reads=True,
     offset=True,
     excerpt=True,
+    images=True,
 )
+# A page's pictures, at most this many listed.
+MOST_IMAGES = 50
 
 # A two-letter country as Tavily names it (``country``, only for a general search); a country
 # not listed here is left out of the search.
@@ -122,6 +127,8 @@ class TavilySearch:
         body: dict[str, object] = {"urls": list(urls), "format": "markdown"}
         if request.excerpt_for:
             body["query"] = request.excerpt_for
+        if request.images:
+            body["include_images"] = True
         try:
             answer = json.loads(self._post(EXTRACT, body))
         except SENDING as failed:
@@ -187,16 +194,37 @@ def pages_of(answer: object, urls: tuple[str, ...], request: ReadRequest) -> lis
     """Tavily's extract as one ``PageRead`` per address asked, in that order: its answer is in
     no order, and an address it neither read nor named as failed was not read."""
     read: dict[str, str] = {}
+    images: dict[str, tuple[PageImage, ...]] = {}
     for each in list_of(field_of(answer, "results")):
         url = field_of(each, "url")
         if isinstance(url, str):
             read[url] = text_of(field_of(each, "raw_content"))
+            if request.images:
+                images[url] = images_of(field_of(each, "images"))
     failed: dict[str, str] = {}
     for each in list_of(field_of(answer, "failed_results")):
         url = field_of(each, "url")
         if isinstance(url, str):
             failed[url] = text_of(field_of(each, "error")) or "the page was not read"
-    return [_page_read(url, read, failed, request) for url in urls]
+    pages = [_page_read(url, read, failed, request) for url in urls]
+    return [_with_images(page, images.get(page.url, ())) for page in pages]
+
+
+def images_of(listed: object) -> tuple[PageImage, ...]:
+    """A page's pictures as Tavily lists them: addresses only, each once."""
+    found: dict[str, PageImage] = {}
+    for each in list_of(listed):
+        if isinstance(each, str) and each.lower().startswith(("http://", "https://")):
+            found.setdefault(each, PageImage(each))
+    return tuple(found.values())
+
+
+def _with_images(read: PageRead, images: tuple[PageImage, ...]) -> PageRead:
+    if read.page is None or not images:
+        return read
+    more = max(0, len(images) - MOST_IMAGES)
+    page = replace(read.page, images=images[:MOST_IMAGES], images_more=more)
+    return PageRead(read.url, page=page)
 
 
 def _page_read(

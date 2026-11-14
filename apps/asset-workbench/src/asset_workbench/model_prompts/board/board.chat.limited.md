@@ -9,4 +9,4 @@ hint = "What the model reads back for a call past the turn's limit."
 type = "int"
 sample = 12
 +++
-not run: a turn makes at most $max_calls calls
+not run: this turn's $max_calls tool calls are spent. Call no more tools; answer the person now, in words: what you did, what you found, and what is left to do.

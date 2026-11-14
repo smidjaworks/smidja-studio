@@ -169,10 +169,17 @@ def _chat_cases() -> dict[str, object]:
         "board.chat.proposing": board_chat.build_messages(
             BOARD_TEXT, [], "look up luna moths", "", prompts=render, proposing=True
         ),
+        "board.chat.web_on": board_chat.build_messages(
+            BOARD_TEXT, [], "look up luna moths", "", prompts=render, proposing=True, web=True
+        ),
+        "board.chat.web_off": board_chat.build_messages(
+            BOARD_TEXT, [], "look up luna moths", "", prompts=render, web=False
+        ),
         "board.chat.told": [
             render("board.chat.refused", why="no thing a9 on board 1 (agent.no_thing)"),
             render("board.chat.stopped"),
             render("board.chat.limited", max_calls=board_chat.MAX_CALLS),
+            render("board.chat.calls_left", left=2),
         ],
         "board.chat.written": [
             written.how(WRITTEN_TOOL),

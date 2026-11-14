@@ -444,6 +444,8 @@ export default {
   "read the colours of {thing}": "přečíst barvy {thing}",
   "search the web for “{query}”": "hledat na webu „{query}“",
   "read {url}": "přečíst {url}",
+  "add picture “{name}” from the web": "přidat obrázek „{name}“ z webu",
+  "add a picture from {url}": "přidat obrázek z {url}",
   "clear…": "vyčistit…",
   "clear the chat?": "vyčistit chat?",
   "clear the chat": "vyčistit chat",

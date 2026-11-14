@@ -13,6 +13,10 @@ A call PydanticAI answers itself never reaches the wrapper: arguments that are n
 that is not offered. The run's events show them, and they become refused rows too (counted
 against the limit), so the page sees every call the model asked for.
 
+A reading tool (``readOnlyHint``) asked the same thing twice in a turn, with no change made
+between, is refused (``agent.repeated_call``): a model that loops spends its calls on nothing.
+From ``warn_at`` calls left, each answer ends with how many are left.
+
 A row's id is the provider's call id while it is a new one; an empty or repeated id (some
 OpenAI-compatible servers send them) is made unique here, since the host keys changes by it.
 """
@@ -37,7 +41,7 @@ from pydantic_ai.messages import (
 )
 from pydantic_ai.toolsets import FunctionToolset
 
-from .errors import Failed, Refused
+from .errors import Failed, Refused, Repeated
 from .shapes import CallRow, Described, JsonObject
 from .turn import Table, Turn, offered, told_of
 
@@ -53,6 +57,9 @@ class Bridge:
         self.offered = offered(table.tools, table.caller, table.skip)
         self._made: set[str] = set()
         self._ids: set[str] = set()
+        self._reads = {tool["name"] for tool in self.offered if _reads(tool)}
+        # What was read since the last change: (tool, its arguments as JSON).
+        self._read: set[tuple[str, str]] = set()
 
     def toolset(self) -> FunctionToolset[None]:
         """The offered tools, run one at a time in the order asked (rows and proposals are in
@@ -91,10 +98,36 @@ class Bridge:
             return table.words.limited(table.max_calls)
         asked: CallRow = {"id": row_id, "tool": name, "args": args, "status": "done"}
         table.watcher.calling(turn.calls, asked)
-        row, told = self._run(name, args, asked)
+        row, told = self._once(name, args, asked)
         turn.calls.append(row)
         table.watcher.called(turn.calls)
-        return told
+        return self._with_left(told)
+
+    def _once(self, name: str, args: JsonObject, asked: CallRow) -> tuple[CallRow, object]:
+        """The call run, unless it only reads what this turn already read unchanged."""
+        if name not in self._reads:
+            self._read.clear()
+            return self._run(name, args, asked)
+        key = (name, json.dumps(args, sort_keys=True, default=str))
+        if key in self._read:
+            again = Repeated(tool=name)
+            return self._refused(asked, again.code, again.message)
+        row, told = self._run(name, args, asked)
+        if row["status"] == "done":
+            self._read.add(key)
+        return row, told
+
+    def _with_left(self, told: object) -> object:
+        """``told`` with how many calls are left, once they are few."""
+        left = self.table.max_calls - len(self.turn.calls)
+        if left > self.table.warn_at:
+            return told
+        note = self.table.words.left(left)
+        if isinstance(told, ToolReturn):
+            pictured = cast("ToolReturn[object]", told)
+            pictured.return_value = f"{pictured.return_value}\n{note}"
+            return pictured
+        return f"{told}\n{note}"
 
     def _row_id(self, call_id: str) -> str:
         """``call_id`` while it is new; else one of ours, new in this turn."""
@@ -166,6 +199,11 @@ class Bridge:
         self.table.watcher.called(self.turn.calls)
         if len(self.turn.calls) >= self.table.max_calls:
             self.turn.limited = True
+
+
+def _reads(tool: Described) -> bool:
+    """Whether a tool only reads, by its description."""
+    return tool.get("annotations", {}).get("readOnlyHint") is True
 
 
 def _args_of(call: ToolCallPart | None) -> JsonObject:

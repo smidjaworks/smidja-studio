@@ -1,6 +1,6 @@
 [project]
 name = "workbench-websearch"
-version = "2.0.0"
+version = "2.1.0"
 description = "A search of the web and reading its pages behind one interface: SearchService, Tavily and smidja-search adapters, a provider registry"
 license = "MIT"
 readme = "README.md"
