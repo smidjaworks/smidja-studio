@@ -191,6 +191,16 @@ def test_a_sound_keeps_the_library_track_it_points_at_and_its_name():
     assert kept(name="x") == []
 
 
+def test_a_characters_card_keeps_the_catalog_id_it_points_at_and_its_name():
+    def kept(**fields):
+        return clean({"items": [{"id": "c", "kind": "character", **fields}]})["items"]
+
+    (card,) = kept(ref="r" * 80, name="n" * 200, source={"kind": "library", "ref": "e1"})
+    assert card["ref"] == "r" * 64 and card["name"] == "n" * 120 and "source" not in card
+    # The catalog is never asked, so any id is kept; a card that names none is no card.
+    assert kept(ref="", name="x") == [] and kept(name="x") == [] and kept(ref=12, name="x") == []
+
+
 def test_the_schema_knows_the_kinds_the_board_keeps():
     if not API_BOARD.is_file():
         pytest.skip("needs schemas/workbench-api")

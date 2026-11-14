@@ -36,7 +36,7 @@ function rowOf(doc: BoardDoc, selection: ReadonlySet<string>, it: BoardItem, dep
   const relations = doc.edges.filter((e) => e.from === it.id || e.to === it.id).length;
   const line = isContainer(it) ? `${kind.line(it)} · ${tn(membersOf(doc.items, it.id).length, "{n} thing", "{n} things")}` : kind.line(it);
   return {
-    id: it.id, name: nameOf(it), depth, fold, on: selection.has(it.id), eye: false, renamable: !!kind.named,
+    id: it.id, name: nameOf(it), depth, fold, on: selection.has(it.id), eye: false, renamable: !!kind.named && !kind.nameFixed,
     kind: relations ? `${line} · ${tn(relations, "{n} relation", "{n} relations")}` : line,
     thumb: kind.thumb?.(it) || <span class="layer-thumb icon"><Icon size="lg" /></span>,
   };

@@ -94,7 +94,7 @@ function useBoardScope(board: BoardState, actions: BoardActions, act: Act) {
     fit: act(() => views.fit(docs.current().items)),
     list: act(() => lists.openList(!lists.isListOpen)),
     rename: act((one) => {
-      if (!one || !kindFor(one).named) return false;
+      if (!one || !kindFor(one).named || kindFor(one).nameFixed) return false;
       if (lists.isListOpen) lists.setNameAsk({ id: one.id });
       else sel.focusName();
       return true;

@@ -9,12 +9,11 @@ import { useState } from "../../vendor/hooks.module.js";
 import { Segmented } from "../../ui/toggles.js";
 import { ChipGroup } from "../../ui/chip.js";
 import { AnimPlayer } from "../../shared/anim_player.js";
-import { sheetAnimUrl } from "../../shared/anim_play.js";
+import { playsOf } from "../../shared/catalog_slots.js";
 import { DIRECTIONS, useAssign } from "../../shared/assign_dialog.js";
 import { StatusTag, directionText } from "../../shared/catalog_status.js";
 import { useLibrary } from "./portrait.js";
 import type { LibraryById, LibraryEntry } from "./portrait.js";
-import * as api from "../../lib/api.js";
 import { folderName } from "../../lib/format.js";
 import { t } from "../../lib/i18n.js";
 import type { Act, CatalogAnimation, CatalogData, CatalogDrawer, CatalogLink, Character, Lineage, OpenSet } from "./state.js";
@@ -26,13 +25,8 @@ export type SceneWay = { lineage?: Lineage; why?: string };
 
 const fileName = (entry: LibraryEntry | null | undefined): string => (entry ? folderName(entry.file) : "");
 
-// What a slot plays, as a url: its own animation file when it has one that is still there, else the
-// animation it names on its sheet (`draw`, from the server), else null.
-export function playsOf(slot: Slot): string | null {
-  if (!slot) return null;
-  if (slot.anim_ref && slot.anim_ok !== false) return api.library.imageUrl(slot.anim_ref);
-  return slot.draw ? sheetAnimUrl(slot.draw) : null;
-}
+// What a slot plays is shared with the board's character card (shared/catalog_slots.ts).
+export { playsOf };
 
 // Where a slot's animation opens in compose's scene step: its sheet's set (the set the library sheet
 // was saved from, else the frame set the slot was made from), with the sheet animation it names as

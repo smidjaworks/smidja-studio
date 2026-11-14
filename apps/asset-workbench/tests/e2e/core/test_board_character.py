@@ -1,0 +1,163 @@
+"""A catalog character's card on a board (board prototyping canvas 2026-11-13, E1; M1 step 3):
+put on from the dock's *character…*, drawn from the catalog as it is now (portrait, name, what
+is made, its animations playing), linked both ways (the character's *from the board* names the
+board while a card is there), and dashed once the catalog no longer has the character. The
+sheets and gifs are real, saved by the sheet step, so the page decodes them."""
+
+from __future__ import annotations
+
+import time
+
+from conftest import get_json, post_json, put_json
+from playwright.sync_api import expect
+
+from e2e.catalog.test_catalog_playing import cast
+from e2e.core.test_board_place import _saved
+
+
+def _links(workbench, character, check, tries=60):
+    """Wait for the character's board links in the catalog to pass `check`."""
+    for _ in range(tries):
+        found = next(
+            c
+            for c in get_json(workbench.base, "/catalog.json")["characters"]
+            if c["id"] == character
+        )
+        if check(found["boards"]):
+            return found["boards"]
+        time.sleep(0.15)
+    raise AssertionError(found["boards"])
+
+
+# How many different pictures each sprite of a card's reel shows over half a second.
+SHOWN = """async () => {
+  const sprites = [...document.querySelectorAll('.bd-char-anim canvas')];
+  const seen = sprites.map(() => new Set());
+  await new Promise((done) => setTimeout(done, 250));
+  const end = performance.now() + 500;
+  while (performance.now() < end) {
+    sprites.forEach((sprite, at) => seen[at].add(sprite.toDataURL()));
+    await new Promise(requestAnimationFrame);
+  }
+  return seen.map((pictures) => pictures.size);
+}"""
+
+
+def test_a_characters_card_shows_it_as_the_catalog_has_it_and_links_the_board(
+    workbench, page, tmp_path
+):
+    made, _ = cast(workbench, tmp_path)
+    fox = made["Fox Girl"]
+    sheet = next(
+        e["id"]
+        for e in get_json(workbench.base, "/library.json")["entries"]
+        if e["kind"] == "sheet"
+    )
+    portrait = {"kind": "library", "ref": sheet}
+    assert (
+        post_json(workbench.base, "/catalog/characters/save", {"id": fox, "portrait": portrait})[0]
+        == 200
+    )
+
+    page.goto(workbench.base + "/#/board")
+    page.get_by_role("toolbar", name="add to the board").get_by_role(
+        "button", name="character…"
+    ).click()
+    dialog = page.get_by_role("dialog", name="a character for the board")
+    expect(dialog.locator(".bd-cast-row")).to_have_count(3)
+    dialog.locator(".bd-cast-row").filter(has_text="Fox Girl").click()
+    expect(dialog).to_have_count(0)
+
+    card = page.locator(".bd-item .bd-char-card")
+    expect(card.locator(".bd-char-name")).to_have_text("Fox Girl")
+    expect(card.locator(".bd-char-who .hint")).to_have_text("player · 40 px · 2 of 3 made")
+    expect(card.locator("img.bd-char-portrait")).to_be_visible()
+    # Its reel: the two made play on the board's clock, the one owed is an empty slot by name.
+    expect(card.locator(".bd-char-anim canvas")).to_have_count(2)
+    expect(card.locator(".bd-char-anim.owed")).to_have_text("attack")
+    assert all(count > 1 for count in page.evaluate(SHOWN))
+    switch = page.locator(".page-head .switch")
+    expect(switch).to_be_visible()
+    switch.click()
+    assert page.evaluate(SHOWN) == [1, 1]
+    switch.click()
+
+    board = _saved(workbench.base, lambda b: len(b["items"]) == 1)
+    (item,) = board["items"]
+    assert (item["kind"], item["ref"], item["name"]) == ("character", fox, "Fox Girl")
+    # The catalog links the character to the board by the card.
+    (link,) = _links(workbench, fox, lambda boards: len(boards) == 1)
+    assert link["item_ids"] == [item["id"]] and link["here"]
+
+    # Its bar: no name field (the name is the catalog's), its parts laid out in a group.
+    bar = page.locator(".bd-bar")
+    expect(bar).to_contain_text("character · Fox Girl")
+    expect(bar.get_by_label("name")).to_have_count(0)
+    bar.get_by_role("button", name="lay out its parts").click()
+    laid = _saved(workbench.base, lambda b: len(b["items"]) > 1)["items"]
+    (group,) = [it for it in laid if it["kind"] == "group"]
+    pictures = [it for it in laid if it["kind"] == "picture"]
+    assert group["name"] == "Fox Girl" and pictures
+    assert all(p["source"]["kind"] == "library" and p.get("group") == group["id"] for p in pictures)
+    assert sheet in [p["source"]["ref"] for p in pictures]
+    page.keyboard.press("Control+z")  # one step takes them all back
+    _saved(workbench.base, lambda b: len(b["items"]) == 1)
+
+
+def _card(workbench, name, role="enemy"):
+    """A character of the catalog with its card `c1` on the board: the character's id."""
+    status, made = post_json(
+        workbench.base, "/catalog/characters/save", {"name": name, "role": role}
+    )
+    assert status == 200
+    frame = {"x": 100, "y": 100, "w": 300, "h": 176}
+    card = {"id": "c1", "kind": "character", **frame, "ref": made["id"], "name": "an old name"}
+    assert put_json(workbench.base, "/board/board.json", {"items": [card], "edges": []})[0] == 200
+    return made["id"]
+
+
+def test_the_catalog_names_the_board_while_the_card_is_there_and_not_after(workbench, page):
+    imp = _card(workbench, "Moss Imp")
+    page.goto(workbench.base + "/#/board")
+    _links(workbench, imp, lambda boards: [b["item_ids"] for b in boards] == [["c1"]])
+    # The catalog's drawer names the board under *from the board*.
+    page.locator('[data-id="c1"] .bd-char-card').click()
+    page.locator(".bd-bar").get_by_role("button", name="open in the catalog →").click()
+    expect(page.locator(".cat-boards .cat-board")).to_have_count(1)
+    expect(page.locator(".cat-boards .cat-board.gone")).to_have_count(0)
+
+    # Taken off the board, the link goes and the character stays; undone, the link is back.
+    page.goto(workbench.base + "/#/board")
+    page.locator('[data-id="c1"] .bd-char-card').click()
+    page.locator(".bd-bar").get_by_role("button", name="take off the board").click()
+    _saved(workbench.base, lambda b: b["items"] == [])
+    _links(workbench, imp, lambda boards: boards == [])
+    assert [c["name"] for c in get_json(workbench.base, "/catalog.json")["characters"]] == [
+        "Moss Imp"
+    ]
+    page.keyboard.press("Control+z")
+    _saved(workbench.base, lambda b: len(b["items"]) == 1)
+    _links(workbench, imp, lambda boards: [b["item_ids"] for b in boards] == [["c1"]])
+
+
+def test_a_card_takes_the_catalogs_name_and_is_dashed_once_the_character_is_gone(workbench, page):
+    imp = {"id": _card(workbench, "Moss Imp")}
+    page.goto(workbench.base + "/#/board")
+    shown = page.locator('[data-id="c1"] .bd-char-card')
+    expect(shown.locator(".bd-char-name")).to_have_text("Moss Imp")
+    # The board's copy of the name follows, and the list names the card by it.
+    _saved(workbench.base, lambda b: b["items"][0]["name"] == "Moss Imp")
+    expect(page.locator(".layer-row").filter(has_text="Moss Imp")).to_contain_text("character")
+    _links(workbench, imp["id"], lambda boards: [b["item_ids"] for b in boards] == [["c1"]])
+
+    assert post_json(workbench.base, "/catalog/characters/remove", {"id": imp["id"]})[0] == 200
+    page.reload()
+    gone = page.locator('[data-id="c1"] .bd-char-card.gone')
+    expect(gone.locator(".bd-char-name")).to_have_text("Moss Imp")
+    expect(gone).to_contain_text("no longer in the catalog")
+    gone.click()
+    bar = page.locator(".bd-bar")
+    expect(bar.get_by_role("button", name="lay out its parts")).to_have_count(0)
+    expect(bar.get_by_role("button", name="open in the catalog →")).to_have_count(0)
+    bar.get_by_role("button", name="take off the board").click()
+    _saved(workbench.base, lambda b: b["items"] == [])

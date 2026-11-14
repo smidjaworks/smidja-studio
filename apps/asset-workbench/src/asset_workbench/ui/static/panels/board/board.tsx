@@ -41,6 +41,7 @@ import type { BoardList as BoardListAnswer } from "./boards.js";
 import { Relations, BoardSelectionBar } from "./selection_bar.js";
 import { BoardList } from "./list.js";
 import { LiveProvider } from "./live.js";
+import { CastProvider } from "./character.js";
 import { handoffLine, openPageOf, regroup } from "./board_model.js";
 import type { OnList, Start } from "./board_others.js";
 import { useBoardState } from "./board_state.js";
@@ -87,7 +88,7 @@ function BoardEditor(props: BoardEditorProps): JSX.Element {
   if (failed) return <div class="bd-place"><p class="hint">{t("the board could not be read: {why}", { why: failed })}</p></div>;
   if (!doc) return <Loading>{t("reading the board…")}</Loading>;
   return (
-    <LiveProvider value={board.live}>
+    <LiveProvider value={board.live}><CastProvider value={board.cast}>
       <div class="bd-place">
         <BoardHead board={board} actions={actions} doc={doc} />
         <div class="bd-body">
@@ -106,7 +107,7 @@ function BoardEditor(props: BoardEditorProps): JSX.Element {
         <BoardHints board={board} />
         <BoardDialogs board={board} actions={actions} doc={doc} />
       </div>
-    </LiveProvider>
+    </CastProvider></LiveProvider>
   );
 }
 
@@ -161,7 +162,8 @@ function BoardOver({ board, actions, doc }: PartProps): JSX.Element {
   return (
     <>
       {isFree && <BoardSelectionBar doc={doc} selection={sel.selection} selEdge={sel.selEdge} focusTick={sel.focusTick}
-        onItem={docs.patchItem} onEdge={docs.patchEdge} onAction={actions.action} boardColours={pen.penColours} />}
+        onItem={docs.patchItem} onEdge={docs.patchEdge} onAction={actions.action} boardColours={pen.penColours}
+        onPut={board.edits.addAll} onMake={actions.make} onCatalog={board.props.onCatalog} />}
       {one && isFree && !lists.isListOpen && <Relations doc={doc} item={one} onPick={sel.selectEdge} />}
       {pen.pen
         ? <PenBar pen={pen.pen} colours={pen.penColours} onPen={pen.penWith} onDone={pen.stopPen} />

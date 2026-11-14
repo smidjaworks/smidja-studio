@@ -95,7 +95,16 @@ class SoundItem(Placed):
     name: str
 
 
-Item = PictureItem | NoteItem | SwatchItem | InkItem | GroupItem | SoundItem
+class CharacterItem(Placed):
+    """A catalog character's card: ``ref`` its id there, ``name`` its name as the page last saw
+    it. Nothing of the character is copied, and the board never asks the catalog."""
+
+    kind: Literal["character"]
+    ref: str
+    name: str
+
+
+Item = PictureItem | NoteItem | SwatchItem | InkItem | GroupItem | SoundItem | CharacterItem
 
 # "from" is a keyword, so the functional form.
 Edge = TypedDict(

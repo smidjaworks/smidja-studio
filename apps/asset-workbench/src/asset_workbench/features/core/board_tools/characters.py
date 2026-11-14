@@ -1,11 +1,19 @@
-"""The board tool for the catalog's characters: who the open game has, and the pictures each is
-drawn from, named by the ids ``add_picture`` takes."""
+"""The board tools for the catalog's characters: who the open game has, and the pictures each is
+drawn from, named by the ids ``add_picture`` takes; and a character's card put on a board."""
 
 from __future__ import annotations
 
+from sprite_workbench.web.errors import Missing
+
 from ....agent_tools import Answer, Caller
+from ....board_shapes import CharacterItem
 from ..board_characters import Character, Linked
+from .opened import new_id, opened
+from .tools import add
 from .workbench import boards_of
+
+# A card as the page puts one on (cast.ts, CARD): its head and its reel.
+CARD_W, CARD_H = 300, 176
 
 
 def _picture(what: str, linked: Linked) -> str:
@@ -34,3 +42,26 @@ def list_characters(args: dict, caller: Caller) -> Answer:
     rows = boards_of(caller).characters()
     text = "\n".join(line for row in rows for line in _lines(row))
     return Answer({"characters": rows}, text=text or "the catalog has no characters")
+
+
+def add_character(args: dict, caller: Caller) -> Answer:
+    target = boards_of(caller)
+    found = next((row for row in target.characters() if row["id"] == args["character_id"]), None)
+    if found is None:
+        raise Missing(
+            "agent.character.missing",
+            "no character {id} in the catalog; list_characters names them",
+            id=args["character_id"],
+        )
+    board = opened(target, args.get("board"))
+    item: CharacterItem = {
+        "id": new_id(board),
+        "kind": "character",
+        "x": 0,
+        "y": 0,
+        "w": CARD_W,
+        "h": CARD_H,
+        "ref": found["id"],
+        "name": found["name"],
+    }
+    return add(target, board, item, args.get("group"), args.get("near"))

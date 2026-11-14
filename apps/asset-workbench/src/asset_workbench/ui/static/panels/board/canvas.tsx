@@ -97,7 +97,7 @@ function doubleClickOn(e: MouseEvent, props: BoardCanvasProps, pointer: Pointer)
     const kind = kindFor(pointer.byId.get(id));
     if (kind.draws) props.onDraw(id);
     else if (kind.writes || kind.opens) props.onEdit(id);
-    else if (kind.named) props.onRename(id);
+    else if (kind.named && !kind.nameFixed) props.onRename(id);
     return;
   }
   const title = under?.closest(".bd-group-title");

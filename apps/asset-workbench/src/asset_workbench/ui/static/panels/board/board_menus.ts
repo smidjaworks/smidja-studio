@@ -58,7 +58,7 @@ function kindItems(it: BoardItem): MenuItem[] {
   return [
     ...(kind.writes ? [{ id: "edit", label: it.kind === "note" && it.page ? t("open") : t("write"), key: keyOf("board", "write") }] : []),
     ...(kind.opens ? [{ id: "edit", label: t("colours…"), key: keyOf("board", "write") }] : []),
-    ...(kind.named ? [{ id: "rename", label: t("name it…") }] : []),
+    ...(kind.named && !kind.nameFixed ? [{ id: "rename", label: t("name it…") }] : []),
     ...(kind.menu ? kind.menu(it) : []),
   ];
 }

@@ -95,7 +95,7 @@ export function usePlayed(item: PictureItem): Played | null | undefined {
 }
 
 // Whether the element is in the window (what clips it counted), watched as the board is panned.
-function useSeen(elementRef: { current: HTMLElement | null }): boolean {
+export function useSeen(elementRef: { current: HTMLElement | null }): boolean {
   const [isSeen, setSeen] = useState(false);
   useEffect(() => {
     const element = elementRef.current;

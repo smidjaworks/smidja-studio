@@ -52,6 +52,7 @@ The architecture is drawn in `docs/spec/agent-tools.md`.
 | `list_characters` | the open game's catalog characters: id, name, role, the start of the description, and the portrait, references and sheets of each with their `library_id` | (read) |
 | `add_picture`     | a picture from a `file` (uploaded), a `library_id` or a `render_id`; 240 on its long side unless `size` | `POST /board/picture`, `put` |
 | `add_sound`       | a sound: a kept track by its `library_id` (`list_pictures`, `kind: track`), pointed at | `POST /board/picture`, `put` |
+| `add_character`   | a catalog character's card, by its `character_id` (`list_characters`), nothing copied | (catalog read), `put` |
 | `add_drawing`     | a drawing of the strokes given (`pen`, `colour`, `size`, `points` as x, y pairs) | `put` (the server stores the strokes as a vector) |
 | `add_group`       | a named group round `holding` where they are, or empty below        | `put` + `set group`s   |
 | `edit_note`       | a note's or page's whole text                                       | `set text`             |
@@ -168,6 +169,9 @@ All of these are the tool's error text, which a model can act on.
   takes, so adding stayed one tool. It came through the relay unchanged. A frame-set link
   is listed without an id: putting a set's first frame on a board is not built.
 - 2026-11-14. `add_sound` joined the list with the board's `sound` kind ([board](sections/board.md)): a kept track on a board by its `library_id`. It came through the relay unchanged.
+- 2026-11-14. `add_character` joined the list with the board's `character` kind: a catalog
+  character's card on a board by its id (`list_characters` names them). It came through the
+  relay unchanged.
 - **Left out:**
   - generating pictures (an agent has its own ways);
   - make…;

@@ -32,6 +32,9 @@ chip that opens the gap list. The tab is remembered (`catalog.tab`) and is in th
   order, where ★ makes one the new portrait. `POST /catalog/characters/add-references` takes them
   as `pictures` (render, library, board or frame set links) and `portrait`, the index of the new
   one; renders and board pictures are kept in the library first.
+  A character's card on a board (the board's `character` kind, [board](board.md), since
+  2026-11-14) links the character to that board by the card's id for as long as the card is
+  there: the board's page writes the link and takes it away with the card.
   *From the board* (canvas A1, `FromBoard`) lists the boards it came from (`character_boards`,
   alembic 0017): the board's name, the things it was made of as chips (or *the whole board*), *open
   on the board →* (the board place opens that board with them selected and framed, `showOnBoard`)

@@ -74,6 +74,11 @@
     - when: name
       say: add sound “{name}”
     - say: add a sound
+- name: add_character
+  input: AddCharacterInput
+  output: Added
+  says:
+    - say: add a character's card
 - name: add_drawing
   input: AddDrawingInput
   output: Added

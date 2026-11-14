@@ -206,6 +206,25 @@ AddSoundInput:
       description: The id of a thing to place it beside. Beside a thing in a group, it joins that group.
   required: [library_id]
 
+AddCharacterInput:
+  type: object
+  additionalProperties: false
+  properties:
+    board:
+      $ref: '#/BoardChoice'
+    character_id:
+      type: string
+      minLength: 1
+      maxLength: 64
+      description: A catalog character's id, as list_characters names it.
+    group:
+      $ref: '#/ThingId'
+      description: The id of a group to put it in.
+    near:
+      $ref: '#/ThingId'
+      description: The id of a thing to place it beside. Beside a thing in a group, it joins that group.
+  required: [character_id]
+
 AddDrawingInput:
   type: object
   additionalProperties: false

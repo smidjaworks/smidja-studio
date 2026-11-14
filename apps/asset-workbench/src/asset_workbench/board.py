@@ -13,6 +13,9 @@ A library entry that moves (an animation file, a sheet with its animations) says
 ``source`` and is drawn playing; the board takes its word for it.
 A sound is a library track, pointed at the same way; the board keeps its ref and its name, and
 the page plays it.
+A character is a catalog character's card: its id there and its name as last seen. The board
+is base code and knows no catalog: it keeps the two and checks neither; the page draws the
+character as the catalog has it now, and keeps the catalog's link back to the board.
 A board file no item names any more is left on disk until the disk place prunes it, so an undo on
 the page can bring the item back.
 
@@ -54,6 +57,7 @@ from workbench_sync import Batch, DocStore, OpError, Shape, Written
 from . import clock
 from .board_shapes import (
     BoardDoc,
+    CharacterItem,
     Edge,
     GroupItem,
     InkItem,
@@ -437,6 +441,31 @@ def _sound(raw: Raw, placed: Placed) -> SoundItem | None:
         **placed,
         "kind": "sound",
         "source": {"kind": "library", "ref": ref[:64]},
+        "name": _text(raw.get("name"), 120),
+    }
+
+
+def _character_line(item: Item) -> str:
+    """A card as a model reads it: ``character c3: "Ember" (catalog 12)``."""
+    line = f"character {item['id']}: {quoted(item.get('name', ''))}"
+    return f"{line} (catalog {item['ref']})" if item["kind"] == "character" else line
+
+
+@kind(
+    "character",
+    name_of=lambda item: item.get("name") or "character",
+    line=_character_line,
+    markdown=lambda item, paths: f"Character: {item.get('name') or 'character'}",
+)
+def _character(raw: Raw, placed: Placed) -> CharacterItem | None:
+    # The catalog is never asked: a card whose character is gone is kept, and the page says so.
+    ref = raw.get("ref")
+    if not isinstance(ref, str) or not ref:
+        return None
+    return {
+        **placed,
+        "kind": "character",
+        "ref": ref[:64],
         "name": _text(raw.get("name"), 120),
     }
 

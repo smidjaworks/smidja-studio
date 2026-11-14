@@ -2,7 +2,7 @@ Board:
   type: object
   description: >
     The open game's board: its ideas before anything is made. Items are pictures, markdown notes,
-    colour swatches, drawings, sounds and groups, placed in board pixels; edges are the relations drawn between them.
+    colour swatches, drawings, sounds, characters' cards and groups, placed in board pixels; edges are the relations drawn between them.
     Only the server writes it: a writer sends changes (`PATCH`, `BoardChangeBody`), applied to the
     board as it is then. On a write, what cannot be kept is left out: an unknown kind, an item id
     seen twice, a `group` that names no group, a relation to an item not on the board or a second
@@ -41,10 +41,10 @@ BoardItem:
     `kind`. A picture has `source`, `name` and, when known, `file`; a note `text` (markdown, 20 000 characters at most):
     a short sticky, a thought or a comment, shown as far as its frame goes and never scrolled; with
     `page` it is a page, a document for long or formatted text; a swatch `colours` and, when any is named, `names` (one per
-    colour, "" for none); a drawing (`ink`) `vw`, `vh` and `vector`; a group `name`; a sound `source` (a library track, always `kind: library`, pointed at and never copied) and `name`. Any but a group may name the group it belongs to. Anything may carry `made`: what it was made into (*make…*).
+    colour, "" for none); a drawing (`ink`) `vw`, `vh` and `vector`; a group `name`; a sound `source` (a library track, always `kind: library`, pointed at and never copied) and `name`; a character `ref` (a catalog character's id) and `name` (its name as the page last saw it): its card, drawn from the catalog as it is now, nothing copied and never checked here. Any but a group may name the group it belongs to. Anything may carry `made`: what it was made into (*make…*).
   properties:
     id: {type: string, pattern: '^[A-Za-z0-9_-]{1,24}$'}
-    kind: {type: string, enum: [picture, note, swatch, ink, group, sound]}
+    kind: {type: string, enum: [picture, note, swatch, ink, group, sound, character]}
     x: {type: number}
     y: {type: number}
     w: {type: number, minimum: 8}
@@ -53,6 +53,13 @@ BoardItem:
     source:
       $ref: '#/BoardSource'
     name: {type: string, maxLength: 120}
+    ref:
+      type: string
+      minLength: 1
+      maxLength: 64
+      description: >
+        A character's card only: the catalog character's id. The board does not check that the
+        catalog still has it; the page draws a card whose character is gone as such.
     file:
       type: string
       maxLength: 255

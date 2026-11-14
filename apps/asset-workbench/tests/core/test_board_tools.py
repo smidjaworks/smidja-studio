@@ -421,6 +421,20 @@ def test_a_library_track_goes_on_the_board_as_a_sound_and_only_through_add_sound
     )
 
 
+def test_a_characters_card_goes_on_the_board_by_its_catalog_id():
+    board = Board(note("a", "# Cast"))
+    board.live.cast = [
+        {"id": "c1", "name": "Fox", "role": "player", "references": [], "sheets": []}
+    ]
+    got = board.item(board.call("add_character", character_id="c1", near="a").result["id"])
+    assert (got["kind"], got["ref"], got["name"]) == ("character", "c1", "Fox")
+    assert (got["w"], got["h"]) == (300, 176)
+    assert f'character {got["id"]}: "Fox" (catalog c1)' in board.call("read_board").text
+    assert "list_characters" in refused(
+        "agent.character.missing", board.call, "add_character", character_id="nobody"
+    )
+
+
 def test_a_picture_from_the_library_takes_the_name_and_size_asked():
     board = Board()
     got = board.item(
