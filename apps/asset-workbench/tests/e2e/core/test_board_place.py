@@ -912,28 +912,51 @@ def test_a_relation_carries_a_markdown_note_written_under_its_name(workbench, pa
     page.keyboard.press("Escape")
 
 
-def test_a_board_is_exported_from_its_tab_and_a_board_file_brought_back(workbench, page, tmp_path):
+def _export(page, dialog, form, file):
+    """Choose a format in the export dialog and export: the download, named `file`."""
+    dialog.get_by_role("radio", name=re.compile(form)).click()
+    expect(dialog.locator(".bd-export-file")).to_have_text(file)
+    with page.expect_download() as got:
+        dialog.get_by_role("button", name="export", exact=True).click()
+    assert got.value.suggested_filename == file
+    expect(dialog).to_have_count(0)
+    return got.value
+
+
+def test_a_board_is_exported_from_its_head_or_tab_and_a_board_file_brought_back(
+    workbench, page, tmp_path
+):
     _related(workbench.base)
     page.goto(workbench.base + "/#/board")
     expect(page.locator(".bd-note")).to_have_count(2)
+    dialog = page.get_by_role("dialog", name="export the board")
 
-    _tab(page, "ideas").locator(".rt-open").click(button="right")
-    with page.expect_download() as got:
-        page.get_by_role("menuitem", name="export as markdown").click()
-    assert got.value.suggested_filename == "ideas-markdown.zip"
+    # The head's export…: the dialog says what leaves, and in which form, before it is written.
+    page.locator(".page-head").get_by_role("button", name="export…").click()
+    expect(dialog.locator(".bd-export-what")).to_have_text("ideas 2 things · 1 relation")
+    expect(dialog.get_by_role("radio")).to_have_count(3)
+    expect(dialog.get_by_role("radio", name=re.compile("^a board file"))).to_have_attribute(
+        "aria-checked", "true"
+    )
+    expect(dialog.locator(".bd-export-file")).to_have_text("ideas.smidjaboard")
+    _export(page, dialog, "^markdown", "ideas-markdown.zip")
     expect(page.locator(".toast").last).to_contain_text("exported ideas as ideas-markdown.zip")
 
+    # Cancel writes nothing.
+    page.locator(".page-head").get_by_role("button", name="export…").click()
+    dialog.get_by_role("button", name="cancel").click()
+    expect(dialog).to_have_count(0)
+
+    # A tab's menu has one export row, opening the same dialog for that tab's board.
     _tab(page, "ideas").locator(".rt-open").click(button="right")
-    with page.expect_download() as got:
-        page.get_by_role("menuitem", name="export as a board zip").click()
-    assert got.value.suggested_filename == "ideas.zip"
+    expect(page.get_by_role("menuitem", name=re.compile("export"))).to_have_count(1)
+    page.get_by_role("menuitem", name=re.compile("^export…")).click()
+    _export(page, dialog, "^a board zip", "ideas.zip")
 
     _tab(page, "ideas").locator(".rt-open").click(button="right")
-    with page.expect_download() as got:
-        page.get_by_role("menuitem", name="export as a board file").click()
-    assert got.value.suggested_filename == "ideas.smidjaboard"
+    page.get_by_role("menuitem", name=re.compile("^export…")).click()
     board_path = tmp_path / "ideas.smidjaboard"
-    got.value.save_as(board_path)
+    _export(page, dialog, "^a board file", "ideas.smidjaboard").save_as(board_path)
 
     page.locator(".bd-tabs .run-tab-new > button").click()
     with page.expect_file_chooser() as chooser:

@@ -17,16 +17,16 @@ it into characters, prompts and palettes).
   `panels/board/boards.tsx` `BoardTabs`): a tab per board with how many things it holds, the one
   shown underlined in `--accent-info`. A double-click on a tab, or *rename…* on its right-click
   menu, renames it (a name dialog; refused for a name another board has); the right-click menu also
-  has *duplicate*, *export as a board file* / *export as a board zip* / *export as markdown* (a
-  download, see *Export*) and
+  has *duplicate*, *export…* (the export dialog for that tab's board, see *Export*) and
   *remove…*. × on a tab (none when there is one board) removes it after a
   `RemoveDialog` (its things and relations go, its pictures stay on disk until the disk place prunes
   them, what was made from it stays; "It can be brought back from the + new board menu.").
   **+ new board ▾**: *blank*,
   *duplicate <name>* (its things, named `<name> copy`), *from a board file…* (a `.smidjaboard` or board zip chosen, brought
   back as a new board), and *bring back <name>* for each removed board.
-- A `PageHead` on one line: *board* with its count, and *saved* / *saving…* / *not saved* at its
-  right (`aside`). The chat's button is in the dock (below), since 2026-11-08. While the board
+- A `PageHead` on one line: *board* with its count, and at its right (`aside`) *export…* (a
+  text button: the export dialog for the board shown, see *Export*) before *saved* / *saving…* /
+  *not saved*. The chat's button is in the dock (below), since 2026-11-08. While the board
   holds something that plays (a moving picture, below), a `Switch` *animate* stands before
   *saved* (`LiveSwitch`, `panels/board/live.tsx`): on, everything live on the board plays; off,
   each shows its first frame. It is on at first (off for a person whose system asks for less
@@ -503,8 +503,21 @@ it into characters, prompts and palettes).
 
 ## Export
 A board leaves as one zip, downloaded (`exports/board/`, `GET /board/boards/{id}/export?format=`;
-packed by `workbench_export.zip_files`), in one of the formats below, each a module of its own:
-- **smidjaboard** (`<name>.smidjaboard`, *export as a board file*) and **board** (`<name>.zip`): the
+packed by `workbench_export.zip_files`), in one of the formats below, each a module of its own.
+**The export dialog** (*export the board*, `BoardExportDialog` in
+`panels/board/export_dialog.tsx`) is opened by the head's *export…* for the board shown and by
+a tab's menu for that tab's board. It says what leaves before anything is written: the board's
+name and, for the board shown, how many things, groups, relations and pictures it holds
+(`leavesLine`, `board_model.ts`); of another tab's board the page knows only how many things.
+Under it the format is chosen in a radio list (the shared `OptionCards`), a row each with its
+name, what the file holds and its extension: *a board file* (`.smidjaboard`, chosen at first),
+*a board zip* (`.zip`), *markdown* (`.zip`). The footer has the file's name at its left
+(`exportFile`: the board's name with anything but letters, digits, `.`, `-` and `_` made `_`,
+then the format's ending), *cancel* and the filled *export*, which closes the dialog, keeps
+this board's unsent change first, downloads the file and says so in a toast (*exported ideas
+as ideas-markdown.zip*). The dialog exports one whole board: not a selection, not every board
+at once, not a picture of it.
+- **smidjaboard** (`<name>.smidjaboard`, *a board file*) and **board** (`<name>.zip`): the
   same zip under two names, the board file being the one a person keeps. `board.json` (`format:
   "asset-workbench board"`, `version: 1`, its name, items and edges as kept) and `pictures/`, each
   picture's source pointing at its file there (`{kind: "file", ref: "pictures/fox girl.png"}`). A
@@ -532,8 +545,9 @@ packed by `workbench_export.zip_files`), in one of the formats below, each a mod
   with one function marked `@board_format("name", suffix=…, extension=…)` (`formats.py`) that takes the board,
   its name and `picture_of` and answers a `workbench_export.FileSet` (`formats.pictures` gathers
   the pictures and what is held back); `exports/board/__init__.py` imports it, and its name goes in
-  the route's `format` enum (`test_board_export.py` fails until they agree). The page's tab menu
-  offers each format by hand.
+  the route's `format` enum (`test_board_export.py` fails until they agree). The page's export
+  dialog lists each format by hand (`FORMATS` in `export_dialog.tsx`, the file's ending in
+  `FILE_OF`, `board_others.ts`).
 
 ## Routes
 `features/core/routes/board.py`: `GET /board/boards` (`{active, boards: [{id, name, things}], removed}`),
@@ -582,6 +596,7 @@ saved from. Contract: `schemas/workbench-api/schema/` (`paths/board@*.yaml`,
   (the view, fit, zoom), `board_edits.ts` (add, upload, group, relate, remove, move into),
   `board_pen.ts` (the pen held), `board_making.ts` (make…), `board_others.ts`
   (the other boards: tabs' doings, move / copy and its undo, export, bring back),
+  `export_dialog.tsx` (`BoardExportDialog`: what leaves and the format),
   `board_menus.ts` (the right-click menus' entries), `board_actions.ts` (what the bar, the menus and
   the list's rows do), `board_keys.ts` (the knobs, the `board` and `board.pen` keys, the palette's
   commands, paste), `board_model.ts` (pure changes to a board: regroup, patch, front / back, the
@@ -933,3 +948,11 @@ items. `test_board.py` fails when the server's kinds, the page's and the schema'
     - Landing: the fault was general (any thing put from the dock could be revealed under the
       bar, since the view kept only 24 px at its top), so it is fixed where the view is moved,
       for every kind.
+  - H3b, **export**: *export…* in the board's head and one *export…* row in a tab's menu, both
+    opening one dialog that says what leaves and asks the format; the tab menu's three rows
+    are gone. Same route, same file names, same toast. The format list is the shared
+    `OptionCards` (a radio list with a title and a line each), so no new part: the extension
+    is set at the end of a card's title by the dialog's own rule. Not built, though drawn: the
+    *what* row (this board / the selection / every board) and the picture format; the route
+    takes one board and the three formats, nothing more. The line of what leaves is counted
+    on the page, so for another tab's board it is only its things.

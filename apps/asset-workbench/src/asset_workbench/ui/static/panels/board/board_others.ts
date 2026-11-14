@@ -1,6 +1,6 @@
 // The game's other boards, from the board shown (board.tsx, multiple boards canvas 2026-10-26):
-// a tab's doings (open, bring back, new, duplicate, rename, remove, export,
-// import), and what is selected moved or copied to another board, or a new one. The toast's undo
+// a tab's doings (open, bring back, new, duplicate, rename, remove, export… (asked in
+// export_dialog.tsx), import), and what is selected moved or copied to another board, or a new one. The toast's undo
 // takes it off there and, moved, puts it back here.
 
 import { useRef, useState } from "../../vendor/hooks.module.js";
@@ -23,6 +23,9 @@ const newBoard = (body: Partial<BodyOf<"newBoard">>) => api.board.create(body as
 
 // What a board's export is called after its name, by its format (exports/board/ on the server).
 const FILE_OF: Record<string, string> = { smidjaboard: ".smidjaboard", board: ".zip", markdown: "-markdown.zip" };
+// The file a board named `name` leaves as, in a format.
+export const exportFile = (name: string | undefined, format: string): string =>
+  `${(name || "board").replace(/[^\w.-]+/g, "_")}${FILE_OF[format]}`;
 
 // A change to the list: its answer, once it comes; `then` is what a new board starts with.
 export type OnList = (answer: Promise<BoardList>, then?: Start) => Promise<BoardList | false>;
@@ -30,8 +33,9 @@ export type OnList = (answer: Promise<BoardList>, then?: Start) => Promise<Board
 // *open on the board*).
 export type Start = { select: string[] } | null;
 
-// A question about the boards: rename or remove a board, or send things to another.
-export type Asking = { what: "rename" | "remove"; id: string } | { what: "send"; copy: boolean; ids: ReadonlySet<string> };
+// A question about the boards: rename, remove or export a board (in which format), or send
+// things to another.
+export type Asking = { what: "rename" | "remove" | "export"; id: string } | { what: "send"; copy: boolean; ids: ReadonlySet<string> };
 
 type OthersOptions = { boardId: string; list: BoardList; onList: OnList; docs: DocState; sel: Selection };
 
@@ -113,7 +117,7 @@ function useBoardFiles({ boardId, list, onList, docs }: OthersOptions) {
     const kept = id === boardId ? docs.flush() : Promise.resolve();
     kept.then(() => api.board.exportZip(id, format))
       .then((blob) => {
-        const file = `${(row?.name || "board").replace(/[^\w.-]+/g, "_")}${FILE_OF[format]}`;
+        const file = exportFile(row?.name, format);
         saveBlob(blob, file);
         showBanner.done(t("exported {name} as {file}", { name: row?.name || t("the board"), file }));
       })
@@ -141,8 +145,7 @@ export function useOtherBoards(options: OthersOptions) {
     else if (what === "back") onList(api.board.bringBack(of));
     else if (what === "new") onList(newBoard({}));
     else if (what === "duplicate") onList(newBoard({ copy_of: of || boardId }));
-    else if (what === "rename" || what === "remove") setAsking({ what, id: of });
-    else if (what in FILE_OF) files.exportBoard(of, what);
+    else if (what === "rename" || what === "remove" || what === "export") setAsking({ what, id: of });
     else if (what === "import") files.zipInputRef.current?.click();
   };
   return { asking, setAsking, tabMenu, setTabMenu, boardRow, pickBoard, send: useSend(options), ...files };
@@ -154,9 +157,7 @@ export type OtherBoards = ReturnType<typeof useOtherBoards>;
 export const tabItems = (id: string, canRemove: boolean): MenuItem[] => [
   { id: "rename:" + id, label: t("rename…") },
   { id: "duplicate:" + id, label: t("duplicate"), desc: t("its things and relations") },
-  { id: "smidjaboard:" + id, label: t("export as a board file"), desc: t(".smidjaboard: its pictures too, under their own names; it can be brought back") },
-  { id: "board:" + id, label: t("export as a board zip"), desc: t("the same, as a .zip") },
-  { id: "markdown:" + id, label: t("export as markdown"), desc: t("board.md and its pictures, to read anywhere") },
+  { id: "export:" + id, label: t("export…"), desc: t("as a board file, a board zip or markdown") },
   "divider",
   { id: "remove:" + id, label: t("remove…"), danger: true, disabled: !canRemove },
 ];

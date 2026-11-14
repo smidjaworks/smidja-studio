@@ -100,6 +100,10 @@ Other canvases with boards never picked: attach layers (2026-10-21, animate "att
 (A/B/C), board add A/B/C, multiple boards C, board page B/C, catalog redesign, item history B/C,
 BG removal B, animation viewer C, sheet grid G2 / G3 (2026-11-02).
 
+The board's export dialog (board fixes canvas 2026-11-14, H3b) was drawn with more than it has:
+exporting only the selection, every board at once, and the board as one picture (`.png`). Each
+needs the server first (`GET /board/boards/{id}/export` takes one board and three formats).
+
 A character's sounds (TODO canvas 2026-11-06, S) are kept in the catalog but the game export does
 not write them yet: copying each track into the game folder (through `GameFolder`) and naming them
 in `assets.json` under the sheet's id, with each sound's frame, then a Godot `AudioStreamPlayer2D`
