@@ -37,6 +37,7 @@ export default {
   // ---- agent tools ------------------------------------------------------------
   "agent.no_tool": "nástroj {name} není",
   "agent.bad_args": "{tool}: {why}",
+  "agent.board_removed": "nástěnka {id} byla odebrána; otevřené vyjmenuje list_boards",
   "agent.tool_failed": "{tool} selhal ({why}); možná půjde později, nebo se obejdi bez něj",
   "agent.picture.unreadable": "soubor obrázku nejde přečíst jako obrázek",
   "agent.drawing.too_wide": "body kresby sahají nanejvýš {span} na každou stranu",
@@ -470,7 +471,9 @@ export default {
   "recipe.per_range": "per musí být mezi 1 a {max}",
   "recipe.no_pipeline": "není nastavená žádná pipeline pro {kind}; přidej ji v hra › pipelines",
   "recipe.no_prompts": "není co renderovat: žádné prompty",
-  "recipe.ask_first": "recept běží doopravdy; vypni „nejdřív se zeptej“, ať ho jde spustit z chatu",
+  "recipe.ask_first": "recept běží doopravdy a tenhle tah jen navrhuje; požádej o něj řádkem bez webu, s vypnutým „nejdřív se zeptej“",
+  "recipe.no_group": "nástěnka {board} nemá skupinu {group}",
+  "recipe.unknown_knob": "{recipe} nemá krok {steps}; kroky vyjmenuje list_recipes",
   "recipe.nothing_made": "není nic ponechaného v knihovně, co by šlo přiřadit",
   "recipe.no_clip": "není žádný ponechaný klip, ze kterého vytáhnout snímky",
   "recipe.no_frameset": "není žádná sada snímků, se kterou krok pracovat",

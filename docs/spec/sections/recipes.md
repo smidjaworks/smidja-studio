@@ -142,7 +142,7 @@ chosen step's form below, the planner a band at the foot).
 `POST /recipes/remove`, `POST /recipes/{id}/run` (`on: {board, group}`, or `on: {render}` for a
 recipe made on a clip or a still, `name`, `knobs` by step id; a recipe made on a prompt is the
 refine loop's and is refused, `recipe.takes_prompt`, as is a clip recipe with no render,
-`recipe.needs_render`: `recipes.start_run`, which the agent tool `run_recipe` goes through too), `POST /recipe-runs` (a plan as it is), `GET /recipe-runs` (the line),
+`recipe.needs_render`, a board not open `board.missing`, a group the board has not `recipe.no_group`: `recipes.start_run`, which the agent tool `run_recipe` goes through too), `POST /recipe-runs` (a plan as it is), `GET /recipe-runs` (the line),
 `POST /recipe-runs/go-on` (`id`, `given`: `kept` ids, `again` for a loop), `/stop`, `/remove`,
 `/pause`, `/resume` (the line, as `GET` answers it). Codes `recipe.*`, and `line.not_parked`,
 `line.running` as 409 ([errors](../errors.md)). A run is audited as a job (`RecipeRunner.run`,

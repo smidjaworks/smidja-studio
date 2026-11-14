@@ -134,11 +134,19 @@ flowchart LR
   unless `accents: fold`): each colour's hex, role and share. It changes nothing; a model puts
   the colours on the board with `add_swatch`.
 - **The recipes.** `list_recipes` names the game's recipes (built in and saved, each with what a
-  run is made on and its steps) and `run_recipe` puts a run of one on the recipes line, on a
-  board or a group of it (or a kept render, `render`, for a recipe made on a clip), answering at
-  once with its `run_id`; the person follows it in the recipes place
-  (`board_tools/recipes.py`, docs/spec/sections/recipes.md). A turn with *ask first* on refuses
-  to run one (`recipe.ask_first`): a run is a real thing, not a proposal.
+  run is made on, whether it is built in, and its steps, each with its `id` and the args a run's
+  `knobs` may change) and `run_recipe` puts a run of one on the recipes line, on a board or a
+  group of it (or a render, `render`, for a recipe made on a clip or a still), answering at once
+  with its `run_id`; the person follows it in the recipes place (`board_tools/recipes.py`,
+  docs/spec/sections/recipes.md). A run naming no board is on the caller's own board (the chat's;
+  an agent's, the one the workbench shows). A board not open (`board.missing`), a group it has
+  not (`recipe.no_group`), a render that is gone (`board.picture.render_gone`) and a knob for a
+  step the recipe has not (`recipe.unknown_knob`) are refused when asked. Listing only reads, so a
+  proposed turn lists too; a proposed turn (*ask first*, or a line with the web) is not offered
+  `run_recipe`, and a call is refused (`recipe.ask_first`): a run is a real thing, not a proposal.
+- **A removed board** is refused by every tool that names it (`agent.board_removed`). `read_board`
+  marks the board a tool naming none acts on ("the board you are on"), which in the chat is the
+  chat's own, not always the one open in the workbench.
 - **The web, for the chat only.** `web_search` (`board_tools/web.py`) asks the
   `SearchService` of `libs/workbench-websearch` chosen in settings (`search_provider`: Tavily, or
   a smidja-search service at `search_address`; each with its own key in the keyring) and answers

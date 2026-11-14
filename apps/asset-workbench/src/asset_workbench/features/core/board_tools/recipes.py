@@ -1,57 +1,126 @@
 """The recipe tools: what a model (the board's chat, an MCP agent) may do with the game's recipes.
-``list_recipes`` names them; ``run_recipe`` puts a run of one on the recipes line, on a board or
-a group of it (or a kept render, for a recipe made on a clip), which the person then follows in the
-recipes place (docs/spec/sections/recipes.md).
-A chat turn with *ask first* on proposes to a copy of the board; a run is a real thing, so it is
-refused there."""
+``list_recipes`` names them, with each step's id and the args a run may change; ``run_recipe``
+puts a run of one on the recipes line, on a board or a group of it (or a kept render, for a
+recipe made on a clip or a still), which the person then follows in the recipes place
+(docs/spec/sections/recipes.md).
+
+Listing reads only, so a proposed turn (ask first, or a line with the web) lists too; a run is a
+real thing, so a proposed turn is never offered ``run_recipe``, and a call is refused. A run on
+no board named is on the caller's own board: the chat's, else the one the workbench shows."""
 
 from __future__ import annotations
 
-from sprite_workbench.web.errors import Invalid
+from sprite_workbench.web.errors import Invalid, Missing
 
 from ....agent_tools import Answer, Caller
+from ....recipes.plan import flat_steps, is_loop
 from ....recipes.recipes import start_run
+from ....studio import Studio
 from .workbench import Live, Scratch, boards_of
 
+# The tool a proposed turn is not offered.
+RUNS = "run_recipe"
 
-def _studio(caller: Caller):
+
+def _studio(caller: Caller) -> Studio:
+    """The open game, for reading: a proposed turn's copy reads the live one."""
+    boards = boards_of(caller)
+    return (boards.live if isinstance(boards, Scratch) else boards).studio
+
+
+def _live(caller: Caller) -> Live:
     boards = boards_of(caller)
     if isinstance(boards, Scratch):
         raise Invalid(
             "recipe.ask_first",
-            "a recipe runs for real; turn ask first off to run one from the chat",
+            "a recipe runs for real, and this turn only proposes; "
+            "ask for it in a line without the web, with ask first off",
         )
-    assert isinstance(boards, Live)
-    return boards.studio
+    return boards
+
+
+def _step(spec: dict) -> dict:
+    """A step as a model needs it to change a run: its id, what it is, the args it takes."""
+    return {
+        "id": spec.get("id", ""),
+        "step": spec.get("step") or "loop",
+        # What takes another step's answer ({"from": ...}) is the plan's wiring, not a knob.
+        "args": sorted(
+            name
+            for name, value in (spec.get("args") or {}).items()
+            if not (isinstance(value, dict) and "from" in value)
+        ),
+    }
 
 
 def _row(recipe: dict) -> dict:
+    steps = [s for s in flat_steps(recipe["steps"]) if not is_loop(s)]
     return {
         "id": recipe["id"],
         "name": recipe["name"],
         "takes": recipe["takes"],
         "builtin": recipe["builtin"],
-        "steps": [s.get("step") or "loop" for s in recipe["steps"]],
+        "steps": [_step(s) for s in steps],
     }
+
+
+def _line(row: dict) -> str:
+    steps = " · ".join(
+        f"{s['step']} ({s['id']}{': ' + ', '.join(s['args']) if s['args'] else ''})"
+        for s in row["steps"]
+    )
+    made = "built in" if row["builtin"] else "saved"
+    return f"{row['id']}: {row['name']} (on a {row['takes']}; {made}; {steps})"
 
 
 def list_recipes(args: dict, caller: Caller) -> Answer:
     rows = [_row(r) for r in _studio(caller).recipes.list()]
-    text = "\n".join(
-        f"{r['id']}: {r['name']} (on a {r['takes']}; {' · '.join(r['steps'])})" for r in rows
-    )
-    return Answer({"recipes": rows}, text=text or "no recipes")
+    return Answer({"recipes": rows}, text="\n".join(_line(r) for r in rows) or "no recipes")
+
+
+def _on(args: dict, recipe: dict, live: Live) -> dict:
+    """What the run is made on: as asked, its board the caller's own when it names none."""
+    on = {k: args[k] for k in ("board", "group", "render") if args.get(k)}
+    if recipe["takes"] == "board" and "board" not in on:
+        on["board"] = live.default_board()
+    if "render" in on:
+        try:
+            live.studio.generate.image(on["render"])
+        except KeyError:
+            raise Missing(
+                "board.picture.render_gone",
+                "there is no render {render_id}",
+                render_id=on["render"],
+            ) from None
+    return on
+
+
+def _knobs(args: dict, recipe: dict) -> dict:
+    """The args changed for this run, each by a step the recipe has."""
+    knobs = args.get("knobs") or {}
+    ids = {s.get("id") for s in flat_steps(recipe["steps"]) if not is_loop(s)}
+    unknown = sorted(k for k in knobs if k not in ids)
+    if unknown:
+        raise Invalid(
+            "recipe.unknown_knob",
+            "{recipe} has no step {steps}; list_recipes names its steps",
+            recipe=recipe["id"],
+            steps=", ".join(unknown),
+        )
+    return knobs
 
 
 def run_recipe(args: dict, caller: Caller) -> Answer:
-    studio = _studio(caller)
+    live = _live(caller)
+    studio = live.studio
     recipe = studio.recipes.get(args["recipe"])
-    # start_run refuses what the recipe is not made on, as it does over HTTP.
-    on = {k: args[k] for k in ("board", "group", "render") if args.get(k)}
+    on = _on(args, recipe, live)
+    # start_run refuses what the recipe is not made on, and a board or group not there.
     run = start_run(
-        studio.recipe_runs, studio.boards, recipe, on, args.get("knobs") or {}, args.get("name")
+        studio.recipe_runs, studio.boards, recipe, on, _knobs(args, recipe), args.get("name")
     )
     return Answer(
         {"run_id": run["id"], "name": run["label"], "state": run["state"]},
-        text=f"started run {run['id']} ({run['label']}); the person follows it in recipes",
+        text=f"started run {run['id']} ({run['label']}, {run['state']}); "
+        "the person follows it in recipes",
     )

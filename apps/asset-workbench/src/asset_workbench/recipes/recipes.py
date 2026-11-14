@@ -151,12 +151,27 @@ def check_on(recipe: dict, on: dict) -> None:
         )
 
 
+def check_target(boards: Boards, on: dict) -> None:
+    """Refuse a run on a board that is not open, or a group its board has not: found now, not
+    when the run's first step reads it."""
+    board_id = on.get("board") or boards.active_id
+    if on.get("board") and board_id not in [b["id"] for b in boards.payload()["boards"]]:
+        raise Missing("board.missing", "no board {id}", id=board_id)
+    group = on.get("group")
+    found = group_named(boards, on) if group else None
+    if group and (found is None or found["kind"] != "group"):
+        raise Missing(
+            "recipe.no_group", "board {board} has no group {group}", board=board_id, group=group
+        )
+
+
 def start_run(
     line: RecipeLine, boards: Boards, recipe: dict, on: dict, knobs: dict | None, name: str | None
 ) -> dict:
     """A run of ``recipe`` on ``on`` put on the recipes line, named; answers its entry at once.
     The one way the routes and the agent tools start one."""
     check_on(recipe, on)
+    check_target(boards, on)
     steps = plan_for(recipe, on, knobs)
     called = run_name(recipe, on, name, boards)
     body = {"name": called, "recipe": recipe["id"], "steps": steps}

@@ -46,7 +46,8 @@ def read_board(args: dict, caller: Caller) -> Answer:
     board = opened(target, args.get("board"))
     listed = target.boards()
     name = next((b["name"] for b in listed["boards"] if b["id"] == board.id), "")
-    text = board_text(board.id, name, board.id == listed["active"], board.doc)
+    is_default = board.id == target.default_board()
+    text = board_text(board.id, name, board.id == listed["active"], board.doc, is_default)
     return Answer({"board": board.id, "rev": board.rev, "text": text}, text=text)
 
 

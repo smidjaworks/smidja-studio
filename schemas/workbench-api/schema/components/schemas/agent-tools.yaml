@@ -500,7 +500,9 @@ WebPage:
 
 BoardChoice:
   $ref: 'board.yaml#/BoardRow/properties/id'
-  description: The board (list_boards names them); the one open in the workbench when left out.
+  description: >-
+    The board (list_boards names them). Left out: the board you are on, which read_board marks
+    (the chat's own board; for an agent, the one open in the workbench).
 
 BoardRef:
   $ref: 'board.yaml#/BoardRow/properties/id'
@@ -667,24 +669,28 @@ RunRecipeInput:
   properties:
     recipe:
       type: string
+      minLength: 1
       description: The recipe's id (list_recipes names them).
     board:
       $ref: '#/BoardChoice'
     group:
-      type: string
-      description: A group on the board to make the run on; the whole board when left out.
+      $ref: '#/ThingId'
+      description: The id of a group on the board to make the run on; the whole board when left out.
     render:
       type: string
+      minLength: 1
       description: >-
-        A kept render's id (a clip), for a recipe made on a clip or a still (list_pictures names
-        them, as `render_id`); a recipe made on a board leaves it out.
+        A render's id, for a recipe made on a clip or a still: list_pictures names it as
+        `render_id` (not `library_id`). A recipe made on a board leaves it out.
     name:
       type: string
       maxLength: 80
       description: What to call the run; the recipe's name when left out.
     knobs:
       type: object
-      description: A step's args changed for this run, by the step's id in the recipe.
+      description: >-
+        Args changed for this run, by step id: `{"<step id>": {"<arg>": value}}`. list_recipes names
+        each step's id and the args it takes; a step id the recipe has not is refused.
       additionalProperties:
         type: object
   required: [recipe]
@@ -708,9 +714,22 @@ RecipesListed:
             type: boolean
           steps:
             type: array
-            description: The steps' names, in order (`loop` for a loop of steps).
+            description: Its steps in order (a loop's own steps among them), each with what a run's `knobs` name.
             items:
-              type: string
+              type: object
+              properties:
+                id:
+                  type: string
+                  description: The step's id, the key of a run's `knobs`.
+                step:
+                  type: string
+                  description: What the step does (a step tool's name).
+                args:
+                  type: array
+                  description: The args it is given now, which a run's `knobs` may change.
+                  items:
+                    type: string
+              required: [id, step, args]
         required: [id, name, takes, builtin, steps]
   required: [recipes]
 
@@ -722,6 +741,8 @@ RunStarted:
       description: The run's id on the recipes line.
     name:
       type: string
+      description: What the run is called on the recipes line.
     state:
       type: string
+      description: Where the run is on the line now; `waiting` until the line takes it.
   required: [run_id, name, state]

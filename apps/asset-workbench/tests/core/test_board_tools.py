@@ -362,7 +362,8 @@ def test_a_board_reads_as_text_with_its_ids():
     )
     read = board.call("read_board")
     for wanted in (
-        'board 1 · "ideas" · 4 things, 1 relations · open in the workbench',
+        'board 1 · "ideas" · 4 things, 1 relations · the board you are on (a tool naming no '
+        "board acts on it) · open in the workbench",
         'group g "heroes"',
         "  note a:\n      # Fox Girl\n      quick, red",
         "note b:\n    # Lantern",
@@ -371,6 +372,13 @@ def test_a_board_reads_as_text_with_its_ids():
     ):
         assert wanted in read.text
     assert read.result["rev"] == 3 and read.result["text"] == read.text
+
+
+def test_a_removed_board_is_refused_by_name():
+    board = Board(note("a", "# Fox Girl"))
+    board.live.boards = lambda: {"active": "1", "boards": [], "removed": [{"id": "5"}]}
+    said = refused("agent.board_removed", board.call, "add_note", board="5", text="x")
+    assert "list_boards" in said
 
 
 def test_a_new_board_is_answered_by_id_and_name_and_is_never_proposed():

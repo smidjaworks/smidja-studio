@@ -21,6 +21,12 @@ What changes before 1.0.0 is tagged is folded into it when it is.
   400 on a later request no longer marks a model as one that takes no tools. Calls PydanticAI
   answers itself count toward the limit; an empty or repeated call id is made unique; a failed
   audit record leaves the turn as it was; a session names the real provider, not `openai`.
+- **Recipes and boards from the chat.** `run_recipe` with no board runs on the chat's board, not
+  the one the workbench shows; a board, group or render not there and a knob for no step are
+  refused when asked (`recipe.no_group`, `recipe.unknown_knob`), here and over HTTP. `list_recipes`
+  works in a proposed turn and names each step's id and the args a knob may change; a proposed
+  turn is not offered `run_recipe`. A removed board is refused (`agent.board_removed`), and
+  `read_board` marks the board a tool naming none acts on.
 
 ### Added
 
