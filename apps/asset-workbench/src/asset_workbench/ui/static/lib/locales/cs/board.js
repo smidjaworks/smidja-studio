@@ -6,6 +6,8 @@
 
 /** @type {Record<string, import("../../i18n.js").Words>} */
 export default {
+  "resize the chat": "změnit velikost chatu",
+  "drag to resize the chat; double-click for its full height": "tažením změníš velikost chatu; dvojklik vrátí plnou výšku",
   // ---- the place and its canvas -------------------------------------------------
   "a picture for the board": "obrázek na nástěnku",
   "putting it on…": "dávám ho tam…",
@@ -371,7 +373,7 @@ export default {
   "web search in the board's chat": "hledání na webu v chatu nástěnky",
   "the chat's model may look things up with Tavily, when you ask a line to": "model chatu smí věci dohledat přes Tavily, když o to v řádku požádáš",
   "web": "web",
-  "this line may search the web and read what it finds; what comes of it is proposed, not made": "tento řádek smí hledat na webu a číst, co najde; co z toho vzejde, se navrhne, ne provede",
+  "while it is on, a line may search the web and read what it finds; what comes of it is proposed, not made": "dokud je zapnuto, řádek smí hledat na webu a číst, co najde; co z toho vzejde, se navrhne, ne provede",
   "pages the model found": "stránky, které model našel",
   "{n} results · {by}": { one: "{n} výsledek · {by}", few: "{n} výsledky · {by}", other: "{n} výsledků · {by}" },
   "searched the web, so its changes were proposed": "hledal na webu, proto své změny navrhl",

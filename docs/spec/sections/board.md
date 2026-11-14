@@ -318,9 +318,14 @@ it into characters, prompts and palettes).
   empty board's filled button; the experimental feature `board-chat`, settings › features › parts
   of a place; board chat placement canvas 2026-11-07, A1 + B1, then the from-the-bottom canvas
   https://claude.ai/artifact/3MoJX78Hkb1xvJeU7BR3uk, C2 + D2): a sheet (`Drawer side="bottom"`,
-  420 px tall, 720 px wide) rising centred at the canvas' foot with the board live above and
-  beside it; the dock rises above it while the chat is open (`.bd-chat-up` on the holder, with
-  the sheet's timing), and stays up while a page's or a swatch's sheet hides the chat. A
+  720 px wide) centred over the canvas' foot with the board live beside it. Since the board
+  canvas of 2026-11-14 (https://claude.ai/artifact/SxSWPBxrcXxXhZDgDjfxLG, G1) the dock stays at
+  the canvas' foot and the sheet stands above it, reaching up to the canvas' head, so a long
+  conversation has the height the window has; its top edge is a grip (`chat_height.tsx`,
+  `ChatGrip`: drag to make it shorter, double-click for the full height again; the pref
+  `board.chat.height`, every game; never under 260 px). `.bd-chat-up` on the holder still says
+  the chat is open. The dock keeps 480 px of the canvas' width free (600 before), so its adds
+  stay in one row at 1456 px with *sound…* and *character…* among them. A
   press on the canvas does not close it (`pressAway={false}`): what is selected there is what
   the model reads. Pinned by the pin in its head (`PinButton`), it is a band under the canvas
   (`Drawer docked` in `.bd-main`, 260 px, growing in: the head one row, the log at the left, the
@@ -367,7 +372,8 @@ it into characters, prompts and palettes).
   turn answered by another model than the chat's now names it under it.
   Beside it, while the experimental feature `web-search` is on (off by default; settings ›
   features, under the chat), the *web* chip (`chat_web.tsx`, a `Chip` with a globe; whether it is
-  offered is `chat_reach.ts`'s registry): the next line may search the web (`web_search`) and
+  offered is `chat_reach.ts`'s registry; it stays on until it is turned off, send after send, and
+  is remembered for every game, pref `board.chat.web`): a line sent while it is on may search the web (`web_search`) and
   read a page found or named in the line (`web_read`), through the provider chosen in settings
   (`search_provider`: Tavily, or a smidja-search service), and goes off once sent. Such a turn is proposed whatever *ask first* says; its
   search is a row (*search the web for "…"*, its small line *N results · tavily*), the pages it
