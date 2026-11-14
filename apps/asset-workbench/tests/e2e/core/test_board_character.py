@@ -44,23 +44,19 @@ SHOWN = """async () => {
 }"""
 
 
-def test_a_characters_card_shows_it_as_the_catalog_has_it_and_links_the_board(
-    workbench, page, tmp_path
-):
-    made, _ = cast(workbench, tmp_path)
-    fox = made["Fox Girl"]
-    sheet = next(
-        e["id"]
-        for e in get_json(workbench.base, "/library.json")["entries"]
-        if e["kind"] == "sheet"
-    )
-    portrait = {"kind": "library", "ref": sheet}
-    assert (
-        post_json(workbench.base, "/catalog/characters/save", {"id": fox, "portrait": portrait})[0]
-        == 200
-    )
+# A card's content against its frame: how much of it is cut off, and how far its last part
+# stands from the card's foot (its padding and border, 9 px, when the frame fits).
+FIT = """(card) => {
+  const last = card.lastElementChild.getBoundingClientRect();
+  return [card.scrollHeight - card.clientHeight, card.getBoundingClientRect().bottom - last.bottom];
+}"""
 
-    page.goto(workbench.base + "/#/board")
+# A card's head alone: its portrait, padding and border (cast.ts, HEAD_H).
+HEAD = 62
+
+
+def _put_fox_girl_from_the_dialog(page):
+    """The dock's *character…*: Fox Girl's tile says what her card will, is picked and put on."""
     page.get_by_role("toolbar", name="add to the board").get_by_role(
         "button", name="character…"
     ).click()
@@ -80,13 +76,38 @@ def test_a_characters_card_shows_it_as_the_catalog_has_it_and_links_the_board(
     put.click()
     expect(dialog).to_have_count(0)
 
+
+def test_a_characters_card_shows_it_as_the_catalog_has_it_and_links_the_board(
+    workbench, page, tmp_path
+):
+    made, _ = cast(workbench, tmp_path)
+    fox = made["Fox Girl"]
+    sheet = next(
+        e["id"]
+        for e in get_json(workbench.base, "/library.json")["entries"]
+        if e["kind"] == "sheet"
+    )
+    portrait = {"kind": "library", "ref": sheet}
+    assert (
+        post_json(workbench.base, "/catalog/characters/save", {"id": fox, "portrait": portrait})[0]
+        == 200
+    )
+
+    page.goto(workbench.base + "/#/board")
+    _put_fox_girl_from_the_dialog(page)
+
     card = page.locator(".bd-item .bd-char-card")
     expect(card.locator(".bd-char-name")).to_have_text("Fox Girl")
     expect(card.locator(".bd-char-who .hint")).to_have_text("player · 40 px · 2 of 3 made")
     expect(card.locator("img.bd-char-portrait")).to_be_visible()
-    # Its reel: the two made play on the board's clock, the one owed is an empty slot by name.
+    # Its reel: the two made play on the board's clock; the one owed is no empty slot, it is a
+    # mark on the card's bar.
     expect(card.locator(".bd-char-anim canvas")).to_have_count(2)
-    expect(card.locator(".bd-char-anim.owed")).to_have_text("attack")
+    expect(card.locator(".bd-char-anim")).to_have_count(2)
+    expect(page.locator(".bd-bar .bd-char-owed")).to_have_text("owed: attack")
+    # The card is as tall as what it holds, with no dragging: nothing cut, nothing spare.
+    cut, spare = card.evaluate(FIT)
+    assert cut == 0 and abs(spare - 9) < 1.5, (cut, spare)
     assert all(count > 1 for count in page.evaluate(SHOWN))
     switch = page.locator(".page-head .switch")
     expect(switch).to_be_visible()
@@ -157,6 +178,20 @@ def test_a_card_takes_the_catalogs_name_and_is_dashed_once_the_character_is_gone
     page.goto(workbench.base + "/#/board")
     shown = page.locator('[data-id="c1"] .bd-char-card')
     expect(shown.locator(".bd-char-name")).to_have_text("Moss Imp")
+    # With nothing made the card is its head, and its frame is kept that high.
+    expect(shown.locator(".bd-char-who .hint")).to_have_text("enemy · nothing made yet")
+    expect(shown.locator(".bd-char-reel")).to_have_count(0)
+    _saved(workbench.base, lambda b: b["items"][0]["h"] == HEAD)
+    # Its handle changes its width only.
+    shown.click()
+    expect(page.locator(".bd-bar .bd-char-owed")).to_have_count(0)
+    handle = page.locator(".bd-resize").bounding_box()
+    page.mouse.move(handle["x"] + 3, handle["y"] + 3)
+    page.mouse.down()
+    page.mouse.move(handle["x"] + 63, handle["y"] + 83, steps=4)
+    page.mouse.up()
+    _saved(workbench.base, lambda b: (b["items"][0]["w"], b["items"][0]["h"]) == (360, HEAD))
+    page.keyboard.press("Escape")
     # The board's copy of the name follows, and the list names the card by it.
     _saved(workbench.base, lambda b: b["items"][0]["name"] == "Moss Imp")
     expect(page.locator(".layer-row").filter(has_text="Moss Imp")).to_contain_text("character")
@@ -223,3 +258,30 @@ def test_the_character_dialog_searches_and_marks_who_is_on_the_board(workbench, 
     tiles.filter(has_text="Ember").dblclick()
     expect(dialog).to_have_count(0)
     _saved(workbench.base, lambda b: len(b["items"]) == 3)
+
+
+def test_a_new_card_lands_clear_of_its_own_bar(workbench, page):
+    # 2026-11-14: a card put from the dock landed at the top of the view and came selected, so
+    # its own bar covered its head. Here everything from the middle of the view down is taken,
+    # so the nearest free spot is at the view's top.
+    body = {"name": "Moss Imp", "role": "enemy"}
+    assert post_json(workbench.base, "/catalog/characters/save", body)[0] == 200
+    floor = {"id": "floor", "kind": "note", "x": -2000, "y": 100, "w": 5000, "h": 3000, "text": "."}
+    assert put_json(workbench.base, "/board/board.json", {"items": [floor], "edges": []})[0] == 200
+    page.goto(workbench.base + "/#/board")
+    expect(page.locator('[data-id="floor"]')).to_be_visible()
+    page.get_by_role("toolbar", name="add to the board").get_by_role(
+        "button", name="character…"
+    ).click()
+    dialog = page.get_by_role("dialog", name="a character for the board")
+    dialog.locator(".bd-cast-tile").dblclick()
+    expect(dialog).to_have_count(0)
+    card = page.locator(".bd-item .bd-char-card")
+    expect(card).to_be_visible()
+    bar = page.locator(".bd-bar")
+    expect(bar).to_contain_text("character · Moss Imp")
+    board = _saved(workbench.base, lambda b: len(b["items"]) == 2)
+    assert board["items"][1]["h"] == HEAD
+    page.wait_for_timeout(200)
+    foot_of_bar = bar.bounding_box()["y"] + bar.bounding_box()["height"]
+    assert card.bounding_box()["y"] >= foot_of_bar, (card.bounding_box(), bar.bounding_box())

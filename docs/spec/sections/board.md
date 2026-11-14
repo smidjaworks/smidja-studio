@@ -49,7 +49,9 @@ it into characters, prompts and palettes).
   to the nearest place 20 px clear of every thing. A group's frame counts as a thing, so it
   lands in no group, even when the view's middle is inside one; drag it in, or *move into* from
   the list, to make it a member. The view moves just enough to show it (`reveal` in
-  `board_view.ts`). The rule is the one the agent tools place by
+  `board_view.ts`), clear of the holder's sides, of the dock at its foot and of the selection's
+  bar at its head: the thing comes selected, and its own bar must not cover it (68 px are kept
+  at the top). The rule is the one the agent tools place by
   (`features/core/board_tools/place.py`: the same 40 px, `beside` stepping until nothing is
   overlapped, a thing placed with no `group` landing in none); with no room within 1600 px it
   goes under everything, as `below` does. Since 2026-11-12; before, it landed in the middle
@@ -97,14 +99,23 @@ it into characters, prompts and palettes).
     reads `GET /catalog.json` and `GET /catalog/coverage.json` once it holds a card). Its head
     is a 44 px portrait (a person icon in a dashed box when it has none), the name, and a hint
     of what the catalog knows: its role, its standing height and how many of its animations
-    are made (*player · 40 px · 2 of 3 made*). A card 150 px high or more shows a reel under
-    the head, in the catalog's order of animation types: each made one as the shared `Sprite`
+    are made (*player · 40 px · 2 of 3 made*; with none made, *player · nothing made yet*).
+    The card shows what the character has and nothing else. Under the head is a reel of its
+    made animations, in the catalog's order of animation types: each as the shared `Sprite`
     on the board's clock with its name under it (the first of its directions that plays; the
-    head's *animate* stops them, and a board with a card has the switch), each one required
-    and not made as a small `EmptySlot` with its name. A card 220 px high or more shows its
-    sounds under the reel, each a `TrackLine` with the action or the voice line it is for. A
-    press on a play button is the button's; anywhere else the card is taken. A card lands
-    300 × 176. Its name is the catalog's: it has no name field, no *name it…* and F2 does
+    head's *animate* stops them, and a board with a card has the switch), in as many rows as
+    the card's width takes. An animation required and not made is not in the reel: what is
+    owed is one warn mark on the card's bar, by *make…* (*owed: run*; several by name, past
+    three *owed: run, attack, hurt +2*). Under the reel are its sounds, each a `TrackLine`
+    with the action or the voice line it is for. With nothing made and no sound the card is
+    its head. A press on a play button is the button's; anywhere else the card is taken.
+    **The card is as tall as its content.** Its height is not the person's: the kind says how
+    high a card is (`tall` in `kinds.tsx`, `cardHeight` in `cast.ts`: worked out from the
+    catalog and the card's width with the measures the stylesheet draws by, not measured off
+    the page), the place keeps the card's `h` at that without a step of undo
+    (`useContentHeights`, `board_state.ts`), so the selection's outline, relations, a group
+    round it, the minimap and an export see the card as it is drawn; and the resize handle
+    changes its width only. A card lands 300 px wide. Its name is the catalog's: it has no name field, no *name it…* and F2 does
     nothing on it (`nameFixed`), though `[[its name]]` finds it; renamed in the catalog, the
     board's copy of the name follows without a step of undo. Its bar says *character · name*
     and holds *open in the catalog →* (the character's drawer), *make…* (the make entries for
@@ -618,7 +629,7 @@ file the zip and the exports carry) or a `container`. Outside these two, nothing
 thing is; `tests/core/test_board_kinds.py` holds that both know the same kinds. The entry holds what the place
 needs of it: its flags (`container`: holds things and is drawn behind them, a group; `named`;
 `nameFixed`, its name is not the board's to change, a character's card; `plays(item)`, whether it plays on the board's clock, so the head's *animate* is drawn;
-`writes`; `opens`, changed in a sheet of its own, a swatch; `draws`, drawn into with the pen, a drawing; `keepsShape`; `reads`, what make… takes from it; `readsAs(item)`, the things make… reads in its place, a character's card), `create`, `nameOf`, the `Body` drawn in
+`writes`; `opens`, changed in a sheet of its own, a swatch; `draws`, drawn into with the pen, a drawing; `keepsShape`; `tall(item)`, how high it is when its height is its content's, a character's card: its `h` follows and its handle changes its width only; `reads`, what make… takes from it; `readsAs(item)`, the things make… reads in its place, a character's card), `create`, `nameOf`, the `Body` drawn in
 its frame, its `bar`, its own `menu` entries and `act`, and its `adds` (in the dock, the empty board
 and the board's menu, each with its `icon`). The board's own verbs (move, copy, group, relate, remove, bring to front) are the same for
 every kind. Relations are not kinds: a relation is `{from, to, label, loose}` between any two
@@ -906,3 +917,19 @@ items. `test_board.py` fails when the server's kinds, the page's and the schema'
     (`AddDialogProps.things`) to mark who is on it. Decisions the drawing left open: Enter on
     a focused tile puts it on (space, like a click, picks it); the way to the catalog in the
     footer is the shared `GoTo`, a tonal button, where the drawing has a text link.
+  - H2b, **the character's card**: only made animations in the reel, what is owed one mark on
+    the bar, the card as tall as its content, a new thing landing clear of its own bar.
+    - No kind kept a content-driven height before (a sticky fades its overflow out, it does
+      not grow), so the mechanism is new and general: a kind's `tall(item)` in the registry,
+      one hook that keeps `h` at it, and the resize asking the same function. The height is
+      computed from the catalog, not measured from the DOM; the price is that the card's
+      measures live twice (`cast.ts` and `.bd-char-*` in `style.css`, each pointing at the
+      other), held together by the browser test (nothing cut, nothing spare).
+    - A card whose character is gone is its head; before the catalog is read a card keeps the
+      height it has. A card a model puts on (`add_character`, 300 × 176 on the server, which
+      knows no catalog) takes its real height once a page shows it.
+    - A group does not grow with a card inside it that grew.
+    - The reel wraps to the card's width, where it used to be cut off at the card's side.
+    - Landing: the fault was general (any thing put from the dock could be revealed under the
+      bar, since the view kept only 24 px at its top), so it is fixed where the view is moved,
+      for every kind.

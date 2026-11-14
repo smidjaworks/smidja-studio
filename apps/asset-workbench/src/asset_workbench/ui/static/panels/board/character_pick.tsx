@@ -16,7 +16,7 @@ import { TextField } from "../../ui/fields.js";
 import { Sprite, usePlayback } from "../../shared/anim_play.js";
 import type { Clock } from "../../shared/anim_play.js";
 import { Portrait } from "./character.js";
-import { cardsOf, createCharacter, madeOf, reelOf } from "./cast.js";
+import { CARD_W, cardHeight, cardsOf, createCharacter, madeOf, reelOf } from "./cast.js";
 import type { CatalogData, Character, Coverage, ReelSlot } from "./cast.js";
 import type { AddDialogProps } from "./kinds.js";
 
@@ -114,7 +114,9 @@ export function CharacterAddDialog({ at, things, onPut, onClose }: AddDialogProp
   const all = read ? read.data.characters : [];
   const free = read ? freeOf(read, query, there) : [];
   const chosen = free.find((character) => character.id === picked) ?? null;
-  const put = (character: Character | null | undefined) => { if (character) onPut(createCharacter(at, character)); };
+  const put = (character: Character | null | undefined) => {
+    if (read && character) onPut(createCharacter(at, character, cardHeight(character, reelOf(read.data, read.matrix, character), CARD_W)));
+  };
   return (
     <Dialog className="bd-cast-dialog" label={t("a character for the board")} onClose={onClose}>
       <DialogHeader title={t("a character for the board")} onClose={onClose} />

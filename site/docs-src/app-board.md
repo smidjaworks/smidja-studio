@@ -65,9 +65,9 @@ A gif dropped or pasted onto the board stays a still picture. Keep it in the ass
 
 **character…** in the dock shows the characters of the catalog as tiles, each with its portrait, its role, how much of it is made and its made animations (they play while you point at the tile); search by name or role. Click a tile and **put on the board**, or double-click it. A character already on this board is marked and cannot be put on twice. The one you choose lands as a card: its portrait, its name, and a line with its role, its standing height and how many of its animations are made.
 
-- Make the card taller to see more: first a reel of its animations, playing (the ones not made yet are empty slots), then its sounds, each with a play button. **animate** stops the reel.
+- The card shows what the character has: under its head a reel of its made animations, playing, then its sounds, each with a play button. **animate** stops the reel. It is as tall as these; dragging its handle changes its width only. A character with nothing made is just its head.
 - The card copies nothing. It shows the character as the catalog has it, so a new animation or a new name appears the next time you open the board. You cannot rename a character on the board.
-- Selected, its bar has **open in the catalog →**, **make…** (which reads its portrait, its references and its description), **lay out its parts** (its portrait, references and sheets as pictures in a group beside it) and **take off the board**.
+- Selected, its bar says what is still owed (*owed: run*) and has **open in the catalog →**, **make…** (which reads its portrait, its references and its description), **lay out its parts** (its portrait, references and sheets as pictures in a group beside it) and **take off the board**.
 - While a card is on a board, the character's *from the board* list in the catalog names that board. Taking the card off removes it from the list; the character stays in the catalog.
 - If the character is removed from the catalog, its card turns dashed and says *no longer in the catalog*. It can only be taken off.
 

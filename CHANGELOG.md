@@ -31,6 +31,9 @@ What changes before 1.0.0 is tagged is folded into it when it is.
   `Page.images`, `ImageFetcher.fetch_images`, `Capabilities.images`/`fetches`,
   `Health.fetches`; smidja-search lists and fetches (`/v1/image`), Tavily lists only, so with
   Tavily the tool is not offered.
+- **A thing put on the board from the dock no longer lands under its own bar.** The view kept
+  only 24 px clear at its top when it moved to show a new thing, less than the selection's bar
+  takes; a new character's card had its head covered.
 - **The board chat and its tools, after a review (2026-11-14).** A tool that fails is told to the
   model (`agent.tool_failed`) and the turn goes on, where it used to end with an LLM error; every
   refusal kind is told, not only three. A render that is gone (`board.picture.render_gone`), a
@@ -162,6 +165,11 @@ What changes before 1.0.0 is tagged is folded into it when it is.
 
 ### Changed
 
+- **A character's card on the board shows what the character has (board fixes canvas
+  2026-11-14, H2b).** The reel holds only made animations; what is still owed is one mark on
+  the card's bar, by *make…* (*owed: run*). With nothing made the card is its head. The card is
+  as tall as its content, so the reel and the sounds show without dragging it taller, and the
+  handle changes its width only (the reel wraps to it).
 - **The board's character dialog is a grid of tiles (board fixes canvas 2026-11-14, H1b).** The
   dock's *character…* opens a dialog as big as what it holds, with a search by name or role;
   each character is a tile with its portrait, role, how much is made and the made animations
