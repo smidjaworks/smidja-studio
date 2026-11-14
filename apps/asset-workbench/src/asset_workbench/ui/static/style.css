@@ -4530,23 +4530,25 @@ label.clip-note { flex: 1 1 260px; min-width: 0; margin: 0; } /* label.field wou
 .bd-sound-line .track-line { flex: 1; }
 .bd-sound-line .track-line-wave { flex: 1; width: auto; min-width: 16px; }
 /* A catalog character's card (character.tsx): its head (portrait, name, what the catalog knows),
-   under it a reel of its animations and, taller still, its sounds. One the catalog no longer has
-   is dashed. A press anywhere but a play button is the item's. */
+   under it a reel of its made animations and its sounds. One the catalog no longer has is
+   dashed. A press anywhere but a play button is the item's. The card is as tall as these: its
+   frame's height is worked out from the same measures (cast.ts, cardHeight), so a size changed
+   here (the head's 44 px, a reel cell's 64 x 82 and its 10 px gap, a sound's 24 px line and its
+   4 px gap, the 8 px between parts, the padding) is changed there too. */
 .bd-char-card { display: flex; flex-direction: column; gap: 8px; height: 100%; box-sizing: border-box; padding: 8px 10px; overflow: hidden;
   background: var(--bg-panel); border: 1px solid var(--border-strong); border-radius: 6px; }
 .bd-char-card.gone { border-style: dashed; background: transparent; }
-.bd-char-head { display: flex; align-items: center; gap: 10px; flex: none; min-width: 0; }
+.bd-char-head { display: flex; align-items: center; gap: 10px; flex: none; min-width: 0; height: 44px; }
 .bd-char-portrait { width: 44px; height: 44px; flex: none; border-radius: 4px; object-fit: contain; image-rendering: pixelated; pointer-events: none; }
 .bd-char-portrait.none { display: grid; place-items: center; box-sizing: border-box; border: 1px dashed var(--border-strong); color: var(--text-tertiary); }
 .bd-char-who { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; }
 .bd-char-name, .bd-char-who .hint { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.bd-char-reel { display: flex; align-items: flex-end; gap: 10px; flex: none; overflow: hidden; pointer-events: none; }
-.bd-char-anim { display: flex; flex-direction: column; align-items: center; gap: 2px; flex: none; width: 64px; }
+.bd-char-reel { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 10px; flex: none; overflow: hidden; pointer-events: none; }
+.bd-char-anim { display: flex; flex-direction: column; align-items: center; gap: 2px; flex: none; width: 64px; height: 82px; overflow: hidden; }
 .bd-char-anim .anim-sprite { width: 64px; height: 64px; object-fit: contain; }
-.bd-char-anim-name { font-size: 11px; color: var(--text-tertiary); white-space: nowrap; }
-.bd-char-anim.owed { height: 80px; box-sizing: border-box; font-size: 11px; }
+.bd-char-anim-name { font-size: 11px; line-height: 16px; color: var(--text-tertiary); white-space: nowrap; }
 .bd-char-sounds { display: flex; flex-direction: column; gap: 4px; flex: none; min-width: 0; }
-.bd-char-sound { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.bd-char-sound { display: flex; align-items: center; gap: 8px; min-width: 0; height: 24px; }
 .bd-char-sound-name { font-size: 11px; color: var(--text-tertiary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* The character dialog (character_pick.tsx): as big as what it holds, a search over a grid of
    character tiles, three to a row. A tile is a portrait, a name, a line of what is made and the

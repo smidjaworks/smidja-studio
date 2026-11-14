@@ -19,6 +19,9 @@
 //   draws       is drawn with the pen: a double-click, Enter or "draw into" picks the pen up to
 //               draw into it (a drawing, ink.tsx)
 //   keepsShape  a resize keeps its shape unless shift is held
+//   tall(item)  how high it is, when its height is its content's and not the person's (a
+//               character's card: what the catalog has of it); null while that is not known.
+//               Its `h` follows (board_state.ts) and its handle changes its width only
 //   reads       what make… reads of it: "pictures" (its `source`), "notes" (its `text`) or
 //               "colours" (its `colours`)
 //   readsAs(item)  the things make… reads in its place, each read by its own kind's `reads` (a
@@ -57,7 +60,7 @@ import type {
 import { BoardPictureDialog } from "./picture_dialog.js";
 import type { BoardPicture } from "./picture_dialog.js";
 import { SoundBar, SoundBody } from "./sound.js";
-import { createCharacter, readingsOf } from "./cast.js";
+import { createCharacter, heightOf, readingsOf } from "./cast.js";
 import { CharacterBar, CharacterBody } from "./character.js";
 import { CharacterAddDialog } from "./character_pick.js";
 import { Ink } from "./ink.js";
@@ -128,6 +131,7 @@ export type Kind<I extends BoardItem = BoardItem> = {
   keepsShape?: boolean;
   reads?: Reads;
   readsAs?(item: I): BoardItem[];
+  tall?(item: I): number | null;
   plays?(item: I): boolean;
   nameOf(item: I): string;
   icon(item: I): ComponentType<IconProps>;
@@ -257,6 +261,7 @@ export const KINDS = {
     nameFixed: true,
     plays: () => true,
     readsAs: readingsOf,
+    tall: heightOf,
     create: createCharacter,
     nameOf: (it) => it.name || t("character"),
     icon: () => IconUser,

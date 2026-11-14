@@ -23,6 +23,7 @@ import { useBoardLive } from "./live.js";
 import type { OpenSet } from "./live.js";
 import { kindFor } from "./kinds.js";
 import { hasCards, useBoardCast, useCastLinks, useCastNames } from "./cast.js";
+import type { Cast } from "./cast.js";
 import type { OnList, Start } from "./board_others.js";
 import type { BoardMenu } from "./board_menus.js";
 
@@ -94,6 +95,19 @@ function useTalk(boardId: string) {
   };
 }
 
+// A thing as tall as its content (kinds.tsx, `tall`: a character's card) keeps that height in
+// the document, so its outline, its relations, a group round it, the minimap and an export all
+// see it as it is drawn. Set quietly (no step of undo) whenever the things or the catalog change.
+function useContentHeights(docs: DocState, cast: Cast) {
+  const items = docs.doc?.items;
+  useEffect(() => {
+    for (const it of items ?? []) {
+      const h = kindFor(it).tall?.(it);
+      if (h != null && h !== it.h) docs.patchItem(it.id, { h }, { history: false });
+    }
+  }, [items, cast.data, cast.matrix]);
+}
+
 export function useBoardState(props: BoardEditorProps) {
   const { boardId, list, onList, start, onStarted, tabs = null, onTabs, onOpenTab } = props;
   useEffect(() => { if (start) onStarted(); }, []);
@@ -117,6 +131,7 @@ export function useBoardState(props: BoardEditorProps) {
   const cast = useBoardCast(hasCards(docs.doc?.items));
   useCastNames(docs.doc?.items, cast, docs.patchItem);
   useCastLinks(boardId, docs.doc?.items, cast);
+  useContentHeights(docs, cast);
   useStartFocus(start, docs, sel, views);
   return { props, docs, sel, views, edits, pen, making, others, picking, setPicking, menu, setMenu, lists, talk, live, cast };
 }

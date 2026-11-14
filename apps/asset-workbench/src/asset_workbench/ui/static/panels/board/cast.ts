@@ -26,25 +26,53 @@ type Link = Schema<"Link">;
 // The game's catalog, null until read; `reload` reads it again.
 export type Cast = { data: CatalogData | null; matrix: Coverage | null; reload: () => Promise<void> };
 
-// A new card's frame: its head and its reel.
-export const CARD = { w: 300, h: 176 };
+// A card's measures, as style.css draws them (`.bd-char-*`): a new card's width; its head alone
+// (a 44 px portrait in 8 px of padding and a 1 px border); the 8 px between its parts; a reel
+// cell and a sound's line with the gap to the next; the padding and border at its two sides.
+export const CARD_W = 300;
+const HEAD_H = 62;
+const PART_GAP = 8;
+const ANIM = { w: 64, h: 82, gap: 10 };
+const SOUND = { h: 24, gap: 4 };
+const SIDES = 22;
 
-export const createCharacter = (at: Point, character: { id: string; name: string }): CharacterItem => ({
-  id: newId(), kind: "character", x: Math.round(at.x - CARD.w / 2), y: Math.round(at.y - CARD.h / 2), ...CARD,
+// `count` things `size` high in a column, `gap` apart, under the part above; 0 for none.
+const stacked = (count: number, size: number, gap: number): number => (count ? PART_GAP + count * size + (count - 1) * gap : 0);
+
+// How high a card `w` wide is: its head, the made animations in as many rows as its width
+// takes, and its sounds. The card is as tall as what the character has.
+export function cardHeight(character: Character, reel: ReadonlyArray<ReelSlot>, w: number): number {
+  const made = madeOf(reel).length;
+  const perRow = Math.max(1, Math.floor((w - SIDES + ANIM.gap) / (ANIM.w + ANIM.gap)));
+  return HEAD_H + stacked(Math.ceil(made / perRow), ANIM.h, ANIM.gap) + stacked(character.sounds.length, SOUND.h, SOUND.gap);
+}
+
+// A new card, its middle at `at`; `h` its height where the catalog is at hand (the dialog's),
+// else its head's until the board has read the catalog (heightOf).
+export const createCharacter = (at: Point, character: { id: string; name: string }, h = HEAD_H): CharacterItem => ({
+  id: newId(), kind: "character", x: Math.round(at.x - CARD_W / 2), y: Math.round(at.y - h / 2), w: CARD_W, h,
   ref: character.id, name: character.name,
 });
 
-// The catalog as last read for the board shown, for what is asked with no component to ask from
-// (readingsOf). A board opened starts with none.
-let known: CatalogData | null = null;
-const characterOf = (ref: string): Character | undefined => known?.characters.find((one) => one.id === ref);
+// The catalog and its coverage as last read for the board shown, for what is asked with no
+// component to ask from (readingsOf, heightOf). A board opened starts with none.
+let known: { data: CatalogData; matrix: Coverage } | null = null;
+const characterOf = (ref: string): Character | undefined => known?.data.characters.find((one) => one.id === ref);
+
+// How high a card is (kinds.tsx, `tall`): what its character has, at the card's width; its head
+// alone once the catalog no longer has the character; null before the catalog is read.
+export function heightOf(card: CharacterItem): number | null {
+  if (!known) return null;
+  const character = characterOf(card.ref);
+  return character ? cardHeight(character, reelOf(known.data, known.matrix, character), card.w) : HEAD_H;
+}
 
 // The board's catalog: read once the board holds a card (`isNeeded`), and again when asked.
 export function useBoardCast(isNeeded: boolean): Cast {
   const [read, setRead] = useState<{ data: CatalogData; matrix: Coverage } | null>(null);
   useState(() => { known = null; });
   const reload = (): Promise<void> => Promise.all([api.catalog.read(), api.catalog.coverage()])
-    .then(([data, matrix]) => { known = data; setRead({ data, matrix }); })
+    .then(([data, matrix]) => { known = { data, matrix }; setRead({ data, matrix }); })
     .catch(() => undefined); // unread, a card shows its last name and nothing is linked
   useEffect(() => { if (isNeeded) reload(); }, [isNeeded]);
   return { data: read?.data ?? null, matrix: read?.matrix ?? null, reload };

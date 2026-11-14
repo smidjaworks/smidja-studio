@@ -134,6 +134,7 @@ export default {
   "Add one in the catalog, or make one from a group's pictures here.": "Přidej ji v katalogu, nebo ji tady vytvoř z obrázků skupiny.",
   "{made} of {all} made": "hotovo {made} z {all}",
   "nothing made": "nic hotového",
+  "owed: {names}": "chybí: {names}",
   "search a name or a role": "hledat jméno nebo roli",
   "no character matches “{query}”": "žádná postava neodpovídá „{query}“",
   "{n} characters in the catalog": { one: "{n} postava v katalogu", few: "{n} postavy v katalogu", other: "{n} postav v katalogu" },

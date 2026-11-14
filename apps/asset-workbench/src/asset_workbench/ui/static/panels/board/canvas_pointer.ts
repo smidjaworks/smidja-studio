@@ -237,11 +237,17 @@ function framesAlong(drag: Extract<Drag, { mode: "move" | "resize" }>, e: Pointe
     onItems(Object.fromEntries(drag.from.map((f) => [f.id, { x: Math.round(f.x + dx), y: Math.round(f.y + dy) }])));
     return;
   }
-  const it = drag.item;
-  const w = Math.max(24, it.w + dx);
-  let h = Math.max(24, it.h + dy);
-  if (kindFor(it).keepsShape && !e.shiftKey) h = Math.max(24, (w * it.h) / it.w);
-  onItems({ [it.id]: { w: Math.round(w), h: Math.round(h) } });
+  onItems({ [drag.item.id]: resized(drag.item, dx, dy, e.shiftKey) });
+}
+
+// A thing's size as its handle is dragged: a kind that keeps its shape does (shift: free), one
+// as tall as its content (kinds.tsx, `tall`) changes its width only and is as high as that takes.
+function resized(it: BoardItem, dx: number, dy: number, isFree: boolean): Partial<Frame> {
+  const kind = kindFor(it);
+  const w = Math.round(Math.max(24, it.w + dx));
+  if (kind.tall) return { w, h: kind.tall({ ...it, w }) ?? it.h };
+  const h = kind.keepsShape && !isFree ? (w * it.h) / it.w : it.h + dy;
+  return { w, h: Math.round(Math.max(24, h)) };
 }
 
 // What a drag does as the pointer moves, by its mode.

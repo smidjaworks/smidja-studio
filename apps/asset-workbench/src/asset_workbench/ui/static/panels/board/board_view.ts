@@ -40,14 +40,17 @@ function useHolderSize(isReady: boolean) {
 const shiftInto = (from: number, to: number, first: number, last: number): number =>
   (from < first ? first - from : to > last ? Math.max(last - to, first - from) : 0);
 
-// The view moved just enough to show the whole thing, clear of the holder's sides and of the dock at its foot.
+// The view moved just enough to show the whole thing, clear of the holder's sides, of the dock at
+// its foot and of the selection's bar at its head: a thing put on comes selected, and its own bar
+// (style.css, .bd-bar: 12 px down, a row of small buttons high) must not cover it.
 function revealing(was: View, size: Size, item: Frame): View {
   const side = 24;
   const foot = 96;
+  const head = 68;
   const left = was.x + item.x * was.zoom;
   const top = was.y + item.y * was.zoom;
   const dx = shiftInto(left, left + item.w * was.zoom, side, size.w - side);
-  const dy = shiftInto(top, top + item.h * was.zoom, side, size.h - foot);
+  const dy = shiftInto(top, top + item.h * was.zoom, head, size.h - foot);
   return dx || dy ? { ...was, x: was.x + dx, y: was.y + dy } : was;
 }
 
