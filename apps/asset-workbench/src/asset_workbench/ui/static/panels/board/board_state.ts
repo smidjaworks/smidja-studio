@@ -32,7 +32,6 @@ import type { BoardMenu } from "./board_menus.js";
 // `onOpenSet(madeOn, step)` opens the frame set a sheet or an animation on the board was saved from.
 export type PlaceProps = {
   onGenerate?: (() => void) | null;
-  handoffNote?: string;
   tabs?: GenerateTabs | null;
   workflows?: ReadonlyArray<Workflow>;
   onTabs?: (answer: GenerateTabs) => void;

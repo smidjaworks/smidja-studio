@@ -83,24 +83,27 @@ function useLinks(board: BoardState, show: (item: BoardItem) => void) {
   return { named, mdFor };
 }
 
-// A make… entry picked for a thing (its menu, a character's bar) or, with several selected, for
+// A make… entry picked. `makeOf`: for these things (the hand-off's: the selection, or everything
+// on the board). `make`: for a thing (its menu, a character's bar) or, with several selected, for
 // them all.
 function useMake(board: BoardState) {
   const { docs, sel, making } = board;
-  return (id: string, ownerId: string | null) => {
-    const ids = sel.selection.size > 1 ? sel.selection : new Set([ownerId as string]); // a make is picked from a thing's menu
+  const makeOf = (id: string, ids: ReadonlySet<string>) => {
     const scope = scopeOf(docs.current().items, ids);
     if (id === "make-prompts") making.setMaking({ what: "prompts", scope });
     else if (id === "make-catalog") making.setMaking({ what: "catalog", scope });
     else if (id === "make-palette") making.giveColours(scope);
     else making.describeAll(scope);
   };
+  // A make is picked from a thing's menu, so `ownerId` names one.
+  const make = (id: string, ownerId: string | null) => makeOf(id, sel.selection.size > 1 ? sel.selection : new Set([ownerId as string]));
+  return { make, makeOf };
 }
 
 // A thing's or the plane's menu entry picked.
 function useMenuPick(board: BoardState, action: (what: string) => void, rows: ReturnType<typeof useListRows>) {
   const { docs, sel, edits, pen, others, menu, setMenu, lists } = board;
-  const makeFrom = useMake(board);
+  const makeFrom = useMake(board).make;
   const edgePick = (id: string, edgeId: string) => {
     if (id === "name") sel.focusName();
     else if (id === "note") edits.startEdgeNote(edgeId);
@@ -161,7 +164,7 @@ export function useBoardActions(board: BoardState) {
     if (IN_CATALOG.has(link.kind)) { if (props.onCatalog && link.ref) props.onCatalog(link.kind, link.ref); }
     else if (link.tab && props.onOpenTab) props.onOpenTab(link.tab);
   };
-  return { action, ...rows, ...links, pickMenu, followMade, make: useMake(board) };
+  return { action, ...rows, ...links, pickMenu, followMade, ...useMake(board) };
 }
 
 export type BoardActions = ReturnType<typeof useBoardActions>;

@@ -26,7 +26,7 @@ A game can have several boards, each a tab. **+ new board** makes a blank one, a
 - Paste a file to add a picture, or text to add a note.
 - What you add from the dock, with **N** or by pasting lands in free space near the middle of the view, beside what is already there and outside any group; drag it into a group to make it part of one. A double-click, a drop or the right-click menu's *… here* puts it under the pointer.
 - Right-click a thing or a selection to move or copy it to another board.
-- The minimap in the bottom-right corner shows the whole board; click it to move there. Above it, the dashed **on to generate →** says what waits there (prompts, or a hint to write some) and takes you to it.
+- The minimap in the bottom-right corner shows the whole board; click it to move there. Above it, a dashed button carries the board on: with things selected it is **make from the selection… →**, with nothing selected **make from the board… →**, and its line says what the make would read (*reads 2 pictures · 1 note*); it opens the same **make…** as below. Once the board has written prompts it says **N prompts wait in generate →** and takes you to them.
 
 ## The list beside the board
 

@@ -165,6 +165,12 @@ What changes before 1.0.0 is tagged is folded into it when it is.
 
 ### Changed
 
+- **The board's way on to generate carries the board (board fixes canvas 2026-11-14, H4-B).**
+  The dashed button above the map is *make from the selection… →* with things selected and
+  *make from the board… →* with none, its line saying what the make would read; it opens the
+  same *make…* a thing's menu does. Once the board has written prompts it says *N prompts wait
+  in generate →* and goes to them. It no longer counts generate's own prompts, and an empty
+  board has no button. A make kept on several things is counted once.
 - **A board is exported from its head (board fixes canvas 2026-11-14, H3b).** *export…* by
   *saved* opens a dialog that says what leaves (the board's name, its things, groups, relations
   and pictures) and asks the format: a board file, a board zip or markdown, each with what its

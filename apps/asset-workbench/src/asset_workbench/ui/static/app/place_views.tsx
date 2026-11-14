@@ -4,7 +4,6 @@
 import type { JSX } from "preact";
 import * as api from "../lib/api.js";
 import { isPlace } from "../lib/route.js";
-import { t, tn } from "../lib/i18n.js";
 import { AssetsView } from "../stages/assets/assets.js";
 import { CatalogView } from "../stages/catalog/catalog.js";
 import { PromptsPlace } from "../panels/prompts_place.js";
@@ -21,14 +20,11 @@ import type { Shell } from "./shell.js";
 type PlaceViewProps = { shell: Shell; gameLabel: string | null };
 type PlaceViewDraw = (props: PlaceViewProps) => JSX.Element;
 
-// The board, handing off to generate.
+// The board; its hand-off goes on to generate (panels/board/handoff.tsx).
 function BoardView({ shell }: PlaceViewProps): JSX.Element {
   const { core, actions, generateTabs: tabs } = shell;
-  const prompts = core.projects.studio?.stages?.prompts?.count || 0;
-  const handoffNote = prompts > 0 ? tn(prompts, "{n} prompt waits there", "{n} prompts wait there")
-    : core.pipelines.activePipeline ? t("write prompts there") : t("choose a pipeline there");
   return (
-    <BoardPlace key={"board:" + core.activeId} onGenerate={() => actions.goPlace("generate")} handoffNote={handoffNote}
+    <BoardPlace key={"board:" + core.activeId} onGenerate={() => actions.goPlace("generate")}
       tabs={tabs.tabs} workflows={tabs.workflows} onTabs={(answer: GenerateTabsAnswer) => tabs.takeTabs(answer)}
       onOpenTab={(id: string) => api.generate.openTab(id).then((answer) => { core.place.setPlace("projects"); tabs.takeTabs(answer, "prompts"); }).catch(tabs.handleError)}
       onCatalog={isPlace("catalog") ? actions.openInCatalog : null} onOpenSet={actions.openFrameSet} />

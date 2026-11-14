@@ -116,14 +116,26 @@ export function leavesLine(doc: BoardDoc): string {
   return parts.join(" · ") || t("empty");
 }
 
-// What the board itself made waits in generate: "10 prompts from 2 groups wait there", else `note`.
-export function handoffLine(doc: BoardDoc, note: string | undefined): string | undefined {
-  const linked = doc.items.filter((it) => (it.made || []).some((m) => m.kind === "prompts"));
-  const count = linked.flatMap((it) => (it.made || []).filter((m) => m.kind === "prompts"))
-    .reduce((n, m) => n + (parseInt(m.label, 10) || 0), 0);
-  if (!count) return note;
-  return t("{prompts} from {things} wait there", { prompts: tn(count, "{n} prompt", "{n} prompts"),
-    things: linked.every(isContainer) ? tn(linked.length, "{n} group", "{n} groups") : tn(linked.length, "{n} thing", "{n} things") });
+// A thing's prompt makes, each label ("6 prompts · tab 2") with how many times the thing has it.
+function promptMakes(item: BoardItem): Map<string, number> {
+  const times = new Map<string, number>();
+  for (const link of item.made || []) if (link.kind === "prompts") times.set(link.label, (times.get(link.label) || 0) + 1);
+  return times;
+}
+
+// The prompts the board itself made that wait in generate (handoff.tsx): how many, and the
+// things they were made from. A make kept on several things (a selection's, the whole board's)
+// is one make: a label is counted as many times as the thing that has it most has it, not once
+// for every thing it is kept on.
+export function waitingOf(doc: BoardDoc): { prompts: number; things: BoardItem[] } {
+  const most = new Map<string, number>();
+  const things = doc.items.filter((it) => {
+    const mine = promptMakes(it);
+    for (const [label, times] of mine) most.set(label, Math.max(most.get(label) || 0, times));
+    return mine.size > 0;
+  });
+  const prompts = [...most].reduce((n, [label, times]) => n + (parseInt(label, 10) || 0) * times, 0);
+  return { prompts, things };
 }
 
 // The page open in its drawer, while it is still a page on this board (undo or "make it a note"
