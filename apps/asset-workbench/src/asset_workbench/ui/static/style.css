@@ -4454,6 +4454,17 @@ label.clip-note { flex: 1 1 260px; min-width: 0; margin: 0; } /* label.field wou
 .bd-send .bd-target { justify-content: flex-start; gap: 8px; width: 100%; text-align: left; }
 .bd-send .bd-target-new { display: flex; align-items: flex-end; gap: 8px; margin-bottom: 10px; }
 .bd-send .bd-target-new > :first-child { flex: 1; }
+/* "export the board" (export_dialog.tsx): what leaves, the formats as OptionCards with each
+   file's extension at the end of its title, and the file's name at the footer's left. */
+.dialog.bd-export { width: min(540px, 94vw); }
+.bd-export-body { display: flex; flex-direction: column; gap: 10px; }
+.bd-export-what { margin: 0; }
+.bd-export-what b { color: var(--text-primary); margin-right: 6px; }
+.bd-export .opt-text { flex: 1; }
+.bd-export .opt-text b { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.bd-export-ext { font-weight: 400; }
+.bd-export-foot { align-items: center; }
+.bd-export-file { margin-right: auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .bd-saved.failed { color: var(--accent-danger); }
 .bd-saved.offline { color: var(--accent-warn); }
 /* The dock at the canvas' foot (board add canvas 2026-10-26, D): the adds, from a sentence, the zoom. */

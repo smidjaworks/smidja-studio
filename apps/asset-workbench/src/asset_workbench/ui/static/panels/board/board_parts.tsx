@@ -27,6 +27,8 @@ import { menuItems } from "./board_menus.js";
 import { showChat, putInView } from "./board_actions.js";
 import type { BoardActions } from "./board_actions.js";
 import { tabItems } from "./board_others.js";
+import { leavesLine } from "./board_model.js";
+import { BoardExportDialog } from "./export_dialog.js";
 import type { BoardState } from "./board_state.js";
 
 export type PartProps = { board: BoardState; actions: BoardActions; doc: BoardDoc };
@@ -51,6 +53,8 @@ export function BoardHead({ board, doc }: PartProps): JSX.Element {
         hint={doc.edges.length ? tn(doc.edges.length, "{n} relation", "{n} relations") : t("the game's ideas, before anything is made")}
         aside={<>
           <LiveSwitch live={board.live} />
+          <button type="button" class="btn text small" title={t("this board as one file: a board file, a board zip or markdown")}
+            onClick={() => others.setAsking({ what: "export", id: props.boardId })}>{t("export…")}</button>
           <span class={"hint bd-saved" + (docs.saving === "failed" || docs.saving === "offline" ? " " + docs.saving : "")}>{savingText(board)}</span>
         </>} />
     </>
@@ -114,6 +118,18 @@ function BoardQuestions({ board, doc }: PartProps): JSX.Element | null {
     onConfirm={() => props.onList(api.board.remove(asked.id))} onClose={() => others.setAsking(null)} />;
 }
 
+// "export the board", for the board shown or another tab's: of another the page knows only how
+// many things it holds.
+function BoardExport({ board, doc }: PartProps): JSX.Element | null {
+  const { others, props } = board;
+  const asking = others.asking;
+  const asked = asking?.what === "export" ? others.boardRow(asking.id) : null;
+  if (!asked) return null;
+  const leaves = asked.id === props.boardId ? leavesLine(doc) : tn(asked.things, "{n} thing", "{n} things");
+  return <BoardExportDialog name={asked.name} leaves={leaves} onExport={(format) => others.exportBoard(asked.id, format)}
+    onClose={() => others.setAsking(null)} />;
+}
+
 // The menus and dialogs over the board: its context menu, the make dialogs, a tab's menu, the
 // boards' questions, where things are sent, the picture dialog.
 export function BoardDialogs({ board, actions, doc }: PartProps): JSX.Element {
@@ -131,6 +147,7 @@ export function BoardDialogs({ board, actions, doc }: PartProps): JSX.Element {
       {others.tabMenu && <ContextMenu at={others.tabMenu.at} label={t("the board {name}", { name: others.boardRow(others.tabMenu.id)?.name || "" })}
         items={tabItems(others.tabMenu.id, props.list.boards.length >= 2)} onPick={others.pickBoard} onClose={() => others.setTabMenu(null)} />}
       <BoardQuestions board={board} actions={actions} doc={doc} />
+      <BoardExport board={board} actions={actions} doc={doc} />
       {asking?.what === "send" && <SendDialog list={props.list} count={carried(doc.items, asking.ids).size} copy={asking.copy}
         onPick={(target) => others.send(target, asking.ids, asking.copy)} onClose={() => others.setAsking(null)} />}
       {picking && Picker && <Picker at={picking.at} things={doc.items} onClose={() => setPicking(null)}

@@ -5,7 +5,7 @@
 
 import { bounds, groupAt, isPage } from "./model.js";
 import type { BoardDoc, BoardEdge, BoardItem, EdgePatch, ItemPatch, MadeLink, NoteItem, Point } from "./model.js";
-import { KINDS, isContainer } from "./kinds.js";
+import { KINDS, isContainer, kindFor } from "./kinds.js";
 import { tn, t } from "../../lib/i18n.js";
 
 // Each item's group, from where it now sits: the smallest group holding its centre.
@@ -101,6 +101,20 @@ export function withMade(doc: BoardDoc, owners: ReadonlyArray<BoardItem>, link: 
 export const describedNotes = (pictures: ReadonlyArray<BoardItem>, said: Record<string, string>): BoardItem[] =>
   pictures.filter((p) => said[p.id])
     .map((p) => KINDS.note.create({ x: p.x, y: p.y + p.h + 28 }, { w: Math.max(220, p.w), h: 140, text: said[p.id] }));
+
+// What leaves with a board's export, as far as the page knows it: "13 things · 3 groups · 6
+// relations · 5 pictures" (a part there is none of is left out; "empty" for a board with nothing).
+export function leavesLine(doc: BoardDoc): string {
+  const groups = doc.items.filter(isContainer).length;
+  const pictures = doc.items.filter((it) => kindFor(it).reads === "pictures").length;
+  const parts = [
+    doc.items.length - groups && tn(doc.items.length - groups, "{n} thing", "{n} things"),
+    groups && tn(groups, "{n} group", "{n} groups"),
+    doc.edges.length && tn(doc.edges.length, "{n} relation", "{n} relations"),
+    pictures && tn(pictures, "{n} picture", "{n} pictures"),
+  ].filter(Boolean);
+  return parts.join(" · ") || t("empty");
+}
 
 // What the board itself made waits in generate: "10 prompts from 2 groups wait there", else `note`.
 export function handoffLine(doc: BoardDoc, note: string | undefined): string | undefined {

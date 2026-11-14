@@ -165,6 +165,11 @@ What changes before 1.0.0 is tagged is folded into it when it is.
 
 ### Changed
 
+- **A board is exported from its head (board fixes canvas 2026-11-14, H3b).** *export…* by
+  *saved* opens a dialog that says what leaves (the board's name, its things, groups, relations
+  and pictures) and asks the format: a board file, a board zip or markdown, each with what its
+  file holds and its extension, and the file's name before it is written. A tab's right-click
+  menu has one *export…* row opening the same dialog, in place of three.
 - **A character's card on the board shows what the character has (board fixes canvas
   2026-11-14, H2b).** The reel holds only made animations; what is still owed is one mark on
   the card's bar, by *make…* (*owed: run*). With nothing made the card is its head. The card is
