@@ -3,7 +3,7 @@
 // style.css keeps it between its smallest and the room there is (.bd-chat-drawer, --bd-chat-h).
 
 import type { JSX } from "preact";
-import { useEffect, useRef } from "../../vendor/hooks.module.js";
+import { useLayoutEffect, useRef } from "../../vendor/hooks.module.js";
 import { usePref } from "../../lib/prefs.js";
 import { dragOnWindow } from "../../lib/pointer.js";
 import { t } from "../../lib/i18n.js";
@@ -28,9 +28,10 @@ export function useChatHeight(): ChatHeight {
 }
 
 // How tall the dock under the sheet is, told to the holder they share (--bd-dock-h), so the sheet
-// stands on the dock whether its adds are in one row or have wrapped to two.
+// stands on the dock whether its adds are in one row or have wrapped to two. Told before the sheet
+// is first painted, so it does not jump once the dock is measured.
 function useDockRoom(gripRef: { current: HTMLElement | null }): void {
-  useEffect(() => {
+  useLayoutEffect(() => {
     const holder = gripRef.current?.parentElement?.parentElement;
     const dock = holder?.querySelector<HTMLElement>(":scope > .bd-dock");
     if (!holder || !dock || typeof ResizeObserver === "undefined") return undefined;
