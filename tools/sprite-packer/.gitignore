@@ -11,5 +11,6 @@ wheels/
 
 # Packer output
 sheets/
+recoloured/
 out/
 .pytest_cache/

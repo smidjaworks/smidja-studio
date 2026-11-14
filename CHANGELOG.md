@@ -70,6 +70,13 @@ What changes before 1.0.0 is tagged is folded into it when it is.
   when the scene step was opened from one. `POST /build/compose/save` answers `set`,
   `library_copy`, `note` and `library_id`; a library entry's provenance may name the
   `animation` a composed file rides, and `compose` joins its steps and the lineage ops.
+- **`recolour-sprites`, a second command in sprite-packer** (recolour canvas, row F). `--groups`
+  prints a folder of frames' colour groups as JSON: the set's colours as shades (every colour of
+  pixel art, a seeded k-means in OKLab for a render), gathered by hue into at most 12 groups,
+  blacks, greys and whites apart. `--look FILE -o DIR` writes a recoloured copy: per group a hue
+  turn, a saturation factor and a lightness shift, or a target colour, moved in OKLCh so every
+  shade keeps its step; alpha and the groups left alone come out byte for byte. As a library:
+  `find_groups`, `recolour`, `assign`, `check_table`, `check_look`.
 
 ### Removed
 

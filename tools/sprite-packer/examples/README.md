@@ -5,7 +5,8 @@
 background, each frame still on its full canvas.
 
 `result/fox.png` and `result/fox.json` are example 2's output, committed so the
-sheet can be looked at without running anything.
+sheet can be looked at without running anything; `result/fox-blue.png` is the
+first frame of example 9.
 
 Run every example:
 
@@ -198,3 +199,84 @@ plays at the speed of its most common frame and its longer third frame lasts one
 ```
 
 In `fox-anims.aseprite.json` each animation is a frame tag over its own played frames.
+
+## 7. The colour groups of the set
+
+`recolour-sprites` is this project's second command. `--groups` reads the seven frames as one set
+and prints its colour groups as JSON; `-q` leaves only the JSON:
+
+```powershell
+uv run recolour-sprites examples/input --groups -q
+```
+
+```json
+{
+  "version": 1,
+  "groups": [
+    {
+      "id": "g1",
+      "tone": "red",
+      "colour": "#871516",
+      "count": 35056,
+      "shades": [
+        {
+          "colour": "#2c1417",
+          "count": 3170
+        },
+```
+
+and so on: every group's shades dark to light with their pixel counts, then what they were found in
+(`"frames": 7, "pixels": 58081, "colours": 3545, "considered": 3545, "reduced": true, "merged": 0`).
+
+## 8. The same, as a summary
+
+The summary goes to stderr, so the JSON can be piped to a file and the groups still read:
+
+```powershell
+uv run recolour-sprites examples/input --groups > $null
+```
+
+```
+9 groups in 7 frames (3545 colours, 58081 opaque pixels)
+  g1  red     #871516  13 shades, 35056 px
+  g2  black   #140707  3 shades, 10697 px
+  g3  grey    #afa19c  6 shades, 5409 px
+  g4  orange  #f8d6b3  3 shades, 4937 px
+  g5  white   #fceee6  1 shade, 1452 px
+  g6  orange  #f0bc66  1 shade, 312 px
+  g7  yellow  #fae149  1 shade, 183 px
+  g8  purple  #a69cc6  3 shades, 27 px
+  g9  teal    #94d8c6  1 shade, 8 px
+note: more colours than are read one by one; they were counted at 5 bits a
+      channel (3545) and the 3545 commonest gathered into shades.
+```
+
+The sample is a downscaled render, so it has thousands of colours where pixel art has a dozen; the
+note says how they were read. `g1` is the hair, the tail and the robe, `g4` the skin, `g6` the gold.
+
+## 9. A recoloured copy
+
+`fox-look.json` says what happens to which group: the reds turn 120 degrees back round the wheel,
+to blue, and the gold goes to an ice blue, each shade keeping its step in lightness:
+
+```json
+{
+  "groups": {
+    "g1": { "hue": -120 },
+    "g6": { "target": "#7fd4ff" }
+  }
+}
+```
+
+```powershell
+uv run recolour-sprites examples/input --look examples/fox-look.json -o examples/out/fox-blue
+```
+
+```
+7 frames recoloured (g1, g6): 35689 pixels changed in 7 of them
+written to examples\out\fox-blue
+```
+
+`result/fox-blue.png` is the first of the seven. The skin, the blacks and the greys are byte for
+byte what they were, and so is every pixel's alpha. `examples/out/fox-blue/manifest.json` records
+the folder read, the groups, the look and how many pixels changed in each file.
