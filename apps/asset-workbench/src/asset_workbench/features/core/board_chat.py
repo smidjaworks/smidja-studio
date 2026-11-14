@@ -550,7 +550,8 @@ def _said(
     kept = said(turn, error)
     # A call's args and result are kept for its row, cut short: a page read or a drawing's
     # points would grow the chat file by far more than the row shows.
-    kept["calls"] = [_trimmed(call) for call in kept.get("calls") or []]
+    calls = kept.get("calls")
+    kept["calls"] = [_trimmed(call) for call in calls] if isinstance(calls, list) else []
     if speaker.model:
         kept["model"] = speaker.model
     fell = isinstance(model, Fallback) and model.fell
