@@ -26,7 +26,11 @@ it into characters, prompts and palettes).
   *duplicate <name>* (its things, named `<name> copy`), *from a board file…* (a `.smidjaboard` or board zip chosen, brought
   back as a new board), and *bring back <name>* for each removed board.
 - A `PageHead` on one line: *board* with its count, and *saved* / *saving…* / *not saved* at its
-  right (`aside`). The chat's button is in the dock (below), since 2026-11-08.
+  right (`aside`). The chat's button is in the dock (below), since 2026-11-08. While the board
+  holds something that plays (a moving picture, below), a `Switch` *animate* stands before
+  *saved* (`LiveSwitch`, `panels/board/live.tsx`): on, everything live on the board plays; off,
+  each shows its first frame. It is on at first (off for a person whose system asks for less
+  motion, `prefers-reduced-motion`) and remembered for every game (pref `board.animate`).
 - **The dock** at the canvas' foot (`panels/board/dock.tsx`, `BoardDock`), centred between the
   relations panel and the minimap: each kind's adds (`adds` in `board/kinds.tsx`, each with its icon:
   note, page, pictures…, colours, draw), put in free space near the middle of the view (below);
@@ -65,7 +69,19 @@ it into characters, prompts and palettes).
     selected groups hold; a group is dragged by its title;
   - the corner square resizes (a picture keeps its shape unless shift is held); the round dot on the
     right edge is dragged onto another thing to relate the two;
-  - **pictures** (a library entry, a render, or a file dropped or pasted) with their name under them;
+  - **pictures** (a library entry, a render, or a file dropped or pasted) with their name under them.
+    A picture that points at a library **animation** (a gif, apng or webp the sheet step saved)
+    or **sheet** moves (`MovingPicture`, `live.tsx`; since 2026-11-14): it is drawn as the shared
+    `Sprite` (`shared/anim_play.tsx`) filling its frame, pixels kept crisp, its name still under
+    it. An animation plays its file; a sheet plays one of its named animations (`source.anim`,
+    else its first; every frame in order for a sheet that names none), cut from the sheet's
+    picture as the server reads it now (`GET /catalog/played`), so a sheet saved again plays as
+    it is the next time the board is opened. Every moving picture of a board plays on one clock
+    (`usePlayback("board.play")`), so they stay in step, and the head's *animate* stops them all
+    on their first frame. One plays only while it is in the window and its long side is at
+    least 24 screen px: until it has been both, nothing of it is read and its thumbnail is
+    drawn, as a still picture's is; panned out, it stops. It moves, resizes (keeping its
+    shape), groups, relates, copies and undoes as any picture does;
   - **notes** drawn as markdown (`lib/markdown.tsx`: headings, lists, to-dos that tick in place,
     quotes, code, a rule, bold, italic, struck, links, `#hex` shown with its colour, and `[[name]]`
     that selects and shows the thing of that name, dim when nothing has it). A note is a sticky,
@@ -159,6 +175,14 @@ it into characters, prompts and palettes).
   *note*, reverse and remove; several things have group / relate / remove; a group or picture its name
   (`TextField`); a picture also *its colours* (a swatch of its main colours); a note a `Segmented`
   note/page and *write* (a page: *open*); a swatch its count, *colours…* and + (the sheet's add menu).
+  A moving picture's bar (`MovingBar`, `live.tsx`) says what it is in place of *picture*
+  (*animation · 8 frames*, *sheet · 4 frames*: the frames it plays), and holds, after the name:
+  for a sheet with named animations a `SelectBox` *which of the sheet's animations it shows*
+  (each with its frames; choosing one sets `source.anim`, one undo step), *its colours* (from
+  its thumbnail), and a text button *open on its sheet →* (an animation: *open in animate →*)
+  that opens the frame set it was saved from on the sheet step's animations (the shell's
+  `openFrameSet(…, "animate")`, as the catalog's *open its animations* does). The button is
+  there only when the entry says which set and project it was saved from.
 - **The list** (`panels/board/list.tsx`, `BoardList`; board sidebar canvas 2026-11-01): the shared
   `LayersStrip` (`shared/layers_strip.tsx`, edit's and compose's) at the board's left, 248px, headed
   *on the board*, shown even on an empty board (*nothing on the board yet*) so nothing jumps when
@@ -166,7 +190,9 @@ it into characters, prompts and palettes).
   top to bottom, then left to right, each with its things under it (`.depth-1`), then the things in
   no group. A row is the thing's thumbnail (a picture's; a swatch's colours; else its kind's icon),
   its name (`nameOf`) and a line (`line` in `KINDS`: a note's or page's words, a page's to-dos, a
-  swatch's colour names or first hexes, a drawing's strokes, a group's count), then *· n relations*.
+  swatch's colour names or first hexes, a drawing's strokes, a group's count; a moving picture's
+  *animation*, or *sheet · idle* with the animation it shows), then *· n relations*. A moving
+  picture's thumbnail is its file's (a sheet's whole picture, an animation's first frame).
   No eye: nothing on a board is hidden. A group with things folds (its chevron); one holding
   something selected stays open. *find on the board* (a search field over the rows; Escape clears
   it) keeps what its name or words match, with its group's row; *nothing here is called that*.
@@ -216,6 +242,15 @@ it into characters, prompts and palettes).
     the active tab's palette, switched on; its other choices (in the words, as a picture, snapped)
     stay as they were.
   - *describe the pictures*: what the describe pipeline sees in each picture, as a note under it.
+- **The picture dialog** (`panels/board/picture_dialog.tsx`, the dock's *pictures…* and the board
+  menu's *pictures here…*): the shared `PicturePicker` ([pickers](pickers.md)) asked for what
+  moves too (`moving`), so its assets tab offers the game's kept animations beside its pictures
+  and sheets. A sheet or an animation chosen lands as a moving picture: `POST /board/picture`
+  answers its `source` with `media` and the size of one frame (not the whole sheet's), and a
+  frame under 96 px on its long side is grown by a whole number until it is (`frameOf`,
+  `model.ts`; the agent tools' `add_picture` does the same, `board_tools/media.py`), so pixel
+  art lands big enough to see and its pixels stay square. A sheet with no atlas to cut frames
+  from lands as a still picture of itself, as before.
 - **Keys**: the `board` scope of the keymap (`lib/keymap.ts`, declared in `board_keys.ts`;
   rebound in settings › keys), defaults: ctrl+Z / ctrl+shift+Z (ctrl+Y), ctrl+G group,
   ctrl+shift+G ungroup, ctrl+A, Delete, F fit, L relate the two selected, N a note; fixed: Escape,
@@ -314,6 +349,7 @@ it into characters, prompts and palettes).
   configured and its last test passed at the URL it is asked at now. Removing its key forgets it.
 - **The chat's pin** (pref `board.chat.pinned`, every game): whether the chat is a band under
   the canvas; whether its sheet is open is not kept.
+- **Animate** (pref `board.animate`, every game): whether what is live on a board plays.
 - **Knobs** (settings › behaviour, `lib/knobs.ts`, the `board` scope declared in
   `board_keys.ts`): what a double-click on the plane adds (a note, a page or nothing), a new note's
   and a new page's size, and the pause before the board is written; the zoom buttons' step is
@@ -346,6 +382,16 @@ it into characters, prompts and palettes).
   not check that what a link points at is still there.
 - Pictures: a library entry is referenced (`source: {kind: "library", ref}`), never copied; a render
   or an upload is copied into `.asset-workbench/board/<12 hex>.<ext>` (`source.kind: "board"`). A
+  library source that moves carries two more fields, kept for `kind: "library"` only: `media`
+  (`"animation"` for an animation file, `"sheet"` for a sheet) and, for a sheet, `anim` (the name
+  of the one of its animations it shows, at most 64 characters; left out, its first). The
+  cleaner (`board.py`, `_moving`) keeps them when they are those and drops anything else (another
+  `media`, an `anim` without `media: "sheet"`, a longer or empty name), so a picture with no
+  `media` is as it always was. The board does not check that the entry is a sheet or an
+  animation, nor that the sheet has the animation: a link is never checked, and the page draws
+  a still picture when the entry plays nothing. A model reads what it is in the picture's line
+  (`picture p3: "Ember idle" (animation)`, `(sheet)`, `(sheet, animation idle)`). In a board
+  zip a moving picture is its file (the sheet's picture, the gif), and comes back a still one. A
   picture keeps the file name it came with as `file` (`fox girl.PNG`: its last part, without what no
   file name may hold; a pasted screenshot's is the browser's, `image.png`), apart from its `name`,
   which the board renames; one put on the board before there was `file` has none. A
@@ -415,7 +461,11 @@ items; clear), `PUT …/chat/ask-first` (`{on}`), `PUT …/chat/model` (`{model:
 (`board.chat.busy`, `board.chat.no_proposal`, `board.chat.needs`, `board.chat.no_search_key`; a kept model message says `written` when its calls were written). Making uses routes that were there:
 `POST /prompts/describe` (`board`: a board picture's file name), `POST /catalog/characters/from-images`
 (`board_pictures`), `POST /generate/tabs`, `PUT /generate/tabs/active`, `POST /prompts/generate`,
-`POST /prompts/save`. Contract: `schemas/workbench-api/schema/` (`paths/board@*.yaml`,
+`POST /prompts/save`. A moving picture asks the catalog's `GET /catalog/played?entry_id=&animation=`
+(`features/catalog/played.py`; [catalog](catalog.md)) what its library entry plays: `{kind, frames,
+animations, animation, draw, made_on?}`, a sheet's `draw` the frames of the animation asked for
+(its first when that one is not named or is gone), `made_on` the frame set and project it was
+saved from. Contract: `schemas/workbench-api/schema/` (`paths/board@*.yaml`,
 `components/schemas/board.yaml`).
 
 ## Code map
@@ -448,6 +498,9 @@ items; clear), `PUT …/chat/ask-first` (`{on}`), `PUT …/chat/model` (`{model:
   (`PageCard`, `PageEditor`) with `page_text.ts` (the markdown edits), `page_tone.tsx` (the toned
   layer) and `page_tools.tsx` (the markdown row), `swatch.tsx` (`SwatchSheet`) with
   `swatch_model.ts` (the add menu, `boardColours`), `dock.tsx` (`BoardDock`, `AddButtons`),
+  `live.tsx` (what is live on a board: `useBoardLive`, the one clock and its switch `LiveSwitch`,
+  `LiveProvider`; `MovingPicture` and `MovingBar`, a picture that moves; `usePlayed`, what its
+  entry plays; the next live kinds, a sound and a character's card, are to play by the same clock and switch),
   `list.tsx` (`BoardList`, the list of what the board holds), `boards.tsx` (`BoardTabs`,
   `SendDialog`, `carried`, `parcel`), `canvas.tsx` (`BoardCanvas`) with `canvas_pointer.ts` (presses,
   drags, lets-go), `canvas_edges.tsx` (the relations drawn) and `minimap.tsx` (`Minimap`),
@@ -463,6 +516,7 @@ items; clear), `PUT …/chat/ask-first` (`{on}`), `PUT …/chat/model` (`{model:
 - Tests: `tests/core/test_board.py`, `tests/core/test_board_chat.py`, `tests/core/test_web_search.py`,
   `tests/core/test_board_tools.py`, `tests/export/test_board_export.py`,
   `tests/e2e/core/test_board_place.py`, `tests/e2e/core/test_board_drawing.py`,
+  `tests/e2e/core/test_board_live.py` (moving pictures, the switch, the dialog, the bar),
   `tests/e2e/core/test_board_sync.py` (changes from elsewhere, offline, parity) (the list: `test_the_list_beside_the_board_holds_everything_on_it` in `test_board_place.py`) (`BOARD_SHOTS=<folder>`
   writes screenshots).
 
@@ -680,3 +734,27 @@ items. `test_board.py` fails when the server's kinds, the page's and the schema'
   while it shows. The same day, asked beside it: the dock's *fit* became an icon like the zoom
   buttons (it had been a word since the board's first day), and a double-click on a group's
   frame selects the group.
+- 2026-11-14, board prototyping canvas 2026-11-13/14
+  (https://claude.ai/artifact/SxSWPBxrcXxXhZDgDjfxLG), M1 animations (step 1 of 3): the board
+  gets live things, which point at what lives elsewhere and draw it as it is now. First, a
+  picture that points at a library animation or sheet plays. It stays a picture (`source.media`,
+  `source.anim`), not a kind of its own: everything a picture does (make…, its colours, the zip,
+  the list, a model's `add_picture`) holds for it, and a board from before reads unchanged. What
+  a sheet plays is asked of the catalog area by library id (`GET /catalog/played`, over the
+  drawing a level's sprite uses), since the board is base code and never reads an atlas; the
+  one thing the board's own route reads of one is a frame's size, through `gallery.manifest_of`,
+  which moved to base for it. Choices made while building, none drawn on the canvas: the switch
+  is drawn only while the board holds something that plays; it is one pref for every game, not
+  one per board; the clock stands still on a board with nothing live; a frame under 96 px is
+  grown by a whole number when it lands; a picture under 24 screen px or out of the window is
+  drawn as its thumbnail (a sheet's whole picture) until it has been seen once. Open:
+  - a gif, apng or webp **dropped or pasted** onto the board stays a still picture (a board file
+    is never played; only a library entry moves). Keep it in the assets first;
+  - a browser that cannot decode frames (no `ImageDecoder`) plays an animation file as a plain
+    `<img>`, on its own clock, which the switch does not stop; a sheet is cut on a canvas and
+    plays everywhere;
+  - a sheet saved again while the board is open plays as it was until the board is opened again;
+  - the list's thumbnail of a sheet is the whole sheet, not one frame;
+  - step 2 (a `sound` kind) and step 3 (a `character` kind, a catalog character's card) are to
+    use the same clock and switch (`live.tsx`); not built;
+  - not eyeballed beyond the browser test (`test_board_live.py`).

@@ -17,7 +17,7 @@ from PIL import Image
 
 from sprite_workbench.web.errors import Missing
 
-from .catalog_assign import manifest_of
+from ...gallery import manifest_of
 
 # The background types drawn, back to front by depth; the others are listed only.
 DRAWN_TYPES = ("skybox", "parallax", "scene", "overlay")

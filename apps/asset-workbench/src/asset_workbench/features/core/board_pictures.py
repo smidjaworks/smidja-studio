@@ -14,6 +14,7 @@ from sprite_workbench.web.errors import Invalid, Missing
 
 from ... import media as media_kinds
 from ...board_shapes import Source
+from ...gallery import manifest_of
 from ...services.gallery_service import GalleryService
 from ...studio import Studio
 
@@ -43,8 +44,27 @@ def rendered(studio: Studio, render_id: str) -> dict:
     return uploaded(studio, file.name, file.read_bytes())
 
 
+def _sheet_frame(entry: dict) -> tuple[int, int] | None:
+    """The size of one frame of a library sheet, untrimmed, from the atlas beside it: the
+    largest its frames say, as the page plays them. None for a sheet with no frames to play."""
+    frames = [f for f in manifest_of(entry).get("frames") or [] if isinstance(f, dict)]
+    sizes = [
+        (
+            int((f.get("source") or {}).get("w") or f["w"]),
+            int((f.get("source") or {}).get("h") or f["h"]),
+        )
+        for f in frames
+        if f.get("w") and f.get("h")
+    ]
+    if not sizes:
+        return None
+    return max(w for w, _ in sizes), max(h for _, h in sizes)
+
+
 def from_library(gallery: GalleryService, library_id: str) -> dict:
-    """{source, w, h, name, file} for a library entry, pointed at."""
+    """{source, w, h, name, file} for a library entry, pointed at. An animation file or a sheet
+    says what it is in its ``source`` (``media``), so the board plays it, and its size is one
+    frame's, not the whole sheet's."""
     entry = gallery.entry(library_id)
     if entry is None:
         raise Missing("library.missing", "no library entry {id}", id=library_id)
@@ -52,8 +72,15 @@ def from_library(gallery: GalleryService, library_id: str) -> dict:
     if media_of(file.name) != "image" or not file.is_file():
         raise Invalid("board.picture.library_not_image", "that library entry is no picture")
     w, h = _size(file)
+    source: Source = {"kind": "library", "ref": entry["id"]}
+    frame = _sheet_frame(entry) if entry.get("kind") == "sheet" else None
+    if entry.get("kind") == "animation":
+        source["media"] = "animation"
+    elif frame:
+        source["media"] = "sheet"
+        w, h = frame
     return {
-        "source": {"kind": "library", "ref": entry["id"]},
+        "source": source,
         "w": w,
         "h": h,
         "name": file.stem[:120],

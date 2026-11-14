@@ -12,6 +12,19 @@ What changes before 1.0.0 is tagged is folded into it when it is.
 
 ### Added
 
+- **Animations and sheets play on the board** (board prototyping canvas, M1; step 1 of 3). A
+  board picture that points at a kept animation (gif, apng, webp) or sheet is drawn playing: an
+  animation its file, a sheet one of its named animations, chosen from the picture's bar (its
+  first until one is). Every one on a board plays on one clock, and *animate* in the board's
+  head stops them all on their first frame (remembered; off at first when the system asks for
+  less motion). One out of the window or under 24 px is not played. The picture dialog offers
+  the game's kept animations beside its pictures and sheets, and one lands a frame big, not a
+  sheet big; the bar says what it is and opens the set it was saved from (*open on its sheet →*).
+  A picture's `source` may carry `media` (`animation`, `sheet`) and `anim`; `POST /board/picture`
+  answers them; `GET /catalog/played` says what a library entry plays; a model reads
+  `picture p3: "Ember idle" (sheet, animation idle)`, and `add_picture` with a sheet's or an
+  animation's `library_id` puts on one that plays. A gif dropped or pasted stays a still picture.
+
 - **Catalog scenes play, and compose fills them** (scene canvas, C1). A scene's card plays its
   composed file while pointed at; its drawer opens on a player (the transport, its `n / N`, the
   cue ruler showing where it is, *view…* for the full player, *open in scene →* back to compose

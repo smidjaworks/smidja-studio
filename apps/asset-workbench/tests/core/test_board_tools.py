@@ -86,6 +86,10 @@ class FakeLive:
 
     def picture_from_library(self, library_id):
         self.asked.append(("library", library_id))
+        if library_id.startswith("sheet"):
+            # A sheet, as board_pictures.from_library answers one: what it is, one frame big.
+            source = {"kind": "library", "ref": library_id, "media": "sheet"}
+            return {"source": source, "w": 32, "h": 24, "name": "walk"}
         return {"source": {"kind": "library", "ref": library_id}, "w": 400, "h": 200, "name": "e"}
 
     def picture_from_render(self, render_id):
@@ -383,6 +387,17 @@ def test_a_picture_from_a_file_is_uploaded_and_fitted_like_the_page_fits_one(tmp
     assert board.live.asked == [("file", "lantern.png")]
     assert got["kind"] == "picture" and (got["w"], got["h"]) == (240, 120)
     assert got["x"] >= 220
+
+
+def test_a_sheet_from_the_library_plays_on_the_board_grown_until_it_can_be_seen():
+    board = Board()
+    got = board.item(board.call("add_picture", library_id="sheet9").result["id"])
+    assert got["source"] == {"kind": "library", "ref": "sheet9", "media": "sheet"}
+    # Three times its 32 × 24 frame: a whole number, so its pixels stay square.
+    assert (got["w"], got["h"]) == (96, 72)
+    asked = board.item(board.call("add_picture", library_id="sheet9", size=64).result["id"])
+    assert (asked["w"], asked["h"]) == (64, 48)
+    assert f'picture {got["id"]}: "walk" (sheet)' in board.call("read_board").text
 
 
 def test_a_picture_from_the_library_takes_the_name_and_size_asked():

@@ -139,10 +139,24 @@ BoardSource:
   type: object
   description: >
     Where a picture is: a library entry (`ref` its id, served at `/library/image/{ref}`) or a file
-    of the board's own (`ref` its file name, served at `/board/picture/{ref}`).
+    of the board's own (`ref` its file name, served at `/board/picture/{ref}`). A library entry
+    that moves says so in `media`, and the board draws it playing (`GET /catalog/played` says
+    what it plays); the board does not check that the entry is one.
   properties:
     kind: {type: string, enum: [library, board]}
     ref: {type: string}
+    media:
+      type: string
+      enum: [animation, sheet]
+      description: >
+        Kept for a library entry only: `animation` for an animation file (gif, apng, webp), `sheet`
+        for a sheet. Left out, the picture is a still one.
+    anim:
+      type: string
+      maxLength: 64
+      description: >
+        Kept for a sheet only: the name of the one of its animations the picture shows. Left out,
+        its first.
   required: [kind, ref]
 
 BoardEdge:
@@ -247,7 +261,8 @@ BoardPicture:
   type: object
   description: >
     A picture item's source, size and a name to start with. A library entry is pointed at; a render
-    or a dropped file is copied into the board's own folder.
+    or a dropped file is copied into the board's own folder. A library animation or sheet says so
+    in its source's `media`, and `w` and `h` are then one frame's, not the whole sheet's.
   properties:
     source:
       $ref: '#/BoardSource'

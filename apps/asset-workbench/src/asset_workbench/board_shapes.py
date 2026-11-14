@@ -20,10 +20,16 @@ class Made(TypedDict):
 
 
 class Source(TypedDict):
-    """Where a picture's file is: a library entry, or a file of the board's own."""
+    """Where a picture's file is: a library entry, or a file of the board's own.
+
+    A library entry that moves says so in ``media``: an animation file, or a sheet, which plays
+    ``anim`` of its animations (its first when none is named). The board draws it playing; it
+    does not check that the entry is one."""
 
     kind: Literal["library", "board"]
     ref: str
+    media: NotRequired[Literal["animation", "sheet"]]
+    anim: NotRequired[str]
 
 
 class Placed(TypedDict):

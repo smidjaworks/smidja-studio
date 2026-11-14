@@ -821,6 +821,8 @@ paths:
     $ref: ./paths/catalog@animations@assign.yaml
   /catalog/sheet-animations:
     $ref: ./paths/catalog@sheet-animations.yaml
+  /catalog/played:
+    $ref: ./paths/catalog@played.yaml
   /catalog/scenes/save:
     $ref: ./paths/catalog@scenes@save.yaml
   /catalog/scenes/remove:

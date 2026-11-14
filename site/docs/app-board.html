@@ -45,7 +45,7 @@
 <li><a href="app-log.html">Log</a></li>
 </ul>
 <p class="side-head">Make</p><ul class="side-list">
-<li><a href="app-board.html" aria-current="page">Idea board</a><ul class="toc"><li class="lvl2"><a href="#boards">Boards</a></li><li class="lvl2"><a href="#what-goes-on-a-board">What goes on a board</a></li><li class="lvl2"><a href="#working-on-the-canvas">Working on the canvas</a></li><li class="lvl2"><a href="#the-list-beside-the-board">The list beside the board</a></li><li class="lvl2"><a href="#drawing">Drawing</a></li><li class="lvl2"><a href="#make">Make…</a></li><li class="lvl2"><a href="#changed-elsewhere">Changed elsewhere</a></li><li class="lvl2"><a href="#talk-to-the-board">Talk to the board</a></li><li class="lvl2"><a href="#let-an-agent-work-on-it">Let an agent work on it</a></li><li class="lvl2"><a href="#keys">Keys</a></li></ul></li>
+<li><a href="app-board.html" aria-current="page">Idea board</a><ul class="toc"><li class="lvl2"><a href="#boards">Boards</a></li><li class="lvl2"><a href="#what-goes-on-a-board">What goes on a board</a></li><li class="lvl2"><a href="#working-on-the-canvas">Working on the canvas</a></li><li class="lvl2"><a href="#the-list-beside-the-board">The list beside the board</a></li><li class="lvl2"><a href="#animations-on-the-board">Animations on the board</a></li><li class="lvl2"><a href="#drawing">Drawing</a></li><li class="lvl2"><a href="#make">Make…</a></li><li class="lvl2"><a href="#changed-elsewhere">Changed elsewhere</a></li><li class="lvl2"><a href="#talk-to-the-board">Talk to the board</a></li><li class="lvl2"><a href="#let-an-agent-work-on-it">Let an agent work on it</a></li><li class="lvl2"><a href="#keys">Keys</a></li></ul></li>
 <li><a href="app-recipes.html">Recipes</a></li>
 <li><a href="app-prompts.html">Prompts</a></li>
 <li><a href="app-generate.html">Generate</a></li>
@@ -89,6 +89,7 @@
 <h2 id="what-goes-on-a-board">What goes on a board</h2>
 <ul>
 <li><strong>Pictures</strong>: from the assets, a render, or a file dropped or pasted.</li>
+<li><strong>Animations and sheets</strong>: a kept animation or sheet chosen in the picture dialog plays on the board (see <em>Animations on the board</em>).</li>
 <li><strong>Notes</strong>: short markdown stickies, for a thought or a comment on something. A note does not scroll: when its text is longer than its frame it fades out and says how many words are left. <code>[[name]]</code> links to another thing on the board.</li>
 <li><strong>Pages</strong>: documents for long or formatted text, written in a drawer with a preview. A note's bar turns it into a page.</li>
 <li><strong>Swatches</strong>: a row of up to 16 named colours. They can be picked from a picture on the board.</li>
@@ -116,6 +117,16 @@
 <li><strong>find on the board</strong> keeps the rows whose name or words match.</li>
 <li>The selected thing's relations are at the strip's foot. <strong>Alt+1</strong> folds the strip (its relations then float in the board's corner).</li>
 </ul>
+<h2 id="animations-on-the-board">Animations on the board</h2>
+<p><strong>pictures…</strong> in the dock also offers the animations and sheets kept in the assets. One you choose lands as a picture that plays, the size of one frame (small pixel art is enlarged by a whole number so its pixels stay square).</p>
+<ul>
+<li>An animation plays its file. A sheet plays one of its animations: select it and choose which in its bar. Until you choose, it plays the sheet's first.</li>
+<li><strong>animate</strong> at the top right of the board stops and starts everything that plays; stopped, each shows its first frame. The switch appears once the board holds something that plays, and is remembered. It starts off if your system asks for reduced motion.</li>
+<li>All of them play on one clock, so they stay in step. One that is scrolled out of view, or zoomed down to a few pixels, does not play.</li>
+<li>Selected, its bar says what it is (<em>sheet · 4 frames</em>) and <strong>open on its sheet →</strong> takes you to the frame set it was saved from, where you change it. The board shows the sheet as it was saved; reopen the board after saving it again.</li>
+<li>It is still a picture: it moves, resizes, groups and links, <strong>its colours</strong> makes a swatch from it, and an exported board carries its file.</li>
+</ul>
+<p>A gif dropped or pasted onto the board stays a still picture. Keep it in the assets and add it from there to see it play.</p>
 <h2 id="drawing">Drawing</h2>
 <p><strong>draw</strong> in the dock at the foot of the board (or <strong>P</strong>) picks up the pen. While you hold it, the dock becomes the pen's bar: pen, marker, highlighter and eraser, a colour (the board's colours are offered beside the picker), and three widths. <strong>done</strong> or <strong>Esc</strong> puts it down.</p>
 <ul>

@@ -54,6 +54,10 @@ export function pictureUrl(item: PictureItem, thumb = 0): string {
   return api.board.pictureUrl(ref);
 }
 
+// Whether a picture moves: a library animation file, or a sheet playing one of its animations
+// (live.tsx draws it).
+export const isMoving = (item: PictureItem): boolean => item.source.kind === "library" && !!item.source.media;
+
 export const RELATIONS = ["wields", "wears", "lives in", "enemy of", "friend of", "variant of", "favourite weapon", "made from"];
 
 export const centre = (frame: Frame): Point => ({ x: frame.x + frame.w / 2, y: frame.y + frame.h / 2 });
@@ -143,6 +147,18 @@ export function edgeLine(a: Frame, b: Frame): EdgeLine {
 export function fitted(w: number, h: number, max = 240): { w: number; h: number } {
   const scale = Math.min(1, max / Math.max(w, h, 1));
   return { w: Math.max(16, Math.round(w * scale)), h: Math.max(16, Math.round(h * scale)) };
+}
+
+// A moving picture's long side is at least this on the board (board_tools/media.py, MOVING_SIDE).
+const MOVING_SIDE = 96;
+
+// The frame a picture `w` × `h` is put on the board with: fitted, and one that moves (pixel art,
+// often a few dozen px) grown by a whole number, so its pixels stay square, until it can be seen.
+export function frameOf(w: number, h: number, moves: boolean): { w: number; h: number } {
+  const long = Math.max(w, h);
+  if (!moves || long < 1 || long >= MOVING_SIDE) return fitted(w, h);
+  const times = Math.ceil(MOVING_SIDE / long);
+  return { w: w * times, h: h * times };
 }
 
 const hex2 = (n: number): string => n.toString(16).padStart(2, "0");

@@ -1,5 +1,6 @@
 // The board's "a picture" (board.tsx): the shared picture picker in a dialog, which puts the
-// picture chosen on the board's server side before the board places it.
+// picture chosen on the board's server side before the board places it. The board takes what
+// moves too (`moving`): the library's animations beside its pictures and sheets.
 
 import type { JSX } from "preact";
 import { useState } from "../../vendor/hooks.module.js";
@@ -37,7 +38,7 @@ export function BoardPictureDialog({ onPicked, onClose }: BoardPictureDialogProp
     <Dialog size="large" className="bd-picture" label={t("a picture for the board")} locked={isBusy} onClose={onClose}>
       <DialogHeader title={t("a picture for the board")} disabled={isBusy} onClose={onClose} />
       <div class="dialog-body">
-        <PicturePicker picked={picked} onPick={setPicked} onUse={(choice) => { setPicked(choice); put(choice); }} />
+        <PicturePicker moving picked={picked} onPick={setPicked} onUse={(choice) => { setPicked(choice); put(choice); }} />
       </div>
       <div class="dialog-footer">
         <button type="button" class="btn text" disabled={isBusy} onClick={onClose}>{t("cancel")}</button>

@@ -692,6 +692,10 @@ export const catalog = {
     assign: (body: BodyOf<"assignCatalogAnimation">): Promise<Answer<"assignCatalogAnimation">> => postJson("/catalog/animations/assign", body),
     // A library sheet's named animations: name, count, ms of one pass, loop.
     ofSheet: (entryId: string): Promise<Answer<"getCatalogSheetAnimations">> => getJson(`/catalog/sheet-animations?entry_id=${encodeURIComponent(entryId)}`),
+    // What a library sheet or animation file plays, for a place that draws it live (a picture on
+    // a board): a sheet's `animation` (its first when left out), cut from its picture.
+    played: (entryId: string, animation?: string): Promise<Answer<"getCatalogPlayed">> =>
+      getJson(`/catalog/played${query({ entry_id: entryId, animation })}`),
   },
   scenes: entity<"saveCatalogScene", "removeCatalogScene">("scenes"),
   areas: entity<"saveArea", "removeArea">("areas"),

@@ -9,6 +9,7 @@ A game can have several boards, each a tab. **+ new board** makes a blank one, a
 ## What goes on a board
 
 - **Pictures**: from the assets, a render, or a file dropped or pasted.
+- **Animations and sheets**: a kept animation or sheet chosen in the picture dialog plays on the board (see *Animations on the board*).
 - **Notes**: short markdown stickies, for a thought or a comment on something. A note does not scroll: when its text is longer than its frame it fades out and says how many words are left. `[[name]]` links to another thing on the board.
 - **Pages**: documents for long or formatted text, written in a drawer with a preview. A note's bar turns it into a page.
 - **Swatches**: a row of up to 16 named colours. They can be picked from a picture on the board.
@@ -36,6 +37,18 @@ Everything on the board is listed in a strip at its left, the way the editor lis
 - Drag a row onto a group to put the thing in that group.
 - **find on the board** keeps the rows whose name or words match.
 - The selected thing's relations are at the strip's foot. **Alt+1** folds the strip (its relations then float in the board's corner).
+
+## Animations on the board
+
+**pictures…** in the dock also offers the animations and sheets kept in the assets. One you choose lands as a picture that plays, the size of one frame (small pixel art is enlarged by a whole number so its pixels stay square).
+
+- An animation plays its file. A sheet plays one of its animations: select it and choose which in its bar. Until you choose, it plays the sheet's first.
+- **animate** at the top right of the board stops and starts everything that plays; stopped, each shows its first frame. The switch appears once the board holds something that plays, and is remembered. It starts off if your system asks for reduced motion.
+- All of them play on one clock, so they stay in step. One that is scrolled out of view, or zoomed down to a few pixels, does not play.
+- Selected, its bar says what it is (*sheet · 4 frames*) and **open on its sheet →** takes you to the frame set it was saved from, where you change it. The board shows the sheet as it was saved; reopen the board after saving it again.
+- It is still a picture: it moves, resizes, groups and links, **its colours** makes a swatch from it, and an exported board carries its file.
+
+A gif dropped or pasted onto the board stays a still picture. Keep it in the assets and add it from there to see it play.
 
 ## Drawing
 

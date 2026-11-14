@@ -840,26 +840,67 @@ GameExportRow:
       description: Its worst file's state; `changed` makes the row's state "changed in game" or "not written here".
   required: [animation_id, id, files, size, state, tone, on, exportable]
 
+SheetAnimation:
+  type: object
+  description: One of a sheet's named animations.
+  properties:
+    name: {type: string}
+    count:
+      type: integer
+      description: Frames played.
+    ms:
+      type: integer
+      description: Milliseconds of one pass.
+    loop:
+      type: integer
+      description: Passes to play; 0 is forever.
+  required: [name, count, ms, loop]
+
 SheetAnimations:
   type: object
   properties:
     animations:
       type: array
       items:
-        type: object
-        properties:
-          name: {type: string}
-          count:
-            type: integer
-            description: Frames played.
-          ms:
-            type: integer
-            description: Milliseconds of one pass.
-          loop:
-            type: integer
-            description: Passes to play; 0 is forever.
-        required: [name, count, ms, loop]
+        $ref: '#/SheetAnimation'
   required: [animations]
+
+Played:
+  type: object
+  description: >-
+    What a library entry plays, for a place that draws it live by its library id (a picture on a
+    board). An animation file plays from its own url (`/library/image/{id}`) and has no `draw`; a
+    sheet plays one of its named animations, cut from its picture (`draw`); an entry that is
+    neither plays nothing.
+  properties:
+    kind:
+      type: string
+      description: The entry's kind in the library (`sheet`, `animation`, `still`, ...).
+    frames:
+      type: integer
+      description: Frames played; 0 when nothing plays.
+    animations:
+      type: array
+      description: A sheet's named animations, in its atlas' order; none for another kind.
+      items:
+        $ref: '#/SheetAnimation'
+    animation:
+      type: [string, 'null']
+      description: >-
+        The sheet animation `draw` plays: the one asked for, else the sheet's first; null when the
+        sheet names none (every frame plays in order) or the entry is no sheet.
+    draw:
+      oneOf:
+      - $ref: 'levels.yaml#/SlotDrawing'
+      - type: 'null'
+    made_on:
+      type: object
+      description: The frame set the entry was saved from and its project, when it says so.
+      properties:
+        project_path: {type: string}
+        set: {type: string}
+      required: [project_path, set]
+  required: [kind, frames, animations, animation, draw]
 
 GameExportPlan:
   type: object

@@ -37,8 +37,8 @@ from sprite_workbench.web.errors import Invalid, Missing
 from workbench_export import CONFLICTS, FileSet, GameFolder, Held, slug, unique
 
 from .... import frameset
+from ....gallery import manifest_of
 from .. import levels
-from ..catalog_assign import manifest_of
 from ..catalog_links import known_project, set_named
 from .engines import ENGINES
 

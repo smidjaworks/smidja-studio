@@ -103,7 +103,9 @@ flowchart LR
   says how many there were. These are the ids `add_picture` takes (and `run_recipe`'s
   `render`). Before it a model could only guess one: asked for *her kept render* it answered
   that no tool exposed a render's id. It changes nothing, and reads the live game under ask
-  first too.
+  first too. A `library_id` that is a `sheet` or an `animation` lands as a picture that plays
+  (2026-11-14; [board](sections/board.md)): its frame is one frame's, grown by a whole number
+  to 96 px, and `read_board` says what it is (`picture p3: "walk" (sheet)`).
 - **The catalog's characters.** `list_characters` (2026-11-13) names the open game's
   catalog characters (`board_characters.listed`): each one's id, name, role and the first
   160 characters of its description, with the pictures it is drawn from: its `portrait`,

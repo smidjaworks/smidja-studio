@@ -28,6 +28,9 @@ from .workbench import boards_of
 # A picture's long side as the page places one (model.ts fitted), and the smallest side.
 PICTURE_SIDE = 240
 MIN_SIDE = 16
+# A picture that moves (an animation, a sheet) is at least this on its long side: pixel art is
+# often a few dozen px, so it is grown by a whole number, as the page does (model.ts frameOf).
+MOVING_SIDE = 96
 # A drawing's long side when no size is asked: as drawn, up to this.
 DRAWING_SIDE = 480
 # What a picture is answered at for a model to see, when no size is asked.
@@ -47,6 +50,18 @@ def fit(w: float, h: float, side: float, grow: bool) -> tuple[float, float]:
     if not grow:
         scale = min(1, scale)
     return max(MIN_SIDE, _round(w * scale)), max(MIN_SIDE, _round(h * scale))
+
+
+def _frame(chosen: dict, size: float | None) -> tuple[float, float]:
+    """The frame a chosen picture is placed with: its long side ``size`` when asked, else as the
+    page places one, a moving one grown by a whole number until it can be seen."""
+    w, h = chosen["w"], chosen["h"]
+    if size:
+        return fit(w, h, size, True)
+    if chosen["source"].get("media") and 0 < max(w, h) < MOVING_SIDE:
+        times = math.ceil(MOVING_SIDE / max(w, h))
+        return float(w * times), float(h * times)
+    return fit(w, h, PICTURE_SIDE, False)
 
 
 def _round(value: float) -> float:
@@ -125,8 +140,7 @@ def _chosen(args: dict, caller: Caller) -> dict:
 def add_picture(args: dict, caller: Caller) -> Answer:
     chosen = _chosen(args, caller)
     board = opened(boards_of(caller), args.get("board"))
-    side, grow = (args["size"], True) if args.get("size") else (PICTURE_SIDE, False)
-    w, h = fit(chosen["w"], chosen["h"], side, grow)
+    w, h = _frame(chosen, args.get("size"))
     item: PictureItem = {
         "id": new_id(board),
         "kind": "picture",

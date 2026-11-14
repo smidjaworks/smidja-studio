@@ -31,7 +31,7 @@ function BoardView({ shell }: PlaceViewProps): JSX.Element {
     <BoardPlace key={"board:" + core.activeId} onGenerate={() => actions.goPlace("generate")} handoffNote={handoffNote}
       tabs={tabs.tabs} workflows={tabs.workflows} onTabs={(answer: GenerateTabsAnswer) => tabs.takeTabs(answer)}
       onOpenTab={(id: string) => api.generate.openTab(id).then((answer) => { core.place.setPlace("projects"); tabs.takeTabs(answer, "prompts"); }).catch(tabs.handleError)}
-      onCatalog={isPlace("catalog") ? actions.openInCatalog : null} />
+      onCatalog={isPlace("catalog") ? actions.openInCatalog : null} onOpenSet={actions.openFrameSet} />
   );
 }
 

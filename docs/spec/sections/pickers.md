@@ -15,7 +15,7 @@ hand-built pickers with four tile markups, three thumbnail sizes and three kinds
 | catalog: portrait, references, item sources    | `stages/catalog/link_field.tsx` (`LinkDialog`)              | choose, then "use"; returns a pointer, not an image          | one     | library, frame sets                                                   |
 | catalog: a character's references              | `stages/catalog/references_dialog.tsx` (`ReferencesDialog`) | side list of places, a picked column; shift-click a range    | several | its board, its references, renders, library, frame sets, boards, disk |
 | catalog: assign a sheet to a slot              | `shared/assign_dialog.tsx` (`PickerBody inline`)            | picks a library sheet, then its animation; inline            | one     | library (sheets)                                                      |
-| board: a picture for the board                 | `panels/board/picture_dialog.tsx` (`PicturePicker`)         | choose, then use                                             | one     | renders, library, disk                                                |
+| board: a picture for the board                 | `panels/board/picture_dialog.tsx` (`PicturePicker moving`)  | choose, then use; animations offered too                     | one     | renders, library, disk                                                |
 | levels: a picture for the level                | `panels/level/picture.tsx` (`PicturePicker`)                | choose, then use                                             | one     | renders, library, disk                                                |
 | levels: the picture to split                   | `panels/level/split.tsx` (`PicturePicker`)                  | choose, then use                                             | one     | renders, library, disk                                                |
 
@@ -79,6 +79,12 @@ filmstrip and compose.
 - 2026-10-26, UI consistency canvas (https://claude.ai/artifact/CuWEhZbkfKfDPbBHTzbjJc), board 3
   (I2, S2, N2, L2): an empty tab is an inline `EmptyState` with the image icon, and the grid waits
   with *reading the pictures…*.
+
+- 2026-11-14: the board plays a library animation or sheet in a picture ([board](board.md)), so
+  its dialog had to offer animation files, which `PicturePicker` leaves out (an animation is not
+  one picture to describe or load into a workflow). `PicturePicker` took a `moving` prop that
+  widens its `keep` to them, rather than the board getting a picker of its own: the same tabs,
+  tiles and pane, and a sheet was offered already. Every other caller is as it was.
 
 ## Open
 - Not eyeballed on real data beyond the test fixtures.

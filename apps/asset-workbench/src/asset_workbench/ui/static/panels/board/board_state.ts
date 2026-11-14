@@ -19,11 +19,15 @@ import { useBoardPen } from "./board_pen.js";
 import { useBoardMaking } from "./board_making.js";
 import { useOtherBoards } from "./board_others.js";
 import { useBoardChat } from "./use_board_chat.js";
+import { useBoardLive } from "./live.js";
+import type { OpenSet } from "./live.js";
+import { isMoving } from "./model.js";
 import type { OnList, Start } from "./board_others.js";
 import type { BoardMenu } from "./board_menus.js";
 
 // `tabs` and `workflows` are generate's, for making prompts; `onTabs(answer)` takes a change to the
-// tabs, `onOpenTab(id)` opens one on its prompts, `onCatalog(kind, id)` shows a character, an asset or a background in the catalog.
+// tabs, `onOpenTab(id)` opens one on its prompts, `onCatalog(kind, id)` shows a character, an asset or a background in the catalog,
+// `onOpenSet(madeOn, step)` opens the frame set a sheet or an animation on the board was saved from.
 export type PlaceProps = {
   onGenerate?: (() => void) | null;
   handoffNote?: string;
@@ -32,6 +36,7 @@ export type PlaceProps = {
   onTabs?: (answer: GenerateTabs) => void;
   onOpenTab?: (id: string) => void;
   onCatalog?: ((kind: string, id: string) => void) | null;
+  onOpenSet?: OpenSet | null;
 };
 
 export type BoardEditorProps = PlaceProps & {
@@ -103,8 +108,10 @@ export function useBoardState(props: BoardEditorProps) {
   const [menu, setMenu] = useState<BoardMenu | null>(null);
   const lists = useListState();
   const talk = useTalk(boardId);
+  // What plays on the board (live.tsx): one clock, the head's switch.
+  const live = useBoardLive(!!docs.doc?.items.some((it) => it.kind === "picture" && isMoving(it)), props.onOpenSet ?? null);
   useStartFocus(start, docs, sel, views);
-  return { props, docs, sel, views, edits, pen, making, others, picking, setPicking, menu, setMenu, lists, talk };
+  return { props, docs, sel, views, edits, pen, making, others, picking, setPicking, menu, setMenu, lists, talk, live };
 }
 
 export type BoardState = ReturnType<typeof useBoardState>;

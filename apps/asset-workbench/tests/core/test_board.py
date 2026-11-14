@@ -11,11 +11,11 @@ from pathlib import Path
 
 import pytest
 import yaml
-from conftest import get_json, post_json, put_json, render
+from conftest import get_json, post_json, put_json, render, save_animation
 from PIL import Image
 from pydantic import ValidationError
 
-from asset_workbench.board import CONTAINERS, KINDS, Boards, clean
+from asset_workbench.board import CONTAINERS, KINDS, MAX_ANIM_NAME, Boards, clean
 from asset_workbench.features.core import prune
 from asset_workbench.features.core.routes.board import (
     MAX_BOARD_ZIP_BYTES,
@@ -146,6 +146,49 @@ def test_what_cannot_be_kept_is_left_out():
     assert kept["edges"] == [{"id": "e1", "from": "a", "to": "d", "label": "x", "loose": True}]
 
 
+def _kept_source(**source):
+    """A picture's source as the board keeps it."""
+    kept = clean({"items": [{"id": "p", "kind": "picture", "source": source}]})["items"]
+    return kept[0]["source"]
+
+
+def test_a_library_picture_that_moves_keeps_what_it_plays_and_nothing_else():
+    still = {"kind": "library", "ref": "e1"}
+    assert _kept_source(**still) == still
+    assert _kept_source(**still, media="animation") == {**still, "media": "animation"}
+    assert _kept_source(**still, media="sheet") == {**still, "media": "sheet"}
+    assert _kept_source(**still, media="sheet", anim="idle") == {
+        **still,
+        "media": "sheet",
+        "anim": "idle",
+    }
+    # Only a sheet names an animation, and only a name that can be one is kept.
+    assert _kept_source(**still, media="animation", anim="idle") == {**still, "media": "animation"}
+    assert _kept_source(**still, anim="idle") == still
+    for no_name in ("", 7, None, "x" * (MAX_ANIM_NAME + 1)):
+        assert _kept_source(**still, media="sheet", anim=no_name) == {**still, "media": "sheet"}
+    assert _kept_source(**still, media="sheet", anim="x" * MAX_ANIM_NAME)["anim"] == "x" * 64
+    # What is no media the board plays leaves a still picture.
+    for no_media in ("clip", "still", True, 1, ["sheet"]):
+        assert _kept_source(**still, media=no_media, anim="idle") == still
+    # A file of the board's own never moves.
+    own = {"kind": "board", "ref": "0123456789ab.gif"}
+    assert _kept_source(**own, media="animation", anim="idle") == own
+
+
+def test_the_schema_says_what_a_moving_picture_keeps():
+    if not API_BOARD.is_file():
+        pytest.skip("needs schemas/workbench-api")
+    source = yaml.safe_load(API_BOARD.read_text(encoding="utf-8"))["BoardSource"]["properties"]
+    kept = [
+        media
+        for media in source["media"]["enum"]
+        if _kept_source(kind="library", ref="e1", media=media).get("media") == media
+    ]
+    assert kept == source["media"]["enum"] == ["animation", "sheet"]
+    assert source["anim"]["maxLength"] == MAX_ANIM_NAME
+
+
 def _ink(**strokes_and_box):
     return {"id": "k", "kind": "ink", "x": 10, "y": 20, "w": 100, "h": 50, **strokes_and_box}
 
@@ -267,6 +310,40 @@ def test_a_render_is_copied_and_a_library_entry_pointed_at(workbench):
     assert status == 200 and made["source"] == {"kind": "library", "ref": entry["id"]}
     assert post_json(workbench.base, "/board/picture", {"library_id": "nope"})[0] == 404
     assert post_json(workbench.base, "/board/picture", {})[0] == 400
+
+
+def test_a_library_sheet_and_animation_are_answered_as_what_they_are_one_frame_big(workbench):
+    ids = [image["id"] for image in render(workbench)][:3]
+    post_json(workbench.base, "/build/frames/build", {"render_ids": ids, "name": "deer-walk"})
+    assert post_json(workbench.base, "/build/pack/save", {"mode": "grid", "columns": 3})[0] == 200
+    assert save_animation(workbench.base)[0] == 200
+    kept = {e["kind"]: e for e in get_json(workbench.base, "/library.json")["entries"]}
+
+    _, sheet = post_json(workbench.base, "/board/picture", {"library_id": kept["sheet"]["id"]})
+    assert sheet["source"] == {"kind": "library", "ref": kept["sheet"]["id"], "media": "sheet"}
+    played = get_json(workbench.base, f"/catalog/played?entry_id={kept['sheet']['id']}")
+    frame = played["draw"]["frames"][0]
+    # One frame of the three packed side by side, not the sheet.
+    assert (sheet["w"], sheet["h"]) == (frame["sw"], frame["sh"])
+    assert sheet["w"] < kept["sheet"]["width"]
+
+    _, anim = post_json(workbench.base, "/board/picture", {"library_id": kept["animation"]["id"]})
+    assert anim["source"] == {
+        "kind": "library",
+        "ref": kept["animation"]["id"],
+        "media": "animation",
+    }
+    assert (anim["w"], anim["h"]) == (kept["animation"]["width"], kept["animation"]["height"])
+
+    # Put on the board, both are kept as they were answered.
+    items = [
+        {"id": "s", "kind": "picture", "source": {**sheet["source"], "anim": "anim"}, "name": ""},
+        {"id": "a", "kind": "picture", "source": anim["source"], "name": ""},
+    ]
+    status, board = put_json(workbench.base, "/board/board.json", {"items": items, "edges": []})
+    assert status == 200
+    assert [i["source"].get("media") for i in board["items"]] == ["sheet", "animation"]
+    assert board["items"][0]["source"]["anim"] == "anim"
 
 
 def test_a_picture_taken_off_the_board_waits_for_the_disk_place(workbench):

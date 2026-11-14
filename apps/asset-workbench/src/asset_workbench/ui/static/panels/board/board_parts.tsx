@@ -21,6 +21,7 @@ import { BoardTabs, SendDialog, carried } from "./boards.js";
 import { AddButtons } from "./dock.js";
 import { CatalogDialog } from "./make.js";
 import { PromptsDialog } from "./prompts_dialog.js";
+import { LiveSwitch } from "./live.js";
 import { BoardPictureDialog } from "./picture_dialog.js";
 import { menuItems } from "./board_menus.js";
 import { showChat, putInView } from "./board_actions.js";
@@ -49,6 +50,7 @@ export function BoardHead({ board, doc }: PartProps): JSX.Element {
       <PageHead title={t("board")} count={doc.items.length ? `${tn(doc.items.length - groups, "{n} thing", "{n} things")} · ${tn(groups, "{n} group", "{n} groups")}` : t("empty")}
         hint={doc.edges.length ? tn(doc.edges.length, "{n} relation", "{n} relations") : t("the game's ideas, before anything is made")}
         aside={<>
+          <LiveSwitch live={board.live} />
           <span class={"hint bd-saved" + (docs.saving === "failed" || docs.saving === "offline" ? " " + docs.saving : "")}>{savingText(board)}</span>
         </>} />
     </>
