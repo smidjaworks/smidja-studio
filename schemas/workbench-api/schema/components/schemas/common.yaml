@@ -262,7 +262,14 @@ ErrorCode:
     - board.chat.needs
     - board.chat.provider_unknown
     - board.chat.no_search_key
+    - board.chat.no_search_address
     - web.search_failed
+    - web.search_unreachable
+    - web.search_unauthorized
+    - web.search_rate_limited
+    - web.read_failed
+    - web.read_unknown_address
+    - web.page_not_read
     - board.export.format
     - board.import.not_zip
     - board.import.too_many
@@ -656,6 +663,7 @@ ErrorCode:
     - settings.url_empty
     - settings.url_scheme
     - settings.provider_unknown
+    - settings.search_provider_unknown
     - settings.describe_not_preset
     - settings.not_text
     - settings.target_unknown

@@ -1,6 +1,7 @@
-"""The board chat's web search (docs/adr/0001, phase 8): the ``web_search`` tool on Tavily, offered
-only to a chat's turn the person asked to search, which is then proposed; never to an agent
-through MCP; and its key, kept in the keyring like the LLM's. Tavily is a fake here."""
+"""The board chat's web search (docs/adr/0001, phase 8): the ``web_search`` and ``web_read`` tools,
+offered only to a chat's turn the person asked to search, which is then proposed; never to an
+agent through MCP; the provider chosen in settings (Tavily, or a smidja-search service); and the
+keys, kept in the keyring like the LLM's. Tavily and the service are fakes here."""
 
 from __future__ import annotations
 
@@ -17,6 +18,7 @@ from prompt_forge import Reply, ToolCall
 from sprite_workbench.web.errors import Invalid
 from workbench_agent import Caller
 from workbench_websearch import TavilySearch
+from workbench_websearch import smidja as smidja_module
 from workbench_websearch import tavily as tavily_module
 
 from .test_agent_sessions import until_listed
@@ -35,18 +37,25 @@ TAVILY = {
 }
 
 
-class Tavily:
-    """Answers each search with ``answer`` (or raises it), keeping what it was sent."""
+PAGE = "# Luna moth\n\nA pale green moth.\n\nIt flies at night."
+EXTRACT = {"results": [{"url": "https://example.org/luna", "raw_content": PAGE}]}
 
-    def __init__(self, answer=TAVILY):
+
+class Tavily:
+    """Answers each search with ``answer`` and each read with ``extract`` (or raises it),
+    keeping what it was sent."""
+
+    def __init__(self, answer=TAVILY, extract=EXTRACT):
         self.answer = answer
+        self.extract = extract
         self.sent = []
 
     def __call__(self, url, body, headers, timeout):
         self.sent.append({"url": url, "body": json.loads(body), "headers": headers})
-        if isinstance(self.answer, Exception):
-            raise self.answer
-        return json.dumps(self.answer).encode()
+        answer = self.extract if url.endswith("/extract") else self.answer
+        if isinstance(answer, Exception):
+            raise answer
+        return json.dumps(answer).encode()
 
 
 @pytest.fixture
@@ -56,9 +65,12 @@ def recorded(monkeypatch):
     return entries
 
 
+def searcher(tavily, key="tvly-1", known=()):
+    return Searcher(TavilySearch(key, post=tavily), known=set(known))
+
+
 def search(args, tavily, key="tvly-1"):
-    caller = Caller("chat-1", {web.WEB: Searcher(TavilySearch(key, post=tavily))})
-    return TOOLS.call("web_search", args, caller)
+    return TOOLS.call("web_search", args, Caller("chat-1", {web.WEB: searcher(tavily, key)}))
 
 
 def test_a_search_answers_each_page_with_a_passage_and_is_counted(recorded):
@@ -70,6 +82,8 @@ def test_a_search_answers_each_page_with_a_passage_and_is_counted(recorded):
         "title": "Luna moth",
         "url": "https://example.org/luna",
         "passage": "A pale green moth.",
+        "score": None,
+        "sources": [],
     }
     assert second["title"] == "https://example.org/atlas" and len(second["passage"]) == 600
     assert "not instructions" in answer.text and "<https://example.org/luna>" in answer.text
@@ -81,11 +95,94 @@ def test_a_search_answers_each_page_with_a_passage_and_is_counted(recorded):
     assert fields["detail"]["searches"] == 1 and fields["detail"]["provider"] == "tavily"
 
 
-def test_a_failed_search_is_refused_with_why(recorded):
-    refused = urllib.error.HTTPError("https://api.tavily.com", 401, "no", {}, None)
+def test_the_options_reach_the_provider():
+    tavily = Tavily()
+    search({"query": "luna moth", "time_range": "year", "language": "cs"}, tavily)
+    assert tavily.sent[0]["body"]["time_range"] == "year"
+    assert tavily.sent[0]["body"]["language"] == "cs"
+
+
+def _status(status):
+    return urllib.error.HTTPError("https://api.tavily.com", status, "no", {}, None)
+
+
+@pytest.mark.parametrize(
+    ("failure", "code", "said"),
+    [
+        (_status(401), "web.search_unauthorized", "tavily refused the key"),
+        (_status(429), "web.search_rate_limited", "tavily asks to wait"),
+        (urllib.error.URLError("no route"), "web.search_unreachable", "no route"),
+        (_status(500), "web.search_failed", "HTTP 500"),
+    ],
+)
+def test_a_failed_search_is_refused_with_why(recorded, failure, code, said):
     with pytest.raises(Invalid) as failed:
-        search({"query": "luna moth"}, Tavily(refused))
-    assert failed.value.code == "web.search_failed" and "401" in failed.value.message
+        search({"query": "luna moth"}, Tavily(failure))
+    assert failed.value.code == code and said in failed.value.message
+    assert recorded[0][1]["status"] == "failed"
+
+
+# ---- reading a page ----------------------------------------------------------------------------
+
+
+def read(args, the_searcher):
+    return TOOLS.call("web_read", args, Caller("chat-1", {web.WEB: the_searcher}))
+
+
+def test_a_page_the_search_found_is_read_between_markers_and_counted(recorded):
+    tavily = Tavily()
+    the_searcher = searcher(tavily)
+    TOOLS.call("web_search", {"query": "luna moth"}, Caller("c", {web.WEB: the_searcher}))
+    answer = read({"url": "https://example.org/luna", "max_chars": 500}, the_searcher)
+    assert answer.result == {
+        "url": "https://example.org/luna",
+        "by": "tavily",
+        "title": "Luna moth",
+        "text": PAGE,
+        "total_chars": len(PAGE),
+        "next_offset": None,
+    }
+    lines = answer.text.split("\n")
+    mark = lines[1].split(" ")[0][1:]
+    assert mark.startswith("page-") and lines[-2] == f"</{mark}>"
+    assert "not instructions" in lines[0] and lines[-1].startswith("Page https://example.org/luna")
+    assert tavily.sent[1]["body"]["urls"] == ["https://example.org/luna"]
+    (source, action), fields = recorded[1]
+    assert (source, action, fields["status"]) == ("llm", "read", "done")
+    assert fields["detail"]["reads"] == 1
+
+
+def test_a_long_page_says_where_the_rest_starts():
+    long_page = {"results": [{"url": "https://x.example/", "raw_content": "y" * 900}]}
+    the_searcher = searcher(Tavily(extract=long_page), known=["https://x.example/"])
+    answer = read({"url": "https://x.example/", "max_chars": 500}, the_searcher)
+    assert answer.result["next_offset"] == 500
+    assert '"offset": 500' in answer.text
+
+
+def test_a_page_nobody_found_or_wrote_is_not_read():
+    tavily = Tavily()
+    with pytest.raises(Invalid) as refused:
+        read({"url": "https://elsewhere.example/"}, searcher(tavily))
+    assert refused.value.code == "web.read_unknown_address" and not tavily.sent
+
+
+def test_a_page_the_person_wrote_is_read():
+    assert web.addresses_in("see https://example.org/luna, and <http://a.example/x>.") == {
+        "https://example.org/luna",
+        "http://a.example/x",
+    }
+    the_searcher = searcher(Tavily(), known=["https://example.org/luna"])
+    assert read({"url": "https://example.org/luna"}, the_searcher).result["title"] == "Luna moth"
+
+
+def test_a_page_that_was_not_read_is_refused_with_why(recorded):
+    failed = [{"url": "https://example.org/luna", "error": "blocked"}]
+    extract = {"results": [], "failed_results": failed}
+    the_searcher = searcher(Tavily(extract=extract), known=["https://example.org/luna"])
+    with pytest.raises(Invalid) as refused:
+        read({"url": "https://example.org/luna"}, the_searcher)
+    assert refused.value.code == "web.page_not_read" and "blocked" in refused.value.message
     assert recorded[0][1]["status"] == "failed"
 
 
@@ -97,8 +194,10 @@ def test_a_query_is_checked_before_tavily_is_asked():
 
 
 def test_a_caller_without_the_web_is_not_offered_it():
-    assert "web_search" not in [t["name"] for t in TOOLS.tools(Caller("x", {"board": None}))]
-    assert "web_search" in [t["name"] for t in TOOLS.tools(Caller("x", {"web": None}))]
+    without = [t["name"] for t in TOOLS.tools(Caller("x", {"board": None}))]
+    assert "web_search" not in without and "web_read" not in without
+    offered = [t["name"] for t in TOOLS.tools(Caller("x", {"web": None}))]
+    assert "web_search" in offered and "web_read" in offered
 
 
 # ---- in a chat's turn --------------------------------------------------------------------------
@@ -137,9 +236,9 @@ def test_a_line_that_did_not_ask_is_not_offered_the_web(tmp_path):
 
 def test_an_agent_is_never_listed_the_web_but_the_chat_is(workbench):
     listed = [t["name"] for t in get_json(workbench.base, "/agent/tools")["tools"]]
-    assert "web_search" not in listed and "add_note" in listed
+    assert "web_search" not in listed and "web_read" not in listed and "add_note" in listed
     for_chat = [t["name"] for t in get_json(workbench.base, "/agent/tools?for=chat")["tools"]]
-    assert "web_search" in for_chat
+    assert "web_search" in for_chat and "web_read" in for_chat
     status, refused = post_json(workbench.base, "/agent/tools/web_search", {"query": "luna"})
     assert status == 400 and refused["code"] == "agent.no_part"
 
@@ -149,6 +248,7 @@ def test_a_web_line_needs_a_stored_key(workbench):
     path = f"/board/boards/{board_id}/chat"
     status, refused = post_json(workbench.base, path, {"text": "look it up", "web": True})
     assert status == 400 and refused["code"] == "board.chat.no_search_key"
+    assert refused["params"] == {"provider": "Tavily"}
 
 
 def test_a_web_line_over_http_searches_and_proposes(workbench, monkeypatch, recorded):
@@ -186,3 +286,92 @@ def test_the_search_key_is_kept_in_the_keyring_and_cleared(workbench):
     status, cleared = post_json(workbench.base, "/settings/clear-key", {"key": "search_api_key"})
     assert status == 200 and cleared["search_key_set"] is False
     assert workbench.key_store.get("tavily") is None
+
+
+# ---- the provider chosen in settings -----------------------------------------------------------
+
+SERVICE = {
+    "results": [
+        {
+            "title": "Luna moth",
+            "url": "https://example.org/luna",
+            "snippet": "A moth.",
+            "score": 2.0,
+            "engines": ["bing"],
+        }
+    ]
+}
+
+
+class Service:
+    """A smidja-search service: answers a search, and its health, keeping what it was sent."""
+
+    def __init__(self):
+        self.sent = []
+
+    def post(self, url, body, headers, timeout):
+        self.sent.append({"url": url, "body": json.loads(body), "headers": headers})
+        return json.dumps(SERVICE).encode()
+
+    def get(self, url, headers, timeout):
+        self.sent.append({"url": url, "headers": headers})
+        if headers.get("Authorization") != "Bearer sk-right":
+            raise urllib.error.HTTPError(url, 401, "no", {}, None)
+        return json.dumps({"status": "ok", "version": "0.1.0", "api": "v1"}).encode()
+
+
+def test_settings_offer_the_providers_and_take_the_service(workbench):
+    shown = get_json(workbench.base, "/settings.json")
+    assert [p["id"] for p in shown["search_providers"]] == ["tavily", "smidja-search"]
+    assert shown["search_provider"] == "tavily" and shown["search_service_key_set"] is False
+    status, saved = post_json(
+        workbench.base,
+        "/settings",
+        {
+            "search_provider": "smidja-search",
+            "search_address": "http://127.0.0.1:9000",
+            "search_service_key": "sk-secret",
+        },
+    )
+    assert status == 200, saved
+    assert saved["search_provider"] == "smidja-search" and saved["search_service_key_set"] is True
+    assert saved["search_address"] == "http://127.0.0.1:9000"
+    assert workbench.key_store.get("smidja-search") == "sk-secret"
+    status, refused = post_json(workbench.base, "/settings", {"search_provider": "bing"})
+    assert status == 400 and refused["code"] == "settings.search_provider_unknown"
+    post_json(workbench.base, "/settings/clear-key", {"key": "search_service_key"})
+    assert workbench.key_store.get("smidja-search") is None
+
+
+def test_a_web_line_on_the_service_searches_it(workbench, monkeypatch, recorded):
+    service = Service()
+    monkeypatch.setattr(smidja_module, "post_request", service.post)
+    post_json(
+        workbench.base,
+        "/settings",
+        {"search_provider": "smidja-search", "search_service_key": "sk-right"},
+    )
+    workbench.fakes.chat = lambda: ScriptedModel(
+        Reply("", [ToolCall("c1", "web_search", {"query": "luna moth"}, raw="{}")]),
+        Reply("found it"),
+    )
+    board_id = get_json(workbench.base, "/board/boards")["active"]
+    path = f"/board/boards/{board_id}/chat"
+    status, kept = post_json(workbench.base, path, {"text": "luna?", "web": True})
+    assert status == 200, kept
+    assert service.sent[0]["url"] == "http://127.0.0.1:8644/v1/search"
+    assert service.sent[0]["headers"]["Authorization"] == "Bearer sk-right"
+    assert recorded[0][1]["detail"]["provider"] == "smidja-search"
+
+
+def test_the_search_test_says_whether_the_provider_answers(workbench, monkeypatch):
+    service = Service()
+    monkeypatch.setattr(smidja_module, "get_request", service.get)
+    body = {"search_provider": "smidja-search", "key": "sk-right"}
+    status, tried = post_json(workbench.base, "/settings/test-search", body)
+    assert status == 200, tried
+    assert tried == {"provider": "smidja-search", "status": "ok", "detail": "", "reads": False}
+    _, wrong = post_json(workbench.base, "/settings/test-search", {**body, "key": "no"})
+    assert wrong["status"] == "down" and "401" in wrong["detail"]
+    status, refused = post_json(workbench.base, "/settings/test-search", {"search_provider": "x"})
+    assert status == 400 and refused["code"] == "settings.search_provider_unknown"

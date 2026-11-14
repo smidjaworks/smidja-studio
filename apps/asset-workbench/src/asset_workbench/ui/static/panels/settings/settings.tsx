@@ -83,9 +83,12 @@ function SettingsAsks({ state }: { state: SettingsState }): JSX.Element {
       {llm.isForgetting && <RemoveDialog what={t("the stored {provider} key", { provider })} kind={t("key")}
         stays={t("It is deleted from the system keyring; to use {provider} again, paste the key in once more.", { provider })}
         onConfirm={llm.clearKey} onClose={() => llm.setForgetting(false)} />}
-      {state.searchKey.isForgetting && <RemoveDialog what={t("the stored web search key")} kind={t("key")}
+      {state.tavilyKey.isForgetting && <RemoveDialog what={t("the stored web search key")} kind={t("key")}
         stays={t("It is deleted from the system keyring; to search the web again, paste the key in once more.")}
-        onConfirm={state.searchKey.clearKey} onClose={() => state.searchKey.setForgetting(false)} />}
+        onConfirm={state.tavilyKey.clearKey} onClose={() => state.tavilyKey.setForgetting(false)} />}
+      {state.serviceKey.isForgetting && <RemoveDialog what={t("the stored search service key")} kind={t("key")}
+        stays={t("It is deleted from the system keyring; to search the web again, paste the key in once more.")}
+        onConfirm={state.serviceKey.clearKey} onClose={() => state.serviceKey.setForgetting(false)} />}
       {resetting === "keys" && <ConfirmDialog title={t("reset every key?")} body={t("Every key goes back to its default, in every place.")}
         action={t("reset every key")} onConfirm={() => resetAllKeys()} onClose={() => setResetting(null)} />}
       {resetting === "knobs" && <ConfirmDialog title={t("reset every knob?")} body={t("Every size, step and delay goes back to its default, in every place.")}

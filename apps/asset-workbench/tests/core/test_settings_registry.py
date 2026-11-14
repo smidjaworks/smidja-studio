@@ -30,7 +30,11 @@ def test_the_api_schema_names_every_setting_the_registry_holds():
     schema = yaml.safe_load(SCHEMA.read_text(encoding="utf-8"))
 
     answered = {s.key for s in IN_FILE} | {s.held_as for s in IN_KEYRING}
-    assert set(schema["Settings"]["properties"]) == answered | {"providers", "described"}
+    assert set(schema["Settings"]["properties"]) == answered | {
+        "providers",
+        "search_providers",
+        "described",
+    }
     assert set(schema["SettingsBody"]["properties"]) == {s.key for s in SETTINGS if s.editable}
 
     # What the page draws a row from: the schema's sections and kinds are the registry's.

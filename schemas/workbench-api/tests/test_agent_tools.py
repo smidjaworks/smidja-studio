@@ -87,6 +87,7 @@ def test_a_tool_that_only_reads_says_so():
         "view_picture",
         "read_palette",
         "web_search",
+        "web_read",
         "list_recipes",
     }
 

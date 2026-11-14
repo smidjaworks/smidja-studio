@@ -1,13 +1,67 @@
-"""A search of the web behind one interface.
+"""A search of the web, and reading its pages, behind one interface.
 
-``WebSearch`` is what a host asks: ``search(query, count)`` answers ``SearchResult``s (title,
-address, a passage) or raises ``SearchFailed``. ``TavilySearch`` is the one provider for now.
-Standard library only; the host keeps the key, records what was asked and says no in its words.
+``WebSearch`` (``search(SearchRequest)``) and ``PageReader`` (``read(ReadRequest)``) are what a
+host asks; a ``SearchService`` does both and says whether it answers (``check``). Each provider
+is an adapter: ``TavilySearch`` (api.tavily.com) and ``SmidjaSearch`` (a self-hosted
+smidja-search). ``PROVIDERS`` lists them for a settings page. Standard library only: the host
+keeps the keys, records what was asked and says no in its words.
 """
 
 from __future__ import annotations
 
-from .search import SearchFailed, SearchResult, WebSearch
+from .providers import PROVIDERS, ProviderRegistry, SearchProvider, UnknownProvider
+from .search import (
+    OPTIONS,
+    Capabilities,
+    FailureCode,
+    Health,
+    Option,
+    Page,
+    PageDict,
+    PageRead,
+    PageReader,
+    ReadError,
+    ReadErrorCode,
+    ReadFailed,
+    ReadRequest,
+    SafeSearch,
+    SearchFailed,
+    SearchRequest,
+    SearchResult,
+    SearchResultDict,
+    SearchService,
+    TimeRange,
+    WebSearch,
+)
+from .smidja import SmidjaSearch
 from .tavily import TavilySearch
 
-__all__ = ["SearchFailed", "SearchResult", "TavilySearch", "WebSearch"]
+__all__ = [
+    "OPTIONS",
+    "PROVIDERS",
+    "Capabilities",
+    "FailureCode",
+    "Health",
+    "Option",
+    "Page",
+    "PageDict",
+    "PageRead",
+    "PageReader",
+    "ProviderRegistry",
+    "ReadError",
+    "ReadErrorCode",
+    "ReadFailed",
+    "ReadRequest",
+    "SafeSearch",
+    "SearchFailed",
+    "SearchProvider",
+    "SearchRequest",
+    "SearchResult",
+    "SearchResultDict",
+    "SearchService",
+    "SmidjaSearch",
+    "TavilySearch",
+    "TimeRange",
+    "UnknownProvider",
+    "WebSearch",
+]

@@ -750,7 +750,7 @@ def test_chat_only_marks_exactly_the_tools_an_agent_is_not_offered():
     marked = [t["name"] for t in described() if t.get("chatOnly")]
     reached = {t["name"] for t in TOOLS.tools(Caller("agent", {PART: None}))}
     assert marked == [t["name"] for t in described() if t["name"] not in reached]
-    assert marked == ["web_search"]
+    assert marked == ["web_search", "web_read"]
 
 
 def test_a_proposal_leaves_the_board_as_it_was():
@@ -771,9 +771,9 @@ def _call(base, name, args, headers=None):
 
 def test_the_tools_are_listed_and_called_over_http(workbench, tmp_path):
     listed = get_json(workbench.base, "/agent/tools")["tools"]
-    # An agent is listed every tool but the chat's web search (test_web_search.py).
+    # An agent is listed every tool but the chat's web search and read (test_web_search.py).
     assert [t["name"] for t in listed] == [
-        t["name"] for t in described() if t["name"] != "web_search"
+        t["name"] for t in described() if t["name"] not in ("web_search", "web_read")
     ]
     added = _call(workbench.base, "add_note", {"text": "# Lantern"}, {"X-Agent-Client": "mcp-1"})
     board = get_json(workbench.base, "/board/board.json")

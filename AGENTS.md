@@ -27,7 +27,7 @@ libs/
   workbench-llm/          LLM providers and what their models can do
   workbench-prompts/      model prompts as files: registry, templates, overrides
   workbench-sync/         server-written documents: operations, merge, change bus
-  workbench-websearch/    a search of the web behind one interface; Tavily for now
+  workbench-websearch/    web search and page reading behind one interface: Tavily, smidja-search
   export-model/           an export in no engine's words, and the engine Adapter
   export-{godot,unity,aseprite,tiled,json}/   one engine adapter each
 docs/                     design/ (design system), spec/ (conventions), adr/ (decisions), demos/

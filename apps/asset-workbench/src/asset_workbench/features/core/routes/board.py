@@ -29,7 +29,7 @@ from starlette.concurrency import run_in_threadpool
 from sprite_workbench.web.errors import Invalid
 from workbench_export import zip_files
 from workbench_sync import Batch, OpError
-from workbench_websearch import TavilySearch
+from workbench_websearch import PROVIDERS
 
 from .... import model_prompts, providers
 from ....audit import AgentSessions
@@ -43,6 +43,7 @@ from ....services.llm_service import LlmService, refuses_tools
 from ....services.model_service import ModelService
 from ....services.progress import ProgressBoard
 from ....services.settings_service import SettingsService
+from ....settings_registry import SEARCH_KEYS
 from ....studio import Studio
 from ....web.deps import (
     get_gallery,
@@ -59,7 +60,7 @@ from ....web.wire import MAX_UPLOAD_BYTES, base64_length, zip_response
 from .. import board_pictures
 from .. import recipe_steps as _recipe_steps  # noqa: F401 -- registers the board reading step
 from ..board_chat import MAX_READS, MAX_TEXT, BoardChat, Speaker, Talk, chat_of
-from ..board_tools import Live, Searcher
+from ..board_tools import Live, Searcher, addresses_in
 
 # A board zip carries its pictures, so it may be far larger than one dropped picture.
 MAX_BOARD_ZIP_BYTES = 200 * 1024 * 1024
@@ -382,7 +383,7 @@ def _turn_makings(
     settings: SettingsService,
 ) -> tuple[BoardChat, AuditedModel, Speaker, Talk]:
     """The board's chat, the model it asks, who that is, and the person's line."""
-    searcher = _searcher(settings) if body.web else None
+    searcher = _searcher(settings, body.text) if body.web else None
     chat = _chat(studio, board_id)
     chosen = chat.chats.read(board_id)["model"]
     picked = (chosen["provider"], chosen["id"]) if chosen else (None, None)
@@ -391,14 +392,26 @@ def _turn_makings(
     return chat, model, _speaker(models, chosen), talk
 
 
-def _searcher(settings: SettingsService) -> Searcher:
-    """The web search a line asked for, with the key kept in settings; none kept, refused."""
-    key = settings.secret("search_api_key")
-    if not key:
+def _searcher(settings: SettingsService, text: str) -> Searcher:
+    """The web search a line asked for: the provider chosen in settings, with its key and
+    address; a key or address it needs and does not have, refused. The addresses the line
+    names may be read."""
+    current = settings.get()
+    provider = PROVIDERS.get(current["search_provider"])
+    key = settings.secret(SEARCH_KEYS[provider.id])
+    if provider.needs_key and not key:
         raise Invalid(
-            "board.chat.no_search_key", "store a Tavily key in settings › LLM to search the web"
+            "board.chat.no_search_key",
+            "store a key for {provider} in settings › LLM to search the web",
+            provider=provider.label,
         )
-    return Searcher(TavilySearch(key))
+    address = current["search_address"] if provider.needs_address else None
+    if provider.needs_address and not address:
+        raise Invalid(
+            "board.chat.no_search_address",
+            "store the search service's address in settings › LLM to search the web",
+        )
+    return Searcher(provider.make(key, address), known=addresses_in(text))
 
 
 def _speaker(models: ModelService, chosen: dict | None) -> Speaker:

@@ -15,7 +15,7 @@ export type ChatReach = {
 };
 
 const REACHES: ReadonlyArray<ChatReach> = [
-  { id: "web", label: w("web"), title: w("this line may search the web (Tavily); what it finds is proposed, not made"), feature: "web-search" },
+  { id: "web", label: w("web"), title: w("this line may search the web and read what it finds; what comes of it is proposed, not made"), feature: "web-search" },
 ];
 
 // The reaches as the chat shows them now.

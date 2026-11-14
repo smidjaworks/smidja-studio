@@ -621,6 +621,42 @@ def test_an_api_key_is_kept_in_the_keyring_never_shown_back_and_can_be_removed(w
     expect(dialog.get_by_label("LLM API key", exact=True)).to_have_value("")
 
 
+def test_the_web_search_provider_is_a_card_and_only_its_rows_show(workbench, page, monkeypatch):
+    # Provider settings canvas 2026-11-14, A: the cards, the chosen provider's rows under them.
+    import json
+
+    from workbench_websearch import smidja
+
+    health = {"status": "ok", "version": "0.1.0", "api": "v1", "read": {"status": "off"}}
+    monkeypatch.setattr(
+        smidja, "get_request", lambda url, headers, timeout: json.dumps(health).encode()
+    )
+    post_json(workbench.base, "/features", {"changes": {"web-search": True}})
+    open_stage(page, workbench, "prompts")
+    dialog = open_settings(page)
+    dialog.get_by_role("tab", name="LLM").click()
+    tavily = dialog.get_by_role("radio", name=re.compile("^Tavily"))
+    expect(tavily).to_have_attribute("aria-checked", "true")
+    expect(tavily).to_contain_text("what is searched for is sent to Tavily")
+    expect(dialog.get_by_label("web search key (Tavily)", exact=True)).to_be_visible()
+    expect(dialog.get_by_label("service address", exact=True)).to_have_count(0)
+
+    dialog.get_by_role("radio", name=re.compile("^smidja-search")).click()
+    address_field = dialog.get_by_label("service address", exact=True)
+    expect(address_field).to_have_value("http://127.0.0.1:8644")
+    expect(dialog.get_by_label("service key", exact=True)).to_be_visible()
+    expect(dialog.get_by_label("web search key (Tavily)", exact=True)).to_have_count(0)
+
+    address = dialog.locator(".set-row", has_text="service address")
+    address.get_by_role("button", name="test connection").click()
+    expect(address.locator(".conn")).to_contain_text("connected")
+    expect(address.locator(".conn")).to_contain_text("reads no pages")
+    expect(address.locator(".set-row-warn")).to_contain_text("start the service with its crawler")
+    smidja_card = dialog.get_by_role("radio", name=re.compile("^smidja-search"))
+    expect(smidja_card).to_contain_text("works")
+    assert get_json(workbench.base, "/settings.json")["search_provider"] == "smidja-search"
+
+
 # ---- theme -------------------------------------------------------------------
 
 

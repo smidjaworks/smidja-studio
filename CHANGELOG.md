@@ -12,6 +12,19 @@ What changes before 1.0.0 is tagged is folded into it when it is.
 
 ### Added
 
+- **Web search through one interface: Tavily or smidja-search, and reading pages.**
+  `libs/workbench-websearch` 2.0.0 is an interface of its own (`SearchRequest` with language,
+  region, time range and safe search; `SearchResult` with a score and its engines;
+  `ReadRequest`/`PageRead`; typed `SearchFailed` codes; `check()`), with two adapters: Tavily
+  (`/search`, `/extract`, `/usage`) and smidja-search, the self-hosted service
+  (`/v1/search`, `/v1/read`, `/v1/health`), and `PROVIDERS` for a settings page. The board
+  chat searches with the provider in `search_provider` (Tavily by default; `search_address` and
+  `search_service_key` for the service) and gains `web_read`, which reads a page the turn's
+  search found or the line names. `POST /settings/test-search` asks a provider whether it
+  answers. New refusals say why: `web.search_unreachable`, `web.search_unauthorized`,
+  `web.search_rate_limited`, `web.read_failed`, `web.read_unknown_address`, `web.page_not_read`,
+  `board.chat.no_search_address`. API 2.1.0. Settings › LLM picks the provider from two cards and shows only its rows (Tavily's
+  key, or the service's address and key), each with a test (provider settings canvas, A).
 - **A character's card on the board** (board prototyping canvas, E1; M1 step 3 of 3).
   *character…* in the board's dock, its empty state and its menu puts a catalog character on
   the board as a card: its portrait, its name, its role, standing height and how many of its

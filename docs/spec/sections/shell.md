@@ -179,7 +179,18 @@ another branch.
   settings › LLM while `web-search` is on the *web search key (Tavily)*, one for every provider,
   kept in the keyring as `tavily`) waits for its own **store key** button, so a secret is never
   written because the focus moved; a stored one is replaced or removed the same way
-  (`POST /settings/clear-key` `{key: "search_api_key"}`).
+  (`POST /settings/clear-key` `{key: "search_api_key"}`). Which provider searches
+  (`search_provider`, `tavily` or `smidja-search`), the service's address (`search_address`,
+  `http://127.0.0.1:8644`) and its key (`search_service_key`, kept as `smidja-search`; cleared
+  with `{key: "search_service_key"}`) are rows of settings › LLM under *web search by*, two
+  provider cards (provider settings canvas 2026-11-14, A: each says where the query goes, whether
+  its key is stored and a test run here); only the chosen provider's rows are drawn
+  (`shownForProvider` in `services.ts`): Tavily's key, or the service's address and key. The test
+  sits at the end of the Tavily key's row, or of the address (as ComfyUI's host has it), its
+  failure under that row and a service with no crawler as a warning. `GET /settings.json` sends
+  the `search_providers` and `search_service_key_set`; `POST /settings/test-search` asks the
+  posted (or saved) provider whether it answers, searching nothing (Tavily its usage, the service
+  its health): `{provider, status: ok|degraded|down, detail, reads}`.
 - **Which choices are whose**: how things are looked at (zooms, speeds, the player's backdrop) is
   remembered for every project (`scope: "global"`, or `{global: true}` in a sprite stage's
   `remember`); what is made, and how a stage saves it, is remembered per project and as the last

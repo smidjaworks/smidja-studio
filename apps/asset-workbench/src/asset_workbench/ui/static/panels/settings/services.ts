@@ -1,5 +1,5 @@
 // The services settings (settings.tsx): ComfyUI's host and its test, the LLM's provider, key and
-// test, and the board chat's web search key. The connection tests are little state machines beside the form, so a result stays on
+// test, and the board chat's web search: its provider, each provider's key, and its test. The connection tests are little state machines beside the form, so a result stays on
 // screen until the user edits and tests again. The key is write-only here -- the server keeps it
 // in the OS keyring and never sends it back; it waits for "store key", so a secret is never
 // written because the focus happened to move.
@@ -15,7 +15,7 @@ import type { SettingsAnswer } from "./sections.js";
 // Where a connection stands: idle, testing, ok (with what it answered) or err (and why);
 // `remembered` when it is the server's record of an earlier test (`at`), not one run just now.
 export type Test = { status: "idle" | "testing" | "ok" | "err"; version?: string | null; ms?: number; model?: string; error?: string; hint?: string;
-  at?: string; remembered?: boolean };
+  at?: string; remembered?: boolean; reads?: boolean; detail?: string };
 
 // The provider's last test as the server remembers it (settings.llm_tested), shown until a fresh one.
 function remembered(record: Schema<"ProviderTest"> | undefined): Test {
@@ -105,17 +105,63 @@ export function useLlm({ settings, formState, onChanged }: UseLlmOptions) {
 
 export type LlmState = ReturnType<typeof useLlm>;
 
-// The web search key (Tavily): stored, replaced or removed as the LLM key is, one for every provider.
-export function useSearchKey({ settings, formState, onChanged }: UseLlmOptions) {
+// A web search key: Tavily's (`search_api_key`) or the search service's (`search_service_key`).
+export type SearchKeyId = "search_api_key" | "search_service_key";
+
+// Which setting holds each web search provider's key (settings_registry.SEARCH_KEYS), and the
+// provider each provider-only row belongs to (provider settings canvas, A: the rows of the
+// provider not chosen are not drawn).
+const KEY_OF: Record<string, SearchKeyId> = { tavily: "search_api_key", "smidja-search": "search_service_key" };
+const PROVIDER_ROWS: Record<string, string> = { search_api_key: "tavily", search_address: "smidja-search", search_service_key: "smidja-search" };
+
+export const shownForProvider = (rowId: string, provider: string): boolean => !(rowId in PROVIDER_ROWS) || PROVIDER_ROWS[rowId] === provider;
+
+const keyHeld = (settings: SettingsAnswer | null, id: SearchKeyId | undefined): boolean =>
+  id === "search_api_key" ? !!settings?.search_key_set : id === "search_service_key" ? !!settings?.search_service_key_set : false;
+
+// Whether a web search provider's key is in the keyring.
+export const searchKeyHeld = (settings: SettingsAnswer | null, provider: string): boolean => keyHeld(settings, KEY_OF[provider]);
+
+// A web search key, stored, replaced or removed as the LLM key is, one for every game.
+export function useSearchKey({ settings, formState, onChanged }: UseLlmOptions, id: SearchKeyId) {
   const showBanner = useBanner();
   const keyField = useKeyField();
   const { key, setKey, setReplacing } = keyField;
-  const storeKey = () => formState.keep({ search_api_key: key }, ["search_api_key"])
+  const storeKey = () => formState.keep({ [id]: key } as Patch, [id])
     .then((isOk) => { if (isOk) { setKey(""); setReplacing(false); showBanner.done(t("key stored")); } });
-  const clearKey = () => api.settings.clearSearchKey()
+  const clearKey = () => api.settings.clearSearchKey(id)
     .then((answer) => { showBanner.done(t("key removed")); onChanged(answer); })
     .catch((e) => showBanner.error(e));
-  return { ...keyField, storeKey, clearKey, hasStoredKey: !!settings?.search_key_set };
+  return { ...keyField, id, storeKey, clearKey, hasStoredKey: keyHeld(settings, id) };
 }
 
 export type SearchKeyState = ReturnType<typeof useSearchKey>;
+
+// What the server's web search test answered, as a connection test.
+function searchTestOf(answer: Schema<"SearchTest">): Test {
+  return answer.status === "down" ? { status: "err", error: answer.detail }
+    : { status: "ok", reads: answer.reads, detail: answer.detail };
+}
+
+// The web search's provider (settings.search_provider, kept when picked) and a test of each, run
+// here: the address typed is kept first (as leaving the field would), the key is the stored one.
+export function useSearch({ settings, formState }: UseLlmOptions) {
+  const { form, pick, keepField } = formState;
+  const [tests, setTests] = useState<Record<string, Test>>({});
+  const provider = String(form.search_provider ?? settings?.search_provider ?? "tavily");
+  const setTest = (id: string, test: Test): void => setTests((now) => ({ ...now, [id]: test }));
+  const runTest = (): void => {
+    const chosen = provider;
+    setTest(chosen, { status: "testing" });
+    (chosen === "smidja-search" ? keepField("search_address") : Promise.resolve(true))
+      .then((isKept) => (isKept ? api.settings.testSearch({ search_provider: chosen }) : null))
+      .then((answer) => setTest(chosen, answer === null ? { status: "idle" } : searchTestOf(answer)))
+      .catch((e) => setTest(chosen, { status: "err", error: errorText(e) }));
+  };
+  return {
+    provider, providers: settings?.search_providers ?? [], pickProvider: (id: string) => pick("search_provider", id),
+    test: tests[provider] ?? { status: "idle" }, testOf: (id: string): Test | undefined => tests[id], runTest,
+  };
+}
+
+export type SearchState = ReturnType<typeof useSearch>;

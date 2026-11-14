@@ -4,7 +4,8 @@ post:
   summary: Forget a stored key
   description: >-
     A blank key in `POST /settings` keeps the stored one; this is how one is removed: a
-    provider's LLM key, or with `key: search_api_key` the web search key.
+    provider's LLM key, or with `key: search_api_key` Tavily's key (`search_service_key`, the
+    search service's).
   operationId: clearProviderKey
   requestBody:
     required: true

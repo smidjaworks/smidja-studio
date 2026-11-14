@@ -20,6 +20,7 @@ import { FolderField, useFolder } from "../../shared/folder_browser.js";
 import { language, LANGUAGES, t, tw } from "../../lib/i18n.js";
 import type { Language } from "../../lib/i18n.js";
 import { setLanguage } from "../../lib/language.js";
+import { searchKeyHeld } from "./services.js";
 import type { LlmState, SearchKeyState, Test } from "./services.js";
 import type { SettingRowDef } from "./sections.js";
 import type { SettingsState } from "./state.js";
@@ -175,11 +176,76 @@ function ApiKey({ state }: { state: SettingsState }): JSX.Element {
   return <KeyField state={state} keyState={llm} id="llm_api_key" label={t("LLM API key")} placeholder={t("paste a {provider} key", { provider })} />;
 }
 
-// The web search key (Tavily): stored, or a field and "store key".
-function SearchKey({ state }: { state: SettingsState }): JSX.Element {
-  const { searchKey } = state;
-  if (searchKey.hasStoredKey && !searchKey.isReplacing) return <StoredKey keyState={searchKey} />;
-  return <KeyField state={state} keyState={searchKey} id="search_api_key" label={t("web search key (Tavily)")} placeholder={t("paste a Tavily key")} />;
+// What a web search provider's card says: where the query goes, its key, and a test run here.
+function searchCardBody(state: SettingsState, provider: Schema<"SearchProvider">): string {
+  const where = provider.sends_queries_away ? t("what is searched for is sent to {provider}", { provider: provider.label })
+    : t("your own search service; the query stays with it");
+  const key = searchKeyHeld(state.settings, provider.id) ? t("key stored") : t("needs a key");
+  const test = state.search.testOf(provider.id);
+  const tested = test?.status === "ok" ? t("works") : test?.status === "err" ? t("test failed") : "";
+  return [where, key, tested].filter(Boolean).join(" · ");
+}
+
+// The web search's providers as cards (provider settings canvas, A); the chosen one's rows
+// follow (pages.tsx draws only those).
+function SearchProviderCards({ state }: { state: SettingsState }): JSX.Element {
+  const { search } = state;
+  return <OptionCards label={t("web search by")} columns={2} value={search.provider}
+    options={search.providers.map((provider) => ({ id: provider.id, title: provider.label, body: searchCardBody(state, provider) }))}
+    onChange={search.pickProvider} />;
+}
+
+// The web search's test: where it stands, and the button (it searches nothing).
+function SearchTest({ state }: { state: SettingsState }): JSX.Element {
+  const { provider, test, runTest } = state.search;
+  const okWords = provider === "tavily" ? t("key works") : test.reads ? t("reads pages") : t("reads no pages");
+  return (
+    <>
+      <Status test={test} ok={okWords} testing={t("asking…")} err={t("failed")} />
+      <button type="button" class="btn tonal" aria-label={t("test connection")}
+        title={provider === "tavily" ? t("asks Tavily for the key's usage; spends no search") : t("asks the service for its health; searches nothing")}
+        disabled={test.status === "testing"} onClick={runTest}>{test.status === "testing" ? t("testing…") : t("test")}</button>
+    </>
+  );
+}
+
+// A web search key: stored, or a field and "store key"; Tavily's carries the test, having no
+// address to carry it.
+function SearchKey({ state, keyState }: { state: SettingsState; keyState: SearchKeyState }): JSX.Element {
+  const tavily = keyState.id === "search_api_key";
+  const label = tavily ? t("web search key (Tavily)") : t("service key");
+  const placeholder = tavily ? t("paste a Tavily key") : t("paste the service's key");
+  return (
+    <>
+      {keyState.hasStoredKey && !keyState.isReplacing ? <StoredKey keyState={keyState} />
+        : <KeyField state={state} keyState={keyState} id={keyState.id} label={label} placeholder={placeholder} />}
+      {tavily && <SearchTest state={state} />}
+    </>
+  );
+}
+
+// The search service's address, with where it stands and its test, as ComfyUI's host has them.
+function ServiceAddress({ state }: { state: SettingsState }): JSX.Element {
+  return (
+    <div class="set-input-end">
+      <TextSetting state={state} row={state.rowById.search_address} />
+      <SearchTest state={state} />
+    </div>
+  );
+}
+
+// Why the web search test failed, under the row that carries it; and a service that answers but
+// reads no page, said as a warning.
+function searchError(state: SettingsState, id: string): string | null {
+  const { provider, test } = state.search;
+  const carries = provider === "tavily" ? "search_api_key" : "search_address";
+  return id === carries && test.status === "err" ? test.error ?? null : null;
+}
+
+function searchWarn(state: SettingsState, id: string): string | null {
+  const { provider, test } = state.search;
+  return id === "search_address" && provider !== "tavily" && test.status === "ok" && !test.reads
+    ? t("the chat can search, but not read a page: start the service with its crawler") : null;
 }
 
 function ThemeChoice({ state }: { state: SettingsState }): JSX.Element {
@@ -218,7 +284,10 @@ function OwnControl({ state, row }: ControlProps): JSX.Element | null {
     case "comfy_host": return <ComfyHost state={state} />;
     case "llm_provider": return <ProviderCards state={state} />;
     case "llm_api_key": return <ApiKey state={state} />;
-    case "search_api_key": return <SearchKey state={state} />;
+    case "search_provider": return <SearchProviderCards state={state} />;
+    case "search_api_key": return <SearchKey state={state} keyState={state.tavilyKey} />;
+    case "search_address": return <ServiceAddress state={state} />;
+    case "search_service_key": return <SearchKey state={state} keyState={state.serviceKey} />;
     case "target_model":
       return <SelectBox label={tw(row.label)} value={(valueOf(state, "target_model") as string | undefined) ?? "qwen"}
         options={TARGET_MODELS.map(([id, name, what]) => [id, name, tw(what)])} onChange={(e) => pick("target_model", e.currentTarget.value)} />;
@@ -238,9 +307,9 @@ type SettingLineProps = { state: SettingsState; id: string; crumb?: string | nul
 export function SettingLine({ state, id, crumb = null }: SettingLineProps): JSX.Element {
   const row = state.rowById[id];
   const { isSaved, refused } = state.formState;
-  const error = id === "comfy_host" && state.comfyTest.status === "err" ? state.comfyTest.error : refused(id);
+  const error = id === "comfy_host" && state.comfyTest.status === "err" ? state.comfyTest.error : searchError(state, id) ?? refused(id);
   return (
-    <SettingRow label={tw(row.label)} hint={row.hint && tw(row.hint)}
+    <SettingRow label={tw(row.label)} hint={row.hint && tw(row.hint)} warn={searchWarn(state, id)}
       crumb={crumb} saved={isSaved(id)} error={error} wide={!!row.wide}><OwnControl state={state} row={row} /></SettingRow>
   );
 }

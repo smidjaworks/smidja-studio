@@ -27,6 +27,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Literal
 from urllib.parse import urlsplit
 
+import workbench_websearch as websearch
 from prompt_forge.system import TARGET_MODELS
 from sprite_workbench.web.errors import Invalid
 
@@ -186,6 +187,20 @@ def provider(setting: Setting, value) -> str:
     return value
 
 
+# The setting each web search provider's key is kept under (Tavily's came first).
+SEARCH_KEYS = {"tavily": "search_api_key", "smidja-search": "search_service_key"}
+
+
+def search_provider(setting: Setting, value) -> str:
+    if allowed := _outside(setting, value):
+        raise Invalid(
+            "settings.search_provider_unknown",
+            "search_provider must be one of {allowed}",
+            allowed=allowed,
+        )
+    return value
+
+
 def target(setting: Setting, value) -> str:
     if allowed := _outside(setting, value):
         raise Invalid(
@@ -288,6 +303,21 @@ SETTINGS: tuple[Setting, ...] = (
         hint="kept in the OS keyring, one per provider, never shown back",
         kind="secret",
     ),
+    # Who answers the board chat's web search (workbench_websearch.PROVIDERS): Tavily, or a
+    # smidja-search service at search_address with its own key (provider settings canvas, A:
+    # cards, the chosen provider's rows under them; the page hides the other one's rows).
+    Setting(
+        "search_provider",
+        websearch.PROVIDERS.default.id,
+        search_provider,
+        choices=websearch.PROVIDERS.ids,
+        section="llm",
+        label="web search by",
+        hint="who answers the board chat's web line",
+        kind="choice",
+        wide=True,
+        feature="web-search",
+    ),
     # The board chat's web search (docs/adr/0001, phase 8): Tavily's key, one for every game.
     Setting(
         "search_api_key",
@@ -298,6 +328,28 @@ SETTINGS: tuple[Setting, ...] = (
         section="llm",
         label="web search key (Tavily)",
         hint="for the board chat's web search; what is searched for is sent to Tavily",
+        kind="secret",
+        feature="web-search",
+    ),
+    Setting(
+        "search_address",
+        websearch.smidja.ADDRESS,
+        url,
+        section="llm",
+        label="service address",
+        hint="where smidja-search answers",
+        kind="text",
+        feature="web-search",
+    ),
+    Setting(
+        "search_service_key",
+        check=text,
+        store="keyring",
+        entry_prefix="smidja-search",
+        held_as="search_service_key_set",
+        section="llm",
+        label="service key",
+        hint="smidja-search's key, kept in the OS keyring, never shown back",
         kind="secret",
         feature="web-search",
     ),
