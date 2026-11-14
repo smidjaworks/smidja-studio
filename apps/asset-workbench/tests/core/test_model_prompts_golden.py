@@ -166,6 +166,9 @@ def _chat_cases() -> dict[str, object]:
         "board.chat.selection": board_chat.build_messages(
             BOARD_TEXT, [], "relate these two", "a1 (Fox Girl)\nb2 (Lantern)", prompts=render
         ),
+        "board.chat.proposing": board_chat.build_messages(
+            BOARD_TEXT, [], "look up luna moths", "", prompts=render, proposing=True
+        ),
         "board.chat.told": [
             render("board.chat.refused", why="no thing a9 on board 1 (agent.no_thing)"),
             render("board.chat.stopped"),

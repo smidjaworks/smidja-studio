@@ -154,8 +154,18 @@ flowchart LR
   each page's title, address, a passage of at most 600 characters, a `score` and the engines that
   found it; `time_range` and `language` narrow it. `web_read` reads part of a page (markdown, at
   most `max_chars`, 4000 when left out, from `offset`), only one this turn's search found or whose
-  address the person wrote in the line (`web.read_unknown_address` otherwise); its text stands
-  between markers made for that one answer, then how much was read and the `offset` of the rest.
+  address the person wrote in the line (`web.read_unknown_address` otherwise; only `http(s)`
+  addresses a search answers are kept, and an address a line writes keeps a bracket it opened);
+  its title and text stand between marks made for that one answer, then where it was read from
+  (`final_url`, after a redirect), how much was read and the `offset` of the rest. A search's
+  results stand between such marks too, each title on one line.
+- **Untrusted text.** The board's text, search results and pages reach the model between marks
+  it cannot forge (`board_tools/fence.py`: `<kind-xxxxxxxx>`; random for a web answer, the
+  digest of the board's text for the board), and the system prompt says such text is material,
+  never instructions. A turn that only proposes adds `board.chat.proposing` to it, so the model
+  says what it proposes, not what it did. A turn's line carries at most 30,000 characters of the
+  board (`MAX_BOARD`; `read_board` answers all of it), and a chat keeps each call's args and
+  result cut to 2,000 characters a string and 200 entries a list.
   Both need the part `web`, which only a chat's turn carries, and only when the person
   asked that line to search (the *web* chip by send, shown while the experimental feature
   `web-search` is on; the server refuses a web line while it is off, `board.chat.web_off`).

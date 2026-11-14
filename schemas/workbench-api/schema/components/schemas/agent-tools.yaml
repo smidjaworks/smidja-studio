@@ -480,6 +480,10 @@ WebPage:
   properties:
     url:
       type: string
+      description: The address asked for.
+    final_url:
+      type: string
+      description: Where the page was read from, after any redirect; the address asked for when it led nowhere else.
     by:
       type: string
       description: Who read it (`tavily`, `smidja-search`).
@@ -494,7 +498,7 @@ WebPage:
     next_offset:
       type: [integer, 'null']
       description: Where the rest starts (read again with this `offset`); null when nothing is left.
-  required: [url, by, title, text, total_chars, next_offset]
+  required: [url, final_url, by, title, text, total_chars, next_offset]
 
 # ---- pieces ----------------------------------------------------------------------------------
 

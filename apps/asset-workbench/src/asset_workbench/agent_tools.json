@@ -1643,7 +1643,12 @@
         "description": "Part of a page's text, as markdown, read for the chat.",
         "properties": {
           "url": {
-            "type": "string"
+            "type": "string",
+            "description": "The address asked for."
+          },
+          "final_url": {
+            "type": "string",
+            "description": "Where the page was read from, after any redirect; the address asked for when it led nowhere else."
           },
           "by": {
             "type": "string",
@@ -1670,6 +1675,7 @@
         },
         "required": [
           "url",
+          "final_url",
           "by",
           "title",
           "text",

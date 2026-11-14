@@ -35,6 +35,7 @@ from .transport import (
     json_headers,
     list_of,
     mapping_of,
+    one_line,
     post_request,
     text_of,
 )
@@ -192,7 +193,7 @@ def results_of(answer: object, count: int) -> list[SearchResult]:
         score = field_of(each, "score")
         found.append(
             SearchResult(
-                title=(text_of(field_of(each, "title")) or url)[:TITLE],
+                title=one_line(text_of(field_of(each, "title")) or url, TITLE),
                 url=url,
                 passage=" ".join(text_of(field_of(each, "snippet")).split())[:PASSAGE],
                 score=float(score) if isinstance(score, int | float) else None,
@@ -228,7 +229,7 @@ def page_of(url: str, page: object) -> Page:
     next_offset = field_of(page, "next_offset")
     return Page(
         final_url=text_of(field_of(page, "final_url")) or url,
-        title=(text_of(field_of(page, "title")) or url)[:TITLE],
+        title=one_line(text_of(field_of(page, "title")) or url, TITLE),
         text=text,
         total_chars=total if isinstance(total, int) else len(text),
         next_offset=next_offset if isinstance(next_offset, int) else None,

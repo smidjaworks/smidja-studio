@@ -28,6 +28,7 @@ from .transport import (
     get_request,
     json_headers,
     list_of,
+    one_line,
     post_request,
     text_of,
 )
@@ -173,7 +174,7 @@ def results_of(answer: object, count: int) -> list[SearchResult]:
         score = field_of(each, "score")
         found.append(
             SearchResult(
-                title=str(field_of(each, "title") or url)[:TITLE],
+                title=one_line(str(field_of(each, "title") or url), TITLE),
                 url=url,
                 passage=" ".join(str(field_of(each, "content") or "").split())[:PASSAGE],
                 score=float(score) if isinstance(score, int | float) else None,
@@ -211,7 +212,7 @@ def _page_read(
 def page_of(url: str, text: str, request: ReadRequest) -> Page:
     """A page's whole text, cut here: from ``offset``, at most ``max_chars``."""
     part, next_offset = cut(text, request.offset, request.max_chars)
-    return Page(url, title_of(text) or url, part, len(text), next_offset)
+    return Page(url, one_line(title_of(text) or url, TITLE), part, len(text), next_offset)
 
 
 def cut(text: str, offset: int, max_chars: int | None) -> tuple[str, int | None]:

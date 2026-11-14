@@ -113,6 +113,12 @@ def text_of(value: object) -> str:
     return value if isinstance(value, str) else ""
 
 
+def one_line(text: str, longest: int) -> str:
+    """``text`` as one line (its runs of space, new lines among them, one space), at most
+    ``longest`` long: a title a page wrote cannot pose as more lines of an answer."""
+    return " ".join(text.split())[:longest]
+
+
 def mapping_of(value: object) -> Mapping[str, object]:
     """``value`` when it is a JSON object, else empty."""
     return cast("dict[str, object]", value) if isinstance(value, dict) else {}
