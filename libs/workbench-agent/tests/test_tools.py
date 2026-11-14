@@ -35,8 +35,42 @@ def test_arguments_that_do_not_fit_the_schema_are_refused_with_every_problem():
     assert said[0][0] is None and "colour" in said[0][1]
     assert said[1][0] == "text" and said[1][1].startswith("text: ")
     assert refused.value.code == "agent.bad_args"
-    assert refused.value.message == f"add: {said[0][1]}"
-    assert refused.value.params == {"tool": "add", "why": said[0][1]}
+    assert refused.value.message == f"add: {said[0][1]}; {said[1][1]}"
+    assert refused.value.params == {"tool": "add", "why": f"{said[0][1]}; {said[1][1]}"}
+
+
+def test_a_problem_is_told_short_however_long_the_value():
+    with pytest.raises(BadArgs) as refused:
+        registry().call("add", {"text": ["x" * 5000]}, on([]))
+    assert len(refused.value.problems[0].why) <= 200
+
+
+def counting() -> ToolRegistry:
+    """A tool taking an integer and a number."""
+    schema = {
+        "type": "object",
+        "properties": {"limit": {"type": "integer"}, "at": {"type": "number"}},
+    }
+    tools = ToolRegistry([{"name": "count", "description": "", "inputSchema": schema}])
+    tools.register("count", lambda args, caller: Answer(args))
+    return tools
+
+
+@pytest.mark.parametrize(
+    "args",
+    [{"limit": 40.0}, {"limit": True}, {"at": float("inf")}, {"at": float("nan")}],
+    ids=["whole-float", "bool", "inf", "nan"],
+)
+def test_numbers_are_json_numbers_whole_ones_integers_and_all_finite(args):
+    with pytest.raises(BadArgs):
+        counting().call("count", args, on([]))
+
+
+def test_an_integer_and_a_finite_number_pass():
+    assert counting().call("count", {"limit": 40, "at": 1.5}, on([])).result == {
+        "limit": 40,
+        "at": 1.5,
+    }
 
 
 def test_a_tool_that_is_not_there_is_refused():

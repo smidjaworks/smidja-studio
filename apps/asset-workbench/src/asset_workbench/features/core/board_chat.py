@@ -41,7 +41,7 @@ from dataclasses import dataclass, replace
 
 from pydantic_ai.models import Model
 
-from sprite_workbench.web.errors import Conflict, Invalid, Missing
+from sprite_workbench.web.errors import Conflict, Invalid, Missing, Refusal
 from workbench_agent import (
     MAX_CALLS,
     CallRow,
@@ -80,8 +80,9 @@ MAX_TEXT = 4000
 MAX_READS = 50
 # A chat runs on its own board: a new board is the page's to make.
 NOT_OFFERED = frozenset({"new_board"})
-# A handler's no: told to the model, which may try again.
-REFUSALS = (Invalid, Missing, Conflict)
+# A handler's no, of any kind: told to the model, which may try again. Anything else a handler
+# raises is a fault, which the bridge tells as agent.tool_failed.
+REFUSALS = (Refusal,)
 CHATS = "chats"
 
 

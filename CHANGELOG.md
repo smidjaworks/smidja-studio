@@ -10,6 +10,18 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 What changes before 1.0.0 is tagged is folded into it when it is.
 
+### Fixed
+
+- **The board chat and its tools, after a review (2026-11-14).** A tool that fails is told to the
+  model (`agent.tool_failed`) and the turn goes on, where it used to end with an LLM error; every
+  refusal kind is told, not only three. A render that is gone (`board.picture.render_gone`), a
+  picture file that is no image (`agent.picture.unreadable`) and a drawing far past any board
+  (`agent.drawing.too_wide`) are refused instead of failing. `40.0` is no integer and `Infinity`
+  no number to a tool's schema. Bad arguments are told with every problem, each cut short. A
+  400 on a later request no longer marks a model as one that takes no tools. Calls PydanticAI
+  answers itself count toward the limit; an empty or repeated call id is made unique; a failed
+  audit record leaves the turn as it was; a session names the real provider, not `openai`.
+
 ### Added
 
 - **Web search through one interface: Tavily or smidja-search, and reading pages.**

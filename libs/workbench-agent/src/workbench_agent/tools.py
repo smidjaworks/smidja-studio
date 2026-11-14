@@ -9,11 +9,13 @@ needs when it is registered, and a caller that was not given one is not offered 
 
 from __future__ import annotations
 
+import math
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, field
 from typing import Any, cast
 
-from jsonschema import Draft202012Validator, ValidationError
+from jsonschema import Draft202012Validator, ValidationError, validators
+from jsonschema.protocols import Validator
 
 from .errors import BadArgs, NoPart, NoTool, Problem
 from .shapes import Described, Image, JsonObject
@@ -58,13 +60,36 @@ class Caller:
 
 Handler = Callable[[JsonObject, Caller], Answer]
 
+# A problem's message as told: jsonschema's repeats the whole value, which may be megabytes.
+SAID_CHARS = 200
+
+
+def _integer(_checker: object, value: object) -> bool:
+    """An integer as JSON writes one: ``40.0`` is not (a handler slices with it)."""
+    return isinstance(value, int) and not isinstance(value, bool)
+
+
+def _number(_checker: object, value: object) -> bool:
+    """A finite number: ``Infinity`` and ``NaN`` parse, but no tool can use them."""
+    if isinstance(value, bool) or not isinstance(value, int | float):
+        return False
+    return math.isfinite(value)
+
+
+_TYPES = Draft202012Validator.TYPE_CHECKER.redefine_many({"integer": _integer, "number": _number})
+# The draft 2020-12 checker, with JSON's integers and finite numbers.
+Checker = cast(
+    "type[Validator]",
+    validators.extend(Draft202012Validator, type_checker=_TYPES),  # pyright: ignore[reportUnknownMemberType] -- jsonschema's untyped factory
+)
+
 
 @dataclass(frozen=True)
 class _Tool:
     described: Described
     handler: Handler
     needs: tuple[str, ...]
-    checker: Draft202012Validator
+    checker: Validator
 
 
 class ToolRegistry:
@@ -81,7 +106,7 @@ class ToolRegistry:
         described = self._described.get(name)
         if described is None:
             raise ValueError(f"no tool {name!r} is described")
-        checker = Draft202012Validator(described["inputSchema"])
+        checker = Checker(described["inputSchema"])
         self._tools[name] = _Tool(described, handler, tuple(needs), checker)
 
     def check(self) -> None:
@@ -108,19 +133,23 @@ class ToolRegistry:
             raise NoPart(tool=name, part=lacking[0])
         problems = _problems(tool.checker, args)
         if problems:
-            raise BadArgs(name, [Problem(_field(p), p.message) for p in problems])
+            raise BadArgs(name, [Problem(_field(p), _cut(p.message)) for p in problems])
         return tool.handler(args, caller)
 
     def _lacking(self, name: str, caller: Caller) -> list[str]:
         return [part for part in self._tools[name].needs if part not in caller.parts]
 
 
-def _problems(checker: Draft202012Validator, args: JsonObject) -> list[ValidationError]:
+def _problems(checker: Validator, args: JsonObject) -> list[ValidationError]:
     """Every way ``args`` do not fit, in the order of their place in them."""
     found: list[ValidationError] = list(
         checker.iter_errors(cast("Mapping[str, Any]", args))  # pyright: ignore[reportUnknownMemberType] -- jsonschema's own overloads
     )
     return sorted(found, key=lambda e: [str(part) for part in e.path])
+
+
+def _cut(said: str) -> str:
+    return said if len(said) <= SAID_CHARS else said[: SAID_CHARS - 1] + "…"
 
 
 def _field(problem: ValidationError) -> str | None:

@@ -6,9 +6,15 @@ The wrapper checks *stop* and the limit, makes the call's row, calls the registr
 ``jsonschema`` check is the only one: PydanticAI does not validate a schema it was handed), and
 answers the model: the tool's words, a refusal in the host's words, or the tool's picture.
 
+A handler that raises what is no refusal is a fault: it is logged, and the model is told the tool
+failed (``agent.tool_failed``), so one broken tool never ends the turn.
+
 A call PydanticAI answers itself never reaches the wrapper: arguments that are not JSON, a tool
-that is not offered. The run's events show them, and they become refused rows too, so the page
-sees every call the model asked for.
+that is not offered. The run's events show them, and they become refused rows too (counted
+against the limit), so the page sees every call the model asked for.
+
+A row's id is the provider's call id while it is a new one; an empty or repeated id (some
+OpenAI-compatible servers send them) is made unique here, since the host keys changes by it.
 """
 
 from __future__ import annotations
@@ -16,6 +22,7 @@ from __future__ import annotations
 import asyncio
 import base64
 import json
+import logging
 from collections.abc import AsyncIterator
 from typing import Any, cast
 
@@ -30,9 +37,11 @@ from pydantic_ai.messages import (
 )
 from pydantic_ai.toolsets import FunctionToolset
 
-from .errors import Refused
+from .errors import Failed, Refused
 from .shapes import CallRow, Described, JsonObject
 from .turn import Table, Turn, offered, told_of
+
+log = logging.getLogger(__name__)
 
 
 class Bridge:
@@ -43,6 +52,7 @@ class Bridge:
         self.turn = turn
         self.offered = offered(table.tools, table.caller, table.skip)
         self._made: set[str] = set()
+        self._ids: set[str] = set()
 
     def toolset(self) -> FunctionToolset[None]:
         """The offered tools, run one at a time in the order asked (rows and proposals are in
@@ -72,18 +82,28 @@ class Bridge:
         told."""
         table, turn = self.table, self.turn
         self._made.add(call_id)
+        row_id = self._row_id(call_id)
         if turn.stopped or table.watcher.should_stop():
             turn.stopped = True
             return table.words.stopped()
         if len(turn.calls) >= table.max_calls:
             turn.limited = True
             return table.words.limited(table.max_calls)
-        asked: CallRow = {"id": call_id, "tool": name, "args": args, "status": "done"}
+        asked: CallRow = {"id": row_id, "tool": name, "args": args, "status": "done"}
         table.watcher.calling(turn.calls, asked)
         row, told = self._run(name, args, asked)
         turn.calls.append(row)
         table.watcher.called(turn.calls)
         return told
+
+    def _row_id(self, call_id: str) -> str:
+        """``call_id`` while it is new; else one of ours, new in this turn."""
+        row_id, made = call_id, len(self._ids)
+        while not row_id or row_id in self._ids:
+            made += 1
+            row_id = f"call-{made}"
+        self._ids.add(row_id)
+        return row_id
 
     def _run(self, name: str, args: JsonObject, asked: CallRow) -> tuple[CallRow, object]:
         try:
@@ -92,6 +112,10 @@ class Bridge:
             code = getattr(refused, "code", "agent.refused")
             message = getattr(refused, "message", str(refused))
             return self._refused(asked, code, message)
+        except Exception as fault:  # a handler's fault: told, not the turn's end
+            log.exception("tool %s failed", name)
+            failed = Failed(tool=name, why=type(fault).__name__)
+            return self._refused(asked, failed.code, failed.message)
         told: object = told_of(answer)
         if self.table.pictures and answer.image is not None:
             picture = BinaryContent(
@@ -136,9 +160,12 @@ class Bridge:
             },
         }
         self._made.add(result.tool_call_id)
+        row["id"] = self._row_id(result.tool_call_id)
         self.table.watcher.calling(self.turn.calls, {**row, "status": "done"})
         self.turn.calls.append(row)
         self.table.watcher.called(self.turn.calls)
+        if len(self.turn.calls) >= self.table.max_calls:
+            self.turn.limited = True
 
 
 def _args_of(call: ToolCallPart | None) -> JsonObject:

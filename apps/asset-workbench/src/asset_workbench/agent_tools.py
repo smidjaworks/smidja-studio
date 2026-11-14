@@ -18,7 +18,16 @@ from pathlib import Path
 
 from sprite_workbench.refusals import sub_error
 from sprite_workbench.web.errors import Invalid, Missing
-from workbench_agent import Answer, BadArgs, Caller, Described, NoPart, NoTool, ToolRegistry
+from workbench_agent import (
+    Answer,
+    BadArgs,
+    Caller,
+    Described,
+    NoPart,
+    NoTool,
+    ToolRegistry,
+    why_of,
+)
 
 __all__ = ["FILES", "Answer", "Caller", "Tools", "described"]
 
@@ -60,7 +69,7 @@ def _bad_args(name: str, bad: BadArgs) -> Invalid:
         "agent.bad_args",
         "{tool}: {why}",
         tool=name,
-        why=bad.problems[0].said,
+        why=why_of(bad.problems),
         errors=[
             sub_error("agent.bad_args", p.said, p.field, {"tool": name, "why": p.said})
             for p in bad.problems

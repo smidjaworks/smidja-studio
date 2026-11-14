@@ -45,11 +45,27 @@ class Problem:
 
 
 class BadArgs(Refused):
-    """The arguments do not fit the tool's schema; ``problems`` lists every way they do not."""
+    """The arguments do not fit the tool's schema; ``problems`` lists every way they do not, and
+    ``why`` says the first few, so a model mends them in one try."""
 
     code = "agent.bad_args"
     template = "{tool}: {why}"
 
     def __init__(self, tool: str, problems: list[Problem]) -> None:
         self.problems = problems
-        super().__init__(tool=tool, why=problems[0].said)
+        super().__init__(tool=tool, why=why_of(problems))
+
+
+def why_of(problems: list[Problem], told: int = 5) -> str:
+    """The first ``told`` problems as one line, with how many more there are."""
+    said = "; ".join(p.said for p in problems[:told])
+    more = len(problems) - told
+    return f"{said}; and {more} more" if more > 0 else said
+
+
+class Failed(Refused):
+    """A handler raised what is no refusal: a fault, logged by the host; the model is told the
+    tool failed, and may go on without it."""
+
+    code = "agent.tool_failed"
+    template = "{tool} failed ({why}); it may work later, or do without it"

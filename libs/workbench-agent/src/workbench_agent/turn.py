@@ -14,11 +14,13 @@ from __future__ import annotations
 
 import asyncio
 import json
+import logging
 import time
 from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass, field
 
 from pydantic_ai import Agent, UsageLimits
+from pydantic_ai.exceptions import UnexpectedModelBehavior, UsageLimitExceeded
 from pydantic_ai.messages import (
     ModelMessage,
     ModelRequest,
@@ -33,6 +35,8 @@ from .shapes import CallRow, ChatLine, Described
 from .tools import Answer, Caller, ToolRegistry
 
 MAX_CALLS = 12
+
+log = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
@@ -120,7 +124,13 @@ async def arun_turn(
     started = time.monotonic()
     ended = "failed"
     try:
-        await _drive(model, table, messages, turn)
+        try:
+            await _drive(model, table, messages, turn)
+        except (UnexpectedModelBehavior, UsageLimitExceeded) as spent:
+            # PydanticAI's own limits (a tool's retries, the requests) are the turn's limit.
+            if isinstance(spent, UnexpectedModelBehavior) and not _retries_spent(spent):
+                raise
+            turn.limited = True
         ended = _ending(turn)
         return turn
     except asyncio.CancelledError:  # the host gave up on it (its page left): a stop
@@ -129,8 +139,20 @@ async def arun_turn(
         raise
     finally:
         if table.recorder is not None:
-            record = _record(model, turn, ended, started)
-            await asyncio.to_thread(table.recorder.turn, record)
+            await _recorded(table.recorder, _record(model, turn, ended, started))
+
+
+def _retries_spent(behaviour: UnexpectedModelBehavior) -> bool:
+    """Whether PydanticAI gave up because a tool (or the output) was retried too often."""
+    return "retries" in behaviour.message
+
+
+async def _recorded(recorder: Recorder, record: TurnRecord) -> None:
+    """The turn handed to its recorder; one that fails is logged, and the turn stands."""
+    try:
+        await asyncio.to_thread(recorder.turn, record)
+    except Exception:
+        log.exception("the turn's record was not kept")
 
 
 async def _drive(model: Model, table: Table, messages: Sequence[ChatLine], turn: Turn) -> None:
@@ -201,7 +223,9 @@ def _ending(turn: Turn) -> str:
 def _record(model: Model, turn: Turn, ended: str, started: float) -> TurnRecord:
     return TurnRecord(
         model=getattr(model, "model_name", ""),
-        provider=getattr(model, "system", ""),
+        # The host's own provider id (an audited model's), else PydanticAI's, which names the
+        # client: every OpenAI-compatible provider is "openai" there.
+        provider=getattr(model, "provider_id", None) or getattr(model, "system", ""),
         calls=list(turn.calls),
         usage=turn.usage,
         ms=int((time.monotonic() - started) * 1000),
