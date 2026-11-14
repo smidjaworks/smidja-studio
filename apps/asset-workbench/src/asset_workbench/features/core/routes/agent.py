@@ -16,7 +16,7 @@ from typing import Literal
 from fastapi import APIRouter, Body, Depends, Query, Request
 
 from sprite_workbench.web.errors import Invalid, Missing
-from workbench_agent import CallRow
+from workbench_agent import CallError, CallRow
 
 from ....agent_tools import Caller
 from ....audit import AgentSessions
@@ -94,7 +94,7 @@ def call_tool(
             message = str(getattr(refused, "message", refused))
             keep({**row, "status": "refused", "error": {"code": str(code), "message": message}})
         else:  # a crash: a logged 500 for the agent, and the call is in its session all the same
-            why = {"code": "agent.tool_failed", "message": type(refused).__name__}
+            why: CallError = {"code": "agent.tool_failed", "message": type(refused).__name__}
             keep({**row, "status": "refused", "error": why})
         raise
     keep({**row, "result": answer.result})
