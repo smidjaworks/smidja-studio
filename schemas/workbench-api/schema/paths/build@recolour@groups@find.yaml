@@ -1,0 +1,25 @@
+post:
+  tags:
+  - Edit
+  summary: Find the open set's colour groups again
+  description: >
+    Reads every opaque pixel of the open set's frames, with the kept hand work laid on, and
+    gathers the colours into groups by hue (sprite-packer's `find_groups`): at most 12, the
+    blacks, greys and whites apart. The table is kept; a group that still stands for the same
+    colour keeps its name and its lock. Watchable: a frame read at a time.
+  operationId: findColourGroups
+  parameters:
+  - $ref: ../components/parameters/parameters.yaml#/ProgressId
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/recolour.yaml#/SetGroups
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/ProjectConflict

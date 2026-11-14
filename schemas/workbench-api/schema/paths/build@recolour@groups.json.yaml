@@ -1,0 +1,22 @@
+get:
+  tags:
+  - Edit
+  summary: The open set's colour groups
+  description: >
+    The open frame set's colour groups as they were last found or changed by hand (names, locks,
+    groups joined or split); `table` is null before the first find. Kept beside the set's hand
+    work.
+  operationId: colourGroups
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/recolour.yaml#/SetGroups
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/ProjectConflict

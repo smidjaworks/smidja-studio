@@ -11,6 +11,7 @@ before another frame's work takes its name. ``state.json`` says when the work la
 and when the cutouts were last saved from it. ``.layout.json`` is the set's layer layout
 (which layers every frame has, in what order, shown or hidden): a frame's own file holds its
 pixels, the layout how they are laid; a layer the layout no longer has is left out.
+``.colours.json`` is the set's colour groups as last found or changed (``colours``).
 """
 
 from __future__ import annotations
@@ -27,6 +28,7 @@ from .layers import upgrade
 DIRNAME = ".edit"
 STATE = ".state.json"
 LAYOUT = ".layout.json"  # the set's layer layout: every frame's layers, in order, shown or not
+COLOURS = ".colours.json"  # the set's colour groups (colours.py), with their names and locks
 ASIDE = "aside"
 VERSION = 2  # 1 kept the first wire format's key, mask and paint; 2 keeps the stack as `work`
 
@@ -83,7 +85,7 @@ def read(output: Path, paths: list[Path]) -> dict:
     aside: list[str] = []
     if where.is_dir():
         for file in sorted(where.glob("*.json")):
-            if file.name in (STATE, LAYOUT):
+            if file.name in (STATE, LAYOUT, COLOURS):
                 continue
             entry = _read(file)
             index = by_stem.get(file.stem)

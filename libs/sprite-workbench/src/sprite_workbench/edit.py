@@ -32,6 +32,7 @@ import re
 import shutil
 import threading
 from collections import OrderedDict
+from collections.abc import Iterator
 from dataclasses import dataclass
 from io import BytesIO
 from pathlib import Path
@@ -515,6 +516,13 @@ class EditStage:
         if edit is None:
             return image
         return layer_kinds.fold(image, layer_kinds.conform(image, edit.layers, self.layout()))
+
+    def composed_frames(self) -> Iterator[Image.Image]:
+        """Each frame with the kept hand work laid on, one at a time, so a long set is never
+        held whole. Never writes."""
+        edits = self.decode_edits(self._with_work(None))
+        for index in range(len(self.paths)):
+            yield self._composed(index, edits.get(index))
 
     def composed_set(
         self,

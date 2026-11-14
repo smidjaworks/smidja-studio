@@ -1,0 +1,27 @@
+post:
+  tags:
+  - Edit
+  summary: Keep a look with the game
+  description: >
+    A look is a name and, per colour group, what happens to it, with the group table its ids
+    come from. One of that name the open set was offered is replaced.
+  operationId: keepRecolourLook
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/recolour.yaml#/LookBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/recolour.yaml#/KeptLookAnswer
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/ProjectConflict

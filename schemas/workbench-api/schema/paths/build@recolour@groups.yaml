@@ -1,0 +1,28 @@
+put:
+  tags:
+  - Edit
+  summary: Keep the open set's colour groups as changed
+  description: >
+    The table with a group renamed, locked, joined with another or split. It is checked and
+    answered as read: every group's shades dark to light, its colour, tone and count worked out
+    again.
+  operationId: keepColourGroups
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/recolour.yaml#/GroupTableBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/recolour.yaml#/SetGroups
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/ProjectConflict

@@ -1,0 +1,21 @@
+get:
+  tags:
+  - Edit
+  summary: The looks the open set is offered
+  description: >
+    The looks the game keeps that were made on the open set, or on a set made from the same
+    source (one sharing an ancestor in the item history).
+  operationId: recolourLooks
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/recolour.yaml#/SetLooks
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/ProjectConflict

@@ -1,12 +1,13 @@
 post:
   tags:
   - Frame sets
-  summary: Remove the background from, resize or normalise the open set as a new set
+  summary: Remove the background from, resize, normalise or recolour the open set as a new set
   description: >
     Edit's "remove background", "resize" and "normalise": the open set's frames, with the edit
     page's hand work, keyed, resized or brought to one character height into a new set named
     after it (`<set>-nobg`, `<set>-64`, `<set>-h64`, `-2` and on when taken), recorded as made
-    from it and opened.
+    from it and opened. `recolour` moves the set's colour groups by a look into `<set>-<look>`
+    (several sets at once: `/build/recolour/sets`).
   operationId: deriveFrameSet
   requestBody:
     required: true
