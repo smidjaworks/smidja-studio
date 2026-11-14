@@ -3,19 +3,25 @@ run of one started on the recipes line, which the person then follows in the rec
 
 from __future__ import annotations
 
-from conftest import get_json, post_json, wait_run
+from conftest import features_on, get_json, post_json, wait_run
 
 from asset_workbench.agent_tools import described
 from asset_workbench.features.core.board_tools.recipes import _on
 
 
 def _tool(workbench, name, args):
+    features_on(workbench.base, "recipes")
     return post_json(workbench.base, f"/agent/tools/{name}", args)
 
 
 def test_the_tools_are_described_once_and_listed_for_agents(workbench):
     names = [tool["name"] for tool in described()]
     assert names[-2:] == ["list_recipes", "run_recipe"]
+    off = get_json(workbench.base, "/agent/tools")["tools"]
+    assert {"list_recipes", "run_recipe"}.isdisjoint(tool["name"] for tool in off)
+    status, refused = post_json(workbench.base, "/agent/tools/list_recipes", {})
+    assert status == 400 and refused["code"] == "agent.no_part"
+    features_on(workbench.base, "recipes")
     listed = get_json(workbench.base, "/agent/tools")["tools"]
     assert {"list_recipes", "run_recipe"} <= {tool["name"] for tool in listed}
     run = next(tool for tool in listed if tool["name"] == "run_recipe")

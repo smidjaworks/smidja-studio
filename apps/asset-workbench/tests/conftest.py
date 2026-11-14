@@ -583,6 +583,12 @@ def post_json(base, path, payload, method="POST", headers=None):
         return exc.code, json.loads(exc.read())
 
 
+def features_on(base, *features):
+    """Turn ``features`` on (settings › features), as a person would."""
+    status, answer = post_json(base, "/features", {"changes": dict.fromkeys(features, True)})
+    assert status == 200, answer
+
+
 def save_animation(base, fps=8, *, name="anim", fmt="gif", headers=None):
     """What animate's two saves make of the open set's saved sheet: an animation called `name`
     stored in its atlas, then a preview file of it (the library's "animation" entry)."""

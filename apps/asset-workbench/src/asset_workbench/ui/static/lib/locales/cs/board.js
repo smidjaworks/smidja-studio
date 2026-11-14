@@ -371,7 +371,7 @@ export default {
   "this model cannot call tools; it wrote its calls instead": "tento model neumí volat nástroje; svá volání proto napsal",
   // the chat's web search
   "web search in the board's chat": "hledání na webu v chatu nástěnky",
-  "the chat's model may look things up with Tavily, when you ask a line to": "model chatu smí věci dohledat přes Tavily, když o to v řádku požádáš",
+  "the chat's model may search the web and read what it finds, when you ask a line to; pick who answers in settings › LLM": "model chatu smí hledat na webu a číst, co najde, když o to v řádku požádáš; kdo odpovídá, vybereš v nastavení › LLM",
   "web": "web",
   "while it is on, a line may search the web and read what it finds; what comes of it is proposed, not made": "dokud je zapnuto, řádek smí hledat na webu a číst, co najde; co z toho vzejde, se navrhne, ne provede",
   "pages the model found": "stránky, které model našel",

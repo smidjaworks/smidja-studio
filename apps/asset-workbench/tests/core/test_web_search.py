@@ -9,7 +9,7 @@ import json
 import urllib.error
 
 import pytest
-from conftest import ScriptedModel, awaited, get_json, post_json
+from conftest import ScriptedModel, awaited, features_on, get_json, post_json
 
 from asset_workbench.features.core.board_chat import Talk
 from asset_workbench.features.core.board_tools import TOOLS, Searcher, web
@@ -17,7 +17,7 @@ from asset_workbench.model_prompts import render
 from prompt_forge import Reply, ToolCall
 from sprite_workbench.web.errors import Invalid
 from workbench_agent import Caller
-from workbench_websearch import TavilySearch
+from workbench_websearch import Capabilities, TavilySearch
 from workbench_websearch import smidja as smidja_module
 from workbench_websearch import tavily as tavily_module
 
@@ -222,6 +222,24 @@ def test_a_line_that_may_search_is_offered_it_and_proposes(tmp_path, recorded):
     assert things(live) == ["# Moths"] and live.batches == []
 
 
+class ReadsNothing(TavilySearch):
+    """A provider that searches and reads no pages (smidja-search with no crawler)."""
+
+    @property
+    def capabilities(self):
+        return Capabilities(reads=False)
+
+
+def test_a_proposed_turn_lists_recipes_runs_none_and_reads_only_where_it_can(tmp_path):
+    model = ScriptedModel(Reply("hello"))
+    searcher = Searcher(ReadsNothing("k", post=Tavily()))
+    talk = Talk("1", "look it up", [], searcher, recipes=True)
+    awaited(chat(tmp_path).turn(model, ChatLive(), talk, Job(), prompts=render))
+    offered = model.offered[0]
+    assert "list_recipes" in offered and "run_recipe" not in offered
+    assert "web_search" in offered and "web_read" not in offered
+
+
 def test_a_line_that_did_not_ask_is_not_offered_the_web(tmp_path):
     model = ScriptedModel(Reply("hello"))
     kept = awaited(
@@ -229,6 +247,8 @@ def test_a_line_that_did_not_ask_is_not_offered_the_web(tmp_path):
     )
     assert "web_search" not in model.offered[0]
     assert "web" not in kept["messages"][-1]
+    # Nor the recipes, while that feature is off.
+    assert "list_recipes" not in model.offered[0]
 
 
 # ---- over HTTP ---------------------------------------------------------------------------------
@@ -243,7 +263,15 @@ def test_an_agent_is_never_listed_the_web_but_the_chat_is(workbench):
     assert status == 400 and refused["code"] == "agent.no_part"
 
 
+def test_a_web_line_is_refused_while_web_search_is_off(workbench):
+    board_id = get_json(workbench.base, "/board/boards")["active"]
+    path = f"/board/boards/{board_id}/chat"
+    status, refused = post_json(workbench.base, path, {"text": "look it up", "web": True})
+    assert status == 400 and refused["code"] == "board.chat.web_off"
+
+
 def test_a_web_line_needs_a_stored_key(workbench):
+    features_on(workbench.base, "web-search")
     board_id = get_json(workbench.base, "/board/boards")["active"]
     path = f"/board/boards/{board_id}/chat"
     status, refused = post_json(workbench.base, path, {"text": "look it up", "web": True})
@@ -252,6 +280,7 @@ def test_a_web_line_needs_a_stored_key(workbench):
 
 
 def test_a_web_line_over_http_searches_and_proposes(workbench, monkeypatch, recorded):
+    features_on(workbench.base, "web-search")
     tavily = Tavily()
     monkeypatch.setattr(tavily_module, "post_request", tavily)
     post_json(workbench.base, "/settings", {"search_api_key": "tvly-secret"})
@@ -344,6 +373,7 @@ def test_settings_offer_the_providers_and_take_the_service(workbench):
 
 
 def test_a_web_line_on_the_service_searches_it(workbench, monkeypatch, recorded):
+    features_on(workbench.base, "web-search")
     service = Service()
     monkeypatch.setattr(smidja_module, "post_request", service.post)
     post_json(

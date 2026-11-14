@@ -71,6 +71,7 @@ from ...services.progress import Job
 from .board_tools import TOOLS, WEB, Live, Scratch, Searcher, caller_on
 from .board_tools.recipes import RUNS
 from .board_tools.text import board_text, title
+from .board_tools.web import READS
 
 __all__ = ["KEPT", "MAX_CALLS", "MAX_READS", "MAX_TEXT", "BoardChat", "Chats", "Talk", "chat_of"]
 
@@ -292,6 +293,8 @@ class Talk:
     text: str
     reads: list[str]
     searcher: Searcher | None = None
+    # Whether the recipes feature is on: the recipe tools are offered only then.
+    recipes: bool = False
 
 
 # The record of a chat's turn (docs/adr/0001), given the chat's session and the person's line;
@@ -390,11 +393,10 @@ class BoardChat:
         watch = Watch(job, scratch)
         table = Table(
             self.tools,
-            _caller(scratch or live, talk.searcher),
+            _caller(scratch or live, talk),
             words(prompts),
             watch,
-            # A proposed turn changes nothing for real, so it is not offered a run.
-            skip=NOT_OFFERED | {RUNS} if scratch else NOT_OFFERED,
+            skip=_skipped(scratch, talk.searcher),
             refusals=REFUSALS,
             recorder=recorder(chat["session"], talk.text) if recorder else None,
         )
@@ -478,12 +480,24 @@ class BoardChat:
             return self.chats.write(chat)
 
 
-def _caller(boards: Live | Scratch, searcher: Searcher | None):
-    """The turn's caller: its boards, and the web when the person asked for it."""
-    caller = caller_on(boards)
-    if searcher is None:
+def _caller(boards: Live | Scratch, talk: Talk):
+    """The turn's caller: its boards, the recipes while that feature is on, and the web when the
+    person asked for it."""
+    caller = caller_on(boards, recipes=talk.recipes)
+    if talk.searcher is None:
         return caller
-    return replace(caller, parts={**caller.parts, WEB: searcher})
+    return replace(caller, parts={**caller.parts, WEB: talk.searcher})
+
+
+def _skipped(scratch: Scratch | None, searcher: Searcher | None) -> frozenset[str]:
+    """What the turn is not offered: a new board; a run when it only proposes (a run is real);
+    ``web_read`` when the provider reads no pages."""
+    skip = set(NOT_OFFERED)
+    if scratch is not None:
+        skip.add(RUNS)
+    if searcher is not None and not searcher.engine.capabilities.reads:
+        skip.add(READS)
+    return frozenset(skip)
 
 
 def _said(

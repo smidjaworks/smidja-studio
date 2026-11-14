@@ -37,6 +37,9 @@ from ....board import Board, as_board, sync_refusal
 from ....board_shapes import BoardDoc, Source
 from ....docsync import BUS
 from ....exports.board import board_files, file_name, read_board_zip
+from ....feature_registry import RECIPES as RECIPES_FEATURE
+from ....feature_registry import WEB_SEARCH
+from ....services.feature_service import FeatureService
 from ....services.gallery_service import GalleryService
 from ....services.llm_models import AuditedModel
 from ....services.llm_service import LlmService, refuses_tools
@@ -46,6 +49,7 @@ from ....services.settings_service import SettingsService
 from ....settings_registry import SEARCH_KEYS
 from ....studio import Studio
 from ....web.deps import (
+    get_features,
     get_gallery,
     get_llm,
     get_models,
@@ -344,6 +348,7 @@ async def chat_turn(
     board: ProgressBoard = Depends(get_progress_board),
     sessions: AgentSessions = Depends(get_sessions),
     settings: SettingsService = Depends(get_settings),
+    features: FeatureService = Depends(get_features),
     watch: str | None = Depends(progress_id),
 ) -> dict:
     """One turn: the chat's model (or the settings') answers and calls tools until it is done.
@@ -354,7 +359,7 @@ async def chat_turn(
     settings, keys and files runs in the pool. A page that leaves cancels the turn: what it did
     is kept, marked stopped."""
     chat, model, speaker, talk = await run_in_threadpool(
-        _turn_makings, studio, board_id, body, llm, models, settings
+        _turn_makings, studio, board_id, body, llm, models, settings, features
     )
     live = Live(studio, gallery, f"chat-{board_id}", board=board_id)
     with llm.explaining(), board.job(watch, "talking to the board") as job:
@@ -381,14 +386,22 @@ def _turn_makings(
     llm: LlmService,
     models: ModelService,
     settings: SettingsService,
+    features: FeatureService,
 ) -> tuple[BoardChat, AuditedModel, Speaker, Talk]:
-    """The board's chat, the model it asks, who that is, and the person's line."""
+    """The board's chat, the model it asks, who that is, and the person's line. What the
+    features switch off is refused here, whatever the page sent: a line with the web while web
+    search is off, and the recipe tools while recipes are."""
+    enabled = features.state().enabled()
+    if body.web and WEB_SEARCH not in enabled:
+        raise Invalid(
+            "board.chat.web_off", "web search in the board's chat is off in settings › features"
+        )
     searcher = _searcher(settings, body.text) if body.web else None
     chat = _chat(studio, board_id)
     chosen = chat.chats.read(board_id)["model"]
     picked = (chosen["provider"], chosen["id"]) if chosen else (None, None)
     model = llm.model(*picked, use="board.chat")
-    talk = Talk(board_id, body.text.strip(), body.reads, searcher)
+    talk = Talk(board_id, body.text.strip(), body.reads, searcher, RECIPES_FEATURE in enabled)
     return chat, model, _speaker(models, chosen), talk
 
 

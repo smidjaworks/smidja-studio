@@ -142,8 +142,9 @@ flowchart LR
   an agent's, the one the workbench shows). A board not open (`board.missing`), a group it has
   not (`recipe.no_group`), a render that is gone (`board.picture.render_gone`) and a knob for a
   step the recipe has not (`recipe.unknown_knob`) are refused when asked. Listing only reads, so a
-  proposed turn lists too; a proposed turn (*ask first*, or a line with the web) is not offered
-  `run_recipe`, and a call is refused (`recipe.ask_first`): a run is a real thing, not a proposal.
+  proposed turn lists too. Both need the part `recipes`, given to the chat and to agents only
+  while the `recipes` feature is on (`agent.no_part` otherwise). A proposed turn (*ask first*, or
+  a line with the web) is not offered `run_recipe`, and a call is refused (`recipe.ask_first`): a run is a real thing, not a proposal.
 - **A removed board** is refused by every tool that names it (`agent.board_removed`). `read_board`
   marks the board a tool naming none acts on ("the board you are on"), which in the chat is the
   chat's own, not always the one open in the workbench.
@@ -157,7 +158,9 @@ flowchart LR
   between markers made for that one answer, then how much was read and the `offset` of the rest.
   Both need the part `web`, which only a chat's turn carries, and only when the person
   asked that line to search (the *web* chip by send, shown while the experimental feature
-  `web-search` is on). `GET /agent/tools` lists by an agent's parts, so an MCP agent (which has
+  `web-search` is on; the server refuses a web line while it is off, `board.chat.web_off`).
+  `web_read` is not offered when the provider reads no pages (`capabilities.reads`).
+  `GET /agent/tools` lists by an agent's parts, so an MCP agent (which has
   its own search) is never offered it and a call is refused (`agent.no_part`). It is marked
   `chat_only` in `tools.yaml` (`chatOnly` in the list), so workbench-mcp's built-in copy of the
   list leaves it out too, and a test holds the mark to what an agent is offered; the chat's page

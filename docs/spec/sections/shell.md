@@ -280,7 +280,10 @@ another branch.
   place's `PageHead` is given as `place`) answers each place with them, and the rail, the palette's
   place commands and the head read them off the item as they read its label. `tests/ui/test_flags_boundary.py` holds who may import the flags. The server
   filters its own lists the same way (`FeatureState.filter`: the settings page's rows, by a
-  `Setting`'s `feature`); its routes do not check flags.
+  `Setting`'s `feature`); its routes do not check flags, but for what a model may reach: a board
+  chat line with the web is refused while `web-search` is off (`board.chat.web_off`), and the
+  recipe tools are offered to the chat and to agents only while `recipes` is on
+  (docs/spec/agent-tools.md).
 - **Per project**, in `<project>/.asset-workbench/`: `prompts.json`, `waiting.json`, `render_queue.json`, `images.json`, `recipe.json`, `looks.json`, `tabs.json` (the generate tabs; tab 2 and on keep their prompts, pipeline and recipe under `tabs/<id>/`),
   `pipeline.json`, `refine.json`, `preferences.json`, `sources.json`, `board.json` and `boards.json`
   ([board](board.md)). Declared once in `projectdir.STATE`; projects from

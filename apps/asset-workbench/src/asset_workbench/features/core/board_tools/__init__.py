@@ -8,7 +8,7 @@ A tool acts on the caller's boards (``workbench.py``, its part ``board``): the l
 changes go out as one batch per call (one undo on the page), or a scratch copy a chat turn
 proposes to. A caller with no boards is not offered these. ``web_search`` and ``web_read``
 (``web.py``) need the part ``web`` instead, which only a chat's turn the person asked to search
-is given.
+is given, and the recipe tools the part ``recipes`` too, given while the recipes feature is on.
 """
 
 from __future__ import annotations
@@ -16,10 +16,11 @@ from __future__ import annotations
 from ....agent_tools import Tools
 from . import characters, media, recipes, tools, web
 from .web import WEB, Searcher, addresses_in
-from .workbench import PART, Kept, Live, Proposed, Scratch, boards_of, caller_on
+from .workbench import PART, RECIPES, Kept, Live, Proposed, Scratch, boards_of, caller_on
 
 __all__ = [
     "PART",
+    "RECIPES",
     "TOOLS",
     "WEB",
     "Kept",
@@ -52,10 +53,10 @@ for _handler in (
     tools.remove,
     media.view_picture,
     media.read_palette,
-    recipes.list_recipes,
-    recipes.run_recipe,
 ):
     TOOLS.register(_handler.__name__, _handler, needs=(PART,))
+for _handler in (recipes.list_recipes, recipes.run_recipe):
+    TOOLS.register(_handler.__name__, _handler, needs=(PART, RECIPES))
 TOOLS.register(web.web_search.__name__, web.web_search, needs=(WEB,))
 TOOLS.register(web.web_read.__name__, web.web_read, needs=(WEB,))
 TOOLS.check()

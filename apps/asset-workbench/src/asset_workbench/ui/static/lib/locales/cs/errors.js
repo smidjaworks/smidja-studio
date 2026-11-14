@@ -154,6 +154,7 @@ export default {
   "board.chat.needs": "změna {call} potřebuje {needs}, a ty nejsou ponechány",
   "board.chat.no_proposal": "nic nečeká na použití",
   "board.chat.no_search_key": "pro hledání na webu chybí klíč pro {provider}; ulož ho v nastavení › LLM",
+  "board.chat.web_off": "hledání na webu v chatu nástěnky je vypnuté v nastavení › funkce",
   "board.chat.no_search_address": "pro hledání na webu chybí adresa služby; zadej ji v nastavení › LLM",
   "browse.no_folder": "taková složka není: {path}",
   "browse.pick_unknown": "pick musí být „folder“, „workflow“, „video“ nebo „program“",
