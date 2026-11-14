@@ -444,12 +444,14 @@ def test_two_frames_with_one_stem_are_refused_before_anything_is_written(tmp_pat
 def test_every_operation_runs_through_the_registry_and_an_unknown_one_names_them(stage):
     from sprite_workbench import operations
 
-    assert set(operations.REGISTRY) == {"remove-background", "resize", "normalise"}
+    assert set(operations.REGISTRY) == {"remove-background", "resize", "normalise", "recolour"}
     images, info = operations.run(stage, "resize", {}, {"width": 8})
     assert images[0].size == (8, 8) and tuple(info["to"]) == (8, 8)
     with pytest.raises(ValueError, match="a resize needs a size"):
         operations.run(stage, "resize", {}, None)
-    with pytest.raises(ValueError, match="op must be one of remove-background, resize, normalise"):
+    with pytest.raises(
+        ValueError, match="op must be one of remove-background, resize, normalise, recolour"
+    ):
         operations.get("blur")
 
 

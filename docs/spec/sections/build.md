@@ -63,6 +63,19 @@ and mounts the step pages on whichever is open.
 - Remove background, resize, normalise, mirror and duplicate **never edit in place**. Each makes
   a new linked set, opens it, and leaves the source as the way back (`Studio.derive`). Names
   come from `frameset.free_name(<source>-<suffix>)`: `nobg`, `art` / `64` / `64x48`, `h<height>`.
+- Recolour is a derive op too (`recolour`, suffix the look's name; the new set's manifest keeps
+  the moves and the group table, so it can be made again), and edit's only op that can also
+  land in place ([edit](edit.md)). `POST /build/recolour/sets` runs it over several sets: the
+  open one first, then any set of the same family (sets sharing a root in the item history,
+  walked up 12 steps), each by the look's own table. `anchors.json` is copied beside the new
+  frames. With `pack`, a new set whose source has a saved sheet is packed as that sheet was:
+  the knobs are read back from the source's atlas (layout, trim, padding, columns, background,
+  engine files, pixel snap, the other sets on it) and its animations carried; a pack that is
+  refused leaves the set made and a `note`. With `variant`, the catalog character whose
+  animations use the sets gains *<character> · <look>* (`variant_of` it, status in progress),
+  with a slot per recoloured set and no sheet until the pack fills it; made again, the same
+  variant is updated.
+- The set bar's *this set › recolour…* (on edit) shows edit's colours tab.
 - An edit (render kind `edit`, `RenderJobs._prepare_edit`) keeps each frame it sends as a
   reference of the project first (`references/`), so a set changed or removed while the render
   waits does not change what it edits. Every Load Image node gets the frame; a slot that should
@@ -108,7 +121,8 @@ and mounts the step pages on whichever is open.
 
 ## Routes
 `features/frames/routes/build.py`, prefix `/build`: `state.json`, `frames/{sets,newer,build,import,mirror,
-duplicate,footprint,open,derive}`, `DELETE frames/sets/{name}`, `likeness`. The step routes
+duplicate,footprint,open,derive}`, `DELETE frames/sets/{name}`, `likeness`;
+`features/frames/routes/recolour.py`, prefix `/build/recolour` (see [edit](edit.md#routes)). The step routes
 (`/build/pick/*`, `/build/edit/*`, `/build/pack/*`, `/build/animate/*`, `/build/compose/*`) are
 sprite-workbench's own routers mounted whole under the prefix. Contract: `schemas/workbench-api/schema/`.
 

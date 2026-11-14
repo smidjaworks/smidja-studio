@@ -150,6 +150,26 @@ PNG per frame, which pack and animate read next.
     faded, a click jumps there; *the set* lists every frame held's steps and the layers' changes,
     oldest first, a click on a frame's step opens that frame at it; a step taken on several frames
     at once (a transform's `group`) is one row, and a click takes every one of them there. Undo and redo at the foot.
+- **Colours tab** (recolour, canvas 2026-11-13 F1; in the top dock after selection). Before the
+  first find it offers *find the colours*: the server reads every frame with the kept hand work
+  laid on and gathers the colours into groups by hue (at most 12; blacks, greys and whites
+  apart). Then a row per group: its shades as a strip (a click picks the group), its name
+  (what its hue is called until it is renamed where it stands), what its colour becomes once
+  moved, its share of the set's pixels, a lock and a ⋯ menu (*split in two*, *lock*, *reset*,
+  *join with …*). Hovering a row lights the group on the canvas and dims the rest; the pipette
+  in the head picks a group off the frame. The group picked has its knobs under the rows:
+  *becomes* (a `ColorBox`; *keep the shading* on by default, off fills the group flat), hue
+  (−180..180°), saturation (0..200%) and lightness (−100..100). The canvas shows the look as
+  it goes (a *recolour preview* chip in the HUD turns it off; holding **O** shows the frame as
+  it is), and the tab carries a dot while a look is in hand. *Looks*: a chip per look the game
+  keeps for this set and the sets made from the same source (a click wears it), *keep as a
+  look* by name, *forget*. The foot: *on this set* (every frame in place, one undo step) and,
+  in host mode, *recolour · new set…*.
+- **Recolour dialog** (*recolour · new set…*, F2): a tile per look (the frame on the canvas in
+  its colours; the look in hand is *as on the canvas*), the look's name, the sets it is laid
+  on (the open one always; every other set made from the same source, ticked or not, each
+  with its new name `<set>-<look>`), *pack the sheets too* and *a variant in the catalog*.
+  Makes the sets, keeps the look and opens the open set's new one.
 - **Size strip** over the filmstrip: one bar per frame against the median and the drift band,
   how many are off, `guides` (median, foot line and the frame's character box drawn on the
   canvas), `normalise…` and a markdown report copied to the clipboard. A **measure** switch turns
@@ -280,6 +300,23 @@ and named **points** (up to 16, `[a-z][a-z0-9_-]{0,23}`).
   *normalise* leave these frames alone and hand the hand work plus the key or size to the host,
   which makes a new linked set and opens it (see [build](build.md)). Without it the key lands in
   place, undoably, and the size is applied on save.
+- **Recolour** (`colours.ts`, in the editor, so it outlives a tab switch but not the page): the
+  group table is the server's (`cutouts/<set>/.edit/.colours.json`, beside the kept work; a
+  rename, lock, join or split is a `PUT` of the whole table, answered as read again), the moves
+  per group id are the page's until they are kept as a look. A pixel belongs to the group of
+  the shade nearest to its colour in OKLab, so the table alone decides it; `colour_math.ts`
+  mirrors `sprite_packer.recolour` so the canvas shows what the server writes (a rounding step
+  apart at most). The preview is laid over the picture on its way to the canvas (`over`),
+  never into `display`, which the tools and the pipette read. A locked group is left out of
+  every look, here and on the server. *On this set* paints the moved pixels on the paint layer
+  of every frame (a partly see-through pixel is cut away under its paint) as patch ops sharing
+  a `group`, so undo takes all back at once; the moves rest and the groups are found again,
+  the moved groups' names and locks carried to where their colours landed. Undoing it leaves
+  the found-again table as it is: *find the colours again* reads the frames once more. A look
+  carries its own table (the groups it was made on), and wearing one adopts that table, so the
+  same colours move on every set it is laid on. Looks are the game's
+  (`.asset-workbench/recolours.json`, at most 200), offered to the set they were made on and
+  to every set sharing a root with it in the item history.
 - Server caches: sources (512 entries), keyed frames for the resize preview (32), measured
   frames once per state of their work.
 
@@ -288,7 +325,10 @@ and named **points** (up to 16, `[a-z][a-z0-9_-]{0,23}`).
 `edit/source/{i}`, `edit/frame/{i}` (a keyed preview; the knobs ride in the query), `edit/resize`
 (preview, POST because the set's hand work rides along), `edit/size` (the survey), `edit/work.json`
 and `edit/work` (the kept work), `edit/save`.
-Host: `/build/frames/derive`. All writes carry the stage `revision`; stale frames get 409. The
+Host: `/build/frames/derive`, and recolour's `features/frames/routes/recolour.py` under
+`/build/recolour`: `groups.json`, `groups/find` (watchable), `PUT groups`, `looks.json`, `looks`,
+`DELETE looks/{look}`, `plan.json` (the sets of the family, the looks, the catalog character) and
+`sets` (watchable; see [build](build.md)). All writes carry the stage `revision`; stale frames get 409. The
 resize preview and the size survey are not asked while a derive is busy, and one still on its way
 when the page moves past it (a new set, other knobs) is aborted, so its stale 409 never comes back.
 
@@ -338,6 +378,14 @@ when the page moves past it (a new set, other knobs) is aborted, so its stale 40
   `anchors.py`, `compose.py` reads the same anchors
 - `tools/background-remover` is the key; `tools/sprite-packer`'s pixel snap is resize's `snap`
 - `static/stages/build/normalise.tsx`
+- Recolour: `colours.ts` (the state and the preview), `colour_math.ts` (OKLab, membership, a
+  move), `colour_table.ts` (rename, lock, join, split), `colour_over.ts` (the picture shown, the
+  look laid on frames), `colour_acts.ts` (the two ends), `panel_colours.tsx` with
+  `colour_rows.tsx`, `recolour_dialog.tsx`; `sprite_workbench/colours.py` (the kept table, the
+  `recolour` operation), `features/frames/recolour.py` (the family, the looks, the sets, the
+  packs), `features/catalog/variants.py`; the arithmetic is `tools/sprite-packer`'s `recolour.py`.
+  Tests: `libs/sprite-workbench/tests/test_colours.py`, `tests/frames/test_recolour.py`,
+  `tests/e2e/frames/test_edit_recolour.py`
 - Tests: `libs/sprite-workbench/tests/{test_edit,test_edit_work,test_resize,test_size,test_anchors}.py`;
   `tests/e2e/frames/{test_edit_panel,test_edit_methods,test_edit_resize,test_undo,test_anchors,
   test_anchor_shapes,test_character_size,test_edit_after_new_picks,test_pixel_pencil,
@@ -374,6 +422,11 @@ also in `edit.py` `SOURCE_OPS`; one op type more in the history is an entry in `
 
 ## Decisions and open
 - Tools as records (`tools/`), so adding one touches one file.
+- Recolour (2026-11-14, canvas SxSWPBxr row F, F1 + F2 picked): groups by hue in OKLab, a look
+  as moves per group, in place or as new sets. Open: a row's eye (a group's move switched off
+  without losing it) was drawn and not built; the `ColorBox` offers the frame's colours, not
+  a game palette; the filmstrip's tiles do not show the preview; the catalog has no *recolour
+  it* for a variant whose sets are not all recoloured (`variants.lacking` answers which).
 - Editor core (2026-10-25): asked whether the editor had a generic structure (layers, masks, tool
   interfaces, APIs), it had only the tool records; the user picked an internal model first, a
   layers panel later. Built in steps: operations as a registry, a source and a layer stack on the

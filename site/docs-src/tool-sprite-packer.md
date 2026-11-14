@@ -71,4 +71,8 @@ By default the export holds one animation over every frame (`--animation`, `--fp
 | `--force`       | off                   | overwrite                                |
 | `-q, --quiet`   | off                   | no output                                |
 
+## Recolour
+
+The project's second command, `recolour-sprites`, recolours a folder of frames. `--groups` prints the set's colours gathered into groups by hue; `--look FILE -o DIR` writes a copy with each group moved by a hue turn, a saturation factor, a lightness shift or a target colour. Shading is kept, and pixels of groups the look leaves alone come out unchanged.
+
 It can also be used as a Python library (`pack`, `compose`, `write_sheet`). A whole Godot level and its tilesets come from the Godot adapter, [export-godot](https://github.com/ppincak/smidja-studio/tree/main/libs/export-godot). See the [full README](https://github.com/ppincak/smidja-studio/blob/main/tools/sprite-packer/README.md).

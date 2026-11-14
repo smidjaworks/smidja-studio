@@ -42,7 +42,10 @@ def test_two_docks_show_a_tab_each_and_a_tab_says_what_it_is_set_to(workbench, p
     open_stage(page, workbench, "edit")
     panel = page.locator(".edit-panel")
     expect(method_tile(panel, "smooth")).to_have_attribute("aria-pressed", "true")
-    assert docks(panel) == [["background", "selection"], ["size", "anchors", "frames", "history"]]
+    assert docks(panel) == [
+        ["background", "selection", "colours"],
+        ["size", "anchors", "frames", "history"],
+    ]
     # Background and size are both on screen: nothing closes when another opens.
     expect(tab(panel, "background")).to_have_attribute("aria-selected", "true")
     expect(tab(panel, "size")).to_have_attribute("aria-selected", "true")
@@ -84,28 +87,46 @@ def test_a_tab_moves_by_its_menu_and_by_a_drag_and_the_layout_is_remembered(
     # Right-click: up into the first dock, where it is the tab shown.
     tab(panel, "history").click(button="right")
     page.get_by_role("menuitem", name="move to the dock above").click()
-    assert docks(panel) == [["background", "selection", "history"], ["size", "anchors", "frames"]]
+    assert docks(panel) == [
+        ["background", "selection", "colours", "history"],
+        ["size", "anchors", "frames"],
+    ]
     expect(tab(panel, "history")).to_have_attribute("aria-selected", "true")
 
     # The keyboard: shift+F10 on a focused tab opens the same menu; a new dock under its own.
     tab(panel, "frames").focus()
     page.keyboard.press("Shift+F10")
     page.get_by_role("menuitem", name="move to a new dock").click()
-    assert docks(panel) == [["background", "selection", "history"], ["size", "anchors"], ["frames"]]
+    assert docks(panel) == [
+        ["background", "selection", "colours", "history"],
+        ["size", "anchors"],
+        ["frames"],
+    ]
 
     # A drag onto another strip puts the tab there; a dock it leaves empty goes.
     tab(panel, "frames").drag_to(tab(panel, "size"))
-    assert docks(panel) == [["background", "selection", "history"], ["frames", "size", "anchors"]]
+    assert docks(panel) == [
+        ["background", "selection", "colours", "history"],
+        ["frames", "size", "anchors"],
+    ]
     # A drag onto the bar between two docks makes a dock there.
     tab(panel, "selection").drag_to(panel.locator('.ptabs-gap[data-gap="1"]'))
-    assert docks(panel) == [["background", "history"], ["selection"], ["frames", "size", "anchors"]]
+    assert docks(panel) == [
+        ["background", "colours", "history"],
+        ["selection"],
+        ["frames", "size", "anchors"],
+    ]
 
     with page.expect_request("**/preferences"):
         tab(panel, "anchors").click()
     page.reload()
     panel = page.locator(".edit-panel")
     tab(panel, "anchors").wait_for()
-    assert docks(panel) == [["background", "history"], ["selection"], ["frames", "size", "anchors"]]
+    assert docks(panel) == [
+        ["background", "colours", "history"],
+        ["selection"],
+        ["frames", "size", "anchors"],
+    ]
     expect(tab(panel, "anchors")).to_have_attribute("aria-selected", "true")
     expect(panel.locator(".anchors-section")).to_be_visible()
 
@@ -128,14 +149,14 @@ def test_docks_and_the_panel_fold_and_tabs_that_do_not_fit_wait_behind_more(
 
     # The whole panel folds to a column of icons, the save button under it; an icon opens it on that tab.
     panel.get_by_role("button", name="fold the panel to icons").click()
-    expect(panel.locator(".ptabs-icon")).to_have_count(7)
+    expect(panel.locator(".ptabs-icon")).to_have_count(8)
     expect(panel.get_by_role("tab")).to_have_count(0)
     expect(panel.get_by_role("button", name=re.compile(r"^save & continue"))).to_be_visible()
     panel.get_by_role("button", name="selection", exact=True).click()
     expect(tab(panel, "selection")).to_have_attribute("aria-selected", "true")
     expect(panel.locator(".selection-section")).to_be_visible()
 
-    # Every tab in one dock: the strip cannot hold six, the rest wait behind ».
+    # Every tab in one dock: the strip cannot hold seven, the rest wait behind ».
     for name in ("size", "anchors", "frames", "history"):
         tab(panel, name).click(button="right")
         page.get_by_role("menuitem", name="move to the dock above").click()
@@ -143,8 +164,8 @@ def test_docks_and_the_panel_fold_and_tabs_that_do_not_fit_wait_behind_more(
     more = panel.locator(".ptabs-more > button")
     expect(more).to_be_visible()
     shown = len(docks(panel)[0])
-    assert 1 < shown < 6
-    expect(more).to_have_text(f"» {6 - shown}")
+    assert 1 < shown < 7
+    expect(more).to_have_text(f"» {7 - shown}")
     # A tab behind » is one pick away, and then on the strip.
     open_section(panel, "history")
     expect(tab(panel, "history")).to_have_attribute("aria-selected", "true")
