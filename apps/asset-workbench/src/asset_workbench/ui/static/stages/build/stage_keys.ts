@@ -44,6 +44,7 @@ defineKeys("edit", {
   fit: { keys: ["0"], label: w("fit") },
   actualSize: { keys: ["1"], label: w("real size") },
   pixelGrid: { keys: ["#"], label: w("pixel grid") },
+  showOriginal: { keys: ["o"], label: w("the frame without the recolour, while held") },
   // With any tool in hand (transforming.js byKey): Aseprite's shift+H and shift+V, since H is the hand.
   flipAcross: { keys: ["shift+h"], label: w("flip across") },
   flipDown: { keys: ["shift+v"], label: w("flip down") },

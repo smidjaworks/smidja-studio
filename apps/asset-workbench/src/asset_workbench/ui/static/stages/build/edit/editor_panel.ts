@@ -6,6 +6,7 @@ import { bgKnobs } from "./settings.js";
 import { APPLY, countOf } from "./anchors.js";
 import { touched } from "./store.js";
 import { setSteps } from "./set_steps.js";
+import { recolourHere } from "./colour_acts.js";
 import { batchOf, canStep, cleanedOf, compareKeyOf, frameScope, jumpAt, opaqueSource, thumbOf } from "./editor_derived.js";
 import type { Editor } from "./editor.js";
 import type { PanelDots, PanelFoot, PanelParts } from "./panel.js";
@@ -72,6 +73,10 @@ export function panelParts(e: Editor): PanelParts {
   return {
     background: backgroundPart(e),
     selection: selectionPart(e),
+    colours: {
+      colours: e.colours, busy, frameCount: frames.length, makesSets: !!e.onRecolour, isSampling: e.sampling,
+      palette: e.work.pointer.framePalette, sample: e.sample, onHere: () => { recolourHere(e); }, onNewSet: () => e.setRecolouring(true),
+    },
     size: {
       resize: settings.resize, setResize: e.setResize, info: e.isResizeReady ? e.resizeInfo : null, frameCount: frames.length,
       derives: !!e.onDerive, ready: e.isResizeReady, busy, onResize: actions.resizeSet, thumb: thumbOf(e.store, e.active),
@@ -89,6 +94,7 @@ export function panelDots(e: Editor): PanelDots {
   const { frame } = e;
   return {
     selection: frame && frame.selection ? ["info", t("pixels selected on this frame")] : null,
+    colours: e.colours.paint ? ["info", t("a look is in hand: the canvas shows it, the frames are as they were")] : null,
     anchors: frame && countOf(e.held, "all", e.active) === 0 ? ["warn", t("this frame has no anchors")] : null,
   };
 }

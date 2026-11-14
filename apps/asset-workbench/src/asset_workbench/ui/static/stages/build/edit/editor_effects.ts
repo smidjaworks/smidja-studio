@@ -71,6 +71,13 @@ export function shownAlone(s: EditorState, f: Frame): string | null {
   return masked ? layerFor(f, "cut").id : null;
 }
 
+// The picture as it goes to the canvas: with what is laid over it (recolour's preview), unless a
+// layer is shown on its own.
+function shownPicture(s: EditorState, f: Frame, rect: Rect): ImageData {
+  const display = s.display.current!; // drawn into just before
+  return s.over.current && !shownAlone(s, f) ? s.over.current(display, rect) : display;
+}
+
 // The rect waiting to be drawn, drawn at the next frame.
 function flushDraw(s: EditorState): void {
   s.raf.current = 0;
@@ -79,7 +86,7 @@ function flushDraw(s: EditorState): void {
   const f = s.store.frames.get(s.live.current.active);
   if (!rect || !f || !s.display.current || !s.canvas.current) return;
   composite(f, s.display.current, rect, { only: shownAlone(s, f) });
-  s.canvas.current.getContext("2d")!.putImageData(s.display.current, 0, 0, rect.x, rect.y, rect.w, rect.h); // a canvas always gives a 2d context
+  s.canvas.current.getContext("2d")!.putImageData(shownPicture(s, f, rect), 0, 0, rect.x, rect.y, rect.w, rect.h); // a canvas always gives a 2d context
 }
 
 export function markDirty(s: EditorState, rect: Rect): void {
@@ -89,8 +96,9 @@ export function markDirty(s: EditorState, rect: Rect): void {
 
 // Draw the whole active frame whenever something other than a stroke
 // changed it; strokes draw their own dirty rects as they go. Closing
-// compare mounts a fresh canvas, which needs drawing too.
-export function useCanvasDraw(s: EditorState, frame: Frame | null, showSaved: boolean): void {
+// compare mounts a fresh canvas, which needs drawing too. `overStamp` changes with what is laid
+// over the picture.
+export function useCanvasDraw(s: EditorState, frame: Frame | null, showSaved: boolean, overStamp: string): void {
   useLayoutEffect(() => {
     const canvas = s.canvas.current;
     if (!frame || !canvas) return;
@@ -101,8 +109,8 @@ export function useCanvasDraw(s: EditorState, frame: Frame | null, showSaved: bo
     const ctx = canvas.getContext("2d")!; // a canvas always gives a 2d context
     s.display.current = ctx.createImageData(frame.width, frame.height);
     composite(frame, s.display.current, fullRect(frame), { only: shownAlone(s, frame) });
-    ctx.putImageData(s.display.current, 0, 0);
-  }, [frame, frame && frame.version, s.previewMask, s.solo, s.comparing, showSaved, s.tick]);
+    ctx.putImageData(shownPicture(s, frame, fullRect(frame)), 0, 0);
+  }, [frame, frame && frame.version, s.previewMask, s.solo, s.comparing, showSaved, s.tick, overStamp]);
 }
 
 // A frame whose size changes under the canvas (a turn, its undo, a grown set) keeps its middle

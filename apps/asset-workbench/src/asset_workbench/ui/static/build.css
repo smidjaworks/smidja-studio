@@ -808,6 +808,43 @@ canvas.pixels {
 .ba-box.after { border-color: var(--accent-brand); }
 .ba-box img { width: 100%; height: 100%; object-fit: contain; image-rendering: pixelated; }
 .ba-dims, .ba-arrow { font-family: var(--font-mono); font-size: 10.5px; color: var(--text-tertiary); }
+/* The colours tab (canvas 2026-11-13, F1). A colour group row: its shades as a strip (the button
+   that picks it), its name, what its colour becomes, its share, its lock and its menu. */
+.colours-section { gap: 8px; }
+.colours-head { display: flex; align-items: center; gap: 2px; }
+.colours-head .panel-hint { flex: 1; min-width: 0; }
+.colours-head .icon-btn.on { color: var(--accent-brand); }
+.colour-rows { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 1px; }
+.colour-row { display: flex; align-items: center; gap: 4px; padding: 1px 2px; border-radius: 4px; }
+.colour-row:hover { background: var(--bg-panel-hover); }
+.colour-row.on { background: var(--rail-on-bg); }
+.colour-row.locked .colour-shades, .colour-row.locked .colour-name { opacity: .55; }
+.colour-pick { flex: none; display: inline-flex; padding: 2px; background: none; border: 1px solid transparent; border-radius: 4px; cursor: pointer; }
+.colour-row.on .colour-pick { border-color: var(--accent-brand); }
+.colour-shades { display: inline-flex; overflow: hidden; border: 1px solid var(--border-strong); border-radius: 3px; }
+.colour-shades i { width: 9px; height: 16px; }
+.colour-name { flex: 1; min-width: 0; padding: 0 2px; background: none; border: none; font: inherit; font-size: 12px; text-align: left;
+  color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: text; }
+.colour-row.on .colour-name { color: var(--rail-on-fg); font-weight: 600; }
+.colour-row input.select.text { flex: 1; min-width: 0; font-size: 12px; padding: 1px 4px; }
+.colour-after { flex: none; width: 12px; height: 12px; border-radius: 50%; border: 1px solid var(--border-strong); }
+.colour-share { flex: none; width: 30px; text-align: right; font-size: 10.5px; color: var(--text-tertiary); }
+.colour-lock { opacity: .35; }
+.colour-row:hover .colour-lock, .colour-lock:focus-visible, .colour-lock.on { opacity: 1; }
+.colour-lock.on { color: var(--accent-brand); }
+.colour-knobs, .colour-looks { display: flex; flex-direction: column; gap: 8px; }
+.colour-target-pick { display: flex; align-items: center; gap: 6px; min-width: 0; }
+/* A look chip: what its moved groups become, as dots, before its name. */
+.look-chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.look-chip { display: inline-flex; align-items: center; gap: 4px; }
+.look-dots { display: inline-flex; }
+.look-dots i { width: 8px; height: 8px; margin-left: -2px; border-radius: 50%; border: 1px solid var(--border-strong); }
+.look-dots i:first-child { margin-left: 0; }
+.look-keep { display: flex; align-items: center; gap: 6px; }
+.look-keep input { flex: 1; min-width: 0; }
+.colour-looks > .btn.text { align-self: flex-start; }
+.hud-chip.recolour-chip { pointer-events: auto; cursor: pointer; line-height: inherit; font-family: var(--font-ui); }
+.hud-chip.recolour-chip.on { border-color: var(--accent-brand); color: var(--on-media-text); }
 .history-n, .history-at { font-family: var(--font-mono); font-size: 10.5px; color: var(--text-tertiary); }
 .history-n { width: 16px; flex: none; }
 .history-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

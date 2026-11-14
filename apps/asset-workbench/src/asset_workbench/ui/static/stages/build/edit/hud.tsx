@@ -1,5 +1,5 @@
 // The chips in the canvas's top-left corner: which frame, its size and the size it is saved at, the
-// batch, a hidden or soloed layer, the selection, the character's height, and the pixel readout the
+// batch, a hidden or soloed layer, the selection, the character's height, recolour's preview, and the pixel readout the
 // pointer writes as it moves.
 
 import type { JSX } from "preact";
@@ -60,6 +60,20 @@ function SizeChip({ editor: e }: EditorProps): JSX.Element | null {
   );
 }
 
+// A look in hand: the canvas shows what it would do, which the frames do not have yet.
+function RecolourChip({ editor: e }: EditorProps): JSX.Element | null {
+  const { colours } = e;
+  if (!colours.paint) return null;
+  const isShown = colours.isPreviewing && !colours.isBefore;
+  return (
+    <button type="button" class={"hud-chip recolour-chip" + (isShown ? " on" : "")} aria-pressed={isShown} onPointerDown={stop}
+      title={t("the look in hand, shown on the canvas; click to turn the preview on or off, hold O for the frame as it is")}
+      onClick={() => colours.setPreviewing(!colours.isPreviewing)}>
+      {isShown ? t("recolour preview") : t("recolour preview off")}{colours.worn ? ` · ${colours.worn}` : ""}
+    </button>
+  );
+}
+
 export function HudChips({ editor: e, current }: HudProps): JSX.Element {
   const { frame, resizeInfo } = e;
   const { isBatch, batchCount } = batchOf(e);
@@ -75,6 +89,7 @@ export function HudChips({ editor: e, current }: HudProps): JSX.Element {
       <LayerNotes editor={e} current={current} />
       {frame && frame.selection && <SelectionChip editor={e} />}
       <SizeChip editor={e} />
+      <RecolourChip editor={e} />
       <span class="hud-chip readout" ref={e.readoutEl} style="visibility:hidden">
         <i class="readout-swatch" ref={e.readoutSwatch}></i><span ref={e.readoutText}></span>
       </span>

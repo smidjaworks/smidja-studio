@@ -1,5 +1,6 @@
 // The properties panel at the right of the edit workspace, as docks of tabs (ui/panel_tabs.tsx,
 // canvas 2026-10-31 9B): background removal as an explicit action with its knobs, the selection,
+// the set's colours as groups and the look laid on them (canvas 2026-11-13, F1),
 // the size the whole set is resized to (or saved at when the host keeps no sets), the anchors,
 // the batch of checked frames and the history. Each dock shows its one tab, so two are on screen
 // at once; where they sit is the person's (a pref). A tab that acts on frames says on which at its
@@ -8,13 +9,15 @@
 // Each tab is a panel_*.tsx of its own.
 
 import type { JSX } from "preact";
-import { IconAnchor, IconCheck, IconClock, IconContrast, IconExpand, IconFilm, IconLasso } from "../../../ui/icons.js";
+import { IconAnchor, IconCheck, IconClock, IconContrast, IconExpand, IconFilm, IconLasso, IconPalette } from "../../../ui/icons.js";
 import { PanelTabs } from "../../../ui/panel_tabs.js";
 import type { DockLayout, PanelTab } from "../../../ui/panel_tabs.js";
 import { BackgroundTab, bgSummary } from "./panel_background.js";
 import type { BackgroundTabProps } from "./panel_background.js";
 import { SelectionTab } from "./panel_selection.js";
 import type { SelectionTabProps } from "./panel_selection.js";
+import { ColoursTab, coloursSummary } from "./panel_colours.js";
+import type { ColoursTabProps } from "./panel_colours.js";
 import { SizeTab, sizeSummary } from "./panel_size.js";
 import type { SizeTabProps } from "./panel_size.js";
 import { AnchorsTab, anchorsSummary } from "./panel_anchors.js";
@@ -29,6 +32,7 @@ import { t, tw, w } from "../../../lib/i18n.js";
 export const TABS: PanelTab[] = [
   { id: "background", label: w("background"), Icon: IconContrast },
   { id: "selection", label: w("selection"), Icon: IconLasso },
+  { id: "colours", label: w("colours"), Icon: IconPalette },
   { id: "size", label: w("size"), Icon: IconExpand },
   { id: "anchors", label: w("anchors"), Icon: IconAnchor },
   { id: "frames", label: w("frames"), Icon: IconFilm },
@@ -37,7 +41,7 @@ export const TABS: PanelTab[] = [
 export const TAB_IDS = TABS.map((tab) => tab.id);
 export const DEFAULT_DOCKS: DockLayout = {
   docks: [
-    { tabs: ["background", "selection"], active: "background", folded: false, grow: 1 },
+    { tabs: ["background", "selection", "colours"], active: "background", folded: false, grow: 1 },
     { tabs: ["size", "anchors", "frames", "history"], active: "size", folded: false, grow: 1 },
   ],
   folded: false,
@@ -47,6 +51,7 @@ export const DEFAULT_DOCKS: DockLayout = {
 export type PanelParts = {
   background: BackgroundTabProps;
   selection: SelectionTabProps;
+  colours: ColoursTabProps;
   size: SizeTabProps;
   anchors: AnchorsTabProps;
   frames: FramesTabProps;
@@ -66,6 +71,7 @@ function titles(parts: PanelParts): Record<TabId, string> {
   return {
     background: bgSummary(parts.background.bg),
     selection: sel.count ? `${sel.count} px · ${tw(sel.select.mode)}` : `${t("none")} · ${tw(sel.select.mode)} ${sel.select.width}px`,
+    colours: coloursSummary(parts.colours.colours),
     size: sizeSummary(parts.size.resize, parts.size.info),
     anchors: anchorsSummary(parts.anchors.held, parts.anchors.active, parts.anchors.frameCount),
     frames: t("{n}/{count} cleaned", { n: fr.cleaned.size, count: fr.frames.length }),
@@ -79,6 +85,7 @@ type PanelPartProps = { id: TabId; parts: PanelParts };
 function PanelPart({ id, parts }: PanelPartProps): JSX.Element {
   if (id === "background") return <BackgroundTab {...parts.background} />;
   if (id === "selection") return <SelectionTab {...parts.selection} />;
+  if (id === "colours") return <ColoursTab {...parts.colours} />;
   if (id === "size") return <SizeTab {...parts.size} />;
   if (id === "anchors") return <AnchorsTab {...parts.anchors} />;
   if (id === "frames") return <FramesTab {...parts.frames} />;

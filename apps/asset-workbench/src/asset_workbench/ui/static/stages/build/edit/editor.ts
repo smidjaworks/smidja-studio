@@ -3,12 +3,14 @@
 // the anchors, the tools' ctx, the flips and turns, the background, the selection, the menus and
 // the keys -- each handed what it needs. Every part reaches a later one at call time (`late`).
 
-import { useLayoutEffect } from "../../../vendor/hooks.module.js";
+import { useEffect, useLayoutEffect } from "../../../vendor/hooks.module.js";
 import { number } from "../../../ui/fields.js";
 import { useView } from "./view.js";
 import type { View } from "./view.js";
 import { useKeptWork } from "./keptwork.js";
 import type { KeptWork } from "./keptwork.js";
+import { useColours } from "./colours.js";
+import type { Colours } from "./colours.js";
 import { makePointer } from "./pointer.js";
 import type { Pointer } from "./pointer.js";
 import { makeLayering } from "./layering.js";
@@ -54,6 +56,7 @@ export type Editor = EditorState & {
   resizeInfo: Answer<"previewResize"> | null;
   view: View;
   kept: KeptWork;
+  colours: Colours;
   work: Work;
   keys: EditKeys;
 };
@@ -97,11 +100,11 @@ function makeWork(s: EditorState, view: View, kept: KeptWork, frame: Frame | nul
   return { pointer, layering, placing, ctx, transforming, actions, selecting, menus, applyTurn, toggleChecked };
 }
 
-function useWorkKeys(s: EditorState, view: View, work: Work): EditKeys {
+function useWorkKeys(s: EditorState, view: View, work: Work, colours: Colours): EditKeys {
   const { selecting, layering, pointer } = work;
   return useEditKeys({
     ...s, ...selecting, actualSize: view.actualSize, fit: view.fit, zoomBy: view.zoomBy, checkAll: pointer.checkAll,
-    layering, transforming: work.transforming, stepFrame: work.menus.stepFrame,
+    layering, transforming: work.transforming, stepFrame: work.menus.stepFrame, setBefore: colours.setBefore,
     renameActive: () => s.setNameAsk({ id: s.store.layout.active!, n: Date.now() }), // the layout always has an active layer
   });
 }
@@ -119,7 +122,8 @@ export function useEditor(props: EditStageProps): Editor {
   useSetLoad(s);
   const view = useView(s);
   useFramesLoad(s, view.fit);
-  useCanvasDraw(s, frame, showSaved);
+  const colours = useColours(s, kept.keepWork);
+  useCanvasDraw(s, frame, showSaved, colours.stamp);
   useKeepCentre(s, frame);
   const resizeInfo = useResizePreview(s, resizeNow, isResizeReady);
   useSizeSurvey(s);
@@ -128,6 +132,8 @@ export function useEditor(props: EditStageProps): Editor {
   // The tool or the frame changes: a turn waiting is dropped.
   // Before the next event, not after the paint: a typed angle must not be wiped by a late reset.
   useLayoutEffect(() => s.setTurnText(""), [s.settings.tool, s.active]);
-  const keys = useWorkKeys(s, view, work);
-  return { ...s, frame, held, resizeNow, isResizeReady, showSaved, resizeInfo, view, kept, work, keys };
+  const keys = useWorkKeys(s, view, work, colours);
+  // The set bar's "recolour…": the colours tab, shown.
+  useEffect(() => { if (s.recolourAsk) s.showTab("colours"); }, [s.recolourAsk]);
+  return { ...s, frame, held, resizeNow, isResizeReady, showSaved, resizeInfo, view, kept, colours, work, keys };
 }

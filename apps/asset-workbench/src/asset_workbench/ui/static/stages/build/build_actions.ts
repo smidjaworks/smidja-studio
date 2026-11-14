@@ -19,6 +19,14 @@ function derivedSize(built: Answer<"deriveFrameSet">): string {
     : "";
 }
 
+// What a recolour made, said in the banner: the sets, the variant, and a sheet that was not packed.
+function recolouredLine(made: Answer<"recolourSets">): string {
+  const names = made.sets.map((set) => set.name).join(", ");
+  const variant = made.variant ? " · " + t("{name} is in the catalog", { name: made.variant.name }) : "";
+  const notes = made.sets.filter((set) => set.note).map((set) => `${set.name}: ${set.note}`);
+  return t("made {names} in the look {look}; the originals are unchanged", { names, look: made.look.name }) + variant + (notes.length ? ` · ${notes.join("; ")}` : "");
+}
+
 // The set bar's actions: add the newer renders, derive, duplicate, open, assign, and the menus.
 export function setActions(build: BuildBase) {
   const { props, state, showBanner, reread, sheets, newer } = build;
@@ -38,6 +46,14 @@ export function setActions(build: BuildBase) {
     reread();
     return built;
   });
+  // Edit's "recolour · new set…": the look laid on the chosen sets as new sets, the open set's opened.
+  const recolour = (body: BodyOf<"recolourSets">) => build.track(t("recolouring"), (id: string) => api.recolour.sets(body, id), { stage: "edit" })
+    .then((made: Answer<"recolourSets">) => {
+      if (!("sets" in made)) return made;
+      showBanner.done(recolouredLine(made));
+      reread();
+      return made;
+    });
   const importFrom = (door: string) => (door === "renders" ? props.onNewSet() : sheets.setImporting(door));
   const thisSet = (action: string) => {
     if (action === "duplicate") duplicate(build, failed);
@@ -46,10 +62,11 @@ export function setActions(build: BuildBase) {
     else if (action === "manage") props.onManage();
     else if (action === "remove") sheets.setRemoving(state!.active); // the menu is enabled only on an open set
     else if (action === "size") sheets.setSizeAsk((count: number) => count + 1);
+    else if (action === "recolour") sheets.setRecolourAsk((count: number) => count + 1);
     else if (action === "assign") assignSaved(build, failed);
   };
   const open = (setName: string) => api.build.open(setName).then(reread).catch(failed);
-  return { addNewer, derive, importFrom, thisSet, open };
+  return { addNewer, derive, recolour, importFrom, thisSet, open };
 }
 
 // An unchanged copy, named after the set and the first free number.
