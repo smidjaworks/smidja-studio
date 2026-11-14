@@ -4566,6 +4566,7 @@ label.clip-note { flex: 1 1 260px; min-width: 0; margin: 0; } /* label.field wou
    made animations small; `.on` is the one picked, `.there` one already on the board. */
 .dialog.bd-cast-dialog { width: min(720px, 94vw); }
 .bd-cast { display: flex; flex-direction: column; gap: 12px; }
+.bd-cast > .select.text { width: 100%; }
 .bd-cast-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
 .bd-cast-tile { display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 10px; border: 1px solid var(--border-subtle); border-radius: 8px;
   background: var(--bg-app); color: inherit; font: inherit; text-align: left; cursor: pointer; }
