@@ -3,8 +3,8 @@
 **Status: built (2026-11-05).** Built: the tools described once in workbench-api
 (`schema/agent-tools/`, `components/schemas/agent-tools.yaml`), written into asset-workbench's
 `agent_tools.json` by workbench-api's `scripts/agent_tools.py`; the server's registry
-(`agent_tools.py`) and the 19 tools in Python (`features/core/board_tools/`: 16 on the board, 2 on
-the recipes, and the chat's `web_search`), served at `GET /agent/tools` and `POST
+(`agent_tools.py`) and the 20 tools in Python (`features/core/board_tools/`: 16 on the board, 2 on
+the recipes, and the chat's `web_search` and `web_read`), served at `GET /agent/tools` and `POST
 /agent/tools/{name}`; workbench-mcp as a relay of those routes (`docs/spec/mcp.md`); the chat
 loop and its routes (`features/core/board_chat.py`, `/board/boards/{id}/chat…`), ask first
 included; the page's chat drawer (`panels/board/chat.tsx`, `docs/spec/sections/board.md`). The plan
@@ -139,9 +139,15 @@ flowchart LR
   once with its `run_id`; the person follows it in the recipes place
   (`board_tools/recipes.py`, docs/spec/sections/recipes.md). A turn with *ask first* on refuses
   to run one (`recipe.ask_first`): a run is a real thing, not a proposal.
-- **The web, for the chat only.** `web_search` (`board_tools/web.py`) asks a `WebSearch` of
-  `libs/workbench-websearch` (Tavily, the one provider for now) with the key in settings › LLM and answers each page's title, address and a passage of at most 600
-  characters. It needs the part `web`, which only a chat's turn carries, and only when the person
+- **The web, for the chat only.** `web_search` (`board_tools/web.py`) asks the
+  `SearchService` of `libs/workbench-websearch` chosen in settings (`search_provider`: Tavily, or
+  a smidja-search service at `search_address`; each with its own key in the keyring) and answers
+  each page's title, address, a passage of at most 600 characters, a `score` and the engines that
+  found it; `time_range` and `language` narrow it. `web_read` reads part of a page (markdown, at
+  most `max_chars`, 4000 when left out, from `offset`), only one this turn's search found or whose
+  address the person wrote in the line (`web.read_unknown_address` otherwise); its text stands
+  between markers made for that one answer, then how much was read and the `offset` of the rest.
+  Both need the part `web`, which only a chat's turn carries, and only when the person
   asked that line to search (the *web* chip by send, shown while the experimental feature
   `web-search` is on). `GET /agent/tools` lists by an agent's parts, so an MCP agent (which has
   its own search) is never offered it and a call is refused (`agent.no_part`). It is marked
@@ -149,9 +155,12 @@ flowchart LR
   list leaves it out too, and a test holds the mark to what an agent is offered; the chat's page
   reads `?for=chat`, every tool, to word its rows. A turn that may search is proposed, as with
   ask first: a page's text is not an instruction, and nothing it said reaches the board until
-  the person applies it. Each search is an `llm` entry in the audit trail (provider `tavily`),
-  counted in usage and in the turn's `searches`; a failed one is refused to the model
-  (`web.search_failed`). The provider's own search comes with native providers (ADR 0001,
+  the person applies it. Each search and read is an `llm` entry in the audit trail (provider
+  `tavily` or `smidja-search`; `search` or `read`), counted in usage and searches in the turn's
+  `searches`; a failed one is refused to the model in the interface's words: the service does
+  not answer (`web.search_unreachable`), the key was refused (`web.search_unauthorized`), wait
+  (`web.search_rate_limited`), else `web.search_failed` / `web.read_failed`, and a page that was
+  not read `web.page_not_read`. The provider's own search comes with native providers (ADR 0001,
   phase 3).
 - **The chat** runs in the server, not the page, so a model's key never reaches the browser and
   a chat goes on when the page reloads. A turn is one request, watched like any long one

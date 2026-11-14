@@ -99,6 +99,24 @@ Settings:
     search_key_set:
       type: boolean
       description: Whether the keyring holds a web search key (Tavily) for the board chat.
+    search_provider:
+      type: string
+      description: Who answers the board chat's web search; one of `search_providers[].id`.
+      examples:
+        - tavily
+    search_address:
+      type: string
+      description: Where a self-hosted search service (smidja-search) answers.
+      examples:
+        - http://127.0.0.1:8644
+    search_service_key_set:
+      type: boolean
+      description: Whether the keyring holds the search service's (smidja-search) key.
+    search_providers:
+      type: array
+      description: The web search providers on offer, in order, the first the default.
+      items:
+        $ref: '#/SearchProvider'
     described:
       type: array
       description: >
@@ -128,7 +146,27 @@ Settings:
     - providers
     - keys_set
     - search_key_set
+    - search_provider
+    - search_address
+    - search_service_key_set
+    - search_providers
     - described
+
+SearchProvider:
+  type: object
+  description: A web search provider, as a settings page draws it.
+  properties:
+    id: {type: string, examples: [tavily]}
+    label: {type: string}
+    needs_key: {type: boolean, description: Whether it is asked with a key.}
+    needs_address:
+      type: boolean
+      description: Whether it is asked at an address (`search_address`), a service of one's own.
+    default_address: {type: [string, 'null']}
+    sends_queries_away:
+      type: boolean
+      description: Whether what is searched for leaves this computer for the provider.
+  required: [id, label, needs_key, needs_address, default_address, sends_queries_away]
 
 SettingDescribed:
   type: object
@@ -232,7 +270,8 @@ SettingsBody:
     The settings to change. A field left out is left alone. `llm_api_key` is stored
     in the OS keyring under the provider the save lands on, never in the settings
     file; a blank or absent key leaves the stored one as it is. `search_api_key`, the board
-    chat's web search key (Tavily), is kept in the keyring the same way, one for every provider.
+    chat's web search key (Tavily), is kept in the keyring the same way, one for every provider;
+    so is `search_service_key`, the search service's (smidja-search).
   additionalProperties: false
   properties:
     comfy_host:
@@ -247,6 +286,13 @@ SettingsBody:
       type: [string, 'null']
       writeOnly: true
     search_api_key:
+      type: [string, 'null']
+      writeOnly: true
+    search_provider:
+      type: [string, 'null']
+    search_address:
+      type: [string, 'null']
+    search_service_key:
       type: [string, 'null']
       writeOnly: true
     target_model:
@@ -331,10 +377,45 @@ ClearKeyBody:
   properties:
     key:
       type: string
-      enum: [llm_api_key, search_api_key]
+      enum: [llm_api_key, search_api_key, search_service_key]
       default: llm_api_key
-      description: Which secret to forget, the LLM key (for `provider`) or the web search key.
+      description: >-
+        Which secret to forget: the LLM key (for `provider`), Tavily's key or the search
+        service's.
     provider:
       type: string
       default: ''
       description: The provider whose stored LLM key to forget.
+
+SearchTestBody:
+  type: object
+  description: >
+    The web search to try, as the form holds it before it is saved. Any field left out, and a
+    blank key, falls back to what is saved.
+  additionalProperties: false
+  properties:
+    search_provider:
+      type: [string, 'null']
+    search_address:
+      type: [string, 'null']
+    key:
+      type: [string, 'null']
+      writeOnly: true
+
+SearchTest:
+  type: object
+  description: >
+    Whether the web search answers; nothing is searched. A provider that does not answer is
+    still a 200: the test worked, the provider did not.
+  properties:
+    provider: {type: string}
+    status:
+      type: string
+      enum: [ok, degraded, down]
+    detail:
+      type: string
+      description: Why, in a few words, when it is not `ok` (a refused key, a service not running).
+    reads:
+      type: boolean
+      description: Whether it reads pages now (`web_read`); smidja-search without a crawler does not.
+  required: [provider, status, detail, reads]

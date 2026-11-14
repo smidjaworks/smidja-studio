@@ -10,7 +10,7 @@ import type { Updates } from "../../state/updates.js";
 import { setPref } from "../../lib/prefs.js";
 import { useFeatureSearchRows } from "../features_section.js";
 import { useSettingsForm } from "./form.js";
-import { useComfyTest, useLlm, useSearchKey } from "./services.js";
+import { useComfyTest, useLlm, useSearch, useSearchKey } from "./services.js";
 import { TABS, keySearchRows, knobSearchRows, matches, rowsFrom } from "./sections.js";
 import type { FoundRow, SettingsAnswer } from "./sections.js";
 
@@ -39,7 +39,9 @@ export function useSettingsState({ settings, tab: wanted, onChanged }: UseSettin
   const formState = useSettingsForm({ settings, rows, onChanged });
   const { comfy, comfyTest, runComfyTest } = useComfyTest(settings, formState.keepField);
   const llm = useLlm({ settings, formState, onChanged });
-  const searchKey = useSearchKey({ settings, formState, onChanged });
+  const tavilyKey = useSearchKey({ settings, formState, onChanged }, "search_api_key");
+  const serviceKey = useSearchKey({ settings, formState, onChanged }, "search_service_key");
+  const search = useSearch({ settings, formState, onChanged });
   const tabState = useTab(wanted);
   // Opening updates is looking at the newer version: the gear's dot goes (app.tsx).
   const onOffer = (offered(updates.status) as { version: string } | null)?.version; // the release on offer
@@ -58,7 +60,7 @@ export function useSettingsState({ settings, tab: wanted, onChanged }: UseSettin
     : null;
   const searchRef = useRef<HTMLInputElement | null>(null);
   return {
-    settings, rows, rowById, formState, comfy, comfyTest, runComfyTest, llm, searchKey, look, updates, isAsking, setAsking,
+    settings, rows, rowById, formState, comfy, comfyTest, runComfyTest, llm, search, tavilyKey, serviceKey, look, updates, isAsking, setAsking,
     ...tabState, scopes, knobScopes, resetting, setResetting, found, searchRef,
   };
 }

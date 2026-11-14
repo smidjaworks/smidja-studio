@@ -1,7 +1,7 @@
 [project]
 name = "workbench-websearch"
-version = "1.0.0"
-description = "A search of the web behind one interface: WebSearch, its results and failures, and Tavily as the one provider"
+version = "2.0.0"
+description = "A search of the web and reading its pages behind one interface: SearchService, Tavily and smidja-search adapters, a provider registry"
 license = "MIT"
 readme = "README.md"
 authors = [

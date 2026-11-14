@@ -136,6 +136,7 @@ NOT_CHANGES = (
     "/generate/palette/extract",
     "/levels/export/plan",
     "/settings/test",
+    "/settings/test-search",
     # Describe looks at a picture and the tags come back as suggestions; nothing is tagged.
     "/tags/suggest",
 )

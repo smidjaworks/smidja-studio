@@ -367,14 +367,17 @@ it into characters, prompts and palettes).
   turn answered by another model than the chat's now names it under it.
   Beside it, while the experimental feature `web-search` is on (off by default; settings ›
   features, under the chat), the *web* chip (`chat_web.tsx`, a `Chip` with a globe; whether it is
-  offered is `chat_reach.ts`'s registry): the next line may search the web through Tavily
-  (`web_search`), and goes off once sent. Such a turn is proposed whatever *ask first* says; its
+  offered is `chat_reach.ts`'s registry): the next line may search the web (`web_search`) and
+  read a page found or named in the line (`web_read`), through the provider chosen in settings
+  (`search_provider`: Tavily, or a smidja-search service), and goes off once sent. Such a turn is proposed whatever *ask first* says; its
   search is a row (*search the web for "…"*, its small line *N results · tavily*), the pages it
   found are links under the model's words (`.bd-chat-sources`, title and host, opening in a new
   tab), and once applied or discarded its foot says *searched the web, so its changes were
-  proposed*. Without a key in settings › LLM (*web search key (Tavily)*) the line is refused
-  (`board.chat.no_search_key`); a search that fails is a red row the model reads
-  (`web.search_failed`).
+  proposed*. Without the provider's key (Tavily's in settings › LLM, *web search key (Tavily)*;
+  the service's `search_service_key`) the line is refused (`board.chat.no_search_key`, naming the
+  provider), as it is without the service's address (`board.chat.no_search_address`); a search
+  or read that fails is a red row the model reads (`web.search_*`, `web.read_failed`,
+  `web.page_not_read`).
 
 ## State
 - `boards.json` (`projectdir.STATE["boards"]`, `board.Boards`): `boards` (`{id, name}` in order),

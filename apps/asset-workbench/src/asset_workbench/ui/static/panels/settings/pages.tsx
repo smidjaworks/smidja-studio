@@ -12,6 +12,7 @@ import { ModelPromptsSection } from "../model_prompts_section.js";
 import { DetectAll, ProgramsSection } from "../editors.js";
 import { t, tw } from "../../lib/i18n.js";
 import { dayText } from "../../lib/format.js";
+import { shownForProvider } from "./services.js";
 import type { Test } from "./services.js";
 import { ProviderCards, SettingLine, Status } from "./controls.js";
 import { KeyRow, KnobRow } from "./key_rows.js";
@@ -34,9 +35,11 @@ function SectionHead({ section, tools = null }: SectionHeadProps): JSX.Element {
 
 type PageProps = { state: SettingsState; section: Section };
 
-// A section's own settings in rows (the provider cards and programs are drawn their own way).
+// A section's own settings in rows (the provider cards and programs are drawn their own way, and
+// of the web search's rows only the chosen provider's).
 function SectionRows({ state, section }: PageProps): JSX.Element {
-  const rows = state.rows.filter((row) => row.section === section.id && !(section.id === "llm" && row.id === "llm_provider") && section.id !== "programs");
+  const rows = state.rows.filter((row) => row.section === section.id && !(section.id === "llm" && row.id === "llm_provider") && section.id !== "programs"
+    && shownForProvider(row.id, state.search.provider));
   return <SettingGroup label={tw(section.name)}>{rows.map((row) => <SettingLine key={row.id} state={state} id={row.id} />)}</SettingGroup>;
 }
 

@@ -145,6 +145,13 @@
   chat_only: true
   says:
     - say: search the web for “{query}”
+- name: web_read
+  input: WebReadInput
+  output: WebPage
+  reads: true
+  chat_only: true
+  says:
+    - say: read {url}
 - name: list_recipes
   input: ListRecipesInput
   output: RecipesListed

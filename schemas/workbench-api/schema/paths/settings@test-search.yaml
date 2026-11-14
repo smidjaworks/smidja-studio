@@ -1,0 +1,24 @@
+post:
+  tags:
+  - Settings
+  summary: Try the web search
+  description: >-
+    Ask the posted web search provider (falling back to the saved one, its address and key)
+    whether it answers, so a key or an address can be tried before it is saved. Tavily is asked
+    its usage, a search service its health; nothing is searched.
+  operationId: testWebSearch
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/settings.yaml#/SearchTestBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/settings.yaml#/SearchTest
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest

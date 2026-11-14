@@ -452,8 +452,11 @@ export const settings = {
   update: (patch: BodyOf<"changeSettings">): Promise<Answer<"changeSettings">> => postJson("/settings", patch),
   test: (body: BodyOf<"testWriter">): Promise<Answer<"testWriter">> => postJson("/settings/test", body),
   clearKey: (provider: string): Promise<Answer<"clearProviderKey">> => postJson("/settings/clear-key", { provider }),
-  // The board chat's web search key (Tavily), one for every provider.
-  clearSearchKey: (): Promise<Answer<"clearProviderKey">> => postJson("/settings/clear-key", { key: "search_api_key" }),
+  // A web search key: Tavily's (`search_api_key`) or the search service's (`search_service_key`).
+  clearSearchKey: (key: "search_api_key" | "search_service_key" = "search_api_key"): Promise<Answer<"clearProviderKey">> =>
+    postJson("/settings/clear-key", { key }),
+  // Whether the web search answers with the posted (or saved) provider, address and key; searches nothing.
+  testSearch: (body: BodyOf<"testWebSearch">): Promise<Answer<"testWebSearch">> => postJson("/settings/test-search", body),
 };
 
 // Which features the page shows (settings › features); state/flags.tsx reads them once.
