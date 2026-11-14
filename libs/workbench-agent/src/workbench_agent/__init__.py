@@ -4,7 +4,7 @@ of a turn, and the chat kept of it. It knows nothing of what a tool does or of t
 
 from __future__ import annotations
 
-from .errors import BadArgs, NoPart, NoTool, Problem, Refused
+from .errors import BadArgs, Failed, NoPart, NoTool, Problem, Refused, why_of
 from .log import Chat, ChatLog, Message, Store, history, said, you
 from .record import Recorder, TurnRecord, Usage, UsageRow
 from .shapes import CallError, CallRow, ChatLine, Described, Image, JsonObject
@@ -23,6 +23,7 @@ __all__ = [
     "ChatLine",
     "ChatLog",
     "Described",
+    "Failed",
     "Fallback",
     "Handler",
     "Image",
@@ -50,5 +51,6 @@ __all__ = [
     "run_turn",
     "said",
     "told_of",
+    "why_of",
     "you",
 ]

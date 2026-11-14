@@ -108,12 +108,35 @@ def test_a_hosts_own_refusal_is_told_to_the_model_when_the_host_names_it():
     assert told(model, "c1") == "refused: the list is full (list.full)"
 
 
-def test_an_exception_the_host_did_not_name_ends_the_turn_with_what_it_did():
-    model = Model(Reply("", [Call("c1", "add", {"text": "x"}), Call("c2", "add", {"text": "y"})]))
-    turn = Turn()
-    with pytest.raises(Full):
-        run_turn(model, table(["a", "b"]), start(), turn)
-    assert [row["id"] for row in turn.calls] == ["c1"]
+def test_an_exception_the_host_did_not_name_is_a_failed_call_and_the_turn_goes_on():
+    model = Model(
+        Reply("", [Call("c1", "add", {"text": "x"}), Call("c2", "add", {"text": "y"})]),
+        Reply("the list is full."),
+    )
+    turn = run_turn(model, table(["a", "b"]), start())
+    assert [row["status"] for row in turn.calls] == ["done", "refused"]
+    assert turn.calls[1]["error"] == {
+        "code": "agent.tool_failed",
+        "message": "add failed (Full); it may work later, or do without it",
+    }
+    assert "agent.tool_failed" in told(model, "c2") and turn.text == "the list is full."
+
+
+def test_a_call_id_repeated_in_a_later_reply_or_empty_is_made_unique():
+    # PydanticAI itself refuses an id repeated within one reply.
+    model = Model(
+        Reply("", [Call("same", "read")]),
+        Reply("", [Call("same", "read")]),
+        Reply("", [Call("", "read")]),
+    )
+    turn = run_turn(model, table([]), start())
+    ids = [row["id"] for row in turn.calls]
+    assert ids[0] == "same" and len(set(ids)) == 3 and all(ids)
+
+
+class Broken(Model):
+    def _answer(self, messages, info):
+        raise RuntimeError("down")
 
 
 def test_arguments_that_were_not_json_are_a_refused_row_and_the_model_is_told():
@@ -253,10 +276,27 @@ def test_a_recorder_is_handed_the_turn_however_it_ends():
     assert record.model
     assert record.messages and record.text == "done"
 
-    failing = Model(Reply("", [Call("c1", "add", {"text": "x"})]))
-    with pytest.raises(Full):
-        run_turn(failing, table(["a", "b", "c"], recorder=kept), start())
+    with pytest.raises(RuntimeError):
+        run_turn(Broken(), table([], recorder=kept), start())
     assert kept.records[1].ended == "failed"
+
+
+def test_a_recorder_that_fails_leaves_the_turn_as_it_was():
+    class Failing:
+        def turn(self, record) -> None:
+            raise OSError("database is locked")
+
+    model = Model(Reply("", [Call("c1", "read")]), Reply("done"))
+    turn = run_turn(model, table([], recorder=Failing()), start())
+    assert turn.text == "done" and turn.calls[0]["status"] == "done"
+
+
+def test_calls_pydantic_ai_answers_itself_count_against_the_limit():
+    bad = [Call(f"c{n}", "add", None, raw='{"text": ') for n in range(3)]
+    model = Model(Reply("", bad), Reply("never asked"))
+    turn = run_turn(model, table([], max_calls=3), start())
+    assert len(turn.calls) == 3 and turn.limited is True
+    assert len(model.sent) == 1
 
 
 def test_on_a_loop_a_turn_is_awaited_and_the_calls_run_off_it():

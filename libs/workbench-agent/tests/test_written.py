@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import json
 
+import pytest
 from fakes import WORDS, Call, Model, Reply, registry
 from pydantic_ai.messages import ModelMessage, ModelRequest, ModelResponse, TextPart
 from pydantic_ai.models.function import AgentInfo, FunctionModel
@@ -180,3 +181,17 @@ def test_an_error_that_is_not_a_refusal_is_raised_as_it_is():
         assert str(failed) == "down" and not falling.fell
     else:
         raise AssertionError("the error was swallowed")
+
+
+def test_a_refusal_after_the_first_request_is_that_error_and_nothing_falls():
+    class LaterRefusing(Model):
+        def _answer(self, messages, info):
+            if self.sent:
+                raise NoTools("tools: role 'tool' must follow 'tool_calls'")
+            return super()._answer(messages, info)
+
+    model = LaterRefusing(Reply("", [Call("c1", "read")]))
+    falling = Fallback(model, WrittenModel(Plain(), WRITTEN), lambda e: isinstance(e, NoTools))
+    with pytest.raises(NoTools):
+        run_turn(falling, table([]), start())
+    assert not falling.fell

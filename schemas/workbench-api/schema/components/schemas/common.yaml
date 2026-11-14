@@ -261,6 +261,7 @@ ErrorCode:
     - board.picture.choose_one
     - board.picture.unreadable
     - board.picture.too_large
+    - board.picture.render_gone
     - board.picture.render_not_image
     - library.missing
     - board.picture.library_not_image
@@ -286,6 +287,9 @@ ErrorCode:
     - board.import.too_large
     - agent.no_tool
     - agent.bad_args
+    - agent.tool_failed
+    - agent.picture.unreadable
+    - agent.drawing.too_wide
     - agent.no_part
     - agent.no_session
     - agent.kind_unknown

@@ -191,14 +191,17 @@ def _args(part: ToolCallPart) -> Any:
 
 
 class Fallback(WrapperModel):
-    """A model that asks ``first`` and, once an error it raised is one ``refuses`` says yes to,
-    ``then`` for the rest of the turn. ``fell`` says it did. One is made per turn."""
+    """A model that asks ``first`` and, when its first request fails with an error ``refuses``
+    says yes to, ``then`` for the rest of the turn. ``fell`` says it did. One is made per turn.
+    Only the first request decides: a model that took the tools once takes them, and a later
+    400 (a context too long, a malformed history) is that error, not a refusal of tools."""
 
     def __init__(self, first: Model, then: Model, refuses: Callable[[Exception], bool]) -> None:
         super().__init__(first)
         self.then = then
         self.refuses = refuses
         self.fell = False
+        self.asked = False
 
     async def request(
         self,
@@ -207,12 +210,13 @@ class Fallback(WrapperModel):
         model_request_parameters: ModelRequestParameters,
     ) -> ModelResponse:
         if not self.fell:
+            first, self.asked = not self.asked, True
             try:
                 return await self.wrapped.request(
                     messages, model_settings, model_request_parameters
                 )
             except Exception as failed:
-                if not self.refuses(failed):
+                if not first or not self.refuses(failed):
                     raise
                 self.fell = True
         return await self.then.request(messages, model_settings, model_request_parameters)

@@ -39,7 +39,12 @@ def uploaded(studio: Studio, name: str, data: bytes) -> dict:
 
 def rendered(studio: Studio, render_id: str) -> dict:
     """{source, w, h, name, file} for a render of the open game, copied in."""
-    file = Path(studio.generate.image(render_id)["file"])  # KeyError: gone
+    try:
+        file = Path(studio.generate.image(render_id)["file"])
+    except KeyError:
+        raise Missing(
+            "board.picture.render_gone", "there is no render {render_id}", render_id=render_id
+        ) from None
     if media_of(file.name) != "image" or not file.is_file():
         raise Invalid("board.picture.render_not_image", "that render is no picture")
     return uploaded(studio, file.name, file.read_bytes())

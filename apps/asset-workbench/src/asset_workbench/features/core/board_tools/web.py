@@ -21,6 +21,8 @@ from sprite_workbench.web.errors import Invalid
 from workbench_audit import record
 from workbench_websearch import (
     Page,
+    PageRead,
+    ReadError,
     ReadRequest,
     SearchFailed,
     SearchRequest,
@@ -34,6 +36,7 @@ from ....agent_tools import Answer, Caller
 WEB = "web"
 DEFAULT_RESULTS = 5
 DEFAULT_CHARS = 4000
+NOTHING_READ = ReadError("failed", "the search service answered no page for it")
 # An address as a person writes it in a line, up to the first space or closing mark.
 ADDRESS = re.compile(r"https?://[^\s<>\"'“”)\]]+")
 
@@ -79,10 +82,12 @@ class Searcher:
             )
         started = time.monotonic()
         try:
-            [read] = self.engine.read(ReadRequest((url,), max_chars=max_chars, offset=offset))
+            pages = self.engine.read(ReadRequest((url,), max_chars=max_chars, offset=offset))
         except SearchFailed as failed:
             self._failed("read", started, failed.why)
             raise refusal(failed, self.name, reading=True) from failed
+        # One address asked, one page answered; a provider that answers otherwise read nothing.
+        read = pages[0] if len(pages) == 1 else PageRead(url, error=NOTHING_READ)
         if read.page is None:
             why = read.error.message if read.error else "not read"
             self._failed("read", started, why)

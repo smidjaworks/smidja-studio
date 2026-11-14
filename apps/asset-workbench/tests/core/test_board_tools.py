@@ -598,6 +598,14 @@ def test_a_large_drawing_is_shrunk_and_odd_points_are_refused():
     assert caught.value.code == "agent.stroke"
 
 
+def test_a_drawing_far_past_any_board_is_refused_not_a_fault():
+    board = Board()
+    stroke = {"pen": "pen", "colour": "#202020", "size": 2, "points": [0, 0, 1e308, 0]}
+    refused("agent.drawing.too_wide", board.call, "add_drawing", strokes=[stroke])
+    endless = {**stroke, "points": [0, 0, float("inf"), 0]}
+    refused("agent.bad_args", board.call, "add_drawing", strokes=[endless])
+
+
 def test_what_the_workbench_left_out_is_an_error():
     class LeavesOut(Scratch):
         def change(self, board_id, ops):
@@ -699,6 +707,13 @@ def test_only_a_picture_with_colour_has_a_palette(tmp_path):
     refused("palette.clear_picture", board.call, "read_palette", id="p")
 
 
+def test_a_picture_whose_file_is_no_image_is_refused(tmp_path):
+    board = _picture_board(tmp_path)
+    board.live.file.write_bytes(b"not a picture at all")
+    refused("agent.picture.unreadable", board.call, "read_palette", id="p")
+    refused("agent.picture.unreadable", board.call, "view_picture", id="p")
+
+
 def test_a_small_picture_is_answered_as_it_is():
     data = png(64, 32, (255, 255, 255))
     assert fitted(data, 1024) == (data, "image/png", 64, 32)
@@ -727,6 +742,12 @@ def test_arguments_are_checked_against_the_tools_schema_before_it_runs():
     assert {e["field"] for e in caught.value.errors if "field" in e} == {"text"}
     assert len(caught.value.errors) == 2  # and the field it does not take
     assert board.batches == []
+
+
+def test_a_whole_number_written_as_a_float_is_refused_not_sliced_with():
+    board = Board(note("a", "# Fox Girl"))
+    said = refused("agent.bad_args", board.call, "list_pictures", limit=40.0)
+    assert "limit" in said
 
 
 def test_an_unknown_tool_is_missing():
@@ -848,3 +869,5 @@ def test_a_bad_call_over_http_is_the_one_error_shape(workbench):
     assert status == 400 and body["code"] == "agent.bad_args" and body["errors"]
     status, body = post_json(workbench.base, "/agent/tools/paint", {})
     assert status == 404 and body["code"] == "agent.no_tool"
+    status, body = post_json(workbench.base, "/agent/tools/add_picture", {"render_id": "gone"})
+    assert status == 404 and body["code"] == "board.picture.render_gone"

@@ -167,7 +167,11 @@ flowchart LR
   (`X-Progress-Id`): each call is a row of the job as it is made, and *stop* ends the turn after
   the call that is running. The model is offered every tool but `new_board` (a chat runs on its
   own board, the default for a tool that names none). A refused call goes back to the model as
-  `refused: …` and counts toward the 12. One turn at a time per board (`board.chat.busy`); the
+  `refused: …` and counts toward the 12, and so does one PydanticAI answers itself (arguments that
+  are not JSON, a tool not offered). A handler that raises what is no refusal is a fault: it is
+  logged and told to the model as `agent.tool_failed`, and the turn goes on. Bad arguments are
+  told with their first five problems, each cut to 200 characters. A whole number written as a
+  float (`40.0`) is no integer, and `Infinity`/`NaN` no number. One turn at a time per board (`board.chat.busy`); the
   chat keeps its last 200 messages, and the model reads the last 40 of their words each turn,
   not the calls (the board as text says what they did).
 
@@ -183,7 +187,7 @@ every call.
 | --------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
 | `ToolRegistry`                    | the described tools, each with its handler; a call is checked against its schema, then run                         |
 | `Caller`                          | who calls: `client`, the `parts` of the workbench it reaches by name, what it `may`                                |
-| `Refused` and its kinds           | `NoTool`, `NoPart`, `BadArgs` (every `Problem`), each with a `code`, `message`, `params`                           |
+| `Refused` and its kinds           | `NoTool`, `NoPart`, `BadArgs` (every `Problem`), `Failed` (a handler's fault), each with a `code`, `message`, `params` |
 | `arun_turn`, `run_turn`, `Table`  | the model and the tools in turn, to a limit or a stop; awaited on the loop, each call in a worker thread           |
 | `WrittenModel`, `Fallback`        | a model that cannot be offered tools writes its calls as JSON; one model asked, then another once it refuses       |
 | `Recorder`, `TurnRecord`, `Usage` | a turn handed to the host once it ends: rows, usage (tokens, cache, searches, cost), time, how it ended            |
@@ -251,7 +255,8 @@ sequenceDiagram
 A backend or model that refuses tools (a 400 that names them, `llm_service.refuses_tools`) does
 not end the turn. The chat's model is `Fallback(model, WrittenModel(model, words), refuses)`: the
 first request is offered the tools, and once that is refused the same model **writes its calls**
-for the rest of the turn.
+for the rest of the turn. Only the first request decides: a later 400 (a context too long, a
+malformed history) is that error, not a refusal of tools, and nothing is remembered.
 
 - What it is told is added to the instructions (`board.chat.written`): the tools, one JSON object
   a line (`tool`, `description`, `args` as a JSON Schema), and the reply's shape

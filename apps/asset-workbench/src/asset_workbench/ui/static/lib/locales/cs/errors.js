@@ -37,6 +37,9 @@ export default {
   // ---- agent tools ------------------------------------------------------------
   "agent.no_tool": "nástroj {name} není",
   "agent.bad_args": "{tool}: {why}",
+  "agent.tool_failed": "{tool} selhal ({why}); možná půjde později, nebo se obejdi bez něj",
+  "agent.picture.unreadable": "soubor obrázku nejde přečíst jako obrázek",
+  "agent.drawing.too_wide": "body kresby sahají nanejvýš {span} na každou stranu",
   "agent.no_part": "{tool} potřebuje {part}, kam tento volající nedosáhne",
   "agent.no_session": "relace agenta {id} není",
   "agent.kind_unknown": "kind musí být jedno z: {allowed}",
@@ -141,6 +144,7 @@ export default {
   "board.picture.missing": "obrázek nástěnky {name} není",
   "board.picture.not_image": "to není obrázek",
   "board.picture.not_on_disk": "to není obrázek na disku",
+  "board.picture.render_gone": "render {render_id} už není",
   "board.picture.render_not_image": "ten render není obrázek",
   "board.picture.too_large": "ten soubor je na nástěnku příliš velký",
   "board.picture.unreadable": "upuštěný soubor nejde přečíst",

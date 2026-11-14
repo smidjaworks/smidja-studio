@@ -184,6 +184,10 @@ def add_sound(args: dict, caller: Caller) -> Answer:
     return add(boards_of(caller), board, item, args.get("group"), args.get("near"))
 
 
+# How far a drawing's points may span, each way, in its own box: far past any board.
+MAX_SPAN = 100_000
+
+
 def drawn(strokes: list[dict]) -> tuple[list[Stroke], float, float]:
     """The strokes moved to their own corner (a margin of half the widest pen round them), their
     points to a tenth, and the box they are in."""
@@ -198,6 +202,12 @@ def drawn(strokes: list[dict]) -> tuple[list[Stroke], float, float]:
         xs += points[0::2]
         ys += points[1::2]
     left, top = min(xs), min(ys)
+    if max(xs) - left > MAX_SPAN or max(ys) - top > MAX_SPAN:
+        raise Invalid(
+            "agent.drawing.too_wide",
+            "a drawing's points span at most {span} each way",
+            span=MAX_SPAN,
+        )
     margin = math.ceil(widest / 2) + 2
     out: list[Stroke] = []
     for stroke in strokes:
@@ -231,12 +241,14 @@ def add_drawing(args: dict, caller: Caller) -> Answer:
 
 def fitted(data: bytes, longest: int) -> tuple[bytes, str, int, int]:
     """The picture with its long side at most ``longest``: (bytes, mime, width, height). A PNG or
-    JPEG small enough is answered as it is; one this cannot read is answered as it is when small
-    enough, since a model reads those too."""
+    JPEG small enough is answered as it is; a WebP or AVIF this cannot read is answered as it is
+    when small enough, since a model reads those too; anything else is refused."""
     try:
         img = Image.open(BytesIO(data))
         img.load()
-    except (UnidentifiedImageError, OSError):
+    except (UnidentifiedImageError, OSError, Image.DecompressionBombError):
+        if _sniffed(data) == UNKNOWN:
+            raise _unreadable() from None
         if len(data) > MAX_RAW:
             raise Invalid(
                 "agent.picture.unshrinkable",
@@ -257,13 +269,20 @@ def fitted(data: bytes, longest: int) -> tuple[bytes, str, int, int]:
     return out.getvalue(), "image/png", img.width, img.height
 
 
+UNKNOWN = "application/octet-stream"
+
+
 def _sniffed(data: bytes) -> str:
     """An image's media type by its first bytes, for one Pillow cannot read."""
     if data[:4] == b"RIFF" and data[8:12] == b"WEBP":
         return "image/webp"
     if data[4:12] in (b"ftypavif", b"ftypavis"):
         return "image/avif"
-    return "application/octet-stream"
+    return UNKNOWN
+
+
+def _unreadable() -> Invalid:
+    return Invalid("agent.picture.unreadable", "this picture's file cannot be read as an image")
 
 
 def _picture(args: dict, caller: Caller):
@@ -296,20 +315,29 @@ def view_picture(args: dict, caller: Caller) -> Answer:
 def read_palette(args: dict, caller: Caller) -> Answer:
     board, item, path = _picture(args, caller)
     # As the generate step's "from an image" reads one: k-means, the most important first.
-    with Image.open(path) as image:
-        try:
-            palette = extract_palette(
-                [image],
-                colors=args.get("colours") or PALETTE_COLOURS,
-                method="kmeans",
-                order="importance",
-                accents=args.get("accents") or "keep",
-            )
-        except ValueError:  # every pixel clear
-            raise Invalid(
-                "palette.clear_picture", "the picture is clear all over; there is no colour to take"
-            ) from None
+    try:
+        image = Image.open(path)
+        image.load()
+    except (UnidentifiedImageError, OSError, Image.DecompressionBombError):
+        raise _unreadable() from None
+    with image:
+        palette = _palette(image, args)
     colours = [{"hex": c.hex, "role": c.role, "share": c.share} for c in palette.colours]
     read = {"board": board.id, "id": item["id"], "name": title(item), "colours": colours}
     told = ", ".join(f"{c['hex']} {c['role']} {c['share']:.0%}" for c in colours)
     return Answer(read, text=f'colours of picture {item["id"]} "{read["name"]}": {told}')
+
+
+def _palette(image: Image.Image, args: dict):
+    try:
+        return extract_palette(
+            [image],
+            colors=args.get("colours") or PALETTE_COLOURS,
+            method="kmeans",
+            order="importance",
+            accents=args.get("accents") or "keep",
+        )
+    except ValueError:  # every pixel clear
+        raise Invalid(
+            "palette.clear_picture", "the picture is clear all over; there is no colour to take"
+        ) from None
