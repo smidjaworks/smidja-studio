@@ -7,16 +7,23 @@
 // tab read late) once put #/catalog back over #/assets?state=kept. `routeSeen` is the path the
 // page last wrote or took in; a different one waits for its hashchange. `adopting` is the place
 // that hashchange asked for, until the page shows it: a write for any other place is stale.
+//
+// The settings page (app/settings_page.ts) is over whichever place is shown and has its own
+// address, #/settings/<section>. Opened from a place it is one history entry, marked
+// `{settings: true}` so leaving it steps back over it to the address it was opened from, query
+// and all; going from section to section replaces that entry. An address to settings from
+// outside (a link, Back, Forward) opens the page; any other address closes it.
 
 import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
 import * as api from "../lib/api.js";
-import { formatRoute, hashPath, respellOld, setHashParams } from "../lib/route.js";
+import { formatRoute, hashPath, respellOld, setHashParams, SETTINGS_PLACE } from "../lib/route.js";
 import type { Route } from "../lib/route.js";
 import { halfOf, placeOfHalf } from "./steps.js";
 import { readRoute } from "./start.js";
 import type { Start } from "./start.js";
 import type { ShellCore } from "./core.js";
 import type { ShellActions } from "./navigation.js";
+import type { SettingsPage } from "./settings_page.js";
 
 export function useAddressRefs(start: Start) {
   const isWritten = useRef(false);
@@ -62,6 +69,19 @@ function isRespelling(core: ShellCore, now: Route | null): boolean {
     (place !== "catalog" || !now.tab || now.tab === core.catalog.tab);
 }
 
+// Whether the address moved from outside and its hashchange is still to come: `hash` is not to
+// be written over it.
+const isWaited = (core: ShellCore, hash: string): boolean => {
+  const at = hashPath(location.hash);
+  return core.address.routeSeen.current !== null && at !== core.address.routeSeen.current && at !== hash.slice(1);
+};
+
+// The settings page's address, or null while it must not be written.
+function settingsHash(core: ShellCore, settingsPage: SettingsPage): string | null {
+  const hash = formatRoute({ place: SETTINGS_PLACE, tab: settingsPage.section });
+  return isWaited(core, hash) ? null : hash;
+}
+
 // The hash for what is shown, or null while it must not be written.
 function hashToWrite(core: ShellCore): string | null {
   const { place, isInProjects, isCatalogOpen } = core.place;
@@ -79,27 +99,47 @@ function hashToWrite(core: ShellCore): string | null {
   return hash;
 }
 
-// Write the address for what is shown, then any query a history step left for it.
-export function useRouteWrite(core: ShellCore): void {
+// Put `hash` in the address. Settings pushes one entry of its own (marked, so leaving steps back
+// over it) and replaces it from section to section; a place replaces an address only spelled the
+// old way, and otherwise pushes once the page has written an address at all.
+function writeHash(core: ShellCore, settingsPage: SettingsPage, hash: string): void {
+  const now = readRoute();
+  if (settingsPage.isOpen) {
+    if (now?.place === SETTINGS_PLACE) history.replaceState(history.state, "", hash);
+    else history.pushState({ settings: true }, "", hash);
+    return;
+  }
+  const query = location.hash.includes("?") ? location.hash.slice(location.hash.indexOf("?")) : "";
+  if (isRespelling(core, now)) history.replaceState(history.state, "", hash + query);
+  else history[core.address.isWritten.current ? "pushState" : "replaceState"](null, "", hash);
+}
+
+// Settings was left with nothing under it to name (no game open, or its step still unknown): the
+// address stops naming settings, so a reload does not open it again.
+function dropSettingsAddress(core: ShellCore): void {
+  if (readRoute()?.place !== SETTINGS_PLACE) return;
+  history.replaceState(null, "", location.pathname + location.search);
+  core.address.routeSeen.current = hashPath(location.hash);
+}
+
+// Write the address for what is shown (the settings page, when it is, else the place), then any
+// query a history step left for it.
+export function useRouteWrite(core: ShellCore, settingsPage: SettingsPage): void {
   const { address } = core;
   const { place, isInProjects } = core.place;
   const { stage } = core.steps;
   useEffect(() => {
-    if (!address.isSettled || (isInProjects && !stage)) return;
-    const hash = hashToWrite(core);
+    if (!settingsPage.isOpen && (!address.isSettled || (isInProjects && !stage))) { dropSettingsAddress(core); return; }
+    const hash = settingsPage.isOpen ? settingsHash(core, settingsPage) : hashToWrite(core);
     if (hash === null) return;
-    if (hashPath(location.hash) !== hash.slice(1)) {
-      const query = location.hash.includes("?") ? location.hash.slice(location.hash.indexOf("?")) : "";
-      if (isRespelling(core, readRoute())) history.replaceState(history.state, "", hash + query);
-      else history[address.isWritten.current ? "pushState" : "replaceState"](null, "", hash);
-    }
+    if (hashPath(location.hash) !== hash.slice(1)) writeHash(core, settingsPage, hash);
     address.isWritten.current = true;
     address.routeSeen.current = hashPath(location.hash);
-    if (address.pendingParams.current) {
+    if (address.pendingParams.current && !settingsPage.isOpen) {
       setHashParams(address.pendingParams.current);
       address.pendingParams.current = null;
     }
-  }, [place, stage, isInProjects, core.listedActive, core.catalog.tab, address.isSettled]);
+  }, [place, stage, isInProjects, core.listedActive, core.catalog.tab, address.isSettled, settingsPage.isOpen, settingsPage.section]);
 }
 
 // Whether `route` names what is shown: a change of the query alone (the lightbox, Back from it)
@@ -113,11 +153,18 @@ function isShown(core: ShellCore, route: Route, target: string | null): boolean 
       (route.stage ? route.stage === stage : !route.half || route.half === halfOf(stage))));
 }
 
-// The address moved from outside: show what it names.
-function followHash(core: ShellCore, actions: ShellActions): void {
+// The address moved from outside: show what it names. Settings is opened by its address and
+// closed by any other, whatever place is under it.
+function followHash(core: ShellCore, actions: ShellActions, settingsPage: SettingsPage): void {
   const { address, activeId } = core;
   respellOld();
   const route = readRoute();
+  if (route?.place === SETTINGS_PLACE) {
+    settingsPage.open(route.tab);
+    address.routeSeen.current = hashPath(location.hash);
+    return;
+  }
+  settingsPage.closeNow();
   // Taken in as it is: one the page cannot read is written over by the next change.
   if (!route) { address.routeSeen.current = hashPath(location.hash); return; }
   const target = route.projectId && route.projectId !== activeId && core.projects.entries.some((entry) => entry.id === route.projectId)
@@ -133,9 +180,9 @@ function followHash(core: ShellCore, actions: ShellActions): void {
   else if (route.half) actions.goPlace(placeOfHalf(route.half));
 }
 
-export function useHashChange(core: ShellCore, actions: ShellActions): void {
+export function useHashChange(core: ShellCore, actions: ShellActions, settingsPage: SettingsPage): void {
   useEffect(() => {
-    const handleHash = () => followHash(core, actions);
+    const handleHash = () => followHash(core, actions, settingsPage);
     window.addEventListener("hashchange", handleHash);
     return () => window.removeEventListener("hashchange", handleHash);
   });

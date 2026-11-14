@@ -4,7 +4,7 @@ The list is data, ``providers.json`` beside this module, in dropdown order: each
 label, base URL, default model and whether a key is wanted, and which one is the default. Every
 provider there speaks the OpenAI-compatible ``/v1/chat/completions`` shape, so they all reuse
 ``prompt_forge.Client`` unchanged. The base URLs and default models are starting points the user
-can edit in the settings dialog; they drift, so they are convenience, not contract.
+can edit in the settings page; they drift, so they are convenience, not contract.
 
 What a provider is, how its list is read and how its models are listed is ``workbench_llm``'s;
 this module only reads the app's list. Each lists its models with ``GET {base_url}/models``

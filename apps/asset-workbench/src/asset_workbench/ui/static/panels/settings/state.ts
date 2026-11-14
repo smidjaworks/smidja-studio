@@ -1,4 +1,4 @@
-// Everything the settings dialog (settings.tsx) holds, gathered once and handed to its parts: the
+// Everything the settings page (settings.tsx) holds, gathered once and handed to its parts: the
 // rows, the form, the services, the look, updates, the keymap and knobs, the tab and the search.
 
 import { useEffect, useRef, useState } from "../../vendor/hooks.module.js";
@@ -17,21 +17,30 @@ import type { FoundRow, Section, SettingsAnswer } from "./sections.js";
 // What state/updates.tsx hands out.
 export type UpdatesState = Updates;
 
-// The section last looked at, so the dialog opens where it was left within a session; the first
+// The section last looked at, so the page opens where it was left within a session; the first
 // time, on what the workbench talks to.
 let lastTab = "connections";
 
-// The tab shown and the search typed; choosing a tab clears the search.
+// The tab shown and the search typed; choosing a tab clears the search. `wanted` is the section
+// the shell asks for (a link, a notice, the address): taken when the page opens and whenever it
+// changes while the page is shown.
 function useTab(wanted: string | null | undefined) {
   const [tab, setTabNow] = useState(() => (wanted && TABS.includes(wanted) ? wanted : lastTab));
   const [query, setQuery] = useState("");
   const setTab = (id: string): void => { lastTab = id; setQuery(""); setTabNow(id); };
+  useEffect(() => { if (wanted && TABS.includes(wanted) && wanted !== tab) setTab(wanted); }, [wanted]);
   return { tab, setTab, query, setQuery };
 }
 
-export type UseSettingsOptions = { settings: SettingsAnswer | null; tab?: string | null; onChanged: (saved: SettingsAnswer) => void };
+// `onSection` hears the section shown, as it opens and each time it changes (the address names it).
+export type UseSettingsOptions = {
+  settings: SettingsAnswer | null;
+  tab?: string | null;
+  onChanged: (saved: SettingsAnswer) => void;
+  onSection?: (id: string) => void;
+};
 
-export function useSettingsState({ settings, tab: wanted, onChanged }: UseSettingsOptions) {
+export function useSettingsState({ settings, tab: wanted, onChanged, onSection }: UseSettingsOptions) {
   const look = useTheme();
   const updates = useUpdates();
   const [isAsking, setAsking] = useState(false);
@@ -65,9 +74,12 @@ export function useSettingsState({ settings, tab: wanted, onChanged }: UseSettin
   const searchRef = useRef<HTMLInputElement | null>(null);
   const sections = sectionsShown(rows);
   const pages = sections.filter((section): section is Section => typeof section !== "string");
+  // A section asked for that is not in the list now (its feature is off) is the first one.
+  const tab = pages.some((section) => section.id === tabState.tab) ? tabState.tab : pages[0].id;
+  useEffect(() => { onSection?.(tab); }, [tab]);
   return {
     settings, rows, rowById, formState, comfy, comfyTest, runComfyTest, llm, search, tavilyKey, serviceKey, look, updates, isAsking, setAsking,
-    ...tabState, scopes, knobScopes, resetting, setResetting, found, searchRef, sections, pages,
+    ...tabState, tab, scopes, knobScopes, resetting, setResetting, found, searchRef, sections, pages,
   };
 }
 

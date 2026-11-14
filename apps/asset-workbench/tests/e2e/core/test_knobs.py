@@ -69,7 +69,7 @@ def test_a_knob_changes_what_a_place_does_and_is_kept(workbench, page):
     dialog.get_by_label("search settings").fill("")
     dialog.get_by_role("tab", name="behaviour").click()
     dialog.get_by_role("button", name="reset all…").click()
-    page.get_by_role("dialog").last.get_by_role("button", name="reset every knob").click()
+    page.get_by_role("button", name="reset every knob").click()
     expect(row.get_by_role("button", name="back to a note")).to_have_count(0)
     page.keyboard.press("Escape")
     expect(page.locator(".bd-place .key-hints")).to_be_visible()

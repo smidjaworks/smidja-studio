@@ -103,6 +103,9 @@ def turn_in_settings(page, dialog, place):
     )
     with page.expect_navigation():
         row.locator(".switch").click()
+    # The reload comes back to settings › features, where the switch was; back to the place.
+    page.locator(".settings-back").click()
+    expect(page.locator(".settings-place")).to_have_count(0)
     expect(page.locator(".places")).to_be_visible()
 
 

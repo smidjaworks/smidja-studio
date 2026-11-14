@@ -117,10 +117,20 @@ inside would be placed from it.
 
 ## Settings
 
-The settings dialog (`panels/settings/settings.tsx`) is a large `Dialog`: a side list of
-sections on the left (a vertical `Tabs` under the heads *services* and
+Settings (`panels/settings/settings.tsx`) is a page of its own, the *settings place*,
+not a `Dialog`: it takes the whole window under the title bar, with no game's tabs
+and no rail, since what it holds is the app's and the same for every game. A side
+list on the left, bare on the app's ground: the way back (`← back to board`, a text
+button naming the place it returns to), the title over *the same for every game*,
+the search, the sections (a vertical `Tabs` under the heads *services* and
 *workbench*, each section with its icon, a status dot and, while searching, its
-count of hits), the open section on the right.
+count of hits) and, at its foot, *each change is kept as you make it*. Beside it
+the open section in one column, at most 760px wide; the two are centred in the
+window, the page scrolls as one and the side list stays.
+
+- It has an address, `#/settings/<section>`; the gear (pressed while it is shown),
+  the way back, Escape and the browser's Back all return to the place it was
+  opened from, as that place was left.
 
 - The search (`/` focuses it) matches every setting's name and hint without
   accents or case and shows the hits live under a crumb (*behaviour › board*);

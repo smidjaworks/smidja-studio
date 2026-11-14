@@ -106,8 +106,22 @@ another branch.
 - **Settings › gallery** (assets canvas 6A): `tile_parts` and `viewer_sections`, each a *check
   grid* (a registry row kind: `rows` down, `columns` across, a `Check` per cell, `ui/check_grid.tsx`)
   of parts by place. *reset every place to these* forgets each place's *show…* choice. A place's
-  *show…* menu ends on a line that opens this page (the `open-settings` event, which `app/settings_dialog.ts` hears).
-- **Settings dialog** (`panels/settings/settings.tsx`): a side list of sections under two heads, *services*
+  *show…* menu ends on a line that opens this page (the `open-settings` event, which `app/settings_page.ts` hears).
+- **Settings page** (`panels/settings/settings.tsx`; whether it is shown is `app/settings_page.ts`): the
+  whole window under the title bar, over whichever place is shown, with no game's tabs and no rail (the
+  settings are the app's, the same for every game; `.shell.in-settings` hides them, and the place stays
+  mounted, so going back finds it as it was left). The title bar shows no game's name, activity or log
+  while it is up, and the gear is pressed (`aria-pressed`). It opens with a game or with none. Its address
+  is `#/settings/<section>` (the section's id, `#/settings/web_search`; `lib/route.ts`, no item of
+  `nav.json`): opening it adds one history entry, going from section to section replaces it, an address
+  to it from outside opens it and any other address closes it. The way back (*← back to board*, naming
+  the place under it by the rail's name; *back to start* with no game), the gear again, Escape (from a
+  field too) and the browser's Back all leave it for the address it was opened from, query and all; going
+  to a place from the palette leaves it too. However it is left, what was typed and not yet kept is kept.
+  It is a modal key layer: no key reaches the place under it, and ctrl+K still opens the palette. The side
+  list (240px) and the section's column (at most 760px) are centred in the window; the page scrolls as one
+  and the side list stays, with *each change is kept as you make it* at its foot.
+  A side list of sections under two heads, *services*
   (connections, ComfyUI, LLM, web search while its feature is on, model prompts) and *workbench* (assets, tiles
   and viewer, programs, appearance, features, keys, behaviour, log, updates), `SECTIONS` in
   `sections.ts`, drawn by `Tabs vertical`
@@ -161,7 +175,7 @@ another branch.
   asks (`ConfirmDialog`) and puts every key back. The search finds an action by its name, under
   *keys › place*. The kept keys are the global preference `keymap` (only what differs from the
   defaults, `{"board.fit": ["shift+f"]}`), installed over the defaults after the preferences are
-  read. The dialog's own `/` is the `settings` scope. Behaviour (behaviour canvas 2026-10-27,
+  read. The page's own `/` is the `settings` scope. Behaviour (behaviour canvas 2026-10-27,
   B1): the knobs the places read (`lib/knobs.ts`; each declared by its place with `defineKnobs`
   and read with `knob` or `useKnob`), a `SettingGroup` per place, each knob one row with the
   control its kind implies (a `NumberField` with its unit, a `Switch`, a `Segmented` or
@@ -361,7 +375,7 @@ palette's `/search.json`).
 
 ## Code map
 - `static/app.tsx` (the entry: flags, the shell's keys, providers), `static/app/` (the shell: `app_shell.tsx`
-  the layout, `shell.ts` its state built from `activity`, `settings_dialog`, `update_notices`, `projects`,
+  the layout, `shell.ts` its state built from `activity`, `settings_page`, `update_notices`, `projects`,
   `place`, `stage`, `stage_follow`, `route_sync`, `navigation`, `generate_tabs`, `review` and `commands`;
   `steps.ts`, `start.ts`, `stepper_model.ts`, `activity_seen.ts` pure; `title_bar`, `project_tabs`,
   `dialogs`, `held_note`, `project_stepper`, `place_views` and `step_views` draw),

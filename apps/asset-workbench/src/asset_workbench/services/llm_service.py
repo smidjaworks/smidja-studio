@@ -255,7 +255,7 @@ class LlmService:
     def test(self, overrides: dict | None = None) -> dict:
         """Try one tiny completion against the given (or saved) settings.
 
-        A reachability check for the settings dialog, so a failure here is a
+        A reachability check for the settings page, so a failure here is a
         result the page shows rather than a server error -- it never raises,
         returning ``{"ok": False, "error": {code, message, ...}}`` instead. ``overrides`` carries
         whatever the form holds (base URL, model, provider), so a user can test

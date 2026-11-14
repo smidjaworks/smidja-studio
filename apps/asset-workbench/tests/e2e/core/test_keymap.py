@@ -107,7 +107,7 @@ def test_a_key_is_rebound_in_settings_and_the_board_hints_and_palette_follow(wor
     dialog = open_settings(page)
     dialog.get_by_role("tab", name="keys").click()
     dialog.get_by_role("button", name="reset all…").click()
-    page.get_by_role("dialog").last.get_by_role("button", name="reset every key").click()
+    page.get_by_role("button", name="reset every key").click()
     expect(
         dialog.get_by_role("group", name="board")
         .locator(".set-row")

@@ -12,6 +12,13 @@ What changes before 1.0.0 is tagged is folded into it when it is.
 
 ### Added
 
+- **Settings is a page with an address (2026-11-14).** It was a dialog, 880 × 640, that its
+  fourteen sections had outgrown. Now it takes the whole window under the title bar, with no
+  game's tabs and no rail, since the settings are the same for every game: a side list (the
+  way back, the search, the sections) and the section in one 760px column, centred. Its
+  address is `#/settings/<section>`, so a section can be linked to and reloaded. *← back to
+  board* (the place it was opened from), the gear again, Escape and the browser's Back all
+  return to that place as it was left; it opens with no game too.
 - **Settings › connections (2026-11-14).** A first section listing what the workbench talks to,
   one row each: ComfyUI, the LLM, and web search while its feature is on, with what it is for,
   where it points, whether it answers, and *set up →* to its section. *test all* asks every one
