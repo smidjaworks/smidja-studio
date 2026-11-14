@@ -10,6 +10,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 What changes before 1.0.0 is tagged is folded into it when it is.
 
+### Added
+
+- **Settings › connections (2026-11-14).** A first section listing what the workbench talks to,
+  one row each: ComfyUI, the LLM, and web search while its feature is on, with what it is for,
+  where it points, whether it answers, and *set up →* to its section. *test all* asks every one
+  at once. Settings opens here the first time.
+
 ### Changed
 
 - **Web search has its own settings section, and says what is what (2026-11-14).** Its four

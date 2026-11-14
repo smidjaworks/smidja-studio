@@ -17,6 +17,7 @@ import type { SettingsDialog } from "./settings_dialog.js";
 
 // What the palette says for each settings tab (panels/settings/settings.tsx names them by id).
 const SETTINGS_NAMES: Record<string, string> = {
+  connections: w("ComfyUI, the LLM and web search: whether each answers"),
   comfyui: w("ComfyUI host"), llm: w("LLM provider, key and model"), web_search: w("web search provider, and its key or address"),
   library: w("assets folder"),
   programs: w("programs images open in"), appearance: w("theme and language"), keys: w("what each key does; change a key"),

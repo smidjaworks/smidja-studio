@@ -17,8 +17,9 @@ import type { FoundRow, Section, SettingsAnswer } from "./sections.js";
 // What state/updates.tsx hands out.
 export type UpdatesState = Updates;
 
-// The section last looked at, so the dialog opens where it was left within a session.
-let lastTab = "comfyui";
+// The section last looked at, so the dialog opens where it was left within a session; the first
+// time, on what the workbench talks to.
+let lastTab = "connections";
 
 // The tab shown and the search typed; choosing a tab clears the search.
 function useTab(wanted: string | null | undefined) {

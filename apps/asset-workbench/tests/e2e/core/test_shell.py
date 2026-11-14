@@ -363,16 +363,20 @@ def test_the_prompts_place_copies_prompts_from_another_game(bare_workbench, page
 # ---- settings ----------------------------------------------------------------
 
 
-def open_settings(page):
+def open_settings(page, section: str | None = None):
+    """Settings, opened by the gear; on ``section`` (its name in the side list) when given, else
+    where it opens: connections the first time, then the section last shown."""
     page.get_by_title("settings", exact=True).click()
     dialog = page.locator(".dialog").filter(has=page.locator(".dialog-header", has_text="settings"))
     expect(dialog).to_be_visible()
+    if section:
+        dialog.get_by_role("tab", name=section, exact=True).click()
     return dialog
 
 
 def test_a_setting_is_kept_when_its_field_is_left_and_shown_again_after_a_reload(workbench, page):
     open_stage(page, workbench, "prompts")
-    dialog = open_settings(page)
+    dialog = open_settings(page, "ComfyUI")
     expect(dialog.get_by_label("ComfyUI host")).to_have_value("http://fake:8188")
     expect(dialog.get_by_role("button", name="save", exact=True)).to_have_count(0)
 
@@ -387,7 +391,7 @@ def test_a_setting_is_kept_when_its_field_is_left_and_shown_again_after_a_reload
     saved = get_json(workbench.base, "/settings.json")
     assert saved["comfy_host"] == "http://render-box:8188" and saved["llm_model"] == "qwen3-writer"
     page.reload()
-    dialog = open_settings(page)
+    dialog = open_settings(page, "ComfyUI")
     expect(dialog.get_by_label("ComfyUI host")).to_have_value("http://render-box:8188")
     dialog.get_by_role("tab", name="LLM").click()
     expect(dialog.get_by_label("model", exact=True)).to_have_value("qwen3-writer")
@@ -445,6 +449,7 @@ def test_settings_reopened_before_the_closing_save_answers_show_the_saved_value(
 
 
 SECTIONS = [
+    "connections",
     "ComfyUI",
     "LLM",
     "model prompts",
@@ -464,10 +469,15 @@ def test_settings_are_sections_in_a_side_list_and_arrow_keys_move_between_them(w
     open_stage(page, workbench, "prompts")
     dialog = open_settings(page)
     expect(dialog.get_by_role("tab")).to_have_text(SECTIONS)
-    expect(dialog.get_by_role("tab", name="ComfyUI")).to_have_attribute("aria-selected", "true")
+    # The first time it opens on what the workbench talks to.
+    connections = dialog.get_by_role("tab", name="connections")
+    expect(connections).to_have_attribute("aria-selected", "true")
     expect(dialog.get_by_label("model", exact=True)).to_have_count(0)
 
-    dialog.get_by_role("tab", name="ComfyUI").focus()
+    connections.focus()
+    page.keyboard.press("ArrowDown")
+    expect(dialog.get_by_role("tab", name="ComfyUI")).to_have_attribute("aria-selected", "true")
+    expect(dialog.get_by_label("ComfyUI host")).to_be_visible()
     page.keyboard.press("ArrowDown")
     expect(dialog.get_by_role("tab", name="LLM")).to_have_attribute("aria-selected", "true")
     expect(dialog.get_by_label("model", exact=True)).to_be_visible()
@@ -515,7 +525,7 @@ def test_a_folder_is_chosen_as_every_folder_is_and_kept_with_use_this_folder(
 
 def test_a_field_left_for_another_section_is_kept_and_none_has_a_save(workbench, page):
     open_stage(page, workbench, "prompts")
-    dialog = open_settings(page)
+    dialog = open_settings(page, "ComfyUI")
     dialog.get_by_label("ComfyUI host").fill("http://other:8188")
     dialog.get_by_role("tab", name="LLM").click()
 
@@ -560,7 +570,7 @@ def test_the_comfyui_test_keeps_a_typed_host_and_says_at_its_end_whether_it_answ
     workbench, page
 ):
     open_stage(page, workbench, "prompts")
-    dialog = open_settings(page)
+    dialog = open_settings(page, "ComfyUI")
     dialog.get_by_label("ComfyUI host").fill("http://render-box:8188")
     dialog.get_by_role("button", name="test connection").click()
 
@@ -680,6 +690,83 @@ def test_the_web_search_provider_is_a_card_and_only_its_rows_show(workbench, pag
     # The quiet line under the group goes to the feature's switch.
     dialog.get_by_role("button", name="settings › features →").click()
     expect(dialog.locator(".set-head h3")).to_have_text("features")
+
+
+def connection(dialog, name):
+    """A service's row on settings › connections."""
+    group = dialog.get_by_role("group", name="connections")
+    return group.locator(".set-row").filter(
+        has=dialog.page.locator(".set-row-name", has_text=re.compile(f"^{name}$"))
+    )
+
+
+def test_connections_lists_what_the_workbench_talks_to_and_set_up_goes_there(workbench, page):
+    # Settings canvas 2026-11-14, 2B.
+    open_stage(page, workbench, "prompts")
+    dialog = open_settings(page, "connections")
+    expect(dialog.locator(".set-head-words")).to_contain_text(
+        "what the workbench talks to, and whether each one answers"
+    )
+    rows = dialog.get_by_role("group", name="connections").locator(".set-row")
+    # Web search has no row while its feature is off.
+    expect(rows.locator(".set-row-name")).to_have_text(["ComfyUI", "LLM"])
+    comfy, llm = connection(dialog, "ComfyUI"), connection(dialog, "LLM")
+    expect(comfy.locator(".set-row-hint")).to_have_text(
+        "renders pictures, clips and music · http://fake:8188"
+    )
+    expect(llm.locator(".set-row-hint")).to_contain_text(
+        "writes and rewrites prompts, answers in the board chat · Local"
+    )
+    # A status in every row, never a pill; the fixture's LLM test passed, ComfyUI answers.
+    expect(rows.locator(".conn.pill")).to_have_count(0)
+    expect(llm.locator(".conn")).to_contain_text("connected")
+    expect(comfy.locator(".conn")).to_have_class(re.compile(r"\bok\b"))
+    expect(dialog.locator(".set-quiet")).to_have_text(
+        "Keys are kept in the OS keyring and never shown back."
+    )
+
+    comfy.get_by_role("button", name="set up ComfyUI").click()
+    expect(dialog.get_by_role("tab", name="ComfyUI")).to_have_attribute("aria-selected", "true")
+    expect(dialog.get_by_label("ComfyUI host")).to_be_visible()
+    dialog.get_by_role("tab", name="connections").click()
+    llm.get_by_role("button", name="set up LLM").click()
+    expect(dialog.locator(".set-head h3")).to_have_text("LLM")
+
+
+def test_test_all_asks_every_connection_and_web_search_has_a_row_while_it_is_on(
+    workbench, page, monkeypatch
+):
+    import json
+
+    from workbench_websearch import smidja
+
+    health = {"status": "ok", "version": "0.1.0", "api": "v1", "read": {"status": "off"}}
+    monkeypatch.setattr(
+        smidja, "get_request", lambda url, headers, timeout: json.dumps(health).encode()
+    )
+    post_json(workbench.base, "/features", {"changes": {"web-search": True}})
+    post_json(workbench.base, "/settings", {"search_provider": "smidja-search"})
+
+    class Down(FakeComfyClient):
+        down = True
+
+    workbench.fakes.comfy = lambda: Down()
+    open_stage(page, workbench, "prompts")
+    dialog = open_settings(page, "connections")
+    rows = dialog.get_by_role("group", name="connections").locator(".set-row")
+    expect(rows.locator(".set-row-name")).to_have_text(["ComfyUI", "LLM", "web search"])
+    web = connection(dialog, "web search")
+    expect(web.locator(".set-row-hint")).to_have_text("the board chat's web line · smidja-search")
+    expect(web.locator(".conn")).to_have_text("not tested")
+
+    dialog.get_by_role("button", name="test all").click()
+    expect(web.locator(".conn")).to_contain_text("connected")
+    expect(web.locator(".conn")).to_contain_text("reads no pages")
+    expect(connection(dialog, "ComfyUI").locator(".conn")).to_contain_text("not reachable")
+    expect(connection(dialog, "LLM").locator(".conn")).to_contain_text("connected")
+    assert "smidja-search" in get_json(workbench.base, "/settings.json")["search_tested"]
+    web.get_by_role("button", name="set up web search").click()
+    expect(dialog.locator(".set-head h3")).to_have_text("web search")
 
 
 def test_a_search_for_key_finds_only_the_chosen_web_search_providers_key(workbench, page):

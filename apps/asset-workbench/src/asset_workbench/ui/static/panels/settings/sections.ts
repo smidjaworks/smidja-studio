@@ -4,7 +4,8 @@
 
 import type { ComponentType } from "preact";
 import {
-  IconChat, IconComfy, IconDownload, IconExternal, IconFlag, IconGlobe, IconGrid, IconKeyboard, IconLibrary, IconPalette, IconSliders, IconSparkles, IconTerminal,
+  IconChat, IconComfy, IconDownload, IconExternal, IconFlag, IconGlobe, IconGrid, IconKeyboard, IconLibrary, IconPalette, IconPlug, IconSliders, IconSparkles,
+  IconTerminal,
 } from "../../ui/icons.js";
 import type { IconProps } from "../../ui/icons.js";
 import type { Binding } from "../../lib/keymap.js";
@@ -42,6 +43,7 @@ export type FoundRow = SettingRowDef | FeatureSearchRow | KeySearchRow | KnobSea
 // The side list; a string heads the sections after it. Each id is also a palette command (app.tsx).
 export const SECTIONS: (string | Section)[] = [
   w("services"),
+  { id: "connections", name: w("connections"), icon: IconPlug, about: w("what the workbench talks to, and whether each one answers") },
   { id: "comfyui", name: w("ComfyUI"), icon: IconComfy, about: w("generate, refine and describe render here") },
   { id: "llm", name: w("LLM"), icon: IconSparkles, about: w("writes and rewrites prompts, and answers in the board chat") },
   { id: "web_search", name: w("web search"), icon: IconGlobe, about: w("the board chat's web line searches through this"), feature: "web-search" },
