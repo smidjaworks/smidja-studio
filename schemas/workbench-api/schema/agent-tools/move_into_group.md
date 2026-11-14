@@ -1,1 +1,1 @@
-Move things into a group (they are placed inside its frame, which grows to hold them), or out of their groups when `group` is left out (they are placed below what is on the board).
+Move things into a group (they are placed inside its frame, which grows to hold them), or out of their groups when `group` is left out (they are placed below what is on the board; a thing in no group stays where it is). A group is never moved into another. Answers the board's new `rev`, and how many ids named something no longer there (`ignored`).

@@ -28,8 +28,10 @@ from asset_workbench.features.core.board_tools import (
     caller_on,
     place,
 )
+from asset_workbench.features.core.board_tools import tools as board_tools_module
 from asset_workbench.features.core.board_tools.media import drawn, fit, fitted
 from asset_workbench.features.core.board_tools.workbench import Kept
+from asset_workbench.features.core.routes.agent import client_of
 from sprite_workbench.web.errors import Invalid, Missing
 
 # ---- an in-memory workbench ------------------------------------------------------------------
@@ -334,6 +336,9 @@ def test_moving_into_a_group_places_them_inside_and_out_takes_them_out():
     board.call("move_into_group", ids=["a"])
     a = board.item("a")
     assert "group" not in a and not centre_in(a, board.item("g"))
+    where = (a["x"], a["y"])
+    board.call("move_into_group", ids=["a"])
+    assert (board.item("a")["x"], board.item("a")["y"]) == where, "a loose thing stays put"
 
 
 def test_removing_a_group_leaves_its_things_out_of_it_and_takes_relations_by_id():
@@ -577,8 +582,10 @@ def test_the_characters_are_listed_as_lines_with_the_ids_a_picture_is_added_by()
 
 def test_a_picture_needs_exactly_one_source_and_a_picture_file(tmp_path):
     board = Board()
-    refused("agent.bad_args", board.call, "add_picture")
-    refused("agent.bad_args", board.call, "add_picture", library_id="e7", render_id="r1")
+    # The schema has no oneOf (some model backends refuse one); the handler says it instead.
+    refused("agent.picture.choose_one", board.call, "add_picture")
+    refused("agent.picture.choose_one", board.call, "add_picture", library_id="e7", render_id="r1")
+    refused("agent.bad_args", board.call, "add_picture", library_id="")
     refused("agent.file.not_image", board.call, "add_picture", file="notes.txt")
     refused("agent.file.unreadable", board.call, "add_picture", file=str(tmp_path / "gone.png"))
 
@@ -888,3 +895,28 @@ def test_a_bad_call_over_http_is_the_one_error_shape(workbench):
     assert status == 404 and body["code"] == "agent.no_tool"
     status, body = post_json(workbench.base, "/agent/tools/add_picture", {"render_id": "gone"})
     assert status == 404 and body["code"] == "board.picture.render_gone"
+
+
+def test_a_file_on_another_computer_is_never_opened():
+    board = Board()
+    for path in (r"\\host\share\lantern.png", "//host/share/lantern.png", r"\\?\UNC\host\a.png"):
+        refused("agent.remote_file", board.call, "add_picture", file=path)
+
+
+def test_an_id_named_twice_is_removed_once():
+    board = Board(note("a", "# Fox Girl"), note("b", "# Lantern", 300))
+    assert board.call("remove", ids=["a", "a"]).result["ignored"] == 0
+    assert [i["id"] for i in board.doc["items"]] == ["b"]
+
+
+def test_a_full_board_says_so(monkeypatch):
+    monkeypatch.setattr(board_tools_module, "MAX_ITEMS", 1)
+    board = Board(note("a", "# Fox Girl"))
+    said = refused("agent.board_full", board.call, "add_note", text="# Lantern")
+    assert "remove some" in said
+
+
+def test_an_agent_may_not_pass_for_a_boards_chat():
+    assert client_of("mcp-1") == "mcp-1"
+    assert client_of("chat-3") == "agent" and client_of("Chat-3") == "agent"
+    assert client_of("no spaces") == "agent"

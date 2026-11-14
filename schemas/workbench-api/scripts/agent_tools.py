@@ -69,6 +69,7 @@ def tools() -> list[dict]:
     components = _load(COMPONENTS)
     out = []
     for tool in _load(LISTED / "tools.yaml"):
+        checked(tool)
         words = (LISTED / f"{tool['name']}.md").read_text(encoding="utf-8").strip()
         out.append(
             {
@@ -76,12 +77,51 @@ def tools() -> list[dict]:
                 "description": words,
                 "inputSchema": resolve(components[tool["input"]], COMPONENTS),
                 "outputSchema": resolve(components[tool["output"]], COMPONENTS),
-                "annotations": {"readOnlyHint": tool.get("reads") is True},
-                **({"chatOnly": True} if tool.get("chat_only") is True else {}),
+                "annotations": annotations(tool),
+                **({"chatOnly": True} if flag(tool, "chat_only") else {}),
                 "says": says(tool),
             }
         )
     return out
+
+
+FLAGS = ("reads", "chat_only", "destructive", "open_world")
+
+
+def flag(tool: dict, name: str) -> bool:
+    """``tool``'s flag ``name``: left out is false, anything but a boolean is a mistake."""
+    if name not in FLAGS:
+        raise ValueError(f"{name} is not a flag a tool takes")
+    value = tool.get(name, False)
+    if not isinstance(value, bool):
+        raise ValueError(f"{tool['name']}: {name} is {value!r}, not true or false")
+    return value
+
+
+KEYS = ("name", "input", "output", "says", "fills", "detail", *FLAGS)
+
+
+def checked(tool: dict) -> None:
+    """Refuse a tools.yaml entry with a key no tool takes or a flag that is not a boolean."""
+    unknown = set(tool) - set(KEYS)
+    if unknown:
+        raise ValueError(f"{tool['name']}: {sorted(unknown)} are not keys a tool takes")
+    for name in FLAGS:
+        flag(tool, name)
+
+
+def annotations(tool: dict) -> dict:
+    """MCP's hints for ``tool``: its title, whether it only reads, whether it may undo what was
+    made (only ``destructive: true``, as ``remove``), whether calling it again changes nothing
+    more (a read does not), and whether it reaches out of the workbench (``open_world: true``)."""
+    reads = flag(tool, "reads")
+    return {
+        "title": tool["name"].replace("_", " ").capitalize(),
+        "readOnlyHint": reads,
+        "destructiveHint": flag(tool, "destructive"),
+        "idempotentHint": reads,
+        "openWorldHint": flag(tool, "open_world"),
+    }
 
 
 def says(tool: dict) -> dict:

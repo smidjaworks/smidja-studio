@@ -93,7 +93,8 @@ flowchart LR
   shape. Each call is one ops batch with its own `client`, so it is one undo on the page. The
   request is in the audit trail like any changing request.
 - **The relay.** workbench-mcp asks the server for its tools at start and forwards each call
-  unchanged. A tool added on the server reaches agents without rebuilding Go. `view_picture`'s
+  unchanged. A tool added on the server reaches agents without rebuilding Go; a `chatOnly` tool is
+  left out of the live list as of the built-in one. `view_picture`'s
   image comes back as `{image: {data, mime}}` and the relay turns it into `ImageContent`.
 - **What there is to put on a board.** `list_pictures` (2026-11-12) names the open game's
   renders, the newest first, then what else the library keeps (`board_pictures.listed`): each
@@ -230,7 +231,12 @@ The app's side:
   agents through the same routes; the board's chat is not offered it until its caller carries
   the part.
 - `may`: what else a caller is allowed, in the app's words. `files` is naming a file on this
-  computer (an agent may, a chat's model may not).
+  computer (an agent may, a chat's model may not); never one on another computer, a UNC path
+  (`agent.remote_file`), which would send this computer's sign-in to it.
+- An agent's batches go by its `X-Agent-Client` name, never one starting `chat-` (a board chat's
+  own), else `agent`; a call that crashed is kept in its session too, as `agent.tool_failed`.
+  A thing added to a full board is refused (`agent.board_full`), and a relation the board did
+  not keep is `agent.not_kept`; `remove` names an id twice as once.
 - `services/llm_models.py` builds the chat's PydanticAI model from the settings (an
   `OpenAIChatModel` at the provider's base URL, every listed provider speaking OpenAI's format),
   and `AuditedModel` writes each request into the audit trail (source `llm`, action `request`,
@@ -241,8 +247,13 @@ The app's side:
 - **What a call is called.** `tools.yaml` gives each tool `says`: its sentence in English where a
   person watches (`add note “{title}”`), the first line whose `when` argument was given, a
   plural with `one`, and `fills` for a {name} that is not an argument as it is (`title`, `name`,
-  `names`, `count`). `reads: true` is a tool that changes nothing; it is listed as MCP's
-  `annotations.readOnlyHint`, which the relay passes to an agent. The page words a chat's row
+  `names`, `count`). `reads: true` is a tool that changes nothing, `destructive: true` one that
+  may undo what was made (only `remove`), `open_world: true` one that reaches the web (the two
+  `web_*`); they are listed as MCP's `annotations` (`readOnlyHint`, `idempotentHint` for a read,
+  `destructiveHint`, `openWorldHint`, and a `title`), which the relay passes to an agent. A flag
+  that is not true or false, or a key no tool takes, stops the generator. No input has a
+  top-level `oneOf` (some model backends refuse one): `add_picture` says *exactly one* in words
+  and its handler refuses otherwise (`agent.picture.choose_one`). The page words a chat's row
   from these (`lib/agent_tools.ts`, the Czech in `lib/locales/cs/`), so a new tool needs no page
   code; `says` is not a part of the MCP tool and the relay leaves it out.
 

@@ -43,6 +43,18 @@ What changes before 1.0.0 is tagged is folded into it when it is.
   proposes (`board.chat.proposing`). `web_read` answers `final_url`. An address a line writes
   keeps its own brackets and any scheme case; only `http(s)` results may be read. A big board is
   sent cut at 30,000 characters, and a chat keeps call args and results cut short.
+- **Agent tool definitions.** MCP hints in full (`title`, `destructiveHint` for `remove` only,
+  `idempotentHint`, `openWorldHint` for the web tools), and the generator refuses a flag that is
+  not a boolean. `add_picture` has no top-level `oneOf`; `new_board`'s name is optional, as it
+  said; enums on a picture's `kind` and a character's `role`; empty text, names and ids and a
+  blank search are refused by the schema; descriptions say what `edit_note`, `move_into_group`
+  and `remove` answer, that a sheet and an animation are pictures, that `group` wins over
+  `near`. workbench-mcp leaves a chat-only tool out of the live list too.
+- **Agent tool handlers.** `add_picture` never opens a file on another computer
+  (`agent.remote_file`); an agent may not name itself `chat-…`; a crashed HTTP call is kept in
+  its session; a full board says so (`agent.board_full`); `relate` refuses a relation the board
+  did not keep; `remove` takes an id named twice once; taking a loose thing out of its groups
+  leaves it where it is.
 
 ### Added
 

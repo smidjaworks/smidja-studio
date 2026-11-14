@@ -105,6 +105,8 @@ CODES: dict[str, tuple[str, ...]] = {
     "agent.sound.not_track": ("id",),
     "agent.character.missing": ("id",),
     "agent.not_kept": ("kind",),
+    "agent.board_full": ("board", "most"),
+    "agent.remote_file": ("path",),
     "agent.too_many_names": ("names", "colours"),
     "agent.group_in_group": ("id",),
     "agent.same_ends": ("id",),

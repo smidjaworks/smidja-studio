@@ -2,7 +2,10 @@
 # each one's name, its input and answer (components/schemas/agent-tools.yaml) and the words it is
 # introduced with (<name>.md beside this file).
 #
-# `reads: true` is a tool that changes nothing (MCP's readOnlyHint). `says` is what a call to it
+# `reads: true` is a tool that changes nothing (MCP's readOnlyHint, and idempotentHint);
+# `destructive: true` one that may undo what was made (destructiveHint); `open_world: true` one that
+# reaches out of the workbench, to the web (openWorldHint). A flag left out is false, and the
+# generator refuses one that is not true or false. `says` is what a call to it
 # is called where a person watches (a row of the board's chat), in English; the page translates
 # it. The first line whose `when` argument was given is the one said; a line with `one` beside
 # `say` changes with the count `n`. A {name} is the argument of that name, or what `fills` makes
@@ -116,6 +119,7 @@
     things: {arg: ids, as: names}
     group: {arg: group, as: name}
 - name: remove
+  destructive: true
   input: RemoveInput
   output: Changed
   says:
@@ -143,6 +147,7 @@
   output: WebResults
   reads: true
   chat_only: true
+  open_world: true
   says:
     - say: search the web for “{query}”
 - name: web_read
@@ -150,6 +155,7 @@
   output: WebPage
   reads: true
   chat_only: true
+  open_world: true
   says:
     - say: read {url}
 - name: list_recipes

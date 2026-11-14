@@ -69,13 +69,18 @@ func forAgent(data []byte) ([]Tool, error) {
 	if err := json.Unmarshal(data, &listed); err != nil {
 		return nil, fmt.Errorf("tools.json: %w", err)
 	}
-	tools := make([]Tool, 0, len(listed.Tools))
-	for _, tool := range listed.Tools {
+	return agentsOwn(listed.Tools), nil
+}
+
+// agentsOwn answers tools less those only the workbench's chat is offered.
+func agentsOwn(tools []Tool) []Tool {
+	own := make([]Tool, 0, len(tools))
+	for _, tool := range tools {
 		if !tool.ChatOnly {
-			tools = append(tools, tool)
+			own = append(own, tool)
 		}
 	}
-	return tools, nil
+	return own
 }
 
 // Register adds each tool to server, its calls forwarded to wb. A tool of a name already added is
@@ -112,8 +117,10 @@ func Follow(ctx context.Context, server *mcp.Server, wb Workbench, offered []Too
 
 // Sync makes server, which offers offered, offer tools instead: a tool no longer listed is
 // removed, a new or changed one registered, and one unchanged left alone (so a client is told
-// only of a real change). It answers what is offered now.
+// only of a real change). A tool only the workbench's chat is offered is never offered here, even
+// should the workbench list it. It answers what is offered now.
 func Sync(server *mcp.Server, wb Workbench, offered, tools []Tool) []Tool {
+	tools = agentsOwn(tools)
 	listed := make(map[string]bool, len(tools))
 	for _, tool := range tools {
 		listed[tool.Name] = true
