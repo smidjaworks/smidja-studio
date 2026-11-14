@@ -10,7 +10,7 @@
 //   <ReorderList items={sets} keyOf={(s) => s.name} onMove={move} label="sets on this sheet"
 //     renderItem={(set, at) => …} />
 
-import type { JSX } from "preact";
+import type { AriaRole, JSX } from "preact";
 import { useState } from "../vendor/hooks.module.js";
 import { defineKeys, handle } from "../lib/keymap.js";
 import { isTyping } from "../lib/keys.js";
@@ -189,8 +189,8 @@ type ReorderListProps<T> = {
   label: string;
   className?: string;
   itemClass?: (item: T, at: number) => string;
-  role?: JSX.AriaRole;
-  itemRole?: JSX.AriaRole;
+  role?: AriaRole;
+  itemRole?: AriaRole;
   children?: Children;
 };
 

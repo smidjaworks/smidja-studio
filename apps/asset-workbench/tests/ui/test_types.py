@@ -24,7 +24,7 @@ import pytest
 APP = Path(__file__).resolve().parents[2]
 SCHEMA = APP.parent.parent / "schemas" / "workbench-api"
 API_TYPES = APP / "types" / "api.d.ts"
-TYPESCRIPT_VERSION = "5.6.3"
+TYPESCRIPT_VERSION = "7.0.2"
 
 NPX = shutil.which("npx")
 SH = shutil.which("sh")
@@ -82,13 +82,13 @@ def tsc():
 
 def test_the_typescript_modules_type_check_strictly(tsc):
     checked = _run([*tsc, "-p", "tsconfig.json"], APP)
-    wrong = errors_in(checked.stdout, (".ts", ".tsx"))
+    wrong = errors_in(checked.stdout, (".ts", ".tsx", ".json"))
     assert not wrong, "\n".join(wrong)
 
 
 def test_the_checked_js_modules_type_check(tsc):
     checked = _run([*tsc, "-p", "tsconfig.js.json"], APP)
-    wrong = errors_in(checked.stdout, (".js",))
+    wrong = errors_in(checked.stdout, (".js", ".json"))
     assert not wrong, "\n".join(wrong)
 
 
@@ -110,3 +110,10 @@ def test_errors_are_told_apart_by_the_file_they_are_in():
         "a/one.js(1,2): error TS7006: Parameter 'x' implicitly has an 'any' type.",
         "error TS5083: Cannot read file 'tsconfig.json'.",
     ]
+
+
+def test_an_error_in_the_config_fails_both_checks():
+    # tsc stops at a bad tsconfig without checking a file: that must not read as clean.
+    output = "tsconfig.json(27,5): error TS5102: Option 'baseUrl' has been removed.\n"
+    assert errors_in(output, (".ts", ".tsx", ".json")) == [output.strip()]
+    assert errors_in(output, (".js", ".json")) == [output.strip()]

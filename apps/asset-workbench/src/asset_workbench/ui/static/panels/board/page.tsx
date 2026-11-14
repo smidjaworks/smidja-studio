@@ -12,7 +12,7 @@
 // [[link]] in the preview shows the thing it names. Escape closes it; the text is written into the
 // board as typed. What is done to the text is page_text.ts's; the tool row is page_tools.tsx.
 
-import type { JSX } from "preact";
+import type { JSX, TargetedEvent } from "preact";
 import { useEffect, useRef, useState } from "../../vendor/hooks.module.js";
 import { defineKeys, handle, useKeymapVersion } from "../../lib/keymap.js";
 import { Markdown, countsOf, titleOf, withTitle } from "../../lib/markdown.js";
@@ -189,7 +189,7 @@ type Editor = ReturnType<typeof usePageEditor>;
 function PageWrite({ editor }: { editor: Editor }): JSX.Element {
   const { areaRef, hashList, colourPick, shown, setShown, keys } = editor;
   const { hash, setHash, found, hi } = hashList;
-  const handleInput = (e: JSX.TargetedEvent<HTMLTextAreaElement>) => {
+  const handleInput = (e: TargetedEvent<HTMLTextAreaElement>) => {
     if (e.isTrusted) colourPick.forget();
     setShown(e.currentTarget.value);
     hashList.look();

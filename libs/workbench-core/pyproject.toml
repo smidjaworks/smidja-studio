@@ -9,9 +9,9 @@ authors = [
 ]
 requires-python = ">=3.11"
 dependencies = [
-    # <0.140 keeps Starlette below its 1.0 routing rewrite, which the
-    # leading-slash middleware is written against.
-    "fastapi>=0.115.0,<0.140",
+    # Capped at the newest release the suite has passed on (the static catch-all
+    # and the leading-slash middleware lean on its routing); raise after a green run.
+    "fastapi>=0.115.0,<0.163",
     "uvicorn>=0.30.0",
 ]
 

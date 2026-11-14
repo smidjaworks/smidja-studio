@@ -5,7 +5,7 @@
 
 # The Playwright release in apps/asset-workbench/uv.lock: its browsers are the ones the
 # package expects. Raise both together.
-FROM mcr.microsoft.com/playwright/python:v1.63.0-noble
+FROM mcr.microsoft.com/playwright/python:v1.65.2-noble
 
 # The uv the host runs, so the lockfiles read the same.
 COPY --from=ghcr.io/astral-sh/uv:0.5.25 /uv /uvx /usr/local/bin/
@@ -32,7 +32,7 @@ RUN apt-get update \
 # The page's compiler and type checker, at the versions asset-workbench pins
 # (src/asset_workbench/ui/pagebuild.py ESBUILD_VERSION, tests/ui/test_types.py
 # TYPESCRIPT_VERSION; raise them together): on the PATH, so a run does not fetch them.
-RUN npm install -g esbuild@0.24.2 typescript@5.6.3 \
+RUN npm install -g esbuild@0.28.2 typescript@7.0.2 \
     && esbuild --version && tsc --version
 
 # The e2e tests drive a browser they find on the PATH (tests/conftest.py, find_browser):

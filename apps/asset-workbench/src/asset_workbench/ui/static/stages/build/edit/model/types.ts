@@ -5,7 +5,7 @@
 export type Rect = { x: number; y: number; w: number; h: number };
 export type Point = { x: number; y: number };
 export type Size = { width: number; height: number };
-export type Pixels = Uint8ClampedArray;
+export type Pixels = Uint8ClampedArray<ArrayBuffer>;
 
 // A layer of a frame: `data` holds its kind's `channels` bytes a pixel.
 export type Layer = { id: string; kind: string; data: Pixels; visible: boolean; opacity: number };

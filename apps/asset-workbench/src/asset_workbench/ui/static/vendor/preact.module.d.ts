@@ -1,8 +1,11 @@
-// What the page uses of preact.module.js (preact 10.23.2), declared by hand
+// What the page uses of preact.module.js (preact 11.2.0), declared by hand
 // because the vendored file is minified and ships no types. The JSX namespace (what TSX
-// checks an element's attributes against) is preact's own, vendored as jsx.d.ts.
+// checks an element's attributes against) is preact's own, vendored as jsx.d.ts, and each
+// element's attributes with it, as dom.d.ts (re-exported here, as preact's index does).
 
 import { JSXInternal } from "./jsx.js";
+
+export * from "./dom.js";
 
 export import JSX = JSXInternal;
 
@@ -40,7 +43,7 @@ export interface Context<T> {
 
 export function h(type: string | ComponentType<any>, props?: Record<string, any> | null, ...children: ComponentChildren[]): VNode<any>;
 export const createElement: typeof h;
-export function render(vnode: ComponentChild, parent: Element | DocumentFragment, replaceNode?: Element): void;
+export function render(vnode: ComponentChild, parent: Element | DocumentFragment): void;
 export function hydrate(vnode: ComponentChild, parent: Element | DocumentFragment): void;
 export function cloneElement(vnode: VNode<any>, props?: Record<string, any> | null, ...children: ComponentChildren[]): VNode<any>;
 export function createContext<T>(defaultValue: T): Context<T>;

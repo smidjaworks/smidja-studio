@@ -1,6 +1,6 @@
 // The zoom chip over edit's canvas and its compare view: zoom out, the zoom in percent, zoom in.
 
-import type { JSX } from "preact";
+import type { JSX, TargetedPointerEvent } from "preact";
 import { IconMinus, IconPlus } from "../../ui/icons.js";
 import { t } from "../../lib/i18n.js";
 
@@ -9,7 +9,7 @@ type ZoomBoxProps = {
   onZoom: (factor: number) => void;
   keys?: boolean;
   className?: string;
-  onPointerDown?: (event: JSX.TargetedPointerEvent<HTMLSpanElement>) => void;
+  onPointerDown?: (event: TargetedPointerEvent<HTMLSpanElement>) => void;
   children?: Children;
 };
 

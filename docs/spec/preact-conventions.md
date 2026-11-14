@@ -20,9 +20,9 @@ one at a time, so the tree is mixed and both kinds work side by side.
 
 | file                           | what                                    | version |
 | ------------------------------ | --------------------------------------- | ------- |
-| `vendor/preact.module.js`      | the component runtime                   | 10.23.2 |
-| `vendor/hooks.module.js`       | `useState` and friends                  | 10.23.2 |
-| `vendor/jsx-runtime.module.js` | what compiled TSX calls (`jsx`, `jsxs`) | 10.23.2 |
+| `vendor/preact.module.js`      | the component runtime                   | 11.2.0  |
+| `vendor/hooks.module.js`       | `useState` and friends                  | 11.2.0  |
+| `vendor/jsx-runtime.module.js` | what compiled TSX calls (`jsx`, `jsxs`) | 11.2.0  |
 | `vendor/htm.module.js`         | the `html` templates of the `.js` left  | 3.1.1   |
 
 The vendored files are the only run-time dependencies. `hooks.module.js` and
@@ -97,7 +97,11 @@ tsc only checks (`noEmit`), in two passes over one tree, both run by `tests/ui/t
 - **The vendored files** are declared by hand beside them (`vendor/*.d.ts`), which tsc reads
   instead of the minified `.js`. A state or ref started as `null` or `[]` is `any` unless it
   is told: in `.ts`, `useState<Answer<"getEditors"> | null>(null)`,
-  `useRef<HTMLInputElement | null>(null)`; in `.js`, a cast.
+  `useRef<HTMLInputElement | null>(null)`; in `.js`, a cast. Since Preact 11 `JSX` holds
+  only the element types: an event, style or ARIA type is imported from `preact`
+  (`import type { TargetedEvent, CSSProperties, AriaRole } from "preact"`), and an
+  element's `role` is checked against the roles HTML allows it. A style writes its unit
+  (`` `${x}px` ``): a bare number gets no `px` outside `preact/compat`.
 - **A `.js` module a `.ts` one imports** is read for its types without being checked: what
   its JSDoc says, else what tsc infers. A prop defaulted to `null` there is inferred as only
   `null`, so the `.ts` caller cannot pass anything: give the `.js` function a JSDoc

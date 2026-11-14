@@ -206,13 +206,13 @@ export function Drawer({ title, titleTip, hint, meta = [], lead = null, actions 
   useFocusInAndBack(aside, autoFocus && isShown && !isLeaving);
   if (!isShown) return null;
   const panel = (
-    <aside ref={aside} class={classesOf(side, isLeaving, isStill, docked, className)}
-      role={docked ? undefined : "dialog"} aria-label={label || (title as string)} tabIndex={autoFocus ? -1 : undefined} style={style}>
+    <section ref={aside} class={classesOf(side, isLeaving, isStill, docked, className)}
+      role={docked ? "complementary" : "dialog"} aria-label={label || (title as string)} tabIndex={autoFocus ? -1 : undefined} style={style}>
       {grip}
       <DrawerHead title={title} titleTip={titleTip} hint={hint} meta={meta} lead={lead} actions={actions} closeLabel={closeLabel} onClose={close} />
       <div class="cat-drawer-body">{children}</div>
       {foot && <div class="cat-drawer-foot">{foot}</div>}
-    </aside>
+    </section>
   );
   if (!scrim || docked) return panel;
   const scrimClass = "drawer-scrim" + (scrimCloses ? " closes" : "") + (isLeaving ? " leaving" : "");

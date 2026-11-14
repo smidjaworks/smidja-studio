@@ -1,4 +1,4 @@
-// hooks.module.js (preact 10.23.2 hooks), declared by hand like preact.module.d.ts.
+// hooks.module.js (preact 11.2.0 hooks), declared by hand like preact.module.d.ts.
 
 import type { Context, RefObject } from "./preact.module.js";
 

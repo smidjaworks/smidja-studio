@@ -13,7 +13,7 @@
 //   loading                   Loading: a small ring and what it reads, on a page, inline or in a
 //                             slot, shown only after a moment so a quick read never flashes
 
-import type { ComponentChildren, ComponentType, JSX } from "preact";
+import type { ComponentChildren, ComponentType, CSSProperties, JSX } from "preact";
 import { useEffect, useState } from "../vendor/hooks.module.js";
 import { t } from "../lib/i18n.js";
 import { IconImage, IconRing, IconSearch, IconWarn } from "./icons.js";
@@ -79,7 +79,7 @@ type EmptySlotProps = {
   small?: boolean;
   action?: ComponentChildren;
   className?: string;
-  style?: string | JSX.CSSProperties;
+  style?: string | CSSProperties;
   children?: ComponentChildren;
 };
 

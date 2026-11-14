@@ -9,7 +9,7 @@ and is never returned. The page is told only which providers hold a key
 
 from __future__ import annotations
 
-from typing import Literal
+from typing import Any, Literal
 
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, ConfigDict, create_model
@@ -30,10 +30,10 @@ router = APIRouter()
 
 # The settings the page can change, one optional field each; a field left out is left alone.
 # Built from the registry so it cannot drift from it; checking each value is the service's.
+# Typed loosely so the splat is read as field definitions, not create_model's own `__name__` keywords.
+_SETTINGS_FIELDS: dict[str, Any] = {s.key: (object | None, None) for s in SETTINGS if s.editable}
 SettingsBody = create_model(
-    "SettingsBody",
-    __config__=ConfigDict(extra="forbid"),
-    **{s.key: (object | None, None) for s in SETTINGS if s.editable},
+    "SettingsBody", __config__=ConfigDict(extra="forbid"), **_SETTINGS_FIELDS
 )
 
 

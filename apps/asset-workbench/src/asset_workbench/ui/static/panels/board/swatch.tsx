@@ -6,7 +6,7 @@
 // of a picture on the board, or shades of the chosen one. The sheet is one step of undo, as a
 // page is; Escape closes it. What the colours are and how they change is swatch_model.ts's.
 
-import type { JSX } from "preact";
+import type { JSX, TargetedEvent, TargetedPointerEvent } from "preact";
 import { useEffect, useRef, useState } from "../../vendor/hooks.module.js";
 import { MenuButton } from "../../ui/menus.js";
 import { TextField } from "../../ui/fields.js";
@@ -27,7 +27,7 @@ type HexFieldProps = { value: string; label: string; onHex: (hex: string) => voi
 function HexField({ value, label, onHex }: HexFieldProps): JSX.Element {
   const [text, setText] = useState(value);
   useEffect(() => { setText(value); }, [value]);
-  const handleInput = (e: JSX.TargetedEvent<HTMLInputElement>) => {
+  const handleInput = (e: TargetedEvent<HTMLInputElement>) => {
     const typed = e.currentTarget.value.trim();
     setText(typed);
     const match = HEX6.exec(typed);
@@ -84,7 +84,7 @@ type SheetState = ReturnType<typeof useSwatchSheet>;
 
 // Dragging a grip: the row under the pointer is where it goes.
 function useRowDrag({ drag, setDrag, setChosen, rowsRef, move }: SheetState) {
-  const grab = (e: JSX.TargetedPointerEvent<HTMLButtonElement>, at: number) => {
+  const grab = (e: TargetedPointerEvent<HTMLButtonElement>, at: number) => {
     e.preventDefault();
     e.currentTarget.setPointerCapture(e.pointerId);
     setChosen(at);
@@ -99,7 +99,7 @@ function useRowDrag({ drag, setDrag, setChosen, rowsRef, move }: SheetState) {
   return { grab, over, drop };
 }
 
-type SwatchRowProps = { sheet: SheetState; at: number; onGrab: (e: JSX.TargetedPointerEvent<HTMLButtonElement>, at: number) => void };
+type SwatchRowProps = { sheet: SheetState; at: number; onGrab: (e: TargetedPointerEvent<HTMLButtonElement>, at: number) => void };
 
 // One colour's row: its grip, picker, hex, name and ×; alt ↑ ↓ moves it.
 function SwatchRow({ sheet, at, onGrab }: SwatchRowProps): JSX.Element {

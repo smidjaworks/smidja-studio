@@ -1,7 +1,7 @@
 // A number (NumberField), a line of text (TextField), lines of text (TextArea), and a name that
 // is renamed where it stands (InlineName, in ui/inline_name.tsx, imported through here).
 
-import type { ComponentChildren, ComponentType, JSX, Ref, RefObject } from "preact";
+import type { ComponentChildren, ComponentType, JSX, Ref, RefObject, TargetedEvent } from "preact";
 import { useEffect, useRef } from "../vendor/hooks.module.js";
 import { IconMinus, IconPlus } from "./icons.js";
 import type { IconProps } from "./icons.js";
@@ -133,7 +133,7 @@ type TextFieldProps = {
   title?: string;
   value: string | number | null | undefined;
   placeholder?: string;
-  onInput?: (event: JSX.TargetedEvent<HTMLInputElement>) => void;
+  onInput?: (event: TargetedEvent<HTMLInputElement>) => void;
   type?: "text" | "search" | "password";
   bare?: boolean;
   className?: string;
@@ -159,7 +159,7 @@ export function TextField({
   const own = useRef<HTMLInputElement | null>(null);
   useAutoFocus(own, autoFocus);
   const input = (
-    <input type={type} class={className || undefined} value={value as string} placeholder={placeholder}
+    <input type={type as "text" /* the three take the same attributes here: no role, no list */} class={className || undefined} value={value as string} placeholder={placeholder}
       ref={both(own, inputRef)} aria-label={ariaLabel || (bare ? (label as string) : undefined)} title={bare ? title : undefined}
       disabled={disabled} maxlength={maxLength}
       onInput={onInput} onKeyDown={keysWith((event) => event.key === "Enter", onEnter, onKeyDown)} onBlur={onBlur} onFocus={onFocus} />
@@ -180,7 +180,7 @@ type TextAreaProps = {
   title?: string;
   value: string | null | undefined;
   placeholder?: string;
-  onInput?: (event: JSX.TargetedEvent<HTMLTextAreaElement>) => void;
+  onInput?: (event: TargetedEvent<HTMLTextAreaElement>) => void;
   rows?: number | string;
   bare?: boolean;
   className?: string;
