@@ -54,7 +54,7 @@ uv run asset-workbench
   of layers over it (`layers.py`: a `mask` replaces the alpha under it, a
   `pixels` layer is laid over); the first wire format (`key`, `mask`,
   `paint`) is read as the stack it stands for. What a set can be made by
-  (remove background, resize, normalise) is a registry (`operations.py`)
+  (remove background, resize, normalise, recolour) is a registry (`operations.py`)
   a host's derive reads. The set's layer layout (which layers every frame
   has, in order, shown or hidden) is kept beside the work and lays each
   frame's stack out when cutouts are made (`layers.conform`).

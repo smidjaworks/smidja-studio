@@ -71,7 +71,7 @@
 <li><a href="tool-frame-extractor.html">frame-extractor</a></li>
 <li><a href="tool-frame-picker.html">frame-picker</a></li>
 <li><a href="tool-background-remover.html">background-remover</a></li>
-<li><a href="tool-sprite-packer.html" aria-current="page">sprite-packer</a><ul class="toc"><li class="lvl2"><a href="#usage">Usage</a></li><li class="lvl2"><a href="#layouts">Layouts</a></li><li class="lvl2"><a href="#pixel-snap">Pixel snap</a></li><li class="lvl2"><a href="#engine-exports">Engine exports</a></li><li class="lvl2"><a href="#options">Options</a></li></ul></li>
+<li><a href="tool-sprite-packer.html" aria-current="page">sprite-packer</a><ul class="toc"><li class="lvl2"><a href="#usage">Usage</a></li><li class="lvl2"><a href="#layouts">Layouts</a></li><li class="lvl2"><a href="#pixel-snap">Pixel snap</a></li><li class="lvl2"><a href="#engine-exports">Engine exports</a></li><li class="lvl2"><a href="#options">Options</a></li><li class="lvl2"><a href="#recolour">Recolour</a></li></ul></li>
 <li><a href="tool-animation-builder.html">animation-builder</a></li>
 <li><a href="tool-palette-extractor.html">palette-extractor</a></li>
 </ul>
@@ -145,6 +145,8 @@ uv run pack-sprites cutouts/run --export godot --export aseprite</code></pre>
 <tr><td><code>-q, --quiet</code></td><td>off</td><td>no output</td></tr>
 </tbody>
 </table></div>
+<h2 id="recolour">Recolour</h2>
+<p>The project's second command, <code>recolour-sprites</code>, recolours a folder of frames. <code>--groups</code> prints the set's colours gathered into groups by hue; <code>--look FILE -o DIR</code> writes a copy with each group moved by a hue turn, a saturation factor, a lightness shift or a target colour. Shading is kept, and pixels of groups the look leaves alone come out unchanged.</p>
 <p>It can also be used as a Python library (<code>pack</code>, <code>compose</code>, <code>write_sheet</code>). A whole Godot level and its tilesets come from the Godot adapter, <a href="https://github.com/ppincak/smidja-studio/tree/main/libs/export-godot">export-godot</a>. See the <a href="https://github.com/ppincak/smidja-studio/blob/main/tools/sprite-packer/README.md">full README</a>.</p>
 <p class="source">Made from <a href="https://github.com/ppincak/smidja-studio/blob/main/site/docs-src/tool-sprite-packer.md"><code>site/docs-src/tool-sprite-packer.md</code></a>.</p>
   </main>

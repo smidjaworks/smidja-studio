@@ -83,6 +83,10 @@ Direction names are fixed per count, so a cell means the same thing everywhere:
 
 A new variant starts with its original's template, directions and role, unless the body
 says otherwise, and can differ afterwards.
+Edit's *recolour · new set…* makes one too (`features/catalog/variants.py`): *<character> · <look>*,
+a variant of the character whose animations use the recoloured sets (a variant answers for its
+original), with an animation per recoloured set pointing at the new set, in progress and with
+no sheet until one is packed. Made again under the same name, it is updated, not doubled.
 
 ### Animation type (the master list)
 

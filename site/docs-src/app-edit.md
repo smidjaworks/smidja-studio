@@ -28,6 +28,12 @@ A blue dot on **selection** means pixels are selected; an amber dot on **anchors
 - **frames**: every frame, cleaned or raw; check all, none or the uncleaned ones.
 - **history**: the frame's steps with their times, or every step in the set; undo and redo.
 
+## Colours
+
+The **colours** tab recolours a set. **Find the colours** reads every frame and gathers its colours into groups by hue: a robe, a skin, an outline. Pick a group and choose the colour it becomes, or turn its hue, saturation and lightness; the shading is kept unless you switch it off. The canvas shows the result as you go, and holding **O** shows the frame as it is. Rename, lock, join or split groups from their rows; a locked group never changes.
+
+**On this set** recolours every frame in place as one undo step. **Recolour · new set…** makes a new set named after the look and leaves the original alone. It can do the same to the other sets made from the same source, pack their sheets the way the originals were packed, and add the recoloured character to the catalog as a variant. A look you name is kept with the game and offered on those sets again.
+
 ## Size strip
 
 A bar per frame shows the character's height against the median. **Normalise…** makes a new set with every frame at one height. Untick a frame to keep it as it is, for example a crouch.

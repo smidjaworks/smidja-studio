@@ -786,6 +786,18 @@ over V2's menu; the row wraps where it must). Speed only plays faster or slower 
 changes the timing a file keeps. Over an `<img>` the pixel grid is a CSS layer from 3×, since
 the editors' zooms stop at 4×; the canvas players keep drawing theirs from 6×.
 
+## Recolour is groups in a tab, shown before it is done (2026-11-14)
+
+Recolouring a set is a tab of edit's panel, not a tool and not a dialog: the set's colours as
+rows (a *colour group row*: the shades as a strip, the name, what it becomes, its share), the
+picked group's knobs under them, and the canvas showing the look while nothing is changed yet
+(canvas SxSWPBxrcXxXhZDgDjfxLG, F1 over a wizard). What is only a preview says so twice: an
+info dot on the tab and a brand-ringed chip in the HUD, which is also its switch. A look is a
+*look chip* in the tab (its moved colours as dots before its name) and a *look tile* in the
+dialog (the frame in its colours), since there the choice is between whole pictures. The
+preview dims what is outside a hovered group rather than outlining the group: an outline on
+pixel art hides the pixels it is about.
+
 ## Where the mockups live
 
 The progress and form-control designs were drawn as Claude Design canvases (private

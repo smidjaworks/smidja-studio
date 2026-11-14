@@ -402,7 +402,7 @@ written to examples\out\pixel-outline.png</code></pre>
 <p class="note"><code>pack-sprites</code> · <a href="tool-sprite-packer.html">the tool's page</a> · <a href="https://github.com/ppincak/smidja-studio/tree/main/tools/sprite-packer/examples">the folder on GitHub</a></p>
 <div class="figures"><figure><div class="checker"><img src="../assets/docs/sprite-packer-examples-result-fox.png" alt="result/fox.png"></div><figcaption>result/fox.png</figcaption></figure></div>
 <p><code>input/</code> holds the seven cutouts <code>remove-background</code> produced from <code>samples/fox-girl.mp4</code>: 128x128 RGBA, the character keyed off its white background, each frame still on its full canvas.</p>
-<p><code>result/fox.png</code> and <code>result/fox.json</code> are example 2's output, committed so the sheet can be looked at without running anything.</p>
+<p><code>result/fox.png</code> and <code>result/fox.json</code> are example 2's output, committed so the sheet can be looked at without running anything; <code>result/fox-blue.png</code> is the first frame of example 9.</p>
 <p>Run every example:</p>
 <pre><code class="language-powershell">pwsh examples/run.ps1</code></pre>
 <p>or, from bash:</p>
@@ -502,6 +502,51 @@ animations: idle (3), run (4), hurt (1)</code></pre>
 "name": &amp;"run",
 "speed": 12.5</code></pre>
 <p>In <code>fox-anims.aseprite.json</code> each animation is a frame tag over its own played frames.</p>
+<h3 id="7-the-colour-groups-of-the-set">7. The colour groups of the set</h3>
+<p><code>recolour-sprites</code> is this project's second command. <code>--groups</code> reads the seven frames as one set and prints its colour groups as JSON; <code>-q</code> leaves only the JSON:</p>
+<pre><code class="language-powershell">uv run recolour-sprites examples/input --groups -q</code></pre>
+<pre><code class="language-json">{
+  "version": 1,
+  "groups": [
+    {
+      "id": "g1",
+      "tone": "red",
+      "colour": "#871516",
+      "count": 35056,
+      "shades": [
+        {
+          "colour": "#2c1417",
+          "count": 3170
+        },</code></pre>
+<p>and so on: every group's shades dark to light with their pixel counts, then what they were found in (<code>"frames": 7, "pixels": 58081, "colours": 3545, "considered": 3545, "reduced": true, "merged": 0</code>).</p>
+<h3 id="8-the-same-as-a-summary">8. The same, as a summary</h3>
+<p>The summary goes to stderr, so the JSON can be piped to a file and the groups still read:</p>
+<pre><code class="language-powershell">uv run recolour-sprites examples/input --groups &gt; $null</code></pre>
+<pre><code>9 groups in 7 frames (3545 colours, 58081 opaque pixels)
+  g1  red     #871516  13 shades, 35056 px
+  g2  black   #140707  3 shades, 10697 px
+  g3  grey    #afa19c  6 shades, 5409 px
+  g4  orange  #f8d6b3  3 shades, 4937 px
+  g5  white   #fceee6  1 shade, 1452 px
+  g6  orange  #f0bc66  1 shade, 312 px
+  g7  yellow  #fae149  1 shade, 183 px
+  g8  purple  #a69cc6  3 shades, 27 px
+  g9  teal    #94d8c6  1 shade, 8 px
+note: more colours than are read one by one; they were counted at 5 bits a
+      channel (3545) and the 3545 commonest gathered into shades.</code></pre>
+<p>The sample is a downscaled render, so it has thousands of colours where pixel art has a dozen; the note says how they were read. <code>g1</code> is the hair, the tail and the robe, <code>g4</code> the skin, <code>g6</code> the gold.</p>
+<h3 id="9-a-recoloured-copy">9. A recoloured copy</h3>
+<p><code>fox-look.json</code> says what happens to which group: the reds turn 120 degrees back round the wheel, to blue, and the gold goes to an ice blue, each shade keeping its step in lightness:</p>
+<pre><code class="language-json">{
+  "groups": {
+    "g1": { "hue": -120 },
+    "g6": { "target": "#7fd4ff" }
+  }
+}</code></pre>
+<pre><code class="language-powershell">uv run recolour-sprites examples/input --look examples/fox-look.json -o examples/out/fox-blue</code></pre>
+<pre><code>7 frames recoloured (g1, g6): 35689 pixels changed in 7 of them
+written to examples\out\fox-blue</code></pre>
+<p><code>result/fox-blue.png</code> is the first of the seven. The skin, the blacks and the greys are byte for byte what they were, and so is every pixel's alpha. <code>examples/out/fox-blue/manifest.json</code> records the folder read, the groups, the look and how many pixels changed in each file.</p>
 </section>
 <section class="example">
 <h2 id="ex-animation-builder">animation-builder</h2>

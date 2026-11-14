@@ -77,6 +77,14 @@ What changes before 1.0.0 is tagged is folded into it when it is.
   turn, a saturation factor and a lightness shift, or a target colour, moved in OKLCh so every
   shade keeps its step; alpha and the groups left alone come out byte for byte. As a library:
   `find_groups`, `recolour`, `assign`, `check_table`, `check_look`.
+- **Recolour in edit: a colours tab and *recolour · new set…*** (recolour canvas, F1 + F2). The
+  tab finds the set's colour groups, kept beside its hand work; a group is renamed, locked,
+  joined or split, and moved by a colour to become (shading kept or flat), hue, saturation and
+  lightness, shown on the canvas as it goes (hold **O** for the frame as it is). *On this set*
+  lays it on every frame as one undo step; *recolour · new set…* makes `<set>-<look>` from the
+  open set and any set made from the same source, optionally packing their sheets as the
+  sources' were and adding *<character> · <look>* to the catalog as a variant. Looks are kept
+  with the game. API: `/build/recolour/*`, derive op `recolour`, seven `recolour.*` codes.
 
 ### Removed
 
