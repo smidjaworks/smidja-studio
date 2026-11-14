@@ -209,8 +209,11 @@ on a 2px left edge in the state colour.
 A place that leads to the next one in the flow ends on a dashed button
 (`.step-handoff`: a dashed `--border-strong` border, no fill, the next place's
 icon in `--accent-info`, its name over a note of what waits there): "on to
-compose · 3 frame sets not picked yet", the board's "on to generate". A dashed
-hairline joins it to the last step. It is the only dashed button.
+compose · 3 frame sets not picked yet". A dashed
+hairline joins it to the last step. The board's is the same idea floating over its canvas
+(`.bd-handoff`, a dashed `--accent-brand` border): it carries the board on, so it reads "make
+from the board… →" over what the make would read, and only once the board has made prompts
+"6 prompts wait in generate →". These two are the only dashed buttons.
 
 ## Canvases
 

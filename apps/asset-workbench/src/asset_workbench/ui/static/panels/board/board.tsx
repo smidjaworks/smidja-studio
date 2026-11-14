@@ -11,7 +11,8 @@
 // do board_actions.ts's and the keys board_keys.ts's; the bar over the selection is selection_bar.tsx.
 // What can be put on it, and the zoom, are in the dock at its foot (dock.tsx); while the pen is
 // held (board_pen.ts) the dock is the pen's bar, and what is drawn becomes drawings (ink.tsx).
-// "on to generate" at its foot goes on to the next place of the flow, as generate's goes to compose.
+// The dashed button at its foot (handoff.tsx) carries the board on to generate: make… from the
+// selection or the whole board, then the prompts that wait there.
 // A group or a selection is made into things from its right-click menu (board_making.ts, make.tsx,
 // canvas M): a character, prompts in a generate tab, a tab's palette; each is kept on it as a link.
 // The board's chat (chat.tsx), from the head's button or alt+2, is a sheet rising at the left of
@@ -42,7 +43,8 @@ import { Relations, BoardSelectionBar } from "./selection_bar.js";
 import { BoardList } from "./list.js";
 import { LiveProvider } from "./live.js";
 import { CastProvider } from "./character.js";
-import { handoffLine, openPageOf, regroup } from "./board_model.js";
+import { openPageOf, regroup } from "./board_model.js";
+import { BoardHandoff } from "./handoff.js";
 import type { OnList, Start } from "./board_others.js";
 import { useBoardState } from "./board_state.js";
 import type { BoardEditorProps, BoardState, PlaceProps } from "./board_state.js";
@@ -175,16 +177,14 @@ function BoardOver({ board, actions, doc }: PartProps): JSX.Element {
 }
 
 // What opens over the board: the chat's sheet (unpinned; hidden while a page or a swatch is open),
-// a page in its drawer, a swatch in its sheet, and "on to generate" at the foot.
+// a page in its drawer, a swatch in its sheet, and the hand-off at the foot (handoff.tsx).
 function BoardSheets({ board, actions, doc }: PartProps): JSX.Element {
-  const { props, talk, sel } = board;
+  const { talk, sel } = board;
   return (
     <>
       {!talk.isPinned && <BoardChat board={board} doc={doc} open={talk.isOpen && !sel.pageOpen} />}
       <OpenSheet board={board} actions={actions} doc={doc} />
-      {props.onGenerate && <button type="button" class="bd-handoff" onClick={props.onGenerate} title={t("go on to generate")}>
-        <span class="bd-handoff-title">{t("on to generate →")}</span><span class="hint">{handoffLine(doc, props.handoffNote)}</span>
-      </button>}
+      <BoardHandoff board={board} actions={actions} doc={doc} />
     </>
   );
 }

@@ -571,9 +571,58 @@ def test_a_hash_in_a_page_puts_in_one_of_the_boards_colours(workbench, page):
     expect(text).to_have_value("roofs `#f0bb5a` and #2e5c46")
 
 
-def test_the_board_hands_off_to_generate(workbench, page):
+def test_the_hand_off_makes_from_the_board_or_the_selection(workbench, page):
+    # An empty board has nothing to carry on: no button.
     page.goto(workbench.base + "/#/board")
-    page.get_by_role("button", name=re.compile("on to generate")).click()
+    expect(page.get_by_role("heading", name="board")).to_be_visible()
+    handoff = page.locator(".bd-handoff")
+    expect(handoff).to_have_count(0)
+
+    # Nothing selected: make… from everything on the board, its line what the make would read.
+    _hero(workbench.base)
+    page.reload()
+    expect(handoff.locator(".bd-handoff-title")).to_have_text("make from the board… →")
+    expect(handoff.locator(".hint")).to_have_text("reads 1 note · 1 picture · 1 swatch")
+    handoff.click()
+    # The same makes the group's own menu offers, and the same dialog.
+    for name in (
+        "add to the catalog…",
+        "prompts…",
+        "palette for generate",
+        "describe the pictures",
+    ):
+        expect(page.get_by_role("menuitem", name=re.compile("^" + re.escape(name)))).to_be_visible()
+    page.get_by_role("menuitem", name=re.compile("^prompts…")).click()
+    dialog = page.locator(".dialog[aria-label='prompts from the board']")
+    expect(dialog).to_contain_text("prompts from Ember")
+    page.keyboard.press("Escape")
+    expect(dialog).to_have_count(0)
+
+    # A selection: make… from it alone.
+    page.locator(".bd-note", has_text="carries a lantern").click()
+    expect(handoff.locator(".bd-handoff-title")).to_have_text("make from the selection… →")
+    expect(handoff.locator(".hint")).to_have_text("reads 1 note")
+    handoff.click()
+    expect(page.get_by_role("menuitem", name=re.compile("^add to the catalog…"))).to_have_count(0)
+    page.get_by_role("menuitem", name=re.compile("^prompts…")).click()
+    expect(dialog).to_be_visible()
+    page.keyboard.press("Escape")
+
+
+def test_the_hand_off_goes_to_the_prompts_the_board_made(workbench, page):
+    # One make kept on two things is one make: its prompts are counted once.
+    _hero(workbench.base)
+    board = get_json(workbench.base, "/board/board.json")
+    link = {"kind": "prompts", "label": "6 prompts · tab 2", "tab": "2"}
+    for item in board["items"]:
+        if item["id"] in ("fox", "note"):
+            item["made"] = [link]
+    assert put_json(workbench.base, "/board/board.json", board)[0] == 200
+    page.goto(workbench.base + "/#/board")
+    handoff = page.locator(".bd-handoff")
+    expect(handoff.locator(".bd-handoff-title")).to_have_text("6 prompts wait in generate →")
+    expect(handoff.locator(".hint")).to_have_text("from 2 things")
+    handoff.click()
     expect(page.locator(".place-generate")).to_have_attribute("aria-current", "page")
 
 
@@ -649,9 +698,15 @@ def test_a_group_is_made_into_prompts_in_a_new_tab(workbench, page):
         board["items"][0]["made"][0]["kind"] == "prompts"
         and board["items"][0]["made"][0]["tab"] == "2"
     )
-    expect(page.locator(".bd-handoff")).to_contain_text(
-        re.compile(r"prompts? from 1 group wait there")
+    # The group is still selected, so the hand-off offers to make from it again; with nothing
+    # selected it says what the board made.
+    handoff = page.locator(".bd-handoff")
+    expect(handoff.locator(".bd-handoff-title")).to_have_text("make from the selection… →")
+    page.keyboard.press("Escape")
+    expect(handoff.locator(".bd-handoff-title")).to_have_text(
+        re.compile(r"^\d+ prompts? waits? in generate →$")
     )
+    expect(handoff.locator(".hint")).to_have_text("from 1 group")
     _shot(page, "made")
 
     # The chip goes to the tab's prompts.

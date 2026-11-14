@@ -263,8 +263,26 @@ it into characters, prompts and palettes).
     folded or not is the pref `board.list` (open at first).
 - **Relations** panel at bottom-left while one thing is selected and the list is folded: its
   relations both ways; a row selects that relation.
-- **Minimap** at bottom-right (click to move there), and above it the dashed hand-off **on to
-  generate →** with what waits there (prompts, or "write prompts there").
+- **Minimap** at bottom-right (click to move there), and above it the dashed **hand-off**
+  (`.bd-handoff`, `BoardHandoff` in `panels/board/handoff.tsx`): the way on to generate, carrying
+  the board with it. It is one of three, by the selection and by what the board has made
+  (`handoffOf`):
+  - with things selected, **make from the selection… →** over *reads 2 pictures · 1 note* (what
+    the make would read, `readsSummary`); a press opens the make entries for the selection
+    (the same `makeItems` a thing's menu and a character's bar offer, as a menu at the button),
+    and a pick does what it does there (`makeOf` in `board_actions.ts`: the prompts dialog, the
+    catalog's, the palette handed over, the pictures described);
+  - with nothing selected and no prompts made by this board, **make from the board… →** over
+    *reads 5 pictures · 6 notes*: the same, for everything on the board (its groups and the
+    things in no group; a group stands for what it holds, as a selected one does), so what is
+    made is kept on each of those as a chip, as a selection's make is;
+  - with nothing selected and prompts made by this board, **N prompts wait in generate →** over
+    *from 2 groups* (or *from 3 things*): a press goes to generate. The count is the board's
+    own `made` links of kind `prompts` (`waitingOf` in `board_model.ts`); a make kept on
+    several things is counted once.
+  A selection nothing can be made of (a drawing, a sound) shows the waiting prompts if there
+  are any, else no button. An empty board, or one nothing can be made of, has no button. The
+  button never counts generate's own prompts.
 - Right-click menus (`ContextMenu`) on the plane, a thing, a selection and a relation; the empty
   board asks *what is the game about?* with the dock's adds (`AddButtons`: note, page, pictures…,
   sound…, character…, colours) and, while the chat is on, **talk to the board…** as the one filled button, with a hint
@@ -289,7 +307,7 @@ it into characters, prompts and palettes).
     after a colon, a loose one left out; for a group, the board's notes in no group too), how many, and into *a new tab* (for a
     pipeline chosen there) or an open tab (after its own prompts). The target model follows the
     pipeline's kind. *write, stay here* or *write, open in generate*; the prompts are saved in the
-    tab. The hand-off then says "N prompts from M groups wait there".
+    tab. The hand-off then says *N prompts wait in generate →*, *from M groups*.
   - *palette for generate*: the swatches' colours (else up to four pictures' main colours) become
     the active tab's palette, switched on; its other choices (in the words, as a picture, snapped)
     stay as they were.
@@ -599,8 +617,9 @@ saved from. Contract: `schemas/workbench-api/schema/` (`paths/board@*.yaml`,
   `export_dialog.tsx` (`BoardExportDialog`: what leaves and the format),
   `board_menus.ts` (the right-click menus' entries), `board_actions.ts` (what the bar, the menus and
   the list's rows do), `board_keys.ts` (the knobs, the `board` and `board.pen` keys, the palette's
-  commands, paste), `board_model.ts` (pure changes to a board: regroup, patch, front / back, the
-  hand-off line), `selection_bar.tsx` (`SelectionBar`, the bar over the selection; `Relations`, the
+  commands, paste), `board_model.ts` (pure changes to a board: regroup, patch, front / back, what
+  leaves with an export, the prompts that wait), `handoff.tsx` (`BoardHandoff`, the dashed button
+  at the foot, and `handoffOf`, which of its three it is), `selection_bar.tsx` (`SelectionBar`, the bar over the selection; `Relations`, the
   corner list), `ink.tsx` (`Ink`, `PenBar`) with `ink_model.ts` (`readBoard`, `changeBoard`, `boardWire`, `BOARD_SHAPE`,
   `putStroke`, `erase`, `thin`), `picture_dialog.tsx` (`BoardPictureDialog`), `page.tsx`
   (`PageCard`, `PageEditor`) with `page_text.ts` (the markdown edits), `page_tone.tsx` (the toned
@@ -956,3 +975,19 @@ items. `test_board.py` fails when the server's kinds, the page's and the schema'
     *what* row (this board / the selection / every board) and the picture format; the route
     takes one board and the three formats, nothing more. The line of what leaves is counted
     on the page, so for another tab's board it is only its things.
+  - H4-B, **the hand-off carries the board**: the dashed button opens *make…* for the selection
+    or for the whole board, and only once the board has made prompts does it go to generate.
+    It used to navigate only, and its line fell back to a count of generate's own prompts
+    (`handoffNote` from `place_views.tsx`, gone). Decisions the drawing left open:
+    - the whole board as a make's source is its top-level things as a selection (`scopeOf`
+      over the things in no group and the groups), so nothing new was written for it: one
+      path, `makeOf(id, ids)`, serves the bar, the menus and the button. The made chip lands
+      on every top-level thing, as it does for a selection;
+    - that made the old count wrong (a make kept on n things was counted n times, as a
+      multi-selection's already was), so `waitingOf` counts a label once per make;
+    - the line is `readsSummary`'s (*1 note · 1 picture · 1 swatch*: notes, pages, pictures,
+      swatches, in that order), the words the prompts dialog already uses, not a new count;
+    - an empty board has no button, so a new game's way to generate is the rail
+      (`test_journey.py`).
+    Open: after a make from the whole board the button is *N prompts wait…* until something
+    is selected; there is no way back to *make from the board…* but selecting everything.
