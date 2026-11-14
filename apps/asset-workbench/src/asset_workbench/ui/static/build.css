@@ -843,6 +843,8 @@ canvas.pixels {
 .look-keep { display: flex; align-items: center; gap: 6px; }
 .look-keep input { flex: 1; min-width: 0; }
 .colour-looks > .btn.text { align-self: flex-start; }
+/* The tab's two ends side by side in the panel's width: neither label breaks. */
+.colours-section .tab-foot.pair .btn { flex: 1 1 auto; min-width: 0; padding-left: 8px; padding-right: 8px; justify-content: center; white-space: nowrap; }
 .hud-chip.recolour-chip { pointer-events: auto; cursor: pointer; line-height: inherit; font-family: var(--font-ui); }
 .hud-chip.recolour-chip.on { border-color: var(--accent-brand); color: var(--on-media-text); }
 .history-n, .history-at { font-family: var(--font-mono); font-size: 10.5px; color: var(--text-tertiary); }
