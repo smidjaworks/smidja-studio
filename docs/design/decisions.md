@@ -798,6 +798,19 @@ dialog (the frame in its colours), since there the choice is between whole pictu
 preview dims what is outside a hovered group rather than outlining the group: an outline on
 pixel art hides the pixels it is about.
 
+## Settings is a page, not a dialog (2026-11-14)
+
+Settings was a medium `Dialog` (880 × 640) and had outgrown it: fourteen sections, three of
+them (the LLM, model prompts, keys) scrolling inside the card, and nothing to link to. It is
+now the *settings place*, with an address (`#/settings/<section>`) so a notice, a refusal or
+the docs can point at a section. It takes the whole window rather than the place's frame
+beside the rail: the rail and the tabs are a game's, and no setting is; drawing them beside
+it would say the settings belong to the open game. So the side list stands bare on the app's
+ground and the section is one 760px column, the two centred, which keeps a row's name and
+its control as near each other on a wide window as they were in the card. It is not an item
+of the rail (`nav.json`): it opens with no game, and cannot be switched off. The place under
+it stays as it was, hidden, so the way back returns to a half-written prompt intact.
+
 ## Where the mockups live
 
 The progress and form-control designs were drawn as Claude Design canvases (private

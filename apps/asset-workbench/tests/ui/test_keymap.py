@@ -20,6 +20,7 @@ USE_KEYS_ALLOWED = {
     "app:ui/drawer.tsx",  # Escape closes
     "app:ui/key_capture.tsx",  # the capture of a new key
     "app:shared/confirm.tsx",  # Enter and Escape of a question
+    "app:panels/settings/settings.tsx",  # a page over the window, modal as a dialog is: Escape, then its scope through handle()
     "app:shared/remove_dialog.tsx",  # the same
     "app:shared/viewer_shell.tsx",  # the viewer's fixed keys, then the viewer's own through handle()
     "app:shared/lightbox.tsx",  # the "gone" notice closes on Escape

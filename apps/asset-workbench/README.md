@@ -40,7 +40,7 @@ You provide the two backends it drives:
   vLLM, or a cloud endpoint), and
 - a running **ComfyUI** for the rendering.
 
-Both are configured from the page's settings dialog (or by hand in
+Both are configured from the page's settings page (or by hand in
 `~/.asset-workbench/settings.json`): the ComfyUI host, the LLM provider / base
 URL / model, a folder of ComfyUI "Save (API Format)" workflow templates, and the
 library folder that kept images are copied into. Pick a provider (OpenAI,

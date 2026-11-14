@@ -2,7 +2,7 @@
 // sources dialog, the ctrl+K palette and the visit count a place is drawn afresh by.
 
 import { useState } from "../vendor/hooks.module.js";
-import { isPlace } from "../lib/route.js";
+import { isPlace, SETTINGS_PLACE } from "../lib/route.js";
 import { useKeymap } from "../lib/keymap.js";
 import type { Start } from "./start.js";
 
@@ -10,7 +10,8 @@ import type { Start } from "./start.js";
 // which of the two is lit follows the step shown. The assets, the prompts and the catalog
 // are shared by every project and open with one or without.
 export function usePlace(start: Start) {
-  const [place, setPlaceNow] = useState(start.route?.place ?? "projects");
+  // An address to settings names no place: the page is over whichever place the game resumes on.
+  const [place, setPlaceNow] = useState(start.route && start.route.place !== SETTINGS_PLACE ? start.route.place : "projects");
   // Only a place the router knows opens: one turned off (settings › features) is not there.
   const setPlace = (next: string) => { if (isPlace(next)) setPlaceNow(next); };
   return {

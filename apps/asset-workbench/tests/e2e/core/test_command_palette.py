@@ -74,7 +74,7 @@ def test_settings_open_on_the_tab_asked_for_and_escape_closes_the_palette(bare_w
     box = palette(page)
     box.get_by_label("search everything").fill(">settings › LLM")
     page.keyboard.press("Enter")
-    settings = page.get_by_role("dialog", name="settings")
+    settings = page.locator(".settings-place")
     expect(settings).to_be_visible()
     expect(settings.get_by_role("tab", name="LLM")).to_have_attribute("aria-selected", "true")
 

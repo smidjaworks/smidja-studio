@@ -1,7 +1,7 @@
 // One keymap for every key the page answers (keys canvas 2026-10-27, K1). A part of the page
 // declares its scope once, as its module loads: each action with its default keys and a label.
 // Handlers then answer actions, not keys (`useKeymap("board", { fit: () => … })`), the hints
-// under a view (KeyHints) and the ctrl+K palette read the same registry, and the settings dialog
+// under a view (KeyHints) and the ctrl+K palette read the same registry, and the settings page
 // lists every scope and rebinds a key there; what differs from the defaults is kept in the
 // shared preferences (`keymap`, installed by lib/keymaps.js).
 //

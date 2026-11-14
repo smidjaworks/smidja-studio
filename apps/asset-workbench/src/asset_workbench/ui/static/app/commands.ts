@@ -13,9 +13,9 @@ import { STEPS, placeOfHalf } from "./steps.js";
 import type { ShellCore } from "./core.js";
 import type { ShellActions } from "./navigation.js";
 import type { LogDockState } from "./activity.js";
-import type { SettingsDialog } from "./settings_dialog.js";
+import type { SettingsPage } from "./settings_page.js";
 
-// What the palette says for each settings tab (panels/settings/settings.tsx names them by id).
+// What the palette says for each settings section (panels/settings/sections.ts names them by id).
 const SETTINGS_NAMES: Record<string, string> = {
   connections: w("ComfyUI, the LLM and web search: whether each answers"),
   comfyui: w("ComfyUI host"), llm: w("LLM provider, key and model"), web_search: w("web search provider, and its key or address"),
@@ -55,11 +55,11 @@ type ShellCommandsOptions = {
   isDark: boolean;
   toggleDark: () => void;
   logDock: LogDockState;
-  settingsDialog: SettingsDialog;
+  settingsPage: SettingsPage;
   blocked: ReadonlySet<string>;
 };
 
-export function useShellCommands({ core, actions, isDark, toggleDark, logDock, settingsDialog, blocked }: ShellCommandsOptions): void {
+export function useShellCommands({ core, actions, isDark, toggleDark, logDock, settingsPage, blocked }: ShellCommandsOptions): void {
   const { studio, hasFolder } = core.projects;
   useCommands("places", placeCommands(core, actions));
   useCommands(studio ? t("in {folder}", { folder: folderName(studio.folder) }) : t("project"),
@@ -75,6 +75,6 @@ export function useShellCommands({ core, actions, isDark, toggleDark, logDock, s
   ]);
   useCommands(t("settings"), SETTINGS_PAGES.map(({ id, name, feature }) => ({
     id, feature, label: t("settings › {tab}", { tab: tw(name) }), detail: tw(SETTINGS_NAMES[id] || id),
-    run: () => settingsDialog.open(id),
+    run: () => settingsPage.open(id),
   })));
 }

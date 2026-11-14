@@ -36,8 +36,9 @@ type DialogProps = {
 };
 
 // Focus into the box as it opens, unless a field inside took it; back to what had it as it closes.
-function useFocusInside(): { current: HTMLDivElement | null } {
-  const boxRef = useRef<HTMLDivElement | null>(null);
+// Also for a page that takes the window as a dialog would (settings).
+export function useFocusInside<Box extends HTMLElement = HTMLDivElement>(): { current: Box | null } {
+  const boxRef = useRef<Box | null>(null);
   useEffect(() => {
     const before = document.activeElement as HTMLElement | null;
     const box = boxRef.current;

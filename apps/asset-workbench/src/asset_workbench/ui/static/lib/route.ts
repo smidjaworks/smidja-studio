@@ -3,6 +3,11 @@
 //
 //   #/projects[/<id>]/generate[/<step>]      #/projects[/<id>]/compose[/<step>]
 //   #/board   #/catalog[/<tab>]   #/assets   #/prompts   #/framesets   #/game[?tab=<tab>]   #/levels[?level=<area id>]
+//   #/settings[/<section>]
+//
+// Settings is the app's own page, not a place of the rail (it is no item of nav.json): it opens
+// with a game or none and cannot be turned off. Its section is named by its id, as the settings
+// list has it (#/settings/web_search, #/settings/model_prompts).
 //
 // Generate and compose are the two halves of a project's steps; a step is named as the stepper
 // names it (the generate step is "render", the compose step "scene"). Older links still open:
@@ -33,6 +38,9 @@ export type RouteTarget = { place: string; projectId?: string | null; stage?: st
 type HashParamValue = string | number | boolean | null | undefined;
 
 const PARAMS_EVENT = "routeparams";
+
+// What a route to the settings page calls its place; its `tab` is the section.
+export const SETTINGS_PLACE = "settings";
 
 function splitHash(hash: unknown): { path: string; query: URLSearchParams } {
   const body = String(hash || "").replace(/^#/, "");
@@ -124,6 +132,7 @@ const STEP_OF_SEGMENT: Record<string, string> = { render: "generate", scene: "co
 // `half` says which of the project's places a step-less address names (make unless told).
 export function formatRoute({ place, projectId = null, stage, tab = null, half = null }: RouteTarget): string {
   const paths = pathOf();
+  if (place === SETTINGS_PLACE) return tab ? `#/${SETTINGS_PLACE}/${tab}` : `#/${SETTINGS_PLACE}`;
   if (place === "catalog" && tab && paths.catalog) return `${paths.catalog}/${tab}`;
   if (place !== "projects" && paths[place]) return paths[place];
   const base = projectId ? `#/projects/${encodeURIComponent(projectId)}` : "#/projects";
@@ -169,6 +178,8 @@ export function parseRoute(hash: unknown, stepNames: ReadonlyArray<string>, tabN
   const route: RouteMaker = (fields) => ({ place: "projects", projectId: null, stage: null, tab: null, half: null, params, ...fields });
   const catalog = (tab: string | undefined): Route | null =>
     !isPlace("catalog") || (tab && !tabNames.includes(tab)) ? null : route({ place: "catalog", tab: tab || null });
+  // Whichever section it names: the page shows the one it has, or the one it was last on.
+  if (parts[0] === SETTINGS_PLACE && parts.length <= 2) return route({ place: SETTINGS_PLACE, tab: parts[1] || null });
   const plain = plainPlaceOf(parts[0]);
   if (plain === "catalog" && parts.length <= 2) return catalog(parts[1]);
   if (plain && parts.length === 1) return route({ place: plain });

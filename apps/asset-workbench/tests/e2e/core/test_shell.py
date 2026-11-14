@@ -1,5 +1,5 @@
 """The shell around the steps: the landing page, project tabs, the library with nothing
-open, the settings dialog and the theme. One behaviour per test, as in test_page_smoke.py."""
+open, the settings page and the theme. One behaviour per test, as in test_page_smoke.py."""
 
 from __future__ import annotations
 
@@ -365,13 +365,115 @@ def test_the_prompts_place_copies_prompts_from_another_game(bare_workbench, page
 
 def open_settings(page, section: str | None = None):
     """Settings, opened by the gear; on ``section`` (its name in the side list) when given, else
-    where it opens: connections the first time, then the section last shown."""
-    page.get_by_title("settings", exact=True).click()
-    dialog = page.locator(".dialog").filter(has=page.locator(".dialog-header", has_text="settings"))
+    where it opens: connections the first time, then the section last shown. A page reloaded at
+    settings' address is in settings already: the gear, which would leave, is not pressed again."""
+    gear = page.get_by_title("settings", exact=True)
+    expect(gear).to_be_visible()
+    if gear.get_attribute("aria-pressed") != "true":
+        gear.click()
+    dialog = page.locator(".settings-place")
     expect(dialog).to_be_visible()
     if section:
-        dialog.get_by_role("tab", name=section, exact=True).click()
+        dialog.get_by_role("tab", name=re.compile("^" + re.escape(section) + r"\b")).click()
     return dialog
+
+
+def close_settings(page):
+    """Back from settings by its own way back; the place under it is shown again."""
+    page.locator(".settings-back").click()
+    expect(page.locator(".settings-place")).to_have_count(0)
+
+
+def test_settings_take_the_window_and_the_way_back_returns_to_the_place_and_its_address(
+    workbench, page
+):
+    open_stage(page, workbench, "prompts")
+    page.goto(f"{workbench.base}/#/assets?state=kept")
+    expect(page.locator(".places .place-assets")).to_have_attribute("aria-current", "page")
+    settings = open_settings(page, "ComfyUI")
+
+    # The whole window under the title bar: no game's tabs, no rail, and the gear is pressed.
+    expect(page.locator(".tabs-bar")).to_be_hidden()
+    expect(page.locator(".places")).to_be_hidden()
+    expect(page.get_by_title("settings", exact=True)).to_have_attribute("aria-pressed", "true")
+    expect(settings.get_by_role("heading", name="settings", exact=True)).to_be_visible()
+    expect(settings).to_contain_text("the same for every game")
+    # Its address names the section, and follows it.
+    page.wait_for_function("() => location.hash === '#/settings/comfyui'")
+    settings.get_by_role("tab", name="appearance").click()
+    page.wait_for_function("() => location.hash === '#/settings/appearance'")
+
+    back = settings.get_by_role("button", name="back to assets")
+    expect(back).to_be_visible()
+    back.click()
+    expect(settings).to_have_count(0)
+    expect(page.locator(".places .place-assets")).to_have_attribute("aria-current", "page")
+    expect(page.locator(".tabs-bar")).to_be_visible()
+    page.wait_for_function("() => location.hash === '#/assets?state=kept'")
+
+
+def test_the_gear_and_escape_leave_settings_as_the_way_back_does(workbench, page):
+    open_stage(page, workbench, "prompts")
+    page.wait_for_function("() => location.hash.startsWith('#/')")
+    before = page.evaluate("location.hash")
+    settings = open_settings(page)
+    page.get_by_title("settings", exact=True).click()
+    expect(settings).to_have_count(0)
+    page.wait_for_function("hash => location.hash === hash", arg=before)
+
+    settings = open_settings(page)
+    page.keyboard.press("Escape")
+    expect(settings).to_have_count(0)
+    page.wait_for_function("hash => location.hash === hash", arg=before)
+    expect(page.get_by_title("settings", exact=True)).to_have_attribute("aria-pressed", "false")
+
+
+def test_an_address_to_a_settings_section_opens_it_and_the_browsers_back_leaves(workbench, page):
+    open_stage(page, workbench, "prompts")
+    page.wait_for_function("() => location.hash.startsWith('#/')")
+    before = page.evaluate("location.hash")
+    page.evaluate("location.hash = '#/settings/log'")
+    settings = page.locator(".settings-place")
+    expect(settings.get_by_role("tab", name="log")).to_have_attribute("aria-selected", "true")
+
+    page.go_back()
+    expect(settings).to_have_count(0)
+    page.wait_for_function("hash => location.hash === hash", arg=before)
+
+    # Loaded at the address, it opens over the place the game resumes on.
+    page.goto(f"{workbench.base}/#/settings/appearance")
+    page.reload()
+    expect(settings.get_by_role("tab", name="appearance")).to_have_attribute(
+        "aria-selected", "true"
+    )
+    close_settings(page)
+    expect(page.locator(".tabs-bar")).to_be_visible()
+
+
+# With no project open, /state.json answers 409; that alone is allowed.
+@pytest.mark.allow_problems
+def test_settings_open_with_no_game_and_go_back_to_start(bare_workbench, page):
+    page.goto(f"{bare_workbench.base}/")
+    start = page.get_by_role("heading", name="make something worth animating")
+    expect(start).to_be_visible()
+    settings = open_settings(page, "appearance")
+    expect(start).to_be_hidden()
+    settings.get_by_role("button", name="back to start").click()
+    expect(settings).to_have_count(0)
+    expect(start).to_be_visible()
+
+
+def test_a_place_opened_from_the_palette_leaves_settings(workbench, page):
+    open_stage(page, workbench, "prompts")
+    settings = open_settings(page)
+    page.keyboard.press("Control+k")
+    box = page.get_by_role("dialog", name="search everything")
+    box.get_by_label("search everything").fill("catal")
+    box.locator(".cmdk-row").filter(
+        has=page.locator(".cmdk-label", has_text="catalog")
+    ).first.click()
+    expect(settings).to_have_count(0)
+    expect(page.locator(".places .place-catalog")).to_have_attribute("aria-current", "page")
 
 
 def test_a_setting_is_kept_when_its_field_is_left_and_shown_again_after_a_reload(workbench, page):
@@ -536,17 +638,22 @@ def test_a_field_left_for_another_section_is_kept_and_none_has_a_save(workbench,
     assert get_json(workbench.base, "/settings.json")["comfy_host"] == "http://other:8188"
 
 
-def test_the_settings_card_keeps_one_size_in_every_section(workbench, page):
+def test_the_side_list_and_the_column_stay_put_in_every_section(workbench, page):
     open_stage(page, workbench, "prompts")
     dialog = open_settings(page)
-    sizes = []
+    places = []
     for name in SECTIONS:
         dialog.get_by_role("tab", name=name).click()
         expect(dialog.get_by_role("tab", name=name)).to_have_attribute("aria-selected", "true")
-        box = dialog.bounding_box()
-        sizes.append((round(box["width"]), round(box["height"])))
-    # A long section (the LLM's three groups) scrolls inside the card; the card does not grow.
-    assert len(set(sizes)) == 1, sizes
+        nav, column = (
+            dialog.locator(s).bounding_box() for s in (".settings-nav", ".settings-page")
+        )
+        places.append(
+            (round(nav["x"]), round(nav["width"]), round(column["x"]), round(column["width"]))
+        )
+        assert column["width"] <= 760, name
+    # A long section makes the page scroll; the side list and the column do not move or resize.
+    assert len(set(places)) == 1, places
 
 
 def test_the_connection_test_tries_the_typed_values_and_says_it_connected(workbench, page):
@@ -856,7 +963,7 @@ def test_light_is_picked_in_settings_and_the_moon_then_flips_between_light_and_d
     assert theme(page) == "light"
     expect(moon).to_have_attribute("aria-pressed", "false")
     expect(dialog.get_by_role("checkbox", name="dark mode")).not_to_be_checked()
-    dialog.locator(".dialog-footer").get_by_role("button", name="close").click()
+    close_settings(page)
 
     page.reload()
     assert theme(page) == "light"

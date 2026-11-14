@@ -1,24 +1,23 @@
 // The dialogs the shell opens over any place: open a folder, the ctrl+K palette, the open
-// game's sources, the one-time split of the old shared catalog into games, settings, and the
+// game's sources, the one-time split of the old shared catalog into games, and the
 // "every pipeline" list a new generate tab starts from.
 
 import type { JSX } from "preact";
 import { t } from "../lib/i18n.js";
-import { useComfyHealth } from "../state/comfy.js";
+
 import { OpenDialog } from "../stages/open.js";
 import { PipelineDialog } from "../stages/pipeline_dialog.js";
 import { MergeDialog, SourcesDialog } from "../shared/games.js";
 import { CommandPalette } from "../panels/command.js";
-import { Settings } from "../panels/settings/settings.js";
+
 import type { Studio } from "./projects.js";
 import type { Shell } from "./shell.js";
 
 type ShellDialogsProps = { shell: Shell; gameLabel: string | undefined };
 
 export function ShellDialogs({ shell, gameLabel }: ShellDialogsProps): JSX.Element {
-  const { core, actions, settingsDialog } = shell;
+  const { core, actions } = shell;
   const { asks, projects } = core;
-  const { recheck: recheckComfy } = useComfyHealth();
   return (
     <>
       {asks.openAsk && <OpenProjectDialog shell={shell} intent={asks.openAsk} />}
@@ -28,10 +27,7 @@ export function ShellDialogs({ shell, gameLabel }: ShellDialogsProps): JSX.Eleme
           onChanged={projects.bump} onClose={() => asks.setSourcesAsk(null)} />}
       {projects.merge &&
         <MergeDialog proposal={projects.merge} onLater={() => projects.setMerge(null)} onDone={() => location.reload()} />}
-      {settingsDialog.isOpen && settingsDialog.settings &&
-        <Settings settings={settingsDialog.settings} tab={settingsDialog.tab}
-          onChanged={(saved: Answer<"getSettings">) => { settingsDialog.setSettings(saved); recheckComfy(); }}
-          onClose={settingsDialog.close} />}
+
     </>
   );
 }

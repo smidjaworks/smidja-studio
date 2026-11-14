@@ -25,7 +25,7 @@ function MakeView({ shell, step }: { shell: Shell; step: string }): JSX.Element 
   const activeTab = tabs.tabs?.active;
   if (step === "pipeline") {
     return <PipelineStage key={"tab:" + activeTab} selected={activePipeline} onSelect={tabs.setPipeline}
-      comfyHost={shell.settingsDialog.settings?.comfy_host} onManage={() => actions.visitGame("pipelines")}
+      comfyHost={shell.settingsPage.settings?.comfy_host} onManage={() => actions.visitGame("pipelines")}
       onContinue={() => goStep("prompts")} />;
   }
   if (step === "prompts") {

@@ -1,6 +1,6 @@
-// The settings dialog's sections and rows (settings.tsx): the side list, every setting in its
+// The settings page's sections and rows (settings.tsx): the side list, every setting in its
 // section's order (the server's from its registry, the page's own after the row each follows),
-// and what a search finds. Pure, so the dialog only draws.
+// and what a search finds. Pure, so the page only draws.
 
 import type { ComponentType } from "preact";
 import {
@@ -40,7 +40,8 @@ type KnobSearchRow = { id: string; section: "behaviour"; label: string; hint: st
 // What a search can find: a setting, a feature, a key or a knob.
 export type FoundRow = SettingRowDef | FeatureSearchRow | KeySearchRow | KnobSearchRow;
 
-// The side list; a string heads the sections after it. Each id is also a palette command (app.tsx).
+// The side list; a string heads the sections after it. Each id is also a palette command
+// (app/commands.ts) and the section's name in the address (#/settings/<id>).
 export const SECTIONS: (string | Section)[] = [
   w("services"),
   { id: "connections", name: w("connections"), icon: IconPlug, about: w("what the workbench talks to, and whether each one answers") },

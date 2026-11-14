@@ -154,7 +154,7 @@ its test folder and marker, and its `ALLOWED` edges with their reasons. A path c
 - `core/test_page_smoke.py`: one behaviour per test (select renders, build a set, the pipeline
   dialog, the generate page's latest run, retry, jobs that overlap).
 - `core/test_shell.py`: what is around the steps: the landing page and project tabs, the library
-  with nothing open, the settings dialog (saving, the connection test, the API key) and the theme.
+  with nothing open, the settings page (saving, the connection test, the API key) and the theme.
 - `make/test_writer.py`: the writer model through the page: rewriting one prompt, refilling culled
   ones, and a writer that cannot be reached (in the prompts step and in a refine round).
 - `core/test_controls.py`: the shared dropdown where it is hard on it: a long list (it stays in the
