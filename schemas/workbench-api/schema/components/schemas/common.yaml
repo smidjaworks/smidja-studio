@@ -271,6 +271,7 @@ ErrorCode:
     - board.chat.provider_unknown
     - board.chat.no_search_key
     - board.chat.no_search_address
+    - board.chat.web_off
     - web.search_failed
     - web.search_unreachable
     - web.search_unauthorized

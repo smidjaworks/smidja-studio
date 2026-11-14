@@ -27,6 +27,10 @@ What changes before 1.0.0 is tagged is folded into it when it is.
   works in a proposed turn and names each step's id and the args a knob may change; a proposed
   turn is not offered `run_recipe`. A removed board is refused (`agent.board_removed`), and
   `read_board` marks the board a tool naming none acts on.
+- **Feature switches hold on the server too.** A board chat line with the web is refused while
+  web search is off (`board.chat.web_off`), and the recipe tools are offered to the chat and to
+  agents only while recipes are on. `web_read` is not offered when the provider reads no pages.
+  Web search's hint names no provider and says where to pick one.
 
 ### Added
 

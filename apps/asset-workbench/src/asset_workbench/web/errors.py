@@ -70,6 +70,7 @@ CODES: dict[str, tuple[str, ...]] = {
     "board.chat.needs": ("call", "needs"),
     "board.chat.no_search_key": ("provider",),
     "board.chat.no_search_address": (),
+    "board.chat.web_off": (),
     "web.search_failed": ("why",),
     "web.search_unreachable": ("why",),
     "web.search_unauthorized": ("provider",),

@@ -20,7 +20,14 @@ from PIL import Image
 from asset_workbench.agent_tools import Caller, Tools, described
 from asset_workbench.board import clean
 from asset_workbench.features.core.board_characters import characters_of
-from asset_workbench.features.core.board_tools import PART, TOOLS, Scratch, caller_on, place
+from asset_workbench.features.core.board_tools import (
+    PART,
+    RECIPES,
+    TOOLS,
+    Scratch,
+    caller_on,
+    place,
+)
 from asset_workbench.features.core.board_tools.media import drawn, fit, fitted
 from asset_workbench.features.core.board_tools.workbench import Kept
 from sprite_workbench.web.errors import Invalid, Missing
@@ -777,7 +784,7 @@ def test_chat_only_marks_exactly_the_tools_an_agent_is_not_offered():
     # workbench-mcp's built-in copy of the list leaves out what is marked; the route leaves out
     # what an agent's caller cannot reach. The two have to agree.
     marked = [t["name"] for t in described() if t.get("chatOnly")]
-    reached = {t["name"] for t in TOOLS.tools(Caller("agent", {PART: None}))}
+    reached = {t["name"] for t in TOOLS.tools(Caller("agent", {PART: None, RECIPES: None}))}
     assert marked == [t["name"] for t in described() if t["name"] not in reached]
     assert marked == ["web_search", "web_read"]
 
@@ -800,9 +807,11 @@ def _call(base, name, args, headers=None):
 
 def test_the_tools_are_listed_and_called_over_http(workbench, tmp_path):
     listed = get_json(workbench.base, "/agent/tools")["tools"]
-    # An agent is listed every tool but the chat's web search and read (test_web_search.py).
+    # An agent is listed every tool but the chat's web search and read (test_web_search.py), and
+    # the recipes' while that feature is off (test_recipe_tools.py).
+    left_out = ("web_search", "web_read", "list_recipes", "run_recipe")
     assert [t["name"] for t in listed] == [
-        t["name"] for t in described() if t["name"] not in ("web_search", "web_read")
+        t["name"] for t in described() if t["name"] not in left_out
     ]
     added = _call(workbench.base, "add_note", {"text": "# Lantern"}, {"X-Agent-Client": "mcp-1"})
     board = get_json(workbench.base, "/board/board.json")

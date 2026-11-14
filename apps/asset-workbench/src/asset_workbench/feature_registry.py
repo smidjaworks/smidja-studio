@@ -14,7 +14,9 @@ These are *feature flags*, the page's "features"; the ``features/<area>/`` folde
 module are where an area's backend code lives, which is something else. The flags library is
 ``workbench_flags``. The page and the server read a list the same way: an entry tagged
 ``feature: "<id>"`` is left out while that feature is not enabled (``FeatureState.filter``,
-``lib/flags.ts``). The server's routes do not check flags.
+``lib/flags.ts``). The server's routes do not check flags, but for what a model may reach: a
+board chat line with the web is refused while ``WEB_SEARCH`` is off, and the recipe tools are
+offered (to the chat and to agents) only while ``RECIPES`` is on (docs/spec/agent-tools.md).
 """
 
 from __future__ import annotations
@@ -23,6 +25,9 @@ from workbench_flags import Feature, Registry
 
 # What every place came in: the version the flags came in with, when each was already there.
 FIRST = "1.0.0"
+# The features the server itself checks, for what a model may reach.
+RECIPES = "recipes"
+WEB_SEARCH = "web-search"
 
 
 def _place(id: str, hint: str, *, label: str | None = None, **rules) -> Feature:
@@ -34,7 +39,7 @@ FEATURES = Registry(
     [
         _place("board", "the game's ideas: pictures, notes and colours", locked=True),
         _place(
-            "recipes",
+            RECIPES,
             "named plans of steps run on the server, from a board to what you keep",
             experimental=True,
             default=False,
@@ -60,11 +65,14 @@ FEATURES = Registry(
             experimental=True,
         ),
         Feature(
-            "web-search",
+            WEB_SEARCH,
             "part",
             "web search in the board's chat",
             FIRST,
-            hint="the chat's model may look things up with Tavily, when you ask a line to",
+            hint=(
+                "the chat's model may search the web and read what it finds, when you ask a "
+                "line to; pick who answers in settings › LLM"
+            ),
             parent="board",
             requires=("board-chat",),
             experimental=True,

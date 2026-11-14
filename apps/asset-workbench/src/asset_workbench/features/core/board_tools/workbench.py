@@ -36,12 +36,18 @@ def _next_seq(client: str) -> int:
 
 # The part of the workbench the board tools act on, as a caller carries it.
 PART = "board"
+# The recipe tools' part: given only while the recipes feature is on.
+RECIPES = "recipes"
 
 
-def caller_on(boards: Live | Scratch, *, files: bool = False) -> Caller:
+def caller_on(boards: Live | Scratch, *, files: bool = False, recipes: bool = False) -> Caller:
     """A caller that reaches ``boards`` (and nothing else), named as their client; ``files`` is
-    whether it may name a file on this computer."""
-    return Caller(boards.client, {PART: boards}, frozenset({FILES}) if files else frozenset())
+    whether it may name a file on this computer, ``recipes`` whether it reaches the game's
+    recipes (the recipes feature is on)."""
+    parts: dict[str, object] = {PART: boards}
+    if recipes:
+        parts[RECIPES] = boards
+    return Caller(boards.client, parts, frozenset({FILES}) if files else frozenset())
 
 
 def boards_of(caller: Caller) -> Live | Scratch:

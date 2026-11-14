@@ -21,25 +21,34 @@ from workbench_agent import CallRow
 from ....agent_tools import Caller
 from ....audit import AgentSessions
 from ....audit.sessions import KINDS
+from ....feature_registry import RECIPES as RECIPES_FEATURE
+from ....services.feature_service import FeatureService
 from ....services.gallery_service import GalleryService
 from ....studio import Studio
-from ....web.deps import get_gallery, get_sessions, get_studio
-from ..board_tools import PART, TOOLS, Live, caller_on
+from ....web.deps import get_features, get_gallery, get_sessions, get_studio
+from ..board_tools import PART, RECIPES, TOOLS, Live, caller_on
 
 router = APIRouter(prefix="/agent")
 
 CLIENT = re.compile(r"^[A-Za-z0-9-]{1,64}$")
 
 
+def _recipes_on(features: FeatureService) -> bool:
+    return RECIPES_FEATURE in features.state().enabled()
+
+
 @router.get("/tools")
 def list_tools(
     listed_for: Literal["agent", "chat"] = Query("agent", alias="for"),
+    features: FeatureService = Depends(get_features),
 ) -> dict:
-    """The tools an agent here reaches, the boards' (never the chat's web search); for the
-    chat, every tool, so a row of any call can be worded."""
+    """The tools an agent here reaches, the boards' (never the chat's web search, and the
+    recipes' only while that feature is on); for the chat, every tool, so a row of any call can
+    be worded."""
     if listed_for == "chat":
         return {"tools": TOOLS.tools()}
-    return {"tools": TOOLS.tools(Caller("agent", {PART: None}))}
+    parts = {PART: None, **({RECIPES: None} if _recipes_on(features) else {})}
+    return {"tools": TOOLS.tools(Caller("agent", parts))}
 
 
 @router.post("/tools/{name}")
@@ -50,12 +59,13 @@ def call_tool(
     studio: Studio = Depends(get_studio),
     gallery: GalleryService = Depends(get_gallery),
     sessions: AgentSessions = Depends(get_sessions),
+    features: FeatureService = Depends(get_features),
 ) -> dict:
     """{result, text?, image?}: the tool's answer to ``args``, checked against its schema."""
     asked = request.headers.get("x-agent-client", "")
     client = asked if CLIENT.match(asked) else "agent"
     # An agent on this computer may name a file on it; the routes answer loopback only.
-    caller = caller_on(Live(studio, gallery, client), files=True)
+    caller = caller_on(Live(studio, gallery, client), files=True, recipes=_recipes_on(features))
     row: CallRow = {
         "id": f"{client}-{time.time_ns()}",
         "tool": name,

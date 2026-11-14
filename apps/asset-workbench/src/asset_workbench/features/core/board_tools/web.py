@@ -34,6 +34,8 @@ from ....agent_tools import Answer, Caller
 
 # The part a caller reaches the web through.
 WEB = "web"
+# The tool a provider that reads no pages is not offered.
+READS = "web_read"
 DEFAULT_RESULTS = 5
 DEFAULT_CHARS = 4000
 NOTHING_READ = ReadError("failed", "the search service answered no page for it")
