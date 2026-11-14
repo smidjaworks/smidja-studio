@@ -1,7 +1,7 @@
 // The whole board small, in a corner of the canvas (board.tsx): what is where, and the part
 // shown; a press moves there, a drag follows the pointer.
 
-import type { JSX } from "preact";
+import type { JSX, TargetedPointerEvent } from "preact";
 import type { View } from "../../lib/view.js";
 import { t } from "../../lib/i18n.js";
 import type { BoardDoc, Frame } from "./model.js";
@@ -26,7 +26,7 @@ export function Minimap({ doc, view, size, onView }: MinimapProps): JSX.Element 
   if (!doc.items.length || !size.w) return null;
   const { shown, x0, y0, scale } = measure(doc, view, size);
   const at = (frame: Frame) => `left:${(frame.x - x0) * scale}px;top:${(frame.y - y0) * scale}px;width:${Math.max(2, frame.w * scale)}px;height:${Math.max(2, frame.h * scale)}px`;
-  const go = (e: JSX.TargetedPointerEvent<HTMLDivElement>) => {
+  const go = (e: TargetedPointerEvent<HTMLDivElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();
     const bx = (e.clientX - rect.left) / scale + x0;
     const by = (e.clientY - rect.top) / scale + y0;

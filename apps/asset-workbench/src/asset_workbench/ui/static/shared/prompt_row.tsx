@@ -22,7 +22,7 @@ type PromptRowProps = {
   actions?: ComponentChildren;
   onPick?: (() => void) | null;
   selected?: boolean;
-  role?: JSX.AriaRole | null;
+  role?: "option" | null;
   className?: string;
   children?: ComponentChildren;
 };

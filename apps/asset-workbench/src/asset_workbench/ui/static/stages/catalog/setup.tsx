@@ -2,7 +2,7 @@
 // the templates that require sets of them, the layer presets applied to areas, and a backup of the
 // whole catalog. Each list is a row you open to edit; nothing is written until its save.
 
-import type { ComponentChildren, JSX } from "preact";
+import type { ComponentChildren, JSX, TargetedEvent } from "preact";
 import { useRef, useState } from "../../vendor/hooks.module.js";
 import { Switch } from "../../ui/toggles.js";
 import { SelectBox } from "../../ui/select.js";
@@ -166,7 +166,7 @@ function Backup({ data, act }: Lists): JSX.Element {
   const hasAny = data.summary.characters + data.summary.areas + data.summary.assets > 0;
   const download = () =>
     act(api.catalog.dump().then((doc) => saveBlob(new Blob([JSON.stringify(doc, null, 2)], { type: "application/json" }), "catalog-backup.json")), undefined);
-  const choose = (event: JSX.TargetedEvent<HTMLInputElement>) => {
+  const choose = (event: TargetedEvent<HTMLInputElement>) => {
     const picked = event.currentTarget.files?.[0];
     event.currentTarget.value = "";
     if (!picked) return;

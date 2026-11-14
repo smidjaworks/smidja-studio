@@ -186,6 +186,22 @@ What changes before 1.0.0 is tagged is folded into it when it is.
   each character is a tile with its portrait, role, how much is made and the made animations
   (they play while the tile is hovered or focused). One already on the board is marked and
   cannot be put on twice. A click picks, a double-click or Enter puts it on.
+- **Dependencies brought up to date (2026-11-14).** Every lockfile upgraded: pydantic 2.14,
+  pydantic-ai-slim 2.68 (the pin, in the app and workbench-agent), openai 3.51, Pillow 13,
+  sqlmodel 0.0.50, alembic 1.20.1, pytest 9.2, pytest-playwright 0.10. FastAPI's cap rises
+  from `<0.140` to `<0.163` (0.162.7; Starlette 1.10, already in use, so the old "below
+  Starlette 1.0" reason was stale) and workbench-audit's Starlette test cap to `<2.0`.
+  workbench-mcp takes go-sdk 1.8 and newer `golang.org/x`. The page: Preact 11.2.0 (vendored
+  under the same names; its attribute types now in `vendor/dom.d.ts`; event, style and ARIA
+  types imported from `preact`, not `JSX`; the drawer is a `<section>` with `complementary`
+  or `dialog`, as `<aside>` may not be a dialog), esbuild 0.28.2, TypeScript 7.0.2 (the
+  tsconfig drops `baseUrl` for `./` paths). The Playwright test image is 1.65.2 and ruff
+  0.17.5. The page type check now fails on an error in the tsconfig itself: TS 6 and 7
+  stopped at the config without checking a file, which the check read as clean. The Docker
+  test runner keeps each checkout's venvs in a volume of its own
+  (`smidja-tests-venvs-<hash>`), so worktrees on other lockfiles no longer re-sync a venv
+  under a running suite.
+
 - **The board's chat stands above the dock, as tall as the board.** The dock stays at the
   foot of the canvas; the chat's sheet reaches from it up to the board's head, so a long
   conversation can be read. Its top edge is dragged to make it shorter (kept; a double-click

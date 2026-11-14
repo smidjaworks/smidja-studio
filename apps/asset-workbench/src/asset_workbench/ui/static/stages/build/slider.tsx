@@ -1,9 +1,9 @@
 // One slider for every range on the build pages, with its value read back beside it.
 
-import type { JSX } from "preact";
+import type { JSX, TargetedEvent } from "preact";
 
 // What a slider's input hears: the native range's input event.
-export type SliderInput = (event: JSX.TargetedEvent<HTMLInputElement, Event>) => void;
+export type SliderInput = (event: TargetedEvent<HTMLInputElement, Event>) => void;
 
 type SliderProps = {
   label: string;

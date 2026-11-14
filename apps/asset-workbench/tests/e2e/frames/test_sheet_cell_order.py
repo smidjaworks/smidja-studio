@@ -58,7 +58,9 @@ def test_a_cell_dragged_before_another_moves_the_frame_and_the_animations_follow
         order.index(before[2]),
         order.index(before[3]),
     ]
-    assert sorted(p.name for p in Path(atlas["source"]["dir"]).glob("*.png")) == sorted(before)
+    # source.dir is a path from the atlas's own folder (sprite-packer, since 2026-11-12).
+    source_dir = Path(saved.value.json()["atlas"]).parent / atlas["source"]["dir"]
+    assert sorted(p.name for p in source_dir.glob("*.png")) == sorted(before)
 
     # Opened again, the order comes back; back to file order undoes it.
     page.reload()

@@ -77,8 +77,8 @@ the one config at the repo root, `ruff.toml` (line length 100, Python 3.11). No 
 depends on ruff; the version `ruff.toml` pins runs through uvx:
 
 ```powershell
-uvx ruff@0.17.3 format .          # from the root or inside a project
-uvx ruff@0.17.3 check --fix .
+uvx ruff@0.17.5 format .          # from the root or inside a project
+uvx ruff@0.17.5 check --fix .
 ```
 
 Each project's `tests/test_style.py` (the same file everywhere; asset-workbench's sits in

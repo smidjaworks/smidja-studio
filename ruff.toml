@@ -1,8 +1,8 @@
 # One style for every project's Python. Each project finds this file by walking up,
 # since no pyproject.toml has a [tool.ruff] of its own. Run with the pinned version:
-#   uvx ruff@0.17.3 check .      uvx ruff@0.17.3 format .
+#   uvx ruff@0.17.5 check .      uvx ruff@0.17.5 format .
 # Bumping the pin: change it here, in CONTRIBUTING.md and in each tests/test_style.py.
-required-version = "==0.17.3"
+required-version = "==0.17.5"
 line-length = 100
 target-version = "py311"
 # The agents' worktrees live inside the checkout.
@@ -42,7 +42,7 @@ ignore = [
 
 # Baseline 2026-11-03: what was too complex (C901) or too long (PLR0915) when the rules came in.
 # New code passes them; a file leaves this list once its functions are split, never joins it.
-# What it holds back: uvx ruff@0.17.3 check . --select C901,PLR0915 --config "lint.per-file-ignores = {}"
+# What it holds back: uvx ruff@0.17.5 check . --select C901,PLR0915 --config "lint.per-file-ignores = {}"
 ".claude/skills/demo-record/scripts/record_demo.py" = ["C901", "PLR0915"]  # baseline 2026-11-03, split pending
 "apps/asset-workbench/src/asset_workbench/audit/store.py" = ["C901"]  # baseline 2026-11-03, split pending
 "apps/asset-workbench/src/asset_workbench/board.py" = ["C901"]  # baseline 2026-11-03, split pending

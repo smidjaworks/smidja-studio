@@ -1,4 +1,4 @@
-// jsx-runtime.module.js (preact 10.23.2's jsx-runtime), declared by hand like
+// jsx-runtime.module.js (preact 11.2.0's jsx-runtime), declared by hand like
 // preact.module.d.ts. A .tsx module never imports it: esbuild's automatic JSX runtime
 // does (import { jsx } from "preact/jsx-runtime", which index.html's import map and
 // tsconfig's paths both point here), and tsc reads the JSX namespace from it.

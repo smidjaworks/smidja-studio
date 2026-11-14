@@ -6,7 +6,7 @@
 // played before (`before`) faintly beneath as an onion skin, lay the pixel grid over it and put
 // the backdrop behind it.
 
-import type { JSX, RefObject } from "preact";
+import type { JSX, RefObject, TargetedPointerEvent } from "preact";
 import { useRef, useState } from "../../vendor/hooks.module.js";
 import { EmptySlot } from "../../ui/empty.js";
 import { IconFilm } from "../../ui/icons.js";
@@ -22,7 +22,7 @@ const MAX_H = 300;
 // The browser's blend for each of compose's: what the server's `blended` reproduces.
 const MIX: Record<string, string> = { add: "plus-lighter", multiply: "multiply" };
 
-type Pointer = JSX.TargetedPointerEvent<HTMLDivElement>;
+type Pointer = TargetedPointerEvent<HTMLDivElement>;
 // Where the held layer stands while it is dragged or turned.
 type Live = Offset & { id: string };
 // A drag in progress: where it began, the placement it began from, the grip on the page, the angle.

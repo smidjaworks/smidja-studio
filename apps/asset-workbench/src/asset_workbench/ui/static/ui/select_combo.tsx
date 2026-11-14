@@ -1,7 +1,7 @@
 // Free text with suggestions: ComboBox (bare) and Combo (in a .knob row with its caption).
 // Imported through ui/select.js.
 
-import type { JSX } from "preact";
+import type { JSX, TargetedEvent } from "preact";
 import { useRef, useState } from "../vendor/hooks.module.js";
 import { IconChevronDown } from "./icons.js";
 import { t } from "../lib/i18n.js";
@@ -72,7 +72,7 @@ export function ComboBox({ value, options, onInput, placeholder, label }: ComboB
   const shown = needle ? rows.filter((row) => labelText(row).includes(needle)) : rows;
   const isKnown = rows.some((row) => row.value === text);
   const pick = (row: OptionRow) => { onInput(changed(row.value)); list.close(); };
-  const handleInput = (event: JSX.TargetedEvent<HTMLInputElement>) => {
+  const handleInput = (event: TargetedEvent<HTMLInputElement>) => {
     onInput(changed(event.currentTarget.value));
     list.setAll(false);
     list.setHighlight(-1);

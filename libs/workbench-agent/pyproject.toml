@@ -14,7 +14,7 @@ requires-python = ">=3.11"
 # told and where a chat is kept. Pinned exactly: its API moves fast.
 dependencies = [
     "jsonschema>=4.23.0",
-    "pydantic-ai-slim==2.66.0",
+    "pydantic-ai-slim==2.68.0",
 ]
 
 [dependency-groups]

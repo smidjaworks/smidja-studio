@@ -24,10 +24,9 @@
     "strict": true,
     "isolatedModules": true,
     "skipLibCheck": true,
-    "baseUrl": ".",
     "paths": {
-      "preact": ["src/asset_workbench/ui/static/vendor/preact.module.d.ts"],
-      "preact/jsx-runtime": ["src/asset_workbench/ui/static/vendor/jsx-runtime.module.d.ts"]
+      "preact": ["./src/asset_workbench/ui/static/vendor/preact.module.d.ts"],
+      "preact/jsx-runtime": ["./src/asset_workbench/ui/static/vendor/jsx-runtime.module.d.ts"]
     }
   },
   "include": [

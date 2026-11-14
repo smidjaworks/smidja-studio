@@ -46,7 +46,7 @@ MANIFEST = "manifest.json"
 
 # Exact, so every machine and the Docker test image compile alike; raise it with the one in
 # docker/tests/Dockerfile.
-ESBUILD_VERSION = "0.24.2"
+ESBUILD_VERSION = "0.28.2"
 FLAGS = (
     "--format=esm",
     "--target=es2022",

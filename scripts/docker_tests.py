@@ -30,9 +30,12 @@ ROOT = Path(__file__).resolve().parent.parent
 
 
 # The Docker test runner. Its venvs and uv's cache live in volumes, so a run after the first
-# only syncs what changed; each project's venv sits at its own path under /venvs.
+# only syncs what changed; each project's venv sits at its own path under /venvs. The venvs are
+# this checkout's own: worktrees on other lockfiles run at the same time, and one shared venv
+# was re-synced under a running suite. uv's cache is shared (uv locks it).
 DOCKERFILE = ROOT / "docker" / "tests" / "Dockerfile"
-VOLUMES = ("smidja-tests-venvs:/venvs", "smidja-tests-cache:/cache")
+CHECKOUT = hashlib.sha256(str(ROOT).lower().encode()).hexdigest()[:10]
+VOLUMES = (f"smidja-tests-venvs-{CHECKOUT}:/venvs", "smidja-tests-cache:/cache")
 
 
 def docker_ready():
