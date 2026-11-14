@@ -23,7 +23,7 @@ const BARS = 24;
 const srcOf = (item: SoundItem): string => api.library.imageUrl(item.source.ref);
 
 // A press on a button of the line stays the button's: the board neither selects nor drags.
-const keepButton = (e: PointerEvent) => { if ((e.target as Element).closest("button")) e.stopPropagation(); };
+export const keepButton = (e: PointerEvent) => { if ((e.target as Element).closest("button")) e.stopPropagation(); };
 
 export function SoundBody({ item }: BodyProps<SoundItem>): JSX.Element {
   const name = item.name || t("sound");

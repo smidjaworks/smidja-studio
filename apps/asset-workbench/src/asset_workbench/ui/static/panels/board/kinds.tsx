@@ -8,6 +8,10 @@
 //               title; making from it takes what it holds (a group)
 //   named       has a name: a double-click or "name it…" puts the bar's name field on it, and a
 //               note's [[name]] can point at it; `namePlaceholder` is that field's
+//   nameFixed   its name is not the board's to change (a character's is the catalog's): no name
+//               field, no "name it…"
+//   plays       whether it plays on the board's clock (a moving picture, a character's card), so
+//               the head's *animate* switch is drawn (live.tsx)
 //   writes      has markdown text: a double-click or Enter writes it (a page: opens it); [[name]]
 //               can point at it
 //   opens       is changed in a sheet of its own: a double-click, Enter or "colours…" opens it (a
@@ -17,6 +21,8 @@
 //   keepsShape  a resize keeps its shape unless shift is held
 //   reads       what make… reads of it: "pictures" (its `source`), "notes" (its `text`) or
 //               "colours" (its `colours`)
+//   readsAs(item)  the things make… reads in its place, each read by its own kind's `reads` (a
+//               character's card: its portrait and references as pictures, its words as a note)
 //   create(at, fields)  a new one: `at` the board point it goes at (a picture's centre; for a
 //                       container, the frame of what it is to hold)
 //   nameOf(item)        what it is called in a list, a relation or a [[link]]
@@ -33,22 +39,26 @@
 //
 // `ctx` is the place's: patch(patch, opts), edit(), draw() (the pen, into it), remove(), coloursFrom(), count(id) (what a container holds),
 // nameField (the bar's), add(item, {write?}), pick(point) (the add's own dialog, for there),
-// pictures (the board's), colours(picture) (a picture's colours), boardColours (the swatches').
+// pictures (the board's), colours(picture) (a picture's colours), boardColours (the swatches'),
+// things (everything on the board), put(items) (several things at once, one step of undo),
+// makes and make(id) (the make… entries for it and a pick of one), openCatalog(kind, id).
 // The bodies, bars and thumbnails drawn are kind_parts.tsx's.
 
 import type { ComponentChildren, ComponentType, JSX } from "preact";
 import { countsOf, titleOf } from "../../lib/markdown.js";
 import type { MarkdownOptions } from "../../lib/markdown.js";
-import { IconImage, IconNote, IconPage, IconPalette, IconPencil, IconRectDashed, IconVolume } from "../../ui/icons.js";
+import { IconImage, IconNote, IconPage, IconPalette, IconPencil, IconRectDashed, IconUser, IconVolume } from "../../ui/icons.js";
 import type { IconProps } from "../../ui/icons.js";
 import { t, tn, w } from "../../lib/i18n.js";
 import { frameOf, isMoving, newId } from "./model.js";
 import type {
-  BoardItem, ChangeOptions, Frame, GroupItem, InkItem, ItemPatch, NoteItem, PictureItem, PictureSource, Point, SoundItem, SwatchItem,
+  BoardItem, ChangeOptions, CharacterItem, Frame, GroupItem, InkItem, ItemPatch, NoteItem, PictureItem, PictureSource, Point, SoundItem, SwatchItem,
 } from "./model.js";
 import { BoardPictureDialog } from "./picture_dialog.js";
 import type { BoardPicture } from "./picture_dialog.js";
 import { SoundBar, SoundBody } from "./sound.js";
+import { createCharacter, readingsOf } from "./cast.js";
+import { CharacterAddDialog, CharacterBar, CharacterBody } from "./character.js";
 import { Ink } from "./ink.js";
 import { FIRST_COLOUR, swatchWidth } from "./swatch_model.js";
 import {
@@ -69,6 +79,11 @@ export type KindContext = {
   pictures: PictureItem[];
   colours: (picture: PictureItem) => Promise<string[]>;
   boardColours: string[];
+  things: ReadonlyArray<BoardItem>;
+  put: (items: BoardItem[]) => void;
+  makes: MenuItem[];
+  make: (id: string) => void;
+  openCatalog: ((kind: string, id: string) => void) | null;
 };
 export type MenuContext = Pick<KindContext, "patch" | "coloursFrom" | "draw">;
 // What an add is handed: `add` puts a thing on the board (`write`: written at once), `pick` opens
@@ -104,11 +119,14 @@ export type Kind<I extends BoardItem = BoardItem> = {
   container?: boolean;
   named?: boolean;
   namePlaceholder?: string;
+  nameFixed?: boolean;
   writes?: boolean;
   opens?: boolean;
   draws?: boolean;
   keepsShape?: boolean;
   reads?: Reads;
+  readsAs?(item: I): BoardItem[];
+  plays?(item: I): boolean;
   nameOf(item: I): string;
   icon(item: I): ComponentType<IconProps>;
   line(item: I): string;
@@ -196,6 +214,7 @@ export const KINDS = {
     named: true,
     keepsShape: true,
     reads: "pictures",
+    plays: (it) => isMoving(it), // not the function itself: model.ts and this module import each other
     create: createPicture,
     nameOf: (it) => it.name || t("picture"),
     icon: () => IconImage,
@@ -228,6 +247,23 @@ export const KINDS = {
       { id: "sounds", label: w("sound…"), here: w("sound here…"), icon: IconVolume, desc: w("a track kept in assets, to play on the board"),
         put: (p, ctx) => ctx.pick(p),
         Dialog: ({ at, onPut, onClose }) => <BoardPictureDialog sounds onClose={onClose} onPicked={(answer) => onPut(pickedItem(answer, at))} /> },
+    ],
+  },
+  character: {
+    label: w("character"),
+    named: true,
+    nameFixed: true,
+    plays: () => true,
+    readsAs: readingsOf,
+    create: createCharacter,
+    nameOf: (it) => it.name || t("character"),
+    icon: () => IconUser,
+    line: () => t("character"),
+    Body: CharacterBody,
+    bar: (it, ctx) => <CharacterBar item={it} ctx={ctx} />,
+    adds: [
+      { id: "characters", label: w("character…"), here: w("character here…"), icon: IconUser, desc: w("a character of the catalog, as a card that shows it as it is now"),
+        put: (p, ctx) => ctx.pick(p), Dialog: CharacterAddDialog },
     ],
   },
   swatch: {
@@ -279,7 +315,7 @@ export const KINDS = {
     bar: (it, ctx) => <GroupBar item={it} ctx={ctx} />,
   },
 } satisfies {
-  note: Kind<NoteItem>; picture: Kind<PictureItem>; sound: Kind<SoundItem>; swatch: Kind<SwatchItem>; ink: Kind<InkItem>; group: Kind<GroupItem>;
+  note: Kind<NoteItem>; picture: Kind<PictureItem>; sound: Kind<SoundItem>; character: Kind<CharacterItem>; swatch: Kind<SwatchItem>; ink: Kind<InkItem>; group: Kind<GroupItem>;
 };
 
 // A thing's entry; a kind the page does not know (a newer server's) is drawn as a bare frame.
@@ -292,13 +328,15 @@ export const isContainer = (item: BoardItem | null | undefined): boolean => !!ki
 // What an item is called in a list or a relation.
 export const nameOf = (item: BoardItem | null | undefined): string => (item ? kindFor(item).nameOf(item) : "?");
 
-// What make… reads of each, by what it is: "pictures", "notes" or "colours".
+// What make… reads of each, by what it is: "pictures", "notes" or "colours". A kind that gives
+// readings of its own (`readsAs`) is read as those in its place.
 export function reading(items: ReadonlyArray<BoardItem>, what: "pictures"): PictureItem[];
 export function reading(items: ReadonlyArray<BoardItem>, what: "notes"): NoteItem[];
 export function reading(items: ReadonlyArray<BoardItem>, what: "colours"): SwatchItem[];
 export function reading(items: ReadonlyArray<BoardItem>, what: Reads): BoardItem[];
 export function reading(items: ReadonlyArray<BoardItem>, what: Reads): BoardItem[] {
-  return items.filter((it) => kindFor(it).reads === what);
+  const read = items.flatMap((it) => { const kind = kindFor(it); return kind.readsAs ? kind.readsAs(it) : [it]; });
+  return read.filter((it) => kindFor(it).reads === what);
 }
 
 // Every kind's add entries, in the order of KINDS.

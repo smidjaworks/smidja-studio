@@ -112,6 +112,13 @@ flowchart LR
   a picture no sound: `add_picture` refuses a track (`agent.picture.is_sound`) and `add_sound`
   anything else (`agent.sound.not_track`), each naming the other tool. `read_board` reads it
   as `sound s2: "footsteps on leaves"`.
+- **A character's card.** `add_character` (2026-11-14) puts a catalog character's card on a
+  board by its `character_id` (the `id` `list_characters` answers): a `character`, placed like
+  a note, 300 × 176, that copies nothing and shows the character as the catalog has it. One the
+  catalog has not is refused (`agent.character.missing`), naming `list_characters`.
+  `read_board` reads it as `character c3: "Ember" (catalog 12)`. The catalog's link back to
+  the board is the page's to keep ([board](sections/board.md)), so it appears when a page
+  shows that board.
 - **The catalog's characters.** `list_characters` (2026-11-13) names the open game's
   catalog characters (`board_characters.listed`): each one's id, name, role and the first
   160 characters of its description, with the pictures it is drawn from: its `portrait`,

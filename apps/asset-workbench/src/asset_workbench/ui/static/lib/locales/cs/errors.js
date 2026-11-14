@@ -46,6 +46,7 @@ export default {
   "agent.not_note": "{id} je {kind}; text má jen poznámka nebo stránka",
   "agent.not_picture": "{id} je {kind}, ne obrázek",
   "agent.picture.is_sound": "položka knihovny {id} je zvuk, ne obrázek; na nástěnku ji dej přes add_sound",
+  "agent.character.missing": "postava {id} v katalogu není; vyjmenuje je list_characters",
   "agent.sound.not_track": "položka knihovny {id} není zvuk; obrázek dej na nástěnku přes add_picture",
   "agent.not_kept": "workbench {kind} neponechal (kresba přes limit nástěnky, nebo obrázek, který nejde přečíst)",
   "agent.too_many_names": "{names} názvů pro {colours} barev; dej jeden název na barvu",

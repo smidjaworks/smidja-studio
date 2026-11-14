@@ -12,6 +12,19 @@ What changes before 1.0.0 is tagged is folded into it when it is.
 
 ### Added
 
+- **A character's card on the board** (board prototyping canvas, E1; M1 step 3 of 3).
+  *character…* in the board's dock, its empty state and its menu puts a catalog character on
+  the board as a card: its portrait, its name, its role, standing height and how many of its
+  animations are made; taller, a reel of its animations playing on the board's clock (the ones
+  still owed as empty slots), taller still its sounds to play. Nothing is copied: the card
+  shows the character as the catalog has it now, and one the catalog no longer has is a dashed
+  card that can only be taken off. Its bar opens it in the catalog, offers make… (which reads
+  its portrait, references and description), and lays its portrait, references and sheets out
+  as pictures in a group beside it. While a card is on a board the character's *from the
+  board* in the catalog names that board. A new item kind `character` (`{ref, name}`); a model
+  reads `character c3: "Ember" (catalog 12)` and puts one on with the new agent tool
+  `add_character`; the markdown export names it.
+
 - **Sounds on the board** (board prototyping canvas, M1; step 2 of 3). *sound…* in the board's
   dock, its empty state and its menu puts a track kept in the assets on the board as a small
   card: its name, a play button, its waveform and its length. It is pointed at, never copied;

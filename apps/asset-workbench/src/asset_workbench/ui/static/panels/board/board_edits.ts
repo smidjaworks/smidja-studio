@@ -32,6 +32,12 @@ function useAdding({ docs, sel, views }: EditsOptions) {
     if (select) sel.select(new Set([item.id]));
     if (write) { if (item.kind === "note" && item.page) sel.setPageOpen(item.id); else sel.setEditing(item.id); }
   };
+  // Several things at once (a character's parts laid out), selected: one step of undo.
+  const addAll = (items: BoardItem[]) => {
+    docs.change((doc) => withItems(doc, items));
+    sel.select(new Set(items.map((item) => item.id)));
+    views.reveal(items[0]);
+  };
   const addNote = (p: Point, isPage = false) => add(KINDS.note.create(p, { page: isPage }), { write: true });
   const addNoteInView = (isPage = false) =>
     add(KINDS.note.create(views.centreOfView(), { page: isPage }), { write: true, near: views.centreOfView() });
@@ -49,7 +55,7 @@ function useAdding({ docs, sel, views }: EditsOptions) {
   const coloursFrom = (item: PictureItem) => pictureColours(item)
     .then((colours) => add(KINDS.swatch.create({ x: item.x, y: item.y + item.h + 16 }, { colours })))
     .catch((e) => showBanner.error(e));
-  return { add, addNote, addNoteInView, addPicture, upload, pictureColours, coloursFrom };
+  return { add, addAll, addNote, addNoteInView, addPicture, upload, pictureColours, coloursFrom };
 }
 
 // Grouping and relating: a group round the things selected, its name field asked for; a relation

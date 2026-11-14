@@ -11,6 +11,7 @@ A game can have several boards, each a tab. **+ new board** makes a blank one, a
 - **Pictures**: from the assets, a render, or a file dropped or pasted.
 - **Animations and sheets**: a kept animation or sheet chosen in the picture dialog plays on the board (see *Animations on the board*).
 - **Sounds**: a track kept in the assets, as a small card you can play (see *Sounds on the board*).
+- **Characters**: a character of the catalog, as a card that shows it as it is now (see *Characters on the board*).
 - **Notes**: short markdown stickies, for a thought or a comment on something. A note does not scroll: when its text is longer than its frame it fades out and says how many words are left. `[[name]]` links to another thing on the board.
 - **Pages**: documents for long or formatted text, written in a drawer with a preview. A note's bar turns it into a page.
 - **Swatches**: a row of up to 16 named colours. They can be picked from a picture on the board.
@@ -59,6 +60,16 @@ A gif dropped or pasted onto the board stays a still picture. Keep it in the ass
 - Pressing play does not select or move the card. Take the card anywhere else to move it; selected, its bar shows its length and lets you rename it.
 - The board points at the track in the assets; it does not copy it. An exported board file carries no audio.
 - **animate** does not affect sounds.
+
+## Characters on the board
+
+**character…** in the dock lists the characters of the catalog. The one you choose lands as a card: its portrait, its name, and a line with its role, its standing height and how many of its animations are made.
+
+- Make the card taller to see more: first a reel of its animations, playing (the ones not made yet are empty slots), then its sounds, each with a play button. **animate** stops the reel.
+- The card copies nothing. It shows the character as the catalog has it, so a new animation or a new name appears the next time you open the board. You cannot rename a character on the board.
+- Selected, its bar has **open in the catalog →**, **make…** (which reads its portrait, its references and its description), **lay out its parts** (its portrait, references and sheets as pictures in a group beside it) and **take off the board**.
+- While a card is on a board, the character's *from the board* list in the catalog names that board. Taking the card off removes it from the list; the character stays in the catalog.
+- If the character is removed from the catalog, its card turns dashed and says *no longer in the catalog*. It can only be taken off.
 
 ## Drawing
 
@@ -129,7 +140,7 @@ The chat is experimental: settings › features turns it off.
 
 An agent connected over MCP, such as Claude Code, can work on your boards while you watch. It can
 read the boards and change them: add notes, pages, swatches, pictures (from a file, the assets or a
-render), sounds (kept tracks), drawings and groups, look at the pictures, read a picture's colours, relate things, move
+render), sounds (kept tracks), characters' cards, drawings and groups, look at the pictures, read a picture's colours, relate things, move
 them into groups, edit and remove them, and make a new board. It can also list the game's recipes
 and run one on a board or a group; the run shows in recipes. It cannot remove a board, and it never
 asks for coordinates: the workbench places what it adds. Its changes arrive like any change made

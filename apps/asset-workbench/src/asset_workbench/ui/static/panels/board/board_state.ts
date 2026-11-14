@@ -21,7 +21,8 @@ import { useOtherBoards } from "./board_others.js";
 import { useBoardChat } from "./use_board_chat.js";
 import { useBoardLive } from "./live.js";
 import type { OpenSet } from "./live.js";
-import { isMoving } from "./model.js";
+import { kindFor } from "./kinds.js";
+import { hasCards, useBoardCast, useCastLinks, useCastNames } from "./cast.js";
 import type { OnList, Start } from "./board_others.js";
 import type { BoardMenu } from "./board_menus.js";
 
@@ -110,9 +111,14 @@ export function useBoardState(props: BoardEditorProps) {
   const lists = useListState();
   const talk = useTalk(boardId);
   // What plays on the board (live.tsx): one clock, the head's switch.
-  const live = useBoardLive(!!docs.doc?.items.some((it) => it.kind === "picture" && isMoving(it)), props.onOpenSet ?? null);
+  const live = useBoardLive(!!docs.doc?.items.some((it) => kindFor(it).plays?.(it)), props.onOpenSet ?? null);
+  // The catalog, read while the board holds a character's card (cast.ts): the cards' names and
+  // the catalog's links to this board follow it.
+  const cast = useBoardCast(hasCards(docs.doc?.items));
+  useCastNames(docs.doc?.items, cast, docs.patchItem);
+  useCastLinks(boardId, docs.doc?.items, cast);
   useStartFocus(start, docs, sel, views);
-  return { props, docs, sel, views, edits, pen, making, others, picking, setPicking, menu, setMenu, lists, talk, live };
+  return { props, docs, sel, views, edits, pen, making, others, picking, setPicking, menu, setMenu, lists, talk, live, cast };
 }
 
 export type BoardState = ReturnType<typeof useBoardState>;

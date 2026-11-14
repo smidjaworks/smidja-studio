@@ -89,6 +89,7 @@ CODES: dict[str, tuple[str, ...]] = {
     "agent.not_picture": ("id", "kind"),
     "agent.picture.is_sound": ("id",),
     "agent.sound.not_track": ("id",),
+    "agent.character.missing": ("id",),
     "agent.not_kept": ("kind",),
     "agent.too_many_names": ("names", "colours"),
     "agent.group_in_group": ("id",),

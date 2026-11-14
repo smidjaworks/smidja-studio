@@ -12,6 +12,8 @@ import { RELATIONS, coloursOf, membersOf, ownName, pictureUrl } from "./model.js
 import type { BoardDoc, BoardEdge, BoardItem, ChangeOptions, EdgePatch, ItemPatch } from "./model.js";
 import { kindFor, nameOf, reading } from "./kinds.js";
 import type { KindContext } from "./kinds.js";
+import { makeItems } from "./board_menus.js";
+import { scopeOf } from "./making.js";
 import { t, tn, tw } from "../../lib/i18n.js";
 
 // What the bar's buttons ask the place to do (board.tsx `action`).
@@ -67,11 +69,17 @@ type SelectionBarProps = {
   onEdge: (id: string, patch: EdgePatch) => void;
   onAction: (what: BarAction) => void;
   boardColours?: (() => string[]) | null;
+  // Several things put on at once (one step of undo), a make… entry picked for a thing, and the
+  // catalog opened on what a thing points at.
+  onPut: (items: BoardItem[]) => void;
+  onMake: (id: string, itemId: string) => void;
+  onCatalog?: ((kind: string, id: string) => void) | null;
 };
 
 // What a kind's bar is handed (kinds.tsx KindContext) for the one thing selected.
 function contextOf(props: SelectionBarProps, it: BoardItem, fieldRef: FieldRef): KindContext {
   const { doc, onItem, onAction, boardColours } = props;
+  const makes = makeItems(scopeOf(doc.items, new Set([it.id]))).filter((entry) => entry !== "divider");
   const nameField = (
     <span class="bd-bar-field" ref={fieldRef}>
       <TextField bare ariaLabel={t("name")} value={ownName(it)} placeholder={tw(kindFor(it).namePlaceholder) || t("name it")}
@@ -81,6 +89,7 @@ function contextOf(props: SelectionBarProps, it: BoardItem, fieldRef: FieldRef):
   return {
     nameField, patch: (patch, opts) => onItem(it.id, patch, opts), edit: () => onAction("edit"), coloursFrom: () => onAction("colours"),
     draw: () => onAction("draw"), remove: () => onAction("remove"), boardColours: boardColours ? boardColours() : [],
+    things: doc.items, put: props.onPut, makes, make: (id) => props.onMake(id, it.id), openCatalog: props.onCatalog ?? null,
     count: (id) => membersOf(doc.items, id).length, pictures: reading(doc.items, "pictures"), colours: (picture) => coloursOf(pictureUrl(picture, 200)),
   };
 }

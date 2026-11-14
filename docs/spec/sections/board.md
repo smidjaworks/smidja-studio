@@ -33,7 +33,7 @@ it into characters, prompts and palettes).
   motion, `prefers-reduced-motion`) and remembered for every game (pref `board.animate`).
 - **The dock** at the canvas' foot (`panels/board/dock.tsx`, `BoardDock`), centred between the
   relations panel and the minimap: each kind's adds (`adds` in `board/kinds.tsx`, each with its icon:
-  note, page, pictures…, sound…, colours, draw), put in free space near the middle of the view (below);
+  note, page, pictures…, sound…, character…, colours, draw), put in free space near the middle of the view (below);
   right after them the chat's
   button with its label, *talk to the board…* (`bd-chat-btn`, its entry `chat_entry.ts`, there only
   while the chat is on; since 2026-11-10, before that an icon after the zoom): pressed while the
@@ -91,6 +91,35 @@ it into characters, prompts and palettes).
     drags it; the card is taken anywhere else. It moves, resizes, groups, relates, copies and
     undoes as any thing does. Its bar says *sound · 0:01* (its length, once read) and holds its
     name field; the list names it with a speaker icon and *sound*. Make… reads nothing of it;
+  - **characters** (`character`, `panels/board/character.tsx` and `cast.ts`; since 2026-11-14):
+    a catalog character's card. Nothing of the character is copied: the board keeps its catalog
+    id and its name as last seen, and the card is drawn from the catalog as it is now (the board
+    reads `GET /catalog.json` and `GET /catalog/coverage.json` once it holds a card). Its head
+    is a 44 px portrait (a person icon in a dashed box when it has none), the name, and a hint
+    of what the catalog knows: its role, its standing height and how many of its animations
+    are made (*player · 40 px · 2 of 3 made*). A card 150 px high or more shows a reel under
+    the head, in the catalog's order of animation types: each made one as the shared `Sprite`
+    on the board's clock with its name under it (the first of its directions that plays; the
+    head's *animate* stops them, and a board with a card has the switch), each one required
+    and not made as a small `EmptySlot` with its name. A card 220 px high or more shows its
+    sounds under the reel, each a `TrackLine` with the action or the voice line it is for. A
+    press on a play button is the button's; anywhere else the card is taken. A card lands
+    300 × 176. Its name is the catalog's: it has no name field, no *name it…* and F2 does
+    nothing on it (`nameFixed`), though `[[its name]]` finds it; renamed in the catalog, the
+    board's copy of the name follows without a step of undo. Its bar says *character · name*
+    and holds *open in the catalog →* (the character's drawer), *make…* (the make entries for
+    it: make… reads its portrait and references as pictures and its name and description as
+    words, `readsAs`), *lay out its parts* (its portrait, references and the sheets its
+    animations are packed in, each kept in the library, put on as board pictures in a row
+    beside the card, in a new group named after it; one step of undo) and *take off the
+    board* (the card goes, the character stays). **A character the catalog no longer has** is
+    a dashed card (`.bd-char-card.gone`) with its last name and a warn `Chip` *no longer in
+    the catalog*; its bar says so and offers only *take off the board*. **The catalog links
+    back**: while a card is on a board the character is linked to that board in the catalog
+    by the card's id (`character_boards`, the character drawer's *from the board*),
+    and unlinked when the last card goes. The page
+    keeps this true (`useCastLinks`): when the board is opened, when a card is put on or taken
+    off, and when an undo or a redo brings one back or takes it away;
   - **notes** drawn as markdown (`lib/markdown.tsx`: headings, lists, to-dos that tick in place,
     quotes, code, a rule, bold, italic, struck, links, `#hex` shown with its colour, and `[[name]]`
     that selects and shows the thing of that name, dim when nothing has it). A note is a sticky,
@@ -227,7 +256,7 @@ it into characters, prompts and palettes).
   generate →** with what waits there (prompts, or "write prompts there").
 - Right-click menus (`ContextMenu`) on the plane, a thing, a selection and a relation; the empty
   board asks *what is the game about?* with the dock's adds (`AddButtons`: note, page, pictures…,
-  sound…, colours) and, while the chat is on, **talk to the board…** as the one filled button, with a hint
+  sound…, character…, colours) and, while the chat is on, **talk to the board…** as the one filled button, with a hint
   of what it does for a board that holds nothing (`chat_entry.ts`, so nothing is
   offered while the feature is off). The empty board's words take no press (`.bd-empty`,
   `pointer-events: none`, since 2026-11-14): a double-click on them writes a note and the pen
@@ -269,6 +298,10 @@ it into characters, prompts and palettes).
   "sound"`, its card's size), and the page puts a `sound` on the board (`pickedItem`,
   `kinds.tsx`). Which dialog an add opens is the add's own (`Dialog` in its `adds` entry); the
   place opens whatever the add names.
+- **The character dialog** (the dock's *character…*, the board menu's *character here…*;
+  `CharacterAddDialog`): the catalog's characters, each a row of its portrait, name and role
+  (`.bd-cast-row`); a click puts its card on and closes the dialog. A catalog with none says so
+  and points at the catalog.
 - **Keys**: the `board` scope of the keymap (`lib/keymap.ts`, declared in `board_keys.ts`;
   rebound in settings › keys), defaults: ctrl+Z / ctrl+shift+Z (ctrl+Y), ctrl+G group,
   ctrl+shift+G ungroup, ctrl+A, Delete, F fit, L relate the two selected, N a note; fixed: Escape,
@@ -414,7 +447,11 @@ it into characters, prompts and palettes).
   library ref (64 characters) and the name, and drops a sound whose source is anything else (a
   sound is never a file of the board's own). The track is not checked; one gone from the
   library is a card that plays nothing. A library entry a sound points at counts as on a board
-  (`Boards.library_refs`), as a picture's does. A model reads `sound s2: "footsteps on leaves"`. A
+  (`Boards.library_refs`), as a picture's does. A model reads `sound s2: "footsteps on leaves"`.
+  A character's card is `{kind: "character", ref, name}`: `ref` the catalog character's id (64
+  characters) and `name` its name as the page last saw it (120). The board is base code and
+  knows no catalog: the cleaner keeps the two and checks neither, so a card whose character is
+  gone stays, and the page says so. A model reads `character c3: "Ember" (catalog 12)`. A
   picture keeps the file name it came with as `file` (`fox girl.PNG`: its last part, without what no
   file name may hold; a pasted screenshot's is the browser's, `image.png`), apart from its `name`,
   which the board renames; one put on the board before there was `file` has none. A
@@ -453,6 +490,8 @@ packed by `workbench_export.zip_files`), in one of the formats below, each a mod
   A sound stays what it is in `board.json`, a pointer at its library track: no audio is put in
   the zip, so brought back beside the same library it plays, and elsewhere it is a card that
   plays nothing. In the markdown it is a line, `Sound: <name>`.
+  A character's card stays its pointer too (`ref`, `name`): nothing of the character is in the
+  zip; in the markdown it is a line, `Character: <name>`.
 - **markdown** (`<name>-markdown.zip`): `board.md`, to read anywhere: the title, the things in no
   group in reading order (top to bottom, then left to right), then a `##` section per group, then
   `## Relations` (`- A — label → B`, *(loose)*, the note quoted under it). Notes as written,
@@ -526,8 +565,12 @@ saved from. Contract: `schemas/workbench-api/schema/` (`paths/board@*.yaml`,
   `swatch_model.ts` (the add menu, `boardColours`), `dock.tsx` (`BoardDock`, `AddButtons`),
   `live.tsx` (what is live on a board: `useBoardLive`, the one clock and its switch `LiveSwitch`,
   `LiveProvider`; `MovingPicture` and `MovingBar`, a picture that moves; `usePlayed`, what its
-  entry plays; the next live kind, a character's card, is to play by the same clock and switch),
+  entry plays; `useSeen`, whether a thing is in the window),
   `sound.tsx` (a sound's card and bar, over the shared `TrackLine`),
+  `character.tsx` (a character's card, its bar and the character dialog; `CastProvider`) with
+  `cast.ts` (the catalog as the board reads it: `useBoardCast`, the names and the links kept
+  true, `useCastNames` and `useCastLinks`, `reelOf`, `partRefs` and `laidOut`, `readingsOf`;
+  what a slot plays is `shared/catalog_slots.ts`, shared with the catalog),
   `list.tsx` (`BoardList`, the list of what the board holds), `boards.tsx` (`BoardTabs`,
   `SendDialog`, `carried`, `parcel`), `canvas.tsx` (`BoardCanvas`) with `canvas_pointer.ts` (presses,
   drags, lets-go), `canvas_edges.tsx` (the relations drawn) and `minimap.tsx` (`Minimap`),
@@ -545,6 +588,7 @@ saved from. Contract: `schemas/workbench-api/schema/` (`paths/board@*.yaml`,
   `tests/e2e/core/test_board_place.py`, `tests/e2e/core/test_board_drawing.py`,
   `tests/e2e/core/test_board_live.py` (moving pictures, the switch, the dialog, the bar),
   `tests/e2e/core/test_board_sound.py` (a sound put on, named and played; the picture dialog offers no track),
+  `tests/e2e/core/test_board_character.py` (a card put on, its reel playing, its parts laid out; the catalog's link kept; a renamed and a gone character),
   `tests/e2e/core/test_board_sync.py` (changes from elsewhere, offline, parity) (the list: `test_the_list_beside_the_board_holds_everything_on_it` in `test_board_place.py`) (`BOARD_SHOTS=<folder>`
   writes screenshots).
 
@@ -555,7 +599,8 @@ a model (the board chat and the agent tools), its `markdown` block, and whether 
 file the zip and the exports carry) or a `container`. Outside these two, nothing asks what kind a
 thing is; `tests/core/test_board_kinds.py` holds that both know the same kinds. The entry holds what the place
 needs of it: its flags (`container`: holds things and is drawn behind them, a group; `named`;
-`writes`; `opens`, changed in a sheet of its own, a swatch; `draws`, drawn into with the pen, a drawing; `keepsShape`; `reads`, what make… takes from it), `create`, `nameOf`, the `Body` drawn in
+`nameFixed`, its name is not the board's to change, a character's card; `plays(item)`, whether it plays on the board's clock, so the head's *animate* is drawn;
+`writes`; `opens`, changed in a sheet of its own, a swatch; `draws`, drawn into with the pen, a drawing; `keepsShape`; `reads`, what make… takes from it; `readsAs(item)`, the things make… reads in its place, a character's card), `create`, `nameOf`, the `Body` drawn in
 its frame, its `bar`, its own `menu` entries and `act`, and its `adds` (in the dock, the empty board
 and the board's menu, each with its `icon`). The board's own verbs (move, copy, group, relate, remove, bring to front) are the same for
 every kind. Relations are not kinds: a relation is `{from, to, label, loose}` between any two
@@ -783,8 +828,8 @@ items. `test_board.py` fails when the server's kinds, the page's and the schema'
     plays everywhere;
   - a sheet saved again while the board is open plays as it was until the board is opened again;
   - the list's thumbnail of a sheet is the whole sheet, not one frame;
-  - step 2 (a `sound` kind) is built, below; step 3 (a `character` kind, a catalog character's card) is to
-    use the same clock and switch (`live.tsx`); not built;
+  - step 2 (a `sound` kind) and step 3 (a `character` kind, a catalog character's card, on the
+    same clock and switch) are built, below;
   - not eyeballed beyond the browser test (`test_board_live.py`).
 - 2026-11-14, the same canvas, M1 step 2 of 3: a **sound** is a kind of its own (`sound`), since
   nothing a picture does holds for it (no colours, no make…, no frame to keep in shape). It is
@@ -803,3 +848,35 @@ items. `test_board.py` fails when the server's kinds, the page's and the schema'
     waveform and plays nothing;
   - a render that is a track cannot be put on before it is kept (only the assets tab is offered);
   - not eyeballed beyond the browser test (`test_board_sound.py`).
+- 2026-11-14, the same canvas, E1 and M1 step 3 of 3: a **character's card** (`character`). The
+  board keeps a pointer and a name and nothing else, so the card can never disagree with the
+  catalog. Choices made while building:
+  - the board reads the catalog itself, only while it holds a card (`useBoardCast`), rather
+    than being handed the shell's catalog: the board panel stays a panel that knows no stage,
+    and a board without cards asks nothing. It is read when the board opens and after each
+    link written, not followed live: a character changed in the catalog shows on the board
+    the next time the board is opened;
+  - the link back is the existing `character_boards` row and its `item_ids` (no new table, no
+    alembic revision), written by the page through `POST /catalog/characters/save`. The board's
+    server code stays free of the catalog (base never imports an area), so a card an agent
+    puts on is linked when a page next shows that board, and a card removed with no page open
+    leaves its id in the link until then. A link made by hand to the whole board (no things)
+    narrows to the card when one is put on, and goes with the last card;
+  - its name is not editable on the board (`nameFixed`): the field, *name it…* and F2 are left
+    out rather than renaming the character from the board;
+  - make… reads a card through `readsAs` (a kind gives the things read in its place, each read
+    by its own kind's `reads`): its portrait and references as library pictures, its name and
+    description as a note. The swatch's *the colours of …* offers its pictures the same way;
+  - the reel shows one direction per animation type (the first that plays), and *k of n made*
+    counts the reel's entries: the types it has made or still owes;
+  - `playsOf` (what a catalog slot plays) moved to `shared/catalog_slots.ts` so the board does
+    not import a stage;
+  - the character dialog is rows of its own (`.bd-cast-row`): no shared picker picks a catalog
+    character (levels' picks a slot);
+  - the agent tools got `add_character` (by catalog id; `agent.character.missing` for one the
+    catalog has not).
+  Open:
+  - the catalog has no *put on a board…*: a card is put on from the board;
+  - a card does not follow the catalog while the board stays open (above);
+  - a card's role is shown as the catalog stores it, untranslated, as the catalog itself does;
+  - not eyeballed beyond the browser test (`test_board_character.py`).
