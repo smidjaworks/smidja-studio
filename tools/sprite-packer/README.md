@@ -121,6 +121,73 @@ Snapping comes before `--trim`, so the crop lands on whole new pixels. The
 atlas records what was done under `pixel_snap`: the block size, whether it was
 found, the sizes before and after, and the palette.
 
+## Recolour
+
+A second command, `recolour-sprites`, makes a copy of a folder of frames in other colours:
+the same character with a blue robe.
+
+```powershell
+# What colour groups does the set have? JSON on stdout, a summary on stderr. Writes nothing.
+uv run recolour-sprites cutouts/fox --groups
+
+# A recoloured copy, by a look
+uv run recolour-sprites cutouts/fox --look blue-robe.json -o cutouts/fox-blue
+```
+
+A sprite's robe is not one colour but a ramp of them, dark to light. `--groups` reads every
+opaque pixel of the folder as one set and gathers its colours twice. First into **shades**:
+every colour when the set has at most 64 (pixel art), else the centres of a k-means in OKLab
+over its colours (at most 32; a set with more than 4096 colours is counted at 5 bits a channel
+first). The k-means starts from the same colours every time, so the same folder gives the same
+groups. Then the shades into **groups** by hue: the vivid ones (OKLCh chroma 0.08 and up) in
+runs where neighbours are within 12 degrees and a run spans at most 45, each duller shade with
+the run it is nearest to; shades with next to no chroma are the blacks, the greys and the
+whites. At most 12 groups are found: the smallest are folded into their nearest. Groups are
+`g1`, `g2`, ... most pixels first, each with a `tone` (`red`, `brown`, `grey`, ...), its
+shades dark to light with their pixel counts, and the shade that stands for it.
+
+**A pixel belongs to the group of the shade nearest to its colour** in OKLab (the first in the
+table's order when two are as near). The table alone decides it, so a look can be laid on other
+frames of the same character, and anything holding the table can draw a preview.
+
+A **look** is a JSON file saying what happens to which group:
+
+```json
+{ "groups": { "g1": { "hue": -120 }, "g6": { "target": "#7fd4ff" } } }
+```
+
+| key          |                                                                                  |
+| ------------ | -------------------------------------------------------------------------------- |
+| `hue`        | degrees the group's hue turns, -180 to 180                                       |
+| `saturation` | a factor on its chroma, 0 to 4; 1 leaves it                                      |
+| `lightness`  | a shift, -100 to 100 (percent of the way from black to white)                    |
+| `target`     | `#rrggbb`: the group takes this colour's hue and chroma, each shade its own step |
+| `flat`       | with `target`: one flat colour instead, the shading gone                         |
+
+The move is made in OKLCh, so a hue turn leaves every shade's lightness where it was and the
+shading stays. With a `target`, the shade standing for the group lands on the target itself
+and the others keep their distance from it in lightness; the sliders, when given too, come
+after. A group the look does not name is byte for byte what it was, wholly see-through pixels
+are never read or written, and alpha is never touched. The look may carry the `table` its ids
+come from (what `--groups` printed, perhaps with groups joined or split by hand); without one
+the groups are found in the folder again.
+
+The copy is a PNG per image under the name it had, with a `manifest.json` beside them: the
+folder read (as a path from the copy), the table, the look, and how many pixels changed in
+each file.
+
+| flag           | default                  |                                                       |
+| -------------- | ------------------------ | ----------------------------------------------------- |
+| `input`        | —                        | folder of frames                                      |
+| `-o, --output` | `recoloured/<folder>`    | folder for the recoloured copy                        |
+| `--groups`     | —                        | print the colour groups as JSON, write nothing        |
+| `--look`       | —                        | a look file; writes the copy (this or `--groups`)     |
+| `--sort`       | `natural`                | `natural`, `name`, `mtime`, `none`                    |
+| `--recursive`  | off                      | include subfolders                                    |
+| `--dry-run`    | off                      | count what the look would change, write nothing       |
+| `--force`      | off                      | write into a non-empty folder                         |
+| `-q, --quiet`  | off                      | no progress or summary output                         |
+
 ## Engine exports
 
 The atlas is this tool's own format. `--export` also writes what an engine
@@ -273,6 +340,12 @@ from a run to the right, for an engine that cannot flip a frame.
 
 `write_sheet(..., frame_data={"walk_0": {...}})` keeps whatever you hand it for a frame (its file stem)
 in the atlas, under that frame's `data`: pivots, hit boxes, anything an engine loader wants.
+
+`find_groups(images)` answers a set's colour groups (a `GroupTable`), `recolour(images, table,
+look)` the frames with the look's groups moved and `recolour_image` one of them; `assign(colours,
+table)` says which group each colour is in, `check_table` and `check_look` read either from JSON
+(a table joined or split by hand comes back with its shades ordered and its counts added up),
+and `folder_groups` / `recolour_folder` are the command's two halves.
 
 `grid_layout` and `shelf_layout` take plain `Sprite(width, height, ...)` records
 and return rectangles, so a different source of images — or a different notion

@@ -27,3 +27,12 @@ uv run pack-sprites examples/input -o examples/out/fox-walk.png --export godot -
 
 step "6  one sheet, three named animations"
 uv run pack-sprites examples/input -o examples/out/fox-anims.png --export godot --export aseprite --animations examples/fox-animations.json --force
+
+step "7  the colour groups of the set"
+uv run recolour-sprites examples/input --groups -q
+
+step "8  the same, as a summary"
+uv run recolour-sprites examples/input --groups > /dev/null
+
+step "9  a recoloured copy: the reds turned blue, the gold made ice"
+uv run recolour-sprites examples/input --look examples/fox-look.json -o examples/out/fox-blue --force

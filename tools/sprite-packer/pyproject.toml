@@ -20,6 +20,7 @@ dependencies = [
 
 [project.scripts]
 pack-sprites = "sprite_packer.cli:main"
+recolour-sprites = "sprite_packer.recolour_cli:main"
 
 [dependency-groups]
 dev = [

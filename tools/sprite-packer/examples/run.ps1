@@ -29,6 +29,15 @@ try {
 
     Step "6  one sheet, three named animations"
     uv run pack-sprites examples/input -o examples/out/fox-anims.png --export godot --export aseprite --animations examples/fox-animations.json --force
+
+    Step "7  the colour groups of the set"
+    uv run recolour-sprites examples/input --groups -q
+
+    Step "8  the same, as a summary"
+    uv run recolour-sprites examples/input --groups > $null
+
+    Step "9  a recoloured copy: the reds turned blue, the gold made ice"
+    uv run recolour-sprites examples/input --look examples/fox-look.json -o examples/out/fox-blue --force
 }
 finally {
     Pop-Location
