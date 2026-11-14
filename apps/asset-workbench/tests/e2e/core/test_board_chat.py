@@ -123,14 +123,17 @@ def test_the_chat_is_toggled_from_the_dock_or_alt_2_and_not_from_the_head(workbe
     expect(_head_button(page)).to_have_attribute("aria-pressed", "false")
 
 
-def test_the_chat_is_a_sheet_the_dock_rises_above_and_a_press_on_the_canvas_keeps(workbench, page):
+def test_the_chat_is_a_sheet_above_the_dock_and_a_press_on_the_canvas_keeps(workbench, page):
     drawer = _open_chat(page, workbench.base)
     expect(drawer).to_have_class(re.compile(r"\bbottom\b"))
     dock = page.locator(".bd-dock").bounding_box()
     sheet = drawer.bounding_box()
-    assert dock["y"] + dock["height"] <= sheet["y"], (dock, sheet)
-    # Centred at the canvas' foot (not at its left), as wide as 720 allows.
+    # The dock stays at the canvas' foot; the sheet stands above it, up to the canvas' head.
+    assert sheet["y"] + sheet["height"] <= dock["y"], (dock, sheet)
     holder = page.locator(".bd-holder").bounding_box()
+    assert sheet["y"] - holder["y"] < 20, (sheet, holder)
+    assert holder["y"] + holder["height"] - (dock["y"] + dock["height"]) < 24, (dock, holder)
+    # Centred (not at the canvas' left), as wide as 720 allows.
     middle = holder["x"] + holder["width"] / 2
     assert abs(sheet["x"] + sheet["width"] / 2 - middle) < 2, (sheet, holder)
     assert page.locator(".bd-holder").get_attribute("class") == "bd-holder bd-chat-up"
@@ -138,6 +141,26 @@ def test_the_chat_is_a_sheet_the_dock_rises_above_and_a_press_on_the_canvas_keep
     page.locator(".bd-note").first.click()
     expect(drawer).to_be_visible()
     expect(drawer.get_by_text("the model also reads")).to_be_visible()
+
+
+def test_the_chats_top_edge_is_dragged_to_make_it_shorter_and_a_double_click_gives_the_height_back(
+    workbench, page
+):
+    drawer = _open_chat(page, workbench.base)
+    full = drawer.bounding_box()
+    grip = drawer.get_by_role("separator", name="resize the chat")
+    box = grip.bounding_box()
+    page.mouse.move(box["x"] + box["width"] / 2, box["y"] + 3)
+    page.mouse.down()
+    page.mouse.move(box["x"] + box["width"] / 2, box["y"] + 83, steps=4)
+    page.mouse.up()
+    shorter = drawer.bounding_box()
+    assert abs(full["height"] - shorter["height"] - 80) < 6, (full, shorter)
+    # Its foot stays on the dock: only the top edge moved.
+    assert abs(full["y"] + full["height"] - shorter["y"] - shorter["height"]) < 2, (full, shorter)
+    grip.dblclick()
+    page.wait_for_timeout(200)
+    assert abs(drawer.bounding_box()["height"] - full["height"]) < 2, (full, drawer.bounding_box())
 
 
 def test_pinned_the_chat_is_a_band_under_the_canvas_that_stays_after_a_reload(workbench, page):
@@ -214,7 +237,8 @@ def test_the_web_chip_searches_and_lists_the_pages_found(workbench, page, monkey
     source = drawer.locator(".bd-chat-sources a")
     expect(source).to_have_attribute("href", "https://example.org/luna")
     expect(source).to_contain_text("Luna moth")
-    expect(chip).to_have_attribute("aria-pressed", "false")
+    # The chip stays on for the lines after, until it is turned off.
+    expect(chip).to_have_attribute("aria-pressed", "true")
     drawer.get_by_role("button", name=re.compile("apply 1 change")).click()
     expect(drawer.locator(".agent-call.done").first).to_have_text(
         re.compile("search the web for “luna moth”")

@@ -38,6 +38,7 @@ import { NO_TOOLS } from "../../lib/agent_tools.js";
 import { CHAT_STAGE } from "./use_board_chat.js";
 import { ChatModelChip, valueOfModel } from "./chat_model.js";
 import { WebChip, WebSources } from "./chat_web.js";
+import { ChatGrip, useChatHeight } from "./chat_height.js";
 import type { Asked, BoardChatState, ChatCall, ChatChange, ChatMessage } from "./use_board_chat.js";
 
 const MAX_TEXT = 4000;
@@ -68,9 +69,11 @@ export function ChatPanel(props: ChatPanelProps): JSX.Element {
   const { chat, open, docked = false, isPinned, onPin, onClose } = props;
   const { job, cancel } = useJob(CHAT_STAGE);
   const running = chat.asked ? job : null;
+  const sheet = useChatHeight();
   return (
     <Drawer side="bottom" pressAway={false} title={t("talk to the board")} hint={headHint(chat, running)} className="bd-chat-drawer" escape={!chat.asked}
       open={open} docked={docked} closeLabel={t("close the chat")} onClose={onClose}
+      grip={docked ? null : <ChatGrip sheet={sheet} />} style={docked ? undefined : sheet.style}
       actions={<ChatHeadActions chat={chat} isPinned={isPinned} onPin={onPin} />}
       foot={<ChatCompose {...props} isRunning={!!chat.asked} isOpening={!!open && !docked} onStop={() => cancel()} />}>
       <ChatLog {...props} job={running} onStart={chat.setLine} />
@@ -279,7 +282,6 @@ function ChatCompose(props: ChatComposeProps): JSX.Element {
     if (!clean || chat.isBusy) return;
     chat.send(clean, [...selection], chat.isWeb);
     chat.setLine("");
-    chat.setWeb(false);
   };
   return (
     <div class="bd-chat-compose">

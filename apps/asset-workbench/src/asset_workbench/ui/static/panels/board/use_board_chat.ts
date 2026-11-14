@@ -12,6 +12,7 @@
 import { useEffect, useRef, useState } from "../../vendor/hooks.module.js";
 import * as api from "../../lib/api.js";
 import { t } from "../../lib/i18n.js";
+import { usePref } from "../../lib/prefs.js";
 import { NO_TOOLS, agentTools } from "../../lib/agent_tools.js";
 import type { AgentTools } from "../../lib/agent_tools.js";
 import { useProgress } from "../../state/progress.js";
@@ -96,10 +97,11 @@ function useChatRead(boardId: string, isOpen: boolean, requests: Requests, onRea
   }, [isOpen, boardId]);
 }
 
-// The line being written and its web chip, kept with the chat so pinning it (another drawer) keeps them.
+// The line being written, kept with the chat so pinning it (another drawer) keeps it, and the web
+// chip: on until it is turned off, for every line sent meanwhile, and remembered (`board.chat.web`).
 function useDraftLine() {
   const [line, setLine] = useState("");
-  const [isWeb, setWeb] = useState(false);
+  const [isWeb, setWeb] = usePref<boolean>("board.chat.web", false, { scope: "global", valid: (value) => typeof value === "boolean" });
   return { line, setLine, isWeb, setWeb };
 }
 

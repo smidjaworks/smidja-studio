@@ -148,6 +148,8 @@ function DrawerHead({ title, titleTip, hint, meta, lead, actions, closeLabel, on
 // escape  false leaves Escape to the caller's keymap (the activity rail's is the shell's)
 // autoFocus  takes the focus when it opens, so the keyboard works in it at once
 // closeLabel  close's name and tooltip ("close")
+// grip    drawn first in the panel, over its top edge (a sheet's handle to resize it by)
+// style   the panel's own style (a sheet's height, as a custom property)
 type DrawerProps = {
   title: ComponentChildren;
   titleTip?: string;
@@ -169,6 +171,8 @@ type DrawerProps = {
   pressAway?: boolean;
   side?: "right" | "bottom";
   className?: string;
+  grip?: ComponentChildren;
+  style?: string;
   children?: ComponentChildren;
 };
 
@@ -192,7 +196,7 @@ const classesOf = (side: string, isLeaving: boolean, still: boolean, docked: boo
   ["cat-drawer", side === "bottom" && "bottom", isLeaving && "leaving", still && "still", docked && "docked", className].filter(Boolean).join(" ");
 
 export function Drawer({ title, titleTip, hint, meta = [], lead = null, actions = null, label, onClose, foot, scrim = false, scrimCloses = false,
-  escape = true, autoFocus = false, closeLabel = "", open, still = false, docked = false, pressAway = true, side = "right", className = "", children }: DrawerProps): JSX.Element | null {
+  escape = true, autoFocus = false, closeLabel = "", open, still = false, docked = false, pressAway = true, side = "right", className = "", grip = null, style, children }: DrawerProps): JSX.Element | null {
   const { isShown, isLeaving, close } = useDrawerClose(open, docked, onClose);
   const [isStill] = useState(still);
   // Still Escape's while it slides away, so a second press does not fall through to the page.
@@ -203,7 +207,8 @@ export function Drawer({ title, titleTip, hint, meta = [], lead = null, actions 
   if (!isShown) return null;
   const panel = (
     <aside ref={aside} class={classesOf(side, isLeaving, isStill, docked, className)}
-      role={docked ? undefined : "dialog"} aria-label={label || (title as string)} tabIndex={autoFocus ? -1 : undefined}>
+      role={docked ? undefined : "dialog"} aria-label={label || (title as string)} tabIndex={autoFocus ? -1 : undefined} style={style}>
+      {grip}
       <DrawerHead title={title} titleTip={titleTip} hint={hint} meta={meta} lead={lead} actions={actions} closeLabel={closeLabel} onClose={close} />
       <div class="cat-drawer-body">{children}</div>
       {foot && <div class="cat-drawer-foot">{foot}</div>}

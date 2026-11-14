@@ -82,6 +82,11 @@ What changes before 1.0.0 is tagged is folded into it when it is.
 
 ### Changed
 
+- **The board's chat stands above the dock, as tall as the board.** The dock stays at the
+  foot of the canvas; the chat's sheet reaches from it up to the board's head, so a long
+  conversation can be read. Its top edge is dragged to make it shorter (kept; a double-click
+  gives the full height back). The dock's adds stay in one row at 1456 px.
+
 - **One animate block on the sheet and the scene** (canvas MLVWGWDS26dGAm4NevsYAT, U + V1).
   Under the sheet animation's player and the scene's, as under the lightbox's, a view row
   (`ViewBar`): play, speed ½× 1× 2×, zoom, onion skin, pixel grid and what is behind,
@@ -371,6 +376,9 @@ What changes before 1.0.0 is tagged is folded into it when it is.
   for its embedded pieces.
 
 ### Fixed
+
+- **The board chat's *web* chip stays on.** It went off after every line sent; now it is on
+  until it is turned off, and remembered.
 
 - **A picture dialog of hundreds opens at once.** The picker (the board's *a picture*, and every
   other) drew all of a place's tiles on open; it now draws 96 and the next batch as you scroll.
