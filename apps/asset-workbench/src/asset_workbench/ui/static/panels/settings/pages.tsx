@@ -18,6 +18,7 @@ import type { FoundRow } from "./sections.js";
 import { RowGroup, SectionHead, rowsOf } from "./section_parts.js";
 import type { PageProps } from "./section_parts.js";
 import { LlmPage, WebSearchPage } from "./service_pages.js";
+import { ConnectionsPage } from "./connections_page.js";
 import type { SettingsState } from "./state.js";
 
 // A section's own settings in rows.
@@ -68,6 +69,7 @@ export function SectionPage({ state, section }: PageProps): JSX.Element {
     case "model_prompts": return <><SectionHead section={section} /><ModelPromptsSection /></>;
     case "keys": return <KeysPage state={state} section={section} />;
     case "behaviour": return <BehaviourPage state={state} section={section} />;
+    case "connections": return <ConnectionsPage state={state} section={section} />;
     case "llm": return <LlmPage state={state} section={section} />;
     case "web_search": return <WebSearchPage state={state} section={section} />;
     default: return <><SectionHead section={section} /><SectionRows state={state} section={section} /></>;

@@ -108,7 +108,7 @@ another branch.
   of parts by place. *reset every place to these* forgets each place's *show…* choice. A place's
   *show…* menu ends on a line that opens this page (the `open-settings` event, which `app/settings_dialog.ts` hears).
 - **Settings dialog** (`panels/settings/settings.tsx`): a side list of sections under two heads, *services*
-  (ComfyUI, LLM, web search while its feature is on, model prompts) and *workbench* (assets, tiles
+  (connections, ComfyUI, LLM, web search while its feature is on, model prompts) and *workbench* (assets, tiles
   and viewer, programs, appearance, features, keys, behaviour, log, updates), `SECTIONS` in
   `sections.ts`, drawn by `Tabs vertical`
   (arrow keys up and down), with the section's page beside it. A section tagged with a `feature`
@@ -187,6 +187,17 @@ another branch.
   smidja-search's) waits for its own **store key** button, so a secret is never
   written because the focus moved; a stored one is replaced or removed the same way
   (`POST /settings/clear-key`; the remove dialog names it, *the stored Tavily key*).
+- **Settings › connections** (settings canvas 2026-11-14, 2B; `connections_page.tsx`): the first
+  section, and the one settings opens on the first time (afterwards the section last shown). One
+  `SettingGroup`, a `SettingRow` per thing the workbench talks to, in the side list's order:
+  ComfyUI, LLM, and web search while its feature is on. A row is the section's icon and name, a
+  hint saying what it is for and where it points now (*renders pictures, clips and music ·
+  http://127.0.0.1:8188*; *writes and rewrites prompts, answers in the board chat · <provider>*;
+  *the board chat's web line · <provider>*), the shared `Status` (never the pill; *not tested*
+  while nothing is known, from the same tests the sections show: ComfyUI's health, `llm_tested`,
+  `search_tested`) and *set up →*, which goes to that section. *test all* in the head runs each
+  section's own test at once. Nothing is set here. Under the group: *Keys are kept in the OS
+  keyring and never shown back.*
 - **Settings › web search** (settings canvas 2026-11-14, 2A; `service_pages.tsx`): the board
   chat's web search has a section of its own under *services*, after LLM, there only while the
   `web-search` feature is on. Its head says what it is for and holds the test as the LLM's does
