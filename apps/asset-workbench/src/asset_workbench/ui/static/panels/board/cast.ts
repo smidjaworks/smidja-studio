@@ -53,7 +53,8 @@ export function useBoardCast(isNeeded: boolean): Cast {
 // Whether a board holds a character's card, so its catalog is read.
 export const hasCards = (items: ReadonlyArray<BoardItem> | undefined): boolean => !!items?.some((it) => it.kind === "character");
 
-const cardsOf = (items: ReadonlyArray<BoardItem>): CharacterItem[] => items.filter((it): it is CharacterItem => it.kind === "character");
+// The character cards among things.
+export const cardsOf = (items: ReadonlyArray<BoardItem>): CharacterItem[] => items.filter((it): it is CharacterItem => it.kind === "character");
 
 type Patch = (id: string, patch: ItemPatch, opts?: ChangeOptions) => void;
 
@@ -159,6 +160,11 @@ export function readingsOf(card: CharacterItem): BoardItem[] {
 // One column of a card's reel: an animation type the character has made (`url` plays it) or
 // still owes (required, nothing to play).
 export type ReelSlot = { type: AnimType; url: string | null };
+
+// A reel's slots that play, in their order.
+export type MadeSlot = { type: AnimType; url: string };
+export const madeOf = (reel: ReadonlyArray<ReelSlot>): MadeSlot[] =>
+  reel.flatMap(({ type, url }) => (url ? [{ type, url }] : []));
 
 // The card's reel, in the catalog's order of animation types: for each type the character
 // requires or has, what plays of it (the first of its directions that plays), as the coverage

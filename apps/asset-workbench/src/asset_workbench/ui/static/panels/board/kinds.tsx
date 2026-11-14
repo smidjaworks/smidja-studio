@@ -58,7 +58,8 @@ import { BoardPictureDialog } from "./picture_dialog.js";
 import type { BoardPicture } from "./picture_dialog.js";
 import { SoundBar, SoundBody } from "./sound.js";
 import { createCharacter, readingsOf } from "./cast.js";
-import { CharacterAddDialog, CharacterBar, CharacterBody } from "./character.js";
+import { CharacterBar, CharacterBody } from "./character.js";
+import { CharacterAddDialog } from "./character_pick.js";
 import { Ink } from "./ink.js";
 import { FIRST_COLOUR, swatchWidth } from "./swatch_model.js";
 import {
@@ -89,8 +90,9 @@ export type MenuContext = Pick<KindContext, "patch" | "coloursFrom" | "draw">;
 // What an add is handed: `add` puts a thing on the board (`write`: written at once), `pick` opens
 // the add's own dialog for a point, `draw` picks the pen up.
 export type AddContext = { add: (item: BoardItem, opts?: { write?: boolean }) => void; pick: (point: Point) => void; draw: () => void };
-// An add's dialog: what is chosen in it is made a thing at `at` and handed to `onPut`.
-export type AddDialogProps = { at: Point; onPut: (item: BoardItem) => void; onClose: () => void };
+// An add's dialog: what is chosen in it is made a thing at `at` and handed to `onPut`; `things` is
+// what the board holds (the character dialog marks those already on it).
+export type AddDialogProps = { at: Point; things: ReadonlyArray<BoardItem>; onPut: (item: BoardItem) => void; onClose: () => void };
 
 export type BodyProps<I> = {
   item: I;

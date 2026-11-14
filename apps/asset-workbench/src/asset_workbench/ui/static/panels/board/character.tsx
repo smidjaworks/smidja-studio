@@ -13,12 +13,12 @@
 
 import type { JSX } from "preact";
 import { createContext } from "../../vendor/preact.module.js";
-import { useContext, useEffect, useRef, useState } from "../../vendor/hooks.module.js";
+import { useContext, useRef, useState } from "../../vendor/hooks.module.js";
 import * as api from "../../lib/api.js";
 import { t } from "../../lib/i18n.js";
 import { Chip } from "../../ui/chip.js";
 import { Dialog, DialogHeader } from "../../ui/dialog.js";
-import { EmptySlot, EmptyState, GoTo, Loading } from "../../ui/empty.js";
+import { EmptySlot } from "../../ui/empty.js";
 import { IconUser } from "../../ui/icons.js";
 import { MenuButton } from "../../ui/menus.js";
 import { Sprite } from "../../shared/anim_play.js";
@@ -26,10 +26,10 @@ import { sourceOf } from "../../shared/sources.js";
 import { TrackLine } from "../../shared/track_player.js";
 import { useLive, useSeen } from "./live.js";
 import { keepButton } from "./sound.js";
-import { createCharacter, laidOut, partRefs, reelOf } from "./cast.js";
+import { laidOut, partRefs, reelOf } from "./cast.js";
 import type { Cast, Character, ReelSlot } from "./cast.js";
 import type { CharacterItem } from "./model.js";
-import type { AddDialogProps, BodyProps, KindContext } from "./kinds.js";
+import type { BodyProps, KindContext } from "./kinds.js";
 
 const CastContext = createContext<Cast | null>(null);
 export const CastProvider = CastContext.Provider;
@@ -46,7 +46,7 @@ function useCharacter(item: CharacterItem): Character | null | undefined {
   return cast.data.characters.find((one) => one.id === item.ref) ?? null;
 }
 
-function Portrait({ character }: { character: Character | null | undefined }): JSX.Element {
+export function Portrait({ character }: { character: Character | null | undefined }): JSX.Element {
   const link = character?.portrait;
   if (!link || link.ok === false) return <span class="bd-char-portrait none"><IconUser size="lg" /></span>;
   return <img class="bd-char-portrait" src={sourceOf(link).thumbUrl(link, 160)} alt="" draggable={false} />;
@@ -154,22 +154,3 @@ export function CharacterBar({ item, ctx }: { item: CharacterItem; ctx: KindCont
   );
 }
 
-// The dock's *character…*: the catalog's characters, each a row; a click puts its card on.
-export function CharacterAddDialog({ at, onPut, onClose }: AddDialogProps): JSX.Element {
-  const [cast, setCast] = useState<Character[] | null>(null);
-  useEffect(() => { api.catalog.read().then((data) => setCast(data.characters)).catch(() => setCast([])); }, []);
-  return (
-    <Dialog size="medium" label={t("a character for the board")} onClose={onClose}>
-      <DialogHeader title={t("a character for the board")} onClose={onClose} />
-      <div class="dialog-body bd-cast">
-        {cast === null && <Loading>{t("reading the catalog…")}</Loading>}
-        {cast?.length === 0 && <EmptyState inline needs title={t("no characters in the catalog yet")}
-          action={<GoTo href="#/catalog">{t("catalog")}</GoTo>}>{t("Add one in the catalog, or make one from a group's pictures here.")}</EmptyState>}
-        {cast?.map((character) => (
-          <button type="button" key={character.id} class="bd-cast-row" onClick={() => onPut(createCharacter(at, character))}>
-            <Portrait character={character} /><b>{character.name}</b><span class="hint">{character.role}</span>
-          </button>))}
-      </div>
-    </Dialog>
-  );
-}

@@ -63,7 +63,7 @@ A gif dropped or pasted onto the board stays a still picture. Keep it in the ass
 
 ## Characters on the board
 
-**character…** in the dock lists the characters of the catalog. The one you choose lands as a card: its portrait, its name, and a line with its role, its standing height and how many of its animations are made.
+**character…** in the dock shows the characters of the catalog as tiles, each with its portrait, its role, how much of it is made and its made animations (they play while you point at the tile); search by name or role. Click a tile and **put on the board**, or double-click it. A character already on this board is marked and cannot be put on twice. The one you choose lands as a card: its portrait, its name, and a line with its role, its standing height and how many of its animations are made.
 
 - Make the card taller to see more: first a reel of its animations, playing (the ones not made yet are empty slots), then its sounds, each with a play button. **animate** stops the reel.
 - The card copies nothing. It shows the character as the catalog has it, so a new animation or a new name appears the next time you open the board. You cannot rename a character on the board.

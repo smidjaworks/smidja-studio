@@ -299,9 +299,17 @@ it into characters, prompts and palettes).
   `kinds.tsx`). Which dialog an add opens is the add's own (`Dialog` in its `adds` entry); the
   place opens whatever the add names.
 - **The character dialog** (the dock's *character…*, the board menu's *character here…*;
-  `CharacterAddDialog`): the catalog's characters, each a row of its portrait, name and role
-  (`.bd-cast-row`); a click puts its card on and closes the dialog. A catalog with none says so
-  and points at the catalog.
+  `CharacterAddDialog`, `panels/board/character_pick.tsx`): the catalog's characters as a grid
+  of tiles, three to a row (`.bd-cast-tile`), in a dialog 720 px wide and as high as what it
+  holds. A tile shows what the card will: the portrait, the name, *role · 2 of 3 made* (or
+  *role · nothing made*) and the made animations small, standing still and playing while the
+  tile is hovered or focused (*nothing made yet* with none). A search field over the grid
+  filters by name or role. A click picks a tile, a double-click or Enter on it puts its card on
+  and closes the dialog, as the footer's filled *put on the board* does for the one picked
+  (disabled with none); Enter in the search puts on the one picked, or the only one the search
+  leaves. A character with a card on this board already is marked *on this board* and cannot
+  be picked. The footer's left says how many characters the catalog holds, with the way to it.
+  A catalog with none says so and points at the catalog.
 - **Keys**: the `board` scope of the keymap (`lib/keymap.ts`, declared in `board_keys.ts`;
   rebound in settings › keys), defaults: ctrl+Z / ctrl+shift+Z (ctrl+Y), ctrl+G group,
   ctrl+shift+G ungroup, ctrl+A, Delete, F fit, L relate the two selected, N a note; fixed: Escape,
@@ -576,7 +584,8 @@ saved from. Contract: `schemas/workbench-api/schema/` (`paths/board@*.yaml`,
   `LiveProvider`; `MovingPicture` and `MovingBar`, a picture that moves; `usePlayed`, what its
   entry plays; `useSeen`, whether a thing is in the window),
   `sound.tsx` (a sound's card and bar, over the shared `TrackLine`),
-  `character.tsx` (a character's card, its bar and the character dialog; `CastProvider`) with
+  `character.tsx` (a character's card and its bar; `CastProvider`), `character_pick.tsx` (the
+  character dialog and its tiles) with
   `cast.ts` (the catalog as the board reads it: `useBoardCast`, the names and the links kept
   true, `useCastNames` and `useCastLinks`, `reelOf`, `partRefs` and `laidOut`, `readingsOf`;
   what a slot plays is `shared/catalog_slots.ts`, shared with the catalog),
@@ -597,7 +606,7 @@ saved from. Contract: `schemas/workbench-api/schema/` (`paths/board@*.yaml`,
   `tests/e2e/core/test_board_place.py`, `tests/e2e/core/test_board_drawing.py`,
   `tests/e2e/core/test_board_live.py` (moving pictures, the switch, the dialog, the bar),
   `tests/e2e/core/test_board_sound.py` (a sound put on, named and played; the picture dialog offers no track),
-  `tests/e2e/core/test_board_character.py` (a card put on, its reel playing, its parts laid out; the catalog's link kept; a renamed and a gone character),
+  `tests/e2e/core/test_board_character.py` (a card put on from the dialog's tiles, its reel playing, its parts laid out; the catalog's link kept; a renamed and a gone character; the dialog's search and its mark of who is on the board),
   `tests/e2e/core/test_board_sync.py` (changes from elsewhere, offline, parity) (the list: `test_the_list_beside_the_board_holds_everything_on_it` in `test_board_place.py`) (`BOARD_SHOTS=<folder>`
   writes screenshots).
 
@@ -889,3 +898,11 @@ items. `test_board.py` fails when the server's kinds, the page's and the schema'
   - a card does not follow the catalog while the board stays open (above);
   - a card's role is shown as the catalog stores it, untranslated, as the catalog itself does;
   - not eyeballed beyond the browser test (`test_board_character.py`).
+- 2026-11-14, the board fixes canvas (H1b, H2b, H3b, H4-B; four parts, a commit each):
+  - H1b, **the character dialog**: a grid of character tiles in a dialog as big as what it holds,
+    with a search, in place of bare rows in a `medium` dialog (640 px high whatever it held).
+    The tile is a new part of the design system (`.bd-cast-tile`). The dialog reads the
+    coverage too, for *k of n made* and the animations; it is handed the board's things
+    (`AddDialogProps.things`) to mark who is on it. Decisions the drawing left open: Enter on
+    a focused tile puts it on (space, like a click, picks it); the way to the catalog in the
+    footer is the shared `GoTo`, a tonal button, where the drawing has a text link.

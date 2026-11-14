@@ -162,6 +162,11 @@ What changes before 1.0.0 is tagged is folded into it when it is.
 
 ### Changed
 
+- **The board's character dialog is a grid of tiles (board fixes canvas 2026-11-14, H1b).** The
+  dock's *character…* opens a dialog as big as what it holds, with a search by name or role;
+  each character is a tile with its portrait, role, how much is made and the made animations
+  (they play while the tile is hovered or focused). One already on the board is marked and
+  cannot be put on twice. A click picks, a double-click or Enter puts it on.
 - **The board's chat stands above the dock, as tall as the board.** The dock stays at the
   foot of the canvas; the chat's sheet reaches from it up to the board's head, so a long
   conversation can be read. Its top edge is dragged to make it shorter (kept; a double-click
