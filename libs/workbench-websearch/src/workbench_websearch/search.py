@@ -73,12 +73,30 @@ class SearchResult:
 class ReadRequest:
     """A read of one or several pages: at most ``max_chars`` of each (all of it when None),
     starting ``offset`` into the text (one address only), or only the parts about
-    ``excerpt_for``."""
+    ``excerpt_for``; with ``images`` each page's pictures are listed beside its text (a
+    provider that lists none leaves them out)."""
 
     urls: tuple[str, ...]
     max_chars: int | None = None
     offset: int = 0
     excerpt_for: str | None = None
+    images: bool = False
+
+
+class PageImageDict(TypedDict):
+    url: str
+    alt: str
+
+
+@dataclass(frozen=True)
+class PageImage:
+    """A picture a page shows: its address, and the page's own words for it (may be none)."""
+
+    url: str
+    alt: str = ""
+
+    def as_dict(self) -> PageImageDict:
+        return {"url": self.url, "alt": self.alt}
 
 
 class PageDict(TypedDict):
@@ -87,18 +105,22 @@ class PageDict(TypedDict):
     text: str
     total_chars: int
     next_offset: int | None
+    images: list[PageImageDict]
 
 
 @dataclass(frozen=True)
 class Page:
     """A page's text as markdown: ``total_chars`` of the whole text, ``next_offset`` where the
-    rest starts when it was cut (None when nothing is left)."""
+    rest starts when it was cut (None when nothing is left); ``images`` its pictures, when the
+    read asked for them, and ``images_more`` how many it has past those."""
 
     final_url: str
     title: str
     text: str
     total_chars: int
     next_offset: int | None = None
+    images: tuple[PageImage, ...] = ()
+    images_more: int = 0
 
     def as_dict(self) -> PageDict:
         return {
@@ -107,6 +129,7 @@ class Page:
             "text": self.text,
             "total_chars": self.total_chars,
             "next_offset": self.next_offset,
+            "images": [image.as_dict() for image in self.images],
         }
 
 
@@ -128,24 +151,60 @@ class PageRead:
 
 
 @dataclass(frozen=True)
+class ImageRequest:
+    """Pictures asked by their addresses, each scaled down to ``max_side`` on its longer side
+    (the provider's own limit when None)."""
+
+    urls: tuple[str, ...]
+    max_side: int | None = None
+
+
+@dataclass(frozen=True)
+class FetchedImage:
+    """A picture as the provider answered it: its bytes (``data``, a PNG or a JPEG by
+    ``media_type``), its size, and the address it was fetched from after redirects."""
+
+    final_url: str
+    media_type: str
+    width: int
+    height: int
+    data: bytes = field(repr=False)
+
+
+@dataclass(frozen=True)
+class ImageFetch:
+    """One address of a fetch, in the order asked: its ``image`` or its ``error``."""
+
+    url: str
+    image: FetchedImage | None = None
+    error: ReadError | None = None
+
+
+@dataclass(frozen=True)
 class Capabilities:
     """What a provider honours: the search ``options`` it applies (the rest it leaves out),
-    whether it ``reads`` pages, reads on from an ``offset``, and answers an ``excerpt``."""
+    whether it ``reads`` pages, reads on from an ``offset``, and answers an ``excerpt``;
+    whether a read lists a page's ``images``, and whether it ``fetches`` pictures
+    (``ImageFetcher``)."""
 
     options: frozenset[Option] = field(default_factory=frozenset[Option])
     reads: bool = False
     offset: bool = False
     excerpt: bool = False
+    images: bool = False
+    fetches: bool = False
 
 
 @dataclass(frozen=True)
 class Health:
     """Whether a provider answers: ``ok``, ``degraded`` (answers, with less) or ``down``;
-    ``detail`` says why in a few words; ``reads`` whether it reads pages right now."""
+    ``detail`` says why in a few words; ``reads`` whether it reads pages right now, and
+    ``fetches`` whether it fetches pictures."""
 
     status: HealthStatus
     detail: str = ""
     reads: bool = False
+    fetches: bool = False
 
 
 class SearchFailed(Exception):
@@ -185,6 +244,15 @@ class PageReader(Protocol):
     the read as a whole did not answer."""
 
     def read(self, request: ReadRequest) -> list[PageRead]: ...
+
+
+@runtime_checkable
+class ImageFetcher(Protocol):
+    """Fetching pictures: one ``ImageFetch`` per address, in the order asked, or
+    ``ReadFailed`` when the fetch as a whole did not answer. Only a provider whose
+    capabilities say ``fetches`` is one."""
+
+    def fetch_images(self, request: ImageRequest) -> list[ImageFetch]: ...
 
 
 @runtime_checkable

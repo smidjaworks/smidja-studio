@@ -793,7 +793,7 @@ def test_chat_only_marks_exactly_the_tools_an_agent_is_not_offered():
     marked = [t["name"] for t in described() if t.get("chatOnly")]
     reached = {t["name"] for t in TOOLS.tools(Caller("agent", {PART: None, RECIPES: None}))}
     assert marked == [t["name"] for t in described() if t["name"] not in reached]
-    assert marked == ["web_search", "web_read"]
+    assert marked == ["web_search", "web_read", "add_web_picture"]
 
 
 def test_a_proposal_leaves_the_board_as_it_was():
@@ -816,7 +816,7 @@ def test_the_tools_are_listed_and_called_over_http(workbench, tmp_path):
     listed = get_json(workbench.base, "/agent/tools")["tools"]
     # An agent is listed every tool but the chat's web search and read (test_web_search.py), and
     # the recipes' while that feature is off (test_recipe_tools.py).
-    left_out = ("web_search", "web_read", "list_recipes", "run_recipe")
+    left_out = ("web_search", "web_read", "add_web_picture", "list_recipes", "run_recipe")
     assert [t["name"] for t in listed] == [
         t["name"] for t in described() if t["name"] not in left_out
     ]

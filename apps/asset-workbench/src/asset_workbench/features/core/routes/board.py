@@ -401,7 +401,14 @@ def _turn_makings(
     chosen = chat.chats.read(board_id)["model"]
     picked = (chosen["provider"], chosen["id"]) if chosen else (None, None)
     model = llm.model(*picked, use="board.chat")
-    talk = Talk(board_id, body.text.strip(), body.reads, searcher, RECIPES_FEATURE in enabled)
+    talk = Talk(
+        board_id,
+        body.text.strip(),
+        body.reads,
+        searcher,
+        RECIPES_FEATURE in enabled,
+        WEB_SEARCH in enabled,
+    )
     return chat, model, _speaker(models, chosen), talk
 
 

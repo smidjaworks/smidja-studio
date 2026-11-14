@@ -72,9 +72,19 @@ from .board_tools import TOOLS, WEB, Live, Scratch, Searcher, caller_on
 from .board_tools.fence import digest, fence
 from .board_tools.recipes import RUNS
 from .board_tools.text import board_text, title
-from .board_tools.web import READS
+from .board_tools.web import FETCHES, READS, WEB_READS
 
-__all__ = ["KEPT", "MAX_CALLS", "MAX_READS", "MAX_TEXT", "BoardChat", "Chats", "Talk", "chat_of"]
+__all__ = [
+    "KEPT",
+    "MAX_CALLS",
+    "MAX_READS",
+    "MAX_TEXT",
+    "WEB_CALLS",
+    "BoardChat",
+    "Chats",
+    "Talk",
+    "chat_of",
+]
 
 # What a chat keeps, and how much of it the model reads again each turn.
 KEPT = 200
@@ -85,6 +95,8 @@ MAX_READS = 50
 MAX_BOARD = 30_000
 # The most of a call's args or result a chat keeps: a string's characters, a list's entries.
 KEPT_CHARS = 2000
+# A turn that may search the web makes this many calls.
+WEB_CALLS = 24
 KEPT_ITEMS = 200
 # A chat runs on its own board: a new board is the page's to make.
 NOT_OFFERED = frozenset({"new_board"})
@@ -198,13 +210,19 @@ def build_messages(
     *,
     prompts: Render,
     proposing: bool = False,
+    web: bool | None = None,
 ) -> list[ChatLine]:
-    """The system prompt (told when the turn only proposes), the chat so far (its words only),
-    then this turn's line with the board: at most ``MAX_BOARD`` characters of it, between marks
-    no note can write (``board_tools/fence.py``)."""
-    rules = prompts("board.chat.system", max_calls=MAX_CALLS)
+    """The system prompt (told when the turn only proposes, and whether it may search the web:
+    ``web`` is None while web search is off in settings), the chat so far (its words, and what
+    each turn's calls were), then this turn's line with the board: at most ``MAX_BOARD``
+    characters of it, between marks no note can write (``board_tools/fence.py``)."""
+    rules = prompts("board.chat.system", max_calls=calls_of(bool(web)))
     if proposing:
         rules += "\n" + prompts("board.chat.proposing")
+    if web:
+        rules += "\n" + prompts("board.chat.web_on", max_reads=WEB_READS)
+    elif web is not None:
+        rules += "\n" + prompts("board.chat.web_off")
     system: ChatLine = {"role": "system", "content": rules}
     if len(board) > MAX_BOARD:
         board = board[:MAX_BOARD] + "\n… the board goes on; read_board answers all of it."
@@ -317,6 +335,8 @@ class Talk:
     searcher: Searcher | None = None
     # Whether the recipes feature is on: the recipe tools are offered only then.
     recipes: bool = False
+    # Whether web search is on in settings: a line sent without it is told how to ask for it.
+    web_offered: bool = False
 
 
 # The record of a chat's turn (docs/adr/0001), given the chat's session and the person's line;
@@ -426,6 +446,7 @@ class BoardChat:
             selected(doc, talk.reads),
             prompts=prompts,
             proposing=scratch is not None,
+            web=_web(talk),
         )
         watch = Watch(job, scratch)
         table = Table(
@@ -433,6 +454,7 @@ class BoardChat:
             _caller(scratch or live, talk),
             words(prompts),
             watch,
+            max_calls=calls_of(talk.searcher is not None),
             skip=_skipped(scratch, talk.searcher, sees),
             refusals=REFUSALS,
             pictures=sees,
@@ -530,8 +552,9 @@ def _caller(boards: Live | Scratch, talk: Talk):
 
 def _skipped(scratch: Scratch | None, searcher: Searcher | None, sees: bool) -> frozenset[str]:
     """What the turn is not offered: a new board; a run when it only proposes (a run is real);
-    ``web_read`` when the provider reads no pages; ``view_picture`` to a model that sees no
-    images (it would read only the picture's size)."""
+    ``web_read`` when the provider reads no pages, ``add_web_picture`` when it fetches no
+    pictures; ``view_picture`` to a model that sees no images (it would read only the
+    picture's size)."""
     skip = set(NOT_OFFERED)
     if not sees:
         skip.add(VIEWS)
@@ -539,7 +562,22 @@ def _skipped(scratch: Scratch | None, searcher: Searcher | None, sees: bool) -> 
         skip.add(RUNS)
     if searcher is not None and not searcher.engine.capabilities.reads:
         skip.add(READS)
+    if searcher is not None and not searcher.fetches:
+        skip.add(FETCHES)
     return frozenset(skip)
+
+
+def calls_of(web: bool) -> int:
+    """How many calls a turn makes: more when it may search the web, since looking things up
+    takes calls before the first one that writes."""
+    return WEB_CALLS if web else MAX_CALLS
+
+
+def _web(talk: Talk) -> bool | None:
+    """Whether the turn may search the web; None while web search is off in settings."""
+    if talk.searcher is not None:
+        return True
+    return False if talk.web_offered else None
 
 
 def _said(

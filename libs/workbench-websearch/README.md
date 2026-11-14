@@ -28,19 +28,25 @@ except SearchFailed as failed:
   `score` (None when the provider does not rank), `sources` (the engines that found it, may be
   none), `as_dict()`.
 - **`ReadRequest`**: `urls`, `max_chars` (all of it when None), `offset` (one address only),
-  `excerpt_for` (only the parts about this).
+  `excerpt_for` (only the parts about this), `images` (also list each page's pictures).
 - **`PageRead`**: one per address, in the order asked, with its **`Page`** (`final_url`, `title`,
-  `text` as markdown, `total_chars`, `next_offset` when the text goes on) or its **`ReadError`**
+  `text` as markdown, `total_chars`, `next_offset` when the text goes on, `images` as
+  **`PageImage`**s (`url`, `alt`) when the read asked, `images_more` past those) or its **`ReadError`**
   (`code`: `blocked`, `robots`, `unsupported`, `empty`, `timeout`, `rate_limited`,
   `unavailable`, `failed`; `message`). A page not read never fails the read.
+- **`ImageRequest`**: `urls`, `max_side` (the provider's own limit when None). **`ImageFetch`**:
+  one per address, in the order asked, with its **`FetchedImage`** (`final_url`, `media_type`,
+  `width`, `height`, `data` as bytes) or its `ReadError`.
 - **`Capabilities`**: the `options` a provider honours, whether it `reads`, reads on from an
-  `offset`, and answers an `excerpt`.
+  `offset`, and answers an `excerpt`; whether a read lists `images`, and whether it `fetches`
+  pictures.
 - **`SearchFailed`** (and **`ReadFailed`**, for a read): `code` (`unreachable`, `unauthorized`,
   `rate_limited`, `unavailable`, `invalid`, `timeout`, `failed`), `why` in a few words,
   `retry_after` seconds when the provider said.
-- **`Health`**: `status` (`ok`, `degraded`, `down`), `detail`, `reads`.
+- **`Health`**: `status` (`ok`, `degraded`, `down`), `detail`, `reads`, `fetches`.
 - **Protocols**: `WebSearch` (`name`, `capabilities`, `search`), `PageReader` (`read`), and
-  `SearchService`, both plus `check() -> Health`, which never raises.
+  `SearchService`, both plus `check() -> Health`, which never raises. `ImageFetcher`
+  (`fetch_images`) is a provider that fetches pictures; ask `capabilities.fetches` first.
 
 ## The providers
 
@@ -48,6 +54,7 @@ except SearchFailed as failed:
 |---|---|---|
 | search | `POST /search` | `POST {address}/v1/search` |
 | read | `POST /extract`, cut and paged here | `POST {address}/v1/read`, at most 5 addresses |
+| pictures | a read lists them (`include_images`, addresses only); fetches none | a read lists them with their words; `POST {address}/v1/image` fetches, at most 3 addresses, written again as PNG or JPEG |
 | check | `GET /usage` (no search spent) | `GET {address}/v1/health`, with the key |
 | options | all four; a region as Tavily's country name (a short table, others left out), a language as its two letters, safe search on unless `off` | all four, field for field; `week` is sent as `month` |
 | the query | leaves the computer | stays with the service (which asks the engines) |

@@ -101,8 +101,12 @@ turn.text, turn.calls, turn.stopped, turn.limited
   PydanticAI answers itself (arguments that are not JSON, a tool not offered) is a refused row
   too (`agent.bad_args`, `agent.no_tool`), read off the run's events.
 - A refused call goes back to the model as the tool's answer, in the host's words
-  (`Words.refused`), and counts toward the limit. Past the limit, or after a stop, the calls left
-  are told so and the model is not asked again.
+  (`Words.refused`), and counts toward the limit. From `Table.warn_at` (3) calls left, each answer
+  ends with how many are (`Words.left`). Past the limit the calls left are told so
+  (`Words.limited`) and the model is asked once more, for its last words: a call it still asks is
+  not run. After a stop it is not asked again.
+- A tool marked `readOnlyHint` asked the same thing twice in a turn, with no other tool run
+  between, is refused (`agent.repeated_call`): its answer is already before the model.
 - `Table(pictures=True)` sends a tool's image to the model as an image, in its provider's form;
   without it the model reads the tool's words only (a model that cannot see).
 - `turn.usage` is what the turn used (`Usage`: requests, tokens in and out, cache reads,
@@ -153,7 +157,7 @@ chat = log.read("3")  # {"messages": [...], and what else the host wrote}
 chat["messages"].append(you("group these", reads=["a", "b"]))
 chat["messages"].append(said(turn))  # or said(turn, error) for a turn that failed
 log.write("3", chat)
-history(chat["messages"], sent=40)  # the last words, as a model reads them again
+history(chat["messages"], sent=40)  # the last words, and each turn's calls on a line under them
 ```
 
 `log.turn_lock(key)` is one lock per key: the host takes it for a turn, so a chat's turns go one

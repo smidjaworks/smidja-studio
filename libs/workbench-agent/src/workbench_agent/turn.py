@@ -1,5 +1,6 @@
 """A turn: the model and the tools in turn, until the model answers with no call, ``max_calls``
-calls were made, or the host stops it.
+calls were made, or the host stops it. A turn that spent its calls is asked once more, with no
+call run, so it ends on the model's words and not on a refused call.
 
 PydanticAI runs the loop and speaks each provider's format (docs/adr/0001): the model is any
 PydanticAI ``Model`` the host built (an OpenAI-compatible, Anthropic or Gemini one, a
@@ -35,17 +36,21 @@ from .shapes import CallRow, ChatLine, Described
 from .tools import Answer, Caller, ToolRegistry
 
 MAX_CALLS = 12
+# From this many calls left, a call's answer says how many are.
+WARN_AT = 3
 
 log = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
 class Words:
-    """What a model is told of a call that was not made, in the host's words."""
+    """What a model is told of a call that was not made, in the host's words; ``left`` is added
+    to a call's answer when few calls are left (how many), so the model spends them well."""
 
     refused: Callable[[str], str]
     stopped: Callable[[], str]
     limited: Callable[[int], str]
+    left: Callable[[int], str] = lambda calls: f"({calls} calls left in this turn)"
 
 
 class Watcher:
@@ -64,12 +69,14 @@ class Watcher:
 @dataclass
 class Turn:
     """What a turn did: the model's words, a row per call, why it ended early if it did, what it
-    used, and the run's messages (PydanticAI's, for a recorder)."""
+    used, and the run's messages (PydanticAI's, for a recorder). ``wrapped`` once a limited turn
+    was asked for its last words."""
 
     text: str = ""
     calls: list[CallRow] = field(default_factory=list[CallRow])
     stopped: bool = False
     limited: bool = False
+    wrapped: bool = False
     usage: Usage = field(default_factory=Usage)
     messages: list[ModelMessage] = field(default_factory=list[ModelMessage])
 
@@ -80,13 +87,15 @@ class Table:
     names tools the model is not offered; ``refusals`` are the handlers' own refusals (exceptions
     with a ``code`` and a ``message``), told to the model like the registry's. With ``pictures``
     a tool's image goes to the model as an image (a model that sees them); without, the model
-    reads the tool's words only. ``recorder`` is handed the turn once it ends, however it ends."""
+    reads the tool's words only. From ``warn_at`` calls left, each answer says how many are.
+    ``recorder`` is handed the turn once it ends, however it ends."""
 
     tools: ToolRegistry
     caller: Caller
     words: Words
     watcher: Watcher = field(default_factory=Watcher)
     max_calls: int = MAX_CALLS
+    warn_at: int = WARN_AT
     skip: frozenset[str] = frozenset()
     refusals: tuple[type[Exception], ...] = ()
     pictures: bool = False
@@ -186,10 +195,14 @@ async def _drive(model: Model, table: Table, messages: Sequence[ChatLine], turn:
 
 
 def _ends(table: Table, turn: Turn) -> bool:
-    """Whether the turn ends before the model is asked again."""
+    """Whether the turn ends before the model is asked again. One that spent its calls is asked
+    once more: it was told so, and answers in words (a call it still asks is not run)."""
     if not turn.stopped and table.watcher.should_stop():
         turn.stopped = True
-    return turn.stopped or turn.limited
+    if turn.stopped or not turn.limited:
+        return turn.stopped
+    ends, turn.wrapped = turn.wrapped, True
+    return ends
 
 
 def split(messages: Sequence[ChatLine]) -> tuple[str, list[ModelMessage], str]:

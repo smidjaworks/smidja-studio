@@ -9,6 +9,8 @@ import pytest
 from conftest import Http, http_error
 
 from workbench_websearch import (
+    ImageFetcher,
+    PageImage,
     PageRead,
     ReadError,
     ReadFailed,
@@ -163,3 +165,17 @@ def test_the_check_asks_the_usage_and_says_a_refused_key():
     assert searcher.check().status == "ok" and http.sent[0]["url"] == tavily_module.USAGE
     refused, _ = tavily(usage=http_error("https://api.tavily.com", 401))
     assert refused.check().status == "down" and "401" in refused.check().detail
+
+
+def test_a_read_that_asks_for_images_lists_them_and_tavily_fetches_none():
+    pictures = ["https://example.org/luna.jpg", "https://example.org/luna.jpg", "data:x", 7]
+    extract = {
+        "results": [{"url": "https://example.org/a", "raw_content": PAGE, "images": pictures}]
+    }
+    searcher, http = tavily(extract=extract)
+    [read] = searcher.read(ReadRequest(("https://example.org/a",), images=True))
+    assert http.sent[0]["body"]["include_images"] is True
+    assert read.page is not None
+    assert read.page.images == (PageImage("https://example.org/luna.jpg"),)
+    assert searcher.capabilities.images and not searcher.capabilities.fetches
+    assert not isinstance(searcher, ImageFetcher)

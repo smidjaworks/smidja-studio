@@ -158,11 +158,38 @@ def test_a_tool_that_is_not_offered_is_a_refused_row():
 
 
 def test_a_turn_makes_no_more_calls_than_its_limit():
-    calls = [Call(f"c{n}", "read") for n in range(4)]
-    model = Model(Reply("", calls), Reply("never asked"))
+    calls = [Call(f"c{n}", "add", {"text": str(n)}) for n in range(4)]
+    model = Model(Reply("", calls), Reply("what I did"), Reply("never asked"))
     turn = run_turn(model, table([], max_calls=3), start())
     assert len(turn.calls) == 3 and turn.limited is True
-    assert len(model.sent) == 1
+    assert told(model, "c3") == "limited to 3"
+
+
+def test_a_turn_that_spent_its_calls_is_asked_once_more_for_its_words():
+    calls = [Call(f"c{n}", "add", {"text": str(n)}) for n in range(4)]
+    more = Reply("and one more", [Call("c9", "add", {"text": "9"})])
+    model = Model(Reply("", calls), more, Reply("never asked"))
+    lines: list[str] = []
+    turn = run_turn(model, table(lines, max_calls=3), start())
+    assert len(model.sent) == 2 and turn.text == "and one more"
+    assert lines == ["0", "1", "2"] and len(turn.calls) == 3
+
+
+def test_the_last_answers_say_how_many_calls_are_left():
+    calls = [Call(f"c{n}", "add", {"text": str(n)}) for n in range(3)]
+    model = Model(Reply("", calls), Reply("done"))
+    run_turn(model, table([], max_calls=5), start())
+    assert "left" not in told(model, "c0")
+    assert told(model, "c1").endswith("3 left") and told(model, "c2").endswith("2 left")
+
+
+def test_a_read_asked_twice_with_nothing_changed_is_refused_the_second_time():
+    calls = [Call("c0", "read"), Call("c1", "read"), Call("c2", "add", {"text": "a"})]
+    model = Model(Reply("", calls), Reply("", [Call("c3", "read")]), Reply("done"))
+    turn = run_turn(model, table([]), start())
+    assert [row["status"] for row in turn.calls] == ["done", "refused", "done", "done"]
+    assert turn.calls[1]["error"]["code"] == "agent.repeated_call"
+    assert "above" in told(model, "c1")
 
 
 class Stops(Watcher):
@@ -293,10 +320,10 @@ def test_a_recorder_that_fails_leaves_the_turn_as_it_was():
 
 def test_calls_pydantic_ai_answers_itself_count_against_the_limit():
     bad = [Call(f"c{n}", "add", None, raw='{"text": ') for n in range(3)]
-    model = Model(Reply("", bad), Reply("never asked"))
+    model = Model(Reply("", bad), Reply("the last words"), Reply("never asked"))
     turn = run_turn(model, table([], max_calls=3), start())
     assert len(turn.calls) == 3 and turn.limited is True
-    assert len(model.sent) == 1
+    assert len(model.sent) == 2 and turn.text == "the last words"
 
 
 def test_on_a_loop_a_turn_is_awaited_and_the_calls_run_off_it():

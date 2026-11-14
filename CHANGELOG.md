@@ -12,6 +12,25 @@ What changes before 1.0.0 is tagged is folded into it when it is.
 
 ### Fixed
 
+- **A board chat's turn ends on words, and a web turn has room to write (2026-11-14).** A turn
+  that spent its calls used to end at once: with the web on, searching and reading took the
+  twelve and the notes they were for were never written. Now a call past the limit says so and
+  the model is asked once more for its last words; from three calls left each answer says how
+  many are; a web turn makes 24 calls, at most 14 of them searches and reads
+  (`web.research_spent`); a reading tool asked the same thing twice with nothing changed is
+  refused (`agent.repeated_call`). The chat so far is sent with each turn's calls on a line
+  under its words, so a later turn does not search the same again, and each turn is told
+  whether it may search the web (and, when not, that the web chip switches it on).
+  workbench-agent: `Words.left`, `Table.warn_at`, `Turn.wrapped`, `Repeated`.
+- **The board chat puts a picture from the web on the board.** `web_read` with `images: true`
+  lists a page's pictures, and the new chat tool `add_web_picture` fetches one through the
+  search service and places it (proposed, like the rest of a web turn). Asked for a picture,
+  the model used to search and read in circles: it had no way to get one. Only a picture a
+  read listed, a search answered or the person wrote is fetched (`web.image_unknown_address`,
+  `web.image_not_fetched`). `libs/workbench-websearch` 2.1.0: `ReadRequest.images`,
+  `Page.images`, `ImageFetcher.fetch_images`, `Capabilities.images`/`fetches`,
+  `Health.fetches`; smidja-search lists and fetches (`/v1/image`), Tavily lists only, so with
+  Tavily the tool is not offered.
 - **The board chat and its tools, after a review (2026-11-14).** A tool that fails is told to the
   model (`agent.tool_failed`) and the turn goes on, where it used to end with an LLM error; every
   refusal kind is told, not only three. A render that is gone (`board.picture.render_gone`), a

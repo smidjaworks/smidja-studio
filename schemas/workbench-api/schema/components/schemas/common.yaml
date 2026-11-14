@@ -280,6 +280,9 @@ ErrorCode:
     - web.read_failed
     - web.read_unknown_address
     - web.page_not_read
+    - web.research_spent
+    - web.image_unknown_address
+    - web.image_not_fetched
     - board.export.format
     - board.import.not_zip
     - board.import.too_many
@@ -290,6 +293,7 @@ ErrorCode:
     - agent.no_tool
     - agent.bad_args
     - agent.tool_failed
+    - agent.repeated_call
     - agent.board_removed
     - agent.picture.unreadable
     - agent.drawing.too_wide

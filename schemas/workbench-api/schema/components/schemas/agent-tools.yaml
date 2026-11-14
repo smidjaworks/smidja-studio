@@ -353,6 +353,40 @@ WebReadInput:
       minimum: 500
       maximum: 8000
       description: At most this much of the text; 4000 when left out.
+    images:
+      type: boolean
+      description: >-
+        Also list the page's pictures (20 at most), each with its address and the page's words
+        for it. Left out: the text only.
+  required: [url]
+
+AddWebPictureInput:
+  type: object
+  additionalProperties: false
+  properties:
+    board:
+      $ref: '#/BoardChoice'
+    url:
+      type: string
+      minLength: 8
+      maxLength: 2000
+      description: >-
+        The picture's address, exactly as a `web_read` with `images` listed it this turn or the
+        person wrote it; no other address is fetched.
+    name:
+      $ref: 'board.yaml#/BoardItem/properties/name'
+      description: Its name on the board; the file's name when left out.
+    size:
+      $ref: '#/LongSide'
+      description: Its long side on the board, in board pixels; 240 when left out, as the page places one.
+    group:
+      $ref: '#/ThingId'
+      description: The id of a group to put it in.
+    near:
+      $ref: '#/ThingId'
+      description: >-
+        The id of a thing to place it beside. Beside a thing in a group, it joins that group.
+        `group` wins when both are given.
   required: [url]
 
 # ---- answers ---------------------------------------------------------------------------------
@@ -516,7 +550,48 @@ WebPage:
     next_offset:
       type: [integer, 'null']
       description: Where the rest starts (read again with this `offset`); null when nothing is left.
-  required: [url, final_url, by, title, text, total_chars, next_offset]
+    images:
+      type: array
+      description: The page's pictures, when the read asked for them and the provider lists them; else none.
+      items:
+        type: object
+        properties:
+          url:
+            type: string
+            description: The picture's address, as `add_web_picture` takes it.
+          alt:
+            type: string
+            description: The page's own words for the picture; may be empty.
+        required: [url, alt]
+  required: [url, final_url, by, title, text, total_chars, next_offset, images]
+
+WebPictureAdded:
+  type: object
+  description: A picture from the web, now on the board.
+  properties:
+    board:
+      $ref: '#/BoardRef'
+    id:
+      $ref: '#/ThingId'
+      description: The new picture's id.
+    rev:
+      $ref: '#/Rev'
+    url:
+      type: string
+      description: The address asked for.
+    final_url:
+      type: string
+      description: Where the picture was fetched from, after any redirect.
+    by:
+      type: string
+      description: Who fetched it (`smidja-search`).
+    width:
+      type: integer
+      description: The kept picture's width in pixels.
+    height:
+      type: integer
+      description: The kept picture's height in pixels.
+  required: [board, id, rev, url, final_url, by, width, height]
 
 # ---- pieces ----------------------------------------------------------------------------------
 

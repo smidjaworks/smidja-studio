@@ -70,3 +70,19 @@ def test_the_chat_so_far_is_its_last_words_only():
         {"role": "user", "content": "second"},
         {"role": "user", "content": "third"},
     ]
+
+
+def test_the_history_says_what_a_turns_calls_were():
+    calls = [
+        {"tool": "web_search", "args": {"query": "moon  foxes", "results": 5}, "status": "done"},
+        {"tool": "add_note", "args": {"text": "# Fox"}, "status": "done", "result": {"id": "ab12"}},
+        {"tool": "remove", "args": {"ids": ["zz"]}, "status": "refused"},
+    ]
+    messages = [you("look it up"), {"role": "model", "text": "", "calls": calls}]
+    assert history(messages) == [
+        {"role": "user", "content": "look it up"},
+        {
+            "role": "assistant",
+            "content": '(calls: web_search "moon foxes"; add_note "# Fox" -> ab12; remove refused)',
+        },
+    ]

@@ -15,6 +15,7 @@ def words(prompts: Render) -> Words:
         refused=lambda why: prompts("board.chat.refused", why=why),
         stopped=lambda: prompts("board.chat.stopped"),
         limited=lambda max_calls: prompts("board.chat.limited", max_calls=max_calls),
+        left=lambda calls: prompts("board.chat.calls_left", left=calls),
     )
 
 

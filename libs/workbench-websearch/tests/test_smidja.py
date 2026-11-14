@@ -9,7 +9,11 @@ import pytest
 from conftest import Http, http_error
 
 from workbench_websearch import (
+    FetchedImage,
+    ImageFetcher,
+    ImageRequest,
     Page,
+    PageImage,
     PageRead,
     ReadError,
     ReadFailed,
@@ -197,3 +201,95 @@ def test_the_check_reads_the_health(health, status, reads):
     seen = service.check()
     assert seen.status == status and seen.reads == reads
     assert http.sent[0]["url"].endswith("/v1/health")
+
+
+IMAGES = {
+    "images": [
+        {
+            "url": "https://optics.example/lens.webp",
+            "image": {
+                "final_url": "https://cdn.optics.example/lens.webp",
+                "media_type": "image/png",
+                "width": 640,
+                "height": 480,
+                "bytes": 4,
+                "data": "iVBORw==",
+                "scaled": True,
+                "cached": False,
+                "source": {"media_type": "image/webp", "width": 2400, "height": 1800, "bytes": 9},
+            },
+        },
+        {
+            "url": "http://192.168.1.1/cam.jpg",
+            "error": {"code": "image.blocked_address", "message": "only public addresses"},
+        },
+        {"url": "https://optics.example/broken.png", "image": {"data": "not base64!"}},
+    ],
+    "took_ms": 512,
+}
+
+
+def test_a_read_that_asks_for_images_lists_each_pages_pictures():
+    listed = [
+        {"url": "https://optics.example/lens.webp", "alt": "The lens,\nlit"},
+        {"url": "data:image/png;base64,AAAA", "alt": "inline"},
+        {"alt": "no address"},
+    ]
+    page = {**READ["pages"][0]["page"], "images": listed, "images_more": 4}
+    answer = {"pages": [{"url": "https://optics.example/fresnel", "page": page}]}
+    service, http = smidja(read=answer)
+    [read] = service.read(ReadRequest(("https://optics.example/fresnel",), images=True))
+    assert http.sent[0]["body"]["images"] is True
+    assert read.page is not None
+    assert read.page.images == (PageImage("https://optics.example/lens.webp", "The lens, lit"),)
+    assert read.page.images_more == 4
+    assert read.page.as_dict()["images"] == [
+        {"url": "https://optics.example/lens.webp", "alt": "The lens, lit"}
+    ]
+
+
+def test_a_read_that_asks_for_no_images_sends_none():
+    service, http = smidja(read=READ)
+    [read, _] = service.read(ReadRequest(("https://optics.example/fresnel", "http://192.168.1.1/")))
+    assert "images" not in http.sent[0]["body"]
+    assert read.page is not None and read.page.images == ()
+
+
+def test_pictures_are_fetched_each_with_its_bytes_or_why_not():
+    service, http = smidja(image=IMAGES)
+    assert isinstance(service, ImageFetcher) and service.capabilities.fetches
+    urls = tuple(entry["url"] for entry in IMAGES["images"])
+    fetched = service.fetch_images(ImageRequest(urls[:3], max_side=512))
+    assert http.sent[0]["url"] == "http://127.0.0.1:8644/v1/image"
+    assert http.sent[0]["body"] == {"urls": list(urls[:3]), "deadline_ms": 8000, "max_side": 512}
+    assert fetched[0].image == FetchedImage(
+        "https://cdn.optics.example/lens.webp", "image/png", 640, 480, b"\x89PNG"
+    )
+    assert fetched[1].error == ReadError("blocked", "only public addresses")
+    assert fetched[2].error is not None and fetched[2].error.code == "failed"
+
+
+def test_no_more_pictures_are_asked_than_the_service_takes():
+    service, http = smidja(image={"images": []})
+    urls = tuple(f"https://optics.example/{n}.png" for n in range(5))
+    fetched = service.fetch_images(ImageRequest(urls))
+    assert len(http.sent[0]["body"]["urls"]) == 3 and "max_side" not in http.sent[0]["body"]
+    assert [each.url for each in fetched] == list(urls[:3])
+    assert all(each.error is not None for each in fetched)
+
+
+def test_a_service_with_no_fetcher_fails_the_fetch_as_unavailable():
+    off = http_error(ADDRESS, 503, {"code": "image.unavailable", "message": "no fetcher"})
+    service, _ = smidja(image=off)
+    with pytest.raises(ReadFailed) as failed:
+        service.fetch_images(ImageRequest(("https://optics.example/lens.webp",)))
+    assert failed.value.code == "unavailable"
+
+
+def test_the_health_says_whether_pictures_are_fetched():
+    service, _ = smidja(health={**HEALTH, "image": {"status": "ok"}})
+    assert service.check().fetches is True
+    service, _ = smidja(health={**HEALTH, "image": {"status": "off"}})
+    assert service.check().fetches is False
+    service, _ = smidja(health=HEALTH)
+    assert service.check().fetches is False

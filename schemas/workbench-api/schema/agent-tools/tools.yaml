@@ -158,6 +158,15 @@
   open_world: true
   says:
     - say: read {url}
+- name: add_web_picture
+  input: AddWebPictureInput
+  output: WebPictureAdded
+  chat_only: true
+  open_world: true
+  says:
+    - when: name
+      say: add picture “{name}” from the web
+    - say: add a picture from {url}
 - name: list_recipes
   input: ListRecipesInput
   output: RecipesListed

@@ -160,6 +160,31 @@ flowchart LR
   its title and text stand between marks made for that one answer, then where it was read from
   (`final_url`, after a redirect), how much was read and the `offset` of the rest. A search's
   results stand between such marks too, each title on one line.
+- **A picture from the web, for the chat only** (2026-11-14). `web_read` with `images: true`
+  also lists the page's pictures (20 at most), each address with the page's words for it,
+  inside the page's marks. `add_web_picture` puts one on a board by its address: only one a
+  read of this turn listed, a search answered or the person wrote
+  (`web.image_unknown_address` otherwise). The provider fetches it (`ImageFetcher`;
+  smidja-search's fetcher keeps to public addresses and writes the picture again as a PNG or
+  a JPEG, 1536 px at most on its longer side), so this computer never asks the site; it is
+  kept as a board file and placed like `add_picture` places one, named by the address's last
+  part unless `name` says otherwise. It answers the id, the size and `final_url`, and a
+  model that sees is shown the picture. One that was not fetched is refused with why
+  (`web.image_not_fetched`). It needs the parts `web` and `board`, is proposed like the rest
+  of a web turn, and is not offered when the provider fetches none (`capabilities.fetches`:
+  Tavily lists a page's pictures and fetches none). Each fetch is an `llm` entry (`image`).
+- **A turn's calls** (2026-11-14). A turn makes 12 calls, 24 when it may search the web
+  (`WEB_CALLS`), of which at most 14 search or read (`WEB_READS`; the next is refused,
+  `web.research_spent`, and told to write what was found). From 3 calls left each answer says
+  how many are (`board.chat.calls_left`). A call past the limit is not run and says so
+  (`board.chat.limited`), and the model is asked once more, so a limited turn ends on its
+  words: what it did, what it found, what is left. A reading tool (`readOnlyHint`) asked the
+  same thing twice with no change between is refused (`agent.repeated_call`). The chat so far
+  is sent with each turn's calls on a line under its words (`(calls: web_search "…";
+  add_note "# Fox" -> ab12)`), so a later turn does not search or make it again. The system
+  prompt says each turn whether it may search the web (`board.chat.web_on`), or, while web
+  search is on in settings and the line was sent without it, that the person switches it on
+  with the web chip (`board.chat.web_off`), whatever the model said earlier in the chat.
 - **Untrusted text.** The board's text, search results and pages reach the model between marks
   it cannot forge (`board_tools/fence.py`: `<kind-xxxxxxxx>`; random for a web answer, the
   digest of the board's text for the board), and the system prompt says such text is material,

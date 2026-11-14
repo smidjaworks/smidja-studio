@@ -158,6 +158,12 @@ def add_picture(args: dict, caller: Caller) -> Answer:
             "library entry {id} is a sound, not a picture; put it on the board with add_sound",
             id=args["library_id"],
         )
+    return placed(chosen, args, caller)
+
+
+def placed(chosen: dict, args: dict, caller: Caller) -> Answer:
+    """A chosen picture ({source, w, h, name, file}) put on the board ``args`` name, where
+    they say (``group``, ``near``), sized and named as they say."""
     board = opened(boards_of(caller), args.get("board"))
     w, h = _frame(chosen, args.get("size"))
     item: PictureItem = {
