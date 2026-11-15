@@ -19,7 +19,7 @@ scenes:
       - pause: 1
       - click: {role: button, name: "talk to the board…", within: {css: ".bd-empty"}}
       - wait_for: {role: dialog, name: "talk to the board"}
-      - type: {role: textbox, name: "ask the board", text: "A cosy fantasy game about a village and its people. Start with Bram, an old badger blacksmith: two short notes (who he is, what he wears) and his palette, then a group called just Bram holding those three.", delay: 12}
+      - type: {role: textbox, name: "ask the board", text: "A cosy fantasy game about a village and its people. Start with Bram, an old badger blacksmith: two short notes (who he is, what he wears) and a palette of his colours, chosen from those notes, then a group called just Bram holding those three.", delay: 12}
       - press: {role: textbox, name: "ask the board", key: Enter}
       - wait_for: {css: ".bd-group-title", has_text: "Bram", timeout: 300}
       - wait_for: {role: button, name: "stop after this change", state: hidden, timeout: 300}

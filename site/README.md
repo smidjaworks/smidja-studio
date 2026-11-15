@@ -82,8 +82,8 @@ python site/guide-media.py J:/smidja-demo/cast a-board-for-a-cast
 python site/guide-media.py J:/smidja-demo/on-the-edit-page on-the-edit-page
 ```
 
-The walk and the sheet runs name frames by number (the turn they drop, `frame_000` to
-`frame_018`). Those follow the clip the walk run renders, and its prompt is written by the LLM
+The walk and the sheet runs name frames by number (the front pose and the turn they drop,
+`frame_000` to `frame_015` now). Those follow the clip the walk run renders, and its prompt is written by the LLM
 anew each take, so the same seed does not give the same clip: look at the picks again after a
 new take. The walk on the page is joined from two recordings for that reason, the clip of one
 take (steps 1-4) and the pick steps recorded again on its game; `guide-media.py` reads the

@@ -81,30 +81,20 @@ scenes:
       - pause: 2
     hold: 2
 
-  # At t 1 the picks before frame 021 are her front pose and the turn; her picture and the clip
+  # At t 1 the picks before frame 016 are her front pose and the turn; her picture and the clip
   # decide them (the clip's prompt is written anew each take), so another clip needs them
   # looked at again.
   - caption: "Drop the turn; the rest is one stride after another"
     actions:
       - click: {css: ".grid > div[title^='frame_000']"}
       - pause: 0.35
-      - click: {css: ".grid > div[title^='frame_002']"}
+      - click: {css: ".grid > div[title^='frame_007']"}
       - pause: 0.35
-      - click: {css: ".grid > div[title^='frame_003']"}
+      - click: {css: ".grid > div[title^='frame_010']"}
       - pause: 0.35
-      - click: {css: ".grid > div[title^='frame_005']"}
+      - click: {css: ".grid > div[title^='frame_012']"}
       - pause: 0.35
-      - click: {css: ".grid > div[title^='frame_008']"}
-      - pause: 0.35
-      - click: {css: ".grid > div[title^='frame_013']"}
-      - pause: 0.35
-      - click: {css: ".grid > div[title^='frame_014']"}
-      - pause: 0.35
-      - click: {css: ".grid > div[title^='frame_016']"}
-      - pause: 0.35
-      - click: {css: ".grid > div[title^='frame_017']"}
-      - pause: 0.35
-      - click: {css: ".grid > div[title^='frame_018']"}
+      - click: {css: ".grid > div[title^='frame_015']"}
       - pause: 0.35
       - pause: 1
       - scroll: {y: 400}
