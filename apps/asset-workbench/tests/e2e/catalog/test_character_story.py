@@ -100,7 +100,9 @@ def test_a_characters_story_view_reads_its_quests_and_lines_and_leads_into_the_s
     # The ways in: the quest, then the dialog.
     card.get_by_role("button", name=re.compile("open the quest")).click()
     expect(page).to_have_url(re.compile(rf"#/story\?quest={quest['id']}"))
-    expect(page.locator(".story-card")).to_contain_text("the miller's key")
+    # The catalog's own cards go with its place; the one left is the quest's, in story.
+    expect(page.locator(".story-card", has_text="what Old Tinker says")).to_have_count(0)
+    expect(page.locator(".story-card").first).to_contain_text("the miller's key")
     page.go_back()
     _open_story_view(page, workbench.base, "Old Tinker")
     said = page.locator(".story-card", has_text="what Old Tinker says")
