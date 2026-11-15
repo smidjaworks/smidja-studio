@@ -15,6 +15,7 @@ export type SearchFacets = {
   tabs?: Array<[string, number]>;
   runs?: Array<[string, string | null, number, string | null]>;
   missing?: number;
+  imported?: number;
   matched?: { starred: number } | null;
 };
 
@@ -27,13 +28,13 @@ export type Offer = { value: string; label: string; desc: string; partial?: bool
 // The keys that stand as chips (library_query's terms). state: and kind: are the place's own
 // controls, so they never show in the box.
 export const SEARCH_KEYS = [
-  "tag", "project", "label", "starred", "missing", "pipeline", "tab", "run", "seed", "busy", "date",
+  "tag", "project", "label", "starred", "imported", "missing", "pipeline", "tab", "run", "seed", "busy", "date",
   "size", "w", "h", "bytes", "used", "from", "like", "character",
 ];
 // The keys offered as the first letters are typed, with what each takes.
 const KEY_HINTS: ReadonlyArray<[string, string]> = [
   ["tag", w("a tag")], ["project", w("the project it was made in")], ["pipeline", w("the pipeline that made it")],
-  ["tab", w("a generate tab")], ["run", w("one run")], ["seed", w("a seed, or a..b")], ["starred", w("yes")],
+  ["tab", w("a generate tab")], ["run", w("one run")], ["seed", w("a seed, or a..b")], ["starred", w("yes")], ["imported", w("yes: a file from disk")],
   ["busy", w("yes: a busy background")], ["missing", w("yes: the file is gone")], ["date", w("today, week, a day, a..b")],
   ["size", w("square, tall, wide or >=N")], ["w", w(">N, <N or N pixels")], ["h", w(">N, <N or N pixels")],
   ["bytes", w(">2mb")], ["used", w("catalog, level, board, frameset or none")], ["character", w("a character's name")],

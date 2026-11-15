@@ -5,6 +5,7 @@ import type { JSX } from "preact";
 import * as api from "../lib/api.js";
 import { isPlace } from "../lib/route.js";
 import { AssetsView } from "../stages/assets/assets.js";
+import { kindsOn } from "../stages/assets/import_model.js";
 import { CatalogView } from "../stages/catalog/catalog.js";
 import { PromptsPlace } from "../panels/prompts_place.js";
 import { GamePlace } from "../panels/game.js";
@@ -39,12 +40,14 @@ const builtFromAssets = (actions: Shell["actions"]): AssetsBuilt => actions.buil
 function AssetsPlaceView({ shell, gameLabel }: PlaceViewProps): JSX.Element {
   const { core, actions, generateTabs: tabs } = shell;
   const { studio } = core.projects;
+  const { settings } = shell.settingsPage;
   return (
     <AssetsView key={"assets:" + core.asks.visit + ":" + core.activeId} game={gameLabel} folder={studio && studio.folder}
       tabNames={tabs.names} workflows={tabs.workflows} onChanged={shell.review.bumpAssets} onBuilt={builtFromAssets(actions)}
       onCatalog={isPlace("catalog") ? actions.madeInCatalog : null}
       onRecipes={isPlace("recipes") ? () => actions.goPlace("recipes") : null}
-      onToPrompts={() => { core.place.setPlace("projects"); core.steps.setStage(core.activeId, "prompts"); }} />
+      onToPrompts={() => { core.place.setPlace("projects"); core.steps.setStage(core.activeId, "prompts"); }}
+      importing={{ kinds: kindsOn(settings), listFirst: !!settings?.import_list_first }} />
   );
 }
 

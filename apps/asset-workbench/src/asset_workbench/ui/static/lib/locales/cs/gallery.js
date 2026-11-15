@@ -2,12 +2,40 @@
 "use strict";
 
 // The assets place in Czech (stages/assets/assets.tsx, shared/assets_search.tsx, shared/asset_tile.tsx).
-// "{n} frames" and "more for {name}" are the shell's words. One entry per line.
+// Import from disk is here too (stages/assets/import_model.ts, import_dialog.tsx, import_parts.tsx).
+// "{n} frames" and "more for {name}" are the shell's words; "{n} files", "new", "and {n} more",
+// "checking…" and "importing…" are other modules'. One entry per line.
 
 /** @type {Record<string, import("../../i18n.js").Words>} */
 export default {
   "seed {seed}": "seed {seed}",
   "from disk": "z disku",
+  "import…": "importovat…",
+  "import into assets": "importovat do podkladů",
+  "pictures and sounds from disk, kept at once": "obrázky a zvuky z disku, hned ponechané",
+  "pictures and sounds from disk, kept at once; or drop them anywhere here": "obrázky a zvuky z disku, hned ponechané; nebo je pusť kamkoli sem",
+  "drop to import into assets": "pusť sem, importuje se do podkladů",
+  "{n} imported and kept": "importováno a ponecháno: {n}",
+  "{n} were already here": "už tu bylo: {n}",
+  "not a picture or a sound": "není obrázek ani zvuk",
+  "not a picture": "není obrázek",
+  "pictures are switched off": "obrázky jsou vypnuté",
+  "sounds are switched off": "zvuky jsou vypnuté",
+  "too large": "příliš velký",
+  "could not be read": "nejde přečíst",
+  "pictures up to 12 MB, sounds up to 20 MB each": "obrázky do 12 MB, zvuky do 20 MB každý",
+  "pictures, up to 12 MB each": "obrázky, každý do 12 MB",
+  "sounds, up to 20 MB each": "zvuky, každý do 20 MB",
+  "they are kept in {game}": "ponechají se ve hře {game}",
+  "choose files to import": "vybrat soubory k importu",
+  "files to import": "soubory k importu",
+  "checking the files…": "kontrolují se soubory…",
+  "already in assets": "už je v podkladech",
+  "tags for all of them, optional": "štítky pro všechny, nepovinné",
+  "{n} of {total} will be imported and kept": "importuje a ponechá se {n} z {total}",
+  "import {n}": "importovat {n}",
+  "imported {date}": "importováno {date}",
+  "yes: a file from disk": "yes: soubor z disku",
   "file missing": "chybí soubor",
   "1024 px or more": "1024 px a víc",
   ">2mb": ">2mb",

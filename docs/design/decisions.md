@@ -812,6 +812,20 @@ its control as near each other on a wide window as they were in the card. It is 
 of the rail (`nav.json`): it opens with no game, and cannot be switched off. The place under
 it stays as it was, hidden, so the way back returns to a half-written prompt intact.
 
+## A drop on a place dims the place (2026-11-15)
+
+Files dropped on the assets place are imported, and the place had to say so while they are
+dragged. A dashed outline around the place (what `.source-drop.over` does to a row) is lost
+at the window's edge and says nothing of what a drop does; a box of its own at the top of
+the place moves everything under it as the drag enters. So the place is dimmed (`--bg-app`
+at 80%, the tiles still seen under it) and the picker's from-disk box, the one drop box the
+page already has, stands in the middle of what is in view with one sentence and one line of
+facts (`DropVeil`). It never covers the rail or the title bar: the drop is the place's. A
+file that is listed before it is taken is a `FileRow`, the picker's tile being too large for
+a list read by name. Chips in a setting's row (`import takes`) are the filter chips, any
+number on; the last one on does not switch off, and says why in its title, since a setting
+with nothing on would refuse every file.
+
 ## Where the mockups live
 
 The progress and form-control designs were drawn as Claude Design canvases (private

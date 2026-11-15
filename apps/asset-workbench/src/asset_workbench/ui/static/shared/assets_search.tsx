@@ -42,6 +42,7 @@ function FixedSections({ chip, facets }: { chip: ChipMaker; facets: SearchFacets
     <FilterSection title={t("marks")} chips={[
       chip("starred:yes", t("starred"), facets.matched ? facets.matched.starred : undefined),
       chip("busy:yes", t("busy background")),
+      chip("imported:yes", t("from disk"), facets.imported || undefined),
       chip("missing:yes", t("file missing"), facets.missing || undefined),
     ]} />
     <FilterSection title={t("date")} chips={[chip("date:today", t("today")), chip("date:yesterday", t("yesterday")), chip("date:week", t("this week"))]} />

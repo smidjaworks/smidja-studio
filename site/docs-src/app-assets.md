@@ -17,6 +17,15 @@ Everything generate made and everything the game keeps, in one place. A new rend
 - **By look**: the LLM sorts renders into groups that each show one character. Groups can be renamed or merged and work as tags.
 - **Copy from another game** brings in pictures kept in another game.
 
+## Import from disk
+
+Pictures (png, jpg, webp, gif, up to 12 MB) and sounds (wav, ogg, mp3, flac, up to 20 MB) you already have come in as kept assets of the open game.
+
+- **Import…** opens the file chooser. Or drop files anywhere on the place: it dims and says what the drop will do. A copied picture can be pasted too.
+- They are kept at once, and a toast says how many came in. A file the game already holds is not copied twice; one that cannot come in is named with the reason, and the others still come in.
+- The **from disk** chip (or `imported:yes` in the search) shows what was imported. Its viewer says *from disk* and the day it came.
+- Settings › assets › **import** chooses what import takes (pictures, sounds) and can **list the files first**: a dialog with each file, whether it is new, tags for all of them, and nothing kept until you press **import**.
+
 ## Search
 
 One box. Type a word to find it in prompts, tags and labels, or a term like `tag:idle`, `project:fox`, `pipeline:flux`, `seed:40..60`, `date:week`, `busy:yes`; a finished term becomes a chip, and `-tag:old` takes away. As you type, the box offers the keys and then their values with how many hold each (arrows, then Enter or Tab). **Filters** opens the same terms as chips to click; **saved** keeps a search under a name and brings it back.

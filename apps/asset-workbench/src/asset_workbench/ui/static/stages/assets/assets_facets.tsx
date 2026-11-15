@@ -7,7 +7,7 @@ import * as api from "../../lib/api.js";
 import { setHashParams } from "../../lib/route.js";
 import { SelectBox } from "../../ui/select.js";
 import { Segmented } from "../../ui/toggles.js";
-import { ChipGroup } from "../../ui/chip.js";
+import { Chip, ChipGroup } from "../../ui/chip.js";
 import { PageHead } from "../../ui/page_head.js";
 import { TileSize } from "../../shared/tilesize.js";
 import { ShowMenu } from "../../shared/show_menu.js";
@@ -18,15 +18,17 @@ import { KINDS, LAYOUTS, SORTS, STATES, asRenders } from "./assets_model.js";
 import type { Layout } from "./assets_model.js";
 import type { AssetsList } from "./use_assets_list.js";
 
-type AssetsHeadProps = { game: string | null | undefined; list: AssetsList; onCopy: () => void; onKeepShown: () => void };
+type AssetsHeadProps = { game: string | null | undefined; list: AssetsList; onImport: () => void; onCopy: () => void; onKeepShown: () => void };
 
-// The title, what waits and what is kept, copy from another game, keep shown, and review.
-export function AssetsHead({ game, list, onCopy, onKeepShown }: AssetsHeadProps): JSX.Element {
+// The title, what waits and what is kept, import from disk, copy from another game, keep shown, and review.
+export function AssetsHead({ game, list, onImport, onCopy, onKeepShown }: AssetsHeadProps): JSX.Element {
   const waiting = list.counts.states.to_review;
   const notKept = list.marked.shown.filter((i) => i.state !== "kept");
   return (
     <PageHead title={t("assets")} hint={t("what {game} made and keeps", { game: game || t("this game") })}
       count={tn(waiting, "{n} to review", "{n} to review") + " · " + tn(list.counts.states.kept, "{n} kept", "{n} kept")}>
+      <button type="button" class="btn tonal small" title={t("pictures and sounds from disk, kept at once; or drop them anywhere here")}
+        onClick={onImport}>{t("import…")}</button>
       <button type="button" class="btn tonal small" onClick={onCopy}>{t("copy from another game…")}</button>
       <button type="button" class="btn tonal small" disabled={notKept.length === 0}
         onClick={onKeepShown}>{t("keep shown ({n})", { n: notKept.length })}</button>
@@ -39,7 +41,20 @@ export function AssetsHead({ game, list, onCopy, onKeepShown }: AssetsHeadProps)
 
 type FacetsProps = { list: AssetsList; tabNames: Record<string, string> };
 
-// The first row: the review state with its counts, the kind, and the pipeline when there are several.
+const FROM_DISK = "imported";
+
+// What came from the person's disk (import…, or a source picture held here), as a chip after the
+// kinds: it writes the search's `imported:yes`. There while anything did, or while it is on.
+function FromDisk({ list }: { list: AssetsList }): JSX.Element | null {
+  const { address, inCounts } = list;
+  const isOn = valuesOf(address.query, FROM_DISK).includes("yes");
+  const count = inCounts.imported ?? 0;
+  if (!isOn && count === 0) return null;
+  return <Chip className="from-disk" on={isOn} count={count}
+    onClick={() => address.setQuery(withValues(address.query, FROM_DISK, isOn ? [] : ["yes"]))}>{t("from disk")}</Chip>;
+}
+
+// The first row: the review state with its counts, the kind, what came from disk, and the pipeline when there are several.
 function FacetsPicks({ list }: FacetsProps): JSX.Element {
   const { address, counts, inCounts, marked } = list;
   const { state, kind, query } = address;
@@ -54,6 +69,7 @@ function FacetsPicks({ list }: FacetsProps): JSX.Element {
       <ChipGroup className="lib-kinds" label={t("kind")} value={kind} onChange={address.setKind}
         options={KINDS.filter((k) => !k.ifAny || kindCount(k.id) > 0 || kind === k.id)
           .map((k) => ({ value: k.id, label: tw(k.label), count: kindCount(k.id) }))} />
+      <FromDisk list={list} />
       {inCounts.pipelines.length > 1 && <><span class="fbar-sep"></span>
         <SelectBox variant="chip" multiple searchable label={t("pipeline")} placeholder={t("any pipeline")} value={valuesOf(query, "pipeline")}
           options={inCounts.pipelines.map(([name, n]) => ({ value: name, label: name, detail: countText(n) }))}

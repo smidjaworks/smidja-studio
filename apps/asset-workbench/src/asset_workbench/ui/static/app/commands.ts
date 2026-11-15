@@ -8,6 +8,7 @@ import { folderName } from "../lib/format.js";
 import { t, tw, w } from "../lib/i18n.js";
 import { navItems } from "../lib/route.js";
 import { TABS } from "../stages/catalog/state.js";
+import { askImport } from "../stages/assets/import_ask.js";
 import { PAGES as SETTINGS_PAGES } from "../panels/settings/settings.js";
 import { STEPS, placeOfHalf } from "./steps.js";
 import type { ShellCore } from "./core.js";
@@ -67,6 +68,10 @@ export function useShellCommands({ core, actions, isDark, toggleDark, logDock, s
   useCommands(t("app"), [
     { id: "open", label: t("open a folder…"), detail: t("a folder becomes a game"), run: () => actions.addProject("idea") },
     { id: "frames", label: t("start from frames or video…"), detail: t("skip the make steps"), run: () => actions.addProject("frames") },
+    ...(studio ? [{
+      id: "import-assets", label: t("import into assets"), detail: t("pictures and sounds from disk, kept at once"),
+      run: () => { actions.goPlace("assets"); askImport(); },
+    }] : []),
     { id: "dark", label: isDark ? t("dark mode off") : t("dark mode on"), detail: t("title bar"), run: toggleDark },
     ...(logDock.isShown ? [{
       id: "log", label: logDock.isOpen ? t("close the log") : t("open the log"), detail: t("title bar"),

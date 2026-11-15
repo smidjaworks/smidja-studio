@@ -43,7 +43,7 @@
 <li><a href="app-build.html">Compose</a><ul class="side-sub"><li><a href="app-pick.html">Pick</a></li><li><a href="app-edit.html">Edit</a></li><li><a href="app-pack.html">Sheet</a></li><li><a href="app-animate.html">Animate</a></li><li><a href="app-compose.html">Scene</a></li></ul></li>
 </ul>
 <p class="side-head">Kept</p><ul class="side-list">
-<li><a href="app-assets.html" aria-current="page">Assets</a><ul class="toc"><li class="lvl2"><a href="#the-place">The place</a></li><li class="lvl2"><a href="#search">Search</a></li><li class="lvl2"><a href="#clips-and-tracks">Clips and tracks</a></li><li class="lvl2"><a href="#sending-work-on">Sending work on</a></li><li class="lvl2"><a href="#history">History</a></li><li class="lvl2"><a href="#keys">Keys</a></li></ul></li>
+<li><a href="app-assets.html" aria-current="page">Assets</a><ul class="toc"><li class="lvl2"><a href="#the-place">The place</a></li><li class="lvl2"><a href="#import-from-disk">Import from disk</a></li><li class="lvl2"><a href="#search">Search</a></li><li class="lvl2"><a href="#clips-and-tracks">Clips and tracks</a></li><li class="lvl2"><a href="#sending-work-on">Sending work on</a></li><li class="lvl2"><a href="#history">History</a></li><li class="lvl2"><a href="#keys">Keys</a></li></ul></li>
 <li><a href="app-framesets.html">Frame sets</a></li>
 <li><a href="app-prompts.html">Prompts</a></li>
 </ul>
@@ -92,6 +92,14 @@
 <li><strong>Compare</strong> shows two to four renders side by side or overlaid, with the words their prompts don't share marked.</li>
 <li><strong>By look</strong>: the LLM sorts renders into groups that each show one character. Groups can be renamed or merged and work as tags.</li>
 <li><strong>Copy from another game</strong> brings in pictures kept in another game.</li>
+</ul>
+<h2 id="import-from-disk">Import from disk</h2>
+<p>Pictures (png, jpg, webp, gif, up to 12 MB) and sounds (wav, ogg, mp3, flac, up to 20 MB) you already have come in as kept assets of the open game.</p>
+<ul>
+<li><strong>Import…</strong> opens the file chooser. Or drop files anywhere on the place: it dims and says what the drop will do. A copied picture can be pasted too.</li>
+<li>They are kept at once, and a toast says how many came in. A file the game already holds is not copied twice; one that cannot come in is named with the reason, and the others still come in.</li>
+<li>The <strong>from disk</strong> chip (or <code>imported:yes</code> in the search) shows what was imported. Its viewer says <em>from disk</em> and the day it came.</li>
+<li>Settings › assets › <strong>import</strong> chooses what import takes (pictures, sounds) and can <strong>list the files first</strong>: a dialog with each file, whether it is new, tags for all of them, and nothing kept until you press <strong>import</strong>.</li>
 </ul>
 <h2 id="search">Search</h2>
 <p>One box. Type a word to find it in prompts, tags and labels, or a term like <code>tag:idle</code>, <code>project:fox</code>, <code>pipeline:flux</code>, <code>seed:40..60</code>, <code>date:week</code>, <code>busy:yes</code>; a finished term becomes a chip, and <code>-tag:old</code> takes away. As you type, the box offers the keys and then their values with how many hold each (arrows, then Enter or Tab). <strong>Filters</strong> opens the same terms as chips to click; <strong>saved</strong> keeps a search under a name and brings it back.</p>
