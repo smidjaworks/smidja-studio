@@ -458,6 +458,13 @@ def session(s: Session, root: Path) -> None:
     s.call("POST", "/assets/state", body={"ids": [], "state": "kept"})  # 400
     s.call("POST", "/assets/mark", body={"ids": ["nope"], "starred": True})  # 404
     s.call("POST", "/assets/remove", body={"ids": ["nope"]})  # 404
+    disk = [
+        {"name": "fox.png", "data": base64.b64encode(dot.getvalue()).decode()},
+        {"name": "notes.txt", "data": "bm90ZXM="},
+    ]
+    s.call("POST", "/assets/import/check", body={"files": disk})
+    s.call("POST", "/assets/import", body={"files": disk, "tags": ["hand-drawn"]})
+    s.call("POST", "/assets/import", body={"files": []})  # 400
     s.call("GET", "/gallery/looks")
     s.call("GET", "/library.json")
     s.call("GET", "/library.json", "/library.json?kind=sheet")

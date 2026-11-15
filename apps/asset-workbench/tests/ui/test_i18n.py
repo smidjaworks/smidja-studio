@@ -100,6 +100,7 @@ def sentences() -> tuple[dict[str, set[str]], list[str]]:
         for words in [
             row["label"],
             row.get("hint"),
+            row.get("group"),
             *(o["label"] for key in ("options", "rows", "columns") for o in row.get(key, [])),
         ]:
             if words:

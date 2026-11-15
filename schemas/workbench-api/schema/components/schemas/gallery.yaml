@@ -146,6 +146,11 @@ LibraryEntry:
     run:
       type: string
       description: The run a render was made in, its folder's name (`run-20261031-080412`).
+    imported:
+      type: boolean
+      description: >-
+        A file brought in from the person's disk (`POST /assets/import`, or a source picture held
+        in the gallery), not a render: it has no prompt or seed, and `created` is when it came.
   required:
     - id
     - kind
@@ -293,6 +298,9 @@ LibraryCounts:
         dropped:
           type: integer
       required: [to_review, kept, dropped]
+    imported:
+      type: integer
+      description: How many came from the person's disk (`imported:yes`), within the same states.
     missing:
       type: integer
       description: How many entries' files are no longer on disk.
@@ -383,6 +391,80 @@ SoundUploadBody:
             type: string
             description: The file's bytes, base64.
         required: [name, data]
+  required: [files]
+
+ImportFile:
+  type: object
+  properties:
+    name:
+      type: string
+      minLength: 1
+      maxLength: 200
+      description: The file's name; its suffix says what it is, its stem labels the entry.
+    data:
+      type: string
+      description: The file's bytes, base64.
+  required: [name, data]
+
+ImportCheckBody:
+  type: object
+  properties:
+    files:
+      type: array
+      minItems: 1
+      maxItems: 20
+      items:
+        $ref: '#/ImportFile'
+  required: [files]
+
+ImportBody:
+  type: object
+  properties:
+    files:
+      type: array
+      minItems: 1
+      maxItems: 20
+      items:
+        $ref: '#/ImportFile'
+    tags:
+      type: array
+      maxItems: 20
+      description: Put on every file kept now; one the library already holds keeps its own.
+      items:
+        type: string
+  required: [files]
+
+ImportedFile:
+  type: object
+  description: What became of one file handed in.
+  properties:
+    name:
+      type: string
+    outcome:
+      type: string
+      enum: [new, held, refused]
+      description: >-
+        `new`: kept now (a check: it would be). `held`: the library already holds it, or the
+        same file came earlier in the request. `refused`: left out, `error` says why.
+    kind:
+      type: string
+      enum: [still, track]
+      description: What its entry is; absent for a refused file.
+    id:
+      type: string
+      description: Its library entry, once it is in the library (never from a check).
+    error:
+      $ref: common.yaml#/Error
+  required: [name, outcome]
+
+ImportAnswer:
+  type: object
+  properties:
+    files:
+      type: array
+      description: One per file, in the order sent.
+      items:
+        $ref: '#/ImportedFile'
   required: [files]
 
 KeptRenders:

@@ -437,6 +437,12 @@ palette's `/search.json`).
   defaults, `SettingsService.update`'s checks and `POST /settings`'s body are read from it, and
   `SettingsService` owns both stores (the keyring rollback moved there from the route). Keyring
   entries keep their names (`llm:<provider>`). Preferences stay a free key/value store.
+- 2026-11-15: a described row may carry a `group` (rows of one group are drawn under its title,
+  after the section's ungrouped rows) and the kind `chips` (any number of its options on, at least
+  one: `ChipGroup`, the last one on stays on; the server's check is `some_of`, refusing
+  `settings.not_among` and `settings.none_on`). The first are settings › assets › *import*:
+  `import_kinds` (*import takes*: pictures, sounds) and `import_list_first` (*list the files
+  first*), which the assets place reads (`docs/spec/sections/assets.md`, Import from disk).
 - 2026-10-28: the settings page draws the server's settings from the registry, its look unchanged
   (every section and search compared pixel for pixel before and after). `GET /settings.json` sends
   `described` (key, section, label, hint, kind, options, wide, in the registry's order); a row's

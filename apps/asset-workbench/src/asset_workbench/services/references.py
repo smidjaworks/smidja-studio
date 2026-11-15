@@ -20,6 +20,18 @@ from ..frameset import IMAGE_SUFFIXES
 FOLDER = "references"
 # What a sound handed in may be (a character's sound uploaded into the library); .wav the fallback.
 AUDIO_SUFFIXES = (".wav", ".ogg", ".mp3", ".flac")
+# A sound handed in is a short effect or a voice line, read whole into memory.
+MAX_SOUND_BYTES = 20 * 1024 * 1024
+
+
+def reference_file(
+    project: Path, data: bytes, suffix: str, suffixes: Collection[str] = IMAGE_SUFFIXES
+) -> Path:
+    """Where the copy of ``data`` is kept (or would be): named by its content, so asking does
+    not need it stored."""
+    fallback = ".png" if suffixes is IMAGE_SUFFIXES else next(iter(suffixes))
+    suffix = suffix.lower() if suffix.lower() in suffixes else fallback
+    return Path(project) / FOLDER / (hashlib.sha256(data).hexdigest()[:12] + suffix)
 
 
 def store_reference(
@@ -27,10 +39,8 @@ def store_reference(
 ) -> str:
     """Keep a copy of a picture (or of a file of one of ``suffixes``, the first the fallback);
     returns its path relative to the project (``references/ab12.png``)."""
-    fallback = ".png" if suffixes is IMAGE_SUFFIXES else next(iter(suffixes))
-    suffix = suffix.lower() if suffix.lower() in suffixes else fallback
-    name = hashlib.sha256(data).hexdigest()[:12] + suffix
-    target = Path(project) / FOLDER / name
+    target = reference_file(project, data, suffix, suffixes)
+    name = target.name
     if not target.is_file():
         # Written beside the target and renamed, so a crash never leaves half a picture under a good name.
         write_atomic_bytes(target, data)

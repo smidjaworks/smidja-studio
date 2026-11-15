@@ -90,6 +90,19 @@ Settings:
       type: string
       enum: [day, start, never]
       description: How often the latest release is asked for by itself (settings › updates).
+    import_kinds:
+      type: array
+      description: >-
+        Which kinds of file import into the assets takes (settings › assets › import); another
+        kind is refused by name. At least one.
+      items:
+        type: string
+        enum: [pictures, sounds]
+    import_list_first:
+      type: boolean
+      description: >-
+        Whether the page lists the files (`POST /assets/import/check`) before anything is
+        imported; off, they go straight in.
     tile_parts:
       $ref: '#/ShowGrid'
       description: What a tile shows in each place (settings › tiles and viewer), by place.
@@ -151,6 +164,8 @@ Settings:
     - features
     - model_prompts
     - update_check
+    - import_kinds
+    - import_list_first
     - tile_parts
     - viewer_sections
     - providers
@@ -201,11 +216,18 @@ SettingDescribed:
       description: A line on what it is for, in English.
     kind:
       type: string
-      enum: [text, folder, choice, switch, secret, check grid]
-      description: The shared control the row draws.
+      enum: [text, folder, choice, chips, switch, secret, check grid]
+      description: >-
+        The shared control the row draws; `chips` is `options` of which any number are on, the
+        value a list of theirs.
+    group:
+      type: string
+      description: >-
+        The titled group of rows it stands in within its section, in English; absent, the
+        section's first, untitled group.
     options:
       type: array
-      description: A choice's values and their English names, when the page takes them from here.
+      description: A choice's or a chips row's values and their English names, when the page takes them from here.
       items:
         type: object
         properties:
@@ -326,6 +348,12 @@ SettingsBody:
     update_check:
       type: [string, 'null']
       enum: [day, start, never, null]
+    import_kinds:
+      type: [array, 'null']
+      items:
+        type: string
+    import_list_first:
+      type: [boolean, 'null']
     tile_parts:
       oneOf:
         - $ref: '#/ShowGrid'

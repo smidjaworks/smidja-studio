@@ -57,6 +57,8 @@ def make_entry(
             {"prompt_index": image["prompt_index"]} if image.get("prompt_index") is not None else {}
         ),
         **({"project_path": str(Path(project_path).resolve())} if project_path else {}),
+        # A file from the person's disk, not a render: the assets find it by this.
+        **({"imported": True} if image.get("imported") else {}),
         **_where_made(image),
         **marks_of(image),
     }

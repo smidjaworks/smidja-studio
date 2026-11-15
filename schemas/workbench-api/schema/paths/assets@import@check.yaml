@@ -1,0 +1,26 @@
+post:
+  tags:
+  - Assets
+  summary: What an import would do, with nothing kept
+  description: >-
+    The same files as `POST /assets/import` takes, answered the same way (`new`, `held`,
+    `refused`) without copying or keeping any: the list a person is shown first when settings ›
+    assets has *list the files first* on. Not logged as a change.
+  operationId: checkAssetsImport
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/gallery.yaml#/ImportCheckBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/gallery.yaml#/ImportAnswer
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '409':
+      $ref: ../components/responses/errors.yaml#/NoProject

@@ -677,6 +677,10 @@ ErrorCode:
     - project.folder_gone
     - assets.bad_state
     - assets.unknown
+    - assets.import_not_media
+    - assets.import_not_picture
+    - assets.import_pictures_off
+    - assets.import_sounds_off
     - render.no_longer_held
     - library.save_failed
     - library.keep_failed
@@ -693,6 +697,8 @@ ErrorCode:
     - settings.update_check_unknown
     - settings.not_a_grid
     - settings.grid_unknown
+    - settings.not_among
+    - settings.none_on
     - features.unknown
     - features.locked
     - features.not_bool

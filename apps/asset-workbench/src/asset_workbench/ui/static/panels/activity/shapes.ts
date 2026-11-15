@@ -6,13 +6,13 @@ import type { ComponentType } from "preact";
 import { bytesText, dayText } from "../../lib/format.js";
 import { t, tn, w } from "../../lib/i18n.js";
 import {
-  IconCheck, IconClock, IconExpand, IconFilm, IconFolder, IconImage, IconLibrary, IconPencil, IconRepeat, IconTrash,
+  IconCheck, IconClock, IconDownload, IconExpand, IconFilm, IconFolder, IconImage, IconLibrary, IconPencil, IconRepeat, IconTrash,
 } from "../../ui/icons.js";
 import type { IconProps } from "../../ui/icons.js";
 
 export type ActivityEvent = Schema<"Event">;
 // The kinds the rail draws; an event of a kind it does not know (UnknownEvent) is a clock and its name.
-type Kind = "prompts" | "described" | "rendered" | "kept" | "deleted" | "built" | "removed" | "pruned"
+type Kind = "prompts" | "described" | "rendered" | "kept" | "imported" | "deleted" | "built" | "removed" | "pruned"
   | "likeness" | "grouped" | "picked" | "cutout" | "packed" | "animated" | "composed" | "recipe";
 type EventOf<K extends Kind> = Extract<ActivityEvent, { kind: K }>;
 
@@ -74,6 +74,14 @@ const SHAPES: { [K in Kind]: (e: EventOf<K>) => Shape } = {
     tint: "ok",
     label: t("kept {n} · saved", { n: e.count }),
     chips: [t("to assets")],
+    stage: "assets",
+    open: t("open assets →"),
+  }),
+  imported: (e) => ({
+    icon: IconDownload,
+    tint: "ok",
+    label: tn(e.count ?? 0, "imported {n} file · kept", "imported {n} files · kept"),
+    chips: [t("from disk")],
     stage: "assets",
     open: t("open assets →"),
   }),

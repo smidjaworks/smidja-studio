@@ -501,6 +501,10 @@ paths:
     $ref: ./paths/assets@mark.yaml
   /assets/remove:
     $ref: ./paths/assets@remove.yaml
+  /assets/import:
+    $ref: ./paths/assets@import.yaml
+  /assets/import/check:
+    $ref: ./paths/assets@import@check.yaml
   /library.json:
     $ref: ./paths/library.json.yaml
   /library/facets:

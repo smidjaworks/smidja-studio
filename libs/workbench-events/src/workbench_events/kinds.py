@@ -55,6 +55,16 @@ class Kept(Event):
 
 
 @event_kind
+class Imported(Event):
+    """Files from disk were imported into the assets and kept: so many pictures and sounds."""
+
+    kind: Literal["imported"] = "imported"
+    count: int | None = None
+    pictures: int | None = None
+    sounds: int | None = None
+
+
+@event_kind
 class Deleted(Event):
     """Renders were deleted."""
 
