@@ -720,6 +720,8 @@ def test_an_api_key_is_kept_in_the_keyring_never_shown_back_and_can_be_removed(w
 
     # Reopened, it says a key is stored and shows nothing of it; removing it forgets it.
     page.keyboard.press("Escape")
+    # Leaving is a step back in history: wait for it, or the gear still reads as pressed.
+    expect(page.locator(".settings-place")).to_have_count(0)
     dialog = open_settings(page)
     dialog.get_by_role("tab", name="LLM").click()
     expect(dialog.locator(".set-stored")).to_have_text("stored")
