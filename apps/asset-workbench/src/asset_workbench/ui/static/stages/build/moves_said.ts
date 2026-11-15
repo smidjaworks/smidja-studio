@@ -4,6 +4,7 @@
 
 import * as api from "../../lib/api.js";
 import { pref, setPref } from "../../lib/prefs.js";
+import { KEEPS } from "./moves_model.js";
 import type { MovesCatalog, MovesCharacter, MovesSession, MovesSource, Said, SaidFrom } from "./moves_model.js";
 
 // The game's moves setup (pref `moves.setup`): where the character's words come from, the ticks
@@ -26,8 +27,15 @@ export function setupOf(session: MovesSession): MovesSetup {
 
 export const keepSetup = (session: MovesSession): void => setPref(SETUP, setupOf(session));
 
+// A setup as one line, whatever order it was written in: a tick left alone reads as on.
+const setupLine = (setup: MovesSetup): string =>
+  JSON.stringify([setup.from, setup.text || "", setup.unwanted || "", KEEPS.map((keep) => setup.keeps[keep.id] !== false)]);
+
 // Whether the dialog stands as the game's setup says.
-export const isSetupKept = (session: MovesSession): boolean => JSON.stringify(readSetup()) === JSON.stringify(setupOf(session));
+export function isSetupKept(session: MovesSession): boolean {
+  const kept = readSetup();
+  return !!kept && setupLine(kept) === setupLine(setupOf(session));
+}
 
 type Node = Schema<"ItemHistoryNode">;
 
