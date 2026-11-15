@@ -76,8 +76,8 @@ def test_the_sounds_view_adds_a_library_track_and_a_voice_line(workbench, page):
 
     idle = rows.filter(has_text="idle")
     idle.get_by_role("button", name="add…").click()
-    page.get_by_role("menuitem", name="choose from the library…").click()
-    dialog = page.get_by_role("dialog", name="choose sounds from the library")
+    page.get_by_role("menuitem", name="choose from assets…").click()
+    dialog = page.get_by_role("dialog", name="choose sounds from assets")
     dialog.get_by_role("checkbox", name="add growl").click()
     dialog.get_by_role("button", name="add", exact=True).click()
     expect(rows).to_have_count(1)  # only attack is missing now
@@ -85,7 +85,7 @@ def test_the_sounds_view_adds_a_library_track_and_a_voice_line(workbench, page):
     page.get_by_role("button", name="all", exact=True).click()
     page.get_by_label("a voice line").fill("greet")
     page.get_by_role("button", name="add its first sound").click()
-    page.get_by_role("menuitem", name="choose from the library…").click()
+    page.get_by_role("menuitem", name="choose from assets…").click()
     dialog.get_by_role("checkbox", name="add growl").click()
     dialog.get_by_role("button", name="add", exact=True).click()
     expect(rows.filter(has_text="voice · greet")).to_contain_text("any time")

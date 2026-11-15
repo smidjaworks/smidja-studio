@@ -31,7 +31,7 @@ type SoundAddProps = {
   label?: string;
 };
 
-// "add a sound ▾": choose files…, choose from the library…, generate….
+// "add a sound ▾": choose files…, choose from assets…, generate….
 export function SoundAdd(props: SoundAddProps): JSX.Element {
   const add = useSoundAdd(props);
   return (
@@ -49,7 +49,7 @@ function useSoundAdd({ action, characterId, act, onAdd, onSoundTab }: SoundAddPr
   const [isPicking, setPicking] = useState(false);
   const items: MenuItem[] = [
     { id: "files", label: t("choose files…") },
-    { id: "library", label: t("choose from the library…") },
+    { id: "library", label: t("choose from assets…") },
     ...(onSoundTab ? [{ id: "generate", label: t("generate…"), desc: t("from the character's description and the action, on an audio pipeline you pick") }] : []),
   ];
   const generate = () => {
@@ -66,7 +66,7 @@ function useSoundAdd({ action, characterId, act, onAdd, onSoundTab }: SoundAddPr
     const files = [...(input.files || [])];
     input.value = "";
     if (!files.length) return;
-    act(addSoundFiles(files), tn(files.length, "added {n} sound to the library", "added {n} sounds to the library"))
+    act(addSoundFiles(files), tn(files.length, "added {n} sound to assets", "added {n} sounds to assets"))
       .then((ids) => { if (ids) { loadLibrary(); onAdd(ids); } });
   };
   return { fileRef, isPicking, setPicking, items, pick, handleFiles };
@@ -81,11 +81,11 @@ function TrackPickDialog({ onPick, onClose }: TrackPickDialogProps): JSX.Element
   const tracks = (entries || []).filter((entry) => entry.kind === "track" && entry.exists !== false);
   const toggle = (id: string) => setTicked((now) => (now.includes(id) ? now.filter((x) => x !== id) : [...now, id]));
   return (
-    <Dialog label={t("choose sounds from the library")} onClose={onClose} size="medium">
-      <DialogHeader title={t("choose sounds from the library")} onClose={onClose} />
+    <Dialog label={t("choose sounds from assets")} onClose={onClose} size="medium">
+      <DialogHeader title={t("choose sounds from assets")} onClose={onClose} />
       <div class="dialog-body snd-pick">
         {tracks.length === 0
-          ? <EmptyState icon={IconVolume} title={t("no sounds in the library yet")}>{t("Choose files from disk, or keep a track made on an audio pipeline.")}</EmptyState>
+          ? <EmptyState icon={IconVolume} title={t("no sounds in assets yet")}>{t("Choose files from disk, or keep a track made on an audio pipeline.")}</EmptyState>
           : tracks.map((entry) => (
             <div key={entry.id} class="snd-pick-row">
               <Check checked={ticked.includes(entry.id)} onChange={() => toggle(entry.id)} ariaLabel={t("add {name}", { name: entry.label || entry.id })} />
@@ -112,7 +112,7 @@ export function SoundRow({ sound, at, byId, children, onRemove }: SoundRowProps)
     <div class={"snd-row" + (isGone ? " gone" : "")}>
       <TrackLine id={at + sound.track_ref} src={api.library.imageUrl(sound.track_ref)} label={name} />
       {children}
-      <span class="snd-name">{isGone ? t("{name} (gone from the library)", { name }) : name}</span>
+      <span class="snd-name">{isGone ? t("{name} (gone from assets)", { name }) : name}</span>
       <button type="button" class="icon-btn" aria-label={t("remove {name}", { name })} onClick={onRemove}><IconX size="sm" /></button>
     </div>
   );

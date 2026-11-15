@@ -29,20 +29,20 @@ MCP did) and **usage** (the tokens every model used, and about what they cost).
   (`--bg-log`, per theme) under a raised bar. Collapsed, it is one line.
   - The bar starts with the tabs, *trail · sessions · usage* (`Tabs`, small), and opens on the one
     it was last on (the `log.tab` preference). After the open tab's own controls come today's
-    tokens, `12.3k in · 4.1k out tokens today`, for this project or all as chosen, with the number
-    of calls on hover (a click opens *usage*), then collapse and close. *This project / all* is one
+    tokens, `12.3k in · 4.1k out tokens today`, for this game or all as chosen, with the number
+    of calls on hover (a click opens *usage*), then collapse and close. *This game / all* is one
     choice for the three tabs.
   - The trail's bar holds:
     - *live* (green), *held* (amber) or *…* (connecting)
     - the level, as *all / warn / error*
     - the sources as chips: request, comfy, llm, job, server, each with its own colour
-    - *this project / all*
+    - *this game / all*
     - a search over the action, target, status, request and job ids and the detail
     - *hold / follow*
   - The rows, in mono, are: time, level, source, the job's last six characters, action, target,
     status, and how long it took. A warning row is tinted amber and an error row red.
 - **Opening a row**, by clicking it, shows its detail in place:
-  - the project, request id, job id and path
+  - the game, request id, job id and path
   - for a call to the writer's model, the model and its tokens in and out
   - the body, with any field that looks like a secret blanked out
   - the error, and the traceback if there is one
@@ -54,14 +54,14 @@ MCP did) and **usage** (the tokens every model used, and about what they cost).
 - **Resizing and collapsing.** Dragging the top edge resizes the dock between 140 px and 75% of the
   window. Collapsing it leaves one line: the newest entry, the warning and error counts, and a
   chevron that opens it again.
-- **The empty state.** It reads "Nothing logged for this project yet" and offers *show all
-  projects*. When the filters hide everything it is a `NoMatch` (*nothing logged matches*) with
+- **The empty state.** It reads "Nothing logged for this game yet" and offers *show all
+  games*. When the filters hide everything it is a `NoMatch` (*nothing logged matches*) with
   *clear the filters*; the sessions tab says *no session matches* the same way.
 - **Sessions** (`panels/log/sessions.tsx`, 2B): a row per session, newest first, dense like the
   trail's: when it was last active, a mark (a speech bubble for a chat, a plug for an agent), its
   title (the chat's first line, or the agent's client), where and on what (the board and the model;
   an agent's "an agent through MCP, for 14 min"), turns, calls, tokens in · out (an agent's are
-  *its own*) and the cost estimate. The bar holds *all / chats / agents*, *this project / all* and a
+  *its own*) and the cost estimate. The bar holds *all / chats / agents*, *this game / all* and a
   search over the title, client and model.
   - A row unfolds under itself (one at a time) to a line per turn: its time, what was said, the
     calls it made in the chat's own words (`callSays`), a refusal's reason in red, the model's reply,
@@ -78,12 +78,12 @@ MCP did) and **usage** (the tokens every model used, and about what they cost).
   - three tiles, *today / 7 days / 30 days* (`.activity-stats` as buttons): tokens in large, out
     and the cost where one was priced under it. They are also the period: the one picked
     (`aria-pressed`, ringed in `accent-info`) is what the table counts; the bar has only *this
-    project / all*.
+    game / all*.
   - tokens in per day over 26 weeks on the game's activity calendar (`ActivityGrid`); a day
     clicked there narrows the table to it (`/audit/usage.json?day=`), the table's hint then names
     the day with *all N days* to go back; clicking it again, or a tile, goes back too. The tiles
     stay. The day is not remembered.
-  - a table (`use-table`) over the period, grouped *by model / use / project / provider*: calls,
+  - a table (`use-table`) over the period, grouped *by model / use / game / provider*: calls,
     in, cached, out, searches and cost, a total row under it. Above it a `KindBar` split the same
     way, coloured by place (`indexed`, no legend): the three groups that took most tokens in, in
     `--id-0`, `--id-4`, `--id-2`, the rest one grey *other*; each row carries its colour

@@ -108,7 +108,7 @@ chip that opens the gap list. The tab is remembered (`catalog.tab`) and is in th
   each with its sounds, where they start and *add…*; *a voice line* names a new one with its first
   sound; its own *save*. *add a sound ▾* (`sound_parts.tsx`) is *choose files…* (`POST
   /library/sounds`: .wav, .ogg, .mp3, .flac into the library as tracks, copied into the game's
-  references first), *choose from the library…* (its tracks, each to play and tick) and
+  references first), *choose from assets…* (its tracks, each to play and tick) and
   *generate…* (`POST /catalog/characters/sound-tab`: a new generate tab named *Fox · jump*, holding
   one prompt from the model prompt `sound.action`, the character's name and description and the
   action; the person picks an audio pipeline there and links what is kept afterwards). A sound is a
@@ -159,7 +159,8 @@ chip that opens the gap list. The tab is remembered (`catalog.tab`) and is in th
 
 Drawers (each a `ui/drawer.tsx` `Drawer`): `cell_drawer.tsx` edits one animation of one owner for the directions picked on a compass
 (what is typed applies to the picked directions; nothing is written until save), with a stage strip,
-*open in pick / edit / pack / animate*, and once every stage is reached *mark approved*.
+*open in pick / edit / sheet* (the next stage's step by its name: the sheet and
+animation stages are both the sheet step), and once every stage is reached *mark approved*.
 `item_drawer.tsx` does the same for a background or an asset. `link_field.tsx` attaches a file the
 workbench already holds, by pointer only: a library entry or a frame set of a known project; choosing
 is the shared picker (`pickers.md`) with library and frame sets, starred first, and nothing is linked until *use*; a target that is gone

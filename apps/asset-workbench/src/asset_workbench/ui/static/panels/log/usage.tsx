@@ -50,7 +50,7 @@ function UsageTiles({ byDay, period, onPeriod }: TilesProps): JSX.Element {
   );
 }
 
-const GROUP_WORDS: Record<string, () => string> = { model: () => t("model"), use: () => t("use"), project: () => t("project"), provider: () => t("provider") };
+const GROUP_WORDS: Record<string, () => string> = { model: () => t("model"), use: () => t("use"), project: () => t("game"), provider: () => t("provider") };
 
 // The period's figures, a row per group keyed with its colour on the bar, and a total.
 function UseTable({ groups }: { groups: TokenGroups }): JSX.Element {

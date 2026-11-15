@@ -141,7 +141,7 @@ export function StagesNote({ stages, savedRows, canApprove, isApproved, onApprov
         <div class="cat-stage-note">
           <span>{t("Next: {step}", { step: next.label })}</span>
           <button type="button" class="btn tonal small"
-            onClick={() => onOpenSet({ project_path: source.project, set: source.ref }, next.step ?? undefined)}>{t("open in {step}", { step: next.step })}</button></div>
+            onClick={() => onOpenSet({ project_path: source.project, set: source.ref }, next.step ?? undefined)}>{t("open in {step}", { step: next.stepName })}</button></div>
       )}
     </div>
   );

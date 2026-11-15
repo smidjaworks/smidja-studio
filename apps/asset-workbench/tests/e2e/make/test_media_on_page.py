@@ -114,7 +114,7 @@ def test_the_describe_picture_picker_offers_pictures_only(workbench, page):
     page.get_by_role("button", name="from an image").click()
 
     dialog = page.get_by_role("dialog", name="describe an image")
-    expect(dialog).to_contain_text("no renders held in this project yet")
+    expect(dialog).to_contain_text("no renders held in this game yet")
 
 
 def test_a_kept_clip_is_a_clip_among_the_kept(workbench, page):

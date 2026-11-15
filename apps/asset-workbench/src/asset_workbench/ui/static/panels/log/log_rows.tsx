@@ -15,7 +15,7 @@ import { t, tn } from "../../lib/i18n.js";
 function factsOf(entry: AuditEntry): (Fact | null | false | "" | undefined)[] {
   const detail = detailOf(entry);
   return [
-    entry.project && [t("project"), folderName(entry.project), { title: entry.project }],
+    entry.project && [t("game"), folderName(entry.project), { title: entry.project }],
     entry.request_id && [t("request"), entry.request_id],
     entry.job_id && [t("job"), entry.job_id],
     detail.model && [t("model"), detail.model],

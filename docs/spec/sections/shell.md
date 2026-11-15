@@ -73,8 +73,8 @@ another branch.
   or a pipeline and prompts exist, prompts if a pipeline is chosen, else pipeline;
   build-only projects open on pick.
 - **Open**: a `+ open` menu on the tabs (in every place) leads to the open dialog
-  (`stages/open.tsx`): a `FolderField` on the left, its list open, closed projects on the right; open the folder as
-  a project, or straight onto the build steps (footage door). Closing a tab keeps the project in a
+  (`stages/open.tsx`): a `FolderField` on the left, its list open, *closed games* on the right; *open game* opens the folder as
+  a game, or *open on frames or video* straight onto the build steps (footage door). Closing a tab keeps the game in a
   closed list that the dialog can reopen. Cancel leaves no half-made tab. The list starts on the
   drives (or home) only if nothing was typed yet (`useFolder`'s `start()`), and a listing never
   writes the path once the field was focused or typed in after it was asked (every `FolderField`):

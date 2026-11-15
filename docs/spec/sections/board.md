@@ -228,7 +228,7 @@ it into characters, prompts and palettes).
   (*animation · 8 frames*, *sheet · 4 frames*: the frames it plays), and holds, after the name:
   for a sheet with named animations a `SelectBox` *which of the sheet's animations it shows*
   (each with its frames; choosing one sets `source.anim`, one undo step), *its colours* (from
-  its thumbnail), and a text button *open on its sheet →* (an animation: *open in animate →*)
+  its thumbnail), and a text button *open on its sheet →* (an animation: *open in sheet →*)
   that opens the frame set it was saved from on the sheet step's animations (the shell's
   `openFrameSet(…, "animate")`, as the catalog's *open its animations* does). The button is
   there only when the entry says which set and project it was saved from.

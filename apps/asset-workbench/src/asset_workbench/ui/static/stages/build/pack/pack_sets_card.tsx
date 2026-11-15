@@ -34,7 +34,7 @@ export function SetsCard({ sets, name, own, count, exporting }: SetsCardProps): 
   const addItems: MenuItem[] = [
     ...sets.available.map((o) => ({ id: o.name, label: o.name, desc: tn(o.count, "{n} frame", "{n} frames") })),
     ...(sets.available.length ? ["divider" as const] : []),
-    { id: A_PICTURE, label: t("a picture…"), desc: t("one image from the renders, the library or disk; or drop it on this list") },
+    { id: A_PICTURE, label: t("a picture…"), desc: t("one image from the renders, assets or disk; or drop it on this list") },
   ];
   return (
     <>

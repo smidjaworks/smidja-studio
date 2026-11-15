@@ -62,10 +62,10 @@ type ShellCommandsOptions = {
 export function useShellCommands({ core, actions, isDark, toggleDark, logDock, settingsPage, blocked }: ShellCommandsOptions): void {
   const { studio, hasFolder } = core.projects;
   useCommands("places", placeCommands(core, actions));
-  useCommands(studio ? t("in {folder}", { folder: folderName(studio.folder) }) : t("project"),
+  useCommands(studio ? t("in {folder}", { folder: folderName(studio.folder) }) : t("game"),
     hasFolder === true ? projectCommands(core, blocked) : []);
   useCommands(t("app"), [
-    { id: "open", label: t("open a folder…"), detail: t("a folder becomes a project"), run: () => actions.addProject("idea") },
+    { id: "open", label: t("open a folder…"), detail: t("a folder becomes a game"), run: () => actions.addProject("idea") },
     { id: "frames", label: t("start from frames or video…"), detail: t("skip the make steps"), run: () => actions.addProject("frames") },
     { id: "dark", label: isDark ? t("dark mode off") : t("dark mode on"), detail: t("title bar"), run: toggleDark },
     ...(logDock.isShown ? [{

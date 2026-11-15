@@ -71,7 +71,7 @@ type ColoursProps = { value: Palette; hasPictures: boolean; onSet: (change: Part
 function FromImage({ value, hasPictures, onSet, onChoose }: ColoursProps): JSX.Element {
   return <span class="palette-tools">
     <button type="button" class="btn tonal small" disabled={!hasPictures}
-      title={!hasPictures ? t("no pictures in this project yet") : t("take the colours from a picture")}
+      title={!hasPictures ? t("no pictures in this game yet") : t("take the colours from a picture")}
       onClick={onChoose}>{t("from an image")}</button>
     <Segmented label={t("small bright colours")} value={value.accents ?? "keep"} onChange={(accents: Accents) => onSet({ accents })}
       options={[

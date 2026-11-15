@@ -132,7 +132,7 @@ export default {
   "which of the sheet's animations it shows": "kterou z animací listu ukazuje",
   "open the frame set it was saved from, where it is changed": "otevřít sadu snímků, ze které byl uložen a kde se mění",
   "open on its sheet →": "otevřít na jeho listu →",
-  "open in animate →": "otevřít v animaci →",
+  "open in sheet →": "otevřít v listu →",
   "its colours, as a swatch": "jeho barvy jako vzorník",
   "pictures…": "obrázky…",
   "sound…": "zvuk…",

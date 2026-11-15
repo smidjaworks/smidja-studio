@@ -240,7 +240,7 @@ export default {
   "the clip is written from this, the picture stays as it is": "klip se píše z tohoto, obrázek zůstane, jak je",
   "the clip prompt is written from this; edit it to drop what fits a still, or add what the clip should keep": "prompt klipu se píše z tohoto; uprav ho: vypusť, co se hodí jen pro statický obrázek, nebo přidej, co má klip zachovat",
   "the picture this clip starts from": "obrázek, ze kterého klip začíná",
-  "the pipeline chosen for this project: {name}": "pipeline vybraná pro tento projekt: {name}",
+  "the pipeline chosen for this game: {name}": "pipeline vybraná pro tuto hru: {name}",
   "the text this clip prompt was written from": "text, ze kterého byl tento prompt klipu napsán",
   "what moves": "co se hýbe",
 };
