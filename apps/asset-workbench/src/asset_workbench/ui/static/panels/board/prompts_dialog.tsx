@@ -1,7 +1,8 @@
 // "prompts…" (make.tsx, idea board canvas 2026-10-25, M): what the writer reads of a group or a
 // selection (its pictures described first, its notes, its colours, its relations, the board's loose
 // notes), how many prompts, for which pipeline and into which tab. The tab is opened (or made)
-// first, the writer writes into it, and the prompts are kept there.
+// first, the writer writes into it, and the prompts are kept there. A tab made for a writer that
+// then failed or was stopped is closed again, as the recipe's step does: no empty tab is left.
 //
 // A session dialog (state/dialog_sessions.ts), opened with `openBoardPrompts`: what the writer reads
 // is taken from the board as it was when opened. The writing is a task (state/dialog_tasks.ts), so
@@ -79,15 +80,30 @@ function readsOf(parts: Parts): [ReadKey, string][] {
 
 type WriteOptions = { parts: Parts; read: Reads; name: string; into: string; pipeline: string; count: number; target: string };
 
+// What the writer is handed besides its options: how its jobs are followed, how the request is
+// given up, and where the dialog shows the step it is on.
+type Writing = { track: Track; signal: AbortSignal; setStep: (step: string) => void };
+
 // The prompts written: the pictures described, the tab opened (or made), the writer's prompts kept;
-// the made link, the tabs as they now are, or null when the person took it off the line.
-async function writePrompts(track: Track, setStep: (step: string) => void, options: WriteOptions): Promise<[MadeLink, GenerateTabs] | null> {
-  const { parts, read, name, into, pipeline, count, target } = options;
+// the made link, the tabs as they now are, or null when the person took it off the line. A tab
+// made for it is closed again when nothing was written into it.
+async function writePrompts(writing: Writing, options: WriteOptions): Promise<[MadeLink, GenerateTabs] | null> {
+  const { parts, read, into, pipeline } = options;
+  const { track, signal, setStep } = writing;
   setStep(read.pictures && parts.pictures.length ? t("describing the pictures…") : t("writing…"));
-  const said = read.pictures ? await describePictures(track, parts.pictures) : {};
+  const said = read.pictures ? await describePictures(track, parts.pictures, signal) : {};
+  signal.throwIfAborted();
   // The tab is opened (or made) first: the writer writes into the active one.
   const tabs = into === "new" ? await api.generate.newTab("blank", { pipeline }) : await api.generate.openTab(into);
-  const tabId = tabs.active;
+  const closeNew = async (): Promise<void> => { if (into === "new") await api.generate.closeTab(tabs.active).catch(() => {}); };
+  const link = await writeInto(tabs.active, said, writing, options).catch(async (error) => { await closeNew(); throw error; });
+  if (!link) await closeNew();
+  return link && [link, tabs];
+}
+
+// The writer's prompts written into tab `tabId`, the open one, and kept; null when taken off the line.
+async function writeInto(tabId: string, said: Record<string, string>, { track, signal, setStep }: Writing, options: WriteOptions): Promise<MadeLink | null> {
+  const { parts, read, name, into, count, target } = options;
   setStep(t("writing…"));
   const existing = into === "new" ? null : (await api.prompts.read()).prompts;
   const idea = ideaOf({
@@ -100,10 +116,10 @@ async function writePrompts(track: Track, setStep: (step: string) => void, optio
   });
   // The body leaves out axes and temperature; the server fills their defaults (hence the cast).
   const answer = await track(tn(count, "writing {n} prompt from the board", "writing {n} prompts from the board"),
-    (id) => api.prompts.generate({ idea, count, target_model: target, existing } as BodyOf<"writePrompts">, id), { stage: "prompts", tab: tabId });
+    (id) => api.prompts.generate({ idea, count, target_model: target, existing } as BodyOf<"writePrompts">, id, signal), { stage: "prompts", tab: tabId });
   if (isCancelled(answer)) return null;
   await api.prompts.save();
-  return [{ kind: "prompts", label: `${plural(answer.added, "prompt")} · tab ${tabId}`, tab: tabId }, tabs];
+  return { kind: "prompts", label: `${plural(answer.added, "prompt")} · tab ${tabId}`, tab: tabId };
 }
 
 // `track`, with each job it starts followed by the task: the task's strip counts with it.
@@ -140,8 +156,8 @@ function usePromptsDialog({ sessionId, open: opened, live }: PromptsDialogProps)
   const howMany = Math.max(1, Math.min(MAX_COUNT, Number(count) || 1));
   const write = (thenOpen: boolean) => {
     update({ thenOpen, made: null });
-    task.start(t("the writer"), (report) => writePrompts(followedBy(track, report), (step) => update({ step }),
-      { parts, read, name, into, pipeline, count: howMany, target }), (made) => {
+    const writing = (report: TaskReport): Writing => ({ track: followedBy(track, report), signal: report.signal, setStep: (step) => update({ step }) });
+    task.start(t("the writer"), (report) => writePrompts(writing(report), { parts, read, name, into, pipeline, count: howMany, target }), (made) => {
       if (!made) return;
       live?.onWritten(made[0], made[1]);
       update({ made: made[0] });

@@ -98,6 +98,13 @@ picks, save the sheet). Everything else is tonal or text.
   strip names it with one text button (`.jstrip-open`: *see the variants…*) and a `done`
   toast says when it is ready; either opens it again where it was, from any place and
   after a reload. What it holds is its session, kept with the project, not in the page.
+- A dialog that waits for a model instead (steps from writing, prompts from the board,
+  describe an image, split a picture into layers) can be closed the same way, but its wait
+  is the page's: it is not opened again after a reload. Its strip has **hide** and **stop**.
+  It never ends silently: stopped, stopped because another game was opened, or cut off by a
+  reload, a toast names it and says which (*…: stopped*, *…: stopped, another game was
+  opened*, *…: cut off by a reload; ask again*), and the server stops with it and keeps
+  nothing of it.
 
 ## A drawer
 
@@ -288,4 +295,5 @@ set is made of). An edit's and a variant's results wait in assets, *to review*, 
 under a band that names the picture they were made from: *again, with changes…* asks the same
 with its words to change, *discard the rest* drops what was not kept, *keep these N* keeps what
 waits. A dialog that waits for a model and not the line is left the same way: the jobs pill has
-its strip, which can be hidden while it works.
+its strip, which can be hidden while it works, or stopped. What such a dialog waits for lives
+in the page: a reload or another game ends it, said in a toast, and nothing of it is made.

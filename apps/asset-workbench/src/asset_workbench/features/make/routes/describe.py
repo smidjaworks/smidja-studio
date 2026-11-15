@@ -38,6 +38,7 @@ from ....web.deps import (
     progress_id,
 )
 from ....web.imaging import image_response, thumb_response
+from ....web.leaving import Leaving, Left, working_until_left
 from ....web.wire import Upload
 
 router = APIRouter()
@@ -154,8 +155,9 @@ def _picture(body: DescribeBody, studio: Studio, gallery: GalleryService) -> tup
 
 
 @router.post("/prompts/describe")
-def describe_image(
+async def describe_image(
     body: DescribeBody,
+    request: Request,
     studio: Studio = Depends(get_studio),
     comfy: ComfyService = Depends(get_comfy),
     gallery: GalleryService = Depends(get_gallery),
@@ -164,7 +166,15 @@ def describe_image(
     board: ProgressBoard = Depends(get_progress_board),
     watch: str | None = Depends(progress_id),
 ) -> dict:
-    return describe_picture(body, studio, comfy, gallery, settings, describe, board, watch)
+    """What a picture shows, read off it by the describe pipeline. A page that leaves stops the
+    run (ComfyUI is interrupted), and nothing of it is kept."""
+
+    def run(leaving: Leaving) -> dict:
+        return describe_picture(
+            body, studio, comfy, gallery, settings, describe, board, watch, leaving
+        )
+
+    return await working_until_left(request, run)
 
 
 def describe_picture(
@@ -176,17 +186,22 @@ def describe_picture(
     describe: DescribeService,
     board: ProgressBoard,
     watch: str | None,
+    leaving: Leaving | None = None,
 ) -> dict:
-    """What ``POST /prompts/describe`` does, for a caller that is not a request (the refine runner)."""
+    """What ``POST /prompts/describe`` does, for a caller that is not a request (the refine runner).
+    ``leaving`` is the request's: the run is stopped when its page goes, and keeps nothing."""
     data, filename = _picture(body, studio, gallery)
     chosen, graph = describe_pipeline(comfy, settings, studio, body.workflow)
     comfy.require_reachable()
+    client = comfy.stoppable()
+    if leaving is not None:
+        leaving.stops_with(client.stop)
 
     job = board.job(watch, "describing image", total=1)
     job.phase("uploading")
     try:
         result = describe.describe(
-            comfy.client(),
+            client,
             graph,
             data,
             filename,
@@ -200,6 +215,8 @@ def describe_picture(
         )
     finally:
         job.done()
+    if leaving is not None and leaving.left():  # nobody waits for the answer: nothing is kept
+        raise Left()
     # Kept only now that the model answered, so a failed run leaves nothing behind.
     reference = store_reference(studio.folder, data, Path(filename).suffix)
     studio.events.record(

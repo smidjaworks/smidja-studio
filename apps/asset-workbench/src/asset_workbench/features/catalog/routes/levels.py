@@ -12,7 +12,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Literal
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Request
 
 from comfy_batch import load_workflow, media_of
 from sprite_workbench.web.errors import Invalid, Missing, Refusal, error_of
@@ -48,6 +48,7 @@ from ....web.deps import (
     progress_id,
     request_studio,
 )
+from ....web.leaving import Leaving, Left, working_until_left
 from .. import level_budget, level_layers, levels
 from ..catalog_links import link_check
 from ..catalog_service import CatalogService
@@ -326,8 +327,9 @@ def _split_picture(
 
 
 @router.post("/split")
-def split(
+async def split(
     body: LevelSplitBody,
+    request: Request,
     home: Path = Depends(get_home),
     db: CatalogDatabase = Depends(get_catalog_db),
     comfy: ComfyService = Depends(get_comfy),
@@ -339,7 +341,31 @@ def split(
     studio: Studio | None = Depends(request_studio),
 ) -> dict:
     """Run a workflow on one picture and keep every picture it answers as a library entry, in the
-    order ComfyUI lists them; the page then places them on the area's layers."""
+    order ComfyUI lists them; the page then places them on the area's layers. A page that leaves
+    stops the run (ComfyUI is interrupted), and nothing is kept."""
+
+    def run(leaving: Leaving) -> dict:
+        return _split(
+            body, leaving, home, db, comfy, registry, gallery, settings, board, watch, studio
+        )
+
+    return await working_until_left(request, run)
+
+
+def _split(
+    body: LevelSplitBody,
+    leaving: Leaving,
+    home: Path,
+    db: CatalogDatabase,
+    comfy: ComfyService,
+    registry: Registry,
+    gallery: GalleryService,
+    settings: SettingsService,
+    board: ProgressBoard,
+    watch: str | None,
+    studio: Studio | None,
+) -> dict:
+    """What ``POST /levels/split`` does, on a thread."""
     area = next((a for a in _snapshot(db)["areas"] if a["id"] == body.area_id), None)
     if area is None:
         raise Missing("level.area_missing", "no area {id}", id=body.area_id)
@@ -349,11 +375,13 @@ def split(
     graph = load_workflow(comfy.resolve_workflow(body.workflow, game))
     data, filename, parent_id = _split_picture(body, registry, gallery)
     comfy.require_reachable()
+    client = comfy.stoppable()
+    leaving.stops_with(client.stop)
     job = board.job(watch, "splitting into layers", total=1)
     job.phase("uploading")
     try:
         answered = level_layers.split(
-            comfy.client(),
+            client,
             graph,
             data,
             filename,
@@ -363,6 +391,8 @@ def split(
         )
     finally:
         job.done()
+    if leaving.left():  # nobody waits for the layers: none is kept
+        raise Left()
     folder = level_layers.folder_for(settings.library_root(), home, area["id"])
     layers = []
     for at, raw in enumerate(answered):

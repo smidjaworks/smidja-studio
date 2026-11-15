@@ -4,7 +4,8 @@
 // all ended is told once, by a toast with the button that opens its dialog. Also the strips the
 // jobs pill draws for them. The shell mounts it (app/session_dialogs.tsx).
 
-import { useContext, useEffect } from "../vendor/hooks.module.js";
+import { useContext, useEffect, useRef } from "../vendor/hooks.module.js";
+import * as api from "../lib/api.js";
 import { useBanner } from "../ui/banner.js";
 import type { Toaster } from "../ui/banner.js";
 import { t } from "../lib/i18n.js";
@@ -13,7 +14,7 @@ import { ENDED, freshJob } from "./progress_model.js";
 import type { JobItem, RenderLine, TrackedJob } from "./progress_model.js";
 import { allSessions, changeSession, launchDialog, reopenDialog, sessionOf, setRun, useDialogSessions, wordsOf } from "./dialog_sessions.js";
 import type { DialogSession, OpenedDialog, SessionRun } from "./dialog_sessions.js";
-import { allTasks, markTask } from "./dialog_tasks.js";
+import { allTasks, cutByReload, dropRunningTasks, markTask } from "./dialog_tasks.js";
 import type { SessionTask } from "./dialog_tasks.js";
 
 const isSettled = (run: SessionRun): boolean => run.made !== null || !!run.failed;
@@ -85,6 +86,29 @@ export function useDialogWatch(isReady: boolean): void {
   useEffect(() => {
     for (const [id, task] of allTasks()) tellTask(id, task, opened, showBanner);
   });
+}
+
+// The tasks still running when another game is opened are stopped, each said once; answers when
+// their work has ended. The sessions are the game's, so nothing of them could be shown in the next.
+function stopForGame(showBanner: Toaster): Promise<unknown> {
+  const { stopped, ended } = dropRunningTasks();
+  for (const what of stopped) showBanner.warn(t("{what}: stopped, another game was opened", { what }));
+  return ended;
+}
+
+// How a task ends when it is not by its answer: stopped before the server opens another game
+// (and, should a game be found open that this page did not ask for, as its sessions are read:
+// the function answered), or cut off by a reload, which the page loaded next says.
+export function useTaskEndings(): () => void {
+  const showBanner = useBanner();
+  const banner = useRef(showBanner);
+  banner.current = showBanner;
+  useEffect(() => {
+    for (const what of cutByReload()) banner.current.warn(t("{what}: cut off by a reload; ask again", { what }));
+    // Opening the game that is open changes nothing: its tasks go on.
+    return api.beforeProjectChange(async (id) => { if (id !== api.projects.opened()) await stopForGame(banner.current); });
+  }, []);
+  return () => { stopForGame(banner.current); };
 }
 
 // A task that has ended says so once: by a toast with the button that opens its dialog, or, its

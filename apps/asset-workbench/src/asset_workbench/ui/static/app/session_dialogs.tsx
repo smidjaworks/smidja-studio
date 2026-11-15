@@ -14,7 +14,7 @@ import { useEffect } from "../vendor/hooks.module.js";
 import { t, tn } from "../lib/i18n.js";
 import { closeDialog, forgetSession, keepSessions, loadSessions, registerDialogWords, sessionOf, useDialogSessions } from "../state/dialog_sessions.js";
 import type { DialogSession } from "../state/dialog_sessions.js";
-import { useDialogWatch } from "../state/dialog_watch.js";
+import { useDialogWatch, useTaskEndings } from "../state/dialog_watch.js";
 import { EDIT, EditPicturesDialog, VARIANT } from "../shared/edit_pictures.js";
 import type { EditOpen } from "../shared/edit_pictures.js";
 import { variantOf } from "../shared/edit_modes.js";
@@ -195,10 +195,16 @@ const DRAWN: Record<string, (props: DrawnProps) => JSX.Element | null> = {
 };
 
 // The sessions are the open project's: read once its preferences are, and not written in between.
+// A task of the project before is stopped, and said, before its session goes.
 function useProjectSessions(shell: Shell): boolean {
   const isReady = shell.prefsFor === shell.prefsKey;
+  const stopTasks = useTaskEndings();
   keepSessions(isReady);
-  useEffect(() => { if (isReady) loadSessions(); }, [shell.prefsKey, isReady]);
+  useEffect(() => {
+    if (!isReady) return;
+    stopTasks();
+    loadSessions();
+  }, [shell.prefsKey, isReady]);
   return isReady;
 }
 

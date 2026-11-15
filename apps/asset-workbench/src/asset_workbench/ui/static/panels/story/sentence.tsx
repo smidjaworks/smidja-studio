@@ -48,7 +48,7 @@ function useStepsWriter(sessionId: string, questId: string, onAdded: (count: num
   const off = new Set(state.off);
   const clean = text.trim();
   const kept = wrote ? wrote.steps.filter((_, index) => !off.has(index)) : [];
-  const write = () => task.start(t("the writer"), () => api.story.steps.fromSentence({ quest_id: questId, sentence: clean }),
+  const write = () => task.start(t("the writer"), (report) => api.story.steps.fromSentence({ quest_id: questId, sentence: clean }, report.signal),
     (answer: Written) => update({ wrote: answer, off: [] }));
   const add = () => adding.run(async () => {
     for (const step of kept) {

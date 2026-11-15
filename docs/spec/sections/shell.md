@@ -288,11 +288,32 @@ another branch.
   the session (`useTask(id)`: `start(label, work(report), onDone)`; `report.step` says where it
   has got, `report.follow(jobId)` ties a line's job to it), so the dialog can be closed while it
   works: the pill has a strip for it with **hide** while it runs (the strip goes and the toast
-  still says when it is ready) and a dismiss once it has ended, a toast says *<what>: ready* or
-  *<what>: it did not work* with the button that opens the dialog on what came back (*see the
-  steps…*, *see the prompts…*, *see what it saw…*, *place the layers…*). A task is not kept
-  through a reload: the model's answer is lost with the page. Build sprites and normalise stay
-  held: they are single quick requests, over before a dialog could be left.
+  still says when it is ready), **stop**, and a dismiss once it has ended; a toast says
+  *<what>: ready* or *<what>: it did not work* with the button that opens the dialog on what
+  came back (*see the steps…*, *see the prompts…*, *see what it saw…*, *place the layers…*).
+  Build sprites and normalise stay held: they are single quick requests, over before a dialog
+  could be left.
+  **A task never ends silently.** It lives in the page only, and its session is not kept (it
+  never launches), so there are three ways it ends without an answer, each said:
+  - **stop** on its strip: the request is aborted (`report.signal`, an `AbortSignal` every
+    request of the work carries) and the job it follows is asked to stop; the toast says
+    *<what>: stopped*.
+  - **another game is opened**: every running task is stopped the same way before the server
+    is asked to open it (`api.beforeProjectChange`, which waits for the task's work to end,
+    so what it tidies is tidied in the game that asked), and each says *<what>: stopped,
+    another game was opened*. Should a game be found open that this page did not ask for, the
+    tasks are stopped as its sessions are read.
+  - **a reload**, which ends the request with the page: what was running is noted in the
+    tab's `sessionStorage` as the unload is asked for, and the page loaded next says
+    *<what>: cut off by a reload; ask again*, once. The dialog itself is not brought back:
+    asking again starts it afresh.
+
+  The server takes an aborted request as its page leaving (`web/leaving.py`): describe and
+  split interrupt their ComfyUI prompt and keep nothing (no stored copy, no library entry, no
+  event); the story writer's model call cannot be interrupted on its
+  thread, so its answer is dropped unread. The prompts writer stops at its next prompt (its
+  job is cancelled). Prompts from the board closes the tab it made when the writer fails or is
+  stopped, so no empty tab is left; a reload in the middle can still leave one.
 - **ctrl+K** (`panels/command.tsx`, feature ideas canvas 2026-10-23, 13A): a box near the top that goes
   anywhere and does anything, from any place, a field included (cmd+K too; a dialog open over the
   page keeps its keys). What is typed is asked of the server (`GET /search.json`: projects, catalog
