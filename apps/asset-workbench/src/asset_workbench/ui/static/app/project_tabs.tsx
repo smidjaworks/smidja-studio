@@ -64,11 +64,11 @@ function ProjectTabItem({ tab, isOn, onSelect, onRemove, onSources }: ProjectTab
 
 type OpenMenuProps = { core: ShellCore; actions: ShellActions };
 
-// "+ open": a folder, frames or a video, or a project closed from its tab.
+// "+ open": a folder, frames or a video, or a game closed from its tab.
 function OpenMenu({ core, actions }: OpenMenuProps): JSX.Element {
   const { closed } = core.projects;
   const items: MenuItem[] = [
-    { id: "open", label: t("open a folder…"), desc: t("a folder becomes a project, or opens as one") },
+    { id: "open", label: t("open a folder…"), desc: t("a folder becomes a game, or opens as one") },
     { id: "frames", label: t("start from frames or video…"), desc: t("skip the make steps") },
     ...(closed.length ? ["divider" as const] : []),
     ...closed.map((entry) => ({ id: "closed:" + entry.path, label: entry.label, desc: entry.path })),
@@ -81,7 +81,7 @@ function OpenMenu({ core, actions }: OpenMenuProps): JSX.Element {
     }
   };
   return (
-    <MenuButton className="tab-open" title={t("open a project")}
+    <MenuButton className="tab-open" title={t("open a game")}
       label={<><IconPlus size="md" /> {t("open")} <IconChevronDown size="sm" /></>}
       items={items} onPick={handlePick} />
   );

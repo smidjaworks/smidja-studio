@@ -174,7 +174,7 @@ export function ImportSheet(props: ImportSheetProps): JSX.Element {
       {isRunning && job && <ImportJob job={job} />}
       <div class="dialog-footer">
         <span class="hint grow">{isRunning
-          ? t("nothing is added to the project until the decode finishes")
+          ? t("nothing is added to the game until the decode finishes")
           : isTaken && fields.mode === "new" ? t("that name is taken: pick add or replace, or another name") : ""}</span>
         {isRunning
           ? <button class="btn tonal" disabled={job.cancelling} onClick={cancel}>{job.cancelling ? t("stopping…") : t("stop")}</button>

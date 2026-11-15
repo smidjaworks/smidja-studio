@@ -61,6 +61,15 @@ What changes before 1.0.0 is tagged is folded into it when it is.
 
 ### Fixed
 
+- **The page says assets, game and the steps' names where old words were left (2026-11-15).** The
+  catalog's sound picker said *the library* (now *choose from assets…*, *choose sounds from
+  assets*); the log dock said *this project*, *which project*, *show all projects* and grouped
+  usage *by project* (now game); the catalog drawer's *open in pack / animate* and the board's
+  *open in animate →* used step ids (now *open in sheet*, the step's label); the rail's generate
+  and compose titles, the open dialog and `+ open` menu (*open a game*, *closed games*, *open
+  game*), generate's run view, palette and pipeline outcome, the set bar, the frames dialog, the
+  hand-off, the picture pickers and a picture's history line said project or library where they
+  meant the open game or assets.
 - **A board chat's turn ends on words, and a web turn has room to write (2026-11-14).** A turn
   that spent its calls used to end at once: with the web on, searching and reading took the
   twelve and the notes they were for were never written. Now a call past the limit says so and

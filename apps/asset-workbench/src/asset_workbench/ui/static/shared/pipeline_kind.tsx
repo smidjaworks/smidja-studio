@@ -97,7 +97,7 @@ export function KindTag({ type, title }: KindTagProps): JSX.Element {
   return <span class={"kind-tag k-" + kind} title={title}><PipelineIcon type={kind} size="xs" />{kindName(kind)}</span>;
 }
 
-const KEPT: Record<string, string> = { project: w("this project"), global: w("global"), starter: w("bundled starter") };
+const KEPT: Record<string, string> = { project: w("this game"), global: w("global"), starter: w("bundled starter") };
 
 // A describe pipeline as its option reads it.
 export type DescribePipeline = { ref: string; name: string; type?: string | null; scope: string };

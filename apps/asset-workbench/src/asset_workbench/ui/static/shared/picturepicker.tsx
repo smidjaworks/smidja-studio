@@ -51,7 +51,7 @@ function choiceOf(item: PickerItem): PictureChoice {
 }
 
 const EMPTY = {
-  renders: t("no renders held in this project yet; render something, or pick from assets"),
+  renders: t("no renders held in this game yet; render something, or pick from assets"),
   library: t("nothing kept in assets yet; keep some renders there first"),
 };
 

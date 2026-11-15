@@ -64,7 +64,7 @@ export default {
   "+ add": "+ přidat",
   "another frame set's frames after these, or one picture, each with an animation of its own: a character's idle, run and attack on one sheet": "snímky další sady za tyto, nebo jeden obrázek, každý s vlastní animací: postava v klidu, v běhu a v útoku na jednom listu",
   "a picture…": "obrázek…",
-  "one image from the renders, the library or disk; or drop it on this list": "jeden obrázek z renderů, knihovny nebo disku; nebo ho pusť na tento seznam",
+  "one image from the renders, assets or disk; or drop it on this list": "jeden obrázek z renderů, podkladů nebo disku; nebo ho pusť na tento seznam",
   "{n} frames · one sheet, one atlas": "{n} snímků · jeden list, jeden atlas",
   "{n} frames · one sheet, one set of engine files": "{n} snímků · jeden list, jedna sada souborů pro engine",
   "animation {name} brings": "animace, kterou přináší {name}",

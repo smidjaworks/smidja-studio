@@ -170,7 +170,7 @@ export function MovingBar({ item, ctx }: { item: PictureItem; ctx: KindContext }
       {isSheet && played && <AnimationChoice item={item} played={played} ctx={ctx} />}
       <button type="button" class="btn tonal small" onClick={ctx.coloursFrom}>{t("its colours")}</button>
       {madeOn && onOpenSet && <button type="button" class="btn text small" title={t("open the frame set it was saved from, where it is changed")}
-        onClick={() => onOpenSet(madeOn, "animate")}>{isSheet ? t("open on its sheet →") : t("open in animate →")}</button>}
+        onClick={() => onOpenSet(madeOn, "animate")}>{isSheet ? t("open on its sheet →") : t("open in sheet →")}</button>}
     </>
   );
 }

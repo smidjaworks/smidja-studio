@@ -99,7 +99,7 @@ const COUNTED: Record<string, (count: number) => string> = {
   "board picture": (count) => tn(count, "{n} board picture", "{n} board pictures"),
 };
 
-// `count` things like `node`, as a group's heading names them: "3 clips in the library".
+// `count` things like `node`, as a group's heading names them: "3 clips in the assets".
 export function countedKinds(node: HistoryNode, count: number): string {
   const word = kindWord(node);
   const said = COUNTED[word] ? COUNTED[word](count) : `${count} ${word}`;

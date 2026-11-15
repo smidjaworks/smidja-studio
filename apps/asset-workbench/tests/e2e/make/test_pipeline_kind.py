@@ -206,7 +206,7 @@ def test_a_describe_pipeline_option_says_what_it_does_and_where_it_is_kept(
 
     panel.get_by_role("combobox", name="describe pipeline").click()
     expect(page.get_by_role("option", name=re.compile("describe-copy.json"))).to_contain_text(
-        "text · reads a picture, answers in words · this project"
+        "text · reads a picture, answers in words · this game"
     )
     expect(page.get_by_role("option", name=re.compile("describe-qwen3vl.json"))).to_contain_text(
         "bundled starter"

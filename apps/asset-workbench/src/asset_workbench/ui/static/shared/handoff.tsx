@@ -141,7 +141,7 @@ function HandoffSide({ sheet }: { sheet: Sheet }): JSX.Element {
       <OptionCards label={t("then open")} options={THEN.map((one) => ({ id: one.id, title: tw(one.title), body: tw(one.body) }))} value={then} onChange={setThen} />
       <span class="cap">{t("if the name is used")}</span>
       <ChipGroup className="handoff-choices" label={t("if the name is used")} value={mode} onChange={setMode} options={MODES.map(([id, label]): Segment => [id, tw(label)])} />
-      <span class="hint">{tx("Copies go to {folder} in this project. The renders stay where they are.",
+      <span class="hint">{tx("Copies go to {folder} in this game. The renders stay where they are.",
         { folder: <span class="mono">frames/{cleanName || "…"}/</span> })}{
         mode === "replace" && isTaken ? " " + t("The old set is kept until the new one is complete.") : ""}</span>
     </div>

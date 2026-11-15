@@ -91,10 +91,10 @@ def test_the_open_menu_offers_a_folder_in_a_dialog_and_cancelling_it_leaves_the_
     open_stage(page, workbench, "prompts")
     # The chain starts at the pipeline; opening a project is not a step of it.
     expect(page.locator(".step .step-name").first).to_have_text("pipeline")
-    page.get_by_title("open a project").click()
+    page.get_by_title("open a game").click()
     page.get_by_role("menuitem", name=re.compile("open a folder")).click()
 
-    dialog = page.locator(".dialog[aria-label='open a project']")
+    dialog = page.locator(".dialog[aria-label='open a game']")
     expect(dialog).to_be_visible()
     dialog.get_by_role("button", name="cancel").click()
 
@@ -115,7 +115,7 @@ def test_a_project_closed_from_its_tab_comes_back_from_the_open_menu(workbench, 
     tab(page, "meadow").get_by_title("close").click()
     expect(tab(page, "meadow")).to_have_count(0)
 
-    page.get_by_title("open a project").click()
+    page.get_by_title("open a game").click()
     page.get_by_role("menuitem", name=re.compile("^meadow")).click()
 
     expect(tab(page, "meadow")).to_have_class(re.compile(r"\bon\b"))
@@ -125,7 +125,7 @@ def test_a_project_closed_from_its_tab_comes_back_from_the_open_menu(workbench, 
 
 def test_the_open_menu_is_in_every_place(workbench, page):
     open_stage(page, workbench, "prompts")
-    button = page.get_by_title("open a project")
+    button = page.get_by_title("open a game")
     expect(button).to_be_visible()
     # A tonal button centred in the bar, not text pinned to its top.
     page.wait_for_function("""() => {
@@ -135,7 +135,7 @@ def test_the_open_menu_is_in_every_place(workbench, page):
     }""")
     page.locator(".places").get_by_role("button", name="catalog").click()
     expect(page.locator(".tabs .tab")).to_have_count(1)
-    expect(page.get_by_title("open a project")).to_be_visible()
+    expect(page.get_by_title("open a game")).to_be_visible()
 
 
 def test_the_rail_names_its_runs(workbench, page):

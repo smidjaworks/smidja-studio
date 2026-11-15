@@ -24,11 +24,11 @@ export type DockBarOf = (controls: ComponentChildren) => JSX.Element;
 
 type ScopeProps = { filters: Filters; project: string | null };
 
-// This project or all of them: one choice for the dock's three tabs.
+// This game or all of them: one choice for the dock's three tabs.
 export function ScopeChoice({ filters, project }: ScopeProps): JSX.Element {
   return (
-    <Segmented label={t("which project")} value={filters.scope} onChange={filters.setScope}
-      options={[{ value: "project", label: t("this project"), disabled: !project }, { value: "all", label: t("all") }]} />
+    <Segmented label={t("which game")} value={filters.scope} onChange={filters.setScope}
+      options={[{ value: "project", label: t("this game"), disabled: !project }, { value: "all", label: t("all") }]} />
   );
 }
 
@@ -67,18 +67,18 @@ function clearFilters(filters: Filters): void {
 type LogEntriesProps = { rows: AuditEntry[]; filters: Filters; openId: number | null; onOpen: (id: number | null) => void };
 
 // The rows, one open at a time, or why there are none: the filters hide them (with the way back),
-// or nothing was logged (in this project) yet.
+// or nothing was logged (in this game) yet.
 function LogEntries({ rows, filters, openId, onOpen }: LogEntriesProps): JSX.Element {
   const { level, sources, filters: asked } = filters;
   if (rows.length === 0) {
     const isNarrowed = !!(asked.q || level !== "info" || sources.length < SOURCES.length);
     if (isNarrowed) {
-      return <NoMatch className="log-empty" title={asked.project ? t("nothing logged for this project matches") : t("nothing logged matches")}
+      return <NoMatch className="log-empty" title={asked.project ? t("nothing logged for this game matches") : t("nothing logged matches")}
         clear={t("clear the filters")} onClear={() => clearFilters(filters)} />;
     }
     return (
-      <EmptyState className="log-empty" icon={IconTerminal} title={asked.project ? t("nothing logged for this project yet") : t("nothing logged yet")}
-        action={asked.project && <button type="button" class="btn tonal small" onClick={() => filters.setScope("all")}>{t("show all projects")}</button>}>
+      <EmptyState className="log-empty" icon={IconTerminal} title={asked.project ? t("nothing logged for this game yet") : t("nothing logged yet")}
+        action={asked.project && <button type="button" class="btn tonal small" onClick={() => filters.setScope("all")}>{t("show all games")}</button>}>
         {t("Saves, renders, ComfyUI and LLM calls show here as they happen. Reads are not logged.")}</EmptyState>
     );
   }

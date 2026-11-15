@@ -49,7 +49,7 @@ export function LineView({ line, run, tabs, workflows, onTab }: LineViewProps): 
     {others.length > 0 && <div class="stage-body"><AlsoInLine entries={others} tabs={tabs} workflows={workflows} onTab={onTab} /></div>}
     {run.isRemote && !job && others.every((entry) => entry.state !== "running") && <div class="stage-body">
       <EmptyState inline icon={IconImage} className="run-empty"
-        title={tx("{rendering} in progress for this project; the result will show here when it ends", { rendering: <b>{t("rendering")}</b> })} />
+        title={tx("{rendering} in progress for this game; the result will show here when it ends", { rendering: <b>{t("rendering")}</b> })} />
     </div>}
     {job && <div class="stage-body">
       {/* A render's items always carry their prompt and image index; the schema leaves them open. */}
@@ -69,7 +69,7 @@ export function RunView(props: RunViewProps): JSX.Element | null {
     <ThisRun {...props} />
     {runImages.length === 0 && failed.length === 0 && images.length > 0 && <div class="stage-body">
       <EmptyState inline icon={IconImage} className="run-empty"
-        title={tx("{images} in this project", { images: <b>{tn(images.length, "{n} image", "{n} images")}</b> })}
+        title={tx("{images} in this game", { images: <b>{tn(images.length, "{n} image", "{n} images")}</b> })}
         action={<button class="btn tonal small" onClick={props.goGallery}>{t("review in assets →")}</button>} />
     </div>}
   </>;

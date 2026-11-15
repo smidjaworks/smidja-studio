@@ -41,7 +41,7 @@ export const THIS_SET = (set: string | null, external: boolean, step: string): (
   { id: "qwen-edit", label: t("edit with a pipeline…"), desc: t("an instruction for one frame or all of them, as a new set") },
   ...(SAVED[step] ? [{ id: "assign", label: t("add to catalog…"), desc: t("this set's saved sheet as a character's anim type") }] : []),
   "divider",
-  { id: "manage", label: t("manage sets…"), desc: t("every set of this project: sizes, what uses them, remove") },
+  { id: "manage", label: t("manage sets…"), desc: t("every set of this game: sizes, what uses them, remove") },
   { id: "remove", label: t("remove set…"), desc: external ? t("a folder of yours; nothing here to delete") : t("asks first, and says what goes with it"), danger: true, disabled: external },
 ];
 

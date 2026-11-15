@@ -88,7 +88,7 @@ type SourcesPickerProps = {
 export function SourcesPicker({ images, initial = [], keep = null, onUse, onClose, onError = () => {} }: SourcesPickerProps): JSX.Element {
   const { chosen, keys, click, take } = useSourceChoice({ images, initial, keep, onError });
   return <PickerDialog title={t("choose source pictures")}
-      hint={(keep ? t("renders, assets or files from disk") : t("this project's renders")) + " · " + t("the order you click is the prompt order")}
+      hint={(keep ? t("renders, assets or files from disk") : t("this game's renders")) + " · " + t("the order you click is the prompt order")}
       className="sources-picker" onClose={onClose} footer={<SourcesFoot chosen={chosen} onUse={onUse} onClose={onClose} />}>
     <PickerBody places={keep ? ["renders", "library", "disk"] : ["renders"]} given={{ renders: [...images].reverse() }}
       multi={true} chosen={keys} onClick={click} onTake={keep ? take : null}

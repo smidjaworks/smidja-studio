@@ -23,19 +23,19 @@ type OutcomeStep = ["ok" | "warn" | "off", string, string];
 const OUTCOME: Record<PipelineKind, OutcomeStep[]> = {
   image: [
     ["ok", w("ComfyUI renders it"), w("a picture per prompt")],
-    ["ok", w("brought back"), w("into this project, as each one finishes")],
+    ["ok", w("brought back"), w("into this game, as each one finishes")],
     ["ok", w("assets"), w("keep the good ones, tag and compare them")],
     ["ok", w("build"), w("kept pictures become frames to pick, edit, pack and animate")],
   ],
   video: [
     ["ok", w("ComfyUI renders it"), w("a clip per prompt")],
-    ["ok", w("brought back"), w("into this project, each with its first frame as a thumbnail")],
+    ["ok", w("brought back"), w("into this game, each with its first frame as a thumbnail")],
     ["ok", w("assets"), w("plays in the viewer; keep the good ones, tag and compare them")],
     ["ok", w("build"), w("build sprites on a clip extracts its frames, one clip at a time")],
   ],
   audio: [
     ["ok", w("ComfyUI renders it"), w("a track per prompt")],
-    ["ok", w("brought back"), w("into this project, each with its waveform as a thumbnail")],
+    ["ok", w("brought back"), w("into this game, each with its waveform as a thumbnail")],
     ["ok", w("assets"), w("plays on its tile and in the viewer, beside its caption and lyrics")],
     ["off", w("build"), w("sound has no frames to build from")],
   ],

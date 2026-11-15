@@ -91,7 +91,7 @@ function DockBar({ tab, onTab, today, isProject, onCollapse, onClose, children }
       {children}
       <span class="grow"></span>
       {today && <button type="button" class="log-tokens" onClick={() => onTab("usage")} title={isProject
-        ? t("tokens the models used today on this project: {n} calls", { n: today.calls })
+        ? t("tokens the models used today in this game: {n} calls", { n: today.calls })
         : t("tokens the models used today: {n} calls", { n: today.calls })}>
         {t("{in} in · {out} out", { in: many(today.tokens_in), out: many(today.tokens_out) })} <span class="dim">{t("tokens today")}</span>
       </button>}

@@ -13,9 +13,9 @@ export default {
   "board": "nástěnka",
   "the game's ideas: pictures, notes and colours, and what each became": "nápady hry: obrázky, poznámky a barvy, a co z nich vzniklo",
   "generate": "tvorba",
-  "the open project's prompts, renders and assets": "prompty, rendery a podklady otevřeného projektu",
+  "the open game's prompts, renders and assets": "prompty, rendery a podklady otevřené hry",
   "compose": "skládání",
-  "the open project's frame sets: pick, edit, sheet and scene": "sady snímků otevřeného projektu: výběr, úpravy, list a scéna",
+  "the open game's frame sets: pick, edit, sheet and scene": "sady snímků otevřené hry: výběr, úpravy, list a scéna",
   "frame sets": "sady snímků",
   "the open game's frame sets: sizes, what uses them, remove": "sady snímků otevřené hry: velikosti, co je používá, odstranění",
   "assets folder": "složka podkladů",
@@ -89,9 +89,9 @@ export default {
   "sources…": "zdroje…",
   "its folder and the footage it reads": "její složka a záběry, které čte",
   "close": "zavřít",
-  "open a project": "otevřít projekt",
+  "open a game": "otevřít hru",
   "open a folder…": "otevřít složku…",
-  "a folder becomes a project, or opens as one": "ze složky se stane projekt, nebo se jako projekt otevře",
+  "a folder becomes a game, or opens as one": "ze složky se stane hra, nebo se jako hra otevře",
   "start from frames or video…": "začít ze snímků nebo videa…",
   "skip the make steps": "přeskočit kroky tvorby",
 
@@ -121,7 +121,7 @@ export default {
   "show activity": "ukázat aktivitu",
   "title bar": "titulní lišta",
   "app": "aplikace",
-  "a folder becomes a project": "ze složky se stane projekt",
+  "a folder becomes a game": "ze složky se stane hra",
   "dark mode off": "vypnout tmavý režim",
   "dark mode on": "zapnout tmavý režim",
   "settings › {tab}": "nastavení › {tab}",
@@ -140,8 +140,8 @@ export default {
 
   // ---- the open dialog ------------------------------------------------------------
   "the workbench has worked in this folder": "workbench v této složce už pracoval",
-  "closed projects": "zavřené projekty",
-  "a project closed from its tab shows here, to bring back": "projekt zavřený ze své záložky se ukáže tady, aby šel vrátit",
+  "closed games": "zavřené hry",
+  "a game closed from its tab shows here, to bring back": "hra zavřená ze své záložky se ukáže tady, aby šla vrátit",
   "renders/ and frames/ live under the folder you open; the workbench keeps its own state, prompts included, in .asset-workbench/": "renders/ a frames/ jsou ve složce, kterou otevři; workbench si svůj stav, včetně promptů, drží v .asset-workbench/",
   "choose a folder": "vyber složku",
   "path": "cesta",
@@ -155,7 +155,7 @@ export default {
   "skip the make steps: bring in a folder of images or a video and work on those": "přeskočit kroky tvorby: přinést složku obrázků nebo video a pracovat s nimi",
   "open on frames or video": "otevřít na snímcích nebo videu",
   "opening…": "otevírám…",
-  "open project": "otevřít projekt",
+  "open game": "otevřít hru",
 
   // ---- settings -----------------------------------------------------------------------
   "services": "služby",

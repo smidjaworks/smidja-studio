@@ -19,7 +19,7 @@ type Opened = (project: Answer<"openProject">, id: string) => void;
 type ClosedListProps = { closed: ReadonlyArray<ClosedProject>; onReopen: (entry: ClosedProject) => void };
 
 function ClosedList({ closed, onReopen }: ClosedListProps): JSX.Element {
-  if (closed.length === 0) return <p class="hint">{t("a project closed from its tab shows here, to bring back")}</p>;
+  if (closed.length === 0) return <p class="hint">{t("a game closed from its tab shows here, to bring back")}</p>;
   return <ul class="browse-list">
     {closed.map((entry) => <li key={entry.path}>
       <button type="button" class="browse-row" title={entry.path} onClick={() => onReopen(entry)}>
@@ -51,17 +51,17 @@ export function OpenDialog({ intent, closed = [], onOpened, onOpenedForFrames, o
 
   const openFolder = (then: Opened) => run(() => api.projects.openPath(path), { onDone: ([project, id]) => then(project, id) });
 
-  return <Dialog size="medium" label={t("open a project")} locked={busy} onClose={onClose}>
-    <DialogHeader title={t("open a project")} disabled={busy} onClose={onClose} />
+  return <Dialog size="medium" label={t("open a game")} locked={busy} onClose={onClose}>
+    <DialogHeader title={t("open a game")} disabled={busy} onClose={onClose} />
     <div class="dialog-body handoff open-dialog">
       <div class="handoff-main">
         <FolderField folder={folder} open
-          badge={(entry) => entry.project && <span class="badge info" title={t("the workbench has worked in this folder")}>{t("project")}</span>} />
+          badge={(entry) => entry.project && <span class="badge info" title={t("the workbench has worked in this folder")}>{t("game")}</span>} />
       </div>
 
       <div class="handoff-side">
         <div class="handoff-field">
-          <div class="card-label">{t("closed projects")}</div>
+          <div class="card-label">{t("closed games")}</div>
           <ClosedList closed={closed} onReopen={onReopen} />
         </div>
         <p class="hint">{t("renders/ and frames/ live under the folder you open; the workbench keeps its own state, prompts included, in .asset-workbench/")}</p>
@@ -74,7 +74,7 @@ export function OpenDialog({ intent, closed = [], onOpened, onOpenedForFrames, o
         title={t("skip the make steps: bring in a folder of images or a video and work on those")}
         onClick={() => openFolder(onOpenedForFrames)}>{t("open on frames or video")}</button>
       <button class={"btn " + (isFootage ? "tonal" : "filled")} disabled={!path || busy}
-        onClick={() => openFolder(onOpened)}>{busy ? t("opening…") : t("open project")}</button>
+        onClick={() => openFolder(onOpened)}>{busy ? t("opening…") : t("open game")}</button>
     </div>
   </Dialog>;
 }

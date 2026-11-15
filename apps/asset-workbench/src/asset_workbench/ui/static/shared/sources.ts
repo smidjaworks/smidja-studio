@@ -62,7 +62,7 @@ export const SOURCES: Record<string, Source> = {
     word: (picture) => picture.media || w("still"),
     media: (picture) => ofLibrary(picture.media)?.id || "build",
     name: (picture) => picture.label || idOf(picture),
-    home: w("library"),
+    home: w("assets"),
     field: "library_id",
     starred: true,
   },
