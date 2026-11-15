@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import base64
-import binascii
 from pathlib import Path
 
 from fastapi import APIRouter, Depends, Query, Request
@@ -11,9 +9,11 @@ from fastapi.responses import Response
 from pydantic import BaseModel
 
 from comfy_batch import media_of
-from sprite_workbench.web.errors import Invalid, Missing
+from sprite_workbench.web.errors import Invalid, Missing, Refusal
 from workbench_events import Described
+from workbench_files import Reason, Refused
 
+from .... import uploads
 from ....services.comfy_service import ComfyService
 from ....services.describe_service import (
     DescribeService,
@@ -38,7 +38,7 @@ from ....web.deps import (
     progress_id,
 )
 from ....web.imaging import image_response, thumb_response
-from ....web.wire import MAX_UPLOAD_BYTES, Upload
+from ....web.wire import Upload
 
 router = APIRouter()
 
@@ -100,6 +100,13 @@ def remove_preset(id: str, describe: DescribeService = Depends(get_describe)) ->
     return {"presets": describe.presets()}
 
 
+def _not_read(refused: Refused) -> Refusal:
+    """Why a dropped file is not read to be described, in the API's codes."""
+    if refused.reason is Reason.TOO_LARGE:
+        return Invalid("describe.too_large", "that file is too large to describe")
+    return Invalid("source.unreadable", "the dropped file could not be read")
+
+
 def _picture(body: DescribeBody, studio: Studio, gallery: GalleryService) -> tuple[bytes, str]:
     """The bytes and a file name of the one picture the request names."""
     named = [
@@ -122,13 +129,9 @@ def _picture(body: DescribeBody, studio: Studio, gallery: GalleryService) -> tup
             ) from None
         return file.read_bytes(), f"asset-workbench-describe{file.suffix.lower() or '.png'}"
     if body.upload is not None:
-        try:
-            data = base64.b64decode(body.upload.data, validate=True)
-        except (binascii.Error, ValueError):
-            raise Invalid("source.unreadable", "the dropped file could not be read") from None
-        if len(data) > MAX_UPLOAD_BYTES:
-            raise Invalid("describe.too_large", "that file is too large to describe")
-        suffix = Path(body.upload.name).suffix.lower() or ".png"
+        upload = body.upload
+        data = uploads.read(uploads.DROPPED_FILE, upload.name, upload.data, _not_read).data
+        suffix = Path(upload.name).suffix.lower() or ".png"
         return data, f"asset-workbench-describe{suffix}"
     if body.render_id:
         try:

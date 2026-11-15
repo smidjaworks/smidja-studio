@@ -9,6 +9,10 @@ from pydantic import BaseModel
 
 from sprite_workbench.web.errors import answer
 
+# The longest base64 text of so many bytes: a body's ``data`` past it is refused before it is
+# decoded (a pydantic ``max_length``, and workbench-files' own check).
+from workbench_files import base64_length as base64_length
+
 CONTENT_TYPES = {
     ".html": "text/html; charset=utf-8",
     ".css": "text/css; charset=utf-8",
@@ -51,12 +55,6 @@ THUMB_CACHE = "no-cache"
 # A picture to read is a sprite or a render, not a photo library; this keeps a
 # mistaken drop of something huge from being base64'd into a ComfyUI upload.
 MAX_UPLOAD_BYTES = 12 * 1024 * 1024
-
-
-def base64_length(size: int) -> int:
-    """The longest base64 text of ``size`` bytes: a body's ``data`` past it is refused before it
-    is decoded."""
-    return 4 * ((size + 2) // 3)
 
 
 class Upload(BaseModel):

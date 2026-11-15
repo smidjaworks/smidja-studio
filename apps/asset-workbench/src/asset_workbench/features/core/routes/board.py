@@ -26,12 +26,13 @@ from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
 
-from sprite_workbench.web.errors import Invalid
+from sprite_workbench.web.errors import Invalid, Refusal
 from workbench_export import zip_files
+from workbench_files import Reason, Refused
 from workbench_sync import Batch, OpError
 from workbench_websearch import PROVIDERS
 
-from .... import model_prompts, providers
+from .... import model_prompts, providers, uploads
 from ....audit import AgentSessions
 from ....board import Board, as_board, sync_refusal
 from ....board_shapes import BoardDoc, Source
@@ -293,6 +294,13 @@ def write(body: BoardBody, studio: Studio = Depends(get_studio)) -> dict:
     return _write(studio.boards.active(), studio, body)
 
 
+def _no_picture(refused: Refused) -> Refusal:
+    """Why a dropped file is not read for the board, in the API's codes."""
+    if refused.reason is Reason.TOO_LARGE:
+        return Invalid("board.picture.too_large", "that file is too large for the board")
+    return Invalid("board.picture.unreadable", "the dropped file could not be read")
+
+
 @router.post("/picture")
 def picture(
     body: BoardPictureBody,
@@ -303,15 +311,10 @@ def picture(
     if sum(x is not None for x in (body.render_id, body.library_id, body.upload)) != 1:
         raise Invalid("board.picture.choose_one", "choose one picture")
     if body.upload is not None:
-        try:
-            data = base64.b64decode(body.upload.data, validate=True)
-        except (binascii.Error, ValueError):
-            raise Invalid(
-                "board.picture.unreadable", "the dropped file could not be read"
-            ) from None
-        if len(data) > MAX_UPLOAD_BYTES:
-            raise Invalid("board.picture.too_large", "that file is too large for the board")
-        return board_pictures.uploaded(studio, body.upload.name, data)
+        upload = body.upload
+        # Whether it is a picture is the board's to say as it keeps it (board.picture.not_image).
+        data = uploads.read(uploads.DROPPED_FILE, upload.name, upload.data, _no_picture).data
+        return board_pictures.uploaded(studio, upload.name, data)
     if body.render_id is not None:
         return board_pictures.rendered(studio, body.render_id)
     return board_pictures.from_library(gallery, body.library_id)

@@ -15,7 +15,7 @@ from collections.abc import Callable
 from PIL import Image
 
 from sprite_workbench.web.errors import Refusal
-from workbench_files import PICTURES, SOUNDS, Checked, Refused, Registry, limited
+from workbench_files import PICTURES, SOUNDS, Checked, Kind, Refused, Registry, limited
 
 from .services.references import MAX_SOUND_BYTES
 from .thumbs import reads_as_sound
@@ -43,6 +43,16 @@ SOUND_KINDS = limited(SOUNDS, MAX_SOUND_BYTES, probe=reads_as_sound)
 MEDIA = Registry([*PICTURE_KINDS, *SOUND_KINDS])
 # A sound added to the library (a character's sounds).
 SOUND_FILES = Registry(SOUND_KINDS)
+# A picture to render from (generate's sources): the pictures above, and whatever else Pillow
+# opens (a bmp, a tiff), since ComfyUI loads it the same way.
+SOURCE_PICTURES = Registry(
+    PICTURE_KINDS,
+    otherwise=Kind("picture", "image", max_bytes=MAX_UPLOAD_BYTES, probe=opens_as_picture),
+)
+# A file dropped where a picture is wanted and whoever takes it next says whether it is one (the
+# board keeps it with Pillow, describe and a level's split send it to ComfyUI): the picture's
+# limit, and nothing asked of its bytes here.
+DROPPED_FILE = Registry((), otherwise=Kind("file", "image", max_bytes=MAX_UPLOAD_BYTES))
 
 
 def megabytes(refused: Refused) -> int:
