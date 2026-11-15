@@ -411,7 +411,19 @@ def test_uses_counts_where_the_assets_to_remove_are_still_used(workbench):
 
     status, refused = post_json(workbench.base, "/assets/uses", {"ids": ["nope"]})
     assert status == 404 and refused["code"] == "assets.unknown"
-    assert len(ids_of(assets(workbench, "state:kept"))) == 3  # asking removed nothing
+
+    # A sheet is no render's: its row has no render to look up, and is still answered for.
+    status, packed = post_json(workbench.base, "/build/pack/save", {"mode": "grid", "columns": 1})
+    assert status == 200, packed
+    (sheet,) = [
+        e["id"]
+        for e in get_json(workbench.base, "/library.json")["entries"]
+        if e["kind"] == "sheet"
+    ]
+    status, of_sheet = post_json(workbench.base, "/assets/uses", {"ids": [sheet]})
+    assert status == 200 and of_sheet["catalog"] == 0
+    # Asking removed nothing: the three kept pictures, and the sheet.
+    assert len(ids_of(assets(workbench, "state:kept"))) == 4
 
 
 def test_from_finds_what_was_made_from_an_asset(workbench):
