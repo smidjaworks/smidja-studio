@@ -86,12 +86,19 @@
 <p>The first tab of the game place. It shows what the game and its footage folders take on disk, and frees what can be made again.</p>
 <h2 id="the-table">The table</h2>
 <ul>
-<li>One row per source (the game's folder and each footage folder) with its total, and its frame sets under it, largest first.</li>
+<li>One row per source (the game's folder and each footage folder) with its total and its own <strong>prune…</strong>, and its frame sets under it, largest first.</li>
 <li>Columns: frames, picks, cutouts, sheets, total, and what can be made again.</li>
 <li>A last row holds caches that belong to no set.</li>
 </ul>
 <h2 id="prune">Prune</h2>
-<p><strong>prune…</strong> lists what can be removed, one row per kind, with its size and what it costs to make again. Safe items start ticked. Items that are the only way back to something start unticked. The red button says how much it frees and removes only what is ticked.</p>
+<p><strong>prune…</strong> lists what can be removed, one row per kind, with its size and what it costs to make again. Safe items start ticked. Items that are the only way back to something start unticked. The red button says how much it frees and removes only what is ticked. Opened from a source's row, it lists only that source.</p>
+<p>What it can offer:</p>
+<ul>
+<li>Safe: compose's drawn frames, the thumbnails the page keeps, and the picks of a set that already has a sheet or an animation.</li>
+<li>Costly: the cutouts of a set that already has a sheet or an animation, unless edit keeps hand work there.</li>
+<li>The only way back: a set others were made from that nothing uses, pictures taken off every board, and drawings no board holds any more.</li>
+</ul>
+<p>Renders, the library and any set a catalog entry uses are never offered, in any game that reads that set's folder.</p>
 <p class="source">Made from <a href="https://github.com/ppincak/smidja-studio/blob/main/site/docs-src/app-disk.md"><code>site/docs-src/app-disk.md</code></a>.</p>
   </main>
 </div>

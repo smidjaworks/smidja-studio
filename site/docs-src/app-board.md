@@ -124,6 +124,8 @@ Turn on **ask first** in the chat's head and the LLM only proposes: its changes 
 board dashed and listed with tick boxes. Untick what you do not want (what depends on it goes too)
 and **apply**, or **discard** them all. The chat is kept per board; **clear…** empties it, once you say yes.
 
+With web search turned on (settings › features, off until you turn it on), the **web** chip beside **send** lets a line search the web and read the pages it finds or you name, through the provider in settings › web search. The chip stays on until you turn it off. Such a turn always proposes, as with ask first: each search is a row, the pages it read are links under its words, and with smidja-search it can also put a picture from a page it read on the board (Tavily finds pictures but does not fetch them). Without the provider's key the line is refused and says so.
+
 An empty board offers the chat as its first button: say what the game is about and the LLM
 starts the board with a few notes and a palette.
 

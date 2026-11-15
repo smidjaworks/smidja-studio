@@ -8,7 +8,7 @@ A bar above every build step:
 
 - Choose the open set. A set made from another can open its source.
 - **+ import…** makes a set from a folder of images, a video (with a range and a frame limit) or your renders.
-- **this set ▾**: duplicate, a mirrored copy, edit with a pipeline, character size, manage sets, add the sheet to the catalog, remove.
+- **this set ▾**: duplicate, a mirrored copy, edit with a pipeline, recolour (on edit, it shows the colours tab; see [Edit](app-edit.md)), character size, manage sets, add the sheet to the catalog, remove.
 - A chip offers to add kept renders that aren't in the set yet.
 - **replace without asking**: when off, a save that would overwrite something asks first.
 

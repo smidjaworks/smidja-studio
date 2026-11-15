@@ -4,9 +4,9 @@ Choose which frames of a set to keep. The page opens with suggested picks that g
 
 ## What you can do
 
-- Change the grouping settings (threshold, what to compare against, scene cuts, which frame of a run to keep). The suggestions follow until you change a pick by hand.
+- Change the grouping settings (threshold, what to compare against, scene cuts, which frame of a run to keep). The suggestions follow until you change a pick by hand, and the settings are remembered for the next visit.
 - Click or press **space** to pick a frame, **shift**-click for a range, **l** or double-click to enlarge, **Ctrl+Z** to undo.
-- The tray at the bottom plays your picks as a loop and holds the save button.
+- The tray at the bottom plays your picks as a loop and holds the save button. Click a pick there to find it in the grid; **x** unpicks it.
 - **Size check**: flags picks where the character is taller or shorter than the rest, and can resize them on save.
 - **Likeness check**: the LLM looks at 3 to 32 frames and flags any that don't show the same character. For each one, keep it or unpick it.
 

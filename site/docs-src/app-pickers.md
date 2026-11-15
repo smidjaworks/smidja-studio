@@ -17,4 +17,4 @@ Wherever you choose a picture the app already has, you get the same picker.
 
 ## Where it appears
 
-Generate's source image, refine's picture to match, describe an image, prompt clip sources, the scene step's assets tab, catalog portraits and references, the idea board, and levels.
+Generate's source image, refine's picture to match, describe an image, prompt clip sources, the scene step's assets tab, catalog portraits and references, the idea board (a picture, which may be a kept animation, or a sound, which offers only kept tracks), and levels.
