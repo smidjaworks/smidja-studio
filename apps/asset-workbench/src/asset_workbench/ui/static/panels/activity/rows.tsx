@@ -1,55 +1,23 @@
-// The activity rail's rows (activity.tsx): the job running now, a render's thumbnails, and one
+// The history rail's rows (activity.tsx): a render's thumbnails, and one
 // event's card, drawn by its shape (shapes.ts).
 
 import type { JSX } from "preact";
 import { useState } from "../../vendor/hooks.module.js";
 import { agoText, timeText } from "../../lib/format.js";
-import { clock } from "../../state/progress.js";
-import type { TrackedJob } from "../../state/progress.js";
-import { ProgressBar } from "../../shared/jobpanel.js";
-import { IconChevronDown, IconStop } from "../../ui/icons.js";
+import { IconChevronDown } from "../../ui/icons.js";
 import { Thumb, renderRef } from "../../shared/thumb.js";
 import { Facts } from "../../ui/facts.js";
 import { shapeOf } from "./shapes.js";
 import type { ActivityEvent, Shape } from "./shapes.js";
-import { t, tx } from "../../lib/i18n.js";
+import { t } from "../../lib/i18n.js";
 
 const THUMBS = 4;
 
 // A relative "how long ago", kept short the way the stepper keeps its labels.
 const ago = (iso: string): string => agoText(iso, { short: true });
 
-// The job running now, as state/progress.tsx tracks it: what the live card shows of it.
-export type LiveJob = Pick<TrackedJob, "label" | "done" | "total" | "elapsed_ms" | "cancelling" | "items">;
 // A rendered event's fields the row reads past its shape.
 type RenderedFields = { image_ids?: string[] | null; workflow?: string | null; seed?: number | null; count?: number | null };
-
-type LiveCardProps = { job: LiveJob; onCancel: () => void };
-
-export function LiveCard({ job, onCancel }: LiveCardProps): JSX.Element {
-  const total = job.total ?? 0;
-  const isKnown = job.total != null && total > 0;
-  const current = job.items.find((item) => item.status === "running" || item.status === "writing");
-  return (
-    <div class="rl-live" role="status">
-      <div class="rl-live-row">
-        <span class="jdot"></span>
-        <span class="rl-live-title">
-          {job.label}{isKnown && <> {tx("{done} of {total}", { done: <span class="mono">{Math.min(job.done + 1, total)}</span>, total: <span class="mono">{total}</span> })}</>}
-        </span>
-        <span class="grow"></span>
-        <span class="mono rl-live-time">{clock(job.elapsed_ms)}</span>
-        <button class="rl-stop" title={t("stop")} aria-label={t("stop {what}", { what: job.label })}
-          disabled={job.cancelling} onClick={onCancel}>
-          <IconStop size="xs" filled />
-        </button>
-      </div>
-      <ProgressBar job={job} />
-      {current && (current.label || current.prompt) &&
-        <div class="rl-live-item mono">{current.label || current.prompt}</div>}
-    </div>
-  );
-}
 
 function Thumbs({ ids }: { ids: string[] | null | undefined }): JSX.Element | null {
   const [isBroken, setBroken] = useState(false);

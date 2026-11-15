@@ -54,7 +54,7 @@
 <li><a href="app-game.html">Game</a><ul class="side-sub"><li><a href="app-disk.html">Disk</a></li></ul></li>
 </ul>
 <p class="side-head">Around the app</p><ul class="side-list">
-<li><a href="app-shell.html" aria-current="page">Shell</a><ul class="toc"><li class="lvl2"><a href="#title-bar">Title bar</a></li><li class="lvl2"><a href="#places-rail">Places rail</a></li><li class="lvl2"><a href="#steps">Steps</a></li><li class="lvl2"><a href="#landing-page">Landing page</a></li><li class="lvl2"><a href="#activity">Activity</a></li><li class="lvl2"><a href="#settings">Settings</a></li><li class="lvl2"><a href="#keys">Keys</a></li><li class="lvl2"><a href="#starting-and-stopping">Starting and stopping</a></li></ul></li>
+<li><a href="app-shell.html" aria-current="page">Shell</a><ul class="toc"><li class="lvl2"><a href="#title-bar">Title bar</a></li><li class="lvl2"><a href="#places-rail">Places rail</a></li><li class="lvl2"><a href="#steps">Steps</a></li><li class="lvl2"><a href="#landing-page">Landing page</a></li><li class="lvl2"><a href="#history">History</a></li><li class="lvl2"><a href="#settings">Settings</a></li><li class="lvl2"><a href="#keys">Keys</a></li><li class="lvl2"><a href="#starting-and-stopping">Starting and stopping</a></li></ul></li>
 <li><a href="app-pickers.html">Pickers</a></li>
 <li><a href="app-log.html">Log</a></li>
 </ul>
@@ -81,7 +81,7 @@
 <h2 id="title-bar">Title bar</h2>
 <ul>
 <li>Each open game is a tab. <strong>+ open</strong> opens a game folder, or a folder of footage straight onto the build steps. A closed game can be reopened from the same dialog.</li>
-<li>On the right: activity, the log (once turned on in settings), ComfyUI status, dark mode and settings.</li>
+<li>On the right: history, the log (once turned on in settings), ComfyUI status, dark mode and settings.</li>
 <li>A pill shows a job running on a step you are not looking at, with its progress. Click it to see the job.</li>
 <li>A dialog that renders (edit with a pipeline, change view, make moves, the catalog's missing directions) closes when its renders start, so the window is yours while they run. The pill lists it as one line with a button named for what waits there (<strong>pick the views…</strong>, <strong>pick the clips…</strong>, <strong>see the edits…</strong>): click it, from any place and after a reload too, and the dialog opens where it had got. A message says when the renders are ready, with the same button. The line stays until you dismiss it or finish the dialog's work. An edit's and a variant's button leads to the assets, where their results wait to review. A dialog that waits for a model instead (steps from writing, prompts from the board, describe an image, split a picture into layers) can be closed the same way: its line has <strong>hide</strong> and <strong>stop</strong> while it works, and a message says when it is ready. That wait lives in the page: opening another game stops it, and a reload cuts it off; either way a message names what was stopped, nothing of it is kept, and you ask again.</li>
 <li>Messages drop in as toasts under the title bar; an error stays until you close it. When the workbench server stops answering, a toast says so with <strong>check again</strong>, and gives way to <em>answers again</em> once it is back.</li>
@@ -98,8 +98,8 @@
 <p>Generate has three steps (pipeline, prompts, render), ending on a button that opens what waits for review in the assets, and compose has four (pick, edit, sheet, scene). A step that is done gets a tick, and one you can't open yet says why. A game opens on its first unfinished step.</p>
 <h2 id="landing-page">Landing page</h2>
 <p>With no game open you see your games, newest first, and a card to start a new one from an idea or from footage.</p>
-<h2 id="activity">Activity</h2>
-<p>The activity button slides in a timeline of what the game has made, grouped by day. Click an entry to go to the step that made it. Pin it to keep it beside the page.</p>
+<h2 id="history">History</h2>
+<p>The history button slides in a timeline of what the game has made, grouped by day. It holds what has ended; what runs now is the pill's. Click an entry to go to the step that made it. Pin it to keep it beside the page.</p>
 <h2 id="settings">Settings</h2>
 <p>The gear in the title bar opens settings as a page of its own, over the whole window: the settings are the same for every game, so no game's tabs and no rail are beside it. <strong>← back</strong> (it names the place you came from), the gear again or Escape returns you there, as you left it. Each section has an address of its own, so the browser's Back leaves settings too, and each change is kept as you make it. It opens on the section you last looked at.</p>
 <p>The first time it opens on <strong>connections</strong>: what the workbench talks to (ComfyUI, the LLM, and web search while that feature is on), each with what it is for, where it points and whether it answers; <strong>test all</strong> asks every one, and <strong>set up →</strong> goes to its section. Then sections for ComfyUI, the LLM, web search, model prompts, assets (the folder where kept pictures land, and what import from disk takes), tiles and viewer (what tiles and the viewer show in each place), external programs, appearance (the theme, dark mode, and the <strong>language</strong>, English or Czech; picking one reloads the page), features, keys, behaviour, the log and updates. Every setting saves as you change it, except a key (the LLM's, Tavily's, smidja-search's), which goes to the OS keyring once you press <strong>store key</strong> and is never shown back. Use the search box to find a setting.</p>

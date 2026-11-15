@@ -10,7 +10,7 @@ says how every view is laid out.
 
 ```
 ┌──────────────────────────────────────────────────────────────────────────┐
-│ .title-bar   anvil · smidja studio · path  activity log · ComfyUI · ☾ ⚙  │ 44
+│ .title-bar   anvil · smidja studio · path  history  log · ComfyUI · ☾ ⚙  │ 44
 ├──────────────────────────────────────────────────────────────────────────┤
 │ .tabs-bar    [ fox ● ] [ forest ] [ + open ▾ ]                            │ 44
 ├──────┬───────────────────────────────────────────────────────────────────┤
@@ -39,7 +39,7 @@ says how every view is laid out.
 - The **stepper** shows only in generate and compose: steps joined by hairlines,
   the current filled, a step that left evidence ticked, one that cannot be
   visited yet disabled with its reason.
-- The **activity rail** slides in from under the title bar over `--rail-scrim`,
+- The **history rail** slides in from under the title bar over `--rail-scrim`,
   or docks beside the stage when pinned. The board's chat rises from the foot of its
   canvas instead, clear of the rail, and pins as a band under it. Never blur.
 - With no game open there is no rail and no tabs' content: the landing page.
@@ -119,7 +119,7 @@ and out again (.18s) when Escape or × close it, or when its `open` turns false;
 parent that stops drawing it after a save just removes it, and one taking over from a
 drawer already open is drawn `still`, in place. Escape closes it; a `scrim` dims the
 page lightly and still lets it be clicked. A drawer that may stay is pinnable
-(`PinButton` in its head): pinned, it is `docked`, a column of its page (the activity
+(`PinButton` in its head): pinned, it is `docked`, a column of its page (the history
 rail) or a band under it (the board's chat). `side="bottom"` makes it a sheet over its
 page's foot for the one thing it opened on (a board page, a swatch's colours): a press on the page
 around it also closes it, as Escape would, and still reaches the page; a side drawer

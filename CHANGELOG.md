@@ -159,6 +159,10 @@ What changes before 1.0.0 is tagged is folded into it when it is.
 
 ### Changed
 
+- **The title bar's *activity* is *history* (2026-11-15).** The button, its rail, the pin and the
+  palette's *show history* say what the rail holds: what the game made, once it has ended. The job
+  running now is no longer pinned above it and the button has no running dot. Only the word
+  changed: the code, the `activity.pinned` preference and the events keep their names.
 - **Import reads what a file is from its bytes (2026-11-15).** Import into the assets checks
   its files through `libs/workbench-files` (`uploads.py`). A sound is no longer one by its
   suffix alone: a text file called `jump.wav`, or a sound file the waveform's reader cannot

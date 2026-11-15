@@ -188,7 +188,7 @@ def test_the_sheet_refuses_a_taken_name_until_add_or_replace_is_chosen(workbench
     expect(build).to_be_enabled()
 
 
-# ---- what is kept, and the activity rail -------------------------------------------
+# ---- what is kept, and the history rail -------------------------------------------
 
 
 def test_the_kinds_narrow_what_is_kept_and_a_sheet_leads_back_to_its_frame_set(workbench, page):
@@ -239,7 +239,7 @@ def test_a_search_is_saved_with_a_live_count_and_applied_again(workbench, page):
     page.wait_for_url(re.compile(r"q=kind"))
 
 
-def test_the_activity_rail_lists_the_build_saves_in_blue_and_filters_them(workbench, page):
+def test_the_history_rail_lists_the_build_saves_in_blue_and_filters_them(workbench, page):
     built_and_saved(workbench)
 
     open_stage(page, workbench, "pack")
@@ -259,7 +259,7 @@ def test_the_activity_rail_lists_the_build_saves_in_blue_and_filters_them(workbe
     )
 
 
-def test_the_activity_bar_takes_no_width_while_closed_and_opens_over_the_stage(workbench, page):
+def test_the_history_bar_takes_no_width_while_closed_and_opens_over_the_stage(workbench, page):
     built_and_saved(workbench)
 
     open_stage(page, workbench, "pack")
@@ -289,17 +289,17 @@ def test_the_activity_bar_takes_no_width_while_closed_and_opens_over_the_stage(w
 
     page.keyboard.press("Escape")
     expect(page.locator(".rail")).to_have_count(0)
-    page.get_by_role("button", name=re.compile(r"^activity")).click()
+    page.get_by_role("button", name=re.compile(r"^history")).click()
     expect(page.locator(".rail")).to_be_visible()
     page.mouse.click(200, 400)  # outside the drawer
     expect(page.locator(".rail")).to_have_count(0)
 
 
-def test_new_activity_shows_a_count_on_the_button_until_the_bar_has_been_open(workbench, page):
+def test_new_history_shows_a_count_on_the_button_until_the_bar_has_been_open(workbench, page):
     rendered(workbench)  # two events: the prompts and the render
 
     open_assets(page, workbench)
-    button = page.get_by_role("button", name=re.compile(r"^activity"))
+    button = page.get_by_role("button", name=re.compile(r"^history"))
     # A project opened for the first time starts at zero, not at its whole history. Wait for
     # the page to have recorded that, or the visit below would be a first visit as well.
     # (kept as a shared preference by the server, which a reload or another port reads back)
@@ -316,7 +316,7 @@ def test_new_activity_shows_a_count_on_the_button_until_the_bar_has_been_open(wo
     seed_prompts(workbench, 3, "a fox")
     page.reload()
     expect(button.locator(".activity-badge")).to_have_text("1")
-    expect(button).to_have_attribute("aria-label", "activity, 1 new")
+    expect(button).to_have_attribute("aria-label", "history, 1 new")
 
     button.click()
     expect(page.locator(".rail")).to_be_visible()
@@ -324,18 +324,18 @@ def test_new_activity_shows_a_count_on_the_button_until_the_bar_has_been_open(wo
     expect(button.locator(".activity-badge")).to_have_count(0)
     page.reload()
     expect(
-        page.get_by_role("button", name=re.compile(r"^activity")).locator(".activity-badge")
+        page.get_by_role("button", name=re.compile(r"^history")).locator(".activity-badge")
     ).to_have_count(0)
 
 
-def test_a_pinned_activity_bar_docks_beside_the_stage_and_stays_pinned_after_a_reload(
+def test_a_pinned_history_bar_docks_beside_the_stage_and_stays_pinned_after_a_reload(
     workbench, page
 ):
     built_and_saved(workbench)
 
     open_stage(page, workbench, "pack")
     open_activity(page)
-    page.get_by_role("button", name="pin activity beside the page").click()
+    page.get_by_role("button", name="pin history beside the page").click()
     expect(page.locator(".rail.docked")).to_be_visible()
     settle(page)
     width = page.evaluate("document.documentElement.clientWidth")
@@ -348,7 +348,7 @@ def test_a_pinned_activity_bar_docks_beside_the_stage_and_stays_pinned_after_a_r
     page.reload()
     expect(page.locator(".rail.docked")).to_be_visible()
 
-    page.get_by_role("button", name="unpin activity").click()
+    page.get_by_role("button", name="unpin history").click()
     expect(page.locator(".rail")).to_have_count(0)
     page.reload()
     expect(page.locator(".rail")).to_have_count(0)
@@ -1095,21 +1095,21 @@ def test_the_rules_can_be_saved_as_a_style_and_applied_to_the_rules_or_every_pro
     expect(drawer.locator(".plib-item")).to_have_count(0)
 
 
-def test_the_activity_button_shows_a_blue_dot_while_a_job_of_this_page_runs(workbench, page):
+def test_the_history_button_has_no_dot_while_a_job_runs(workbench, page):
     seed_prompts(workbench)
     choose_pipeline(workbench)
     reached, release = hold_comfy(workbench, at=2)
 
     open_stage(page, workbench, "generate")
-    button = page.get_by_role("button", name=re.compile(r"^activity"))
+    button = page.get_by_role("button", name=re.compile(r"^history"))
     expect(button.locator(".jdot")).to_have_count(0)
     page.get_by_role("main").get_by_role("button", name=re.compile(r"^render \d+ images?$")).click()
     assert reached.wait(10)
-    expect(button.locator(".jdot")).to_have_count(1)
-    expect(button).to_have_attribute("aria-label", re.compile("a job is running"))
+    # History holds what has ended: what runs now is the jobs pill's to say.
+    expect(button.locator(".jdot")).to_have_count(0)
+    expect(button).to_have_attribute("aria-label", "history")
 
     release.set()
-    expect(button.locator(".jdot")).to_have_count(0, timeout=15000)
 
 
 # ---- describing a picture ----------------------------------------------------
@@ -1399,7 +1399,7 @@ def test_the_picture_a_batch_was_made_from_comes_back_after_a_reload_is_asked_ag
     expect(gone.get_by_role("button", name="ask again")).to_have_count(0)
 
 
-def test_describing_a_picture_shows_in_the_activity_bar_as_what_was_read(workbench, page):
+def test_describing_a_picture_shows_in_the_history_bar_as_what_was_read(workbench, page):
     import base64
 
     from conftest import PNG_1x1

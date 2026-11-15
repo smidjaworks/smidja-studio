@@ -54,7 +54,7 @@ The page checks that ComfyUI answers (`GET /comfy/health`, ComfyUI's `/system_st
 the settings are saved. The **ComfyUI** mark in the title bar has a green dot while it answers
 and turns red, reading "offline", while it does not; click it for a menu with the host and the
 reason, **check again** and **change host…** (which opens the settings). The title bar's other
-actions sit in groups by scope: the project's **activity** on the left, then ComfyUI, then the
+actions sit in groups by scope: the project's **history** on the left, then ComfyUI, then the
 dark mode (the moon; the everyday theme, plum dusk or light, is picked in settings › appearance) and the settings gear. Generate, refine and describe show a warning line while it is down. A
 render, refine or describe asked for then is refused at once with the reason (a 502) instead of
 being put in line to fail.
@@ -97,7 +97,7 @@ scene), the open project's steps in two halves. *Kept*: the **assets** (renders 
 pictures, sheets and animations), **frame sets** and **prompts**. *Plan*: the **catalog**, its
 **levels**, the **story** and the **game** itself (disk, pipelines, footage sources). The rail is
 `ui/static/lib/nav.json`. Generate ends on an **on to compose** button, and compose
-shows how many frame sets wait for a pick. The open project's tab and its activity button stay lit
+shows how many frame sets wait for a pick. The open project's tab and its history button stay lit
 in every place; choosing another tab keeps the place.
 
 A project is a **game**: its folder is the main one, and it can read frames from **footage
@@ -247,7 +247,7 @@ and on everything. Opening an image pushes a history entry (Back closes it); typ
    are a fourth kind beside image, video and audio, are never offered for rendering, and
    are chosen in the dialog when there is more than one; it starts on the `describe_workflow`
    setting (the first one found if unset). The run shows
-   as a job and is logged as *described* in the activity bar. What the anchor was made
+   as a job and is logged as *described* in the history bar. What the anchor was made
    from stays with the batch: once a describe has answered, a copy of the picture goes into
    `<project>/references/` (named by its content, so the same picture is stored once; a
    failed run stores nothing), and **insert** records it. The **made from** row under the
@@ -589,7 +589,7 @@ starred first) narrows the list;
 a **file missing** toggle appears only when a saved file is no longer on disk, and
 those tiles are dimmed and labelled. The star and tag bar, the bulk bar and the
 viewer work as in the gallery, and the tag counts follow the search. The grid shows 120 at a time, with a button for more. The gallery ends with
-a link to it, and the activity rail's kept rows open it.
+a link to it, and the history rail's kept rows open it.
 
 Pipeline leaves only its choice (`pipeline.json`); the last three leave the rest
 (`.asset-workbench/`, `renders/`, and the library index).
@@ -678,7 +678,7 @@ one. The page asks instead of failing: an inline bar under the set bar says
 sent again, allowed to overwrite) and **keep the old one** (nothing is written).
 The **replace without asking** switch in the set bar skips the question.
 Saving a sheet or an animation records it in the library, and every build save
-lands in the activity rail (blue rows, with a **build** filter).
+lands in the history rail (blue rows, with a **build** filter).
 
 **Pixel snap** on pack: a render asked for pixel art is painted in soft blocks of
 several screen pixels. **snap to the art's grid** finds the block size (or takes the
@@ -947,7 +947,7 @@ the shared one. Which set to add to or replace, the prompts step's add or replac
 video's range are chosen each time.
 
 The choices that belong to no project are written to the home file only: the theme, the
-activity pin, the prompts place and the catalog tab. They live on the server rather than in
+history pin, the prompts place and the catalog tab. They live on the server rather than in
 the browser, because the page is served on a free port by default and a browser keeps its
 storage per port.
 
@@ -987,7 +987,7 @@ new one; the disk place's *Thumbnails* rule clears them all, and they are made a
 so the landing calendar counts every game. Projects and settings live in
 `~/.asset-workbench/` too (moved by `ASSET_WORKBENCH_HOME`).
 
-The **activity** button in the title bar opens a rail listing those recent events
+The **history** button in the title bar opens a rail listing those recent events
 newest first, grouped by day. It is closed until you ask for it and then takes no
 width: it opens as a drawer over the right edge of the stage, and Escape, a click
 outside it or its close button shuts it. **Pin** (in the rail's header) docks it

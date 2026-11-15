@@ -1605,10 +1605,10 @@ i.seg { display: inline-block; width: 10px; height: 10px; margin-right: 6px; bor
   .toast { animation-name: rail-fade-in; }
 }
 
-/* The activity rail: a timeline of the project's recent events. It is closed until
-   the title bar's activity button opens it, as a drawer over the right edge of the
+/* The history rail (classes keep the code's name, activity): a timeline of the project's
+   past events. It is closed until the title bar's history button opens it, as a drawer over the right edge of the
    stage (.overlay) or, once pinned, as a column beside it (.docked). It never takes
-   width while closed. One accent only: info for the live job and the rows it can jump
+   width while closed. One accent only: info for the rows it can jump
    to, the shared green tick for a kept mark. */
 .rail {
   flex: none; width: min(340px, 92%); display: flex; flex-direction: column;
@@ -1633,7 +1633,6 @@ i.seg { display: inline-block; width: 10px; height: 10px; margin-right: 6px; bor
 .activity-btn:focus-visible { outline: 2px solid var(--accent-info); outline-offset: 2px; }
 .activity-badge { min-width: 16px; height: 16px; padding: 0 4px; box-sizing: border-box; border-radius: 8px; font-size: 10.5px;
   display: inline-flex; align-items: center; justify-content: center; background: var(--accent-brand); color: var(--accent-brand-text); font-weight: 700; }
-.activity-btn .jdot { background: var(--accent-info); box-shadow: 0 0 0 3px var(--accent-info-bg); animation: jpulse 1.2s infinite; }
 .activity-badge.error { background: var(--accent-danger); }
 
 /* The log dock (panels/log/log.tsx): the audit trail along the bottom of the stage, a terminal in look.
@@ -1826,20 +1825,6 @@ button.log-tokens:hover { background: var(--bg-panel-hover); color: var(--text-p
 .fseg.rl-filter button.rl-count:hover { background: var(--bg-panel-raised); }
 .fseg.rl-filter button.rl-count.on { border-color: var(--accent-info); background: var(--accent-info-bg); }
 
-/* A job running now, pinned above the history. */
-.rl-live {
-  flex: none; margin: 12px 12px 4px; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px;
-  background: var(--accent-info-bg); border: 1px solid var(--accent-info); border-radius: var(--radius-md);
-}
-.rl-live-row { display: flex; align-items: center; gap: 8px; font-size: 12.5px; }
-.rl-live-title { color: var(--text-primary); }
-.rl-live-time { font-size: 10.5px; color: var(--text-secondary); }
-.rl-stop {
-  width: 24px; height: 24px; display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
-  border: 1px solid var(--accent-info); background: none; border-radius: var(--radius-sm); color: var(--text-primary);
-}
-.rl-stop:disabled { opacity: .45; cursor: default; }
-.rl-stop:focus-visible { outline: 2px solid var(--accent-info); outline-offset: 1px; }
 .progress-bar { height: 4px; border-radius: 2px; background: var(--bg-panel-raised); overflow: hidden; }
 .progress-bar span { display: block; height: 100%; background: var(--accent-info); transition: width .2s ease; }
 .progress-bar span.indeterminate { width: 30%; animation: slide 1.1s infinite ease-in-out; }
@@ -1905,7 +1890,7 @@ button.log-tokens:hover { background: var(--bg-panel-hover); color: var(--text-p
 .rl-open:focus-visible { outline: 2px solid var(--accent-info); outline-offset: 2px; }
 
 @media (prefers-reduced-motion: reduce) {
-  .activity-btn .jdot, .progress-bar span.indeterminate { animation: none; }
+  .progress-bar span.indeterminate { animation: none; }
 }
 
 /* Narrow: the button keeps its icon and badge, and a docked bar would squeeze the stage, so it floats. */

@@ -158,8 +158,8 @@ def settle(page):
 
 
 def open_activity(page):
-    """The activity bar is closed until the title bar's button opens it."""
-    page.get_by_role("button", name=re.compile(r"^activity")).click()
+    """The history bar (the code's activity rail) is closed until the title bar's button opens it."""
+    page.get_by_role("button", name=re.compile(r"^history")).click()
     expect(page.locator(".rail")).to_be_visible()
     settle(page)
 

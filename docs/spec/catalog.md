@@ -602,7 +602,7 @@ same columns plus the owner.
 
 The catalog is a place in the rail (an item of `lib/nav.json`, `#/catalog/<tab>`). Its row (`nav.cat-nav`, the
 stepper's height) holds the catalog's tabs (`CatalogTabs`, with counts and a "to do" chip that opens Gaps). The
-activity bar and the waiting-renders note belong to generate and compose and are not drawn there; anything that
+history bar and the waiting-renders note belong to generate and compose and are not drawn there; anything that
 jumps to a step opens that place. A link from 4.x (`#/projects/<id>/catalog/<tab>`) opens the place.
 
 Every row in the matrix is 68px and every cell 48px with its direction squares always drawn; every form

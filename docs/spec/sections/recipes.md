@@ -106,7 +106,7 @@ chosen step's form below, the planner a band at the foot).
   and the head has *stop the run* for a run that waits for you. It reads the recipes line through the
   same `useRecipeRuns` (every 2.5 s while a run goes, 5 s while none does, never while the tab is
   hidden) while assets is open, and not at all while the recipes place is off.
-- A run is a line in the activity rail too (`recipe` events: started, waits for you, ran,
+- A run is a line in the history rail too (`recipe` events: started, waits for you, ran,
   stopped, failed), and the tab it wrote prompts into appears in generate, named after the run.
 
 ## State
@@ -177,6 +177,6 @@ its steps' calls under it); the routes are logged as requests, as any changing r
   `tests/e2e/make/test_recipes_place.py`, `tests/e2e/make/test_recipes_held.py`.
 
 ## Left to build
-*walk cycle* (an H3 clip from a kept still), the activity rail's own live
+*walk cycle* (an H3 clip from a kept still), the history rail's own live
 card for a run (canvas C1; today the run's job shows there like any job), a run made on a clip or
 a still from the place (today the place runs recipes made on a board; a clip recipe runs from a plan or an agent).

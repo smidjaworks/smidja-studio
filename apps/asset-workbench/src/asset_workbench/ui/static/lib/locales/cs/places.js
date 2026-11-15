@@ -3,7 +3,7 @@
 
 // The game's own places in Czech: the game place and its tabs (panels/game.tsx, disk.tsx,
 // game_about.tsx), the frame sets place (panels/frame_sets*.ts*) and the prompts place
-// (panels/prompts_place.tsx, prompts_browser.tsx), and the log dock and the activity rail
+// (panels/prompts_place.tsx, prompts_browser.tsx), and the log dock and the history rail
 // (panels/log/, panels/activity/). A frame set is "sada snímků", footage
 // "záběry", to prune "pročistit". One entry per line.
 
@@ -211,7 +211,7 @@ export default {
   "no model was asked yet": "zatím se žádného modelu nikdo neptal",
   "Every call to a model counts here: the board's chat, writing prompts, tags, looks, story.": "Počítá se tu každé volání modelu: chat tabule, psaní promptů, štítky, vzhledy, příběh.",
 
-  // ---- the activity rail (panels/activity/) ----
+  // ---- the history rail (panels/activity/) ----
   "animated an animation": "animována animace",
   "animated {name}": "animováno {name}",
   "built a set of {n}": "postavena sada z {n}",
@@ -220,7 +220,7 @@ export default {
   "cut out {n} frames": { one: "vyříznut {n} snímek", few: "vyříznuty {n} snímky", other: "vyříznuto {n} snímků" },
   "deleted {n} renders": { one: "smazán {n} render", few: "smazány {n} rendery", other: "smazáno {n} renderů" },
   "earlier": "dříve",
-  "filter activity": "filtrovat aktivitu",
+  "filter history": "filtrovat historii",
   "finished": "dokončeno",
   "from {n} renders": { one: "z {n} renderu", few: "ze {n} renderů", other: "z {n} renderů" },
   "grouped {count} renders into {n} looks": { one: "{count} renderů seskupeno do {n} vzhledu", few: "{count} renderů seskupeno do {n} vzhledů", other: "{count} renderů seskupeno do {n} vzhledů" },
@@ -241,7 +241,7 @@ export default {
   "packed a sheet": "zabalen list",
   "packed {name}": "zabaleno {name}",
   "picked {n} frames": { one: "vybrán {n} snímek", few: "vybrány {n} snímky", other: "vybráno {n} snímků" },
-  "pin activity beside the page": "připnout aktivitu vedle stránky",
+  "pin history beside the page": "připnout historii vedle stránky",
   "pin beside the page": "připnout vedle stránky",
   "pruned {size}": "pročištěno {size}",
   "read {n} things off a picture": { one: "z obrázku přečtena {n} věc", few: "z obrázku přečteny {n} věci", other: "z obrázku přečteno {n} věcí" },
@@ -250,12 +250,11 @@ export default {
   "rendered {n}": "vykresleno {n}",
   "show details": "ukázat podrobnosti",
   "start with prompts →": "začít prompty →",
-  "stop {what}": "zastavit: {what}",
   "The images are held only while the workbench is running. Anything you kept is in assets.": "Obrázky se drží, jen dokud workbench běží. Ponechané obrázky jsou v podkladech.",
   "these renders are no longer in memory": "tyto rendery už nejsou v paměti",
   "this session · kept items live in assets": "toto sezení · ponechané věci žijí v podkladech",
   "to assets": "do podkladů",
-  "unpin activity": "odepnout aktivitu",
+  "unpin history": "odepnout historii",
   "unpin: show it only when opened": "odepnout: ukázat ji, jen když se otevře",
   "Write prompts, render a batch or keep an image and each step lands here, newest first.": "Napiš prompty, vykresli dávku nebo ponech obrázek a každý krok se tu objeví, nejnovější nahoře.",
   "wrote {n} prompts": { one: "napsán {n} prompt", few: "napsány {n} prompty", other: "napsáno {n} promptů" },

@@ -90,7 +90,7 @@ step and the library place of before are this one place.
   - Everywhere a track is a picture: the assets grid and the batch viewer are the tile below;
     the render lists' squares, pickers, a character's references and any
     other `Thumb` whose item names its media are `TrackWave`, the bars still. Where the page only
-    has an id (the activity rail, a row's takes, a saved prompt's row, the landing cards) the
+    has an id (the history rail, a row's takes, a saved prompt's row, the landing cards) the
     server's thumbnail is a PNG of grey bars on nothing, so the theme shows through it.
   - Tile: the waveform fills it; *sung* or *instrumental* top left (sung = its lyrics have a
     line that is not a section tag, `shared/song.ts`), its length bottom right, a play button on
