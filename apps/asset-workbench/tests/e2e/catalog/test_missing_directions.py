@@ -114,3 +114,23 @@ def test_asked_again_from_the_cell_it_opens_where_its_renders_are(workbench, pag
         4, timeout=20000
     )
     expect(dialog.get_by_role("region", name="down view")).to_have_count(0)
+
+
+def test_the_portraits_make_list_has_missing_directions_with_what_is_owed(
+    workbench, page, tmp_path
+):
+    imp, _ = _scene(workbench, tmp_path)
+    # A portrait that is no picture in assets: the entries stay, and this one needs no picture.
+    portrait = {"kind": "frameset", "ref": "fox-run", "project": str(workbench.project)}
+    post_json(workbench.base, "/catalog/characters/save", {"id": imp, "portrait": portrait})
+    page.goto(workbench.base + "/#/catalog/characters")
+    page.locator(".cat-item", has_text="Moss Imp").click()
+    page.get_by_title("make more from the portrait").click()
+
+    entry = page.get_by_role("menuitem", name=re.compile("missing directions…"))
+    expect(entry).to_contain_text("idle: 3 sides")
+    expect(entry).to_be_enabled()
+    entry.click()
+    expect(page.get_by_role("dialog", name="missing directions")).to_contain_text(
+        "Moss Imp's idle: the missing directions"
+    )
