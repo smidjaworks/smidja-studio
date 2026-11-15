@@ -149,7 +149,12 @@ KeptLook:
       $ref: '#/GroupTable'
     set:
       type: string
-      description: The set it was made on.
+      description: >
+        The set it was made on; `library:<id>` or `render:<id>` for one made on a picture,
+        whose label is `picture`.
+    picture:
+      type: string
+      description: The label of the picture it was made on, when it was made on one.
     family:
       type: array
       description: That set's roots in the item history; a set sharing one is offered the look.
@@ -316,3 +321,165 @@ RecolouredSets:
       items:
         $ref: './build.yaml#/FrameSetSummary'
   required: [look, sets, opened, variant, all]
+
+PictureRecolourPlan:
+  type: object
+  properties:
+    picture:
+      type: object
+      properties:
+        label:
+          type: string
+        width:
+          type: integer
+        height:
+          type: integer
+      required: [label, width, height]
+    looks:
+      type: array
+      items:
+        $ref: '#/KeptLook'
+    character:
+      description: The catalog character the picture shows; null when none uses it.
+      oneOf:
+        - type: 'null'
+        - type: object
+          properties:
+            id:
+              type: string
+            name:
+              type: string
+          required: [id, name]
+    sets:
+      type: array
+      description: The frame sets a look made on the picture could be laid on too.
+      items:
+        $ref: '#/FamilySet'
+  required: [picture, looks, character, sets]
+
+PictureGroups:
+  type: object
+  properties:
+    table:
+      $ref: '#/GroupTable'
+  required: [table]
+
+PictureLookBody:
+  type: object
+  properties:
+    library_id:
+      type: [string, 'null']
+      maxLength: 200
+      description: The picture as a library entry; this or `render_id`.
+    render_id:
+      type: [string, 'null']
+      maxLength: 200
+      description: The picture as a render the open project holds; this or `library_id`.
+    name:
+      type: string
+      description: 1 to 40 characters.
+    groups:
+      type: object
+      description: Per group id, what happens to it.
+      additionalProperties:
+        type: object
+        additionalProperties: true
+    table:
+      type: object
+      description: The `GroupTable` the ids come from.
+      additionalProperties: true
+  required: [name, groups, table]
+
+PictureLooksKept:
+  type: object
+  properties:
+    look:
+      $ref: '#/KeptLook'
+    looks:
+      type: array
+      items:
+        $ref: '#/KeptLook'
+  required: [look, looks]
+
+PictureLooksLeft:
+  type: object
+  properties:
+    removed:
+      type: string
+    looks:
+      type: array
+      items:
+        $ref: '#/KeptLook'
+  required: [removed, looks]
+
+PictureRecolourBody:
+  type: object
+  properties:
+    library_id:
+      type: [string, 'null']
+      maxLength: 200
+      description: The picture as a library entry; this or `render_id`.
+    render_id:
+      type: [string, 'null']
+      maxLength: 200
+      description: The picture as a render the open project holds; this or `library_id`.
+    name:
+      type: [string, 'null']
+      description: The look's name, when it has one; the new picture is `<label> · <name>`.
+    groups:
+      type: object
+      description: Per group id, what happens to it.
+      additionalProperties:
+        type: object
+        additionalProperties: true
+    table:
+      type: object
+      description: The `GroupTable` the ids come from.
+      additionalProperties: true
+    variant:
+      type: boolean
+      default: false
+    sets:
+      type: boolean
+      default: false
+  required: [groups, table]
+
+RecolouredPicture:
+  type: object
+  properties:
+    picture:
+      type: object
+      description: The new picture's library entry.
+      properties:
+        id:
+          type: string
+        label:
+          type: string
+      required: [id, label]
+    look:
+      type: string
+      description: The look's name; `recoloured` when it had none.
+    sets:
+      type: array
+      description: The sets made, with `sets`.
+      items:
+        $ref: '#/RecolouredSet'
+    variant:
+      description: The variant made or filled in; null when none was asked for or no character shows the picture.
+      oneOf:
+        - type: 'null'
+        - type: object
+          properties:
+            id:
+              type: string
+            name:
+              type: string
+            variant_of:
+              type: string
+            slots:
+              type: array
+              description: The animation types its slots were made for.
+              items:
+                type: string
+          required: [id, name, variant_of, slots]
+  required: [picture, look, sets, variant]

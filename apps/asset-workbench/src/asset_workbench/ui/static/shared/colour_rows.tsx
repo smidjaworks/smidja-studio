@@ -1,18 +1,17 @@
-// The colours tab's group rows (panel_colours.tsx): one row a colour group, with its shades, its
+// The colour work's group rows (colour_panel.tsx; edit's colours tab and the recolour dialog): one row a colour group, with its shades, its
 // name renamed where it stands, its share of the set, what its colour becomes, its lock and its
 // menu (join with another, split, reset). Hovering a row lights the group on the canvas.
 
 import type { JSX } from "preact";
-import { InlineName } from "../../../ui/fields.js";
-import { IconLock, IconMore, IconUnlock } from "../../../ui/icons.js";
-import { MenuButton } from "../../../ui/menus.js";
-import { hexToRgb } from "./pixels.js";
-import { hexOf, isStill, movedColour } from "./colour_math.js";
+import { InlineName } from "../ui/fields.js";
+import { IconLock, IconMore, IconUnlock } from "../ui/icons.js";
+import { MenuButton } from "../ui/menus.js";
+import { hexOf, hexToRgb, isStill, movedColour } from "./colour_math.js";
 import type { Group, Move, Moves, Table } from "./colour_math.js";
 import { canSplit, nameOf } from "./colour_table.js";
-import { t } from "../../../lib/i18n.js";
+import { t } from "../lib/i18n.js";
 
-// What a row can do; the tab makes them of the editor's colours.
+// What a row can do; the panel makes them of the colour work in hand.
 export type RowActs = {
   pick: (id: string | null) => void;
   light: (id: string | null) => void;

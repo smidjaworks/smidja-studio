@@ -12,7 +12,21 @@ What changes before 1.0.0 is tagged is folded into it when it is.
 
 ### Added
 
-- **Make from a picture, one list (2026-11-15).** What a picture can become is one list
+- **Recolour a picture from anywhere (2026-11-15, make from canvas 5A).** *recolour…* is the
+  make list's last entry, on one still: the picture big beside the colour work edit's colours
+  tab does (groups by hue, the picked group's knobs, looks), shown recoloured, as it is or side
+  by side. *keep the recolour* makes a new picture in assets, tagged `recolour` and linked to
+  what it was made from; the source is never changed. For a catalog character's picture it can
+  add a variant with the new picture as its portrait and lay the look on the character's sets.
+  From a board the new picture lands beside the old one with a *recolour of* relation. API:
+  `/recolour/picture` (`plan.json`, `groups.json`, `groups`, `looks`, `looks/{look}`, and the
+  make), codes `recolour.one_picture`, `recolour.not_a_picture`, `recolour.picture_unreadable`,
+  `recolour.nothing_moves`. The colour modules moved to `static/shared/`, `Slider` to
+  `ui/slider.tsx`, their rules from `build.css` to `style.css`.
+- **Edit's colours tab takes the whole column (2026-11-15, make from canvas 5B).** `PanelTabs`
+  has solo tabs: picked, one has the panel's height, the other docks waiting behind *back to two
+  docks* and coming back exactly as they were.
+ (2026-11-15).** What a picture can become is one list
   (`shared/make_list.tsx`): *edit with a pipeline…*, *change view…*, *make moves…*, in that order
   and with those words on a tile's and the viewer's ⋯ menu (under a head, *make from this
   picture*, followed by a *keep* group), in a new *make from this* block at the top of the

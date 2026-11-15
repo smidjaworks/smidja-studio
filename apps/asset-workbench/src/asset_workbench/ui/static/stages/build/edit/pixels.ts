@@ -33,10 +33,7 @@ export function alphaOf(rgba: Pixels): Pixels {
   return mask;
 }
 
-export function hexToRgb(hex: string): [number, number, number] {
-  const n = parseInt(hex.slice(1), 16);
-  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
-}
+export { hexToRgb } from "../../../shared/colour_math.js";
 
 // ---- rects -----------------------------------------------------------------
 

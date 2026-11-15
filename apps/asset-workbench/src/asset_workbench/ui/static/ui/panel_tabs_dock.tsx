@@ -1,5 +1,5 @@
 // One dock of a panel of tabs (ui/panel_tabs.tsx): its strip (the tabs that fit, » for the rest,
-// the fold buttons) and its active tab's body. The tabs that do not fit are measured here.
+// the fold buttons, or the way back while it has the column to itself) and its active tab's body. The tabs that do not fit are measured here.
 
 import type { JSX, RefObject } from "preact";
 import { useLayoutEffect, useRef, useState } from "../vendor/hooks.module.js";
@@ -28,11 +28,13 @@ function countFitting(tabs: string[], widths: Record<string, number>, room: numb
   return Math.max(1, fitting);
 }
 
-// How many tabs fit on the strip, measured again whenever the strip changes size.
+// How many tabs fit on the strip, measured again whenever the strip changes size or its tools do
+// (`tools`: what decides which tools are drawn).
 function useFittingTabs(
   tabs: string[],
   stripRef: RefObject<HTMLElement | null>,
   toolsRef: RefObject<HTMLElement | null>,
+  tools: number,
 ): number {
   const widths = useRef<Record<string, number>>({});
   const [fitting, setFitting] = useState(tabs.length);
@@ -53,7 +55,7 @@ function useFittingTabs(
     const watch = new ResizeObserver(measure);
     watch.observe(strip);
     return () => watch.disconnect();
-  }, [tabs.join(",")]);
+  }, [tabs.join(","), tools]);
   return fitting;
 }
 
@@ -110,20 +112,27 @@ function DockTab({ info, isActive, isMoving, isDropBefore, onPick, onKeyDown, on
 type DockToolsProps = {
   isFolded: boolean;
   isFirst: boolean;
+  waiting: number;
   toolsRef: RefObject<HTMLSpanElement | null>;
   onFold: () => void;
   onFoldPanel: () => void;
+  onBack: () => void;
 };
 
-// The strip's end: fold this dock, and on the first dock fold the whole panel.
-function DockTools({ isFolded, isFirst, toolsRef, onFold, onFoldPanel }: DockToolsProps): JSX.Element {
+// The strip's end: fold this dock, and on the first dock fold the whole panel. A dock with the
+// column to itself has the way back there instead (its menu still folds the panel): `waiting`
+// docks share the column again.
+function DockTools({ isFolded, isFirst, waiting, toolsRef, onFold, onFoldPanel, onBack }: DockToolsProps): JSX.Element {
   const foldLabel = isFolded ? t("unfold this dock") : t("fold this dock");
   return (
     <span class="ptabs-tools" ref={toolsRef}>
-      <button type="button" class="ptabs-fold" title={foldLabel} aria-label={foldLabel} aria-expanded={!isFolded} onClick={onFold}>
-        {isFolded ? <IconChevronDown size="sm" /> : <IconChevronUp size="sm" />}
-      </button>
-      {isFirst && (
+      {waiting > 0
+        ? <button type="button" class="btn text small ptabs-back" title={t("the other docks come back as they were")} onClick={onBack}>
+          {waiting === 2 ? t("back to two docks") : t("back to {n} docks", { n: waiting })}</button>
+        : <button type="button" class="ptabs-fold" title={foldLabel} aria-label={foldLabel} aria-expanded={!isFolded} onClick={onFold}>
+          {isFolded ? <IconChevronDown size="sm" /> : <IconChevronUp size="sm" />}
+        </button>}
+      {isFirst && waiting === 0 && (
         <button type="button" class="ptabs-fold" title={t("fold the panel to icons")}
           aria-label={t("fold the panel to icons")} onClick={onFoldPanel}><IconChevronRight size="sm" /></button>
       )}
@@ -138,6 +147,9 @@ export type DockViewProps = {
   render: (id: string) => Children;
   dragging: string | null;
   hint: number | null | undefined;
+  // How many docks the panel has while this one has the column to itself; 0 while they share it.
+  waiting?: number;
+  onBack?: () => void;
   onPick: (id: string) => void;
   onFold: () => void;
   onFoldPanel: () => void;
@@ -167,10 +179,10 @@ function tabKeyHandler(shown: string[], stripRef: RefObject<HTMLElement | null>,
 }
 
 export function DockView(props: DockViewProps): JSX.Element {
-  const { dock, place, byId, render, dragging, hint, onPick, onMenu, onHint, onDrop } = props;
+  const { dock, place, byId, render, dragging, hint, waiting = 0, onPick, onMenu, onHint, onDrop } = props;
   const stripRef = useRef<HTMLDivElement | null>(null);
   const toolsRef = useRef<HTMLSpanElement | null>(null);
-  const shown = tabsOnStrip(dock, useFittingTabs(dock.tabs, stripRef, toolsRef));
+  const shown = tabsOnStrip(dock, useFittingTabs(dock.tabs, stripRef, toolsRef, waiting));
   const rest = dock.tabs.filter((id) => !shown.includes(id));
   const handleKeys = tabKeyHandler(shown, stripRef, onPick, onMenu);
   const handleDragOver = (event: DragEvent) => {
@@ -183,7 +195,7 @@ export function DockView(props: DockViewProps): JSX.Element {
     onDrop(dropPlace(event, stripRef.current, dock.tabs));
   };
   return (
-    <section class={"ptabs-dock" + (dock.folded ? " folded" : "")} data-dock={place}
+    <section class={"ptabs-dock" + (dock.folded ? " folded" : "") + (waiting ? " solo" : "")} data-dock={place}
       style={dock.folded ? "" : `flex: ${dock.grow || 1} 1 0`}>
       <div class={"ptabs-strip" + (hint === dock.tabs.length ? " drop-end" : "")} ref={stripRef}
         role="tablist" aria-label={t("dock {n}", { n: place + 1 })} onDragOver={handleDragOver} onDrop={handleDrop}>
@@ -199,7 +211,8 @@ export function DockView(props: DockViewProps): JSX.Element {
           <MenuButton className="ptabs-more" label={`» ${rest.length}`} title={t("the tabs that do not fit")}
             items={rest.map((id) => ({ id, label: byId.get(id)?.label || id, desc: byId.get(id)?.dotTitle }))} onPick={onPick} />
         )}
-        <DockTools isFolded={!!dock.folded} isFirst={place === 0} toolsRef={toolsRef} onFold={props.onFold} onFoldPanel={props.onFoldPanel} />
+        <DockTools isFolded={!!dock.folded} isFirst={place === 0} waiting={waiting} toolsRef={toolsRef}
+          onFold={props.onFold} onFoldPanel={props.onFoldPanel} onBack={() => props.onBack?.()} />
       </div>
       {!dock.folded && (
         <div class="ptabs-body" role="tabpanel" aria-label={byId.get(dock.active)?.label} data-body={dock.active}>

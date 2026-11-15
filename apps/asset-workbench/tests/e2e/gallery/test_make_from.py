@@ -18,7 +18,7 @@ from playwright.sync_api import expect
 from e2e.conftest import eventually
 from e2e.gallery.test_add_to_catalog import _gallery
 
-MAKE = ["edit with a pipeline…", "change view…", "make moves…"]
+MAKE = ["edit with a pipeline…", "change view…", "make moves…", "recolour…"]
 
 
 def test_a_tiles_menu_heads_the_list_and_the_selection_bar_says_why_an_entry_cannot_run(
@@ -38,7 +38,7 @@ def test_a_tiles_menu_heads_the_list_and_the_selection_bar_says_why_an_entry_can
     expect(page.locator(".dd-group").first).to_have_text("make from this picture")
     # Two pictures: an edit takes them all, a view and moves take one, and say so in their place.
     expect(page.get_by_role("menuitem", name="edit with a pipeline…")).to_be_enabled()
-    for entry in ("change view…", "make moves…"):
+    for entry in ("change view…", "make moves…", "recolour…"):
         row = page.get_by_role("menuitem", name=entry)
         expect(row).to_be_disabled()
         expect(row).to_contain_text("takes one picture; choose one")

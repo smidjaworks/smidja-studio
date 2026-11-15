@@ -42,12 +42,8 @@ export function Body({ scope = null, className = "", children }: BodyProps): JSX
   );
 }
 
-type CapProps = { children?: ComponentChildren };
-
-// A small caption over a group of knobs.
-export function Cap({ children }: CapProps): JSX.Element {
-  return <div class="tab-cap">{children}</div>;
-}
+// A small caption over a group of knobs (ui/panel_tabs.tsx TabCap).
+export { TabCap as Cap } from "../../../ui/panel_tabs.js";
 
 export const clock = (at: string | number | null | undefined): string =>
   (at ? new Date(at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "");

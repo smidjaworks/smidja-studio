@@ -15,7 +15,7 @@ import { FilterBar, NO_FILTER, applyFilter, tagsOf } from "./filter_bar.js";
 import type { Filter, FilterItem, TagCount } from "./filter_bar.js";
 import { BulkBar } from "./bulk_bar.js";
 import { makeItems, runMake } from "./make_list.js";
-import type { MakeSubject } from "./make_list.js";
+import type { MakeContext, MakeSubject } from "./make_list.js";
 
 export { BulkBar } from "./bulk_bar.js";
 
@@ -110,6 +110,8 @@ type MarksBulkProps<T extends MarkedItem> = {
   onCatalog?: ((items: T[]) => void) | null;
   // The selection as the make list reads it (shared/make_list.tsx): its entries go under "more".
   makeOf?: ((items: T[]) => MakeSubject[]) | null;
+  // What the place adds to a make (its callbacks).
+  makeContext?: MakeContext;
   onExport?: ((items: T[]) => void) | null;
   onKeep?: ((items: T[]) => void) | null;
   allKept?: boolean;
@@ -143,7 +145,7 @@ export function Marks<T extends MarkedItem>({ marked, items, totals, shown, onBu
 // Each handler given, bound to the selection.
 const withAll = <T,>(items: T[], handler: ((items: T[]) => void) | null | undefined) => (handler ? () => handler(items) : undefined);
 
-export function MarksBulk<T extends MarkedItem>({ marked, onBuild, onCatalog, makeOf, onExport, onKeep, allKept, onCompare, onDelete }: MarksBulkProps<T>): JSX.Element | null {
+export function MarksBulk<T extends MarkedItem>({ marked, onBuild, onCatalog, makeOf, makeContext, onExport, onKeep, allKept, onCompare, onDelete }: MarksBulkProps<T>): JSX.Element | null {
   const showBanner = useBanner();
   if (marked.selected.size === 0) return null;
   const items = marked.bulk.items;
@@ -152,8 +154,8 @@ export function MarksBulk<T extends MarkedItem>({ marked, onBuild, onCatalog, ma
     onCompare={withAll(items, onCompare)}
     onBuild={withAll(items, onBuild)}
     onCatalog={withAll(items, onCatalog)}
-    make={subjects && makeItems(subjects)}
-    onMake={subjects && ((id) => { runMake(id, subjects).catch((error) => showBanner.error(error)); })}
+    make={subjects && makeItems(subjects, makeContext)}
+    onMake={subjects && ((id) => { runMake(id, subjects, makeContext).catch((error) => showBanner.error(error)); })}
     onExport={withAll(items, onExport)}
     onKeep={withAll(items, onKeep)}
     allKept={allKept}

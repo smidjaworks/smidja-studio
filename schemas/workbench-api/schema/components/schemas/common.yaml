@@ -235,6 +235,10 @@ ErrorCode:
     - recolour.no_look
     - recolour.set_count
     - recolour.not_the_open_set
+    - recolour.one_picture
+    - recolour.not_a_picture
+    - recolour.picture_unreadable
+    - recolour.nothing_moves
     - stage.no_folder
     - edit.layer_kind_unknown
     - busy

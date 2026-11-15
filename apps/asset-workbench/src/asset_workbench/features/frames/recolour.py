@@ -49,10 +49,12 @@ class KeptLook(TypedDict):
     name: str
     groups: dict[str, Move]
     table: GroupTable
-    # The set it was made on, and that set's roots in the item history.
+    # The set it was made on (``library:<id>`` for one made on a picture of the assets, whose
+    # label is ``picture``), and its roots in the item history.
     set: str
     family: list[str]
     at: str
+    picture: NotRequired[str]
 
 
 class FamilySet(TypedDict):
@@ -80,10 +82,9 @@ Heard = Callable[[int, int], None]
 # ---- the family ------------------------------------------------------------------
 
 
-def roots_of(studio: Studio, name: str) -> tuple[list[str], list[dict[str, object]]]:
-    """The lineage keys of what the set ``name`` goes back to (itself when nothing is recorded),
-    and those items as the history names them."""
-    me = lineage.ref("frameset", studio.folder, name)
+def roots_of_item(studio: Studio, me: dict) -> tuple[list[str], list[dict[str, object]]]:
+    """The lineage keys of what the item ``me`` (a ``lineage.ref``) goes back to in the game's
+    history (itself when nothing is recorded), and those items as the history names them."""
     up = lineage.default(studio.folder).walk(me, "up", DEPTH)
     has_parent = {edge["child"] for edge in up["edges"]}
     tops = {key: node for key, node in up["nodes"].items() if key not in has_parent}
@@ -92,11 +93,24 @@ def roots_of(studio: Studio, name: str) -> tuple[list[str], list[dict[str, objec
     return sorted(tops), [tops[key] for key in sorted(tops)]
 
 
+def roots_of(studio: Studio, name: str) -> tuple[list[str], list[dict[str, object]]]:
+    """The roots of the set ``name`` (see :func:`roots_of_item`)."""
+    return roots_of_item(studio, lineage.ref("frameset", studio.folder, name))
+
+
 def family(studio: Studio, name: str) -> list[str]:
     """The other sets of this game made from the same source as ``name``: every frame set
     down from any of its roots, that is still there. Newest sets as the game lists them."""
     _, tops = roots_of(studio, name)
-    here = lineage.ref("frameset", studio.folder, name)["project"]
+    return sets_under(studio, tops, apart=name)
+
+
+def sets_under(
+    studio: Studio, tops: list[dict[str, object]], *, apart: str | None = None
+) -> list[str]:
+    """The frame sets of this game down from any of ``tops`` (items of the history) that are
+    still there, ``apart`` left out. Newest sets as the game lists them."""
+    here = lineage.ref("frameset", studio.folder, "-")["project"]
     history = lineage.default(studio.folder)
     found: set[str] = set()
     for top in tops:
@@ -104,11 +118,16 @@ def family(studio: Studio, name: str) -> list[str]:
         for node in down["nodes"].values():
             if node["kind"] == "frameset" and node.get("project") == here:
                 found.add(str(node["id"]))
-    return [s["name"] for s in studio.sets() if s["name"] in found and s["name"] != name]
+    return [s["name"] for s in studio.sets() if s["name"] in found and s["name"] != apart]
 
 
 def _sheet_atlas(studio: Studio, name: str) -> Path:
     return Path(studio.output_root_of(name)) / "sheets" / f"{name}.json"
+
+
+def has_sheet(studio: Studio, name: str) -> bool:
+    """Whether a sheet was saved from the set ``name``."""
+    return _sheet_atlas(studio, name).is_file()
 
 
 def family_sets(studio: Studio, name: str) -> list[FamilySet]:
@@ -117,7 +136,7 @@ def family_sets(studio: Studio, name: str) -> list[FamilySet]:
     if name not in counts:
         raise Missing("frameset.missing", "no frame set {name}", name=name)
     return [
-        {"name": each, "count": counts[each], "sheet": _sheet_atlas(studio, each).is_file()}
+        {"name": each, "count": counts[each], "sheet": has_sheet(studio, each)}
         for each in [name, *family(studio, name)]
     ]
 
@@ -145,8 +164,12 @@ class Looks:
         """The looks the set ``name`` is offered."""
         return [look for look in self._all() if _offered(look, name, roots)]
 
-    def keep(self, raw: object, name: str, roots: list[str]) -> KeptLook:
-        """Keep a look made on the set ``name``; one of that name the set was offered is replaced."""
+    def keep(
+        self, raw: object, name: str, roots: list[str], *, picture: str | None = None
+    ) -> KeptLook:
+        """Keep a look made on the set ``name``; one of that name the set was offered is
+        replaced. ``picture`` is the label of the assets picture it was made on instead (then
+        ``name`` is that picture's ``library:<id>``)."""
         look = colours.look_of(raw)
         table = look.get("table")
         if table is None:
@@ -163,6 +186,8 @@ class Looks:
             "family": roots,
             "at": clock.now(),
         }
+        if picture is not None:
+            kept["picture"] = picture
         rest = [
             old
             for old in self._all()
@@ -336,13 +361,15 @@ def derive_sets(
     *,
     frames: dict | None = None,
     revision: str | None = None,
+    opens: bool = True,
     heard: Heard | None = None,
     should_stop: Callable[[], bool] | None = None,
 ) -> list[MadeSet]:
     """Lay ``look`` on each of ``sets`` as a new linked set (the first is the open one, with
     the page's hand work ``frames`` and its ``revision``; the new set made from it opens).
     The look's own table sorts every set's pixels, so the same colours move everywhere, and a
-    set with no pixel of a group keeps what it has. Stopped between sets, it answers those made."""
+    set with no pixel of a group keeps what it has. Stopped between sets, it answers those made.
+    With ``opens`` False no set is opened (a look laid on a picture's sets from the assets)."""
     if not sets or len(sets) > MAX_SETS:
         raise Invalid("recolour.set_count", "choose between 1 and {max} sets", max=MAX_SETS)
     known = {s["name"] for s in studio.sets()}
@@ -361,7 +388,7 @@ def derive_sets(
             frames=frames if first else None,
             revision=revision if first else None,
             source=source,
-            opens=first,
+            opens=first and opens,
         )
         _carry_anchors(studio, source, built["name"])
         made.append({"source": source, "name": built["name"], "frames": len(built["frames"])})

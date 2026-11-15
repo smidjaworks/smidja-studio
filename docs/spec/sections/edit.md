@@ -98,7 +98,13 @@ PNG per frame, which pack and animate read next.
   (`resized.tsx`).
 - **Panel** (right), docks of tabs (`ui/panel_tabs.tsx` `PanelTabs`, canvas 2026-10-31 9B): the
   tabs **background**, **selection**, **size**, **anchors**, **frames**, **history** sit in docks
-  stacked down the panel, each dock showing its one active tab, so two are on screen at once. They
+  stacked down the panel, each dock showing its one active tab, so two are on screen at once
+  (**colours** is a *solo* tab, make from canvas 2026-11-15 5B: picked, or shown by *this set ›
+  recolour…*, it takes the whole column, the other docks waiting untouched behind *back to two
+  docks* on its strip; back, the docks are exactly as they were, and a click on the tab or its
+  menu's *take the whole column* gives it the column again. Another tab of its dock picked, its
+  dock folded, or a tab of a waiting dock asked for (the HUD's chips) ends it. It is kept with
+  the layout, `solo` in `edit.docks`). They
   start as background, selection over size, anchors, frames, history. A tab drags to another
   dock's strip (a line shows where) or onto the bar between two docks (or above the first, below
   the last, while dragging) to make a dock of its own; a dock left empty goes. A tab's menu
@@ -164,7 +170,9 @@ PNG per frame, which pack and animate read next.
   it is), and the tab carries a dot while a look is in hand. *Looks*: a chip per look the game
   keeps for this set and the sets made from the same source (a click wears it), *keep as a
   look* by name, *forget*. The foot: *on this set* (every frame in place, one undo step) and,
-  in host mode, *recolour · new set…*.
+  in host mode, *recolour · new set…*. The rows, the knobs and the looks are
+  `shared/colour_panel.tsx` (`ColourPanel`), the same part the recolour dialog of a single
+  picture draws ([assets](assets.md)); the tab adds the empty state, the pipette and its foot.
 - **Recolour dialog** (*recolour · new set…*, F2): a tile per look (the frame on the canvas in
   its colours; the look in hand is *as on the canvas*), the look's name, the sets it is laid
   on (the open one always; every other set made from the same source, ticked or not, each
@@ -300,7 +308,10 @@ and named **points** (up to 16, `[a-z][a-z0-9_-]{0,23}`).
   *normalise* leave these frames alone and hand the hand work plus the key or size to the host,
   which makes a new linked set and opens it (see [build](build.md)). Without it the key lands in
   place, undoably, and the size is applied on save.
-- **Recolour** (`colours.ts`, in the editor, so it outlives a tab switch but not the page): the
+- **Recolour** (`colours.ts` over `shared/colour_work.ts` `useColourWork`, which holds the table,
+  the moves, the looks and the look in hand for whatever `ColourSource` it is given: the open
+  set here, one picture in the recolour dialog; in the editor, so it outlives a tab switch but
+  not the page): the
   group table is the server's (`cutouts/<set>/.edit/.colours.json`, beside the kept work; a
   rename, lock, join or split is a `PUT` of the whole table, answered as read again), the moves
   per group id are the page's until they are kept as a look. A pixel belongs to the group of
@@ -328,7 +339,8 @@ and `edit/work` (the kept work), `edit/save`.
 Host: `/build/frames/derive`, and recolour's `features/frames/routes/recolour.py` under
 `/build/recolour`: `groups.json`, `groups/find` (watchable), `PUT groups`, `looks.json`, `looks`,
 `DELETE looks/{look}`, `plan.json` (the sets of the family, the looks, the catalog character) and
-`sets` (watchable; see [build](build.md)). All writes carry the stage `revision`; stale frames get 409. The
+`sets` (watchable; see [build](build.md)). One picture's recolour is `/recolour/picture`
+([assets](assets.md)). All writes carry the stage `revision`; stale frames get 409. The
 resize preview and the size survey are not asked while a derive is busy, and one still on its way
 when the page moves past it (a new set, other knobs) is aborted, so its stale 409 never comes back.
 
@@ -359,7 +371,7 @@ when the page moves past it (a new set, other knobs) is aborted, so its stale 40
   `live` ref's shape), `routes.ts` (`api.edit`, typed), `pixels.ts` (raw RGBA, rects, colours),
   `select.ts` (the selection's rules; what is done to the picked pixels `select_paint.ts`),
   `anchors.ts` with `anchor_shapes.ts` (the marks' arithmetic), `set_steps.ts`, and typed wrappers
-  `slider.tsx`, `zoom_box.tsx`, `inputs.ts`
+  `slider.tsx` (over `ui/slider.tsx`), `zoom_box.tsx`, `inputs.ts`
 - `static/stages/build/edit/model/`: `types.ts` (the frame record and its layers), `layers.ts`
   (kinds, roles, composite, the wire), `history.ts` (op types, the cursor, the op count), `layout.ts`
   (the set's layout, `conform`, its ops), `session.ts` (a tool's edit), `mask.ts` (mask arithmetic),
@@ -371,17 +383,20 @@ when the page moves past it (a new set, other knobs) is aborted, so its stale 40
 - `panel.tsx` `EditPanel`: the tabs are one list (`TABS`, with `DEFAULT_DOCKS`) and one part each;
   `editor_panel.ts` hands each its props as `parts[id]`, the dots as `dots`, the layout and the
   save row as `foot`, so a new tab is one entry and one part. The docks themselves are
-  `ui/panel_tabs.tsx` (`PanelTabs`, `ScopeRow`, and the layout's arithmetic: `conformDocks`,
-  `moveTab`, `showTab`, `shownTabs`); the size anchor is `ui/anchor_grid.tsx`
+  `ui/panel_tabs.tsx` (`PanelTabs`, `ScopeRow`, `TabCap`, and the layout's arithmetic: `conformDocks`,
+  `moveTab`, `showTab`, `shownTabs`; a solo tab's `soloDock`, `pickedTab`, `backToDocks` are
+  `ui/panel_tabs_layout.ts`); the size anchor is `ui/anchor_grid.tsx`
 - `libs/sprite-workbench/src/sprite_workbench/`: `edit.py` (EditStage), `layers.py` (layer kinds and
   the fold), `operations.py` (what a set can be made by), `work.py` (kept work), `resize.py`, `size.py`,
   `anchors.py`, `compose.py` reads the same anchors
 - `tools/background-remover` is the key; `tools/sprite-packer`'s pixel snap is resize's `snap`
 - `static/stages/build/normalise.tsx`
-- Recolour: `colours.ts` (the state and the preview), `colour_math.ts` (OKLab, membership, a
-  move), `colour_table.ts` (rename, lock, join, split), `colour_over.ts` (the picture shown, the
-  look laid on frames), `colour_acts.ts` (the two ends), `panel_colours.tsx` with
-  `colour_rows.tsx`, `recolour_dialog.tsx`; `sprite_workbench/colours.py` (the kept table, the
+- Recolour: `colours.ts` (the open set's source and the preview on the canvas), `colour_over.ts`
+  (the look laid on frames), `colour_acts.ts` (the two ends), `panel_colours.tsx` (the tab),
+  `recolour_dialog.tsx`; shared with the recolour of one picture, in `static/shared/`:
+  `colour_work.ts` (the state), `colour_math.ts` (OKLab, membership, a move), `colour_table.ts`
+  (rename, lock, join, split), `colour_paint.ts` (the picture shown in a look), `colour_panel.tsx`
+  with `colour_rows.tsx`; their rules are `style.css`'s; `sprite_workbench/colours.py` (the kept table, the
   `recolour` operation), `features/frames/recolour.py` (the family, the looks, the sets, the
   packs), `features/catalog/variants.py`; the arithmetic is `tools/sprite-packer`'s `recolour.py`.
   Tests: `libs/sprite-workbench/tests/test_colours.py`, `tests/frames/test_recolour.py`,
@@ -427,6 +442,11 @@ also in `edit.py` `SOURCE_OPS`; one op type more in the history is an entry in `
   without losing it) was drawn and not built; the `ColorBox` offers the frame's colours, not
   a game palette; the filmstrip's tiles do not show the preview; the catalog has no *recolour
   it* for a variant whose sets are not all recoloured (`variants.lacking` answers which).
+- Make from canvas 2026-11-15, 5B: the colours tab takes the whole column (a solo tab of
+  `PanelTabs`). 5A moved the colour work's page modules to `static/shared/` and `Slider` to
+  `ui/slider.tsx`, so a dialog of the host draws them. Open: *back to two docks* is for this
+  showing only (the tab picked again takes the column again); nobody has asked for a tab that
+  stays among the docks.
 - Editor core (2026-10-25): asked whether the editor had a generic structure (layers, masks, tool
   interfaces, APIs), it had only the tool records; the user picked an internal model first, a
   layers panel later. Built in steps: operations as a registry, a source and a layer stack on the

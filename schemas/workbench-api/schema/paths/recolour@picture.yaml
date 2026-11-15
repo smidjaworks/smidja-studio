@@ -1,0 +1,35 @@
+post:
+  tags:
+  - Assets
+  summary: Recolour a picture into a new one
+  description: >
+    The look is laid on the picture by the arithmetic a frame set's recolour uses, and the
+    result is kept in the library as a new picture: labelled `<label> · <look>` (`recoloured`
+    when the look has no name), tagged `recolour` with the source's tags, and linked to the
+    picture it was made from (`recoloured from`). The source is never changed; a render is kept
+    in the library first, so the link has both ends. A look that changes no pixel is refused
+    (`recolour.nothing_moves`), and the same recolour made again answers the picture there
+    already. With `sets`, the look is laid on the picture's frame sets too (the plan's `sets`),
+    each a new linked set named `<set>-<look>`, none opened; with `variant`, the character the
+    picture shows gains "<character> · <look>", a variant with the new picture as its portrait
+    and a slot for each set made.
+  operationId: recolourPicture
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/recolour.yaml#/PictureRecolourBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/recolour.yaml#/RecolouredPicture
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/ProjectConflict

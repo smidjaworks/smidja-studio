@@ -12,8 +12,8 @@ import { Check, Switch } from "../../../ui/toggles.js";
 import { toggled } from "../../../lib/collections.js";
 import { checkedOf } from "./inputs.js";
 import { fullRect, makeCanvas } from "./pixels.js";
-import { recolourerOf, sorterOf } from "./colour_math.js";
-import { overOf } from "./colour_over.js";
+import { recolourerOf, sorterOf } from "../../../shared/colour_math.js";
+import { overOf } from "../../../shared/colour_paint.js";
 import type { Colours, Look } from "./colours.js";
 import { t, tn } from "../../../lib/i18n.js";
 

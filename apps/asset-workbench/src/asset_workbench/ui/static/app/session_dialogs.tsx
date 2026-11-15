@@ -1,5 +1,6 @@
 // The dialogs whose renders outlive them, drawn over whatever place is shown (make from canvas
-// 2026-11-15, 4A): edit with a pipeline, change view, make moves and a cell's missing directions.
+// 2026-11-15, 4A): edit with a pipeline, change view, make moves and a cell's missing directions;
+// and recolour (5A), which renders nothing and is drawn here only so any place can open it.
 // A place opens one through state/dialog_sessions.ts (`openRotate`, `openMoves`, `openEdit`,
 // `openDirections`); the jobs pill's strip and the toasts open it again, from any place and after
 // a reload. A dialog that renders registers here: its words for the pill (`registerDialogWords`)
@@ -8,7 +9,7 @@
 import type { JSX } from "preact";
 import { useEffect } from "../vendor/hooks.module.js";
 import { t, tn } from "../lib/i18n.js";
-import { closeDialog, keepSessions, loadSessions, registerDialogWords, sessionOf, useDialogSessions } from "../state/dialog_sessions.js";
+import { closeDialog, forgetSession, keepSessions, loadSessions, registerDialogWords, sessionOf, useDialogSessions } from "../state/dialog_sessions.js";
 import type { DialogSession } from "../state/dialog_sessions.js";
 import { useDialogWatch } from "../state/dialog_watch.js";
 import { EDIT, EditPicturesDialog } from "../shared/edit_pictures.js";
@@ -16,6 +17,9 @@ import type { EditOpen } from "../shared/edit_pictures.js";
 import { RotateDialog } from "../shared/rotate_dialog.js";
 import { ROTATE } from "../shared/rotate_model.js";
 import type { RotateLive, RotateOpen, RotateSession } from "../shared/rotate_model.js";
+import { RECOLOUR } from "../shared/recolour_open.js";
+import type { RecolourLive, RecolourOpen } from "../shared/recolour_open.js";
+import { RecolourPictureDialog } from "../shared/recolour_picture.js";
 import { MOVES, MovesDialog } from "../stages/build/moves.js";
 import type { MovesLive, MovesOpen } from "../stages/build/moves.js";
 import { cellOf } from "../stages/catalog/cell_drawer.js";
@@ -64,6 +68,12 @@ function EditDrawn({ session }: DrawnProps): JSX.Element {
   return <EditPicturesDialog pictures={(session.props as EditOpen).pictures} onClose={closeDialog} />;
 }
 
+// Recolour renders nothing on the line, so nothing is kept of it: closed, its session is forgotten.
+function RecolourDrawn({ session, live }: DrawnProps): JSX.Element {
+  return <RecolourPictureDialog source={(session.props as RecolourOpen).source} onMade={(live as RecolourLive | null)?.onMade}
+    onClose={() => forgetSession(session.id)} />;
+}
+
 // A cell's missing directions, from the catalog as it is now (read when the catalog was never shown).
 function DirectionsDrawn({ session, shell }: DrawnProps): JSX.Element | null {
   const { catalog } = shell.core;
@@ -79,7 +89,7 @@ function DirectionsDrawn({ session, shell }: DrawnProps): JSX.Element | null {
 
 // How each kind's dialog is drawn from its session.
 const DRAWN: Record<string, (props: DrawnProps) => JSX.Element | null> = {
-  [ROTATE]: RotateDrawn, [MOVES]: MovesDrawn, [EDIT]: EditDrawn, [DIRECTIONS]: DirectionsDrawn,
+  [ROTATE]: RotateDrawn, [MOVES]: MovesDrawn, [EDIT]: EditDrawn, [DIRECTIONS]: DirectionsDrawn, [RECOLOUR]: RecolourDrawn,
 };
 
 // The sessions are the open project's: read once its preferences are, and not written in between.

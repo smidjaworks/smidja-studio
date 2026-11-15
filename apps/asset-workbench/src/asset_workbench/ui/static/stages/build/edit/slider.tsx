@@ -1,8 +1,8 @@
-// The build pages' Slider (../slider.js, still on JSDoc-less JS) as edit's typed modules use it:
+// The shared Slider (ui/slider.tsx) as edit's typed modules use it:
 // the same component, its props said, the ones a row leaves out passed as left out.
 
 import type { JSX } from "preact";
-import { Slider as BuildSlider } from "../slider.js";
+import { Slider as BuildSlider } from "../../../ui/slider.js";
 
 type SliderProps = {
   label: string;
