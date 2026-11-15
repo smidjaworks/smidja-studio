@@ -4804,7 +4804,8 @@ label.clip-note { flex: 1 1 260px; min-width: 0; margin: 0; } /* label.field wou
 .bd-chat-turn-foot { display: flex; align-items: center; gap: 8px; }
 .bd-chat-turn-foot .grow { flex: 1; min-width: 0; }
 /* The chat's "web" chip: its globe and its word, apart. */
-.fchip.bd-chat-web { display: inline-flex; align-items: center; gap: 4px; }
+.fchip.bd-chat-web { position: relative; display: inline-flex; align-items: center; gap: 4px; }
+.fchip.bd-chat-web .place-mark { top: -6px; right: -6px; }
 .fchip.bd-chat-web > svg { vertical-align: 0; }
 /* The pages a turn's web search found: a link each, its title and its host. */
 .bd-chat-sources { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }

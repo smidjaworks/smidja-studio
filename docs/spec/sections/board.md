@@ -408,7 +408,8 @@ it into characters, prompts and palettes).
   is not drawn; with no provider tested it is, saying so in one row that cannot be picked. A
   turn answered by another model than the chat's now names it under it.
   Beside it, while the experimental feature `web-search` is on (off by default; settings ›
-  features, under the chat), the *web* chip (`chat_web.tsx`, a `Chip` with a globe; whether it is
+  features, under the chat), the *web* chip (`chat_web.tsx`, a `Chip` with a globe, and the
+  experimental flask in its corner as the dock's chat button has, its tip ending *· experimental*; whether it is
   offered is `chat_reach.ts`'s registry; it stays on until it is turned off, send after send, and
   is remembered for every game, pref `board.chat.web`): a line sent while it is on may search the web (`web_search`) and
   read a page found or named in the line (`web_read`), through the provider chosen in settings

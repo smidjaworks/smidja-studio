@@ -6,6 +6,7 @@
 import type { JSX } from "preact";
 import { t, tw } from "../../lib/i18n.js";
 import { Chip } from "../../ui/chip.js";
+import { ExperimentalMark } from "../../ui/experimental_mark.js";
 import { IconGlobe } from "../../ui/icons.js";
 import { chatReaches } from "./chat_reach.js";
 import { searchedOf } from "./chat_words.js";
@@ -14,12 +15,14 @@ import type { ChatMessage } from "./use_board_chat.js";
 type WebChipProps = { on: boolean; disabled: boolean; onChange: (on: boolean) => void };
 
 // "web": the next line may search the web. Not drawn while web search is off in settings › features.
+// While the feature is experimental the chip carries the flask in its corner and says so in its tip.
 export function WebChip({ on, disabled, onChange }: WebChipProps): JSX.Element | null {
   const web = chatReaches().find((reach) => reach.id === "web");
   if (!web) return null;
+  const title = web.experimental ? `${tw(web.title)} · ${t("experimental")}` : tw(web.title);
   return (
-    <Chip on={on} disabled={disabled} className="bd-chat-web" title={tw(web.title)} onClick={() => onChange(!on)}>
-      <IconGlobe size="sm" />{tw(web.label)}
+    <Chip on={on} disabled={disabled} className="bd-chat-web" title={title} onClick={() => onChange(!on)}>
+      <IconGlobe size="sm" />{tw(web.label)}<ExperimentalMark item={web} size="icon" />
     </Chip>
   );
 }
