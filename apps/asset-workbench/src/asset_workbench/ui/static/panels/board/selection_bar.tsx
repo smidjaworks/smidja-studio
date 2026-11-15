@@ -12,7 +12,7 @@ import { RELATIONS, coloursOf, membersOf, ownName, pictureUrl } from "./model.js
 import type { BoardDoc, BoardEdge, BoardItem, ChangeOptions, EdgePatch, ItemPatch } from "./model.js";
 import { kindFor, nameOf, reading } from "./kinds.js";
 import type { KindContext } from "./kinds.js";
-import { makeItems } from "./board_menus.js";
+import { becomes, makeItems } from "./board_menus.js";
 import { scopeOf } from "./making.js";
 import { t, tn, tw } from "../../lib/i18n.js";
 
@@ -89,7 +89,7 @@ function contextOf(props: SelectionBarProps, it: BoardItem, fieldRef: FieldRef):
   return {
     nameField, patch: (patch, opts) => onItem(it.id, patch, opts), edit: () => onAction("edit"), coloursFrom: () => onAction("colours"),
     draw: () => onAction("draw"), remove: () => onAction("remove"), boardColours: boardColours ? boardColours() : [],
-    things: doc.items, put: props.onPut, makes, make: (id) => props.onMake(id, it.id), openCatalog: props.onCatalog ?? null,
+    things: doc.items, put: props.onPut, makes, becomes: becomes(it, true), make: (id) => props.onMake(id, it.id), openCatalog: props.onCatalog ?? null,
     count: (id) => membersOf(doc.items, id).length, pictures: reading(doc.items, "pictures"), colours: (picture) => coloursOf(pictureUrl(picture, 200)),
   };
 }

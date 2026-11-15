@@ -128,3 +128,29 @@ def test_a_board_picture_s_menu_opens_with_the_list_and_keeps_the_picture_first(
     expect(dialog).to_contain_text("change the view of Fox Girl")
     # The board's own picture was kept in assets on the way, so the dialog has an entry to read.
     assert len(get_json(workbench.base, "/library.json")["entries"]) == 1
+
+
+def test_a_board_picture_s_bar_has_make_and_each_entry_says_what_it_makes(workbench, page):
+    out = io.BytesIO()
+    Image.new("RGB", (120, 90), (200, 80, 40)).save(out, "PNG")
+    upload = {"name": "fox.png", "data": base64.b64encode(out.getvalue()).decode()}
+    _, fox = post_json(workbench.base, "/board/picture", {"upload": upload})
+    item = {"id": "fox", "kind": "picture", "x": 40, "y": 40, "w": 160, "h": 120}
+    put_json(
+        workbench.base,
+        "/board/board.json",
+        {"items": [{**item, "source": fox["source"], "name": "Fox Girl"}], "edges": []},
+    )
+    page.set_viewport_size({"width": 1400, "height": 900})
+    page.goto(workbench.base + "/#/board")
+
+    page.locator('[data-id="fox"]').click()
+    page.locator(".bd-bar").get_by_role("button", name="make", exact=True).click()
+    expect(page.locator(".dd-group")).to_have_text("make from this picture")
+    expect(page.locator(".bd-bar .dd-label")).to_have_text(MAKE)
+    expect(page.get_by_role("menuitem").nth(0)).to_contain_text("its prompt, changed")
+    expect(page.get_by_role("menuitem").nth(4)).to_contain_text("its colour groups, moved")
+    page.get_by_role("menuitem", name="make moves…").click()
+
+    expect(page.get_by_role("dialog", name="make moves")).to_contain_text("Fox Girl")
+    assert len(get_json(workbench.base, "/library.json")["entries"]) == 1

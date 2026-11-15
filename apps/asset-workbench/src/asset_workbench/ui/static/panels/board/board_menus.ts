@@ -41,12 +41,17 @@ export function pictureSubject(it: PictureItem): MakeSubject {
   return { ...base, key: "board:" + ref, keep: () => api.library.keepBoardPictures([ref]).then((answer) => answer.ids[0]) };
 }
 
-// What a picture can become, under its head, above the picture's own lines (text rows, as the
-// board's menus are).
-function pictureMakeItems(it: BoardItem): MenuItem[] {
+// What a picture can become, under its head (text rows, as the board's menus are); `told`: each
+// says what it makes (the bar's make, a menu of nothing else).
+export function becomes(it: BoardItem, told = false): MenuItem[] {
   if (it.kind !== "picture") return [];
-  const rows = pictureMakes([pictureSubject(it)]).map((row) => (row === "divider" ? row : { ...row, icon: undefined }));
-  return [...rows, "divider"];
+  return pictureMakes([pictureSubject(it)], { told }).map((row) => (row === "divider" ? row : { ...row, icon: undefined }));
+}
+
+// The same above the picture's own lines, in its menu.
+function pictureMakeItems(it: BoardItem): MenuItem[] {
+  const rows = becomes(it);
+  return rows.length ? [...rows, "divider"] : [];
 }
 
 function edgeItems(doc: BoardDoc, id: string | null): MenuItem[] {

@@ -27,11 +27,13 @@ import type { ItemAction } from "./item_menu.js";
 export type MakeSubject = RotateSource & { isPicture: boolean; keep?: () => Promise<string> };
 
 // What the place adds: the catalog character the picture is of, why nothing can be made here
-// (`blocked`), a line of its own under an entry (`hints`, by entry id), and its callbacks.
+// (`blocked`), a line of its own under an entry (`hints`, by entry id), whether each entry says what
+// it makes (`told`: a menu of nothing but the list, as the board picture's bar), and its callbacks.
 export type MakeContext = {
   character?: MovesCharacter | null;
   blocked?: string | null;
   hints?: Record<string, string>;
+  told?: boolean;
   rotate?: RotateLive | null;
   moves?: MovesLive | null;
   recolour?: RecolourLive | null;
@@ -41,6 +43,8 @@ export type MakeEntry = {
   id: string;
   label: () => string;
   icon: () => ComponentChildren;
+  // What it makes, in a few words, where the list is told (`told`).
+  about: () => string;
   // Why it cannot run on these pictures; null when it can.
   why: (subjects: ReadonlyArray<MakeSubject>) => string | null;
   // Starts it: the subjects are in assets or held by then.
@@ -58,6 +62,7 @@ const VARIANT_ENTRY: MakeEntry = {
   id: "variant",
   label: () => t("a variant…"),
   icon: () => <IconCopy size="md" />,
+  about: () => t("its prompt, changed"),
   why: onePicture,
   open: ([{ key, render, library, thumb, name, seed }]) => openVariant({ key, render, library, thumb, label: name, seed }),
 };
@@ -66,6 +71,7 @@ const EDIT_ENTRY: MakeEntry = {
   id: "edit",
   label: () => t("edit with a pipeline…"),
   icon: () => <IconWand size="md" />,
+  about: () => t("an instruction to a picture pipeline"),
   why: allPictures,
   open: (subjects) => openEdit(subjects.map(({ key, render, library, thumb, name, seed }) => ({ key, render, library, thumb, label: name, seed }))),
 };
@@ -74,6 +80,7 @@ const ROTATE_ENTRY: MakeEntry = {
   id: "rotate",
   label: () => t("change view…"),
   icon: () => <IconCompass size="md" />,
+  about: () => t("the same character from another side"),
   why: onePicture,
   open: ([subject], { character, rotate }) =>
     openRotate({ source: sourceOf(subject), character: character ? { id: character.id, name: character.name } : null }, rotate),
@@ -83,6 +90,7 @@ const MOVES_ENTRY: MakeEntry = {
   id: "moves",
   label: () => t("make moves…"),
   icon: () => <IconFilm size="md" />,
+  about: () => t("a clip per move, on a sheet"),
   why: onePicture,
   open: ([subject], { character, moves }) => openMoves({ source: sourceOf(subject), character }, moves),
 };
@@ -92,6 +100,7 @@ const RECOLOUR_ENTRY: MakeEntry = {
   id: "recolour",
   label: () => t("recolour…"),
   icon: () => <IconPalette size="md" />,
+  about: () => t("its colour groups, moved"),
   why: onePicture,
   open: ([subject], { recolour }) => openRecolour({ source: sourceOf(subject) }, recolour),
 };
@@ -114,11 +123,12 @@ export function whyNot(entry: MakeEntry, subjects: ReadonlyArray<MakeSubject>, c
   return context.blocked || entry.why(subjects);
 }
 
-// The entries as a menu's rows, under their head; one that cannot run is disabled, the why under it.
+// The entries as a menu's rows, under their head; one that cannot run is disabled, the why under it
+// (else the place's hint, else, where the list is told, what the entry makes).
 export function makeItems(subjects: ReadonlyArray<MakeSubject>, context: MakeContext = {}): MenuItem[] {
   return MAKE_LIST.map((entry) => {
     const why = whyNot(entry, subjects, context);
-    return { id: PREFIX + entry.id, label: entry.label(), icon: entry.icon(), group: makeGroup(), disabled: !!why, desc: why || context.hints?.[entry.id] };
+    return { id: PREFIX + entry.id, label: entry.label(), icon: entry.icon(), group: makeGroup(), disabled: !!why, desc: why || context.hints?.[entry.id] || (context.told ? entry.about() : undefined) };
   });
 }
 
