@@ -112,6 +112,13 @@ def open_stage(page, workbench, stage: str) -> None:
     page.goto(f"{workbench.base}/?stage={stage}")
 
 
+def reopen(page, name: str, said: str | re.Pattern = "Carry on") -> None:
+    """A dialog that put renders on the line has closed and said so in a toast (make from canvas
+    2026-11-15, 4A): its button, named for what waits there, opens the dialog again."""
+    toast = page.locator(".toast", has_text=said)
+    toast.get_by_role("button", name=name).click()
+
+
 def open_assets(page, workbench, query: str = "state=all&sort=oldest") -> None:
     """The assets place, as the gallery step showed it by default: every state, in the order rendered."""
     page.goto(f"{workbench.base}/#/assets" + (f"?{query}" if query else ""))

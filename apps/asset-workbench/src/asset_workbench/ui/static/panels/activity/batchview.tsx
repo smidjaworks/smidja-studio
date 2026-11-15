@@ -10,6 +10,7 @@ import * as api from "../../lib/api.js";
 import { useBanner } from "../../ui/banner.js";
 import { ImageTile } from "../../shared/imagetile.js";
 import { Lightbox } from "../../shared/lightbox.js";
+import { renderSubject } from "../../shared/make_list.js";
 import { EmptyState, Loading } from "../../ui/empty.js";
 import { IconImage } from "../../ui/icons.js";
 import { tagsOf } from "../../shared/filter_bar.js";
@@ -70,6 +71,7 @@ export function BatchView({ event, onClose }: BatchViewProps): JSX.Element {
         items={images.map((image) => ({ ...image, src: api.generate.imageUrl(image.id) }))}
         index={openIndex} onIndex={setOpenIndex} onClose={() => setOpenIndex(null)}
         onMark={(item, change) => marked.apply([item.id], change)}
+        makeOf={(item) => ({ subjects: [renderSubject(item)] })}
         knownTags={[...new Set(images.flatMap(tagsOf))]} />}
     </Dialog>
   );

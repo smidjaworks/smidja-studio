@@ -64,7 +64,9 @@ step and the library place of before are this one place.
   (`tile_parts`, a check grid in settings › tiles and viewer). `lib/show_parts.ts` (`useShown`) reads the
   pref, else the settings, else its own copy of the server's defaults (seed, pipeline, kept and star
   here). The pipeline badge still shows only while more than one pipeline made what is listed.
-- **Viewer** (`shared/lightbox.tsx`, one for every asset; canvas 7B): details (a new *file* section:
+- **Viewer** (`shared/lightbox.tsx`, one for every asset; canvas 7B): details (*make from this*
+  first, the make list as small tonal buttons with *add to the catalog…* after them, see
+  Hand-offs; then a *file* section:
   size, file size, kind, saved; then tags, prompt, negative prompt, parameters), *history*, *made
   from* (History `part="back"`, the chain alone) and *more like this*. The eye in its head ticks
   the sections for this place (`show.viewer.assets`, defaults `viewer_sections`); a section with
@@ -142,6 +144,18 @@ step and the library place of before are this one place.
   model sorts them into groups that each show one character. Groups are stored in `looks.json`, can be
   renamed (the group's tag chip is an `InlineName`: Enter keeps, Esc or leaving gives up) or merged, and tag their renders (`look-a` unless renamed) so a look filters in any
   layout and stays on a kept render. Renders that arrived since wait under *not grouped yet*.
+- **Make from this picture** (`shared/make_list.tsx`, `MAKE_LIST`; make from canvas 2026-11-15,
+  1A + 1B): what a picture can become is one list, read by every surface, so the entries, their
+  order and their words are the same everywhere: *edit with a pipeline…*, *change view…*, *make
+  moves…* (a variant… will go first and recolour… last). It heads a tile's and the viewer's ⋯
+  menu (*make from this picture*), then a *keep* group (*add to the catalog…*, *assign to
+  catalog…* for a kept sheet or animation, *drop* or *restore*), then *remove…*; it is the
+  viewer's *make from this* block (`shared/make_block.tsx`, a viewer section the eye can hide);
+  and it is in the selection bar's *more*. An entry that cannot run stays in its place,
+  disabled, with the why under it (a button's title in the viewer): *takes pictures; a clip, a
+  track or a sheet is not one*, *takes one picture; choose one*. Picking an entry in the viewer
+  closes the viewer, so the dialog is over the place. The dialogs are the shell's
+  (`app/session_dialogs.tsx`), not this place's: see [shell](shell.md), *a dialog that renders*.
 - **Hand-offs**:
   - *Build sprites* (`shared/handoff.tsx`): copies chosen renders into a frame set (name, order
     given / prompt / seed, new / add / replace) and opens the build half on it. *Check they match*
@@ -159,8 +173,9 @@ step and the library place of before are this one place.
     reused); the catalog then opens on what was made (a character's form, an asset's or a
     background's drawer). See [catalog](catalog.md).
   - *Edit with a pipeline…* (`shared/edit_pictures.tsx`, `EditPicturesDialog`; canvas G2), from
-    the ⋯ menu, the lightbox or the selection bar's *more*, for pictures (a clip or a track chosen
-    with them is left out, said in the banner): one `edit` render (`images`) through an image
+    the make list, for pictures (with a clip or a track among them it is disabled, saying so): a
+    held render as it is, a kept or a board picture copied into the project's references first
+    (`POST /generate/sources/keep`); one `edit` render (`images`) through an image
     pipeline that takes a picture (pref `frame_edit.workflow`, shared with a frame set's edit), the
     instruction in a text area with the shared preset chips (`EDIT_PRESETS`), 1-8 seeds per
     picture (`picture_edit.seeds`), *start from its seed* for one picture with a seed
@@ -168,8 +183,9 @@ step and the library place of before are this one place.
     the first picture, `picture_edit.snap`) and *skip the prompt enhancer* as change view has. Each result
     is held as `<its render's name> · edited` (its own label, else its prompt's label in the open
     tab's batch, else `edited`), tagged `edited`, and linked in the history to the render it was
-    made from. The dialog then shows the results as they land (`EditTiles`); they are in assets
-    already, so closing it leaves the render running. Nothing is picked: a render is never changed.
+    made from. *render N* closes the dialog (see [shell](shell.md), *a dialog that renders*);
+    opened again (*see the edits…*) it shows the results as they land (`EditTiles`), which are in
+    assets already. Nothing is picked: a render is never changed.
   - *Change view…* (`shared/rotate_dialog.tsx`, *rotate* in the code, prefs and tags; rotate character
     canvas 2026-10-27, 2A), from one picture's
     ⋯ menu, the lightbox or the selection bar's *more*: the picture in the middle of a compass of the
@@ -180,7 +196,7 @@ step and the library place of before are this one place.
     game's view set, its camera follows the side, "seen from behind, in an isometric view, the
     camera above at a 30 degree angle", `shared/game_view.ts` `cameraOf`) editable for
     the side chosen last; *other direction* adds one written by hand. Seeds each 1 / 2 / 4 / 8
-    (`rotate.seeds`); *start from this picture's seed* (`rotate.same_seed`, on; shown when the
+    (`rotate.seeds`); *start from its seed* (`rotate.same_seed`, on; shown when the
     picture has a seed, the others following it, off with the reason under it when seed + seeds
     would pass 2³², `SEED_LIMIT`, the range comfy-batch draws random seeds from), since the
     seed it was made with is the likeliest to keep it; *skip the prompt enhancer* (`rotate.skip_enhancer`,
@@ -198,8 +214,9 @@ step and the library place of before are this one place.
     `rotate.clip_workflow`); the picture itself has *a clip too* (on). *make N clips →* is one `edit`
     render per side (`images: [view]`, one seed), labelled `<name> · <side> · clip`; each clip is built
     into its own frame set by hand. The views never make one frame set: each side is animated on its
-    own. Closed while the views or clips render, it opens again where it was (by render, not across
-    a reload).
+    own. *render N directions* and *make N clips →* close the dialog, which the jobs pill's strip
+    (*pick the views…*, *see the clips…*), the toasts and the picture's own entry open again where
+    it had got, across a reload too (see [shell](shell.md), *a dialog that renders*).
   - *Make moves…* (`stages/build/moves.tsx`, with `moves_seam.ts`; moves canvas 2026-11-02, M1, M3,
     M4): one picture, a clip per move. The moves are the catalog's anim types, each a row: a tick
     (the first five, or from the catalog the ones the character owes), *loops* or *once*, a length
@@ -472,3 +489,13 @@ order sent; the check keeps nothing and is not in the audit trail), `gallery.py`
   (a sheet per direction), the mirrored other way (by hand on the sheet step), expressions (12A).
   The moves' length is the edit body's `overrides`; a pipeline with no length knob uses its own.
   Untried on a real ComfyUI.
+- 2026-11-15, make from canvas (1A, 1B, 4A): the ⋯ menu's flat rows became the make list under
+  *make from this picture* and a *keep* group; the viewer got the *make from this* block; the
+  selection bar's *more* reads the same list, and says why an entry cannot run instead of a
+  banner after the pick. *add to catalog…* (a kept sheet or animation onto a slot) reads *assign
+  to catalog…*; *start from this picture's seed* reads *start from its seed* in every dialog.
+  Edit with a pipeline now takes kept pictures too. The three dialogs no longer hold the window
+  while they render and are no longer mounted here. Not built: *a variant…* and *recolour…*
+  (the list has their places). Stored `viewer_sections` gain *make* once (settings.py,
+  `grid_rows`); a place's own *show* choice (`show.viewer.<place>`) made before this does not,
+  until it is reset or the section is ticked.

@@ -3,8 +3,8 @@
 // `Lightbox` takes ready items; `RenderLightbox` looks a render's items up by id,
 // for the places that only know ids (the job panel).
 //
-// One viewer for every asset (assets canvas 2026-10-31, 7B): details (file, tags, prompt,
-// negative prompt, parameters), history, made from and more like this. A place that names itself
+// One viewer for every asset (assets canvas 2026-10-31, 7B): details (make from this, file, tags,
+// prompt, negative prompt, parameters), history, made from and more like this. A place that names itself
 // (`place`) shows the sections it chose (lib/show_parts.js), changed from the eye in the head;
 // a section with nothing to say is left out rather than shown empty. The details tab is
 // lightbox_details.tsx's.
@@ -32,6 +32,7 @@ import { LightboxFoot, LightboxTools, ShowSectionsMenu } from "./lightbox_tools.
 import type { EditorTarget, MenuAction } from "./lightbox_tools.js";
 import type { LightboxItem, MarkChange, SuggestTarget } from "./lightbox_details.js";
 import type { ClipBuildRange } from "./clip_player.js";
+import type { MakeOffer } from "./make_block.js";
 
 export type { LightboxItem, MarkChange } from "./lightbox_details.js";
 
@@ -66,6 +67,7 @@ type LightboxProps = {
   historyOf?: ((item: LightboxItem) => HistoryTarget) | null;
   editorOf?: ((item: LightboxItem) => EditorTarget | null) | null;
   alsoOf?: ((item: LightboxItem) => MenuAction[]) | null;
+  makeOf?: ((item: LightboxItem) => MakeOffer | null) | null;
   knownTags?: string[];
   suggestOf?: ((item: LightboxItem) => SuggestTarget) | null;
   useLabel?: string;
@@ -168,6 +170,9 @@ function LightboxStage({ item, props }: { item: LightboxItem; props: LightboxPro
 // historyOf(item) names the item for its history ({kind, id, project?}); without it the panel has none.
 // editorOf(item) names the image for opening in another program ({kind, id}, or null); without it there is no such button.
 // alsoOf(item) adds the workbench's own actions to its ⋯ menu (shared/item_menu.tsx), before remove….
+// makeOf(item) says what the item can become ({subjects, context, onCatalog}, shared/make_list.tsx):
+// the make list heads the ⋯ menu and is the "make from this" block at the top of the details tab;
+// one picked closes the viewer first.
 // onDelete(item) adds a delete button and the Delete key; the caller asks first and does the work.
 // onBuildClip(item, {start, end}) and onFrameSaved(image) give a clip's player its build sprites
 // and save this frame buttons (shared/clip_player.tsx).
@@ -184,14 +189,16 @@ export function Lightbox(props: LightboxProps): JSX.Element | null {
   const tabs = tabsOf(props, shown);
   const shownTab = tabs.some(([id]) => id === focus.tab) ? focus.tab : "details";
   const menu = place && <ShowSectionsMenu shown={shown} shownHere={shownHere} />;
+  const make = props.makeOf ? props.makeOf(item) : null;
   return (
     <ViewerShell label={t("image details")} main={<LightboxStage item={item} props={props} />} onClose={onClose}
-      tools={<LightboxTools item={item} menu={menu} onMark={onMark} editorOf={props.editorOf} alsoOf={props.alsoOf} onDelete={props.onDelete} />}
+      tools={<LightboxTools item={item} menu={menu} onMark={onMark} editorOf={props.editorOf} alsoOf={props.alsoOf} onDelete={props.onDelete}
+        make={make} onClose={onClose} />}
       foot={(onUse || (onKeep && !onMark)) && <LightboxFoot item={item} useLabel={useLabel} isKept={!!kept} onUse={onUse} onKeep={onMark ? null : onKeep} />}
       title={`${heading || unitOf(mediaOf(item), 1)} ${heading ? "· " : ""}${index + 1} of ${items.length}`}
       tabs={tabs.length > 1 && <Tabs label={t("image details")} tabs={tabs} value={shownTab} onChange={focus.setTab} />}>
       {shownTab === "details" && <DetailsTab item={item} shown={shown} tagInput={focus.tagInput} knownTags={knownTags}
-        suggestOf={suggestOf} isKept={!!kept} onKeep={onKeep} onMark={onMark} />}
+        suggestOf={suggestOf} isKept={!!kept} onKeep={onKeep} onMark={onMark} make={make} onMakePicked={onClose} />}
       {shownTab === "history" && historyOf && <History key={item.id} {...historyOf(item)} />}
       {shownTab === "made_from" && historyOf && <History key={item.id + ":back"} {...historyOf(item)} part="back" />}
       {shownTab === "more" && onMore && <MoreCard item={item} onMore={onMore} buttonRef={focus.moreButton} />}

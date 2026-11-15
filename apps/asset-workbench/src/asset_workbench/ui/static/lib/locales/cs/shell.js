@@ -464,4 +464,31 @@ export default {
   "your games": "tvoje hry",
   "{events} events in {n} projects": { one: "událostí: {events}, v {n} projektu", few: "událostí: {events}, ve {n} projektech", other: "událostí: {events}, v {n} projektech" },
   "{n} days": { one: "{n} den", few: "{n} dny", other: "{n} dní" },
+  // ---- the dialogs whose renders outlive them (app/session_dialogs.tsx, state/dialog_watch.ts) ----
+  "change view · {name}": "změna pohledu · {name}",
+  "make moves · {name}": "pohyby · {name}",
+  "edit with a pipeline · {what}": "úprava pipelinou · {what}",
+  "missing directions · {name}": "chybějící směry · {name}",
+  "pick the views…": "vybrat pohledy…",
+  "pick the clips…": "vybrat klipy…",
+  "see the clips…": "zobrazit klipy…",
+  "see the edits…": "zobrazit úpravy…",
+  "rendering {n} views of {name}. Carry on; they are followed in the title bar.": {
+    one: "Vykresluji {n} pohled {name}. Pokračuj v práci; sleduje se v titulní liště.",
+    few: "Vykresluji {n} pohledy {name}. Pokračuj v práci; sledují se v titulní liště.",
+    other: "Vykresluji {n} pohledů {name}. Pokračuj v práci; sledují se v titulní liště.",
+  },
+  "rendering {n} clips of {name}. Carry on; they are followed in the title bar.": {
+    one: "Vykresluji {n} klip {name}. Pokračuj v práci; sleduje se v titulní liště.",
+    few: "Vykresluji {n} klipy {name}. Pokračuj v práci; sledují se v titulní liště.",
+    other: "Vykresluji {n} klipů {name}. Pokračuj v práci; sledují se v titulní liště.",
+  },
+  "rendering {n} edits. Carry on; they are followed in the title bar.": {
+    one: "Vykresluji {n} úpravu. Pokračuj v práci; sleduje se v titulní liště.",
+    few: "Vykresluji {n} úpravy. Pokračuj v práci; sledují se v titulní liště.",
+    other: "Vykresluji {n} úprav. Pokračuj v práci; sledují se v titulní liště.",
+  },
+  "{what}: the renders are ready": "{what}: rendery jsou hotové",
+  "{what}: {n} of its renders did not run": "{what}: neproběhlo {n} z jeho renderů",
+  "the render failed": "render selhal",
 };

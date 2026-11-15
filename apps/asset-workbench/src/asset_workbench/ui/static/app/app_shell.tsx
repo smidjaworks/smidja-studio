@@ -28,6 +28,7 @@ import { EveryPipelineDialog, ShellDialogs } from "./dialogs.js";
 import { HeldNote } from "./held_note.js";
 import { ProjectStepper } from "./project_stepper.js";
 import { PlaceView } from "./place_views.js";
+import { SessionDialogs } from "./session_dialogs.js";
 
 type AppProps = { start: Start };
 
@@ -68,6 +69,7 @@ export function App({ start }: AppProps): JSX.Element {
         <div class="rail-layer">
           <ShellActivityRail shell={shell} />
         </div>}
+      <SessionDialogs shell={shell} />
     </div>
   );
 }

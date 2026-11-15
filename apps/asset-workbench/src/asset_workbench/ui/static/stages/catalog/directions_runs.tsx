@@ -19,7 +19,7 @@ export function ViewPick({ direction: d, runKey, row, onPick }: ViewPickProps): 
           <EditTiles run={run} chosen={row.pick} onChoose={onPick} />
           <span class="hint">{run.failed ? t("did not run: {why}", { why: run.failed }) : run.done ? (row.pick ? t("picked") : t("click the view to use")) : t("{n} of {count}", { n: run.ids.length, count: run.total })}</span>
         </>
-      ) : <p class="hint">{t("this view was asked before a reload; its renders are in assets")}</p>}
+      ) : <p class="hint">{t("no longer on the render line; what it made is in assets")}</p>}
     </section>
   );
 }

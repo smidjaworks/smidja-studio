@@ -52,9 +52,9 @@ function draftAll(moves: Moves, ask: Ask) {
 }
 
 // Every chosen move asked onto the render line; a library picture is copied into the project
-// first, so the render line can load it.
+// first, so the render line can load it. The dialog then closes: the jobs pill follows the clips.
 function begin(moves: Moves, ask: Ask) {
-  const { source, character, session, update, knobs, track, runKey, action } = moves;
+  const { source, character, session, update, knobs, track, runKey, action, launch } = moves;
   return action.run(async () => {
     const image = source.render || (await api.generate.keepSource({ library_id: source.library })).id;
     const asked: AskedMove[] = ask.chosen.map((type) => ({
@@ -71,6 +71,8 @@ function begin(moves: Moves, ask: Ask) {
       }, t("{name} · {move} clip", { name: source.name, move: move.name }), knobs.seeds);
     }
     update({ phase: "pick", asked, picks: {}, ranges: {}, image });
+    launch(tn(asked.length * knobs.seeds, "rendering {n} clip of {name}. Carry on; it is followed in the title bar.",
+      "rendering {n} clips of {name}. Carry on; they are followed in the title bar.", { name: source.name }));
   });
 }
 

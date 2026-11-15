@@ -7,7 +7,7 @@ import { useRef, useState } from "../vendor/hooks.module.js";
 import { IconCheck, IconChevronDown } from "./icons.js";
 import { nextId, useAnchoredList, useScrollToHighlight } from "./anchored_list.js";
 import type { ListStyle } from "./anchored_list.js";
-import { actionsOf, firstEnabled, nextEnabled } from "./menus_list.js";
+import { actionsOf, firstEnabled, groupHead, nextEnabled } from "./menus_list.js";
 import type { MenuAction } from "./menus_list.js";
 
 export { ContextMenu } from "./menus_context.js";
@@ -98,12 +98,15 @@ type MenuButtonListProps = {
 
 function MenuButtonList({ id, listRef, style, label, items, highlight, onHighlight, onPick }: MenuButtonListProps): JSX.Element {
   let place = -1;
+  const actions = actionsOf(items);
   return (
     <div class="dd-list" ref={listRef} id={id} style={style} tabindex={-1} role="menu" aria-label={label}>
       {items.map((item, at) => {
         if (item === "divider") return <div key={"d" + at} class="dd-divider" role="separator"></div>;
         const mine = ++place;
-        return <MenuButtonRow key={item.id} item={item} isLit={mine === highlight} onHover={() => onHighlight(mine)} onPick={() => onPick(item)} />;
+        const head = groupHead(actions, mine);
+        return [head && <div key={"g:" + head} class="dd-group" role="presentation">{head}</div>,
+          <MenuButtonRow key={item.id} item={item} isLit={mine === highlight} onHover={() => onHighlight(mine)} onPick={() => onPick(item)} />];
       })}
     </div>
   );
@@ -117,7 +120,8 @@ function MenuButtonList({ id, listRef, style, label, items, highlight, onHighlig
 // which is then only for assistive technology) instead of a tonal one; `caret` draws a chevron
 // after the label, for a menu named in words ("this set", "+ add"). An item with `check` is a
 // tick row (a *show…* menu's parts, assets canvas 2026-10-31, 7A): a box before its label, ticked
-// while `on`, and picking it leaves the list open, so several can be changed in one go.
+// while `on`, and picking it leaves the list open, so several can be changed in one go. Items that
+// share a `group` are headed by it (`.dd-group`, as a SelectBox's groups): "make from this picture".
 type MenuButtonProps = {
   label: Children;
   title?: string;

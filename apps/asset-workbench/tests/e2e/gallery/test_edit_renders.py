@@ -10,6 +10,7 @@ from conftest import get_json
 from make.test_source_images import _img2img
 from playwright.sync_api import expect
 
+from e2e.conftest import reopen
 from e2e.gallery.test_add_to_catalog import _gallery
 
 
@@ -29,6 +30,8 @@ def test_two_chosen_renders_are_edited_from_the_selection_bar(workbench, page, t
     dialog.get_by_label("seeds per render").fill("2")
     dialog.get_by_role("button", name="render 4").click()
 
+    expect(dialog).to_have_count(0)
+    reopen(page, "see the edits…")
     expect(dialog).to_contain_text("4 results · in assets as edits", timeout=20000)
     dialog.get_by_role("button", name="done").click()
     expect(dialog).to_have_count(0)
@@ -53,6 +56,7 @@ def test_one_render_is_edited_from_its_menu_starting_from_its_seed(workbench, pa
     dialog.get_by_label("seeds").fill("1")
     dialog.get_by_role("button", name="render 1").click()
 
+    reopen(page, "see the edits…")
     expect(dialog).to_contain_text("1 result · in assets as edits", timeout=20000)
     images = get_json(workbench.base, "/generate/images.json")["images"]
     (edit,) = [i for i in images if "edited" in (i.get("tags") or [])]

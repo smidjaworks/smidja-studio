@@ -11,6 +11,8 @@ import { hasSweeps, sweepGroups } from "../gallery_sweeps.js";
 import type { SweepLayout } from "../gallery_sweeps.js";
 import { lookGroups } from "../gallery_looks.js";
 import type { RotateSource } from "../../shared/rotate_model.js";
+import type { MakeSubject } from "../../shared/make_list.js";
+import { isPicture } from "../../shared/pipeline_kind.js";
 
 // An asset as the place lists it: a library row, a render's with its run, tab and state.
 export type Entry = Schema<"LibraryEntry">;
@@ -102,6 +104,9 @@ export function laidOut(shown: Entry[], layout: string, looks: Parameters<typeof
 
 // A library row where the sweeps take a render: they read only its id and its sweep's marks.
 export const asRenders = (entries: Entry[]): Schema<"Render">[] => entries as unknown as Schema<"Render">[];
+
+// A row as the make list reads it (shared/make_list.tsx).
+export const makeSubject = (item: Entry, isHere: boolean): MakeSubject => ({ ...pictureSource(item, isHere), isPicture: isPicture(item) });
 
 // What the view and moves dialogs start from: a render held here (not kept yet) as the render, else
 // the library entry.

@@ -29,6 +29,7 @@ export const TILE_PARTS = [
 ] as const;
 
 export const VIEWER_SECTIONS = [
+  ["make", w("make from this")],
   ["file", w("file")],
   ["tags", w("tags")],
   ["prompt", w("prompt")],
@@ -48,8 +49,8 @@ const SETTING: Record<ShowKind, string> = { tiles: "tile_parts", viewer: "viewer
 const BUILT_IN: Record<ShowKind, Record<string, string[]>> = {
   tiles: { assets: ["seed", "pipeline", "marks"], pickers: ["title", "kind", "marks"] },
   viewer: {
-    assets: ["file", "tags", "prompt", "parameters", "history", "made_from", "more"],
-    pickers: ["file", "tags", "prompt", "parameters", "history", "made_from", "more"],
+    assets: ["make", "file", "tags", "prompt", "parameters", "history", "made_from", "more"],
+    pickers: ["make", "file", "tags", "prompt", "parameters", "history", "made_from", "more"],
   },
 };
 

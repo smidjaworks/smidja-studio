@@ -5,7 +5,10 @@
 // is packed onto one sheet, an animation per move (the atlas's sets); a catalog character gets
 // each move as its anim type. Opened from a picture in assets (its ⋯ menu, the viewer, the
 // selection bar's more) and from a character's portrait in the catalog (make ▾ › moves…).
-// The clips wait on the render line with the dialog closed; opened again, it is where it was.
+// Asking for the clips closes the dialog (make from canvas 2026-11-15, 4A): they wait on the render
+// line, the title bar's jobs pill follows them, and its strip's "pick the clips…" opens the dialog
+// again where it was, after a reload too (state/dialog_sessions.ts holds the session). The shell
+// draws it over any place (app/session_dialogs.tsx).
 //
 // The steps are moves_ask.tsx (the moves and their words), moves_pick.tsx (a clip per move) and
 // moves_sheet.tsx (the moves to one sheet, then the catalog); what they work out is moves_model.ts's.
@@ -17,35 +20,21 @@ import { EmptyState, GoTo } from "../../ui/empty.js";
 import { useAction } from "../../ui/action.js";
 import { useBanner } from "../../ui/banner.js";
 import { useProgress } from "../../state/progress.js";
-import { forgetEdit } from "../../shared/edit_render.js";
+import { forgetSession, sessionId, useSessionState } from "../../state/dialog_sessions.js";
+import { useLaunch } from "../../state/dialog_watch.js";
 import { useWorkflowPref, useWorkflows } from "../../shared/edit_workflows.js";
 import { usePref } from "../../lib/prefs.js";
 import * as api from "../../lib/api.js";
 import { t } from "../../lib/i18n.js";
-import { SEEDS, canClip, firstRows, newSession } from "./moves_model.js";
+import { MOVES, SEEDS, canClip, firstRows, newSession } from "./moves_model.js";
 import type { FrameSet, MovesCatalog, MovesCharacter, MovesSession, MovesSource } from "./moves_model.js";
 import { AskBody, AskFoot, useAsk } from "./moves_ask.js";
 import { PickBody, PickFoot } from "./moves_pick.js";
 import { MovesSheet, SheetFoot } from "./moves_sheet.js";
 
-export { FACES, KEEPS, instructionOf, lengthOverride, motionOf } from "./moves_model.js";
+export { FACES, KEEPS, MOVES, instructionOf, lengthOverride, motionOf, openMoves } from "./moves_model.js";
+export type { MovesCharacter, MovesLive, MovesOpen, MovesSession } from "./moves_model.js";
 
-// What the dialog had reached, by picture: it outlives the dialog, not a reload (deliberately
-// module state, so closing it while the clips render loses nothing).
-const sessions = new Map<string, MovesSession>();
-
-type SessionChange = Partial<MovesSession> | ((now: MovesSession) => Partial<MovesSession>);
-
-// The session of this picture, and a change to it that is remembered for the next opening.
-function useMovesSession(sourceKey: string) {
-  const [session, setSession] = useState<MovesSession>(() => sessions.get(sourceKey) || newSession());
-  const update = (change: SessionChange) => setSession((now: MovesSession) => {
-    const next = { ...now, ...(typeof change === "function" ? change(now) : change) };
-    sessions.set(sourceKey, next);
-    return next;
-  });
-  return { session, update };
-}
 
 // The catalog's anim types and characters; empty when reading it failed (the banner says why).
 function useMovesCatalog(): MovesCatalog | null {
@@ -87,21 +76,19 @@ type MovesDialogProps = {
 // Everything a step reads: the picture, the session, the catalog, the knobs, the request running,
 // and the way out.
 function useMoves({ source, character = null, onClose, onOpen = null }: MovesDialogProps) {
-  const { session, update } = useMovesSession(source.key);
+  const id = sessionId(MOVES, source.key);
+  const { state: session, update } = useSessionState<MovesSession>(id, newSession);
   const catalog = useMovesCatalog();
   const types = catalog ? catalog.anim_types : [];
   useEffect(() => {
     if (!catalog || session.rows) return;
     update({ rows: firstRows(types, character, session.faces) });
   }, [catalog]);
-  const runKey = (typeId: string) => `moves:${source.key}:${typeId}`;
-  const finish = () => {
-    for (const move of session.asked) forgetEdit(runKey(move.id));
-    sessions.delete(source.key);
-    onClose();
-  };
+  const runKey = (typeId: string) => `${id}:${typeId}`;
+  // The session goes, and its runs with it.
+  const finish = () => { forgetSession(id); onClose(); };
   return {
-    source, character, onClose, onOpen, session, update, catalog, types, runKey, finish,
+    source, character, onClose, onOpen, session, update, catalog, types, runKey, finish, launch: useLaunch(id),
     track: useProgress(), showBanner: useBanner(), knobs: useMovesKnobs(), action: useAction({ inline: true }),
   };
 }

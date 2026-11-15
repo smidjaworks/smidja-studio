@@ -13,6 +13,7 @@ export default {
   "3/4 view": "pohled 3/4",
   "change what it holds…": "změnit, co drží…",
   "recolour…": "přebarvit…",
+  "change a colour…": "změnit barvu…",
   "remove…": "odstranit…",
   "fix hands": "opravit ruce",
   // ---- asking ----------------------------------------------------------------------

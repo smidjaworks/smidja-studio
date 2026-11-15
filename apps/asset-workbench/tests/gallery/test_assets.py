@@ -1,11 +1,14 @@
 """The assets: renders and kept files in one place, by review state (services/assets.py)."""
 
+import base64
+import io
 import urllib.parse
 from datetime import date
 from pathlib import Path
 
 import pytest
 from conftest import get_json, post_json, put_json, render
+from PIL import Image
 
 from asset_workbench.catalog import library_query
 from asset_workbench.catalog.repository import LibraryRepository
@@ -67,6 +70,24 @@ def test_a_library_entry_from_before_is_kept_and_its_render_is_not_to_review(wor
 
     assert facets["states"] == {"to_review": len(images) - 1, "kept": 1, "dropped": 0}
     assert ids_of(assets(workbench, "state:kept")) == kept["ids"]
+
+
+def test_a_boards_own_picture_is_kept_once_and_a_body_naming_nothing_is_refused(workbench):
+    out = io.BytesIO()
+    Image.new("RGB", (40, 30), (200, 80, 40)).save(out, "PNG")
+    upload = {"name": "fox.png", "data": base64.b64encode(out.getvalue()).decode()}
+    _, made = post_json(workbench.base, "/board/picture", {"upload": upload})
+    name = made["source"]["ref"]
+
+    status, kept = post_json(workbench.base, "/library/keep", {"board_pictures": [name]})
+    _, again = post_json(workbench.base, "/library/keep", {"board_pictures": [name]})
+
+    assert status == 200 and len(kept["ids"]) == 1 and again["ids"] == kept["ids"]
+    assert ids_of(assets(workbench, "state:kept")) == kept["ids"]
+    status, refused = post_json(workbench.base, "/library/keep", {})
+    assert status == 400 and refused["code"]
+    status, refused = post_json(workbench.base, "/library/keep", {"board_pictures": ["no.png"]})
+    assert (status, refused["code"]) == (404, "board.picture.missing")
 
 
 def test_what_kept_json_held_is_kept_and_the_file_goes(workbench):

@@ -256,6 +256,25 @@ another branch.
   with its progress, what it is and `done / total` (or *waiting*, *paused*, *needs a look* in red),
   `+N` for more. A click opens the jobs' strips under it; outside or Escape closes them. It is an
   item of the bar's row, so it never covers a page, the log or the activity button.
+- **A dialog that renders does not hold the window** (make from canvas 2026-11-15, 4A;
+  `state/dialog_sessions.ts`, `state/dialog_watch.ts`, `app/session_dialogs.tsx`): edit with a
+  pipeline, change view, make moves and the catalog's missing directions. Each is a *session*,
+  `<kind>:<key of what it was opened on>`: what it was opened with, where it has got, and its
+  renders by id. When it puts renders on the line it closes and a toast says *rendering 4 clips
+  of Fire Mage. Carry on; they are followed in the title bar.* with the button that opens it
+  again. The jobs pill then has **one strip for the session** (all its renders as one count, the
+  one running now, then *ready*) with one text button, *pick the views…*, *pick the clips…*,
+  *see the clips…* or *see the edits…*, which opens the dialog where it had got, from any place.
+  When the renders have all ended a toast says so (*…: the renders are ready*, or how many did
+  not run) with the same button, unless the dialog is open. The strip stays until it is
+  dismissed or the dialog's work is finished (kept, built, *done*), which forgets the session.
+  Asking again from the original entry (the picture's *change view…*) lands in the session.
+  A launched session is kept in the project's preferences (`dialogs.index`, `dialogs.<slot>`; one
+  over 7000 characters is not kept), so a reload brings the strip and the dialog back; its
+  renders are settled from the render line by id, and one the line no longer holds (it keeps
+  the last ended ones) reads *no longer on the render line; what it made is in assets*. The
+  dialogs are mounted once, by the shell, over whatever place is shown; a place opens one
+  (`openRotate`, `openMoves`, `openEdit`, `openDirections`) and never mounts it.
 - **ctrl+K** (`panels/command.tsx`, feature ideas canvas 2026-10-23, 13A): a box near the top that goes
   anywhere and does anything, from any place, a field included (cmd+K too; a dialog open over the
   page keeps its keys). What is typed is asked of the server (`GET /search.json`: projects, catalog
@@ -532,3 +551,11 @@ palette's `/search.json`).
   in `app.js` (now `app/app_shell.tsx`); it is the shared `Drawer`, which gained `open` (it shows and hides itself and slides
   away however it is closed), `scrimCloses`, `escape` and `autoFocus`. The slide keyframes moved
   next to the drawer's CSS.
+- 2026-11-15, make from canvas (4A): the four dialogs that render close at launch and are
+  followed by one jobs strip each, with a text button that opens them again; sessions are kept in
+  the project's preferences. Chosen beyond the canvas: one strip per dialog rather than per
+  render (as its screenshot draws it); project preferences as the store (no new route); the
+  strip's count is plain, with no time left. Settings: `grid_rows` (not on the form) records the
+  rows each check grid had when the file was written, so a row added later (the viewer's *make
+  from this*) is on where it is on by default instead of reading as switched off. A frame set's
+  own *edit with a pipeline…* (`stages/build/frame_edit.tsx`) still holds its dialog.

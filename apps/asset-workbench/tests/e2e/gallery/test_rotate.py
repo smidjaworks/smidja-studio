@@ -13,7 +13,7 @@ from make.test_source_images import _img2img
 from playwright.sync_api import expect
 
 from e2e.catalog.test_catalog_page import open_catalog
-from e2e.conftest import rendered
+from e2e.conftest import rendered, reopen
 from e2e.gallery.test_add_to_catalog import _gallery
 
 
@@ -48,11 +48,15 @@ def test_a_render_rotated_from_its_menu_keeps_the_picked_views_in_the_library(
         re.compile("seen from behind")
     )
     expect(dialog).to_contain_text("2 directions × 2 seeds = 4 renders")
-    same = dialog.get_by_role("checkbox", name=re.compile("start from this picture's seed"))
+    same = dialog.get_by_role("checkbox", name=re.compile("start from its seed"))
     expect(same).to_be_checked()
     seed = int(re.search(r"\((\d+)\)", same.locator("xpath=..").inner_text()).group(1))
     dialog.get_by_role("button", name="render 2 directions").click()
 
+    # The renders are on the line: the dialog closes and the window is free.
+    expect(dialog).to_have_count(0)
+    expect(page.locator(".toast", has_text="rendering 4 views of")).to_be_visible()
+    reopen(page, "pick the views…")
     _pick_first(dialog, ["back", "left"], 2)
     expect(dialog).to_contain_text("2 / 2 picked")
     expect(dialog.get_by_role("textbox", name="new frame set")).to_have_count(0)
@@ -72,7 +76,7 @@ def test_a_render_rotated_from_its_menu_keeps_the_picked_views_in_the_library(
         assert sorted(i["seed"] for i in views if i["tags"][1] == side) == [seed, seed + 1]
 
 
-def test_closed_while_the_views_render_it_opens_again_where_it_was(workbench, page, tmp_path):
+def test_asked_again_from_the_tile_it_opens_where_its_renders_are(workbench, page, tmp_path):
     _img2img(workbench, tmp_path)
     _gallery(workbench, page)
     page.locator(".gallery-tile").nth(0).locator(".item-menu button").click()
@@ -80,8 +84,6 @@ def test_closed_while_the_views_render_it_opens_again_where_it_was(workbench, pa
     dialog = page.get_by_role("dialog", name="change view")
     _ask(dialog, ["right"], seeds="1")
     dialog.get_by_role("button", name="render 1 direction").click()
-    expect(dialog.get_by_role("region", name="right view")).to_be_visible()
-    page.keyboard.press("Escape")
     expect(dialog).to_have_count(0)
 
     page.locator(".gallery-tile").nth(0).locator(".item-menu button").click()
@@ -102,12 +104,13 @@ def test_a_characters_portrait_rotated_adds_the_picks_to_its_references(workbenc
     page.get_by_role("button", name=re.compile("^Mira")).first.click()
     expect(page.locator(".cat-ref")).to_have_count(1)
     page.get_by_role("button", name="make", exact=True).click()
-    page.get_by_role("menuitem", name="other views…").click()
+    page.get_by_role("menuitem", name=re.compile("^change view…")).click()
 
     dialog = page.get_by_role("dialog", name="change view")
     expect(dialog).to_contain_text("change the view of Mira")
     _ask(dialog, ["back"])
     dialog.get_by_role("button", name="render 1 direction").click()
+    reopen(page, "pick the views…")
     _pick_first(dialog, ["back"], 2)
     expect(dialog.get_by_role("button", name="keep 1 in assets")).to_be_enabled()
     dialog.get_by_role("button", name="add 1 to Mira's references").click()
@@ -136,6 +139,7 @@ def test_a_library_picture_rotated_then_clipped_makes_a_clip_of_each_side(
     dialog = page.get_by_role("dialog", name="change view")
     _ask(dialog, ["back"], seeds="1")
     dialog.get_by_role("button", name="render 1 direction").click()
+    reopen(page, "pick the views…")
     # One view of a side has nothing to choose between: it is picked as it lands.
     expect(dialog).to_contain_text("1 / 1 picked", timeout=20000)
     dialog.get_by_role("button", name="keep and make clips…").click()
@@ -150,6 +154,8 @@ def test_a_library_picture_rotated_then_clipped_makes_a_clip_of_each_side(
     )
     make.click()
 
+    expect(dialog).to_have_count(0)
+    reopen(page, "see the clips…", "rendering 1 clip of")
     expect(dialog.get_by_text("in assets", exact=True)).to_have_count(1, timeout=20000)
     entries = get_json(workbench.base, "/library.json")["entries"]
     assert len(entries) == 2  # the picture and its back view, kept on the way

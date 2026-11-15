@@ -25,7 +25,7 @@ and mounts the step pages on whichever is open.
     (`ReplaceAsk`: keep the old one / replace);
   - **+ import…** (a folder of images, a video, your renders) and **this set ▾** (character
     size…, on edit only; duplicate; mirrored copy…; edit with a pipeline…; manage sets…, which opens the
-    [frame sets place](framesets.md) on this project; on the sheet step, add to catalog…,
+    [frame sets place](framesets.md) on this project; on the sheet step, assign to catalog…,
     the newest sheet saved from the set onto a character's anim type
     ([catalog](catalog.md); a set with none saved says to save first); remove set…). A set made from another
     shows `made from <set>` under its name in the select.
@@ -42,7 +42,7 @@ and mounts the step pages on whichever is open.
   another; a pipeline select of the image pipelines that take a picture (the last one used is kept,
   pref `frame_edit.workflow`); the workflow's Load Image slots, each `← the frame`; the
   instruction with preset chips (`EDIT_PRESETS` in `shared/edit_render.tsx`, shared with the gallery's edit: seen
-  from behind / from the front / 3/4 view / change what it holds… / recolour… / remove… / fix hands), each also suggesting the new set's name (`<set>-back`, …); this frame
+  from behind / from the front / 3/4 view / change what it holds… / change a colour… / remove… / fix hands), each also suggesting the new set's name (`<set>-back`, …); this frame
   (with 1-8 seeds) or every frame (one seed for all, so they stay alike); snap to the set's
   colours (16, from the first frame sent, pref `frame_edit.snap`); for a pipeline with a prompt
   enhancer, *skip the prompt enhancer (faster)* (pref `frame_edit.skip_enhancer`, on), which

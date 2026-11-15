@@ -170,10 +170,14 @@ The cell drawer also has a *sheet* and an *animation* link (`kinds` narrows the 
 kind); with directions that differ it says so, and a link is sent only once changed, so saving
 several directions keeps each one's own.
 
-**Change view** (`shared/rotate_dialog.tsx`, *rotate* in the code, as in the [assets](assets.md)): a character whose portrait
-is a library picture has a *make ▾* menu beside the portrait's *change* (moves canvas 2026-11-02,
-M5): *other views…* is change view, *moves…* (its line names the moves the character owes) is make
-moves (see [assets](assets.md)) for the character: the owed anim types ticked, the clips tagged with
+**Change view** (`shared/rotate_dialog.tsx`, *rotate* in the code, as in the [assets](assets.md)): a character with a
+portrait has a *make ▾* menu beside the portrait's *change* (moves canvas 2026-11-02,
+M5; make from canvas 2026-11-15, 1C): the make list (`shared/make_list.tsx`), the entries a
+tile's menu has, under *make from this picture*: *edit with a pipeline…*, *change view…* (its line:
+the other sides of the portrait, as references) and *make moves…* (its line names the moves the
+character owes). A portrait that is not a picture in assets (a file, a board picture, a link that
+no longer resolves) keeps the entries, disabled, each saying *the portrait is not a picture in
+assets; link one from assets first*. Make moves (see [assets](assets.md)) is for the character: the owed anim types ticked, the clips tagged with
 its name, the moves assigned to it, and *open the sheet →* opens the sheet's frame set in the open
 project. For change view the portrait is copied into the
 open project's `references/` (`POST /generate/sources/keep`) and each side chosen on the compass is
@@ -389,3 +393,10 @@ templates, characters (and `from-images`, `add-references`, `sound-tab`; a save'
   here, not a drawer). A sound is a library track; the canvas's "sfx pipeline kind" was dropped
   (any audio pipeline makes tracks). The game export does not write sounds yet
   (`docs/next-steps.md`).
+- 2026-11-15, make from canvas (1C, 4A): the portrait's *make ▾* is the make list (*other views…*
+  reads *change view…*, *moves…* reads *make moves…*, *edit with a pipeline…* is new here), shown
+  disabled with the reason for a portrait that is not in assets instead of hidden. *Make the
+  missing directions* closes when its views or clips go on the render line and is opened again
+  from the jobs pill (*pick the views…*, *see the clips…*), the toasts or the cell's *make N
+  more*; the shell draws it (`app/session_dialogs.tsx`), reading the catalog when the catalog
+  place was never shown.

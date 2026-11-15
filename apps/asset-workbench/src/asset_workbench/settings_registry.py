@@ -63,6 +63,7 @@ TILE_PARTS = (
     ("marks", "kept and star"),
 )
 VIEWER_SECTIONS = (
+    ("make", "make from this"),
     ("file", "file"),
     ("tags", "tags"),
     ("prompt", "prompt"),
@@ -72,7 +73,7 @@ VIEWER_SECTIONS = (
     ("made_from", "made from"),
     ("more", "more like this"),
 )
-VIEWER_DEFAULT = ["file", "tags", "prompt", "parameters", "history", "made_from", "more"]
+VIEWER_DEFAULT = ["make", "file", "tags", "prompt", "parameters", "history", "made_from", "more"]
 
 
 @dataclass(frozen=True)
@@ -469,6 +470,16 @@ SETTINGS: tuple[Setting, ...] = (
         columns=SHOW_PLACES,
         wide=True,
     ),
+    # The rows each check grid had when the file was last written ({setting: [row, ...]}), so a
+    # row added since is switched on where it is on by default instead of reading as switched off
+    # (settings.py, `load`). Not on the form.
+    Setting(
+        "grid_rows",
+        {
+            "tile_parts": [v for v, _ in TILE_PARTS],
+            "viewer_sections": [v for v, _ in VIEWER_SECTIONS],
+        },
+    ),
     # The pipeline that reads a picture (a "text" preset ref); unset, the first one found.
     Setting("describe_workflow", None, preset),
     # The features switched away from their defaults ({id: bool}; feature_registry.py). Not on
@@ -522,6 +533,11 @@ SETTINGS: tuple[Setting, ...] = (
 )
 
 BY_KEY = {s.key: s for s in SETTINGS}
+# The rows a settings file written before `grid_rows` had seen: every row but the ones added since.
+GRID_ROWS_FIRST = {
+    "tile_parts": [v for v, _ in TILE_PARTS],
+    "viewer_sections": [v for v, _ in VIEWER_SECTIONS if v != "make"],
+}
 IN_FILE = tuple(s for s in SETTINGS if s.store == "file")
 IN_KEYRING = tuple(s for s in SETTINGS if s.store == "keyring")
 

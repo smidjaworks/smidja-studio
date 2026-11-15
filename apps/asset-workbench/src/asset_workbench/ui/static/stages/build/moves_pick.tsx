@@ -88,7 +88,7 @@ function MovePick(props: MovePickProps): JSX.Element {
         {run && <span class={"hint" + (chosen ? " rot-ok" : "")}>{run.failed ? t("did not run: {why}", { why: run.failed })
           : chosen ? t("picked") : run.done ? t("pick one") : t("{done} of {total}", { done: run.ids.length, total: run.total })}</span>}</div>
       {run ? <EditTiles run={run} chosen={chosen} onChoose={onPick} />
-        : <p class="hint">{t("this move was asked before a reload; its clips are in assets")}</p>}
+        : <p class="hint">{t("no longer on the render line; what it made is in assets")}</p>}
       {chosen && move.loops && <MoveSeam {...props} />}
       <span class="hint rot-ask-line" title={move.instruction}>{move.instruction}</span>
     </section>

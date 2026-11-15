@@ -27,7 +27,7 @@ export const imports = () => [
   { id: "video", label: t("from a video"), desc: t("decoded into frames") },
   { id: "renders", label: t("from your renders"), desc: t("choose kept renders in assets") },
 ];
-// The library kind a step's save makes, which "add to catalog…" offers.
+// The library kind a step's save makes, which "assign to catalog…" offers.
 export const SAVED: Record<string, string> = { pack: "sheet" };
 
 type SetAction = { id: string; label: string; desc: string; disabled?: boolean; danger?: boolean };
@@ -39,7 +39,7 @@ export const THIS_SET = (set: string | null, external: boolean, step: string): (
   { id: "duplicate", label: t("duplicate"), desc: external ? t("import the folder first") : t("{set}-copy, the same frames", { set }), disabled: external },
   { id: "mirror", label: t("mirrored copy…"), desc: t("every frame flipped, as a set of its own") },
   { id: "qwen-edit", label: t("edit with a pipeline…"), desc: t("an instruction for one frame or all of them, as a new set") },
-  ...(SAVED[step] ? [{ id: "assign", label: t("add to catalog…"), desc: t("this set's saved sheet as a character's anim type") }] : []),
+  ...(SAVED[step] ? [{ id: "assign", label: t("assign to catalog…"), desc: t("this set's saved sheet as a character's anim type") }] : []),
   "divider",
   { id: "manage", label: t("manage sets…"), desc: t("every set of this game: sizes, what uses them, remove") },
   { id: "remove", label: t("remove set…"), desc: external ? t("a folder of yours; nothing here to delete") : t("asks first, and says what goes with it"), danger: true, disabled: external },

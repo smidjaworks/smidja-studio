@@ -109,6 +109,16 @@ Settings:
     viewer_sections:
       $ref: '#/ShowGrid'
       description: The viewer's sections and tabs in each place (settings › tiles and viewer), by place.
+    grid_rows:
+      type: object
+      description: >
+        The rows each check grid (`tile_parts`, `viewer_sections`) had when the settings were last
+        written, by setting. Kept so a row added by a later version is switched on where it is on
+        by default; not changed through `POST /settings`.
+      additionalProperties:
+        type: array
+        items:
+          type: string
     providers:
       type: array
       items:
@@ -168,6 +178,7 @@ Settings:
     - import_list_first
     - tile_parts
     - viewer_sections
+    - grid_rows
     - providers
     - keys_set
     - search_key_set

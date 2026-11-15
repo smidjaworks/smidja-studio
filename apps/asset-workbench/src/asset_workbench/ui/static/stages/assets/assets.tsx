@@ -166,19 +166,17 @@ function AssetsBody({ parts, grid, tile, tabNames }: AssetsBodyProps): JSX.Eleme
 
 type AssetsBulkProps = { parts: Parts };
 
-// The selection's bar: keep, compare, export, the catalog, change view, moves, edit, build, remove.
+// The selection's bar: keep, compare, export, the catalog, the make list, build, remove.
 function AssetsBulk({ parts }: AssetsBulkProps): JSX.Element {
   const { list, states, handoffs, ways } = parts;
-  const { marked, showBanner } = list;
+  const { marked } = list;
   return <MarksBulk marked={marked}
     allKept={marked.bulk.items.length > 0 && marked.bulk.items.every((i) => i.state === "kept")}
     onKeep={(chosen) => { states.setStateOf(chosen, chosen.every((i) => i.state === "kept") ? "to_review" : "kept"); }}
     onCompare={handoffs.toCompare}
     onExport={handoffs.setExporting}
     onCatalog={ways.onCatalog ? handoffs.toCatalog : undefined}
-    onRotate={(item) => (isPicture(item) ? handoffs.setRotating(item) : showBanner(t("change view takes a picture")))}
-    onMoves={(item) => (isPicture(item) ? handoffs.setMoving(item) : showBanner(t("make moves takes a picture")))}
-    onEdit={handoffs.toEdit}
+    makeOf={handoffs.subjectsOf}
     onBuild={ways.onBuilt ? handoffs.toBuild : undefined}
     onDelete={states.setRemoving} />;
 }

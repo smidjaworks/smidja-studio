@@ -2,8 +2,10 @@
 // lacks, made from one it has. Each is a mirror of its opposite (at once, linked into the slot
 // for review), or "edit + clip": one frame of the set it has, seen from the new side through an
 // edit pipeline (you pick one of its seeds), then a clip from that view through an image-to-video
-// pipeline, which the build steps make into sprites by hand. The steps wait on the render line
-// with the dialog closed; opened again, it carries on where it was.
+// pipeline, which the build steps make into sprites by hand. Asking for a step's renders closes the
+// dialog (make from canvas 2026-11-15, 4A): the title bar's jobs pill follows them, and its
+// strip's button opens the dialog again where it was, after a reload too (the session is
+// state/dialog_sessions.ts's; the shell draws the dialog, app/session_dialogs.tsx).
 //
 // This holds what the dialog asks and does (its words for the views and the clips, its session,
 // the runs it starts); directions_dialog.tsx draws it.
@@ -11,14 +13,16 @@
 import { modelPrompt } from "../../lib/model_prompts.js";
 import { useEffect, useState } from "../../vendor/hooks.module.js";
 import { useProgress } from "../../state/progress.js";
-import { forgetEdit, startEdit } from "../../shared/edit_render.js";
+import { forgetSession, openDialog, sessionId, useSessionState } from "../../state/dialog_sessions.js";
+import { useLaunch } from "../../state/dialog_watch.js";
+import { startEdit } from "../../shared/edit_render.js";
 import { directionLabel, directionText } from "../../shared/catalog_status.js";
 import { stillText, viewOf, viewText } from "../../shared/views.js";
 import { cameraOf } from "../../shared/game_view.js";
 import type { View } from "../../shared/game_view.js";
 import { usePref } from "../../lib/prefs.js";
 import * as api from "../../lib/api.js";
-import { errorText, t } from "../../lib/i18n.js";
+import { errorText, t, tn } from "../../lib/i18n.js";
 import type { Act, AnimType, CatalogAnimation, CatalogLink, UseProject } from "./state.js";
 
 // The character (or asset) whose cell it is.
@@ -55,8 +59,14 @@ const viewFor = (d: string, camera: string): string => viewText(viewOf(d), model
 const moveNote = (type: AnimType, d: string): string =>
   modelPrompt("move.note", { name: type.name, way: modelPrompt(MOVES[d]) }, type.loops ? "loop" : null);
 
-// What the dialog had reached, by owner and anim type: it outlives the dialog, not a reload.
-const sessions = new Map<string, Session>();
+// The dialog's kind among the dialog sessions; a cell's session is `dirs:<owner id>:<type id>`.
+export const DIRECTIONS = "dirs";
+// What the dialog is opened with (kept with its session): the cell, and its name for the jobs pill.
+export type DirectionsOpen = { kind: "cell" | "assetAnim"; ownerId: string; typeId: string; name: string };
+
+// The missing directions of a cell, opened from any place: the shell draws the dialog from the
+// catalog as it is then (app/session_dialogs.tsx).
+export const openDirections = (open: DirectionsOpen): void => openDialog(DIRECTIONS, `${open.ownerId}:${open.typeId}`, open);
 
 const usable = (kind: string) => (workflow: Workflow): boolean => workflow.type === kind && (workflow.needs || []).length > 0;
 const pipelineOptions = (list: ReadonlyArray<Workflow>): Array<{ value: string; label: string }> =>
@@ -81,18 +91,14 @@ function planOf(rows: SlotRows, directions: string[]) {
 
 // The session of this cell's dialog: where it had reached, or a fresh ask with every missing
 // direction mirrored where its opposite has a set, else edited.
-function useSession(sessionKey: string, missing: string[], start: (d: string) => DirectionRow) {
-  const [session, setSession] = useState<Session>(() => sessions.get(sessionKey) || {
+function useSession(id: string, missing: string[], start: (d: string) => DirectionRow) {
+  const { state: session, update } = useSessionState<Session>(id, () => ({
     phase: "ask", rows: Object.fromEntries(missing.map((d) => [d, start(d)])),
-  });
-  const update = (change: Partial<Session> | ((now: Session) => Session)) => setSession((now) => {
-    const next = typeof change === "function" ? change(now) : { ...now, ...change };
-    sessions.set(sessionKey, next);
-    return next;
-  });
+  }));
   const setRow = (d: string, change: Partial<DirectionRow>) => update((now) => ({ ...now, rows: { ...now.rows, [d]: { ...now.rows[d], ...change } } }));
-  const forget = () => { sessions.delete(sessionKey); };
-  return { session, update, setRow, forget };
+  // The session goes, and its runs with it.
+  const forget = () => forgetSession(id);
+  return { session, update, setRow, forget, launch: useLaunch(id) };
 }
 
 // The open project's folder (null for none; undefined while asked), and the pipelines once it is
@@ -135,7 +141,8 @@ export function useDirections(props: DirectionsDialogProps) {
   const camera = cameraOf(view);
   const sessionKey = `${owner.id}:${type.id}`;
   const plan = planOf(rows, directions);
-  const kept = useSession(sessionKey, plan.missing, (d) => ({
+  const id = sessionId(DIRECTIONS, sessionKey);
+  const kept = useSession(id, plan.missing, (d) => ({
     choice: OPPOSITE[d] && plan.linked(OPPOSITE[d]) ? "mirror" : "edit",
     instruction: viewFor(d, camera), motion: `${owner.description || owner.name}, ${moveNote(type, d)}`, pick: null,
   }));
@@ -147,8 +154,8 @@ export function useDirections(props: DirectionsDialogProps) {
   const order = plan.missing.filter((d) => kept.session.rows[d]);
   const mirrors = order.filter((d) => kept.session.rows[d].choice === "mirror");
   const edits = order.filter((d) => kept.session.rows[d].choice === "edit");
-  const viewKey = (d: string) => `dirs:${sessionKey}:${d}:view`;
-  const clipKey = (d: string) => `dirs:${sessionKey}:${d}:clip`;
+  const viewKey = (d: string) => `${id}:${d}:view`;
+  const clipKey = (d: string) => `${id}:${d}:clip`;
   const state = { ...plan, ...kept, ...place, ...knobs, order, mirrors, edits, viewKey, clipKey, camera, busy, setBusy, drafting, setDrafting, problem, setProblem };
   return { ...state, ...useRuns(props, state) };
 }
@@ -183,8 +190,11 @@ function useRuns({ owner, type, act, reload, onClose }: DirectionsDialogProps, s
       for (const d of state.mirrors) await mirror(d);
       for (const d of edits) renderView(d);
       if (state.mirrors.length) reload();
-      if (edits.length) state.update({ phase: "views" });
-      else { state.forget(); onClose(); }
+      if (edits.length) {
+        state.update({ phase: "views" });
+        state.launch(tn(edits.length * SEEDS, "rendering {n} view of {name}. Carry on; it is followed in the title bar.",
+          "rendering {n} views of {name}. Carry on; they are followed in the title bar.", { name: `${owner.name} ${type.name}` }));
+      } else { state.forget(); onClose(); }
     } catch (e) {
       state.setProblem(errorText(e));
     } finally {
@@ -204,6 +214,9 @@ function useRuns({ owner, type, act, reload, onClose }: DirectionsDialogProps, s
       act(slot(d, { status: "in_progress" }), null);
     }
     state.update({ phase: "clips" });
+    const asked = edits.filter((d) => session.rows[d].pick).length;
+    state.launch(tn(asked, "rendering {n} clip of {name}. Carry on; it is followed in the title bar.",
+      "rendering {n} clips of {name}. Carry on; they are followed in the title bar.", { name: `${owner.name} ${type.name}` }));
   };
   return { begin, clips, ...useWriter(owner, type, state) };
 }
@@ -218,7 +231,6 @@ function useWriter(owner: DirectionsOwner, type: AnimType, state: DirectionsStat
       .finally(() => state.setDrafting(null));
   };
   const finish = (onClose: () => void) => {
-    for (const d of state.edits) { forgetEdit(state.viewKey(d)); forgetEdit(state.clipKey(d)); }
     state.forget();
     onClose();
   };

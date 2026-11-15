@@ -361,16 +361,24 @@ MarkedEntries:
 
 KeepRendersBody:
   type: object
+  description: What to keep; at least one render or board picture is named.
   properties:
     render_ids:
       type: array
       description: Renders of the open project, in order.
-      minItems: 1
       maxItems: 64
+      default: []
       items:
         type: string
-  required:
-    - render_ids
+    board_pictures:
+      type: array
+      description: >
+        A board's own pictures by their stored names (a `BoardSource` of kind `board`, its `ref`),
+        in order: what a make started from a board picture keeps first.
+      maxItems: 64
+      default: []
+      items:
+        type: string
 
 SoundUploadBody:
   type: object
@@ -472,7 +480,7 @@ KeptRenders:
   properties:
     ids:
       type: array
-      description: The library entry of each render, in the order asked.
+      description: The library entry of each render, then of each board picture, in the order asked.
       items:
         type: string
   required:

@@ -3,15 +3,13 @@
 // boards it came from (a new character only picks its template).
 
 import type { JSX } from "preact";
-import { useState } from "../../vendor/hooks.module.js";
 import { Segmented } from "../../ui/toggles.js";
 import { SelectBox } from "../../ui/select.js";
 import { TextField } from "../../ui/fields.js";
-import { IconCompass, IconFilm } from "../../ui/icons.js";
 import { MenuButton } from "../../ui/menus.js";
-import { RotateDialog } from "../../shared/rotate_dialog.js";
-import type { RotateSource } from "../../shared/rotate_model.js";
-import { MovesDialog } from "../build/moves.js";
+import { useBanner } from "../../ui/banner.js";
+import { makeItems, runMake } from "../../shared/make_list.js";
+import type { MakeContext, MakeSubject } from "../../shared/make_list.js";
 import { ROLE_OPTIONS } from "../../shared/catalog_status.js";
 import { countsFor } from "../../shared/game_view.js";
 import * as api from "../../lib/api.js";
@@ -31,14 +29,20 @@ const roleOf = (value: string): Character["role"] => value as Character["role"];
 
 type PortraitMakeProps = { live: Character; owed: string[]; act: Act; onOpenSet?: OpenSet };
 
-// make ▾ under a saved portrait: its other views (rotate), or a clip per move onto one sheet.
-function PortraitMake({ live, owed, act, onOpenSet }: PortraitMakeProps): JSX.Element {
-  const [isRotating, setRotating] = useState(false);
-  const [isMoving, setMoving] = useState(false);
-  const { byId } = useLibrary();
+// The portrait as the make list reads it; one that is not a picture in assets has nothing to start from.
+function portraitSubject(live: Character, byId: ReturnType<typeof useLibrary>["byId"]): MakeSubject {
   const ref = live.portrait ? live.portrait.ref : "";
-  const source: RotateSource = { key: "library:" + ref, name: live.name, library: ref, step: "portrait",
+  return { key: "library:" + ref, name: live.name, library: ref, step: "portrait", isPicture: true,
     seed: byId.get(ref)?.seed ?? null, thumb: linkThumb(live.portrait, byId, 320) };
+}
+
+// make ▾ under a saved portrait: the make list (shared/make_list.tsx), the same entries as a
+// tile's menu, with the catalog's own lines under change view and make moves. A portrait that is
+// not a picture in assets keeps the entries, disabled, with the why.
+function PortraitMake({ live, owed, act, onOpenSet }: PortraitMakeProps): JSX.Element {
+  const showBanner = useBanner();
+  const { byId } = useLibrary();
+  const isInAssets = !!live.portrait && live.portrait.kind === "library" && live.portrait.ok !== false;
   // The sheet a move set made, opened in the build half of the open project.
   const openSheet = (result: MoveResult, stage: string) => api.projects.list()
     .then((d) => {
@@ -46,22 +50,18 @@ function PortraitMake({ live, owed, act, onOpenSet }: PortraitMakeProps): JSX.El
       if (here && onOpenSet) onOpenSet({ project_path: here.path, set: result.name }, stage);
     })
     .catch(() => null);
-  const items: MenuItem[] = [
-    { id: "views", label: t("other views…"), icon: <IconCompass size="md" />, desc: t("the other sides of the portrait, as references") },
-    { id: "moves", label: t("moves…"), icon: <IconFilm size="md" />,
-      desc: owed.length ? tn(owed.length, "{n} owed: {names}", "{n} owed: {names}", { names: owed.join(", ") }) : t("a clip per move, onto one sheet") },
-  ];
-  return (
-    <>
-      <MenuButton caret className="grow" label={t("make")} title={t("make more from the portrait")} items={items}
-        onPick={(id) => (id === "views" ? setRotating(true) : setMoving(true))} />
-      {isRotating && <RotateDialog character={{ id: live.id, name: live.name }} onClose={() => setRotating(false)}
-        source={source} onAdded={() => act(Promise.resolve(), null)} />}
-      {isMoving && <MovesDialog onClose={() => { setMoving(false); act(Promise.resolve(), null); }}
-        character={{ id: live.id, name: live.name, directions: live.directions, owed }}
-        onOpen={openSheet} source={source} />}
-    </>
-  );
+  const refresh = () => { act(Promise.resolve(), null); };
+  const context: MakeContext = {
+    character: { id: live.id, name: live.name, directions: live.directions, owed },
+    blocked: isInAssets ? null : t("the portrait is not a picture in assets; link one from assets first"),
+    hints: { rotate: t("the other sides of the portrait, as references"),
+      moves: owed.length ? tn(owed.length, "{n} owed: {names}", "{n} owed: {names}", { names: owed.join(", ") }) : t("a clip per move, onto one sheet") },
+    rotate: { onAdded: refresh },
+    moves: { onOpen: openSheet, onClosed: refresh },
+  };
+  const subjects = [portraitSubject(live, byId)];
+  return <MenuButton caret className="grow" label={t("make")} title={t("make more from the portrait")} items={makeItems(subjects, context)}
+    onPick={(id) => { runMake(id, subjects, context).catch((error) => showBanner.error(error)); }} />;
 }
 
 export type CharacterDetailsProps = {
@@ -76,14 +76,13 @@ export type CharacterDetailsProps = {
 };
 
 export function CharacterDetails({ data, draft, set, live, owed, act, onOpenSet, onOpenBoard }: CharacterDetailsProps): JSX.Element {
-  const isRotatable = !!live && !!live.portrait && live.portrait.kind === "library" && live.portrait.ok !== false;
   const original = data.characters.find((c) => c.id === draft.variant_of);
   const inherited = original ? original.standing_height : null;
   return (
     <div class="cat-details">
       <div class="cat-portrait-row">
         <LinkField portrait={true} label={t("portrait")} subject={draft.name.trim()} value={draft.portrait} onChange={(portrait) => set({ portrait })}
-          actions={isRotatable && live && <PortraitMake live={live} owed={owed} act={act} onOpenSet={onOpenSet} />} />
+          actions={live && live.portrait && <PortraitMake live={live} owed={owed} act={act} onOpenSet={onOpenSet} />} />
         <div class="cat-portrait-fields">
           <IdentityFields data={data} draft={draft} set={set} directions={(live ?? draft).directions} />
           <SpriteSize draft={draft} set={set} character={live} inherited={inherited} />

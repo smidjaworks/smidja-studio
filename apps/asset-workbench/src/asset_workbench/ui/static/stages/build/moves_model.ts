@@ -3,8 +3,11 @@
 
 import { modelPrompt } from "../../lib/model_prompts.js";
 import { w } from "../../lib/i18n.js";
-import type { RotateSource } from "../../shared/rotate_model.js";
+import type { MovesCharacter } from "../../shared/moves_open.js";
 import type { Workflow } from "../../shared/pipelines_model.js";
+
+export { MOVES, openMoves } from "../../shared/moves_open.js";
+export type { MovesCharacter, MovesLive, MovesOpen, MovesSource } from "../../shared/moves_open.js";
 
 export const SEEDS = [1, 2, 4];
 export const LENGTHS = [2, 4, 6];
@@ -38,9 +41,6 @@ export const KEEPS = [
   { id: "plain", label: w("plain white background"), prompt: "move.keep.plain" },
 ];
 
-// The picture every move starts from (as change view's), and the catalog character it is, if any.
-export type MovesSource = RotateSource;
-export type MovesCharacter = { id: string; name: string; directions: number; owed?: string[] };
 export type AnimType = Schema<"AnimType">;
 // What the dialog reads of the catalog; empty when reading it failed.
 export type MovesCatalog = { anim_types: AnimType[]; characters: Schema<"Character">[] };

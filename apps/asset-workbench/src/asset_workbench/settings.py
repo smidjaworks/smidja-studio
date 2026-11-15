@@ -11,10 +11,11 @@ from __future__ import annotations
 import copy
 import os
 from pathlib import Path
+from typing import cast
 
 from workbench_core.jsonstore import JsonFile
 
-from .settings_registry import BY_KEY, IN_FILE
+from .settings_registry import BY_KEY, GRID_ROWS_FIRST, IN_FILE
 
 # The settings kept in settings.json and what each starts as (settings_registry.py
 # describes them; the LLM key is not here -- it lives in the OS keyring).
@@ -47,7 +48,27 @@ def load(path: Path) -> dict:
     for key, default in DEFAULTS.items():
         if key in data and _fits(data[key], default):
             settings[key] = data[key]
+    _switch_on_new_rows(settings, data.get("grid_rows"))
     return settings
+
+
+def _switch_on_new_rows(settings: dict, seen: object) -> None:
+    """A check grid's row added since the file was written is on where it is on by default.
+
+    A grid is kept as the rows ticked, so a row the file never saw would read as switched off.
+    ``grid_rows`` says which rows the file had seen (``GRID_ROWS_FIRST`` for a file older than
+    it); the settings then say they have seen them all, which the next save writes down.
+    """
+    known = seen if isinstance(seen, dict) else GRID_ROWS_FIRST
+    every = cast("dict[str, list[str]]", DEFAULTS["grid_rows"])
+    for key, rows in every.items():
+        had = known.get(key)
+        new = [row for row in rows if row not in had] if isinstance(had, list) else []
+        by_default = cast("dict[str, list[str]]", DEFAULTS[key])
+        for place, ticked in settings[key].items():
+            on = set(ticked) | {row for row in new if row in by_default.get(place, [])}
+            settings[key][place] = [row for row in rows if row in on]
+    settings["grid_rows"] = copy.deepcopy(every)
 
 
 def _fits(value, default) -> bool:

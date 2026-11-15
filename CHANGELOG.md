@@ -12,6 +12,25 @@ What changes before 1.0.0 is tagged is folded into it when it is.
 
 ### Added
 
+- **Make from a picture, one list (2026-11-15).** What a picture can become is one list
+  (`shared/make_list.tsx`): *edit with a pipeline…*, *change view…*, *make moves…*, in that order
+  and with those words on a tile's and the viewer's ⋯ menu (under a head, *make from this
+  picture*, followed by a *keep* group), in a new *make from this* block at the top of the
+  viewer's details (a viewer section, so the eye hides it), in the selection bar's *more*, on a
+  board picture's right-click menu and in the catalog portrait's *make ▾*. An entry that cannot
+  run stays in its place, disabled, with the why. Generate's run viewer and a batch's viewer
+  offer it too. A board's own picture is kept in assets when an entry is picked
+  (`POST /library/keep` takes `board_pictures`). Edit with a pipeline takes kept pictures as
+  well as renders. `MenuButton`, `ContextMenu` and `ItemMenu` rows take a `group`.
+- **A dialog that renders does not hold the window (2026-11-15).** Edit with a pipeline, change
+  view, make moves and the catalog's missing directions close when their renders go on the line,
+  with a toast (*rendering 4 clips of Fire Mage. Carry on; they are followed in the title bar.*).
+  The jobs pill has one strip per dialog with one text button (*pick the views…*, *pick the
+  clips…*, *see the edits…*) that opens it again where it had got, from any place and after a
+  reload; a toast says when the renders are ready. The dialogs are sessions
+  (`state/dialog_sessions.ts`) kept in the project's preferences and drawn by the shell
+  (`app/session_dialogs.tsx`).
+
 - **`libs/workbench-files` (2026-11-15), 1.0.0.** One library for checking a file that is handed
   in: a kind of file is declared (`Kind`: its media, suffixes, what its content may be, a size
   limit, an optional probe), a place's kinds are a `Registry` that can be narrowed and
