@@ -40,12 +40,12 @@ else:
 
 ## What it holds
 
-| Module        | What it gives                                                                                   |
-| ------------- | ----------------------------------------------------------------------------------------------- |
+| Module        | What it gives                                                                                                                                               |
+| ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `kinds.py`    | `Kind`, `Probe`, `limited`, `suffix_of`; the ready-made `PNG` `JPEG` `WEBP` `GIF` (`PICTURES`), `WAV` `OGG` `MP3` `FLAC` (`SOUNDS`), `MP4` `WEBM` (`CLIPS`) |
-| `registry.py` | `Registry`: `check`, `check_base64`, `only`, `extended`, `get`, `named`, `allows`, `suffixes`; `Checked`; `base64_length` |
-| `sniff.py`    | `sniff(data)`: what puremagic's surest matches say the bytes are                                |
-| `errors.py`   | `Refused` with its `Reason`; `BadRegistry`                                                      |
+| `registry.py` | `Registry`: `check`, `check_base64`, `only`, `extended`, `get`, `named`, `allows`, `suffixes`; `Checked`; `base64_length`                                   |
+| `sniff.py`    | `sniff(data)`: what puremagic's surest matches say the bytes are                                                                                            |
+| `errors.py`   | `Refused` with its `Reason`; `BadRegistry`                                                                                                                  |
 
 ## A kind
 
@@ -81,14 +81,14 @@ A new kind is a declaration: `Kind("bmp", "image", (".bmp",), ("image/x-ms-bmp",
    it is refused.
 4. **Allowed here**, then **within its kind's limit**, then **the probe**.
 
-| `Reason`       | When                                                                                 | `kind`           | `limit`     |
-| -------------- | ------------------------------------------------------------------------------------ | ---------------- | ----------- |
-| `NOT_ACCEPTED` | neither its bytes nor its name say a kind held                                       | None             | None        |
-| `NOT_ALLOWED`  | it is a kind held, and the registry was narrowed past it                             | that kind        | None        |
-| `TOO_LARGE`    | larger than its kind's limit                                                         | that kind, or None when it is too large for all | the limit |
-| `UNREADABLE`   | empty, or not base64                                                                 | None             | None        |
-| `MISMATCH`     | its name says a kind, its bytes are not that kind nor any other held                 | the kind named   | None        |
-| `PROBE_FAILED` | it passed as a kind, and that kind's probe said no                                   | that kind        | None        |
+| `Reason`       | When                                                                 | `kind`                                          | `limit`   |
+| -------------- | -------------------------------------------------------------------- | ----------------------------------------------- | --------- |
+| `NOT_ACCEPTED` | neither its bytes nor its name say a kind held                       | None                                            | None      |
+| `NOT_ALLOWED`  | it is a kind held, and the registry was narrowed past it             | that kind                                       | None      |
+| `TOO_LARGE`    | larger than its kind's limit                                         | that kind, or None when it is too large for all | the limit |
+| `UNREADABLE`   | empty, or not base64                                                 | None                                            | None      |
+| `MISMATCH`     | its name says a kind, its bytes are not that kind nor any other held | the kind named                                  | None      |
+| `PROBE_FAILED` | it passed as a kind, and that kind's probe said no                   | that kind                                       | None      |
 
 Every refusal carries the file's `name`.
 
@@ -118,11 +118,14 @@ Python 3.11 gets) and 2.2.1 (3.12 and later):
 | ogg (Vorbis or Opus)              | `application/ogg`            | the same                     |
 | flac                              | `audio/flac`                 | the same                     |
 | mp3 with an ID3 tag               | `audio/mpeg`                 | the same                     |
-| mp3 without one (a bare frame)    | **nothing**                  | `audio/mpeg`, confidence 0.2 |
+| mp3 without one, 32 kHz and up    | `audio/mpeg`, confidence 0.2 | the same                     |
+| mp3 without one, 24 kHz and under | **nothing**                  | `audio/mpeg`, confidence 0.2 |
 | mp4 (H.264), webm                 | `video/mp4`, `video/webm`    | the same                     |
 | text, zeros, an empty file        | nothing a kind declares      | the same                     |
 
-So `MP3` is declared `by_name=True`: a file named `.mp3` whose bytes say nothing is taken as an
+A tagless mp3 starts with a bare frame, whose first two bytes are all the magic there is
+(`ff fb` at 32 kHz and up, `ff f3` under), and puremagic 1.x knows only the first. So `MP3` is
+declared `by_name=True`: a file named `.mp3` whose bytes say nothing is taken as an
 mp3 and its **probe decides**. With no probe, its name alone does; give a `by_name` kind a probe.
 A tagless mp3 that has also lost its `.mp3` name is refused on puremagic 1.x (`MISMATCH` or
 `NOT_ACCEPTED`): nothing says what it is.

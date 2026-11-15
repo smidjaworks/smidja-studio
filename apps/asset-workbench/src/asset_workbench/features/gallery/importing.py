@@ -9,50 +9,42 @@ Each file is answered on its own: ``new`` (kept now), ``held`` (already there) o
 with the Error that says why (not a picture or a sound, a kind switched off in settings › assets,
 too large, unreadable), so one bad file never stops the others. ``check`` answers the same
 without keeping anything: the list a person sees before importing.
+
+What a file is, is read from its bytes (``uploads.MEDIA``, workbench-files): a jpeg called
+``fox.png`` comes in as the jpeg it is, and a text file called ``jump.wav`` is no sound.
 """
 
 from __future__ import annotations
 
-import base64
-import binascii
-import io
 from dataclasses import dataclass
-from pathlib import Path
 from typing import Literal, NotRequired, TypedDict, cast
-
-from PIL import Image
 
 from sprite_workbench.web.errors import Invalid, Refusal
 from workbench_events import Imported
+from workbench_files import Reason, Refused
 
+from ... import uploads
 from ...media import library_kind
-from ...services.references import AUDIO_SUFFIXES, MAX_SOUND_BYTES
 from ...services.saves import DiskFile, SaveFlow
 from ...services.settings_service import SettingsService
 from ...studio import Studio
-from ...web.wire import MAX_UPLOAD_BYTES, base64_length
 
-# What a picture from disk may be: the kinds a browser draws and the library shows. The kinds'
-# ids are the chips of settings › assets (``settings_registry.IMPORT_KINDS``).
-PICTURE_SUFFIXES = (".png", ".jpg", ".jpeg", ".webp", ".gif")
 # How many files one request carries; the page sends more in turns.
 MAX_FILES = 20
-_MB = 1024 * 1024
 
 
 @dataclass(frozen=True)
 class Kind:
-    """One kind of file import takes: the setting's word for it, the media its entry is, the
-    suffixes that say a file is one, and how large one may be."""
+    """One chip of settings › assets › import (``settings_registry.IMPORT_KINDS``): the
+    setting's word, and the media of the files it switches. Which files those are, and how
+    large one may be, are ``uploads.MEDIA``'s kinds of that media."""
 
     id: str
     media: str
-    suffixes: tuple[str, ...]
-    max_bytes: int
 
 
-PICTURES = Kind("pictures", "image", PICTURE_SUFFIXES, MAX_UPLOAD_BYTES)
-SOUNDS = Kind("sounds", "audio", AUDIO_SUFFIXES, MAX_SOUND_BYTES)
+PICTURES = Kind("pictures", "image")
+SOUNDS = Kind("sounds", "audio")
 KINDS = (PICTURES, SOUNDS)
 
 
@@ -80,67 +72,53 @@ class ImportAnswer(TypedDict):
     files: list[FileOutcome]
 
 
-def _kind_of(name: str) -> Kind:
-    suffix = Path(name).suffix.lower()
-    for kind in KINDS:
-        if suffix in kind.suffixes:
-            return kind
-    raise Invalid("assets.import_not_media", "{name} is not a picture or a sound", name=name)
-
-
-def _switched_on(kind: Kind, name: str, on: frozenset[str]) -> None:
-    if kind.id in on:
-        return
-    if kind is PICTURES:
-        raise Invalid(
+def _switched_off(refused: Refused) -> Refusal:
+    if refused.kind is not None and refused.kind.media == PICTURES.media:
+        return Invalid(
             "assets.import_pictures_off",
             "{name} is a picture, and import takes no pictures (settings › assets)",
-            name=name,
+            name=refused.name,
         )
-    raise Invalid(
+    return Invalid(
         "assets.import_sounds_off",
         "{name} is a sound, and import takes no sounds (settings › assets)",
-        name=name,
+        name=refused.name,
     )
 
 
-def _too_large(kind: Kind, name: str) -> Invalid:
-    return Invalid(
-        "library.upload_too_large",
-        "{name} is larger than {mb} MB",
-        name=name,
-        mb=kind.max_bytes // _MB,
-    )
+def _not_one(refused: Refused) -> Refusal:
+    """Its name or its first bytes say a picture or a sound, and it is not one."""
+    if refused.kind is not None and refused.kind.media == SOUNDS.media:
+        return Invalid("assets.import_not_sound", "{name} is not a sound", name=refused.name)
+    return Invalid("assets.import_not_picture", "{name} is not a picture", name=refused.name)
 
 
-def _bytes_of(kind: Kind, name: str, data: str) -> bytes:
-    """The file's bytes; refused before decoding when the text is longer than the limit's."""
-    if len(data) > base64_length(kind.max_bytes):
-        raise _too_large(kind, name)
-    try:
-        raw = base64.b64decode(data, validate=True)
-    except (binascii.Error, ValueError):
-        raise Invalid("library.upload_unreadable", "{name} could not be read", name=name) from None
-    if len(raw) > kind.max_bytes:
-        raise _too_large(kind, name)
-    return raw
-
-
-def _is_picture(name: str, raw: bytes) -> None:
-    try:
-        Image.open(io.BytesIO(raw))
-    except Exception:  # noqa: BLE001 -- whatever PIL raises, it is no picture the library can show
-        raise Invalid("assets.import_not_picture", "{name} is not a picture", name=name) from None
+def _said(refused: Refused) -> Refusal:
+    """Why import does not take a file, in the API's codes."""
+    name = refused.name
+    if refused.reason is Reason.NOT_ACCEPTED:
+        return Invalid("assets.import_not_media", "{name} is not a picture or a sound", name=name)
+    if refused.reason is Reason.NOT_ALLOWED:
+        return _switched_off(refused)
+    if refused.reason is Reason.TOO_LARGE:
+        return Invalid(
+            "library.upload_too_large",
+            "{name} is larger than {mb} MB",
+            name=name,
+            mb=uploads.megabytes(refused),
+        )
+    if refused.reason is Reason.UNREADABLE:
+        return Invalid("library.upload_unreadable", "{name} could not be read", name=name)
+    return _not_one(refused)
 
 
 def read_file(name: str, data: str, on: frozenset[str]) -> DiskFile:
-    """One file handed in as ``(name, bytes, media)``, or the refusal that says why not."""
-    kind = _kind_of(name)
-    _switched_on(kind, name, on)
-    raw = _bytes_of(kind, name, data)
-    if kind is PICTURES:
-        _is_picture(name, raw)
-    return name, raw, kind.media
+    """One file handed in as ``(name, bytes, media)``, or the refusal that says why not. The
+    name is the one to store it under: its own, with the suffix of what it is when it was
+    called something else."""
+    taken = uploads.MEDIA.only(media=[kind.media for kind in KINDS if kind.id in on])
+    checked = uploads.read(taken, name, data, _said)
+    return checked.filename, checked.data, checked.kind.media
 
 
 class AssetsImport:
@@ -174,7 +152,7 @@ class AssetsImport:
         answer: list[FileOutcome] = []
         for (name, _), one in zip(uploads, read, strict=True):
             if isinstance(one, tuple):
-                answer.append(_answered(one, "held" if next(held) else "new"))
+                answer.append(_answered(name, one, "held" if next(held) else "new"))
             else:
                 answer.append(_refused(name, one))
         return {"files": answer}
@@ -191,13 +169,15 @@ class AssetsImport:
                 answer.append(_refused(name, one))
                 continue
             entry, is_new = next(kept)
-            answer.append({**_answered(one, "new" if is_new else "held"), "id": entry["id"]})
+            done = _answered(name, one, "new" if is_new else "held")
+            answer.append({**done, "id": entry["id"]})
         _record(studio, answer)
         return {"files": answer}
 
 
-def _answered(file: DiskFile, outcome: Literal["new", "held"]) -> FileOutcome:
-    return {"name": file[0], "outcome": outcome, "kind": library_kind(file[2])}
+def _answered(name: str, file: DiskFile, outcome: Literal["new", "held"]) -> FileOutcome:
+    """A file that was read, under the name it was handed in by."""
+    return {"name": name, "outcome": outcome, "kind": library_kind(file[2])}
 
 
 def _refused(name: str, error: ErrorBody) -> FileOutcome:

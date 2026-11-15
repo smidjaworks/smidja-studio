@@ -439,6 +439,7 @@ export default {
   "assets.unknown": "položka {id} mezi podklady není",
   "assets.import_not_media": "{name} není obrázek ani zvuk",
   "assets.import_not_picture": "{name} není obrázek",
+  "assets.import_not_sound": "{name} není zvuk",
   "assets.import_pictures_off": "{name} je obrázek a import obrázky nebere (nastavení › podklady)",
   "assets.import_sounds_off": "{name} je zvuk a import zvuky nebere (nastavení › podklady)",
   "likeness.count": "kontroluj {low} až {high} obrázků naráz",

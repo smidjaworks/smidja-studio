@@ -679,6 +679,7 @@ ErrorCode:
     - assets.unknown
     - assets.import_not_media
     - assets.import_not_picture
+    - assets.import_not_sound
     - assets.import_pictures_off
     - assets.import_sounds_off
     - render.no_longer_held

@@ -44,6 +44,17 @@ What changes before 1.0.0 is tagged is folded into it when it is.
 
 ### Changed
 
+- **Import reads what a file is from its bytes (2026-11-15).** Import into the assets checks
+  its files through `libs/workbench-files` (`uploads.py`). A sound is no longer one by its
+  suffix alone: a text file called `jump.wav`, or a sound file the waveform's reader cannot
+  read, is refused as *not a sound* (new code `assets.import_not_sound`), so a sound that comes
+  in is one whose tile can draw. A renamed file comes in as what it is (a jpeg called
+  `fox.png` is kept as `.jpg`, labelled *fox*; a wav with another suffix or none is a track),
+  and a sound called `.png` is refused as a sound when sounds are switched off. An mp3
+  without an ID3 tag is taken by its `.mp3` name and the reader. An empty file is
+  `library.upload_unreadable`. Over the API a file whose name says no kind is no longer
+  refused before it is decoded (its bytes may say one); the page still leaves such files out
+  itself.
 - **The docs' side list follows the app's rail** (site layout canvas 2026-11-15, D1). Its groups
   are make, kept and plan, as the rail's, then what is around the app; compose's steps (pick,
   edit, sheet, animate, scene) nest under *Compose* and disk under *Game*; the guide is one link

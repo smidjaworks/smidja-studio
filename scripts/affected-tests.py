@@ -130,6 +130,9 @@ SOURCE_AREAS = [
         r"|ui/static/stages/build/|ui/static/panels/frame_sets\.(js|tsx?)|ui/static/shared/removeset\.(js|tsx?)",
         {"frames"},
     ),
+    # What each place takes of the files handed in: import and the library's sounds (gallery),
+    # a source picture (make), describe (refine), a board picture (core), a level's (catalog).
+    (r"uploads\.py", {"core", "gallery", "make", "catalog", "refine"}),
     # The agent tools' registry and their list (written from workbench-api): the board tools'.
     (r"agent_tools\.(py|json)", {"core"}),
     (

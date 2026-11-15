@@ -254,10 +254,20 @@ they chose. No clips.
   (`<game>/<name>-<hash>.<suffix>`), labelled by its file name, kept, and marked `imported`. The
   viewer's file facts say *from disk · imported <date>* in place of *saved*. One activity event per
   request (`imported`: *imported 3 files · kept*).
+- **What a file is** the server reads from its bytes (`uploads.MEDIA`, a `workbench_files`
+  registry; [ADR 0002](../../adr/0002-uploads-checked-by-workbench-files.md)), not from its
+  name. A jpeg called `fox.png` comes in as a jpeg, stored as `.jpg` and labelled *fox*. A
+  picture is one Pillow opens; a sound is one the waveform's reader (`thumbs.reads_as_sound`,
+  PyAV, the reader behind `/library/peaks`) reads, so a sound that comes in is one whose tile
+  can draw. An mp3 with no ID3 tag, which no magic number marks, is taken by its `.mp3` name
+  and that reader. The page still goes by the name before it reads a file (it offers and
+  sends only the suffixes of the kinds switched on).
 - **Refusals** are per file, and the others still come in: not a picture or a sound
   (`assets.import_not_media`), a picture's suffix on something that is not one
-  (`assets.import_not_picture`), a kind switched off (`assets.import_pictures_off`,
-  `assets.import_sounds_off`), unreadable (`library.upload_unreadable`), too large
+  (`assets.import_not_picture`), a sound's suffix on something that is not one, or a sound
+  file the reader cannot read (`assets.import_not_sound`), a kind switched off
+  (`assets.import_pictures_off`, `assets.import_sounds_off`; a sound called `.png` is still a
+  sound), unreadable or empty (`library.upload_unreadable`), too large
   (`library.upload_too_large`). The page says the first, the switched-off and the too-large ones
   itself, before reading the file; the server decides all of them again.
 - More than 20 files go in turns of 20 (the route's limit), one after another.
@@ -351,6 +361,10 @@ order sent; the check keeps nothing and is not in the audit trail), `gallery.py`
 - Tests: `tests/gallery/` (`test_assets.py`, `test_assets_import.py`, `test_tags.py`), `tests/e2e/gallery/` (`test_tags_tab.py`, `test_assets_page.py`, `test_assets_import.py`, `test_assets_review.py`, `test_assets_show.py`, `test_edit_renders.py`, `test_moves.py`), `tests/make/test_frame_edit.py`; the zip and folder export's are `tests/export/test_bundle.py`.
 
 ## Decisions and open
+- 2026-11-15, [ADR 0002](../../adr/0002-uploads-checked-by-workbench-files.md): import's own
+  `Kind`, suffix test and Pillow check became a `workbench_files` registry with probes. A sound
+  is no longer one by its suffix alone (`assets.import_not_sound`). Clips are declared in the
+  library and still not taken here.
 - 2026-11-15, import canvas: both boards built, a setting chooses (1A straight in is the default,
   1B lists the files first). Pictures and sounds, no clips. An imported entry is marked `imported`
   in its entry (no column, so no migration) and has no lineage link: a link needs a parent, and a

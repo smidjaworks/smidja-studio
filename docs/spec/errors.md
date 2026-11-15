@@ -111,7 +111,11 @@ that hands a lib or tool what the page asked catches what it can raise and
 raises a `Refusal` with a code. `workbench-flags` raises `UnknownFeature`,
 `LockedFeature` and `NotAFlag`, each naming its feature, and
 `services/feature_service.py` says them as `features.unknown`, `features.locked`
-and `features.not_bool` (params `feature`).
+and `features.not_bool` (params `feature`). `workbench-files` raises `Refused`
+with a `Reason` (not accepted, not allowed, too large, unreadable, mismatch,
+probe failed), the file's name, its kind and the limit; `uploads.read` hands it
+to the route's own function, which answers the code that place has always said
+(import's `assets.import_*`, `library.not_sound`, `source.too_large`, ...).
 
 What the server raises itself is a `Refusal` from the start, never a bare
 builtin: `tests/core/test_no_bare_builtin_raises.py` reads `src/asset_workbench/`
