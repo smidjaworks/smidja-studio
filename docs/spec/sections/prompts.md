@@ -19,7 +19,10 @@ written for from pictures; a video pipeline without one takes words written for 
   switches the way (each with a line on what it does) and never writes. The rules and axes
   (comma-separated) fold under it in a `FoldSection` whose line says their values, *none* when
   empty, remembered open or shut (`prompts.folds`). A picture the batch was made from, or *made
-  from your prompt*, is said under the line with *ask again* and *undo insert*. It is the step's
+  from your prompt*, is said under the line with *ask again* and *undo insert*. *Describe an image*
+  does not hold the window: closed while the pipeline describes, it goes on, the jobs pill holds it
+  (*see what it saw…*) and a toast says when it is ready; its lines go into the step as it is
+  then, and only while the step is shown (else *from an image* opens the answer again). It is the step's
   one filled button (D7). A row can be rewritten on its own, steered by a quick nudge (shorter,
   different pose, more detail, change the element) or a nudge typed in free words. The rewrite panel
   has two modes: *new variation* (the writer writes a fresh one, seeing the others) and *edit this

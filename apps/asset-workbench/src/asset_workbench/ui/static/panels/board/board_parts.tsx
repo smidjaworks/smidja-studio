@@ -20,7 +20,6 @@ import { isContainer } from "./kinds.js";
 import { BoardTabs, SendDialog, carried } from "./boards.js";
 import { AddButtons } from "./dock.js";
 import { CatalogDialog } from "./make.js";
-import { PromptsDialog } from "./prompts_dialog.js";
 import { LiveSwitch } from "./live.js";
 import { ADDS } from "./kinds.js";
 import { menuItems } from "./board_menus.js";
@@ -140,8 +139,6 @@ export function BoardDialogs({ board, actions, doc }: PartProps): JSX.Element {
   return (
     <>
       {menu && <ContextMenu at={menu.at} label={t("the board")} items={menuItems(menu, doc, sel.selection)} onPick={actions.pickMenu} onClose={() => setMenu(null)} />}
-      {opened?.what === "prompts" && <PromptsDialog doc={doc} scope={opened.scope} tabs={props.tabs ?? null} workflows={props.workflows ?? []}
-        onMade={making.made(opened.scope)} onClose={() => making.setMaking(null)} />}
       {opened?.what === "catalog" && <CatalogDialog doc={doc} scope={opened.scope} boardId={props.boardId}
         onMade={making.made(opened.scope)} onClose={() => making.setMaking(null)} />}
       {others.tabMenu && <ContextMenu at={others.tabMenu.at} label={t("the board {name}", { name: others.boardRow(others.tabMenu.id)?.name || "" })}

@@ -2,9 +2,15 @@
 // get the answer back as lines to tick. It only reads and reports; the stage owns
 // the anchor and the rules, so inserting is the stage's to do (onInsert). The question's
 // form and the answer's lines are describe_parts.tsx's.
+//
+// A session dialog (state/dialog_sessions.ts), opened with `openDescribe`. Describing is a task
+// (state/dialog_tasks.ts): the dialog can be closed under it, the jobs pill opens it again on the
+// answer. Closed while nothing runs, it is forgotten, as it always was.
 
 import type { JSX } from "preact";
 import { useEffect, useState } from "../../vendor/hooks.module.js";
+import { openDialog, sessionId, sessionOf, useSessionState } from "../../state/dialog_sessions.js";
+import { useTask } from "../../state/dialog_tasks.js";
 import { Dialog, DialogHeader } from "../../ui/dialog.js";
 import { useJob, useProgress } from "../../state/progress.js";
 import { useBanner } from "../../ui/banner.js";
@@ -29,6 +35,18 @@ export type Described = {
   question: string;
 };
 
+export const DESCRIBE = "describe-image";
+// `initial`: the picture an earlier describe was made from, to ask again; null opens on the picker.
+export type DescribeOpen = { initial: SourcePicture | null };
+// The prompts step's side: inserting the ticked lines, and whether the step is still shown.
+export type DescribeLive = { onInsert: (described: Described) => void; isShown: () => boolean };
+
+// The step opens it: the one still describing or not yet looked at, else a new one.
+export function openDescribe(initial: SourcePicture | null, live: DescribeLive): void {
+  const held = sessionOf(sessionId(DESCRIBE, "prompts"));
+  openDialog(DESCRIBE, "prompts", held ? held.props : { initial }, live);
+}
+
 // The stored picture an earlier describe was made from, as the picker's choice.
 const choiceOf = (initial: SourcePicture): PictureChoice => {
   const id = initial.file.split("/").pop() || "";
@@ -47,11 +65,10 @@ function describeBody(question: string, settings: AskSettings, picked: PictureCh
   };
 }
 
-// The question presets: which is chosen, saving the question as one, and removing one.
-function usePresets(question: string, setQuestion: (text: string) => void) {
+// The question presets: which is chosen (the session's), saving the question as one, and removing one.
+function usePresets(question: string, setQuestion: (text: string) => void, presetId: string, setPresetId: (id: string) => void) {
   const showBanner = useBanner();
   const [config, setConfig] = useState<DescribeState | null>(null);
-  const [presetId, setPresetId] = useState("all");
   // The name a question is being saved under (null: not saving), and a preset waiting to be removed.
   const [presetName, setPresetName] = useState<string | null>(null);
   const [isRemoving, setRemoving] = useState(false);
@@ -81,67 +98,80 @@ function usePresets(question: string, setQuestion: (text: string) => void) {
 
 type Presets = ReturnType<typeof usePresets>;
 
-// On opening: the describe pipelines and presets, the pipeline used before if it is still there
-// (else the one set up now), and the preset the earlier question was, else "all".
-function useDescribeSetup(presets: Presets, initial: SourcePicture | null, onSettings: (change: Partial<AskSettings>) => void,
-  setQuestion: (text: string) => void): void {
+// On opening: the describe pipelines and presets; and, the first time only, the pipeline used
+// before if it is still there (else the one set up now), and the preset the earlier question was, else "all".
+function useDescribeSetup(presets: Presets, initial: SourcePicture | null, isSetUp: boolean, update: (change: Partial<DescribeSession>) => void): void {
   const showBanner = useBanner();
   useEffect(() => {
     api.describe.state().then((state) => {
       presets.setConfig(state);
+      if (isSetUp) return;
       const isSame = !!initial?.workflow && state.workflows.some((w) => w.ref === initial.workflow);
-      onSettings({ workflow: isSame && initial?.workflow ? initial.workflow : state.workflow || "" });
-      if (initial?.question) {
-        const asked = state.presets.find((p) => p.text === initial.question);
-        presets.setPresetId(asked ? asked.id : "");
-        return;
-      }
+      const workflow = isSame && initial?.workflow ? initial.workflow : state.workflow || "";
+      const asked = initial?.question ? state.presets.find((p) => p.text === initial.question) : undefined;
       const first = state.presets.find((p) => p.id === "all") || state.presets[0];
-      if (first) { presets.setPresetId(first.id); setQuestion(first.text); }
+      update({
+        isSetUp: true, workflow,
+        ...(initial?.question ? { presetId: asked ? asked.id : "" } : first ? { presetId: first.id, question: first.text } : {}),
+      });
     }).catch((error) => showBanner.error(error));
   }, []);
 }
 
-// The dialog's state: the picture, the question and its settings, and the answer once it came.
-function useDescribe(initial: SourcePicture | null) {
-  const track = useProgress();
-  const showBanner = useBanner();
-  const [picked, setPicked] = useState<PictureChoice | null>(() => initial && choiceOf(initial));
-  // The dialog opens on choosing the picture, and folds it into a strip once chosen.
-  const [isChoosing, setChoosing] = useState(!initial);
-  const [question, setQuestion] = useState(initial?.question || "");
-  const [settings, setSettings] = useState<AskSettings>({
-    shape: initial?.shape || "labelled", detail: initial?.detail || "normal", temperature: initial?.temperature ?? 0.7, workflow: "",
-  });
-  const changeSettings = (change: Partial<AskSettings>) => setSettings((now) => ({ ...now, ...change }));
-  const [isRunning, setRunning] = useState(false);
-  const [result, setResult] = useState<Description | null>(null);
-  const [items, setItems] = useState<AnswerLine[]>([]);
-  const [isRawShown, setRawShown] = useState(false);
-  const [styleName, setStyleName] = useState<string | null>(null);
+// Where the dialog had got: the picture, the question and its settings, and the answer once it came.
+type DescribeSession = AskSettings & {
+  picked: PictureChoice | null;
+  isChoosing: boolean; // on the picker; folded into a strip once a picture is chosen
+  question: string;
+  presetId: string;
+  isSetUp: boolean;
+  result: Description | null;
+  items: AnswerLine[];
+  isRawShown: boolean;
   // What the last answer was made from on the server: the stored copy of the picture and the pipeline.
-  const [used, setUsed] = useState<{ reference: string; workflow: string } | null>(null);
-  const presets = usePresets(question, setQuestion);
-  useDescribeSetup(presets, initial, changeSettings, setQuestion);
+  used: { reference: string; workflow: string } | null;
+};
+
+const freshDescribe = (initial: SourcePicture | null): DescribeSession => ({
+  picked: initial && choiceOf(initial), isChoosing: !initial, question: initial?.question || "", presetId: "all", isSetUp: false,
+  shape: initial?.shape || "labelled", detail: initial?.detail || "normal", temperature: initial?.temperature ?? 0.7, workflow: "",
+  result: null, items: [], isRawShown: false, used: null,
+});
+
+// The dialog's state (its session's), and describing: a task that goes on when the dialog is closed.
+function useDescribe(id: string, initial: SourcePicture | null) {
+  const track = useProgress();
+  const task = useTask(id);
+  const { state, update } = useSessionState<DescribeSession>(id, () => freshDescribe(initial));
+  const { picked, question } = state;
+  const settings: AskSettings = { shape: state.shape, detail: state.detail, temperature: state.temperature, workflow: state.workflow };
+  const [styleName, setStyleName] = useState<string | null>(null);
+  const setQuestion = (text: string): void => update({ question: text });
+  const presets = usePresets(question, setQuestion, state.presetId, (presetId) => update({ presetId }));
+  useDescribeSetup(presets, initial, state.isSetUp, update);
 
   const run = () => {
     if (!picked) return;
-    setRunning(true);
-    track(t("describing image"), (id) => api.describe.run(describeBody(question, settings, picked), id), { stage: "describe" })
-      .then((answer) => {
+    task.start(t("the describe pipeline"),
+      (report) => track(t("describing image"), (jobId) => { report.follow(jobId); return api.describe.run(describeBody(question, settings, picked), jobId); }, { stage: "describe" }),
+      (answer) => {
+        if (!answer.items) return; // taken off the line
         rememberPicture(picked);
-        setUsed({ reference: answer.reference, workflow: answer.workflow });
-        setResult(answer);
         // Style words are ticked to start with only where they were asked for; every line is, here, since asking was the point.
-        setItems(answer.items.map((item) => ({ ...item, on: true })));
-        setRawShown(false);
-      })
-      .catch((error) => showBanner.error(error))
-      .finally(() => setRunning(false));
+        update({ used: { reference: answer.reference, workflow: answer.workflow }, result: answer, isRawShown: false,
+          items: answer.items.map((item) => ({ ...item, on: true })) });
+      });
   };
-  const askAgain = () => { setResult(null); setItems([]); setChoosing(false); };
-  return { picked, setPicked, isChoosing, setChoosing, question, setQuestion, settings, changeSettings, isRunning, result, items, setItems,
-    isRawShown, setRawShown, styleName, setStyleName, used, presets, run, askAgain };
+  return {
+    ...state, settings, styleName, setStyleName, presets, run, setQuestion,
+    isRunning: task.busy, problem: task.problem,
+    setPicked: (choice: PictureChoice | null) => update({ picked: choice }),
+    setChoosing: (isChoosing: boolean) => update({ isChoosing }),
+    changeSettings: (change: Partial<AskSettings>) => update(change),
+    setItems: (change: (now: AnswerLine[]) => AnswerLine[]) => update((now) => ({ items: change(now.items) })),
+    setRawShown: (isRawShown: boolean) => update({ isRawShown }),
+    askAgain: () => update({ result: null, items: [], isChoosing: false }),
+  };
 }
 
 type Describe = ReturnType<typeof useDescribe>;
@@ -162,10 +192,11 @@ function keptImage(describe: Describe): SourcePicture | null {
   };
 }
 
-type AnswerFootProps = { describe: Describe; onInsert: (replaceAnchor: boolean) => void };
+// `canInsert`: the prompts step that asked is still shown.
+type AnswerFootProps = { describe: Describe; canInsert: boolean; onInsert: (replaceAnchor: boolean) => void };
 
 // The answer's footer: what is ticked, ask again, save the rules as a style, and insert.
-function AnswerFoot({ describe, onInsert }: AnswerFootProps): JSX.Element {
+function AnswerFoot({ describe, canInsert, onInsert }: AnswerFootProps): JSX.Element {
   const showBanner = useBanner();
   const { items, styleName, setStyleName } = describe;
   const ticked = tickedOf(items);
@@ -187,17 +218,19 @@ function AnswerFoot({ describe, onInsert }: AnswerFootProps): JSX.Element {
       : <><TextField bare className="" label={t("style name")} placeholder={t("style name")} value={styleName}
           onInput={(event) => setStyleName(event.currentTarget.value)} />
         <button class="btn tonal" disabled={!styleName.trim()} onClick={handleSaveStyle}><IconCheck size="sm" /> {t("save")}</button></>}
-    <button class="btn tonal" disabled={!ticked.length} onClick={() => onInsert(true)}>{t("replace anchor")}</button>
-    <button class="btn filled" disabled={!ticked.length} onClick={() => onInsert(false)}>{t("insert {n}", { n: ticked.length })}</button>
+    <button class="btn tonal" disabled={!ticked.length || !canInsert} title={canInsert ? "" : t("open generate's prompts step, then “from an image”, to insert")}
+      onClick={() => onInsert(true)}>{t("replace anchor")}</button>
+    <button class="btn filled" disabled={!ticked.length || !canInsert} title={canInsert ? "" : t("open generate's prompts step, then “from an image”, to insert")}
+      onClick={() => onInsert(false)}>{t("insert {n}", { n: ticked.length })}</button>
   </>;
 }
 
 type FootProps = AnswerFootProps & { phase: string | null; onClose: () => void };
 
-function DescribeFoot({ describe, phase, onInsert, onClose }: FootProps): JSX.Element {
+function DescribeFoot({ describe, phase, canInsert, onInsert, onClose }: FootProps): JSX.Element {
   const { result, isChoosing, picked, isRunning, question, presets } = describe;
   const isWithoutPipeline = !!presets.config && !presets.config.workflow;
-  if (result) return <div class="dialog-footer dsc-foot"><AnswerFoot describe={describe} onInsert={onInsert} /></div>;
+  if (result) return <div class="dialog-footer dsc-foot"><AnswerFoot describe={describe} canInsert={canInsert} onInsert={onInsert} /></div>;
   if (isChoosing) {
     return <div class="dialog-footer dsc-foot">
       <span class="hint grow">{picked ? <>{tx("picked: {name}", { name: <b>{picked.name}</b> })} · {picked.detail}</> : t("choose a picture, or double-click one to use it")}</span>
@@ -206,8 +239,9 @@ function DescribeFoot({ describe, phase, onInsert, onClose }: FootProps): JSX.El
     </div>;
   }
   return <div class="dialog-footer dsc-foot">
-    <span class="hint grow">{isRunning ? (phase ? phase + "…" : t("starting…")) : ""}</span>
-    <button class="btn text" disabled={isRunning} onClick={onClose}>{t("cancel")}</button>
+    <span class="hint grow">{isRunning ? t("{step} close this and it goes on; the title bar says when it is ready", { step: phase ? phase + "…" : t("starting…") })
+      : describe.problem ? <span class="note-error" role="alert">{describe.problem}</span> : ""}</span>
+    <button class="btn text" onClick={onClose}>{isRunning ? t("close") : t("cancel")}</button>
     <button class="btn filled" disabled={isRunning || !picked || !question.trim() || isWithoutPipeline} onClick={describe.run}>
       {isRunning ? t("describing…") : t("describe")}</button>
   </div>;
@@ -222,24 +256,26 @@ function PickedStrip({ describe }: { describe: Describe }): JSX.Element | null {
     <button type="button" class="btn tonal small" disabled={isRunning} onClick={() => describe.setChoosing(true)}>{t("change picture")}</button></div>;
 }
 
-type DescribeDialogProps = { onInsert: (described: Described) => void; onClose: () => void; initial?: SourcePicture | null };
+// `onDone`: the session is finished with (inserted, or closed while nothing runs); `onClose` only shuts it.
+type DescribeDialogProps = { sessionId: string; initial: SourcePicture | null; live: DescribeLive | null; onDone: () => void; onClose: () => void };
 
 // `initial` is the picture an earlier describe was made from (as the saved batch keeps it): the dialog
 // then opens on the question, with that picture and the settings used, to ask again.
-export function DescribeDialog({ onInsert, onClose, initial = null }: DescribeDialogProps): JSX.Element {
+export function DescribeDialog({ sessionId: id, initial, live, onDone, onClose }: DescribeDialogProps): JSX.Element {
   const { job } = useJob("describe");
-  const describe = useDescribe(initial);
+  const describe = useDescribe(id, initial);
   const { result, isChoosing, picked, isRunning, presets } = describe;
+  const close = isRunning ? onClose : onDone;
   const handleInsert = (replaceAnchor: boolean) => {
-    if (!picked) return;
-    onInsert({
+    if (!picked || !live) return;
+    live.onInsert({
       anchor: linesTo(describe.items, "anchor"), rules: linesTo(describe.items, "rules"), replaceAnchor,
       source: { name: picked.name, preview: picked.preview, image: keptImage(describe) }, question: describe.question,
     });
-    onClose();
+    onDone();
   };
-  return <Dialog size="large" className="dsc" label={t("describe an image")} locked={isRunning} onClose={onClose}>
-    <DialogHeader title={result ? t("what the model saw") : t("describe an image")} disabled={isRunning} onClose={onClose}
+  return <Dialog size="large" className="dsc" label={t("describe an image")} onClose={close}>
+    <DialogHeader title={result ? t("what the model saw") : t("describe an image")} onClose={close}
       step={!result && (isChoosing ? t("1 of 2 · choose a picture") : t("2 of 2 · ask"))} />
     {!result && isChoosing && <div class="dialog-body">
       <PicturePicker picked={picked} onPick={describe.setPicked}
@@ -252,6 +288,6 @@ export function DescribeDialog({ onInsert, onClose, initial = null }: DescribeDi
       isRemoving={presets.isRemoving} onRemoving={presets.setRemoving} />}
     {result && <div class="dialog-body"><Result result={result} items={describe.items} onItems={describe.setItems}
       isRawShown={describe.isRawShown} onRawShown={describe.setRawShown} asked={describe.question} /></div>}
-    <DescribeFoot describe={describe} phase={job && job.phase ? job.phase : null} onInsert={handleInsert} onClose={onClose} />
+    <DescribeFoot describe={describe} phase={job && job.phase ? job.phase : null} canInsert={!!live && live.isShown()} onInsert={handleInsert} onClose={close} />
   </Dialog>;
 }
