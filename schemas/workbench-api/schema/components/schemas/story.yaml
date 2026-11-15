@@ -641,6 +641,121 @@ DialogView:
           required: [quest]
   required: [dialog, step, quest, act, lines, flow, counts, owed, characters, dialogs]
 
+CharacterStory:
+  type: object
+  description: >-
+    Where one character is in the story, as the catalog's *story* view of it reads: the quests
+    with a step that names it, the dialogs it speaks in, and the counts.
+  properties:
+    character:
+      allOf:
+      - $ref: '#/NamedRef'
+      - type: object
+        properties:
+          portrait:
+            oneOf:
+            - $ref: './catalog.yaml#/Link'
+            - type: 'null'
+        required: [portrait]
+    counts:
+      type: object
+      properties:
+        quests: {type: integer, description: Quests with a step that names it.}
+        steps_in: {type: integer, description: The steps of those quests that name it.}
+        steps: {type: integer, description: Every step of those quests.}
+        dialogs: {type: integer, description: Dialogs with a line it says.}
+        lines: {type: integer, description: The lines it says.}
+        owed: {type: integer, description: Its lines that owe the catalog something.}
+        places: {type: integer, description: 'Quests plus dialogs: the view''s count.'}
+      required: [quests, steps_in, steps, dialogs, lines, owed, places]
+    quests:
+      type: array
+      description: In the outline's order, act by act.
+      items: {$ref: '#/CharacterQuest'}
+    dialogs:
+      type: array
+      description: In the story's order, quest by quest and step by step.
+      items: {$ref: '#/CharacterDialog'}
+  required: [character, counts, quests, dialogs]
+
+CharacterQuest:
+  type: object
+  description: A quest the character is in, with every one of its steps.
+  properties:
+    id: {type: string}
+    name: {type: string}
+    kind:
+      type: string
+      enum: [main, side, barks]
+    status:
+      type: string
+      enum: [planned, in_progress, done]
+    act:
+      oneOf:
+      - $ref: '#/NamedRef'
+      - type: 'null'
+    act_number:
+      type: [integer, 'null']
+      description: The act's place in the outline, from 1.
+    steps:
+      type: array
+      items:
+        type: object
+        properties:
+          id: {type: string}
+          position: {type: integer}
+          goal: {type: string}
+          state:
+            type: string
+            enum: [todo, begun, done]
+          where:
+            oneOf:
+            - $ref: '#/NamedRef'
+            - type: 'null'
+          dialog:
+            description: The step's dialog, when it has one.
+            oneOf:
+            - $ref: '#/NamedRef'
+            - type: 'null'
+          has:
+            type: boolean
+            description: Whether the step names the character.
+        required: [id, position, goal, state, where, dialog, has]
+  required: [id, name, kind, status, act, act_number, steps]
+
+CharacterDialog:
+  type: object
+  description: A dialog the character speaks in, with its own lines only.
+  properties:
+    id: {type: string}
+    name: {type: string}
+    quest:
+      oneOf:
+      - $ref: '#/NamedRef'
+      - type: 'null'
+    step:
+      type: [integer, 'null']
+      description: The step's number in its quest, from 1.
+    said:
+      type: integer
+      description: How many lines are said in the dialog, by anyone.
+    lines:
+      type: array
+      items:
+        type: object
+        properties:
+          id: {type: string}
+          position: {type: integer}
+          speaker: {type: string}
+          expression: {type: string}
+          cue: {type: string}
+          text: {type: string}
+          owed:
+            type: array
+            items: {$ref: '#/Owed'}
+        required: [id, position, speaker, expression, cue, text, owed]
+  required: [id, name, quest, step, said, lines]
+
 DialogBody:
   type: object
   properties:

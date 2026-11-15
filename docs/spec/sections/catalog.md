@@ -43,12 +43,28 @@ chip that opens the gap list. The tab is remembered (`catalog.tab`) and is in th
   of another game shows as such; `/catalog.json` names the open game's (`here`, `name`, `removed`,
   `things`).
   Per-character measured heights come from `GET /catalog/characters/{id}/sizes.json`.
-  A saved character's head has a *details / sheets n/total / scenes n / ▶ reel* switch (not remembered):
+  A saved character's head has a *details / sheets n/total / scenes n / story n / ▶ reel* switch (not remembered):
   - **sheets** (`sheets.tsx`): a card per anim type it requires or has rows for, a line per
     direction with the file it plays (*play*) or its sheet (*sheet*), what it points at
     (`fox-run.png › idle`: the sheet and which of its animations; a slot from before names shows
     its file names) and status. A named animation the sheet no longer carries says so. A line
     with no file offers *assign animation…*; *+ assign to any anim type* adds an extra one.
+  - **story** (`story_view.tsx`, `story_said.tsx`; make from canvas 2026-11-15, 6B): where the
+    story names the character, read with the story's own rows (`shared/story_rows.tsx`) and
+    filtered to it; nothing is edited here. The tab's count is its quests plus its dialogs, read
+    when the character is chosen (`GET /story/character.json?character=`,
+    `features/catalog/story_character.py`). On top the counts as chips (*n quests*, *n of m
+    steps*, *n dialogs*, *n lines*, a warn chip *n lines owe a portrait*) and *open the story →*.
+    On the left a `.story-card` per quest with a step that names it: the name, its status
+    (`QuestStatus`), its kind and act, *open the quest →* (`#/story?quest=`), and the quest's
+    steps table without the owed column (`.story-steps.brief`), every step of the quest, the ones
+    the character is not in dimmed (`.story-step.out`, *not in it*). On the right *what <name>
+    says*: a `Segmented` *by dialog* / *by expression* over the script's rows for its lines only,
+    a label row per group (the dialog's name, *n of m lines · step k*; or the expression, *n
+    lines*), the first three lines and *n more lines* unfolding the rest, *open the dialog →*
+    (`#/story?dialog=`) under a dialog's group; a row opens its dialog, and what a line owes rides
+    on it as in the story. A character nowhere in the story gets an `EmptyState` with *open the
+    story →*; one that only speaks, a line saying so in place of the quests.
   - **scenes** (`scenes.tsx`): a card per scene (its file, layers, sound chips, cues on a ruler), an
     add-by-name row, and a drawer: name, status, priority, the composed file (an animation),
     layers bottom to top (a slot, or a name for a sprite with no slot), the cues read-only (compose

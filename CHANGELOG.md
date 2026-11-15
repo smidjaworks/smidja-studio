@@ -12,6 +12,14 @@ What changes before 1.0.0 is tagged is folded into it when it is.
 
 ### Added
 
+- **A character's story view (2026-11-15).** A character in the catalog has a *story* view
+  beside its scenes: the quests with a step that names it, each with the quest's own steps table
+  (the steps it is not in dimmed), and what it says, by dialog or by expression, in the script's
+  own rows. Counts on top; *open the quest →*, *open the dialog →* and a click on a line go to
+  that place in the story. `GET /story/character.json` answers it (API 2.3.0). The story's rows
+  moved to `shared/story_rows.tsx`, so the story place and the catalog draw the same ones. In
+  the story, *make…* on a portrait a step or a line owes now opens that character in the
+  catalog, not the catalog's first tab.
 - **A variant of a picture (2026-11-15).** *a variant…* is the first entry of the make list, on
   every surface that has it. It opens the edit dialog in a variant mode: the picture goes in as
   the source, and the text is the prompt that made it, filled in to be changed, with *back to

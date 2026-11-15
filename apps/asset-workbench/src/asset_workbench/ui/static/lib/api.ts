@@ -638,6 +638,8 @@ export const story = {
   overview: (): Promise<Answer<"getStoryOverview">> => getJson("/story/overview.json"),
   quest: (quest: string): Promise<Answer<"getQuest">> => getJson("/story/quest.json" + query({ quest })),
   map: (): Promise<Answer<"getStoryMap">> => getJson("/story/map.json"),
+  // Where one character is in the story: the catalog's *story* view of it.
+  character: (character: string): Promise<Answer<"getCharacterStory">> => getJson("/story/character.json" + query({ character })),
   acts: {
     save: (body: BodyOf<"saveAct">): Promise<Answer<"saveAct">> => postJson("/story/acts/save", body),
     remove: (id: string): Promise<Answer<"removeAct">> => postJson("/story/acts/remove", { id }),

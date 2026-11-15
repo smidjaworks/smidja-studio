@@ -3,6 +3,9 @@
 // character's portrait as a small picture.
 
 import { t } from "../../lib/i18n.js";
+import type { Portrayed } from "../../shared/story_rows.js";
+
+export { kindWords, portraitUrl } from "../../shared/story_rows.js";
 
 export type Overview = Schema<"StoryOverview">;
 export type OverviewAct = Overview["acts"][number];
@@ -17,24 +20,22 @@ export type DialogLine = Schema<"DialogLineView">;
 export type FlowNode = Schema<"FlowNode">;
 export type FlowEdge = Schema<"FlowEdge">;
 export type Owed = Schema<"Owed">;
-// Someone in a step or on a line: a character of the catalog, with its portrait when it has one.
-type Portrayed = { portrait?: Schema<"Link"> | null };
 
-const KIND_WORDS: Record<string, () => string> = { main: () => t("main"), side: () => t("side"), barks: () => t("barks") };
 const STAGING_WORDS: Record<string, () => string> = { overlay: () => t("overlay"), in_world: () => t("in the world"), bark: () => t("bark") };
 
 // A quest's kind, and a step's staging, in the page's words (the raw value when it has none).
-export const kindWords = (kind: string): string => (KIND_WORDS[kind] ? KIND_WORDS[kind]() : kind);
 export const stagingWords = (staging: string): string => (STAGING_WORDS[staging] ? STAGING_WORDS[staging]() : staging);
 
+// How a character is opened in the catalog: the shell's way, handed over by the place (story.tsx).
+let openCharacter: ((id: string) => void) | null = null;
+export const setCharacterOpener = (open: ((id: string) => void) | null): void => { openCharacter = open; };
+
 // Where *make…* goes for an owed thing: a background is made in levels (an area that is not there
-// yet too), a portrait or a character in the catalog; a flag or a dialog is only named.
+// yet too); a portrait in the catalog, on the character that lacks it; a character the catalog
+// lacks in the catalog; a flag or a dialog is only named.
 export function makeOwed(item: Owed): void {
   if (item.kind === "background") location.hash = `#/levels?level=${encodeURIComponent(item.id)}`;
   else if (item.kind === "area") location.hash = "#/levels";
+  else if (item.kind === "portrait" && openCharacter) openCharacter(item.id);
   else if (item.kind === "portrait" || item.kind === "character") location.hash = "#/catalog";
 }
-
-// A character's portrait as a small picture, when it is a library image ("" when it has none).
-export const portraitUrl = (who: Portrayed | null): string =>
-  (who && who.portrait && who.portrait.ok && who.portrait.kind === "library" ? `/library/image/${who.portrait.ref}?w=64` : "");
