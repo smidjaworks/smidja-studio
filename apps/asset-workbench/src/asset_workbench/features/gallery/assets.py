@@ -468,11 +468,19 @@ class AssetsService:
     def uses(self, studio: Studio | None, ids: list[str]) -> Uses:
         """How many of the assets ``ids`` something still uses, by where (what ``used:`` finds):
         what a remove for good leaves without its picture. An unknown id is refused."""
-        rows = self._rows(studio, ids)
+        # A row leaves out what it has none of (a sheet is no render's); ``_used`` reads both.
+        picked = [
+            {
+                "id": row["id"],
+                "render_id": row.get("render_id"),
+                "project_path": row.get("project_path"),
+            }
+            for row in self._rows(studio, ids)
+        ]
         with self._db_of(studio).reading() as session:
             if session is None:
                 return {"catalog": 0, "board": 0, "level": 0, "frameset": 0}
-            used = self._used(LibraryRepository(session), rows, studio)
+            used = self._used(LibraryRepository(session), picked, studio)
         return {
             "catalog": len(used["catalog"]),
             "board": len(used["board"]),
