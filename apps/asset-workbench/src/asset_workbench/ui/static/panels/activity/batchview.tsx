@@ -61,7 +61,7 @@ export function BatchView({ event, onClose }: BatchViewProps): JSX.Element {
   const [openIndex, setOpenIndex] = useState<number | null>(null);
   const total = (event.image_ids || []).length;
   return (
-    <Dialog label={t("rendered {n}", { n: total })} onClose={onClose}>
+    <Dialog size="medium" label={t("rendered {n}", { n: total })} onClose={onClose}>
       <DialogHeader title={`${t("rendered {n}", { n: total })} · ${event.workflow || ""}`} onClose={onClose} />
       <div class="dialog-body">
         <BatchGrid images={images} onOpen={setOpenIndex}

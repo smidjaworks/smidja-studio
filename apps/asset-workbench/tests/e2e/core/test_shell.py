@@ -103,6 +103,33 @@ def test_the_open_menu_offers_a_folder_in_a_dialog_and_cancelling_it_leaves_the_
     expect(page.locator(".step.on .step-name")).to_have_text("prompts")
 
 
+@pytest.mark.parametrize(
+    ("window", "tall"),
+    [((1280, 720), 619), ((1440, 900), 774), ((2560, 1440), 820)],
+)
+def test_a_medium_dialog_is_as_tall_as_the_window_lets_it_up_to_its_ceiling(
+    workbench, page, window, tall
+):
+    page.set_viewport_size({"width": window[0], "height": window[1]})
+    open_stage(page, workbench, "prompts")
+    page.get_by_title("open a game").click()
+    page.get_by_role("menuitem", name=re.compile("open a folder")).click()
+    dialog = page.locator(".dialog[aria-label='open a game']")
+    expect(dialog).to_be_visible()
+
+    box = dialog.bounding_box()
+    # 86% of the window, at most 820px; the width stays 880 on any window this wide.
+    assert round(box["width"]) == 880
+    assert abs(box["height"] - tall) <= 1
+    assert box["y"] >= 0 and box["y"] + box["height"] <= window[1]
+    # The folder list takes the height the dialog gained: it ends where the body does.
+    listing = dialog.locator(".browse-list").bounding_box()
+    body = dialog.locator(".dialog-body").bounding_box()
+    assert abs((listing["y"] + listing["height"]) - (body["y"] + body["height"])) <= 16
+    foot = dialog.locator(".dialog-footer").bounding_box()
+    assert foot["y"] + foot["height"] <= box["y"] + box["height"] + 1
+
+
 def test_a_project_closed_from_its_tab_comes_back_from_the_open_menu(workbench, page, tmp_path):
     forest = add_project(workbench, tmp_path / "forest")
     meadow = add_project(workbench, tmp_path / "meadow")

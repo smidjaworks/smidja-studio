@@ -194,7 +194,9 @@ one layer, the innermost.
   A selection bar ends with a red "remove N…". A drawer or viewer has red-text "remove…" at the
   start of its foot. It is never a trash icon on a tile and never in another menu.
 - **A dialog's size** is one of `Dialog`'s three (5A): `small`, `medium`, `large`. Medium and large
-  keep one height on every tab and step; no dialog sets its own width or height.
+  keep one height on every tab and step, which follows the window up to a ceiling (820 and 1000px,
+  86% of the window); one whose body is a grid of pictures or clips is also `wide`. No dialog sets
+  its own width or height (`tests/ui/test_design_system.py` lists the few that do).
 - **A dialog** is a `Dialog` (`ui/dialog.tsx`), which owns Escape. Dialogs register in the
   order they open and only the innermost answers, so a picker opened from a dialog closes
   first. The lightbox (`.lbx-scrim`) handles Escape itself and is left to close before any

@@ -911,6 +911,21 @@ always be removed, since only the person knows whether the link still matters. T
 the server's, never worked out in the page, so two places that remove the same thing (an area,
 from the catalog and from levels) show one table. While they are asked the yes waits, Enter too.
 
+## A dialog follows the window, up to a ceiling (2026-11-15)
+
+The three sizes (2026-10-23, 5A) were fixed boxes: medium and large 640px tall whatever the
+window, so on a large screen a picker showed two rows of pictures in the middle of an empty
+window. They keep their names and the rule that a dialog has one height on every tab and step;
+that height now follows the window, 86% of it, up to 820px (medium) and 1000px (large). The
+width follows only where it helps: a form or a table reads worse on a longer line, so 880 and
+1120 stay, and a dialog whose body is a grid of pictures or clips says so with `wide` and goes
+up to min(1600px, 94vw). One prop rather than a fourth size, since it is the same dialog with
+more columns. The one-off sizes went with it: the exports are large, add to the catalog lost
+its own height, a past batch is medium. What still sets a width is listed in
+[patterns](patterns.md#a-dialog) and held by a test, which fails on a new one. The board's
+character dialog stays 720 wide and as tall as its tiles (H1b, 2026-11-14): tall and mostly
+empty is what that pick left behind.
+
 ## Where the mockups live
 
 The progress and form-control designs were drawn as Claude Design canvases (private
