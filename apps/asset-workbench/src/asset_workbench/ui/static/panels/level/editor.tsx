@@ -25,7 +25,6 @@ import { LevelPictureDialog } from "./picture.js";
 import { LevelExportDialog } from "./export.js";
 import { slotFor } from "./play.js";
 import { BudgetMain } from "./budget.js";
-import { LevelSplitDialog } from "./split.js";
 import { SlotDrawer } from "./inspectors.js";
 import { middleOf } from "./editor_acts.js";
 import { useEditor } from "./editor_state.js";
@@ -116,7 +115,7 @@ function LevelMain({ editor, level, paint, zoom, tileImage }: MainProps): JSX.El
   );
 }
 
-// What opens over the editor: the character drawer, the picture dialog, a menu, split and export.
+// What opens over the editor: the character drawer, the picture dialog, a menu and export (split is the shell's).
 function EditorDialogs({ editor, areaId, level }: { editor: EditorState; areaId: string; level: Level }): JSX.Element {
   const { ui, doc, edits } = editor;
   const { menu, picking } = ui;
@@ -127,8 +126,6 @@ function EditorDialogs({ editor, areaId, level }: { editor: EditorState; areaId:
         onPlaced={edits.placed} onClose={() => ui.setPicking(null)} />}
       {menu && <ContextMenu at={menu.at} label={menu.label} head={menu.head} items={menu.items}
         onPick={(id) => runItem(menu.items, id)} onClose={() => ui.setMenu(null)} />}
-      {ui.isSplitting && <LevelSplitDialog areaId={areaId} layers={doc.layers} onClose={() => ui.setSplitting(false)}
-        onPlaced={() => { ui.setSplitting(false); doc.reread(); }} />}
       {ui.isExporting && <LevelExportDialog areaId={areaId} level={level} onClose={() => ui.setExporting(false)}
         onExport={(state) => { doc.setWritten(null); doc.setLevel((now) => ({ ...(now as Level), export: state })); }} />}
     </>
@@ -154,7 +151,7 @@ export function LevelEditor({ areaId, version, onBack }: LevelEditorProps): JSX.
       <div class="lv-body">
         <LevelList view={ui.view} onView={ui.setView} layers={doc.layers} level={level} slotOf={doc.slotOf} selection={ui.selection}
           hidden={ui.hidden} onToggle={edits.toggle} onSelect={ui.setSelection} onMenu={editor.menus.listMenu} onReorder={edits.reorder}
-          addItems={adds} onAdd={(id) => adds.find((item) => item.id === id)?.run()} onSplit={() => ui.setSplitting(true)} />
+          addItems={adds} onAdd={(id) => adds.find((item) => item.id === id)?.run()} onSplit={editor.split} />
         {ui.mode === "budget"
           ? <div class="lv-main"><BudgetMain budget={editor.play.budget} budgetMb={level.budget_mb} /></div>
           : <LevelMain editor={editor} level={level} paint={paint} zoom={zoom} tileImage={tileImage} />}

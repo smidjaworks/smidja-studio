@@ -12,6 +12,7 @@ import { useLevelKeys } from "./editor_keys.js";
 import type { EditorMode } from "./editor_keys.js";
 import { addItems, layerMenu, levelMenu, thingMenu, tilesMenu } from "./menus.js";
 import type { Menu } from "./menus.js";
+import { openSplit } from "./split.js";
 import { playable, usePlay } from "./play.js";
 import type { PlaySettings } from "./play.js";
 import { useBudget } from "./budget.js";
@@ -35,14 +36,13 @@ function useLook() {
   return { zoomMode, setZoomMode, hasGrid, setGrid, isSnapped, setSnap, isAnimated, setAnimate, showSeams, setShowSeams };
 }
 
-// What is open over the editor: a menu, the picture dialog, the character drawer, export, split.
+// What is open over the editor: a menu, the picture dialog, the character drawer, export.
 function useOpen() {
   const [menu, setMenu] = useState<OpenMenu | null>(null);
   const [picking, setPicking] = useState<Picking | null>(null);
   const [adding, setAdding] = useState<Adding | null>(null);
   const [isExporting, setExporting] = useState(false);
-  const [isSplitting, setSplitting] = useState(false);
-  return { menu, setMenu, picking, setPicking, adding, setAdding, isExporting, setExporting, isSplitting, setSplitting };
+  return { menu, setMenu, picking, setPicking, adding, setAdding, isExporting, setExporting };
 }
 
 // The tile layer painted: the tool, the stamp, and whether a click marks a tile solid instead.
@@ -115,12 +115,12 @@ const COMMAND_WORDS: Record<string, string> = {
 };
 
 // Ctrl+K: each thing to add, in the middle of the camera, and the split.
-function useLevelCommands(doc: LevelDoc, ui: EditorView, edits: LevelEdits): void {
+function useLevelCommands(doc: LevelDoc, ui: EditorView, edits: LevelEdits, onSplit: () => void): void {
   const isOn = !!doc.level && ui.mode === "edit";
   useCommands(doc.data ? t("in {name}", { name: doc.data.area.name }) : t("level"), isOn
     ? [...addItems(edits.acts, middleOf(doc.level as Level, ui.cameraX)).map((item) => ({ id: `level-add-${item.id}`, // isOn says there is a level
         label: tw(COMMAND_WORDS[item.id] ?? item.label), detail: t("in the middle of the camera"), run: item.run })),
-      { id: "level-split", label: t("split a picture into layers…"), detail: t("through ComfyUI"), run: () => ui.setSplitting(true) }]
+      { id: "level-split", label: t("split a picture into layers…"), detail: t("through ComfyUI"), run: onSplit }]
     : []);
 }
 
@@ -131,13 +131,15 @@ export function useEditor(areaId: string, version: number) {
   const edits = useLevelActs(areaId, doc, ui, layerChanges);
   const play = usePlayMode(areaId, doc, ui);
   const menus = useMenus(doc, ui, edits);
-  useLevelCommands(doc, ui, edits);
+  // Split is a session dialog (split.tsx): it outlives the editor, which hears when its layers are placed.
+  const split = (): void => openSplit({ id: areaId, name: doc.data?.area.name || "" }, doc.layers, { onPlaced: doc.reread });
+  useLevelCommands(doc, ui, edits, split);
   useLevelKeys({
     level: doc.level, mode: ui.mode, setMode: ui.setMode, isQuiet: !doc.level || !!ui.adding || !!ui.picking || !!ui.menu,
     selection: ui.selection, setSelection: ui.setSelection, paintIndex: ui.paintIndex, setTool: ui.setTool, undo: doc.undo, redo: doc.redo, edits,
   });
   const viewRef = useRef<HTMLDivElement | null>(null);
-  return { doc, layerChanges, ui, edits, play, menus, viewRef };
+  return { doc, layerChanges, ui, edits, play, menus, viewRef, split };
 }
 
 export type EditorState = ReturnType<typeof useEditor>;
