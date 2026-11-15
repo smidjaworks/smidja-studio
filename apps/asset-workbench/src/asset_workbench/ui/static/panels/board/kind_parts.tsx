@@ -121,6 +121,7 @@ export function PictureBar({ item, ctx }: BarProps<PictureItem>): JSX.Element {
     <>
       <span class="hint">{t("picture")}</span>{ctx.nameField}
       <button type="button" class="btn tonal small" onClick={ctx.coloursFrom}>{t("its colours")}</button>
+      <MenuButton label={t("make")} title={t("make from this picture")} caret items={ctx.becomes} onPick={ctx.make} />
     </>
   );
 }

@@ -222,7 +222,8 @@ it into characters, prompts and palettes).
 - **Selection bar** over the canvas, what is selected decides it: a relation has its label (a
   `ComboBox` of suggestions: favourite weapon, lives in, rides, enemy of …), a `Switch` *loose*,
   *note*, reverse and remove; several things have group / relate / remove; a group or picture its name
-  (`TextField`); a picture also *its colours* (a swatch of its main colours); a note a `Segmented`
+  (`TextField`); a picture also *its colours* (a swatch of its main colours) and, a still one, *make ▾*
+  (the make list under its head, each entry with what it makes on a second line); a note a `Segmented`
   note/page and *write* (a page: *open*); a swatch its count, *colours…* and + (the sheet's add menu).
   A moving picture's bar (`MovingBar`, `live.tsx`) says what it is in place of *picture*
   (*animation · 8 frames*, *sheet · 4 frames*: the frames it plays), and holds, after the name:
@@ -1007,3 +1008,7 @@ items. `test_board.py` fails when the server's kinds, the page's and the schema'
 - 2026-11-15, make from canvas (1C): a picture's menu opens with *make from this picture*
   (`board_menus.ts` `pictureSubject`, `board_actions.ts`). A board's own picture is kept in
   assets when an entry is picked, not before.
+- 2026-11-15, make from canvas (1F): the selected picture's bar has *make ▾* beside *its
+  colours* (`kind_parts.tsx` `PictureBar`, `board_menus.ts` `becomes`): the same list, told
+  (`MakeContext.told`, an entry's `about`), so it is found without a right-click. The menu stays
+  as it is. A moving picture has none: every entry takes a still.

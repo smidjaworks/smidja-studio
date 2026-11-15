@@ -35,7 +35,7 @@ Everything on the board is listed in a strip at its left, the way the editor lis
 - Click a row to select its thing (**shift** or **ctrl** to add more); the board brings it into view if it is off screen. Point at a row and its thing is ringed on the board.
 - Double-click a picture or a group to rename it (or **F2**); double-click anything else to zoom to it.
 - On the board, double-click a group's frame (away from the things in it) to select the group.
-- Right-click a picture and its menu opens with **make from this picture**: edit with a pipeline, change view, make moves and recolour, as in the [Assets](app-assets.md). A picture the board holds itself is kept in assets first. A recoloured picture is put beside the one it was made from, the two related.
+- Right-click a picture and its menu opens with **make from this picture**: edit with a pipeline, change view, make moves and recolour, as in the [Assets](app-assets.md). A picture the board holds itself is kept in assets first. A recoloured picture is put beside the one it was made from, the two related. The same list is under **make** on the bar of a selected picture, beside **its colours**, each line saying what it makes.
 - Right-click a row for the thing's menu, plus **show on the board**, **send to back** and **take out of** its group.
 - Drag a row onto a group to put the thing in that group.
 - **find on the board** keeps the rows whose name or words match.

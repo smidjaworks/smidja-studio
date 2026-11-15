@@ -12,6 +12,9 @@ What changes before 1.0.0 is tagged is folded into it when it is.
 
 ### Added
 
+- **Make on a board picture's bar (2026-11-15).** A selected still picture's bar has *make ▾*
+  beside *its colours*: the make list, each entry with what it makes under it (make from canvas
+  1F). The right-click menu is as it was.
 - **A variant of a picture (2026-11-15).** *a variant…* is the first entry of the make list, on
   every surface that has it. It opens the edit dialog in a variant mode: the picture goes in as
   the source, and the text is the prompt that made it, filled in to be changed, with *back to

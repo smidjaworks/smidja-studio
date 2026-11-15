@@ -86,6 +86,8 @@ export type KindContext = {
   things: ReadonlyArray<BoardItem>;
   put: (items: BoardItem[]) => void;
   makes: MenuItem[];
+  // What a still picture can become (the make list, each entry saying what it makes); `make` takes these too.
+  becomes: MenuItem[];
   make: (id: string) => void;
   openCatalog: ((kind: string, id: string) => void) | null;
 };

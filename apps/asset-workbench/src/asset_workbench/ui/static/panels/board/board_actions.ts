@@ -125,17 +125,23 @@ function useRecoloured(board: BoardState) {
   });
 }
 
+// The make list's entry picked on a picture (its menu, its bar): a board's own picture is kept in
+// assets first.
+function usePictureMake(board: BoardState) {
+  const showBanner = useBanner();
+  const recoloured = useRecoloured(board);
+  return (id: string, itemId: string | null) => {
+    const it = board.docs.current().items.find((x) => x.id === itemId);
+    if (it?.kind === "picture") runMake(id, [pictureSubject(it)], { recolour: recoloured(it) }).catch((error) => showBanner.error(error));
+  };
+}
+
 // A thing's or the plane's menu entry picked.
 function useMenuPick(board: BoardState, action: (what: string) => void, rows: ReturnType<typeof useListRows>) {
   const { docs, sel, edits, pen, others, menu, setMenu, lists } = board;
   const makeFrom = useMake(board).make;
   const showBanner = useBanner();
-  const recoloured = useRecoloured(board);
-  // The make list's entry picked on a picture: a board's own picture is kept in assets first.
-  const pictureMake = (id: string, itemId: string | null) => {
-    const it = docs.current().items.find((x) => x.id === itemId);
-    if (it?.kind === "picture") runMake(id, [pictureSubject(it)], { recolour: recoloured(it) }).catch((error) => showBanner.error(error));
-  };
+  const pictureMake = usePictureMake(board);
   const edgePick = (id: string, edgeId: string) => {
     if (id === "name") sel.focusName();
     else if (id === "note") edits.startEdgeNote(edgeId);
@@ -197,7 +203,11 @@ export function useBoardActions(board: BoardState) {
     if (IN_CATALOG.has(link.kind)) { if (props.onCatalog && link.ref) props.onCatalog(link.kind, link.ref); }
     else if (link.tab && props.onOpenTab) props.onOpenTab(link.tab);
   };
-  return { action, ...rows, ...links, pickMenu, followMade, ...useMake(board) };
+  const makes = useMake(board);
+  const pictureMake = usePictureMake(board);
+  // A bar's make: the make list's entry on the picture, else what the board makes from the thing.
+  const make = (id: string, ownerId: string | null) => (isMake(id) ? pictureMake(id, ownerId) : makes.make(id, ownerId));
+  return { action, ...rows, ...links, pickMenu, followMade, ...makes, make };
 }
 
 export type BoardActions = ReturnType<typeof useBoardActions>;
