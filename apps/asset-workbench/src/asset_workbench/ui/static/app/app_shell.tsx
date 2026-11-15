@@ -26,6 +26,7 @@ import { TitleBar } from "./title_bar.js";
 import { ProjectTabs, gameLabelOf, tabsOf } from "./project_tabs.js";
 import { EveryPipelineDialog, ShellDialogs } from "./dialogs.js";
 import { HeldNote } from "./held_note.js";
+import { RecipeHeldNote } from "./recipe_held_note.js";
 import { ProjectStepper } from "./project_stepper.js";
 import { PlaceView } from "./place_views.js";
 import { SessionDialogs } from "./session_dialogs.js";
@@ -98,12 +99,14 @@ function SettingsPlace({ shell, back }: ShellPartProps & { back: string }): JSX.
 }
 
 // What sits over the place: the generate tabs and the "every pipeline" dialog, the stepper, the
-// catalog's tabs and the note of a held render line.
+// catalog's tabs and the notes of a held render line and a held recipes line (over the steps, where
+// a refine loop waits on the recipes line, and over the recipes place).
 function ProjectHead({ shell }: ShellPartProps): JSX.Element {
   const { core, generateTabs: tabs } = shell;
   const isProjectShown = core.projects.hasFolder === true;
   const isProjectsShown = core.place.isInProjects && isProjectShown;
   const isMake = halfOf(core.steps.stage) === "make";
+  const isLinesShown = isProjectsShown || (isProjectShown && core.place.place === "recipes");
   return (
     <>
       {isProjectsShown && isMake && tabs.tabs &&
@@ -114,7 +117,8 @@ function ProjectHead({ shell }: ShellPartProps): JSX.Element {
       {isProjectsShown && <ProjectStepper shell={shell} />}
       {core.place.isCatalogOpen && isProjectShown &&
         <nav class="cat-nav" aria-label={t("catalog")}><CatalogTabs catalog={core.catalog} /></nav>}
-      {isProjectsShown && <HeldNote renderLine={shell.renderLine} />}
+      {isLinesShown && <HeldNote renderLine={shell.renderLine} />}
+      <RecipeHeldNote isOn={isLinesShown} renderLine={shell.renderLine} />
     </>
   );
 }

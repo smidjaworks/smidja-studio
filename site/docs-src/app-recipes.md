@@ -11,7 +11,7 @@ With no runs yet the place opens on a start page; once there are runs it opens o
 ## Runs as tabs
 
 - Every run that is going or waits for you is a **tab** over the place, as generate's runs are: its name, the step it is on, a ring of the steps done and *2/5*, or **waits for you** in amber (those come first). A run that ended says *done*, *failed* or *stopped*. Hover a tab for the run's number and when it started. × closes a tab; the run stays in all runs.
-- **All runs**, the first tab, lists every run: those that wait for you, then those going (with **stop the run**), then those ended (with what went wrong when one failed). **Open** brings a run back as a tab. Filter *all*, *going* or *ended*.
+- **All runs**, the first tab, lists every run: those that wait for you, then those going (with **stop the run**, which a run that waits for you has too), then those ended (with what went wrong when one failed). **Open** brings a run back as a tab. Filter *all*, *going* or *ended*.
 - **+ new run** opens a recipe in a tab of its own, or the planner's line.
 
 ## The place
@@ -20,7 +20,8 @@ With no runs yet the place opens on a start page; once there are runs it opens o
 - The steps go across the top. A done step is ticked; the one waiting for you is marked. Under each, what it gives, *stops for you* or *running*.
 - Below, the chosen step's **form**: its inputs, drawn from what the step takes. An input an earlier step fills shows as a chip (*from step read*). *Read the board* shows what it will read there: pictures, notes, pages, colours and groups. **Stop for me after it** parks the run after that step so you can look. Changed inputs are the next run's; while a run is shown the form is read-only.
 - **Made so far** beside it: a card per step that answered, with the prompts, the renders as thumbnails, *open the tab →* and *open assets →*.
-- While the run **waits for you**, a band under the steps says which step and why. Keep what fits in assets, then **go on**. The assets place shows a band too while a run waits there: it names the run and offers **open recipes →** and **go on**.
+- While the run **waits for you**, a band under the steps says which step and why. Keep what fits in assets, then **go on**. The assets place shows a band too while a run waits there: it names the run and offers **open recipes →** and **go on**. After a round of a loop the band offers **another round** or **finish the loop**.
+- After the workbench restarts with runs on the line, nothing starts by itself. A note says **Recipes are paused** and why: **resume** lets the line go on, a run that was cut off first, from the step it was on; **clear the line** stops the runs it holds. A cut-off run says *interrupted* and has **stop the run** and **resume** of its own. When rendering is paused too, resume both: a run that renders waits for the render line.
 
 ## The planner
 

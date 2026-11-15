@@ -75,6 +75,15 @@ export default {
   "take them off the line": "sundat je z fronty",
   "clear the line": "vyprázdnit frontu",
 
+  // ---- the paused recipes line (app/recipe_held_note.tsx) ------------------------
+  "Recipes are paused:": "Recepty jsou pozastavené:",
+  "the line was paused, and {n} runs are waiting.": { one: "fronta byla pozastavena a čeká {n} běh.", few: "fronta byla pozastavena a čekají {n} běhy.", other: "fronta byla pozastavena a čeká {n} běhů." },
+  "the workbench restarted in the middle of the run {name}, which goes on from the step it was on": "workbench se restartoval uprostřed běhu {name}; ten naváže krokem, u kterého byl",
+  "the workbench restarted with runs in its line": "workbench se restartoval s běhy ve frontě",
+  ", and {n} runs are waiting": { one: " a čeká {n} běh", few: " a čekají {n} běhy", other: " a čeká {n} běhů" },
+  ": {n} runs are waiting": { one: ": čeká {n} běh", few: ": čekají {n} běhy", other: ": čeká {n} běhů" },
+  "Rendering is paused too, and a run that renders waits for it: resume both.": "Pozastavené je i renderování a běh, který renderuje, na něj čeká: pokračuj v obojím.",
+
   // ---- the title bar and the project tabs ----------------------------------------
   "unpin the activity bar": "odepnout panel aktivity",
   "recent activity": "nedávná aktivita",

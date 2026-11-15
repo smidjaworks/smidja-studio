@@ -22,7 +22,7 @@ export type Knobs = Record<string, StepKnobs>;
 // A step as the strip shows it: its place in the plan, and the loop it is in, if one.
 export type StripStep = { id: string; step: string; args: Record<string, unknown>; stop: boolean; loop: string | null };
 
-export type StepState = "done" | "running" | "parked" | "todo" | "stopped";
+export type StepState = "done" | "running" | "interrupted" | "parked" | "todo" | "stopped";
 
 type Link = { from: string | string[] };
 
@@ -111,8 +111,8 @@ function isDone(progress: Progress | null, step: StripStep): boolean {
   return done.includes(step.loop) || (loops[step.loop]?.done || []).includes(step.id);
 }
 
-// Where a step of a run stands: answered, the one running (the first not answered), parked
-// for you, or still to come.
+// Where a step of a run stands: answered, the one running (the first not answered) or the one a
+// restart cut the run off at, parked for you, or still to come.
 export function stepState(run: Run | null, step: StripStep, order: ReadonlyArray<StripStep>): StepState {
   if (!run) return "todo";
   const progress = (run.plan || null) as Progress | null;
@@ -120,7 +120,7 @@ export function stepState(run: Run | null, step: StripStep, order: ReadonlyArray
   const parkedAt = (progress?.parked_at || "").replace(/:after$/, "");
   if (run.state === "parked" && (parkedAt === step.id || parkedAt === step.loop)) return "parked";
   if (run.state === "stopped" || run.state === "failed") return "stopped";
-  if (run.state === "running" && order.find((s) => !isDone(progress, s))?.id === step.id) return "running";
+  if ((run.state === "running" || run.state === "interrupted") && order.find((s) => !isDone(progress, s))?.id === step.id) return run.state;
   return "todo";
 }
 
@@ -180,11 +180,17 @@ export const stateText = (state: string): string => (RUN_STATE[state] ? RUN_STAT
 // A run that waits for you (parked at a step).
 export const isWaiting = (run: Run): boolean => run.state === "parked";
 
-// How far a run is: its steps answered of all, and the step it is on (running, or waiting for you).
+// The step a run is on, among its steps' states: running, cut off there, or waiting for you.
+export const isAt = (state: StepState): boolean => state === "running" || state === "interrupted" || state === "parked";
+
+// A run a restart cut off: it goes on from the step it was on once the line is resumed.
+export const isCutOff = (run: Run): boolean => run.state === "interrupted";
+
+// How far a run is: its steps answered of all, and the step it is on (running, cut off, or waiting for you).
 export function progressOf(run: Run): { done: number; total: number; at: StripStep | null } {
   const steps = stripSteps((run.body as { steps?: PlanStep[] }).steps || []);
   const states = steps.map((step) => stepState(run, step, steps));
-  const at = steps[states.findIndex((state) => state === "running" || state === "parked")] ?? null;
+  const at = steps[states.findIndex(isAt)] ?? null;
   return { done: states.filter((state) => state === "done").length, total: steps.length, at };
 }
 

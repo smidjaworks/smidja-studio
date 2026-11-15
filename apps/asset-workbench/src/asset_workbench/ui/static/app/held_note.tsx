@@ -1,8 +1,9 @@
 // The note over the open project's steps while its render line is held: after a restart it
 // opens paused when a render was cut off or others were waiting, and it pauses itself when
 // ComfyUI stops answering with renders waiting, so nothing renders until the person says so.
+// `HeldLineNote` is the note itself, which the recipes line's note (recipe_held_note.tsx) draws too.
 
-import type { JSX } from "preact";
+import type { ComponentChildren, JSX } from "preact";
 import { t, tn } from "../lib/i18n.js";
 import { useBanner } from "../ui/banner.js";
 import { IconPause, IconPlay } from "../ui/icons.js";
@@ -40,18 +41,31 @@ function heldText(held: ReturnType<typeof heldOf>): string {
 type HeldNoteProps = { renderLine: HeldLine };
 
 export function HeldNote({ renderLine }: HeldNoteProps): JSX.Element | null {
-  const showBanner = useBanner();
   const held = heldOf(renderLine.line);
   if (held.leftOver.length === 0) return null;
+  return <HeldLineNote title={t("Rendering is paused:")} onResume={renderLine.resume} onClear={renderLine.clear}>{heldText(held)}</HeldLineNote>;
+}
+
+type HeldLineNoteProps = {
+  // What is held, in bold ("Rendering is paused:"), then why and what waits (children).
+  title: string;
+  children: ComponentChildren;
+  className?: string;
+  onResume: () => Promise<unknown>;
+  onClear: () => Promise<unknown>;
+};
+
+// A held line's note: what is held and why, resume, and clear the line. A refusal goes to the banner.
+export function HeldLineNote({ title, children, className = "", onResume, onClear }: HeldLineNoteProps): JSX.Element {
+  const showBanner = useBanner();
+  const asking = (ask: () => Promise<unknown>) => () => { ask().catch((error) => showBanner.error(error)); };
   return (
-    <div class="waiting-note held" role="status">
+    <div class={"waiting-note held" + (className ? " " + className : "")} role="status">
       <IconPause size="md" />
-      <span><b>{t("Rendering is paused:")}</b> {heldText(held)}</span>
+      <span><b>{title}</b> {children}</span>
       <span class="grow"></span>
-      <button class="btn filled small" title={t("carry on, in the order they were asked for")}
-        onClick={() => renderLine.resume().catch((error) => showBanner.error(error))}><IconPlay size="sm" /> {t("resume")}</button>
-      <button class="btn text small" title={t("take them off the line")}
-        onClick={() => renderLine.clear().catch((error) => showBanner.error(error))}>{t("clear the line")}</button>
+      <button type="button" class="btn filled small" title={t("carry on, in the order they were asked for")} onClick={asking(onResume)}><IconPlay size="sm" /> {t("resume")}</button>
+      <button type="button" class="btn text small" title={t("take them off the line")} onClick={asking(onClear)}>{t("clear the line")}</button>
     </div>
   );
 }

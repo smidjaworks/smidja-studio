@@ -416,7 +416,7 @@ palette's `/search.json`).
   the layout, `shell.ts` its state built from `activity`, `settings_page`, `update_notices`, `projects`,
   `place`, `stage`, `stage_follow`, `route_sync`, `navigation`, `generate_tabs`, `review` and `commands`;
   `steps.ts`, `start.ts`, `stepper_model.ts`, `activity_seen.ts` pure; `title_bar`, `project_tabs`,
-  `dialogs`, `held_note`, `project_stepper`, `place_views` and `step_views` draw),
+  `dialogs`, `held_note`, `recipe_held_note`, `project_stepper`, `place_views` and `step_views` draw),
   `static/lib/{route,prefs,api,hooks,commands}.js`, `static/panels/*` (`command.tsx` the
   palette, `places.ts` the rail, `stepper.tsx` the stepper), `static/lib/nav.json` (the rail's items), `static/stages/{landing,open}.js`
 - `static/ui/experimental_mark.tsx` (the experimental mark, three sizes), `static/lib/settings_link.ts`

@@ -201,6 +201,8 @@ export const recipes = {
   goOn: (id: string, given: Record<string, unknown> = {}): Promise<Answer<"goOnRecipeRun">> => postJson("/recipe-runs/go-on", { id, given }),
   stop: (id: string): Promise<Answer<"stopRecipeRun">> => postJson("/recipe-runs/stop", { id }),
   removeRun: (id: string): Promise<Answer<"removeRecipeRun">> => postJson("/recipe-runs/remove", { id }),
+  // Let the line go on after a restart (or a pause) held it; a run cut off goes first.
+  resume: (): Promise<Answer<"resumeRecipeRuns">> => postJson("/recipe-runs/resume", {}),
 };
 
 // The refine loops of the active project, which run on the server (state/refine.tsx watches them).

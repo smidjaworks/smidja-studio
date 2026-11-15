@@ -7,7 +7,7 @@ import * as api from "../../lib/api.js";
 import { Thumb } from "../../shared/thumb.js";
 import { EmptyState } from "../../ui/empty.js";
 import { IconRepeat } from "../../ui/icons.js";
-import { WaitBand, parkedDetail } from "../../shared/run_ask.js";
+import { WaitBand, isRoundWait, parkedDetail } from "../../shared/run_ask.js";
 import { t, tn } from "../../lib/i18n.js";
 import { answerOf, stepLabel } from "./model.js";
 import type { Run, StepDesc, StripStep } from "./model.js";
@@ -58,18 +58,21 @@ export function Made({ run, steps, descs, onOpenTab, onAssets }: MadeProps): JSX
   );
 }
 
-type ParkedBandProps = { run: Run; descs: Record<string, StepDesc>; steps: StripStep[]; isBusy: boolean; onGoOn: () => void } & Pick<Opens, "onAssets">;
+type ParkedBandProps = { run: Run; descs: Record<string, StepDesc>; steps: StripStep[]; isBusy: boolean; onGoOn: () => void; onFinish: () => void } & Pick<Opens, "onAssets">;
 
-// The run waits for you, under the steps: which step, why, and go on (waiting while it is asked).
-export function ParkedBand({ run, descs, steps, isBusy, onGoOn, onAssets }: ParkedBandProps): JSX.Element {
+// The run waits for you, under the steps: which step, why, and go on (waiting while it is asked);
+// after a loop's round, go on is another round and *finish the loop* ends it there.
+export function ParkedBand({ run, descs, steps, isBusy, onGoOn, onFinish, onAssets }: ParkedBandProps): JSX.Element {
   const parked = (run.parked || {}) as { at?: string; renders?: string[] };
   const at = (parked.at || "").replace(/:after$/, "");
   const step = steps.find((s) => s.id === at);
   const label = step ? stepLabel(descs[step.step], step.step) : at;
+  const isRound = isRoundWait(run);
   return (
     <WaitBand className="rc-parked" title={t("step {step} waits for you", { step: label })} detail={parkedDetail(run)}>
       {parked.renders && <button type="button" class="btn text small" onClick={onAssets}>{t("open assets →")}</button>}
-      <button type="button" class="btn filled small" disabled={isBusy} onClick={onGoOn}>{t("go on")}</button>
+      {isRound && <button type="button" class="btn text small" disabled={isBusy} onClick={onFinish}>{t("finish the loop")}</button>}
+      <button type="button" class="btn filled small" disabled={isBusy} onClick={onGoOn}>{isRound ? t("another round") : t("go on")}</button>
     </WaitBand>
   );
 }
