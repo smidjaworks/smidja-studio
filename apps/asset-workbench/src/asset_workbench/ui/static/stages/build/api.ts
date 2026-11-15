@@ -137,6 +137,10 @@ export const edit = {
   save: (frames: EditFrames, size: BodyOf<"saveCutouts">["size"] = null, revision: Revision = null,
     anchors: BodyOf<"saveCutouts">["anchors"] = null) =>
     postJson<Answer<"saveCutouts">>(BUILD + "/edit/save", { frames, size, anchors, revision }),
+  // The cutouts saved again from the frames edit reads now and the hand work kept for them
+  // (cutouts_note.tsx): nothing is sent, the anchors stay, and the click is the yes to replacing.
+  again: (revision: Revision) =>
+    postJson<Answer<"saveCutouts">>(BUILD + "/edit/save", { frames: {}, size: null, anchors: null, revision }, { "X-Overwrite": "1" }),
   // The hand work kept for the set (work.py), and keeping it: frames that changed since, null for
   // one that has none any more.
   work: () => getJson<Answer<"getEditWork">>(BUILD + "/edit/work.json"),

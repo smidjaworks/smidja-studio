@@ -72,13 +72,15 @@ def test_cutouts_left_by_an_earlier_run_count_ahead_of_the_picks(frames, tmp_pat
         scene(9 + index, size=16).save(picked / f"frame_{index:06d}.png")
     cutouts = root / "cutouts" / "capture"
     cutouts.mkdir(parents=True)
-    scene(20, size=16).save(cutouts / "frame_000000.png")
+    for index in range(2):
+        scene(20 + index, size=16).save(cutouts / f"frame_{index:06d}.png")
 
     workbench = Workbench(frames, output_root=root)
 
     assert workbench.edit.folder == picked
     assert workbench.pack.folder == cutouts
-    assert workbench.pack.count == 1
+    assert workbench.pack.count == 2
+    assert workbench.cutouts == "current"
 
 
 def test_saving_picks_re_aims_the_later_stages(frames, tmp_path):
@@ -209,3 +211,105 @@ def test_a_new_save_over_the_same_folder_moves_the_stages_revision_on(frames, tm
     assert after["edit"]["revision"] != before["edit"]["revision"]
     assert after["compose"]["revision"] != before["compose"]["revision"]
     assert after["pick"]["revision"] == before["pick"]["revision"]
+
+
+def _packed(workbench: Workbench) -> tuple[Path, list[str]]:
+    return workbench.pack.folder, [path.name for path in workbench.pack.paths]
+
+
+def test_picks_saved_again_pack_the_same_frames_after_a_restart(frames, tmp_path):
+    """Cutouts of earlier picks were packed again once the workbench was built anew."""
+    root = tmp_path / "out"
+    workbench = Workbench(frames, output_root=root)
+    workbench.pick.save([0, 3])
+    workbench.note_saved_picks()
+    workbench.edit.save({})
+    workbench.note_saved_edit()
+    assert workbench.state()["stages"]["edit"]["cutouts"] == "current"
+
+    workbench.pick.save([0, 6, 7], force=True)
+    workbench.note_saved_picks()
+
+    assert workbench.pack.folder == workbench.pick.output
+    assert workbench.pack.count == 3
+    assert workbench.state()["stages"]["edit"]["cutouts"] == "behind"
+    restarted = Workbench(frames, output_root=root)
+    assert _packed(restarted) == _packed(workbench)
+    assert restarted.state()["stages"]["edit"]["cutouts"] == "behind"
+
+
+def test_cutting_out_again_brings_the_cutouts_back_and_keeps_the_hand_work(frames, tmp_path):
+    root = tmp_path / "out"
+    workbench = Workbench(frames, output_root=root)
+    workbench.pick.save([0, 3])
+    workbench.note_saved_picks()
+    workbench.edit.keep_work({0: {"key": {}}, 1: {"key": {}}})
+    workbench.edit.save({})
+    kept = sorted(path.name for path in (workbench.edit.output / ".edit").glob("frame_*.json"))
+    assert len(kept) == 2
+
+    workbench.pick.save([0, 6], force=True)
+    workbench.note_saved_picks()
+    # Work on the frame no longer picked stays on disk, named as set aside; the other's is laid on.
+    found = workbench.edit.work()
+    assert list(found["frames"]) == [0] and len(found["set_aside"]) == 1
+    assert found["behind"] is True
+
+    workbench.edit.save({}, force=True)
+    workbench.note_saved_edit()
+
+    assert workbench.pack.folder == workbench.edit.output
+    assert [path.stem for path in workbench.pack.paths] == [p.stem for p in workbench.edit.paths]
+    assert workbench.state()["stages"]["edit"]["cutouts"] == "current"
+    assert _packed(Workbench(frames, output_root=root)) == _packed(workbench)
+    still = sorted(path.name for path in (workbench.edit.output / ".edit").glob("frame_*.json"))
+    assert still == kept
+
+    # The earlier picks picked again: their work fits again.
+    workbench.pick.save([0, 3], force=True)
+    workbench.note_saved_picks()
+    assert sorted(workbench.edit.work()["frames"]) == [0, 1]
+
+
+def test_the_same_picks_saved_again_leave_the_cutouts_current(frames, tmp_path):
+    root = tmp_path / "out"
+    workbench = Workbench(frames, output_root=root)
+    workbench.pick.save([0, 3])
+    workbench.note_saved_picks()
+    workbench.edit.save({})
+    workbench.note_saved_edit()
+
+    workbench.pick.save([0, 3], force=True)
+    workbench.note_saved_picks()
+
+    assert workbench.pack.folder == workbench.edit.output
+    assert _packed(Workbench(frames, output_root=root)) == _packed(workbench)
+
+
+def test_kept_work_without_cutouts_does_not_aim_pack_at_an_empty_folder(frames, tmp_path):
+    root = tmp_path / "out"
+    workbench = Workbench(frames, output_root=root)
+    workbench.edit.keep_work({0: {"key": {}}})
+
+    restarted = Workbench(frames, output_root=root)
+
+    assert restarted.pack.folder == frames
+    assert restarted.pack.count == 9
+    assert restarted.state()["stages"]["edit"]["cutouts"] == "none"
+
+
+def test_cutouts_of_other_frames_than_the_picks_are_behind(frames, tmp_path):
+    """Cutouts left by an earlier version keep no note of their frames: their names say."""
+    root = tmp_path / "out"
+    picked = root / "picked" / "capture"
+    picked.mkdir(parents=True)
+    for index in range(2):
+        scene(9 + index, size=16).save(picked / f"frame_{index:06d}.png")
+    cutouts = root / "cutouts" / "capture"
+    cutouts.mkdir(parents=True)
+    scene(20, size=16).save(cutouts / "frame_000000.png")
+
+    workbench = Workbench(frames, output_root=root)
+
+    assert workbench.pack.folder == picked
+    assert workbench.state()["stages"]["edit"]["cutouts"] == "behind"

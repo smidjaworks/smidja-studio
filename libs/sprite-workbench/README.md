@@ -40,7 +40,14 @@ uv run asset-workbench
 ## What is in it
 
 - `chain.py` holds the `Workbench`: which folder each stage reads, where it
-  writes, and the re-aiming that follows a pick or edit save.
+  writes, and the re-aiming that follows a pick or edit save. `stage_inputs`
+  decides it from the disk alone, so a workbench built anew reads what the
+  live one did: edit reads the picks once there are any; pack reads the
+  cutouts only when they were saved from the frames edit reads now
+  (`work.cutouts_of`: an edit save notes its frames' names and sizes in
+  `.edit/.state.json`), and otherwise what edit reads. Picks saved again
+  leave the cutouts `behind` (`state()["stages"]["edit"]["cutouts"]`) until an
+  edit save cuts them out again; the hand work is never deleted by either.
 - `pick.py` holds the pick stage, driving frame-picker's grouping in
   pieces: measure once, regroup under the page's knobs, and turn the
   clicked frames into the manifest `write_selected` writes.
@@ -210,7 +217,7 @@ print(plan["order"], plan["effective"], plan["notes"])
 
 workbench = Workbench("frames/capture", output_root="out")
 workbench.pick.save([0, 4, 8])
-workbench.note_saved_picks()  # edit and pack now read the picks
+workbench.note_saved_picks()  # edit and pack now read the picks; cutouts of others are behind
 workbench.pack.save({}, workbench.sheet_output())
 workbench.note_saved_sheet()  # animations are made on the saved sheet
 workbench.animate.store("idle", {"frames": [0, 1], "fps": 6})

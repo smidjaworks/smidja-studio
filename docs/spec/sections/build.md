@@ -23,6 +23,9 @@ and mounts the step pages on whichever is open.
   - the **replace without asking** switch (remembered, `build.replace`), sent as an `X-Overwrite`
     header on every write the pages make. Off, a save that would overwrite is refused and comes back as a question
     (`ReplaceAsk`: keep the old one / replace);
+  - on edit and the sheet step, under the bar, *the cutouts were made from earlier picks*
+    (`cutouts_note.tsx`, a `WaitBand`) while `stages.edit.cutouts` is `behind`, with *cut out
+    again* (below, *Cutouts behind the picks*);
   - **+ import…** (a folder of images, a video, your renders) and **this set ▾** (character
     size…, on edit only; what the set can become, in the words and order its tile in the frame
     sets place has, `shared/set_make.tsx`: edit with a pipeline…, mirrored copy…, make moves…
@@ -61,7 +64,32 @@ and mounts the step pages on whichever is open.
   `.`, `-`, `_` (`frameset.clean_name`); reserved device names and staging suffixes are refused.
 - `mode` is `new` (refuse an existing name), `add` (append) or `replace` (swap the whole set;
   the old one is kept until the new one is complete). Replacing a set also deletes its picks and
-  cutouts, because they address frames by position.
+  cutouts, because they address frames by position, and with the cutouts everything kept beside
+  them: edit's hand work (`.edit/`), `anchors.json`, `.previous/`. So the page asks first
+  (`shared/replace_set.tsx`, `useReplaceAsk`, in the import sheet, build sprites and the mirror
+  dialog): when the set has picks, cutouts or hand work, a `RemoveDialog` *replace <set>?* lists
+  them (picks, cutouts, frames with hand work in edit; the counts are the footprint route's,
+  `hand_work` being the frames `.edit/` keeps work for) and says that the saved sheet, its
+  animations and scenes stay although they were made from the old frames. A set nothing was made
+  of is replaced without a question. The server does not ask: a `replace` sent by anything else
+  (a recipe, the API) replaces.
+- **Cutouts behind the picks.** What edit and pack read is decided in one place, from the disk
+  (`chain.stage_inputs`), when a set's stages are built and after every pick or edit save, so a
+  restart changes nothing. Edit reads the picks once there are any, else the set. Pack reads the
+  cutouts only while they are *current*: saved from the frames edit reads now. An edit save notes
+  those frames in `.edit/.state.json` (`frames`, a stamp of their names and sizes, not their
+  times); cutouts with no note (an earlier version's, the command line's) are current when their
+  names are the frames' names. Picks saved again with other frames (or frames added to a set with
+  no picks) leave the cutouts *behind*: pack, compose and a layer from the set read what edit
+  reads, the picks as they are, and `stages.edit.cutouts` says `behind` (`none` with no cutouts).
+  Nothing is deleted on the way: the old cutouts stay on disk until they are cut out again, and
+  the hand work stays whatever happens. *Cut out again* is edit's save with nothing sent and
+  overwrite on (edit's own save does the same): work on a frame still picked is laid on and goes
+  into its cutout; a frame newly picked has none and is cut out as it is; work on a frame no
+  longer picked stays in `.edit/` (edit's banner names it as not put back) and fits again when
+  the frame is picked again; cutouts of frames no longer picked go, a copy of the last save's in
+  `.previous/`; anchors are kept by frame name and stay. The same picks saved again leave the
+  cutouts current. Kept work with no cutouts saved yet is not cutouts: pack reads the picks.
 - Remove background, resize, normalise, mirror and duplicate **never edit in place**. Each makes
   a new linked set, opens it, and leaves the source as the way back (`Studio.derive`). Names
   come from `frameset.free_name(<source>-<suffix>)`: `nobg`, `art` / `64` / `64x48`, `h<height>`.
@@ -139,11 +167,22 @@ sprite-workbench's own routers mounted whole under the prefix. Contract: `schema
   the undo history is `static/lib/history.ts`),
   `stage_keys.ts`), `static/build.css`, `features/frames/routes/build_ui.py` (the scoped stylesheet), `features/frames/build_flow.py` (`BuildFlow`: what a save records), `features/frames/layers.py` (the sets a layer may come from), `features/make/render_jobs.py` (the `edit` render), `static/shared/removeset.tsx`, `services/set_admin.py` (footprint and removal)
 - `studio.py` (sets, derive, bench), `frameset.py` (the on-disk format), `lineage.py`
-- `libs/sprite-workbench/src/sprite_workbench/chain.py` (`Workbench`: what each stage reads)
+- `libs/sprite-workbench/src/sprite_workbench/chain.py` (`Workbench`: what each stage reads;
+  `stage_inputs`, which `features/frames/layers.py` asks too), `work.py` (`cutouts_of`)
+- `static/stages/build/cutouts_note.tsx`, `static/shared/replace_set.tsx`
 - Tests: `tests/frames/`, `tests/make/test_frame_edit.py`, `tests/e2e/frames/`
-  (`test_mirror_set.py`, `test_remove_set.py`, `test_frame_edit.py`).
+  (`test_mirror_set.py`, `test_remove_set.py`, `test_frame_edit.py`, `test_cutouts_behind.py`,
+  `test_replace_set.py`), `libs/sprite-workbench/tests/test_chain.py`.
 
 ## Decisions and open
+- 2026-11-15, cutouts behind the picks: with cutouts of earlier picks on disk the sheet packed
+  the new picks until a restart and the old cutouts after it. Of the two, the picks win: what
+  was picked last is what is packed, and the band says the hand work is not in it yet. Not
+  chosen: packing the old cutouts (a sheet missing the frames just picked), a mix of cutouts
+  and picks per frame (two sizes on one sheet after a resize), cutting out again by itself on a
+  pick save (it would write cutouts nobody looked at). Replacing a set asks instead of keeping
+  the hand work: it is addressed to frames the set no longer has. Open: the remove-set dialog
+  does not count hand work as a row of its own.
 - 2026-11-15, gaps canvas (https://claude.ai/artifact/NSo3cvjqZ7989fa8nuoXXo), 8: a set and a
   frame are on the make list. A frame in pick has it on right-click (`pick_menu.tsx`; *make from
   this picture*, on `<set> · frame N`): a make that starts from it keeps the frame in assets
