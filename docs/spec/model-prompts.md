@@ -42,7 +42,7 @@ You help someone plan a video game's story. ... At most $max_steps steps; ...
 ## Ids, kinds, targets
 
 - An id is dotted by what it belongs to: `board.chat.system`, `chat.turn`,
-  `story.writer.characters`, `motion.still`, `song.rules`, `palette.clause`, `forge.method`,
+  `story.writer.characters`, `motion.still`, `variant.original`, `song.rules`, `palette.clause`, `forge.method`,
   `refine.improve.system`, `likeness.question`, `tags.map.system`, `describe.preset.all`.
   The group folder is the first part (`writer/` holds what several writers share:
   `writer.answer_json`, and `writer.rules`, the user's rules as chat edit and the improve step

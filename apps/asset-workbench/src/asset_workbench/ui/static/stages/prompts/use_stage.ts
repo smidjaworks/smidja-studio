@@ -18,6 +18,8 @@ import { effectiveMode, folded, tagsOf } from "./prompts_model.js";
 import type { BatchRow, DescribeUndo, WriteMode } from "./prompts_model.js";
 import { leftEditing, startEditing, updateAt, withEdited, withOld, withOwn, withPicture } from "./rows_model.js";
 import { useBatchRows, useBatchSync } from "./use_batch.js";
+import { useOffered } from "./use_offer.js";
+import type { Offered } from "./use_offer.js";
 import type { BatchRows } from "./use_batch.js";
 import { useClipPictures, useWriteClips } from "./use_clips.js";
 import { useRefineRows } from "./use_refine_rows.js";
@@ -84,13 +86,15 @@ function useStageCore({ pipeline, tab, onChanged }: StageOptions) {
   const from = useAnchorFrom(line, batch, () => folds.openFold("rules"));
   const writing = useWriting({ batch, line, tab, parent: from.parent, onChanged });
   const isWriting = writing.isBusy || !!job;
-  const sync = useBatchSync(batch, { isWriting, onChanged, onRead: (state) => {
+  // What a row handed to the step says once it is one (use_offer.ts), set by usePromptsStage.
+  const offered = useRef<Offered | null>(null);
+  const sync = useBatchSync(batch, { isWriting, onChanged, offered, onRead: (state) => {
     line.takeRequest(state);
     if (state.request?.image) batch.setReference(state.request.image);
   } });
   const clips = useClipPictures(shape);
   const setUndo = useUndo(batch.setRows);
-  return { job, cancel, folds, shape, line, batch, from, writing, isWriting, sync, clips, setUndo };
+  return { job, cancel, folds, shape, line, batch, from, writing, isWriting, sync, clips, setUndo, offered };
 }
 
 type StageCore = ReturnType<typeof useStageCore>;
@@ -177,6 +181,7 @@ export function usePromptsStage({ pipeline, tabs, onChanged }: UsePromptsStageOp
   const saved = useSaved({ batch, rules: line.rules, setRules: line.setRules, setUndo: core.setUndo });
   // Render from the list: one row, or all that are behind their renders.
   const rr = useRowRender({ rows: batch.rows, apply: sync.apply, onChanged: () => { saved.loadKept(); onChanged && onChanged(); } });
+  core.offered.current = useOffered(rr);
   const refine = useRefineRows({ batch, rr, apply: sync.apply, saveNow: sync.saveNow });
   const table = useTable(batch.rows);
   const dialogs = useStageDialogs(core, saved);

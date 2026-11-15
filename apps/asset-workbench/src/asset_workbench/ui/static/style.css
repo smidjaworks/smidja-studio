@@ -3259,6 +3259,8 @@ span.srow-thumb { background: var(--bg-panel-raised); border: 1px dashed var(--b
 .fedit-presets { display: flex; flex-wrap: wrap; gap: 6px; }
 .fedit-presets .fchip, .fedit-form .fseg { align-self: flex-start; }
 .fedit-row { display: flex; align-items: flex-end; gap: 14px; flex-wrap: wrap; }
+.fedit-prompt { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.fedit-prompt-foot { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .fedit-asked { margin: 0 0 6px; font-size: 13px; color: var(--text-body); }
 .fedit-results { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin: 10px 0 16px; }
 /* The chosen one is ringed as a picker's tile is (.ptile.on): the square, not its cell and caption. */

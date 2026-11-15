@@ -59,6 +59,7 @@ USES = (
     "prompts.improve",
     "prompts.from_sources",
     "prompts.motion",
+    "prompts.variant",
     "recipes.plan",
     "tags.sort",
     "looks.likeness",

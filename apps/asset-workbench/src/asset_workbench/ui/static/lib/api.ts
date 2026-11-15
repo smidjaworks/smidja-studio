@@ -170,6 +170,8 @@ export const prompts = {
   fromSources: (body: BodyOf<"writeClipPrompts">, progressId?: ProgressId): Promise<Answer<"writeClipPrompts">> => postJson("/prompts/from-sources", body, watching(progressId)),
   // One clip prompt from what a picture shows (`still`) and what should move (`note`), not added to the batch.
   motion: (body: BodyOf<"draftMotionPrompt">): Promise<Answer<"draftMotionPrompt">> => postJson("/prompts/motion", body),
+  // One variant's prompt drafted from the prompt that made a picture, not added to the batch.
+  variant: (body: BodyOf<"draftVariantPrompt">): Promise<Answer<"draftVariantPrompt">> => postJson("/prompts/variant", body),
   // `image` is the picture the batch was made from; left undefined it is not sent, so the server keeps it.
   edit: (rows: BodyOf<"editPrompts">["prompts"], image?: BodyOf<"editPrompts">["image"]): Promise<Answer<"editPrompts">> => {
     const sent = postJson<Answer<"editPrompts">>("/prompts/edit", { prompts: rows, image });
@@ -251,6 +253,8 @@ export const generate = {
   // A source picture that is not a render, kept in the project: {upload: {name, data}} or {library_id}.
   // Answers {id: "ref:<name>", file, label, from}.
   keepSource: (body: BodyOf<"keepSource">): Promise<Answer<"keepSource">> => postJson("/generate/sources/keep", body),
+  // The prompt that made a picture (a held render, or a library entry): what a variant starts from.
+  ownPrompt: (picture: { render?: string; library?: string }): Promise<Answer<"getOwnPrompt">> => getJson(`/generate/own-prompt${query(picture)}`),
   // A kept source held in the gallery too; answers {image}.
   sourceToGallery: (id: string, label: string): Promise<Answer<"sourceToGallery">> => postJson("/generate/sources/to-gallery", { id, label }),
   paletteFrom: (imageId: string, colors: number, accents: "keep" | "fold"): Promise<Answer<"paletteFromImage">> =>

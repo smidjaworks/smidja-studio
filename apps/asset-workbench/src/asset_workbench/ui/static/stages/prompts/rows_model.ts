@@ -3,6 +3,7 @@
 
 import { nextIndex, oldOf, plain, tagsOf, withStyle } from "./prompts_model.js";
 import type { BatchRow, Refine } from "./prompts_model.js";
+import type { PromptOffer } from "../../state/prompt_offer.js";
 import { t } from "../../lib/i18n.js";
 
 type Rows = ReadonlyArray<BatchRow>;
@@ -18,9 +19,12 @@ export function loadedRows(held: Rows, early: Rows): BatchRow[] {
   return [...held, ...early.map((row, k) => ({ ...row, index: next + k }))];
 }
 
-export function withOffer(prompts: Rows, offer: { label: string; prompt: string } | null): BatchRow[] {
+// A row handed to the step (state/prompt_offer.ts), added after what is there; a variant's keeps
+// its picture as the row's source.
+export function withOffer(prompts: Rows, offer: PromptOffer | null): BatchRow[] {
   if (!offer) return [...prompts];
-  return [...prompts, { index: nextIndex(prompts), label: offer.label, prompt: offer.prompt, axes: [], tags: [], yours: true, fresh: true }];
+  const source = offer.source ? { source: offer.source } : {};
+  return [...prompts, { index: nextIndex(prompts), label: offer.label, prompt: offer.prompt, axes: [], tags: [], yours: true, fresh: true, ...source }];
 }
 
 // Editing in place: what the row was is kept, so Escape leaves it as it was; one row at a time.

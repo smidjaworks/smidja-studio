@@ -1,0 +1,38 @@
+get:
+  tags:
+  - Renders
+  summary: The prompt that made a picture
+  description: >-
+    What a variant starts from: the prompt of a held render (`render`) or of a library entry
+    (`library`); name one. The result of an edit with a pipeline holds only its instruction as
+    its prompt, so it answers the prompt of the picture it was edited from (`origin` `source`:
+    kept on the result as `edit.prompt`, or found through `edit.image` for an older one). A
+    variant's prompt is its own. A picture with no prompt (brought in from disk) answers an
+    empty one, `origin` `none`.
+  operationId: getOwnPrompt
+  parameters:
+  - name: render
+    in: query
+    required: false
+    description: A held render of the open project.
+    schema:
+      type: [string, 'null']
+  - name: library
+    in: query
+    required: false
+    description: A library entry.
+    schema:
+      type: [string, 'null']
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/prompts.yaml#/OwnPrompt
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/NoProject

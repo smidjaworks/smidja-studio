@@ -1,0 +1,27 @@
+post:
+  tags:
+  - Prompts
+  summary: Draft one variant's prompt, without adding it to the batch
+  description: >-
+    The prompt of one variant of a picture, written by the LLM (prompt-forge's `qwen` contract)
+    from the prompt that made the picture: the same subject, style and framing with one or two
+    things changed. Nothing is kept: assets › a variant… puts the answer in its prompt box, and
+    the person edits it before it is rendered.
+  operationId: draftVariantPrompt
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/prompts.yaml#/VariantBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/prompts.yaml#/MotionPrompt
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '502':
+      $ref: ../components/responses/errors.yaml#/Upstream

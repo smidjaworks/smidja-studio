@@ -341,7 +341,6 @@ export default {
   "open the file": "otevřít soubor",
   "open this {kind}": "otevřít {kind}",
   "opened a copy in {editor}": "kopie otevřena v {editor}",
-  "opens the prompts step with this prompt added; you launch it from there": "otevře krok promptů s přidaným tímto promptem; spustíš ho odtamtud",
   "or paste one, up to 12 MB": "nebo jeden vlož, až 12 MB",
   "or paste them, up to 12 MB each": "nebo je vlož, každý až 12 MB",
   "pack": "balení",

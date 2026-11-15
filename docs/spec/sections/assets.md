@@ -74,7 +74,7 @@ step and the library place of before are this one place.
 - **Tiles** (`shared/asset_tile.tsx`, `AssetTile` over `shared/imagetile.tsx`'s card; one tile for
   every state): a square picture on the checker (contain), then a caption row
   (seed, keep at its end) and an icon row (details on the left; on the right *open in* for the
-  image programs, then the ⋯ menu: edit with a pipeline (pictures), change view (a picture), make moves (a picture), add to the
+  image programs, then the ⋯ menu: a variant (a picture), edit with a pipeline (pictures), change view (a picture), make moves (a picture), add to the
   catalog, assign to catalog… (a kept sheet or animation), drop / restore, then a red *remove…* last; remove is offered
   only there). Every row has an icon (wand, compass, film, checklist, ✕ / undo, trash). Kept and star state,
   tags, a busy-background warning (the border is not one flat colour, so removing the background
@@ -122,7 +122,7 @@ step and the library place of before are this one place.
   class on what holds the grids (`tiles-s` ...), which style.css turns into the column width. At S
   a tile is its picture alone.
 - **Selection bar**: keep (un-keep once all are kept) / star joined, a tag box with untag, export, a *more* menu
-  (edit with a pipeline; change view and make moves, with one picture chosen; add to the catalog, compare; each with
+  (edit with a pipeline; a variant, change view and make moves, with one picture chosen; add to the catalog, compare; each with
   its icon), one orange
   **build sprites →**, then a red **remove N…** last. Build, compare, edit and the contact sheet take
   the open project's renders; what else was chosen is left out, said in the banner. It floats over the grid,
@@ -146,8 +146,8 @@ step and the library place of before are this one place.
   layout and stays on a kept render. Renders that arrived since wait under *not grouped yet*.
 - **Make from this picture** (`shared/make_list.tsx`, `MAKE_LIST`; make from canvas 2026-11-15,
   1A + 1B): what a picture can become is one list, read by every surface, so the entries, their
-  order and their words are the same everywhere: *edit with a pipeline…*, *change view…*, *make
-  moves…* (a variant… will go first and recolour… last). It heads a tile's and the viewer's ⋯
+  order and their words are the same everywhere: *a variant…*, *edit with a pipeline…*, *change
+  view…*, *make moves…* (recolour… will go last). It heads a tile's and the viewer's ⋯
   menu (*make from this picture*), then a *keep* group (*add to the catalog…*, *assign to
   catalog…* for a kept sheet or animation, *drop* or *restore*), then *remove…*; it is the
   viewer's *make from this* block (`shared/make_block.tsx`, a viewer section the eye can hide);
@@ -156,6 +156,42 @@ step and the library place of before are this one place.
   track or a sheet is not one*, *takes one picture; choose one*. Picking an entry in the viewer
   closes the viewer, so the dialog is over the place. The dialogs are the shell's
   (`app/session_dialogs.tsx`), not this place's: see [shell](shell.md), *a dialog that renders*.
+- **A variant…** (make from canvas 2026-11-15, 2A + 2B; `shared/edit_pictures.tsx` in its variant
+  mode, `shared/edit_modes.ts`, `shared/variant_prompt.tsx`): one picture goes in as the source of
+  a pipeline that takes a picture, and the text box is the **prompt**, opened holding the prompt
+  that made the picture, to be changed where the variant should differ. It is the edit dialog,
+  not a second one: the same pipeline choice, presets (added to the end of the prompt here; they
+  replace an edit's instruction), seeds, *start from its seed*, *snap to its colours* and *skip
+  the prompt enhancer*. Under the box: *back to its prompt* (the prompt as it was read) and
+  *draft with the writer* (`POST /prompts/variant`: the writer varies the picture's own prompt,
+  or the box's words when it has none; nothing is kept; `variant.original` is what it is told).
+  The foot has *open in generate →* (see below), *cancel* and **render N variants**: an `edit`
+  render with `variant: true`, so the results are `<label> · variant`, tagged `variant`, linked
+  to the picture as an edit's are (the history's *render* link, role *source image*), and their
+  prompt is the whole prompt sent. Launched, it closes and the jobs pill follows it (*see the
+  variants…*), as every make dialog; its session is `variant:<the picture's key>`, apart from
+  the same picture's edit.
+  - **The picture's own prompt** (`GET /generate/own-prompt?render=` or `?library=`,
+    `features/make/variant_service.py`): a render's `prompt`. The result of an edit with a
+    pipeline holds only its instruction as `prompt`, so every new one also keeps the prompt that
+    made the picture it was edited from, as `edit.prompt` (an edit of an edit passes it on), and
+    answers that (`origin: source`; the hint says *the prompt of the picture it was edited from
+    is filled in*). A result from before that is walked back through `edit.image` while those
+    renders are still held. A variant's prompt is its own. A kept picture is looked up as its
+    render when it is one of the open game's, else by the library entry's `prompt`. A picture
+    with none (brought in from disk, a frame's edit) opens on an empty box whose hint says so.
+  - **open in generate →** (`app/variant_generate.ts`): the picture and the prompt as it stands
+    become a new row of generate's prompts (`variant · <name>`, the picture as the row's
+    `source`), in the active tab when its pipeline is an image pipeline that takes a picture,
+    else in an open tab that is, else in a new tab on the first such pipeline; a game with no
+    such pipeline is told so. A kept picture is copied into the project's references first
+    (`POST /generate/sources/keep`) and is the row's `ref:` source. The prompts step opens with
+    the row marked new and a toast, *a variant is row NN: its picture as the source, its prompt
+    as the words. Change them, then render.*, whose **render it** renders that row. Nothing was
+    put on the line from the dialog, so its session is let go.
+  - **more like this** (the viewer's tab and a prompt group's button) hands the prompt to the
+    active tab's prompts step as before, and now the picture too, as the row's source, when that
+    tab's pipeline is an image pipeline that takes a picture; the words alone otherwise.
 - **Hand-offs**:
   - *Build sprites* (`shared/handoff.tsx`): copies chosen renders into a frame set (name, order
     given / prompt / seed, new / add / replace) and opens the build half on it. *Check they match*
@@ -495,7 +531,9 @@ order sent; the check keeps nothing and is not in the audit trail), `gallery.py`
   banner after the pick. *add to catalog…* (a kept sheet or animation onto a slot) reads *assign
   to catalog…*; *start from this picture's seed* reads *start from its seed* in every dialog.
   Edit with a pipeline now takes kept pictures too. The three dialogs no longer hold the window
-  while they render and are no longer mounted here. Not built: *a variant…* and *recolour…*
-  (the list has their places). Stored `viewer_sections` gain *make* once (settings.py,
+  while they render and are no longer mounted here. Not built: *recolour…* (the list has its
+  place). *A variant…* (2A + 2B) is built: the edit dialog in a variant mode, `open in generate`
+  and *more like this* carrying the picture. The writer's button is not switched off when no
+  writer is set up (the page is not told); its failure is said under the box. Stored `viewer_sections` gain *make* once (settings.py,
   `grid_rows`); a place's own *show* choice (`show.viewer.<place>`) made before this does not,
   until it is reset or the section is ticked.

@@ -33,6 +33,7 @@ from ....web.wire import json_attachment
 from .. import prompt_chat
 from ..motion_service import MAX_NOTE, MAX_STILL, write_motion
 from ..refine_service import improve
+from ..variant_service import MAX_PROMPT, write_variant
 
 router = APIRouter()
 
@@ -448,6 +449,25 @@ def motion(body: MotionBody, llm: LlmService = Depends(get_llm)) -> dict:
             note=body.note,
             rules=body.rules or "",
             prompts=model_prompts.render,
+        )
+
+
+class VariantBody(BaseModel):
+    # The prompt that made the picture, as it stands in the dialog.
+    prompt: str = Field(min_length=1, max_length=MAX_PROMPT)
+
+
+@router.post("/prompts/variant")
+def variant(body: VariantBody, llm: LlmService = Depends(get_llm)) -> dict:
+    """One variant's prompt drafted from the prompt that made a picture, without adding it to
+    the batch (assets › a variant… › draft with the writer)."""
+    with llm.explaining():
+        return dict(
+            write_variant(
+                llm.completer(use="prompts.variant"),
+                original=body.prompt,
+                prompts=model_prompts.render,
+            )
         )
 
 

@@ -182,12 +182,12 @@ export function DetailsTab(props: DetailsTabProps): JSX.Element {
 
 type MoreCardProps = { item: LightboxItem; onMore: (item: LightboxItem) => void; buttonRef: RefObject<HTMLButtonElement | null> };
 
-// The button that hands this image's prompt to the prompts step. `onMore(item)` opens it;
-// the render is launched from there.
+// The button that hands this image's prompt to the prompts step, with the picture as the row's
+// source when the tab's pipeline takes one. `onMore(item)` opens it; the render is launched from there.
 export function MoreCard({ item, onMore, buttonRef }: MoreCardProps): JSX.Element {
   return (
     <section class="lbx-block lbx-more">
-      <p class="hint">{t("opens the prompts step with this prompt added; you launch it from there")}</p>
+      <p class="hint">{t("opens the prompts step with this prompt added, and this picture as its source when the pipeline takes one; you launch it from there")}</p>
       <button type="button" ref={buttonRef} class="btn filled" onClick={() => onMore(item)}>
         {t("add to prompts →")}</button>
     </section>

@@ -17,6 +17,7 @@ import { RecipesPlace } from "../panels/recipes/recipes.js";
 import { ProjectsView } from "./step_views.js";
 import type { GenerateTabsAnswer } from "./generate_tabs.js";
 import type { Shell } from "./shell.js";
+import { sendVariant } from "./variant_generate.js";
 
 type PlaceViewProps = { shell: Shell; gameLabel: string | null };
 type PlaceViewDraw = (props: PlaceViewProps) => JSX.Element;
@@ -46,7 +47,7 @@ function AssetsPlaceView({ shell, gameLabel }: PlaceViewProps): JSX.Element {
       tabNames={tabs.names} workflows={tabs.workflows} onChanged={shell.review.bumpAssets} onBuilt={builtFromAssets(actions)}
       onCatalog={isPlace("catalog") ? actions.madeInCatalog : null}
       onRecipes={isPlace("recipes") ? () => actions.goPlace("recipes") : null}
-      onToPrompts={() => { core.place.setPlace("projects"); core.steps.setStage(core.activeId, "prompts"); }}
+      onToPrompts={(row) => { sendVariant(shell, row, true); }}
       importing={{ kinds: kindsOn(settings), listFirst: !!settings?.import_list_first }} />
   );
 }

@@ -441,6 +441,10 @@ def session(s: Session, root: Path) -> None:
         "POST", "/prompts/motion", body={"still": "a deer seen from behind", "note": "walking away"}
     )
     s.call("POST", "/prompts/motion", body={"still": ""})  # 400
+    s.call("POST", "/prompts/variant", body={"prompt": "a mossy brick tile"})
+    s.call("POST", "/prompts/variant", body={"prompt": ""})  # 400
+    s.call("GET", "/generate/own-prompt", "/generate/own-prompt?render=nope")  # 404
+    s.call("GET", "/generate/own-prompt")  # 400: neither named
     s.call("POST", "/renders", body={"kind": "queue", "body": {"workflow": image_ref}, "id": "w3"})
     s.call("DELETE", "/renders/{id}", "/renders/w3")
     s.call("DELETE", "/renders/{id}", "/renders/nope")  # 404

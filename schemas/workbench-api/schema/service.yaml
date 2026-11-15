@@ -249,6 +249,8 @@ paths:
     $ref: ./paths/prompts@from-sources.yaml
   /prompts/motion:
     $ref: ./paths/prompts@motion.yaml
+  /prompts/variant:
+    $ref: ./paths/prompts@variant.yaml
   /refine:
     $ref: ./paths/refine.yaml
   /refine/run:
@@ -441,6 +443,8 @@ paths:
     $ref: ./paths/generate@retry.yaml
   /generate/more:
     $ref: ./paths/generate@more.yaml
+  /generate/own-prompt:
+    $ref: ./paths/generate@own-prompt.yaml
   /generate/prompts:
     $ref: ./paths/generate@prompts.yaml
   /generate/images.json:

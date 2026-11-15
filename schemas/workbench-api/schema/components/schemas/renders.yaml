@@ -623,6 +623,17 @@ RenderEdit:
       description: The picture it was made from, when it was not a frame of a set.
     instruction:
       type: string
+    variant:
+      type: boolean
+      description: >
+        A variant (`variant` on the edit's body): the instruction was the whole prompt, so the
+        render's prompt is its own.
+    prompt:
+      type: string
+      description: >
+        The prompt that made the picture an edit was made from (empty when it had none), since
+        the edit's own prompt is only its instruction: what a variant of the result starts from
+        (`GET /generate/own-prompt`).
   required:
     - instruction
 
