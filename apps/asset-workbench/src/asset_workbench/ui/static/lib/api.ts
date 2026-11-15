@@ -519,6 +519,22 @@ export const recolour = {
   sets: (body: BodyOf<"recolourSets">, progressId?: ProgressId): Promise<Answer<"recolourSets">> => postJson("/build/recolour/sets", body, watching(progressId)),
 };
 
+// A picture named to the recolour routes: a library entry, or a render the open project holds.
+export type PictureRef = { library_id: string } | { render_id: string };
+const pictureQuery = (picture: PictureRef): string => new URLSearchParams(picture).toString();
+
+// Recolour one picture (the make list's "recolour…"): what the dialog opens with, the picture's
+// colour groups (found, or read again as changed by hand), the looks kept from it, and the new picture.
+export const recolourPicture = {
+  plan: (picture: PictureRef): Promise<Answer<"pictureRecolourPlan">> => getJson("/recolour/picture/plan.json?" + pictureQuery(picture)),
+  groups: (picture: PictureRef): Promise<Answer<"pictureColourGroups">> => getJson("/recolour/picture/groups.json?" + pictureQuery(picture)),
+  read: (table: BodyOf<"readPictureColourGroups">["table"]): Promise<Answer<"readPictureColourGroups">> => postJson("/recolour/picture/groups", { table }),
+  keepLook: (body: BodyOf<"keepPictureLook">): Promise<Answer<"keepPictureLook">> => postJson("/recolour/picture/looks", body),
+  forgetLook: (name: string, picture: PictureRef): Promise<Answer<"removePictureLook">> =>
+    sendJson("DELETE", `/recolour/picture/looks/${encodeURIComponent(name)}?${pictureQuery(picture)}`),
+  make: (body: BodyOf<"recolourPicture">): Promise<Answer<"recolourPicture">> => postJson("/recolour/picture", body),
+};
+
 // The catalog: what the game needs and which of it exists. Each kind of thing has a save (an id
 // updates it, none creates it) and a remove, named by their operations.
 type CatalogEntity<Save extends keyof WireOperations, Remove extends keyof WireOperations> = {

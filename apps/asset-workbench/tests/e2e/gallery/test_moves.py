@@ -142,6 +142,7 @@ def test_the_catalog_portrait_makes_the_moves_its_character_owes(workbench, page
             re.compile("^edit with a pipeline…"),
             re.compile("^change view…the other sides of the portrait"),
             re.compile("^make moves…"),
+            re.compile("^recolour…"),
         ]
     )
     page.get_by_role("menuitem", name=re.compile("^make moves…")).click()

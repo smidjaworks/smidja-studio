@@ -4,13 +4,17 @@
 // target's hue and chroma, each shade keeping its own step in lightness; `flat` is the target
 // itself), then turns its hue, scales its chroma and shifts its lightness.
 
-import { hexToRgb } from "./pixels.js";
-
 export type Table = Schema<"GroupTable">;
 export type Group = Schema<"ColourGroup">;
 export type Move = Schema<"Move">;
 export type Moves = Record<string, Move>;
 type Triple = [number, number, number];
+
+// "#rrggbb" as its three bytes.
+export function hexToRgb(hex: string): Triple {
+  const n = parseInt(hex.slice(1), 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
 
 // recolour.py NEUTRAL_CHROMA: under it a group is a grey, and takes a target's chroma as it is.
 const NEUTRAL_CHROMA = 0.035;

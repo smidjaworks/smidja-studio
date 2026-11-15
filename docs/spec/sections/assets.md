@@ -144,10 +144,38 @@ step and the library place of before are this one place.
   model sorts them into groups that each show one character. Groups are stored in `looks.json`, can be
   renamed (the group's tag chip is an `InlineName`: Enter keeps, Esc or leaving gives up) or merged, and tag their renders (`look-a` unless renamed) so a look filters in any
   layout and stays on a kept render. Renders that arrived since wait under *not grouped yet*.
+- **Recolour…** (`shared/recolour_picture.tsx`, `RecolourPictureDialog`; make from canvas
+  2026-11-15, 5A): the make list's last entry, on one still (a clip, a track or a sheet keeps it
+  disabled with the why: a recoloured sheet would lose its atlas). A large dialog: the picture big
+  on the left (`recolour_view.tsx`: *recoloured*, *as it is* or *side by side*; a click on it picks
+  the group of the pixel under it, a hovered row lights its group), and on the right the colour
+  work edit's colours tab does (`shared/colour_panel.tsx`: the groups by hue, the picked group's
+  *becomes*, hue, saturation and lightness, the looks). The groups are found as the dialog opens
+  and kept nowhere; one renamed, locked, joined or split is only read back
+  (`POST /recolour/picture/groups`). The preview is the page's (the look laid over the picture's
+  pixels, read at 1024 px on the long side at most); the server writes the real one at full
+  size. *keep the recolour* (off until a group is moved) makes a new picture beside the old one:
+  a PNG in the game's references, in assets under *<label> · <look>* (*recoloured* when the look
+  has no name), with the source's tags and `recolour`, linked to what it was made from (lineage
+  op `recolour`, so *made from* shows it). The source is never changed; a held render is kept in
+  assets first. The same recolour made again answers the picture there already; one that moves
+  no pixel is refused (`recolour.nothing_moves`). It renders nothing on the line, so the dialog
+  stays open while the server writes and its session is forgotten when it closes; the toast
+  names what was made and *show it* opens the new picture's history. Looks kept here are the
+  game's (`recolours.json`, `set` `library:<id>`, `picture` the label), offered to pictures that
+  share a root in the item history. For a picture a catalog character shows (its portrait, else
+  a reference; a variant answers for its original) the foot adds *a variant in the catalog*
+  (`<character> · <look>` with the new picture as its portrait) and *also its sets (N)*: the
+  look laid on the frame sets made from this picture and the character's animations' sets, each
+  as a new set (the derive op `recolour`, nothing opened, no sheet packed). The place reads its
+  list again when one is kept. Routes: `features/frames/routes/recolour_picture.py` under
+  `/recolour/picture` (`plan.json`, `groups.json`, `POST groups`, `POST looks`,
+  `DELETE looks/{look}`, `POST ""`), the work in `features/frames/picture_recolour.py`. Tests:
+  `tests/frames/test_recolour_picture.py`, `tests/e2e/gallery/test_recolour_picture.py`.
 - **Make from this picture** (`shared/make_list.tsx`, `MAKE_LIST`; make from canvas 2026-11-15,
   1A + 1B): what a picture can become is one list, read by every surface, so the entries, their
   order and their words are the same everywhere: *a variant…*, *edit with a pipeline…*, *change
-  view…*, *make moves…* (recolour… will go last). It heads a tile's and the viewer's ⋯
+  view…*, *make moves…*, *recolour…*. It heads a tile's and the viewer's ⋯
   menu (*make from this picture*), then a *keep* group (*add to the catalog…*, *assign to
   catalog…* for a kept sheet or animation, *drop* or *restore*), then *remove…*; it is the
   viewer's *make from this* block (`shared/make_block.tsx`, a viewer section the eye can hide);
@@ -559,8 +587,7 @@ order sent; the check keeps nothing and is not in the audit trail), `gallery.py`
   banner after the pick. *add to catalog…* (a kept sheet or animation onto a slot) reads *assign
   to catalog…*; *start from this picture's seed* reads *start from its seed* in every dialog.
   Edit with a pipeline now takes kept pictures too. The three dialogs no longer hold the window
-  while they render and are no longer mounted here. Not built: *recolour…* (the list has its
-  place). *A variant…* (2A + 2B) is built: the edit dialog in a variant mode, `open in generate`
+  while they render and are no longer mounted here. *A variant…* (2A + 2B) is built: the edit dialog in a variant mode, `open in generate`
   and *more like this* carrying the picture. The writer's button is not switched off when no
   writer is set up (the page is not told); its failure is said under the box. Stored `viewer_sections` gain *make* once (settings.py,
   `grid_rows`); a place's own *show* choice (`show.viewer.<place>`) made before this does not,

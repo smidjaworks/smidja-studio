@@ -847,9 +847,13 @@ def chosen(scope, label):
 
 def open_section(panel, name):
     """Shows one of edit's panel tabs (ui/panel_tabs.tsx) in its dock: a click on the tab, or on its
-    line in the » menu of the strip it waits behind."""
+    line in the » menu of the strip it waits behind. A dock that has the column to itself (a solo
+    tab's) gives it back first when the tab waits in another."""
     panel.locator(".ptabs-strip").first.wait_for()
     tab = panel.get_by_role("tab", name=name, exact=True)
+    back = panel.locator(".ptabs-back")
+    if not tab.count() and back.count():
+        back.click()
     if tab.count():
         tab.click()
         return

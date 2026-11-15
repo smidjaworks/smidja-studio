@@ -58,6 +58,7 @@ function PortraitMake({ live, owed, act, onOpenSet }: PortraitMakeProps): JSX.El
       moves: owed.length ? tn(owed.length, "{n} owed: {names}", "{n} owed: {names}", { names: owed.join(", ") }) : t("a clip per move, onto one sheet") },
     rotate: { onAdded: refresh },
     moves: { onOpen: openSheet, onClosed: refresh },
+    recolour: { onMade: refresh },
   };
   const subjects = [portraitSubject(live, byId)];
   return <MenuButton caret className="grow" label={t("make")} title={t("make more from the portrait")} items={makeItems(subjects, context)}

@@ -4,7 +4,7 @@
 
 import { lchOf } from "./colour_math.js";
 import type { Group, Table } from "./colour_math.js";
-import { tw, w } from "../../../lib/i18n.js";
+import { tw, w } from "../lib/i18n.js";
 
 type Shade = Group["shades"][number];
 

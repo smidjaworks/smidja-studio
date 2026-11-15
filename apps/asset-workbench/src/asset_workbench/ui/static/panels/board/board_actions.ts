@@ -7,9 +7,13 @@ import type { MarkdownOptions } from "../../lib/markdown.js";
 import { toggled } from "../../lib/collections.js";
 import { t } from "../../lib/i18n.js";
 import { useBanner } from "../../ui/banner.js";
+import * as api from "../../lib/api.js";
 import { isMake, runMake } from "../../shared/make_list.js";
+import type { RecolourLive } from "../../shared/recolour_open.js";
 import type { BoardItem, MadeLink, Point } from "./model.js";
-import { ADDS, isContainer, kindFor, nameOf } from "./kinds.js";
+import { freeSpot } from "./model.js";
+import { withRecolour } from "./board_model.js";
+import { ADDS, isContainer, kindFor, nameOf, pickedItem } from "./kinds.js";
 import { scopeOf } from "./making.js";
 import { IN_CATALOG } from "./board_making.js";
 import type { BoardState } from "./board_state.js";
@@ -103,15 +107,34 @@ function useMake(board: BoardState) {
   return { make, makeOf };
 }
 
+// What a picture's "recolour…" hears when the new picture is kept: it is put beside the one it was
+// made from, a "recolour of" relation between the two, as one step of undo.
+function useRecoloured(board: BoardState) {
+  const { docs, sel, views } = board;
+  const showBanner = useBanner();
+  return (from: BoardItem): RecolourLive => ({
+    onMade: (made) => {
+      api.board.picture({ library_id: made.picture.id }).then((answer) => {
+        const drawn = pickedItem(answer, { x: 0, y: 0 });
+        const item = { ...drawn, ...freeSpot(docs.current().items, { x: from.x + from.w + 24, y: from.y, w: drawn.w, h: drawn.h }) };
+        docs.change((doc) => withRecolour(doc, from.id, item));
+        sel.select(new Set([item.id]));
+        views.reveal(item);
+      }).catch((error) => showBanner.error(error));
+    },
+  });
+}
+
 // A thing's or the plane's menu entry picked.
 function useMenuPick(board: BoardState, action: (what: string) => void, rows: ReturnType<typeof useListRows>) {
   const { docs, sel, edits, pen, others, menu, setMenu, lists } = board;
   const makeFrom = useMake(board).make;
   const showBanner = useBanner();
+  const recoloured = useRecoloured(board);
   // The make list's entry picked on a picture: a board's own picture is kept in assets first.
   const pictureMake = (id: string, itemId: string | null) => {
     const it = docs.current().items.find((x) => x.id === itemId);
-    if (it?.kind === "picture") runMake(id, [pictureSubject(it)]).catch((error) => showBanner.error(error));
+    if (it?.kind === "picture") runMake(id, [pictureSubject(it)], { recolour: recoloured(it) }).catch((error) => showBanner.error(error));
   };
   const edgePick = (id: string, edgeId: string) => {
     if (id === "name") sel.focusName();
