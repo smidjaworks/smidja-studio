@@ -10,6 +10,25 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 What changes before 1.0.0 is tagged is folded into it when it is.
 
+### Fixed
+
+- **The sheet packs the same frames before and after a restart (2026-11-15).** With cutouts on
+  disk and the picks saved again, the sheet packed the new picks until the app restarted and the
+  cutouts of the old picks after it, and nothing said so. What edit and the sheet read is now
+  decided in one place from the disk (`stage_inputs`): the cutouts count only while they were
+  made from the picks as they are; otherwise the sheet packs the picks, and a band on edit and
+  the sheet step says *the cutouts were made from earlier picks*, with *cut out again*. Edit's
+  hand work is never deleted by it: work on a frame still picked goes into the new cutouts, work
+  on a frame no longer picked waits for it to be picked again. Kept work without saved cutouts
+  no longer aims the sheet at an empty folder after a restart.
+- **Replacing a frame set asks before the picks, cutouts and hand work go (2026-11-15).** Import
+  frames, build sprites and a mirrored copy with *replace it* deleted the set's picks, cutouts
+  and all of edit's hand work on a mode chip alone. They now ask (*replace <set>?*) with how
+  many picks, cutouts and frames with hand work go, and say that the saved sheet and scenes
+  stay, made from the old frames. A set nothing was made of is replaced as before.
+- **API 2.5.0.** `GET /build/state.json`: `stages.edit.cutouts` (`none`, `current`, `behind`);
+  a set's footprint carries `hand_work`.
+
 ### Added
 
 - **One fold of render options, results in assets, nothing that holds you (2026-11-15).** From the

@@ -7,7 +7,7 @@ The build steps (pick, edit, sheet, scene) make up the place the rail calls *com
 A bar above every build step:
 
 - Choose the open set. A set made from another can open its source.
-- **+ import…** makes a set from a folder of images, a video (with a range and a frame limit) or your renders.
+- **+ import…** makes a set from a folder of images, a video (with a range and a frame limit) or your renders. Replacing a set that already has picks, cutouts or hand work in edit asks first and counts what goes with the old frames; its saved sheet and scenes stay, still made of the old frames, until you pack again.
 - **this set ▾**: what the set can become first, in the words its tile in frame sets uses (edit with a pipeline, a mirrored copy, make moves from its first frame), then duplicate, manage sets, remove. Edit with a pipeline closes when its renders start; the jobs pill's **make the set…** opens it on the results. On edit it also offers character size and recolour (which shows the colours tab; see [Edit](app-edit.md)); on the sheet, add to catalog.
 - A chip offers to add kept renders that aren't in the set yet.
 - **replace without asking**: when off, a save that would overwrite something asks first.

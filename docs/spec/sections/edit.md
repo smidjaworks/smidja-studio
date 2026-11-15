@@ -283,7 +283,12 @@ and named **points** (up to 16, `[a-z][a-z0-9_-]{0,23}`).
   layer the layout does not have: undo goes back to the
   frame as it opened, but strokes from before the reload are not in the history. The page is busy
   until that is done. Work whose frame changed (or left the set) is not put back; a banner names it,
-  and new work under its name moves it to `.edit/aside/`. The foot says "work kept · 12:04"
+  and new work under its name moves it to `.edit/aside/`. Picks saved again never delete it: work
+  on a frame no longer picked waits in `.edit/` and is laid on again when the frame is picked
+  again, and the cutouts made from the earlier picks are *behind* until cut out again (the band
+  under the set bar; [build](build.md), *Cutouts behind the picks*), so the foot's button saves
+  rather than moving on. The one thing that takes hand work away is removing or replacing its
+  set, and both ask first, counting it. The foot says "work kept · 12:04"
   ("keeping work…", or "work not kept: …" in red). Not in the audit log, being sent on every stroke.
 - The wire: a frame's work is `{source: {op, knobs} | null, layers: [{id, kind, png, visible,
   opacity}]}` with only the layers that differ from how they start; a turned or flipped frame's

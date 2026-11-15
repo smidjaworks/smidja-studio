@@ -712,17 +712,21 @@ class EditStage:
     def work(self) -> dict:
         """The hand work kept for these frames (see ``work``), for the page to pick up where it
         left off: ``frames`` by index, the stems ``set_aside`` because their frame changed,
-        when it last changed, whether the cutouts are ``behind`` it, and whether there are any."""
+        when it last changed, whether the cutouts are ``behind`` it (saved before it, or from
+        other frames than these), and whether there are any."""
         found = kept_work.read(self.output, self.paths)
         when = kept_work.state(self.output)
         changed, saved = when["changed"], when["saved"]
+        cutouts = kept_work.cutouts_of(self.output, self.paths)
+        work_since = bool(found["frames"]) and (
+            saved is None or (changed is not None and changed > saved)
+        )
         return {
             **found,
             "layout": kept_work.layout(self.output),
             "at": changed,
-            "behind": bool(found["frames"])
-            and (saved is None or (changed is not None and changed > saved)),
-            "cutouts": bool(images_in(self.output)),
+            "behind": work_since or cutouts == "behind",
+            "cutouts": cutouts != "none",
         }
 
     def keep_work(self, frames: dict | None, layout: dict | None = None) -> dict:
@@ -959,7 +963,7 @@ class EditStage:
         kept_work.keep(
             output, self.paths, {_frame_index(i): spec for i, spec in sent.items() if spec}
         )
-        kept_work.saved(output)
+        kept_work.saved(output, self.paths)
         # No anchors sent leaves the file as it was; an empty set of them takes it away.
         if anchors is not None:
             anchor_marks.write(output, marks)

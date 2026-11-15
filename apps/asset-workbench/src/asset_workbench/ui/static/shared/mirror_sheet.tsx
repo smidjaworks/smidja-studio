@@ -10,6 +10,7 @@ import { TextField } from "../ui/fields.js";
 import * as api from "../lib/api.js";
 import { usePref } from "../lib/prefs.js";
 import { useAction } from "../ui/action.js";
+import { useReplaceAsk } from "./replace_set.js";
 import { t, tw, w } from "../lib/i18n.js";
 
 type Flip = BodyOf<"mirrorFrameSet">["flip"];
@@ -48,10 +49,13 @@ export function MirrorSheet({ set, taken, onClose, onDone }: MirrorSheetProps): 
   const [replace, setReplace] = useState(false);
   const { busy, run } = useAction();
   const isClash = taken.has(name.trim());
-  const make = () => run(() => api.build.mirror({ name: name.trim(), flip, mode: isClash && replace ? "replace" : "new", source: set }), { onDone });
+  const mirror = () => run(() => api.build.mirror({ name: name.trim(), flip, mode: isClash && replace ? "replace" : "new", source: set }), { onDone });
+  // Replacing a set drops its picks, cutouts and hand work: asked first (replace_set.tsx).
+  const replaceAsk = useReplaceAsk();
+  const make = () => (isClash && replace ? replaceAsk.ask(name.trim(), mirror) : mirror());
 
   return (
-    <Dialog label={t("mirrored copy")} locked={busy} onClose={onClose}>
+    <><Dialog label={t("mirrored copy")} locked={busy} onClose={onClose}>
       <DialogHeader title={t("a mirrored copy of {set}", { set })} onClose={onClose} />
       <div class="dialog-body mirror-body">
         <Segmented label={t("flip")} value={flip} onChange={(id: Flip) => choose(id)}
@@ -69,6 +73,6 @@ export function MirrorSheet({ set, taken, onClose, onDone }: MirrorSheetProps): 
           title={isClash && !replace ? t("that name is taken; pick another or replace it") : ""}
           onClick={make}>{busy ? t("mirroring…") : name.trim() ? t("make {name}", { name: name.trim() }) : t("make it")}</button>
       </div>
-    </Dialog>
+    </Dialog>{replaceAsk.dialog}</>
   );
 }

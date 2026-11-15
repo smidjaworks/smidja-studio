@@ -5,7 +5,9 @@ The **sheet** step: `pack-sprites`' knobs in a settings card, the sheet drawn in
 beside it, and the saved sheet's named animations made in the same card (see
 [animate](animate.md)). The layout is recomputed as the knobs turn; Save runs the real writer, so
 the sheet and atlas are exactly what the command writes, plus the engine files when an engine is
-ticked. Pack reads the cutouts (falling back to the picks, then the raw set) and writes
+ticked. Pack reads the cutouts while they were made from the picks as they are now (else the
+picks, then the raw set; with cutouts of earlier picks a band says so and offers *cut out again*,
+see [build](build.md), *Cutouts behind the picks*) and writes
 `sheets/<set>.png` and `.json`. The step bar names it *sheet*; its id stays `pack`.
 
 ## What the person sees

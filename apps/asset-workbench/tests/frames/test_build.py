@@ -553,3 +553,66 @@ def test_only_a_set_taken_in_bulk_with_nothing_picked_waits_for_a_pick(workbench
     assert waiting()["walk"] == ("folder", False)
     listed = get_json(workbench.base, "/build/frames/sets")["sets"]
     assert not any(s["waits_for_pick"] for s in listed)
+
+
+def _stages(workbench) -> dict:
+    return get_json(workbench.base, "/build/state.json")["stages"]
+
+
+def test_picks_saved_again_leave_the_cutouts_behind_however_the_stages_are_built(workbench):
+    """Cutouts of earlier picks were packed again once the set's stages were built anew (a
+    restart, frames added): the sheet's frames depended on which had happened."""
+    ids = [image["id"] for image in render(workbench)[:4]]
+    post_json(workbench.base, "/build/frames/build", {"render_ids": ids[:3], "name": "deer-walk"})
+    assert post_json(workbench.base, "/build/pick/save", {"indices": [0, 1]})[0] == 200
+    assert post_json(workbench.base, "/build/edit/save", {"frames": {}})[0] == 200
+    cut = _stages(workbench)
+    assert cut["edit"]["cutouts"] == "current"
+    assert Path(cut["pack"]["input"]).parent.name == "cutouts"
+
+    overwrite = {"X-Overwrite": "1"}
+    again = post_json(workbench.base, "/build/pick/save", {"indices": [1, 2]}, headers=overwrite)
+    assert again[0] == 200
+    live = _stages(workbench)
+    assert live["edit"]["cutouts"] == "behind"
+    assert live["pack"]["input"] == live["edit"]["input"]
+    assert Path(live["pack"]["input"]).parent.name == "picked"
+
+    # A frame added to the set drops the stages held for it: they are built from the disk again.
+    added = {"render_ids": ids[3:], "name": "deer-walk", "mode": "add"}
+    assert post_json(workbench.base, "/build/frames/build", added)[0] == 200
+    rebuilt = _stages(workbench)
+    assert rebuilt["edit"]["cutouts"] == "behind"
+    assert rebuilt["pack"]["input"] == live["pack"]["input"]
+    assert rebuilt["pack"]["count"] == 2
+
+    assert (
+        post_json(workbench.base, "/build/edit/save", {"frames": {}}, headers=overwrite)[0] == 200
+    )
+    after = _stages(workbench)
+    assert after["edit"]["cutouts"] == "current"
+    assert Path(after["pack"]["input"]).parent.name == "cutouts" and after["pack"]["count"] == 2
+
+
+def test_the_footprint_counts_the_frames_edit_keeps_hand_work_for(workbench):
+    import base64
+    import io
+
+    from PIL import Image
+
+    ids = [image["id"] for image in render(workbench)[:3]]
+    post_json(workbench.base, "/build/frames/build", {"render_ids": ids, "name": "deer-walk"})
+    assert get_json(workbench.base, "/build/frames/footprint?name=deer-walk")["hand_work"] == 0
+    assert post_json(workbench.base, "/build/pick/save", {"indices": [0, 1]})[0] == 200
+    picked = sorted((workbench.project / "out" / "picked" / "deer-walk").glob("*.png"))
+    with Image.open(picked[0]) as frame:
+        mask = Image.new("RGBA", frame.size, (255, 255, 255, 255))
+    held = io.BytesIO()
+    mask.save(held, "PNG")
+    url = "data:image/png;base64," + base64.b64encode(held.getvalue()).decode()
+
+    kept = post_json(workbench.base, "/build/edit/work", {"frames": {"0": {"mask": url}}})
+
+    assert kept[0] == 200, kept
+    found = get_json(workbench.base, "/build/frames/footprint?name=deer-walk")
+    assert (found["picks"], found["cutouts"], found["hand_work"]) == (2, 0, 1)
