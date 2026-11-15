@@ -351,6 +351,7 @@ class Line:
             entry = self._find(entry_id)
             if entry["state"] in HELD:
                 self._end(entry, "stopped")
+                self._release_own_hold()
             elif entry["state"] == "running" and self._board is not None:
                 self._stop_running(self._board, entry_id, now)
             self._save()
@@ -382,13 +383,17 @@ class Line:
             if entry["state"] in ("waiting", "interrupted") and self._board is not None:
                 self._board.mark_stopped(entry_id)
             self.entries = [e for e in self.entries if e["id"] != entry_id]
-            # A hold the line put on itself (a restart, a failure) has nothing left to hold.
-            if self.reason not in (None, "asked") and not any(
-                e["state"] in ("waiting", "interrupted") for e in self.entries
-            ):
-                self.paused, self.reason = False, None
+            self._release_own_hold()
             self._save()
             self._changed.notify_all()
+
+    def _release_own_hold(self) -> None:
+        """A hold the line put on itself (a restart, a failure) with nothing left to hold is
+        over: the job taken off or stopped was the last it held, so the next one asked runs."""
+        if self.reason not in (None, "asked") and not any(
+            e["state"] in ("waiting", "interrupted") for e in self.entries
+        ):
+            self.paused, self.reason = False, None
 
     def running_entry(self, entry_id: str) -> dict:
         """The entry, refused unless it is the one running (controls that act on it)."""

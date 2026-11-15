@@ -200,6 +200,36 @@ def test_a_run_a_restart_cut_off_resumes_without_making_a_step_twice(tmp_path):
     assert [n for n, _ in CALLS] == ["keep"]
 
 
+def test_stopping_the_run_a_restart_cut_off_frees_the_line_for_the_next(tmp_path):
+    line = _line(tmp_path)
+    run = _ask(line, [*WRITE_RENDER, {"id": "s3", "step": "t.keep", "args": {}}])
+    _until(line, run, "parked")
+    line.close()
+    kept = RecipeLine(tmp_path)
+    kept.entries[0]["state"] = "running"
+    kept._save()
+    again = _line(tmp_path)
+    assert again.paused and again.reason == "restarted"
+
+    stopped = again.stop_entry(run)
+
+    # The hold was for that run alone: with it off the line, a run asked now takes its turn.
+    assert stopped["state"] == "stopped" and not again.paused and again.reason is None
+    after = _ask(again, WRITE_RENDER)
+    assert _until(again, after, "done")["state"] == "done"
+
+
+def test_a_stopped_run_leaves_a_restarted_line_held_while_another_still_waits(tmp_path):
+    asked = RecipeLine(tmp_path)
+    first, second = _ask(asked, WRITE_RENDER), _ask(asked, WRITE_RENDER)
+
+    again = _line(tmp_path)
+    again.stop_entry(first)
+
+    assert again.paused and again.reason == "restarted"
+    assert again.get(second)["state"] == "waiting"
+
+
 def test_a_run_left_waiting_by_a_restart_runs_once_the_line_is_resumed(tmp_path):
     # Asked of a line with no runner, as if the server stopped before its turn came.
     run = _ask(RecipeLine(tmp_path), WRITE_RENDER)
