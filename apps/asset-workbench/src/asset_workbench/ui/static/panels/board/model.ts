@@ -62,7 +62,9 @@ export function pictureUrl(item: PictureItem, thumb = 0): string {
 // (live.tsx draws it).
 export const isMoving = (item: PictureItem): boolean => item.source.kind === "library" && !!item.source.media;
 
-export const RELATIONS = ["wields", "wears", "lives in", "enemy of", "friend of", "variant of", "favourite weapon", "made from"];
+export const RELATIONS = ["wields", "wears", "lives in", "enemy of", "friend of", "variant of", "favourite weapon", "made from", "recolour of"];
+// What relates a picture recoloured from the board to the one it was made from.
+export const RECOLOUR_OF = "recolour of";
 
 export const centre = (frame: Frame): Point => ({ x: frame.x + frame.w / 2, y: frame.y + frame.h / 2 });
 

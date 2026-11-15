@@ -1002,6 +1002,8 @@ button.render-blocker:focus-visible { outline: 2px solid var(--accent-info); out
 .ptabs-docks { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .ptabs-dock { display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
 .ptabs-dock.folded { flex: none; }
+/* The way back on the strip of a dock that has the column to itself. */
+.ptabs-back { align-self: center; margin-right: 4px; white-space: nowrap; }
 .ptabs-strip { display: flex; align-items: stretch; flex: none; height: 28px; background: var(--bg-panel);
   border-bottom: 1px solid var(--border-subtle); }
 .ptabs-tab { position: relative; flex: none; display: inline-flex; align-items: center; padding: 0 8px; border: 0;
@@ -4495,7 +4497,6 @@ label.clip-note { flex: 1 1 260px; min-width: 0; margin: 0; } /* label.field wou
 .layer-kind { font-size: 10px; color: var(--text-tertiary); white-space: nowrap; }
 .layer-name-input { width: 100%; font-size: 12px; padding: 1px 4px; }
 .layers-foot { margin-top: auto; padding: 8px 10px 10px; border-top: 1px solid var(--border-subtle); display: flex; flex-direction: column; gap: 8px; }
-.layers-foot .knob-row { gap: 6px; }
 .layers-buttons { display: flex; gap: 4px; align-items: center; }
 .layers-buttons .btn { flex: 1; padding-left: 0; padding-right: 0; }
 /* A row standing under another (a group's things on the board), and the fold of a row that holds
@@ -5121,3 +5122,75 @@ button.owed-chip:hover { border-color: var(--text-primary); }
 .script-jump b, .script-end b { color: var(--text-primary); }
 .script-input { width: 100%; font-size: 13px; }
 .script-hint { margin-top: 8px; padding-left: 36px; font-size: 11px; }
+
+/* ---- ui/slider (the row layout), ui/panel_tabs TabCap, a panel's hint ---------------------------
+   The build steps' panels draw these (build.css keeps the edit panel's own widths), and so does a
+   dialog of the host that holds the same parts (the recolour dialog), which build.css never reaches.
+   A rule here is written to outweigh the scoped generic one it meets in a build page. */
+/* A knob on one row: label, control, value. */
+.knob-row {
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  min-height: 24px;
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+.knob-row.pill-row { grid-template-columns: 84px minmax(0, 1fr); }
+label.knob-row input[type="range"] { width: 100%; min-width: 0; height: 16px; margin: 0; accent-color: var(--accent-brand); }
+.row-label { line-height: 1.2; }
+.row-value { min-width: 34px; text-align: right; color: var(--text-primary); font-family: var(--font-mono); font-weight: 400; }
+.panel-hint { margin: 0; font-size: 11px; color: var(--text-tertiary); line-height: 1.5; }
+.tab-cap { font-size: 10.5px; letter-spacing: .07em; text-transform: uppercase; color: var(--text-tertiary); }
+
+/* ---- shared/colour_panel, shared/colour_rows (canvas 2026-11-13, F1) ----------------------------
+   The colour work, in edit's colours tab and in the recolour dialog. */
+/* A colour group row: its shades as a strip (the button
+   that picks it), its name, what its colour becomes, its share, its lock and its menu. */
+.colours-section { gap: 8px; }
+.colours-head { display: flex; align-items: center; gap: 2px; }
+.colours-head .panel-hint { flex: 1; min-width: 0; }
+.colours-head .icon-btn.on, .colours-head .icon-btn.on:hover { color: var(--accent-brand); }
+.colour-rows { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 1px; }
+.colour-row { display: flex; align-items: center; gap: 4px; padding: 1px 2px; border-radius: 4px; }
+.colour-row:hover { background: var(--bg-panel-hover); }
+.colour-row.on { background: var(--rail-on-bg); }
+.colour-row.locked .colour-shades, .colour-row.locked .colour-name { opacity: .55; }
+.colour-pick { flex: none; display: inline-flex; padding: 2px; background: none; border: 1px solid transparent; border-radius: 4px; cursor: pointer; }
+.colour-row.on .colour-pick { border-color: var(--accent-brand); }
+.colour-shades { display: inline-flex; overflow: hidden; border: 1px solid var(--border-strong); border-radius: 3px; }
+.colour-shades i { width: 9px; height: 16px; }
+.colour-name { flex: 1; min-width: 0; padding: 0 2px; background: none; border: none; font: inherit; font-size: 12px; text-align: left;
+  color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: text; }
+.colour-row.on .colour-name { color: var(--rail-on-fg); font-weight: 600; }
+.colour-row input.select.text { flex: 1; min-width: 0; font-size: 12px; padding: 1px 4px; }
+.colour-after { flex: none; width: 12px; height: 12px; border-radius: 50%; border: 1px solid var(--border-strong); }
+.colour-share { flex: none; width: 30px; text-align: right; font-size: 10.5px; color: var(--text-tertiary); }
+.colour-lock { opacity: .35; }
+.colour-row:hover .colour-lock, .colour-lock:focus-visible, .colour-lock.on { opacity: 1; }
+.colour-row .colour-lock.on, .colour-row .colour-lock.on:hover { color: var(--accent-brand); }
+.colour-knobs, .colour-looks { display: flex; flex-direction: column; gap: 8px; }
+.colour-target-pick { display: flex; align-items: center; gap: 6px; min-width: 0; }
+/* A look chip: what its moved groups become, as dots, before its name. */
+.look-chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.look-chip { display: inline-flex; align-items: center; gap: 4px; }
+.look-dots { display: inline-flex; }
+.look-dots i { width: 8px; height: 8px; margin-left: -2px; border-radius: 50%; border: 1px solid var(--border-strong); }
+.look-dots i:first-child { margin-left: 0; }
+.look-keep { display: flex; align-items: center; gap: 6px; }
+.look-keep input { flex: 1; min-width: 0; }
+.colour-looks > .btn.text { align-self: flex-start; }
+
+/* ---- shared/recolour_picture, shared/recolour_view (make from canvas 2026-11-15, 5A) ------------
+   "recolour…" on a picture: the picture big on the left, the colour work beside it. */
+.rcp-dialog .dialog-footer { align-items: center; }
+.rcp-body { display: grid; grid-template-columns: minmax(0, 1fr) 348px; gap: 16px; overflow: hidden; }
+.rcp-view { display: flex; flex-direction: column; gap: 8px; min-width: 0; min-height: 0; }
+.rcp-view > .fseg { align-self: flex-start; }
+.rcp-stage { flex: 1; min-height: 0; display: flex; align-items: stretch; justify-content: center; gap: 8px; padding: 12px;
+  border: 1px solid var(--border-subtle); border-radius: var(--radius-md); background: var(--checker-ground) 0 0 / 16px 16px; }
+.rcp-canvas { flex: 1; min-width: 0; min-height: 0; width: 100%; height: 100%; object-fit: contain; cursor: crosshair; }
+.rcp-canvas.crisp { image-rendering: pixelated; }
+.rcp-side { display: flex; flex-direction: column; gap: 8px; min-height: 0; overflow-y: auto; padding-right: 4px;
+  font-size: 11px; color: var(--text-secondary); }

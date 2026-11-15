@@ -87,6 +87,9 @@ Edit's *recolour · new set…* makes one too (`features/catalog/variants.py`): 
 a variant of the character whose animations use the recoloured sets (a variant answers for its
 original), with an animation per recoloured set pointing at the new set, in progress and with
 no sheet until one is packed. Made again under the same name, it is updated, not doubled.
+*recolour…* on a picture the character shows (its portrait or a reference) makes the same
+variant with the recoloured picture as its portrait (`make_variant(..., portrait=)`), with or
+without recoloured sets ([assets](sections/assets.md)).
 
 ### Animation type (the master list)
 

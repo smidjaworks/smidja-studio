@@ -810,6 +810,17 @@ dialog (the frame in its colours), since there the choice is between whole pictu
 preview dims what is outside a hovered group rather than outlining the group: an outline on
 pixel art hides the pixels it is about.
 
+## One colour panel, in a tab and in a dialog (2026-11-15)
+
+*recolour…* on a single picture (make from canvas, 5A) is a dialog, because there is no canvas
+to show the look on where a picture is only listed: the picture takes the dialog's width and
+the colour work sits beside it in a column as wide as edit's panel, so the rows, the knobs and
+the look chips are the same part at the same size in both places (`ColourPanel`), not a
+second drawing of them. The dialog has no pipette button: the picture is right there, so a
+click on it picks the group. In edit the same panel is long, so the colours tab is a *solo*
+tab: it takes the whole column rather than half of it (5B), and the way back is a text button
+on the strip that says what it brings back (*back to two docks*), not an icon.
+
 ## Settings is a page, not a dialog (2026-11-14)
 
 Settings was a medium `Dialog` (880 × 640) and had outgrown it: fourteen sections, three of

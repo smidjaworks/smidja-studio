@@ -1,4 +1,5 @@
-// One slider for every range on the build pages, with its value read back beside it.
+// One slider for every range of the build steps and of the colour work (shared/colour_panel.tsx),
+// with its value read back beside it.
 
 import type { JSX, TargetedEvent } from "preact";
 

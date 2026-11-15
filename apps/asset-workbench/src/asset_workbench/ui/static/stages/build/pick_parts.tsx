@@ -13,7 +13,7 @@ import { percent } from "./sizes.js";
 import type { Survey } from "./sizes.js";
 import { NumberField } from "../../ui/fields.js";
 import { Select } from "../../ui/select.js";
-import { Slider } from "./slider.js";
+import { Slider } from "../../ui/slider.js";
 import { Switch } from "../../ui/toggles.js";
 import { KEYS, cellClass, fmt, groupingSummary, sameSet, suggestedOf } from "./pick_model.js";
 import type { PickFrame, Standing } from "./pick_model.js";

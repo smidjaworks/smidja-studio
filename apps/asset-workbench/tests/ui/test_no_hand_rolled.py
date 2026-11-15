@@ -29,7 +29,7 @@ PATTERNS = {
     "a range input (Slider)": (
         r'type="range"',
         {
-            "app:stages/build/slider.tsx",  # Slider itself
+            "app:ui/slider.tsx",  # Slider itself
             "app:stages/gallery_compare.tsx",  # the compare split, not a value
         },
     ),

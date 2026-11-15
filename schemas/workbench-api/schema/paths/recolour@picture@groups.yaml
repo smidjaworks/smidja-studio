@@ -1,0 +1,28 @@
+post:
+  tags:
+  - Assets
+  summary: Read a picture's colour groups as they were changed
+  description: >
+    The groups as the page changed them (a group named, locked, joined with another or split in
+    two), answered as read: each group's shades dark to light, its colour, tone and count worked
+    out again, so the table reads as one that was found. Nothing is kept.
+  operationId: readPictureColourGroups
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/recolour.yaml#/GroupTableBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/recolour.yaml#/PictureGroups
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/ProjectConflict

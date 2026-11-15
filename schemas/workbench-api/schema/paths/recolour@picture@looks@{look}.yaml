@@ -1,0 +1,40 @@
+delete:
+  tags:
+  - Assets
+  summary: Forget a look a picture is offered
+  description: What was made by it stays.
+  operationId: removePictureLook
+  parameters:
+  - name: look
+    in: path
+    required: true
+    description: The look's name.
+    schema:
+      type: string
+  - name: library_id
+    in: query
+    required: false
+    description: The picture as a library entry; this or `render_id`.
+    schema:
+      type: string
+      maxLength: 200
+  - name: render_id
+    in: query
+    required: false
+    description: The picture as a render the open project holds; this or `library_id`.
+    schema:
+      type: string
+      maxLength: 200
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/recolour.yaml#/PictureLooksLeft
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/ProjectConflict

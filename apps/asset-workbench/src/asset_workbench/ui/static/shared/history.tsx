@@ -20,8 +20,9 @@ import type { HistoryLink, HistoryNode, MadeGroup } from "./history_model.js";
 
 export const OPEN_ITEM_EVENT = "open-history-item";
 
-// Ask the App to go to an item of a history: a render, a library entry or a frame set.
-function openHistoryItem(node: HistoryNode): void {
+// Ask the App to go to an item of a history: a render, a library entry or a frame set. A kept
+// picture is named by its id alone (a toast's "show it").
+export function openHistoryItem(node: HistoryNode | { kind: "library"; id: string }): void {
   window.dispatchEvent(new CustomEvent(OPEN_ITEM_EVENT, { detail: node }));
 }
 

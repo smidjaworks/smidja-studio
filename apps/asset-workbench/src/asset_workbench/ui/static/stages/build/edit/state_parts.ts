@@ -11,12 +11,12 @@ import type { Sampler } from "../../../ui/color_box.js";
 import { SETTINGS, copied, patched, recallSettings, rememberSettings } from "./settings.js";
 import type { AnchorSettings, BgSettings, CharacterSettings, EditSettings, ResizeSettings, SettingsPatch } from "./settings.js";
 import type { SelectRule } from "./select.js";
-import { DEFAULT_DOCKS, TAB_IDS } from "./panel.js";
+import { DEFAULT_DOCKS, TABS, TAB_IDS } from "./panel.js";
 import type { EditStore } from "./store.js";
 import type { Gesture } from "./tools/index.js";
 import type { RightPress } from "./pointer.js";
 import type { Rect } from "./model/types.js";
-import type { Over } from "./colour_over.js";
+import type { Over } from "../../../shared/colour_paint.js";
 
 export type SettingsState = {
   settings: EditSettings;
@@ -57,7 +57,8 @@ export function useEditSettings(store: EditStore, isDeriving: boolean, setSaved:
   };
 }
 
-const noDocks = (): DockLayout => ({ docks: [], folded: false });
+// Every key a kept layout may hold: what is read back is laid over this, and a key it lacks is dropped.
+const noDocks = (): DockLayout => ({ docks: [], folded: false, solo: "" });
 
 export type DocksState = { docks: DockLayout; setDocks: (next: DockLayout) => void; showTab: (id: string) => void; shown: string[] };
 
@@ -69,7 +70,7 @@ export function useDocks(): DocksState {
     setDocksState(next);
   };
   const showTab = (id: string) => setDocksState((was) => {
-    const next = showIn(was, id);
+    const next = showIn(was, id, TABS.some((tab) => tab.id === id && tab.solo));
     remember("edit.docks", next, { global: true });
     return next;
   });

@@ -32,7 +32,8 @@ import { t, tw, w } from "../../../lib/i18n.js";
 export const TABS: PanelTab[] = [
   { id: "background", label: w("background"), Icon: IconContrast },
   { id: "selection", label: w("selection"), Icon: IconLasso },
-  { id: "colours", label: w("colours"), Icon: IconPalette },
+  // The colour work is long (groups, knobs, looks): shown, it has the whole column.
+  { id: "colours", label: w("colours"), Icon: IconPalette, solo: true },
   { id: "size", label: w("size"), Icon: IconExpand },
   { id: "anchors", label: w("anchors"), Icon: IconAnchor },
   { id: "frames", label: w("frames"), Icon: IconFilm },

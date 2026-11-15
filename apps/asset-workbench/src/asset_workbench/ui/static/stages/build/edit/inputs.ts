@@ -1,4 +1,4 @@
-// What the build pages' Slider (../slider.js) and the shared Check and Switch hand their handlers:
+// What the shared Slider (ui/slider.tsx), Check and Switch hand their handlers:
 // the input's own event. What it holds, read once here for every knob of edit.
 
 // The event comes from the slider's range input, so its currentTarget is that input.

@@ -1,0 +1,28 @@
+post:
+  tags:
+  - Assets
+  summary: Keep a look made on a picture
+  description: >
+    The look is kept with the game, as one made on a frame set is; one of that name the picture
+    was offered is replaced. It is offered to everything sharing a root with the picture in the
+    item history, so the sets made from a portrait can wear its look.
+  operationId: keepPictureLook
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/recolour.yaml#/PictureLookBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/recolour.yaml#/PictureLooksKept
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/ProjectConflict

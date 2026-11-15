@@ -3,7 +3,7 @@
 // a thing put into a group, the writer's notes placed, …), so the place's hooks only choose which
 // to make and keep them for undo. What the document is, is model.ts's.
 
-import { bounds, groupAt, isPage } from "./model.js";
+import { RECOLOUR_OF, bounds, groupAt, isPage, newId } from "./model.js";
 import type { BoardDoc, BoardEdge, BoardItem, EdgePatch, ItemPatch, MadeLink, NoteItem, Point } from "./model.js";
 import { KINDS, isContainer, kindFor } from "./kinds.js";
 import { tn, t } from "../../lib/i18n.js";
@@ -33,6 +33,14 @@ export function patchedEdge(edge: BoardEdge, patch: EdgePatch): BoardEdge {
   const next: BoardEdge = loose ? { ...rest, loose: true } : rest;
   if (!next.note?.trim()) delete next.note;
   return next;
+}
+
+// A recoloured picture beside the one it was made from (still on the board, or the picture alone),
+// the two related.
+export function withRecolour(doc: BoardDoc, fromId: string, item: BoardItem): BoardDoc {
+  const next = withItems(doc, [item]);
+  if (!doc.items.some((it) => it.id === fromId)) return next;
+  return { ...next, edges: [...next.edges, { id: newId(), from: item.id, to: fromId, label: RECOLOUR_OF }] };
 }
 
 export const withItems = (doc: BoardDoc, items: ReadonlyArray<BoardItem>): BoardDoc => ({ ...doc, items: regroup([...doc.items, ...items]) });

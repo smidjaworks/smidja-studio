@@ -133,7 +133,7 @@ sprite-workbench's own routers mounted whole under the prefix. Contract: `schema
   `moves.tsx` with its `moves_*` parts; the pages `pick.tsx` (with `pick_parts.tsx`,
   `pick_model.ts`), `edit/`, `pack/`, `animate/` (each
   `pack.tsx` / `animate.tsx` with its `pack_*` / `animate_*` parts), `compose.tsx` with its `compose_*` parts, with `api.ts` their routes' client,
-  `slider.tsx`, `zoom_box.tsx`, `height_bars.tsx`, `frame_lightbox.tsx`, `stage_hooks.ts` (`useKnobs`;
+  `zoom_box.tsx`, `height_bars.tsx`, `frame_lightbox.tsx` (`Slider` is `static/ui/slider.tsx`), `stage_hooks.ts` (`useKnobs`;
   the undo history is `static/lib/history.ts`),
   `stage_keys.ts`), `static/build.css`, `features/frames/routes/build_ui.py` (the scoped stylesheet), `features/frames/build_flow.py` (`BuildFlow`: what a save records), `features/frames/layers.py` (the sets a layer may come from), `features/make/render_jobs.py` (the `edit` render), `static/shared/removeset.tsx`, `services/set_admin.py` (footprint and removal)
 - `studio.py` (sets, derive, bench), `frameset.py` (the on-disk format), `lineage.py`

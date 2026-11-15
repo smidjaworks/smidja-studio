@@ -3,9 +3,9 @@
 
 import { hexToRgb } from "./pixels.js";
 import { ensureLoaded, exportStore } from "./store.js";
-import { movedColour, sorterOf } from "./colour_math.js";
-import type { Moves, Table } from "./colour_math.js";
-import { locked, renamed } from "./colour_table.js";
+import { movedColour, sorterOf } from "../../../shared/colour_math.js";
+import type { Moves, Table } from "../../../shared/colour_math.js";
+import { locked, renamed } from "../../../shared/colour_table.js";
 import { recolourFrames } from "./colour_over.js";
 import type { Editor } from "./editor.js";
 import { t, tn } from "../../../lib/i18n.js";
