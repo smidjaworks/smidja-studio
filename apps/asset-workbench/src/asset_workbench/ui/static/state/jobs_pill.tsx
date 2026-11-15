@@ -20,6 +20,7 @@ import { changeSession, reopenDialog, useDialogSessions, wordsOf } from "./dialo
 import { dialogStrips, taskStrips } from "./dialog_watch.js";
 import type { DialogStrip, TaskStrip } from "./dialog_watch.js";
 import { dropTask, markTask } from "./dialog_tasks.js";
+import { useBanner } from "../ui/banner.js";
 
 // The pill's popover: open or not, closed by a click away, Escape, or the last strip going.
 function usePillPopover(stripCount: number) {
@@ -44,13 +45,19 @@ function DialogStripRow({ strip, onReopen }: { strip: DialogStrip; onReopen: () 
     onDismiss={() => changeSession(session.id, { dismissed: true })} />;
 }
 
-// A session's task (dialog_tasks.ts): running, it can be hidden or its dialog opened; ended, the
-// button opens what it made, and dismiss lets it go.
+// A session's task (dialog_tasks.ts): running, it can be hidden, stopped or its dialog opened;
+// ended, the button opens what it made, and dismiss lets it go. Stopped, its request is given up
+// (the server stops with it) and a toast says so.
 function TaskStripRow({ strip, onReopen }: { strip: TaskStrip; onReopen: () => void }): JSX.Element {
+  const showBanner = useBanner();
   const { session, task, job } = strip;
+  const stop = (): void => {
+    dropTask(session.id);
+    showBanner.info(t("{what}: stopped", { what: job.label }), { key: "dialog:" + session.id });
+  };
   return <Strip job={job} waiting={0} onView={null} note={task.running ? task.label : task.problem ? "" : t("ready")}
     action={{ label: task.running ? t("open") : wordsOf(session)?.reopen(session) || t("open"), onClick: onReopen }}
-    onCancel={() => dropTask(session.id)} onPause={null} onAbort={null}
+    onCancel={stop} onPause={null} onAbort={null} onStop={task.running ? stop : null}
     onHide={task.running ? () => markTask(session.id, { hidden: true }) : null}
     onDismiss={() => markTask(session.id, { seen: true })} />;
 }
@@ -105,6 +112,8 @@ type StripProps = {
   onDismiss: () => void;
   // A task's strip while it runs: out of the pill, the work goes on and still says when it ends.
   onHide?: (() => void) | null;
+  // A task's strip while it runs: the work is given up.
+  onStop?: (() => void) | null;
   // A dialog's strip: what it is on now, and the one text button that opens the dialog again.
   note?: string;
   action?: { label: string; onClick: () => void } | null;
@@ -117,7 +126,7 @@ function useIdleMs(done: number): number {
   return Date.now() - moved.current.at;
 }
 
-function Strip({ job, waiting, onView, onCancel, onPause, onAbort, onDismiss, onHide = null, note = "", action = null }: StripProps): JSX.Element {
+function Strip({ job, waiting, onView, onCancel, onPause, onAbort, onDismiss, onHide = null, onStop = null, note = "", action = null }: StripProps): JSX.Element {
   const { detail, slow: isSlow, percent, known: isKnown } = stripDetail(job, useIdleMs(job.done));
   const isLive = job.running && !job.queued;
   const isFilled = isKnown || !job.running;
@@ -138,7 +147,7 @@ function Strip({ job, waiting, onView, onCancel, onPause, onAbort, onDismiss, on
         {isLive && <span class="mono">{clock(job.elapsed_ms)}</span>}
         {action && <button type="button" class="btn text small jstrip-open" onClick={action.onClick}>{action.label}</button>}
         <StripButtons job={job} isLive={isLive} onCancel={onCancel} onView={onView} onPause={onPause}
-          onAbort={onAbort} onDismiss={onDismiss} onHide={onHide} />
+          onAbort={onAbort} onDismiss={onDismiss} onHide={onHide} onStop={onStop} />
       </div>
     </div>
   );
@@ -148,7 +157,7 @@ type StripButtonsProps = Omit<StripProps, "waiting" | "note" | "action"> & { isL
 
 // A strip's controls: pause or resume and stop now while it renders, cancel while it waits,
 // view its stage, dismiss once it has ended.
-function StripButtons({ job, isLive, onView, onCancel, onPause, onAbort, onDismiss, onHide = null }: StripButtonsProps): JSX.Element {
+function StripButtons({ job, isLive, onView, onCancel, onPause, onAbort, onDismiss, onHide = null, onStop = null }: StripButtonsProps): JSX.Element {
   return (
     <>
       {isLive && onPause && <button type="button" class="icon-btn" title={job.paused ? "resume" : "pause after this image"}
@@ -159,6 +168,7 @@ function StripButtons({ job, isLive, onView, onCancel, onPause, onAbort, onDismi
       {job.queued && <button class="btn tonal small" onClick={onCancel}>{t("cancel")}</button>}
       {onView && <button class="btn text small" onClick={onView}>{t("view")}</button>}
       {job.running && onHide && <button class="btn text small" title={t("out of this list; it goes on and says when it is ready")} onClick={onHide}>{t("hide")}</button>}
+      {job.running && onStop && <button class="btn tonal small" title={t("give it up; nothing of it is kept")} onClick={onStop}>{t("stop")}</button>}
       {!job.running && <button class="btn tonal small" onClick={onDismiss}>{t("dismiss")}</button>}
     </>
   );

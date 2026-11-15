@@ -183,6 +183,16 @@ What changes before 1.0.0 is tagged is folded into it when it is.
 
 ### Fixed
 
+- **A dialog's wait for a model never ends silently (2026-11-15).** Steps from writing, prompts
+  from the board, describe an image and split a picture into layers were dropped without a word
+  when another game was opened or the page reloaded, while the server went on and kept what it
+  made. Now the strip in the jobs pill has **stop**, opening another game stops what still runs
+  (*…: stopped, another game was opened*), and after a reload the page says what was cut off
+  (*…: cut off by a reload; ask again*). Stopping is real: the request is aborted, the server
+  sees its page leave (`working_until_left` in `web/leaving.py`), describe and split interrupt
+  ComfyUI and keep nothing, and the writer's answer is dropped. Prompts from the board closes
+  the tab it made when the writer fails or is stopped.
+
 - **The page says assets, game and the steps' names where old words were left (2026-11-15).** The
   catalog's sound picker said *the library* (now *choose from assets…*, *choose sounds from
   assets*); the log dock said *this project*, *which project*, *show all projects* and grouped
