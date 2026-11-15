@@ -53,7 +53,7 @@ A short palette folds small accents into their neighbours. `--accents keep` read
 | `--recursive`       | off                    | include subfolders                               |
 | `--dry-run`         | off                    | print the palette, write nothing                 |
 | `--force`           | off                    | overwrite an existing palette                    |
-| `-q, --quiet`       | off                    | no output                                        |
+| `-q, --quiet`       | off                    | no progress or summary; errors still print       |
 
 The file follows a JSON Schema the tool ships. The app reads colours the same way, so a palette taken from an image in the app and this command choose the same colours.
 

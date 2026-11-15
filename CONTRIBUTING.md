@@ -21,8 +21,8 @@ The commands below are also gathered in `Taskfile.yml` files for
 ```powershell
 task --list                          # every task, with what it does
 task check                           # ruff format, ruff check --fix, the affected tests
-task tool:test TOOL=sprite-packer    # one tool's suite
-task workbench:test AREA=frames      # one asset-workbench area, on two workers
+task tool:test TOOL=sprite-packer    # one tool's suite, in Docker
+task workbench:test AREA=frames      # one asset-workbench area, in Docker on two workers
 task workbench:dev                   # serve the workbench
 task run:dev                         # the same from its .venv; uv sync only when a pyproject.toml/uv.lock changed
 task schema:types                    # types/api.d.ts, skipped while schema/ is unchanged
@@ -35,15 +35,17 @@ still works without Task. A new command worth repeating gets a task beside it.
 ## Tests
 
 ```powershell
-uv run pytest
+python scripts/affected-tests.py --run              # what the diff against main can break
+python scripts/docker_tests.py tools/sprite-packer  # one project's suite
 ```
 
-From inside the project you changed. The suites generate their own inputs —
+From the repo root, in Docker (the host's antivirus gets in the way; see below), for the
+project you changed. The suites generate their own inputs —
 PNGs drawn in code, an mp4 encoded on the fly — so there are no fixture files to
 keep in step and no network access is needed. Each one tests the geometry or the
 maths directly, then runs the tool end to end and checks what landed on disk.
 
-asset-workbench's suite is large, so it runs on two workers (`uv run pytest -n 2`) and every
+asset-workbench's suite is large, so it runs on two workers (`-n 2`) and every
 test carries the marker of its area (`-m frames`, `-m "make or refine"`, `-m "not e2e"`).
 `python scripts/affected-tests.py --run`, from the repo root, runs only the projects and areas
 that the diff against `main` can break (the browser tests only as the `smoke` set when no page

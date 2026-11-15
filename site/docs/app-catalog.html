@@ -80,14 +80,14 @@
 <p>What the game needs and how far along each part is: characters and their animations, backgrounds per area, props and other assets. Each game keeps its own catalog.</p>
 <h2 id="tabs">Tabs</h2>
 <ul>
-<li><strong>Coverage</strong>: characters down the side and animations across the top. Each cell shows its status per direction and how far it has got through the build steps (frames, picked, cutouts, sheet, animation). Click a cell to edit it.</li>
+<li><strong>Coverage</strong>: characters down the side and animations across the top. Each cell shows its status per direction and how far it has got through the build steps (frames, picked, cutout, sheet, anim). Click a cell to edit it.</li>
 <li><strong>Characters</strong>: name, description, role, directions (1, 2, 4 or 8), standing height, portrait, references and tags. A character made on the idea board links back to it. Its views:
 <ul>
 <li><strong>sheets</strong>: each animation type and direction, with the sheet or file it plays.</li>
 <li><strong>scenes</strong>: composed scenes with their layers. A card plays its composed animation while you point at it; open it for a player with frame stepping, <strong>view…</strong> for the full player, and <strong>open in scene</strong> to go back to compose. Saving in compose offers to add the animation here as a scene.</li>
 <li><strong>reel</strong>: every animation side by side on one floor at one scale, playing together. Animations whose height is off are marked.</li>
 <li><strong>sides</strong>: one animation from every direction the character faces, each placed where it faces: one floor for a side view, a square from above for top-down, a diamond for isometric (set under game › about). A missing side shows the opposite one mirrored, or offers <strong>assign animation…</strong>; <strong>make the missing sides…</strong> opens the slot that makes them.</li>
-<li><strong>sounds</strong>: one row per action, each animation and each voice line (<em>greet</em>, <em>win</em>), with its sounds. <strong>add…</strong> takes files from disk, tracks from the library, or <strong>generate…</strong>, which opens a generate tab with a prompt made from the character's description and the action; pick an audio pipeline there. <strong>missing</strong> shows the actions with no sound yet.</li>
+<li><strong>sounds</strong>: one row per action, each animation and each voice line (<em>greet</em>, <em>win</em>), with its sounds. <strong>add…</strong> takes files from disk, tracks from the assets, or <strong>generate…</strong>, which opens a generate tab with a prompt made from the character's description and the action; pick an audio pipeline there. <strong>missing</strong> shows the actions with no sound yet.</li>
 </ul></li>
 <li><strong>Line-up</strong>: every character side by side, to check heights and pace. Show one animation with a height ruler and a table, or every animation in a grid. <strong>set from file</strong> saves the measured height as the character's standing height.</li>
 <li><strong>Backgrounds</strong>: areas down the side, layers across the top. Variants (night, rain) get their own rows.</li>
@@ -105,7 +105,7 @@
 <li>Click a sprite in the reel or line-up for a player with frame stepping, onion skin and the pixel grid. <strong>open in scene</strong> opens it in compose.</li>
 </ul>
 <h2 id="game-export">Game export</h2>
-<p>Writes the approved animations into your game's folder for Godot, Unity or plain files, with an optional <code>assets.json</code> manifest. The right side shows exactly what will be written. Sheets whose height drifts are held back. A file you changed in the game is kept unless you choose to replace it.</p>
+<p>Writes the approved animations (or, if you choose, those in review too with <strong>+ review</strong>, or <strong>all</strong>) into your game's folder for Godot, Unity or plain files, with an optional <code>assets.json</code> manifest. The right side shows exactly what will be written. Sheets whose height drifts are held back. A file you changed in the game is kept unless you choose to replace it.</p>
 <h2 id="auto-tag-rules">Auto-tag rules</h2>
 <p>Rules like "prompt contains fox → tag fox" run when a render is kept. They only add tags.</p>
 <p class="source">Made from <a href="https://github.com/ppincak/smidja-studio/blob/main/site/docs-src/app-catalog.md"><code>site/docs-src/app-catalog.md</code></a>.</p>

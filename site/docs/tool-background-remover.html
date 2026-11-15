@@ -110,6 +110,7 @@ uv run remove-background render.png --method pixel --grid auto</code></pre>
 </tbody>
 </table></div>
 <p><code>--grid auto</code> (or a size) snaps pixel art to its grid before keying. It needs one of the hard methods; <code>smooth</code> refuses it.</p>
+<p>A flag the chosen method would ignore is refused rather than ignored: <code>--halo-width</code> and <code>--halo-tolerance</code> need <code>halo</code>, <code>--outline-dark</code> and <code>--outline-gap</code> need <code>outline</code>, <code>checker</code> and <code>outline</code> take no colour, and <code>outline</code> refuses <code>--everywhere</code>.</p>
 <h2 id="options">Options</h2>
 <div class="table-box"><table>
 <thead><tr><th>Option</th><th>Default</th><th>Meaning</th></tr></thead>
@@ -132,10 +133,10 @@ uv run remove-background render.png --method pixel --grid auto</code></pre>
 <tr><td><code>--recursive</code></td><td>off</td><td>include subfolders</td></tr>
 <tr><td><code>--dry-run</code></td><td>off</td><td>report, write nothing</td></tr>
 <tr><td><code>--force</code></td><td>off</td><td>overwrite</td></tr>
-<tr><td><code>-q, --quiet</code></td><td>off</td><td>no per-image output</td></tr>
+<tr><td><code>-q, --quiet</code></td><td>off</td><td>no progress or summary; errors still print</td></tr>
 </tbody>
 </table></div>
-<p>The output is always an RGBA PNG the same size as the input, so frames stay aligned.</p>
+<p>A folder's cutouts land in <code>cutouts/</code> itself, one PNG per image under its own name (with <code>--recursive</code>, in the same subfolders). The output is always an RGBA PNG the same size as the input, so frames stay aligned.</p>
 <p>It can also be used as a Python library (<code>remove_background</code>, <code>sample_key</code>). See the <a href="https://github.com/ppincak/smidja-studio/blob/main/tools/background-remover/README.md">full README</a>.</p>
 <p class="source">Made from <a href="https://github.com/ppincak/smidja-studio/blob/main/site/docs-src/tool-background-remover.md"><code>site/docs-src/tool-background-remover.md</code></a>.</p>
   </main>

@@ -22,7 +22,7 @@ project that does).
 ## Setup
 
 ```powershell
-cd asset-workbench
+cd apps/asset-workbench
 uv sync
 ```
 
@@ -62,22 +62,23 @@ being put in line to fail.
 ## Usage
 
 ```powershell
-# open the workbench with nothing loaded; add a project folder from the page
+# open the workbench with nothing loaded; add a game folder from the page
 uv run asset-workbench
 
-# open straight onto a workspace folder
+# open straight onto a game folder
 uv run asset-workbench my-sprites
 
 # a particular stage, a fixed port, no browser
 uv run asset-workbench my-sprites --stage generate --port 31288 --no-browser
 ```
 
-`--stage` is one of `pipeline`, `prompts`, `generate` or `gallery`
-(by default the page opens a project on its first unfinished step: pipeline until one is
-chosen, then prompts, generate and the gallery), and `--port` defaults to a free one.
+`--stage` is one of `pipeline`, `prompts` or `generate` (by default the page opens a game on
+its first unfinished step: pipeline until one is chosen, then prompts, then render), and
+`--port` defaults to a free one. `gallery` is still accepted, but the gallery is no step any
+more (what it held is the **assets** place), so the page opens on the first unfinished step.
 
-A **project** is a workspace folder: its `renders/` and `frames/` live
-under it, with the workbench's own state (the saved prompts among it) in a hidden `.asset-workbench/`, and kept images are copied out to the library. Several projects can be
+A **project** is a game folder: its `renders/` and `frames/` live
+under it, with the workbench's own state (the saved prompts among it) in a hidden `.asset-workbench/`, and kept images are copied out to the library folder. Several projects can be
 open at once, each as a tab along the top with its own stage and state.
 
 Opening a project is not a step. **+ open ▾** at the end of the tabs (in the projects place
@@ -90,11 +91,12 @@ footer. Cancel leaves the page as it was. The landing page's two doors open the 
 Closing a tab forgets the project from the tabs, never its folder.
 
 The project tabs run across the window under the title bar. Below them, a rail down the left
-edge picks the **place**: **generate** (pipeline, prompts, render, gallery) and **compose** (pick,
-edit, sheet, scene), the open project's steps in two halves, led by the **board** of the game's
-ideas; then **frame sets**, the **library** of everything saved, **prompts**, the **catalog** and
-its **levels**; and at the rail's foot the **game** itself (disk, pipelines, footage sources).
-The rail is `ui/static/lib/nav.json`. Generate ends on an **on to compose** button, and compose
+edge picks the **place**, in three groups. *Make*: the **board** of the game's ideas,
+**recipes**, then **generate** (pipeline, prompts, render) and **compose** (pick, edit, sheet,
+scene), the open project's steps in two halves. *Kept*: the **assets** (renders to review, kept
+pictures, sheets and animations), **frame sets** and **prompts**. *Plan*: the **catalog**, its
+**levels**, the **story** and the **game** itself (disk, pipelines, footage sources). The rail is
+`ui/static/lib/nav.json`. Generate ends on an **on to compose** button, and compose
 shows how many frame sets wait for a pick. The open project's tab and its activity button stay lit
 in every place; choosing another tab keeps the place.
 
@@ -115,8 +117,7 @@ The address follows the page, so a reload, Back or a pasted link lands where you
 | `#/projects/<id>/generate/<step>`                       | a step of generate (`render` and so on)   |
 | `#/projects/<id>/compose/<step>`                        | a step of compose (`pick` ... `scene`)    |
 | `#/catalog/<tab>`                                       | the catalog, on a tab                     |
-| `#/projects/<id>/generate/gallery?image=<id>`           | the gallery with an image open            |
-| `#/library?kind=&q=&sort=&missing=1&item=<id>`          | the library, filtered, with an image open |
+| `#/assets?state=&kind=&q=&sort=&item=<id>`              | the assets, filtered, with an item open   |
 | `#/prompts`                                             | the prompts place                         |
 | `#/board`                                               | the board                                 |
 | `#/framesets`                                           | the frame sets place                      |
@@ -126,7 +127,9 @@ The address follows the page, so a reload, Back or a pasted link lands where you
 The older forms without `<id>` open the active project, an unknown `<id>` is ignored, and `?stage=<step>`
 still works as a way in. `#/projects/<id>/workflow/<step>` from before generate and compose opens the
 same step. A link from when the catalog was a project's view (`#/projects/<id>/catalog/<tab>`)
-opens the catalog on that tab. Opening an image pushes a history entry (Back closes it); typing in a filter does not.
+opens the catalog on that tab. `#/library` and the gallery step
+(`#/projects/<id>/generate/gallery`) are only aliases now: they open the assets, on what is kept
+and on everything. Opening an image pushes a history entry (Back closes it); typing in a filter does not.
 
 ## The four stages
 

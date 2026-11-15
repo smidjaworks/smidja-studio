@@ -18,11 +18,11 @@ Right-click the level to add something at that point. Drag things to move them. 
 
 ## Tiles
 
-Select a tile layer, pick a tileset, and paint with the brush, box, fill or erase tool (**B R F E**). Mark tiles as solid or one-way. **Edge check** outlines places where neighbouring tiles don't meet cleanly.
+Select a tile layer, pick a tileset, and paint with the brush, box, fill or erase tool (**B R F E**). Mark which tiles are solid; the tile layer's collision is solid, one way or none. **Edge check** outlines places where neighbouring tiles don't meet cleanly.
 
 ## Play
 
-**▶ play** runs a character through the level from the spawn marker. **← →** or **A D** move, **space** jumps, **X** attacks, **Esc** goes back. Solid tiles and props stop the character. The side panel says what's missing, such as an animation with no sprite. Nothing is saved.
+**▶ play** runs a character through the level from the spawn marker. **← →** or **A D** move, **↑**, **W** or **space** jumps, **X** attacks, **Esc** goes back. Solid tiles and props stop the character. The side panel says what's missing, such as an animation with no sprite. Nothing is saved.
 
 ## Split a picture into layers
 

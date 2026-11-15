@@ -10,4 +10,4 @@ Choose which frames of a set to keep. The page opens with suggested picks that g
 - **Size check**: flags picks where the character is taller or shorter than the rest, and can resize them on save.
 - **Likeness check**: the LLM looks at 3 to 32 frames and flags any that don't show the same character. For each one, keep it or unpick it.
 
-Saving writes the picks as a smaller set that edit, sheet and scene use next.
+Saving writes the picks as a smaller set that edit and the sheet step use next.

@@ -81,10 +81,10 @@
 <h2 id="usage">Usage</h2>
 <p>Run these from the tool's folder, <code>tools/contact-sheet/</code>.</p>
 <pre><code>uv sync
-uv run contact-sheet renders/run-20261012-162200
+uv run contact-sheet renders/deer
 uv run contact-sheet exported -c 6 --tile 192 --caption seed
 uv run contact-sheet frames/deer-walk --dry-run</code></pre>
-<p>The first command writes <code>sheets/run-20261012-162200-contact.png</code> and a <code>.json</code> beside it.</p>
+<p>The first command writes <code>sheets/deer-contact.png</code> and a <code>.json</code> beside it: the sheet is named after the folder it lays out.</p>
 <h2 id="layout">Layout</h2>
 <p>Each image is scaled down to fit a square tile and centred. Images smaller than the tile keep their size, so pixel art stays sharp. Prompts and seeds come from a <code>manifest.json</code> (or a frame set's <code>frameset.json</code>) beside the images. Files that don't open as images are skipped and named.</p>
 <h2 id="options">Options</h2>
@@ -101,7 +101,7 @@ uv run contact-sheet frames/deer-walk --dry-run</code></pre>
 <tr><td><code>--recursive</code></td><td>off</td><td>include subfolders</td></tr>
 <tr><td><code>--dry-run</code></td><td>off</td><td>report the size, write nothing</td></tr>
 <tr><td><code>--force</code></td><td>off</td><td>overwrite an existing sheet</td></tr>
-<tr><td><code>-q, --quiet</code></td><td>off</td><td>no output</td></tr>
+<tr><td><code>-q, --quiet</code></td><td>off</td><td>no progress or summary; errors still print</td></tr>
 </tbody>
 </table></div>
 <p>It can also be used as a Python library (<code>write_contact_sheet</code>, <code>compose</code>). See the <a href="https://github.com/ppincak/smidja-studio/blob/main/tools/contact-sheet/README.md">full README</a>.</p>

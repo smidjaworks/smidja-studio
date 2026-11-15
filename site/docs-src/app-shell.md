@@ -52,4 +52,4 @@ The first time it opens on **connections**: what the workbench talks to (ComfyUI
 
 ## Starting and stopping
 
-From a checkout, `uv run asset-workbench` serves the page; Ctrl+C or **quit** stops it. The installed app runs from a tray icon with Open, Open data folder and Quit.
+From a checkout, `uv run asset-workbench` serves the page; Ctrl+C or **quit** stops it. The installed app runs from a tray icon with **Open Smidja Studio**, **Open data folder** and **Quit**.

@@ -30,29 +30,29 @@ The render settings (`--steps`, `--cfg`, `--sampler`, `--scheduler`, `--denoise`
 
 ## Options
 
-| Option                | Meaning                                         |
-| --------------------- | ----------------------------------------------- |
-| `prompts_file`        | a `prompts.json`, or a JSON list of strings     |
-| `--workflow`          | API-format workflow JSON (required)             |
-| `--prompt`            | a prompt to render; repeatable                  |
-| `--host`              | ComfyUI address                                 |
-| `--size`              | latent size as `WxH`                            |
-| `--seed`              | base seed (default 0)                           |
-| `--seed-strategy`     | `fixed`, `increment`, `random`                  |
-| `--seed-scope`        | `image`, `prompt`, `batch`                      |
-| `--images-per-prompt` | default 1                                       |
-| `--node-map`          | pin nodes by id                                 |
-| `--steps` `--cfg` `--sampler` `--scheduler` `--denoise` `--negative` | override the workflow |
-| `--lyrics`            | words to sing, for prompts without their own    |
-| `-o, --output`        | output folder (default `renders/`)              |
-| `--dry-run`           | show the plan; contact nothing, write nothing   |
-| `--force`             | overwrite an existing folder                    |
-| `-q, --quiet`         | no progress output                              |
+| Option                                                               | Meaning                                       |
+| -------------------------------------------------------------------- | --------------------------------------------- |
+| `prompts_file`                                                       | a `prompts.json`, or a JSON list of strings   |
+| `--workflow`                                                         | API-format workflow JSON (required)           |
+| `--prompt`                                                           | a prompt to render; repeatable                |
+| `--host`                                                             | ComfyUI address                               |
+| `--size`                                                             | latent size as `WxH`                          |
+| `--seed`                                                             | base seed (default 0)                         |
+| `--seed-strategy`                                                    | `fixed`, `increment`, `random`                |
+| `--seed-scope`                                                       | `image`, `prompt`, `batch`                    |
+| `--images-per-prompt`                                                | default 1                                     |
+| `--node-map`                                                         | pin nodes by id                               |
+| `--steps` `--cfg` `--sampler` `--scheduler` `--denoise` `--negative` | override the workflow                         |
+| `--lyrics`                                                           | words to sing, for prompts without their own  |
+| `-o, --output`                                                       | output folder (default `renders/`)            |
+| `--dry-run`                                                          | show the plan; contact nothing, write nothing |
+| `--force`                                                            | overwrite `<output>/manifest.json`            |
+| `-q, --quiet`                                                        | no progress or summary; errors still print    |
 
 Exit codes: 2 for a bad argument, file or workflow, 1 when ComfyUI failed, 0 on success.
 
 ## Output
 
-The rendered files plus `manifest.json`: the workflow, settings, the nodes it found, and one entry per file (prompt, seed, size, media type, where it was saved).
+The rendered files plus `manifest.json`: the workflow, settings, the nodes it found, and one entry per file (prompt, seed, size, media type, where it was saved). They go straight into the output folder; no run subfolder is made, so give each batch its own `-o`. A folder that already holds a `manifest.json` is refused unless `--force` is given.
 
 It can also be used as a Python library (`run_batch`, `ComfyClient`), with progress events, stopping, and image-to-text describe workflows. See the [full README](https://github.com/ppincak/smidja-studio/blob/main/tools/comfy-batch/README.md).

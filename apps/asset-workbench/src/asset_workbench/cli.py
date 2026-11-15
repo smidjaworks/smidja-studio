@@ -27,8 +27,8 @@ stages
               written by an LLM. Edit and cull them, then save them.
     generate  choose a workflow and the render knobs, and queue every prompt
               through ComfyUI, the images streaming in as they finish.
-    gallery   keep or discard each render, then save the keepers into the
-              library folder.
+    gallery   no longer a step: what it held is the assets place. Still
+              accepted; the page then opens on the first unfinished step.
 
 settings
   The ComfyUI host, the LLM endpoint and model, the workflow folder and the

@@ -1,10 +1,10 @@
 # Edit
 
-Turn the picked frames into clean cutouts. You can paint, remove the background, resize, even out the character's height across the set, and place anchors. Edit writes a transparent picture per frame, which the sheet and scene steps read.
+Turn the picked frames into clean cutouts. You can paint, remove the background, resize, even out the character's height across the set, and place anchors. Edit writes a transparent picture per frame, which the sheet step reads.
 
 ## Tools
 
-Hand **h**, restore brush **b**, eraser **e**, colour brush **c**, magic wand **w**, lasso **l**, pencil **p**, colour picker **i**, anchors **a**, transform **t**. Hold **space** to pan. **[** and **]** change the brush size. The options bar at the top changes with the tool.
+Hand **h**, restore brush **b**, eraser **e**, colour brush **c**, magic wand **w**, lasso **l**, pencil **p**, colour picker **i**, anchors **a**, transform **t**. Hold **space** to pan. **[** and **]** change the brush size. **+** and **−** zoom, **0** fits the frame and **1** shows it at its real size. The options bar at the top changes with the tool.
 
 - The **pencil** draws whole pixels, 1 to 4 wide. Right-drag erases.
 - The **picker** also shows the nearby shades under the pointer as chips.
@@ -13,7 +13,7 @@ Hand **h**, restore brush **b**, eraser **e**, colour brush **c**, magic wand **
 
 ## Layers
 
-A strip beside the picture lists the set's layers: the source at the bottom, with paint layers and masks above it. You can add, rename, reorder, hide, merge and delete them, and set opacity. The tools paint on the highlighted layer.
+A strip beside the picture lists the set's layers: the source at the bottom, with paint layers and masks above it. You can add, duplicate (**Ctrl+J**), rename, reorder, hide, merge and delete them, and set opacity. **alt+click** an eye to show only that layer. The tools paint on the highlighted layer.
 
 ## Panel
 
@@ -24,7 +24,7 @@ A blue dot on **selection** means pixels are selected; an amber dot on **anchors
 - **background**: remove it with one of five methods (smooth, pixel, checker, outline, halo), shown as small pictures of the frame keyed each way. **Compare methods** shows them side by side, large.
 - **selection**: select the edge band, the fringe a key leaves, or the outside ring, then erase, fill, recolour, darken or lighten it.
 - **size**: resize to a preset or custom size, by pad, crop or stretch, from the centre or the feet, with a before and after. This makes a new set.
-- **anchors**: a pivot, a hurtbox, a hitbox and up to 16 named points (hand, head, …) per frame. Boxes can be rectangles, ellipses, capsules or polygons. **Ctrl+D** copies the previous frame's anchors.
+- **anchors**: a pivot, a hurtbox, a hitbox and up to 16 named points (hand, head, …) per frame. Boxes can be rectangles, ellipses, capsules, polygons or freehand: draw a loop, then simplify it or make it convex. **Ctrl+D** copies the previous frame's anchors.
 - **frames**: every frame, cleaned or raw; check all, none or the uncleaned ones.
 - **history**: the frame's steps with their times, or every step in the set; undo and redo.
 

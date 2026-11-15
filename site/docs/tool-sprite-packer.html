@@ -136,11 +136,11 @@ uv run pack-sprites cutouts/run --export godot --export aseprite</code></pre>
 <tr><td><code>--animations</code></td><td>none</td><td>JSON file of named animations</td></tr>
 <tr><td><code>--dry-run</code></td><td>off</td><td>report, write nothing</td></tr>
 <tr><td><code>--force</code></td><td>off</td><td>overwrite</td></tr>
-<tr><td><code>-q, --quiet</code></td><td>off</td><td>no output</td></tr>
+<tr><td><code>-q, --quiet</code></td><td>off</td><td>no progress or summary; errors still print</td></tr>
 </tbody>
 </table></div>
 <h2 id="recolour">Recolour</h2>
-<p>The project's second command, <code>recolour-sprites</code>, recolours a folder of frames. <code>--groups</code> prints the set's colours gathered into groups by hue; <code>--look FILE -o DIR</code> writes a copy with each group moved by a hue turn, a saturation factor, a lightness shift or a target colour. Shading is kept, and pixels of groups the look leaves alone come out unchanged.</p>
+<p>The project's second command, <code>recolour-sprites</code>, recolours a folder of frames. <code>--groups</code> prints the set's colours gathered into groups by hue; <code>--look FILE</code> writes a copy with each group moved by a hue turn, a saturation factor, a lightness shift or a target colour, into <code>-o DIR</code> (default <code>recoloured/&lt;folder&gt;</code>). Shading is kept, and pixels of groups the look leaves alone come out unchanged. It takes <code>--dry-run</code>, <code>--force</code>, <code>--sort</code>, <code>--recursive</code> and <code>-q</code> as <code>pack-sprites</code> does.</p>
 <p>It can also be used as a Python library (<code>pack</code>, <code>compose</code>, <code>write_sheet</code>). A whole Godot level and its tilesets come from the Godot adapter, <a href="https://github.com/ppincak/smidja-studio/tree/main/libs/export-godot">export-godot</a>. See the <a href="https://github.com/ppincak/smidja-studio/blob/main/tools/sprite-packer/README.md">full README</a>.</p>
 <p class="source">Made from <a href="https://github.com/ppincak/smidja-studio/blob/main/site/docs-src/tool-sprite-packer.md"><code>site/docs-src/tool-sprite-packer.md</code></a>.</p>
   </main>

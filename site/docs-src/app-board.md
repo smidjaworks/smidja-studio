@@ -1,4 +1,4 @@
-# Idea board
+# Board
 
 A free canvas where a game starts: reference pictures, notes, colour swatches and groups, with named links between them ("Fox Girl → favourite weapon → Lantern blade"). What is on it can be turned into characters, prompts and palettes.
 

@@ -21,7 +21,7 @@ The LLM writes a batch of prompts from an anchor, a picture or an idea. You edit
 
 ## The list
 
-- A table: a box to select, the number, label, the prompt on one line, its takes, its state (new, yours, rendered, edited, kept, culled) and its actions on the row under the pointer.
+- A table: a box to select, the number, label, the prompt on one line, its takes, its state (new, rewritten, yours, saved, rendered, edited, kept, culled) and its actions on the row under the pointer.
 - The list saves as you edit. There is no save button.
 - Click a prompt, or press Enter, to edit its label, text and tags in place. Enter keeps the change, Esc leaves it as it was.
 - Select rows to render, add to saved prompts, copy to another tab or remove them together. Esc clears the selection.

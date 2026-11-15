@@ -18,15 +18,15 @@ Output goes to `frames/<name>/` by default. Every frame in range is written, so 
 
 ## Options
 
-| Option            | Default          | Meaning                                |
-| ----------------- | ---------------- | -------------------------------------- |
-| `input`           |                  | the video file                         |
-| `-o, --output`    | `frames/<name>/` | output folder                          |
-| `--start`, `--end` |                 | time range in seconds                  |
-| `--max-frames`    |                  | stop after this many                   |
-| `--dry-run`       | off              | count frames, write nothing            |
-| `--force`         | off              | write into a non-empty folder          |
-| `-q, --quiet`     | off              | no output                              |
+| Option             | Default          | Meaning                                    |
+| ------------------ | ---------------- | ------------------------------------------ |
+| `input`            |                  | the video file                             |
+| `-o, --output`     | `frames/<name>/` | output folder                              |
+| `--start`, `--end` |                  | time range in seconds                      |
+| `--max-frames`     |                  | stop after this many                       |
+| `--dry-run`        | off              | count frames, write nothing                |
+| `--force`          | off              | write into a non-empty folder              |
+| `-q, --quiet`      | off              | no progress or summary; errors still print |
 
 ## Output
 

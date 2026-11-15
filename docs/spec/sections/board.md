@@ -381,7 +381,7 @@ it into characters, prompts and palettes).
   kept or not, the start of each prompt), so *put her kept render beside her notes* needs no id from the person.
   It finds the catalog's characters the same way (`list_characters`: each one's portrait, references and
   sheets by library id), so *put Fox's references on the board* needs none either.
-  *stop after this change* ends a turn; a turn makes at most 12 calls. A page that closes (or
+  *stop after this change* ends a turn; a turn makes at most 12 calls, 24 with the web. A page that closes (or
   reloads) mid-turn cancels it, the model's request too: what it did is kept, marked stopped. The head holds *ask first*
   (kept per board) and *clear…*, which asks first (a `RemoveDialog`: the messages go, the board
   stays). While a turn runs or a change of the chat is on its way (ask first, the model, clear,
@@ -413,7 +413,7 @@ it into characters, prompts and palettes).
   offered is `chat_reach.ts`'s registry; it stays on until it is turned off, send after send, and
   is remembered for every game, pref `board.chat.web`): a line sent while it is on may search the web (`web_search`) and
   read a page found or named in the line (`web_read`), through the provider chosen in settings
-  (`search_provider`: Tavily, or a smidja-search service), and goes off once sent. Such a turn is proposed whatever *ask first* says; its
+  (`search_provider`: Tavily, or a smidja-search service). Such a turn is proposed whatever *ask first* says; its
   search is a row (*search the web for "…"*, its small line *N results · tavily*), the pages it
   found are links under the model's words (`.bd-chat-sources`, title and host, opening in a new
   tab), and once applied or discarded its foot says *searched the web, so its changes were

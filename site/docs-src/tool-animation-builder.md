@@ -43,32 +43,32 @@ Give it a sheet with its atlas beside it. Trimmed frames are put back at their o
 
 ## Options
 
-| Option           | Default              | Meaning                                  |
-| ---------------- | -------------------- | ---------------------------------------- |
-| `input`          |                      | folder of frames, or a packed sheet      |
-| `--animation`    |                      | a named animation of the sheet           |
-| `-o, --output`   | `anims/<folder>.gif` | output file; see From a packed sheet    |
-| `--format`       | from the extension   | `gif`, `apng`, `webp`                    |
-| `--fps`          | 12                   | frames per second                        |
-| `-d, --duration` |                      | ms per frame                             |
-| `--durations`    |                      | ms per frame, as a list                  |
-| `--hold`         |                      | one frame's duration; repeatable         |
-| `--repeat`       |                      | play a frame N times; repeatable         |
-| `--loop`         | 0                    | times to play, 0 for forever             |
-| `--reverse`      | off                  | play backwards                           |
-| `--boomerang`    | off                  | play there and back                      |
-| `--scale`        |                      | resize by a factor                       |
-| `--resize`       |                      | resize to `WxH`                          |
+| Option           | Default              | Meaning                                     |
+| ---------------- | -------------------- | ------------------------------------------- |
+| `input`          |                      | folder of frames, or a packed sheet         |
+| `--animation`    |                      | a named animation of the sheet              |
+| `-o, --output`   | `anims/<folder>.gif` | output file; see From a packed sheet        |
+| `--format`       | from the extension   | `gif`, `apng`, `webp`                       |
+| `--fps`          | 12                   | frames per second                           |
+| `-d, --duration` |                      | ms per frame                                |
+| `--durations`    |                      | ms per frame, as a list                     |
+| `--hold`         |                      | one frame's duration; repeatable            |
+| `--repeat`       |                      | play a frame N times; repeatable            |
+| `--loop`         | 0                    | times to play, 0 for forever                |
+| `--reverse`      | off                  | play backwards                              |
+| `--boomerang`    | off                  | play there and back                         |
+| `--scale`        |                      | resize by a factor                          |
+| `--resize`       |                      | resize to `WxH`                             |
 | `--resample`     | `nearest`            | `nearest`, `bilinear`, `bicubic`, `lanczos` |
-| `--background`   | transparent          | background colour                        |
-| `--colors`       | 256                  | gif palette size                         |
-| `--no-dither`    | off                  | gif: flat bands, no dithering            |
-| `--lossy`        | off                  | webp: lossy                              |
-| `--quality`      | 80                   | webp quality with `--lossy`              |
-| `--sort`         | `natural`            | `natural`, `name`, `mtime`, `none`       |
-| `--recursive`    | off                  | include subfolders                       |
-| `--dry-run`      | off                  | report, write nothing                    |
-| `--force`        | off                  | overwrite                                |
-| `-q, --quiet`    | off                  | no output                                |
+| `--background`   | transparent          | background colour                           |
+| `--colors`       | 256                  | gif palette size                            |
+| `--no-dither`    | off                  | gif: flat bands, no dithering               |
+| `--lossy`        | off                  | webp: lossy                                 |
+| `--quality`      | 80                   | webp quality with `--lossy`                 |
+| `--sort`         | `natural`            | `natural`, `name`, `mtime`, `none`          |
+| `--recursive`    | off                  | include subfolders                          |
+| `--dry-run`      | off                  | report, write nothing                       |
+| `--force`        | off                  | overwrite                                   |
+| `-q, --quiet`    | off                  | no progress or summary; errors still print  |
 
 It can also be used as a Python library (`write_animation`, `frame_durations`). See the [full README](https://github.com/ppincak/smidja-studio/blob/main/tools/animation-builder/README.md).

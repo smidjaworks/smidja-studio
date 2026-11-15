@@ -1,6 +1,6 @@
 # Build (frame sets and the host of the build steps)
 
-The build half is four steps (pick, edit, sheet, compose) whose pages sit beside this host
+The build half is four steps (pick, edit, sheet, scene) whose pages sit beside this host
 (`stages/build/`) and whose stages and routes are `libs/sprite-workbench`'s. This file is the
 host: frame sets, the bar
 above the pages, and how each step finds its frames. Each step has its own spec
