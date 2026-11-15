@@ -177,7 +177,7 @@ tile's menu has, under *make from this picture*: *edit with a pipeline…*, *cha
 the other sides of the portrait, as references) and *make moves…* (its line names the moves the
 character owes). A portrait that is not a picture in assets (a file, a board picture, a link that
 no longer resolves) keeps the entries, disabled, each saying *the portrait is not a picture in
-assets; link one from assets first*. Make moves (see [assets](assets.md)) is for the character: the owed anim types ticked, the clips tagged with
+assets; link one from assets first*. Make moves (see [assets](assets.md)) is for the character: the owed anim types ticked, *from the catalog* offering its description as the words said in every move, the clips tagged with
 its name, the moves assigned to it, and *open the sheet →* opens the sheet's frame set in the open
 project. For change view the portrait is copied into the
 open project's `references/` (`POST /generate/sources/keep`) and each side chosen on the compass is

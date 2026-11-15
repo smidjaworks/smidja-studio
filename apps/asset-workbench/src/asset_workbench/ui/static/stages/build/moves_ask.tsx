@@ -1,18 +1,21 @@
-// Make moves' first step (moves.tsx): the picture and which way it faces, what every move's words
-// end with, the clip pipeline and its seeds, and a row per anim type with its length and words.
+// Make moves' first step (moves.tsx): what every move shares on the left (moves_shared.tsx), the
+// clip pipeline and its seeds, and a row per anim type with its length and words (moves_row.tsx),
+// which unfolds to the whole text its clip is asked with.
 
 import type { JSX } from "preact";
 import { useState } from "../../vendor/hooks.module.js";
 import { EmptyState, GoTo } from "../../ui/empty.js";
 import { Check, Segmented } from "../../ui/toggles.js";
 import { SelectBox } from "../../ui/select.js";
-import { TextArea } from "../../ui/fields.js";
 import { SEED_LIMIT, pipelineLabel, startEdit } from "../../shared/edit_render.js";
-import { Thumb } from "../../shared/thumb.js";
 import * as api from "../../lib/api.js";
-import { t, tn, tw } from "../../lib/i18n.js";
-import { FACES, KEEPS, LENGTHS, SEEDS, canClip, facedRows, instructionOf, isLengthy, lengthOverride, wayOf } from "./moves_model.js";
-import type { AnimType, AskedMove, MoveRow } from "./moves_model.js";
+import { t, tn } from "../../lib/i18n.js";
+import {
+  MAX_SENT, SEEDS, canClip, facedRows, isLengthy, lengthOverride, mergedOverrides, negativeOverride, sentOf, unwantedOf, wayOf,
+} from "./moves_model.js";
+import type { AskedMove, MoveRow } from "./moves_model.js";
+import { MoveRowLine } from "./moves_row.js";
+import { AskShared, useSaid } from "./moves_shared.js";
 import type { Moves } from "./moves.js";
 
 const NO_ROW: MoveRow = { on: false, length: 2, text: "" };
@@ -28,14 +31,27 @@ export function useAsk(moves: Moves) {
   const chosen = types.filter((type) => row(type.id).on);
   const hasSeed = source.seed != null;
   const canSeed = hasSeed && source.seed! + knobs.seeds <= SEED_LIMIT; // hasSeed: the seed is a number
-  const isReady = !!knobs.workflow && clips.some((wf) => wf.ref === knobs.workflow) && chosen.length > 0
-    && chosen.every((type) => row(type.id).text.trim());
+  const sent = (id: string): string => sentOf(row(id), session);
+  const tooLong = chosen.find((type) => sent(type.id).trim().length > MAX_SENT) || null;
+  const isReady = !!knobs.workflow && clips.some((wf) => wf.ref === knobs.workflow) && chosen.length > 0 && !tooLong
+    && chosen.every((type) => isWorded(row(type.id)));
+  const isAllOpen = chosen.length > 0 && chosen.every((type) => row(type.id).open);
   return {
-    clips, row, setRow, chosen, hasSeed, canSeed, isReady, isDrafting, setDrafting,
-    isLengthy: isLengthy(knobs.lengthKnobs), fromSeed: knobs.sameSeed && canSeed,
+    clips, row, setRow, chosen, hasSeed, canSeed, isReady, isDrafting, setDrafting, sent, tooLong, isAllOpen,
+    isLengthy: isLengthy(knobs.lengthKnobs), fromSeed: knobs.sameSeed && canSeed, negative: knobs.negative,
+    said: useSaid(moves),
     faceTo: (faces: string) => update((now) => facedRows(now, types, faces)),
+    // Every chosen move unfolded to what is sent for it, or folded again.
+    openAll: (isOpen: boolean) => update((now) => ({ rows: openedRows(now.rows || {}, isOpen) })),
   };
 }
+
+// A move has words to send: its own text when it was changed by hand, else how it moves.
+const isWorded = (row: MoveRow): boolean => !!(row.sent ?? row.text).trim();
+
+// The chosen rows unfolded (or folded); the others are left as they are.
+const openedRows = (rows: Record<string, MoveRow>, isOpen: boolean): Record<string, MoveRow> =>
+  Object.fromEntries(Object.entries(rows).map(([id, row]) => [id, row.on ? { ...row, open: isOpen } : row]));
 
 export type Ask = ReturnType<typeof useAsk>;
 
@@ -58,14 +74,17 @@ function begin(moves: Moves, ask: Ask) {
   return action.run(async () => {
     const image = source.render || (await api.generate.keepSource({ library_id: source.library })).id;
     const asked: AskedMove[] = ask.chosen.map((type) => ({
-      id: type.id, name: type.name, loops: !!type.loops, instruction: instructionOf(ask.row(type.id).text, session.keeps),
+      id: type.id, name: type.name, loops: !!type.loops, instruction: ask.sent(type.id).trim(),
     }));
     for (const move of asked) {
-      const length = ask.isLengthy ? lengthOverride(knobs.lengthKnobs, ask.row(move.id).length) : null;
+      const row = ask.row(move.id);
+      // The move's length, and what is not wanted as the pipeline's negative prompt.
+      const overrides = mergedOverrides(ask.isLengthy ? lengthOverride(knobs.lengthKnobs, row.length) : null,
+        negativeOverride(knobs.negative, unwantedOf(row, session)));
       startEdit(track, runKey(move.id), {
         workflow: knobs.workflow, images: [image], instruction: move.instruction, seeds: knobs.seeds,
         ...(ask.fromSeed ? { seed: source.seed } : {}),
-        ...(length ? { overrides: length } : {}),
+        ...(overrides ? { overrides } : {}),
         label: `${source.name} · ${move.name} · clip`,
         tags: ["moves", move.name, ...(character ? [character.name] : [])],
       }, t("{name} · {move} clip", { name: source.name, move: move.name }), knobs.seeds);
@@ -81,12 +100,15 @@ type StepProps = { moves: Moves; ask: Ask };
 export function AskBody({ moves, ask }: StepProps): JSX.Element {
   return (
     <div class="moves-ask">
-      <AskPicture moves={moves} ask={ask} />
+      <AskShared moves={moves} ask={ask} />
       <div class="moves-form">
         <AskKnobs moves={moves} ask={ask} />
         <div class="moves-head">
           <span class="fedit-cap">{t("moves · the game's animation types")}</span>
           <span class="grow"></span>
+          <button type="button" class="btn text small" disabled={!ask.chosen.length} aria-pressed={ask.isAllOpen}
+            title={t("the whole text each chosen move's clip is asked with")} onClick={() => ask.openAll(!ask.isAllOpen)}>
+            {ask.isAllOpen ? t("fold what is sent") : t("show what is sent for each")}</button>
           <button type="button" class="btn text small" disabled={ask.isDrafting || !ask.chosen.length}
             title={t("ask the writer for each chosen move's words")} onClick={() => draftAll(moves, ask)}>
             {ask.isDrafting ? t("drafting…") : t("draft all with the writer")}</button>
@@ -100,28 +122,6 @@ export function AskBody({ moves, ask }: StepProps): JSX.Element {
             // Check's change comes from its checkbox
             onChange={(e) => moves.knobs.setSameSeed((e.currentTarget as HTMLInputElement).checked)} />}
         </div>
-      </div>
-    </div>
-  );
-}
-
-// The picture every move starts from, the way it faces, and what every move's words end with.
-function AskPicture({ moves, ask }: StepProps): JSX.Element {
-  const { source, session, update } = moves;
-  return (
-    <div class="fedit-in">
-      <span class="fedit-cap">{t("every move starts from")}</span>
-      <div class="moves-source"><Thumb src={source.thumb} alt={t("the picture every move starts from")} lazy={false} /></div>
-      <div class="rot-field"><span class="rot-cap">{t("this picture faces")}</span>
-        <SelectBox label={t("this picture faces")} value={session.faces}
-          options={FACES.map((face) => ({ value: face.value, label: tw(face.label) }))}
-          onChange={(e) => ask.faceTo(e.currentTarget.value)} /></div>
-      <span class="hint">{t("the other way is a mirrored copy, made on the sheet step")}</span>
-      <div class="moves-keeps" role="group" aria-label={t("for sprites, added to every move")}>
-        <span class="fedit-cap">{t("for sprites, added to every move")}</span>
-        {KEEPS.map((keep) => <Check key={keep.id} label={tw(keep.label)} checked={session.keeps[keep.id] !== false}
-          // Check's change comes from its checkbox
-          onChange={(e) => { const isOn = (e.currentTarget as HTMLInputElement).checked; update((now) => ({ keeps: { ...now.keeps, [keep.id]: isOn } })); }} />)}
       </div>
     </div>
   );
@@ -146,32 +146,14 @@ function AskKnobs({ moves, ask }: StepProps): JSX.Element {
   );
 }
 
-// A move's row: chosen, its name, its length, its words.
-function MoveRowLine({ type, ask }: { type: AnimType; ask: Ask }): JSX.Element {
-  const row = ask.row(type.id);
-  return (
-    <div role="listitem" class={"move-row" + (row.on ? "" : " off")}>
-      <Check ariaLabel={type.name} checked={row.on}
-        // Check's change comes from its checkbox
-        onChange={(e) => ask.setRow(type.id, { on: (e.currentTarget as HTMLInputElement).checked })} />
-      <span class="move-name"><b>{type.name}</b><span>{type.loops ? t("loops") : t("once")}</span></span>
-      {ask.isLengthy
-        ? <Segmented className="move-length" label={t("{move} length", { move: type.name })} value={row.length}
-            onChange={(length: number) => ask.setRow(type.id, { length })} options={LENGTHS.map((count) => [count, `${count} s`])} />
-        : <span class="hint">{t("the pipeline's length")}</span>}
-      <TextArea bare rows={1} label={t("how {move} moves", { move: type.name })} value={row.text}
-        onInput={(e) => ask.setRow(type.id, { text: e.currentTarget.value })} />
-    </div>
-  );
-}
-
 export function AskFoot({ moves, ask }: StepProps): JSX.Element {
   const { source, knobs, action, onClose } = moves;
   const { chosen } = ask;
   return (
     <>
-      <span class="hint grow">{chosen.length
-        ? `${tn(chosen.length, "{n} move", "{n} moves")} × ${tn(knobs.seeds, "{n} seed", "{n} seeds")} = ${tn(chosen.length * knobs.seeds, "{n} clip", "{n} clips")} · ${t("kept in assets as {label}", { label: `${source.name} · ${chosen[0].name} · clip` })}`
+      <span class={"hint grow" + (ask.tooLong ? " warn" : "")}>{ask.tooLong
+        ? t("what is sent for {move} is over {max} characters; shorten it", { move: ask.tooLong.name, max: MAX_SENT })
+        : chosen.length ? `${tn(chosen.length, "{n} move", "{n} moves")} × ${tn(knobs.seeds, "{n} seed", "{n} seeds")} = ${tn(chosen.length * knobs.seeds, "{n} clip", "{n} clips")} · ${t("kept in assets as {label}", { label: `${source.name} · ${chosen[0].name} · clip` })}`
         : t("no move chosen")}</span>
       <button type="button" class="btn text" onClick={onClose}>{t("cancel")}</button>
       <button type="button" class="btn filled" disabled={action.busy || !ask.isReady} onClick={() => begin(moves, ask)}>{action.busy ? t("starting…")
