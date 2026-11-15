@@ -142,6 +142,8 @@ export default {
   "in the catalog": "v katalogu",
   "not in the catalog; the step is added without it": "není v katalogu; krok se přidá bez toho",
   "steps from writing": "kroky z textu",
+  "the writer": "písař",
+  "writing… close this and it goes on; the title bar says when it is ready": "píše se… zavři to a píše se dál; titulní lišta ohlásí, až bude hotovo",
   "what happens in the quest?": "co se v úkolu děje?",
   "what happens in the quest": "co se v úkolu děje",
   "Fox Girl asks the miller for the sluice key; he will not give it up until the imps are gone from the millrace. She clears them, he softens, and she opens the sluice.": "Liščí dívka žádá mlynáře o klíč od stavidla; nedá ho, dokud z náhonu nezmizí skřeti. Vyžene je, mlynář obměkne a ona stavidlo otevře.",

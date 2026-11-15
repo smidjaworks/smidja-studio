@@ -494,6 +494,12 @@ export default {
     other: "Vykresluji {n} úprav. Pokračuj v práci; sledují se v titulní liště.",
   },
   "{what}: the renders are ready": "{what}: rendery jsou hotové",
+  "{what}: ready": "{what}: hotovo",
+  "{what}: it did not work": "{what}: nepovedlo se",
+  "hide": "skrýt",
+  "out of this list; it goes on and says when it is ready": "pryč z tohoto seznamu; pokračuje a ohlásí se, až bude hotovo",
+  "steps from writing · {name}": "kroky z textu · {name}",
+  "see the steps…": "ukázat kroky…",
   "{what}: {n} of its renders did not run": "{what}: neproběhlo {n} z jeho renderů",
   "the render failed": "render selhal",
 };

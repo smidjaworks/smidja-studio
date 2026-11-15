@@ -1,6 +1,8 @@
 // The dialogs whose renders outlive them, drawn over whatever place is shown (make from canvas
 // 2026-11-15, 4A): a variant, edit with a pipeline, change view, make moves and a cell's missing directions;
 // and recolour (5A), which renders nothing and is drawn here only so any place can open it.
+// So are the dialogs that wait for a model off the render line (state/dialog_tasks.ts: steps from
+// writing): closed while it works, the pill opens them again.
 // A place opens one through state/dialog_sessions.ts (`openRotate`, `openMoves`, `openEdit`,
 // `openDirections`); the jobs pill's strip and the toasts open it again, from any place and after
 // a reload. A dialog that renders registers here: its words for the pill (`registerDialogWords`)
@@ -28,6 +30,8 @@ import { cellOf } from "../stages/catalog/cell_drawer.js";
 import { DIRECTIONS } from "../stages/catalog/directions.js";
 import type { DirectionsOpen, Session as DirectionsSession } from "../stages/catalog/directions.js";
 import { DirectionsDialog } from "../stages/catalog/directions_dialog.js";
+import { STEPS, StepsDialog } from "../panels/story/sentence.js";
+import type { StepsLive, StepsOpen } from "../panels/story/sentence.js";
 import type { Shell } from "./shell.js";
 
 type DrawnProps = { session: DialogSession; live: unknown; shell: Shell };
@@ -53,6 +57,11 @@ registerDialogWords(VARIANT, {
 registerDialogWords(DIRECTIONS, {
   title: (session) => t("missing directions · {name}", { name: (session.props as DirectionsOpen).name }),
   reopen: (session) => ((session.state as DirectionsSession | null)?.phase === "clips" ? t("see the clips…") : t("pick the views…")),
+});
+
+registerDialogWords(STEPS, {
+  title: (session) => t("steps from writing · {name}", { name: (session.props as StepsOpen).quest.name }),
+  reopen: () => t("see the steps…"),
 });
 
 function RotateDrawn({ session, live }: DrawnProps): JSX.Element {
@@ -99,10 +108,16 @@ function DirectionsDrawn({ session, shell }: DrawnProps): JSX.Element | null {
     act={catalog.act} reload={catalog.reload} onUseProject={shell.actions.openProjectAt} onClose={closeDialog} />;
 }
 
+// Steps from writing: the writer is a task (state/dialog_tasks.ts); once its steps are added, done.
+function StepsDrawn({ session, live }: DrawnProps): JSX.Element {
+  const onAdded = (count: number): void => { forgetSession(session.id); (live as StepsLive | null)?.onAdded(count); };
+  return <StepsDialog sessionId={session.id} quest={(session.props as StepsOpen).quest} onAdded={onAdded} onClose={closeDialog} />;
+}
+
 // How each kind's dialog is drawn from its session.
 const DRAWN: Record<string, (props: DrawnProps) => JSX.Element | null> = {
   [ROTATE]: RotateDrawn, [MOVES]: MovesDrawn, [EDIT]: EditDrawn, [VARIANT]: VariantDrawn, [DIRECTIONS]: DirectionsDrawn,
-  [RECOLOUR]: RecolourDrawn,
+  [RECOLOUR]: RecolourDrawn, [STEPS]: StepsDrawn,
 };
 
 // The sessions are the open project's: read once its preferences are, and not written in between.

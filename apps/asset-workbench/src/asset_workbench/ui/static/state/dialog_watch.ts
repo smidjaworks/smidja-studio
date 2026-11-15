@@ -13,6 +13,8 @@ import { ENDED, freshJob } from "./progress_model.js";
 import type { JobItem, RenderLine, TrackedJob } from "./progress_model.js";
 import { allSessions, changeSession, launchDialog, reopenDialog, sessionOf, setRun, useDialogSessions, wordsOf } from "./dialog_sessions.js";
 import type { DialogSession, OpenedDialog, SessionRun } from "./dialog_sessions.js";
+import { allTasks, markTask } from "./dialog_tasks.js";
+import type { SessionTask } from "./dialog_tasks.js";
 
 const isSettled = (run: SessionRun): boolean => run.made !== null || !!run.failed;
 const runsOf = (session: DialogSession): SessionRun[] => Object.values(session.runs);
@@ -80,6 +82,23 @@ export function useDialogWatch(isReady: boolean): void {
     settleRuns(line, isLive);
     for (const session of allSessions()) tellDone(session, opened, showBanner);
   });
+  useEffect(() => {
+    for (const [id, task] of allTasks()) tellTask(id, task, opened, showBanner);
+  });
+}
+
+// A task that has ended says so once: by a toast with the button that opens its dialog, or, its
+// dialog being open, by the dialog itself (which then has been seen).
+function tellTask(id: string, task: SessionTask, opened: OpenedDialog | null, showBanner: Toaster): void {
+  if (task.running || task.told) return;
+  const session = sessionOf(id);
+  const words = session && wordsOf(session);
+  if (opened?.id === id || !session || !words) return markTask(id, { told: true, seen: true });
+  markTask(id, { told: true });
+  const what = words.title(session);
+  const how = { key: "dialog:" + id, action: { label: words.reopen(session), onClick: () => reopenDialog(id) } };
+  if (task.problem) showBanner.warn(t("{what}: it did not work", { what }), how);
+  else showBanner.done(t("{what}: ready", { what }), how);
 }
 
 // A session as the jobs pill draws it: one strip for all its renders, the jobs it stands for,
@@ -109,4 +128,33 @@ export function dialogStrips(sessions: DialogSession[], jobs: TrackedJob[]): { s
   const shown = sessions.filter((session) => session.launched && !session.dismissed && runsOf(session).length > 0);
   const owned = new Set(sessions.filter((session) => session.launched).flatMap((session) => runsOf(session).map((run) => run.id || "")));
   return { strips: shown.map((session) => stripOf(session, jobs)), owned };
+}
+
+// A session's task as the jobs pill draws it: one strip, shown while it runs (unless hidden) and,
+// ended, until its dialog is opened or the strip dismissed. A task that follows a tracked job
+// counts with it, and that job's own strip is left out (`owned`).
+export type TaskStrip = { session: DialogSession; task: SessionTask; job: TrackedJob };
+
+function taskStrip(session: DialogSession, task: SessionTask, followed: TrackedJob | undefined): TaskStrip {
+  const title = wordsOf(session)?.title(session) || session.kind;
+  const job: TrackedJob = {
+    ...freshJob("task:" + session.id, title, null),
+    running: task.running, done: followed?.done ?? task.done, total: followed?.total ?? task.total,
+    phase: followed?.phase ?? null, elapsed_ms: followed?.elapsed_ms || Date.now() - task.startedAt,
+    problem: task.problem ? t("{what}: it did not work", { what: title }) : null,
+  };
+  return { session, task, job };
+}
+
+export function taskStrips(opened: OpenedDialog | null, jobs: TrackedJob[]): { strips: TaskStrip[]; owned: Set<string> } {
+  const strips: TaskStrip[] = [];
+  const owned = new Set<string>();
+  for (const [id, task] of allTasks()) {
+    const session = sessionOf(id);
+    if (!session) continue;
+    if (task.jobId && task.running) owned.add(task.jobId);
+    if (task.seen || (task.running && task.hidden) || (!task.running && opened?.id === id)) continue;
+    strips.push(taskStrip(session, task, jobs.find((job) => job.id === task.jobId)));
+  }
+  return { strips, owned };
 }
