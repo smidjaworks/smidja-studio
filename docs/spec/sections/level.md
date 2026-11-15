@@ -134,6 +134,11 @@ catalog's Scene (sprites + sound cues, a sword swing); a level is never called a
   layers*. Every picture the workflow saves comes back as a library picture; each is then sent, back
   to front, to a drawn layer of the area (its picture replaced), *a new layer* (a parallax background
   named *split layer N*) or *leave out* (where an empty one starts), and *place N layers* links them.
+  It is a session dialog (`openSplit`, drawn by the shell): it does not hold the window while the
+  split renders. Closed, the split goes on as a task (`state/dialog_tasks.ts`); the jobs pill holds
+  one strip for it (*split into layers · <level>*, which can be hidden), a toast says when the layers
+  are ready, and *place the layers…* opens the dialog again on them, from any place. Only placing
+  locks it. Closed on its results it is over: the pictures stay in assets.
 - **Budget** (`panels/level/budget.tsx`, *budget* in the head): what the level keeps in memory in the
   game, measured by the server each time the mode opens. The middle: the total against the budget
   (*fits · n left* or *over by n*), a bar by kind (sprite sheets, backgrounds, tilesets, props) with a mark

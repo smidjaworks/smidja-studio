@@ -195,6 +195,7 @@ export default {
   "split layers": "rozdělené vrstvy",
   "splitting into layers": "rozděluji na vrstvy",
   "splitting…": "rozděluji…",
+  "splitting… close this and it goes on; the title bar says when the layers are ready": "rozděluji… zavři to a rozděluje se dál; titulní lišta ohlásí, až budou vrstvy hotové",
   "sprite sheets": "listy spritů",
   "strip": "pruh",
   "the left": "levého okraje",
