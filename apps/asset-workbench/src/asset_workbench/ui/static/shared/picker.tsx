@@ -213,7 +213,7 @@ type PickerDialogProps = {
 // keys, cancel and use). `className` and `scrimClass` reach the Dialog for the pickers stacked on another.
 export function PickerDialog({ title, label, hint, onClose, footer, children, className = "", scrimClass = "" }: PickerDialogProps): JSX.Element {
   return (
-    <Dialog size="large" label={label || String(title)} className={"picker " + className} scrimClass={scrimClass} onClose={onClose}>
+    <Dialog size="large" wide label={label || String(title)} className={"picker " + className} scrimClass={scrimClass} onClose={onClose}>
       <DialogHeader title={<>{title}{hint && <> <span class="hint">{hint}</span></>}</>} onClose={onClose} />
       <div class="dialog-body picker-body">{children}</div>
       {footer && <div class="dialog-footer picker-foot">{footer}</div>}

@@ -43,8 +43,9 @@ The shell's bands have fixed heights so their rules meet across columns.
 | icon button (`.bar-icon`)     | 28px square                  | `.icon-btn` is 4px padding round its icon                  |
 | switch                        | 30 by 17 track, 13 thumb     |                                                            |
 | toast stack                   | min(440px, 100vw − 32px)     | 52px from the top, centred                                 |
-| dialog small / medium / large | 480 / 880 / 1120 wide        | small at most 80vh; medium and large min(640px, 84vh) tall |
-| dialog of its own width       | 560 / 600 / 620 wide         | the board's make dialogs, the pipeline dialog, ctrl+K      |
+| dialog small / medium / large | 480 / 880 / 1120 wide        | at most 80vh / min(820px, 86vh) / min(1000px, 86vh) tall   |
+| dialog, `wide`                | min(1600px, 94vw) wide       | a medium or large dialog of pictures or clips              |
+| dialog of its own width       | 560 / 600 / 620 / 720 wide   | make, export, import; pipeline; ctrl+K; board's characters |
 | a question                    | min(400px, 90vw) wide        | `ConfirmDialog`, `RemoveDialog` (`.confirm-dialog`)        |
 | context menu                  | 220–320px wide               |                                                            |
 | empty state                   | 480px max, 56px glyph square | 56px top padding                                           |

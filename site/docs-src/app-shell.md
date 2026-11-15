@@ -29,6 +29,7 @@ Generate has three steps (pipeline, prompts, render), ending on a button that op
 With no game open you see your games, newest first, and a card to start a new one from an idea or from footage.
 
 ## Activity
+- A dialog grows with the window: taller on a tall screen, and the ones that show a grid of pictures or clips (a picker, make moves, change view) wider too. It keeps one height from tab to tab and step to step.
 
 The activity button slides in a timeline of what the game has made, grouped by day. Click an entry to go to the step that made it. Pin it to keep it beside the page.
 

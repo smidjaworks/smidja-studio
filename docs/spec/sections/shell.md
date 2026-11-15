@@ -562,6 +562,12 @@ palette's `/search.json`).
 - 2026-10-23, same canvas (5A): dialogs come in three sizes, small 480 × auto, medium 880 and
   large 1120, both min(640px, 84vh) tall on every tab; settings and export are medium, the
   picker, describe, refine, paste prompts and normalise large.
+- 2026-11-15, TODO canvas (1A): the three sizes follow the window. Medium is min(820px, 86vh)
+  tall and large min(1000px, 86vh), still one height on every tab and step. A dialog of
+  pictures or clips is `wide`, min(1600px, 94vw): the pickers, make moves, change view, missing
+  directions, normalise. The game and level exports are large (were 1040 wide), a past batch
+  medium (was small), add to the catalog has no height of its own. Not picked: a width that
+  grows for every dialog.
 - 2026-10-24, feature ideas canvas (13A): ctrl+K built. The search is a union of the searches
   there were, not an index of its own; names rank whole > start > word start > anywhere, the
   library and prompts keep their own order. Edit's *remove background* (inside sprite-workbench's

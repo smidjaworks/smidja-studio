@@ -159,6 +159,13 @@ What changes before 1.0.0 is tagged is folded into it when it is.
 
 ### Changed
 
+- **Dialogs follow the window (2026-11-15).** A medium or large dialog was 640px tall on any
+  screen. It is now 86% of the window's height, up to 820px (medium) and 1000px (large), still
+  one height on every tab and step. The dialogs that show a grid of pictures or clips (the
+  pickers, make moves, change view, missing directions, normalise) also widen with the window,
+  up to 1600px (`Dialog wide`). The game and level exports are large, a past batch's pictures
+  open in a medium dialog rather than a 480px one, and add to the catalog, the confirm and the
+  mirror dialogs lost sizes of their own. A test lists the few dialogs that still set a width.
 - **Import reads what a file is from its bytes (2026-11-15).** Import into the assets checks
   its files through `libs/workbench-files` (`uploads.py`). A sound is no longer one by its
   suffix alone: a text file called `jump.wav`, or a sound file the waveform's reader cannot

@@ -167,7 +167,7 @@ export function NormaliseDialog(props: NormaliseDialogProps): JSX.Element {
   const { survey, changing } = state;
   const goal = survey ? survey.median : "?";
   return (
-    <Dialog label={t("normalise character size")} size="large" locked={busy} onClose={onClose} className="norm-dialog">
+    <Dialog label={t("normalise character size")} size="large" wide locked={busy} onClose={onClose} className="norm-dialog">
       <DialogHeader onClose={onClose} disabled={busy}
         title={<>{t("normalise character size")} <span class="hint norm-sub">{tn(frames.length, "{n} frame · opens from the size strip and from “this set”",
           "{n} frames · opens from the size strip and from “this set”")}</span></>} />

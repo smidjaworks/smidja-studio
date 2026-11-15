@@ -27,7 +27,7 @@ type ShellProps = { title: string; step: string; isBusy: boolean; problem: strin
 
 function Shell({ title, step, isBusy, problem, foot, onClose, children }: ShellProps): JSX.Element {
   return (
-    <Dialog label={t("missing directions")} size="large" className="dirs" locked={isBusy} onClose={onClose}>
+    <Dialog label={t("missing directions")} size="large" wide className="dirs" locked={isBusy} onClose={onClose}>
       <DialogHeader title={title} step={step} onClose={onClose} />
       <div class="dialog-body dirs-body">{children}{problem && <p class="dd-err">{problem}</p>}</div>
       <div class="dialog-footer">{foot}</div>
