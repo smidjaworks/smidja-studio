@@ -7,12 +7,12 @@ import type { JSX } from "preact";
 import { useBanner } from "../ui/banner.js";
 import { bytesText } from "../lib/format.js";
 import * as api from "../lib/api.js";
-import { RemoveDialog } from "./remove_dialog.js";
+import { RemoveDialog, type UsedRow } from "./remove_dialog.js";
 import { useAnswer } from "../lib/hooks.js";
 import { t, tn, tw, w } from "../lib/i18n.js";
 
 type Footprint = Answer<"frameSetFootprint">;
-type Counted = "frames" | "picks" | "cutouts" | "sheets" | "animations" | "bytes";
+type Counted = "frames" | "picks" | "cutouts" | "sheets" | "animations" | "scenes" | "pictures" | "bytes";
 
 // The labels are marked words, drawn with tw().
 const ROWS: ReadonlyArray<[Counted, string]> = [
@@ -21,6 +21,12 @@ const ROWS: ReadonlyArray<[Counted, string]> = [
   ["cutouts", w("cutouts")],
   ["sheets", w("sprite sheet")],
   ["animations", w("animation")],
+];
+// What only some sets have, so its row shows only when there is any: compose's scene of the set,
+// and the pictures added to its sheet or dropped on its scene.
+const EXTRA_ROWS: ReadonlyArray<[Counted, string]> = [
+  ["scenes", w("composed scene")],
+  ["pictures", w("added pictures")],
 ];
 
 // A set to remove: the open project's when it names no `project` (its folder).
@@ -43,6 +49,12 @@ function staysLine(found: ReadonlyArray<Footprint> | null, sets: ReadonlyArray<S
       "{names} were made from these and keep working; the “↩ from” button goes away.", said);
   return [t("Sheets and animations already kept in assets stay."), kept, t("The renders the frames came from are not touched.")]
     .filter(Boolean).join(" ");
+}
+
+// The catalog entries that link to the sets, each once; a set's name leads when several go.
+function usersOf(found: ReadonlyArray<Footprint> | null, isOne: boolean): UsedRow[] {
+  const names = (found || []).flatMap((each) => each.used_by.map((use) => (isOne ? use : `${each.name}: ${use}`)));
+  return [...new Set(names)].map((name): UsedRow => [name]);
 }
 
 type RemoveSheetProps = { sets: ReadonlyArray<SetRef>; onClose: () => void; onDone: (results: unknown[]) => void };
@@ -71,6 +83,8 @@ export function RemoveSheet({ sets, onClose, onDone }: RemoveSheetProps): JSX.El
   return <RemoveDialog what={isOne ? sets[0].name : tn(sets.length, "{n} frame set", "{n} frame sets")}
     action={isOne ? t("remove set") : t("remove {n} sets", { n: sets.length })}
     lead={isOne ? t("Goes with it{size}:", { size }) : t("Goes with them{size}:", { size })}
-    goes={found ? ROWS.map(([field, label]): [string, number] => [tw(label), total(field)]) : null}
+    goes={found ? [...ROWS, ...EXTRA_ROWS.filter(([field]) => total(field) > 0)].map(([field, label]): [string, number] => [tw(label), total(field)]) : null}
+    used={usersOf(found, isOne)}
+    usedLead={t("The catalog links here. These lose their set, and the game export holds them back until they are given another:")}
     stays={staysLine(found, sets)} onConfirm={remove} onClose={onClose} />;
 }

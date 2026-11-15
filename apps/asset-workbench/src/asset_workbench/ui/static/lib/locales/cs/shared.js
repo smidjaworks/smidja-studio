@@ -620,4 +620,9 @@ export default {
   "sides": "strany",
   "pause {name}": "pozastavit {name}",
   "play {name}": "přehrát {name}",
+  "composed scene": "složená scéna",
+  "added pictures": "přidané obrázky",
+  "The catalog links here. These lose their set, and the game export holds them back until they are given another:": "Katalog sem odkazuje. Tyto záznamy přijdou o svou sadu a export hry je zadrží, dokud nedostanou jinou:",
+  "catalog links to those sets": "odkazy katalogu na tyto sady",
+  "The catalog links to its sets. Those links count as gone, and the game export holds them back, until the folder is added again:": "Katalog odkazuje na její sady. Tyto odkazy se počítají jako ztracené a export hry je zadrží, dokud složku nepřidáte znovu:",
 };

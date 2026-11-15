@@ -16,6 +16,6 @@ get:
       content:
         application/json:
           schema:
-            $ref: ../components/schemas/build.yaml#/SetFootprint
+            $ref: ../components/schemas/build.yaml#/SetRemoval
     '404':
       $ref: ../components/responses/errors.yaml#/NotFound

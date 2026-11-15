@@ -16,6 +16,10 @@ Source:
       type: integer
       minimum: 0
       description: The frame sets it brings (a folder of frames is one set). Only in a listing.
+    used:
+      type: integer
+      minimum: 0
+      description: The catalog links of the open game that name a set of this folder; they count as gone once it is not read. Only in a listing.
   required:
     - id
     - label

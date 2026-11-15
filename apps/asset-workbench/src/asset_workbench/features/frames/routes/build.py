@@ -23,6 +23,7 @@ from ....services.describe_service import DescribeService, describe_pipeline
 from ....services.gallery_service import GalleryService
 from ....services.llm_service import LlmService
 from ....services.progress import ProgressBoard
+from ....services.registry import Registry
 from ....services.settings_service import SettingsService
 from ....studio import Stopped, Studio
 from ....web.deps import (
@@ -31,10 +32,12 @@ from ....web.deps import (
     get_gallery,
     get_llm,
     get_progress_board,
+    get_registry,
     get_settings,
     get_studio,
     progress_id,
 )
+from ...catalog.catalog_links import game_set_users
 from ...gallery.likeness_service import MAX_FRAMES, MIN_FRAMES, compare, describe_each
 from .. import recipe_steps as _recipe_steps  # noqa: F401 -- registers the build steps
 
@@ -225,9 +228,12 @@ def duplicate(body: DuplicateBody, studio: Studio = Depends(get_studio)) -> dict
 
 
 @router.get("/frames/footprint")
-def footprint(name: str, studio: Studio = Depends(get_studio)) -> dict:
-    """What removing the set would delete: its frames and what the stages built from them."""
-    return studio.footprint(name)
+def footprint(
+    name: str, studio: Studio = Depends(get_studio), registry: Registry = Depends(get_registry)
+) -> dict:
+    """What removing the set would delete: its frames and what the stages built from them, and
+    the catalog entries that link to it."""
+    return {**studio.footprint(name), "used_by": game_set_users(registry, name)}
 
 
 @router.delete("/frames/sets/{name}")

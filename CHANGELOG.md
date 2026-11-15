@@ -12,6 +12,13 @@ What changes before 1.0.0 is tagged is folded into it when it is.
 
 ### Added
 
+- **Removing a frame set says who uses it (2026-11-15).** The remove dialog names the catalog
+  entries that link to the set (a portrait, a move's slot, a scene) and says the game export
+  holds them back; removing a footage folder counts the catalog links to its sets. A set's
+  composed scene and the pictures added to its sheet now go with it, so a new set of the same
+  name no longer inherits them. `RemoveDialog` takes `used`.
+- **API 2.5.0.** The frame set footprints carry `scenes`, `pictures` and `used_by`; a listed
+  footage source carries `used`.
 - **One fold of render options, results in assets, nothing that holds you (2026-11-15).** From the
   gaps canvas (5A, 6B, 7, 8). Every maker asks for seeds, the picture's own seed, snap and the
   enhancer in one *options* fold. An edit with a pipeline and a variant show no results in the

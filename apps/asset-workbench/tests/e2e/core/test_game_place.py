@@ -5,6 +5,8 @@ from __future__ import annotations
 
 import re
 
+from conftest import post_json
+from PIL import Image
 from playwright.sync_api import expect
 
 from e2e.conftest import built, open_assets, open_stage  # noqa: F401  (built is a fixture
@@ -39,3 +41,21 @@ def test_an_old_disk_link_opens_the_game_place_on_its_disk_tab(built, page):
     expect(page.locator(".place-game")).to_have_attribute("aria-current", "page")
     expect(page.get_by_role("tab", name="disk")).to_have_attribute("aria-selected", "true")
     expect(page).to_have_url(re.compile(r"#/game$"))
+
+
+def test_removing_a_footage_folder_counts_the_catalog_links_to_its_sets(built, page, tmp_path):
+    footage = tmp_path / "clips" / "resting"
+    footage.mkdir(parents=True)
+    for index in range(2):
+        Image.new("RGB", (8, 8), "orange").save(footage / f"frame_{index:03d}.png")
+    post_json(built.base, "/sources/add", {"path": str(footage)})
+    portrait = {"kind": "frameset", "ref": "resting", "project": str(footage)}
+    post_json(built.base, "/catalog/characters/save", {"name": "Fawn", "portrait": portrait})
+
+    page.goto(built.base + "/#/game?tab=sources")
+    page.get_by_role("button", name="remove…").click()
+    sheet = page.get_by_role("alertdialog", name=re.compile(r"^remove "))
+
+    expect(sheet.get_by_role("row", name="frame sets this game stops listing 1")).to_be_visible()
+    expect(sheet.get_by_role("row", name="catalog links to those sets 1")).to_be_visible()
+    expect(sheet).to_contain_text("Those links count as gone")

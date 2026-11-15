@@ -59,9 +59,11 @@ def overview(project: str | None = None, registry: Registry = Depends(get_regist
 
 @router.get("/footprint")
 def footprint(project: str, name: str, registry: Registry = Depends(get_registry)) -> dict:
-    """What removing the set would delete, whichever project it is in."""
+    """What removing the set would delete, whichever project it is in, and the catalog entries
+    that link to it: they lose their set."""
     p = known_project(registry, project)
-    return set_admin.footprint(Path(p["path"]), set_admin.project_root(p), name)
+    held = set_admin.footprint(Path(p["path"]), set_admin.project_root(p), name)
+    return {**held, "used_by": set_users(registry)(p, name)}
 
 
 @router.delete("")
