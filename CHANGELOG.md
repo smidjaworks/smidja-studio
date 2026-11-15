@@ -26,7 +26,7 @@ What changes before 1.0.0 is tagged is folded into it when it is.
   cards are left without it; an area's level, backgrounds and what was placed go, and its story
   steps lose their place. Removing a saved prompt says its versions go and its variations
   become prompts of their own.
-- **API 2.5.0.** The frame set footprints carry `scenes`, `pictures` and `used_by`; a listed
+- **API 2.5.0.** The frame set footprints carry `scenes`, `pictures`, `joined_into` and `used_by`; a listed
   footage source carries `used`; `POST /assets/uses` counts where assets are still used;
   `GET /catalog/removal` counts what removing a character or an area takes with it.
 - **One fold of render options, results in assets, nothing that holds you (2026-11-15).** From the

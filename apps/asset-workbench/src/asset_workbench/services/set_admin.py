@@ -6,6 +6,7 @@ project, open or not, so it works from a folder and its output root rather than 
 
 from __future__ import annotations
 
+import json
 import shutil
 from glob import escape as glob_escape
 from pathlib import Path
@@ -54,6 +55,22 @@ def _files(paths: list[Path]) -> int:
     )
 
 
+def joined_into(output_root: Path, name: str) -> list[str]:
+    """The other sets whose sheet holds this set's frames: pack joined it in, and the sheet's
+    atlas says so (its ``sets``). Those sheets stay as packed, but cannot be packed again with it."""
+    found = []
+    for atlas in sorted((Path(output_root) / "sheets").glob("*.json")):
+        if atlas.stem == name:
+            continue
+        try:
+            spans = json.loads(atlas.read_text(encoding="utf-8")).get("sets") or []
+        except (OSError, ValueError, AttributeError):
+            continue
+        if any(isinstance(span, dict) and span.get("set") == name for span in spans):
+            found.append(atlas.stem)
+    return found
+
+
 def path_bytes(path: Path) -> int:
     """A file's size, or everything under a folder; 0 for a path that is not there."""
     if path.is_file():
@@ -82,6 +99,7 @@ def footprint(folder: Path, output_root: Path, name: str) -> dict:
             [*found["pictures"], *(p for p in found["scenes"] if p.name.endswith("-images"))]
         ),
         "made_from": [s["name"] for s in frameset.list_sets(folder) if s.get("from") == name],
+        "joined_into": joined_into(output_root, name),
         "bytes": disk_bytes(folder, output_root, name),
     }
 

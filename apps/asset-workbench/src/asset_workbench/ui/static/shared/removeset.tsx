@@ -47,8 +47,17 @@ function staysLine(found: ReadonlyArray<Footprint> | null, sets: ReadonlyArray<S
       "{names} were made from this set and keep working; the “↩ from” button goes away.", said)
     : tn(children.length, "{names} was made from these and keeps working; the “↩ from” button goes away.",
       "{names} were made from these and keep working; the “↩ from” button goes away.", said);
-  return [t("Sheets and animations already kept in assets stay."), kept, t("The renders the frames came from are not touched.")]
+  return [t("Sheets and animations already kept in assets stay."), kept, joinedLine(found, going), t("The renders the frames came from are not touched.")]
     .filter(Boolean).join(" ");
+}
+
+// The other sets' sheets these frames were packed on: they stay, but cannot be packed again.
+function joinedLine(found: ReadonlyArray<Footprint> | null, going: ReadonlySet<string>): string {
+  const sheets = found ? [...new Set(found.flatMap((each) => each.joined_into))].filter((name) => !going.has(name)) : [];
+  return sheets.length === 0 ? "" : tn(sheets.length,
+    "The sheet of {names} holds these frames too: it stays as it is, but packing it again will not find them.",
+    "The sheets of {names} hold these frames too: they stay as they are, but packing them again will not find them.",
+    { names: sheets.join(", ") });
 }
 
 // The catalog entries that link to the sets, each once; a set's name leads when several go.

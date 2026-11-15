@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 from conftest import get_json, post_json
@@ -215,8 +216,16 @@ def test_a_sets_scene_and_added_pictures_are_counted_and_go_with_it(tmp_path):
         Image.new("RGBA", (4, 4)).save(out / "compose" / f"{name}-drawn" / "f0.png")
         kept.append(name)
 
+    (out / "sheets").mkdir()
+    spans = [{"set": "run", "first": 0, "count": 3}, {"set": "walk", "first": 3, "count": 3}]
+    (out / "sheets" / "run.json").write_text(json.dumps({"sets": spans}), encoding="utf-8")
+    (out / "sheets" / "walk.json").write_text(json.dumps({"sets": spans[1:]}), encoding="utf-8")
+    Image.new("RGBA", (4, 4)).save(out / "sheets" / "walk.png")
+
     found = set_admin.footprint(folder, out, "walk")
     assert (found["scenes"], found["pictures"]) == (1, 2)
+    assert found["joined_into"] == ["run"]
+    assert set_admin.footprint(folder, out, "run")["joined_into"] == []
     sized = set_admin.breakdown(folder, out, "walk")
     assert sum(sized.values()) == set_admin.disk_bytes(folder, out, "walk")
 
@@ -228,6 +237,7 @@ def test_a_sets_scene_and_added_pictures_are_counted_and_go_with_it(tmp_path):
         "run.json",
     ]
     assert [p.name for p in (out / "pack").iterdir()] == ["run-pictures"]
+    assert [p.name for p in (out / "sheets").iterdir()] == ["run.json"]
 
 
 def test_a_footage_folder_says_how_many_catalog_links_name_its_sets(bare_workbench, tmp_path):
