@@ -86,7 +86,14 @@ picks, save the sheet). Everything else is tonal or text.
 - A remove is asked with `RemoveDialog`: the title is the question ("remove fox?"),
   the body says what goes and what stays, the yes repeats the verb in red. Any
   other question is a `ConfirmDialog`.
-- While a job runs inside it, the dialog is `locked` and its close is disabled.
+- While a job that cannot outlive it runs inside it (a save, a write), the dialog is
+  `locked` and its close is disabled.
+- A dialog that launches renders never holds the window for them. It is opened through
+  `openDialog` (`state/dialog_sessions.ts`) and drawn by the shell over whatever place is
+  shown; its renders go on the render line and it can be closed at once. The jobs pill's
+  strip names it with one text button (`.jstrip-open`: *see the variants…*) and a `done`
+  toast says when it is ready; either opens it again where it was, from any place and
+  after a reload. What it holds is its session, kept with the project, not in the page.
 
 ## A drawer
 
@@ -189,6 +196,12 @@ on a 2px left edge in the state colour.
 - **Right-click** (`ContextMenu`) opens the same `.dd-list` where the pointer is:
   an optional head (what it acts on), rows with an icon, a label and a key on the
   right in mono, groups split by a hairline, a danger row last.
+- **What a picture can become** is the make list (`shared/make_list.tsx`), never a
+  place's own rows: the same entries in the same order under the head *make from this
+  picture*, first in a picture's menu, then a hairline and the place's own lines. An
+  entry that cannot run stays, disabled, with the why under it. A menu that holds
+  nothing else (*make ▾* on a board picture's bar or a catalog portrait) may say what
+  each makes on a second line.
 - **A choice from a list** is never a menu: it is `SelectBox`.
 
 ## Feedback

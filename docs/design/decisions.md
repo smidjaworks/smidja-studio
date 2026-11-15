@@ -8,7 +8,7 @@ first, so a later change can see what it is overturning.
 Scope: these decisions were made in asset-workbench. Where sprite-workbench is
 affected it is said so.
 
-## 2026-11-15 · What is sent is one text, yours once you touch it
+## What is sent is one text, yours once you touch it (2026-11-15)
 
 Make moves built each clip's prompt out of sight (a prefix, the row's line, four ticks). The
 make from canvas (3A, 3B) shows it instead of adding fields: a row unfolds to `SentText`, the
@@ -809,6 +809,33 @@ info dot on the tab and a brand-ringed chip in the HUD, which is also its switch
 dialog (the frame in its colours), since there the choice is between whole pictures. The
 preview dims what is outside a hovered group rather than outlining the group: an outline on
 pixel art hides the pixels it is about.
+
+## One list of what a picture can become (2026-11-15)
+
+Assets' tile menu, its selection bar, the catalog's make menu, the board's menus and the set
+bar each kept their own list, so one action had three names and a board picture had none of
+them. The make from canvas (1A to 1C, 1F) makes it one list, `MAKE_LIST`, drawn by every
+surface in one order with one set of words; a place adds context (the character, why nothing
+runs here), never rows. An entry that cannot run is shown disabled with the reason rather than
+hidden: the same picture must not offer four things in one place and five in the next. On the
+board the list is also under *make ▾* on the picture's bar, each entry saying what it makes,
+because a right-click is not found by looking; the menu keeps the plain rows.
+
+## A render's dialog does not hold the window (2026-11-15)
+
+The four make dialogs were modal for as long as their renders ran, and where one had got to
+lived in the page's memory. The make from canvas (4A) keeps the dialog's state as a session
+with the project and lets the dialog close at once: the jobs pill's strip and a toast open it
+again where it was. The alternative, a docked panel per dialog, would have been a fifth kind
+of surface; a dialog that can be left and come back to is still a dialog.
+
+## A character's story is the story's own rows (2026-11-15)
+
+The first take of a character's story view (6A) drew its own summary cards. The pick (6B)
+shows the quest's steps table and the script's rows as the story place draws them
+(`shared/story_rows.tsx`), with the steps the character is not in dimmed and only its own
+lines listed: every row is the real thing, one click from its place, and nothing has to be
+learned twice. Counts ride on top as chips; what a line owes rides on the line.
 
 ## One colour panel, in a tab and in a dialog (2026-11-15)
 
