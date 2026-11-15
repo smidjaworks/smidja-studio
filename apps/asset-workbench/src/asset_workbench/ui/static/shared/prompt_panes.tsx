@@ -10,7 +10,7 @@ import { useAnswer } from "../lib/hooks.js";
 import { useBanner } from "../ui/banner.js";
 import { Chip, TagChip } from "../ui/chip.js";
 import { TextField } from "../ui/fields.js";
-import { IconChevronDown, IconChevronRight, IconText, IconTrash } from "../ui/icons.js";
+import { IconArrowUp, IconChevronDown, IconChevronRight, IconLink, IconPencil, IconText, IconTrash } from "../ui/icons.js";
 import { PromptSearch, PromptText, SearchEmpty, ShowMore, savedOn, usePromptSearch } from "./prompt_parts.js";
 import type { LibraryPrompt } from "./prompt_parts.js";
 import { EmptyState } from "../ui/empty.js";
@@ -121,9 +121,9 @@ function PromptItem(props: PromptItemProps): JSX.Element {
   const [isTimeline, setTimeline] = useState(false);
   const [isAsking, setAsking] = useState(false);
   const menu: ItemAction[] = [
-    { id: "edit", label: t("edit"), desc: t("change the text; the old one is kept as a version"), onPick: () => setDraft(entry.prompt) },
-    { id: "file", label: t("variation of…"), desc: t("file it under another saved prompt"), onPick: () => onFile(entry) },
-    { id: "root", label: t("make a root"), desc: t("take it out from under its prompt"), disabled: !entry.parent_id, onPick: () => onRoot(entry) },
+    { id: "edit", label: t("edit"), icon: <IconPencil size="md" />, desc: t("change the text; the old one is kept as a version"), onPick: () => setDraft(entry.prompt) },
+    { id: "file", label: t("variation of…"), icon: <IconLink size="md" />, desc: t("file it under another saved prompt"), onPick: () => onFile(entry) },
+    { id: "root", label: t("make a root"), icon: <IconArrowUp size="md" />, desc: t("take it out from under its prompt"), disabled: !entry.parent_id, onPick: () => onRoot(entry) },
   ];
   return <PromptRow className={"plib-item" + (isNested && entry.parent_id ? " kid" : "")} render={entry.render}
     body={<PromptText entry={entry} draft={draft} setDraft={setDraft} onSaved={onChanged} />}

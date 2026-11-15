@@ -11,7 +11,7 @@ import { useState } from "../vendor/hooks.module.js";
 import { TabStrip } from "../ui/tab_strip.js";
 import type { StripTab } from "../ui/tab_strip.js";
 import { ContextMenu } from "../ui/menus.js";
-import { IconPencil, IconRing, IconX } from "../ui/icons.js";
+import { IconCopy, IconHistory, IconList, IconPencil, IconPlus, IconRing, IconX } from "../ui/icons.js";
 import { PipelineIcon, kindOf } from "../shared/pipeline_kind.js";
 import type { PipelineKind } from "../shared/pipeline_kind.js";
 import { NameDialog } from "../shared/name_dialog.js";
@@ -69,16 +69,16 @@ function offered(workflows: ReadonlyArray<Workflow>, tabs: ReadonlyArray<Generat
 function newTabItems(here: { name: string }, workflows: ReadonlyArray<Workflow>, tabs: ReadonlyArray<GenerateTab>,
   closed: ReadonlyArray<ClosedTab>, names: Record<string, TabName>): MenuItem[] {
   return [
-    { id: "this", label: t("duplicate {name}", { name: here.name }), desc: t("pipeline, how, prompts") },
-    { id: "blank", label: t("blank"), desc: t("choose a pipeline first") },
+    { id: "this", label: t("duplicate {name}", { name: here.name }), icon: <IconCopy size="sm" />, desc: t("pipeline, how, prompts") },
+    { id: "blank", label: t("blank"), icon: <IconPlus size="sm" />, desc: t("choose a pipeline first") },
     "divider",
     ...offered(workflows, tabs).map((w) => ({
       id: "wf:" + w.ref, label: w.title || w.name,
       icon: <span class={"k-icon k-" + kindOf(w.type)}><PipelineIcon type={w.type} size="sm" /></span>,
     })),
-    { id: "every", label: t("every pipeline…"), desc: t("the pipeline dialog") },
+    { id: "every", label: t("every pipeline…"), icon: <IconList size="sm" />, desc: t("the pipeline dialog") },
     ...(closed.length ? ["divider" as const, ...closed.slice(0, 4).map((tab) => ({
-      id: "reopen:" + tab.id, label: t("reopen {name}", { name: names[tab.id].name }), desc: tn(tab.prompts, "{n} prompt", "{n} prompts"),
+      id: "reopen:" + tab.id, label: t("reopen {name}", { name: names[tab.id].name }), icon: <IconHistory size="sm" />, desc: tn(tab.prompts, "{n} prompt", "{n} prompts"),
     }))] : []),
   ];
 }
