@@ -125,7 +125,8 @@ What changes before 1.0.0 is tagged is folded into it when it is.
 - **The guide's runs 1-7 are recorded again (2026-11-15)**, after run 0. They show the board's
   chat as the sheet above the dock, the redesigned animate step and today's labels. The walk's
   pick steps drop this clip's front pose and turn (`frame_000` to `frame_015`), and the
-  sheet run takes however many picks are left. Run 7 asks for Bram's palette from his notes.
+  sheet run takes however many picks are left. Run 7 asks for Bram's palette from his notes. The
+  landing page's montage is cut again from the new takes.
 - **A board chat's turn ends on words, and a web turn has room to write (2026-11-14).** A turn
   that spent its calls used to end at once: with the web on, searching and reading took the
   twelve and the notes they were for were never written. Now a call past the limit says so and
