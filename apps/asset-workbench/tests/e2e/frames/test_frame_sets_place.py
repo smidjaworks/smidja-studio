@@ -34,7 +34,7 @@ def test_manage_sets_opens_the_place_on_this_project_and_a_set_is_removed_from_t
     expect(cards).to_have_count(2)
     expect(page.get_by_role("button", name="back to")).to_be_visible()
 
-    page.get_by_role("button", name="deer: show frames, open in pick or remove").click()
+    page.get_by_role("button", name="deer: make from it, show frames, open in pick or remove").click()
     page.get_by_role("menuitem", name="remove…").click()
     sheet = page.get_by_role("alertdialog", name=re.compile(r"^remove "))
     expect(sheet).to_contain_text("remove deer?")
