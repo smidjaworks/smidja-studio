@@ -38,6 +38,8 @@ export type LightboxItem = {
   kind?: string;
   created?: number | null;
   file?: string;
+  // A file from the person's disk, not a render.
+  imported?: boolean;
 };
 
 // A change of an item's marks: its star, tags added or removed.
@@ -66,14 +68,17 @@ function paramText(item: LightboxItem, key: string): unknown {
   return params[key];
 }
 
-// The file: its size in pixels and on disk, what it is, when it was made or kept.
+// The file: its size in pixels and on disk, what it is, and when it was made or kept, or for a
+// file from the person's disk that it came from there and when.
 function fileFactsOf(item: LightboxItem): Fact[] {
   const params = item.params;
   return [
     [t("size"), sizeText(params?.width, params?.height) || sizeText(item.width, item.height) || null, { mono: true }],
     [t("file size"), item.file_size == null ? null : bytesText(item.file_size), { mono: true }],
     [t("kind"), item.kind || mediaOf(item) || null],
-    [t("saved"), item.created == null ? null : dayText(item.created, { year: true }), { mono: true }],
+    item.imported
+      ? [t("from disk"), item.created == null ? null : t("imported {date}", { date: dayText(item.created, { year: true }) }), { mono: true }]
+      : [t("saved"), item.created == null ? null : dayText(item.created, { year: true }), { mono: true }],
   ];
 }
 

@@ -12,6 +12,15 @@ What changes before 1.0.0 is tagged is folded into it when it is.
 
 ### Added
 
+- **Import into assets (2026-11-15).** Pictures (png, jpg, webp, gif) and sounds (wav, ogg, mp3,
+  flac) from disk come into the assets place as kept assets: *import…* in the head, a drop of
+  files anywhere on the place (the place dims and says what a drop does), or a paste. A file the
+  game already holds is not copied twice, and one that cannot come in is named with the reason
+  while the others still do. What was imported is found under the *from disk* chip
+  (`imported:yes`), and its viewer says *from disk · imported <date>*. Settings › assets › import
+  chooses which kinds are taken and whether the files are listed first, with tags for all of
+  them, before anything is kept. `POST /assets/import` and `/assets/import/check`; the activity
+  kind `imported`.
 - **Settings is a page with an address (2026-11-14).** It was a dialog, 880 × 640, that its
   fourteen sections had outgrown. Now it takes the whole window under the title bar, with no
   game's tabs and no rail, since the settings are the same for every game: a side list (the

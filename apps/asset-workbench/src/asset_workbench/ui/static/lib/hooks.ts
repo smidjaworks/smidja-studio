@@ -180,9 +180,11 @@ export function useReorderDrag(onDrop: (group: string, from: number, to: number)
 // What a drop or a paste carries: a DragEvent's dataTransfer, a ClipboardEvent's clipboardData.
 type CarriesFiles = { dataTransfer?: DataTransfer | null; clipboardData?: DataTransfer | null };
 
+// Every file a drop or a paste carries, in the order given.
+export const filesOf = (event: CarriesFiles): File[] => [...((event.clipboardData || event.dataTransfer)?.files || [])];
+
 // Every image file a drop or a paste carries, in the order given.
-export const imageFilesOf = (event: CarriesFiles): File[] =>
-  [...((event.clipboardData || event.dataTransfer)?.files || [])].filter((file) => file.type.startsWith("image/"));
+export const imageFilesOf = (event: CarriesFiles): File[] => filesOf(event).filter((file) => file.type.startsWith("image/"));
 
 // Whether a drag carries files at all (their types are hidden until the drop).
 export const dragsFiles = (event: { dataTransfer?: DataTransfer | null }): boolean =>
@@ -194,31 +196,55 @@ export type FileDropHandlers = {
   onDrop: (event: DragEvent) => void;
 };
 
-// Where image files may be dropped: `over` while a drag of files is above it, and the handlers
-// to spread on the element. `onFiles` hears the images a drop carried, when it carried any.
-export function useFileDrop(onFiles: (files: File[]) => void, disabled?: boolean): [boolean, FileDropHandlers] {
-  const [isOver, setOver] = useState(false);
+// How many files a drag carries; their names and kinds are hidden until the drop.
+const draggedCount = (event: DragEvent): number => [...(event.dataTransfer?.items || [])].filter((item) => item.kind === "file").length;
+
+// A drop target's state and handlers: how many files are dragged above it (null while none is),
+// and `onFiles` hearing what `take` reads off a drop, when that is anything.
+function useDrop(onFiles: (files: File[]) => void, disabled: boolean | undefined, take: (event: DragEvent) => File[]): [number | null, FileDropHandlers] {
+  const [over, setOver] = useState<number | null>(null);
   const handlers: FileDropHandlers = {
     onDragOver: (event) => {
       if (disabled || !dragsFiles(event)) return;
       event.preventDefault();
       event.stopPropagation();
-      setOver(true);
+      setOver(draggedCount(event));
     },
     onDragLeave: (event) => {
       const area = event.currentTarget as Node | null;
-      if (!area || !area.contains(event.relatedTarget as Node | null)) setOver(false);
+      if (!area || !area.contains(event.relatedTarget as Node | null)) setOver(null);
     },
     onDrop: (event) => {
       if (disabled || !dragsFiles(event)) return;
       event.preventDefault();
       event.stopPropagation();
-      setOver(false);
-      const files = imageFilesOf(event);
+      setOver(null);
+      const files = take(event);
       if (files.length) onFiles(files);
     },
   };
-  return [isOver, handlers];
+  return [over, handlers];
+}
+
+// Where image files may be dropped: `over` while a drag of files is above it, and the handlers
+// to spread on the element. `onFiles` hears the images a drop carried, when it carried any.
+export function useFileDrop(onFiles: (files: File[]) => void, disabled?: boolean): [boolean, FileDropHandlers] {
+  const [over, handlers] = useDrop(onFiles, disabled, imageFilesOf);
+  return [over !== null, handlers];
+}
+
+const OVER_A_PLACE = '[role="dialog"], [role="alertdialog"]';
+
+// A whole place as the drop target (ui/drop_veil.tsx draws the veil): how many files are dragged
+// over it, null while none is, and the handlers for the place's element. `onFiles` hears every
+// file dropped, whatever it is: the place says which it takes.
+// A drag over a dialog open on the place is the dialog's, not the place's.
+export function usePlaceDrop(onFiles: (files: File[]) => void, disabled?: boolean): [number | null, FileDropHandlers] {
+  const [over, handlers] = useDrop(onFiles, disabled, filesOf);
+  const onPlace = (handle: (event: DragEvent) => void) => (event: DragEvent): void => {
+    if (!(event.target as Element | null)?.closest?.(OVER_A_PLACE)) handle(event);
+  };
+  return [over, { ...handlers, onDragOver: onPlace(handlers.onDragOver), onDrop: onPlace(handlers.onDrop) }];
 }
 
 // ---- what has scrolled out of view, and a long list drawn in batches ----

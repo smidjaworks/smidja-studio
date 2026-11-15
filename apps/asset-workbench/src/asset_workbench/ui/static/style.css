@@ -1240,6 +1240,7 @@ button.render-blocker:focus-visible { outline: 2px solid var(--accent-info); out
 .set-row-control { display: flex; align-items: center; justify-content: flex-end; gap: 6px; min-width: 0; }
 .set-row-control > .dd, .set-row-control > input { flex: 1; min-width: 0; }
 .set-row.wide .set-row-control { flex-direction: column; align-items: stretch; }
+.set-chips { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
 /* A row's name may lead with the icon of what it is (a place, in settings › features) and end
    with a badge ("experimental"); `set-added` is the quiet version it came in, before the control. */
 .set-row-name .set-row-icon { vertical-align: -5px; margin-right: 8px; color: var(--text-secondary); }
@@ -2552,6 +2553,32 @@ span.fchip > button:focus-visible { outline: 2px solid var(--accent-info); outli
 .assets-filters-btn { display: inline-flex; align-items: center; gap: 4px; }
 .assets-filter { margin-bottom: 14px; }
 .assets-filter .tag-row { margin-top: 6px; }
+/* The place drop veil (ui/drop_veil.tsx): the place dimmed while files are dragged over it, the
+   picker's drop box in the middle of what is in view. It stays at the top of what the place scrolls
+   in and takes no room and no pointer. */
+.drop-veil { position: sticky; top: 0; z-index: 6; flex: none; height: 0; pointer-events: none; }
+.drop-veil-cover { display: flex; align-items: center; justify-content: center; min-height: 240px; padding: 24px; box-sizing: border-box;
+  background: color-mix(in srgb, var(--bg-app) 80%, transparent); }
+.pkr-drop.drop-veil-box { width: min(520px, 100%); min-height: 200px; gap: 8px; box-sizing: border-box; background: var(--bg-panel);
+  color: var(--text-primary); outline-offset: -2px; border-color: transparent; }
+.drop-veil-glyph { display: inline-flex; color: var(--accent-brand); }
+/* The file list row (ui/file_row.tsx): a file from disk in a list, a line between the rows. */
+.file-rows { list-style: none; margin: 0 0 12px; padding: 0; max-height: 320px; overflow-y: auto; }
+.file-row { display: flex; align-items: center; gap: 10px; padding: 6px 2px; border-bottom: 1px solid var(--border-subtle); }
+.file-row:last-child { border-bottom: 0; }
+.file-row-thumb { flex: none; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; overflow: hidden;
+  border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); background: var(--bg-panel-raised); color: var(--text-tertiary); }
+.file-row-thumb img { max-width: 100%; max-height: 100%; object-fit: contain; display: block; }
+.file-row-words { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.file-row-words b { font-weight: 500; color: var(--text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.file-row-words .hint { font-size: 11px; }
+.file-row.off .file-row-words b { color: var(--text-tertiary); }
+/* The list of files before an import (stages/assets/import_dialog.tsx). */
+.dialog.import-dialog { width: min(560px, 94vw); }
+.import-dialog .dialog-footer { align-items: center; }
+.import-dialog .import-count { margin-right: auto; }
+.import-dialog .dialog-body > .knob { display: flex; align-items: center; gap: 10px; }
+.import-dialog .dialog-body > .knob .select.text { flex: 1; min-width: 0; }
 .run-group .group-head { align-items: center; }
 .query-chip-key { color: var(--text-tertiary); }
 .query-chip-value { color: var(--text-primary); font-weight: 500; }

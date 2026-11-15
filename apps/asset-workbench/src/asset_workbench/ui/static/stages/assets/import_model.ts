@@ -1,0 +1,97 @@
+// Import into the assets (import canvas 2026-11-15), apart from its drawing: which files it takes
+// (settings › assets › import says which kinds), what is said of one before it is sent, the turns
+// the files are sent in, and the sentences of what happened. The server decides the same again
+// (features/gallery/importing.py): this side only keeps a file that cannot come in from being read
+// and sent.
+
+import { errorText, t, tn } from "../../lib/i18n.js";
+
+export type ImportedFile = Schema<"ImportedFile">;
+export type KindId = "pictures" | "sounds";
+
+type Kind = { id: KindId; suffixes: string[]; maxMb: number };
+
+// As the server's kinds: the suffixes that say a file is one, and how large one may be.
+export const KINDS: Kind[] = [
+  { id: "pictures", suffixes: [".png", ".jpg", ".jpeg", ".webp", ".gif"], maxMb: 12 },
+  { id: "sounds", suffixes: [".wav", ".ogg", ".mp3", ".flac"], maxMb: 20 },
+];
+export const EVERY_KIND: KindId[] = KINDS.map((kind) => kind.id);
+// How many files one request carries (the server's limit); more go in turns.
+export const TURN = 20;
+
+const MB = 1024 * 1024;
+const suffixOf = (name: string): string => (name.includes(".") ? name.slice(name.lastIndexOf(".")).toLowerCase() : "");
+const kindOf = (name: string): Kind | undefined => KINDS.find((kind) => kind.suffixes.includes(suffixOf(name)));
+
+// The kinds switched on, as the settings hold them; every kind while they are not read.
+export const kindsOn = (settings: { import_kinds?: string[] } | null | undefined): KindId[] => {
+  const on = EVERY_KIND.filter((id) => settings?.import_kinds?.includes(id));
+  return on.length ? on : EVERY_KIND;
+};
+
+// What the file chooser offers: the suffixes of the kinds switched on.
+export const acceptOf = (on: KindId[]): string => KINDS.filter((kind) => on.includes(kind.id)).flatMap((kind) => kind.suffixes).join(",");
+
+export const isPicture = (file: File): boolean => kindOf(file.name)?.id === "pictures";
+
+// Why a file is left out before it is read, as the Error the server would answer; null for one to send.
+export function refusalOf(file: File, on: KindId[]): Schema<"Error"> | null {
+  const name = file.name;
+  const kind = kindOf(name);
+  const refused = (code: Schema<"Error">["code"], message: string, params: Record<string, unknown> = { name }): Schema<"Error"> =>
+    ({ code, message, params, errors: [] });
+  if (!kind) return refused("assets.import_not_media", `${name} is not a picture or a sound`);
+  if (!on.includes(kind.id)) {
+    return kind.id === "pictures"
+      ? refused("assets.import_pictures_off", `${name} is a picture, and import takes no pictures (settings › assets)`)
+      : refused("assets.import_sounds_off", `${name} is a sound, and import takes no sounds (settings › assets)`);
+  }
+  if (file.size > kind.maxMb * MB) return refused("library.upload_too_large", `${name} is larger than ${kind.maxMb} MB`, { name, mb: kind.maxMb });
+  return null;
+}
+
+// A refused file in two or three words, for a badge; the whole sentence is errorText's.
+export function refusalWord(error: Schema<"Error"> | undefined): string {
+  switch (error?.code) {
+    case "assets.import_not_media": return t("not a picture or a sound");
+    case "assets.import_not_picture": return t("not a picture");
+    case "assets.import_pictures_off": return t("pictures are switched off");
+    case "assets.import_sounds_off": return t("sounds are switched off");
+    case "library.upload_too_large": return t("too large");
+    default: return t("could not be read");
+  }
+}
+
+// What a drop takes, for the veil's hint.
+export function takesText(on: KindId[]): string {
+  if (on.length > 1) return t("pictures up to 12 MB, sounds up to 20 MB each");
+  return on[0] === "sounds" ? t("sounds, up to 20 MB each") : t("pictures, up to 12 MB each");
+}
+
+export function turnsOf<Item>(items: Item[], size = TURN): Item[][] {
+  const turns: Item[][] = [];
+  for (let at = 0; at < items.length; at += size) turns.push(items.slice(at, at + size));
+  return turns;
+}
+
+// How many refused files a toast names before it says how many more there are.
+const NAMED = 3;
+
+// What an import did, as its toasts: what came in and what was there already, and the refused
+// files by name (null for a line with nothing to say).
+export function saidOf(files: ImportedFile[]): { done: string | null; refused: string | null } {
+  const count = (outcome: ImportedFile["outcome"]) => files.filter((file) => file.outcome === outcome).length;
+  const [fresh, held] = [count("new"), count("held")];
+  const done = [
+    fresh > 0 && tn(fresh, "{n} imported and kept", "{n} imported and kept"),
+    held > 0 && tn(held, "{n} was already here", "{n} were already here"),
+  ].filter(Boolean).join(" · ");
+  const refused = files.filter((file) => file.outcome === "refused");
+  const named = refused.slice(0, NAMED).map((file) => errorText(file.error));
+  if (refused.length > NAMED) named.push(tn(refused.length - NAMED, "and {n} more", "and {n} more"));
+  return { done: done || null, refused: named.length ? named.join(" · ") : null };
+}
+
+// The tags a text field holds, as typed between commas.
+export const tagsOf = (text: string): string[] => text.split(",").map((tag) => tag.trim()).filter(Boolean);

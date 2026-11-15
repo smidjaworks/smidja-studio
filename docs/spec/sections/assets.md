@@ -13,12 +13,15 @@ step and the library place of before are this one place.
 - **Rail**: `assets` first in the *kept* run (`lib/nav.json`, grid icon, `aliases: ["#/library"]`), with
   a badge of what waits for review in the open game. Game-wide: every project's renders, `project:`
   narrows to one.
-- **Head** (`PageHead`): *assets*, a count line (*N to review · N kept*), *copy from another game…*,
+- **Head** (`PageHead`): *assets*, a count line (*N to review · N kept*), *import…* (files from
+  disk, below), *copy from another game…*,
   *keep shown (N)*, and a filled *review N →* that opens the review stage on what waits within the
   search (off while nothing does).
 - **Review state** (`Segmented`, `?state=`): *to review* (orange dot on each tile), *kept*,
   *dropped*, *all*, each with the server's count within the other picks. With none asked for the
   place opens on what waits, else on what is kept. A dropped tile is dimmed; its ⋯ menu restores it.
+- **From disk** (`Chip`, after the kinds, with its count): what was imported, the search's
+  `imported:yes`. It is there while anything was, or while it is on.
 - **Kind** (`ChipGroup`, `?kind=`), **pipelines** (`SelectBox multiple`, writes `pipeline:` terms,
   shown while more than one made what is listed), **search** (`AssetsSearch`, below), sort
   (*newest first*, *oldest first*, *starred first*, *kept first*), tile size, layout. Review state,
@@ -226,6 +229,39 @@ step and the library place of before are this one place.
   `kept` in the activity at once, followed (`X-Progress-Id`) when there are many. There is no
   *save kept* any more.
 
+## Import from disk (`stages/assets/use_import.ts`; import canvas 2026-11-15)
+Pictures (png, jpg, jpeg, webp, gif; 12 MB each) and sounds (wav, ogg, mp3, flac; 20 MB each) the
+person already has come in as kept assets of the open game: there is nothing to review in a file
+they chose. No clips.
+- **Three ways in, one path**: *import…* in the head (the file chooser, offering the suffixes of
+  the kinds switched on), a **drop** of files anywhere on the place, and a **paste** (a copied
+  picture, files copied in the file manager) while no field, dialog or settings has it. The palette
+  has *import into assets*, which opens the place and the chooser.
+- **The veil** (`DropVeil`, `usePlaceDrop`): while files are dragged over the place it is dimmed and
+  the picker's drop box says *drop to import into assets*, with how many files, what is taken and
+  the game they are kept in. A drag over a dialog open on the place is the dialog's.
+- **Straight in** (the default): the files are read, sent, kept, and said in a toast (*3 imported
+  and kept · 1 was already here*); the refused are named in a warning toast, three by name and then
+  *and N more*. The place then shows *kept*, where they are, newest first.
+- **The list first** (settings › assets › import, *list the files first*): the same three ways open
+  a dialog (`ImportDialog`: `FileRows` of each file's picture, name, size, and *new*, *already in
+  assets* or why it is left out; *tags for all of them*; *N of M will be imported and kept*).
+  Nothing is taken until *import N*; the check is the server's own (`POST /assets/import/check`).
+- **What import takes** (settings › assets › import, *import takes*: pictures, sounds; at least one
+  stays on): a kind switched off is not offered by the chooser and is refused by name.
+- **What a file becomes**: a file whose content the game already holds is not copied again (*was
+  already here*; the entry it has is kept if it waited). A new one is copied into the assets folder
+  (`<game>/<name>-<hash>.<suffix>`), labelled by its file name, kept, and marked `imported`. The
+  viewer's file facts say *from disk · imported <date>* in place of *saved*. One activity event per
+  request (`imported`: *imported 3 files · kept*).
+- **Refusals** are per file, and the others still come in: not a picture or a sound
+  (`assets.import_not_media`), a picture's suffix on something that is not one
+  (`assets.import_not_picture`), a kind switched off (`assets.import_pictures_off`,
+  `assets.import_sounds_off`), unreadable (`library.upload_unreadable`), too large
+  (`library.upload_too_large`). The page says the first, the switched-off and the too-large ones
+  itself, before reading the file; the server decides all of them again.
+- More than 20 files go in turns of 20 (the route's limit), one after another.
+
 ## Tags (`shared/tag_editor.tsx` `TagEditor`, `TagSuggestions`; tags canvas 2026-10-31, board 9)
 - The viewer's tag box offers the open game's tags (`shared/tag_vocab.ts`, `GET /tags.json`, read once
   and shared by every tag box: the catalog's forms, a saved prompt's row) under *this game's tags*,
@@ -291,17 +327,20 @@ it was used. `GET /lineage.json`.
 
 ## Routes
 `features/gallery/routes/`: `assets.py` (`assets.json?q=&sort=&limit=&offset=`,
-`assets/{facets,state,mark,remove}`), `gallery.py` (`library.json?q=&sort=&limit=&offset=`,
+`assets/{facets,state,mark,remove}`, `assets/import` and `assets/import/check`: `{files: [{name,
+data}], tags?}` in, `{files: [{name, outcome: new|held|refused, kind?, id?, error?}]}` out, in the
+order sent; the check keeps nothing and is not in the audit trail), `gallery.py` (`library.json?q=&sort=&limit=&offset=`,
 `library/{facets,mark,remove,export,export-folder,thumb,image}`), `looks.py` (`generate/likeness`,
 `gallery/looks`, `merge`, `rename`), `lineage.py`, `tags.py`. `web/routes/`: `prompt_library.py`
 (`library-collections*`), `generate.py` (`images.json`, `mark`, `delete`, `export*`,
 `backgrounds.json`, `prompts`).
 
 ## Code map
-- `static/stages/assets/assets.tsx` (the place; its parts beside it: `assets_model.ts`, `use_address.ts`, `use_pages.ts`, `use_assets_list.ts`, `use_viewer.ts`, `use_states.ts`, `use_handoffs.tsx`, `use_grid.ts`, `assets_facets.tsx`, `assets_groups.tsx`, `assets_dialogs.tsx`, `assets_viewer.tsx`), `assets_review.tsx` (the review stage), `lib/show_parts.ts` and `shared/show_menu.tsx` (what a place shows), `gallery_compare.tsx`, `gallery_looks.tsx`, `gallery_sweeps.tsx`
+- `static/stages/assets/assets.tsx` (the place; its parts beside it: `assets_model.ts`, `use_address.ts`, `use_pages.ts`, `use_assets_list.ts`, `use_viewer.ts`, `use_states.ts`, `use_handoffs.tsx`, `use_grid.ts`, `use_import.ts` (with `import_model.ts`, `import_ask.ts`, `import_parts.tsx`, `import_dialog.tsx`), `assets_facets.tsx`, `assets_groups.tsx`, `assets_dialogs.tsx`, `assets_viewer.tsx`), `assets_review.tsx` (the review stage), `lib/show_parts.ts` and `shared/show_menu.tsx` (what a place shows), `gallery_compare.tsx`, `gallery_looks.tsx`, `gallery_sweeps.tsx`
 - `static/shared/`: `assets_search.tsx` (the search box, filters, saved; its grammar `assets_search_model.ts`), `asset_tile.tsx`, `marks.tsx` (with `bulk_bar.tsx`, `star_button.tsx`, `tag_editor.tsx`, `filter_bar.tsx`, `selection_bar.tsx`), `tag_vocab.ts`, `lightbox.tsx` (with `lightbox_details.tsx`, `lightbox_tools.tsx`), `history.tsx` (with `history_model.ts`), `open_in.tsx`, `handoff.tsx` (with `handoff_match.tsx`, `handoff_model.ts`),
   `exportdialog.tsx`, `make_dialog.tsx` (with `make_parts.tsx`, `make_model.ts`), `edit_pictures.tsx` (with `edit_workflows.ts`), `edit_render.tsx`, `rotate_dialog.tsx` (with `rotate_ask.tsx`, `rotate_pick.tsx`, `rotate_model.ts`), `views.ts`, `gallery_scope.tsx` (with `gallery_scope_model.ts`), `describe_pick.tsx`, `track_player.tsx` (with `track_audio.ts`), `clip_player.tsx` (with `clip_controls.tsx`); `static/stages/build/moves.tsx` (with `moves_ask.tsx`, `moves_pick.tsx`, `moves_sheet.tsx`, `moves_assign.tsx`, `moves_model.ts`) and `moves_seam.ts` (make moves)
-- `features/gallery/`: `assets.py` (`AssetsService`), `looks.py`, `likeness_service.py`,
+- `features/gallery/`: `assets.py` (`AssetsService`), `importing.py` (`AssetsImport`: the kinds, the
+  refusals, what each file became; the keeping is `services/saves.py` `SaveFlow.imported_files`), `looks.py`, `likeness_service.py`,
   `lineage_service.py`, `tags.py`, `tag_suggest.py`, and the routes above under `routes/`; what
   likeness, looks and the tag suggestions ask the models is the model prompts
   `model_prompts/likeness/` and `model_prompts/tags/` (`docs/spec/model-prompts.md`)
@@ -309,9 +348,17 @@ it was used. `GET /lineage.json`.
   `catalog/repository/library.py`, `services/{gallery_service,file_facts,backgrounds}.py`,
   `exports/bundle.py` (the zip, the folder copy
   and the contact sheet; packing is workbench-export's `bundle`)
-- Tests: `tests/gallery/` (`test_assets.py`, `test_tags.py`), `tests/e2e/gallery/` (`test_tags_tab.py`, `test_assets_page.py`, `test_assets_review.py`, `test_assets_show.py`, `test_edit_renders.py`, `test_moves.py`), `tests/make/test_frame_edit.py`; the zip and folder export's are `tests/export/test_bundle.py`.
+- Tests: `tests/gallery/` (`test_assets.py`, `test_assets_import.py`, `test_tags.py`), `tests/e2e/gallery/` (`test_tags_tab.py`, `test_assets_page.py`, `test_assets_import.py`, `test_assets_review.py`, `test_assets_show.py`, `test_edit_renders.py`, `test_moves.py`), `tests/make/test_frame_edit.py`; the zip and folder export's are `tests/export/test_bundle.py`.
 
 ## Decisions and open
+- 2026-11-15, import canvas: both boards built, a setting chooses (1A straight in is the default,
+  1B lists the files first). Pictures and sounds, no clips. An imported entry is marked `imported`
+  in its entry (no column, so no migration) and has no lineage link: a link needs a parent, and a
+  file from disk has none, so the viewer says where it came from out of the mark. A picture added
+  from disk in generate's *add to gallery* carries the same mark. The check is a route of its own
+  (not a flag on the import) so that it stays out of the audit trail. The too-large sentence is the
+  library's (`library.upload_too_large`). Open: clips; a folder dropped whole (its files are not
+  walked); the paste is untried on a real clipboard of files.
 - 2026-10-30, generate + compose ideas canvas (https://claude.ai/artifact/RDb7iQSugTfJyhZZPWK6D7), G2 built: edit renders with a
   pipeline, the same sheet a frame set's edit is, named for no model. The library's pictures do not
   have it yet (an edit takes held renders or kept `ref:` pictures; the library would copy first, as

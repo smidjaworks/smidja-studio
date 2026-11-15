@@ -9,12 +9,14 @@
 // Its parts: assets_model.ts (the words and rules), use_address.ts and use_pages.ts (what is
 // asked for and read), use_assets_list.ts (the list, its marks and layout), use_viewer.ts,
 // use_states.ts (keep, drop, remove), use_handoffs.tsx (on to compose, the catalog and the rest),
-// use_grid.ts (the cursor and its keys), and the drawing: assets_facets.tsx, assets_groups.tsx,
+// use_grid.ts (the cursor and its keys), use_import.ts (files from disk, with import_model.ts,
+// import_parts.tsx and import_dialog.tsx), and the drawing: assets_facets.tsx, assets_groups.tsx,
 // assets_dialogs.tsx, assets_viewer.tsx.
 
 import type { JSX } from "preact";
 import { useState } from "../../vendor/hooks.module.js";
 import { dropHashParam, useHashParam } from "../../lib/route.js";
+import { usePlaceDrop } from "../../lib/hooks.js";
 import * as api from "../../lib/api.js";
 import { t, w } from "../../lib/i18n.js";
 import { IconGrid } from "../../ui/icons.js";
@@ -44,6 +46,9 @@ import type { TileContext } from "./assets_groups.js";
 import { AssetsDialogs } from "./assets_dialogs.js";
 import { RunAskBand } from "../../shared/run_ask.js";
 import { AssetsViewer } from "./assets_viewer.js";
+import { useImport } from "./use_import.js";
+import type { ImportWays } from "./use_import.js";
+import { ImportParts } from "./import_parts.js";
 
 export { STATES } from "./assets_model.js";
 
@@ -67,6 +72,8 @@ type AssetsViewProps = AssetsWays & {
   onChanged?: (() => void) | null;
   // Opens the recipes place, for the band shown while a run waits to have its renders kept.
   onRecipes?: (() => void) | null;
+  // What import takes and whether it lists the files first (settings › assets).
+  importing: ImportWays;
 };
 
 type Parts = { list: AssetsList; viewer: Viewer; states: States; handoffs: Handoffs; ways: AssetsWays };
@@ -74,8 +81,9 @@ type Parts = { list: AssetsList; viewer: Viewer; states: States; handoffs: Hando
 // `folder` is the open project's (its renders are the ones build, compare and edit take);
 // `tabNames` names the generate tabs by id; `onChanged` hears that the counts moved (the rail's
 // badge); `onBuilt`, `onCatalog` and `onToPrompts` carry a pick on to compose, the catalog and
-// the prompts step (the viewer's history opens the frame set an output was built from).
-export function AssetsView({ game, folder, tabNames = {}, workflows = [], onChanged, onBuilt, onCatalog, onToPrompts, onRecipes = null }: AssetsViewProps): JSX.Element {
+// the prompts step (the viewer's history opens the frame set an output was built from). Files
+// dropped anywhere on the place are imported (`importing`).
+export function AssetsView({ game, folder, tabNames = {}, workflows = [], onChanged, onBuilt, onCatalog, onToPrompts, onRecipes = null, importing: importWays }: AssetsViewProps): JSX.Element {
   const ways: AssetsWays = { onBuilt, onCatalog, onToPrompts };
   const list = useAssetsList(folder, onChanged);
   const viewer = useViewer(list);
@@ -83,11 +91,14 @@ export function AssetsView({ game, folder, tabNames = {}, workflows = [], onChan
   const handoffs = useHandoffs(list, states, ways);
   const grid = useAssetsGrid(list, viewer, states, handoffs);
   const [isCopying, setCopying] = useState(false);
+  const importing = useImport(list, importWays);
+  const [dragged, dropHandlers] = usePlaceDrop(importing.take);
   const parts: Parts = { list, viewer, states, handoffs, ways };
   const tile = tileOf({ list, states, handoffs, grid, tabNames, workflows, onOpen: viewer.setOpen });
   return (
-    <div class="stage assets">
-      <AssetsHead game={game} list={list} onCopy={() => setCopying(true)} onKeepShown={() => states.keepAll(list.marked.shown)} />
+    <div class="stage assets" {...dropHandlers}>
+      <ImportParts importing={importing} dragged={dragged} game={game} onError={list.fail} />
+      <AssetsHead game={game} list={list} onImport={importing.choose} onCopy={() => setCopying(true)} onKeepShown={() => states.keepAll(list.marked.shown)} />
       <RunAskBand onRecipes={onRecipes} />
       <Review list={list} states={states} srcOf={viewer.srcOf} />
       {isCopying && <CopyFromGame kind="library" onCopied={() => { list.changed(); list.pages.reload(); }}
