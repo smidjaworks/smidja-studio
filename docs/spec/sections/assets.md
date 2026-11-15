@@ -224,7 +224,35 @@ step and the library place of before are this one place.
     body's `overrides`) and *how it moves*, prefilled from the way the picture faces (*this picture
     faces* right, left, front, back) and the anim type's name; *draft all with the writer* asks
     `POST /prompts/motion` for each. Four ticks add to every move (the camera does not move, in
-    place, whole body in frame, plain white background). One clip pipeline (video, takes a picture,
+    place, whole body in frame, plain white background).
+    **What is sent** (make from canvas 2026-11-15, 3A; `moves_row.tsx`, `SentText`): a row's
+    chevron unfolds it to *what is sent · <move>*, the whole text its clip is asked with in one
+    field, put together from the parts: the character's words as a sentence of their own (when any
+    are said), then `the character <how it moves>`, then the ticks' words, each after a comma
+    (`sentOf` in `moves_model.ts`; the pieces are the `move.*` model prompts). A change makes it
+    *yours* for that move (`sent` on the row; the parts no longer rewrite it, the writer's draft
+    neither) until *back to the parts*. *show what is sent for each* unfolds every ticked move,
+    *fold what is sent* folds them. A text over 4000 characters (the edit body's limit) is said
+    in the foot and holds the render. Under it, *not wanted*: what this move's clip should not
+    show, sent as the pipeline's negative prompt, an `overrides` entry on the node and widget
+    `GET /generate/params` names `negative` (as generate's optional parameters send it), merged
+    with the length's; a move's own words come first, then *not wanted, in every move*. Left
+    empty, nothing is sent and the pipeline's own negative stays (it is the fields' placeholder).
+    A pipeline whose graph has no negative input (MiniMax H3) shows neither field.
+    **The words every move shares** (3B; `moves_shared.tsx`, `moves_said.ts`), in the left
+    column under a smaller picture: *the character, said in every move*, a text with three
+    choices under it. *from its prompt* reads the picture's own prompt (`GET /lineage.json` and
+    the held renders: an edit's result is walked back to the picture it was made from, a kept
+    picture to its render; empty for a picture with none, which the field says), *from the
+    catalog* the description of the character the dialog was opened for, or of the one whose
+    portrait the picture is (disabled without one), *none* says nothing, which is the default:
+    an untouched dialog sends what it always sent. Whatever is chosen can be changed; changed, it
+    is the person's own text. *keep these as the game's moves setup* writes the pref
+    `moves.setup` (`{from, text?, keeps, unwanted}`): where the words come from, the ticks and
+    what is not wanted in every move. Words read from a prompt or the catalog are one
+    character's, so only `from` is kept and the next character's dialog reads its own; words
+    written by hand (`from: "own"`) are kept as `text`. A new dialog starts from the setup; one
+    already begun is not changed by it. One clip pipeline (video, takes a picture,
     pref `moves.workflow`), seeds each (1, 2, 4, `moves.seeds`), *start from its seed*
     (`moves.same_seed`). Each move is one `edit` render (`images: [picture]`; a library picture is
     copied to the project's sources first), labelled `<name> · <move> · clip` and tagged `moves`,
@@ -365,7 +393,7 @@ order sent; the check keeps nothing and is not in the audit trail), `gallery.py`
 ## Code map
 - `static/stages/assets/assets.tsx` (the place; its parts beside it: `assets_model.ts`, `use_address.ts`, `use_pages.ts`, `use_assets_list.ts`, `use_viewer.ts`, `use_states.ts`, `use_handoffs.tsx`, `use_grid.ts`, `use_import.ts` (with `import_model.ts`, `import_ask.ts`, `import_parts.tsx`, `import_dialog.tsx`), `assets_facets.tsx`, `assets_groups.tsx`, `assets_dialogs.tsx`, `assets_viewer.tsx`), `assets_review.tsx` (the review stage), `lib/show_parts.ts` and `shared/show_menu.tsx` (what a place shows), `gallery_compare.tsx`, `gallery_looks.tsx`, `gallery_sweeps.tsx`
 - `static/shared/`: `assets_search.tsx` (the search box, filters, saved; its grammar `assets_search_model.ts`), `asset_tile.tsx`, `marks.tsx` (with `bulk_bar.tsx`, `star_button.tsx`, `tag_editor.tsx`, `filter_bar.tsx`, `selection_bar.tsx`), `tag_vocab.ts`, `lightbox.tsx` (with `lightbox_details.tsx`, `lightbox_tools.tsx`), `history.tsx` (with `history_model.ts`), `open_in.tsx`, `handoff.tsx` (with `handoff_match.tsx`, `handoff_model.ts`),
-  `exportdialog.tsx`, `make_dialog.tsx` (with `make_parts.tsx`, `make_model.ts`), `edit_pictures.tsx` (with `edit_workflows.ts`), `edit_render.tsx`, `rotate_dialog.tsx` (with `rotate_ask.tsx`, `rotate_pick.tsx`, `rotate_model.ts`), `views.ts`, `gallery_scope.tsx` (with `gallery_scope_model.ts`), `describe_pick.tsx`, `track_player.tsx` (with `track_audio.ts`), `clip_player.tsx` (with `clip_controls.tsx`); `static/stages/build/moves.tsx` (with `moves_ask.tsx`, `moves_pick.tsx`, `moves_sheet.tsx`, `moves_assign.tsx`, `moves_model.ts`) and `moves_seam.ts` (make moves)
+  `exportdialog.tsx`, `make_dialog.tsx` (with `make_parts.tsx`, `make_model.ts`), `edit_pictures.tsx` (with `edit_workflows.ts`), `edit_render.tsx`, `rotate_dialog.tsx` (with `rotate_ask.tsx`, `rotate_pick.tsx`, `rotate_model.ts`), `views.ts`, `gallery_scope.tsx` (with `gallery_scope_model.ts`), `describe_pick.tsx`, `track_player.tsx` (with `track_audio.ts`), `clip_player.tsx` (with `clip_controls.tsx`); `static/stages/build/moves.tsx` (with `moves_ask.tsx`, `moves_pick.tsx`, `moves_sheet.tsx`, `moves_assign.tsx`, `moves_model.ts`, `moves_row.tsx`, `moves_shared.tsx`, `moves_said.ts`) and `moves_seam.ts` (make moves)
 - `features/gallery/`: `assets.py` (`AssetsService`), `importing.py` (`AssetsImport`: the kinds, the
   refusals, what each file became; the keeping is `services/saves.py` `SaveFlow.imported_files`), `looks.py`, `likeness_service.py`,
   `lineage_service.py`, `tags.py`, `tag_suggest.py`, and the routes above under `routes/`; what
