@@ -59,6 +59,28 @@ AssetsRemoved:
     - removed
     - left
 
+AssetUses:
+  type: object
+  description: How many of the assets asked about are still used, by where; what `used:` finds.
+  properties:
+    catalog:
+      type: integer
+      minimum: 0
+      description: Linked by a catalog entry (a portrait, a reference, a slot, a background, a sound).
+    board:
+      type: integer
+      minimum: 0
+      description: Shown or played on a board of the open game, removed boards too.
+    level:
+      type: integer
+      minimum: 0
+      description: Placed in a level as a prop.
+    frameset:
+      type: integer
+      minimum: 0
+      description: A frame set was built from it; the set keeps its own frames.
+  required: [catalog, board, level, frameset]
+
 LibraryKind:
   type: string
   enum: [still, clip, track, sheet, animation]

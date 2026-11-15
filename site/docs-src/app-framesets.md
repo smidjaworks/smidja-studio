@@ -9,7 +9,7 @@ Every frame set in the open game, from its own folder and its footage folders: h
 - Click a card for its details: history, the catalog entries that use it (in any game that reads the set's folder), and **remove…**.
 - Open the viewer to play the set's frames, at 1 to 60 fps, with a strip of every frame under it.
 - Show a set's frames, or open it in pick. The set bar's **manage sets…** opens this place, with a link back to the set.
-- Tick several sets and remove them together. Remove first shows how many frames, picks, cutouts and sheets go with it.
+- Tick several sets and remove them together. Remove first shows how many frames, picks, cutouts and sheets go with it, and names the catalog entries that link to the set: they lose it, and the game export holds them back until they are given another.
 
 A folder opened as it is (an external set) is listed but can't be removed here.
 

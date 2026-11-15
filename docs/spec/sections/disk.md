@@ -42,7 +42,8 @@ is open, or none (`features/catalog/catalog_links.set_users`).
 
 ## State
 Nothing of its own. Bytes are read from disk on each load (`services/set_admin.breakdown`,
-`disk_bytes`); the project's sets and output root are the frame sets place's
+`disk_bytes`; a set's composed scene counts with its animations, the pictures added to its
+sheet with its sheet); the project's sets and output root are the frame sets place's
 (`services/catalog_links.sets_of`, `services/set_admin.project_root`).
 
 ## Routes

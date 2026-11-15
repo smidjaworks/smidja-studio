@@ -909,6 +909,16 @@ class Boards:
             and item["source"]["kind"] == "library"
         }
 
+    def character_cards(self, character_id: str) -> int:
+        """How many cards of the catalog character ``character_id`` stand on the boards that are
+        not removed: what is left saying *no longer in the catalog* once it goes."""
+        return sum(
+            1
+            for row in self.state()["boards"]
+            for item in self._board(row["id"]).kept()["items"]
+            if item["kind"] == "character" and item["ref"] == character_id
+        )
+
     def _every_item(self) -> list[Item]:
         state = self.state()
         return [

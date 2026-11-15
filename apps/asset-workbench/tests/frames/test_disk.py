@@ -175,7 +175,7 @@ def opened(bare_workbench, tmp_path) -> str:
 def test_the_overview_sizes_each_set_and_counts_loose_caches_as_the_projects(
     bare_workbench, tmp_path
 ):
-    opened(bare_workbench, tmp_path)
+    folder_out = Path(opened(bare_workbench, tmp_path)) / "out"
 
     answer = get_json(bare_workbench.base, "/disk/overview.json")
 
@@ -186,13 +186,10 @@ def test_the_overview_sizes_each_set_and_counts_loose_caches_as_the_projects(
     assert sorted(sets) == ["raw", "raw-copy", "run", "walk"]
     assert sets["raw-copy"]["from"] == "raw"
     walk = sets["walk"]["kinds"]
-    assert (
-        walk["frames"]
-        and walk["picks"]
-        and walk["cutouts"]
-        and walk["sheets"]
-        and not walk["animations"]
-    )
+    assert walk["frames"] and walk["picks"] and walk["cutouts"] and walk["sheets"]
+    # What compose drew of the set is the set's, counted with its animations: it goes with it.
+    assert walk["animations"] == (folder_out / "compose" / "walk-drawn" / "f0.png").stat().st_size
+    assert sum(walk.values()) == sets["walk"]["bytes"]
     assert {r["rule"] for r in sets["walk"]["prunable"]} == {
         "compose-cache",
         "built-picks",

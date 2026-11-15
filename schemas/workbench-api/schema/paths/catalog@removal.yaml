@@ -1,0 +1,34 @@
+get:
+  tags:
+  - Catalog
+  summary: What removing a character or an area takes with it
+  description: >-
+    Counted from the catalog before anyone is asked, so every place that removes one (the
+    catalog, the levels place) shows the same table: what goes with it, and what stays and is
+    left without it. Nothing changes.
+  operationId: getCatalogRemoval
+  parameters:
+  - name: kind
+    in: query
+    required: true
+    schema:
+      type: string
+      enum: [character, area]
+  - name: id
+    in: query
+    required: true
+    schema:
+      type: string
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/catalog.yaml#/CatalogRemoval
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/CatalogUnreadable

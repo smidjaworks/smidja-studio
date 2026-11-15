@@ -11,7 +11,7 @@ import { IconPlus } from "../../ui/icons.js";
 import { Avatar, Ring, STATUSES, StatusTag, statusMeta } from "../../shared/catalog_status.js";
 import * as api from "../../lib/api.js";
 import { sizeText } from "../../lib/format.js";
-import { ConfirmButton, Field, FormActions, counted, usedBy } from "./fields.js";
+import { ConfirmButton, Field, FormActions } from "./fields.js";
 import { EmptyState } from "../../ui/empty.js";
 import { PageHead } from "../../ui/page_head.js";
 import type { Act, CatalogContext, CatalogData, CatalogDrawer } from "./state.js";
@@ -35,12 +35,12 @@ type AreaFormProps = {
   onApply: (area: Partial<Area>, presetId: string) => void;
 };
 
-function AreaForm({ item, backgrounds, presets, act, onDone, onApply }: AreaFormProps): JSX.Element {
+function AreaForm({ item, presets, act, onDone, onApply }: AreaFormProps): JSX.Element {
   const [draft, setDraft] = useState<AreaDraft>({ name: item.name || "", kind: item.kind || "level", notes: item.notes || "" });
   // A new area stays open for editing, so its layer preset is one step away.
   const save = () =>
     act(api.catalog.areas.save({ ...(item.id ? { id: item.id } : {}), ...draft }), t("saved {name}", { name: draft.name })).then((saved) => saved && onDone(item.id ? null : saved));
-  const remove = () => act(api.catalog.areas.remove(item.id as string), t("removed {name} and its backgrounds", { name: item.name })).then((removed) => removed && onDone()); // only a saved area offers remove
+  const remove = () => act(api.catalog.areas.remove(item.id as string), t("removed {name}, its backgrounds and its level", { name: item.name })).then((removed) => removed && onDone()); // only a saved area offers remove
   return (
     <div class="cat-inline panel">
       <div class="cat-grid3">
@@ -53,8 +53,7 @@ function AreaForm({ item, backgrounds, presets, act, onDone, onApply }: AreaForm
         <SelectBox label={t("apply a preset to {name}", { name: item.name })} placeholder={t("choose a preset…")} value="" options={presets}
           onChange={(e) => onApply(item, e.currentTarget.value)} /></Field>}
       <FormActions canSave={!!draft.name.trim()} saveLabel={item.id ? t("save") : t("add area")} onSave={save} onCancel={() => onDone()}>
-        {item.id && <ConfirmButton what={t("this area")} kind={t("area")} also={t("Its backgrounds go with it")} onConfirm={remove}
-          used={usedBy([counted(backgrounds.filter((b) => b.area_id === item.id).length, (n) => tn(n, "{n} background", "{n} backgrounds"))])} />}
+        {item.id && <ConfirmButton kind={t("area")} removal={{ kind: "area", id: item.id, name: item.name || draft.name }} onConfirm={remove} />}
       </FormActions>
     </div>
   );

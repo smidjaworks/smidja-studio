@@ -17,7 +17,7 @@ import { useAnswer } from "../../lib/hooks.js";
 import { EmptySlot, EmptyState, Loading } from "../../ui/empty.js";
 import { PageHead } from "../../ui/page_head.js";
 import { ItemMenu } from "../../shared/item_menu.js";
-import { RemoveDialog } from "../../shared/remove_dialog.js";
+import { CatalogRemoveDialog } from "../../shared/catalog_removal.js";
 import { LevelEditor } from "./editor.js";
 import { t, tn, tw } from "../../lib/i18n.js";
 
@@ -64,13 +64,6 @@ function LevelCard({ card, onOpen, onRemove }: LevelCardProps): JSX.Element {
         items={[{ id: "open", label: t("open"), icon: <IconArrowRight size="md" />, onPick: onOpen }]} onRemove={onRemove} /></span>
     </div>
   );
-}
-
-// What goes with a level: the area, its backgrounds (the layers), and what was placed in it.
-function goesWith({ layers, who, markers }: Card): [string, number][] {
-  const placed = who.reduce((sum, each) => sum + each.count, 0);
-  return [[t("the level and its area in the catalog"), 1], [t("backgrounds (its layers)"), layers.length],
-    [t("placed sprites"), placed], [t("markers"), markers || 0]];
 }
 
 type Draft = { name: string; kind: AreaKind; preset_id: string; w: string; h: string; tile: string };
@@ -159,8 +152,7 @@ export function LevelsPlace({ version, onChanged }: LevelsPlaceProps): JSX.Eleme
         <button type="button" class="btn filled small" disabled={data === null} onClick={() => setMaking(true)}><IconPlus size="md" /> {t("level")}</button>
       </PageHead>
       <div class="stage-body"><LevelsBody cards={data ? data.levels : null} onMake={() => setMaking(true)} onOpen={go} onRemove={setRemoving} /></div>
-      {removing && <RemoveDialog what={removing.area.name} kind={t("level")} goes={goesWith(removing)}
-        stays={t("The pictures in assets stay, and so does a scene already exported to the Godot game.")}
+      {removing && <CatalogRemoveDialog kind="area" id={removing.area.id} name={removing.area.name} noun={t("level")}
         onConfirm={() => remove(removing)} onClose={() => setRemoving(null)} />}
       {isMaking && data && <NewLevel presets={data.presets} onClose={() => setMaking(false)}
         onMade={(areaId) => { setMaking(false); onChanged(); go(areaId); }} />}

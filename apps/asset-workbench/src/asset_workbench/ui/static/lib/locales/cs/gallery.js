@@ -310,4 +310,9 @@ export default {
   "{n} shown; {max} is the most one run reads, so {left} are left for the next run": "zobrazeno {n}; jeden běh přečte nejvýš {max}, takže {left} zbude na další běh",
   "{side} showing": "ukazuje se {side}",
   "{ticked} ticked, {left} over the limit of {max}; untick {left}, or group the first {max}": "zaškrtnuto {ticked}, {left} nad limit {max}; odškrtni {left}, nebo seskup prvních {max}",
+  "linked in the catalog": "odkazované v katalogu",
+  "placed in a level": "umístěné v úrovni",
+  "The frame sets built from {n} of them keep their frames.": { one: "Sada snímků postavená z {n} z nich si své snímky ponechá.", few: "Sady snímků postavené z {n} z nich si své snímky ponechají.", other: "Sady snímků postavené z {n} z nich si své snímky ponechají." },
+  "It is still used. What uses it is left with a missing picture or sound:": "Stále se používá. To, co ho používá, zůstane s chybějícím obrázkem nebo zvukem:",
+  "Some are still used. What uses them is left with a missing picture or sound:": "Některé se stále používají. To, co je používá, zůstane s chybějícím obrázkem nebo zvukem:",
 };

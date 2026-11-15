@@ -505,6 +505,8 @@ paths:
     $ref: ./paths/assets@mark.yaml
   /assets/remove:
     $ref: ./paths/assets@remove.yaml
+  /assets/uses:
+    $ref: ./paths/assets@uses.yaml
   /assets/import:
     $ref: ./paths/assets@import.yaml
   /assets/import/check:
@@ -779,6 +781,8 @@ paths:
     $ref: ./paths/quit.yaml
   /catalog.json:
     $ref: ./paths/catalog.json.yaml
+  /catalog/removal:
+    $ref: ./paths/catalog@removal.yaml
   /catalog/coverage.json:
     $ref: ./paths/catalog@coverage.json.yaml
   /catalog/gaps.json:

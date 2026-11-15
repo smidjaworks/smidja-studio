@@ -55,6 +55,6 @@ Every render, kept picture and frame set remembers what it was made from. The vi
 
 ## Keys
 
-Arrows move, **k** or **space** keeps, **d** drops, **s** stars, **x** selects, **p** plays a track, **Del** removes, **Enter** opens, **Esc** clears, **-** and **=** change the tile size.
+Arrows move, **k** or **space** keeps, **d** drops, **s** stars, **x** selects, **p** plays a track, **Del** removes (the question first says whether the catalog, a board or a level still uses it), **Enter** opens, **Esc** clears, **-** and **=** change the tile size.
 
 In the review: **k** keeps, **x** drops, **s** stars, **→** skips, **←** goes back, **Esc** returns to the assets. Both sets can be rebound in settings › keys.

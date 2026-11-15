@@ -2956,6 +2956,8 @@ span.srow-thumb { background: var(--bg-panel-raised); border: 1px dashed var(--b
 .remove-counts td { padding: 6px 12px; border-bottom: 1px solid var(--border-strong); }
 .remove-counts tr:last-child td { border-bottom: 0; }
 .remove-counts .num { text-align: right; font-family: var(--font-mono); }
+.remove-body .remove-used-lead { color: var(--accent-warn); }
+.remove-used { border-color: color-mix(in srgb, var(--accent-warn) 55%, transparent); }
 .remove-keys kbd { font-family: var(--font-mono); font-size: 11px; padding: 0 4px; border: 1px solid var(--border-input); border-radius: 4px; }
 /* The game place (panels/game.tsx): a tab's own row of tools over its body. */
 .game-tab { display: flex; flex-direction: column; gap: 12px; }

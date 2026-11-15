@@ -55,7 +55,7 @@ this project never depends on it:
   reads, and each request body has the fields its pydantic model declares and
   requires at least what that model requires.
 - **The answers.** A real server, started on a free port with its files in a
-  temporary folder, plays a session through 183 calls that need neither ComfyUI
+  temporary folder, plays a session through 189 calls that need neither ComfyUI
   nor an LLM. Every answer's status and content type must be described, and every
   JSON body must validate against the schema.
 

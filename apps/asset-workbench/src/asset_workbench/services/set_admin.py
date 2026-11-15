@@ -6,6 +6,7 @@ project, open or not, so it works from a folder and its output root rather than 
 
 from __future__ import annotations
 
+import json
 import shutil
 from glob import escape as glob_escape
 from pathlib import Path
@@ -23,7 +24,9 @@ if TYPE_CHECKING:
 
 
 def outputs(output_root: Path, name: str) -> dict[str, list[Path]]:
-    """What the stages wrote for a set, by kind: they key their folders by the set's name."""
+    """What the stages wrote for a set, by kind: they key their folders by the set's name.
+
+    Everything here goes with the set, so a new set of the same name starts with nothing."""
     root = Path(output_root)
     found = {
         "picks": [root / "picked" / name],
@@ -32,6 +35,14 @@ def outputs(output_root: Path, name: str) -> dict[str, list[Path]]:
         "animations": sorted((root / "anims").glob(f"{glob_escape(name)}.*"))
         if (root / "anims").is_dir()
         else [],
+        # Compose's scene of the set (its layers file, the pictures dropped on it, its drawn
+        # cache) and the pictures added to its sheet in pack.
+        "scenes": [
+            root / "compose" / f"{name}.json",
+            root / "compose" / f"{name}-images",
+            root / "compose" / f"{name}-drawn",
+        ],
+        "pictures": [root / "pack" / f"{name}-pictures"],
     }
     return {kind: [p for p in paths if p.exists()] for kind, paths in found.items()}
 
@@ -43,6 +54,22 @@ def _files(paths: list[Path]) -> int:
         else 1
         for p in paths
     )
+
+
+def joined_into(output_root: Path, name: str) -> list[str]:
+    """The other sets whose sheet holds this set's frames: pack joined it in, and the sheet's
+    atlas says so (its ``sets``). Those sheets stay as packed, but cannot be packed again with it."""
+    found = []
+    for atlas in sorted((Path(output_root) / "sheets").glob("*.json")):
+        if atlas.stem == name:
+            continue
+        try:
+            spans = json.loads(atlas.read_text(encoding="utf-8")).get("sets") or []
+        except (OSError, ValueError, AttributeError):
+            continue
+        if any(isinstance(span, dict) and span.get("set") == name for span in spans):
+            found.append(atlas.stem)
+    return found
 
 
 def path_bytes(path: Path) -> int:
@@ -69,7 +96,13 @@ def footprint(folder: Path, output_root: Path, name: str) -> dict:
         # Counted without the .json each writer leaves beside its file.
         "sheets": sum(p.suffix != ".json" for p in found["sheets"]),
         "animations": sum(p.suffix != ".json" for p in found["animations"]),
+        "scenes": sum(p.suffix == ".json" for p in found["scenes"]),
+        # The pictures a person added: on the sheet in pack, on the scene in compose.
+        "pictures": _files(
+            [*found["pictures"], *(p for p in found["scenes"] if p.name.endswith("-images"))]
+        ),
         "made_from": [s["name"] for s in frameset.list_sets(folder) if s.get("from") == name],
+        "joined_into": joined_into(output_root, name),
         "bytes": disk_bytes(folder, output_root, name),
     }
 
@@ -92,8 +125,9 @@ def breakdown(folder: Path, output_root: Path, name: str) -> dict[str, int]:
         else 0,
         "picks": sum(path_bytes(p) for p in found["picks"]),
         "cutouts": sum(path_bytes(p) for p in found["cutouts"]),
-        "sheets": sum(path_bytes(p) for p in found["sheets"]),
-        "animations": sum(path_bytes(p) for p in found["animations"]),
+        # A sheet's added pictures count with the sheet, a composed scene with the animations.
+        "sheets": sum(path_bytes(p) for p in [*found["sheets"], *found["pictures"]]),
+        "animations": sum(path_bytes(p) for p in [*found["animations"], *found["scenes"]]),
     }
 
 

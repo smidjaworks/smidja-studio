@@ -186,6 +186,9 @@ refine loops (`/refine`, run, stop, resume, discard, improve-again).
   `tests/e2e/make/test_song_prompts.py`, `tests/make/test_music_pipeline.py`.
 
 ## Decisions and open
+- 2026-11-15: removing a saved prompt in the prompts place says what the remove does: its earlier
+  versions go with it, and its variations stay as prompts of their own (`RemovePrompt` in
+  `panels/prompts_browser.tsx`, counted from what the detail already shows).
 - 2026-10-31, prompts canvas (https://claude.ai/artifact/LQfcioUxgCRoUssK87KNPA), P1B2 and O1B2 built,
   in the app's own parts rather than the boards' drawing: the head is a stage head, the table's head
   `.game-table`'s; the selection bar docks over the key hints as the assets' does and ends in *remove
