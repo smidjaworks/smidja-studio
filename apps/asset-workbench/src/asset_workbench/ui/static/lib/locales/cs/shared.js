@@ -637,4 +637,5 @@ export default {
   "its cards on boards": "její karty na nástěnkách",
   "The pictures and sounds in assets stay.": "Obrázky a zvuky v podkladech zůstanou.",
   "These stay, and are left without it:": "Tohle zůstane, ale bez toho:",
+  "The sheets of {names} hold these frames too: they stay as they are, but packing them again will not find them.": { one: "List sady {names} obsahuje i tyto snímky: zůstane, jak je, ale při novém balení je už nenajde.", few: "Listy sad {names} obsahují i tyto snímky: zůstanou, jak jsou, ale při novém balení je už nenajdou.", other: "Listy sad {names} obsahují i tyto snímky: zůstanou, jak jsou, ale při novém balení je už nenajdou." },
 };

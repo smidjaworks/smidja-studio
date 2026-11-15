@@ -94,8 +94,9 @@ project it goes straight to the folder (`services/set_admin.py`, which both shar
 - Where the room went, by kind, and pruning what can be made again: the [disk place](disk.md).
 - 2026-11-15: the remove dialog names the catalog entries that link to the set (the export held
   their slots back as *set gone* without a word before), and a set's composed scene and added
-  pictures go with it. Sheets of other sets this set was joined into are not named: a sheet does
-  not record which sets were added to it.
+  pictures go with it. Another set's sheet these frames were joined into (its atlas's `sets`,
+  `joined_into` on the footprint) is named among what stays: the sheet keeps its picture, but
+  packing it again will not find the frames.
 - Rename is not built: it would have to move the folder, the stage outputs, the lineage node and
   every catalog link that names the set.
 - Canvas of 2026-10-22 (consistency, https://claude.ai/artifact/NN63tpT48bYCTWZT5JuL6h): the place
