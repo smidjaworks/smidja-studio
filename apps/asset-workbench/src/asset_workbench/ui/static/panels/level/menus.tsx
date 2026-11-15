@@ -4,7 +4,7 @@
 // item carries its `run`. Nothing here is an action of its own: `acts` are the editor's.
 
 import type { ComponentType, JSX } from "preact";
-import { IconCopy, IconGrid, IconHand, IconImage, IconLayers, IconPin, IconTrash } from "../../ui/icons.js";
+import { IconArrowDown, IconArrowUp, IconColumns, IconCopy, IconCrosshair, IconEye, IconEyeOff, IconGrid, IconHand, IconImage, IconLayers, IconPin, IconRect, IconTrash } from "../../ui/icons.js";
 import type { IconProps } from "../../ui/icons.js";
 import type { ItemKind, ItemPatch, Layer, Point, Prop, Sprite, ThingKind, TileLayer } from "./model.js";
 import { t, tw, tc } from "../../lib/i18n.js";
@@ -66,7 +66,7 @@ export function levelMenu(point: Point, acts: LevelActs): Menu {
   return {
     label: t("add to the level"),
     head: <span>{t("add here")} · {point.x}, {point.y}</span>,
-    items: tidy([...addItems(acts, point), "divider", { id: "camera", label: t("move the camera here"), run: () => acts.cameraTo(point.x) }]),
+    items: tidy([...addItems(acts, point), "divider", { id: "camera", label: t("move the camera here"), icon: icon(IconCrosshair), run: () => acts.cameraTo(point.x) }]),
   };
 }
 
@@ -74,8 +74,8 @@ export function levelMenu(point: Point, acts: LevelActs): Menu {
 function propRows(index: number, prop: Prop, acts: LevelActs): Row[] {
   return [
     "divider",
-    { id: "front", label: t("in front of the characters"), on: prop.front, run: () => acts.patch("prop", index, { front: !prop.front }) },
-    { id: "solid", label: t("solid: stood on"), on: prop.solid, run: () => acts.patch("prop", index, { solid: !prop.solid }) },
+    { id: "front", label: t("in front of the characters"), icon: icon(IconLayers), on: prop.front, run: () => acts.patch("prop", index, { front: !prop.front }) },
+    { id: "solid", label: t("solid: stood on"), icon: icon(IconRect), on: prop.solid, run: () => acts.patch("prop", index, { solid: !prop.solid }) },
     { id: "picture", label: t("replace the picture…"), icon: icon(IconImage), run: () => acts.pickPicture("replace", { index }) },
   ];
 }
@@ -92,9 +92,9 @@ export function thingMenu(kind: ThingKind, index: number, thing: Thing, acts: Le
     head: <span>{name} · {word}</span>,
     items: tidy([
       { id: "duplicate", label: t("duplicate"), icon: icon(IconCopy), key: "ctrl+d", run: () => acts.duplicate(kind, index) },
-      isPlaced && { id: "forward", label: t("bring forward"), key: "]", run: () => acts.restack(kind, index, 1) },
-      isPlaced && { id: "back", label: t("send back"), key: "[", run: () => acts.restack(kind, index, -1) },
-      isPlaced && { id: "flip", label: t("flip"), key: "h", on: thing.flip, run: () => acts.patch(kind, index, { flip: !thing.flip }) },
+      isPlaced && { id: "forward", label: t("bring forward"), icon: icon(IconArrowUp), key: "]", run: () => acts.restack(kind, index, 1) },
+      isPlaced && { id: "back", label: t("send back"), icon: icon(IconArrowDown), key: "[", run: () => acts.restack(kind, index, -1) },
+      isPlaced && { id: "flip", label: t("flip"), icon: icon(IconColumns), key: "h", on: thing.flip, run: () => acts.patch(kind, index, { flip: !thing.flip }) },
       ...(kind === "prop" ? propRows(index, thing as Prop, acts) : []), // a prop's thing is a prop
       "divider",
       { id: "remove", label: t("remove from the level"), icon: icon(IconTrash), key: "del", danger: true, run: () => acts.remove(kind, index) },
@@ -109,9 +109,9 @@ export function layerMenu(id: string, layer: Layer, acts: LevelActs): Menu {
     label: layer.name,
     head: <span>{layer.name} · {layer.drawn ? (layer.front ? t("in front") : t("behind")) : tw(layer.type)}</span>,
     items: tidy([
-      layer.drawn && { id: "eye", label: isHidden ? t("show") : t("hide"), run: () => acts.toggle(id) },
+      layer.drawn && { id: "eye", label: isHidden ? t("show") : t("hide"), icon: icon(isHidden ? IconEye : IconEyeOff), run: () => acts.toggle(id) },
       layer.drawn && { id: "front", label: layer.front ? t("move behind the play plane") : t("move in front of the play plane"),
-        run: () => acts.layerFront(id, !layer.front) },
+        icon: icon(layer.front ? IconArrowDown : IconArrowUp), run: () => acts.layerFront(id, !layer.front) },
       { id: "picture", label: layer.image ? t("replace the picture…") : t("choose a picture…"), icon: icon(IconImage),
         run: () => acts.pickPicture("layer-picture", { id }) },
     ]),
@@ -126,7 +126,7 @@ export function tilesMenu(index: number, layer: TileLayer, acts: LevelActs): Men
     label: layer.name,
     head: <span>{layer.name} · {t("tile layer")}</span>,
     items: tidy([
-      { id: "eye", label: isHidden ? t("show") : t("hide"), run: () => acts.toggle(key) },
+      { id: "eye", label: isHidden ? t("show") : t("hide"), icon: icon(isHidden ? IconEye : IconEyeOff), run: () => acts.toggle(key) },
       "divider",
       { id: "remove", label: t("remove the tile layer"), icon: icon(IconTrash), danger: true, run: () => acts.remove("tiles", index) },
     ]),

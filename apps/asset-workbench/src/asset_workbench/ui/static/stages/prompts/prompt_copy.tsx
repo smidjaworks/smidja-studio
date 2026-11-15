@@ -5,7 +5,7 @@ import type { JSX } from "preact";
 import * as api from "../../lib/api.js";
 import { useBanner } from "../../ui/banner.js";
 import { MenuButton } from "../../ui/menus.js";
-import { IconChevronDown } from "../../ui/icons.js";
+import { IconChevronDown, IconPlus } from "../../ui/icons.js";
 import { PipelineIcon } from "../../shared/pipeline_kind.js";
 import { tabNames } from "../generate_tabs.js";
 import type { GenerateTab, TabName, Workflow } from "../generate_tabs.js";
@@ -31,7 +31,7 @@ function copyItems(others: ReadonlyArray<GenerateTab>, names: Record<string, Tab
       };
     }),
     ...(others.length ? ["divider" as const] : []),
-    { id: "new", label: t("a new tab with these prompts…"), desc: t("choose its pipeline next") },
+    { id: "new", label: t("a new tab with these prompts…"), icon: <IconPlus size="sm" />, desc: t("choose its pipeline next") },
   ];
 }
 

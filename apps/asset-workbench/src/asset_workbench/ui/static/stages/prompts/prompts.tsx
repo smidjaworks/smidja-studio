@@ -10,7 +10,7 @@
 import type { JSX } from "preact";
 import { t } from "../../lib/i18n.js";
 import { PromptsJob, PromptsOutcome } from "../../shared/jobpanel.js";
-import { IconBookmark } from "../../ui/icons.js";
+import { IconBookmark, IconDownload } from "../../ui/icons.js";
 import { KindChip } from "../clip_sources.js";
 import type { Workflow } from "../generate_tabs.js";
 import { PromptsDialogs } from "./dialogs.js";
@@ -64,7 +64,8 @@ function Batch({ stage, tabs, workflows, onTabsChanged, onGallery }: BatchProps)
   const moreItems = [
     { id: "save-all", label: kept.length < rows.length ? t("add kept to saved prompts") : t("add all to saved prompts"),
       disabled: kept.length === 0, icon: <IconBookmark size="sm" /> },
-    { id: "download", label: t("download prompts.json"), desc: t("for forge-prompts and comfy-batch"), disabled: rows.length === 0 },
+    { id: "download", label: t("download prompts.json"), desc: t("for forge-prompts and comfy-batch"), disabled: rows.length === 0,
+      icon: <IconDownload size="sm" /> },
   ];
   const context = { rows, loops: stage.refine.loops, rr, isMusic: line.isMusic, shape: stage.shape, isWriting: stage.isWriting,
     knownTags: stage.knownTags, target: line.target, rules: line.rules, onGallery, acts: stage.acts };
