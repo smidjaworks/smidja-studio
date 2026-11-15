@@ -71,6 +71,10 @@ picks, save the sheet). Everything else is tonal or text.
 
 `Dialog` + `DialogHeader` + `.dialog-body` + `.dialog-footer`.
 
+- The header's only icon is its close (and icon `actions` beside it, where a dialog has
+  them). A footer's buttons are words: no icon, except a direction arrow that is part of the
+  words (*open in generate →*). The same test holds it.
+
 - Sizes: small (480, as tall as it needs, at most 80vh), medium (880) or large
   (1120); medium and large keep one height, min(640px, 84vh), on every tab and
   step, and the body scrolls, so nothing jumps. A dialog with one field and a list
@@ -203,6 +207,20 @@ on a 2px left edge in the state colour.
   nothing else (*make ▾* on a board picture's bar or a catalog portrait) may say what
   each makes on a second line.
 - **A choice from a list** is never a menu: it is `SelectBox`.
+- **Icons: every row of a menu, or none.** A row without one among rows that have one reads
+  as less. Which it is goes by the menu:
+  - an item's ⋯ menu (`ItemMenu`), a selection bar's *more*, the make list and a menu of
+    things to add or open: every row an `md` icon (`sm` in a small list beside a field), the
+    same icon for the same action everywhere (`foundations/icons.md`). A place's own lines
+    after the make list get one too;
+  - the right-click menus whose right edge holds keys (the board, edit, a tab, a run in
+    animate) and the plain lists under a named button (*this set*, *+ import…*): words only.
+    The board takes the make list's icons off to stay so (`board_menus.ts` `becomes`);
+  - a tick row (`check`) has its box and no icon; a group's caption never has one; a swatch
+    of the row's own colour (edit's *use as the colour*, *fill*) is the row's value, not an
+    icon, and may stand alone.
+
+  `tests/ui/test_menu_icons.py` reads every list of rows for a mix.
 
 ## Feedback
 
