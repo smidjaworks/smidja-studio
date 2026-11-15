@@ -115,7 +115,7 @@ export function useBoardState(props: BoardEditorProps) {
   const views = useBoardView(boardId, docs.doc !== null);
   const edits = useBoardEdits({ docs, sel, views });
   const pen = useBoardPen(docs, sel);
-  const making = useBoardMaking({ docs, tabs, onTabs, onOpenTab });
+  const making = useBoardMaking({ boardId, workflows: props.workflows ?? [], docs, tabs, onTabs, onOpenTab });
   const others = useOtherBoards({ boardId, list, onList, docs, sel });
   // An add's dialog (kinds.tsx, `Dialog`: the picture dialog, the sounds), open for a point: the
   // board menu's, or (`isFree`) the middle of the view, from the dock. `id` is the add's.

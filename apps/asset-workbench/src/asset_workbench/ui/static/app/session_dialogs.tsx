@@ -2,7 +2,7 @@
 // 2026-11-15, 4A): a variant, edit with a pipeline, change view, make moves and a cell's missing directions;
 // and recolour (5A), which renders nothing and is drawn here only so any place can open it.
 // So are the dialogs that wait for a model off the render line (state/dialog_tasks.ts: steps from
-// writing): closed while it works, the pill opens them again.
+// writing, prompts from the board, describe an image): closed while it works, the pill opens them again.
 // A place opens one through state/dialog_sessions.ts (`openRotate`, `openMoves`, `openEdit`,
 // `openDirections`); the jobs pill's strip and the toasts open it again, from any place and after
 // a reload. A dialog that renders registers here: its words for the pill (`registerDialogWords`)
@@ -32,6 +32,10 @@ import type { DirectionsOpen, Session as DirectionsSession } from "../stages/cat
 import { DirectionsDialog } from "../stages/catalog/directions_dialog.js";
 import { STEPS, StepsDialog } from "../panels/story/sentence.js";
 import type { StepsLive, StepsOpen } from "../panels/story/sentence.js";
+import { BOARD_PROMPTS, PromptsDialog } from "../panels/board/prompts_dialog.js";
+import type { PromptsLive, PromptsOpen } from "../panels/board/prompts_dialog.js";
+import { DESCRIBE, DescribeDialog } from "../stages/prompts/describe_dialog.js";
+import type { DescribeLive, DescribeOpen } from "../stages/prompts/describe_dialog.js";
 import type { Shell } from "./shell.js";
 
 type DrawnProps = { session: DialogSession; live: unknown; shell: Shell };
@@ -62,6 +66,19 @@ registerDialogWords(DIRECTIONS, {
 registerDialogWords(STEPS, {
   title: (session) => t("steps from writing · {name}", { name: (session.props as StepsOpen).quest.name }),
   reopen: () => t("see the steps…"),
+});
+
+registerDialogWords(BOARD_PROMPTS, {
+  title: (session) => {
+    const open = session.props as PromptsOpen;
+    return t("prompts from {what}", { what: open.name || tn(open.things, "{n} thing", "{n} things") });
+  },
+  reopen: () => t("see the prompts…"),
+});
+
+registerDialogWords(DESCRIBE, {
+  title: () => t("describe an image"),
+  reopen: () => t("see what it saw…"),
 });
 
 function RotateDrawn({ session, live }: DrawnProps): JSX.Element {
@@ -114,10 +131,22 @@ function StepsDrawn({ session, live }: DrawnProps): JSX.Element {
   return <StepsDialog sessionId={session.id} quest={(session.props as StepsOpen).quest} onAdded={onAdded} onClose={closeDialog} />;
 }
 
+// Prompts from the board: the writer is a task; seen once written, the session is done.
+function BoardPromptsDrawn({ session, live }: DrawnProps): JSX.Element {
+  return <PromptsDialog sessionId={session.id} open={session.props as PromptsOpen} live={live as PromptsLive | null}
+    onDone={() => forgetSession(session.id)} onClose={closeDialog} />;
+}
+
+// Describe an image: describing is a task; inserted, or closed while nothing runs, it is forgotten.
+function DescribeDrawn({ session, live }: DrawnProps): JSX.Element {
+  return <DescribeDialog sessionId={session.id} initial={(session.props as DescribeOpen).initial} live={live as DescribeLive | null}
+    onDone={() => forgetSession(session.id)} onClose={closeDialog} />;
+}
+
 // How each kind's dialog is drawn from its session.
 const DRAWN: Record<string, (props: DrawnProps) => JSX.Element | null> = {
   [ROTATE]: RotateDrawn, [MOVES]: MovesDrawn, [EDIT]: EditDrawn, [VARIANT]: VariantDrawn, [DIRECTIONS]: DirectionsDrawn,
-  [RECOLOUR]: RecolourDrawn, [STEPS]: StepsDrawn,
+  [RECOLOUR]: RecolourDrawn, [STEPS]: StepsDrawn, [BOARD_PROMPTS]: BoardPromptsDrawn, [DESCRIBE]: DescribeDrawn,
 };
 
 // The sessions are the open project's: read once its preferences are, and not written in between.

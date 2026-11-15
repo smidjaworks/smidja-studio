@@ -1,5 +1,5 @@
-// Making from the board (board.tsx, make.tsx, canvas M): the make dialog open (prompts or the
-// catalog), each made thing kept on what it was made from as a link, a scope's colours handed to
+// Making from the board (board.tsx, make.tsx, canvas M): the make dialog open (the catalog's;
+// the prompts dialog is a session dialog, opened here), each made thing kept on what it was made from as a link, a scope's colours handed to
 // generate as its palette, and its pictures described as notes.
 
 import { useState } from "../../vendor/hooks.module.js";
@@ -11,18 +11,22 @@ import type { MadeLink } from "./model.js";
 import { reading } from "./kinds.js";
 import { describePictures, handPalette } from "./make.js";
 import type { GenerateTabs } from "./make.js";
-import { paletteOf } from "./making.js";
+import { paletteOf, partsOf, scopeName } from "./making.js";
 import type { Scope } from "./making.js";
 import { describedNotes, withItems, withMade } from "./board_model.js";
 import type { DocState } from "./board_doc.js";
+import { openBoardPrompts } from "./prompts_dialog.js";
+import type { Workflow } from "../../shared/pipelines_model.js";
 
 // What a make leaves in the catalog: its chip opens it there.
 export const IN_CATALOG = new Set(["character", "asset", "background"]);
 
 // A make dialog: what it makes, of which scope.
-export type Making = { what: "prompts" | "catalog"; scope: Scope };
+export type Making = { what: "catalog"; scope: Scope };
 
 export type MakingOptions = {
+  boardId: string;
+  workflows: ReadonlyArray<Workflow>;
   docs: DocState;
   tabs: GenerateTabs | null;
   onTabs?: (answer: GenerateTabs) => void;
@@ -37,7 +41,7 @@ function coloursFor(docs: DocState, scope: Scope): Promise<string[]> {
   return Promise.all(pictures.slice(0, 4).map((p) => coloursOf(pictureUrl(p, 200)))).then((all) => [...new Set(all.flat())].slice(0, 16));
 }
 
-export function useBoardMaking({ docs, tabs, onTabs, onOpenTab }: MakingOptions) {
+export function useBoardMaking({ boardId, workflows, docs, tabs, onTabs, onOpenTab }: MakingOptions) {
   const showBanner = useBanner();
   const track = useProgress();
   const [making, setMaking] = useState<Making | null>(null);
@@ -49,6 +53,19 @@ export function useBoardMaking({ docs, tabs, onTabs, onOpenTab }: MakingOptions)
     if (IN_CATALOG.has(link.kind)) showBanner.done(t("made {name}; it is in the catalog", { name: link.name ?? "" }));
     else if (thenOpen && onOpenTab && link.tab) onOpenTab(link.tab);
     else showBanner.done(t("wrote {what}; they wait in generate", { what: link.label }));
+  };
+  // "prompts…": its dialog is the shell's (app/session_dialogs.tsx), so the writer may outlive
+  // this place. Written, the link is kept on what it was made from; done, the tab opens or a toast says so.
+  const openPrompts = (scope: Scope): void => {
+    const key = `${boardId}:${scope.group?.id || scope.things.map((thing) => thing.id).join(",")}`;
+    openBoardPrompts(key, { name: scopeName(scope), things: scope.things.length, parts: partsOf(docs.current(), scope) }, {
+      tabs, workflows,
+      onWritten: (link, answer) => { keepMade(scope, link); if (onTabs) onTabs(answer); },
+      onFinish: (link, thenOpen) => {
+        if (thenOpen && onOpenTab && link.tab) onOpenTab(link.tab);
+        else showBanner.done(t("wrote {what}; they wait in generate", { what: link.label }));
+      },
+    });
   };
   const giveColours = (scope: Scope) => coloursFor(docs, scope).then((list) => {
     if (!list.length) { showBanner.error(t("there are no colours here: add a swatch or a picture")); return; }
@@ -64,7 +81,7 @@ export function useBoardMaking({ docs, tabs, onTabs, onOpenTab }: MakingOptions)
       if (notes.length) docs.change((doc) => withItems(doc, notes));
     }).catch((e: Error & { cancelled?: boolean }) => { if (!e.cancelled) showBanner.error(e); });
   };
-  return { making, setMaking, made, giveColours, describeAll };
+  return { making, setMaking, made, openPrompts, giveColours, describeAll };
 }
 
 export type MakingControls = ReturnType<typeof useBoardMaking>;

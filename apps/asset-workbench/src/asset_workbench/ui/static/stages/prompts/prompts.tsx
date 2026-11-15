@@ -40,13 +40,13 @@ function writeButton(stage: PromptsStageState) {
 function WriterBody({ stage }: StageProps): JSX.Element {
   const { shape, batch, clips, line, from, job, writing } = stage;
   const madeFrom = <MadeFrom fromPrompt={from.fromPrompt} reference={batch.reference} isReferenceGone={batch.isReferenceGone}
-    describeUndo={from.describeUndo} onGone={() => batch.setReferenceGone(true)} onAskAgain={() => from.setDescribeOpen("again")}
+    describeUndo={from.describeUndo} onGone={() => batch.setReferenceGone(true)} onAskAgain={() => from.openDescribing("again")}
     onUndo={from.undoDescribe} />;
   return <div class="stage-body writer-body">
     <KindNote shape={shape} rows={batch.rows} clips={clips} isWriting={stage.isWriting} />
     {shape.fromPictures && <Clips clips={clips} isWriting={stage.isWriting} />}
     <Writer line={line} idea={ideaLabel(line.isMusic, line.song, shape.kind, !!shape.needsPicture)} anchorRef={stage.anchorRef}
-      onDescribe={() => from.setDescribeOpen("new")} isFromPictures={clips.isFromPictures} clips={clips} shape={shape}
+      onDescribe={() => from.openDescribing("new")} isFromPictures={clips.isFromPictures} clips={clips} shape={shape}
       toWrite={stage.run.toWrite} isRefill={stage.run.effective === "refill"} button={writeButton(stage)} madeFrom={madeFrom}
       fold={stage.folds.fold("rules")} />
     {job && <PromptsJob job={job} count={Number(line.count)} onStop={stage.cancel} />}
@@ -94,7 +94,7 @@ export function PromptsStage({ pipeline, tabs, workflows = [], onTabsChanged, on
   const stage = usePromptsStage({ pipeline, tabs, onChanged });
   const { dialogs, table, refine, from, clips } = stage;
   useTableKeys({ rows: stage.batch.rows, table, rr: stage.rr, onEdit: stage.acts.startEdit, onRemove: stage.acts.removeRow,
-    isActive: !dialogs.isOwnOpen && !table.removing && !dialogs.isLibraryOpen && refine.refineAt < 0 && !from.describeOpen
+    isActive: !dialogs.isOwnOpen && !table.removing && !dialogs.isLibraryOpen && refine.refineAt < 0
       && clips.picking === null });
   return <div class="stage prompts-stage">
     <div class="stage-head">
