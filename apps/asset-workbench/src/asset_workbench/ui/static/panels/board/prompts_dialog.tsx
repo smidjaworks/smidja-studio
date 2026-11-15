@@ -2,9 +2,14 @@
 // selection (its pictures described first, its notes, its colours, its relations, the board's loose
 // notes), how many prompts, for which pipeline and into which tab. The tab is opened (or made)
 // first, the writer writes into it, and the prompts are kept there.
+//
+// A session dialog (state/dialog_sessions.ts), opened with `openBoardPrompts`: what the writer reads
+// is taken from the board as it was when opened. The writing is a task (state/dialog_tasks.ts), so
+// the dialog can be closed under it: the link lands on the board when it ends either way, and the
+// dialog opened again from the jobs pill says what was written.
 
 import type { JSX } from "preact";
-import { useState } from "../../vendor/hooks.module.js";
+import { useEffect, useRef } from "../../vendor/hooks.module.js";
 import * as api from "../../lib/api.js";
 import { plural } from "../../lib/format.js";
 import { useAction } from "../../ui/action.js";
@@ -13,14 +18,17 @@ import { SelectBox } from "../../ui/select.js";
 import { NumberField } from "../../ui/fields.js";
 import { Dialog, DialogHeader } from "../../ui/dialog.js";
 import { useProgress } from "../../state/progress.js";
+import { openDialog, useSessionState } from "../../state/dialog_sessions.js";
+import { useTask } from "../../state/dialog_tasks.js";
+import type { TaskReport } from "../../state/dialog_tasks.js";
 import { kindOf } from "../../shared/pipeline_kind.js";
 import { targetModelOf } from "../../lib/media.js";
 import type { Workflow } from "../../shared/pipelines_model.js";
-import type { BoardDoc, MadeLink } from "./model.js";
+import type { MadeLink } from "./model.js";
 import { describePictures, isCancelled } from "./make.js";
 import type { GenerateTabs, Track } from "./make.js";
-import { describedOf, ideaOf, partsOf, scopeName } from "./making.js";
-import type { Parts, Scope } from "./making.js";
+import { describedOf, ideaOf } from "./making.js";
+import type { Parts } from "./making.js";
 import { t, tn } from "../../lib/i18n.js";
 
 const MAX_COUNT = 50;
@@ -32,14 +40,28 @@ const pipelinesOf = (workflows: ReadonlyArray<Workflow>): Workflow[] => workflow
 const titleOfPipeline = (workflow: { title?: string | null; name?: string; ref: string }): string =>
   (workflow.title || workflow.name || workflow.ref).replace(/\.json$/, "");
 
-export type PromptsDialogProps = {
-  doc: BoardDoc;
-  scope: Scope;
+export const BOARD_PROMPTS = "board-prompts";
+// What the dialog is opened with: the scope's name, how many things it holds, what the writer may read.
+export type PromptsOpen = { name: string; things: number; parts: Parts };
+// The board's side, while it is shown: generate's tabs and pipelines, a link kept on what it was
+// made from once written, and what follows when the dialog is done.
+export type PromptsLive = {
   tabs: GenerateTabs | null;
   workflows: ReadonlyArray<Workflow>;
-  onMade: (link: MadeLink, answer: GenerateTabs | null, thenOpen: boolean) => void;
-  onClose: () => void;
+  onWritten: (link: MadeLink, answer: GenerateTabs) => void;
+  onFinish: (link: MadeLink, thenOpen: boolean) => void;
 };
+// Where the dialog had got: the ticks, how many, into which tab, for which pipeline; the step the
+// writer is on, and what it wrote.
+type PromptsSession = {
+  read: Reads; count: string | number; into: string; pipeline: string; step: string; thenOpen: boolean; made: MadeLink | null;
+};
+
+export function openBoardPrompts(key: string, open: PromptsOpen, live: PromptsLive): void {
+  openDialog(BOARD_PROMPTS, key, open, live);
+}
+
+export type PromptsDialogProps = { sessionId: string; open: PromptsOpen; live: PromptsLive | null; onDone: () => void; onClose: () => void };
 
 // The parts the writer reads, each a tick with what it holds.
 function readsOf(parts: Parts): [ReadKey, string][] {
@@ -84,85 +106,137 @@ async function writePrompts(track: Track, setStep: (step: string) => void, optio
   return [{ kind: "prompts", label: `${plural(answer.added, "prompt")} · tab ${tabId}`, tab: tabId }, tabs];
 }
 
-// What the dialog holds: the ticks, how many, into which tab, for which pipeline; why it cannot
-// write yet, and the write.
-function usePromptsDialog({ doc, scope, tabs, workflows, onMade }: PromptsDialogProps) {
+// `track`, with each job it starts followed by the task: the task's strip counts with it.
+const followedBy = (track: Track, report: TaskReport): Track =>
+  ((label: string, call: (id: string) => unknown, options?: object) =>
+    track(label, (id) => { report.follow(id); return call(id); }, options)) as Track;
+
+// Why it cannot write yet.
+function whyNot(hasAnything: boolean, into: string, pipeline: string, tab: { pipeline?: string | null } | undefined): string {
+  return !hasAnything ? t("there is nothing here to write from")
+    : into === "new" && !pipeline ? t("choose a pipeline: there is none yet")
+    : tab && !tab.pipeline ? t("that tab has no pipeline yet") : "";
+}
+
+// What the dialog holds (in its session): the ticks, how many, into which tab, for which pipeline;
+// why it cannot write yet, and the write, a task that outlives the dialog.
+function usePromptsDialog({ sessionId, open: opened, live }: PromptsDialogProps) {
   const track = useProgress();
-  const parts = partsOf(doc, scope);
-  const name = scopeName(scope);
-  const pipelines = pipelinesOf(workflows);
-  const open = tabs?.tabs || [];
-  const active = open.find((tab) => tab.id === tabs?.active);
-  const [read, setRead] = useState<Reads>({ pictures: parts.pictures.length > 0, notes: true, colours: true, relations: true, loose: false });
-  const [count, setCount] = useState<string | number>(6);
-  const [into, setInto] = useState("new");
-  const [pipeline, setPipeline] = useState(active?.pipeline || pipelines[0]?.ref || "");
-  const [step, setStep] = useState("");
-  const action = useAction({ inline: true });
+  const task = useTask(sessionId);
+  const { parts, name } = opened;
+  const pipelines = pipelinesOf(live?.workflows || []);
+  const open = live?.tabs?.tabs || [];
+  const active = open.find((tab) => tab.id === live?.tabs?.active);
+  const { state, update } = useSessionState<PromptsSession>(sessionId, () => ({
+    read: { pictures: parts.pictures.length > 0, notes: true, colours: true, relations: true, loose: false },
+    count: 6, into: "new", pipeline: active?.pipeline || pipelines[0]?.ref || "", step: "", thenOpen: false, made: null,
+  }));
+  const { read, count, into, pipeline } = state;
   const tab = open.find((each) => each.id === into);
   const chosen = pipelines.find((workflow) => workflow.ref === (tab ? tab.pipeline : pipeline));
   const target = targetModelOf(kindOf(chosen?.type)) || "qwen";
-  const hasAnything = (read.pictures && parts.pictures.length) || (read.notes && parts.notes.length) ||
-    (read.colours && parts.colours.length) || (read.relations && parts.relations.length) || (read.loose && parts.loose.length) || name;
+  const hasAnything = !!((read.pictures && parts.pictures.length) || (read.notes && parts.notes.length) ||
+    (read.colours && parts.colours.length) || (read.relations && parts.relations.length) || (read.loose && parts.loose.length) || name);
   const howMany = Math.max(1, Math.min(MAX_COUNT, Number(count) || 1));
-  const why = !hasAnything ? t("there is nothing here to write from")
-    : into === "new" && !pipeline ? t("choose a pipeline: there is none yet")
-    : tab && !tab.pipeline ? t("that tab has no pipeline yet") : "";
-  const write = (thenOpen: boolean) => action.run(async () => {
-    const made = await writePrompts(track, setStep, { parts, read, name, into, pipeline, count: howMany, target });
-    if (made) onMade(made[0], made[1], thenOpen);
-  });
-  return { parts, name, pipelines, open, read, setRead, count, setCount, into, setInto, pipeline, setPipeline, step, action, target, howMany, why, write };
+  const write = (thenOpen: boolean) => {
+    update({ thenOpen, made: null });
+    task.start(t("the writer"), (report) => writePrompts(followedBy(track, report), (step) => update({ step }),
+      { parts, read, name, into, pipeline, count: howMany, target }), (made) => {
+      if (!made) return;
+      live?.onWritten(made[0], made[1]);
+      update({ made: made[0] });
+    });
+  };
+  return {
+    parts, name, pipelines, open, state, update, target, howMany, write,
+    busy: task.busy, problem: task.problem, why: whyNot(hasAnything, into, pipeline, tab),
+  };
 }
 
 type PromptsState = ReturnType<typeof usePromptsDialog>;
 
 // How many, into which tab, and (a new one) for which pipeline.
 function PromptsWhere({ dialog }: { dialog: PromptsState }): JSX.Element {
-  const { count, setCount, into, setInto, open, pipelines, pipeline, setPipeline, action } = dialog;
-  const busy = action.busy;
+  const { open, pipelines, busy, update } = dialog;
+  const { count, into, pipeline } = dialog.state;
   const tabOptions: Choice[] = [["new", t("a new tab")], ...open.map((one): Choice => [one.id, t("tab {id}", { id: one.id }),
     one.pipeline ? titleOfPipeline(pipelines.find((workflow) => workflow.ref === one.pipeline) || { ref: one.pipeline }) : t("no pipeline")])];
   return (
     <div class="bd-make-row">
-      <NumberField label={t("how many")} value={count} min={1} max={MAX_COUNT} disabled={busy} onInput={(e) => setCount(e.currentTarget.value)} />
+      <NumberField label={t("how many")} value={count} min={1} max={MAX_COUNT} disabled={busy} onInput={(e) => update({ count: e.currentTarget.value })} />
       <label class="handoff-field"><span class="cap">{t("into")}</span>
         <SelectBox label={t("into tab")} value={into} disabled={busy} options={tabOptions}
-          onChange={(e) => setInto(e.currentTarget.value)} /></label>
+          onChange={(e) => update({ into: e.currentTarget.value })} /></label>
       {into === "new" && <label class="handoff-field grow"><span class="cap">{t("for")}</span>
         <SelectBox label={t("pipeline")} value={pipeline} disabled={busy || !pipelines.length} placeholder={t("no pipelines yet")}
-          options={pipelines.map((workflow): Choice => [workflow.ref, titleOfPipeline(workflow)])} onChange={(e) => setPipeline(e.currentTarget.value)} /></label>}
+          options={pipelines.map((workflow): Choice => [workflow.ref, titleOfPipeline(workflow)])} onChange={(e) => update({ pipeline: e.currentTarget.value })} /></label>}
+    </div>
+  );
+}
+
+// What was written while the dialog was open ends it as it always did (the tab opened, or a
+// toast); written while it was closed, it waits here to be seen.
+function useFinish(dialog: PromptsState, live: PromptsLive | null, onDone: () => void): (thenOpen: boolean) => void {
+  const { made, thenOpen } = dialog.state;
+  const sawBusy = useRef(false);
+  if (dialog.busy) sawBusy.current = true;
+  const finish = (open: boolean): void => {
+    if (!made) return;
+    onDone();
+    live?.onFinish(made, open);
+  };
+  useEffect(() => { if (made && sawBusy.current) finish(thenOpen); }, [made]);
+  return finish;
+}
+
+function PromptsFooter({ dialog, finish, onClose }: { dialog: PromptsState; finish: (thenOpen: boolean) => void; onClose: () => void }): JSX.Element {
+  const { busy, why, write } = dialog;
+  const { step, made } = dialog.state;
+  if (made) {
+    return (
+      <div class="dialog-footer">
+        <span class="hint grow">{t("wrote {what}; they wait in generate", { what: made.label })}</span>
+        <button type="button" class="btn text" onClick={() => finish(false)}>{t("done")}</button>
+        <button type="button" class="btn filled" onClick={() => finish(true)}>{t("open in generate")}</button>
+      </div>
+    );
+  }
+  return (
+    <div class="dialog-footer">
+      <span class="hint grow">{busy ? t("{step} close this and it goes on; the title bar says when it is ready", { step }) : why}</span>
+      <button type="button" class="btn text" onClick={onClose}>{busy ? t("close") : t("cancel")}</button>
+      <button type="button" class="btn tonal" disabled={busy || !!why} onClick={() => write(false)}>{t("write, stay here")}</button>
+      <button type="button" class="btn filled" disabled={busy || !!why} onClick={() => write(true)}>{t("write, open in generate")}</button>
     </div>
   );
 }
 
 export function PromptsDialog(props: PromptsDialogProps): JSX.Element {
-  const { scope, onClose } = props;
+  const { open } = props;
   const dialog = usePromptsDialog(props);
-  const { parts, name, read, setRead, step, action, target, howMany, why, write } = dialog;
-  const { busy, problem } = action;
+  const finish = useFinish(dialog, props.live, props.onDone);
+  // Closed under the writer it goes on; with prompts written it is done; else it is forgotten.
+  const onClose = dialog.busy ? props.onClose : dialog.state.made ? () => finish(false) : props.onDone;
+  const { parts, name, state, update, busy, problem, target, howMany } = dialog;
+  const { read } = state;
+  const isHeld = busy || !!state.made;
   const reads = readsOf(parts);
   const prompts = tn(howMany, "{n} prompt", "{n} prompts");
   return (
-    <Dialog label={t("prompts from the board")} className="bd-make-dialog" locked={busy} onClose={onClose}>
-      <DialogHeader title={t("prompts from {what}", { what: name || tn(scope.things.length, "{n} thing", "{n} things") })} disabled={busy} onClose={onClose} />
+    <Dialog label={t("prompts from the board")} className="bd-make-dialog" onClose={onClose}>
+      <DialogHeader title={t("prompts from {what}", { what: name || tn(open.things, "{n} thing", "{n} things") })} onClose={onClose} />
       <div class="dialog-body bd-make">
         <div class="handoff-field"><span class="cap">{t("the writer reads")}</span>
-          {reads.length ? reads.map(([key, label]) => <Check key={key} label={label} checked={read[key]} disabled={busy}
-            onChange={() => setRead((was) => ({ ...was, [key]: !was[key] }))} />)
+          {reads.length ? reads.map(([key, label]) => <Check key={key} label={label} checked={read[key]} disabled={isHeld}
+            onChange={() => update((was) => ({ read: { ...was.read, [key]: !was.read[key] } }))} />)
             : <span class="hint">{t("only the name: put notes or pictures in it first")}</span>}
         </div>
-        <PromptsWhere dialog={dialog} />
+        <PromptsWhere dialog={{ ...dialog, busy: isHeld }} />
         <span class="hint">{read.pictures && parts.pictures.length ? t("Each picture is described by the describe pipeline, then the writer writes {prompts} for {target}; they wait in the tab's prompts step.", { prompts, target })
           : t("The writer writes {prompts} for {target}; they wait in the tab's prompts step.", { prompts, target })}</span>
         {problem && <div class="note-error" role="alert">{problem}</div>}
       </div>
-      <div class="dialog-footer">
-        <span class="hint grow">{busy ? step : why}</span>
-        <button type="button" class="btn text" disabled={busy} onClick={onClose}>{t("cancel")}</button>
-        <button type="button" class="btn tonal" disabled={busy || !!why} onClick={() => write(false)}>{t("write, stay here")}</button>
-        <button type="button" class="btn filled" disabled={busy || !!why} onClick={() => write(true)}>{t("write, open in generate")}</button>
-      </div>
+      <PromptsFooter dialog={dialog} finish={finish} onClose={onClose} />
     </Dialog>
   );
 }

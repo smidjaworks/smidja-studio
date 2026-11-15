@@ -3,7 +3,8 @@
 // and recolour (5A), which renders nothing and is drawn here only so any place can open it.
 // So are the dialogs that wait for a model off the render line (state/dialog_tasks.ts: steps from
 // writing, split a picture into layers): closed while it works, the pill opens them again.
-// A place opens one through state/dialog_sessions.ts (`openRotate`, `openMoves`, `openEdit`,
+// writing, split a picture into layers, prompts from the board, describe an image): closed while it
+// works, the pill opens them again.
 // `openDirections`); the jobs pill's strip and the toasts open it again, from any place and after
 // a reload. A dialog that renders registers here: its words for the pill (`registerDialogWords`)
 // and how it is drawn from its session (`DRAWN`).
@@ -38,6 +39,10 @@ import type { FrameEditLive, FrameEditOpen } from "../shared/set_make.js";
 import { useBanner } from "../ui/banner.js";
 import { LevelSplitDialog, SPLIT } from "../panels/level/split.js";
 import type { SplitLive, SplitOpen } from "../panels/level/split.js";
+import { BOARD_PROMPTS, PromptsDialog } from "../panels/board/prompts_dialog.js";
+import type { PromptsLive, PromptsOpen } from "../panels/board/prompts_dialog.js";
+import { DESCRIBE, DescribeDialog } from "../stages/prompts/describe_dialog.js";
+import type { DescribeLive, DescribeOpen } from "../stages/prompts/describe_dialog.js";
 import type { Shell } from "./shell.js";
 
 type DrawnProps = { session: DialogSession; live: unknown; shell: Shell };
@@ -77,6 +82,18 @@ registerDialogWords(FRAME_EDIT, {
 registerDialogWords(SPLIT, {
   title: (session) => t("split into layers · {name}", { name: (session.props as SplitOpen).area.name }),
   reopen: () => t("place the layers…"),
+});
+registerDialogWords(BOARD_PROMPTS, {
+  title: (session) => {
+    const open = session.props as PromptsOpen;
+    return t("prompts from {what}", { what: open.name || tn(open.things, "{n} thing", "{n} things") });
+  },
+  reopen: () => t("see the prompts…"),
+});
+
+registerDialogWords(DESCRIBE, {
+  title: () => t("describe an image"),
+  reopen: () => t("see what it saw…"),
 });
 
 function RotateDrawn({ session, live }: DrawnProps): JSX.Element {
@@ -151,11 +168,24 @@ function SplitDrawn({ session, live }: DrawnProps): JSX.Element {
   return <LevelSplitDialog sessionId={session.id} open={session.props as SplitOpen} onPlaced={onPlaced} onClose={onClose} />;
 }
 
+// Prompts from the board: the writer is a task; seen once written, the session is done.
+function BoardPromptsDrawn({ session, live }: DrawnProps): JSX.Element {
+  return <PromptsDialog sessionId={session.id} open={session.props as PromptsOpen} live={live as PromptsLive | null}
+    onDone={() => forgetSession(session.id)} onClose={closeDialog} />;
+}
+
+// Describe an image: describing is a task; inserted, or closed while nothing runs, it is forgotten.
+function DescribeDrawn({ session, live }: DrawnProps): JSX.Element {
+  return <DescribeDialog sessionId={session.id} initial={(session.props as DescribeOpen).initial} live={live as DescribeLive | null}
+    onDone={() => forgetSession(session.id)} onClose={closeDialog} />;
+}
+
 // How each kind's dialog is drawn from its session.
 const DRAWN: Record<string, (props: DrawnProps) => JSX.Element | null> = {
   [ROTATE]: RotateDrawn, [MOVES]: MovesDrawn, [EDIT]: EditDrawn, [VARIANT]: VariantDrawn, [DIRECTIONS]: DirectionsDrawn,
   [RECOLOUR]: RecolourDrawn, [STEPS]: StepsDrawn, [FRAME_EDIT]: FrameEditDrawn,
   [SPLIT]: SplitDrawn,
+  [BOARD_PROMPTS]: BoardPromptsDrawn, [DESCRIBE]: DescribeDrawn,
 };
 
 // The sessions are the open project's: read once its preferences are, and not written in between.

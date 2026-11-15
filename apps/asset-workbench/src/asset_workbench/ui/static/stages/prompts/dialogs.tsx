@@ -8,7 +8,6 @@ import { RemoveDialog } from "../../shared/remove_dialog.js";
 import { SourcesPicker } from "../../shared/sourcespicker.js";
 import { ImagePicker } from "../../shared/imagepicker.js";
 import { isPicture } from "../../shared/pipeline_kind.js";
-import { DescribeDialog } from "./describe_dialog.js";
 import { OwnPromptsDialog } from "./own_prompts.js";
 import { RefinePanel } from "./refine_panel.js";
 import { PromptLibrary } from "./prompt_library.js";
@@ -75,7 +74,5 @@ export function PromptsDialogs({ stage }: StageProps): JSX.Element {
     <Library stage={stage} />
     <Refine stage={stage} />
     <Pictures stage={stage} />
-    {from.describeOpen && <DescribeDialog initial={from.describeOpen === "again" ? batch.reference : null}
-      onInsert={from.insertDescribed} onClose={() => from.setDescribeOpen(null)} />}
   </>;
 }
