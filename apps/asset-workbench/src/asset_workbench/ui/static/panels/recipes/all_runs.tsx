@@ -12,7 +12,7 @@ import { ListRow, ListRows } from "../../ui/list_row.js";
 import { placeItem } from "../../lib/route.js";
 import { t, tn } from "../../lib/i18n.js";
 import { timeText } from "../../lib/format.js";
-import { isLive, isWaiting, progressOf, runNumber, stateText, stepLabel } from "./model.js";
+import { isCutOff, isLive, isWaiting, progressOf, runNumber, stateText, stepLabel } from "./model.js";
 import type { Run, StepDesc } from "./model.js";
 
 type Filter = "all" | "going" | "ended";
@@ -59,7 +59,8 @@ function RunPart({ label, runs, row }: RunPartProps): JSX.Element | null {
 
 type RunRowProps = { run: Run; runs: Run[]; descs: Record<string, StepDesc>; isBusy: boolean; onOpen: (id: string) => void; onStop: (run: Run) => void };
 
-// A run's row: its ring, its name and number, where it is, its state, and open (stop while it goes).
+// A run's row: its ring, its name and number, where it is, its state, and open (stop while it
+// goes, waits for you or stands cut off by a restart).
 function RunRow({ run, runs, descs, isBusy, onOpen, onStop }: RunRowProps): JSX.Element {
   const { done, total, at } = progressOf(run);
   const where = at ? t("step {n} of {total}, {step}", { n: done + 1, total, step: stepLabel(descs[at.step], at.step) }) : stateText(run.state);
@@ -69,8 +70,8 @@ function RunRow({ run, runs, descs, isBusy, onOpen, onStop }: RunRowProps): JSX.
   return (
     <ListRow lead={<IconRing className="rt-ring" size="xl" percent={total ? (done * 100) / total : 0} spin={run.state === "waiting"} />}
       name={run.label} kind={t("run {n}", { n: runNumber(runs, run) })} line={line}
-      what={<span class={"rc-run-state " + run.state}>{isLive(run) ? `${done}/${total}` : stateText(run.state)}</span>}>
-      {isLive(run) && <button type="button" class="btn text small" disabled={isBusy} onClick={() => onStop(run)}>{t("stop the run")}</button>}
+      what={<span class={"rc-run-state " + run.state}>{isLive(run) && !isCutOff(run) ? `${done}/${total}` : stateText(run.state)}</span>}>
+      {!isEnded && <button type="button" class="btn text small" disabled={isBusy} onClick={() => onStop(run)}>{t("stop the run")}</button>}
       <button type="button" class={"btn small " + (isWaiting(run) ? "filled" : "tonal")} onClick={() => onOpen(run.id)}>{t("open")}</button>
     </ListRow>
   );

@@ -10,7 +10,7 @@ import type { StripTab } from "../../ui/tab_strip.js";
 import { IconList, IconRing } from "../../ui/icons.js";
 import { t } from "../../lib/i18n.js";
 import { timeText } from "../../lib/format.js";
-import { isLive, isWaiting, progressOf, runNumber, stateText, stepLabel } from "./model.js";
+import { isCutOff, isLive, isWaiting, progressOf, runNumber, stateText, stepLabel } from "./model.js";
 import type { Recipe, Run, StepDesc } from "./model.js";
 
 export const ALL = "all";
@@ -71,7 +71,7 @@ function runTab(run: Run, runs: ReadonlyArray<Run>, descs: Record<string, StepDe
   const isEnded = !isLive(run) && !isWaiting(run);
   const sub = at ? stepLabel(descs[at.step], at.step) : isEnded ? timeText(run.ended_at) : stateText(run.state);
   const tail = isWaiting(run) ? <span class="rt-waiting">{t("waits for you")}</span>
-    : isEnded ? <span class="rt-count">{stateText(run.state)}</span> : <span class="rt-progress">{done}/{total}</span>;
+    : isEnded || isCutOff(run) ? <span class="rt-count">{stateText(run.state)}</span> : <span class="rt-progress">{done}/{total}</span>;
   return {
     id: run.id, name: isTwin ? t("{name} · run {n}", { name: run.label, n: number }) : run.label, sub, tail, kind: isWaiting(run) ? "k-wait" : run.state === "failed" ? "k-failed" : "k-recipe",
     lead: <IconRing className="rt-ring" size="md" percent={total ? (done * 100) / total : 0} spin={run.state === "waiting"} />,

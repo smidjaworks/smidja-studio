@@ -59,28 +59,32 @@ export type RunActions = {
   runPlan: (name: string, steps: PlanStep[], recipe: string | null) => Promise<Run | null>;
   goOn: (run: Run, given?: Record<string, unknown>) => void;
   stop: (run: Run) => void;
+  // Let the held line go on (after a restart): a run cut off goes first, from the step it was on.
+  resume: () => void;
 };
 
 // The asks on a run; one at a time (a second press while one is on its way is dropped), each
 // telling the person when the server says no, and showing the run it answered at once.
-export function useRunActions({ known }: Pick<Recipes, "known">): RunActions {
+export function useRunActions({ known, reloadRuns }: Pick<Recipes, "known" | "reloadRuns">): RunActions {
   const showBanner = useBanner();
   const [isBusy, setBusy] = useState(false);
   const isAsking = useRef(false);
-  const after = (ask: () => Promise<{ run: Run }>): Promise<Run | null> => {
+  const asked = <T>(ask: () => Promise<T>): Promise<T | null> => {
     if (isAsking.current) return Promise.resolve(null);
     isAsking.current = true;
     setBusy(true);
     return ask()
-      .then((answer) => { known(answer.run); return answer.run; })
       .catch((e) => { showBanner.error(e); return null; })
       .finally(() => { isAsking.current = false; setBusy(false); });
   };
+  const after = (ask: () => Promise<{ run: Run }>): Promise<Run | null> =>
+    asked(ask).then((answer) => { if (answer) known(answer.run); return answer?.run ?? null; });
   return {
     isBusy,
     run: (recipe, on, knobs) => after(() => api.recipes.run(recipe.id, { on, knobs })),
     runPlan: (name, steps, recipe) => after(() => api.recipes.runPlan({ name, steps, recipe })),
     goOn: (run, given = {}) => { after(() => api.recipes.goOn(run.id, given)); },
     stop: (run) => { after(() => api.recipes.stop(run.id)); },
+    resume: () => { asked(() => api.recipes.resume()).then(reloadRuns); },
   };
 }
