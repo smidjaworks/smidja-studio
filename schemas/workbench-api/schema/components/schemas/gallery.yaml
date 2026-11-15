@@ -361,7 +361,7 @@ MarkedEntries:
 
 KeepRendersBody:
   type: object
-  description: What to keep; at least one render or board picture is named.
+  description: What to keep; at least one render, board picture or frame is named.
   properties:
     render_ids:
       type: array
@@ -379,6 +379,30 @@ KeepRendersBody:
       default: []
       items:
         type: string
+    frames:
+      type: array
+      description: >
+        Frames of the open project's frame sets, in order: what a make started from a frame keeps
+        first. A set or a frame that is not there is refused (`render.no_such_set`,
+        `render.no_such_frame`).
+      maxItems: 64
+      default: []
+      items:
+        $ref: '#/FrameRef'
+
+FrameRef:
+  type: object
+  description: One frame of a frame set of the open project.
+  required: [set, index]
+  properties:
+    set:
+      type: string
+      minLength: 1
+      maxLength: 200
+    index:
+      type: integer
+      minimum: 0
+      description: The frame, counted from 0.
 
 SoundUploadBody:
   type: object

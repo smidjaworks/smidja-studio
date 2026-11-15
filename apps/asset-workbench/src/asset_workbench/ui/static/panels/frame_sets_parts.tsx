@@ -8,6 +8,7 @@ import { SelectBox as Dropdown } from "../ui/select.js";
 import { QueryInput } from "../ui/query_input.js";
 import { IconArrowRight, IconChecklist, IconExpand } from "../ui/icons.js";
 import { ItemMenu } from "../shared/item_menu.js";
+import type { ItemAction } from "../shared/item_menu.js";
 import { History } from "../shared/history.js";
 import { ImageTile } from "../shared/imagetile.js";
 import * as api from "../lib/api.js";
@@ -115,14 +116,17 @@ type SetTileProps = {
   onOpen: (set: ListedSet) => void;
   onSelect: (set: ListedSet) => void;
   onRemove: (list: ListedSet[]) => void;
+  // What the set can become (shared/set_make.tsx), first in its menu.
+  makes: ItemAction[];
 };
 
-// One set's card. Its ItemMenu: show frames, open in pick, and remove… last unless the set is a
-// folder opened as it is.
-export function SetTile({ set, at, isCursor, isFocus, isSelected, onFocus, onShow, onOpen, onSelect, onRemove }: SetTileProps): JSX.Element {
-  const menu = <ItemMenu label={t("{name}: show frames, open in pick or remove", { name: set.name })}
-    title={t("show frames, open in pick, or remove")} onRemove={set.external ? null : () => onRemove([set])}
+// One set's card. Its ItemMenu: what it can become, then show frames, open in pick, and remove…
+// last unless the set is a folder opened as it is.
+export function SetTile({ set, at, isCursor, isFocus, isSelected, onFocus, onShow, onOpen, onSelect, onRemove, makes }: SetTileProps): JSX.Element {
+  const menu = <ItemMenu label={t("{name}: make from it, show frames, open in pick or remove", { name: set.name })}
+    title={t("make from it, show frames, open in pick, or remove")} onRemove={set.external ? null : () => onRemove([set])}
     items={[
+      ...makes,
       { id: "show", label: t("show frames"), icon: <IconExpand size="md" />, onPick: () => onShow(set) },
       { id: "open", label: t("open in pick"), icon: <IconArrowRight size="md" />, onPick: () => onOpen(set) },
     ]} />;

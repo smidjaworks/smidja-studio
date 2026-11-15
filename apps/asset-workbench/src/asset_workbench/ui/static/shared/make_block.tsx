@@ -6,7 +6,7 @@
 import type { JSX } from "preact";
 import { useBanner } from "../ui/banner.js";
 import { t } from "../lib/i18n.js";
-import { MAKE_LIST, runMake, whyNot } from "./make_list.js";
+import { listedMakes, runMake, whyNot } from "./make_list.js";
 import type { MakeContext, MakeSubject } from "./make_list.js";
 
 // What a viewer is told of an item: the pictures the list acts on (the item), the place's
@@ -26,7 +26,7 @@ export function MakeBlock({ subjects, context = {}, onCatalog = null, onPicked =
     <section class="lbx-block lbx-make" aria-label={t("make from this")}>
       <div class="lbx-label">{t("make from this")}</div>
       <div class="lbx-make-row">
-        {MAKE_LIST.map((entry) => {
+        {listedMakes(context).map((entry) => {
           const why = whyNot(entry, subjects, context);
           return <button type="button" key={entry.id} class="btn tonal small" disabled={!!why} title={why || ""}
             onClick={() => pick(entry.id)}>{entry.label()}</button>;

@@ -18,6 +18,8 @@ import { LinkField } from "./link_field.js";
 import { linkThumb, useLibrary } from "./portrait.js";
 import { Field, NotesField, TagsField } from "./fields.js";
 import { NO_TEMPLATE } from "./character_model.js";
+import { missingCells } from "./cell_drawer.js";
+import { openDirections } from "./directions.js";
 import type { CharacterDraft } from "./character_model.js";
 import { Requirements, SpriteSize, templateOptions } from "./character_requires.js";
 import { FromBoard, References } from "./character_links.js";
@@ -27,7 +29,7 @@ type MoveResult = { name: string };
 
 const roleOf = (value: string): Character["role"] => value as Character["role"]; // the role box offers ROLES, the schema's roles
 
-type PortraitMakeProps = { live: Character; owed: string[]; act: Act; onOpenSet?: OpenSet };
+type PortraitMakeProps = { data: CatalogData; live: Character; owed: string[]; act: Act; onOpenSet?: OpenSet };
 
 // The portrait as the make list reads it; one that is not a picture in assets has nothing to start from.
 function portraitSubject(live: Character, byId: ReturnType<typeof useLibrary>["byId"]): MakeSubject {
@@ -39,7 +41,7 @@ function portraitSubject(live: Character, byId: ReturnType<typeof useLibrary>["b
 // make ▾ under a saved portrait: the make list (shared/make_list.tsx), the same entries as a
 // tile's menu, with the catalog's own lines under change view and make moves. A portrait that is
 // not a picture in assets keeps the entries, disabled, with the why.
-function PortraitMake({ live, owed, act, onOpenSet }: PortraitMakeProps): JSX.Element {
+function PortraitMake({ data, live, owed, act, onOpenSet }: PortraitMakeProps): JSX.Element {
   const showBanner = useBanner();
   const { byId } = useLibrary();
   const isInAssets = !!live.portrait && live.portrait.kind === "library" && live.portrait.ok !== false;
@@ -51,10 +53,14 @@ function PortraitMake({ live, owed, act, onOpenSet }: PortraitMakeProps): JSX.El
     })
     .catch(() => null);
   const refresh = () => { act(Promise.resolve(), null); };
+  // The moves with sides to make from one they have; a character facing one way has none.
+  const cells = live.directions > 1 ? missingCells(data, live) : null;
   const context: MakeContext = {
+    directions: cells && { open: cells.length ? () => openDirections(cells[0].open) : null },
     character: { id: live.id, name: live.name, directions: live.directions, owed },
     blocked: isInAssets ? null : t("the portrait is not a picture in assets; link one from assets first"),
-    hints: { rotate: t("the other sides of the portrait, as references"),
+    hints: { ...(cells && cells.length ? { directions: cells.map((cell) => tn(cell.count, "{type}: {n} side", "{type}: {n} sides", { type: cell.type })).join(" · ") } : {}),
+      rotate: t("the other sides of the portrait, as references"),
       moves: owed.length ? tn(owed.length, "{n} owed: {names}", "{n} owed: {names}", { names: owed.join(", ") }) : t("a clip per move, onto one sheet") },
     rotate: { onAdded: refresh },
     moves: { onOpen: openSheet, onClosed: refresh },
@@ -83,7 +89,7 @@ export function CharacterDetails({ data, draft, set, live, owed, act, onOpenSet,
     <div class="cat-details">
       <div class="cat-portrait-row">
         <LinkField portrait={true} label={t("portrait")} subject={draft.name.trim()} value={draft.portrait} onChange={(portrait) => set({ portrait })}
-          actions={live && live.portrait && <PortraitMake live={live} owed={owed} act={act} onOpenSet={onOpenSet} />} />
+          actions={live && live.portrait && <PortraitMake data={data} live={live} owed={owed} act={act} onOpenSet={onOpenSet} />} />
         <div class="cat-portrait-fields">
           <IdentityFields data={data} draft={draft} set={set} directions={(live ?? draft).directions} />
           <SpriteSize draft={draft} set={set} character={live} inherited={inherited} />

@@ -1,13 +1,21 @@
-// "Edit with a pipeline…" in the set bar (feature ideas canvas, 4A·1 and 4A·2; named for no one
-// model since canvas G2): frames of the open set through a pipeline that takes a picture, with an instruction ("seen from behind", "recolour the scarf red").
-// Every picture the workflow takes is the frame. It runs on the project's render line (kind
-// "edit"), so it can be paused and stopped and shows in the jobs pill; what comes back is held
-// in the gallery as edits of the set. One frame: pick one of its seeds. Several: one seed for
-// all, and the results in order. Either way the pick becomes a new set linked to this one;
-// this one is never touched.
+// "Edit with a pipeline…" on a frame set (feature ideas canvas, 4A·1 and 4A·2; named for no one
+// model since canvas G2): frames of a set through a pipeline that takes a picture, with an
+// instruction ("seen from behind", "recolour the scarf red"). Every picture the workflow takes is
+// the frame. It runs on the project's render line (kind "edit"); what comes back is held in the
+// gallery as edits of the set. One frame: pick one of its seeds. Several: one seed for all, and
+// the results in order. Either way the pick becomes a new set linked to this one; this one is
+// never touched.
+//
+// A session dialog (gaps canvas 2026-11-15, rows 7 and 8): any place opens it with
+// `openFrameEdit` on any set of the game (the set bar, a set's tile), it closes when its renders
+// are on the line, and the jobs pill opens it again on the results, where the new set is made.
 
 import type { JSX } from "preact";
 import { useEffect, useState } from "../../vendor/hooks.module.js";
+import { forgetSession, sessionId, useSessionState } from "../../state/dialog_sessions.js";
+import { FRAME_EDIT } from "../../shared/set_make.js";
+import type { FrameEditOpen } from "../../shared/set_make.js";
+import { useLaunch } from "../../state/dialog_watch.js";
 import { EmptyState, GoTo } from "../../ui/empty.js";
 import { Dialog, DialogHeader } from "../../ui/dialog.js";
 import { Segmented, Switch } from "../../ui/toggles.js";
@@ -15,7 +23,7 @@ import { SelectBox } from "../../ui/select.js";
 import { TextArea, TextField } from "../../ui/fields.js";
 import { Chip } from "../../ui/chip.js";
 import type { EditPreset } from "../../shared/edit_render.js";
-import { EDIT_PRESETS, EditTiles, presetText, SNAP_COLOURS, canEdit, forgetEdit, pipelineLabel, startEdit, useEditRun } from "../../shared/edit_render.js";
+import { EDIT_PRESETS, EditTiles, presetText, SNAP_COLOURS, canEdit, pipelineLabel, startEdit, useEditRun } from "../../shared/edit_render.js";
 import type { EditRunState } from "../../shared/edit_render.js";
 import { useProgress } from "../../state/progress.js";
 import { usePref } from "../../lib/prefs.js";
@@ -30,16 +38,30 @@ type Slot = Answer<"getSourceFields">["sources"][number];
 type Asked = { body: { instruction: string } & Record<string, unknown>; one: boolean; name: string; total: number };
 type Made = Answer<"buildFrameSet">;
 
-type FrameEditSheetProps = {
-  set: string; count: number; taken: Set<string>; onClose: () => void; onMade: (built: Made) => void; onBanner: Toaster;
-};
+// A frame of the set, whichever set is open in compose.
+const frameUrl = (set: string, index: number, width: number): string => api.catalog.framesetThumbUrl(null, set, width, index);
 
-// `set` is the open set, `count` its frames, `taken` the set names in use; `onMade(built)` hears
-// the new set once it is made (and open).
-export function FrameEditSheet({ set, count, taken, onClose, onMade, onBanner }: FrameEditSheetProps): JSX.Element {
-  const [asked, setAsked] = useState<Asked | null>(null);
-  if (asked) return <EditResults set={set} asked={asked} taken={taken} onClose={onClose} onMade={onMade} onBanner={onBanner} />;
-  return <EditAsk set={set} count={count} onClose={onClose} onBanner={onBanner} onAsk={setAsked} />;
+type FrameEditSession = { asked: Asked | null };
+
+type FrameEditSheetProps = FrameEditOpen & { onClose: () => void; onMade: (built: Made) => void; onBanner: Toaster };
+
+// `onMade(built)` hears the new set once it is made.
+export function FrameEditSheet({ set, count, taken, frame = 0, onClose, onMade, onBanner }: FrameEditSheetProps): JSX.Element {
+  const id = sessionId(FRAME_EDIT, set);
+  const { state, update } = useSessionState<FrameEditSession>(id, () => ({ asked: null }));
+  const track = useProgress();
+  const launch = useLaunch(id);
+  const ask = (asked: Asked): void => {
+    startEdit(track, `${id}:run`, asked.body, t("editing {set}", { set }), asked.total);
+    update({ asked });
+    launch(tn(asked.total, "rendering {n} edit of {set}. Carry on; it is followed in the title bar.",
+      "rendering {n} edits of {set}. Carry on; it is followed in the title bar.", { set }));
+  };
+  const made = (built: Made): void => { forgetSession(id); onMade(built); };
+  if (state.asked) {
+    return <EditResults id={id} set={set} asked={state.asked} taken={new Set(taken)} onClose={onClose} onMade={made} onBanner={onBanner} />;
+  }
+  return <EditAsk set={set} count={count} first={frame} onClose={onClose} onBanner={onBanner} onAsk={ask} />;
 }
 
 // The pipelines that take a picture (null while read), the one chosen, and the pictures it takes.
@@ -64,11 +86,11 @@ function useEditPipelines(onBanner: Toaster) {
 }
 
 // What is asked: the instruction, the new set's suffix, one frame or all, the seeds, the options.
-function useEditAsk() {
+function useEditAsk(first: number) {
   const [instruction, setInstruction] = useState("");
   const [suffix, setSuffix] = useState("edit");
   const [mode, setMode] = useState("one");
-  const [frame, setFrame] = useState(0);
+  const [frame, setFrame] = useState(first);
   const [seeds, setSeeds] = useState(4);
   const [snap, setSnap] = usePref("frame_edit.snap", true);
   // The instruction straight to the model, past a prompt enhancer: the slow part of a Qwen edit.
@@ -81,11 +103,11 @@ function useEditAsk() {
 type Ask = ReturnType<typeof useEditAsk>;
 type Pipelines = ReturnType<typeof useEditPipelines>;
 
-type EditAskProps = { set: string; count: number; onClose: () => void; onBanner: Toaster; onAsk: (asked: Asked) => void };
+type EditAskProps = { set: string; count: number; first: number; onClose: () => void; onBanner: Toaster; onAsk: (asked: Asked) => void };
 
-function EditAsk({ set, count, onClose, onBanner, onAsk }: EditAskProps): JSX.Element {
+function EditAsk({ set, count, first, onClose, onBanner, onAsk }: EditAskProps): JSX.Element {
   const pipelines = useEditPipelines(onBanner);
-  const ask = useEditAsk();
+  const ask = useEditAsk(first);
   const { workflows, workflow } = pipelines;
   const { mode, frame, instruction } = ask;
   const frames = mode === "one" ? [frame] : [...Array(count).keys()];
@@ -127,12 +149,12 @@ function FrameIn({ set, count, ask }: { set: string; count: number; ask: Ask }):
   return (
     <div class="fedit-in">
       <span class="fedit-cap">{t("what goes in")}</span>
-      <img class="fedit-big" src={api.build.pickThumbUrl(frame, 320)} alt={t("frame {n} of {set}", { n: frame + 1, set })} />
+      <img class="fedit-big" src={frameUrl(set, frame, 320)} alt={t("frame {n} of {set}", { n: frame + 1, set })} />
       <span class="hint">{t("frame {n} of {set}", { n: frame + 1, set })}</span>
       {mode === "one" && <div class="fedit-strip" role="listbox" aria-label={t("the frame to send")}>
         {[...Array(count).keys()].map((i) => <button type="button" key={i} role="option" aria-selected={i === frame}
           class={"fedit-frame" + (i === frame ? " on" : "")} title={`frame ${i + 1}`} onClick={() => setFrame(i)}>
-          <img src={api.build.pickThumbUrl(i, 96)} alt={`frame ${i + 1}`} loading="lazy" /></button>)}
+          <img src={frameUrl(set, i, 96)} alt={`frame ${i + 1}`} loading="lazy" /></button>)}
       </div>}
     </div>
   );
@@ -185,27 +207,17 @@ function AskFields({ ask, count, isEnhanced }: { ask: Ask; count: number; isEnha
 }
 
 // The edit on the render line, its results as they land, and the new set made from them.
-let asks = 0;
-
 type EditResultsProps = {
-  set: string; asked: Asked; taken: Set<string>; onClose: () => void; onMade: (built: Made) => void; onBanner: Toaster;
+  id: string; set: string; asked: Asked; taken: Set<string>; onClose: () => void; onMade: (built: Made) => void; onBanner: Toaster;
 };
 
-// The run asked once, with a key of its own per ask: this dialog's results, not an earlier one's.
-function useEditResults(set: string, asked: Asked): EditRunState {
-  const track = useProgress();
-  const [key] = useState(() => `frame-edit:${set}:${++asks}`);
-  // Until the effect below has asked, it is all still to come.
-  const run = useEditRun(key) || { id: null, items: [], total: asked.total, ids: [], done: false, failed: null, lost: 0, made: null };
-  useEffect(() => {
-    startEdit(track, key, asked.body, `editing ${set}`, asked.total);
-    return () => forgetEdit(key);
-  }, []);
-  return run;
+// The session's run, as far as it is; one the line no longer holds made nothing to pick from.
+function useEditResults(id: string, asked: Asked): EditRunState {
+  return useEditRun(`${id}:run`) || { id: null, items: [], total: asked.total, ids: [], done: true, failed: null, lost: asked.total, made: [] };
 }
 
-function EditResults({ set, asked, taken, onClose, onMade, onBanner }: EditResultsProps): JSX.Element {
-  const run = useEditResults(set, asked);
+function EditResults({ id, set, asked, taken, onClose, onMade, onBanner }: EditResultsProps): JSX.Element {
+  const run = useEditResults(id, asked);
   const [chosen, setChosen] = useState<string | null>(null);
   const [name, setName] = useState(asked.name);
   const [replace, setReplace] = useState(false);
@@ -239,6 +251,8 @@ function EditResults({ set, asked, taken, onClose, onMade, onBanner }: EditResul
         </div>
       </div>
       <div class="dialog-footer">
+        {done && <button type="button" class="btn text" disabled={busy} title={t("the results stay in assets; no set is made")}
+          onClick={() => { forgetSession(id); onClose(); }}>{t("let it go")}</button>}
         <button type="button" class="btn text" onClick={onClose}>{t("close")}</button>
         <button type="button" class="btn filled"
           disabled={busy || !done || !use.length || !name.trim() || (isClash && !replace)}

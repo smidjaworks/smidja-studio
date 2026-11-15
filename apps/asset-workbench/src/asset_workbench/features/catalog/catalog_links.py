@@ -34,6 +34,13 @@ def set_named(project: dict, name: str) -> dict | None:
     return next((s for s in sets_of(project) if s["name"] == name), None)
 
 
+def set_of_game(registry: Registry, name: str) -> dict | None:
+    """The set called ``name`` among the known projects, the open one's first: a set the open
+    game works with, wherever its frames are (its own folder, a footage folder)."""
+    known = sorted(registry.known(), key=lambda project: project["id"] != registry.active_id)
+    return next((held for held in (set_named(p, name) for p in known) if held is not None), None)
+
+
 def sets_of(project: dict) -> list[dict]:
     return project_sets(project["path"], project["frames"])
 

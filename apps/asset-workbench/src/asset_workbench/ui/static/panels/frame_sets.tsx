@@ -25,6 +25,9 @@ import { RemoveSelected, SelectionBar } from "../shared/selection_bar.js";
 import { countLine, filterTest, keyOf, listedSets, matchingSets, removable } from "./frame_sets_model.js";
 import type { ListedSet, RemovableSet, SetToRemove } from "./frame_sets_model.js";
 import { SetDrawer, SetTile, SetTools } from "./frame_sets_parts.js";
+import { setMakeActions } from "../shared/set_make.js";
+import type { ItemAction } from "../shared/item_menu.js";
+import { MirrorSheet } from "../shared/mirror_sheet.js";
 import { t, tn, w } from "../lib/i18n.js";
 
 // The frame sets' keys (lib/keymap.js), under the grid, as in the library; a click opens the drawer.
@@ -60,6 +63,8 @@ function useFrameSets(version: number) {
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [removing, setRemoving] = useState<SetToRemove[] | null>(null);
   const [viewing, setViewing] = useState<string | null>(null);
+  // The set a mirrored copy is being made of.
+  const [mirroring, setMirroring] = useState<ListedSet | null>(null);
   const [overview, , load] = useAnswer(() => api.framesets.overview(), [version], { onError: (e) => showBanner.error(e) });
   const projects = overview ? overview.projects : [];
   const narrowed = projects.find((source) => source.id === projectId) || null;
@@ -69,7 +74,7 @@ function useFrameSets(version: number) {
   return {
     overview, load, projects, narrowed, all, matched, shown,
     filter, setFilter, query, setQuery, sort, setSort, tiles, setTiles,
-    focus, setFocus, selected, setSelected, removing, setRemoving, viewing, setViewing,
+    focus, setFocus, selected, setSelected, removing, setRemoving, viewing, setViewing, mirroring, setMirroring,
   };
 }
 
@@ -80,6 +85,17 @@ type FrameSetsState = ReturnType<typeof useFrameSets>;
 function useSetActions(state: FrameSetsState, { onOpenSet, onChanged }: Pick<FrameSetsPlaceProps, "onOpenSet" | "onChanged">) {
   const showBanner = useBanner();
   const { shown, viewing, setViewing, setSelected, setRemoving, setFocus, load } = state;
+  // A set made from another (an edit, a mirrored copy) joins the list.
+  const made = (): void => { state.setMirroring(null); load(); onChanged(); };
+  const mirrored = (result: Answer<"mirrorFrameSet">): void => {
+    showBanner.done(t("made {name}: {n} frames mirrored from {from}", { name: result.name, n: result.frames.length, from: state.mirroring?.name || "" }));
+    made();
+  };
+  // What a set can become, first in its tile's menu; a folder opened as it is makes nothing here.
+  const makes = (set: ListedSet): ItemAction[] => (set.external ? [] : setMakeActions({
+    set: { name: set.name, count: set.count, project: set.project_path }, taken: state.all.map((one) => one.name),
+    onMirror: () => state.setMirroring(set), onMade: made, onError: (error) => showBanner.error(error as Error),
+  }));
   const ask = (list: RemovableSet[]): void => { if (removable(list).length) setRemoving(removable(list)); };
   const open = (set: RemovableSet): void => onOpenSet({ project_path: set.project_path, set: set.name });
   const show = (set: ListedSet): void => setViewing(keyOf(set));
@@ -99,7 +115,7 @@ function useSetActions(state: FrameSetsState, { onOpenSet, onChanged }: Pick<Fra
     load();
     onChanged();
   };
-  return { ask, open, show, toggle, step, done };
+  return { ask, open, show, toggle, step, done, makes, mirrored };
 }
 
 type SetActions = ReturnType<typeof useSetActions>;
@@ -164,7 +180,7 @@ function SetGrid({ state, actions, cursor, gridRef, bulkBar }: SetGridProps): JS
         {shown.map((set, at) => <SetTile key={keyOf(set)} set={set} at={at} isCursor={at === cursor}
           isFocus={focus === keyOf(set)} isSelected={selected.has(keyOf(set))}
           onFocus={() => setFocus(focus === keyOf(set) ? null : keyOf(set))}
-          onShow={actions.show} onOpen={actions.open} onSelect={actions.toggle} onRemove={actions.ask} />)}
+          onShow={actions.show} onOpen={actions.open} onSelect={actions.toggle} onRemove={actions.ask} makes={actions.makes(set)} />)}
       </div>
       <KeyHints scope="framesets" dock={bulkBar} />
     </>
@@ -215,6 +231,9 @@ export function FrameSetsPlace({ game, version, onChanged, onOpenSet, onBack }: 
       {viewed && <FrameSetViewer key={viewing} set={viewed} onClose={() => setViewing(null)} onOpen={actions.open} onStep={actions.step}
         onRemove={viewed.external ? undefined : (set) => { setViewing(null); actions.ask([set]); }} />}
       {removing && <RemoveSheet sets={removing} onClose={() => setRemoving(null)} onDone={actions.done} />}
+      {state.mirroring && <MirrorSheet set={state.mirroring.name} taken={new Set(all.map((set) => set.name))}
+        onClose={() => state.setMirroring(null)}
+        onDone={actions.mirrored} />}
     </div>
   );
 }

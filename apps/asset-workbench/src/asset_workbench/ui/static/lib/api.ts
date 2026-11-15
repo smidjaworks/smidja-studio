@@ -325,6 +325,8 @@ export const library = {
   keep: (renderIds: string[]): Promise<Answer<"keepRendersInLibrary">> => postJson("/library/keep", { render_ids: renderIds }),
   // A board's own pictures (by their stored names) into the library, as "add to the catalog…" keeps them.
   keepBoardPictures: (names: string[]): Promise<Answer<"keepRendersInLibrary">> => postJson("/library/keep", { board_pictures: names }),
+  // Frames of the game's sets into the library: what a make started from a frame keeps first.
+  keepFrames: (frames: BodyOf<"keepRendersInLibrary">["frames"]): Promise<Answer<"keepRendersInLibrary">> => postJson("/library/keep", { frames }),
   // Sound files from disk (base64) into the library as tracks: each one's entry, in order.
   uploadSounds: (files: BodyOf<"uploadLibrarySounds">["files"]): Promise<Answer<"uploadLibrarySounds">> => postJson("/library/sounds", { files }),
   // `q` is the search text (tag:fox kind:sheet missing:yes walk), `sort` newest, oldest, starred or

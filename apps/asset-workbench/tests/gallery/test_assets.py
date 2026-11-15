@@ -3,6 +3,7 @@
 import base64
 import io
 import urllib.parse
+import urllib.request
 from datetime import date
 from pathlib import Path
 
@@ -88,6 +89,39 @@ def test_a_boards_own_picture_is_kept_once_and_a_body_naming_nothing_is_refused(
     assert status == 400 and refused["code"]
     status, refused = post_json(workbench.base, "/library/keep", {"board_pictures": ["no.png"]})
     assert (status, refused["code"]) == (404, "board.picture.missing")
+
+
+def test_a_frame_of_a_set_is_kept_in_the_library_once(workbench, tmp_path):
+    folder = tmp_path / "walk"
+    folder.mkdir()
+    for n in range(2):
+        Image.new("RGBA", (8, 8), (40 * n, 90, 200, 255)).save(folder / f"walk_{n}.png")
+    post_json(
+        workbench.base,
+        "/build/frames/import",
+        {"source": "folder", "path": str(folder), "name": "walk"},
+    )
+
+    status, kept = post_json(
+        workbench.base, "/library/keep", {"frames": [{"set": "walk", "index": 1}]}
+    )
+    _, again = post_json(workbench.base, "/library/keep", {"frames": [{"set": "walk", "index": 1}]})
+
+    assert status == 200 and len(kept["ids"]) == 1 and again["ids"] == kept["ids"]
+    assert ids_of(assets(workbench, "state:kept")) == kept["ids"]
+    status, refused = post_json(
+        workbench.base, "/library/keep", {"frames": [{"set": "walk", "index": 2}]}
+    )
+    assert (status, refused["code"]) == (400, "render.no_such_frame")
+    status, refused = post_json(
+        workbench.base, "/library/keep", {"frames": [{"set": "none", "index": 0}]}
+    )
+    assert (status, refused["code"]) == (400, "render.no_such_set")
+    # A frame's picture is read by the set's name alone: the open game's set.
+    with urllib.request.urlopen(
+        f"{workbench.base}/catalog/frameset/thumb?name=walk&index=1"
+    ) as got:
+        assert got.status == 200 and got.headers["content-type"].startswith("image/")
 
 
 def test_what_kept_json_held_is_kept_and_the_file_goes(workbench):

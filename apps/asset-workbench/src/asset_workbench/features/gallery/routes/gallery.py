@@ -3,6 +3,7 @@ thumbnail and peaks of any asset by its id. The assets place itself is ``assets.
 
 from __future__ import annotations
 
+from pathlib import Path
 from typing import Literal
 
 from fastapi import APIRouter, Depends, Query, Request
@@ -25,17 +26,43 @@ from ....web.wire import FolderExportBody, IdBody, IdsBody, MarkBody, zip_respon
 router = APIRouter()
 
 
+class FrameRef(BaseModel):
+    """One frame of a frame set of the open project, counted from 0."""
+
+    set: str = Field(min_length=1, max_length=200)
+    index: int = Field(ge=0)
+
+
 class KeepRendersBody(BaseModel):
     # Renders of the open project, in order; one already in the library is left as it is.
     render_ids: list[str] = Field(default_factory=list, max_length=64)
     # A board's own pictures by their stored names, in order (a picture a make starts from).
     board_pictures: list[str] = Field(default_factory=list, max_length=64)
+    # Frames of the project's frame sets, in order (a frame a make starts from).
+    frames: list[FrameRef] = Field(default_factory=list, max_length=64)
 
     @model_validator(mode="after")
     def _names_something(self) -> KeepRendersBody:
-        if not self.render_ids and not self.board_pictures:
-            raise ValueError("name at least one render or board picture")
+        if not self.render_ids and not self.board_pictures and not self.frames:
+            raise ValueError("name at least one render, board picture or frame")
         return self
+
+
+def _frame_file(studio: Studio, frame: FrameRef) -> Path:
+    """The file of one frame of a set; refused when the set or the frame is not there."""
+    try:
+        files = studio.frame_files(frame.set)
+    except KeyError:
+        raise Invalid("render.no_such_set", "there is no frame set {set}", set=frame.set) from None
+    if frame.index >= len(files):
+        raise Invalid(
+            "render.no_such_frame",
+            "{set} has {count} frames; there is no frame {number}",
+            set=frame.set,
+            count=len(files),
+            number=frame.index + 1,
+        )
+    return files[frame.index]
 
 
 # -- the library (the kept assets; keeping itself is POST /assets/state) ------
@@ -47,12 +74,13 @@ def keep_renders(
     studio: Studio = Depends(get_studio),
     flow: SaveFlow = Depends(get_save_flow),
 ) -> dict:
-    """These renders (rotate's views) and board pictures (one a make starts from) into the
-    library, apart from what is marked kept: the entry of each, the renders first, in order; one
-    there already is not added again."""
-    board_files = [studio.boards.picture_file(name) for name in body.board_pictures]
+    """These renders (rotate's views), board pictures and frames of a set (one a make starts
+    from) into the library, apart from what is marked kept: the entry of each, the renders first,
+    then the board pictures, then the frames, in order; one there already is not added again."""
+    files = [studio.boards.picture_file(name) for name in body.board_pictures]
+    files += [_frame_file(studio, frame) for frame in body.frames]
     entries = flow.library_entries(studio, body.render_ids) if body.render_ids else []
-    kept = flow.library_files(studio, board_files) if board_files else []
+    kept = flow.library_files(studio, files) if files else []
     return {"ids": [entry["id"] for entry in [*entries, *kept]]}
 
 

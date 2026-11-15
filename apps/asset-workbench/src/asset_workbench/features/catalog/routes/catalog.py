@@ -66,7 +66,14 @@ from ....web.imaging import thumb_response
 from ....web.wire import IdBody, IdsBody, attachment
 from .. import catalog_assign, levels, played
 from .. import recipe_steps as _recipe_steps  # noqa: F401 -- registers the assign step
-from ..catalog_links import known_project, link_check, same_path, set_named, sets_of
+from ..catalog_links import (
+    known_project,
+    link_check,
+    same_path,
+    set_named,
+    set_of_game,
+    sets_of,
+)
 from ..catalog_service import CatalogService
 from ..character_sizes import character_sizes, standing_for
 from ..exports import game as game_export
@@ -142,16 +149,21 @@ def framesets(registry: Registry = Depends(get_registry)) -> dict:
 @router.get("/catalog/frameset/thumb")
 def frameset_thumb(
     request: Request,
-    project: str,
     name: str,
+    project: str | None = None,
     w: int = Query(default=320),
     index: int = Query(default=0, ge=0),
     registry: Registry = Depends(get_registry),
     cache: ThumbCache = Depends(get_thumb_cache),
 ) -> Response:
     """A frame set's first frame (the ``index``-th, the last if past the end), for a portrait that
-    points at the set rather than at one picture and for the frame sets place's strips."""
-    held = set_named(known_project(registry, project), name)
+    points at the set rather than at one picture and for the frame sets place's strips. Without
+    ``project`` the set is looked for in the open game's folders, the open project's first."""
+    held = (
+        set_named(known_project(registry, project), name)
+        if project
+        else set_of_game(registry, name)
+    )
     if held is None:
         raise Missing("frameset.missing", "no frame set {name}", name=name)
     try:

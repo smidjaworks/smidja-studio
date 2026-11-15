@@ -8,6 +8,7 @@
 import type { ComponentType, JSX } from "preact";
 import { useEffect, useRef, useState } from "../../vendor/hooks.module.js";
 import * as api from "./api.js";
+import { FrameMenu, useFrameMenu } from "./pick_menu.js";
 import { useBanner } from "../../ui/banner.js";
 import { remember, remembered, useKnobs } from "./stage_hooks.js";
 import { useHistory, useUndoKeys } from "../../lib/history.js";
@@ -175,6 +176,8 @@ type PickStageProps = {
   Toolbar?: ComponentType<ToolbarProps> | null;
   CellAction?: ComponentType<CellActionProps> | null;
   standing?: Standing | null;
+  // The open set's name: a frame's right-click then offers the make list.
+  setName?: string | null;
 };
 
 // Everything the page shows: the frames and knobs, the picks, the size line and what it filters.
@@ -201,6 +204,7 @@ export function PickStage(props: PickStageProps): JSX.Element {
   const pick = usePick(props);
   const { frames, selected, size, settings, grid } = pick;
   const showBanner = useBanner();
+  const frameMenu = useFrameMenu(props.setName);
   const save = async () => {
     try {
       const data = await api.pick.save([...selected].sort((a, b) => a - b));
@@ -220,7 +224,8 @@ export function PickStage(props: PickStageProps): JSX.Element {
       <PickHead pick={pick} folder={stage.input} standing={standing} />
       <PickKnobsRow pick={pick} Toolbar={props.Toolbar || null} />
       {size.survey && size.offIndices.length > 0 && <SizeNote pick={pick} standing={standing} />}
-      <PickGrid pick={pick} revision={stage.revision} marks={props.marks || null} CellAction={props.CellAction || null} />
+      <PickGrid pick={pick} revision={stage.revision} marks={props.marks || null} CellAction={props.CellAction || null} onMenu={frameMenu.open} />
+      {props.setName && <FrameMenu set={props.setName} menu={frameMenu} />}
       {frames.length > 0 && <PicksTray picks={[...selected].sort((a, b) => a - b)} frames={frames} revision={stage.revision}
         onFind={grid.find} onUnpick={(i) => pick.choose((set) => toggled(set, i, false))}
         onSave={save} saveLabel={(count ? tn(count, "save {n} pick", "save {n} picks") : t("save picks")) + (onContinue ? " →" : "")}

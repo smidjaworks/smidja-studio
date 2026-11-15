@@ -3,8 +3,7 @@
 
 import type { JSX } from "preact";
 import { ImportSheet } from "./framesource.js";
-import { MirrorSheet } from "./mirror.js";
-import { FrameEditSheet } from "./frame_edit.js";
+import { MirrorSheet } from "../../shared/mirror_sheet.js";
 import { RemoveSheet } from "../../shared/removeset.js";
 import { AssignDialog } from "../../shared/assign_dialog.js";
 import { plural } from "../../lib/format.js";
@@ -53,7 +52,6 @@ export function SetSheets({ build, state }: { build: BuildBase; state: BuildStat
   const { sheets, showBanner, reread } = build;
   const active = state.active || ""; // the sheets open only on an open set
   const taken = new Set(state.sets.map((set) => set.name));
-  const activeSet = state.sets.find((set) => set.name === state.active);
   return (
     <>
       {sheets.removing && <RemoveSheet sets={[{ name: sheets.removing }]} onClose={() => sheets.setRemoving(null)}
@@ -65,14 +63,6 @@ export function SetSheets({ build, state }: { build: BuildBase; state: BuildStat
         }} />}
       {sheets.assigning && <AssignDialog entry={sheets.assigning} onClose={() => sheets.setAssigning(null)}
         onDone={(slots) => { sheets.setAssigning(null); showBanner.done(tn(slots.length, "assigned to {n} slot in the catalog", "assigned to {n} slots in the catalog")); }} />}
-      {sheets.isQwenEditing && <FrameEditSheet set={active} count={(activeSet && activeSet.count) || 0} taken={taken}
-        onBanner={showBanner} onClose={() => sheets.setQwenEditing(false)}
-        onMade={(built) => {
-          sheets.setQwenEditing(false);
-          showBanner.done(tn(built.frames.length, "made {name}: {n} frame edited from {from}; {from} is unchanged",
-            "made {name}: {n} frames edited from {from}; {from} is unchanged", { name: built.name, from: active }));
-          reread();
-        }} />}
       {sheets.isMirroring && <MirrorSheet set={active} taken={taken}
         onClose={() => sheets.setMirroring(false)}
         onDone={(result) => {

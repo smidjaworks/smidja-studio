@@ -224,9 +224,11 @@ export function SizeNote({ pick, standing }: { pick: PickPage; standing: Standin
   );
 }
 
-type PickGridProps = { pick: PickPage; revision: string; marks: Record<number, Mark> | null; CellAction: ComponentType<CellActionProps> | null };
+// `onMenu`: a right-click on a frame (pick_menu.tsx).
+type OnMenu = (event: MouseEvent, index: number) => void;
+type PickGridProps = { pick: PickPage; revision: string; marks: Record<number, Mark> | null; CellAction: ComponentType<CellActionProps> | null; onMenu?: OnMenu };
 
-export function PickGrid({ pick, revision, marks, CellAction }: PickGridProps): JSX.Element {
+export function PickGrid({ pick, revision, marks, CellAction, onMenu }: PickGridProps): JSX.Element {
   const { frames, grid, view } = pick;
   if (!frames.length) {
     return <EmptyState icon={IconFilm} title={t("no frames found in this folder")}>{t("Pick reads the PNGs in the set's folder; this one has none. Import frames or a video into the set.")}</EmptyState>;
@@ -234,14 +236,14 @@ export function PickGrid({ pick, revision, marks, CellAction }: PickGridProps): 
   return (
     <div class="grid" ref={grid.grid} tabIndex={0} onKeyDown={grid.onGridKey} title={tw(KEYS)} style={`--cell: ${view.zoom}px`}>
       {frames.map((frame, i) => <PickCell key={i} pick={pick} index={i} frame={frame} revision={revision}
-        mark={marks && marks[i]} CellAction={CellAction} />)}
+        mark={marks && marks[i]} CellAction={CellAction} onMenu={onMenu} />)}
     </div>
   );
 }
 
-type PickCellProps = { pick: PickPage; index: number; frame: PickFrame; revision: string; mark: Mark | null | undefined; CellAction: ComponentType<CellActionProps> | null };
+type PickCellProps = { pick: PickPage; index: number; frame: PickFrame; revision: string; mark: Mark | null | undefined; CellAction: ComponentType<CellActionProps> | null; onMenu?: OnMenu };
 
-function PickCell({ pick, index: i, frame, revision, mark, CellAction }: PickCellProps): JSX.Element {
+function PickCell({ pick, index: i, frame, revision, mark, CellAction, onMenu }: PickCellProps): JSX.Element {
   const { selected, shown, size, grid, view } = pick;
   const drift = size.driftOf(i);
   return (
@@ -249,6 +251,7 @@ function PickCell({ pick, index: i, frame, revision, mark, CellAction }: PickCel
       tabIndex={-1}
       title={t("{name} - run {group} of {size} - sharpness {sharpness}", { name: frame.name, group: frame.group, size: frame.group_size, sharpness: frame.sharpness })}
       onClick={(event) => grid.onClick(event, i)}
+      onContextMenu={onMenu ? (event) => onMenu(event, i) : undefined}
       onDblClick={() => { grid.setFocus(i); grid.setEnlarged(true); }}>
       <Thumb draggable={false} alt={frame.name}
         src={api.pick.thumbUrl(i, Math.min(640, Math.round(view.zoom * 2)), revision)} />
