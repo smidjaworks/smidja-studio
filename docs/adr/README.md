@@ -7,4 +7,4 @@ rejected, and is not edited afterwards except to mark it *superseded* by a later
 | ADR                                                | Decision                                                                                            | Status   |
 | -------------------------------------------------- | --------------------------------------------------------------------------------------------------- | -------- |
 | [0001](0001-agent-loop-on-pydantic-ai.md)          | Agents on PydanticAI (loop and providers' formats), with sessions, token usage and web search       | accepted |
-| [0002](0002-uploads-checked-by-workbench-files.md) | Files handed in are checked by one library, `workbench-files`, their content sniffed with puremagic | proposed |
+| [0002](0002-uploads-checked-by-workbench-files.md) | Files handed in are checked by one library, `workbench-files`, their content sniffed with puremagic | accepted |

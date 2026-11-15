@@ -1,6 +1,6 @@
 # ADR 0002: files handed in are checked by one library, their content sniffed with puremagic
 
-- **Status:** proposed (2026-11-15)
+- **Status:** accepted (2026-11-15)
 - **Deciders:** ppincak
 - **Touches:** `libs/workbench-files` (new), `apps/asset-workbench` (`uploads.py`, import into the
   assets, `POST /library/sounds`, and the routes that take a dropped picture)
