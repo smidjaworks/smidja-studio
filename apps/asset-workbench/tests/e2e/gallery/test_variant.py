@@ -12,7 +12,7 @@ from conftest import get_json
 from make.test_source_images import _img2img
 from playwright.sync_api import expect
 
-from e2e.conftest import eventually
+from e2e.conftest import eventually, render_options
 from e2e.gallery.test_add_to_catalog import _gallery
 
 SNOW = ", covered in snow"
@@ -47,7 +47,9 @@ def test_a_variant_opens_on_the_pictures_prompt_and_its_renders_are_followed(
     expect(box).not_to_have_value(own)
     box.fill(own + SNOW)
 
-    dialog.get_by_label("seeds").fill("2")
+    render_options(dialog).get_by_role("group", name="seeds").get_by_role(
+        "button", name="2"
+    ).click()
     dialog.get_by_role("button", name="render 2 variants").click()
     expect(dialog).to_have_count(0)
     toast = page.locator(".toast", has_text="rendering 2 variants")

@@ -23,9 +23,10 @@ import { useLaunch } from "../state/dialog_watch.js";
 import { canEdit } from "./edit_render.js";
 import { cameraOf, useGameView } from "./game_view.js";
 import { usePref } from "../lib/prefs.js";
+import { isSeedChoice } from "./render_options.js";
 import { t } from "../lib/i18n.js";
 import { useWorkflowPref, useWorkflows } from "./edit_workflows.js";
-import { ROTATE, SEEDS, canClip, newSession } from "./rotate_model.js";
+import { ROTATE, canClip, newSession } from "./rotate_model.js";
 import type { RotateCharacter, RotateSession, RotateSource } from "./rotate_model.js";
 import { AskBody, AskFoot } from "./rotate_ask.js";
 import { ClipsBody, ClipsFoot, LandingBody, LandingFoot, PickBody, PickFoot } from "./rotate_pick.js";
@@ -35,7 +36,7 @@ import { ClipsBody, ClipsFoot, LandingBody, LandingFoot, PickBody, PickFoot } fr
 function useRotateKnobs() {
   const workflows = useWorkflows();
   const [workflow, setWorkflow] = useWorkflowPref("rotate.workflow", workflows, canEdit);
-  const [seeds, setSeeds] = usePref("rotate.seeds", 4, { valid: (count: unknown) => SEEDS.includes(count as number) });
+  const [seeds, setSeeds] = usePref("rotate.seeds", 4, { valid: isSeedChoice });
   const [snap, setSnap] = usePref("rotate.snap", false);
   // The picture's own seed first, the others after it: the closest a view is likely to come.
   const [sameSeed, setSameSeed] = usePref("rotate.same_seed", true);

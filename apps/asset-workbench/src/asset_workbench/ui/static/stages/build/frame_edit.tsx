@@ -10,18 +10,18 @@ import type { JSX } from "preact";
 import { useEffect, useState } from "../../vendor/hooks.module.js";
 import { EmptyState, GoTo } from "../../ui/empty.js";
 import { Dialog, DialogHeader } from "../../ui/dialog.js";
-import { Check, Segmented, Switch } from "../../ui/toggles.js";
+import { Segmented, Switch } from "../../ui/toggles.js";
 import { SelectBox } from "../../ui/select.js";
-import { NumberField, TextArea, TextField } from "../../ui/fields.js";
+import { TextArea, TextField } from "../../ui/fields.js";
 import { Chip } from "../../ui/chip.js";
 import type { EditPreset } from "../../shared/edit_render.js";
 import { EDIT_PRESETS, EditTiles, presetText, SNAP_COLOURS, canEdit, forgetEdit, pipelineLabel, startEdit, useEditRun } from "../../shared/edit_render.js";
 import type { EditRunState } from "../../shared/edit_render.js";
 import { useProgress } from "../../state/progress.js";
 import { usePref } from "../../lib/prefs.js";
-import { clamp } from "../../lib/format.js";
 import * as api from "../../lib/api.js";
 import type { Toaster } from "../../ui/banner.js";
+import { RenderOptions } from "../../shared/render_options.js";
 import { t, tn, tw } from "../../lib/i18n.js";
 
 type Pipeline = Answer<"listWorkflows">["workflows"][number];
@@ -69,7 +69,7 @@ function useEditAsk() {
   const [suffix, setSuffix] = useState("edit");
   const [mode, setMode] = useState("one");
   const [frame, setFrame] = useState(0);
-  const [seeds, setSeeds] = useState("4");
+  const [seeds, setSeeds] = useState(4);
   const [snap, setSnap] = usePref("frame_edit.snap", true);
   // The instruction straight to the model, past a prompt enhancer: the slow part of a Qwen edit.
   const [skipEnhancer, setSkipEnhancer] = usePref("frame_edit.skip_enhancer", true);
@@ -89,7 +89,7 @@ function EditAsk({ set, count, onClose, onBanner, onAsk }: EditAskProps): JSX.El
   const { workflows, workflow } = pipelines;
   const { mode, frame, instruction } = ask;
   const frames = mode === "one" ? [frame] : [...Array(count).keys()];
-  const perFrame = mode === "one" ? clamp(Number(ask.seeds) || 1, 1, 8) : 1;
+  const perFrame = mode === "one" ? ask.seeds : 1;
   const total = frames.length * perFrame;
   const isReady = !!workflow && !!instruction.trim() && (workflows || []).some((pipeline) => pipeline.ref === workflow);
   const isEnhanced = !!(workflows || []).find((pipeline) => pipeline.ref === workflow)?.enhancer;
@@ -162,8 +162,6 @@ function PipelineFields({ pipelines }: { pipelines: Pipelines }): JSX.Element {
 // The instruction and its presets, one frame or all, the seeds, and the options.
 function AskFields({ ask, count, isEnhanced }: { ask: Ask; count: number; isEnhanced: boolean }): JSX.Element {
   const { instruction, setInstruction, mode, setMode, seeds, setSeeds, snap, setSnap, skipEnhancer, setSkipEnhancer, choose } = ask;
-  // A Check or Switch change event comes from its checkbox input.
-  const isChecked = (event: Event) => (event.currentTarget as HTMLInputElement).checked;
   return (
     <>
       <TextArea label={t("instruction")} rows="3" value={instruction} maxLength={4000}
@@ -175,16 +173,13 @@ function AskFields({ ask, count, isEnhanced }: { ask: Ask; count: number; isEnha
       <div class="fedit-row">
         <Segmented label={t("frames")} value={mode} onChange={setMode}
           options={[["one", t("this frame")], ["all", t("every frame ({n})", { n: count })]]} />
-        {mode === "one" && <NumberField label={t("seeds")} value={seeds} min={1} max={8}
-          onInput={(e) => setSeeds(e.currentTarget.value)} />}
       </div>
       <span class="hint">{mode === "one"
         ? t("one frame: you pick from the seeds")
         : t("every frame: one seed for all, so they stay alike; the set is made from them in order")}</span>
-      <Check label={t("snap to the set's colours ({n}, from the frame sent first)", { n: SNAP_COLOURS })} checked={snap}
-        onChange={(e) => setSnap(isChecked(e))} />
-      {isEnhanced && <Check label={t("skip the prompt enhancer (faster)")} checked={skipEnhancer}
-        title={t("the instruction goes to the model as written")} onChange={(e) => setSkipEnhancer(isChecked(e))} />}
+      <RenderOptions seeds={seeds} onSeeds={setSeeds} oneSeed={mode === "all"}
+        snap={{ checked: snap, onChange: setSnap, label: t("snap to the set's colours ({n}, from the frame sent first)", { n: SNAP_COLOURS }) }}
+        enhancer={isEnhanced ? { checked: skipEnhancer, onChange: setSkipEnhancer } : null} />
     </>
   );
 }

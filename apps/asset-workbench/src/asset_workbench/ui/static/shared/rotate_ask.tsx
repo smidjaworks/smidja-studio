@@ -4,20 +4,18 @@
 
 import type { JSX } from "preact";
 import { EmptyState, GoTo } from "../ui/empty.js";
-import { Check, Segmented } from "../ui/toggles.js";
 import { SelectBox } from "../ui/select.js";
 import { TextArea, TextField } from "../ui/fields.js";
 import { Chip } from "../ui/chip.js";
-import { SEED_LIMIT, SNAP_COLOURS, canEdit, pipelineLabel, startEdit } from "./edit_render.js";
+import { SEED_LIMIT, canEdit, pipelineLabel, startEdit } from "./edit_render.js";
 import { Thumb } from "./thumb.js";
 import { SIDES } from "./views.js";
 import * as api from "../lib/api.js";
+import { RenderOptions } from "./render_options.js";
 import { t, tn } from "../lib/i18n.js";
-import { AT, SEEDS, askedSides, facing, instructionOf, sideText, toggledSide, viewBody } from "./rotate_model.js";
+import { AT, askedSides, facing, instructionOf, sideText, toggledSide, viewBody } from "./rotate_model.js";
 import type { Rotate } from "./rotate_dialog.js";
 
-// Whether a Check was ticked by the change it hears.
-const isChecked = (event: Event): boolean => (event.currentTarget as HTMLInputElement).checked;
 
 // What the step asks as it stands: the sides, the renders that makes, the seed and the pipeline.
 function askOf(rotate: Rotate) {
@@ -91,21 +89,10 @@ function AskKnobs({ rotate, ask }: AskPartProps): JSX.Element {
   return (
     <div class="rot-knobs">
       <PipelineKnob rotate={rotate} ask={ask} />
-      <div class="rot-knob"><span class="rot-cap">{t("seeds each")}</span>
-        <Segmented label={t("seeds each")} value={knobs.seeds} onChange={knobs.setSeeds}
-          options={SEEDS.map((count) => [count, String(count)] as [number, string])} /></div>
-      {hasSeed && <div class="rot-seed">
-        <Check label={t("start from its seed ({seed})", { seed: source.seed })} checked={fromSeed}
-          disabled={!seedFits} title={seedFits ? "" : t("too high to count on from")}
-          onChange={(event) => knobs.setSameSeed(isChecked(event))} />
-        {fromSeed && knobs.seeds > 1 && <span class="hint">{t("the other seeds follow it")}</span>}
-        {!seedFits && <span class="hint">{t("too high to count on from")}</span>}</div>}
-      {ask.isEnhanced && <div class="rot-seed">
-        <Check label={t("skip the prompt enhancer (faster)")} checked={knobs.skipEnhancer}
-          onChange={(event) => knobs.setSkipEnhancer(isChecked(event))} />
-        {knobs.skipEnhancer && <span class="hint">{t("the instruction goes to the model as written")}</span>}</div>}
-      <Check label={t("snap to this picture's colours ({n})", { n: SNAP_COLOURS })} checked={knobs.snap}
-        onChange={(event) => knobs.setSnap(isChecked(event))} />
+      <RenderOptions seeds={knobs.seeds} onSeeds={knobs.setSeeds} each
+        fromSeed={hasSeed ? { seed: source.seed, checked: fromSeed, fits: seedFits, onChange: knobs.setSameSeed } : null}
+        snap={{ checked: knobs.snap, onChange: knobs.setSnap }}
+        enhancer={ask.isEnhanced ? { checked: knobs.skipEnhancer, onChange: knobs.setSkipEnhancer } : null} />
     </div>
   );
 }

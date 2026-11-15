@@ -9,7 +9,6 @@ import type { Workflow } from "../../shared/pipelines_model.js";
 export { MOVES, openMoves } from "../../shared/moves_open.js";
 export type { MovesCharacter, MovesLive, MovesOpen, MovesSource } from "../../shared/moves_open.js";
 
-export const SEEDS = [1, 2, 4];
 export const LENGTHS = [2, 4, 6];
 // The most frames a move's clip is decoded into before pick thins them.
 export const MAX_FRAMES = 48;

@@ -3321,6 +3321,11 @@ span.srow-thumb { background: var(--bg-panel-raised); border: 1px dashed var(--b
 .rot-knob { display: flex; align-items: center; gap: 12px; }
 .rot-knobs .fseg { align-self: flex-start; }
 .rot-seed { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+/* Render options (shared/render_options.tsx): one fold in every maker, its knobs in a column. */
+.ropt > .fold-body { display: flex; flex-direction: column; gap: 10px; padding-top: 8px; }
+.ropt-seeds { display: flex; align-items: center; gap: 12px; }
+.ropt-cap { font-size: 12px; color: var(--text-secondary); }
+.ropt-tick { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .rot-err { margin: 10px 0 0; color: var(--accent-danger); }
 .dialog.rot-pick > .dialog-body { display: flex; flex-direction: column; gap: 10px; }
 /* A column per side (rotate pick canvas 2026-10-30, B), this picture first; many sides scroll across. */

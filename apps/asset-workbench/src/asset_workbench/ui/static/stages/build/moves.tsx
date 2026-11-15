@@ -27,8 +27,9 @@ import { useLaunch } from "../../state/dialog_watch.js";
 import { useWorkflowPref, useWorkflows } from "../../shared/edit_workflows.js";
 import { usePref } from "../../lib/prefs.js";
 import * as api from "../../lib/api.js";
+import { isSeedChoice } from "../../shared/render_options.js";
 import { t } from "../../lib/i18n.js";
-import { MOVES, SEEDS, canClip, firstRows, negativeOf, newSession } from "./moves_model.js";
+import { MOVES, canClip, firstRows, negativeOf, newSession } from "./moves_model.js";
 import type { FrameSet, MovesCatalog, MovesCharacter, MovesSession, MovesSource, NegativeField } from "./moves_model.js";
 import { catalogWords, readSetup, startOf } from "./moves_said.js";
 import { AskBody, AskFoot, useAsk } from "./moves_ask.js";
@@ -54,7 +55,7 @@ function useMovesCatalog(): MovesCatalog | null {
 function useMovesKnobs() {
   const workflows = useWorkflows();
   const [workflow, setWorkflow] = useWorkflowPref("moves.workflow", workflows, canClip);
-  const [seeds, setSeeds] = usePref("moves.seeds", 2, { valid: (count) => typeof count === "number" && SEEDS.includes(count) });
+  const [seeds, setSeeds] = usePref("moves.seeds", 2, { valid: isSeedChoice });
   const [sameSeed, setSameSeed] = usePref("moves.same_seed", true);
   const [lengthKnobs, setLengthKnobs] = useState<Answer<"getMediaKnobs"> | null>(null);
   const [negative, setNegative] = useState<NegativeField | null>(null);

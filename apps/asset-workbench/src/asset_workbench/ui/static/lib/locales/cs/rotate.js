@@ -34,7 +34,6 @@ export default {
   "pipelines": "pipeline",
   "Import an edit workflow, one with a Load Image node, like Qwen-Image edit.": "Importuj workflow pro úpravy s uzlem Load Image, třeba Qwen-Image edit.",
   "seeds each": "seedů na směr",
-  "snap to this picture's colours ({n})": "přichytit k barvám tohoto obrázku ({n})",
   "no direction chosen": "není vybraný žádný směr",
   "{n} directions": { one: "{n} směr", few: "{n} směry", other: "{n} směrů" },
   "{n} seeds": { one: "{n} seed", few: "{n} seedy", other: "{n} seedů" },

@@ -184,6 +184,15 @@ step and the library place of before are this one place.
   track or a sheet is not one*, *takes one picture; choose one*. Picking an entry in the viewer
   closes the viewer, so the dialog is over the place. The dialogs are the shell's
   (`app/session_dialogs.tsx`), not this place's: see [shell](shell.md), *a dialog that renders*.
+- **Render options** (gaps canvas 2026-11-15, 5A; `shared/render_options.tsx`): a variant, edit
+  with a pipeline, change view, make moves and a frame set's edit ask for the same knobs the same
+  way, in one fold under their own fields: seeds as buttons (1, 2, 4, 8; *seeds each* where a
+  maker renders several things), *start from its seed*, *snap to its colours (16)* and *skip the
+  prompt enhancer (faster)*. A knob a maker lacks is left out (clips are not snapped; a source
+  without a seed has no seed tick; only a pipeline with an enhancer has its tick), and make moves
+  adds *not wanted, in every move* when its pipeline takes one. Folded (the default; one choice
+  for every maker, `render_options.open`), its bar says what is set: *4 seeds · from its seed ·
+  snap off · enhancer skipped*. The values stay each maker's own preferences.
 - **A variant…** (make from canvas 2026-11-15, 2A + 2B; `shared/edit_pictures.tsx` in its variant
   mode, `shared/edit_modes.ts`, `shared/variant_prompt.tsx`): one picture goes in as the source of
   a pipeline that takes a picture, and the text box is the **prompt**, opened holding the prompt
@@ -241,7 +250,7 @@ step and the library place of before are this one place.
     held render as it is, a kept or a board picture copied into the project's references first
     (`POST /generate/sources/keep`); one `edit` render (`images`) through an image
     pipeline that takes a picture (pref `frame_edit.workflow`, shared with a frame set's edit), the
-    instruction in a text area with the shared preset chips (`EDIT_PRESETS`), 1-8 seeds per
+    instruction in a text area with the shared preset chips (`EDIT_PRESETS`), and in its render options 1, 2, 4 or 8 seeds per
     picture (`picture_edit.seeds`), *start from its seed* for one picture with a seed
     (`picture_edit.same_seed`; off with the reason past `SEED_LIMIT`), snap to its colours (16, from
     the first picture, `picture_edit.snap`) and *skip the prompt enhancer* as change view has. Each result
@@ -317,7 +326,7 @@ step and the library place of before are this one place.
     character's, so only `from` is kept and the next character's dialog reads its own; words
     written by hand (`from: "own"`) are kept as `text`. A new dialog starts from the setup; one
     already begun is not changed by it. One clip pipeline (video, takes a picture,
-    pref `moves.workflow`), seeds each (1, 2, 4, `moves.seeds`), *start from its seed*
+    pref `moves.workflow`), seeds each (1, 2, 4, 8, `moves.seeds`), *start from its seed*
     (`moves.same_seed`). Each move is one `edit` render (`images: [picture]`; a library picture is
     copied to the project's sources first), labelled `<name> · <move> · clip` and tagged `moves`,
     the move and the character. Then a column per move (as change view's pick): the move with one

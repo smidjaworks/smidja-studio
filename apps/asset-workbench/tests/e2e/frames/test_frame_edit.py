@@ -10,7 +10,7 @@ from make.test_source_images import _img2img
 from PIL import Image
 from playwright.sync_api import expect
 
-from e2e.conftest import import_set, open_stage
+from e2e.conftest import import_set, open_stage, render_options
 
 
 def coloured_set(workbench, tmp_path, count=3):
@@ -51,7 +51,7 @@ def test_one_frame_is_rendered_with_its_seeds_and_the_one_picked_becomes_a_linke
     expect(sheet.get_by_role("textbox", name="instruction")).to_have_value(
         "the same character seen from behind, same pose, same outfit, colours and pixel size, plain white background"
     )
-    sheet.get_by_role("textbox", name="seeds").fill("2")
+    render_options(sheet).get_by_role("group", name="seeds").get_by_role("button", name="2").click()
     sheet.get_by_role("button", name="render 2").click()
 
     expect(sheet.get_by_text("2 results")).to_be_visible(timeout=15000)
@@ -79,7 +79,7 @@ def test_every_frame_is_edited_with_one_seed_and_made_into_a_set_in_order(
 
     sheet = open_edit(page)
     sheet.get_by_role("group", name="frames").get_by_role("button", name="every frame (3)").click()
-    expect(sheet.get_by_role("textbox", name="seeds")).to_have_count(0)
+    expect(render_options(sheet)).to_contain_text("one seed for all")
     sheet.get_by_role("textbox", name="instruction").fill("recolour the scarf red")
     sheet.get_by_role("button", name="render 3").click()
 

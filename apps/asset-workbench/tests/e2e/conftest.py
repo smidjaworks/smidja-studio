@@ -112,6 +112,15 @@ def open_stage(page, workbench, stage: str) -> None:
     page.goto(f"{workbench.base}/?stage={stage}")
 
 
+def render_options(dialog):
+    """A maker's render options (gaps canvas 2026-11-15, 5A), unfolded: the seeds, the source's
+    seed, snap and the enhancer are in one fold, closed until asked."""
+    head = dialog.get_by_role("button", name=re.compile("^render options"))
+    if head.get_attribute("aria-expanded") != "true":
+        head.click()
+    return dialog.get_by_role("region", name="render options")
+
+
 def reopen(page, name: str, said: str | re.Pattern = "Carry on") -> None:
     """A dialog that put renders on the line has closed and said so in a toast (make from canvas
     2026-11-15, 4A): its button, named for what waits there, opens the dialog again."""

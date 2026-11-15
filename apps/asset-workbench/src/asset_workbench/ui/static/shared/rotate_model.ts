@@ -12,7 +12,6 @@ import type { Workflow } from "./pipelines_model.js";
 // `rotate:<its key>`.
 export const ROTATE = "rotate";
 
-export const SEEDS = [1, 2, 4, 8];
 // A side written by hand, after the eight.
 export const OTHER = "other";
 // Where each side sits on the compass: the back at the top, the front at the foot.

@@ -77,17 +77,25 @@ function Keeps({ moves }: { moves: Moves }): JSX.Element {
   );
 }
 
-// What no clip should show (a pipeline with a negative prompt only), and the setup kept.
-function Unwanted({ moves, ask }: StepProps): JSX.Element {
+// What no clip should show (a pipeline with a negative prompt only): a render option of make moves.
+export function UnwantedField({ moves, ask }: StepProps): JSX.Element | null {
   const { session, update } = moves;
+  const label = t("not wanted, in every move");
+  if (!ask.negative) return null;
+  return (
+    <div class="rot-field moves-unwanted"><span class="fedit-cap">{label}</span>
+      <TextArea bare rows={2} label={label} value={session.unwanted} placeholder={ask.negative.value}
+        onInput={(e) => update({ unwanted: e.currentTarget.value })} /></div>
+  );
+}
+
+// The setup kept for the next character.
+function KeepSetup({ moves }: { moves: StepProps["moves"] }): JSX.Element {
+  const { session } = moves;
   const [, setKeptCount] = useState(0);
   const isKept = isSetupKept(session);
-  const label = t("not wanted, in every move");
   return (
     <div class="moves-unwanted">
-      {ask.negative && <div class="rot-field"><span class="fedit-cap">{label}</span>
-        <TextArea bare rows={2} label={label} value={session.unwanted} placeholder={ask.negative.value}
-          onInput={(e) => update({ unwanted: e.currentTarget.value })} /></div>}
       <button type="button" class="btn text small" disabled={isKept}
         title={t("the next character's moves start from these: where its words come from, the ticks, what is not wanted")}
         onClick={() => { keepSetup(session); setKeptCount((count: number) => count + 1); }}>
@@ -109,7 +117,7 @@ export function AskShared({ moves, ask }: StepProps): JSX.Element {
       <span class="hint">{t("the other way is a mirrored copy, made on the sheet step")}</span>
       <SaidField moves={moves} ask={ask} />
       <Keeps moves={moves} />
-      <Unwanted moves={moves} ask={ask} />
+      <KeepSetup moves={moves} />
     </div>
   );
 }
