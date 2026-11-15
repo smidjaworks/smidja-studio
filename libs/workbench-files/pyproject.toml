@@ -1,0 +1,36 @@
+[project]
+name = "workbench-files"
+version = "1.0.0"
+description = "Files handed in, checked before they are kept: declared kinds, content sniffed with puremagic, a size limit, the caller's probe"
+license = "MIT"
+readme = "README.md"
+authors = [
+    { name = "ppincak", email = "peter.pincak@hotmail.com" }
+]
+requires-python = ">=3.11"
+dependencies = [
+    # What a file is by its bytes: pure Python, no libmagic to ship (docs/adr/0002).
+    "puremagic>=1.30",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3.0",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.uv]
+# This machine sits behind a TLS-inspecting proxy, so uv must trust the
+# system certificate store rather than its own bundled roots.
+native-tls = true
+
+[tool.basedpyright]
+# The type check (tests/test_types.py): src only, at this level; CONTRIBUTING.md#types.
+include = ["src"]
+pythonVersion = "3.11"
+# The same answer on Windows and in the Linux container.
+pythonPlatform = "All"
+typeCheckingMode = "strict"

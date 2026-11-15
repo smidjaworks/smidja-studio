@@ -211,6 +211,9 @@ LIB_DEPENDENTS = {
     # Level adapters the level export writes through.
     "export-tiled": (set(), {"export"}),
     "export-json": (set(), {"export"}),
+    # Every file handed in is checked through it (uploads.py): import and the library's sounds,
+    # a source picture, a board picture, describe, a level's split and picture.
+    "workbench-files": (set(), {"core", "gallery", "make", "catalog", "refine"}),
     # The rail, the router and the palette are drawn from what is enabled; settings answer it.
     "workbench-flags": (set(), {"core", "ui"}),
     # The LLM providers and their models: settings, the provider list, the board chat's model.

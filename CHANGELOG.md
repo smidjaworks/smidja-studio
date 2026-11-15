@@ -12,6 +12,15 @@ What changes before 1.0.0 is tagged is folded into it when it is.
 
 ### Added
 
+- **`libs/workbench-files` (2026-11-15), 1.0.0.** One library for checking a file that is handed
+  in: a kind of file is declared (`Kind`: its media, suffixes, what its content may be, a size
+  limit, an optional probe), a place's kinds are a `Registry` that can be narrowed and
+  extended, and `check(name, bytes)` or `check_base64(name, text)` answers the kind a file is
+  or a `Refused` with one of six reasons. Content is sniffed with puremagic (pure Python); a
+  renamed file is taken as what its bytes are; an mp3 without an ID3 tag, which a sniff cannot
+  know, goes by its name and its probe. Ready-made pictures (png, jpg, webp, gif), sounds
+  (wav, ogg, mp3, flac) and clips (mp4, webm).
+  [ADR 0002](docs/adr/0002-uploads-checked-by-workbench-files.md).
 - **Import into assets (2026-11-15).** Pictures (png, jpg, webp, gif) and sounds (wav, ogg, mp3,
   flac) from disk come into the assets place as kept assets: *import…* in the head, a drop of
   files anywhere on the place (the place dims and says what a drop does), or a paste. A file the

@@ -109,6 +109,7 @@ known-first-party = [
     "workbench_core",
     "workbench_events",
     "workbench_export",
+    "workbench_files",
     "workbench_llm",
     "workbench_prompts",
     "workbench_sync",
