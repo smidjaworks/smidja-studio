@@ -21,21 +21,16 @@ scenes:
       - fill: {role: slider, name: "t", exact: true, text: "1"}
       - pause: 1
       - click: {css: ".grid > div[title^='frame_000']"}
-      - click: {css: ".grid > div[title^='frame_002']"}
-      - click: {css: ".grid > div[title^='frame_003']"}
-      - click: {css: ".grid > div[title^='frame_005']"}
-      - click: {css: ".grid > div[title^='frame_008']"}
-      - click: {css: ".grid > div[title^='frame_013']"}
-      - click: {css: ".grid > div[title^='frame_014']"}
-      - click: {css: ".grid > div[title^='frame_016']"}
-      - click: {css: ".grid > div[title^='frame_017']"}
-      - click: {css: ".grid > div[title^='frame_018']"}
-      - wait_for: {role: button, name_re: "^save 20 picks", timeout: 30}
+      - click: {css: ".grid > div[title^='frame_007']"}
+      - click: {css: ".grid > div[title^='frame_010']"}
+      - click: {css: ".grid > div[title^='frame_012']"}
+      - click: {css: ".grid > div[title^='frame_015']"}
+      - wait_for: {role: button, name_re: '^save \d+ picks', timeout: 30}
       - pause: 1
       - click: {role: button, name_re: '^save \d+ picks?'}
       - wait_for: {css: ".bg-tab", timeout: 60}
       - pause: 1.5
-      - click: {css: ".ptabs-scope-seg button", has_text: "all 20"}
+      - click: {css: ".ptabs-scope-seg button", has_text: "all "}
       - pause: 0.6
       - click: {role: button, name: halo, exact: true, within: {role: group, name: method}}
       - pause: 0.8
