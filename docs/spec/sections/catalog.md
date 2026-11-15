@@ -411,7 +411,12 @@ templates, characters (and `from-images`, `add-references`, `sound-tab`; a save'
   (`docs/next-steps.md`).
 - 2026-11-15, make from canvas (1C, 4A): the portrait's *make ▾* is the make list (*other views…*
   reads *change view…*, *moves…* reads *make moves…*, *edit with a pipeline…* is new here), shown
-  disabled with the reason for a portrait that is not in assets instead of hidden. *Make the
+  disabled with the reason for a portrait that is not in assets instead of hidden. The list has
+  *missing directions…* here too (gaps canvas 2026-11-15, 8; an entry listed only where the
+  place names a character's sides, `MakeContext.directions`): under it the moves that lack
+  sides (*walk: 3 sides · idle: 7 sides*), and it opens the first such move's dialog; with no
+  side to start from it is disabled with the reason, and a character facing one way has no such
+  entry. *Make the
   missing directions* closes when its views or clips go on the render line and is opened again
   from the jobs pill (*pick the views…*, *see the clips…*), the toasts or the cell's *make N
   more*; the shell draws it (`app/session_dialogs.tsx`), reading the catalog when the catalog

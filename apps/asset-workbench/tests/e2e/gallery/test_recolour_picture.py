@@ -90,7 +90,8 @@ def test_recolour_on_an_assets_picture_keeps_a_new_picture_beside_it(workbench, 
         "button", name="side by side"
     ).click()
     expect(dialog.locator(".rcp-canvas")).to_have_count(2)
-    assert shown(dialog, "before", AT_RED) == [*RED, 255]
+    # The second canvas is painted a frame after it is laid out.
+    eventually(lambda: shown(dialog, "before", AT_RED) == [*RED, 255])
 
     # The look kept by name is offered for this picture.
     dialog.get_by_label("look name").fill("forest")

@@ -12,6 +12,19 @@ What changes before 1.0.0 is tagged is folded into it when it is.
 
 ### Added
 
+- **One fold of render options, results in assets, nothing that holds you (2026-11-15).** From the
+  gaps canvas (5A, 6B, 7, 8). Every maker asks for seeds, the picture's own seed, snap and the
+  enhancer in one *options* fold. An edit with a pipeline and a variant show no results in the
+  dialog: they wait in assets, *to review*, under a band that names the picture, with *again,
+  with changes…*, *discard the rest* and *keep these N*. Steps from writing, prompts from the
+  board, describe an image, split a picture into layers and a frame set's edit can be closed
+  while they work; the jobs pill follows them and its strip can be hidden. A frame set's tile
+  and the set bar offer the same rows (*edit with a pipeline…*, *mirrored copy…*, *make
+  moves…*), a frame in pick has the make list on right-click, and a catalog portrait's list has
+  *missing directions…*. A menu's rows all carry an icon or none do.
+- **API 2.4.0.** `POST /library/keep` takes `frames` (`[{set, index}]`: a frame of a set kept
+  as a picture, once); `GET /catalog/frameset/thumb` without `project` reads the open game's
+  set; an assets row carries its render's `edit`.
 - **Make on a board picture's bar (2026-11-15).** A selected still picture's bar has *make ▾*
   beside *its colours*: the make list, each entry with what it makes under it (make from canvas
   1F). The right-click menu is as it was.

@@ -14,8 +14,11 @@ build half still works on one open set ([build](build.md)); this is the overview
   (so sets sharing a long prefix stay apart; the full name, the source and the set it was made
   from in the tooltip), a badge top right (`↩ <set>` when made from another, *folder* for an
   external set), and a tick for selecting. The action row is icons only, as the library's: ↗ on
-  the left opens the **viewer**, one `⋯` menu on the right with *show frames*, *open in pick*
-  (through `openFrameSet`) and *remove…*, so remove is offered once. A click on the card opens
+  the left opens the **viewer**, one `⋯` menu on the right with what the set can become under
+  *make from this set* (`setMakeGroup`, `shared/set_make.tsx`: *edit with a pipeline…*,
+  *mirrored copy…*, *make moves…*, the rows compose's *this set ▾* has; gaps canvas 2026-11-15,
+  8), then *show frames*, *open in pick* (through `openFrameSet`) and *remove…*, so remove is
+  offered once. The edit and the mirror open over this place. A click on the card opens
   the drawer.
 - **Chips** (all / made from another / unused), a **search** (`QueryInput`, plain words), a
   **source** select (only when the game has footage: *all sources*, the main folder, each footage

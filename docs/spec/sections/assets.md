@@ -256,9 +256,21 @@ step and the library place of before are this one place.
     the first picture, `picture_edit.snap`) and *skip the prompt enhancer* as change view has. Each result
     is held as `<its render's name> · edited` (its own label, else its prompt's label in the open
     tab's batch, else `edited`), tagged `edited`, and linked in the history to the render it was
-    made from. *render N* closes the dialog (see [shell](shell.md), *a dialog that renders*);
-    opened again (*see the edits…*) it shows the results as they land (`EditTiles`), which are in
-    assets already. Nothing is picked: a render is never changed.
+    made from. *render N* closes the dialog (see [shell](shell.md), *a dialog that renders*) and
+    it has no results step (gaps canvas 2026-11-15, 6B): *see the edits…* (*see the variants…*)
+    leads to assets, *to review*, searched by the tag, where the results wait as they land.
+    Nothing is picked: a render is never changed. An edit that did not run opens on its words
+    again, with why it did not.
+  - **The band over an edit's results** (`SourceHead` in `stages/assets/assets_groups.tsx`; by
+    run only). One edit's or one variant's results are a group of their own, by the words asked
+    (`groupByRun`: each of its renders is a run of its own on the line, so the run cannot group
+    them; a row carries its render's `edit`). Its head names what they were made from, *variants
+    of <picture>* or *edits of <picture>: “<instruction>”* (*N pictures* for more than one), with
+    the picture's thumbnail in front, and has **again, with changes…** (the same dialog on the
+    same picture with the words it was asked with, `openAgain`; disabled while its renders are
+    still on the line), **discard the rest** (drops what still waits of the group, shown once
+    something of it is kept or dropped) and the group's *keep these N*. A picture copied in from
+    the library (`ref:`) has no thumbnail here, and *again* does not offer its own seed.
   - *Change view…* (`shared/rotate_dialog.tsx`, *rotate* in the code, prefs and tags; rotate character
     canvas 2026-10-27, 2A), from one picture's
     ⋯ menu, the lightbox or the selection bar's *more*: the picture in the middle of a compass of the

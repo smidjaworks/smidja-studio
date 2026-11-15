@@ -3171,6 +3171,8 @@ span.srow-thumb { background: var(--bg-panel-raised); border: 1px dashed var(--b
 .group-head { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; min-width: 0; }
 .group-num { font-size: 11px; letter-spacing: .04em; text-transform: uppercase; color: var(--text-secondary); white-space: nowrap; }
 .group-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-primary); }
+/* The picture an edit's or a variant's results were made from, at the head of their group. */
+.group-source { width: 36px; height: 36px; flex: none; object-fit: cover; border-radius: var(--radius-sm); border: 1px solid var(--border-subtle); }
 .group-earlier { display: block; margin-top: 10px; padding: 6px 0; background: none; border: 0; font: inherit; font-size: 12px;
   color: var(--text-secondary); cursor: pointer; }
 .group-earlier:hover { color: var(--text-primary); }

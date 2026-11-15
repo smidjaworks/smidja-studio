@@ -19,11 +19,12 @@ const MAX_PROMPT = 4000;
 type Own = Answer<"getOwnPrompt">;
 
 // The picture's own prompt, read once and put in the box until the person has typed in it.
-// `picture` is null for an edit, which has no prompt to start from.
-export function useOwnPrompt(picture: EditPicture | null, setPrompt: (text: string) => void) {
+// `picture` is null for an edit, which has no prompt to start from. `isFilled`: the box opens with
+// words of its own (asked again from its results), which the picture's prompt does not replace.
+export function useOwnPrompt(picture: EditPicture | null, setPrompt: (text: string) => void, isFilled = false) {
   const asked = picture && (picture.render ? { render: picture.render } : { library: picture.library });
   const { answer: own, error } = useAnswer<Own>(() => (asked ? api.generate.ownPrompt(asked) : null), [picture?.key], { empty: null });
-  const [isTouched, setTouched] = useState(false);
+  const [isTouched, setTouched] = useState(isFilled);
   useEffect(() => { if (own && !isTouched) setPrompt(own.prompt); }, [own]);
   return { own, isFailed: !!error, touch: () => setTouched(true), restore: () => { if (own) setPrompt(own.prompt); } };
 }

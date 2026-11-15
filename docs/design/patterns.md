@@ -279,3 +279,13 @@ the space, chrome floats over it.
   round the selection, as markdown. The text is a transparent `<textarea>` over a
   layer drawing the same text with the marks toned down, colour only, so both
   wrap alike and the browser's own undo, selection and spelling stay.
+
+## What a maker makes waits in assets
+
+A dialog that puts renders on the line closes when it does, and shows no results of its own
+unless something must be picked from them (a side per direction, a clip per move, the frame a
+set is made of). An edit's and a variant's results wait in assets, *to review*, as one group
+under a band that names the picture they were made from: *again, with changes…* asks the same
+with its words to change, *discard the rest* drops what was not kept, *keep these N* keeps what
+waits. A dialog that waits for a model and not the line is left the same way: the jobs pill has
+its strip, which can be hidden while it works.

@@ -12,11 +12,14 @@
 // prompts step as a row instead (app/variant_generate.ts).
 //
 // Asking for the renders closes the dialog (make from canvas 2026-11-15, 4A): the title bar's
-// jobs pill follows them, and its strip's "see the edits…" opens the results, after a reload too
-// (state/dialog_sessions.ts holds the session; the shell draws the dialog, app/session_dialogs.tsx).
+// jobs pill follows them (state/dialog_sessions.ts holds the session; the shell draws the dialog,
+// app/session_dialogs.tsx). The dialog has no results step (gaps canvas 6B): what it makes waits
+// in assets, to review, under a band that names the picture (stages/assets/assets_groups.tsx),
+// and the strip's "see the edits…" leads there. The band's "again, with changes…" opens the
+// dialog on the same picture with the words it was asked with (`openAgain`).
 
 import type { JSX } from "preact";
-import { useState } from "../vendor/hooks.module.js";
+import { useEffect, useState } from "../vendor/hooks.module.js";
 import { Dialog, DialogHeader } from "../ui/dialog.js";
 import { useAction } from "../ui/action.js";
 import { EmptyState, GoTo } from "../ui/empty.js";
@@ -25,12 +28,11 @@ import { SelectBox } from "../ui/select.js";
 import { TextArea } from "../ui/fields.js";
 import { Chip } from "../ui/chip.js";
 import { useProgress } from "../state/progress.js";
-import { forgetSession, openDialog, sessionId, useSessionState } from "../state/dialog_sessions.js";
+import { forgetSession, openDialog, runOf, sessionId, useSessionState } from "../state/dialog_sessions.js";
 import { useLaunch } from "../state/dialog_watch.js";
 import { EDIT_PRESETS, presetText, SEED_LIMIT, SNAP_COLOURS, canEdit, pipelineLabel, startEdit } from "./edit_render.js";
-import { EditTiles, useEditRun } from "./edit_render.js";
+import { useEditRun } from "./edit_render.js";
 import { Thumb } from "./thumb.js";
-import type { EditRunState as EditRun } from "./edit_render.js";
 import { EDIT, EDIT_MODE, VARIANT, VARIANT_MODE } from "./edit_modes.js";
 import type { EditMode, EditPicture } from "./edit_modes.js";
 import { useWorkflowPref, useWorkflows } from "./edit_workflows.js";
@@ -48,16 +50,17 @@ export type { EditPicture };
 
 // Pictures shown in the "what goes in" strip; the rest are counted.
 const SHOWN = 8;
-// How much of what was asked the results show (and the session keeps): a variant's is a whole prompt.
-const ASKED_SHOWN = 1200;
+// How much of what was asked the session keeps, to fill in again when the edit did not run.
+const ASKED_KEPT = 4000;
 
 // What was put on the line: the edit's instruction, and how many images it makes.
 type EditAsk = { instruction: string; total: number };
 // Where the dialog had got: nothing asked yet, or the edit on the line.
 type EditSession = { asked: EditAsk | null };
 
-// What the dialog is opened with (kept with its session); `variant` is a variant of the one picture.
-export type EditOpen = { pictures: EditPicture[]; variant?: boolean };
+// What the dialog is opened with (kept with its session); `variant` is a variant of the one picture,
+// `text` the words to start from (asked again from its results).
+export type EditOpen = { pictures: EditPicture[]; variant?: boolean; text?: string };
 // A variant handed to generate instead: the row's label and words, the picture and its own prompt.
 export type VariantRow = { label: string; prompt: string; own?: string; picture: { render?: string; library?: string; name?: string } };
 
@@ -69,16 +72,30 @@ export const openEdit = (pictures: EditPicture[]): void => openDialog(EDIT, edit
 // A variant opened on one picture, the same way.
 export const openVariant = (picture: EditPicture): void => openDialog(VARIANT, picture.key, { pictures: [picture], variant: true });
 
+const kindOf = (isVariant: boolean): string => (isVariant ? VARIANT : EDIT);
+const isRunning = (id: string): boolean => { const run = runOf(`${id}:run`); return !!run && run.made === null && !run.failed; };
+
+// Whether the pictures' edit (or variant) is still on the line: asking again waits for it.
+export const isEditRunning = (pictures: EditPicture[], isVariant: boolean): boolean => isRunning(sessionId(kindOf(isVariant), editKey(pictures)));
+
+// The same edit asked again, with the words it was asked with to change (the band over its
+// results in assets). What is left of the one before is let go: its results are in assets.
+export function openAgain(pictures: EditPicture[], isVariant: boolean, text: string): void {
+  forgetSession(sessionId(kindOf(isVariant), editKey(pictures)));
+  openDialog(kindOf(isVariant), editKey(pictures), { pictures, text, ...(isVariant ? { variant: true } : {}) });
+}
+
 // The edit being set up: the pipeline and what it takes, the instruction, the seeds and the knobs.
-function useEditForm(pictures: EditPicture[], mode: EditMode) {
+function useEditForm(pictures: EditPicture[], mode: EditMode, text: string) {
   const workflows = useWorkflows();
   // The pipeline a frame set's edit uses too: one choice for "edit with a pipeline" everywhere.
   const [workflow, setWorkflow] = useWorkflowPref("frame_edit.workflow", workflows, canEdit);
   const [slots] = useAnswer(() => (workflow ? api.generate.sources(workflow).then((answer) => answer.sources) : null), [workflow],
     { initial: [], empty: [] });
-  const [instruction, setInstruction] = useState("");
-  // A variant's text is the prompt that made its picture, filled in once it is read.
-  const own = useOwnPrompt(mode.isVariant ? pictures[0] : null, setInstruction);
+  const [instruction, setInstruction] = useState(text);
+  // A variant's text is the prompt that made its picture, filled in once it is read; not over
+  // the words it is opened with.
+  const own = useOwnPrompt(mode.isVariant ? pictures[0] : null, setInstruction, !!text);
   const [seeds, setSeeds] = usePref<number>("picture_edit.seeds", 4, { valid: isSeedChoice });
   const [sameSeed, setSameSeed] = usePref("picture_edit.same_seed", true);
   const [snap, setSnap] = usePref("picture_edit.snap", false);
@@ -181,15 +198,33 @@ function bodyOf(form: EditForm, images: string[]): Record<string, unknown> {
 }
 
 // `onGenerate`, for a variant: the picture and the prompt go to generate as a row instead.
-type EditPicturesDialogProps = { pictures: EditPicture[]; variant?: boolean; onGenerate?: ((row: VariantRow) => void) | null; onClose: () => void };
+// `text`: the words to start from. `onResults` shows where the results wait (assets, to review).
+type EditPicturesDialogProps = {
+  pictures: EditPicture[]; variant?: boolean; text?: string;
+  onGenerate?: ((row: VariantRow) => void) | null; onResults?: (() => void) | null; onClose: () => void;
+};
 
-// `pictures`: [{key, render | library, thumb, label, seed}]. They go in the order given.
-export function EditPicturesDialog({ pictures, variant = false, onGenerate = null, onClose }: EditPicturesDialogProps): JSX.Element {
+// `pictures`: [{key, render | library, thumb, label, seed}]. They go in the order given. Asked,
+// there is nothing more to show here; an edit that did not run is asked again from its words.
+export function EditPicturesDialog({ pictures, variant = false, text = "", onGenerate = null, onResults = null, onClose }: EditPicturesDialogProps): JSX.Element {
   const mode = variant ? VARIANT_MODE : EDIT_MODE;
   const id = sessionId(mode.kind, editKey(pictures));
   const { state, update } = useSessionState<EditSession>(id, () => ({ asked: null }));
-  if (state.asked) return <EditPicturesResults id={id} mode={mode} pictures={pictures} asked={state.asked} onClose={onClose} />;
-  return <EditPicturesAsk id={id} mode={mode} pictures={pictures} onGenerate={onGenerate} onAsked={(asked) => update({ asked })} onClose={onClose} />;
+  const run = useEditRun(`${id}:run`);
+  const failed = state.asked && run?.failed ? run.failed : null;
+  if (state.asked && !failed) return <EditSent id={id} onResults={onResults} onClose={onClose} />;
+  return <EditPicturesAsk id={id} mode={mode} pictures={pictures} text={failed ? state.asked!.instruction : text}
+    problem={failed ? mode.failed(failed) : null} onGenerate={onGenerate} onAsked={(asked) => update({ asked })} onClose={onClose} />;
+}
+
+// Opened again once asked: the results are in assets, so that is where it leads. Over, the
+// session is forgotten (the same pictures then start a new edit); still rendering, it is kept.
+function EditSent({ id, onResults, onClose }: { id: string; onResults: (() => void) | null; onClose: () => void }): null {
+  useEffect(() => {
+    if (isRunning(id)) onClose(); else forgetSession(id);
+    onResults?.();
+  }, [id]);
+  return null;
 }
 
 // Putting the edit on the line: a picture that is no render here is copied into the project
@@ -202,7 +237,7 @@ function useBegin(id: string, pictures: EditPicture[], form: EditForm, onAsked: 
     const images = await Promise.all(pictures.map((picture) =>
       picture.render ?? api.generate.keepSource({ library_id: picture.library }).then((kept) => kept.id)));
     startEdit(track, `${id}:run`, bodyOf(form, images), form.mode.job(pictures), form.total);
-    onAsked({ instruction: form.instruction.trim().slice(0, ASKED_SHOWN), total: form.total });
+    onAsked({ instruction: form.instruction.trim().slice(0, ASKED_KEPT), total: form.total });
     launch(form.mode.launched(form.total));
   });
   return { begin, action };
@@ -216,7 +251,8 @@ function stepOf({ mode, one }: EditForm): string {
   return one.label || seed;
 }
 
-type EditPicturesAskProps = Omit<EditPicturesDialogProps, "variant"> & { id: string; mode: EditMode; onAsked: (asked: EditAsk) => void };
+type EditPicturesAskProps = Omit<EditPicturesDialogProps, "variant" | "onResults" | "text"> &
+  { id: string; mode: EditMode; text: string; problem: string | null; onAsked: (asked: EditAsk) => void };
 
 // "open in generate": the session is let go, since nothing was put on the line from here.
 function useToGenerate({ id, onGenerate, onClose }: EditPicturesAskProps, form: EditForm): (() => void) | null {
@@ -233,7 +269,7 @@ function useToGenerate({ id, onGenerate, onClose }: EditPicturesAskProps, form: 
 
 function EditPicturesAsk(props: EditPicturesAskProps): JSX.Element {
   const { id, mode, pictures, onAsked, onClose } = props;
-  const form = useEditForm(pictures, mode);
+  const form = useEditForm(pictures, mode, props.text);
   const { begin, action } = useBegin(id, pictures, form, onAsked);
   const toGenerate = useToGenerate(props, form);
   const { one, total, isReady } = form;
@@ -247,7 +283,7 @@ function EditPicturesAsk(props: EditPicturesAskProps): JSX.Element {
           <PipelineField form={form} />
           <EditText form={form} />
           <EditFields form={form} />
-          {action.problem && <p class="rot-err" role="alert">{action.problem}</p>}
+          {(action.problem || props.problem) && <p class="rot-err" role="alert">{action.problem || props.problem}</p>}
         </div>
       </div>
       <div class="dialog-footer">
@@ -258,40 +294,6 @@ function EditPicturesAsk(props: EditPicturesAskProps): JSX.Element {
         <button type="button" class="btn text" onClick={onClose}>{t("cancel")}</button>
         <button type="button" class="btn filled" disabled={!isReady || action.busy}
           title={!isReady ? mode.notReady() : ""} onClick={begin}>{mode.go(total)}</button>
-      </div>
-    </Dialog>
-  );
-}
-
-// How far the edit has got: not run, done (with what it did not make), or on the line.
-function progressLine(run: EditRun, total: number, mode: EditMode): string {
-  const { done, failed, lost, ids, made } = run;
-  if (failed) return mode.failed(failed);
-  if (!done) return t("{done} of {total} · on the render line; closing this leaves it running", { done: ids.length, total });
-  const results = tn((made || []).length, "{n} result", "{n} results");
-  return lost ? mode.madeSome(results, lost) : mode.made(results);
-}
-
-type EditPicturesResultsProps = { id: string; mode: EditMode; pictures: EditPicture[]; asked: EditAsk; onClose: () => void };
-
-// The edit on the render line and its results as they land. They are in the gallery already; this
-// only shows them, so closing it leaves the edit running. Done, the session is forgotten: the
-// same pictures then start a new edit.
-function EditPicturesResults({ id, mode, pictures, asked, onClose }: EditPicturesResultsProps): JSX.Element {
-  const run = useEditRun(`${id}:run`);
-  const isOver = !run || run.done || !!run.failed;
-  const title = mode.title(pictures);
-  const finish = () => { if (isOver) forgetSession(id); onClose(); };
-  return (
-    <Dialog label={title} size="medium" className="fedit" onClose={onClose}>
-      <DialogHeader title={title} onClose={onClose} />
-      <div class="dialog-body fedit-picking">
-        <p class="fedit-asked">“{asked.instruction}”</p>
-        <p class="hint">{run ? progressLine(run, asked.total, mode) : t("no longer on the render line; what it made is in assets")}</p>
-        {run && <EditTiles run={run} />}
-      </div>
-      <div class="dialog-footer">
-        <button type="button" class="btn filled" onClick={finish}>{isOver ? t("done") : t("close")}</button>
       </div>
     </Dialog>
   );

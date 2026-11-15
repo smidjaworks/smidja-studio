@@ -5,6 +5,7 @@ Every frame set in the open game, from its own folder and its footage folders: h
 ## What you can do
 
 - Browse the sets as cards. Filter by all / made from another / unused, search by name, pick a source, and sort by newest, largest or name.
+- A card's **⋯** menu starts with **make from this set**: edit with a pipeline, a mirrored copy and make moves, the rows compose's **this set ▾** has. They open over this place.
 - Click a card for its details: history, the catalog entries that use it (in any game that reads the set's folder), and **remove…**.
 - Open the viewer to play the set's frames, at 1 to 60 fps, with a strip of every frame under it.
 - Show a set's frames, or open it in pick. The set bar's **manage sets…** opens this place, with a link back to the set.

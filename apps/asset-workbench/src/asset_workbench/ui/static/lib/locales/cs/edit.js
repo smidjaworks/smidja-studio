@@ -47,8 +47,4 @@ export default {
   // ---- rendering -------------------------------------------------------------------
   "editing {what}": "upravuji {what}",
   "the edit did not run: {why}": "úprava neproběhla: {why}",
-  "{n} results": { one: "{n} výsledek", few: "{n} výsledky", other: "{n} výsledků" },
-  "{made}, {lost} not made · in assets as edits": "{made}, {lost} nevzniklo · v podkladech jako úpravy",
-  "{made} · in assets as edits": "{made} · v podkladech jako úpravy",
-  "{done} of {total} · on the render line; closing this leaves it running": "{done} z {total} · ve frontě renderů; zavřením to poběží dál",
 };

@@ -278,6 +278,21 @@ another branch.
   the last ended ones) reads *no longer on the render line; what it made is in assets*. The
   dialogs are mounted once, by the shell, over whatever place is shown; a place opens one
   (`openRotate`, `openMoves`, `openEdit`, `openDirections`) and never mounts it.
+  An edit with a pipeline and a variant have no results step: their button leads to assets,
+  *to review* ([assets](assets.md), the band over an edit's results). A frame set's edit
+  (`openFrameEdit`, `shared/set_make.tsx`) is such a session too, opened again on its results
+  (*make the set…*).
+- **A dialog that waits for a model off the render line** (`state/dialog_tasks.ts`; gaps canvas
+  2026-11-15, 7): steps from writing (story), prompts from the board, describe an image
+  (prompts) and split a picture into layers (levels) are sessions too. The call is a **task** of
+  the session (`useTask(id)`: `start(label, work(report), onDone)`; `report.step` says where it
+  has got, `report.follow(jobId)` ties a line's job to it), so the dialog can be closed while it
+  works: the pill has a strip for it with **hide** while it runs (the strip goes and the toast
+  still says when it is ready) and a dismiss once it has ended, a toast says *<what>: ready* or
+  *<what>: it did not work* with the button that opens the dialog on what came back (*see the
+  steps…*, *see the prompts…*, *see what it saw…*, *place the layers…*). A task is not kept
+  through a reload: the model's answer is lost with the page. Build sprites and normalise stay
+  held: they are single quick requests, over before a dialog could be left.
 - **ctrl+K** (`panels/command.tsx`, feature ideas canvas 2026-10-23, 13A): a box near the top that goes
   anywhere and does anything, from any place, a field included (cmd+K too; a dialog open over the
   page keeps its keys). What is typed is asked of the server (`GET /search.json`: projects, catalog

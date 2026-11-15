@@ -19,8 +19,6 @@ export default {
     few: "Vykresluji {n} varianty. Pokračuj v práci; sledují se v titulní liště.",
     other: "Vykresluji {n} variant. Pokračuj v práci; sledují se v titulní liště.",
   },
-  "{made} · in assets as variants": "{made} · v podkladech jako varianty",
-  "{made}, {lost} not made · in assets as variants": "{made}, {lost} nevzniklo · v podkladech jako varianty",
   "the variants did not run: {why}": "varianty neproběhly: {why}",
   "see the variants…": "zobrazit varianty…",
   "variant · {name}": "varianta · {name}",
