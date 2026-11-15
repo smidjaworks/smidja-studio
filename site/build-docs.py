@@ -39,6 +39,7 @@ import shutil
 import subprocess
 import sys
 from pathlib import Path
+from typing import TypedDict
 
 SITE = Path(__file__).resolve().parent
 REPO = SITE.parent
@@ -406,6 +407,21 @@ def image(alt: str, src: str, ctx: Ctx | None) -> str:
     return f'<img src="{ctx.site.asset(path)}" alt="{esc(alt, True)}">'
 
 
+class Run(TypedDict):
+    """One run of the guide, as its page shows it."""
+
+    n: int
+    title: str
+    heading: str
+    id: str
+    chapter: str
+    seconds: int
+    alt: str
+    video: str
+    poster: str
+    steps: list[str]
+
+
 # --- the pages -------------------------------------------------------------------------------
 
 
@@ -474,14 +490,12 @@ class Site:
                 f'<p class="source">Made from <a href="{GITHUB}/blob/main/{source}">'
                 f"<code>{esc(source)}</code></a>.</p>"
             )
-        return PAGE.format(
-            title=esc(title),
-            fonts=esc(FONTS, True),
-            github=GITHUB,
-            nav=self.nav(name, toc),
-            body=body,
-            foot=foot,
-        )
+        content = DOCS_CONTENT.format(nav=self.nav(name, toc), body=body, foot=foot)
+        return self.shell(title, content)
+
+    def shell(self, title: str, content: str) -> str:
+        """Every page's head, bar and foot around its content."""
+        return PAGE.format(title=esc(title), fonts=esc(FONTS, True), github=GITHUB, content=content)
 
     def build(self) -> dict[Path, bytes]:
         files: dict[Path, bytes] = {}
@@ -519,25 +533,76 @@ class Site:
         return files
 
     def guide(self) -> str:
-        """The guide: an intro, then one section per run, each a video and its steps.
+        """The guide: the runs listed by chapter beside the run shown, its video and steps.
 
-        A run is `## title`, a line `![what it shows](<video>.mp4)` and steps written
-        ``1. `m:ss` text``, the time the step starts in the video. Step n shows
-        `<video>-<n>.jpg`. Anything else in a run stops the build, so a slip shows."""
+        After the intro, `## chapter` opens a chapter and `### title` a run in it: a line
+        `![what it shows, N seconds](<video>.mp4)` and steps written ``1. `m:ss` text``, the
+        time the step starts in the video. Step n shows `<video>-<n>.jpg`. Anything else stops
+        the build, so a slip shows."""
         src = "site/docs-src/guide.md"
         ctx = Ctx(src, self)
         lines = self.read(src).splitlines()
-        starts = [i for i, line in enumerate(lines) if line.startswith("## ")]
-        body = [render(lines[: starts[0] if starts else len(lines)], ctx)]
+        heads = [i for i, line in enumerate(lines) if line.startswith("## ")]
+        if not lines or not lines[0].startswith("# ") or not heads:
+            raise SystemExit(f"{src}: a # title, an intro, then ## chapters of ### runs")
+        title = render(lines[:1], ctx)
+        intro = render(lines[1 : heads[0]], ctx)
+        runs = self.guide_runs(lines, ctx, src)
+        total = sum(run["seconds"] for run in runs)
+        rows, chapter = [], None
+        for run in runs:
+            if run["chapter"] != chapter:
+                chapter = run["chapter"]
+                rows.append(f'<p class="chapter-head">{esc(chapter.lower())}</p>')
+            rows.append(
+                f'<a class="run-row" href="#{run["id"]}"><span class="n">{run["n"]}</span>'
+                f'<span>{run["title"]}</span><span class="len">{clock(run["seconds"])}</span></a>'
+            )
+        flows = [self.guide_flow(runs, i) for i in range(len(runs))]
+        source = f'<a href="{GITHUB}/blob/main/{src}"><code>{src}</code></a>'
+        content = "\n".join(
+            [
+                '<div class="wrap guide">',
+                '<nav class="runs" aria-label="Runs">',
+                title,
+                f'<p class="runs-meta">{len(runs)} runs · {round(total / 60)} min</p>',
+                *rows,
+                f'<div class="runs-foot">{intro}<p><a href="index.html">All docs →</a></p></div>',
+                "</nav>",
+                '<main class="doc guide-main">',
+                *flows,
+                f'<p class="source">Made from {source}.</p>',
+                "</main>",
+                "</div>",
+                GUIDE_SCRIPT,
+            ]
+        )
+        return self.shell("Guide", content)
+
+    def guide_runs(self, lines: list[str], ctx: Ctx, src: str) -> list[Run]:
+        """Each `### run` under its `## chapter`: title, id, chapter, length and steps."""
+        runs: list[Run] = []
+        chapter = ""
+        starts = [i for i, line in enumerate(lines) if line.startswith(("## ", "### "))]
         for at, end in zip(starts, [*starts[1:], len(lines)]):
-            run = [line for line in lines[at + 1 : end] if line.strip()]
-            video = VIDEO.match(run[0]) if run else None
-            if not video:
-                raise SystemExit(f"{src}: {lines[at]!r} needs its video on the next line")
+            body = [line for line in lines[at + 1 : end] if line.strip()]
+            if lines[at].startswith("## "):
+                if body:
+                    raise SystemExit(f"{src}: a chapter holds only runs: {body[0]!r}")
+                chapter = lines[at][3:].strip()
+                continue
+            if not chapter:
+                raise SystemExit(f"{src}: {lines[at]!r} needs a ## chapter above it")
+            video = VIDEO.match(body[0]) if body else None
+            length = re.search(r"(\d+) seconds", video[1]) if video else None
+            if not video or not length:
+                raise SystemExit(
+                    f"{src}: {lines[at]!r} needs its video, its length in seconds in the alt"
+                )
             path = self.media(repo_path(video[2], ctx), src)
             stem = path.removesuffix(".mp4")
             steps = []
-            for n, line in enumerate(run[1:], 1):
+            for n, line in enumerate(body[1:], 1):
                 step = STEP.match(line)
                 if not step:
                     raise SystemExit(f"{src}: not a step (n. `m:ss` text): {line!r}")
@@ -547,15 +612,57 @@ class Site:
                     f'<li data-t="{seconds}"><img src="{still}" alt="" loading="lazy">'
                     f'<p><span class="step-t">{step[1]}:{step[2]}</span> {inline(step[3], ctx)}</p></li>'
                 )
-            body.append(
-                f'<section class="flow">\n{heading(2, lines[at][3:], ctx)}\n'
-                f'<div class="flow-video"><video controls muted playsinline preload="metadata" '
-                f'poster="{self.asset(stem + "-1.jpg")}" src="{self.asset(path)}" '
-                f'aria-label="{esc(video[1], True)}"></video></div>\n'
-                f'<ol class="steps">\n' + "\n".join(steps) + "\n</ol>\n</section>"
+            title = lines[at][4:].strip()
+            runs.append(
+                {
+                    "n": len(runs),
+                    "title": inline(title, ctx),
+                    "heading": heading(2, title, ctx),
+                    "id": ctx.toc[-1][1],
+                    "chapter": chapter,
+                    "seconds": int(length[1]),
+                    "alt": video[1],
+                    "video": self.asset(path),
+                    "poster": self.asset(stem + "-1.jpg"),
+                    "steps": steps,
+                }
             )
-        body.append(GUIDE_SCRIPT)
-        return self.page("guide.html", "Guide", "\n".join(body), ctx.toc, src)
+        return runs
+
+    def guide_flow(self, runs: list[Run], i: int) -> str:
+        """One run: where it stands in its chapter, its video, its steps, the runs either side."""
+        run = runs[i]
+        mates = [r for r in runs if r["chapter"] == run["chapter"]]
+        where = esc(run["chapter"].lower())
+        if len(mates) > 1:
+            where += f" · {mates.index(run) + 1} of {len(mates)}"
+        side = []
+        if i > 0:
+            side.append(
+                f'<a class="btn small secondary" href="#{runs[i - 1]["id"]}">← {runs[i - 1]["title"]}</a>'
+            )
+        if i + 1 < len(runs):
+            side.append(
+                f'<a class="btn small primary" href="#{runs[i + 1]["id"]}">{runs[i + 1]["title"]} →</a>'
+            )
+        video = (
+            '<div class="flow-video"><video controls muted playsinline preload="metadata" '
+            f'poster="{run["poster"]}" src="{run["video"]}" '
+            f'aria-label="{esc(run["alt"], True)}"></video></div>'
+        )
+        return "\n".join(
+            [
+                '<section class="flow">',
+                f'<p class="flow-where">{where}</p>',
+                run["heading"],
+                video,
+                '<ol class="steps">',
+                *run["steps"],
+                "</ol>",
+                f'<nav class="flow-next" aria-label="Runs either side">{"".join(side)}</nav>',
+                "</section>",
+            ]
+        )
 
     def media(self, path: str, src: str) -> str:
         """A guide picture or video, which git must hold (the site serves only what it does)."""
@@ -601,39 +708,40 @@ class Site:
 VIDEO = re.compile(r"^!\[([^\]]*)\]\(([^)\s]+\.mp4)\)$")
 STEP = re.compile(r"^\d+\.\s+`(\d+):(\d\d)`\s+(.*)$")
 
-# Tabs for the runs, and a step plays the video from where it starts. Without the script the
-# runs stand one under the other, each step's still beside its words.
+
+def clock(seconds: int) -> str:
+    """A length as the guide writes it.
+
+    >>> clock(39), clock(85)
+    ('0:39', '1:25')
+    """
+    return f"{seconds // 60}:{seconds % 60:02d}"
+
+
+# One run shows at a time, the one the address names, lit in the run list; a step's time plays
+# the video from there. Without the script the runs stand one under the other, each step's
+# still beside its words, and the run list jumps to them.
 GUIDE_SCRIPT = """<script>
   (() => {
     const flows = [...document.querySelectorAll(".flow")];
-    document.querySelector(".doc").classList.add("guide-js");
-    if (flows.length > 1) {
-      const tabs = document.createElement("div");
-      tabs.className = "flow-tabs";
-      tabs.setAttribute("role", "tablist");
-      tabs.setAttribute("aria-label", "ways in");
-      const buttons = flows.map((flow, i) => {
-        const heading = flow.querySelector("h2");
-        const tab = document.createElement("button");
-        tab.type = "button";
-        tab.setAttribute("role", "tab");
-        tab.textContent = heading.textContent;
-        tab.onclick = () => { show(i); history.replaceState(null, "", "#" + heading.id); };
-        tabs.append(tab);
-        return tab;
-      });
-      const show = (i) => flows.forEach((flow, k) => {
+    const rows = [...document.querySelectorAll(".run-row")];
+    document.querySelector(".guide").classList.add("guide-js");
+    const show = (i, moved) => {
+      flows.forEach((flow, k) => {
         flow.hidden = k !== i;
-        buttons[k].setAttribute("aria-selected", String(k === i));
-        buttons[k].classList.toggle("on", k === i);
         if (k !== i) flow.querySelector("video").pause();
       });
-      flows[0].before(tabs);
-      // The address names the run shown, so a link to a run (the side list's) opens its tab.
-      const fromHash = () => show(Math.max(0, flows.findIndex((flow) => "#" + flow.querySelector("h2").id === location.hash)));
-      window.addEventListener("hashchange", fromHash);
-      fromHash();
-    }
+      rows.forEach((row, k) => {
+        row.classList.toggle("on", k === i);
+        if (k === i) row.setAttribute("aria-current", "true");
+        else row.removeAttribute("aria-current");
+      });
+      // A run picked below the fold (a phone, or prev / next) comes up to its top.
+      if (moved && flows[i].getBoundingClientRect().top < 0) flows[i].scrollIntoView();
+    };
+    const fromHash = (moved) => show(Math.max(0, flows.findIndex((flow) => "#" + flow.querySelector("h2").id === location.hash)), moved);
+    window.addEventListener("hashchange", () => fromHash(true));
+    fromHash(false);
     for (const flow of flows) {
       const video = flow.querySelector("video");
       const steps = [...flow.querySelectorAll(".steps li")];
@@ -642,7 +750,7 @@ GUIDE_SCRIPT = """<script>
         const go = document.createElement("button");
         go.type = "button";
         go.className = "step-go";
-        go.textContent = `${i + 1} · ${step.querySelector(".step-t").textContent}`;
+        go.textContent = step.querySelector(".step-t").textContent;
         go.setAttribute("aria-label", `play from step ${i + 1}`);
         go.onclick = () => {
           video.currentTime = Number(step.dataset.t);
@@ -771,18 +879,7 @@ PAGE = """<!doctype html>
   </nav>
 </header>
 
-<div class="wrap docs">
-  <details class="side" id="side">
-    <summary>Contents</summary>
-    <nav aria-label="Docs">
-{nav}
-    </nav>
-  </details>
-  <main class="doc">
-{body}
-{foot}
-  </main>
-</div>
+{content}
 
 <footer class="foot">
   <div class="wrap">
@@ -796,11 +893,27 @@ PAGE = """<!doctype html>
 
 <script>
   // The contents stay open beside the page on a wide screen; on a phone they fold above it.
-  if (window.matchMedia("(min-width: 900px)").matches) document.getElementById("side").open = true;
+  const side = document.getElementById("side");
+  if (side && window.matchMedia("(min-width: 900px)").matches) side.open = true;
 </script>
 </body>
 </html>
 """
+
+
+# A docs page: the side list beside the page. The guide is laid out by itself (Site.guide).
+DOCS_CONTENT = """<div class="wrap docs">
+  <details class="side" id="side">
+    <summary>Contents</summary>
+    <nav aria-label="Docs">
+{nav}
+    </nav>
+  </details>
+  <main class="doc">
+{body}
+{foot}
+  </main>
+</div>"""
 
 
 def main() -> int:

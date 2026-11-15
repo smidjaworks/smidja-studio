@@ -1,10 +1,12 @@
 # Guide
 
-The workbench needs two things it does not bring: a running ComfyUI, which renders, and an LLM that speaks the OpenAI API (a local server such as ollama or LM Studio, or a cloud provider), which writes. The first run sets both up. Start the workbench as its [README](../../apps/asset-workbench/README.md) says, or with the Windows setup.
+The workbench needs a running ComfyUI, which renders, and an LLM that speaks the OpenAI API (a local server such as ollama or LM Studio, or a cloud provider), which writes. The first run sets both up. Start the workbench as its [README](../../apps/asset-workbench/README.md) says, or with the Windows setup.
 
-A game is a folder: open one from **+ open** in the title bar, or from the landing page. The six runs after the first follow one character, Sii, through a new game: from a line on the board, to a render, to a walk, to a sheet, to the catalog. Each run carries on where the one before it stopped. Then one starts a game of its own and puts a cast on the board: groups, ties between them, and places. The last goes back to a copy of Sii's game for a longer look at the edit page. Each is a short video; a step plays it from there.
+A game is a folder: open one from **+ open** in the title bar, or from the landing page. The Sii runs follow one character through a new game, each carrying on where the one before it stopped; the last two each open a game of their own. A step plays its run's video from there.
 
-## Before you start
+## Set up
+
+### Before you start
 
 ![Run 0, 39 seconds: settings for ComfyUI and the LLM, and the pipelines generate finds](../assets/guide/before-you-start.mp4)
 
@@ -14,7 +16,9 @@ A game is a folder: open one from **+ open** in the title bar, or from the landi
 4. `0:25` **Is ComfyUI there?** The **ComfyUI** mark in the title bar is green while ComfyUI answers and red while it does not. Click it to check again or to change the host.
 5. `0:32` **Pipelines.** A pipeline is a ComfyUI workflow saved with **Save (API Format)**. Generate lists the ones it found: a game's own, the workflow folder's (**everywhere**) and the bundled **starters**, each marked when it needs a model or a node your ComfyUI does not have. Import your own under **manage pipelines…**. See [Generate](app-generate.md).
 
-## Start on the board
+## Sii, one character through a game
+
+### Start on the board
 
 ![Run 1, 29 seconds; the model's answers are sped up](../assets/guide/start-on-the-board.mp4)
 
@@ -23,7 +27,7 @@ A game is a folder: open one from **+ open** in the title bar, or from the landi
 3. `0:13` **Look at what it made.** Close the chat and fit the board: the notes and the swatch are things like any you add by hand.
 4. `0:21` **Prompts from the group.** Right-click the group, **prompts…**: the model writes prompts from what the group says, for an image pipeline, and opens them in generate.
 
-## Make the character
+### Make the character
 
 ![Run 2, 63 seconds; the writer and the render are sped up](../assets/guide/make-the-character.mp4)
 
@@ -33,7 +37,7 @@ A game is a folder: open one from **+ open** in the title bar, or from the landi
 4. `0:23` **Render.** Each prompt renders through ComfyUI, and each picture shows up as it finishes.
 5. `0:53` **Keep one.** Both wait for review in the assets, with the seed that made them. Select the one she will be and press **K**. See [Assets](app-assets.md).
 
-## More of the board
+### More of the board
 
 ![Run 3, 54 seconds; the model's answers are sped up](../assets/guide/more-of-the-board.mp4)
 
@@ -42,7 +46,7 @@ A game is a folder: open one from **+ open** in the title bar, or from the landi
 3. `0:25` **Ask first.** With **ask first** on, the model only proposes: a page, a note and a relation here. Nothing changes until you apply what you ticked.
 4. `0:38` **Find things.** Everything on the board is in the list beside it. **Find** narrows the list, and a double-click goes to the thing.
 
-## Make her walk
+### Make her walk
 
 ![Run 4, 70 seconds; the clip render is sped up](../assets/guide/make-her-walk.mp4)
 
@@ -53,7 +57,7 @@ A game is a folder: open one from **+ open** in the title bar, or from the landi
 5. `0:40` **Let pick choose.** Pick groups the frames into runs and keeps one of each. A smooth clip makes long runs; finer runs (a lower **t**, measured against each run's first frame) keep a frame every few steps of the walk. See [Pick](app-pick.md).
 6. `0:53` **Drop what is not the walk.** Click a picked frame to unpick it: here her front pose and the turn. The tray plays the picks as a loop.
 
-## Sheet and animation
+### Sheet and animation
 
 ![Run 5, 35 seconds](../assets/guide/sheet-and-animation.mp4)
 
@@ -62,7 +66,7 @@ A game is a folder: open one from **+ open** in the title bar, or from the landi
 3. `0:18` **Name the animation.** Call it walk, set its speed, and save it to the sheet. See [Animate](app-animate.md).
 4. `0:29` **Write a gif.** A preview file of the animation, next to the sheet.
 
-## Into the catalog
+### Into the catalog
 
 ![Run 6, 45 seconds](../assets/guide/into-the-catalog.mp4)
 
@@ -70,7 +74,9 @@ A game is a folder: open one from **+ open** in the title bar, or from the landi
 2. `0:16` **Give her the walk.** From the sheet, add it to the catalog as Sii's walk.
 3. `0:31` **See her walk.** The catalog's reel plays every animation she has.
 
-## A board for a cast
+## A closer look
+
+### A board for a cast
 
 ![Run 7, 74 seconds; the model's answers are sped up](../assets/guide/a-board-for-a-cast.mp4)
 
@@ -84,7 +90,7 @@ A game is a folder: open one from **+ open** in the title bar, or from the landi
 8. `0:58` **The list reads the board.** A group's row folds; **find on the board** keeps what matches, with its group.
 9. `1:06` **A character's ties.** Select a group: the foot of the list shows its relations, both ways, and a row there selects that relation.
 
-## On the edit page
+### On the edit page
 
 ![Run 8, 85 seconds; the background removal is sped up](../assets/guide/on-the-edit-page.mp4)
 

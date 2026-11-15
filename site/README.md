@@ -135,8 +135,11 @@ Links to a markdown file with a page go to that page; every other link into the 
 goes to GitHub, `blob/main` for a file and `tree/main` for a folder. A picture is copied only
 when git tracks it, so the docs never point into an untracked `out/`.
 
-The guide is written in its own shape: a short intro, then per run a `##` heading, the run's
-video as `![what it shows](../assets/guide/<run>.mp4)`, and numbered steps that start with
-their time in the video, ``1. `0:04` **Pick frames.** ...``. Without its script the runs
-stand one under the other with each step's still; with it they are tabs, and a step plays the
-video from its time. A line out of that shape stops the generator.
+The guide is written in its own shape: a `#` title, a short intro, then chapters. A chapter is
+a `##` heading with only runs under it; a run is a `###` heading, the run's video as
+`![what it shows, N seconds](../assets/guide/<run>.mp4)` (the length goes in the run list), and
+numbered steps that start with their time in the video, ``1. `0:04` **Pick frames.** ...``.
+The page has no docs side list: the runs stand listed by chapter beside the run shown, with the
+intro under them. Without its script every run stands one under the other with each step's
+still; with it one run shows, the one the address names, and a step plays the video from its
+time. A line out of that shape stops the generator.
