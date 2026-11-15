@@ -5,6 +5,8 @@ import * as api from "../../lib/api.js";
 import { useCommands } from "../../lib/commands.js";
 import { SAVED, THIS_SET, imports } from "./build_setbar.js";
 import type { BuildBase } from "./build.js";
+import { frameSubject, openFrameEdit } from "../../shared/set_make.js";
+import { runMake } from "../../shared/make_list.js";
 import { t } from "../../lib/i18n.js";
 
 // What a derive made, said in the banner: its new size, or its height and how many were rescaled.
@@ -58,7 +60,8 @@ export function setActions(build: BuildBase) {
   const thisSet = (action: string) => {
     if (action === "duplicate") duplicate(build, failed);
     else if (action === "mirror") sheets.setMirroring(true);
-    else if (action === "qwen-edit") sheets.setQwenEditing(true);
+    else if (action === "qwen-edit") editSet(build);
+    else if (action === "moves") runMake("make:moves", [frameSubject(state!.active!, 0)]).catch(failed); // enabled only on an open set
     else if (action === "manage") props.onManage();
     else if (action === "remove") sheets.setRemoving(state!.active); // the menu is enabled only on an open set
     else if (action === "size") sheets.setSizeAsk((count: number) => count + 1);
@@ -67,6 +70,14 @@ export function setActions(build: BuildBase) {
   };
   const open = (setName: string) => api.build.open(setName).then(reread).catch(failed);
   return { addNewer, derive, recolour, importFrom, thisSet, open };
+}
+
+// "edit with a pipeline…": the open set's dialog (frame_edit.tsx); the set it makes is listed.
+function editSet({ state, reread }: BuildBase): void {
+  const open = state!; // "this set" acts only on an open set
+  const active = open.sets.find((set) => set.name === open.active);
+  if (!active) return;
+  openFrameEdit({ set: active.name, count: active.count, taken: open.sets.map((set) => set.name) }, { onMade: reread });
 }
 
 // An unchanged copy, named after the set and the first free number.

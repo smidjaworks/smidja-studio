@@ -32,6 +32,10 @@ import type { DirectionsOpen, Session as DirectionsSession } from "../stages/cat
 import { DirectionsDialog } from "../stages/catalog/directions_dialog.js";
 import { STEPS, StepsDialog } from "../panels/story/sentence.js";
 import type { StepsLive, StepsOpen } from "../panels/story/sentence.js";
+import { FrameEditSheet } from "../stages/build/frame_edit.js";
+import { FRAME_EDIT } from "../shared/set_make.js";
+import type { FrameEditLive, FrameEditOpen } from "../shared/set_make.js";
+import { useBanner } from "../ui/banner.js";
 import type { Shell } from "./shell.js";
 
 type DrawnProps = { session: DialogSession; live: unknown; shell: Shell };
@@ -62,6 +66,11 @@ registerDialogWords(DIRECTIONS, {
 registerDialogWords(STEPS, {
   title: (session) => t("steps from writing · {name}", { name: (session.props as StepsOpen).quest.name }),
   reopen: () => t("see the steps…"),
+});
+
+registerDialogWords(FRAME_EDIT, {
+  title: (session) => t("edit with a pipeline · {what}", { what: (session.props as FrameEditOpen).set }),
+  reopen: () => t("make the set…"),
 });
 
 function RotateDrawn({ session, live }: DrawnProps): JSX.Element {
@@ -114,10 +123,23 @@ function StepsDrawn({ session, live }: DrawnProps): JSX.Element {
   return <StepsDialog sessionId={session.id} quest={(session.props as StepsOpen).quest} onAdded={onAdded} onClose={closeDialog} />;
 }
 
+// A frame set's edit: the set it makes is said here, so every place that opens it hears the same.
+function FrameEditDrawn({ session, live }: DrawnProps): JSX.Element {
+  const showBanner = useBanner();
+  const open = session.props as FrameEditOpen;
+  const onMade: FrameEditLive["onMade"] = (built) => {
+    closeDialog();
+    showBanner.done(tn(built.frames.length, "made {name}: {n} frame edited from {from}; {from} is unchanged",
+      "made {name}: {n} frames edited from {from}; {from} is unchanged", { name: built.name, from: open.set }));
+    (live as FrameEditLive | null)?.onMade(built);
+  };
+  return <FrameEditSheet {...open} onBanner={showBanner} onMade={onMade} onClose={closeDialog} />;
+}
+
 // How each kind's dialog is drawn from its session.
 const DRAWN: Record<string, (props: DrawnProps) => JSX.Element | null> = {
   [ROTATE]: RotateDrawn, [MOVES]: MovesDrawn, [EDIT]: EditDrawn, [VARIANT]: VariantDrawn, [DIRECTIONS]: DirectionsDrawn,
-  [RECOLOUR]: RecolourDrawn, [STEPS]: StepsDrawn,
+  [RECOLOUR]: RecolourDrawn, [STEPS]: StepsDrawn, [FRAME_EDIT]: FrameEditDrawn,
 };
 
 // The sessions are the open project's: read once its preferences are, and not written in between.

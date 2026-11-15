@@ -6,11 +6,12 @@ from __future__ import annotations
 
 import json
 
+from conftest import get_json
 from make.test_source_images import _img2img
 from PIL import Image
 from playwright.sync_api import expect
 
-from e2e.conftest import import_set, open_stage, render_options
+from e2e.conftest import import_set, open_stage, render_options, reopen
 
 
 def coloured_set(workbench, tmp_path, count=3):
@@ -54,6 +55,9 @@ def test_one_frame_is_rendered_with_its_seeds_and_the_one_picked_becomes_a_linke
     render_options(sheet).get_by_role("group", name="seeds").get_by_role("button", name="2").click()
     sheet.get_by_role("button", name="render 2").click()
 
+    # On the line, the dialog closes; the toast's button opens it again on the results.
+    expect(sheet).to_have_count(0)
+    reopen(page, "make the set…")
     expect(sheet.get_by_text("2 results")).to_be_visible(timeout=15000)
     make = sheet.get_by_role("button", name="make deer-back")
     expect(make).to_be_disabled()
@@ -83,6 +87,7 @@ def test_every_frame_is_edited_with_one_seed_and_made_into_a_set_in_order(
     sheet.get_by_role("textbox", name="instruction").fill("recolour the scarf red")
     sheet.get_by_role("button", name="render 3").click()
 
+    reopen(page, "make the set…")
     make = sheet.get_by_role("button", name="make deer-edit")
     expect(make).to_be_enabled(timeout=15000)
     make.click()
@@ -93,3 +98,50 @@ def test_every_frame_is_edited_with_one_seed_and_made_into_a_set_in_order(
     )
     manifest = json.loads((root / "deer-edit" / "frameset.json").read_text(encoding="utf-8"))
     assert len(manifest["frames"]) == 3 and manifest["source"]["set"] == "deer"
+
+
+def test_a_sets_tile_offers_what_it_can_become_and_its_edit_opens_over_the_place(
+    workbench, page, tmp_path
+):
+    coloured_set(workbench, tmp_path)
+    _img2img(workbench, tmp_path)
+    page.goto(workbench.base + "/#/framesets")
+
+    page.locator(".gallery-tile").first.locator(".item-menu button").click()
+    menu = page.get_by_role("menu")
+    expect(menu).to_contain_text("make from this set")
+    rows = menu.get_by_role("menuitem")
+    expect(rows.nth(0)).to_contain_text("edit with a pipeline…")
+    expect(rows.nth(1)).to_contain_text("mirrored copy…")
+    expect(rows.nth(2)).to_contain_text("make moves…")
+    rows.nth(0).click()
+
+    sheet = page.get_by_role("dialog", name="edit with a pipeline")
+    expect(sheet.get_by_text("frame 1 of deer")).to_be_visible()
+    expect(sheet.locator(".fedit-big")).to_have_js_property("complete", True)
+    assert sheet.locator(".fedit-big").evaluate("img => img.naturalWidth") > 0
+    page.keyboard.press("Escape")
+
+    # A mirrored copy is made of the set named, whichever set compose has open.
+    page.locator(".gallery-tile").first.locator(".item-menu button").click()
+    page.get_by_role("menuitem", name="mirrored copy…").click()
+    page.get_by_role("dialog", name="mirrored copy").get_by_role("button", name="make").click()
+    expect(page.locator(".gallery-tile")).to_have_count(2)
+
+
+def test_a_frame_in_pick_offers_the_make_list_and_is_kept_in_assets_when_one_starts(
+    workbench, page, tmp_path
+):
+    coloured_set(workbench, tmp_path)
+    _img2img(workbench, tmp_path)
+    open_stage(page, workbench, "pick")
+
+    page.locator(".grid > div").nth(1).click(button="right")
+    menu = page.get_by_role("menu", name="frame 2")
+    expect(menu).to_contain_text("make from this picture")
+    menu.get_by_role("menuitem", name="edit with a pipeline…").click()
+
+    dialog = page.get_by_role("dialog", name="edit 1 render with a pipeline")
+    expect(dialog).to_be_visible()
+    library = get_json(workbench.base, "/library.json")
+    assert len(library["entries"]) == 1

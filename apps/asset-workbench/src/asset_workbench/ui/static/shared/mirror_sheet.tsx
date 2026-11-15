@@ -3,14 +3,14 @@
 // with picks, cutouts and sheets of its own (POST /build/frames/mirror).
 
 import type { JSX } from "preact";
-import { useState } from "../../vendor/hooks.module.js";
-import { Dialog, DialogHeader } from "../../ui/dialog.js";
-import { Segmented, Switch } from "../../ui/toggles.js";
-import { TextField } from "../../ui/fields.js";
-import * as api from "../../lib/api.js";
-import { usePref } from "../../lib/prefs.js";
-import { useAction } from "../../ui/action.js";
-import { t, tw, w } from "../../lib/i18n.js";
+import { useState } from "../vendor/hooks.module.js";
+import { Dialog, DialogHeader } from "../ui/dialog.js";
+import { Segmented, Switch } from "../ui/toggles.js";
+import { TextField } from "../ui/fields.js";
+import * as api from "../lib/api.js";
+import { usePref } from "../lib/prefs.js";
+import { useAction } from "../ui/action.js";
+import { t, tw, w } from "../lib/i18n.js";
 
 type Flip = BodyOf<"mirrorFrameSet">["flip"];
 
@@ -42,13 +42,13 @@ function useMirrorName(set: string) {
   return { flip, name, choose, type };
 }
 
-// `set` is the open set's name, `taken` the names already used, `onDone(result)` the opened copy.
+// `set` is the set mirrored (the open one, or any of the game's), `taken` the names already used, `onDone(result)` the opened copy.
 export function MirrorSheet({ set, taken, onClose, onDone }: MirrorSheetProps): JSX.Element {
   const { flip, name, choose, type } = useMirrorName(set);
   const [replace, setReplace] = useState(false);
   const { busy, run } = useAction();
   const isClash = taken.has(name.trim());
-  const make = () => run(() => api.build.mirror({ name: name.trim(), flip, mode: isClash && replace ? "replace" : "new" }), { onDone });
+  const make = () => run(() => api.build.mirror({ name: name.trim(), flip, mode: isClash && replace ? "replace" : "new", source: set }), { onDone });
 
   return (
     <Dialog label={t("mirrored copy")} locked={busy} onClose={onClose}>

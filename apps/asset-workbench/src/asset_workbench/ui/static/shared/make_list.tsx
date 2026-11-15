@@ -8,7 +8,7 @@
 // its place in the order, whose `open` starts its dialog.
 
 import type { ComponentChildren } from "preact";
-import { IconCompass, IconCopy, IconFilm, IconPalette, IconWand } from "../ui/icons.js";
+import { IconCompass, IconCopy, IconFilm, IconGrid, IconPalette, IconWand } from "../ui/icons.js";
 import { t } from "../lib/i18n.js";
 import * as api from "../lib/api.js";
 import { isPicture } from "./pipeline_kind.js";
@@ -26,6 +26,11 @@ import type { ItemAction } from "./item_menu.js";
 // board's own): it is kept in assets first, and answers its library id.
 export type MakeSubject = RotateSource & { isPicture: boolean; keep?: () => Promise<string> };
 
+// The missing directions of a character's moves, where the place knows them (the catalog): what
+// opens the dialog of the first move that has a side to start from (null when none has); what is
+// owed is the place's hint under the entry (`hints.directions`).
+export type MakeDirections = { open: (() => void) | null };
+
 // What the place adds: the catalog character the picture is of, why nothing can be made here
 // (`blocked`), a line of its own under an entry (`hints`, by entry id), whether each entry says what
 // it makes (`told`: a menu of nothing but the list, as the board picture's bar), and its callbacks.
@@ -37,6 +42,7 @@ export type MakeContext = {
   rotate?: RotateLive | null;
   moves?: MovesLive | null;
   recolour?: RecolourLive | null;
+  directions?: MakeDirections | null;
 };
 
 export type MakeEntry = {
@@ -45,8 +51,10 @@ export type MakeEntry = {
   icon: () => ComponentChildren;
   // What it makes, in a few words, where the list is told (`told`).
   about: () => string;
+  // Listed only where the place has what it needs (missing directions: a character's sides).
+  when?: (context: MakeContext) => boolean;
   // Why it cannot run on these pictures; null when it can.
-  why: (subjects: ReadonlyArray<MakeSubject>) => string | null;
+  why: (subjects: ReadonlyArray<MakeSubject>, context: MakeContext) => string | null;
   // Starts it: the subjects are in assets or held by then.
   open: (subjects: MakeSubject[], context: MakeContext) => void;
 };
@@ -105,8 +113,22 @@ const RECOLOUR_ENTRY: MakeEntry = {
   open: ([subject], { recolour }) => openRecolour({ source: sourceOf(subject) }, recolour),
 };
 
+// The sides a character's move still lacks, made from one it has (stages/catalog/directions.ts):
+// the fifth maker, on the list wherever the place names the character's sides.
+const DIRECTIONS_ENTRY: MakeEntry = {
+  id: "directions",
+  label: () => t("missing directions…"),
+  icon: () => <IconGrid size="md" />,
+  about: () => t("the sides a move lacks, from one it has"),
+  when: (context) => !!context.directions,
+  why: (_subjects, context) => (context.directions?.open ? null : t("no move has a side to make the others from yet")),
+  open: (_subjects, context) => context.directions?.open?.(),
+};
+
 // The list, in the order every surface shows it.
-export const MAKE_LIST: ReadonlyArray<MakeEntry> = [VARIANT_ENTRY, EDIT_ENTRY, ROTATE_ENTRY, MOVES_ENTRY, RECOLOUR_ENTRY];
+export const MAKE_LIST: ReadonlyArray<MakeEntry> = [VARIANT_ENTRY, EDIT_ENTRY, ROTATE_ENTRY, MOVES_ENTRY, RECOLOUR_ENTRY, DIRECTIONS_ENTRY];
+// The entries a place lists: all, but one that needs what the place does not have.
+export const listedMakes = (context: MakeContext): MakeEntry[] => MAKE_LIST.filter((entry) => !entry.when || entry.when(context));
 
 const PREFIX = "make:";
 export const isMake = (id: string): boolean => id.startsWith(PREFIX);
@@ -120,13 +142,13 @@ function sourceOf({ key, name, thumb, seed, render, library, step }: MakeSubject
 
 // Why `entry` cannot run here: the place's own reason first, then the entry's.
 export function whyNot(entry: MakeEntry, subjects: ReadonlyArray<MakeSubject>, context: MakeContext = {}): string | null {
-  return context.blocked || entry.why(subjects);
+  return (entry.when ? null : context.blocked) || entry.why(subjects, context);
 }
 
 // The entries as a menu's rows, under their head; one that cannot run is disabled, the why under it
 // (else the place's hint, else, where the list is told, what the entry makes).
 export function makeItems(subjects: ReadonlyArray<MakeSubject>, context: MakeContext = {}): MenuItem[] {
-  return MAKE_LIST.map((entry) => {
+  return listedMakes(context).map((entry) => {
     const why = whyNot(entry, subjects, context);
     return { id: PREFIX + entry.id, label: entry.label(), icon: entry.icon(), group: makeGroup(), disabled: !!why, desc: why || context.hints?.[entry.id] || (context.told ? entry.about() : undefined) };
   });

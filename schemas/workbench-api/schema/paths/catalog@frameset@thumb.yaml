@@ -10,8 +10,10 @@ get:
   parameters:
   - name: project
     in: query
-    required: true
-    description: The folder of the project the set is in, as the link records it.
+    required: false
+    description: >
+      The folder of the project the set is in, as the link records it. Absent, the set is looked
+      for in the open game's folders, the open project's first.
     schema:
       type: string
   - name: name

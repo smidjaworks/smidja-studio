@@ -36,9 +36,11 @@ type SetAction = { id: string; label: string; desc: string; disabled?: boolean; 
 export const THIS_SET = (set: string | null, external: boolean, step: string): (SetAction | "divider")[] => [
   ...(step === "edit" ? [{ id: "size", label: t("character size…"), desc: t("the heights of the frames, and a new set at one height") }] : []),
   ...(step === "edit" ? [{ id: "recolour", label: t("recolour…"), desc: t("its colours as groups, moved in place or into a new set") }] : []),
-  { id: "duplicate", label: t("duplicate"), desc: external ? t("import the folder first") : t("{set}-copy, the same frames", { set }), disabled: external },
-  { id: "mirror", label: t("mirrored copy…"), desc: t("every frame flipped, as a set of its own") },
+  // What the set can become, as its tile's menu says it (shared/set_make.tsx): the same rows first.
   { id: "qwen-edit", label: t("edit with a pipeline…"), desc: t("an instruction for one frame or all of them, as a new set") },
+  { id: "mirror", label: t("mirrored copy…"), desc: t("every frame flipped, as a set of its own") },
+  { id: "moves", label: t("make moves…"), desc: t("from its first frame: a clip per move, on a sheet") },
+  { id: "duplicate", label: t("duplicate"), desc: external ? t("import the folder first") : t("{set}-copy, the same frames", { set }), disabled: external },
   ...(SAVED[step] ? [{ id: "assign", label: t("assign to catalog…"), desc: t("this set's saved sheet as a character's anim type") }] : []),
   "divider",
   { id: "manage", label: t("manage sets…"), desc: t("every set of this game: sizes, what uses them, remove") },

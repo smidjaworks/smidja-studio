@@ -16,6 +16,7 @@ import { CellSounds, useCellSounds } from "./cell_sounds.js";
 import type { AnimType, CatalogAnimation, CatalogContext, CatalogData, CatalogDrawer } from "./state.js";
 import { ConfirmDialog } from "../../shared/confirm.js";
 import { openDirections } from "./directions.js";
+import type { DirectionsOpen } from "./directions.js";
 import type { DirectionsOwner } from "./directions.js";
 import { Compass, FileLinks, FormFields, MakeOffer, QuickPicks, StagesNote } from "./cell_drawer_parts.js";
 import type { CellForm, FileChanges, SlotRows } from "./cell_drawer_parts.js";
@@ -59,6 +60,17 @@ function makeOf(directions: string[], rows: SlotRows, isAsset: boolean) {
   const toMake = !isAsset && directions.length > 1 && directions.some(isSet)
     ? directions.filter((d) => !isSet(d) && !(rows[d] && rows[d]?.status === "approved")) : [];
   return { toMake, from: directions.filter(isSet) };
+}
+
+// A character's moves with sides still to make from one they have: each as its dialog is opened
+// (directions.ts), with how many sides it lacks.
+export function missingCells(data: CatalogData, character: { id: string; name: string }): Array<{ open: DirectionsOpen; type: string; count: number }> {
+  return data.anim_types.flatMap((type) => {
+    const drawer = { kind: "cell" as const, ownerId: character.id, typeId: type.id };
+    const { directions, rows, isAsset } = cellOf(data, drawer);
+    const { toMake } = makeOf(directions, rows, isAsset);
+    return toMake.length ? [{ open: { ...drawer, name: `${character.name} ${type.name}` }, type: type.name, count: toMake.length }] : [];
+  });
 }
 
 const formOf = (first: Partial<CatalogAnimation>, type: AnimType | undefined): CellForm => ({

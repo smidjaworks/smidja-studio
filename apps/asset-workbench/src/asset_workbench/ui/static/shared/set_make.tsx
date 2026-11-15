@@ -1,0 +1,59 @@
+// What a frame set and one of its frames can become (gaps canvas 2026-11-15, row 8). The make
+// list (make_list.tsx) reads pictures; a set is not one, and a frame is in neither assets nor the
+// renders. So: a frame is a picture of the list that is kept in assets first (`frameSubject`), and
+// a set has rows of its own under the same kind of head, said the same on its tile and in compose
+// (`setMakeActions`): edit with a pipeline, a mirrored copy, and moves from its first frame.
+
+import { IconColumns, IconFilm, IconWand } from "../ui/icons.js";
+import { t } from "../lib/i18n.js";
+import * as api from "../lib/api.js";
+import { openDialog } from "../state/dialog_sessions.js";
+import { runMake } from "./make_list.js";
+import type { MakeSubject } from "./make_list.js";
+import type { ItemAction } from "./item_menu.js";
+
+// A frame set's edit with a pipeline among the dialog sessions (stages/build/frame_edit.tsx draws it).
+export const FRAME_EDIT = "frame-edit";
+// What it is opened with: the set, how many frames it has, the set names in use, and the frame it
+// starts on.
+export type FrameEditOpen = { set: string; count: number; taken: string[]; frame?: number };
+type MadeSet = Answer<"buildFrameSet">;
+export type FrameEditLive = { onMade: (built: MadeSet) => void };
+
+export function openFrameEdit(open: FrameEditOpen, live: FrameEditLive | null = null): void {
+  openDialog(FRAME_EDIT, open.set, open, live);
+}
+
+// One frame of a set as the make list reads a picture: kept in assets when a make starts from it.
+export function frameSubject(set: string, index: number, project: string | null = null): MakeSubject {
+  return {
+    key: `frame:${set}:${index}`, name: t("{set} · frame {n}", { set, n: index + 1 }), seed: null, isPicture: true,
+    thumb: api.catalog.framesetThumbUrl(project, set, 320, index),
+    keep: () => api.library.keepFrames([{ set, index }]).then((answer) => answer.ids[0]),
+  };
+}
+
+export const setMakeGroup = (): string => t("make from this set");
+
+// A set as its rows read it, and what the place does for them: `onMirror` opens its mirror sheet,
+// `onMade` hears a set made from it, `onError` a frame that could not be kept.
+export type SetMake = {
+  set: { name: string; count: number; project?: string | null };
+  taken: string[];
+  onMirror: () => void;
+  onMade: (built: MadeSet) => void;
+  onError: (error: unknown) => void;
+};
+
+// The rows, in the order every place shows them.
+export function setMakeActions({ set, taken, onMirror, onMade, onError }: SetMake): ItemAction[] {
+  const group = setMakeGroup();
+  const first = [frameSubject(set.name, 0, set.project ?? null)];
+  return [
+    { id: "set:edit", group, label: t("edit with a pipeline…"), icon: <IconWand size="md" />, desc: t("an instruction for one frame or all of them, as a new set"),
+      onPick: () => openFrameEdit({ set: set.name, count: set.count, taken }, { onMade }) },
+    { id: "set:mirror", group, label: t("mirrored copy…"), icon: <IconColumns size="md" />, desc: t("every frame flipped, as a set of its own"), onPick: onMirror },
+    { id: "set:moves", group, label: t("make moves…"), icon: <IconFilm size="md" />, desc: t("from its first frame: a clip per move, on a sheet"),
+      disabled: set.count === 0, onPick: () => { runMake("make:moves", first).catch(onError); } },
+  ];
+}

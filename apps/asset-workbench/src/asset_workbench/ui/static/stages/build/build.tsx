@@ -127,8 +127,6 @@ function useBuildSheets() {
   // The import sheet, open on a source ("folder" or "video"), or null.
   const [importing, setImporting] = useState<string | null>(null);
   const [isMirroring, setMirroring] = useState(false);
-  // The edit-with-a-pipeline sheet, open or not.
-  const [isQwenEditing, setQwenEditing] = useState(false);
   // Raised to open the size dialog in edit from the set bar.
   const [sizeAsk, setSizeAsk] = useState(0);
   // Raised to show edit's colours tab from the set bar.
@@ -141,7 +139,7 @@ function useBuildSheets() {
   // so the page is made again.
   const [added, setAdded] = useState(0);
   return {
-    importing, setImporting, isMirroring, setMirroring, isQwenEditing, setQwenEditing, sizeAsk, setSizeAsk,
+    importing, setImporting, isMirroring, setMirroring, sizeAsk, setSizeAsk,
     recolourAsk, setRecolourAsk,
     removing, setRemoving, assigning, setAssigning, added, setAdded,
   };
@@ -217,7 +215,7 @@ function StepPage({ build, state }: { build: Build; state: BuildState }): JSX.El
   if (!Page) return <Loading>{t("reading the set…")}</Loading>;
   if (name === "pick") {
     return <LikenessProvider value={like}><Page key={pageKey} stage={stage}
-      marks={like.marks} only={like.only} Toolbar={HostLikenessBar} CellAction={HostOpenIn} standing={standing}
+      marks={like.marks} only={like.only} Toolbar={HostLikenessBar} CellAction={HostOpenIn} standing={standing} setName={state.active}
       onSaved={saved} onContinue={props.onContinue} /></LikenessProvider>;
   }
   return <Page key={pageKey} stage={stage}
