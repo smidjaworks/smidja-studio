@@ -59,8 +59,12 @@ one with no picture, a jump to a dialog that is not there.
   steps* saves them after the quest's steps; *write again* asks once more. Nothing is added that
   was not ticked.
 - **Make…** on an owed thing goes where it is made: a background to the area's level
-  (`#/levels?level=<area>`), an area the catalog lacks to levels, a portrait or a character to
-  the catalog; a flag nobody gives and a dialog that is not there are only named.
+  (`#/levels?level=<area>`), an area the catalog lacks to levels, a portrait to the catalog with
+  the character that lacks it open (the shell's `openInCatalog`, handed to the place as
+  `onOpenCharacter`), a character the catalog lacks to the catalog; a flag nobody gives and a
+  dialog that is not there are only named.
+- **From the catalog**: a character's *story* view there (`docs/spec/sections/catalog.md`) reads
+  the same rows filtered to it and links back here (`#/story?quest=`, `?dialog=`).
 - The **map** (1E, `panels/story/map.tsx`): a lane per act, a node per quest (name, kind, step
   pips, count, `OwedChip`, *gives …* chips; a barks quest dashed; a quest needing a flag nobody
   gives outlined in red with a danger chip naming it). A solid edge, arrowed and labelled with the
@@ -129,7 +133,8 @@ one with no picture, a jump to a dialog that is not there.
 
 ## Routes
 `features/catalog/routes/story.py` (`/story/overview.json`, `/story/quest.json?quest=`, `/story/map.json`,
-`/story/dialog.json?dialog=`; `acts`, `quests`, `steps` each `save`, `remove`, `reorder`;
+`/story/dialog.json?dialog=`, `/story/character.json?character=` (where one character is: its
+quests with every step, its dialogs with its own lines, the counts); `acts`, `quests`, `steps` each `save`, `remove`, `reorder`;
 `steps/from-sentence`; `relations` `save`, `remove`; `dialogs` `save`, `remove`; `lines` `save`
 (from `text`, read on the server; `after` places it; `map_x`/`map_y` move its block), `remove`,
 `reorder`). Bodies are in `catalog/models.py`; the schema's `Story` tag describes them.
@@ -137,7 +142,9 @@ one with no picture, a jump to a dialog that is not there.
 ## Code map
 - `static/panels/story/story.tsx` (the place), `outline.tsx`, `quest.tsx` (the card, the
   unfolding row, `makeOwed`), `map.tsx`, `sentence.tsx`, `dialog.tsx` (the dialog
-  page and its script rows), `flow.tsx` (the flow); `static/shared/owed.tsx` (`OwedChip`,
+  page and its script rows), `flow.tsx` (the flow); `static/shared/story_rows.tsx` (the rows the
+  quest card, the script and the catalog's story view all draw: `StepsHead`, `StepRow`, `StepPip`,
+  `WhoChip`, `QuestStatus`, `ScriptRow`, `SaidLine`, `owedMarks`); `static/shared/owed.tsx` (`OwedChip`,
   `OwedStrip`), `shared/plane.ts` (`usePlane`, `curve`; its wheel zoom `lib/view.ts`), `StepPips` in
   `shared/catalog_status.tsx`;
   `IconStory`, `IconFlag`, `IconQuote`; `lib/api.ts` (`story`); `lib/locales/cs/story.js`; the
@@ -146,6 +153,7 @@ one with no picture, a jump to a dialog that is not there.
   `catalog/repository/story.py` (a mixin of `CatalogRepository`: `story_rows`, `dialog_rows`,
   the saves, removes and reorders), `features/catalog/story.py` (`step_owed`, `line_owed`,
   `quest_status`, `overview`, `quest_view`, `map_view`, `dialog_view`, `flags`),
+  `features/catalog/story_character.py` (`character_view`),
   `features/catalog/dialog_script.py` (`parse`, `format_line`, `flow`), `features/catalog/story_writer.py`
   (`steps_from_sentence`, `resolved`; what the writer is told is the model prompts
   `model_prompts/story/story.writer.*`, see `docs/spec/model-prompts.md`).
@@ -154,7 +162,9 @@ one with no picture, a jump to a dialog that is not there.
   grammar both ways, the flow's blocks and edges, dialogs and lines over HTTP, what a line owes),
   `tests/e2e/catalog/test_story_place.py` (the place in the page: a quest made, a step unfolded
   and filled, owed shown, the map), `tests/e2e/catalog/test_story_dialog.py` (a dialog written
-  from the step's row, rows typed and edited, the flow, a block lit both ways).
+  from the step's row, rows typed and edited, the flow, a block lit both ways),
+  `tests/catalog/test_story_character.py` and `tests/e2e/catalog/test_character_story.py` (a
+  character's part in the story, and its view in the catalog; *make…* on an owed portrait).
 
 ## Decisions and open
 - Canvas 2026-10-29 (31 boards, 8 rows). The user picked row 1 as **1D + 1E** (outline + card,

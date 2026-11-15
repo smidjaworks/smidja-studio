@@ -89,7 +89,8 @@ const PLACE_VIEWS: Record<string, PlaceViewDraw> = {
   ),
   game: GameView,
   levels: ({ shell }) => <LevelsPlace version={shell.core.projects.version} onChanged={shell.core.projects.bump} />,
-  story: ({ shell }) => <StoryPlace version={shell.core.projects.version} onChanged={shell.core.projects.bump} />,
+  story: ({ shell }) => <StoryPlace version={shell.core.projects.version} onChanged={shell.core.projects.bump}
+    onOpenCharacter={(id) => shell.actions.openInCatalog("character", id)} />,
   catalog: CatalogPlaceView,
   projects: ProjectsView,
 };
