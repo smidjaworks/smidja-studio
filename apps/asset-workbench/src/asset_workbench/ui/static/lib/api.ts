@@ -39,18 +39,21 @@ export async function getJson<T>(url: string, headers?: RequestHeaders): Promise
   return response.json();
 }
 
-async function post(url: string, payload: unknown, headers: RequestHeaders = {}): Promise<Response> {
+// `signal` lets the caller give the request up (a dialog's task, state/dialog_tasks.ts): the fetch
+// is aborted, and a route that looks for its page (web/leaving.py) stops its work.
+async function post(url: string, payload: unknown, headers: RequestHeaders = {}, signal?: AbortSignal): Promise<Response> {
   const response = await fetch(url, {
     method: "POST",
     headers: { "Content-Type": "application/json", ...headers },
     body: JSON.stringify(payload),
+    signal,
   });
   if (!response.ok) throw await failure(response);
   return response;
 }
 
-export async function postJson<T>(url: string, payload: unknown, headers?: RequestHeaders): Promise<T> {
-  return (await post(url, payload, headers)).json();
+export async function postJson<T>(url: string, payload: unknown, headers?: RequestHeaders, signal?: AbortSignal): Promise<T> {
+  return (await post(url, payload, headers, signal)).json();
 }
 
 async function sendJson<T>(method: "PUT" | "PATCH" | "DELETE", url: string, payload?: unknown): Promise<T> {
@@ -110,9 +113,19 @@ export const cancelJob = (id: string): Promise<Answer<"cancelJob">> => postJson(
 export const browse = (path: string | null | undefined, pick?: string): Promise<Answer<"browseFolder">> => getJson("/browse" + query({ path, pick }));
 
 let openedProject: string | null = null;
-// Waited on before the server opens another project: what was chosen in this one goes first.
-let beforeChange = (): Promise<unknown> => Promise.resolve();
-export const beforeProjectChange = (wait: () => Promise<unknown>): void => { beforeChange = wait; };
+// Waited on before the server opens another project: what was chosen in this one goes first
+// (lib/prefs.ts), and what a dialog still waited for is given up (state/dialog_watch.ts). Each is
+// waited for, the last one added first, and told the project about to open (which may be the one
+// that is); the answer takes it out again.
+type BeforeChange = (id: string) => Promise<unknown>;
+const beforeChanges: BeforeChange[] = [];
+const beforeChange = async (id: string): Promise<void> => {
+  for (const wait of [...beforeChanges].reverse()) await wait(id).catch(() => {});
+};
+export function beforeProjectChange(wait: BeforeChange): () => void {
+  beforeChanges.push(wait);
+  return () => { beforeChanges.splice(beforeChanges.indexOf(wait), 1); };
+}
 
 export const projects = {
   list: (): Promise<Answer<"listProjects">> => getJson("/projects.json"),
@@ -123,7 +136,7 @@ export const projects = {
   // The prompts a saved project holds, read from its folder (it need not be open).
   previewUrl: (id: string, index: number, w?: number, v?: number | string): string =>
     `/projects/${encodeURIComponent(id)}/preview/${index}${query({ w, v })}`,
-  open: (id: string): Promise<Answer<"openProject">> => beforeChange()
+  open: (id: string): Promise<Answer<"openProject">> => beforeChange(id)
     .then(() => postJson<Answer<"openProject">>("/projects/open", { id }))
     .then((answer) => { openedProject = id; return answer; }),
   // The project the page last opened, so something applied on leaving a step can tell the
@@ -165,7 +178,7 @@ export const games = {
 
 export const prompts = {
   read: (): Promise<Answer<"getPrompts">> => promptsEdit.catch(() => {}).then(() => getJson("/prompts.json")),
-  generate: (body: BodyOf<"writePrompts">, progressId?: ProgressId): Promise<Answer<"writePrompts">> => postJson("/prompts/generate", body, watching(progressId)),
+  generate: (body: BodyOf<"writePrompts">, progressId?: ProgressId, signal?: AbortSignal): Promise<Answer<"writePrompts">> => postJson("/prompts/generate", body, watching(progressId), signal),
   // Clip prompts for a picture-to-video pipeline: one per render, each keeping its render as `source`.
   fromSources: (body: BodyOf<"writeClipPrompts">, progressId?: ProgressId): Promise<Answer<"writeClipPrompts">> => postJson("/prompts/from-sources", body, watching(progressId)),
   // One clip prompt from what a picture shows (`still`) and what should move (`note`), not added to the batch.
@@ -387,7 +400,7 @@ export const describe = {
   state: (): Promise<Answer<"getDescribeState">> => getJson("/describe.json"),
   savePreset: (name: string, text: string, id?: string | null): Promise<Answer<"saveDescribePreset">> => postJson("/describe/presets", { name, text, id: id ?? null }),
   removePreset: (id: string): Promise<Answer<"removeDescribePreset">> => sendJson("DELETE", `/describe/presets${query({ id })}`),
-  run: (body: BodyOf<"describePicture">, progressId?: ProgressId): Promise<Answer<"describePicture">> => postJson("/prompts/describe", body, watching(progressId)),
+  run: (body: BodyOf<"describePicture">, progressId?: ProgressId, signal?: AbortSignal): Promise<Answer<"describePicture">> => postJson("/prompts/describe", body, watching(progressId), signal),
 };
 
 // The open game's tags (the game place's tags tab): every tag with its counts per store, and
@@ -627,7 +640,7 @@ export const levels = {
   mend: (body: BodyOf<"mendLevelSeam">): Promise<Answer<"mendLevelSeam">> => postJson("/levels/mend", body),
   // One picture through a workflow that answers layers; each comes back as a library picture.
   splitState: (): Promise<Answer<"getLevelSplitState">> => getJson("/levels/split.json"),
-  split: (body: BodyOf<"splitLevelPicture">, progressId?: ProgressId): Promise<Answer<"splitLevelPicture">> => postJson("/levels/split", body, watching(progressId)),
+  split: (body: BodyOf<"splitLevelPicture">, progressId?: ProgressId, signal?: AbortSignal): Promise<Answer<"splitLevelPicture">> => postJson("/levels/split", body, watching(progressId), signal),
   // A picture to place (a prop, a background layer) as a library entry: {entry_id, w, h, name}.
   picture: (body: BodyOf<"chooseLevelPicture">): Promise<Answer<"chooseLevelPicture">> => postJson("/levels/picture", body),
   export: (body: BodyOf<"exportLevel">): Promise<Answer<"exportLevel">> => postJson("/levels/export", body),
@@ -659,7 +672,7 @@ export const story = {
     // {quest_id, ids}
     reorder: (body: BodyOf<"reorderQuestSteps">): Promise<Answer<"reorderQuestSteps">> => postJson("/story/steps/reorder", body),
     // Steps the writer's model wrote from a few sentences; nothing is saved.
-    fromSentence: (body: BodyOf<"stepsFromSentence">): Promise<Answer<"stepsFromSentence">> => postJson("/story/steps/from-sentence", body),
+    fromSentence: (body: BodyOf<"stepsFromSentence">, signal?: AbortSignal): Promise<Answer<"stepsFromSentence">> => postJson("/story/steps/from-sentence", body, undefined, signal),
   },
   relations: {
     save: (body: BodyOf<"saveQuestRelation">): Promise<Answer<"saveQuestRelation">> => postJson("/story/relations/save", body),

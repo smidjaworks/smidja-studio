@@ -10,7 +10,7 @@ and the languages are later steps of the same canvas.
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Request
 
 from .... import model_prompts
 from ....catalog.models import (
@@ -30,6 +30,7 @@ from ....services.gallery_service import GalleryService
 from ....services.llm_service import LlmService
 from ....services.registry import Registry
 from ....web.deps import get_catalog, get_catalog_writer, get_gallery, get_llm, get_registry
+from ....web.leaving import Leaving, working_until_left
 from ....web.wire import IdBody
 from .. import story
 from ..catalog_links import link_check
@@ -170,14 +171,24 @@ def reorder_steps(
 
 
 @router.post("/steps/from-sentence")
-def steps_from_writing(
+async def steps_from_writing(
     body: StorySentenceBody,
+    request: Request,
     service: CatalogService = Depends(get_catalog),
     llm: LlmService = Depends(get_llm),
 ) -> dict:
     """Steps written by the writer's model from a few sentences about the quest, with the places
     and characters it named turned into the catalog's ids where they match. Saves nothing: the
-    page saves the steps that are ticked."""
+    page saves the steps that are ticked. A page that leaves is not waited for: what the model
+    then answers is dropped."""
+
+    def write(_leaving: Leaving) -> dict:
+        return _steps_from_writing(body, service, llm)
+
+    return await working_until_left(request, write)
+
+
+def _steps_from_writing(body: StorySentenceBody, service: CatalogService, llm: LlmService) -> dict:
     snapshot = service.snapshot()
     quest = next((q for q in snapshot["quests"] if q["id"] == body.quest_id), None)
     context = {

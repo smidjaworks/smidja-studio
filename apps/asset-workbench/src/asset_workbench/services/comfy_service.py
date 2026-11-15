@@ -16,6 +16,7 @@ import threading
 import time
 from collections.abc import Callable
 from pathlib import Path
+from typing import Protocol, cast
 
 from sprite_workbench.web.errors import Gone, Invalid, error_body
 from workbench_audit import audited_calls
@@ -393,6 +394,41 @@ def _dedupe(path: Path) -> Path:
         index += 1
 
 
+class _Runs(Protocol):
+    """What :class:`StoppableClient` needs of a ComfyUI client."""
+
+    def queue(self, graph: dict[str, object]) -> str: ...
+
+    def interrupt(self, prompt_id: str) -> str: ...
+
+
+class StoppableClient:
+    """A ComfyUI client whose run another thread can stop (a page that left, ``web/leaving.py``):
+    it remembers the prompt it queued last, :meth:`stop` interrupts that one, and nothing is
+    queued once stopped. Everything else is the client's own."""
+
+    def __init__(self, client: _Runs) -> None:
+        self._client = client
+        self._queued: str | None = None
+        self._stopped = False
+
+    def queue(self, graph: dict[str, object]) -> str:
+        if self._stopped:
+            from comfy_batch import Interrupted
+
+            raise Interrupted("stopped before it was queued")
+        self._queued = self._client.queue(graph)
+        return self._queued
+
+    def stop(self) -> None:
+        self._stopped = True
+        if self._queued is not None:
+            self._client.interrupt(self._queued)
+
+    def __getattr__(self, name: str) -> object:
+        return getattr(self._client, name)
+
+
 class ComfyService:
     """Hands out a ComfyUI client, and lists, resolves and imports presets."""
 
@@ -417,6 +453,10 @@ class ComfyService:
         """A client for the current host. What it sends ComfyUI is audited; its reads (the
         health check, the node list) are not."""
         return audited_calls(self._factory(self._settings.get()), "comfy", COMFY_AUDITED)
+
+    def stoppable(self) -> StoppableClient:
+        """A client whose run can be stopped from another thread (a request whose page left)."""
+        return StoppableClient(cast("_Runs", self.client()))
 
     def health(self, force: bool = False) -> dict:
         """Whether ComfyUI answers, asked with a short timeout; never raises.
