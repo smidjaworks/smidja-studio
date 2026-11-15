@@ -6,13 +6,12 @@ import type { JSX } from "preact";
 import * as api from "../../lib/api.js";
 import { t, tn } from "../../lib/i18n.js";
 import { ExportDialog } from "../../shared/exportdialog.js";
-import { RemoveDialog } from "../../shared/remove_dialog.js";
+import { RemoveAssets } from "./remove_assets.js";
 import { AssignDialog } from "../../shared/assign_dialog.js";
 import { BuildSheet } from "../../shared/handoff.js";
 import { MakeDialog, fromLibrary, fromRenders } from "../../shared/make_dialog.js";
 import { ImportSheet } from "../build/framesource.js";
 import { CompareView } from "../gallery_compare.js";
-import { removeWhat } from "./use_states.js";
 import { asRender } from "./use_handoffs.js";
 import type { AssetsWays, Handoffs } from "./use_handoffs.js";
 import type { AssetsList } from "./use_assets_list.js";
@@ -35,11 +34,7 @@ function ChosenDialogs({ list, states, handoffs, ways }: AssetsDialogsProps): JS
         kept={new Set(all.filter((item) => item.state === "kept").map((item) => item.id))} onClose={() => handoffs.setComparing(null)}
         onKeep={(item, keep) => { states.setStateOf(all.filter((one) => one.id === item.id), keep ? "kept" : "to_review"); }}
         onStar={(item) => marked.apply([item.id], { starred: !item.starred })} />}
-      {removing && <RemoveDialog
-        what={removeWhat(removing)}
-        action={removing.length === 1 ? t("remove for good") : t("remove {n} for good", { n: removing.length })}
-        stays={t("A render's file is deleted from the game's renders folder. A file kept from elsewhere stays on disk; only the list forgets it.")}
-        onConfirm={() => states.remove(removing)} onClose={() => states.setRemoving(null)} />}
+      {removing && <RemoveAssets removing={removing} states={states} />}
     </>
   );
 }

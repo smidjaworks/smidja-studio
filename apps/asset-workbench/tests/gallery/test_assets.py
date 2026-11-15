@@ -387,6 +387,33 @@ def test_used_reads_the_catalog_the_board_and_the_frame_sets(workbench):
     assert ids_of(assets(workbench, "used:none state:kept")) == [c]
 
 
+def test_uses_counts_where_the_assets_to_remove_are_still_used(workbench):
+    images = render(workbench, count=4)
+    a, b, c, d = (i["id"] for i in images[:4])
+    state(workbench, [a, b, c], "kept")
+    post_json(
+        workbench.base, "/catalog/characters/from-images", {"name": "Mira", "library_ids": [a]}
+    )
+    picture = post_json(workbench.base, "/board/picture", {"library_id": b})[1]
+    put_json(
+        workbench.base,
+        "/board/board.json",
+        {"items": [{"id": "p", "kind": "picture", "source": picture["source"], "w": 9, "h": 9}]},
+    )
+    post_json(workbench.base, "/build/frames/build", {"render_ids": [d], "name": "deer"})
+
+    status, one = post_json(workbench.base, "/assets/uses", {"ids": [a]})
+    assert status == 200 and one == {"catalog": 1, "board": 0, "level": 0, "frameset": 0}
+    status, every = post_json(workbench.base, "/assets/uses", {"ids": [a, b, c, d]})
+    assert every == {"catalog": 1, "board": 1, "level": 0, "frameset": 1}
+    status, nothing = post_json(workbench.base, "/assets/uses", {"ids": [c]})
+    assert nothing == {"catalog": 0, "board": 0, "level": 0, "frameset": 0}
+
+    status, refused = post_json(workbench.base, "/assets/uses", {"ids": ["nope"]})
+    assert status == 404 and refused["code"] == "assets.unknown"
+    assert len(ids_of(assets(workbench, "state:kept"))) == 3  # asking removed nothing
+
+
 def test_from_finds_what_was_made_from_an_asset(workbench):
     images = render(workbench, count=1)
     status, more = post_json(workbench.base, "/generate/more", {"image_id": images[0]["id"]})

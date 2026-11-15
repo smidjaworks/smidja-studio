@@ -16,7 +16,7 @@ from ....services.settings_service import SettingsService
 from ....studio import Studio
 from ....web.deps import get_progress_board, get_save_flow, get_settings, get_studio, progress_id
 from ....web.wire import IdsBody, MarkBody
-from ..assets import AssetsService
+from ..assets import AssetsService, Uses
 from ..importing import MAX_FILES, AssetsImport, ImportAnswer
 
 router = APIRouter()
@@ -107,6 +107,17 @@ def mark(
     studio: Studio | None = Depends(open_studio),
 ) -> dict:
     return {"items": service.mark(studio, body.ids, **body.change())}
+
+
+@router.post("/assets/uses", response_model=None)
+def uses(
+    body: IdsBody,
+    service: AssetsService = Depends(get_assets),
+    studio: Studio | None = Depends(open_studio),
+) -> Uses:
+    """How many of these assets the catalog, a board, a level or a frame set still uses: what
+    the remove dialog says before anything goes. Nothing changes."""
+    return service.uses(studio, body.ids)
 
 
 @router.post("/assets/remove")
