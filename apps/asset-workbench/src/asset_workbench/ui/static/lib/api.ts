@@ -302,6 +302,8 @@ export const assets = {
   state: (ids: string[], state: BodyOf<"setAssetState">["state"], progressId?: ProgressId): Promise<Answer<"setAssetState">> => postJson("/assets/state", { ids, state }, watching(progressId)),
   mark: (ids: string[], change: Omit<BodyOf<"markAssets">, "ids">): Promise<Answer<"markAssets">> => postJson("/assets/mark", { ids, ...change }),
   remove: (ids: string[]): Promise<Answer<"removeAssets">> => postJson("/assets/remove", { ids }),
+  // How many of these the catalog, a board, a level or a frame set still uses: said before a remove.
+  uses: (ids: string[]): Promise<Answer<"assetUses">> => postJson("/assets/uses", { ids }),
   // Pictures and sounds from disk (base64), kept at once: what became of each, in order.
   importFiles: (files: BodyOf<"importAssets">["files"], tags: string[] = []): Promise<Answer<"importAssets">> => postJson("/assets/import", { files, tags }),
   // The same answer with nothing kept: the list shown first.

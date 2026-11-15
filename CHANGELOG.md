@@ -17,8 +17,11 @@ What changes before 1.0.0 is tagged is folded into it when it is.
   holds them back; removing a footage folder counts the catalog links to its sets. A set's
   composed scene and the pictures added to its sheet now go with it, so a new set of the same
   name no longer inherits them. `RemoveDialog` takes `used`.
+- **Remove for good says where an asset is still used (2026-11-15).** The assets' remove
+  dialog, for one asset or a selection, counts how many of them the catalog links to, a board
+  shows and a level places before anything goes.
 - **API 2.5.0.** The frame set footprints carry `scenes`, `pictures` and `used_by`; a listed
-  footage source carries `used`.
+  footage source carries `used`; `POST /assets/uses` counts where assets are still used.
 - **One fold of render options, results in assets, nothing that holds you (2026-11-15).** From the
   gaps canvas (5A, 6B, 7, 8). Every maker asks for seeds, the picture's own seed, snap and the
   enhancer in one *options* fold. An edit with a pipeline and a variant show no results in the

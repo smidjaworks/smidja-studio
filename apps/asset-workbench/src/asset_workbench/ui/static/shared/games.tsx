@@ -72,7 +72,7 @@ function SourcesBody({ sources }: { sources: Sources }): JSX.Element {
     </ListRows>}
     {removing && <RemoveDialog what={t("the footage folder {name}", { name: removing.label })} kind={t("source")}
       goes={[[t("frame sets this game stops listing"), removing.sets ?? 0]]}
-      used={removing.used ? [[t("catalog links to those sets"), removing.used]] : null}
+      used={removing.used ? [[t("catalog links to those sets"), removing.used]] : undefined}
       usedLead={t("The catalog links to its sets. Those links count as gone, and the game export holds them back, until the folder is added again:")}
       stays={t("Nothing in the folder is deleted: its frames and what was built from them stay on disk, and the folder can be added again.")}
       onConfirm={() => remove(removing.id || "")} onClose={() => setRemoving(null)} />}
