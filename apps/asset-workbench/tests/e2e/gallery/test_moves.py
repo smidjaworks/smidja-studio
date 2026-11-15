@@ -22,7 +22,7 @@ from make.test_source_images import _img2img
 from playwright.sync_api import expect
 
 from e2e.catalog.test_catalog_page import open_catalog, pick
-from e2e.conftest import eventually, rendered, reopen
+from e2e.conftest import eventually, render_options, rendered, reopen
 from e2e.gallery.test_add_to_catalog import _gallery
 
 
@@ -58,7 +58,9 @@ def _only(dialog, keep):
 
 def _render(dialog, keep):
     _only(dialog, keep)
-    dialog.get_by_role("group", name="seeds each").get_by_role("button", name="1").click()
+    render_options(dialog).get_by_role("group", name="seeds each").get_by_role(
+        "button", name="1"
+    ).click()
     expect(dialog).to_contain_text(f"{len(keep)} moves × 1 seed = {len(keep)} clips")
     dialog.get_by_role("button", name=f"render {len(keep)} moves").click()
     # The clips are on the line: the dialog closes, and its toast opens it again.
@@ -246,7 +248,9 @@ def test_a_move_unfolds_to_what_is_sent_and_a_changed_text_is_the_one_rendered(
     dialog.get_by_role("button", name="fold what is sent", exact=True).click()
     expect(dialog.get_by_role("textbox", name=re.compile("^what is sent · "))).to_have_count(0)
 
-    dialog.get_by_role("group", name="seeds each").get_by_role("button", name="1").click()
+    render_options(dialog).get_by_role("group", name="seeds each").get_by_role(
+        "button", name="1"
+    ).click()
     dialog.get_by_role("button", name="render 2 moves").click()
     expect(dialog).to_have_count(0)
     reopen(page, "pick the clips…")
@@ -308,13 +312,15 @@ def test_what_is_not_wanted_is_sent_as_the_pipelines_negative_prompt(workbench, 
     dialog = _open_moves(page)
 
     # The pipeline's own negative is what stays when nothing is written.
-    shared = dialog.get_by_role("textbox", name="not wanted, in every move")
+    shared = render_options(dialog).get_by_role("textbox", name="not wanted, in every move")
     expect(shared).to_have_attribute("placeholder", "bad")
     shared.fill("blur, text")
     dialog.get_by_role("button", name="show what is sent for walk").click()
     dialog.get_by_role("textbox", name="not wanted in walk").fill("a second character")
     _only(dialog, ["idle", "walk"])
-    dialog.get_by_role("group", name="seeds each").get_by_role("button", name="1").click()
+    render_options(dialog).get_by_role("group", name="seeds each").get_by_role(
+        "button", name="1"
+    ).click()
     dialog.get_by_role("button", name="render 2 moves").click()
     expect(dialog).to_have_count(0)
     reopen(page, "pick the clips…")
@@ -367,7 +373,9 @@ def test_the_catalogs_description_is_said_and_long_texts_outlive_a_reload(
         box = dialog.get_by_role("textbox", name=f"what is sent · {name}")
         expect(box).to_have_value(re.compile(r"^a small fox mage\. the character "))
         box.fill(f"{name}: {long_text}")
-    dialog.get_by_role("group", name="seeds each").get_by_role("button", name="1").click()
+    render_options(dialog).get_by_role("group", name="seeds each").get_by_role(
+        "button", name="1"
+    ).click()
     dialog.get_by_role("button", name="render 7 moves").click()
     expect(dialog).to_have_count(0)
 

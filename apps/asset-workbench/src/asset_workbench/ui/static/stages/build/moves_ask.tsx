@@ -5,17 +5,17 @@
 import type { JSX } from "preact";
 import { useState } from "../../vendor/hooks.module.js";
 import { EmptyState, GoTo } from "../../ui/empty.js";
-import { Check, Segmented } from "../../ui/toggles.js";
 import { SelectBox } from "../../ui/select.js";
 import { SEED_LIMIT, pipelineLabel, startEdit } from "../../shared/edit_render.js";
 import * as api from "../../lib/api.js";
+import { RenderOptions } from "../../shared/render_options.js";
 import { t, tn } from "../../lib/i18n.js";
 import {
-  MAX_SENT, SEEDS, canClip, facedRows, isLengthy, lengthOverride, mergedOverrides, negativeOverride, sentOf, unwantedOf, wayOf,
+  MAX_SENT, canClip, facedRows, isLengthy, lengthOverride, mergedOverrides, negativeOverride, sentOf, unwantedOf, wayOf,
 } from "./moves_model.js";
 import type { AskedMove, MoveRow } from "./moves_model.js";
 import { MoveRowLine } from "./moves_row.js";
-import { AskShared, useSaid } from "./moves_shared.js";
+import { AskShared, UnwantedField, useSaid } from "./moves_shared.js";
 import type { Moves } from "./moves.js";
 
 const NO_ROW: MoveRow = { on: false, length: 2, text: "" };
@@ -116,12 +116,10 @@ export function AskBody({ moves, ask }: StepProps): JSX.Element {
         <div class="move-rows" role="list" aria-label={t("moves")}>
           {moves.types.map((type) => <MoveRowLine key={type.id} type={type} ask={ask} />)}
         </div>
-        <div class="moves-knobs">
-          {ask.hasSeed && <Check label={t("start from its seed ({seed})", { seed: moves.source.seed })} checked={ask.fromSeed}
-            disabled={!ask.canSeed} title={ask.canSeed ? "" : t("too high to count on from")}
-            // Check's change comes from its checkbox
-            onChange={(e) => moves.knobs.setSameSeed((e.currentTarget as HTMLInputElement).checked)} />}
-        </div>
+        <RenderOptions seeds={moves.knobs.seeds} onSeeds={moves.knobs.setSeeds} each
+          fromSeed={ask.hasSeed ? { seed: moves.source.seed, checked: ask.fromSeed, fits: ask.canSeed, onChange: moves.knobs.setSameSeed } : null}>
+          <UnwantedField moves={moves} ask={ask} />
+        </RenderOptions>
       </div>
     </div>
   );
@@ -139,9 +137,6 @@ function AskKnobs({ moves, ask }: StepProps): JSX.Element {
             <SelectBox label={t("clip pipeline")} value={knobs.workflow}
               options={ask.clips.map((wf) => ({ value: wf.ref, label: pipelineLabel(wf) }))}
               onChange={(e) => knobs.setWorkflow(e.currentTarget.value)} /></div>}
-      <div class="rot-knob"><span class="rot-cap">{t("seeds each")}</span>
-        <Segmented label={t("seeds each")} value={knobs.seeds} onChange={knobs.setSeeds}
-          options={SEEDS.map((count) => [count, String(count)])} /></div>
     </div>
   );
 }

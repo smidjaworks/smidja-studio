@@ -22,7 +22,7 @@ import { useAction } from "../ui/action.js";
 import { EmptyState, GoTo } from "../ui/empty.js";
 import { Check } from "../ui/toggles.js";
 import { SelectBox } from "../ui/select.js";
-import { NumberField, TextArea } from "../ui/fields.js";
+import { TextArea } from "../ui/fields.js";
 import { Chip } from "../ui/chip.js";
 import { useProgress } from "../state/progress.js";
 import { forgetSession, openDialog, sessionId, useSessionState } from "../state/dialog_sessions.js";
@@ -37,15 +37,14 @@ import { useWorkflowPref, useWorkflows } from "./edit_workflows.js";
 import { VariantPrompt, useOwnPrompt } from "./variant_prompt.js";
 import { usePref } from "../lib/prefs.js";
 import { useAnswer } from "../lib/hooks.js";
-import { clamp } from "../lib/format.js";
 import * as api from "../lib/api.js";
+import { RenderOptions, isSeedChoice } from "./render_options.js";
 import { t, tn, tw } from "../lib/i18n.js";
 
 export { EDIT, VARIANT };
 export type { EditPicture };
 
 // Whether a Check was ticked by the change it hears.
-const isChecked = (event: Event): boolean => (event.currentTarget as HTMLInputElement).checked;
 
 // Pictures shown in the "what goes in" strip; the rest are counted.
 const SHOWN = 8;
@@ -80,12 +79,12 @@ function useEditForm(pictures: EditPicture[], mode: EditMode) {
   const [instruction, setInstruction] = useState("");
   // A variant's text is the prompt that made its picture, filled in once it is read.
   const own = useOwnPrompt(mode.isVariant ? pictures[0] : null, setInstruction);
-  const [seeds, setSeeds] = usePref<number | string>("picture_edit.seeds", 4);
+  const [seeds, setSeeds] = usePref<number>("picture_edit.seeds", 4, { valid: isSeedChoice });
   const [sameSeed, setSameSeed] = usePref("picture_edit.same_seed", true);
   const [snap, setSnap] = usePref("picture_edit.snap", false);
   const [skipEnhancer, setSkipEnhancer] = usePref("frame_edit.skip_enhancer", true);
   const edits = workflows && workflows.filter(canEdit);
-  const each = clamp(Number(seeds) || 1, 1, 8);
+  const each = seeds;
   const one = pictures.length === 1 ? pictures[0] : null;
   // One picture's own seed is the likeliest to keep it as it is; the seeds after it follow on.
   const hasSeed = !!one && one.seed != null;
@@ -159,24 +158,13 @@ function EditText({ form }: { form: EditForm }): JSX.Element {
   );
 }
 
-// The seeds and the knobs.
-function EditFields({ form, isMany }: { form: EditForm; isMany: boolean }): JSX.Element {
-  const { one, hasSeed, seedFits, fromSeed } = form;
+// The render options: the seeds, the picture's own seed, snap and the enhancer.
+function EditFields({ form }: { form: EditForm }): JSX.Element {
   return (
-    <>
-      <div class="fedit-row">
-        <NumberField label={isMany ? t("seeds per render") : t("seeds")} value={form.seeds} min={1} max={8}
-          onInput={(event) => form.setSeeds(event.currentTarget.value)} />
-      </div>
-      {hasSeed && <div><Check label={t("start from its seed ({seed})", { seed: one?.seed })} checked={fromSeed}
-          disabled={!seedFits} title={seedFits ? "" : t("too high to count on from")}
-          onChange={(event) => form.setSameSeed(isChecked(event))} />
-        {!seedFits && <span class="hint">{t("too high to count on from")}</span>}</div>}
-      <Check label={t("snap to its colours ({n}, from the first picture)", { n: SNAP_COLOURS })} checked={form.snap}
-        onChange={(event) => form.setSnap(isChecked(event))} />
-      {form.isEnhanced && <Check label={t("skip the prompt enhancer (faster)")} checked={form.skipEnhancer}
-        title={t("the instruction goes to the model as written")} onChange={(event) => form.setSkipEnhancer(isChecked(event))} />}
-    </>
+    <RenderOptions seeds={form.each} onSeeds={form.setSeeds} each={form.total > form.each}
+      fromSeed={form.hasSeed ? { seed: form.one?.seed, checked: form.fromSeed, fits: form.seedFits, onChange: form.setSameSeed } : null}
+      snap={{ checked: form.snap, onChange: form.setSnap }}
+      enhancer={form.isEnhanced ? { checked: form.skipEnhancer, onChange: form.setSkipEnhancer } : null} />
   );
 }
 
@@ -258,7 +246,7 @@ function EditPicturesAsk(props: EditPicturesAskProps): JSX.Element {
         <div class="fedit-form">
           <PipelineField form={form} />
           <EditText form={form} />
-          <EditFields form={form} isMany={pictures.length > 1} />
+          <EditFields form={form} />
           {action.problem && <p class="rot-err" role="alert">{action.problem}</p>}
         </div>
       </div>

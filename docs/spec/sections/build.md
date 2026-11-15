@@ -43,7 +43,7 @@ and mounts the step pages on whichever is open.
   pref `frame_edit.workflow`); the workflow's Load Image slots, each `← the frame`; the
   instruction with preset chips (`EDIT_PRESETS` in `shared/edit_render.tsx`, shared with the gallery's edit: seen
   from behind / from the front / 3/4 view / change what it holds… / change a colour… / remove… / fix hands), each also suggesting the new set's name (`<set>-back`, …); this frame
-  (with 1-8 seeds) or every frame (one seed for all, so they stay alike); snap to the set's
+  (with 1, 2, 4 or 8 seeds, in the shared render options fold, see [assets](assets.md)) or every frame (one seed for all, so they stay alike); snap to the set's
   colours (16, from the first frame sent, pref `frame_edit.snap`); for a pipeline with a prompt
   enhancer, *skip the prompt enhancer (faster)* (pref `frame_edit.skip_enhancer`, on), which
   sends `skip_enhancer`. `render N` puts one `edit`

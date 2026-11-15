@@ -13,7 +13,7 @@ from make.test_source_images import _img2img
 from playwright.sync_api import expect
 
 from e2e.catalog.test_catalog_page import open_catalog
-from e2e.conftest import rendered, reopen
+from e2e.conftest import render_options, rendered, reopen
 from e2e.gallery.test_add_to_catalog import _gallery
 
 
@@ -22,7 +22,9 @@ def _ask(dialog, sides, seeds="2"):
         dialog.get_by_role("group", name="directions").get_by_role(
             "button", name=side, exact=True
         ).click()
-    dialog.get_by_role("group", name="seeds each").get_by_role("button", name=seeds).click()
+    render_options(dialog).get_by_role("group", name="seeds each").get_by_role(
+        "button", name=seeds
+    ).click()
 
 
 def _pick_first(dialog, sides, count):
@@ -48,7 +50,7 @@ def test_a_render_rotated_from_its_menu_keeps_the_picked_views_in_the_library(
         re.compile("seen from behind")
     )
     expect(dialog).to_contain_text("2 directions × 2 seeds = 4 renders")
-    same = dialog.get_by_role("checkbox", name=re.compile("start from its seed"))
+    same = render_options(dialog).get_by_role("checkbox", name=re.compile("start from its seed"))
     expect(same).to_be_checked()
     seed = int(re.search(r"\((\d+)\)", same.locator("xpath=..").inner_text()).group(1))
     dialog.get_by_role("button", name="render 2 directions").click()

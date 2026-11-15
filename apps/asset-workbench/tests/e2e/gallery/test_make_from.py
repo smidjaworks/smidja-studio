@@ -15,7 +15,7 @@ from make.test_source_images import _img2img
 from PIL import Image
 from playwright.sync_api import expect
 
-from e2e.conftest import eventually
+from e2e.conftest import eventually, render_options
 from e2e.gallery.test_add_to_catalog import _gallery
 
 MAKE = ["a variant…", "edit with a pipeline…", "change view…", "make moves…", "recolour…"]
@@ -70,7 +70,9 @@ def test_a_launch_frees_the_window_and_the_jobs_pill_opens_it_again_after_a_relo
     dialog.get_by_role("group", name="directions").get_by_role(
         "button", name="right", exact=True
     ).click()
-    dialog.get_by_role("group", name="seeds each").get_by_role("button", name="1").click()
+    render_options(dialog).get_by_role("group", name="seeds each").get_by_role(
+        "button", name="1"
+    ).click()
     dialog.get_by_role("button", name="render 1 direction").click()
 
     expect(dialog).to_have_count(0)
