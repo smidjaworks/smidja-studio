@@ -42,7 +42,11 @@ UPDATE_CHECK_OPTIONS = (("day", "once a day"), ("start", "each time it starts"),
 UPDATE_CHECKS = tuple(value for value, _ in UPDATE_CHECK_OPTIONS)
 
 # The shared control a row on the settings page draws.
-Kind = Literal["text", "folder", "choice", "switch", "secret", "check grid"]
+Kind = Literal["text", "folder", "choice", "chips", "switch", "secret", "check grid"]
+
+# What import into the assets may take (settings › assets › import); features/gallery/importing.py
+# says which files each is.
+IMPORT_KINDS = (("pictures", "pictures"), ("sounds", "sounds"))
 
 # What a tile shows and what the viewer has, per place (settings › tiles and viewer; assets canvas
 # 2026-10-31, 6A). The page has the same lists (ui/static/lib/show_parts.js).
@@ -92,7 +96,11 @@ class Setting:
     label: str | None = None
     hint: str | None = None
     kind: Kind | None = None
-    # A choice's values and names, when the page draws them from here.
+    # The titled group of rows it stands in within its section (English, as the label); None,
+    # the section's first, untitled group.
+    group: str | None = None
+    # A choice's values and names, when the page draws them from here; a chips row's, of which
+    # any number are on.
     options: tuple[tuple[str, str], ...] = ()
     wide: bool = False
     # A check grid's rows and columns (value, English name): the value maps each column to
@@ -112,6 +120,8 @@ class Setting:
         shown = {"key": self.key, "section": self.section, "label": self.label, "kind": self.kind}
         if self.hint:
             shown["hint"] = self.hint
+        if self.group:
+            shown["group"] = self.group
         if self.options:
             shown["options"] = [{"value": v, "label": name} for v, name in self.options]
         if self.wide:
@@ -238,6 +248,21 @@ def check_grid(setting: Setting, value) -> dict[str, list[str]]:
             unknown=", ".join(unknown),
         )
     return {c: [r for r in rows if r in value.get(c, [])] for c, _ in setting.columns}
+
+
+def some_of(setting: Setting, value) -> list[str]:
+    """A chips row: the options switched on, in the options' order; at least one stays on."""
+    allowed = setting.allowed()
+    if not isinstance(value, list) or any(v not in allowed for v in value):
+        raise Invalid(
+            "settings.not_among",
+            "{key} takes any of {allowed}",
+            key=setting.key,
+            allowed=", ".join(allowed),
+        )
+    if not value:
+        raise Invalid("settings.none_on", "{key} keeps at least one switched on", key=setting.key)
+    return [v for v in allowed if v in value]
 
 
 def preset(setting: Setting, value) -> str | None:
@@ -394,6 +419,29 @@ SETTINGS: tuple[Setting, ...] = (
         hint="where kept pictures land, for every game",
         kind="folder",
         wide=True,
+    ),
+    # Import into the assets (import canvas 2026-11-15): which kinds of file it takes, and
+    # whether a dialog lists the files before anything is taken.
+    Setting(
+        "import_kinds",
+        ["pictures", "sounds"],
+        some_of,
+        options=IMPORT_KINDS,
+        section="library",
+        group="import",
+        label="import takes",
+        hint="which files import… and a drop on assets accept; another kind is refused by name",
+        kind="chips",
+    ),
+    Setting(
+        "import_list_first",
+        False,
+        flag,
+        section="library",
+        group="import",
+        label="list the files first",
+        hint="show what will be imported before anything is taken; off, files go straight in",
+        kind="switch",
     ),
     # What tiles and the viewer show in each place (settings › tiles and viewer); a place's show… menu
     # changes it there.

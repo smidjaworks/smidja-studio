@@ -12,7 +12,7 @@ Collections are such strings kept under a name. The keys, and what each keeps:
 - ``pipeline:`` / ``-pipeline:`` made by a pipeline whose file name holds this; ``tab:`` from
   this generate tab (its id); ``run:`` from this run (its folder, ``run-20261031-080412``).
 - ``seed:`` 42, or a range ``40..60``.
-- ``starred:yes``, ``missing:yes`` (its file is gone), ``busy:yes`` (its border is not one flat
+- ``starred:yes``, ``imported:yes`` (a file from the person's disk), ``missing:yes`` (its file is gone), ``busy:yes`` (its border is not one flat
   colour; pictures only).
 - ``date:`` today, yesterday, week (the last seven days), 2026-10-30, or a range of days
   ``2026-10-01..2026-10-15`` (``10-01..10-15`` is this year); a day is the local one.
@@ -67,6 +67,7 @@ class LibraryQuery:
     labels: list[str] = field(default_factory=list)  # each must appear in the label
     kinds: list[str] = field(default_factory=list)  # any of them
     starred: bool = False
+    imported: bool = False  # brought in from the person's disk
     missing: bool = False
     # The review state: any of them; empty is "the caller's default" (``all_states`` says every).
     states: list[str] = field(default_factory=list)
@@ -98,6 +99,7 @@ class LibraryQuery:
                 self.labels,
                 self.kinds,
                 self.starred,
+                self.imported,
                 self.missing,
                 self.states,
                 self.all_states,
@@ -222,6 +224,8 @@ def _term(query: LibraryQuery, key: str, word: str, minus: bool, today: date) ->
         query.kinds.append(word)
     elif key == "starred":
         query.starred = word in YES
+    elif key == "imported":
+        query.imported = word in YES
     elif key == "missing":
         query.missing = word in YES
     elif key == "busy":

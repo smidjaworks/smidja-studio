@@ -395,7 +395,7 @@ alone, so restoring a catalog never takes the images its links point at. `Galler
 - `library.json` of earlier versions was imported once (ids, dates and order kept) and is no longer
   read.
 - Search is SQL: `catalog/library_query.py` reads the library's search text (the prompt library's
-  terms plus `kind:`, `starred:yes`, `missing:yes` and the assets terms below) and
+  terms plus `kind:`, `starred:yes`, `imported:yes`, `missing:yes` and the assets terms below) and
   `LibraryRepository._matches` turns it into conditions, as `PromptRepository._matches` does.
   `search` sorts (kept, newest, oldest, starred) and pages; `facets` counts kinds, projects, tags,
   generate tabs, runs, pipelines and the three states. `missing:yes`, `busy:yes`, `used:`, `from:`,
@@ -426,7 +426,8 @@ table it is kept in: `library_entries.state` (`VARCHAR(12)`, `kept` by default, 
   the gallery before) is read once, its renders kept, and the file removed. The downgrade
   deletes the rows that are not kept before dropping the column.
 - Search terms: `state:` (`review`, `kept`, `dropped`, `all`), `pipeline:` (minus too), `tab:`,
-  `run:`, `seed:` (one or `a..b`), `busy:yes`, `date:` (`today`, `yesterday`, `week`, a day,
+  `run:`, `seed:` (one or `a..b`), `busy:yes`, `imported:yes` (a file from the person's disk: the
+  entry's `imported` mark, counted in the facets as `imported`), `date:` (`today`, `yesterday`, `week`, a day,
   `a..b`), `size:` (`square`, `tall`, `wide`, `>=N`), `w:` and `h:` (`>N`, `<N`, `N`),
   `bytes:` (`>2mb`), `used:` (`catalog`, `level`, `board`, `frameset`, `none`), `from:<id>`,
   `like:<id>`, `character:<name>`. A term that does not read stays a word.

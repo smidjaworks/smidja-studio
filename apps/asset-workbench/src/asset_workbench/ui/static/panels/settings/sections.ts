@@ -26,6 +26,7 @@ export type SettingRowDef = {
   section: string;
   label: string;
   hint?: string;
+  group?: string;
   kind?: Schema<"SettingDescribed">["kind"];
   options?: { value: string; label: string }[];
   wide?: boolean;

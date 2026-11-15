@@ -49,6 +49,9 @@ WIDTH = func.coalesce(_extra("$.width"), _extra("$.params.width"))
 HEIGHT = func.coalesce(_extra("$.height"), _extra("$.params.height"))
 FILE_SIZE = _extra("$.file_size")
 PROJECT_PATH = _extra("$.project_path")
+# A file brought in from the person's disk (import into the assets, or a source picture held in
+# the gallery): JSON true reads as 1.
+IMPORTED = func.coalesce(_extra("$.imported"), 0) == 1
 # The first 19 characters of a stamp, which every way one was written agrees on.
 CREATED = func.substr(func.coalesce(LibraryEntry.created, ""), 1, 19)
 
@@ -228,6 +231,8 @@ class LibraryRepository:
             conds.append(KIND.in_(q.kinds))
         if q.starred:
             conds.append(col(E.starred).is_(True))
+        if q.imported:
+            conds.append(IMPORTED)
         if q.pipelines:
             conds.append(or_(*(PIPELINE.contains(p, autoescape=True) for p in q.pipelines)))
         for pipeline in q.not_pipelines:
@@ -353,7 +358,7 @@ class LibraryRepository:
     ) -> dict:
         """What the assets (and the library) count. Within the states ``q`` keeps (``states`` when
         it names none): every entry, each kind, project, tag, generate tab, run and pipeline (the
-        search's suggestions). Over what fits ``q``: how many, how many are starred, and each tag
+        search's suggestions), and how many came from the person's disk. Over what fits ``q``: how many, how many are starred, and each tag
         (the star and tag filter's counts). And each state's count among what fits ``q``'s other
         terms (the state switch)."""
         scope = state_conds(q, states)
@@ -386,9 +391,13 @@ class LibraryRepository:
                 .group_by(LibraryEntry.state)
             ).all()
         )
+        imported = self.session.exec(
+            select(func.count()).select_from(LibraryEntry).where(*scope, IMPORTED)
+        ).one()
         return {
             "total": total,
             "kinds": dict(kinds),
+            "imported": imported,
             "projects": self._counts(LibraryEntry.project, scope),
             "tabs": self._counts(TAB, scope),
             "runs": [[r, t, n, c] for r, t, n, c in runs],

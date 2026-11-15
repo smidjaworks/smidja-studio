@@ -21,9 +21,17 @@ import { LlmPage, WebSearchPage } from "./service_pages.js";
 import { ConnectionsPage } from "./connections_page.js";
 import type { SettingsState } from "./state.js";
 
-// A section's own settings in rows.
+// A section's own settings in rows: those of no group first, then each group under its name
+// (the registry's `group`), in the order the groups first appear.
 function SectionRows({ state, section }: PageProps): JSX.Element | null {
-  return <RowGroup state={state} label={tw(section.name)} rows={rowsOf(state, section.id)} />;
+  const rows = rowsOf(state, section.id);
+  const groups = [...new Set(rows.map((row) => row.group).filter((group): group is string => !!group))];
+  return (
+    <>
+      <RowGroup state={state} label={tw(section.name)} rows={rows.filter((row) => !row.group)} />
+      {groups.map((group) => <RowGroup key={group} state={state} label={tw(group)} titled rows={rows.filter((row) => row.group === group)} />)}
+    </>
+  );
 }
 
 function GalleryPage({ state, section }: PageProps): JSX.Element {

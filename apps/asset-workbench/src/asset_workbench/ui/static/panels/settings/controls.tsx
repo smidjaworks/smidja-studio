@@ -9,6 +9,7 @@ import type { JSX } from "preact";
 import { useBanner } from "../../ui/banner.js";
 import { Switch } from "../../ui/toggles.js";
 import { SelectBox } from "../../ui/select.js";
+import { ChipGroup } from "../../ui/chip.js";
 import { TextField } from "../../ui/fields.js";
 import { TARGET_MODELS } from "../../lib/target_models.js";
 import { OptionCards } from "../../ui/options.js";
@@ -85,6 +86,17 @@ export function TextSetting({ state, row }: ControlProps): JSX.Element {
     onBlur={() => keepField(row.id)} onEnter={() => keepField(row.id)} />;
 }
 
+// Chips of which any number are on, kept as each is switched; the last one on stays on.
+function ChipsSetting({ state, row }: ControlProps): JSX.Element {
+  const on = (valueOf(state, row.id) as string[] | undefined) ?? []; // a chips row holds its options' values
+  const options = (row.options ?? []).map((option) => ({
+    value: option.value, label: tw(option.label),
+    title: on.length === 1 && on[0] === option.value ? t("at least one stays on") : undefined,
+  }));
+  return <ChipGroup className="set-chips" label={tw(row.label)} value={on} options={options}
+    onChange={(next: string[]) => { if (next.length) state.formState.pick(row.id, next); }} />;
+}
+
 // The control a described row's kind implies.
 function KindControl({ state, row }: ControlProps): JSX.Element | null {
   const { setField, keepField, pick } = state.formState;
@@ -99,6 +111,7 @@ function KindControl({ state, row }: ControlProps): JSX.Element | null {
     return <SelectBox label={tw(row.label)} value={(valueOf(state, row.id) as string | undefined) ?? row.options?.[0]?.value}
       options={(row.options ?? []).map((option) => [option.value, tw(option.label)])} onChange={(e) => pick(row.id, e.currentTarget.value)} />;
   }
+  if (row.kind === "chips") return <ChipsSetting state={state} row={row} />;
   if (row.kind === "switch") return <Switch ariaLabel={tw(row.label)} checked={!!valueOf(state, row.id)} onChange={(e) => pick(row.id, (e.currentTarget as HTMLInputElement).checked)} />; // a switch is a check box
   if (row.kind === "check grid") {
     return <CheckGrid label={tw(row.label)} value={(valueOf(state, row.id) as Schema<"ShowGrid"> | undefined) || {}} // a check grid row holds a grid

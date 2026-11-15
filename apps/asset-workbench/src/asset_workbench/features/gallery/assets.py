@@ -200,6 +200,7 @@ class AssetsService:
                 return {
                     "total": 0,
                     "kinds": {},
+                    "imported": 0,
                     "projects": [],
                     "tabs": [],
                     "runs": [],

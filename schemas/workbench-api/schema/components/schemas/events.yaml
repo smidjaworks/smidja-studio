@@ -7,6 +7,7 @@ Event:
   - $ref: '#/DescribedEvent'
   - $ref: '#/RenderedEvent'
   - $ref: '#/KeptEvent'
+  - $ref: '#/ImportedEvent'
   - $ref: '#/DeletedEvent'
   - $ref: '#/LikenessEvent'
   - $ref: '#/GroupedEvent'
@@ -155,6 +156,41 @@ KeptEvent:
       default: 1
       type: integer
     count:
+      anyOf:
+      - type: integer
+      - type: 'null'
+      default: null
+  type: object
+  required:
+  - kind
+  - at
+  - v
+ImportedEvent:
+  additionalProperties: true
+  description: 'Files from disk were imported into the assets and kept: so many pictures
+    and sounds.'
+  properties:
+    kind:
+      const: imported
+      default: imported
+      type: string
+    at:
+      type: string
+      format: date-time
+    v:
+      default: 1
+      type: integer
+    count:
+      anyOf:
+      - type: integer
+      - type: 'null'
+      default: null
+    pictures:
+      anyOf:
+      - type: integer
+      - type: 'null'
+      default: null
+    sounds:
       anyOf:
       - type: integer
       - type: 'null'
@@ -578,6 +614,7 @@ UnknownEvent:
         - described
         - rendered
         - kept
+        - imported
         - deleted
         - likeness
         - grouped

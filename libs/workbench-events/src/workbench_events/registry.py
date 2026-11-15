@@ -22,12 +22,14 @@ Row = dict[str, object]
 # What an upgrader answers is checked: a dict, or the row is read as unknown.
 Step = Callable[[Row], object]
 Registered = TypeVar("Registered", bound=Step)
+Model = TypeVar("Model", bound=type[Event])
 
 _UPGRADERS: dict[tuple[str, int], Step] = {}
 
 
-def event_kind(model: type[Event]) -> type[Event]:
-    """Register a model under its ``kind`` literal; a new kind is one decorated class."""
+def event_kind(model: Model) -> Model:
+    """Register a model under its ``kind`` literal; a new kind is one decorated class. The
+    class comes back as it went in, so a caller builds it with its own fields."""
     kind = model.model_fields["kind"].default
     if not isinstance(kind, str) or not kind:
         raise TypeError(f"{model.__name__} needs a kind literal with a default")

@@ -227,6 +227,7 @@ export default {
   "hide details": "skrýt podrobnosti",
   "jump to {stage}": "přejít na {stage}",
   "kept {n} · saved": "ponecháno {n} · uloženo",
+  "imported {n} files · kept": { one: "importován {n} soubor · ponechán", few: "importovány {n} soubory · ponechány", other: "importováno {n} souborů · ponecháno" },
   "started a recipe": "recept spuštěn",
   "a recipe waits for you": "recept na tebe čeká",
   "a recipe ran": "recept proběhl",

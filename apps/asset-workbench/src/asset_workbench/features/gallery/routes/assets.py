@@ -9,11 +9,15 @@ from typing import Literal
 from fastapi import APIRouter, Depends, Query, Request
 from pydantic import BaseModel, Field
 
+from ....marks import clean_tags
 from ....services.progress import ProgressBoard
+from ....services.saves import SaveFlow
+from ....services.settings_service import SettingsService
 from ....studio import Studio
-from ....web.deps import get_progress_board, get_studio, progress_id
+from ....web.deps import get_progress_board, get_save_flow, get_settings, get_studio, progress_id
 from ....web.wire import IdsBody, MarkBody
 from ..assets import AssetsService
+from ..importing import MAX_FILES, AssetsImport, ImportAnswer
 
 router = APIRouter()
 
@@ -31,6 +35,30 @@ class StateBody(BaseModel):
     ids: list[str] = Field(min_length=1)
     # kept saves to the library at once; dropped puts aside (the file stays); to_review undoes either.
     state: Literal["to_review", "kept", "dropped"]
+
+
+class ImportFile(BaseModel):
+    name: str = Field(min_length=1, max_length=200)
+    data: str  # base64, as a FileReader hands it over
+
+
+class ImportCheckBody(BaseModel):
+    files: list[ImportFile] = Field(min_length=1, max_length=MAX_FILES)
+
+
+class ImportBody(ImportCheckBody):
+    # Put on every file kept now; one the library already holds keeps its own.
+    tags: list[str] = Field(default_factory=list, max_length=20)
+
+
+def get_import(
+    flow: SaveFlow = Depends(get_save_flow), settings: SettingsService = Depends(get_settings)
+) -> AssetsImport:
+    return AssetsImport(flow, settings)
+
+
+def _uploads(body: ImportCheckBody) -> list[tuple[str, str]]:
+    return [(upload.name, upload.data) for upload in body.files]
 
 
 @router.get("/assets.json")
@@ -89,3 +117,26 @@ def remove(
 ) -> dict:
     """Remove for good: a render is deleted, a kept file is forgotten (its file stays)."""
     return service.remove(studio, body.ids)
+
+
+@router.post("/assets/import", response_model=None)
+def import_files(
+    body: ImportBody,
+    importer: AssetsImport = Depends(get_import),
+    studio: Studio = Depends(get_studio),
+) -> ImportAnswer:
+    """Pictures and sounds from the person's disk into the assets, kept at once: what became
+    of each file, in order (``new``, ``held`` when it was there already, or ``refused`` with
+    why), so one bad file does not stop the others."""
+    return importer.run(studio, _uploads(body), clean_tags(body.tags))
+
+
+@router.post("/assets/import/check", response_model=None)
+def check_import(
+    body: ImportCheckBody,
+    importer: AssetsImport = Depends(get_import),
+    studio: Studio = Depends(get_studio),
+) -> ImportAnswer:
+    """What importing these files would do to each, with nothing kept: the list a person is
+    shown first (settings › assets, *list the files first*)."""
+    return importer.check(studio, _uploads(body))

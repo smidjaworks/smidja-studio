@@ -16,7 +16,7 @@ from sprite_workbench.web.errors import Invalid, Missing
 
 from ....exports.bundle import export_folder, export_zip
 from ....services.gallery_service import GalleryService
-from ....services.references import AUDIO_SUFFIXES
+from ....services.references import AUDIO_SUFFIXES, MAX_SOUND_BYTES
 from ....services.saves import SaveFlow
 from ....services.thumbs_cache import ThumbCache
 from ....studio import Studio
@@ -45,10 +45,6 @@ def keep_renders(
     entry of each, in order; one there already is not added again."""
     entries = flow.library_entries(studio, body.render_ids)
     return {"ids": [entry["id"] for entry in entries]}
-
-
-# A sound handed in is a short effect or a voice line, read whole into memory.
-MAX_SOUND_BYTES = 20 * 1024 * 1024
 
 
 class SoundUpload(BaseModel):

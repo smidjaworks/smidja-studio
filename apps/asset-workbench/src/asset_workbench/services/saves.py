@@ -16,16 +16,18 @@ from __future__ import annotations
 import filecmp
 import os
 import re
-from collections.abc import Callable
+from collections.abc import Callable, Collection
 from pathlib import Path
+from typing import TypedDict
 
 from sprite_workbench.web.errors import Invalid, Missing
 
 from .. import gallery
+from ..frameset import IMAGE_SUFFIXES
 from ..studio import Studio
 from .gallery_service import GalleryService
 from .library_keeper import LibraryKeeper, write_whole
-from .references import AUDIO_SUFFIXES, resolve_reference, store_reference
+from .references import AUDIO_SUFFIXES, reference_file, resolve_reference, store_reference
 from .registry import Registry
 from .settings_service import SettingsService
 
@@ -35,6 +37,18 @@ OnSave = Callable[[str, int, Path | None], None]
 Report = Callable[[int, int], None]
 
 _UNSAFE_IN_NAMES = re.compile(r'[<>:"/\\|?*]')
+
+# A file from the person's disk: its name, its bytes and its media (``image`` or ``audio``).
+DiskFile = tuple[str, bytes, str]
+# What a file from disk may be stored as, by media.
+_DISK_MEDIA: dict[str, Collection[str]] = {"image": IMAGE_SUFFIXES, "audio": AUDIO_SUFFIXES}
+
+
+class Marks(TypedDict, total=False):
+    """What a file kept from disk carries beside its name."""
+
+    imported: bool
+    tags: list[str]
 
 
 class SaveFlow:
@@ -138,32 +152,92 @@ class SaveFlow:
         ]
         return self._kept_files(studio, stored, "audio")
 
-    def _kept_files(self, studio: Studio, files: list[tuple[Path, str]], media: str) -> list[dict]:
-        """The library entry of each stored file ``(file, label)``, in order; one not there yet
-        is copied into the library folder (when there is one) and recorded."""
-        pictures = [file for file, _ in files]
-        labels = dict(files)
+    def imported_files(
+        self, studio: Studio, uploads: list[DiskFile], tags: list[str]
+    ) -> list[tuple[dict, bool]]:
+        """Files from the person's disk into the library (import into the assets): the entry of
+        each, in order, and whether it was added now (False for one there already, or met
+        earlier in ``uploads``). Each is copied into the project's references first, as a
+        board picture is; a new entry is labelled with the file's name, says it was
+        ``imported`` and carries ``tags``."""
+        before = self._library(studio).files()
+        marks: Marks = {"imported": True, "tags": tags}
+        entries: dict[int, dict] = {}
+        for media, suffixes in _DISK_MEDIA.items():
+            chosen = [(at, upload) for at, upload in enumerate(uploads) if upload[2] == media]
+            stored = [
+                (
+                    resolve_reference(
+                        studio.folder,
+                        store_reference(studio.folder, data, Path(name).suffix, suffixes),
+                    ),
+                    Path(name).stem[:120],
+                )
+                for _, (name, data, _) in chosen
+            ]
+            kept = self._kept_files(studio, stored, media, marks) if stored else []
+            entries.update({at: entry for (at, _), entry in zip(chosen, kept, strict=True)})
+        met: set[str] = set()
+        answer = []
+        for at in range(len(uploads)):
+            entry = entries[at]
+            answer.append(
+                (entry, entry["id"] not in met and _normcased(entry["file"]) not in before)
+            )
+            met.add(entry["id"])
+        return answer
+
+    def holds_files(self, studio: Studio, uploads: list[DiskFile]) -> list[bool]:
+        """Whether the library already holds each file ``imported_files`` would be handed, in
+        order (one met earlier in ``uploads`` counts as held); nothing is written."""
+        landed = self._landing(studio)
+        held = set(self._library(studio).files())
+        answer = []
+        for name, data, media in uploads:
+            file = landed(
+                reference_file(studio.folder, data, Path(name).suffix, _DISK_MEDIA[media])
+            )
+            answer.append(file in held)
+            held.add(file)
+        return answer
+
+    def _landing(self, studio: Studio) -> Callable[[Path], str]:
+        """Where ``_copy_in`` puts a stored file's entry: its copy in the library folder, or itself."""
         root = self._settings.library_root()
         _, label = self._registry.project_identity(studio.folder.name)
         stem = _UNSAFE_IN_NAMES.sub("_", label) + "-"
+        return lambda picture: os.path.normcase(
+            str(((root / f"{stem}{picture.name}") if root else picture).resolve())
+        )
+
+    def _kept_files(
+        self,
+        studio: Studio,
+        files: list[tuple[Path, str]],
+        media: str,
+        marks: Marks | None = None,
+    ) -> list[dict]:
+        """The library entry of each stored file ``(file, label)``, in order; one not there yet
+        is copied into the library folder (when there is one) and recorded, with ``marks``."""
+        pictures = [file for file, _ in files]
+        labels = dict(files)
+        landed = self._landing(studio)
 
         def held() -> dict[str, dict]:
             return {
                 os.path.normcase(e["file"]): e for e in self._library(studio).annotated_entries()
             }
 
-        def landed(picture: Path) -> str:
-            """Where ``_copy_in`` puts the picture's entry: its copy in the library folder, or itself."""
-            return os.path.normcase(
-                str(((root / f"{stem}{picture.name}") if root else picture).resolve())
-            )
-
         library = held()
         where = {p: landed(p) for p in dict.fromkeys(pictures)}
         missing = [p for p, file in where.items() if file not in library]
         if missing:
             entries, notes = self._copy_in(
-                studio, [{"file": str(p), "label": labels[p], "media": media} for p in missing]
+                studio,
+                [
+                    {"file": str(p), "label": labels[p], "media": media, **(marks or {})}
+                    for p in missing
+                ],
             )
             if len(entries) != len(missing):
                 raise Invalid(

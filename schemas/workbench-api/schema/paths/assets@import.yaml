@@ -1,0 +1,31 @@
+post:
+  tags:
+  - Assets
+  summary: Import files from disk into the assets
+  description: >-
+    Pictures (.png, .jpg, .webp, .gif; 12 MB each at most) and sounds (.wav, .ogg, .mp3, .flac;
+    20 MB each) made outside the workbench, base64, up to 20 a request. Each is copied into the
+    game (its references, then the library folder when one is set) and kept at once, labelled by
+    its file name, with no prompt or seed; its entry says `imported`, which `imported:yes` finds.
+    A file the library already holds is not added twice. Each file is answered on its own, so one
+    that is refused (not a picture or a sound, a kind switched off in settings › assets, too
+    large, unreadable) does not stop the others; the request itself is refused only for a body
+    that is empty or malformed. What came in is recorded in the activity (`imported`).
+  operationId: importAssets
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/gallery.yaml#/ImportBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/gallery.yaml#/ImportAnswer
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '409':
+      $ref: ../components/responses/errors.yaml#/NoProject
