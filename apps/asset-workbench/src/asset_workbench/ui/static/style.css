@@ -3245,7 +3245,7 @@ span.srow-thumb { background: var(--bg-panel-raised); border: 1px dashed var(--b
 .fedit-form { gap: 12px; }
 .fedit-form label.field { margin: 0; }
 .fedit-form textarea { width: 100%; box-sizing: border-box; }
-.fedit-cap { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--text-tertiary); }
+.fedit-cap, .sent-text-cap { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--text-tertiary); }
 .fedit-big { width: 100%; aspect-ratio: 1; object-fit: contain; border-radius: var(--radius-md);
   background: var(--bg-panel); border: 1px solid var(--border-subtle); }
 .fedit-strip { display: flex; flex-wrap: wrap; gap: 4px; max-height: 120px; overflow-y: auto; }
@@ -3344,19 +3344,34 @@ span.srow-thumb { background: var(--bg-panel-raised); border: 1px dashed var(--b
 
 /* Make moves (movement set canvas 2026-11-02): the picture on the left, a row per move on the right. */
 .moves-ask { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 18px; }
-.moves-source { aspect-ratio: 1 / 1; display: flex; align-items: center; justify-content: center; overflow: hidden;
+.moves-source { height: 150px; flex: none; display: flex; align-items: center; justify-content: center; overflow: hidden;
   border: 1px solid var(--border-strong); border-radius: var(--radius-md); background: var(--bg-panel-raised); }
 .moves-source img { width: 100%; height: 100%; object-fit: contain; display: block; }
 .moves-keeps { display: flex; flex-direction: column; gap: 6px; padding-top: 10px; border-top: 1px solid var(--border-subtle); }
+/* The words every move shares: the character said in each, and what none should show. */
+.moves-said, .moves-unwanted { display: flex; flex-direction: column; gap: 6px; }
+.moves-said textarea, .moves-unwanted textarea { width: 100%; box-sizing: border-box; resize: vertical; font-size: 12px; }
+.moves-said .fseg button { white-space: normal; line-height: 1.2; }
+.moves-unwanted > .btn { align-self: flex-start; }
+.moves .dialog-footer .hint.warn { color: var(--accent-warn); }
 .moves-form { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 .moves-knobs { display: flex; align-items: flex-end; gap: 14px; flex-wrap: wrap; }
 .moves-head { display: flex; align-items: baseline; gap: 10px; }
 .move-rows { display: flex; flex-direction: column; gap: 6px; }
 /* move-row: a move's tick, its name and whether it loops, its length, how it moves. */
-.move-row { display: grid; grid-template-columns: 20px 92px 128px minmax(0, 1fr); gap: 10px; align-items: center; padding: 6px 8px;
-  border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); background: var(--bg-panel-raised); }
-.move-row.off { background: none; }
-.move-row.off .move-name b { color: var(--text-secondary); }
+.move-item { border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); background: var(--bg-panel-raised); }
+.move-item.off { background: none; }
+.move-item.off .move-name b { color: var(--text-secondary); }
+.move-row { display: grid; grid-template-columns: 20px 92px 128px minmax(0, 1fr) 24px; gap: 10px; align-items: center; padding: 6px 8px; }
+/* move-sent: the row unfolded to what is sent for the move, under its words. */
+.move-sent { display: flex; flex-direction: column; gap: 10px; padding: 4px 8px 10px 38px; }
+.move-sent textarea { width: 100%; box-sizing: border-box; resize: vertical; font-size: 12px; }
+/* Sent text: the whole text a model is sent, and the way back to the parts it is made of. */
+.sent-text { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.sent-text-head { display: flex; align-items: center; gap: 8px; }
+.sent-text-foot { display: flex; align-items: baseline; gap: 10px; }
+.sent-text textarea { width: 100%; box-sizing: border-box; resize: vertical; }
+.sent-text.own textarea { border-color: var(--accent-info); }
 .move-row textarea { width: 100%; box-sizing: border-box; min-height: 30px; resize: vertical; font-size: 12px; }
 .move-name { display: flex; flex-direction: column; }
 .move-name b { font-weight: 600; }
@@ -3371,7 +3386,7 @@ span.srow-thumb { background: var(--bg-panel-raised); border: 1px dashed var(--b
 .moves-build .lane-steps { padding: 4px 0 0; }
 .moves-assign { display: flex; flex-direction: column; gap: 8px; padding: 10px; border: 1px solid var(--border-subtle); border-radius: var(--radius-md); }
 .moves-assign-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; }
-@media (max-width: 760px) { .moves-ask { grid-template-columns: 1fr; } .move-row { grid-template-columns: 20px 1fr; } }
+@media (max-width: 760px) { .moves-ask { grid-template-columns: 1fr; } .move-row { grid-template-columns: 20px 1fr; } .move-sent { padding-left: 8px; } }
 
 /* The gallery's sort, and the badge on a render whose border is not one flat colour. */
 .busy-badge { position: absolute; left: 6px; bottom: 6px; padding: 1px 6px; border-radius: 10px; font-size: 11px;

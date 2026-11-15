@@ -24,6 +24,15 @@ What changes before 1.0.0 is tagged is folded into it when it is.
   `GET /generate/own-prompt` answers the prompt that made a picture; the result of an edit with
   a pipeline now keeps the prompt of the picture it was edited from (`edit.prompt`), since its
   own is only the instruction. The `edit` render's body takes `variant`.
+- **Make moves shows what is sent (2026-11-15).** A move's row unfolds to *what is sent ·
+  walk*: the whole text its clip is asked with, put together from the character's words, how it
+  moves and the ticks. Changed, it is *yours* for that move until *back to the parts*; *show what
+  is sent for each* unfolds every ticked move. The left column has *the character, said in every
+  move* (*from its prompt*, *from the catalog*, *none*, which stays the default) and, when the
+  clip pipeline has a negative prompt, *not wanted* per move and for every move, sent as an
+  override of it. *keep these as the game's moves setup* (pref `moves.setup`) starts the next
+  character's dialog the same way. New shared part `SentText` (`ui/sent_text.tsx`). A dialog
+  session too long for one preference is kept in parts.
 - **Make from a picture, one list (2026-11-15).** What a picture can become is one list
   (`shared/make_list.tsx`): *edit with a pipeline…*, *change view…*, *make moves…*, in that order
   and with those words on a tile's and the viewer's ⋯ menu (under a head, *make from this

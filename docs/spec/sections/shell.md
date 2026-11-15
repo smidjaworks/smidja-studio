@@ -270,7 +270,10 @@ another branch.
   dismissed or the dialog's work is finished (kept, built, *done*), which forgets the session.
   Asking again from the original entry (the picture's *change view…*) lands in the session.
   A launched session is kept in the project's preferences (`dialogs.index`, `dialogs.<slot>`; one
-  over 7000 characters is not kept), so a reload brings the strip and the dialog back; its
+  over 7000 characters, such as make moves with every move's text written out, is kept as text
+  in up to six parts, `dialogs.<slot>` then `{parts: n}` and `dialogs.<slot>.<n>` each part,
+  cut by what the server's 8 KB a preference weighs; past that it is not kept), so a reload
+  brings the strip and the dialog back; its
   renders are settled from the render line by id, and one the line no longer holds (it keeps
   the last ended ones) reads *no longer on the render line; what it made is in assets*. The
   dialogs are mounted once, by the shell, over whatever place is shown; a place opens one
@@ -555,7 +558,9 @@ palette's `/search.json`).
   followed by one jobs strip each, with a text button that opens them again; sessions are kept in
   the project's preferences. Chosen beyond the canvas: one strip per dialog rather than per
   render (as its screenshot draws it); project preferences as the store (no new route); the
-  strip's count is plain, with no time left. Settings: `grid_rows` (not on the form) records the
+  strip's count is plain, with no time left. Make moves' setup for the game (3B) is the
+  preference `moves.setup`, beside `moves.workflow`, `moves.seeds` and `moves.same_seed`: like
+  them it is the project's, and what a project that never chose starts from. Settings: `grid_rows` (not on the form) records the
   rows each check grid had when the file was written, so a row added later (the viewer's *make
   from this*) is on where it is on by default instead of reading as switched off. A frame set's
   own *edit with a pipeline…* (`stages/build/frame_edit.tsx`) still holds its dialog.

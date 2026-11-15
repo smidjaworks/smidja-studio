@@ -46,8 +46,19 @@ export type AnimType = Schema<"AnimType">;
 export type MovesCatalog = { anim_types: AnimType[]; characters: Schema<"Character">[] };
 export type FrameSet = Schema<"FrameSet">;
 
-// A move's row on the ask: chosen, its length in seconds, its words.
-export type MoveRow = { on: boolean; length: number; text: string };
+// A move's row on the ask: chosen, its length in seconds, its words. `sent` is what is sent
+// once it was changed by hand (the parts no longer write it), `unwanted` what its clip should
+// not show, `open` whether the row is unfolded to show them.
+export type MoveRow = { on: boolean; length: number; text: string; sent?: string | null; unwanted?: string; open?: boolean };
+// Where the character's words came from: the picture's own prompt, the catalog's description,
+// nowhere (none are said), or written by hand.
+export type SaidFrom = "prompt" | "catalog" | "none" | "own";
+// The character, said in every move.
+export type Said = { from: SaidFrom; text: string };
+// The pipeline's negative prompt, as generate's parameters name it: where an override goes.
+export type NegativeField = { node: string; widget: string; value: string };
+// The most an edit's instruction holds (the server's EditBody).
+export const MAX_SENT = 4000;
 // A move asked onto the render line.
 export type AskedMove = { id: string; name: string; loops: boolean; instruction: string };
 // The part of a clip that loops, in seconds, and how far its ends are apart.
@@ -66,12 +77,13 @@ export type SheetState = {
 export type MovesPhase = "ask" | "pick" | "sheet";
 export type MovesSession = {
   phase: MovesPhase; faces: string; rows: Record<string, MoveRow> | null; keeps: Record<string, boolean>;
+  said: Said; unwanted: string;
   asked: AskedMove[]; picks: Record<string, string>; ranges: Record<string, LoopRange | null>;
   image: string | null; sheet: SheetState | null;
 };
 
 export const newSession = (): MovesSession => ({
-  phase: "ask", faces: "right", rows: null, keeps: {}, asked: [], picks: {}, ranges: {}, image: null, sheet: null,
+  phase: "ask", faces: "right", rows: null, keeps: {}, said: { from: "none", text: "" }, unwanted: "", asked: [], picks: {}, ranges: {}, image: null, sheet: null,
 });
 
 export const canClip = (workflow: Workflow): boolean => workflow.type === "video" && (workflow.needs || []).length > 0;
@@ -84,14 +96,49 @@ export function motionOf(name: string, faces: string): string {
   return motion ? modelPrompt(motion, { way: wayOf(faces) }) : modelPrompt("move.other", { name });
 }
 
-/** The instruction a move's clip is rendered with: its words, then what keeps it a sprite. */
-export function instructionOf(text: string, keeps: Record<string, boolean>): string {
+/** The instruction a move's clip is rendered with: the character's words as a sentence of
+ * their own (when any are said), the move's words, then what keeps it a sprite. */
+export function instructionOf(text: string, keeps: Record<string, boolean>, character = ""): string {
   const ends = KEEPS.filter((keep) => keeps[keep.id] !== false).map((keep) => modelPrompt(keep.prompt));
-  return [modelPrompt("move.character", { motion: text.trim() }), ...ends].join(", ");
+  const move = [modelPrompt("move.character", { motion: text.trim() }), ...ends].join(", ");
+  const who = character.trim().replace(/[\s.]+$/, "");
+  return who ? `${who}. ${move}` : move;
 }
 
+type Parts = Pick<MovesSession, "keeps" | "said" | "unwanted">;
+
+/** What is sent for a move: its own text once changed by hand, else composed from the parts. */
+export const sentOf = (row: MoveRow, parts: Parts): string =>
+  row.sent ?? instructionOf(row.text, parts.keeps, parts.said.text);
+
+/** What a move's clip should not show: its own words, then every move's. */
+export const unwantedOf = (row: MoveRow, parts: Parts): string =>
+  [row.unwanted || "", parts.unwanted].map((text) => text.trim()).filter(Boolean).join(", ");
+
 type LengthKnobs = Pick<Schema<"MediaKnobs">, "duration" | "frames" | "fps">;
-type Overrides = Record<string, Record<string, number>>;
+export type Overrides = Record<string, Record<string, number | string>>;
+
+// The pipeline's negative prompt among its parameters (generate's optional parameters name it
+// `negative`); none when its graph has no negative input.
+export function negativeOf(fields: ReadonlyArray<Schema<"RenderField">>): NegativeField | null {
+  const field = fields.find((one) => one.label === "negative");
+  return field ? { node: field.node, widget: field.widget, value: String(field.value ?? "") } : null;
+}
+
+// What is not wanted as an override of the pipeline's negative prompt; none when nothing is
+// said (the pipeline's own stays) or it has no such input.
+export function negativeOverride(field: NegativeField | null, text: string): Overrides | null {
+  return field && text.trim() ? { [field.node]: { [field.widget]: text.trim() } } : null;
+}
+
+// Overrides folded into one, node by node; none when there are none.
+export function mergedOverrides(...all: ReadonlyArray<Overrides | null>): Overrides | null {
+  const merged: Overrides = {};
+  for (const overrides of all) {
+    for (const [node, values] of Object.entries(overrides || {})) merged[node] = { ...merged[node], ...values };
+  }
+  return Object.keys(merged).length ? merged : null;
+}
 
 // A clip's length as knob overrides on the pipeline's graph: its duration in seconds, else its
 // frame count at its frame rate. None when the graph has neither.

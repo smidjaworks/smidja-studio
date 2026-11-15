@@ -8,7 +8,9 @@
 // opened, where it was, and the renders it asked for. Once launched it is kept in the open
 // project's preferences (`dialogs.index` names the slots, `dialogs.<slot>` holds one each), so a
 // reload finds it again; its renders are found in the render line by their ids. Before that it
-// lives here only, as it always did.
+// lives here only, as it always did. A session too long for one preference (make moves with the
+// text of every move written out) is kept as text in parts: `dialogs.<slot>` then says how many,
+// and `dialogs.<slot>.<n>` holds each.
 
 import { useEffect, useState } from "../vendor/hooks.module.js";
 import { ownPref, setPref } from "../lib/prefs.js";
@@ -46,8 +48,12 @@ export type DialogWords = { title: (session: DialogSession) => string; reopen: (
 export type OpenedDialog = { id: string; live: unknown };
 
 const INDEX = "dialogs.index";
-// A preference holds 8 KB; a session past this stays in memory only.
+// A preference holds 8 KB as the server writes it: a session up to this is kept whole, a longer
+// one as text in parts of this weight, and one past MAX_PARTS of them stays in memory only.
 const MAX_KEPT = 7000;
+const MAX_PARTS = 6;
+// A session kept in parts: how many `dialogs.<slot>.<n>` hold its text.
+type KeptParts = { parts: number };
 
 const sessions = new Map<string, DialogSession>();
 // The callbacks a place opened a session with: they outlive the dialog, not a reload.
@@ -75,17 +81,61 @@ function keptRun(run: SessionRun): SessionRun {
   return { id: run.id, label: run.label, total: run.total, items, made: run.made, failed: run.failed };
 }
 
+// What a character weighs in a preference as the server writes it (JSON in ASCII): a quote or a
+// backslash is escaped, a letter outside ASCII is written as its six-character code.
+const weightOf = (char: string): number => (char > "~" || char < " " ? 6 : char === '"' || char === "\\" ? 2 : 1);
+
+// `text` cut into parts a preference can hold each.
+function partsOf(text: string): string[] {
+  const parts: string[] = [];
+  let start = 0;
+  let weight = 0;
+  for (let at = 0; at < text.length; at += 1) {
+    weight += weightOf(text[at]);
+    if (weight <= MAX_KEPT) continue;
+    parts.push(text.slice(start, at));
+    start = at;
+    weight = weightOf(text[at]);
+  }
+  return [...parts, text.slice(start)];
+}
+
+const partsHeld = (slot: string): number => (ownPref<Partial<KeptParts>>(`dialogs.${slot}`)?.parts as number | undefined) || 0;
+
+// The session's text under its slot: whole when it fits one preference, else in parts; `null`
+// takes it out. Parts it no longer needs are forgotten.
+function writeSlot(slot: string, text: string | null): void {
+  const parts = text !== null && text.length > MAX_KEPT ? partsOf(text) : [];
+  const held = partsHeld(slot);
+  setPref(`dialogs.${slot}`, text === null ? null : parts.length ? { parts: parts.length } : JSON.parse(text));
+  parts.forEach((part, at) => setPref(`dialogs.${slot}.${at}`, part));
+  for (let at = parts.length; at < held; at += 1) setPref(`dialogs.${slot}.${at}`, null);
+}
+
 // A launched session goes to the project's preferences; one forgotten, or too big, leaves them.
 function keep(session: DialogSession): void {
   if (!isKeeping) return;
   const slots = new Set(ownPref<string[]>(INDEX) || []);
   const runs = Object.fromEntries(Object.entries(session.runs).map(([key, run]) => [key, keptRun(run)]));
   const text = JSON.stringify({ ...session, runs });
-  const isKept = session.launched && sessions.has(session.id) && text.length <= MAX_KEPT;
+  const isKept = session.launched && sessions.has(session.id) && (text.length <= MAX_KEPT || partsOf(text).length <= MAX_PARTS);
   if (!isKept && !slots.has(session.slot)) return;
-  setPref(`dialogs.${session.slot}`, isKept ? JSON.parse(text) : null);
+  writeSlot(session.slot, isKept ? text : null);
   if (isKept) slots.add(session.slot); else slots.delete(session.slot);
   setPref(INDEX, [...slots]);
+}
+
+// The session a slot holds, put together again when it was kept in parts; none when a part is lost.
+function heldIn(slot: string): DialogSession | undefined {
+  const held = ownPref<DialogSession | KeptParts>(`dialogs.${slot}`);
+  if (!held || typeof held !== "object" || !("parts" in held)) return held as DialogSession | undefined;
+  const parts = Array.from({ length: held.parts }, (_part, at) => ownPref<string>(`dialogs.${slot}.${at}`));
+  if (!parts.every((part) => typeof part === "string")) return undefined;
+  try {
+    return JSON.parse(parts.join("")) as DialogSession;
+  } catch (error) {
+    return undefined; // a part of another save: the session is not brought back
+  }
 }
 
 // The sessions the open project keeps, read after its preferences (a reload, another project).
@@ -94,7 +144,7 @@ export function loadSessions(): void {
   lives.clear();
   opened = null;
   for (const slot of ownPref<string[]>(INDEX) || []) {
-    const held = ownPref<DialogSession>(`dialogs.${slot}`);
+    const held = heldIn(slot);
     if (!held || typeof held !== "object" || !held.id) continue;
     const runs = Object.fromEntries(Object.entries(held.runs || {}).map(([key, run]) => [key, { ...run, kept: true }]));
     sessions.set(held.id, { ...held, slot, runs });

@@ -8,6 +8,17 @@ first, so a later change can see what it is overturning.
 Scope: these decisions were made in asset-workbench. Where sprite-workbench is
 affected it is said so.
 
+## 2026-11-15 · What is sent is one text, yours once you touch it
+
+Make moves built each clip's prompt out of sight (a prefix, the row's line, four ticks). The
+make from canvas (3A, 3B) shows it instead of adding fields: a row unfolds to `SentText`, the
+whole text as one `TextArea`, put together from the parts while nobody has changed it. A change
+makes it the person's (*yours*, an info border) and the parts stop rewriting it, because a text
+that a tick could silently overwrite is not one a person will trust to edit; *back to the parts*
+is the way out, not an undo. The character's words default to *none*, so a dialog nobody
+touches sends what it sent before. A field for the negative prompt is drawn only when the
+pipeline's graph has one: a field that does nothing is worse than none.
+
 ## 2026-11-10 · Deselect, an arrow in the words, a red yes only when it destroys
 
 The review of 2026-11-10 found one action under five words (*clear selection*, *clear*, *none*,
