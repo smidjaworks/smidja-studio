@@ -1,5 +1,6 @@
 // The dialogs the assets place opens over itself: export, compare, remove, build a frame set,
-// extract a clip's frames, make for the catalog, edit, assign to a slot, change view and moves.
+// extract a clip's frames, make for the catalog and assign to a slot. What a picture can become
+// (edit with a pipeline, change view, make moves) is the shell's to draw (app/session_dialogs.tsx).
 
 import type { JSX } from "preact";
 import * as api from "../../lib/api.js";
@@ -9,12 +10,8 @@ import { RemoveDialog } from "../../shared/remove_dialog.js";
 import { AssignDialog } from "../../shared/assign_dialog.js";
 import { BuildSheet } from "../../shared/handoff.js";
 import { MakeDialog, fromLibrary, fromRenders } from "../../shared/make_dialog.js";
-import { RotateDialog } from "../../shared/rotate_dialog.js";
-import { EditPicturesDialog } from "../../shared/edit_pictures.js";
 import { ImportSheet } from "../build/framesource.js";
-import { MovesDialog } from "../build/moves.js";
 import { CompareView } from "../gallery_compare.js";
-import { pictureSource } from "./assets_model.js";
 import { removeWhat } from "./use_states.js";
 import { asRender } from "./use_handoffs.js";
 import type { AssetsWays, Handoffs } from "./use_handoffs.js";
@@ -50,7 +47,7 @@ function ChosenDialogs({ list, states, handoffs, ways }: AssetsDialogsProps): JS
 // On to compose and the catalog: a frame set, a clip's frames, something made of the pictures, a slot.
 function HandoffDialogs({ list, handoffs, ways }: AssetsDialogsProps): JSX.Element {
   const { showBanner, isHere } = list;
-  const { building, extracting, makingFor, editing, assigning } = handoffs;
+  const { building, extracting, makingFor, assigning } = handoffs;
   const onBuilt = ways.onBuilt || (() => {});
   const isHeldRender = (item: AssetsList["all"][number]) => isHere(item) && item.state !== "kept";
   return (
@@ -64,23 +61,8 @@ function HandoffDialogs({ list, handoffs, ways }: AssetsDialogsProps): JSX.Eleme
           ...fromLibrary(makingFor.filter((i) => !isHeldRender(i))),
         ]} onClose={() => handoffs.setMakingFor(null)}
         onMade={(made) => { handoffs.setMakingFor(null); if (ways.onCatalog) ways.onCatalog(made); }} />}
-      {editing && <EditPicturesDialog pictures={editing} onClose={() => handoffs.setEditing(null)} />}
       {assigning && <AssignDialog entry={assigning} onClose={() => handoffs.setAssigning(null)}
         onDone={(slots) => { handoffs.setAssigning(null); showBanner.done(tn(slots.length, "assigned to {n} slot in the catalog", "assigned to {n} slots in the catalog")); }} />}
-    </>
-  );
-}
-
-// More from one picture: its other views, and its moves.
-function PictureDialogs({ list, handoffs, ways }: AssetsDialogsProps): JSX.Element {
-  const { rotating, moving } = handoffs;
-  const { onBuilt } = ways;
-  return (
-    <>
-      {rotating && <RotateDialog onClose={() => handoffs.setRotating(null)} source={pictureSource(rotating, list.isHere(rotating))} />}
-      {moving && <MovesDialog onClose={() => handoffs.setMoving(null)}
-        onOpen={onBuilt ? (result, stage) => { handoffs.setMoving(null); onBuilt(result, stage); } : null}
-        source={pictureSource(moving, list.isHere(moving))} />}
     </>
   );
 }
@@ -90,7 +72,6 @@ export function AssetsDialogs(props: AssetsDialogsProps): JSX.Element {
     <>
       <ChosenDialogs {...props} />
       <HandoffDialogs {...props} />
-      <PictureDialogs {...props} />
     </>
   );
 }

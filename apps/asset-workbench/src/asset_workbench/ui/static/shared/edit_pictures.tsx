@@ -1,20 +1,28 @@
-// "Edit with a pipeline…" on renders (canvas G2): one or more pictures of the gallery through a
-// pipeline that takes a picture, with an instruction ("seen from behind", "recolour the scarf
-// red"). Every picture the workflow takes is the render. It is an `edit` render on the project's
-// render line, as a frame set's edit is (`stages/build/frame_edit.js`); what it makes lands in the
-// gallery as `<label> · edited`, linked in the history to the render it was made from, and the
-// render itself is never touched.
+// "Edit with a pipeline…" on pictures (canvas G2): one or more pictures through a pipeline that
+// takes a picture, with an instruction ("seen from behind", "recolour the scarf red"). Every
+// picture the workflow takes is the picture. It is an `edit` render on the project's render line,
+// as a frame set's edit is (`stages/build/frame_edit.js`); what it makes lands in the gallery as
+// `<label> · edited`, linked in the history to the render it was made from, and the picture
+// itself is never touched. A picture that is no render of this project (one kept from elsewhere,
+// a board's) is copied into the project's references first, as change view does.
+//
+// Asking for the renders closes the dialog (make from canvas 2026-11-15, 4A): the title bar's
+// jobs pill follows them, and its strip's "see the edits…" opens the results, after a reload too
+// (state/dialog_sessions.ts holds the session; the shell draws the dialog, app/session_dialogs.tsx).
 
 import type { JSX } from "preact";
-import { useEffect, useState } from "../vendor/hooks.module.js";
+import { useState } from "../vendor/hooks.module.js";
 import { Dialog, DialogHeader } from "../ui/dialog.js";
+import { useAction } from "../ui/action.js";
 import { EmptyState, GoTo } from "../ui/empty.js";
 import { Check } from "../ui/toggles.js";
 import { SelectBox } from "../ui/select.js";
 import { NumberField, TextArea } from "../ui/fields.js";
 import { Chip } from "../ui/chip.js";
 import { useProgress } from "../state/progress.js";
-import { EDIT_PRESETS, presetText, SEED_LIMIT, SNAP_COLOURS, canEdit, forgetEdit, pipelineLabel, startEdit } from "./edit_render.js";
+import { forgetSession, openDialog, sessionId, useSessionState } from "../state/dialog_sessions.js";
+import { useLaunch } from "../state/dialog_watch.js";
+import { EDIT_PRESETS, presetText, SEED_LIMIT, SNAP_COLOURS, canEdit, pipelineLabel, startEdit } from "./edit_render.js";
 import { EditTiles, useEditRun } from "./edit_render.js";
 import { Thumb } from "./thumb.js";
 import type { EditRunState as EditRun } from "./edit_render.js";
@@ -31,10 +39,23 @@ const isChecked = (event: Event): boolean => (event.currentTarget as HTMLInputEl
 // Pictures shown in the "what goes in" strip; the rest are counted.
 const SHOWN = 8;
 
-// A held render to edit.
-type EditPicture = { id: string; label?: string; seed?: number | null };
-// What was put on the line: the edit's body, and how many images it makes.
-type EditAsk = { body: Record<string, unknown> & { instruction: string }; total: number };
+// The dialog's kind among the dialog sessions; its session is `edit:<the pictures' keys>`.
+export const EDIT = "edit";
+// A picture to edit: a held render of this project (`render`), or a library entry (`library`).
+export type EditPicture = { key: string; render?: string; library?: string; thumb: string; label?: string; seed?: number | null };
+// What was put on the line: the edit's instruction, and how many images it makes.
+type EditAsk = { instruction: string; total: number };
+// Where the dialog had got: nothing asked yet, or the edit on the line.
+type EditSession = { asked: EditAsk | null };
+
+// What the dialog is opened with (kept with its session).
+export type EditOpen = { pictures: EditPicture[] };
+
+// The key the pictures' session goes by: the same pictures find the same edit again.
+export const editKey = (pictures: ReadonlyArray<EditPicture>): string => pictures.map((picture) => picture.key).join("+");
+
+// Edit with a pipeline opened on pictures, from any place: the shell draws it (app/session_dialogs.tsx).
+export const openEdit = (pictures: EditPicture[]): void => openDialog(EDIT, editKey(pictures), { pictures });
 
 const titleOf = (pictures: EditPicture[]): string =>
   tn(pictures.length, "edit {n} render with a pipeline", "edit {n} renders with a pipeline");
@@ -73,10 +94,10 @@ function EditInput({ pictures, one }: { pictures: EditPicture[]; one: EditPictur
     <div class="fedit-in">
       <span class="fedit-cap">{t("what goes in")}</span>
       {one
-        ? <Thumb className="fedit-big" src={api.generate.thumbUrl(one.id, 320)} alt={one.label || t("the render")} lazy={false} />
+        ? <Thumb className="fedit-big" src={one.thumb} alt={one.label || t("the render")} lazy={false} />
         : <div class="fedit-strip">
-          {pictures.slice(0, SHOWN).map((picture) => <span class="fedit-frame" key={picture.id} title={picture.label || ""}>
-            <Thumb src={api.generate.thumbUrl(picture.id, 96)} alt={picture.label || ""} /></span>)}
+          {pictures.slice(0, SHOWN).map((picture) => <span class="fedit-frame" key={picture.key} title={picture.label || ""}>
+            <Thumb src={picture.thumb} alt={picture.label || ""} /></span>)}
           {pictures.length > SHOWN && <span class="hint">{t("and {n} more", { n: pictures.length - SHOWN })}</span>}
         </div>}
       <span class="hint">{t("the renders stay as they are; what comes back is new")}</span>
@@ -131,45 +152,67 @@ function EditFields({ form, isMany }: { form: EditForm; isMany: boolean }): JSX.
   );
 }
 
-// The edit's body, as the render line takes it.
-function askOf(form: EditForm, pictures: EditPicture[]): EditAsk {
+// The edit's body, as the render line takes it; `images` are the pictures as the line loads them.
+function bodyOf(form: EditForm, images: string[]): Record<string, unknown> {
   return {
-    body: {
-      workflow: form.workflow, images: pictures.map((picture) => picture.id), instruction: form.instruction.trim(), seeds: form.each,
-      tags: ["edited"],
-      ...(form.fromSeed ? { seed: form.one?.seed } : {}),
-      ...(form.snap ? { snap: SNAP_COLOURS } : {}),
-      ...(form.isEnhanced && form.skipEnhancer ? { skip_enhancer: true } : {}),
-    },
-    total: form.total,
+    workflow: form.workflow, images, instruction: form.instruction.trim(), seeds: form.each,
+    tags: ["edited"],
+    ...(form.fromSeed ? { seed: form.one?.seed } : {}),
+    ...(form.snap ? { snap: SNAP_COLOURS } : {}),
+    ...(form.isEnhanced && form.skipEnhancer ? { skip_enhancer: true } : {}),
   };
 }
 
 type EditPicturesDialogProps = { pictures: EditPicture[]; onClose: () => void };
 
-// `pictures` are held renders: [{id, label, seed}]. They go in the order given.
+// `pictures`: [{key, render | library, thumb, label, seed}]. They go in the order given.
 export function EditPicturesDialog({ pictures, onClose }: EditPicturesDialogProps): JSX.Element {
+  const id = sessionId(EDIT, editKey(pictures));
+  const { state, update } = useSessionState<EditSession>(id, () => ({ asked: null }));
+  if (state.asked) return <EditPicturesResults id={id} pictures={pictures} asked={state.asked} onClose={onClose} />;
+  return <EditPicturesAsk id={id} pictures={pictures} onAsked={(asked) => update({ asked })} onClose={onClose} />;
+}
+
+// Putting the edit on the line: a picture that is no render here is copied into the project
+// first; then the dialog closes and the jobs pill follows the renders.
+function useBegin(id: string, pictures: EditPicture[], form: EditForm, onAsked: (asked: EditAsk) => void) {
+  const track = useProgress();
+  const launch = useLaunch(id);
+  const action = useAction({ inline: true });
+  const begin = () => action.run(async () => {
+    const images = await Promise.all(pictures.map((picture) =>
+      picture.render ?? api.generate.keepSource({ library_id: picture.library }).then((kept) => kept.id)));
+    startEdit(track, `${id}:run`, bodyOf(form, images), t("editing {what}", { what: tn(pictures.length, "{n} picture", "{n} pictures") }), form.total);
+    onAsked({ instruction: form.instruction.trim(), total: form.total });
+    launch(tn(form.total, "rendering {n} edit. Carry on; it is followed in the title bar.",
+      "rendering {n} edits. Carry on; they are followed in the title bar."));
+  });
+  return { begin, action };
+}
+
+type EditPicturesAskProps = EditPicturesDialogProps & { id: string; onAsked: (asked: EditAsk) => void };
+
+function EditPicturesAsk({ id, pictures, onAsked, onClose }: EditPicturesAskProps): JSX.Element {
   const form = useEditForm(pictures);
-  // What was asked, once it is on the line.
-  const [asked, setAsked] = useState<EditAsk | null>(null);
-  if (asked) return <EditPicturesResults pictures={pictures} asked={asked} onClose={onClose} />;
+  const { begin, action } = useBegin(id, pictures, form, onAsked);
   const { one, total, isReady } = form;
   const title = titleOf(pictures);
   return (
-    <Dialog label={title} size="medium" className="fedit" onClose={onClose}>
+    <Dialog label={title} size="medium" className="fedit" locked={action.busy} onClose={onClose}>
       <DialogHeader title={title} step={one ? one.label || t("seed {seed}", { seed: one.seed ?? "" }) : ""} onClose={onClose} />
       <div class="dialog-body fedit-body">
         <EditInput pictures={pictures} one={one} />
         <div class="fedit-form">
           <PipelineField form={form} />
           <EditFields form={form} isMany={pictures.length > 1} />
+          {action.problem && <p class="rot-err" role="alert">{action.problem}</p>}
         </div>
       </div>
       <div class="dialog-footer">
         <span class="hint grow">{tn(total, "{n} render on the render line", "{n} renders on the render line")} · {t("kept in assets as edits, linked to what they were made from")}</span>
         <button type="button" class="btn text" onClick={onClose}>{t("cancel")}</button>
-        <button type="button" class="btn filled" disabled={!isReady}
-          title={!isReady ? t("choose a pipeline and write an instruction") : ""} onClick={() => setAsked(askOf(form, pictures))}>{tn(total, "render {n}", "render {n}")}</button>
+        <button type="button" class="btn filled" disabled={!isReady || action.busy}
+          title={!isReady ? t("choose a pipeline and write an instruction") : ""} onClick={begin}>{tn(total, "render {n}", "render {n}")}</button>
       </div>
     </Dialog>
   );
@@ -184,30 +227,26 @@ function progressLine(run: EditRun, total: number): string {
   return lost ? t("{made}, {lost} not made · in assets as edits", { made: results, lost }) : t("{made} · in assets as edits", { made: results });
 }
 
-type EditPicturesResultsProps = { pictures: EditPicture[]; asked: EditAsk; onClose: () => void };
+type EditPicturesResultsProps = { id: string; pictures: EditPicture[]; asked: EditAsk; onClose: () => void };
 
 // The edit on the render line and its results as they land. They are in the gallery already; this
-// only shows them, so closing it leaves the edit running.
-let askCount = 0;
-function EditPicturesResults({ pictures, asked, onClose }: EditPicturesResultsProps): JSX.Element {
-  const track = useProgress();
-  const [key] = useState(() => `picture-edit:${++askCount}`);
-  const run: EditRun = useEditRun(key) || { id: null, items: [], total: asked.total, ids: [], done: false, failed: null, lost: 0, made: null };
-  useEffect(() => {
-    startEdit(track, key, asked.body, t("editing {what}", { what: tn(pictures.length, "{n} render", "{n} renders") }), asked.total);
-    return () => forgetEdit(key);
-  }, []);
+// only shows them, so closing it leaves the edit running. Done, the session is forgotten: the
+// same pictures then start a new edit.
+function EditPicturesResults({ id, pictures, asked, onClose }: EditPicturesResultsProps): JSX.Element {
+  const run = useEditRun(`${id}:run`);
+  const isOver = !run || run.done || !!run.failed;
   const title = titleOf(pictures);
+  const finish = () => { if (isOver) forgetSession(id); onClose(); };
   return (
     <Dialog label={title} size="medium" className="fedit" onClose={onClose}>
       <DialogHeader title={title} onClose={onClose} />
       <div class="dialog-body fedit-picking">
-        <p class="fedit-asked">“{asked.body.instruction}”</p>
-        <p class="hint">{progressLine(run, asked.total)}</p>
-        <EditTiles run={run} />
+        <p class="fedit-asked">“{asked.instruction}”</p>
+        <p class="hint">{run ? progressLine(run, asked.total) : t("no longer on the render line; what it made is in assets")}</p>
+        {run && <EditTiles run={run} />}
       </div>
       <div class="dialog-footer">
-        <button type="button" class="btn filled" onClick={onClose}>{run.done ? t("done") : t("close")}</button>
+        <button type="button" class="btn filled" onClick={finish}>{isOver ? t("done") : t("close")}</button>
       </div>
     </Dialog>
   );

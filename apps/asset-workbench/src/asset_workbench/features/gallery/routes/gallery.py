@@ -7,7 +7,7 @@ from typing import Literal
 
 from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import Response
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 from sprite_workbench.web.errors import Invalid, Missing, Refusal
 from workbench_files import Reason, Refused
@@ -27,7 +27,15 @@ router = APIRouter()
 
 class KeepRendersBody(BaseModel):
     # Renders of the open project, in order; one already in the library is left as it is.
-    render_ids: list[str] = Field(min_length=1, max_length=64)
+    render_ids: list[str] = Field(default_factory=list, max_length=64)
+    # A board's own pictures by their stored names, in order (a picture a make starts from).
+    board_pictures: list[str] = Field(default_factory=list, max_length=64)
+
+    @model_validator(mode="after")
+    def _names_something(self) -> KeepRendersBody:
+        if not self.render_ids and not self.board_pictures:
+            raise ValueError("name at least one render or board picture")
+        return self
 
 
 # -- the library (the kept assets; keeping itself is POST /assets/state) ------
@@ -39,10 +47,13 @@ def keep_renders(
     studio: Studio = Depends(get_studio),
     flow: SaveFlow = Depends(get_save_flow),
 ) -> dict:
-    """These renders into the library (rotate's views), apart from what is marked kept: the
-    entry of each, in order; one there already is not added again."""
-    entries = flow.library_entries(studio, body.render_ids)
-    return {"ids": [entry["id"] for entry in entries]}
+    """These renders (rotate's views) and board pictures (one a make starts from) into the
+    library, apart from what is marked kept: the entry of each, the renders first, in order; one
+    there already is not added again."""
+    board_files = [studio.boards.picture_file(name) for name in body.board_pictures]
+    entries = flow.library_entries(studio, body.render_ids) if body.render_ids else []
+    kept = flow.library_files(studio, board_files) if board_files else []
+    return {"ids": [entry["id"] for entry in [*entries, *kept]]}
 
 
 class SoundUpload(BaseModel):

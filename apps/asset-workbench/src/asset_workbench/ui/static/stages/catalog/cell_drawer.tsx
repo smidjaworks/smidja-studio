@@ -15,7 +15,7 @@ import { text, whole, wholeField } from "./state.js";
 import { CellSounds, useCellSounds } from "./cell_sounds.js";
 import type { AnimType, CatalogAnimation, CatalogContext, CatalogData, CatalogDrawer } from "./state.js";
 import { ConfirmDialog } from "../../shared/confirm.js";
-import { DirectionsDialog } from "./directions_dialog.js";
+import { openDirections } from "./directions.js";
 import type { DirectionsOwner } from "./directions.js";
 import { Compass, FileLinks, FormFields, MakeOffer, QuickPicks, StagesNote } from "./cell_drawer_parts.js";
 import type { CellForm, FileChanges, SlotRows } from "./cell_drawer_parts.js";
@@ -39,7 +39,7 @@ const COMPASS: Record<number, Array<Array<string | null>>> = {
 const ORDER = ["", "up", "up_right", "right", "down_right", "down", "down_left", "left", "up_left"];
 
 // The cell's owner, type, compass and saved slots.
-function cellOf(data: CatalogData, drawer: CellDrawerProps["drawer"]) {
+export function cellOf(data: CatalogData, drawer: CellDrawerProps["drawer"]) {
   const isAsset = drawer.kind === "assetAnim";
   const owner: (DirectionsOwner & { role?: string; directions?: number }) | undefined = isAsset
     ? data.assets.find((a) => a.id === drawer.ownerId) : data.characters.find((c) => c.id === drawer.ownerId);
@@ -73,14 +73,12 @@ function useCellDrawer(directions: string[], rows: SlotRows, type: AnimType | un
   const [form, setForm] = useState(() => formOf(rows[picked[0]] || {}, type));
   const [files, setFiles] = useState<FileChanges>({});
   const [isResetting, setResetting] = useState(false);
-  // The missing-directions dialog, open or not.
-  const [isMaking, setMaking] = useState(false);
   const set = (change: Partial<CellForm>) => setForm((now) => ({ ...now, ...change }));
   const lead = rows[picked[0]];
   const [history] = useAnswer(() => (lead ? api.catalog.history("animation", lead.id).then((answer) => answer.history) : null),
     [lead && lead.id, lead && lead.status], { initial: [], empty: [] });
   const toggle = (name: string) => setPicked((now) => (now.includes(name) ? now.filter((d) => d !== name) : [...now, name]));
-  return { picked, setPicked, toggle, form, set, files, setFiles, isResetting, setResetting, isMaking, setMaking, history: history || [] };
+  return { picked, setPicked, toggle, form, set, files, setFiles, isResetting, setResetting, history: history || [] };
 }
 
 export function CellDrawer({ data, drawer, act, reload, still, onClose, onOpenSet, onUseProject, onSoundTab }: CellDrawerProps): JSX.Element | null {
@@ -114,7 +112,8 @@ export function CellDrawer({ data, drawer, act, reload, still, onClose, onOpenSe
       foot={<>
         <button type="button" class="btn tonal" disabled={!picked.some((d) => rows[d])} onClick={() => cell.setResetting(true)}>{t("reset to missing…")}</button>
         <button type="button" class="btn filled" disabled={picked.length === 0} onClick={() => save()}>{picked.length > 1 ? t("save {n} directions", { n: picked.length }) : t("save")}</button></>}>
-      {toMake.length > 0 && onUseProject && <MakeOffer toMake={toMake} from={from} onMake={() => cell.setMaking(true)} />}
+      {toMake.length > 0 && onUseProject && <MakeOffer toMake={toMake} from={from}
+        onMake={() => openDirections({ ...drawer, name: `${owner.name} ${type.name}` })} />}
       {directions.length > 1 && <DirectionsPick name={owner.name} layout={layout} directions={directions} rows={rows} cell={cell} />}
       <FormFields form={form} set={set} />
       <LinkField label={t("source")} value={form.source} onChange={(source) => set({ source })} />
@@ -124,9 +123,6 @@ export function CellDrawer({ data, drawer, act, reload, still, onClose, onOpenSe
         onApprove={() => { set({ status: "approved" }); save("approved"); }} onOpenSet={onOpenSet} />}
       <NotesField value={form.notes} onChange={(notes) => set({ notes })} />
       {cell.history.length > 0 && <div class="hint">{t("history · {line}", { line: historyLine(cell.history) })}</div>}
-      {cell.isMaking && onUseProject && <DirectionsDialog owner={owner} type={type} rows={rows} directions={directions}
-        view={data.game ? data.game.view : null}
-        act={act} reload={reload} onUseProject={onUseProject} onClose={() => cell.setMaking(false)} />}
       {cell.isResetting && <ConfirmDialog title={t("reset {owner} · {type} to missing?", { owner: owner.name, type: type.name })}
         body={tn(picked.filter((d) => rows[d]).length, "The saved animation for {n} direction is removed: its status, notes and linked files. It cannot be undone.",
           "The saved animation for {n} directions is removed: its status, notes and linked files. It cannot be undone.")}

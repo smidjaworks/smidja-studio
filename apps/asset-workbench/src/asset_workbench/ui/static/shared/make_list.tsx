@@ -1,0 +1,134 @@
+// What a picture can become (make from canvas 2026-11-15, 1A + 1B + 1C): one list, read by every
+// surface that offers it, so the entries, their order and their words are the same everywhere:
+// a tile's and the viewer's ⋯ menu, the viewer's "make from this" block (make_block.tsx), the
+// selection bar's more, a board picture's right-click menu and the catalog portrait's make menu.
+//
+// An entry says whether it can run on the pictures it is given and, when it cannot, why: it then
+// stays in its place, disabled, with the why under it. A new entry is one object in MAKE_LIST, at
+// its place in the order, whose `open` starts its dialog.
+
+import type { ComponentChildren } from "preact";
+import { IconCompass, IconFilm, IconWand } from "../ui/icons.js";
+import { t } from "../lib/i18n.js";
+import * as api from "../lib/api.js";
+import { isPicture } from "./pipeline_kind.js";
+import { openEdit } from "./edit_pictures.js";
+import { openRotate } from "./rotate_model.js";
+import type { RotateLive, RotateSource } from "./rotate_model.js";
+import { openMoves } from "./moves_open.js";
+import type { MovesCharacter, MovesLive } from "./moves_open.js";
+import type { ItemAction } from "./item_menu.js";
+
+// A picture as the list reads it: how a dialog takes it (a held render of this project, or a
+// library entry), and whether it is a still. `keep()` is for a picture that is in neither yet (a
+// board's own): it is kept in assets first, and answers its library id.
+export type MakeSubject = RotateSource & { isPicture: boolean; keep?: () => Promise<string> };
+
+// What the place adds: the catalog character the picture is of, why nothing can be made here
+// (`blocked`), a line of its own under an entry (`hints`, by entry id), and its callbacks.
+export type MakeContext = {
+  character?: MovesCharacter | null;
+  blocked?: string | null;
+  hints?: Record<string, string>;
+  rotate?: RotateLive | null;
+  moves?: MovesLive | null;
+};
+
+export type MakeEntry = {
+  id: string;
+  label: () => string;
+  icon: () => ComponentChildren;
+  // Why it cannot run on these pictures; null when it can.
+  why: (subjects: ReadonlyArray<MakeSubject>) => string | null;
+  // Starts it: the subjects are in assets or held by then.
+  open: (subjects: MakeSubject[], context: MakeContext) => void;
+};
+
+const allPictures = (subjects: ReadonlyArray<MakeSubject>): string | null =>
+  (subjects.every((subject) => subject.isPicture) ? null : t("takes pictures; a clip, a track or a sheet is not one"));
+
+const onePicture = (subjects: ReadonlyArray<MakeSubject>): string | null =>
+  (subjects.length !== 1 ? t("takes one picture; choose one") : allPictures(subjects));
+
+const EDIT_ENTRY: MakeEntry = {
+  id: "edit",
+  label: () => t("edit with a pipeline…"),
+  icon: () => <IconWand size="md" />,
+  why: allPictures,
+  open: (subjects) => openEdit(subjects.map(({ key, render, library, thumb, name, seed }) => ({ key, render, library, thumb, label: name, seed }))),
+};
+
+const ROTATE_ENTRY: MakeEntry = {
+  id: "rotate",
+  label: () => t("change view…"),
+  icon: () => <IconCompass size="md" />,
+  why: onePicture,
+  open: ([subject], { character, rotate }) =>
+    openRotate({ source: sourceOf(subject), character: character ? { id: character.id, name: character.name } : null }, rotate),
+};
+
+const MOVES_ENTRY: MakeEntry = {
+  id: "moves",
+  label: () => t("make moves…"),
+  icon: () => <IconFilm size="md" />,
+  why: onePicture,
+  open: ([subject], { character, moves }) => openMoves({ source: sourceOf(subject), character }, moves),
+};
+
+// The list, in the order every surface shows it. "a variant…" goes first and "recolour…" last.
+export const MAKE_LIST: ReadonlyArray<MakeEntry> = [EDIT_ENTRY, ROTATE_ENTRY, MOVES_ENTRY];
+
+const PREFIX = "make:";
+export const isMake = (id: string): boolean => id.startsWith(PREFIX);
+// The head the entries stand under in a menu.
+export const makeGroup = (): string => t("make from this picture");
+
+// The picture as a dialog is opened with it (and as its session keeps it).
+function sourceOf({ key, name, thumb, seed, render, library, step }: MakeSubject): RotateSource {
+  return { key, name, thumb, seed, render, library, step };
+}
+
+// Why `entry` cannot run here: the place's own reason first, then the entry's.
+export function whyNot(entry: MakeEntry, subjects: ReadonlyArray<MakeSubject>, context: MakeContext = {}): string | null {
+  return context.blocked || entry.why(subjects);
+}
+
+// The entries as a menu's rows, under their head; one that cannot run is disabled, the why under it.
+export function makeItems(subjects: ReadonlyArray<MakeSubject>, context: MakeContext = {}): MenuItem[] {
+  return MAKE_LIST.map((entry) => {
+    const why = whyNot(entry, subjects, context);
+    return { id: PREFIX + entry.id, label: entry.label(), icon: entry.icon(), group: makeGroup(), disabled: !!why, desc: why || context.hints?.[entry.id] };
+  });
+}
+
+// A subject as a dialog can take it: one in neither assets nor the renders is kept in assets first.
+async function kept(subject: MakeSubject): Promise<MakeSubject> {
+  if (!subject.keep || subject.render || subject.library) return subject;
+  const library = await subject.keep();
+  return { ...subject, library, key: "library:" + library, keep: undefined };
+}
+
+// A picked row (`id` as makeItems names it) started; nothing happens for one that cannot run.
+export async function runMake(id: string, subjects: ReadonlyArray<MakeSubject>, context: MakeContext = {}): Promise<void> {
+  const entry = MAKE_LIST.find((one) => PREFIX + one.id === id);
+  if (!entry || whyNot(entry, subjects, context)) return;
+  entry.open(await Promise.all(subjects.map(kept)), context);
+}
+
+// The entries as an ItemMenu's actions; `onError` hears a picture that could not be kept.
+export function makeActions(subjects: ReadonlyArray<MakeSubject>, context: MakeContext, onError: (error: unknown) => void): ItemAction[] {
+  return makeItems(subjects, context).map((item) => {
+    const { id, label, icon, group, disabled, desc } = item as Exclude<MenuItem, "divider">;
+    return { id, label, icon, group, disabled, desc, onPick: () => { runMake(id, subjects, context).catch(onError); } };
+  });
+}
+
+type HeldRender = { id: string; label?: string | null; seed?: number | null; media?: string | null; file?: string | null };
+
+// A render held in the open project (generate's run, a batch), as the list reads it.
+export function renderSubject(image: HeldRender): MakeSubject {
+  return {
+    key: image.id, render: image.id, name: image.label || (image.seed != null ? t("seed {seed}", { seed: image.seed }) : t("the render")),
+    seed: image.seed ?? null, thumb: api.generate.thumbUrl(image.id, 320), isPicture: isPicture(image as Parameters<typeof isPicture>[0]),
+  };
+}

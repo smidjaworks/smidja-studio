@@ -41,6 +41,7 @@ One box. Type a word to find it in prompts, tags and labels, or a term like `tag
 
 - **Build sprites →**: copies the chosen renders into a frame set and opens the build steps on it. **Check they match** asks whether they all show the same character.
 - **Add to the catalog**: makes a character, asset or background from the pictures (see [Catalog](app-catalog.md)). Kept sheets and animations can be assigned to a catalog character.
+- **Make from this picture** heads a picture's ⋯ menu, and is a block at the top of its viewer and part of the selection bar's **more**: edit with a pipeline, change view and make moves, the same entries in the same order wherever a picture is (the catalog's portrait and a board picture's right-click menu have them too). An entry that cannot run on what is chosen stays in its place, greyed, and says why (a view and moves take one picture; none takes a clip, a track or a sheet).
 - **Edit with a pipeline**: runs the chosen pictures through a pipeline that takes a picture, with an instruction ("seen from behind", "holding a staff"), a few seeds each. The results wait for review as *<name> · edited*, linked to the render they came from; the render is not changed.
 - **Change view**: renders the character seen from up to eight sides and lets you pick one view per side; the picks are kept (not yet tried on a real ComfyUI). **Keep and make clips** goes on to a clip from each side, since every side is animated on its own; build each clip into its own frame set.
 - **Export**: a zip, a folder copy, a contact sheet, or on to build.

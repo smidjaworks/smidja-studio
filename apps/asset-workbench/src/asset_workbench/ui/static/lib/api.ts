@@ -319,6 +319,8 @@ export const library = {
   list: (): Promise<Answer<"listLibrary">> => getJson("/library.json"),
   // These renders into the library, apart from what is marked to keep: each one's entry, in order.
   keep: (renderIds: string[]): Promise<Answer<"keepRendersInLibrary">> => postJson("/library/keep", { render_ids: renderIds }),
+  // A board's own pictures (by their stored names) into the library, as "add to the catalog…" keeps them.
+  keepBoardPictures: (names: string[]): Promise<Answer<"keepRendersInLibrary">> => postJson("/library/keep", { board_pictures: names }),
   // Sound files from disk (base64) into the library as tracks: each one's entry, in order.
   uploadSounds: (files: BodyOf<"uploadLibrarySounds">["files"]): Promise<Answer<"uploadLibrarySounds">> => postJson("/library/sounds", { files }),
   // `q` is the search text (tag:fox kind:sheet missing:yes walk), `sort` newest, oldest, starred or

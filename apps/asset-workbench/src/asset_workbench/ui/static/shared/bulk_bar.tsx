@@ -6,26 +6,26 @@ import type { JSX } from "preact";
 import { useState } from "../vendor/hooks.module.js";
 import { MenuButton } from "../ui/menus.js";
 import { TextField } from "../ui/fields.js";
-import { IconCheck, IconChecklist, IconChevronDown, IconColumns, IconCompass, IconFilm, IconStar, IconWand } from "../ui/icons.js";
+import { IconCheck, IconChecklist, IconChevronDown, IconColumns, IconStar } from "../ui/icons.js";
 import { t } from "../lib/i18n.js";
+import { isMake } from "./make_list.js";
 import { RemoveSelected, SelectionBar } from "./selection_bar.js";
 
-// The rarer actions a selection bar keeps under "more", each only where it is offered.
+// The rarer actions a selection bar keeps under "more", each only where it is offered: the make
+// list's rows for the selection (`make`, shared/make_list.tsx; `onMake(id)` hears one picked),
+// the catalog, compare.
 type BulkActions = {
-  onEdit?: (() => void) | null;
-  onRotate?: (() => void) | null;
-  onMoves?: (() => void) | null;
+  make?: MenuItem[] | null;
+  onMake?: ((id: string) => void) | null;
   onCatalog?: (() => void) | null;
   onCompare?: (() => void) | null;
 };
 
-function moreItems(count: number, { onEdit, onRotate, onMoves, onCatalog, onCompare }: BulkActions): MenuItem[] {
+function moreItems(count: number, { make, onCatalog, onCompare }: BulkActions): MenuItem[] {
   const offered: (MenuItem | false | null | undefined)[] = [
-    onEdit && { id: "edit", label: t("edit with a pipeline…"), icon: <IconWand size="md" />,
-      desc: t("an instruction for each picture, through a pipeline that takes one") },
-    onRotate && count === 1 && { id: "rotate", label: t("change view…"), icon: <IconCompass size="md" /> },
-    onMoves && count === 1 && { id: "moves", label: t("make moves…"), icon: <IconFilm size="md" /> },
-    onCatalog && { id: "catalog", label: t("add to the catalog…"), icon: <IconChecklist size="md" /> },
+    ...(make || []),
+    onCatalog && { id: "catalog", label: t("add to the catalog…"), icon: <IconChecklist size="md" />, group: t("keep") },
+    !!make?.length && onCompare && count >= 2 && "divider",
     onCompare && count >= 2 && {
       id: "compare", label: t("compare {n}", { n: count }), icon: <IconColumns size="md" />, disabled: count > 4,
       desc: count > 4 ? t("compare takes 2 to 4 renders") : t("see them side by side"),
@@ -69,13 +69,13 @@ type BulkBarProps = BulkActions & {
 };
 
 // The selection bar of renders and library pictures. One row in groups: the count (its x clears the selection), keep (un-keep once all are kept) / star, the tag box, then export, a "more" menu for the rarer
-// actions (edit with a pipeline, change the view of one, make moves of one, add to the catalog, compare), the one forward step, "build sprites →", and last, after a
+// actions (the make list: edit with a pipeline, change view, make moves; add to the catalog, compare), the one forward step, "build sprites →", and last, after a
 // line, the red "remove N…" every selection bar ends with (RemoveSelected).
 export function BulkBar({ count, tags, allStarred, onStar, onTag, onUntag, onClear, onBuild, onExport, onKeep, allKept, onDelete, ...actions }: BulkBarProps): JSX.Element {
   const [isUntagging, setUntagging] = useState(false);
   const more = moreItems(count, actions);
-  const byId: Record<string, (() => void) | null | undefined> = { edit: actions.onEdit, rotate: actions.onRotate, moves: actions.onMoves, catalog: actions.onCatalog, compare: actions.onCompare };
-  const pickMore = (id: string) => byId[id]?.();
+  const byId: Record<string, (() => void) | null | undefined> = { catalog: actions.onCatalog, compare: actions.onCompare };
+  const pickMore = (id: string) => (isMake(id) ? actions.onMake?.(id) : byId[id]?.());
   const untag = isUntagging && tags.length > 0 && <div class="tag-row">
       {tags.map((tag) => <button type="button" class="tag-chip pick" key={tag}
         onClick={() => onUntag(tag)}>{t("remove {tag}", { tag })}</button>)}

@@ -116,6 +116,20 @@ def test_a_check_grid_is_kept_in_its_rows_order_and_refuses_what_it_has_not(tmp_
     assert refused.value.code == "settings.not_a_grid"
 
 
+def test_a_grid_row_added_since_the_file_was_written_is_on_where_it_is_by_default(tmp_path):
+    path = tmp_path / "settings.json"
+    # A file from before the viewer's "make from this" section: it never saw the row.
+    path.write_text('{"viewer_sections": {"assets": ["file", "prompt"], "pickers": []}}', "utf-8")
+
+    read = settings.load(path)
+
+    assert read["viewer_sections"] == {"assets": ["make", "file", "prompt"], "pickers": ["make"]}
+    # Saved, the file has seen the row: switched off after that, it stays off.
+    service = SettingsService(path, InMemoryKeyStore())
+    service.update({"viewer_sections": {"assets": ["file"], "pickers": []}})
+    assert settings.load(path)["viewer_sections"] == {"assets": ["file"], "pickers": []}
+
+
 def test_the_defaults_are_never_the_registrys_own_lists(tmp_path):
     first = settings.load(tmp_path / "none.json")
     first["tile_parts"]["assets"].append("tab")

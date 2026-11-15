@@ -14,7 +14,7 @@ from make.test_source_images import _img2img
 from playwright.sync_api import expect
 
 from e2e.catalog.test_catalog_page import open_catalog, pick
-from e2e.conftest import rendered
+from e2e.conftest import rendered, reopen
 from e2e.gallery.test_add_to_catalog import _gallery
 
 
@@ -53,6 +53,9 @@ def _render(dialog, keep):
     dialog.get_by_role("group", name="seeds each").get_by_role("button", name="1").click()
     expect(dialog).to_contain_text(f"{len(keep)} moves × 1 seed = {len(keep)} clips")
     dialog.get_by_role("button", name=f"render {len(keep)} moves").click()
+    # The clips are on the line: the dialog closes, and its toast opens it again.
+    expect(dialog).to_have_count(0)
+    reopen(dialog.page, "pick the clips…")
     # One clip per move has nothing to choose between: it is picked as it lands.
     expect(dialog).to_contain_text(f"{len(keep)} / {len(keep)} picked", timeout=30000)
 
@@ -126,9 +129,13 @@ def test_the_catalog_portrait_makes_the_moves_its_character_owes(workbench, page
     page.get_by_role("button", name=re.compile("^Mira")).first.click()
     page.get_by_role("button", name="make", exact=True).click()
     expect(page.get_by_role("menuitem")).to_have_text(
-        [re.compile("^other views…"), re.compile("^moves…")]
+        [
+            re.compile("^edit with a pipeline…"),
+            re.compile("^change view…the other sides of the portrait"),
+            re.compile("^make moves…"),
+        ]
     )
-    page.get_by_role("menuitem", name=re.compile("^moves…")).click()
+    page.get_by_role("menuitem", name=re.compile("^make moves…")).click()
 
     dialog = page.get_by_role("dialog", name="make moves")
     expect(dialog).to_contain_text("make moves of Mira")

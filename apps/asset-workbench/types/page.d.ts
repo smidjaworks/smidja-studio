@@ -16,7 +16,8 @@ type Choice =
   | { value: any; label?: Children; desc?: string; detail?: string; search?: string; group?: string; action?: boolean; disabled?: boolean; title?: string; className?: string };
 // A Segmented option: [value, label] or { value, label, disabled, title, className }.
 type Segment = [any, Children] | { value: any; label: Children; disabled?: boolean; title?: string; className?: string };
-// A MenuButton or ContextMenu row: an action, or "divider".
+// A MenuButton or ContextMenu row: an action, or "divider". `group` heads the rows that share it
+// (a `.dd-group` line over the first of them).
 type MenuItem =
   | "divider"
-  | { id: string; label: Children; desc?: string; danger?: boolean; disabled?: boolean; mark?: string; icon?: any; on?: boolean; check?: boolean; key?: string; items?: ReadonlyArray<MenuItem> };
+  | { id: string; label: Children; desc?: string; danger?: boolean; disabled?: boolean; mark?: string; icon?: any; on?: boolean; check?: boolean; key?: string; group?: string; items?: ReadonlyArray<MenuItem> };

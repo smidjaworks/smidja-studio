@@ -291,7 +291,14 @@ it into characters, prompts and palettes).
   `pointer-events: none`, since 2026-11-14): a double-click on them writes a note and the pen
   draws through them, as anywhere on the plane; only its buttons are pressed, and they wrap
   when the plane is narrow. `KeyHints` at the foot.
-- **Make…** (canvas M, `panels/board/board_making.ts`, `make.tsx`, `prompts_dialog.tsx`): a thing's or a selection's menu opens with what can
+- **Make from this picture** (make from canvas 2026-11-15, 1C): one picture's right-click menu
+  opens with the make list (`shared/make_list.tsx`, the entries a tile's menu has in assets:
+  *edit with a pipeline…*, *change view…*, *make moves…*) under its head, above the picture's
+  other lines. A picture that moves (an animation, a sheet) keeps them, disabled, with the why.
+  A picture from assets starts as its entry there; the board's own (pasted, dropped, from the
+  web) is kept in assets first (`POST /library/keep`, `board_pictures`), then the dialog opens on
+  that entry. Several things selected do not offer it.
+- **Make…** (canvas M, `panels/board/board_making.ts`, `make.tsx`, `prompts_dialog.tsx`): a thing's or a selection's menu then has what can
   be made of it. Its *scope* is a group's things (with the things of the groups inside it), or the
   things selected (a selected group counts as its things); what is made is kept on the group, or on
   each thing selected, as `made`, drawn as green chips (→ character Ember, → 6 prompts · tab 2,
@@ -994,3 +1001,6 @@ items. `test_board.py` fails when the server's kinds, the page's and the schema'
       (`test_journey.py`).
     Open: after a make from the whole board the button is *N prompts wait…* until something
     is selected; there is no way back to *make from the board…* but selecting everything.
+- 2026-11-15, make from canvas (1C): a picture's menu opens with *make from this picture*
+  (`board_menus.ts` `pictureSubject`, `board_actions.ts`). A board's own picture is kept in
+  assets when an entry is picked, not before.

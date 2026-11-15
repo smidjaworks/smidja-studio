@@ -1,0 +1,222 @@
+// The dialogs whose renders outlive them (make from canvas 2026-11-15, 4A): edit with a pipeline,
+// change view, make moves, a cell's missing directions. One is opened from any place
+// (`openDialog`), is drawn by the shell over whatever is shown (app/session_dialogs.tsx), and
+// closes when it puts its renders on the line (`launchDialog`): the title bar's jobs pill then
+// holds a strip for it, with one text button that opens it again where it had got.
+//
+// A session is what a dialog had reached with one thing (a picture, a catalog cell): how it was
+// opened, where it was, and the renders it asked for. Once launched it is kept in the open
+// project's preferences (`dialogs.index` names the slots, `dialogs.<slot>` holds one each), so a
+// reload finds it again; its renders are found in the render line by their ids. Before that it
+// lives here only, as it always did.
+
+import { useEffect, useState } from "../vendor/hooks.module.js";
+import { ownPref, setPref } from "../lib/prefs.js";
+
+// One image of a run, as the render line says it.
+export type RunItem = { index: number; status: string; image_id?: string; seed?: number | null; error?: string };
+// One render a session asked for: its id on the line, how many images it makes, and what it made
+// (`made` null until it ends). `kept` marks one read back after a reload, which only the line settles.
+export type SessionRun = {
+  id: string | null;
+  body?: unknown;
+  label?: string;
+  total: number;
+  items: RunItem[];
+  made: string[] | null;
+  failed: string | null;
+  kept?: boolean;
+};
+
+export type DialogSession = {
+  id: string; // `${kind}:${key}`; its runs' keys start with it
+  kind: string;
+  key: string;
+  slot: string;
+  props: unknown; // what the dialog is opened with, as JSON
+  state: unknown; // where the dialog had got, its own shape
+  runs: Record<string, SessionRun>;
+  launched: boolean; // its renders are on the line: it has a strip and is kept
+  told: boolean; // its done toast was shown
+  dismissed: boolean; // its strip was dismissed
+};
+
+// What the jobs pill says of a kind's session: the strip's title and the button that opens it.
+export type DialogWords = { title: (session: DialogSession) => string; reopen: (session: DialogSession) => string };
+export type OpenedDialog = { id: string; live: unknown };
+
+const INDEX = "dialogs.index";
+// A preference holds 8 KB; a session past this stays in memory only.
+const MAX_KEPT = 7000;
+
+const sessions = new Map<string, DialogSession>();
+// The callbacks a place opened a session with: they outlive the dialog, not a reload.
+const lives = new Map<string, unknown>();
+// Runs of no session (a frame set's edit follows its own).
+const loose = new Map<string, SessionRun>();
+const words = new Map<string, DialogWords>();
+const listeners = new Set<() => void>();
+let opened: OpenedDialog | null = null;
+// Whether the preferences held are the open project's: while another project's are being read,
+// nothing is written (a change made in between is the old project's, and is dropped with it).
+let isKeeping = true;
+
+export function keepSessions(isOn: boolean): void {
+  isKeeping = isOn;
+}
+
+const changed = (): void => { for (const hear of listeners) hear(); };
+const newSlot = (): string => Math.random().toString(36).slice(2, 8).padEnd(6, "0");
+export const sessionId = (kind: string, key: string): string => `${kind}:${key}`;
+
+// A run as it is kept: without its body, its items only once it has ended.
+function keptRun(run: SessionRun): SessionRun {
+  const items = run.made === null ? [] : run.items.map(({ index, status, image_id, seed }) => ({ index, status, image_id, seed }));
+  return { id: run.id, label: run.label, total: run.total, items, made: run.made, failed: run.failed };
+}
+
+// A launched session goes to the project's preferences; one forgotten, or too big, leaves them.
+function keep(session: DialogSession): void {
+  if (!isKeeping) return;
+  const slots = new Set(ownPref<string[]>(INDEX) || []);
+  const runs = Object.fromEntries(Object.entries(session.runs).map(([key, run]) => [key, keptRun(run)]));
+  const text = JSON.stringify({ ...session, runs });
+  const isKept = session.launched && sessions.has(session.id) && text.length <= MAX_KEPT;
+  if (!isKept && !slots.has(session.slot)) return;
+  setPref(`dialogs.${session.slot}`, isKept ? JSON.parse(text) : null);
+  if (isKept) slots.add(session.slot); else slots.delete(session.slot);
+  setPref(INDEX, [...slots]);
+}
+
+// The sessions the open project keeps, read after its preferences (a reload, another project).
+export function loadSessions(): void {
+  sessions.clear();
+  lives.clear();
+  opened = null;
+  for (const slot of ownPref<string[]>(INDEX) || []) {
+    const held = ownPref<DialogSession>(`dialogs.${slot}`);
+    if (!held || typeof held !== "object" || !held.id) continue;
+    const runs = Object.fromEntries(Object.entries(held.runs || {}).map(([key, run]) => [key, { ...run, kept: true }]));
+    sessions.set(held.id, { ...held, slot, runs });
+  }
+  changed();
+}
+
+export function registerDialogWords(kind: string, kindWords: DialogWords): void {
+  words.set(kind, kindWords);
+}
+
+export const wordsOf = (session: DialogSession): DialogWords | undefined => words.get(session.kind);
+export const sessionOf = (id: string): DialogSession | undefined => sessions.get(id);
+
+// Open the dialog of `kind` on `key` (a picture's, a cell's): the session it had, or a new one.
+// `props` is what the dialog is drawn from (JSON); `live` the callbacks of the place that opens it.
+export function openDialog(kind: string, key: string, props: unknown, live: unknown = null): void {
+  const id = sessionId(kind, key);
+  const session = sessions.get(id);
+  if (!session) {
+    sessions.set(id, { id, kind, key, slot: newSlot(), props, state: null, runs: {}, launched: false, told: false, dismissed: false });
+  } else if (!session.launched) {
+    sessions.set(id, { ...session, props });
+  }
+  if (live) lives.set(id, live);
+  opened = { id, live: lives.get(id) ?? null };
+  changed();
+}
+
+// A session opened again, from the jobs pill or a toast.
+export function reopenDialog(id: string): void {
+  if (!sessions.has(id)) return;
+  opened = { id, live: lives.get(id) ?? null };
+  changed();
+}
+
+export function closeDialog(): void {
+  opened = null;
+  changed();
+}
+
+type SessionChange = Partial<Pick<DialogSession, "state" | "launched" | "told" | "dismissed">>;
+
+export function changeSession(id: string, change: SessionChange): void {
+  const session = sessions.get(id);
+  if (!session) return;
+  const next = { ...session, ...change };
+  sessions.set(id, next);
+  keep(next);
+  changed();
+}
+
+// The session's renders are on the line: it closes, and the jobs pill follows it from here.
+export function launchDialog(id: string): void {
+  changeSession(id, { launched: true, told: false, dismissed: false });
+  if (opened?.id === id) closeDialog();
+}
+
+// The dialog's work is done (or thrown away): the session and its runs are forgotten.
+export function forgetSession(id: string): void {
+  const session = sessions.get(id);
+  if (!session) return;
+  sessions.delete(id);
+  lives.delete(id);
+  keep(session);
+  if (opened?.id === id) opened = null;
+  changed();
+}
+
+// The session a run's key belongs to: the one whose id the key starts with.
+function ownerOf(runKey: string): DialogSession | undefined {
+  let found: DialogSession | undefined;
+  for (const session of sessions.values()) {
+    if (runKey.startsWith(session.id + ":") && (!found || session.id.length > found.id.length)) found = session;
+  }
+  return found;
+}
+
+export function runOf(runKey: string): SessionRun | undefined {
+  return ownerOf(runKey)?.runs[runKey] ?? loose.get(runKey);
+}
+
+// A run added, changed (`run` is then the one held, changed in place) or, with null, forgotten.
+export function setRun(runKey: string, run: SessionRun | null): void {
+  const session = ownerOf(runKey);
+  if (!session) {
+    if (run) loose.set(runKey, run); else loose.delete(runKey);
+    changed();
+    return;
+  }
+  const runs = { ...session.runs };
+  if (run) runs[runKey] = run; else delete runs[runKey];
+  const next = { ...session, runs };
+  sessions.set(session.id, next);
+  keep(next);
+  changed();
+}
+
+export const allSessions = (): DialogSession[] => [...sessions.values()];
+
+// Draws again whenever a session, a run or the open dialog changes.
+export function useDialogSessions(): { sessions: DialogSession[]; opened: OpenedDialog | null } {
+  const [, bump] = useState(0);
+  useEffect(() => {
+    const hear = (): void => bump((count: number) => count + 1);
+    listeners.add(hear);
+    return () => { listeners.delete(hear); };
+  }, []);
+  return { sessions: allSessions(), opened };
+}
+
+type StateChange<T> = Partial<T> | ((now: T) => Partial<T>);
+
+// Where the dialog of session `id` had got, and a change to it that the session remembers.
+export function useSessionState<T extends object>(id: string, fresh: () => T): { state: T; update: (change: StateChange<T>) => void } {
+  useDialogSessions();
+  const held = sessions.get(id)?.state as T | null | undefined;
+  const [first] = useState(fresh);
+  const state = held ?? first;
+  const update = (change: StateChange<T>): void => {
+    const now = (sessions.get(id)?.state as T | null | undefined) ?? first;
+    changeSession(id, { state: { ...now, ...(typeof change === "function" ? change(now) : change) } });
+  };
+  return { state, update };
+}

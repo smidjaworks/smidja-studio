@@ -3,9 +3,14 @@
 // renders it puts on the render line.
 
 import { t } from "../lib/i18n.js";
+import { openDialog } from "../state/dialog_sessions.js";
 import { SNAP_COLOURS } from "./edit_render.js";
 import { SIDES, stillText, viewOf, viewText } from "./views.js";
 import type { Workflow } from "./pipelines_model.js";
+
+// The dialog's kind among the dialog sessions (state/dialog_sessions.ts); a picture's session is
+// `rotate:<its key>`.
+export const ROTATE = "rotate";
 
 export const SEEDS = [1, 2, 4, 8];
 // A side written by hand, after the eight.
@@ -20,6 +25,14 @@ export const AT: Record<string, string> = {
 export type RotateSource = { key: string; name: string; thumb: string; seed: number | null; render?: string; library?: string; step?: string };
 // A character the picks may be added to as references.
 export type RotateCharacter = { id: string; name: string };
+// What change view is opened with (kept with its session), and the callbacks of the place that
+// opened it: `onAdded(answer)` hears the picks were added to the character's references.
+export type RotateOpen = { source: RotateSource; character?: RotateCharacter | null };
+export type RotateLive = { onAdded?: ((answer: Answer<"addCharacterReferences">) => void) | null };
+
+// Change view opened on a picture, from any place: the shell draws it (app/session_dialogs.tsx).
+export const openRotate = (open: RotateOpen, live: RotateLive | null = null): void => openDialog(ROTATE, open.source.key, open, live);
+
 // A side asked for, with what it asks.
 export type AskedSide = { id: string; instruction: string };
 // A side a clip may be made from: this picture (`isOwn`) or a picked view.

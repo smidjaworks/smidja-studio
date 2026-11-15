@@ -8,6 +8,12 @@ export function actionsOf(items: ReadonlyArray<MenuItem>): MenuAction[] {
   return items.filter((item): item is MenuAction => item !== "divider");
 }
 
+// The head a row opens its group with: its `group`, when the action before it has another (or none).
+export function groupHead(actions: ReadonlyArray<MenuAction>, place: number): string | null {
+  const group = actions[place]?.group;
+  return group && (place === 0 || actions[place - 1].group !== group) ? group : null;
+}
+
 // The next row from `from`, `by` places on (1 down, -1 up), wrapping round and skipping disabled
 // ones; null when every row is disabled.
 export function nextEnabled(actions: ReadonlyArray<MenuAction>, from: number, by: number): number | null {

@@ -44,7 +44,7 @@ function ViewPick({ side, runKey, chosen, onPick }: ViewPickProps): JSX.Element 
         ? <Thumb src={api.generate.thumbUrl(chosen, 320)} lazy={false} />
         : <span class="hint">{t("not picked yet")}</span>}</div>
       {run ? <EditTiles run={run} chosen={chosen} onChoose={onPick} />
-        : <p class="hint">{t("this view was asked before a reload; its renders are in assets")}</p>}
+        : <p class="hint">{t("no longer on the render line; what it made is in assets")}</p>}
       <span class="hint rot-ask-line" title={side.instruction}>{side.instruction}</span>
     </section>
   );
@@ -147,9 +147,9 @@ export function ClipsBody({ rotate }: StepProps): JSX.Element {
   return <div class="rot-cols">{clipSides(rotate.session).map((side) => <ClipColumn key={side.id} rotate={rotate} side={side} />)}</div>;
 }
 
-// Each wanted side's clip onto the render line.
+// Each wanted side's clip onto the render line; the dialog closes, as it does for the views.
 function startClips(rotate: Rotate, wanted: ClipSide[]) {
-  const { source, character, knobs, track, update } = rotate;
+  const { source, character, knobs, track, update, launch } = rotate;
   for (const side of wanted) {
     startEdit(track, clipKeyOf(rotate, side.id), {
       workflow: knobs.clipWorkflow, images: [side.image], instruction: motionOf(rotate, side.id).trim(), seeds: 1,
@@ -157,6 +157,8 @@ function startClips(rotate: Rotate, wanted: ClipSide[]) {
     }, t("{name} · {side} clip", { name: source.name, side: sideText(side.id) }), 1);
   }
   update({ phase: "clipping", clipped: wanted.map((side) => side.id) });
+  launch(tn(wanted.length, "rendering {n} clip of {name}. Carry on; it is followed in the title bar.",
+    "rendering {n} clips of {name}. Carry on; they are followed in the title bar.", { name: source.name }));
 }
 
 export function ClipsFoot({ rotate }: StepProps): JSX.Element {

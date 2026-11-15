@@ -13,7 +13,7 @@ from PIL import Image
 from playwright.sync_api import expect
 
 from e2e.catalog.test_catalog_page import enemy, open_catalog
-from e2e.conftest import import_set
+from e2e.conftest import import_set, reopen
 
 
 def _scene(workbench, tmp_path):
@@ -71,6 +71,8 @@ def test_a_mirror_is_linked_at_once_and_the_other_directions_go_view_then_clip(
     )
     dialog.get_by_role("button", name="make right, render the views").click()
 
+    expect(dialog).to_have_count(0)
+    reopen(page, "pick the views…")
     expect(
         dialog.get_by_role("region", name="down view").locator(".fedit-result img")
     ).to_have_count(4, timeout=20000)
@@ -85,6 +87,7 @@ def test_a_mirror_is_linked_at_once_and_the_other_directions_go_view_then_clip(
         ).first.click()
     dialog.get_by_role("button", name="render 2 clips").click()
 
+    reopen(page, "see the clips…", "rendering 2 clips of")
     expect(dialog.get_by_text("in assets", exact=True)).to_have_count(2, timeout=20000)
     images = get_json(workbench.base, "/generate/images.json")["images"]
     clips = [i for i in images if i.get("label") == "Moss Imp · idle · up"]
@@ -95,7 +98,7 @@ def test_a_mirror_is_linked_at_once_and_the_other_directions_go_view_then_clip(
     expect(dialog).to_have_count(0)
 
 
-def test_closed_while_the_views_render_it_opens_again_where_it_was(workbench, page, tmp_path):
+def test_asked_again_from_the_cell_it_opens_where_its_renders_are(workbench, page, tmp_path):
     _scene(workbench, tmp_path)
     open_catalog(workbench, page)
     page.get_by_role("button", name=re.compile("Moss Imp idle")).click()
@@ -104,8 +107,6 @@ def test_closed_while_the_views_render_it_opens_again_where_it_was(workbench, pa
     dialog.get_by_role("group", name="right made by").get_by_role("button", name="skip").click()
     dialog.get_by_role("group", name="down made by").get_by_role("button", name="skip").click()
     dialog.get_by_role("button", name="render the views").click()
-    expect(dialog.get_by_role("region", name="up view")).to_be_visible()
-    page.keyboard.press("Escape")
     expect(dialog).to_have_count(0)
 
     page.get_by_role("button", name="make 3 more").click()

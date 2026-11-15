@@ -5,6 +5,7 @@ import type { JSX } from "preact";
 import { IconExternal, IconEye, IconStar } from "../ui/icons.js";
 import { MenuButton } from "../ui/menus.js";
 import { t, tw } from "../lib/i18n.js";
+import { useBanner } from "../ui/banner.js";
 import { ROWS, useShown } from "../lib/show_parts.js";
 import { OpenIn } from "./open_in.js";
 import { ItemMenu } from "./item_menu.js";
@@ -12,6 +13,8 @@ import type { ItemAction } from "./item_menu.js";
 import type { OpenTarget } from "./open_in.js";
 import { KeepButton } from "./lightbox_details.js";
 import type { LightboxItem, MarkChange } from "./lightbox_details.js";
+import { makeActions } from "./make_list.js";
+import type { MakeOffer } from "./make_block.js";
 
 // One of the workbench's own actions in an item's ⋯ menu.
 export type MenuAction = ItemAction;
@@ -38,10 +41,22 @@ type ToolsProps = {
   editorOf?: ((item: LightboxItem) => EditorTarget | null) | null;
   alsoOf?: ((item: LightboxItem) => MenuAction[]) | null;
   onDelete?: ((item: LightboxItem) => void) | null;
+  // What the item can become (the make list), and how the viewer closes before one starts.
+  make?: MakeOffer | null;
+  onClose?: (() => void) | null;
 };
 
-export function LightboxTools({ item, menu, onMark, editorOf, alsoOf, onDelete }: ToolsProps): JSX.Element {
+// The make list as the menu's actions; the viewer closes first, so the dialog is not under it.
+function useMakeActions(make: MakeOffer | null, onClose: (() => void) | null): MenuAction[] {
+  const showBanner = useBanner();
+  if (!make) return [];
+  return makeActions(make.subjects, make.context || {}, (error) => showBanner.error(error as Error))
+    .map((action) => ({ ...action, onPick: () => { if (onClose) onClose(); action.onPick(); } }));
+}
+
+export function LightboxTools({ item, menu, onMark, editorOf, alsoOf, onDelete, make = null, onClose = null }: ToolsProps): JSX.Element {
   const editor = editorOf && editorOf(item);
+  const makes = useMakeActions(make, onClose);
   return (
     <>
       {menu}
@@ -51,6 +66,7 @@ export function LightboxTools({ item, menu, onMark, editorOf, alsoOf, onDelete }
       {editor && <OpenIn key={item.id} target={editor} file={item.file} wide />}
       <ItemMenu items={[
         { id: "full", label: t("open full file"), icon: <IconExternal size="md" />, onPick: () => window.open(item.fullSrc || item.src, "_blank", "noopener") },
+        ...makes,
         ...(alsoOf ? alsoOf(item) : []),
       ]}
         onRemove={onDelete ? () => onDelete(item) : null} />

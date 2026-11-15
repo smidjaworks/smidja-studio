@@ -95,7 +95,7 @@ function AskKnobs({ rotate, ask }: AskPartProps): JSX.Element {
         <Segmented label={t("seeds each")} value={knobs.seeds} onChange={knobs.setSeeds}
           options={SEEDS.map((count) => [count, String(count)] as [number, string])} /></div>
       {hasSeed && <div class="rot-seed">
-        <Check label={t("start from this picture's seed ({seed})", { seed: source.seed })} checked={fromSeed}
+        <Check label={t("start from its seed ({seed})", { seed: source.seed })} checked={fromSeed}
           disabled={!seedFits} title={seedFits ? "" : t("too high to count on from")}
           onChange={(event) => knobs.setSameSeed(isChecked(event))} />
         {fromSeed && knobs.seeds > 1 && <span class="hint">{t("the other seeds follow it")}</span>}
@@ -133,9 +133,9 @@ export function AskBody({ rotate }: StepProps): JSX.Element {
 }
 
 // Every side asked onto the render line; a library picture is copied into the project first, so
-// the render line can load it.
+// the render line can load it. The dialog then closes: the jobs pill follows the renders.
 function begin(rotate: Rotate, ask: Ask) {
-  const { source, character, knobs, track, runKey, update, action } = rotate;
+  const { source, character, knobs, track, runKey, update, action, launch } = rotate;
   return action.run(async () => {
     const image = source.render || (await api.generate.keepSource({ library_id: source.library })).id;
     const viewKnobs = { workflow: knobs.workflow, seeds: knobs.seeds, fromSeed: ask.fromSeed, isEnhanced: ask.isEnhanced, skipEnhancer: knobs.skipEnhancer, snap: knobs.snap };
@@ -144,6 +144,8 @@ function begin(rotate: Rotate, ask: Ask) {
         t("{name} · {side} view", { name: source.name, side: sideText(side.id) }), knobs.seeds);
     }
     update({ phase: "pick", asked: ask.asked, picks: {}, seeds: knobs.seeds, fromSeed: ask.fromSeed, image });
+    launch(tn(ask.total, "rendering {n} view of {name}. Carry on; it is followed in the title bar.",
+      "rendering {n} views of {name}. Carry on; they are followed in the title bar.", { name: source.name }));
   });
 }
 

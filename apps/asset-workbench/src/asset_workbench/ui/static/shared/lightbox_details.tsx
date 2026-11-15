@@ -1,5 +1,6 @@
-// The lightbox's details tab (lightbox.tsx): the file, the marks (tags and keep), the prompt
-// and negative prompt, and the parameters a render was made with; and the "more like this" tab.
+// The lightbox's details tab (lightbox.tsx): what the picture can become (make_block.tsx), the
+// file, the marks (tags and keep), the prompt and negative prompt, and the parameters a render was
+// made with; and the "more like this" tab.
 // A section with nothing to say is left out rather than shown empty.
 
 import type { JSX, RefObject } from "preact";
@@ -12,6 +13,8 @@ import { mediaOf } from "./pipeline_kind.js";
 import { TagEditor } from "./tag_editor.js";
 import type { SuggestTarget } from "./tag_editor.js";
 import { tagsOf } from "./filter_bar.js";
+import { MakeBlock } from "./make_block.js";
+import type { MakeOffer } from "./make_block.js";
 
 // What a render was made with; the size of a library sheet or animation is on the entry instead.
 type RenderParams = {
@@ -141,6 +144,9 @@ export type DetailsTabProps = {
   isKept?: boolean;
   onKeep?: ((item: LightboxItem) => void) | null;
   onMark?: ((item: LightboxItem, change: MarkChange) => void) | null;
+  // What the item can become, and what runs before one is started (the viewer closes).
+  make?: MakeOffer | null;
+  onMakePicked?: (() => void) | null;
 };
 
 // Tags and keep, for a viewer that can mark.
@@ -158,12 +164,13 @@ function MarksRow({ item, shown, tagInput, knownTags, suggestOf, isKept = false,
 }
 
 export function DetailsTab(props: DetailsTabProps): JSX.Element {
-  const { item, shown, onMark } = props;
+  const { item, shown, onMark, make } = props;
   // A track has no negative prompt or size; its caption and lyrics are on the stage, under its player.
   const isTrack = mediaOf(item) === "audio";
   const negative = item.params && item.params.negative;
   return (
     <>
+      {shown.has("make") && make && <MakeBlock {...make} onPicked={props.onMakePicked} />}
       {shown.has("file") && <FileBlock item={item} />}
       {onMark && <MarksRow {...props} onMark={onMark} />}
       {!isTrack && shown.has("prompt") && item.prompt && <TextBlock label={t("prompt")} text={item.prompt} onCopy={copyText} />}

@@ -1,11 +1,13 @@
 post:
   tags:
   - Library
-  summary: Keep these renders in the library
+  summary: Keep these renders or board pictures in the library
   description: >-
     The renders named, in order, kept in the library apart from what is marked to keep (rotate's
-    views). A render already in the library is not added again; its entry is answered all the
-    same.
+    views), and a board's own pictures by their stored names (what a make started from a board
+    picture keeps first). One already in the library is not added again; its entry is answered
+    all the same. A body naming neither is refused; a board picture that is gone is a 404
+    (`board.picture.missing`).
   operationId: keepRendersInLibrary
   requestBody:
     required: true

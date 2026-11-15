@@ -6,12 +6,15 @@ import { toggleTodo } from "../../lib/markdown.js";
 import type { MarkdownOptions } from "../../lib/markdown.js";
 import { toggled } from "../../lib/collections.js";
 import { t } from "../../lib/i18n.js";
+import { useBanner } from "../../ui/banner.js";
+import { isMake, runMake } from "../../shared/make_list.js";
 import type { BoardItem, MadeLink, Point } from "./model.js";
 import { ADDS, isContainer, kindFor, nameOf } from "./kinds.js";
 import { scopeOf } from "./making.js";
 import { IN_CATALOG } from "./board_making.js";
 import type { BoardState } from "./board_state.js";
 import type { BarAction } from "./selection_bar.js";
+import { pictureSubject } from "./board_menus.js";
 import type { BoardMenu } from "./board_menus.js";
 
 // The one thing selected, or null.
@@ -104,6 +107,12 @@ function useMake(board: BoardState) {
 function useMenuPick(board: BoardState, action: (what: string) => void, rows: ReturnType<typeof useListRows>) {
   const { docs, sel, edits, pen, others, menu, setMenu, lists } = board;
   const makeFrom = useMake(board).make;
+  const showBanner = useBanner();
+  // The make list's entry picked on a picture: a board's own picture is kept in assets first.
+  const pictureMake = (id: string, itemId: string | null) => {
+    const it = docs.current().items.find((x) => x.id === itemId);
+    if (it?.kind === "picture") runMake(id, [pictureSubject(it)]).catch((error) => showBanner.error(error));
+  };
   const edgePick = (id: string, edgeId: string) => {
     if (id === "name") sel.focusName();
     else if (id === "note") edits.startEdgeNote(edgeId);
@@ -126,7 +135,8 @@ function useMenuPick(board: BoardState, action: (what: string) => void, rows: Re
   return (id: string) => {
     const opened = menu as BoardMenu; // the menu's entries are only picked while it is open
     setMenu(null);
-    if (id.startsWith("make-") || id === "describe") makeFrom(id, opened.id);
+    if (isMake(id)) pictureMake(id, opened.id);
+    else if (id.startsWith("make-") || id === "describe") makeFrom(id, opened.id);
     else if (opened.kind === "edge") edgePick(id, opened.id as string); // a relation's menu names it
     else if (opened.kind === "item") itemPick(id, opened.id as string, !!opened.fromList); // a thing's menu names it
     else if (id === "fit") board.views.fit(docs.current().items);

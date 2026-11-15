@@ -1,5 +1,6 @@
 // The assets' viewer: the lightbox over the rows in the order they are laid out, with keep, more
-// like this, remove, history, the editor, the further ways, marks, a clip's frames and a frame saved.
+// like this, remove, history, the editor, what the picture can become (the make list, in its menu
+// and its "make from this" block), the keep lines, marks, a clip's frames and a frame saved.
 
 import type { JSX } from "preact";
 import { t } from "../../lib/i18n.js";
@@ -7,6 +8,8 @@ import { Lightbox } from "../../shared/lightbox.js";
 import type { MarkChange } from "../../shared/lightbox_details.js";
 import type { ClipBuildRange } from "../../shared/clip_player.js";
 import type { ItemAction } from "../../shared/item_menu.js";
+import type { MakeOffer } from "../../shared/make_block.js";
+import { isPicture } from "../../shared/pipeline_kind.js";
 import { tagsOf } from "../../shared/filter_bar.js";
 import { historyOf } from "./use_viewer.js";
 import type { Viewer, ViewerItem } from "./use_viewer.js";
@@ -18,7 +21,7 @@ import type { States } from "./use_states.js";
 type LightboxProps = Parameters<typeof Lightbox>[0];
 // The viewer hands back the items it was given: the assets' rows with their src (their `created`
 // is the server's date text where the viewer's type says a number, which it only shows).
-type AssetsLightboxProps = Omit<LightboxProps, "items" | "onKeep" | "onMore" | "onDelete" | "historyOf" | "editorOf" | "alsoOf" | "onMark" | "suggestOf" | "onBuildClip"> & {
+type AssetsLightboxProps = Omit<LightboxProps, "items" | "onKeep" | "onMore" | "onDelete" | "historyOf" | "editorOf" | "alsoOf" | "makeOf" | "onMark" | "suggestOf" | "onBuildClip"> & {
   items: ViewerItem[];
   onKeep: (item: ViewerItem) => void;
   onMore: (item: ViewerItem) => void;
@@ -26,6 +29,7 @@ type AssetsLightboxProps = Omit<LightboxProps, "items" | "onKeep" | "onMore" | "
   historyOf: (item: ViewerItem) => ReturnType<typeof historyOf>;
   editorOf: (item: ViewerItem) => { kind: string; id: string };
   alsoOf: (item: ViewerItem) => ItemAction[];
+  makeOf: (item: ViewerItem) => MakeOffer;
   onMark: (item: ViewerItem, change: MarkChange) => void;
   suggestOf: (item: ViewerItem) => { library_id: string };
   onBuildClip: (item: ViewerItem, range: ClipBuildRange) => void;
@@ -51,7 +55,11 @@ export function AssetsViewer({ list, viewer, states, handoffs }: AssetsViewerPro
       onDelete={(item) => states.setRemoving([item])}
       historyOf={(item) => historyOf(item, isHere(item))}
       editorOf={(item) => ({ kind: "library", id: item.id })}
-      alsoOf={(item) => handoffs.alsoFor([item])}
+      alsoOf={(item) => handoffs.keepFor([item])}
+      makeOf={(item) => ({
+        subjects: handoffs.subjectsOf([item]),
+        onCatalog: handoffs.canCatalog && isPicture(item) ? () => { handoffs.toCatalog([item]); } : null,
+      })}
       onMark={(item, change) => marked.apply([item.id], change)}
       suggestOf={(item) => ({ library_id: item.id })}
       onBuildClip={buildClip}

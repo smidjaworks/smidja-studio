@@ -1,0 +1,101 @@
+// The dialogs whose renders outlive them, drawn over whatever place is shown (make from canvas
+// 2026-11-15, 4A): edit with a pipeline, change view, make moves and a cell's missing directions.
+// A place opens one through state/dialog_sessions.ts (`openRotate`, `openMoves`, `openEdit`,
+// `openDirections`); the jobs pill's strip and the toasts open it again, from any place and after
+// a reload. A dialog that renders registers here: its words for the pill (`registerDialogWords`)
+// and how it is drawn from its session (`DRAWN`).
+
+import type { JSX } from "preact";
+import { useEffect } from "../vendor/hooks.module.js";
+import { t, tn } from "../lib/i18n.js";
+import { closeDialog, keepSessions, loadSessions, registerDialogWords, sessionOf, useDialogSessions } from "../state/dialog_sessions.js";
+import type { DialogSession } from "../state/dialog_sessions.js";
+import { useDialogWatch } from "../state/dialog_watch.js";
+import { EDIT, EditPicturesDialog } from "../shared/edit_pictures.js";
+import type { EditOpen } from "../shared/edit_pictures.js";
+import { RotateDialog } from "../shared/rotate_dialog.js";
+import { ROTATE } from "../shared/rotate_model.js";
+import type { RotateLive, RotateOpen, RotateSession } from "../shared/rotate_model.js";
+import { MOVES, MovesDialog } from "../stages/build/moves.js";
+import type { MovesLive, MovesOpen } from "../stages/build/moves.js";
+import { cellOf } from "../stages/catalog/cell_drawer.js";
+import { DIRECTIONS } from "../stages/catalog/directions.js";
+import type { DirectionsOpen, Session as DirectionsSession } from "../stages/catalog/directions.js";
+import { DirectionsDialog } from "../stages/catalog/directions_dialog.js";
+import type { Shell } from "./shell.js";
+
+type DrawnProps = { session: DialogSession; live: unknown; shell: Shell };
+
+const nameOf = (session: DialogSession): string => (session.props as RotateOpen).source.name;
+
+registerDialogWords(ROTATE, {
+  title: (session) => t("change view · {name}", { name: nameOf(session) }),
+  reopen: (session) => ((session.state as RotateSession | null)?.phase === "clipping" ? t("see the clips…") : t("pick the views…")),
+});
+registerDialogWords(MOVES, {
+  title: (session) => t("make moves · {name}", { name: nameOf(session) }),
+  reopen: () => t("pick the clips…"),
+});
+registerDialogWords(EDIT, {
+  title: (session) => t("edit with a pipeline · {what}", { what: tn((session.props as EditOpen).pictures.length, "{n} picture", "{n} pictures") }),
+  reopen: () => t("see the edits…"),
+});
+registerDialogWords(DIRECTIONS, {
+  title: (session) => t("missing directions · {name}", { name: (session.props as DirectionsOpen).name }),
+  reopen: (session) => ((session.state as DirectionsSession | null)?.phase === "clips" ? t("see the clips…") : t("pick the views…")),
+});
+
+function RotateDrawn({ session, live }: DrawnProps): JSX.Element {
+  const open = session.props as RotateOpen;
+  return <RotateDialog source={open.source} character={open.character} onClose={closeDialog}
+    onAdded={(live as RotateLive | null)?.onAdded} />;
+}
+
+// The sheet a move set made opens the build half: the place's own way, else the shell's.
+function MovesDrawn({ session, live, shell }: DrawnProps): JSX.Element {
+  const open = session.props as MovesOpen;
+  const callbacks = (live || {}) as MovesLive;
+  const onOpen = callbacks.onOpen || shell.actions.built;
+  return <MovesDialog source={open.source} character={open.character} onOpen={onOpen}
+    onClose={() => { closeDialog(); callbacks.onClosed?.(); }} />;
+}
+
+function EditDrawn({ session }: DrawnProps): JSX.Element {
+  return <EditPicturesDialog pictures={(session.props as EditOpen).pictures} onClose={closeDialog} />;
+}
+
+// A cell's missing directions, from the catalog as it is now (read when the catalog was never shown).
+function DirectionsDrawn({ session, shell }: DrawnProps): JSX.Element | null {
+  const { catalog } = shell.core;
+  const open = session.props as DirectionsOpen;
+  useEffect(() => { if (!catalog.data) catalog.reload(); }, []);
+  if (!catalog.data) return null;
+  const { owner, type, rows, directions } = cellOf(catalog.data, open);
+  if (!owner || !type) return null;
+  return <DirectionsDialog owner={owner} type={type} rows={rows} directions={directions}
+    view={catalog.data.game ? catalog.data.game.view : null}
+    act={catalog.act} reload={catalog.reload} onUseProject={shell.actions.openProjectAt} onClose={closeDialog} />;
+}
+
+// How each kind's dialog is drawn from its session.
+const DRAWN: Record<string, (props: DrawnProps) => JSX.Element | null> = {
+  [ROTATE]: RotateDrawn, [MOVES]: MovesDrawn, [EDIT]: EditDrawn, [DIRECTIONS]: DirectionsDrawn,
+};
+
+// The sessions are the open project's: read once its preferences are, and not written in between.
+function useProjectSessions(shell: Shell): boolean {
+  const isReady = shell.prefsFor === shell.prefsKey;
+  keepSessions(isReady);
+  useEffect(() => { if (isReady) loadSessions(); }, [shell.prefsKey, isReady]);
+  return isReady;
+}
+
+export function SessionDialogs({ shell }: { shell: Shell }): JSX.Element | null {
+  const isReady = useProjectSessions(shell);
+  useDialogWatch(isReady);
+  const { opened } = useDialogSessions();
+  const session = opened && sessionOf(opened.id);
+  const Drawn = session && DRAWN[session.kind];
+  if (!session || !Drawn) return null;
+  return <Drawn key={session.id} session={session} live={opened.live} shell={shell} />;
+}

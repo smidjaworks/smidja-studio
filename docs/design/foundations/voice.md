@@ -29,17 +29,19 @@ A dialog's foot is cancel then the yes, the yes last. Cancel is "cancel", or
 
 ## One word per action
 
-| say              | not                                                                                          |
-| ---------------- | -------------------------------------------------------------------------------------------- |
-| choose files…    | browse, pick files (a file from disk)                                                        |
-| choose pictures… | (pictures the workbench already holds)                                                       |
-| use this         | use this one, use it, take this                                                              |
-| add to catalog…  | assign to catalog                                                                            |
-| build sprites →  | send to build                                                                                |
-| download         | export, when it only saves a file                                                            |
-| export…          | export, when it opens a dialog                                                               |
-| remove…          | delete, drop (discard only for a draft)                                                      |
-| deselect         | clear selection, clear, none, drop the selection (emptying a selection or the ticked frames) |
+| say                    | not                                                                                                                     |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| choose files…          | browse, pick files (a file from disk)                                                                                   |
+| choose pictures…       | (pictures the workbench already holds)                                                                                  |
+| use this               | use this one, use it, take this                                                                                         |
+| assign to catalog…     | add to catalog… (*add to the catalog…* makes something new of a picture; this puts a kept sheet or animation on a slot) |
+| make from this picture | make…, more…, send to (the head over edit with a pipeline…, change view…, make moves…, the same words in every menu)    |
+| start from its seed    | start from this picture's seed, same seed                                                                               |
+| build sprites →        | send to build                                                                                                           |
+| download               | export, when it only saves a file                                                                                       |
+| export…                | export, when it opens a dialog                                                                                          |
+| remove…                | delete, drop (discard only for a draft)                                                                                 |
+| deselect               | clear selection, clear, none, drop the selection (emptying a selection or the ticked frames)                            |
 
 ## Web search
 

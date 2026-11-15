@@ -1482,6 +1482,8 @@ button.render-blocker:focus-visible { outline: 2px solid var(--accent-info); out
 .jstrip.held { border-color: var(--accent-warn); }
 .jstrip.held .jstrip-fill { background: var(--accent-warn); }
 .jstrip .icon-btn { width: 24px; height: 24px; }
+/* A strip's own text button (a dialog's renders: "pick the clips…"), before its icon buttons. */
+.jstrip-open { flex: none; }
 .jtick { color: var(--accent-ok); flex: none; }
 .jtick.warn { color: var(--accent-danger); }
 .rbox.lbx-open { cursor: pointer; }
@@ -2222,6 +2224,8 @@ video.lbx-img { background: #000; }
 .lbx-text { margin: 0; color: var(--text-body); overflow-wrap: anywhere; white-space: pre-line; }
 .lbx-text.none { color: var(--text-tertiary); }
 .lbx-block .facts { margin-top: 6px; }
+/* The viewer's "make from this" block: the make list as small tonal buttons, wrapping. */
+.lbx-make-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
 .lbx-panel .tabstrip { padding: 0 8px; }
 .lbx-gone { margin: auto; padding: 16px 20px; background: var(--bg-panel); border: 1px solid var(--border-strong); border-radius: var(--radius-md); color: var(--text-body); }
 .lbx-open { cursor: zoom-in; }

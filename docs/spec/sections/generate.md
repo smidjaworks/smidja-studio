@@ -260,3 +260,7 @@ per-prompt actions), `comfy.py`. Contract: `schemas/workbench-api/schema/`.
   (I2, S2, N2, L2): *own prompts* says *nothing yet* (paste a list on the left, one prompt a line),
   the refine panel's kept lines *nothing kept yet*, and the pipelines table *no pipelines yet* with
   the ComfyUI icon; *no pipeline chosen* stays as it was.
+- 2026-11-15, make from canvas (1B): the run's viewer and a batch's viewer (the activity rail)
+  hand the viewer the make list for the render shown (`makeOf`, `renderSubject`), so *make from
+  this* (edit with a pipeline…, change view…, make moves…) is in its details tab and its ⋯ menu,
+  as in assets. They have no *add to the catalog…* there.

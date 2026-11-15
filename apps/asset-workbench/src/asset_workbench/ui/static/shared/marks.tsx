@@ -9,10 +9,13 @@ import { useState } from "../vendor/hooks.module.js";
 import { IconCheck } from "../ui/icons.js";
 import { t } from "../lib/i18n.js";
 import { indexById, toggled } from "../lib/collections.js";
+import { useBanner } from "../ui/banner.js";
 import type { Toaster } from "../ui/banner.js";
 import { FilterBar, NO_FILTER, applyFilter, tagsOf } from "./filter_bar.js";
 import type { Filter, FilterItem, TagCount } from "./filter_bar.js";
 import { BulkBar } from "./bulk_bar.js";
+import { makeItems, runMake } from "./make_list.js";
+import type { MakeSubject } from "./make_list.js";
 
 export { BulkBar } from "./bulk_bar.js";
 
@@ -105,9 +108,8 @@ type MarksBulkProps<T extends MarkedItem> = {
   marked: Marked<T>;
   onBuild?: ((items: T[]) => void) | null;
   onCatalog?: ((items: T[]) => void) | null;
-  onRotate?: ((item: T) => void) | null;
-  onMoves?: ((item: T) => void) | null;
-  onEdit?: ((items: T[]) => void) | null;
+  // The selection as the make list reads it (shared/make_list.tsx): its entries go under "more".
+  makeOf?: ((items: T[]) => MakeSubject[]) | null;
   onExport?: ((items: T[]) => void) | null;
   onKeep?: ((items: T[]) => void) | null;
   allKept?: boolean;
@@ -138,20 +140,20 @@ export function Marks<T extends MarkedItem>({ marked, items, totals, shown, onBu
       onKeep={onKeep} onDelete={onDelete} />}</>;
 }
 
-// Each handler given, bound to the selection (`rotate` and `moves` take the one item).
+// Each handler given, bound to the selection.
 const withAll = <T,>(items: T[], handler: ((items: T[]) => void) | null | undefined) => (handler ? () => handler(items) : undefined);
-const withFirst = <T,>(items: T[], handler: ((item: T) => void) | null | undefined) => (handler ? () => handler(items[0]) : undefined);
 
-export function MarksBulk<T extends MarkedItem>({ marked, onBuild, onCatalog, onRotate, onMoves, onEdit, onExport, onKeep, allKept, onCompare, onDelete }: MarksBulkProps<T>): JSX.Element | null {
+export function MarksBulk<T extends MarkedItem>({ marked, onBuild, onCatalog, makeOf, onExport, onKeep, allKept, onCompare, onDelete }: MarksBulkProps<T>): JSX.Element | null {
+  const showBanner = useBanner();
   if (marked.selected.size === 0) return null;
   const items = marked.bulk.items;
+  const subjects = makeOf ? makeOf(items) : null;
   return <BulkBar {...marked.bulk}
     onCompare={withAll(items, onCompare)}
     onBuild={withAll(items, onBuild)}
     onCatalog={withAll(items, onCatalog)}
-    onRotate={withFirst(items, onRotate)}
-    onMoves={withFirst(items, onMoves)}
-    onEdit={withAll(items, onEdit)}
+    make={subjects && makeItems(subjects)}
+    onMake={subjects && ((id) => { runMake(id, subjects).catch((error) => showBanner.error(error)); })}
     onExport={withAll(items, onExport)}
     onKeep={withAll(items, onKeep)}
     allKept={allKept}

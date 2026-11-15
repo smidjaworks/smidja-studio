@@ -9,10 +9,7 @@
 export default {
   // ---- opening it ------------------------------------------------------------------
   "make moves…": "udělat pohyby…",
-  "make moves takes a picture": "pohyby se dělají z obrázku",
   "make more from the portrait": "udělat z portrétu další",
-  "other views…": "další pohledy…",
-  "moves…": "pohyby…",
   "a clip per move, onto one sheet": "klip na každý pohyb, na jeden sheet",
   "{n} owed: {names}": { one: "{n} chybí: {names}", few: "{n} chybí: {names}", other: "{n} chybí: {names}" },
   // ---- asking ----------------------------------------------------------------------
@@ -53,7 +50,6 @@ export default {
   // ---- picking ---------------------------------------------------------------------
   "{move} clips": "klipy {move}",
   "{name} · {move} clip": "{name} · klip {move}",
-  "this move was asked before a reload; its clips are in assets": "o tento pohyb se žádalo před znovunačtením; jeho klipy jsou v assetech",
   "measuring the seam…": "měřím šev…",
   "seam {n} %": "šev {n} %",
   "how far the last frame is from the first": "jak daleko je poslední snímek od prvního",

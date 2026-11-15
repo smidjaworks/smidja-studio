@@ -1,7 +1,7 @@
 // MenuButton's list opened at the pointer instead of under a button: a right-click's. `at` is the
 // press in the window ({ x, y }); items are MenuButton's, plus `key`, the shortcut drawn at the
 // right, and `on`, a tick. An item's `desc` is a second line under its label, as in MenuButton,
-// so the label is never cut short for it. `head` is drawn above them (what the menu is about). The
+// so the label is never cut short for it; items sharing a `group` are headed by it. `head` is drawn above them (what the menu is about). The
 // list takes the focus as it opens and moves away from the window's edges; Esc, a press outside
 // it, the person scrolling the page or another window closes it, and `onClose` hears that as it hears a pick.
 //
@@ -13,7 +13,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "../vendor/hooks.mo
 import { IconCheck, IconChevronRight } from "./icons.js";
 import { EDGE, useScrollToHighlight } from "./anchored_list.js";
 import type { ListStyle } from "./anchored_list.js";
-import { actionsOf, firstEnabled, nextEnabled } from "./menus_list.js";
+import { actionsOf, firstEnabled, groupHead, nextEnabled } from "./menus_list.js";
 import type { MenuAction } from "./menus_list.js";
 
 type Point = { x: number; y: number };
@@ -149,12 +149,16 @@ function ContextRow({ item, isLit, isSubOpen, onHover, onPick }: ContextRowProps
   );
 }
 
-// Rows for `items`, dividers between; `rowFor(item, place)` draws the place-th action.
+// Rows for `items`, dividers between and a head over each group; `rowFor(item, place)` draws the
+// place-th action.
 function rowsWithDividers(items: ReadonlyArray<MenuItem>, keyPrefix: string, rowFor: (item: MenuAction, place: number) => JSX.Element) {
   let place = -1;
-  return items.map((item, at) =>
-    item === "divider" ? <div key={keyPrefix + at} class="dd-divider" role="separator"></div> : rowFor(item, ++place),
-  );
+  const actions = actionsOf(items);
+  return items.map((item, at) => {
+    if (item === "divider") return <div key={keyPrefix + at} class="dd-divider" role="separator"></div>;
+    const head = groupHead(actions, ++place);
+    return [head && <div key={keyPrefix + "g:" + head} class="dd-group" role="presentation">{head}</div>, rowFor(item, place)];
+  });
 }
 
 type ContextMenuProps = {

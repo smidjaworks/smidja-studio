@@ -21,6 +21,8 @@ export type ItemAction = {
   icon?: ComponentChildren;
   disabled?: boolean;
   desc?: string;
+  // The head it stands under with the actions that share it ("make from this picture", "keep").
+  group?: string;
 };
 
 type ItemMenuProps = {
@@ -32,7 +34,7 @@ type ItemMenuProps = {
 
 // The menu's rows: the actions, then a line and the red remove when there is one.
 function menuEntries(own: ItemAction[], hasRemove: boolean): MenuItem[] {
-  const actions: MenuItem[] = own.map(({ id, label, icon, disabled, desc }) => ({ id, label, icon, disabled, desc }));
+  const actions: MenuItem[] = own.map(({ id, label, icon, disabled, desc, group }) => ({ id, label, icon, disabled, desc, group }));
   if (!hasRemove) return actions;
   const remove: MenuItem = { id: "remove", label: REMOVE, icon: <IconTrash size="md" />, danger: true };
   return [...actions, ...(own.length ? ["divider" as const] : []), remove];

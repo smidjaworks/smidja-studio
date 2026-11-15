@@ -126,6 +126,12 @@ export played once through as one; exporting its parts to the game folder, chain
   it sees).
 - Real ComfyUI/LLM runs never made: Qwen-Image-Layered split for levels, Qwen palette obedience,
   MiniMax Music 3 pipeline, prompt chat-edit, describe-from-image, change view (assets and catalog).
+- Make from canvas 2026-11-15, left: *a variant…* (first in the make list) and *recolour…* (last)
+  are not built, and make moves' prompts were not reworked; a frame set's own *edit with a
+  pipeline…* (`stages/build/frame_edit.tsx`) still holds its dialog while it renders; a place's
+  own viewer *show* choice made before the *make from this* section does not gain it until reset;
+  a dialog session over 7000 characters is not kept across a reload. Run only on the fake
+  ComfyUI, and not looked at by a person.
 - Turnaround caveat for 4A: Qwen-Image-Edit invents the unseen side; turns of 20–30° hold far
   better than 180°, so the view is checked by a person before the H3 clip. Change view's back and
   three-quarter-back views are the same bet, picked from seeds.

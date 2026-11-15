@@ -1,12 +1,16 @@
-// The board's right-click menus (board.tsx): a relation's, a thing's (its kind's own entries, what
-// can be made of it, the board's verbs), several things', and the plane's (the adds and fit); the
-// make section a thing's or a selection's menu opens with. The menus' entries are worked out here;
+// The board's right-click menus (board.tsx): a relation's, a thing's (what a picture can become,
+// which is the make list's, shared/make_list.tsx; then its kind's own entries, what can be made
+// of it, the board's verbs), several things', and the plane's (the adds and fit); the make
+// section a thing's or a selection's menu opens with. The menus' entries are worked out here;
 // what a pick does is board_actions.ts's.
 
 import { keyOf } from "../../lib/keymap.js";
 import { t, tw } from "../../lib/i18n.js";
-import { ownName } from "./model.js";
-import type { BoardDoc, BoardItem, Point } from "./model.js";
+import * as api from "../../lib/api.js";
+import { makeItems as pictureMakes } from "../../shared/make_list.js";
+import type { MakeSubject } from "../../shared/make_list.js";
+import { isMoving, ownName, pictureUrl } from "./model.js";
+import type { BoardDoc, BoardItem, PictureItem, Point } from "./model.js";
 import { ADDS, kindFor, nameOf, reading } from "./kinds.js";
 import { scopeOf } from "./making.js";
 import type { Scope } from "./making.js";
@@ -26,6 +30,23 @@ export function makeItems(scope: Scope): MenuItem[] {
     ...(has("pictures") ? [{ id: "describe", label: t("describe the pictures"), desc: t("a note under each") }] : []),
   ];
   return items.length ? [...items, "divider"] : [];
+}
+
+// A board picture as the make list reads it: one from assets as its entry there, the board's own
+// kept in assets first (the list calls `keep` when an entry is started).
+export function pictureSubject(it: PictureItem): MakeSubject {
+  const { kind, ref } = it.source;
+  const base = { name: it.name || t("picture"), thumb: pictureUrl(it, 320), seed: null, isPicture: !isMoving(it) };
+  if (kind === "library") return { ...base, key: "library:" + ref, library: ref };
+  return { ...base, key: "board:" + ref, keep: () => api.library.keepBoardPictures([ref]).then((answer) => answer.ids[0]) };
+}
+
+// What a picture can become, under its head, above the picture's own lines (text rows, as the
+// board's menus are).
+function pictureMakeItems(it: BoardItem): MenuItem[] {
+  if (it.kind !== "picture") return [];
+  const rows = pictureMakes([pictureSubject(it)]).map((row) => (row === "divider" ? row : { ...row, icon: undefined }));
+  return [...rows, "divider"];
 }
 
 function edgeItems(doc: BoardDoc, id: string | null): MenuItem[] {
@@ -68,6 +89,7 @@ function itemItems(doc: BoardDoc, it: BoardItem, isFromList: boolean): MenuItem[
   const group = it.group && doc.items.find((x) => x.id === it.group);
   return [
     ...(isFromList ? [{ id: "show", label: t("show on the board"), key: "dbl-click" }] : []),
+    ...pictureMakeItems(it),
     ...makeItems(scopeOf(doc.items, new Set([it.id]))),
     ...kindItems(it),
     ...(kind.container ? [{ id: "ungroup", label: t("ungroup"), key: keyOf("board", "ungroup") }]

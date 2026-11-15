@@ -2,6 +2,10 @@
 // ring, a click opens the list of strips. It is a part of the bar's row, so it takes its own
 // room beside activity and the log and covers nothing. Red while a job waits to be looked at.
 // What the pill and a strip say is progress_model.ts's.
+//
+// A dialog whose renders outlive it (state/dialog_sessions.ts) has one strip for all of them, with
+// one text button that opens the dialog again where it had got ("pick the clips…"); it stays,
+// ended, until it is dismissed or the dialog's work is finished.
 
 import { useContext, useEffect, useRef, useState } from "../vendor/hooks.module.js";
 import type { JSX } from "preact";
@@ -12,6 +16,9 @@ import { JobContext } from "./progress_context.js";
 import { clock, pillOf, stripDetail } from "./progress_model.js";
 import type { TrackedJob } from "./progress_model.js";
 import { t } from "../lib/i18n.js";
+import { changeSession, reopenDialog, useDialogSessions, wordsOf } from "./dialog_sessions.js";
+import { dialogStrips } from "./dialog_watch.js";
+import type { DialogStrip } from "./dialog_watch.js";
 
 // The pill's popover: open or not, closed by a click away, Escape, or the last strip going.
 function usePillPopover(stripCount: number) {
@@ -23,12 +30,28 @@ function usePillPopover(stripCount: number) {
   return { isOpen, setOpen, box };
 }
 
-export function JobsPill(): JSX.Element | null {
-  const { strips, waiting, view, cancel, dismiss, renders } = useContext(JobContext);
-  const { isOpen, setOpen, box } = usePillPopover(strips.length);
-  if (strips.length === 0) return null;
+// A dialog session's strip: its renders as one job, the button that opens the dialog again.
+function DialogStripRow({ strip, onReopen }: { strip: DialogStrip; onReopen: () => void }): JSX.Element {
+  const { cancel, renders } = useContext(JobContext);
+  const { session, job, current, mine } = strip;
+  return <Strip job={job} waiting={0} onView={null}
+    note={job.running ? (current ? current.label : "") : t("ready")}
+    action={{ label: wordsOf(session)?.reopen(session) || t("open"), onClick: onReopen }}
+    onCancel={() => { for (const one of mine) if (one.running) cancel(one.id); }}
+    onPause={current ? (current.paused ? renders.resume : renders.pause) : null}
+    onAbort={current ? () => renders.abort(current.id) : null}
+    onDismiss={() => changeSession(session.id, { dismissed: true })} />;
+}
 
-  const { first, text, isKnown, isBad, percent, more } = pillOf(strips);
+export function JobsPill(): JSX.Element | null {
+  const { strips: every, jobs, waiting, view, cancel, dismiss, renders } = useContext(JobContext);
+  const dialogs = dialogStrips(useDialogSessions().sessions, jobs);
+  const strips = every.filter((job) => !dialogs.owned.has(job.id));
+  const all = [...strips, ...dialogs.strips.map((strip) => strip.job)];
+  const { isOpen, setOpen, box } = usePillPopover(all.length);
+  if (all.length === 0) return null;
+
+  const { first, text, isKnown, isBad, percent, more } = pillOf(all);
   const viewOf = (job: TrackedJob) => {
     const stage = job.stage;
     return stage && view ? () => { setOpen(false); view(stage); } : null;
@@ -49,6 +72,8 @@ export function JobsPill(): JSX.Element | null {
           onPause={job.render && job.running ? (job.paused ? renders.resume : renders.pause) : null}
           onAbort={job.render && job.running ? () => renders.abort(job.id) : null}
           onDismiss={() => dismiss(job.id)} />)}
+        {dialogs.strips.map((strip) => <DialogStripRow key={strip.job.id} strip={strip}
+          onReopen={() => { setOpen(false); reopenDialog(strip.session.id); }} />)}
       </div>}
     </span>
   );
@@ -62,6 +87,9 @@ type StripProps = {
   onPause: (() => void) | null;
   onAbort: (() => void) | null;
   onDismiss: () => void;
+  // A dialog's strip: what it is on now, and the one text button that opens the dialog again.
+  note?: string;
+  action?: { label: string; onClick: () => void } | null;
 };
 
 // How long the job's count has stood still, measured across draws.
@@ -71,7 +99,7 @@ function useIdleMs(done: number): number {
   return Date.now() - moved.current.at;
 }
 
-function Strip({ job, waiting, onView, onCancel, onPause, onAbort, onDismiss }: StripProps): JSX.Element {
+function Strip({ job, waiting, onView, onCancel, onPause, onAbort, onDismiss, note = "", action = null }: StripProps): JSX.Element {
   const { detail, slow: isSlow, percent, known: isKnown } = stripDetail(job, useIdleMs(job.done));
   const isLive = job.running && !job.queued;
   const isFilled = isKnown || !job.running;
@@ -87,8 +115,10 @@ function Strip({ job, waiting, onView, onCancel, onPause, onAbort, onDismiss }: 
         <span class="jstrip-title">{job.problem || (job.paused ? `${job.label} · ${t("paused")}` : job.label)}</span>
         <span class="jstrip-detail">{job.queued ? t("waiting for the one before") : detail}</span>
         {waiting > 0 && isLive && <span class="jstrip-detail">{t("+ {n} waiting", { n: waiting })}</span>}
+        {note && <span class="jstrip-detail">{note}</span>}
         <span class="grow"></span>
         {isLive && <span class="mono">{clock(job.elapsed_ms)}</span>}
+        {action && <button type="button" class="btn text small jstrip-open" onClick={action.onClick}>{action.label}</button>}
         <StripButtons job={job} isLive={isLive} onCancel={onCancel} onView={onView} onPause={onPause}
           onAbort={onAbort} onDismiss={onDismiss} />
       </div>
@@ -96,7 +126,7 @@ function Strip({ job, waiting, onView, onCancel, onPause, onAbort, onDismiss }: 
   );
 }
 
-type StripButtonsProps = Omit<StripProps, "waiting"> & { isLive: boolean };
+type StripButtonsProps = Omit<StripProps, "waiting" | "note" | "action"> & { isLive: boolean };
 
 // A strip's controls: pause or resume and stop now while it renders, cancel while it waits,
 // view its stage, dismiss once it has ended.

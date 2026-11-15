@@ -6,6 +6,7 @@ import type { JSX } from "preact";
 import { RenderJob, RenderResult, WaitingRenders } from "../../shared/jobpanel.js";
 import type { Job, RunImage } from "../../shared/job_model.js";
 import { Lightbox } from "../../shared/lightbox.js";
+import { renderSubject } from "../../shared/make_list.js";
 import { ImagePicker } from "../../shared/imagepicker.js";
 import { isPicture } from "../../shared/pipeline_kind.js";
 import { tagsOf } from "../../shared/filter_bar.js";
@@ -119,5 +120,6 @@ export function RunLightbox({ run, openAt, onOpenAt }: RunLightboxProps): JSX.El
     index={openAt} onIndex={onOpenAt} onClose={() => onOpenAt(null)}
     onMark={(item, change) => run.marked.apply([item.id], change)}
     suggestOf={(item) => ({ render_id: item.id })}
+    makeOf={(item) => ({ subjects: [renderSubject(item)] })}
     knownTags={[...new Set(run.images.flatMap(tagsOf))]} />;
 }
