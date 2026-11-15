@@ -9,7 +9,7 @@ import { useState } from "../vendor/hooks.module.js";
 import * as api from "../lib/api.js";
 import { Switch } from "../ui/toggles.js";
 import { MenuButton } from "../ui/menus.js";
-import { IconFolder, IconMore, IconRefresh } from "../ui/icons.js";
+import { IconCheck, IconFolder, IconMore, IconRefresh } from "../ui/icons.js";
 import { editorsChanged, editorsInfo, markOf, useEditors } from "../shared/open_in.js";
 import { FolderField, useFolder } from "../shared/folder_browser.js";
 import { useAction } from "../ui/action.js";
@@ -28,7 +28,7 @@ const opensText = (row: Editor): string => ((row.opens || []).includes("*")
 const rowMenu = (row: Editor): MenuItem[] => [
   { id: "detect", label: t("detect again"), icon: <IconRefresh size="sm" /> },
   { id: "choose", label: t("choose its program…"), icon: <IconFolder size="sm" /> },
-  ...(row.set_path && row.found ? [{ id: "found", label: t("use the one found") }] : []),
+  ...(row.set_path && row.found ? [{ id: "found", label: t("use the one found"), icon: <IconCheck size="sm" /> }] : []),
 ];
 
 type RowProps = { row: Editor; apply: Apply };

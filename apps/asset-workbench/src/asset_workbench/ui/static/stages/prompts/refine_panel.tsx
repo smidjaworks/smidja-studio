@@ -10,7 +10,6 @@ import { Dialog, DialogHeader } from "../../ui/dialog.js";
 import { MAX_AUTO, differing, isBusy, recordOf } from "../../state/refine.js";
 import { useJob } from "../../state/progress.js";
 import { SelectBox } from "../../ui/select.js";
-import { IconCheck } from "../../ui/icons.js";
 import { PicturePicker } from "../../shared/picturepicker.js";
 import type { PictureChoice } from "../../shared/picturepicker.js";
 import { ComfyOffline } from "../../shared/comfy_status.js";
@@ -185,7 +184,7 @@ function PictureDialog({ picked, onPick, onUse, onClose }: PictureDialogProps): 
       <button class="btn text" onClick={onClose}>{t("cancel")}</button>
       <span class="grow"></span>
       <button class="btn filled" disabled={!picked}
-        onClick={() => picked && onUse(picked)}><IconCheck size="sm" /> {t("use this picture")}</button>
+        onClick={() => picked && onUse(picked)}>{t("use this picture")}</button>
     </div>
   </Dialog>;
 }

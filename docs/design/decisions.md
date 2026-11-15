@@ -8,6 +8,33 @@ first, so a later change can see what it is overturning.
 Scope: these decisions were made in asset-workbench. Where sprite-workbench is
 affected it is said so.
 
+## 2026-11-15 · A menu's rows all have an icon or none has; a footer's buttons are words
+
+The 2026-11-01 rule (every row of an action menu has an icon) had worn: read through on
+2026-11-15, some 45 modules hold menu rows, and of their lists these mixed the two.
+
+| menu                                            | what was mixed                                         | now                         |
+| ----------------------------------------------- | ------------------------------------------------------ | --------------------------- |
+| level: the plane's, a thing's, a layer's, tiles | add, duplicate, replace, remove had icons; camera, in  | every row an icon           |
+|                                                 | front, solid, forward, back, flip, show/hide had none  |                             |
+| a saved prompt's ⋯                              | edit, variation of…, make a root bare over a red       | every row an icon           |
+|                                                 | remove… with its bin                                   |                             |
+| generate's *+ new tab*                          | a pipeline had its kind; duplicate, blank, every       | every row an icon           |
+|                                                 | pipeline…, reopen had nothing                          |                             |
+| prompts: *copy to a tab*                        | a tab had its kind; *a new tab…* nothing               | every row an icon           |
+| prompts: the batch's *more*                     | save had a bookmark; download nothing                  | every row an icon           |
+| settings: a program's ⋯                         | detect, choose had icons; *use the one found* none     | every row an icon           |
+| animate: a run's right-click                    | *play more than once* alone had an icon                | words only, as edit's menus |
+| refine: *the picture to match*, its footer      | the one footer button of 55 with an icon (a tick)      | words                       |
+
+Nothing else mixed. The lists that are words only (the board's, edit's, tabs', the set bar's)
+and those that are all icons (assets, the viewer, the catalog reel, compose's rows, the frame
+sets, story) were already whole. So the rule is said by menu, not for all: a menu is one or the
+other, and which goes by what it is ([patterns](patterns.md#menus)). Edit's three colour dots
+stay: a dot is the colour the row will use, which no other row has to show. A test reads every
+list for a mix (`tests/ui/test_menu_icons.py`); it cannot see a menu put together from two
+places, which is why the board strips the make list's icons rather than trusting each caller.
+
 ## What is sent is one text, yours once you touch it (2026-11-15)
 
 Make moves built each clip's prompt out of sight (a prefix, the row's line, four ticks). The

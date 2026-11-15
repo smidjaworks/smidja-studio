@@ -5,7 +5,6 @@
 
 import type { JSX } from "preact";
 import { useState } from "../../../vendor/hooks.module.js";
-import { IconRepeat } from "../../../ui/icons.js";
 import { ContextMenu } from "../../../ui/menus.js";
 import { runLabel } from "./animate_model.js";
 import type { Run } from "./animate_model.js";
@@ -60,7 +59,7 @@ function menuItems(m: Menu, r: Runs, turned: boolean): MenuItem[] {
   const label = runLabel(m.from, m.to);
   const busy = r.clashes(m.from, m.to);
   return [
-    { id: "times", label: t("play {run} more than once", { run: label }), icon: <IconRepeat size="sm" />,
+    { id: "times", label: t("play {run} more than once", { run: label }),
       desc: busy ? t("it shares frames with another run") : t("a run: ×2, ×3… where it stands"), disabled: busy },
     { id: "until", label: t("loop {run} until the game says", { run: label }),
       desc: busy ? t("it shares frames with another run") : r.hasUntil ? t("another run already loops until the game says")
