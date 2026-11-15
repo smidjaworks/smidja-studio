@@ -117,7 +117,8 @@ answer on Windows and in the Docker image. Bumping the pin: change it in every c
   there, and never back. Strict is the goal: no `Unknown`, so no bare `dict` or `list` in a
   signature and no unannotated parameter. Strict today: every lib but sprite-workbench and
   export-godot (export-model, -json, -unity, -aseprite, -tiled, and workbench-agent, -audit,
-  -core, -events, -export, -flags, -llm, -prompts, -sync, -websearch); the tools and the app
+  -core, -events, -export, -files, -flags, -llm, -prompts, -sync, -websearch); the tools and
+  the app
   are at standard.
 - **Baselines.** A project that is not clean yet keeps its errors in
   `.basedpyright/baseline.json` (today asset-workbench and sprite-workbench, at `standard`).

@@ -23,6 +23,7 @@ libs/
   workbench-agent/        tools a model may call: registry, a turn (PydanticAI), the chat
   workbench-audit/        audit trail: @audited, call context, middleware, sink
   workbench-export/       writing exports: names, game folders, bundles
+  workbench-files/        files handed in, checked: declared kinds, content sniffed (puremagic), limits, probes
   workbench-flags/        feature flags: registry, switches, what is enabled
   workbench-llm/          LLM providers and what their models can do
   workbench-prompts/      model prompts as files: registry, templates, overrides
@@ -128,6 +129,8 @@ asset-workbench, the server:
   a line of long jobs (the render line, the recipes line): `jobs/line.py`
 - the board, or any document two writers change: [sync](docs/spec/sync.md),
   [workbench-sync](libs/workbench-sync/README.md), [board](docs/spec/sections/board.md)
+- a file handed in (an upload, an import, a new kind of file): [workbench-files](libs/workbench-files/README.md),
+  [ADR 0002](docs/adr/0002-uploads-checked-by-workbench-files.md)
 - a feature flag or a setting: [shell](docs/spec/sections/shell.md),
   [workbench-flags](libs/workbench-flags/README.md)
 - the audit trail: [log](docs/spec/sections/log.md), [workbench-audit](libs/workbench-audit/README.md)

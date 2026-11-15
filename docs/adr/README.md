@@ -4,6 +4,7 @@ One file per decision that changes how the projects fit together: its context, w
 how it works with the rest, and what it costs. A record is *proposed* until it is accepted or
 rejected, and is not edited afterwards except to mark it *superseded* by a later one.
 
-| ADR                                       | Decision                                                                                      | Status   |
-| ----------------------------------------- | --------------------------------------------------------------------------------------------- | -------- |
-| [0001](0001-agent-loop-on-pydantic-ai.md) | Agents on PydanticAI (loop and providers' formats), with sessions, token usage and web search | accepted |
+| ADR                                                 | Decision                                                                                            | Status   |
+| --------------------------------------------------- | --------------------------------------------------------------------------------------------------- | -------- |
+| [0001](0001-agent-loop-on-pydantic-ai.md)           | Agents on PydanticAI (loop and providers' formats), with sessions, token usage and web search | accepted |
+| [0002](0002-uploads-checked-by-workbench-files.md)  | Files handed in are checked by one library, `workbench-files`, their content sniffed with puremagic | proposed |
