@@ -691,6 +691,9 @@ type GapFilter = { scope?: string | null; priority?: string | null; status?: str
 
 export const catalog = {
   read: (): Promise<Answer<"getCatalog">> => getJson("/catalog.json"),
+  // What removing a character or an area takes with it and leaves without it: every remove dialog's table.
+  removal: (kind: Answer<"getCatalogRemoval">["kind"], id: string): Promise<Answer<"getCatalogRemoval">> =>
+    getJson("/catalog/removal" + query({ kind, id })),
   // The matrix: a row per character, a cell per animation type.
   coverage: (): Promise<Answer<"getCatalogCoverage">> => getJson("/catalog/coverage.json"),
   // `status` may be several; `scope` is project, character:<id>, area:<id> or assets.

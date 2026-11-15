@@ -902,6 +902,15 @@ a list read by name. Chips in a setting's row (`import takes`) are the filter ch
 number on; the last one on does not switch off, and says why in its title, since a setting
 with nothing on would refuse every file.
 
+## A remove says who still uses the thing, and lets it go (2026-11-15)
+
+`RemoveDialog` has a second table, `used`: what stays and is left without the thing (the catalog
+entries linking to a frame set, where an asset is shown, the story steps a character is in),
+under a line in `--accent-warn`. It warns and does not refuse: a set, an asset, a character can
+always be removed, since only the person knows whether the link still matters. The counts are
+the server's, never worked out in the page, so two places that remove the same thing (an area,
+from the catalog and from levels) show one table. While they are asked the yes waits, Enter too.
+
 ## Where the mockups live
 
 The progress and form-control designs were drawn as Claude Design canvases (private

@@ -44,6 +44,7 @@ from ....catalog.models import (
     TagRuleBody,
     TemplateBody,
 )
+from ....catalog.removal import Removal
 from ....catalog.repository import CatalogRepository
 from ....services.catalog_database import CatalogDatabase
 from ....services.gallery_service import GalleryService
@@ -570,6 +571,21 @@ def add_character_references(
         if body.portrait is not None:
             service.save_character({"id": body.id, "portrait": picked[body.portrait]})
     return {"id": body.id, "added": added}
+
+
+@router.get("/catalog/removal", response_model=None)
+def removal(
+    kind: str,
+    id: str,
+    request: Request,
+    service: CatalogService = Depends(get_catalog),
+) -> Removal:
+    """What removing a character or an area (``kind``) takes with it, and what it leaves
+    without it: the one table every remove dialog of theirs shows."""
+    studio = request_studio(request)
+    return service.removal(
+        kind, id, lambda ref: 0 if studio is None else studio.boards.character_cards(ref)
+    )
 
 
 @router.post("/catalog/characters/remove")
