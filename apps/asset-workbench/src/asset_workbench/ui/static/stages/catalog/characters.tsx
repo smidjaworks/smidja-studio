@@ -21,7 +21,7 @@ import { SoundsView } from "./sounds_view.js";
 import { StoryView, useCharacterStory } from "./story_view.js";
 import type { CharacterStory } from "./story_view.js";
 import * as api from "../../lib/api.js";
-import { ConfirmButton, counted, usedBy } from "./fields.js";
+import { ConfirmButton } from "./fields.js";
 import { blank, bodyOf, castOrder, draftOf, owedOf } from "./character_model.js";
 import type { CharacterDraft } from "./character_model.js";
 import { CharacterDetails } from "./character_details.js";
@@ -118,17 +118,13 @@ type CharacterHeadProps = {
 // The form's head: its name and facts, the views, make a variant, remove, and add or save.
 function CharacterHead({ data, draft, live, row, story, view, onView, onVariant, isSaving, onSave, onRemove }: CharacterHeadProps): JSX.Element {
   const isFresh = !draft.id;
-  const used = usedBy([
-    counted(data.animations.filter((a) => a.character_id === draft.id).length, (n) => tn(n, "{n} animation", "{n} animations")),
-    counted(data.characters.filter((c) => c.variant_of === draft.id).length, (n) => tn(n, "{n} variant", "{n} variants")),
-  ]);
   return (
     <div class="cat-row head">
       <div class="grow"><h2>{isFresh ? (draft.variant_of ? t("New variant") : t("New character")) : draft.name || t("Character")}</h2>
         {!isFresh && <div class="hint">{draft.role} · {tn(draft.directions, "{n} direction", "{n} directions")}{row && row.total ? " · " + t("{n} of {count} approved", { n: row.done, count: row.total }) : ""}</div>}</div>
       {live && <Segmented label={t("show")} className="cat-views" value={view} onChange={onView} options={views(data, live, row, story)} />}
       {draft.id && !draft.variant_of && <button type="button" class="btn tonal" onClick={() => { if (draft.id) onVariant(draft.id); }}>{t("make a variant")}</button>}
-      {!isFresh && <ConfirmButton what={t("this character")} kind={t("character")} also={t("Its animations go with it")} onConfirm={onRemove} used={used} />}
+      {draft.id && <ConfirmButton kind={t("character")} removal={{ kind: "character", id: draft.id, name: draft.name }} onConfirm={onRemove} />}
       <button type="button" class="btn filled" disabled={!draft.name.trim() || isSaving} onClick={onSave}>{isFresh ? "add" : "save"}</button>
     </div>
   );

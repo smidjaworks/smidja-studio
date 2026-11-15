@@ -139,6 +139,17 @@ type PromptDetailProps = {
   onPick: (id: string) => void;
 };
 
+type RemovePromptProps = { versions: number; variations: number; onConfirm: () => unknown; onClose: () => void };
+
+// Removing a saved prompt: its earlier texts go with it, its variations stay as prompts of their own.
+function RemovePrompt({ versions, variations, onConfirm, onClose }: RemovePromptProps): JSX.Element {
+  return <RemoveDialog what={t("this saved prompt")} kind={t("prompt")}
+    goes={versions > 1 ? [[t("earlier versions of its text"), versions - 1]] : undefined}
+    used={variations > 0 ? [[t("variations, prompts of their own from now on"), variations]] : undefined}
+    usedLead={t("These stay, and are left without it:")} stays={t("Renders made from it stay.")}
+    onConfirm={onConfirm} onClose={onClose} />;
+}
+
 function PromptDetail({ entry, facets, revision, onChanged, onPick }: PromptDetailProps): JSX.Element {
   const [draft, setDraft] = useState<string | null>(null); // the text being edited, or null
   const [isAsking, setAsking] = useState(false);
@@ -146,7 +157,7 @@ function PromptDetail({ entry, facets, revision, onChanged, onPick }: PromptDeta
   return (
     <section class="pdetail" aria-label={t("saved prompt {name}", { name: nameOf(entry) })}>
       <DetailHead entry={entry} onEdit={() => setDraft(entry.prompt)} onRemove={() => setAsking(true)} />
-      {isAsking && <RemoveDialog what={t("this saved prompt")} kind="prompt" stays={t("Renders made from it stay.")}
+      {isAsking && <RemovePrompt versions={(versionPick.versions || []).length} variations={kids.length}
         onConfirm={remove} onClose={() => setAsking(false)} />}
       {entry.parent_id && <div class="hint">{t("a variation of another saved prompt")} ·
         <Chip onClick={makeRoot}>{t("make it a prompt of its own")}</Chip></div>}

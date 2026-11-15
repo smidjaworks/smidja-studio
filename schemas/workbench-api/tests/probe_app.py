@@ -856,6 +856,10 @@ def session(s: Session, root: Path) -> None:
     )  # 409 too: checked after content
     s.call("POST", "/catalog/restore", body={"format": "asset-workbench-catalog"})  # 400: no tables
     s.call("POST", "/catalog/characters/remove", body={"id": goblin["id"]})
+    s.call("GET", "/catalog/removal", f"/catalog/removal?kind=character&id={goblin['id']}")
+    s.call("GET", "/catalog/removal", f"/catalog/removal?kind=area&id={area['id']}")
+    s.call("GET", "/catalog/removal", "/catalog/removal?kind=area&id=nowhere")  # 404
+    s.call("GET", "/catalog/removal", "/catalog/removal?kind=quest&id=1")  # 400
     s.call("POST", "/catalog/characters/remove", body={"id": "nobody"})  # 404
     s.call("POST", "/catalog/templates/remove", body={"id": template["id"]})
     s.call("POST", "/catalog/areas/remove", body={"id": area["id"]})

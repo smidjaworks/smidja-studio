@@ -51,7 +51,9 @@ one with no picture, a jump to a dialog that is not there.
   other flags), *state* (`Segmented`), and what the step owes (an `OwedStrip`). One row at a
   time; ↑ ↓ unfold the step above or below, Escape folds (the `story.step` scope of the keymap).
   A field is saved when it is left, a chip at once. A click on a row's pip moves the step on (to
-  do → begun → done). *remove step…* asks with `RemoveDialog`.
+  do → begun → done). *remove step…* asks with `RemoveDialog`. A character or an area removed
+  in the catalog leaves its steps (without it, or without a place) and its dialog lines (without
+  a speaker); the catalog's remove dialog counts both first ([catalog](catalog.md)).
 - **Steps from writing** (2B, `panels/story/sentence.tsx`): a `Dialog` with a textarea (at most
   2000 characters, Ctrl+Enter writes); the writer's model answers steps, listed with what it
   named: a place or character the catalog has is a green chip, one it made up an amber one (the

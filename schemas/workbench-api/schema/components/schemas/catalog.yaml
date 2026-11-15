@@ -1643,3 +1643,57 @@ FrameSetsAnswer:
               required: [name, path, count, created, updated]
         required: [id, label, path, sets]
   required: [projects]
+
+RemovalCount:
+  type: object
+  properties:
+    what:
+      type: string
+      enum:
+        - animations
+        - scenes
+        - sounds
+        - variants
+        - story_steps
+        - dialog_lines
+        - level_sprites
+        - board_cards
+        - level
+        - backgrounds
+        - sprites
+        - props
+        - markers
+        - tile_layers
+      description: What is counted; the page has the words for each.
+    count:
+      type: integer
+      minimum: 0
+  required: [what, count]
+
+CatalogRemoval:
+  type: object
+  description: What removing a character or an area takes with it, and what it leaves without it.
+  properties:
+    kind:
+      type: string
+      enum: [character, area]
+    id:
+      type: string
+    name:
+      type: string
+    goes:
+      type: array
+      description: >-
+        Deleted with it. A character: its animation slots, scenes and sounds. An area: its
+        level, its backgrounds, and the sprites, props, markers and tile layers placed in the level.
+      items:
+        $ref: '#/RemovalCount'
+    loses:
+      type: array
+      description: >-
+        Stays, without it. A character: its variants (characters of their own from then on),
+        the story steps it is in, the dialog lines it speaks, its sprites placed in levels and
+        its cards on boards. An area: the story steps that happen there.
+      items:
+        $ref: '#/RemovalCount'
+  required: [kind, id, name, goes, loses]

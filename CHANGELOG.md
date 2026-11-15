@@ -20,8 +20,15 @@ What changes before 1.0.0 is tagged is folded into it when it is.
 - **Remove for good says where an asset is still used (2026-11-15).** The assets' remove
   dialog, for one asset or a selection, counts how many of them the catalog links to, a board
   shows and a level places before anything goes.
+- **Removing a character or an area says everything it takes (2026-11-15).** One dialog,
+  counted by the server and the same in the catalog and the levels place: a character's slots,
+  scenes and sounds go, and its variants, story steps, dialog lines, level sprites and board
+  cards are left without it; an area's level, backgrounds and what was placed go, and its story
+  steps lose their place. Removing a saved prompt says its versions go and its variations
+  become prompts of their own.
 - **API 2.5.0.** The frame set footprints carry `scenes`, `pictures` and `used_by`; a listed
-  footage source carries `used`; `POST /assets/uses` counts where assets are still used.
+  footage source carries `used`; `POST /assets/uses` counts where assets are still used;
+  `GET /catalog/removal` counts what removing a character or an area takes with it.
 - **One fold of render options, results in assets, nothing that holds you (2026-11-15).** From the
   gaps canvas (5A, 6B, 7, 8). Every maker asks for seeds, the picture's own seed, snap and the
   enhancer in one *options* fold. An edit with a pipeline and a variant show no results in the

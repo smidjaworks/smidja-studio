@@ -124,4 +124,6 @@ export default {
   "nothing yet": "zatím nic",
   "number": "číslo",
   "select": "vybrat",
+  "earlier versions of its text": "dřívější verze jeho textu",
+  "variations, prompts of their own from now on": "variace, odteď samostatné prompty",
 };

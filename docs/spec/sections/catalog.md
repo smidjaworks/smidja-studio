@@ -288,7 +288,8 @@ added.
 
 ## Routes
 `features/catalog/routes/catalog.py` (reads: `catalog.json`, `framesets.json`, `frameset/thumb`, `characters/{id}/
-sizes.json`, `standing.json`, `coverage.json`, `gaps.json`, `history.json`; `export`, `export/game[/plan]`,
+sizes.json`, `standing.json`, `coverage.json`, `gaps.json`, `history.json`, `removal` (what removing a
+character or an area takes with it and leaves without it); `export`, `export/game[/plan]`,
 `dump`, `restore`, `sheet-animations`, `played` (what a library sheet or animation file plays, by
 its library id: a sheet's named animations and the frames of one, for a place that draws it live,
 such as a picture on a board; `played.py`); a `save` and `remove` per kind: anim-types (and `reorder`),
@@ -306,7 +307,7 @@ templates, characters (and `from-images`, `add-references`, `sound-tab`; a save'
   a character's sounds: `sounds_model.ts` (the draft list), `sound_parts.tsx` (add, the library's
   tracks, a sound's row; `TrackLine` is `shared/track_player.tsx`'s), `sounds_view.tsx`
 - `static/stages/catalog/fields.tsx`: what every form is made of (captioned field, status, priority,
-  notes, tags, the red-text *remove…* (`ConfirmButton`, `usedBy`), save / cancel, the setup lists); `shared/assign_dialog.tsx` (with `assign_model.ts`)
+  notes, tags, the red-text *remove…* (`ConfirmButton`, `usedBy`; a character's and an area's is `shared/catalog_removal.tsx`), save / cancel, the setup lists); `shared/assign_dialog.tsx` (with `assign_model.ts`)
   `useAssign` opens the assign dialog from the reel, line-up, sheets and the slot player
 - `catalog/` (`db/`, `repository/`, `coverage.py`, `vocab.py`, `seed.py`, `tag_rules.py`,
   `library_query.py`, `models.py`, `migrations/`)
@@ -390,6 +391,16 @@ templates, characters (and `from-images`, `add-references`, `sound-tab`; a save'
   the two-press inline confirm and the at-once delete of an unused item (6B above) are gone.
 - 2026-10-24, canvas 1A: that question is the shared `RemoveDialog` (`ConfirmButton` builds it; the
   button says *remove character*, *remove reference*, ...). An area removed here is a level gone too.
+- 2026-11-15: a character and an area are asked about with one table wherever they are removed
+  (`shared/catalog_removal.tsx` `CatalogRemoveDialog`; `ConfirmButton` takes `removal`, the levels
+  place draws the same dialog). The server counts it (`GET /catalog/removal?kind=character|area&id=`,
+  `catalog/removal.py`): `goes` is what the foreign keys cascade (a character's animation slots,
+  scenes and sounds; an area's level, backgrounds and the sprites, props, markers and tile layers
+  placed in the level), `loses` what stays without it, drawn in the warning colour (a character's
+  variants, which become characters of their own, the story steps it is in, the dialog lines left
+  without a speaker, its sprites placed in levels, its cards on boards; an area's story steps,
+  left without a place). Rows that count nothing are not drawn. Before, the catalog said only
+  *its animations go with it* and *its backgrounds go with it*.
 - 2026-10-26, UI consistency canvas (https://claude.ai/artifact/CuWEhZbkfKfDPbBHTzbjJc), board 3
   (I2, S2, N2, L2): characters, line-up, scene cues and the game export's empty lines are inline
   `EmptyState`s with titles; coverage with no template is a needs note going to characters, its
