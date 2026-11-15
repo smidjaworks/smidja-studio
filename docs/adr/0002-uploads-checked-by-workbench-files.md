@@ -39,7 +39,13 @@ hand-written check.
 5. **The app's side is one base module, `asset_workbench/uploads.py`:** its registries, its
    probes, and the refusal said in the route's own codes. Routes keep the codes, limits and
    answers they had.
-6. **Clips are declared and taken nowhere yet.** `MP4` and `WEBM` ship with the library (and are
+6. **A place that never asked what a file is still does not.** A registry's `otherwise` is the
+   kind of a file that is none of those listed. A source picture is *whatever Pillow opens*
+   (the listed pictures, then `otherwise` with the Pillow probe); a picture dropped on the
+   board, on describe or on a level is held to the limit only (`otherwise` alone), since the
+   board, ComfyUI or the level's reader says what it is next. Moving these routes changed no
+   code and no limit.
+7. **Clips are declared and taken nowhere yet.** `MP4` and `WEBM` ship with the library (and are
    tested on real files) so the next place that takes a clip only lists them; no route does
    today, and import still answers `assets.import_not_media` for one.
 
@@ -70,4 +76,10 @@ hand-written check.
   lockfile with no change to the build. It joins the third-party notices still owed
   (`docs/next-steps.md`).
 - **Behaviour at the edges changes** where the old checks went by the name: see the CHANGELOG
-  entry for what a person can notice.
+  entries for what a person can notice.
+- **Not moved:** sprite-workbench's raw-body pictures (`web/routes/pack.py`, `compose.py`). Its
+  stages decode the picture with Pillow at once, because they need its pixels and its size,
+  and refuse there (`pack.picture_unusable`, `pack.picture_too_large`); a sniff before that
+  would add a dependency to a library that takes only the chain tools and workbench-events,
+  and tell it nothing Pillow does not. The agent tool `add_picture` reads a path on this
+  computer, not an upload, and keeps its own refusals (`agent.file.*`).

@@ -9,16 +9,16 @@ JSON, ``/levels/engines.json``), or on every save once its live link is on (with
 
 from __future__ import annotations
 
-import base64
-import binascii
 from pathlib import Path
 from typing import Literal
 
 from fastapi import APIRouter, Depends
 
 from comfy_batch import load_workflow, media_of
-from sprite_workbench.web.errors import Invalid, Missing, error_of
+from sprite_workbench.web.errors import Invalid, Missing, Refusal, error_of
+from workbench_files import Reason, Refused
 
+from .... import uploads
 from ....catalog.models import (
     LevelBody,
     LevelMendBody,
@@ -48,7 +48,6 @@ from ....web.deps import (
     progress_id,
     request_studio,
 )
-from ....web.wire import MAX_UPLOAD_BYTES
 from .. import level_budget, level_layers, levels
 from ..catalog_links import link_check
 from ..catalog_service import CatalogService
@@ -288,6 +287,13 @@ def split_state(
     }
 
 
+def _not_read(refused: Refused) -> Refusal:
+    """Why a dropped file is not read for a level, in the API's codes."""
+    if refused.reason is Reason.TOO_LARGE:
+        return Invalid("level.split_too_large", "that file is too large to split")
+    return Invalid("source.unreadable", "the dropped file could not be read")
+
+
 def _split_picture(
     body: LevelSplitBody | LevelPictureBody, registry: Registry, gallery: GalleryService
 ) -> tuple[bytes, str, str | None]:
@@ -295,13 +301,9 @@ def _split_picture(
     if sum(x is not None for x in (body.render_id, body.library_id, body.upload)) != 1:
         raise Invalid("level.split_choose_one", "choose one picture")
     if body.upload is not None:
-        try:
-            data = base64.b64decode(body.upload.data, validate=True)
-        except (binascii.Error, ValueError):
-            raise Invalid("source.unreadable", "the dropped file could not be read") from None
-        if len(data) > MAX_UPLOAD_BYTES:
-            raise Invalid("level.split_too_large", "that file is too large to split")
-        return data, f"asset-workbench-split{Path(body.upload.name).suffix.lower() or '.png'}", None
+        upload = body.upload
+        data = uploads.read(uploads.DROPPED_FILE, upload.name, upload.data, _not_read).data
+        return data, f"asset-workbench-split{Path(upload.name).suffix.lower() or '.png'}", None
     if body.render_id is not None:
         studio = registry.active()
         if studio is None:

@@ -128,7 +128,7 @@ class Registry:
         self._sized(name, len(data), _bytes)
         if not data:
             raise Refused(Reason.UNREADABLE, name)
-        said = sniff(data)
+        said = sniff(data) if self.kinds else []
         named = self.named(name)
         found = self._found(said, named)
         kind = found or (named if named is not None and named.by_name else None) or self.otherwise

@@ -60,6 +60,15 @@ What changes before 1.0.0 is tagged is folded into it when it is.
   sound, with its codes unchanged: a file named `.wav` that is no sound, or that the reader
   cannot read, is `library.not_sound` where it used to become a track that never drew; a sound
   under another name is taken and stored under the suffix of what it is.
+- **Every dropped file goes through the same check (2026-11-15).** `POST
+  /generate/sources/keep`, `/board/picture`, `/prompts/describe`, `/levels/split` and
+  `/levels/picture` read their upload through `uploads.read`, each with the codes, limits and
+  answers it had: a source picture is still whatever Pillow opens, and the other four still
+  hold a file to 12 MB and leave what it is to whoever takes it next. Two edges moved: an
+  empty file is now *the dropped file could not be read* at once (`source.unreadable`,
+  `board.picture.unreadable`), where it used to be *not a picture* or to fail in ComfyUI; and
+  text too long for the limit is *too large* without being decoded, where text that was also
+  not base64 used to be *could not be read*.
 - **The docs' side list follows the app's rail** (site layout canvas 2026-11-15, D1). Its groups
   are make, kept and plan, as the rail's, then what is around the app; compose's steps (pick,
   edit, sheet, animate, scene) nest under *Compose* and disk under *Game*; the guide is one link

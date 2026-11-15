@@ -2,23 +2,20 @@
 
 from __future__ import annotations
 
-import base64
-import binascii
-import io
 import os
 from pathlib import Path
 from typing import Literal
 
 from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import Response
-from PIL import Image
 from pydantic import BaseModel, Field
 
 from comfy_batch import load_workflow, media_of
-from sprite_workbench.web.errors import Gone, Invalid
+from sprite_workbench.web.errors import Gone, Invalid, Refusal
 from workbench_events import Deleted
+from workbench_files import Reason, Refused
 
-from .... import model_prompts
+from .... import model_prompts, uploads
 from ....exports.bundle import contact_sheet, export_folder, export_zip
 from ....services.comfy_service import ComfyService
 from ....services.gallery_service import GalleryService
@@ -43,7 +40,6 @@ from ....web.imaging import (
     thumb_response,
 )
 from ....web.wire import (
-    MAX_UPLOAD_BYTES,
     FolderExportBody,
     IdsBody,
     MarkBody,
@@ -228,6 +224,24 @@ class KeepSourceBody(BaseModel):
     library_id: str | None = None
 
 
+def _no_source(refused: Refused) -> Refusal:
+    """Why a dropped file is no source picture, in the API's codes."""
+    if refused.reason is Reason.UNREADABLE:
+        return Invalid("source.unreadable", "the dropped file could not be read")
+    if refused.reason is Reason.TOO_LARGE:
+        return Invalid(
+            "source.too_large",
+            "{name} is too large; a source image is at most {max_mb} MB",
+            name=refused.name,
+            max_mb=uploads.megabytes(refused),
+        )
+    return _not_a_picture(Path(refused.name).name)
+
+
+def _not_a_picture(label: str) -> Refusal:
+    return Invalid("source.label_not_a_picture", "{label} is not a picture", label=label)
+
+
 @router.post("/generate/sources/keep")
 def keep_source(
     body: KeepSourceBody,
@@ -242,18 +256,9 @@ def keep_source(
             "source.choose_one", "choose one picture: a file from disk or one from the library"
         )
     if body.upload is not None:
-        try:
-            data = base64.b64decode(body.upload.data, validate=True)
-        except (binascii.Error, ValueError):
-            raise Invalid("source.unreadable", "the dropped file could not be read") from None
-        if len(data) > MAX_UPLOAD_BYTES:
-            raise Invalid(
-                "source.too_large",
-                "{name} is too large; a source image is at most {max_mb} MB",
-                name=body.upload.name,
-                max_mb=12,
-            )
-        label, suffix = Path(body.upload.name).name, Path(body.upload.name).suffix
+        upload = body.upload
+        data = uploads.read(uploads.SOURCE_PICTURES, upload.name, upload.data, _no_source).data
+        label, suffix = Path(upload.name).name, Path(upload.name).suffix
     else:
         entry = gallery.entry(body.library_id)
         if entry is None:
@@ -266,12 +271,8 @@ def keep_source(
         if not file.is_file():
             raise Invalid("source.file_gone", "that image's file is gone")
         data, label, suffix = file.read_bytes(), entry.get("label") or file.name, file.suffix
-    try:  # the header only: enough to tell a picture from a text file renamed .png
-        Image.open(io.BytesIO(data))
-    except Exception:  # noqa: BLE001 -- whatever PIL raises, it is not a picture we can send
-        raise Invalid(
-            "source.label_not_a_picture", "{label} is not a picture", label=label
-        ) from None
+        if not uploads.opens_as_picture(data):  # a text file kept under a picture's name
+            raise _not_a_picture(label)
     stored = store_reference(studio.folder, data, suffix)
     return {
         "id": "ref:" + stored.split("/", 1)[1],

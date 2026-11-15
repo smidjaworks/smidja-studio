@@ -64,6 +64,11 @@ Libs marked stdlib-only in their README stay that way. No lib knows the app.
   knowing nothing of the app or the catalog, with golden files. What is exported
   and what is held back stays the app's.
   See [exports/__init__.py](apps/asset-workbench/src/asset_workbench/exports/__init__.py).
+- A file handed in is checked through `uploads.py` (a `workbench_files` registry and
+  `uploads.read`), never decoded, measured or sniffed by hand in a route. workbench-files
+  knows nothing of the app, Pillow or PyAV: those are probes the app plugs in. A new kind of
+  file is a `Kind` declared, not a new check
+  ([ADR 0002](docs/adr/0002-uploads-checked-by-workbench-files.md)).
 - Audited calls are marked with `@audited` (or `audited_calls`), never on a tool
   itself; the trail is `audit.sqlite3` with its own alembic history. Only
   changing requests are logged ([log](docs/spec/sections/log.md)).
