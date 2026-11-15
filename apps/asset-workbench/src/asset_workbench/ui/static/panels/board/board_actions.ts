@@ -97,7 +97,7 @@ function useMake(board: BoardState) {
   const { docs, sel, making } = board;
   const makeOf = (id: string, ids: ReadonlySet<string>) => {
     const scope = scopeOf(docs.current().items, ids);
-    if (id === "make-prompts") making.setMaking({ what: "prompts", scope });
+    if (id === "make-prompts") making.openPrompts(scope);
     else if (id === "make-catalog") making.setMaking({ what: "catalog", scope });
     else if (id === "make-palette") making.giveColours(scope);
     else making.describeAll(scope);

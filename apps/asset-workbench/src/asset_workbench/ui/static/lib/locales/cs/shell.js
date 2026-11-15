@@ -500,6 +500,12 @@ export default {
   "out of this list; it goes on and says when it is ready": "pryč z tohoto seznamu; pokračuje a ohlásí se, až bude hotovo",
   "steps from writing · {name}": "kroky z textu · {name}",
   "see the steps…": "ukázat kroky…",
+  "{step} close this and it goes on; the title bar says when it is ready": "{step} zavři to a pokračuje se dál; titulní lišta ohlásí, až bude hotovo",
+  "see the prompts…": "ukázat prompty…",
+  "see what it saw…": "ukázat, co viděl…",
+  "the describe pipeline": "popisovací pipeline",
+  "open in generate": "otevřít v tvorbě",
+  "open generate's prompts step, then “from an image”, to insert": "otevři krok promptů v tvorbě a pak „z obrázku“, aby šlo vložit",
   "{what}: {n} of its renders did not run": "{what}: neproběhlo {n} z jeho renderů",
   "the render failed": "render selhal",
 };

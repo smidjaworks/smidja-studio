@@ -2,7 +2,7 @@
 // and runs, the pictures for clip prompts, the saved prompts, rendering, the refine loops, the
 // table, what the anchor was made from, and the dialogs open.
 
-import { useRef, useState } from "../../vendor/hooks.module.js";
+import { useEffect, useRef, useState } from "../../vendor/hooks.module.js";
 import { t, tn } from "../../lib/i18n.js";
 import { useBanner } from "../../ui/banner.js";
 import { useFolds } from "../../ui/fold_section.js";
@@ -11,6 +11,7 @@ import { useRowRender } from "../../shared/row_render.js";
 import { copyText, saveBlob } from "../../lib/download.js";
 import * as api from "../../lib/api.js";
 import { usePipelineShape } from "../clip_sources.js";
+import { openDescribe } from "./describe_dialog.js";
 import type { Described } from "./describe_dialog.js";
 import type { RowActs } from "./batch_row.js";
 import type { OwnRow } from "./own_prompts_model.js";
@@ -39,8 +40,14 @@ export function useAnchorFrom(line: WriterLine, batch: BatchRows, openRules: () 
   // The library prompt the anchor came from, so the variations written from it are filed under it.
   const [fromLibrary, setFromLibrary] = useState<string | null>(null);
   const [describeUndo, setDescribeUndo] = useState<DescribeUndo | null>(null);
-  // The describe dialog: "new" on the picker, "again" on the stored picture.
-  const [describeOpen, setDescribeOpen] = useState<"new" | "again" | null>(null);
+  // The describe dialog (the shell draws it: it may outlive this step): inserting is this step's
+  // as it is now, and only while it is shown.
+  const insert = useRef<(described: Described) => void>(() => {});
+  const isShown = useRef(true);
+  useEffect(() => { isShown.current = true; return () => { isShown.current = false; }; }, []);
+  // "new" opens on the picker, "again" on the stored picture.
+  const openDescribing = (which: "new" | "again"): void => openDescribe(which === "again" ? batch.reference : null,
+    { onInsert: (described) => insert.current(described), isShown: () => isShown.current });
   const keepUndo = () => setDescribeUndo({ anchor: line.anchor, rules: line.rules, reference: batch.reference, fromPrompt });
   const takeRow = (row: BatchRow) => {
     keepUndo();
@@ -60,6 +67,7 @@ export function useAnchorFrom(line: WriterLine, batch: BatchRows, openRules: () 
     setFromPrompt(null);
     showBanner.done(tn(forAnchor.length + forRules.length, "inserted {n} line from {name}", "inserted {n} lines from {name}", { name: source.name }));
   };
+  insert.current = insertDescribed;
   const undoDescribe = () => {
     if (!describeUndo) return;
     line.setAnchor(describeUndo.anchor);
@@ -68,7 +76,7 @@ export function useAnchorFrom(line: WriterLine, batch: BatchRows, openRules: () 
     setFromPrompt(describeUndo.fromPrompt);
     setDescribeUndo(null);
   };
-  return { fromPrompt, parent: fromPrompt && fromLibrary ? fromLibrary : null, describeUndo, describeOpen, setDescribeOpen,
+  return { fromPrompt, parent: fromPrompt && fromLibrary ? fromLibrary : null, describeUndo, openDescribing,
     takeRow, insertDescribed, undoDescribe };
 }
 

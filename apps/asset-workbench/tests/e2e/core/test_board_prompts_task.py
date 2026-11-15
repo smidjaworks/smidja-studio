@@ -1,0 +1,55 @@
+"""Prompts from the board does not hold the window (gaps canvas 2026-11-15, row 7): the dialog
+is closed while the writer works, the jobs pill holds it, the link lands on the group when the
+writer is done, and the dialog opened again says what was written."""
+
+from __future__ import annotations
+
+import re
+
+from playwright.sync_api import expect
+
+from e2e.core.test_board_place import _hero, _make, _saved
+
+
+def test_the_writer_goes_on_under_a_closed_dialog_and_the_link_still_lands(workbench, page):
+    _hero(workbench.base)
+    held = []
+    page.route(re.compile(r"/prompts/generate(\?.*)?$"), lambda route: held.append(route))
+    page.goto(workbench.base + "/#/board")
+    _make(page, "prompts")
+    dialog = page.locator(".dialog[aria-label='prompts from the board']")
+    dialog.get_by_label(re.compile("picture, described first")).uncheck()
+    dialog.get_by_role("button", name="write, open in generate").click()
+    expect(dialog).to_contain_text("close this and it goes on")
+
+    # Closed while the writer works: the board is free, and the pill holds the dialog.
+    dialog.get_by_role("button", name="close", exact=True).last.click()
+    expect(dialog).to_have_count(0)
+    pill = page.locator(".jobs-pill")
+    expect(pill).to_contain_text("prompts from Ember")
+    page.locator(".bd-group-title", has_text="Ember").click()
+
+    # The writer answers: the link lands on the group, a toast says so, and nobody is taken to
+    # generate, since the dialog that asked for it was closed.
+    while not held:
+        page.wait_for_timeout(50)
+    held[0].continue_()
+    expect(page.locator(".toast", has_text="prompts from Ember: ready")).to_be_visible()
+    expect(page.locator(".bd-group .bd-made .fchip")).to_contain_text(
+        re.compile(r"→ \d+ prompts? · tab 2")
+    )
+    board = _saved(workbench.base, lambda b: b["items"][0].get("made"))
+    assert board["items"][0]["made"][0]["kind"] == "prompts"
+    assert "#/board" in page.url
+
+    # Opened again from the pill, it says what was written; done lets it go.
+    pill.click()
+    page.locator(".jobs-pop").get_by_role("button", name="see the prompts…").click()
+    expect(dialog).to_contain_text(re.compile(r"wrote \d+ prompts? · tab 2; they wait in generate"))
+    expect(page.locator(".jobs-pill")).to_have_count(0)
+    dialog.get_by_role("button", name="done", exact=True).click()
+    expect(dialog).to_have_count(0)
+
+    # The next one from the same group starts afresh.
+    _make(page, "prompts")
+    expect(dialog.get_by_role("button", name="write, stay here")).to_be_enabled()
