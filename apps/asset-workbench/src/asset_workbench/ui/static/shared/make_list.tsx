@@ -8,11 +8,11 @@
 // its place in the order, whose `open` starts its dialog.
 
 import type { ComponentChildren } from "preact";
-import { IconCompass, IconFilm, IconWand } from "../ui/icons.js";
+import { IconCompass, IconCopy, IconFilm, IconWand } from "../ui/icons.js";
 import { t } from "../lib/i18n.js";
 import * as api from "../lib/api.js";
 import { isPicture } from "./pipeline_kind.js";
-import { openEdit } from "./edit_pictures.js";
+import { openEdit, openVariant } from "./edit_pictures.js";
 import { openRotate } from "./rotate_model.js";
 import type { RotateLive, RotateSource } from "./rotate_model.js";
 import { openMoves } from "./moves_open.js";
@@ -50,6 +50,15 @@ const allPictures = (subjects: ReadonlyArray<MakeSubject>): string | null =>
 const onePicture = (subjects: ReadonlyArray<MakeSubject>): string | null =>
   (subjects.length !== 1 ? t("takes one picture; choose one") : allPictures(subjects));
 
+// A variant: the picture as the source, the prompt that made it as the words to change.
+const VARIANT_ENTRY: MakeEntry = {
+  id: "variant",
+  label: () => t("a variant…"),
+  icon: () => <IconCopy size="md" />,
+  why: onePicture,
+  open: ([{ key, render, library, thumb, name, seed }]) => openVariant({ key, render, library, thumb, label: name, seed }),
+};
+
 const EDIT_ENTRY: MakeEntry = {
   id: "edit",
   label: () => t("edit with a pipeline…"),
@@ -75,8 +84,8 @@ const MOVES_ENTRY: MakeEntry = {
   open: ([subject], { character, moves }) => openMoves({ source: sourceOf(subject), character }, moves),
 };
 
-// The list, in the order every surface shows it. "a variant…" goes first and "recolour…" last.
-export const MAKE_LIST: ReadonlyArray<MakeEntry> = [EDIT_ENTRY, ROTATE_ENTRY, MOVES_ENTRY];
+// The list, in the order every surface shows it. "recolour…" goes last.
+export const MAKE_LIST: ReadonlyArray<MakeEntry> = [VARIANT_ENTRY, EDIT_ENTRY, ROTATE_ENTRY, MOVES_ENTRY];
 
 const PREFIX = "make:";
 export const isMake = (id: string): boolean => id.startsWith(PREFIX);

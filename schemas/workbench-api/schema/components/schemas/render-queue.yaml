@@ -248,6 +248,14 @@ FrameEditBody:
         Send the instruction to the model as written, past the workflow's prompt enhancer (its
         switch set to the written text, which becomes the instruction); ignored by a workflow
         with none (see the workflow's `enhancer`).
+    variant:
+      type: boolean
+      default: false
+      description: >
+        A variant of `images` (assets › a variant…): the instruction is the whole prompt, the
+        one that made the picture with what should differ changed. The results are labelled
+        `<label> · variant`, their `edit` says `variant`, and their prompt is their own. An
+        edit's result keeps the prompt that made its picture as `edit.prompt` instead.
     snap:
       type: [integer, 'null']
       minimum: 2

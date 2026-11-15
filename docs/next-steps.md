@@ -158,6 +158,10 @@ export played once through as one; exporting its parts to the game folder, chain
 
 ## 5 · Housekeeping
 
+- A variant (assets.md, *A variant…*; 2026-11-15) is untried on a real ComfyUI and a real writer.
+  *draft with the writer* is not switched off when no writer is set up: the page is not told
+  whether one is. `POST /generate/more` has no caller left on the page (`api.generate.more`) and
+  refuses a render held under no prompt (every edit and variant): drop both, or let it take them.
 - ~50 worktrees under `.claude/worktrees/`, all merged into main but one:
   `worktree-library-key-hints` (81efaea, the library following the gallery: a click selects, the
   gallery's viewer replaces the lineage drawer). It no longer rebases (library.js, lightbox.js,

@@ -397,6 +397,34 @@ MotionPrompt:
     - prompt
   additionalProperties: false
 
+VariantBody:
+  type: object
+  properties:
+    prompt:
+      type: string
+      minLength: 1
+      maxLength: 4000
+      description: The prompt that made the picture, as it stands in the dialog.
+  required:
+    - prompt
+
+OwnPrompt:
+  type: object
+  properties:
+    prompt:
+      type: string
+      description: The prompt that made the picture; empty when there is none.
+    origin:
+      type: string
+      enum: [own, source, none]
+      description: >
+        Whose prompt it is: the picture's `own`, the one of the picture it was edited from
+        (`source`), or `none`.
+  required:
+    - prompt
+    - origin
+  additionalProperties: false
+
 FromSourcesBody:
   type: object
   description: >

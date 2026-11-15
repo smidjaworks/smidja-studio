@@ -16,8 +16,7 @@ import type { ItemAction } from "../../shared/item_menu.js";
 import { makeActions } from "../../shared/make_list.js";
 import type { MakeSubject } from "../../shared/make_list.js";
 import type { ClipBuildRange } from "../../shared/clip_player.js";
-import { offerPrompt } from "../../state/prompt_offer.js";
-import { makeSubject } from "./assets_model.js";
+import { makeSubject, pictureSource } from "./assets_model.js";
 import type { Entry } from "./assets_model.js";
 import type { AssetsList } from "./use_assets_list.js";
 import type { States } from "./use_states.js";
@@ -26,10 +25,13 @@ import type { States } from "./use_states.js";
 export type RenderRow = Omit<Entry, "id"> & { id: string; src: string; range?: ClipBuildRange };
 export const asRender = (item: Entry): RenderRow => ({ ...item, id: item.render_id || "", src: api.library.imageUrl(item.id) });
 
+export type MoreLike = { label: string; prompt: string; own?: string; picture?: { render?: string; library?: string; name?: string } | null };
+
 export type AssetsWays = {
   onBuilt?: ((result: { name: string; notes?: string[] }, then: string) => void) | null;
   onCatalog?: ((made: { kind: string; id: string; name: string }) => void) | null;
-  onToPrompts?: (() => void) | null;
+  // "more like this": the prompt, and the picture when it is one, handed to the prompts step.
+  onToPrompts?: ((row: MoreLike) => void) | null;
 };
 
 // The dialogs open, by the rows they were opened for.
@@ -104,8 +106,10 @@ export function useHandoffs(list: AssetsList, states: States, ways: AssetsWays) 
   const exports = useExports(list, takes.only);
   const moreLike = (item: Entry) => {
     if (!item.prompt) { list.showBanner.error(t("this image has no recorded prompt to render again")); return; }
-    offerPrompt({ label: t("More like seed {seed}", { seed: item.seed ?? "" }), prompt: item.prompt });
-    if (ways.onToPrompts) ways.onToPrompts();
+    // The picture goes along as the row's source, for a tab whose pipeline takes one.
+    const { render, library, name } = pictureSource(item, list.isHere(item));
+    ways.onToPrompts?.({ label: t("More like seed {seed}", { seed: item.seed ?? "" }), prompt: item.prompt, own: item.prompt,
+      picture: isPicture(item) ? { render, library, name } : null });
   };
   const toCatalog = ways.onCatalog ? takes.toCatalog : null;
   // The rows as the make list reads them, and a row's keep lines.

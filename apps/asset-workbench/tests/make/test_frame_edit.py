@@ -207,7 +207,12 @@ def test_held_pictures_go_through_the_workflow_and_each_result_names_its_start_f
         i for i in get_json(workbench.base, "/generate/images.json")["images"] if i["id"] == clip_id
     )
     assert clip["label"] == "Fox Girl · walk · up" and clip["tags"] == ["Fox Girl", "walk", "up"]
-    assert clip["edit"] == {"image": view, "instruction": "she walks away from the camera"}
+    # An edit's result keeps the prompt that made its picture: a variant of it starts there.
+    assert clip["edit"] == {
+        "image": view,
+        "instruction": "she walks away from the camera",
+        "prompt": "a sprite variation 1",
+    }
     item = get_json(workbench.base, f"/lineage.json?kind=render&id={clip_id}")["item"]
     assert [p["node"]["id"] for p in item["parents"]] == [view]
 

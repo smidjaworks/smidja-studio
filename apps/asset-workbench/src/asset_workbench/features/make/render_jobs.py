@@ -29,6 +29,7 @@ from ...services.comfy_service import SEED_LIMIT, prompt_enhancer
 from ...services.references import store_reference
 from .generate_stage import source_ids
 from .palette_use import extract, snap_file
+from .variant_service import own_prompt
 
 # Far above any images-per-prompt, so a new tile never shares an (prompt, image) slot
 # with a failed one from the original run that a later retry is waiting to fill.
@@ -147,6 +148,10 @@ class EditBody(BaseModel):
     # Send the instruction straight to the model when the pipeline would have an LLM rewrite it
     # first (a prompt enhancer); a pipeline without one ignores it.
     skip_enhancer: bool = False
+    # A variant (assets › a variant…): the instruction is the whole prompt, the one that made
+    # the picture with what should differ changed, so the results are `<label> · variant` and
+    # their prompt is their own. Of `images` only.
+    variant: bool = False
     # Render-knob overrides as {node_id: {widget: value}}: a clip's length when make moves asks
     # each move for its own (the pipeline's saved values otherwise).
     overrides: dict[str, dict] | None = None
@@ -609,23 +614,30 @@ class RenderJobs:
         # A render is named by its own label (a picture held with one), else by its prompt's.
         labels = {p["prompt"]: p["label"] for p in studio.prompts.prompts}
 
+        word = "variant" if body.variant else "edited"
+
         def edited(image_id: str) -> str:
-            """What an edit of a held render is called: `<its name> · edited`."""
+            """What an edit of a held render is called: `<its name> · edited` (`· variant`)."""
             if image_id.startswith("ref:"):
-                return "edited"
+                return word
             image = studio.generate.image(image_id)
             label = image.get("label") or labels.get(image.get("prompt") or "") or ""
-            return f"{label} · edited" if label else "edited"
+            return f"{label} · {word}" if label else word
+
+        def edit_of(image_id: str) -> dict:
+            """What a result keeps of how it was made. An edit's prompt is only its instruction,
+            so it keeps the prompt that made its picture; a variant's prompt is its own."""
+            edit = {"image": image_id, "instruction": instruction}
+            if body.variant:
+                return {**edit, "variant": True}
+            if image_id.startswith("ref:"):
+                return edit
+            made = own_prompt(studio.generate.image(image_id), studio.generate.image)
+            return {**edit, "prompt": made["prompt"]}
 
         items = _edit_items(
             body,
-            [
-                (
-                    None if body.label else edited(image_id),
-                    {"image": image_id, "instruction": instruction},
-                )
-                for image_id in images
-            ],
+            [(None if body.label else edited(image_id), edit_of(image_id)) for image_id in images],
         )
         colors = None
         if body.snap:

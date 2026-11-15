@@ -27,4 +27,4 @@ The bar shows how many renders the run makes and how long it should take. When s
 
 ## While it runs
 
-Each image shows its progress, then its thumbnail or error. You can star results, retry failed ones, stop now or after the current image, and pause or resume the queue or a single prompt. In the assets, **more like this** puts a picture's prompt back in the prompts step, to render again from there.
+Each image shows its progress, then its thumbnail or error. You can star results, retry failed ones, stop now or after the current image, and pause or resume the queue or a single prompt. In the assets, **more like this** puts a picture's prompt back in the prompts step, to render again from there; when the tab's pipeline takes a picture, the picture goes along as the row's source.

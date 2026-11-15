@@ -161,9 +161,19 @@ refine loops (`/refine`, run, stop, resume, discard, improve-again).
 - `features/refine/`: `refine_runner.py` (`RefineLoops`, the loops on the server),
   `refine_steps.py` (`RefineSteps`, the render, describe and improve a round calls),
   `routes/refine.py`
+- **A row handed to the step** (`state/prompt_offer.ts`, `stages/prompts/use_offer.ts`): the
+  viewer's *more like this* and a variant's *open in generate →* (assets.md, *A variant…*) leave
+  a row for the step: `{label, prompt}` and, when the tab's pipeline takes a picture, the picture
+  as the row's `source` (`{render_id, prompt, label?}`, the *from a picture* chip with *change
+  picture*, as a clip prompt's). The step takes it once its list is read, or at once when it is
+  already shown, adds it after the rows there as one of the person's own, marked new, and says so
+  in a toast; a row with a picture's has **render it**, which renders that row
+  (`POST /renders`, `prompts`). `POST /prompts/variant` drafts a variant's prompt for the
+  dialog and touches no batch.
 - What the writer is told (`docs/spec/model-prompts.md`): `model_prompts/forge/` (prompt-forge's
   method, axes and model rules, passed as its `parts=`), `song/` (`song.rules`, a variant per song
-  mode), `chat/` (chat edit), `motion/` (a clip from a picture), `refine/` (the improve step),
+  mode), `chat/` (chat edit), `motion/` (a clip from a picture), `variant/` (a variant's prompt
+  from the one that made a picture), `refine/` (the improve step),
   `describe/` (the built-in presets' default questions, still editable through
   `describe_presets.json`, and the labelled-lines contract).
 - Prompt-writing skills: `minimax-h3-prompt`, `minimax-music3-prompt`, `qwen-image-prompt`,

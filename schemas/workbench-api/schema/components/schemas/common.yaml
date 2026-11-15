@@ -543,6 +543,9 @@ ErrorCode:
     - motion.note_too_long
     - motion.rules_too_long
     - motion.no_answer
+    - variant.no_prompt
+    - variant.no_answer
+    - variant.choose_one
     - source.folder_missing
     - source.game_folder
     - project.none_open

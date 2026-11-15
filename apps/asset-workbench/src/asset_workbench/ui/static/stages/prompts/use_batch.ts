@@ -5,11 +5,11 @@
 import { useEffect, useRef, useState } from "../../vendor/hooks.module.js";
 import * as api from "../../lib/api.js";
 import { useBanner } from "../../ui/banner.js";
-import { takeOfferedPrompt } from "../../state/prompt_offer.js";
+import { onPromptOffer, takeOfferedPrompt } from "../../state/prompt_offer.js";
+import type { Offered } from "./use_offer.js";
 import { keptPlain, snapshot } from "./prompts_model.js";
 import type { BatchRow, SourcePicture } from "./prompts_model.js";
 import { loadedRows, resynced, withOffer } from "./rows_model.js";
-import { t } from "../../lib/i18n.js";
 
 // How long the list rests after a change before it is saved.
 const SAVE_MS = 600;
@@ -56,16 +56,34 @@ type UseBatchSyncOptions = {
   isWriting: boolean;
   onChanged?: (() => void) | null;
   onRead: (state: PromptsState) => void;
+  // Hears a row handed to the step (the details view's prompt, a variant) and which row it became.
+  offered: { current: Offered | null };
 };
+
+// A prompt handed over while the step is up joins the list at once; one handed before is taken
+// by the first read. `isRead` says whether that read has answered.
+function useLiveOffer(batch: BatchRows, isRead: () => boolean, offered: UseBatchSyncOptions["offered"]): void {
+  const count = useRef(0);
+  count.current = batch.rows.length;
+  useEffect(() => onPromptOffer(() => {
+    if (!isRead()) return;
+    const offer = takeOfferedPrompt();
+    if (!offer) return;
+    const at = count.current;
+    batch.setRows((now) => withOffer(now, offer));
+    offered.current?.(offer, at);
+  }), []);
+}
 
 // Reads the batch once, saves it a rest after each change, and sends it at once when asked
 // (`apply`, before a render or the refine panel, and `saveNow`).
-export function useBatchSync(batch: BatchRows, { isWriting, onChanged, onRead }: UseBatchSyncOptions) {
+export function useBatchSync(batch: BatchRows, { isWriting, onChanged, onRead, offered }: UseBatchSyncOptions) {
   const showBanner = useBanner();
   // What the server holds, as the page last sent or read it.
   const synced = useRef<string | null>(null);
   const { rows, setRows, reference } = batch;
   useSaveOnLeave(batch, synced, isWriting);
+  useLiveOffer(batch, () => synced.current !== null, offered);
 
   useEffect(() => {
     api.prompts.read().then((state) => {
@@ -74,7 +92,7 @@ export function useBatchSync(batch: BatchRows, { isWriting, onChanged, onRead }:
       const offer = takeOfferedPrompt();
       const held = withOffer(asRows(state.prompts), offer);
       setRows((early) => loadedRows(held, early));
-      if (offer) showBanner.done(t("added the prompt from the details view; render it from its row"));
+      if (offer) offered.current?.(offer, held.length - 1);
       onRead(state);
     }).catch((error) => showBanner.error(error));
   }, []);

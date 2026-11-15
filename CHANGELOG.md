@@ -12,6 +12,18 @@ What changes before 1.0.0 is tagged is folded into it when it is.
 
 ### Added
 
+- **A variant of a picture (2026-11-15).** *a variant…* is the first entry of the make list, on
+  every surface that has it. It opens the edit dialog in a variant mode: the picture goes in as
+  the source, and the text is the prompt that made it, filled in to be changed, with *back to
+  its prompt* and *draft with the writer* (`POST /prompts/variant`, model prompt
+  `variant.original`) under it. Its renders are `<label> · variant`, tagged `variant`, linked to
+  the picture, and followed by the jobs pill (*see the variants…*). *open in generate →* makes
+  the picture and the prompt a row of a generate tab whose pipeline takes a picture (the active
+  one, an open one, or a new tab), with a toast that can render it. The viewer's *more like
+  this* carries the picture as the row's source too, when the tab's pipeline takes one.
+  `GET /generate/own-prompt` answers the prompt that made a picture; the result of an edit with
+  a pipeline now keeps the prompt of the picture it was edited from (`edit.prompt`), since its
+  own is only the instruction. The `edit` render's body takes `variant`.
 - **Make from a picture, one list (2026-11-15).** What a picture can become is one list
   (`shared/make_list.tsx`): *edit with a pipeline…*, *change view…*, *make moves…*, in that order
   and with those words on a tile's and the viewer's ⋯ menu (under a head, *make from this

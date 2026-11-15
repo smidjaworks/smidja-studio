@@ -126,7 +126,8 @@ per setup, shown on every generate step.
   it (`generate_stage.without_unfilled_references`, comfy-batch's `drop_nodes`); a needed picture
   left out is still `generate.source_missing`. A prompt's own picture (and a paste) goes to the
   picture to edit, references or not; only a graph needing several pictures says the prompts'
-  pictures are not filled in. Not yet sent to a real ComfyUI (see next-steps §3).
+  pictures are not filled in. A prompt's own picture is not only a clip's: a variant opened in
+  generate and *more like this* add a row with one (assets.md, *A variant…*). Not yet sent to a real ComfyUI (see next-steps §3).
 - **Generate with a character** (`generate_character.tsx`): a catalog character's description goes
   before every prompt (`prompt_prefix`), and for a picture-starting pipeline its references become the
   source pictures (a picture chosen by hand wins). They fill the pictures a render needs (the
@@ -232,7 +233,9 @@ per-prompt actions), `comfy.py`. Contract: `schemas/workbench-api/schema/`.
 - Music pipeline (canvas 2026-10-23): A3 track card built. A per-prompt estimated length list was
   drawn but not built: only the model knows a song's length, so the card sets a cap.
 - Sweeps built (18489e6); "more like this" sends the prompt to the prompts step instead of
-  rendering at once (cbcb7a9).
+  rendering at once (cbcb7a9), with the picture as the row's source when the tab's pipeline takes
+  one (2026-11-15). `POST /generate/more` is left as it was: the page no longer calls it, and it
+  refuses a render held under no prompt (every edit and variant).
 - Palette (canvas 2026-10-22, option C, off by default). Qwen-Image-2512 takes no picture, so for it
   only the words and the snap apply; Qwen-Image-Edit-2511 takes a list of pictures, so the strip can be
   one. Hex codes and the strip are unproven on Qwen: try both on the real ComfyUI before trusting them.

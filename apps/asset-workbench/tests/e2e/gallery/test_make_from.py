@@ -18,7 +18,7 @@ from playwright.sync_api import expect
 from e2e.conftest import eventually
 from e2e.gallery.test_add_to_catalog import _gallery
 
-MAKE = ["edit with a pipeline…", "change view…", "make moves…"]
+MAKE = ["a variant…", "edit with a pipeline…", "change view…", "make moves…"]
 
 
 def test_a_tiles_menu_heads_the_list_and_the_selection_bar_says_why_an_entry_cannot_run(
@@ -38,7 +38,7 @@ def test_a_tiles_menu_heads_the_list_and_the_selection_bar_says_why_an_entry_can
     expect(page.locator(".dd-group").first).to_have_text("make from this picture")
     # Two pictures: an edit takes them all, a view and moves take one, and say so in their place.
     expect(page.get_by_role("menuitem", name="edit with a pipeline…")).to_be_enabled()
-    for entry in ("change view…", "make moves…"):
+    for entry in ("a variant…", "change view…", "make moves…"):
         row = page.get_by_role("menuitem", name=entry)
         expect(row).to_be_disabled()
         expect(row).to_contain_text("takes one picture; choose one")
@@ -120,8 +120,8 @@ def test_a_board_picture_s_menu_opens_with_the_list_and_keeps_the_picture_first(
 
     page.locator('[data-id="fox"]').click(button="right")
     expect(page.locator(".dd-group")).to_have_text("make from this picture")
-    expect(page.get_by_role("menuitem").nth(0)).to_have_text("edit with a pipeline…")
-    expect(page.get_by_role("menuitem").nth(2)).to_have_text("make moves…")
+    expect(page.get_by_role("menuitem").nth(0)).to_have_text("a variant…")
+    expect(page.get_by_role("menuitem").nth(3)).to_have_text("make moves…")
     page.get_by_role("menuitem", name="change view…").click()
 
     dialog = page.get_by_role("dialog", name="change view")

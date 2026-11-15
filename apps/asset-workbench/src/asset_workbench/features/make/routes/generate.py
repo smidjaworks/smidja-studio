@@ -11,7 +11,7 @@ from fastapi.responses import Response
 from pydantic import BaseModel, Field
 
 from comfy_batch import load_workflow, media_of
-from sprite_workbench.web.errors import Gone, Invalid, Refusal
+from sprite_workbench.web.errors import Gone, Invalid, Missing, Refusal
 from workbench_events import Deleted
 from workbench_files import Reason, Refused
 
@@ -52,6 +52,7 @@ from ..backgrounds import BackgroundCheck
 from ..character_use import CharacterUse, resolved_body
 from ..palette_use import PaletteUse, extract
 from ..render_jobs import MoreBody, PromptsBody, QueueBody, RetryBody, prompt_texts
+from ..variant_service import OwnPrompt, own_prompt
 
 router = APIRouter()
 
@@ -280,6 +281,46 @@ def keep_source(
         "label": label,
         "from": "disk" if body.upload is not None else "library",
     }
+
+
+def _here(entry: dict, studio: Studio) -> bool:
+    """Whether a library entry is a render of the open project."""
+    path = entry.get("project_path")
+    return bool(entry.get("render_id")) and (
+        not path or Path(path).resolve() == Path(studio.folder).resolve()
+    )
+
+
+def _own(found: OwnPrompt) -> dict[str, str]:
+    return {"prompt": found["prompt"], "origin": found["origin"]}
+
+
+@router.get("/generate/own-prompt")
+def prompt_of(
+    render: str | None = None,
+    library: str | None = None,
+    studio: Studio = Depends(get_studio),
+    gallery: GalleryService = Depends(get_gallery),
+) -> dict[str, str]:
+    """The prompt that made a picture (a variant starts from it): a held render's, or a library
+    entry's. The result of an edit with a pipeline answers the prompt of the picture it was
+    edited from (``origin`` ``source``), since its own is only the instruction; a picture with
+    none (brought in from disk) answers ``none``."""
+    if (render is None) == (library is None):
+        raise Invalid("variant.choose_one", "name one picture: a render or a library entry")
+    held = studio.generate.image
+    if render is not None:
+        return _own(own_prompt(held(render), held))
+    entry = gallery.entry(library or "")
+    if entry is None:
+        raise Gone("library.image_gone", "no such image in the library")
+    if _here(entry, studio):
+        try:
+            return _own(own_prompt(held(entry["render_id"]), held))
+        except Missing:
+            pass  # no longer held here: the entry's own words are what is left
+    text = entry.get("prompt") or ""
+    return {"prompt": text, "origin": "own" if text else "none"}
 
 
 class ToGalleryBody(BaseModel):

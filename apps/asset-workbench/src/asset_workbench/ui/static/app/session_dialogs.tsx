@@ -1,5 +1,5 @@
 // The dialogs whose renders outlive them, drawn over whatever place is shown (make from canvas
-// 2026-11-15, 4A): edit with a pipeline, change view, make moves and a cell's missing directions.
+// 2026-11-15, 4A): a variant, edit with a pipeline, change view, make moves and a cell's missing directions.
 // A place opens one through state/dialog_sessions.ts (`openRotate`, `openMoves`, `openEdit`,
 // `openDirections`); the jobs pill's strip and the toasts open it again, from any place and after
 // a reload. A dialog that renders registers here: its words for the pill (`registerDialogWords`)
@@ -11,8 +11,10 @@ import { t, tn } from "../lib/i18n.js";
 import { closeDialog, keepSessions, loadSessions, registerDialogWords, sessionOf, useDialogSessions } from "../state/dialog_sessions.js";
 import type { DialogSession } from "../state/dialog_sessions.js";
 import { useDialogWatch } from "../state/dialog_watch.js";
-import { EDIT, EditPicturesDialog } from "../shared/edit_pictures.js";
+import { EDIT, EditPicturesDialog, VARIANT } from "../shared/edit_pictures.js";
 import type { EditOpen } from "../shared/edit_pictures.js";
+import { variantOf } from "../shared/edit_modes.js";
+import { sendVariant } from "./variant_generate.js";
 import { RotateDialog } from "../shared/rotate_dialog.js";
 import { ROTATE } from "../shared/rotate_model.js";
 import type { RotateLive, RotateOpen, RotateSession } from "../shared/rotate_model.js";
@@ -40,6 +42,10 @@ registerDialogWords(EDIT, {
   title: (session) => t("edit with a pipeline · {what}", { what: tn((session.props as EditOpen).pictures.length, "{n} picture", "{n} pictures") }),
   reopen: () => t("see the edits…"),
 });
+registerDialogWords(VARIANT, {
+  title: (session) => variantOf((session.props as EditOpen).pictures),
+  reopen: () => t("see the variants…"),
+});
 registerDialogWords(DIRECTIONS, {
   title: (session) => t("missing directions · {name}", { name: (session.props as DirectionsOpen).name }),
   reopen: (session) => ((session.state as DirectionsSession | null)?.phase === "clips" ? t("see the clips…") : t("pick the views…")),
@@ -64,6 +70,12 @@ function EditDrawn({ session }: DrawnProps): JSX.Element {
   return <EditPicturesDialog pictures={(session.props as EditOpen).pictures} onClose={closeDialog} />;
 }
 
+// A variant: "open in generate" hands the picture and its prompt to the prompts step as a row.
+function VariantDrawn({ session, shell }: DrawnProps): JSX.Element {
+  return <EditPicturesDialog pictures={(session.props as EditOpen).pictures} variant
+    onGenerate={(row) => { sendVariant(shell, row); }} onClose={closeDialog} />;
+}
+
 // A cell's missing directions, from the catalog as it is now (read when the catalog was never shown).
 function DirectionsDrawn({ session, shell }: DrawnProps): JSX.Element | null {
   const { catalog } = shell.core;
@@ -79,7 +91,7 @@ function DirectionsDrawn({ session, shell }: DrawnProps): JSX.Element | null {
 
 // How each kind's dialog is drawn from its session.
 const DRAWN: Record<string, (props: DrawnProps) => JSX.Element | null> = {
-  [ROTATE]: RotateDrawn, [MOVES]: MovesDrawn, [EDIT]: EditDrawn, [DIRECTIONS]: DirectionsDrawn,
+  [ROTATE]: RotateDrawn, [MOVES]: MovesDrawn, [EDIT]: EditDrawn, [VARIANT]: VariantDrawn, [DIRECTIONS]: DirectionsDrawn,
 };
 
 // The sessions are the open project's: read once its preferences are, and not written in between.
