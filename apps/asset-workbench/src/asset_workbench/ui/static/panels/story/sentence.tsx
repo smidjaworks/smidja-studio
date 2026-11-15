@@ -4,9 +4,11 @@
 // one it made up an amber one (the step is still added, without it). Each step is ticked to land;
 // what lands is saved after the quest's steps, and the card then shows them to change like any
 // other. The text stays, so "write again" asks once more. Nothing is added that was not ticked.
+//
+// A session dialog (state/dialog_sessions.ts): the place opens it with `openSteps`, and while the
+// writer works it can be closed. The jobs pill then holds it and opens it again on what was written.
 
 import type { JSX } from "preact";
-import { useState } from "../../vendor/hooks.module.js";
 import { t, tn } from "../../lib/i18n.js";
 import * as api from "../../lib/api.js";
 import { useAction } from "../../ui/action.js";
@@ -14,6 +16,16 @@ import { Dialog, DialogHeader } from "../../ui/dialog.js";
 import { Check } from "../../ui/toggles.js";
 import { toggled } from "../../lib/collections.js";
 import { TextArea } from "../../ui/fields.js";
+import { openDialog, useSessionState } from "../../state/dialog_sessions.js";
+import { useTask } from "../../state/dialog_tasks.js";
+
+export const STEPS = "story-steps";
+export type StepsOpen = { quest: { id: string; name: string } };
+export type StepsLive = { onAdded: (count: number) => void };
+
+export function openSteps(quest: StepsOpen["quest"], live: StepsLive): void {
+  openDialog(STEPS, quest.id, { quest: { id: quest.id, name: quest.name } }, live);
+}
 
 const MAX = 2000;
 
@@ -24,25 +36,31 @@ function Named({ isKnown, children }: { isKnown: boolean; children: Children }):
   return <span class={"chip " + (isKnown ? "ok" : "warn")} title={isKnown ? t("in the catalog") : t("not in the catalog; the step is added without it")}>{children}</span>;
 }
 
-// What the writer wrote and which of its steps are unticked; writing, and adding what is ticked.
-function useStepsWriter(questId: string, onAdded: (count: number) => void) {
-  const [text, setText] = useState("");
-  const [wrote, setWrote] = useState<Written | null>(null);
-  const [off, setOff] = useState<Set<number>>(new Set());
-  const { busy, problem, run } = useAction({ inline: true });
+// Where the dialog had got: the text, what the writer wrote, and which of its steps are unticked.
+type StepsState = { text: string; wrote: Written | null; off: number[] };
+
+// Writing (a task: the dialog may be closed under it), and adding what is ticked.
+function useStepsWriter(sessionId: string, questId: string, onAdded: (count: number) => void) {
+  const { state, update } = useSessionState<StepsState>(sessionId, () => ({ text: "", wrote: null, off: [] }));
+  const task = useTask(sessionId);
+  const adding = useAction({ inline: true });
+  const { text, wrote } = state;
+  const off = new Set(state.off);
   const clean = text.trim();
   const kept = wrote ? wrote.steps.filter((_, index) => !off.has(index)) : [];
-  const write = () => run(() => api.story.steps.fromSentence({ quest_id: questId, sentence: clean }), {
-    onDone: (answer: Written) => { setWrote(answer); setOff(new Set()); },
-  });
-  const add = () => run(async () => {
+  const write = () => task.start(t("the writer"), () => api.story.steps.fromSentence({ quest_id: questId, sentence: clean }),
+    (answer: Written) => update({ wrote: answer, off: [] }));
+  const add = () => adding.run(async () => {
     for (const step of kept) {
       await api.story.steps.save({ quest_id: questId, goal: step.goal, area_id: step.area_id, who: step.who_ids, needs: step.needs, gives: step.gives });
     }
     return kept.length;
   }, { onDone: (count: number) => onAdded(count) });
-  const flip = (index: number): void => setOff((now) => toggled(now, index));
-  return { text, setText, wrote, off, busy, problem, clean, kept, write, add, flip };
+  const flip = (index: number): void => update((now) => ({ off: [...toggled(new Set(now.off), index)] }));
+  return {
+    text, setText: (next: string) => update({ text: next }), wrote, off, clean, kept, write, add, flip,
+    isWriting: task.busy, isAdding: adding.busy, busy: task.busy || adding.busy, problem: task.problem || adding.problem,
+  };
 }
 
 type WrittenRowProps = { step: WrittenStep; isOff: boolean; isBusy: boolean; onFlip: () => void };
@@ -80,11 +98,12 @@ function WrittenList({ writer }: { writer: WriterState }): JSX.Element {
 }
 
 function WriterFooter({ writer, onClose }: { writer: WriterState; onClose: () => void }): JSX.Element {
-  const { busy, wrote, clean, kept } = writer;
+  const { busy, isWriting, isAdding, wrote, clean, kept } = writer;
   return (
     <div class="dialog-footer">
-      <span class="hint grow">{busy ? t("writing…") : wrote ? tn(wrote.steps.length, "the writer wrote {n} step", "the writer wrote {n} steps") : ""}</span>
-      <button type="button" class="btn text" disabled={busy} onClick={onClose}>{t("cancel")}</button>
+      <span class="hint grow">{isWriting ? t("writing… close this and it goes on; the title bar says when it is ready")
+        : wrote ? tn(wrote.steps.length, "the writer wrote {n} step", "the writer wrote {n} steps") : ""}</span>
+      <button type="button" class="btn text" disabled={isAdding} onClick={onClose}>{isWriting ? t("close") : t("cancel")}</button>
       {wrote && <button type="button" class="btn tonal" disabled={busy || !clean} onClick={writer.write}>{t("write again")}</button>}
       <button type="button" class="btn filled" disabled={busy || !clean || (!!wrote && kept.length === 0)} onClick={wrote ? writer.add : writer.write}>
         {wrote ? tn(kept.length, "add {n} step", "add {n} steps") : t("write steps")}</button>
@@ -92,14 +111,14 @@ function WriterFooter({ writer, onClose }: { writer: WriterState; onClose: () =>
   );
 }
 
-type StepsDialogProps = { quest: { id: string; name: string }; onAdded: (count: number) => void; onClose: () => void };
+type StepsDialogProps = { sessionId: string; quest: { id: string; name: string }; onAdded: (count: number) => void; onClose: () => void };
 
-export function StepsDialog({ quest, onAdded, onClose }: StepsDialogProps): JSX.Element {
-  const writer = useStepsWriter(quest.id, onAdded);
+export function StepsDialog({ sessionId, quest, onAdded, onClose }: StepsDialogProps): JSX.Element {
+  const writer = useStepsWriter(sessionId, quest.id, onAdded);
   const { text, busy } = writer;
   return (
-    <Dialog label={t("steps from writing")} className="story-write" locked={busy} onClose={onClose}>
-      <DialogHeader title={t("steps from writing")} step={quest.name} disabled={busy} onClose={onClose} />
+    <Dialog label={t("steps from writing")} className="story-write" locked={writer.isAdding} onClose={onClose}>
+      <DialogHeader title={t("steps from writing")} step={quest.name} disabled={writer.isAdding} onClose={onClose} />
       <div class="dialog-body story-write-body">
         <label class="handoff-field"><span class="cap">{t("what happens in the quest?")}</span>
           <TextArea bare className="notes-box story-write-text" rows="4" label={t("what happens in the quest")} value={text} maxLength={MAX} autoFocus disabled={busy}

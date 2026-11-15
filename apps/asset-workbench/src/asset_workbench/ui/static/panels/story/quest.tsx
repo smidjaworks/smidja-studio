@@ -27,7 +27,7 @@ import { ItemMenu } from "../../shared/item_menu.js";
 import { RemoveDialog } from "../../shared/remove_dialog.js";
 import { OwedChip, OwedStrip } from "../../shared/owed.js";
 import { QuestStatus, StepRow, StepsHead, WhoChip, stateWords } from "../../shared/story_rows.js";
-import { StepsDialog } from "./sentence.js";
+import { openSteps } from "./sentence.js";
 import { STATES, StepForm } from "./step_form.js";
 import type { StepPatch } from "./step_form.js";
 import { makeOwed } from "./model.js";
@@ -174,7 +174,6 @@ function StepsTable({ view, characters, quest, onOpenDialog, onRemove }: StepsTa
 export function QuestCard(props: QuestCardProps): JSX.Element {
   const quest = useQuest(props);
   const [removing, setRemoving] = useState<"quest" | StepView | null>(null);
-  const [isWriting, setWriting] = useState(false);
   const { view, steps } = quest;
   if (view === null) return <div class="story-card"><Loading>{t("reading the quest…")}</Loading></div>;
   const { name } = view.quest;
@@ -189,7 +188,7 @@ export function QuestCard(props: QuestCardProps): JSX.Element {
       <StepsTable view={view} characters={props.characters} quest={quest} onOpenDialog={props.onOpenDialog} onRemove={setRemoving} />
       <div class="cat-row">
         <button type="button" class="btn tonal small" onClick={quest.addStep}><IconPlus size="md" /> {t("step")}</button>
-        <button type="button" class="btn tonal small" onClick={() => setWriting(true)}><IconPlus size="md" /> {t("steps from writing…")}</button>
+        <button type="button" class="btn tonal small" onClick={() => openSteps(view.quest, { onAdded: props.onChanged })}><IconPlus size="md" /> {t("steps from writing…")}</button>
         <span class="hint">{t("a step opens under its row; drag is not here yet, ↑ ↓ walk the steps")}</span>
       </div>
       <OwedStrip items={view.owed} onMake={makeOwed} />
@@ -197,7 +196,6 @@ export function QuestCard(props: QuestCardProps): JSX.Element {
         stays={t("The catalog's characters, areas and pictures stay.")} onConfirm={() => quest.removeQuest(name)} onClose={() => setRemoving(null)} />}
       {removing && removing !== "quest" && <RemoveDialog what={removing.goal || t("untitled step")} kind={t("step")}
         onConfirm={() => quest.removeStep(removing)} onClose={() => setRemoving(null)} />}
-      {isWriting && <StepsDialog quest={view.quest} onAdded={() => { setWriting(false); props.onChanged(); }} onClose={() => setWriting(false)} />}
     </div>
   );
 }

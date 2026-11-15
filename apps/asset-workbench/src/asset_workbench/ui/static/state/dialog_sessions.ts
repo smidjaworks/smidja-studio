@@ -72,6 +72,8 @@ export function keepSessions(isOn: boolean): void {
 }
 
 const changed = (): void => { for (const hear of listeners) hear(); };
+// Something drawn with the sessions changed elsewhere (a task, dialog_tasks.ts): draw again.
+export const sessionsChanged = changed;
 const newSlot = (): string => Math.random().toString(36).slice(2, 8).padEnd(6, "0");
 export const sessionId = (kind: string, key: string): string => `${kind}:${key}`;
 
