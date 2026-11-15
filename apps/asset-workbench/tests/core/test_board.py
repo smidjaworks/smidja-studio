@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pytest
 import yaml
-from conftest import get_json, post_json, put_json, render, save_animation
+from conftest import get_json, post_json, put_json, render, save_animation, wav_bytes
 from PIL import Image
 from pydantic import ValidationError
 
@@ -765,7 +765,7 @@ def test_a_board_file_edited_by_hand_is_taken_and_told(workbench):
 
 
 def test_a_library_track_is_answered_as_a_sound_and_counts_as_on_a_board(workbench):
-    wav = base64.b64encode(b"RIFF$\x00\x00\x00WAVEfmt " + bytes(28)).decode()
+    wav = base64.b64encode(wav_bytes()).decode()
     _, kept = post_json(
         workbench.base, "/library/sounds", {"files": [{"name": "growl.wav", "data": wav}]}
     )

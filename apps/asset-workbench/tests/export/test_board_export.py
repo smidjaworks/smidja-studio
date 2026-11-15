@@ -10,7 +10,7 @@ import zipfile
 from pathlib import Path
 
 import yaml
-from conftest import get_json, post_json, put_json
+from conftest import get_json, post_json, put_json, wav_bytes
 from PIL import Image
 
 from asset_workbench.board import clean
@@ -385,7 +385,7 @@ def test_a_file_name_keeps_only_its_last_part():
 
 
 def test_a_sound_goes_out_as_the_library_track_it_points_at_and_a_line_in_markdown(workbench):
-    wav = base64.b64encode(b"RIFF$\x00\x00\x00WAVEfmt " + bytes(28)).decode()
+    wav = base64.b64encode(wav_bytes()).decode()
     _, kept = post_json(
         workbench.base, "/library/sounds", {"files": [{"name": "growl.wav", "data": wav}]}
     )

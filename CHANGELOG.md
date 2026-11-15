@@ -55,6 +55,11 @@ What changes before 1.0.0 is tagged is folded into it when it is.
   `library.upload_unreadable`. Over the API a file whose name says no kind is no longer
   refused before it is decoded (its bytes may say one); the page still leaves such files out
   itself.
+- **A sound added to the library is checked the same way (2026-11-15).** `POST
+  /library/sounds` (a character's *add a sound ▾ choose files…*) takes what import takes for a
+  sound, with its codes unchanged: a file named `.wav` that is no sound, or that the reader
+  cannot read, is `library.not_sound` where it used to become a track that never drew; a sound
+  under another name is taken and stored under the suffix of what it is.
 - **The docs' side list follows the app's rail** (site layout canvas 2026-11-15, D1). Its groups
   are make, kept and plan, as the rail's, then what is around the app; compose's steps (pick,
   edit, sheet, animate, scene) nest under *Compose* and disk under *Game*; the guide is one link
