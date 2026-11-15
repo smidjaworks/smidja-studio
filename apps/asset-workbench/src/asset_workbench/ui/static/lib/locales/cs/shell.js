@@ -510,4 +510,6 @@ export default {
   "open generate's prompts step, then “from an image”, to insert": "otevři krok promptů v tvorbě a pak „z obrázku“, aby šlo vložit",
   "{what}: {n} of its renders did not run": "{what}: neproběhlo {n} z jeho renderů",
   "the render failed": "render selhal",
+  "what uses it": "co to používá",
+  "Still used, and left without it:": "Stále se používá a zůstane bez toho:",
 };

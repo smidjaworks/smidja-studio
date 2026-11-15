@@ -44,21 +44,31 @@ build half still works on one open set ([build](build.md)); this is the overview
 - **Remove** asks first (`shared/removeset.tsx`, the dialog the set bar uses too, built on the shared
   `RemoveDialog` since canvas 2026-10-24, 1A): the counts of frames, picks, cutouts, sheets and
   animations, the size, and the sets made from it that stay; *remove set* / *remove N sets*, Enter removes.
+  A set compose kept a scene for, or that pictures were added to (on its sheet in pack, on its scene in
+  compose), has a *composed scene* and an *added pictures* row: they go too, so a new set of the same
+  name starts with nothing. When the catalog links to a set, a second table under a line in the warning
+  colour names every entry that loses it (*character Fox (portrait)*, *animation Fox › walk left
+  (source)*, *scene Fox › sword swing (source)*; with several sets, each under its set's name) and says
+  the game export holds them back until they are given another set. Removing stays allowed.
   Several sets can be ticked and removed together, across sources; their bar ends with a red *remove N…* and floats above the
   key hints, as the gallery's, so ticking moves no card.
 - A folder of frames opened as it is (an *external* set) is listed but cannot be removed here.
 
 ## State
 Nothing of its own. Sets are `<project>/frames/<name>/` ([build](build.md)); the size is the set
-plus what the stages wrote for it (`picked/`, `cutouts/`, `sheets/`, `anims/` under the output
-root). *Used by* is read from the links in the catalog of each game that reads the set's folder
+plus what the stages wrote for it (`picked/`, `cutouts/`, `sheets/`, `anims/`, `compose/<set>.json`,
+`compose/<set>-images/`, `compose/<set>-drawn/` and `pack/<set>-pictures/` under the output
+root; `set_admin.outputs` lists them, and all of it goes with the set). *Used by* is read from the links in the catalog of each game that reads the set's folder
 (its own, or as footage), whichever game is open (`features/catalog/catalog_links.set_users` and
-`used_by`: portrait, references, animation / background / asset sources); library sheets and animations built from a set
+`used_by`: portrait, references, animation / scene / background / asset sources, a slot and a
+scene named under their owner); library sheets and animations built from a set
 are counted in the remove dialog, not in *used by*.
 
 ## Routes
 `features/frames/routes/framesets.py`, prefix `/framesets`: `overview.json` (the open game's sets and its
-sources', sized, with `used_by`; `?project=<folder>` narrows it), `footprint?project&name`,
+sources', sized, with `used_by`; `?project=<folder>` narrows it), `footprint?project&name` (what
+goes, and `used_by`: the catalog entries that lose the set; `/build/frames/footprint` says the same
+of a set of the open game),
 `DELETE ?project&name`. What is known is `registry.known()`: the open game and its sources (with no
 game open, every game and theirs); an unknown folder is a 404. Removing in the open project goes
 through its `Studio.remove_set` (stage caches, activity log, the open set moves on); in another
@@ -82,6 +92,10 @@ project it goes straight to the folder (`services/set_admin.py`, which both shar
   Drawn as a table with a detail panel; built as the library's cards and drawer so it reuses
   `ImageTile`, `lib-drawer`, `History` and `RemoveSheet`.
 - Where the room went, by kind, and pruning what can be made again: the [disk place](disk.md).
+- 2026-11-15: the remove dialog names the catalog entries that link to the set (the export held
+  their slots back as *set gone* without a word before), and a set's composed scene and added
+  pictures go with it. Sheets of other sets this set was joined into are not named: a sheet does
+  not record which sets were added to it.
 - Rename is not built: it would have to move the folder, the stage outputs, the lineage node and
   every catalog link that names the set.
 - Canvas of 2026-10-22 (consistency, https://claude.ai/artifact/NN63tpT48bYCTWZT5JuL6h): the place

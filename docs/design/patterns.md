@@ -88,8 +88,10 @@ picks, save the sheet). Everything else is tonal or text.
   `.grow`, then cancel (text) and the yes (filled, or `.btn.danger` when it
   removes) last.
 - A remove is asked with `RemoveDialog`: the title is the question ("remove fox?"),
-  the body says what goes and what stays, the yes repeats the verb in red. Any
-  other question is a `ConfirmDialog`.
+  the body says what goes, what uses it and is left without it (`used`: a table under a line in
+  `--accent-warn`, counted by the server, never a guess) and what stays, the yes repeats the verb
+  in red. A thing still in use can be removed all the same: the dialog says so, the person
+  decides. Any other question is a `ConfirmDialog`.
 - While a job that cannot outlive it runs inside it (a save, a write), the dialog is
   `locked` and its close is disabled.
 - A dialog that launches renders never holds the window for them. It is opened through

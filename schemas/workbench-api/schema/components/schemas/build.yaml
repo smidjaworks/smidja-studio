@@ -275,6 +275,12 @@ SetFootprint:
       type: integer
     animations:
       type: integer
+    scenes:
+      type: integer
+      description: The scene compose keeps for the set (its layers file), 0 or 1.
+    pictures:
+      type: integer
+      description: The pictures added to the set's sheet in pack and dropped on its scene in compose.
     made_from:
       type: array
       items:
@@ -283,7 +289,21 @@ SetFootprint:
     bytes:
       type: integer
       description: What the set and the stages' output for it take on disk.
-  required: [name, frames, picks, cutouts, sheets, animations, made_from, bytes]
+  required: [name, frames, picks, cutouts, sheets, animations, scenes, pictures, made_from, bytes]
+
+SetRemoval:
+  description: What removing a set would delete, and what would lose it.
+  allOf:
+    - $ref: '#/SetFootprint'
+  properties:
+    used_by:
+      type: array
+      items:
+        type: string
+      description: >-
+        The catalog entries linking to the set, as "character Fox (portrait)" or
+        "animation Fox › walk (source)": each loses its set, and the game export holds it back.
+  required: [used_by]
 
 SizedFrameSet:
   type: object
@@ -301,7 +321,7 @@ SizedFrameSet:
       type: array
       items:
         type: string
-      description: The catalog entries linking to the set, as "character Fox (portrait)".
+      description: The catalog entries linking to the set, as "character Fox (portrait)" or "animation Fox › walk (source)".
   required: [bytes, used_by]
 
 FrameSetsOverview:

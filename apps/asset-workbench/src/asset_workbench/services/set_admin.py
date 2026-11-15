@@ -22,7 +22,9 @@ if TYPE_CHECKING:
 
 
 def outputs(output_root: Path, name: str) -> dict[str, list[Path]]:
-    """What the stages wrote for a set, by kind: they key their folders by the set's name."""
+    """What the stages wrote for a set, by kind: they key their folders by the set's name.
+
+    Everything here goes with the set, so a new set of the same name starts with nothing."""
     root = Path(output_root)
     found = {
         "picks": [root / "picked" / name],
@@ -31,6 +33,14 @@ def outputs(output_root: Path, name: str) -> dict[str, list[Path]]:
         "animations": sorted((root / "anims").glob(f"{glob_escape(name)}.*"))
         if (root / "anims").is_dir()
         else [],
+        # Compose's scene of the set (its layers file, the pictures dropped on it, its drawn
+        # cache) and the pictures added to its sheet in pack.
+        "scenes": [
+            root / "compose" / f"{name}.json",
+            root / "compose" / f"{name}-images",
+            root / "compose" / f"{name}-drawn",
+        ],
+        "pictures": [root / "pack" / f"{name}-pictures"],
     }
     return {kind: [p for p in paths if p.exists()] for kind, paths in found.items()}
 
@@ -66,6 +76,11 @@ def footprint(folder: Path, output_root: Path, name: str) -> dict:
         # Counted without the .json each writer leaves beside its file.
         "sheets": sum(p.suffix != ".json" for p in found["sheets"]),
         "animations": sum(p.suffix != ".json" for p in found["animations"]),
+        "scenes": sum(p.suffix == ".json" for p in found["scenes"]),
+        # The pictures a person added: on the sheet in pack, on the scene in compose.
+        "pictures": _files(
+            [*found["pictures"], *(p for p in found["scenes"] if p.name.endswith("-images"))]
+        ),
         "made_from": [s["name"] for s in frameset.list_sets(folder) if s.get("from") == name],
         "bytes": disk_bytes(folder, output_root, name),
     }
@@ -89,8 +104,9 @@ def breakdown(folder: Path, output_root: Path, name: str) -> dict[str, int]:
         else 0,
         "picks": sum(path_bytes(p) for p in found["picks"]),
         "cutouts": sum(path_bytes(p) for p in found["cutouts"]),
-        "sheets": sum(path_bytes(p) for p in found["sheets"]),
-        "animations": sum(path_bytes(p) for p in found["animations"]),
+        # A sheet's added pictures count with the sheet, a composed scene with the animations.
+        "sheets": sum(path_bytes(p) for p in [*found["sheets"], *found["pictures"]]),
+        "animations": sum(path_bytes(p) for p in [*found["animations"], *found["scenes"]]),
     }
 
 
