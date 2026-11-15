@@ -25,7 +25,7 @@ From the release review of 2026-10-28. The repository has a remote (`origin`,
 6. **Docs a user can follow**: the app README's setup says `cd asset-workbench`; no first-run
    page naming the ComfyUI models and custom nodes each starter workflow needs.
 7. **Third-party notices** for what the setup bundles (Python, PyAV with FFmpeg, numpy, openai,
-   Preact/htm), and the `.iss`'s `LicenseFile`/`AppURL`.
+   puremagic, Preact/htm), and the `.iss`'s `LicenseFile`/`AppURL`.
 9. **"replace?" on save** (§1, item 1).
 10. **Fold** `## Unreleased` of the CHANGELOG into 1.0.0 and give it its date when tagged
     (`asset-workbench-v1.0.0`).
