@@ -24,6 +24,7 @@ import { folderName } from "../../lib/format.js";
 import { NumberField, TextField } from "../../ui/fields.js";
 import { Check } from "../../ui/toggles.js";
 import { t, tw, w } from "../../lib/i18n.js";
+import { useReplaceAsk } from "../../shared/replace_set.js";
 import { ClipLane } from "./clip_lane.js";
 
 type Source = "folder" | "video";
@@ -141,7 +142,10 @@ function useImport({ source: first = "folder", sets: given, render = null, onDon
         : render && fields.lane ? setMade(result) : onDone(result)),
     });
   };
-  return { source, setSource, sets, chosen, setChosen, fields, made, busy, folder, target, clean, run };
+  // Replacing a set drops its picks, cutouts and hand work: asked first (shared/replace_set.tsx).
+  const replaceAsk = useReplaceAsk();
+  const start = () => (fields.mode === "replace" && sets.has(clean) ? replaceAsk.ask(clean, run) : run());
+  return { source, setSource, sets, chosen, setChosen, fields, made, busy, folder, target, clean, run: start, replaceAsk };
 }
 
 export function ImportSheet(props: ImportSheetProps): JSX.Element {
@@ -163,7 +167,7 @@ export function ImportSheet(props: ImportSheetProps): JSX.Element {
   const isBlocked = busy || !target || !clean || (isTaken && fields.mode === "new");
   const isRunning = !!(job && job.running);
   return (
-    <Dialog size="medium" label={t("import frames")} locked={busy} onClose={onClose}>
+    <><Dialog size="medium" label={t("import frames")} locked={busy} onClose={onClose}>
       <DialogHeader title={render ? t("extract frames from the clip") : t("import frames")} disabled={busy} onClose={onClose} />
       <div class="dialog-body handoff">
         <div class="handoff-main">
@@ -181,7 +185,7 @@ export function ImportSheet(props: ImportSheetProps): JSX.Element {
           : <button class="btn text" disabled={busy} onClick={onClose}>{t("cancel")}</button>}
         <button class="btn filled" disabled={isBlocked} onClick={state.run}>{busy ? t("importing…") : render && fields.lane ? t("extract and run on") : t("import")}</button>
       </div>
-    </Dialog>
+    </Dialog>{state.replaceAsk.dialog}</>
   );
 }
 

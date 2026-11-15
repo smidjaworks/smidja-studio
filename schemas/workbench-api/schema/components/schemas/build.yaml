@@ -271,6 +271,9 @@ SetFootprint:
       type: integer
     cutouts:
       type: integer
+    hand_work:
+      type: integer
+      description: Frames edit keeps hand work for, beside the cutouts; it goes with them.
     sheets:
       type: integer
     animations:
@@ -283,7 +286,7 @@ SetFootprint:
     bytes:
       type: integer
       description: What the set and the stages' output for it take on disk.
-  required: [name, frames, picks, cutouts, sheets, animations, made_from, bytes]
+  required: [name, frames, picks, cutouts, hand_work, sheets, animations, made_from, bytes]
 
 SizedFrameSet:
   type: object
@@ -449,7 +452,19 @@ StageState:
     pick:
       $ref: '#/StageFolders'
     edit:
-      $ref: '#/StageFolders'
+      allOf:
+        - $ref: '#/StageFolders'
+        - type: object
+          properties:
+            cutouts:
+              type: string
+              enum: [none, current, behind]
+              description: >
+                How the saved cutouts stand to the frames edit reads: `none` when there are
+                none, `current` when they were saved from these frames, `behind` when from
+                others (picks saved again since). Pack reads the cutouts only when `current`;
+                `behind`, it reads what edit reads until they are cut out again.
+          required: [cutouts]
     pack:
       $ref: '#/StageFolders'
     animate:
@@ -494,7 +509,8 @@ StageFolders:
       type: string
       description: >
         The folder it reads: pick reads the set, edit the picks once there are any,
-        pack (and compose) the cutouts, else the picks, else the set.
+        pack (and compose) the cutouts when they were made from what edit reads, else
+        the picks, else the set.
     output:
       type: string
     count:

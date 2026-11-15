@@ -26,6 +26,7 @@ import { MatchSummary, useMatchCheck } from "./handoff_match.js";
 import type { MatchCheck, OddRender } from "./handoff_match.js";
 import { MODES, ORDERS, THEN, freeName, ordered, sizeNote } from "./handoff_model.js";
 import type { HandoffImage } from "./handoff_model.js";
+import { useReplaceAsk } from "./replace_set.js";
 import { t, tn, tw, tx } from "../lib/i18n.js";
 
 export { CHECK_MIN, MatchSummary, useMatchCheck } from "./handoff_match.js";
@@ -64,12 +65,15 @@ function useBuildSheet(images: ReadonlyArray<HandoffImage>, onBuilt: BuildSheetP
   const frames = ordered(staying, order);
   const cleanName = name.trim();
   const isTaken = sets !== null && sets.has(cleanName);
-  const submit = () =>
+  const build = () =>
     run(() => api.build.make({ render_ids: frames.map((frame) => frame.id), name: cleanName, order: order as "prompt", mode: mode as "new" }),
       { onDone: (result) => onBuilt(result, then) });
+  // Replacing a set drops its picks, cutouts and hand work: asked first (replace_set.tsx).
+  const replaceAsk = useReplaceAsk();
+  const submit = () => (mode === "replace" && isTaken ? replaceAsk.ask(cleanName, build) : build());
   return {
     sets, name, setName, order, setOrder, mode, setMode, then, setThen, busy, problem, leftOut, setLeftOut, match, frames,
-    cleanName, isTaken, submit, isBlocked: busy || !cleanName || (isTaken && mode === "new") || frames.length === 0,
+    cleanName, isTaken, submit, replaceAsk, isBlocked: busy || !cleanName || (isTaken && mode === "new") || frames.length === 0,
   };
 }
 
@@ -159,7 +163,7 @@ export function BuildSheet({ images, onClose, onBuilt }: BuildSheetProps): JSX.E
   const { sets, name, setName, order, setOrder, busy, problem, frames, isTaken, mode, then } = sheet;
   const note = sizeNote(images);
   return (
-    <Dialog size="medium" label={t("build sprites")} locked={busy} onClose={onClose}>
+    <><Dialog size="medium" label={t("build sprites")} locked={busy} onClose={onClose}>
       <DialogHeader title={tn(frames.length, "build sprites from {n} image", "build sprites from {n} images")} disabled={busy} onClose={onClose} />
       <div class="dialog-body handoff">
         <div class="handoff-main">
@@ -184,6 +188,6 @@ export function BuildSheet({ images, onClose, onBuilt }: BuildSheetProps): JSX.E
         <button class="btn filled" disabled={sheet.isBlocked} onClick={sheet.submit}>
           {busy ? t("building…") : t("build and open {step}", { step: tw(THEN.find((one) => one.id === then)?.step || then) })}</button>
       </div>
-    </Dialog>
+    </Dialog>{sheet.replaceAsk.dialog}</>
   );
 }

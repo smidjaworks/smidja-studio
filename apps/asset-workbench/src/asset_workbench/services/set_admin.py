@@ -11,6 +11,7 @@ from glob import escape as glob_escape
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from sprite_workbench import work as kept_work
 from sprite_workbench.web.errors import Missing
 from workbench_events import Removed
 
@@ -63,6 +64,8 @@ def footprint(folder: Path, output_root: Path, name: str) -> dict:
         "frames": frames,
         "picks": _files(found["picks"]),
         "cutouts": _files(found["cutouts"]),
+        # Frames edit keeps hand work for, beside the cutouts (and gone with them).
+        "hand_work": sum(kept_work.frames_kept(p) for p in found["cutouts"]),
         # Counted without the .json each writer leaves beside its file.
         "sheets": sum(p.suffix != ".json" for p in found["sheets"]),
         "animations": sum(p.suffix != ".json" for p in found["animations"]),
