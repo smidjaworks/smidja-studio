@@ -44,6 +44,8 @@ build half still works on one open set ([build](build.md)); this is the overview
 - **Remove** asks first (`shared/removeset.tsx`, the dialog the set bar uses too, built on the shared
   `RemoveDialog` since canvas 2026-10-24, 1A): the counts of frames, picks, cutouts, sheets and
   animations, the size, and the sets made from it that stay; *remove set* / *remove N sets*, Enter removes.
+  (The footprint also counts `hand_work`, the frames edit keeps work for beside the cutouts;
+  replacing a set shows it, [build](build.md).)
   Several sets can be ticked and removed together, across sources; their bar ends with a red *remove N…* and floats above the
   key hints, as the gallery's, so ticking moves no card.
 - A folder of frames opened as it is (an *external* set) is listed but cannot be removed here.

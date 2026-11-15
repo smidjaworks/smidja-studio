@@ -2,8 +2,8 @@
 
 sprite-workbench's compose stage names a set and asks where its finished frames are, and where its
 saved sheet is (whose animations a layer may play); this answers for the open project. A set's
-finished frames are the cutouts when it has been through edit, else its picks, else the set
-itself, which is where `Workbench` aims the pack stage too.
+finished frames are the cutouts when they were made from its picks as they are now, else its
+picks, else the set itself: `stage_inputs`, which is where `Workbench` aims the pack stage too.
 No bench is built for it: that measures every frame, and a layer only needs to read them.
 """
 
@@ -11,13 +11,10 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from sprite_workbench.chain import stage_inputs
 from sprite_workbench.web.errors import Missing
 
 from ...studio import Studio
-
-
-def _has_files(folder: Path) -> bool:
-    return folder.is_dir() and any(folder.iterdir())
 
 
 class StudioLayers:
@@ -30,12 +27,7 @@ class StudioLayers:
 
     def folder(self, name: str) -> Path:
         source = self._studio._folder_of(name)  # KeyError when there is no such set
-        root = self._studio.output_root_of(name)
-        for stage in ("cutouts", "picked"):
-            held = root / stage / source.resolve().name
-            if _has_files(held):
-                return held
-        return source
+        return stage_inputs(source, self._studio.output_root_of(name)).pack
 
     def sheet(self, name: str) -> Path:
         """The set's saved sheet, named as `Workbench` names it: after the folder pack reads.

@@ -7,8 +7,10 @@ again cannot turn an edited frame back into its source.
 
 A file remembers a stamp of the frame it was made on. Work whose frame has changed, or is
 no longer in the set, is not applied; it is named as set aside, and moved to ``aside/``
-before another frame's work takes its name. ``state.json`` says when the work last changed
-and when the cutouts were last saved from it. ``.layout.json`` is the set's layer layout
+before another frame's work takes its name. ``state.json`` says when the work last changed,
+when the cutouts were last saved from it, and which frames they were saved from (``frames``, a
+stamp of their names and sizes): frames picked again since leave the cutouts behind them, and
+``cutouts_of`` says so the same way before and after a restart. ``.layout.json`` is the set's layer layout
 (which layers every frame has, in what order, shown or hidden): a frame's own file holds its
 pixels, the layout how they are laid; a layer the layout no longer has is left out.
 ``.colours.json`` is the set's colour groups as last found or changed (``colours``).
@@ -21,9 +23,11 @@ import json
 import os
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import Literal
 
 from .atomic import write_json
 from .layers import upgrade
+from .outputs import images_in
 
 DIRNAME = ".edit"
 STATE = ".state.json"
@@ -63,9 +67,9 @@ def _read(path: Path) -> dict | None:
 
 
 def state(output: Path) -> dict:
-    """``{"changed": iso | None, "saved": iso | None}``."""
+    """``{"changed": iso | None, "saved": iso | None, "frames": stamp | None}``."""
     found = _read(folder(output) / STATE) or {}
-    return {"changed": found.get("changed"), "saved": found.get("saved")}
+    return {key: found.get(key) for key in ("changed", "saved", "frames")}
 
 
 def _mark(output: Path, what: str) -> str:
@@ -100,6 +104,14 @@ def read(output: Path, paths: list[Path]) -> dict:
             )
             frames[index] = upgrade(work)
     return {"frames": frames, "set_aside": aside}
+
+
+def frames_kept(output: Path) -> int:
+    """How many frames have hand work kept beside the cutouts in ``output``, fitting or not."""
+    where = folder(output)
+    if not where.is_dir():
+        return 0
+    return sum(file.name not in (STATE, LAYOUT, COLOURS) for file in where.glob("*.json"))
 
 
 def keep(output: Path, paths: list[Path], frames: dict[int, dict | None]) -> str | None:
@@ -137,5 +149,41 @@ def keep_layout(output: Path, value: dict) -> str:
     return _mark(output, "changed")
 
 
-def saved(output: Path) -> str:
-    return _mark(output, "saved")
+def frames_stamp(paths: list[Path]) -> str:
+    """A stamp of the frames cutouts are made from: their names and sizes, in order.
+
+    Not their times: picks are copied with their source's times, and a project copied to
+    another disk keeps none of them. Other picks have other names; a frame written over has
+    another size.
+    """
+    digest = hashlib.sha1()
+    for path in paths:
+        digest.update(f"{path.stem}|{path.stat().st_size}\n".encode())
+    return digest.hexdigest()[:16]
+
+
+def saved(output: Path, paths: list[Path]) -> str:
+    """Note that the cutouts were saved just now, from the frames ``paths``."""
+    at = now()
+    write_json(
+        folder(output) / STATE, {**state(output), "saved": at, "frames": frames_stamp(paths)}
+    )
+    return at
+
+
+def cutouts_of(output: Path, paths: list[Path]) -> Literal["none", "current", "behind"]:
+    """How the cutouts in ``output`` stand to the frames ``paths`` they would be made from now:
+    ``none`` when there are no cutouts, ``current`` when they were saved from these frames,
+    ``behind`` when from others (picks saved again since, frames added to the set).
+
+    Read from what the last save noted. Cutouts with no note (an earlier version's, or the
+    command line's) are named after their frames, so they are current when the names agree.
+    """
+    held = images_in(output)
+    if not held:
+        return "none"
+    noted = state(output)["frames"]
+    if noted is not None:
+        return "current" if noted == frames_stamp(paths) else "behind"
+    names = {path.stem.casefold() for path in paths}
+    return "current" if {path.stem.casefold() for path in held} == names else "behind"

@@ -330,7 +330,9 @@ EditWork:
       description: When the work last changed; null when none was ever kept.
     behind:
       type: boolean
-      description: The cutouts were saved before the latest work (or never).
+      description: >
+        The cutouts were saved before the latest work (or never), or from other frames than
+        edit reads now (picks saved again since).
     cutouts:
       type: boolean
       description: Whether there are cutouts at all.

@@ -43,3 +43,4 @@ A bar per frame shows the character's height against the median. **Normalise…*
 - Right-click the frame, an anchor or a filmstrip tile for quick actions. The frame's menu has a **transform** submenu, with **turn by…** for any angle and **on every frame…**.
 - Zoom from 0.25× to 32×, with a pixel grid from 8×.
 - The first press of **save** writes the cutouts; the second goes on to the next step.
+- After picks are saved again, a band says the cutouts were made from earlier picks. **Cut out again** (or save) makes them from the picks you have now, with your hand work on the frames you kept.
