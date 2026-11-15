@@ -143,24 +143,34 @@
 }
 .doc .map-chip:hover { border-color: var(--accent-brand); color: var(--text-primary); }
 
-/* The guide: a run is a video and its steps. Without the script each step's still stands
-   beside its words; with it (.guide-js) the runs are tabs and the steps a strip that plays
-   the video from where the step starts. */
+/* The guide: the runs, by chapter, beside the run shown, its video and steps. Without the
+   script every run stands one under the other, each step's still beside its words; with it
+   (.guide-js) one run shows, lit in the list, and a step's time plays the video from there. */
 
-.flow-tabs { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
-.flow-tabs button {
-  min-height: 44px; padding: 0 18px;
-  border: 1px solid var(--border-strong); border-radius: var(--radius-sm);
-  background: var(--bg-panel); color: var(--text-body);
-  font-family: var(--font-pixel); font-size: 13px; cursor: pointer;
+.guide { display: flex; flex-wrap: wrap; gap: 32px 40px; align-items: flex-start; padding-top: 32px; padding-bottom: 72px; }
+.runs { flex: 1 1 240px; max-width: 280px; position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow-y: auto; font-size: 13px; }
+.runs h1 { margin: 0; font-size: clamp(26px, 4vw, 34px); line-height: 1.15; }
+.runs-meta { margin: 6px 0 0; color: var(--text-secondary); font-family: var(--font-mono); font-size: 12px; }
+.chapter-head { margin: 18px 0 4px; font-family: var(--font-pixel); font-size: 11px; color: var(--text-secondary); }
+.run-row {
+  display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; gap: 10px; align-items: baseline;
+  padding: 6px 10px; border-left: 2px solid transparent; color: var(--text-body);
 }
-.flow-tabs button.on {
-  border-color: var(--accent-brand); background: var(--accent-brand); color: var(--accent-brand-text);
-  box-shadow: 4px 4px 0 var(--shadow-ink);
-}
-.flow-tabs ~ .flow h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-.flow-tabs ~ .flow { margin-top: 16px; }
+.run-row:hover { color: var(--accent-brand); }
+.run-row.on { border-left-color: var(--accent-brand); background: var(--bg-panel); color: var(--text-primary); }
+.run-row .n { font-family: var(--font-pixel); font-size: 11px; color: var(--text-secondary); }
+.run-row .len { font-family: var(--font-mono); font-size: 11px; color: var(--text-secondary); }
+.runs-foot { margin-top: 20px; padding-top: 14px; border-top: 1px solid var(--border-subtle); color: var(--text-secondary); font-size: 12.5px; line-height: 1.5; }
+.runs-foot p { margin: 0 0 10px; }
+.runs-foot a { color: var(--accent-brand); }
+.runs-foot strong { color: var(--text-body); font-weight: 600; }
+.guide-main { flex: 999 1 560px; max-width: none; }
+
+.flow + .flow { margin-top: 56px; }
+.guide-js .flow + .flow { margin-top: 0; }
 .flow > * + * { margin-top: 14px; }
+.flow-where { margin: 0; font-family: var(--font-pixel); font-size: 11px; color: var(--text-secondary); }
+.doc .flow h2 { margin-top: 4px; font-size: 24px; }
 .flow-video {
   overflow: hidden; border: 1px solid var(--border-strong); border-radius: var(--radius-md);
   background: var(--shadow-ink); box-shadow: 4px 4px 0 var(--shadow-ink);
@@ -169,28 +179,32 @@
 .doc .steps { padding: 0; list-style: none; display: flex; flex-direction: column; gap: 16px; }
 .doc .steps li { margin: 0; display: grid; grid-template-columns: minmax(0, 240px) minmax(0, 1fr); gap: 16px; align-items: start; }
 .steps img { border: 1px solid var(--border-strong); border-radius: var(--radius-sm); }
+.steps p { margin: 0; }
 .step-t { margin-right: 4px; font-family: var(--font-pixel); font-size: 12px; color: var(--accent-brand); }
-.doc.guide-js .steps { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
-.doc.guide-js .steps li {
-  display: flex; flex-direction: column; gap: 6px; padding: 10px;
-  border: 1px solid var(--border-strong); border-radius: var(--radius-sm);
-  background: var(--bg-panel); font-size: 13px; line-height: 1.45;
+.guide-js .steps { gap: 0; border-bottom: 1px solid var(--border-subtle); }
+.doc.guide-js .steps li, .guide-js .doc .steps li {
+  grid-template-columns: 64px minmax(0, 1fr); gap: 12px; padding: 10px 12px;
+  border-top: 1px solid var(--border-subtle); font-size: 13.5px; line-height: 1.5;
 }
-.doc.guide-js .steps li.on { border-color: var(--accent-brand); background: var(--bg-panel-raised); color: var(--text-primary); }
+.guide-js .steps li.on { background: var(--bg-panel); color: var(--text-primary); box-shadow: inset 2px 0 0 var(--accent-brand); }
 .guide-js .steps img, .guide-js .step-t { display: none; }
 .step-go {
-  align-self: flex-start; min-height: 32px; padding: 0 10px;
-  border: 1px solid var(--border-input); border-radius: var(--radius-sm);
-  background: var(--bg-bar); color: var(--accent-brand);
-  font-family: var(--font-pixel); font-size: 11px; cursor: pointer;
+  justify-self: start; min-height: 28px; padding: 0 8px;
+  border: 1px solid transparent; border-radius: var(--radius-sm);
+  background: none; color: var(--accent-brand);
+  font-family: var(--font-pixel); font-size: 12px; cursor: pointer;
 }
 .step-go:hover, li.on .step-go { border-color: var(--accent-brand); }
+.flow-next { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding-top: 6px; }
+.flow-next .btn.primary { margin-left: auto; }
 
 /* A phone: the side list folds above the page */
 
 @media (max-width: 899px) {
   .docs { grid-template-columns: minmax(0, 1fr); gap: 16px; padding-top: 16px; }
-  .wrap.docs, .bar .wrap, .foot .wrap { padding-left: 16px; padding-right: 16px; }
+  .wrap.docs, .wrap.guide, .bar .wrap, .foot .wrap { padding-left: 16px; padding-right: 16px; }
+  .guide { padding-top: 16px; }
+  .runs { position: static; max-width: none; max-height: none; overflow: visible; }
   .side {
     position: static; max-height: none;
     padding: 10px 14px; border: 1px solid var(--border-strong); border-radius: var(--radius-md);

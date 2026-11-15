@@ -26,6 +26,12 @@ What changes before 1.0.0 is tagged is folded into it when it is.
 
 ### Changed
 
+- **The guide lists its runs beside the one shown** (site layout canvas 2026-11-15, G1). The nine
+  runs stand in three chapters (set up, Sii through a game, a closer look) with their lengths,
+  where they used to be tabs wrapping onto three rows; a run's steps are a list of times beside
+  their words, and prev / next lead on. The guide page drops the docs side list, and
+  `guide.md` gains `##` chapters over `###` runs.
+
 - **Web search has its own settings section, and says what is what (2026-11-14).** Its four
   rows sat inside settings › LLM, between the LLM key and *writes prompts for*, under no
   heading. Now *settings › web search* (under *services*, after LLM, while the feature is on)

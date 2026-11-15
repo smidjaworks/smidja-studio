@@ -124,7 +124,8 @@ uv run extract-frames capture.mp4 --max-frames 50</code></pre>
 
 <script>
   // The contents stay open beside the page on a wide screen; on a phone they fold above it.
-  if (window.matchMedia("(min-width: 900px)").matches) document.getElementById("side").open = true;
+  const side = document.getElementById("side");
+  if (side && window.matchMedia("(min-width: 900px)").matches) side.open = true;
 </script>
 </body>
 </html>
