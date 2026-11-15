@@ -681,20 +681,6 @@ canvas.pixels {
   cursor: pointer;
 }
 .fold-more:hover { color: var(--text-primary); }
-/* A knob on one row: label, control, value. */
-.knob-row {
-  display: grid;
-  grid-template-columns: 84px minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 10px;
-  min-height: 24px;
-  font-size: 11px;
-  color: var(--text-secondary);
-}
-.knob-row.pill-row { grid-template-columns: 84px minmax(0, 1fr); }
-.knob-row input[type="range"] { width: 100%; min-width: 0; height: 16px; margin: 0; accent-color: var(--accent-brand); }
-.row-label { line-height: 1.2; }
-.row-value { min-width: 34px; text-align: right; color: var(--text-primary); font-family: var(--font-mono); font-weight: 400; }
 .btn.square { width: 34px; flex: none; padding: 0; justify-content: center; }
 .panel-body { padding: 2px 16px 12px; display: flex; flex-direction: column; gap: 8px; font-size: 11px; color: var(--text-secondary);
   animation: panel-open .18s ease-out; }
@@ -711,7 +697,6 @@ canvas.pixels {
 .btn.tonal.on { border-color: var(--accent-brand); color: var(--text-primary); }
 .pair { display: flex; gap: 8px; }
 .pair .btn { flex: 1; }
-.panel-hint { margin: 0; font-size: 11px; color: var(--text-tertiary); line-height: 1.5; }
 /* A shared Select in the properties panel: label left, the list filling the rest. */
 .panel-body .knob { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 10px; align-items: center; font-size: 11px; }
 .panel-body .knob .select { flex: 1; min-width: 0; }
@@ -769,7 +754,6 @@ canvas.pixels {
   justify-content: center; white-space: nowrap; }
 .edit-panel .panel-body { flex: 1; padding: 10px 12px 12px; animation: none; }
 .panel-foot.folded { padding: 8px 4px; border-top: 1px solid var(--border-subtle); }
-.tab-cap { font-size: 10.5px; letter-spacing: .07em; text-transform: uppercase; color: var(--text-tertiary); }
 /* A tab's one primary action sits at its foot, under everything else in it. */
 .tab-foot { margin-top: auto; display: flex; flex-direction: column; gap: 6px; }
 .tab-foot.pair { flex-direction: row; }
@@ -808,42 +792,8 @@ canvas.pixels {
 .ba-box.after { border-color: var(--accent-brand); }
 .ba-box img { width: 100%; height: 100%; object-fit: contain; image-rendering: pixelated; }
 .ba-dims, .ba-arrow { font-family: var(--font-mono); font-size: 10.5px; color: var(--text-tertiary); }
-/* The colours tab (canvas 2026-11-13, F1). A colour group row: its shades as a strip (the button
-   that picks it), its name, what its colour becomes, its share, its lock and its menu. */
-.colours-section { gap: 8px; }
-.colours-head { display: flex; align-items: center; gap: 2px; }
-.colours-head .panel-hint { flex: 1; min-width: 0; }
-.colours-head .icon-btn.on { color: var(--accent-brand); }
-.colour-rows { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 1px; }
-.colour-row { display: flex; align-items: center; gap: 4px; padding: 1px 2px; border-radius: 4px; }
-.colour-row:hover { background: var(--bg-panel-hover); }
-.colour-row.on { background: var(--rail-on-bg); }
-.colour-row.locked .colour-shades, .colour-row.locked .colour-name { opacity: .55; }
-.colour-pick { flex: none; display: inline-flex; padding: 2px; background: none; border: 1px solid transparent; border-radius: 4px; cursor: pointer; }
-.colour-row.on .colour-pick { border-color: var(--accent-brand); }
-.colour-shades { display: inline-flex; overflow: hidden; border: 1px solid var(--border-strong); border-radius: 3px; }
-.colour-shades i { width: 9px; height: 16px; }
-.colour-name { flex: 1; min-width: 0; padding: 0 2px; background: none; border: none; font: inherit; font-size: 12px; text-align: left;
-  color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: text; }
-.colour-row.on .colour-name { color: var(--rail-on-fg); font-weight: 600; }
-.colour-row input.select.text { flex: 1; min-width: 0; font-size: 12px; padding: 1px 4px; }
-.colour-after { flex: none; width: 12px; height: 12px; border-radius: 50%; border: 1px solid var(--border-strong); }
-.colour-share { flex: none; width: 30px; text-align: right; font-size: 10.5px; color: var(--text-tertiary); }
-.colour-lock { opacity: .35; }
-.colour-row:hover .colour-lock, .colour-lock:focus-visible, .colour-lock.on { opacity: 1; }
-.colour-lock.on { color: var(--accent-brand); }
-.colour-knobs, .colour-looks { display: flex; flex-direction: column; gap: 8px; }
-.colour-target-pick { display: flex; align-items: center; gap: 6px; min-width: 0; }
-/* A look chip: what its moved groups become, as dots, before its name. */
-.look-chips { display: flex; flex-wrap: wrap; gap: 4px; }
-.look-chip { display: inline-flex; align-items: center; gap: 4px; }
-.look-dots { display: inline-flex; }
-.look-dots i { width: 8px; height: 8px; margin-left: -2px; border-radius: 50%; border: 1px solid var(--border-strong); }
-.look-dots i:first-child { margin-left: 0; }
-.look-keep { display: flex; align-items: center; gap: 6px; }
-.look-keep input { flex: 1; min-width: 0; }
-.colour-looks > .btn.text { align-self: flex-start; }
-/* The tab's two ends side by side in the panel's width: neither label breaks. */
+/* The colours tab (canvas 2026-11-13, F1): the colour work's own rules are style.css's, shared with
+   the recolour dialog. The tab's two ends side by side in the panel's width: neither label breaks. */
 .colours-section .tab-foot.pair .btn { flex: 1 1 auto; min-width: 0; padding-left: 8px; padding-right: 8px; justify-content: center; white-space: nowrap; }
 .hud-chip.recolour-chip { pointer-events: auto; cursor: pointer; line-height: inherit; font-family: var(--font-ui); }
 .hud-chip.recolour-chip.on { border-color: var(--accent-brand); color: var(--on-media-text); }

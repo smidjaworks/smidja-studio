@@ -43,7 +43,7 @@ from ..features.core.routes import (
     vectors,
 )
 from ..features.frames.build_flow import BuildFlow
-from ..features.frames.routes import build, build_ui, framesets, recolour
+from ..features.frames.routes import build, build_ui, framesets, recolour, recolour_picture
 from ..features.gallery.assets import AssetsService
 from ..features.gallery.lineage_service import LineageService
 from ..features.gallery.routes import assets, gallery, lineage, looks, tags
@@ -109,6 +109,7 @@ ROUTERS = (
     build.router,
     framesets.router,
     recolour.router,
+    recolour_picture.router,
     disk.router,
     search.router,
     levels.router,

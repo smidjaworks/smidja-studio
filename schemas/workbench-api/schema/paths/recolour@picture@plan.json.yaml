@@ -1,0 +1,40 @@
+get:
+  tags:
+  - Assets
+  summary: What recolouring a picture opens with
+  description: >
+    The picture's label and size, the looks it is offered (made on it, or on anything sharing a
+    root with it in the item history), the catalog character it shows (its portrait or one of
+    its references; a variant answers for its original) and the frame sets a look made on it
+    could be laid on too: those made from the same source as the picture, and the ones the
+    character's animations are made of. Only a single picture is recoloured: a clip, a track, a
+    sheet or an animation is refused (`recolour.not_a_picture`, `render.not_a_picture`).
+  operationId: pictureRecolourPlan
+  parameters:
+  - name: library_id
+    in: query
+    required: false
+    description: The picture as a library entry; this or `render_id`.
+    schema:
+      type: string
+      maxLength: 200
+  - name: render_id
+    in: query
+    required: false
+    description: The picture as a render the open project holds; this or `library_id`.
+    schema:
+      type: string
+      maxLength: 200
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/recolour.yaml#/PictureRecolourPlan
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/ProjectConflict

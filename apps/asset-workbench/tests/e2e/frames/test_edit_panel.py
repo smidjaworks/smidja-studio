@@ -277,7 +277,17 @@ def test_the_dock_arithmetic_puts_a_saved_layout_right_and_moves_tabs(workbench,
           const fallback = { docks: [{ tabs: ['a', 'b'], active: 'a' }, { tabs: ['c', 'd'], active: 'c' }] };
           const one = (l) => l.docks.map((d) => d.tabs.join('') + ':' + d.active);
           const start = () => p.conformDocks(null, ids, fallback);
+          const l = await import('/ui/panel_tabs_layout.js');
+          const solo = l.showTab(start(), 'b', true);
           return {
+            solo: [l.soloDock(solo), p.shownTabs(solo), one(solo)],
+            soloKept: p.conformDocks(solo, ids, fallback).solo,
+            soloBack: [l.soloDock(l.backToDocks(solo)), p.shownTabs(l.backToDocks(solo))],
+            soloOther: l.pickedTab(solo, 0, 'a').solo && p.conformDocks(l.pickedTab(solo, 0, 'a'), ids, fallback).solo || null,
+            soloElsewhere: p.showTab(solo, 'd').solo || null,
+            soloOneDock: l.soloDock(l.showTab({ docks: [{ tabs: ids, active: 'a' }] }, 'b', true)),
+            soloMenu: l.dockMenuItems(solo, 'b', true)[0].label + ' / ' + l.dockMenuItems(start(), 'b', true)[0].label,
+            soloPicked: l.soloDock(l.pickedFromDockMenu(start(), 'b', 'solo')),
             empty: one(start()),
             mended: one(p.conformDocks({ docks: [{ tabs: ['x', 'b', 'b'], active: 'x' }, { tabs: [] }] }, ids, fallback)),
             within: one(p.moveTab(start(), 'b', { dock: 0, at: 0 })),
@@ -296,4 +306,47 @@ def test_the_dock_arithmetic_puts_a_saved_layout_right_and_moves_tabs(workbench,
         "emptied": ["cdab:b"],
         "fresh": ["d:d", "ab:a", "c:c"],
         "shown": ["a", "d"],
+        # A solo tab has the column; the docks themselves are as they were, so going back restores them.
+        "solo": [0, ["b"], ["ab:b", "cd:c"]],
+        "soloKept": "b",
+        "soloBack": [-1, ["b", "c"]],
+        "soloOther": None,
+        "soloElsewhere": None,
+        "soloOneDock": -1,
+        "soloMenu": "back among the docks / take the whole column",
+        "soloPicked": 0,
     }
+
+
+def test_the_colours_tab_takes_the_whole_column_and_gives_it_back(workbench, page, tmp_path):
+    """Make from canvas 2026-11-15, 5B: the colour work is long, so its tab has the panel's height."""
+    sprite_set(workbench, tmp_path)
+    open_stage(page, workbench, "edit")
+    panel = page.locator(".edit-panel")
+    tab(panel, "colours").wait_for()
+    assert len(docks(panel)) == 2
+
+    with page.expect_request("**/preferences"):
+        tab(panel, "colours").click()
+    expect(panel.locator(".ptabs-dock")).to_have_count(1)
+    expect(panel.locator(".colours-section")).to_be_visible()
+    whole = panel.locator(".ptabs-docks").bounding_box()["height"]
+    assert panel.locator(".ptabs-dock").bounding_box()["height"] >= whole - 2
+    back = panel.get_by_role("button", name="back to two docks")
+    # Remembered with the layout.
+    page.reload()
+    expect(panel.locator(".ptabs-dock")).to_have_count(1)
+
+    back.click()
+    assert docks(panel) == [
+        ["background", "selection", "colours"],
+        ["size", "anchors", "frames", "history"],
+    ]
+    expect(tab(panel, "colours")).to_have_attribute("aria-selected", "true")
+    expect(tab(panel, "size")).to_have_attribute("aria-selected", "true")
+    # Its menu takes the column again; another tab of its dock picked, the docks share it.
+    tab(panel, "colours").click(button="right")
+    page.get_by_role("menuitem", name="take the whole column").click()
+    expect(panel.locator(".ptabs-dock")).to_have_count(1)
+    tab(panel, "background").click()
+    expect(panel.locator(".ptabs-dock")).to_have_count(2)

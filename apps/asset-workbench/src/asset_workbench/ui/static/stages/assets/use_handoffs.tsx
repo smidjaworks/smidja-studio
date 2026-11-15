@@ -14,6 +14,7 @@ import { countText } from "../../shared/assets_search.js";
 import type { ContactSheet } from "../../shared/exportdialog.js";
 import type { ItemAction } from "../../shared/item_menu.js";
 import { makeActions } from "../../shared/make_list.js";
+import type { MakeContext } from "../../shared/make_list.js";
 import type { MakeSubject } from "../../shared/make_list.js";
 import type { ClipBuildRange } from "../../shared/clip_player.js";
 import { offerPrompt } from "../../state/prompt_offer.js";
@@ -111,9 +112,11 @@ export function useHandoffs(list: AssetsList, states: States, ways: AssetsWays) 
   // The rows as the make list reads them, and a row's keep lines.
   const subjectsOf = (chosen: Entry[]): MakeSubject[] => chosen.map((item) => makeSubject(item, list.isHere(item)));
   const keepFor = (chosen: Entry[]) => keepMenu(chosen, dialogs, states, toCatalog);
+  // What the make list hears back: a recoloured picture is a new entry, so the list reads again.
+  const madeContext: MakeContext = { recolour: { onMade: () => { list.changed(); list.pages.reload(); } } };
   // A tile's ⋯ menu: what the picture can become, then the keep lines.
-  const alsoFor = (chosen: Entry[]): ItemAction[] => [...makeActions(subjectsOf(chosen), {}, list.fail), ...keepFor(chosen)];
-  return { ...dialogs, ...takes, ...exports, moreLike, alsoFor, keepFor, subjectsOf, canCatalog: !!toCatalog,
+  const alsoFor = (chosen: Entry[]): ItemAction[] => [...makeActions(subjectsOf(chosen), madeContext, list.fail), ...keepFor(chosen)];
+  return { ...dialogs, ...takes, ...exports, moreLike, alsoFor, keepFor, subjectsOf, madeContext, canCatalog: !!toCatalog,
     toCompare: (chosen: Entry[]) => dialogs.setComparing(chosen.map((item) => item.id)) };
 }
 

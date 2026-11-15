@@ -1,0 +1,37 @@
+get:
+  tags:
+  - Assets
+  summary: A picture's colour groups
+  description: >
+    The picture's colours gathered into groups by hue, as a frame set's are (at most 12;
+    blacks, greys and whites apart). Nothing is kept: the page holds the table and hands it
+    back with a look.
+  operationId: pictureColourGroups
+  parameters:
+  - name: library_id
+    in: query
+    required: false
+    description: The picture as a library entry; this or `render_id`.
+    schema:
+      type: string
+      maxLength: 200
+  - name: render_id
+    in: query
+    required: false
+    description: The picture as a render the open project holds; this or `library_id`.
+    schema:
+      type: string
+      maxLength: 200
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/recolour.yaml#/PictureGroups
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/ProjectConflict

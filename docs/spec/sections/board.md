@@ -298,6 +298,9 @@ it into characters, prompts and palettes).
   A picture from assets starts as its entry there; the board's own (pasted, dropped, from the
   web) is kept in assets first (`POST /library/keep`, `board_pictures`), then the dialog opens on
   that entry. Several things selected do not offer it.
+  *recolour…* (5A, see [assets](assets.md)) puts the picture it makes on the board, to the right
+  of the one it was made from, with a *recolour of* relation from the new to the old (one of the
+  suggested relation names), as one step of undo; the new picture is selected.
 - **Make…** (canvas M, `panels/board/board_making.ts`, `make.tsx`, `prompts_dialog.tsx`): a thing's or a selection's menu then has what can
   be made of it. Its *scope* is a group's things (with the things of the groups inside it), or the
   things selected (a selected group counts as its things); what is made is kept on the group, or on

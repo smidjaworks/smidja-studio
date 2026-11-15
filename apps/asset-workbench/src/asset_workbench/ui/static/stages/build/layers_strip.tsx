@@ -5,8 +5,8 @@
 import type { JSX } from "preact";
 import { t } from "../../lib/i18n.js";
 import { LayersStrip as Strip } from "../../shared/layers_strip.js";
-import { Slider } from "./slider.js";
-import type { SliderInput } from "./slider.js";
+import { Slider } from "../../ui/slider.js";
+import type { SliderInput } from "../../ui/slider.js";
 
 type StripProps = Parameters<typeof Strip>[0];
 

@@ -8,7 +8,7 @@
 // its place in the order, whose `open` starts its dialog.
 
 import type { ComponentChildren } from "preact";
-import { IconCompass, IconFilm, IconWand } from "../ui/icons.js";
+import { IconCompass, IconFilm, IconPalette, IconWand } from "../ui/icons.js";
 import { t } from "../lib/i18n.js";
 import * as api from "../lib/api.js";
 import { isPicture } from "./pipeline_kind.js";
@@ -17,6 +17,8 @@ import { openRotate } from "./rotate_model.js";
 import type { RotateLive, RotateSource } from "./rotate_model.js";
 import { openMoves } from "./moves_open.js";
 import type { MovesCharacter, MovesLive } from "./moves_open.js";
+import { openRecolour } from "./recolour_open.js";
+import type { RecolourLive } from "./recolour_open.js";
 import type { ItemAction } from "./item_menu.js";
 
 // A picture as the list reads it: how a dialog takes it (a held render of this project, or a
@@ -32,6 +34,7 @@ export type MakeContext = {
   hints?: Record<string, string>;
   rotate?: RotateLive | null;
   moves?: MovesLive | null;
+  recolour?: RecolourLive | null;
 };
 
 export type MakeEntry = {
@@ -75,8 +78,17 @@ const MOVES_ENTRY: MakeEntry = {
   open: ([subject], { character, moves }) => openMoves({ source: sourceOf(subject), character }, moves),
 };
 
+// Its colours as groups, moved into a new picture beside it (recolour_picture.tsx).
+const RECOLOUR_ENTRY: MakeEntry = {
+  id: "recolour",
+  label: () => t("recolour…"),
+  icon: () => <IconPalette size="md" />,
+  why: onePicture,
+  open: ([subject], { recolour }) => openRecolour({ source: sourceOf(subject) }, recolour),
+};
+
 // The list, in the order every surface shows it. "a variant…" goes first and "recolour…" last.
-export const MAKE_LIST: ReadonlyArray<MakeEntry> = [EDIT_ENTRY, ROTATE_ENTRY, MOVES_ENTRY];
+export const MAKE_LIST: ReadonlyArray<MakeEntry> = [EDIT_ENTRY, ROTATE_ENTRY, MOVES_ENTRY, RECOLOUR_ENTRY];
 
 const PREFIX = "make:";
 export const isMake = (id: string): boolean => id.startsWith(PREFIX);

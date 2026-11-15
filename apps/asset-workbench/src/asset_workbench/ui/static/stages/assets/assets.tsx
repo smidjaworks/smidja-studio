@@ -176,7 +176,7 @@ function AssetsBulk({ parts }: AssetsBulkProps): JSX.Element {
     onCompare={handoffs.toCompare}
     onExport={handoffs.setExporting}
     onCatalog={ways.onCatalog ? handoffs.toCatalog : undefined}
-    makeOf={handoffs.subjectsOf}
+    makeOf={handoffs.subjectsOf} makeContext={handoffs.madeContext}
     onBuild={ways.onBuilt ? handoffs.toBuild : undefined}
     onDelete={states.setRemoving} />;
 }

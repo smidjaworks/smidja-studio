@@ -51,6 +51,15 @@ class Marks(TypedDict, total=False):
     tags: list[str]
 
 
+class Made(TypedDict):
+    """How a picture kept from bytes was made: what it was made from (history nodes, each with
+    its ``role``), by which step, and the step's detail."""
+
+    parents: list[dict]
+    op: str
+    detail: str | None
+
+
 class SaveFlow:
     """What keeping does: a render, a board picture or a rotate's view into the library."""
 
@@ -136,6 +145,17 @@ class SaveFlow:
         ]
         return self._kept_files(studio, [(p, p.stem) for p in pictures], "image")
 
+    def made_picture(
+        self, studio: Studio, data: bytes, *, label: str, tags: list[str], made: Made
+    ) -> dict:
+        """A picture made from another (a recolour) into the library, as its PNG ``data``: its
+        entry, labelled ``label``, carrying ``tags`` and linked to what it was made from. It is
+        copied into the project's references first, as a board picture is; the same picture
+        made again is the entry there already."""
+        stored = resolve_reference(studio.folder, store_reference(studio.folder, data, ".png"))
+        (entry,) = self._kept_files(studio, [(stored, label)], "image", {"tags": tags}, made)
+        return entry
+
     def library_sounds(self, studio: Studio, uploads: list[tuple[str, bytes]]) -> list[dict]:
         """The library entry (a track) of each sound file handed in, ``(name, bytes)``, in order;
         one there already is not added again. Each is copied into the project's references
@@ -216,9 +236,11 @@ class SaveFlow:
         files: list[tuple[Path, str]],
         media: str,
         marks: Marks | None = None,
+        made: Made | None = None,
     ) -> list[dict]:
         """The library entry of each stored file ``(file, label)``, in order; one not there yet
-        is copied into the library folder (when there is one) and recorded, with ``marks``."""
+        is copied into the library folder (when there is one) and recorded, with ``marks``, and
+        linked as ``made`` says."""
         pictures = [file for file, _ in files]
         labels = dict(files)
         landed = self._landing(studio)
@@ -238,6 +260,7 @@ class SaveFlow:
                     {"file": str(p), "label": labels[p], "media": media, **(marks or {})}
                     for p in missing
                 ],
+                made=made,
             )
             if len(entries) != len(missing):
                 raise Invalid(
@@ -256,9 +279,11 @@ class SaveFlow:
         images: list[dict],
         report: Report | None = None,
         ids: list[str] | None = None,
+        made: Made | None = None,
     ) -> tuple[list[dict], list[str]]:
         """Copy ``images`` into the library folder and make their entries (not yet recorded),
-        each with its id in ``ids`` when given (the assets row it becomes).
+        each with its id in ``ids`` when given (the assets row it becomes). Each is linked to
+        the render it was kept from, or as ``made`` says.
 
         One already in the library is left out, and counted in the first note.
         """
@@ -308,14 +333,22 @@ class SaveFlow:
                     or (None if library.entry(image["id"]) else image["id"])
                     or entry["id"]
                 )
-            entries.append(
-                self._keeper.link(entry, _kept_from(studio, image), op="keep", game=studio.folder)
-            )
+            entries.append(self._linked(studio, entry, image, made))
         if report is not None:
             report(len(images), len(images))
         if already:
             notes.insert(0, f"{already} already in the library")
         return entries, notes
+
+    def _linked(self, studio: Studio, entry: dict, image: dict, made: Made | None) -> dict:
+        """``entry`` linked to the render it was kept from, or to what ``made`` it."""
+        if made is None:
+            return self._keeper.link(
+                entry, _kept_from(studio, image), op="keep", game=studio.folder
+            )
+        return self._keeper.link(
+            entry, made["parents"], op=made["op"], detail=made["detail"], game=studio.folder
+        )
 
     def _library(self, studio: Studio) -> GalleryService:
         """The library of ``studio``'s game, whichever game is open by the time a keep writes."""

@@ -73,6 +73,40 @@ def character_using(snapshot: dict, project: str, sets: list[str]) -> VariantOf 
     return {"id": original["id"], "name": original["name"]}
 
 
+def character_shown(snapshot: dict, library_id: str) -> VariantOf | None:
+    """The character a library picture shows: the one whose portrait it is, else the first with
+    it among its references. A variant answers for its original, as in ``character_using``."""
+    by_id = {c["id"]: c for c in snapshot.get("characters", [])}
+
+    def is_it(link: object) -> bool:
+        return (
+            isinstance(link, dict)
+            and link.get("kind") == "library"
+            and link.get("ref") == library_id
+        )
+
+    found = next((c for c in by_id.values() if is_it(c.get("portrait"))), None) or next(
+        (c for c in by_id.values() if any(is_it(link) for link in c.get("references") or [])), None
+    )
+    if found is None:
+        return None
+    original = by_id.get(found.get("variant_of") or "", found)
+    return {"id": original["id"], "name": original["name"]}
+
+
+def sets_of(snapshot: dict, character_id: str, project: str) -> list[str]:
+    """The frame sets of ``project`` the character's slots are made of, in the slots' order."""
+    refs = [
+        str(slot["source"]["ref"])
+        for slot in _slots(snapshot, character_id)
+        if isinstance(slot.get("source"), dict)
+        and slot["source"].get("kind") == "frameset"
+        and slot["source"].get("project")
+        and same_path(str(slot["source"]["project"]), project)
+    ]
+    return list(dict.fromkeys(refs))
+
+
 def variant_name(character: str, look: str) -> str:
     return f"{character}{SEPARATOR}{look}"[:MAX_NAME]
 
@@ -90,11 +124,14 @@ def make_variant(
     look: str,
     project: str,
     renamed: dict[str, str],
+    *,
+    portrait: dict | None = None,
 ) -> MadeVariant:
     """Create (or fill in) the variant of ``character_id`` for ``look``: a character named
     "<character> · <look>" with a slot for each of the original's whose frame set is a key of
     ``renamed`` (source set -> the recoloured one). Made again for the same look, the variant
-    of that name gains the slots it lacked and its links move to the newest sets."""
+    of that name gains the slots it lacked and its links move to the newest sets. ``portrait``
+    is the variant's own picture (a recoloured portrait), over the original's."""
     snapshot = service.snapshot()
     original = next(c for c in snapshot["characters"] if c["id"] == character_id)
     name = variant_name(original["name"], look)
@@ -109,7 +146,7 @@ def make_variant(
     body: dict = {"name": name, "variant_of": character_id}
     if held is not None:
         body["id"] = held["id"]
-    portrait = _swapped(original.get("portrait"), project, renamed)
+    portrait = portrait or _swapped(original.get("portrait"), project, renamed)
     if portrait is not None:
         body["portrait"] = portrait
     elif held is None and original.get("portrait"):

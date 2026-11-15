@@ -1,5 +1,6 @@
 // The layout of a panel of docks of tabs (ui/panel_tabs.tsx), as plain data: what each dock holds,
-// which tab it shows, whether it is folded and how much of the height it takes. Pure functions
+// which tab it shows, whether it is folded and how much of the height it takes, and the tab that
+// has the whole column while the other docks wait (`solo`; the docks are not changed by it). Pure functions
 // only, so a layout read back from a pref is mended here and a move is tested without a page.
 
 import type { ComponentType } from "preact";
@@ -7,7 +8,7 @@ import type { IconProps } from "./icons.js";
 import { t } from "../lib/i18n.js";
 
 export type Dock = { tabs: string[]; active: string; folded?: boolean; grow?: number };
-export type DockLayout = { docks: Dock[]; folded?: boolean };
+export type DockLayout = { docks: Dock[]; folded?: boolean; solo?: string };
 export type PanelTab = {
   id: string;
   label: string;
@@ -15,6 +16,8 @@ export type PanelTab = {
   title?: string;
   dot?: "info" | "warn" | null;
   dotTitle?: string;
+  // A tab that needs the height: shown, it takes the whole column until the person goes back.
+  solo?: boolean;
 };
 // Where a tab moves: into dock `dock` before position `at` (the end when left out), or into a
 // dock of its own made at place `newDock` in the stack (0 the top).
@@ -26,9 +29,17 @@ export const MIN_DOCK = 72;
 const isGrow = (grow: unknown): grow is number =>
   typeof grow === "number" && grow > 0 && Number.isFinite(grow);
 
+// The dock that has the column to itself, -1 while the docks share it: the one showing the solo
+// tab. One dock alone, a folded dock or another tab picked in it, and nothing is solo.
+export function soloDock(layout: DockLayout): number {
+  if (!layout.solo || layout.docks.length < 2) return -1;
+  return layout.docks.findIndex((dock) => !dock.folded && dock.active === layout.solo);
+}
+
 // `saved` put right against the tabs there are: an unknown tab dropped, one named twice kept once,
 // a missing one added to the last dock, an empty dock gone, an active tab that is not in its dock
-// replaced by the dock's first. Anything unreadable starts from `fallback`.
+// replaced by the dock's first, a solo tab that is no longer shown forgotten. Anything unreadable
+// starts from `fallback`.
 export function conformDocks(saved: any, ids: ReadonlyArray<string>, fallback: DockLayout): DockLayout {
   const source: DockLayout = saved && Array.isArray(saved.docks) && saved.docks.length ? saved : fallback;
   const seen = new Set<string>();
@@ -45,7 +56,9 @@ export function conformDocks(saved: any, ids: ReadonlyArray<string>, fallback: D
     if (docks.length) docks[docks.length - 1].tabs.push(...missing);
     else docks.push({ tabs: [...missing], active: missing[0], folded: false, grow: 1 });
   }
-  return { docks, folded: !!source.folded };
+  const laid: DockLayout = { docks, folded: !!source.folded };
+  const solo = typeof source.solo === "string" ? source.solo : undefined;
+  return soloDock({ ...laid, solo }) >= 0 ? { ...laid, solo } : laid;
 }
 
 type DockInMove = Omit<Dock, "tabs"> & { tabs: Array<string | null> };
@@ -76,19 +89,33 @@ export function moveTab(layout: DockLayout, id: string, to: DockTarget): DockLay
   return { ...layout, docks: kept };
 }
 
-// The layout with `id` shown: active in its dock, the dock and the panel unfolded.
-export function showTab(layout: DockLayout, id: string): DockLayout {
+// The layout with `id` shown: active in its dock, the dock and the panel unfolded. With
+// `takesColumn` (a solo tab) it has the column; any other tab shown ends that, so it is seen.
+export function showTab(layout: DockLayout, id: string, takesColumn = false): DockLayout {
   return {
     ...layout,
     folded: false,
+    solo: takesColumn ? id : undefined,
     docks: layout.docks.map((dock) => (dock.tabs.includes(id) ? { ...dock, active: id, folded: false } : dock)),
   };
 }
 
-// The tabs on screen: each unfolded dock's active one, none while the panel is folded.
+// The tabs on screen: each unfolded dock's active one (the solo tab alone while it has the
+// column), none while the panel is folded.
 export function shownTabs(layout: DockLayout): string[] {
-  return layout.folded ? [] : layout.docks.filter((dock) => !dock.folded).map((dock) => dock.active);
+  if (layout.folded) return [];
+  if (soloDock(layout) >= 0) return [layout.solo as string]; // soloDock found it
+  return layout.docks.filter((dock) => !dock.folded).map((dock) => dock.active);
 }
+
+// The layout with tab `id` picked on dock `at`'s strip; a solo tab takes the column (picked again
+// after going back, it takes it again).
+export function pickedTab(layout: DockLayout, at: number, id: string, takesColumn = false): DockLayout {
+  return { ...patchedDock(layout, at, { active: id, folded: false }), solo: takesColumn ? id : layout.solo };
+}
+
+// The layout with the docks sharing the column again, each as it was.
+export const backToDocks = (layout: DockLayout): DockLayout => ({ ...layout, solo: undefined });
 
 // The layout with dock `at` changed by `patch`.
 export function patchedDock(layout: DockLayout, at: number, patch: Partial<Dock>): DockLayout {
@@ -114,12 +141,18 @@ export function nudgedHeight(layout: DockLayout, below: number, step: number): D
   return sharedHeight(layout, below, aboveGrow + shift, belowGrow - shift);
 }
 
-// What a tab's menu offers: moving it a dock up or down or to a dock of its own, folding.
-export function dockMenuItems(layout: DockLayout, id: string): MenuItem[] {
+// What a tab's menu offers: moving it a dock up or down or to a dock of its own, folding; for a
+// solo tab (`canSolo`) among several docks, the column taken or given back.
+export function dockMenuItems(layout: DockLayout, id: string, canSolo = false): MenuItem[] {
   const at = layout.docks.findIndex((dock) => dock.tabs.includes(id));
   const dock = layout.docks[at];
   const isAlone = dock.tabs.length === 1;
+  const hasColumn = layout.solo === id && soloDock(layout) === at;
+  const column: MenuItem[] = canSolo && layout.docks.length > 1
+    ? [{ id: "solo", label: hasColumn ? t("back among the docks") : t("take the whole column") }, "divider"]
+    : [];
   return [
+    ...column,
     { id: "up", label: t("move to the dock above"), disabled: at === 0 },
     { id: "down", label: t("move to the dock below"), disabled: at === layout.docks.length - 1 && isAlone },
     { id: "new", label: t("move to a new dock"), disabled: isAlone },
@@ -139,5 +172,6 @@ export function pickedFromDockMenu(layout: DockLayout, id: string, pick: string)
   if (pick === "new") return moveTab(layout, id, { newDock: at + 1 });
   if (pick === "fold") return patchedDock(layout, at, { folded: !layout.docks[at].folded });
   if (pick === "panel") return { ...layout, folded: true };
+  if (pick === "solo") return layout.solo === id && soloDock(layout) === at ? backToDocks(layout) : showTab(layout, id, true);
   return layout;
 }
