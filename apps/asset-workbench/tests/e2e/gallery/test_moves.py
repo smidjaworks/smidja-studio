@@ -5,16 +5,24 @@ ComfyUI answers the pictures, then the fox clip for every move."""
 
 from __future__ import annotations
 
+import json
 import re
 
 import pytest
-from conftest import SAMPLES, MediaComfyClient, get_json, post_json
+from conftest import (
+    SAMPLES,
+    WORKFLOW,
+    MediaComfyClient,
+    capture_comfy,
+    get_json,
+    post_json,
+)
 from make.test_h3_pipeline import _h3
 from make.test_source_images import _img2img
 from playwright.sync_api import expect
 
 from e2e.catalog.test_catalog_page import open_catalog, pick
-from e2e.conftest import rendered, reopen
+from e2e.conftest import eventually, rendered, reopen
 from e2e.gallery.test_add_to_catalog import _gallery
 
 
@@ -143,3 +151,238 @@ def test_the_catalog_portrait_makes_the_moves_its_character_owes(workbench, page
     expect(rows.get_by_role("listitem")).to_have_count(7)
     dialog.get_by_role("button", name="cancel").click()
     expect(dialog).to_have_count(0)
+
+
+# ---- what is sent, and the words every move shares (make from canvas 2026-11-15, 3A + 3B) ----
+
+
+def _open_moves(page, tile=1):
+    page.locator(".gallery-tile").nth(tile).locator(".item-menu button").click()
+    page.get_by_role("menuitem", name="make moves…").click()
+    dialog = page.get_by_role("dialog", name="make moves")
+    expect(dialog.get_by_role("list", name="moves").get_by_role("listitem")).to_have_count(7)
+    return dialog
+
+
+def _graphs(clients):
+    return [graph for client in clients for graph in client.graphs]
+
+
+def _project_prefs(workbench):
+    return get_json(workbench.base, "/preferences.json").get("project") or {}
+
+
+def _negative_clip(workbench, tmp_path):
+    """An image to video pipeline whose graph has a negative prompt (node 7)."""
+    graph = json.loads(json.dumps(WORKFLOW))
+    graph["10"] = {
+        "class_type": "LoadImage",
+        "inputs": {"image": "example.png", "upload": "image"},
+        "_meta": {"title": "start frame"},
+    }
+    graph["11"] = {"class_type": "VAEEncode", "inputs": {"pixels": ["10", 0], "vae": ["4", 2]}}
+    graph["3"]["inputs"]["latent_image"] = ["11", 0]
+    graph["12"] = {
+        "class_type": "VHS_VideoCombine",
+        "inputs": {"images": ["8", 0], "frame_rate": 8, "filename_prefix": "clip"},
+    }
+    path = tmp_path / "clip_negative.json"
+    path.write_text(json.dumps(graph), encoding="utf-8")
+    status, data = post_json(
+        workbench.base, "/generate/import", {"path": str(path), "scope": "project"}
+    )
+    assert status == 200, data
+    return data["imported"]["ref"]
+
+
+def test_a_move_unfolds_to_what_is_sent_and_a_changed_text_is_the_one_rendered(
+    workbench, page, tmp_path
+):
+    _gallery(workbench, page)
+    _h3(workbench, tmp_path)
+    clients = capture_comfy(workbench, MediaComfyClient)
+    dialog = _open_moves(page)
+
+    # Unfolded, a row shows the whole text: the move's words, then the ticks'.
+    dialog.get_by_role("button", name="show what is sent for walk").click()
+    sent = dialog.get_by_role("textbox", name="what is sent · walk")
+    expect(sent).to_have_value(
+        re.compile(r"^the character walks to the right .*, fixed camera .*plain white background$")
+    )
+    # MiniMax H3 has no negative prompt: nothing is offered that it could not take.
+    expect(dialog.get_by_role("textbox", name=re.compile("^not wanted"))).to_have_count(0)
+    dialog.get_by_role("checkbox", name="plain white background").uncheck()
+    expect(sent).not_to_have_value(re.compile("plain white background"))
+
+    # The character's words come from the picture's own prompt, and lead what is sent.
+    dialog.get_by_role("group", name="where the character's words come from").get_by_role(
+        "button", name="from its prompt"
+    ).click()
+    said = dialog.get_by_role("textbox", name="the character, said in every move")
+    expect(said).to_have_value(re.compile(r"^a sprite variation \d$"))
+    expect(sent).to_have_value(re.compile(r"^a sprite variation \d\. the character walks to the "))
+
+    # Changed, the text is the person's: the parts no longer rewrite it, until asked back.
+    sent.fill("my own walk")
+    row = dialog.get_by_role("listitem").filter(
+        has=page.get_by_role("checkbox", name="walk", exact=True)
+    )
+    expect(row.locator(".chip", has_text="yours")).to_be_visible()
+    dialog.get_by_role("textbox", name="how walk moves").fill("strolls to the right")
+    expect(sent).to_have_value("my own walk")
+    row.get_by_role("button", name="back to the parts").click()
+    expect(sent).to_have_value(
+        re.compile(r"^a sprite variation \d\. the character strolls to the ")
+    )
+    expect(row.locator(".chip", has_text="yours")).to_have_count(0)
+    sent.fill("my own walk")
+
+    # Every ticked move unfolds at once, and folds again.
+    _only(dialog, ["idle", "walk"])
+    dialog.get_by_role("button", name="show what is sent for each").click()
+    expect(dialog.get_by_role("textbox", name=re.compile("^what is sent · "))).to_have_count(2)
+    dialog.get_by_role("button", name="fold what is sent", exact=True).click()
+    expect(dialog.get_by_role("textbox", name=re.compile("^what is sent · "))).to_have_count(0)
+
+    dialog.get_by_role("group", name="seeds each").get_by_role("button", name="1").click()
+    dialog.get_by_role("button", name="render 2 moves").click()
+    expect(dialog).to_have_count(0)
+    reopen(page, "pick the clips…")
+    expect(dialog).to_contain_text("2 / 2 picked", timeout=30000)
+    prompts = sorted(graph["105:104"]["inputs"]["prompt"] for graph in _graphs(clients))
+    assert prompts[1] == "my own walk", prompts
+    assert re.match(r"^a sprite variation \d\. the character stands still", prompts[0]), prompts
+    assert "plain white background" not in prompts[0]
+
+    # Back on the moves, the changed text is still the person's.
+    dialog.get_by_role("button", name="← moves").click()
+    dialog.get_by_role("button", name="show what is sent for walk").click()
+    expect(sent).to_have_value("my own walk")
+    expect(row.locator(".chip", has_text="yours")).to_be_visible()
+
+
+def test_the_games_moves_setup_is_kept_and_the_next_picture_starts_from_it(
+    workbench, page, tmp_path
+):
+    _gallery(workbench, page)
+    _h3(workbench, tmp_path)
+    dialog = _open_moves(page)
+    dialog.get_by_role("checkbox", name="plain white background").uncheck()
+    dialog.get_by_role("group", name="where the character's words come from").get_by_role(
+        "button", name="from its prompt"
+    ).click()
+    said = dialog.get_by_role("textbox", name="the character, said in every move")
+    expect(said).to_have_value(re.compile(r"^a sprite variation \d$"))
+
+    # The dialog still fits a 900 px window: the foot's button is on the screen.
+    box = dialog.get_by_role("button", name="render 5 moves").bounding_box()
+    assert box and box["y"] + box["height"] <= 900, box
+
+    # Kept as the game's setup: where the words come from and the ticks, not this picture's words.
+    dialog.get_by_role("button", name="keep these as the game's moves setup").click()
+    expect(dialog.get_by_role("button", name="kept as the game's moves setup")).to_be_disabled()
+    eventually(lambda: "moves.setup" in _project_prefs(workbench))
+    setup = _project_prefs(workbench)["moves.setup"]
+    assert setup["from"] == "prompt" and "text" not in setup and setup["keeps"] == {"plain": False}
+    first = said.input_value()
+    dialog.get_by_role("button", name="cancel").click()
+
+    # The next picture's dialog starts from the setup: its own prompt read, the tick left off.
+    other = _open_moves(page, tile=2)
+    expect(other.get_by_role("checkbox", name="plain white background")).not_to_be_checked()
+    its_words = other.get_by_role("textbox", name="the character, said in every move")
+    expect(its_words).to_have_value(re.compile(r"^a sprite variation \d$"))
+    assert its_words.input_value() != first
+    expect(other.get_by_role("button", name="kept as the game's moves setup")).to_be_disabled()
+
+
+def test_what_is_not_wanted_is_sent_as_the_pipelines_negative_prompt(workbench, page, tmp_path):
+    _gallery(workbench, page)
+    _negative_clip(workbench, tmp_path)
+    clients = capture_comfy(workbench, MediaComfyClient)
+    dialog = _open_moves(page)
+
+    # The pipeline's own negative is what stays when nothing is written.
+    shared = dialog.get_by_role("textbox", name="not wanted, in every move")
+    expect(shared).to_have_attribute("placeholder", "bad")
+    shared.fill("blur, text")
+    dialog.get_by_role("button", name="show what is sent for walk").click()
+    dialog.get_by_role("textbox", name="not wanted in walk").fill("a second character")
+    _only(dialog, ["idle", "walk"])
+    dialog.get_by_role("group", name="seeds each").get_by_role("button", name="1").click()
+    dialog.get_by_role("button", name="render 2 moves").click()
+    expect(dialog).to_have_count(0)
+    reopen(page, "pick the clips…")
+    expect(dialog).to_contain_text("2 / 2 picked", timeout=30000)
+
+    graphs = _graphs(clients)
+    walk = next(graph for graph in graphs if "walks" in graph["6"]["inputs"]["text"])
+    idle = next(graph for graph in graphs if "stands" in graph["6"]["inputs"]["text"])
+    assert walk["7"]["inputs"]["text"] == "a second character, blur, text"
+    assert idle["7"]["inputs"]["text"] == "blur, text"
+
+
+def test_the_catalogs_description_is_said_and_long_texts_outlive_a_reload(
+    workbench, page, tmp_path
+):
+    _img2img(workbench, tmp_path)
+    ids = rendered(workbench)
+    _h3(workbench, tmp_path)
+    workbench.fakes.comfy = MediaComfyClient
+    post_json(
+        workbench.base, "/catalog/characters/from-images", {"name": "Mira", "render_ids": ids[:1]}
+    )
+    characters = get_json(workbench.base, "/catalog.json")["characters"]
+    mira = next(one for one in characters if one["name"] == "Mira")
+    status, saved = post_json(
+        workbench.base,
+        "/catalog/characters/save",
+        {"id": mira["id"], "description": "a small fox mage"},
+    )
+    assert status == 200, saved
+    page.set_viewport_size({"width": 1400, "height": 900})
+    open_catalog(workbench, page, tab="Characters")
+    page.get_by_role("button", name=re.compile("^Mira")).first.click()
+    page.get_by_role("button", name="make", exact=True).click()
+    page.get_by_role("menuitem", name=re.compile("^make moves…")).click()
+    dialog = page.get_by_role("dialog", name="make moves")
+    names = ("idle", "walk", "run", "jump", "attack", "hurt", "death")
+    _only(dialog, names)
+
+    dialog.get_by_role("group", name="where the character's words come from").get_by_role(
+        "button", name="from the catalog"
+    ).click()
+    expect(dialog.get_by_role("textbox", name="the character, said in every move")).to_have_value(
+        "a small fox mage"
+    )
+    # Seven moves, each with a long text of its own: more than one preference holds.
+    dialog.get_by_role("button", name="show what is sent for each").click()
+    long_text = ("a small fox mage in a char-black gown, " * 18).strip()
+    for name in names:
+        box = dialog.get_by_role("textbox", name=f"what is sent · {name}")
+        expect(box).to_have_value(re.compile(r"^a small fox mage\. the character "))
+        box.fill(f"{name}: {long_text}")
+    dialog.get_by_role("group", name="seeds each").get_by_role("button", name="1").click()
+    dialog.get_by_role("button", name="render 7 moves").click()
+    expect(dialog).to_have_count(0)
+
+    def kept_in_parts():
+        prefs = _project_prefs(workbench)
+        slots = prefs.get("dialogs.index") or []
+        return bool(slots) and (prefs.get(f"dialogs.{slots[0]}") or {}).get("parts", 0) >= 2
+
+    reopen(page, "pick the clips…")
+    expect(dialog).to_contain_text("7 / 7 picked", timeout=60000)
+    page.keyboard.press("Escape")
+    eventually(kept_in_parts)
+    page.reload()
+    page.locator(".jobs-pill").click()
+    page.locator(".jobs-pop .jstrip").get_by_role("button", name="pick the clips…").click()
+    dialog.get_by_role("button", name="← moves").click()
+    expect(dialog.get_by_role("textbox", name="what is sent · death")).to_have_value(
+        f"death: {long_text}"
+    )
+    expect(dialog.locator(".chip", has_text="yours")).to_have_count(7)
+    expect(dialog.get_by_role("textbox", name="the character, said in every move")).to_have_value(
+        "a small fox mage"
+    )

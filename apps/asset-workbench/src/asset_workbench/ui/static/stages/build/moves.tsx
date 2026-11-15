@@ -10,8 +10,10 @@
 // again where it was, after a reload too (state/dialog_sessions.ts holds the session). The shell
 // draws it over any place (app/session_dialogs.tsx).
 //
-// The steps are moves_ask.tsx (the moves and their words), moves_pick.tsx (a clip per move) and
-// moves_sheet.tsx (the moves to one sheet, then the catalog); what they work out is moves_model.ts's.
+// The steps are moves_ask.tsx (the moves and their words: moves_shared.tsx what every move
+// shares, moves_row.tsx a move's row and what is sent for it), moves_pick.tsx (a clip per move)
+// and moves_sheet.tsx (the moves to one sheet, then the catalog); what they work out is
+// moves_model.ts's, and moves_said.ts's for the shared words and the game's setup.
 
 import type { ComponentChildren, JSX } from "preact";
 import { useEffect, useState } from "../../vendor/hooks.module.js";
@@ -26,8 +28,9 @@ import { useWorkflowPref, useWorkflows } from "../../shared/edit_workflows.js";
 import { usePref } from "../../lib/prefs.js";
 import * as api from "../../lib/api.js";
 import { t } from "../../lib/i18n.js";
-import { MOVES, SEEDS, canClip, firstRows, newSession } from "./moves_model.js";
-import type { FrameSet, MovesCatalog, MovesCharacter, MovesSession, MovesSource } from "./moves_model.js";
+import { MOVES, SEEDS, canClip, firstRows, negativeOf, newSession } from "./moves_model.js";
+import type { FrameSet, MovesCatalog, MovesCharacter, MovesSession, MovesSource, NegativeField } from "./moves_model.js";
+import { catalogWords, readSetup, startOf } from "./moves_said.js";
 import { AskBody, AskFoot, useAsk } from "./moves_ask.js";
 import { PickBody, PickFoot } from "./moves_pick.js";
 import { MovesSheet, SheetFoot } from "./moves_sheet.js";
@@ -46,19 +49,25 @@ function useMovesCatalog(): MovesCatalog | null {
   return catalog;
 }
 
-// The clip pipelines, the one chosen, its length knobs, and the remembered seeds.
+// The clip pipelines, the one chosen, its length knobs, its negative prompt (when its graph has
+// one), and the remembered seeds.
 function useMovesKnobs() {
   const workflows = useWorkflows();
   const [workflow, setWorkflow] = useWorkflowPref("moves.workflow", workflows, canClip);
   const [seeds, setSeeds] = usePref("moves.seeds", 2, { valid: (count) => typeof count === "number" && SEEDS.includes(count) });
   const [sameSeed, setSameSeed] = usePref("moves.same_seed", true);
   const [lengthKnobs, setLengthKnobs] = useState<Answer<"getMediaKnobs"> | null>(null);
-  // The pipeline's own length knob, so each move can ask for its own length.
+  const [negative, setNegative] = useState<NegativeField | null>(null);
+  // The pipeline's own length knob, so each move can ask for its own length, and its negative
+  // prompt, so a move can say what is not wanted (as generate's optional parameters do).
   useEffect(() => {
     setLengthKnobs(null);
-    if (workflow) api.generate.knobs(workflow).then(setLengthKnobs).catch(() => setLengthKnobs(null));
+    setNegative(null);
+    if (!workflow) return;
+    api.generate.knobs(workflow).then(setLengthKnobs).catch(() => setLengthKnobs(null));
+    api.generate.params(workflow).then((answer) => setNegative(negativeOf(answer.fields))).catch(() => setNegative(null));
   }, [workflow]);
-  return { workflows, workflow, setWorkflow, seeds, setSeeds, sameSeed, setSameSeed, lengthKnobs };
+  return { workflows, workflow, setWorkflow, seeds, setSeeds, sameSeed, setSameSeed, lengthKnobs, negative };
 }
 
 /**
@@ -77,12 +86,15 @@ type MovesDialogProps = {
 // and the way out.
 function useMoves({ source, character = null, onClose, onOpen = null }: MovesDialogProps) {
   const id = sessionId(MOVES, source.key);
-  const { state: session, update } = useSessionState<MovesSession>(id, newSession);
+  const { state, update } = useSessionState<MovesSession>(id, newSession);
+  // A session kept before the shared words were its own reads as one that says none.
+  const session: MovesSession = { ...newSession(), ...state };
   const catalog = useMovesCatalog();
   const types = catalog ? catalog.anim_types : [];
+  // The rows, once the anim types are known; the shared words start from the game's setup.
   useEffect(() => {
     if (!catalog || session.rows) return;
-    update({ rows: firstRows(types, character, session.faces) });
+    update({ rows: firstRows(types, character, session.faces), ...startOf(readSetup(), catalogWords(catalog, source, character)) });
   }, [catalog]);
   const runKey = (typeId: string) => `${id}:${typeId}`;
   // The session goes, and its runs with it.
