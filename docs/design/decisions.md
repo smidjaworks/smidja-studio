@@ -731,7 +731,8 @@ new part. *experimental* reuses the warn badge, not a new one.
 ## Experimental is warn, in one mark (2026-11-04)
 
 An experimental place says so wherever it is met (experimental tag canvas, 1A + 2C + 3A on 4A):
-the rail's corner, its page head, its palette row, its settings row, all one part,
+the rail's corner, its page head, its palette row, its settings row (and, on the board, the
+dock's chat button and the chat's *web* chip, with the rail's flask), all one part,
 `ExperimentalMark`, in three sizes. It stays in warn rather than a neutral tone (4B): settings
 already said it with `badge warn`, so nothing shipped changes, and "experimental" means held
 back, near warn's paused and held, not a fault. The rail's flask is a warn circle, never blue

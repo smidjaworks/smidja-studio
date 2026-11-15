@@ -246,6 +246,16 @@ def test_the_web_chip_searches_and_lists_the_pages_found(workbench, page, monkey
     expect(drawer.locator(".bd-chat-turn-foot", has_text="searched the web")).to_be_visible()
 
 
+def test_the_web_chip_carries_the_experimental_mark(workbench, page):
+    post_json(workbench.base, "/features", {"changes": {"web-search": True}})
+    drawer = _open_chat(page, workbench.base)
+    chip = drawer.get_by_role("button", name="web")
+    expect(chip.locator(".place-mark")).to_have_count(1)
+    expect(chip).to_have_attribute("title", re.compile(r" · experimental$"))
+    # The dock's chat button carries the same mark.
+    expect(page.locator(".bd-chat-btn .place-mark")).to_have_count(1)
+
+
 def test_a_reply_shows_after_the_chat_was_closed_mid_turn_and_opened_again(workbench, page):
     # Code review 2026-11-10, FE-D1: closing the sheet while the model worked dropped its answer.
     asked = threading.Event()
