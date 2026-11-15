@@ -3,13 +3,17 @@
 // as a library picture (features/catalog/level_layers.py). Then each is placed, back to front, on a layer of
 // the area: a background it has (whose picture it becomes; the old one stays in the library), a new
 // parallax layer, or nowhere. Nothing is placed until *place* is pressed.
+//
+// A session dialog (state/dialog_sessions.ts): the editor opens it with `openSplit`, and while the
+// split renders it can be closed. The jobs pill then holds it and opens it again on the layers
+// that came back, from any place.
 
 import type { JSX } from "preact";
-import { useState } from "../../vendor/hooks.module.js";
 import { EmptyState, GoTo } from "../../ui/empty.js";
 import { useAnswer } from "../../lib/hooks.js";
 import * as api from "../../lib/api.js";
 import { useBanner } from "../../ui/banner.js";
+import { useAction } from "../../ui/action.js";
 import { SelectBox } from "../../ui/select.js";
 import { Dialog, DialogHeader } from "../../ui/dialog.js";
 import { useProgress } from "../../state/progress.js";
@@ -20,6 +24,21 @@ import { Thumb } from "../../shared/thumb.js";
 import { pictureSource } from "./picture.js";
 import type { Layer } from "./model.js";
 import { t, tn } from "../../lib/i18n.js";
+import { openDialog, useSessionState } from "../../state/dialog_sessions.js";
+import { useTask } from "../../state/dialog_tasks.js";
+
+export const SPLIT = "level-split";
+// A layer of the level a result can go to, as the dialog needs it.
+export type DrawnLayer = Pick<Layer, "id" | "name" | "scroll" | "suggested">;
+// What the dialog is opened with: the level, and its drawn layers back to front as they then were.
+export type SplitOpen = { area: { id: string; name: string }; drawn: DrawnLayer[] };
+// The editor's own: the level read again once the layers are placed.
+export type SplitLive = { onPlaced: () => void };
+
+export function openSplit(area: SplitOpen["area"], layers: Layer[], live: SplitLive): void {
+  const drawn = layers.filter((layer) => layer.drawn).map(({ id, name, scroll, suggested }) => ({ id, name, scroll, suggested }));
+  openDialog(SPLIT, area.id, { area: { id: area.id, name: area.name }, drawn }, live);
+}
 
 type SplitLayer = Schema<"LevelSplit">["layers"][number];
 type Workflow = Schema<"LevelSplitState">["workflows"][number];
@@ -31,7 +50,7 @@ const EMPTY = 0.01;
 
 // Where each result goes to start with: the results back to front onto the drawn layers back to front,
 // any left over onto new layers; an empty one nowhere.
-export function placements(results: SplitLayer[], drawn: Layer[]): string[] {
+export function placements(results: SplitLayer[], drawn: ReadonlyArray<{ id: string }>): string[] {
   let next = 0;
   return results.map((result) => (result.cover < EMPTY ? SKIP : next < drawn.length ? drawn[next++].id : NEW));
 }
@@ -52,37 +71,41 @@ async function placeAll(areaId: string, results: SplitLayer[], goes: string[]): 
   return made;
 }
 
-type SplitOptions = { areaId: string; layers: Layer[]; onPlaced: () => void };
+// Where the dialog had got: the picture chosen, the workflow, the split's results and where each goes.
+type SplitState = { picked: PictureChoice | null; isChoosing: boolean; workflow: string; results: SplitLayer[] | null; goes: string[] };
 
-// The dialog's steps: the picture chosen, the workflow, the split's results and where each goes.
-function useSplit({ areaId, layers, onPlaced }: SplitOptions) {
+const FRESH = (): SplitState => ({ picked: null, isChoosing: true, workflow: "", results: null, goes: [] });
+
+// The split (a task: the dialog may be closed under it) and the placing of what came back.
+function useSplit(sessionId: string, { area, drawn }: SplitOpen, onPlaced: () => void) {
   const showBanner = useBanner();
   const track = useProgress();
+  const { state: now, update } = useSessionState<SplitState>(sessionId, FRESH);
+  const task = useTask(sessionId);
+  const placing = useAction();
   const [state] = useAnswer(() => api.levels.splitState(), [], { onError: (e) => showBanner.error(e) });
-  const [picked, setPicked] = useState<PictureChoice | null>(null);
-  const [isChoosing, setChoosing] = useState(true);
-  const [workflow, setWorkflow] = useState("");
-  const [isRunning, setRunning] = useState(false);
-  const [results, setResults] = useState<SplitLayer[] | null>(null);
-  const [goes, setGoes] = useState<string[]>([]);
-  const drawn = layers.filter((layer) => layer.drawn);
   const workflows: Workflow[] = state ? state.workflows : [];
-  const chosen = workflow || workflows[0]?.ref || "";
-  const split = (choice: PictureChoice): void => {
-    setRunning(true);
-    track(t("splitting into layers"), (id: string) => api.levels.split({ area_id: areaId, workflow: chosen, ...pictureSource(choice) }, id), { stage: "levels" })
-      .then((answer: Answer<"splitLevelPicture">) => { rememberPicture(choice); setResults(answer.layers); setGoes(placements(answer.layers, drawn)); })
-      .catch((e: Error) => showBanner.error(e))
-      .finally(() => setRunning(false));
-  };
-  const placed = goes.filter((goal) => goal !== SKIP).length;
+  const chosen = now.workflow || workflows[0]?.ref || "";
+  const split = (choice: PictureChoice): void => task.start(t("splitting into layers"),
+    (report) => track(t("splitting into layers"), (id: string) => {
+      report.follow(id);
+      return api.levels.split({ area_id: area.id, workflow: chosen, ...pictureSource(choice) }, id);
+    }, { stage: "levels" }) as Promise<Answer<"splitLevelPicture">>,
+    (answer) => { rememberPicture(choice); update({ results: answer.layers, goes: placements(answer.layers, drawn) }); });
+  const placed = now.goes.filter((goal) => goal !== SKIP).length;
   const place = (found: SplitLayer[]): void => {
-    setRunning(true);
-    placeAll(areaId, found, goes)
-      .then((made) => { showBanner.done(made ? tn(placed, "placed {n} layer, {made} of them new", "placed {n} layers, {made} of them new", { made }) : tn(placed, "placed {n} layer", "placed {n} layers")); onPlaced(); })
-      .catch((e) => { showBanner.error(e); setRunning(false); });
+    placing.run(() => placeAll(area.id, found, now.goes), {
+      say: (made) => (made ? tn(placed, "placed {n} layer, {made} of them new", "placed {n} layers, {made} of them new", { made }) : tn(placed, "placed {n} layer", "placed {n} layers")),
+      onDone: onPlaced,
+    });
   };
-  return { state, picked, setPicked, isChoosing, setChoosing, setWorkflow, isRunning, results, goes, setGoes, drawn, workflows, chosen, split, placed, place };
+  return {
+    ...now, state, drawn, workflows, chosen, split, placed, place, problem: task.problem,
+    setPicked: (picked: PictureChoice | null) => update({ picked }), setChoosing: (isChoosing: boolean) => update({ isChoosing }),
+    setWorkflow: (workflow: string) => update({ workflow }),
+    setGoal: (at: number, goal: string) => update((held) => ({ goes: held.goes.map((each, k) => (k === at ? goal : each)) })),
+    isSplitting: task.busy, isPlacing: placing.busy, isRunning: task.busy || placing.busy,
+  };
 }
 
 type Split = ReturnType<typeof useSplit>;
@@ -105,6 +128,7 @@ function SplitForm({ split, picked }: { split: Split; picked: PictureChoice }): 
       {state && workflows.length === 0
         ? <EmptyState inline needs title={t("needs Qwen-Image-Layered")} action={<GoTo href="#/game?tab=pipelines">{t("pipelines")}</GoTo>}>{t("Import its workflow; it has a Load Image node.")}</EmptyState>
         : <p class="hint">{t("Every picture the workflow saves comes back as a layer, back to front, kept in assets. Qwen-Image-Layered answers the picture's layers with see-through edges.")}</p>}
+      {split.problem && <div class="note-error" role="alert">{split.problem}</div>}
     </div>
   );
 }
@@ -122,7 +146,7 @@ function PlaceList({ split, results }: { split: Split; results: SplitLayer[] }):
           <span class="lv-split-thumb"><Thumb src={api.library.thumbUrl(result.entry_id, 160)} lazy={false} /></span>
           <span class="grow"><b>{t("layer {n}", { n: i + 1 })}</b><br /><span class="hint mono">{result.w} × {result.h} · {t("{n}% drawn", { n: Math.round(result.cover * 100) })}</span></span>
           <SelectBox label={t("layer {n} goes to", { n: i + 1 })} value={split.goes[i]} options={options}
-            onChange={(e) => { const goal = e.currentTarget.value; split.setGoes((now) => now.map((each, k) => (k === i ? goal : each))); }} />
+            onChange={(e) => split.setGoal(i, e.currentTarget.value)} />
         </li>)}
       </ul>
     </div>
@@ -130,28 +154,29 @@ function PlaceList({ split, results }: { split: Split; results: SplitLayer[] }):
 }
 
 function SplitFooter({ split, onClose }: { split: Split; onClose: () => void }): JSX.Element {
-  const { results, isChoosing, isRunning, picked } = split;
+  const { results, isChoosing, isRunning, isSplitting, picked } = split;
   return (
     <div class="dialog-footer">
-      <button type="button" class="btn text" disabled={isRunning} onClick={onClose}>{results ? t("close") : t("cancel")}</button>
+      <span class="hint grow">{isSplitting ? t("splitting… close this and it goes on; the title bar says when the layers are ready") : ""}</span>
+      <button type="button" class="btn text" disabled={split.isPlacing} onClick={onClose}>{results || isSplitting ? t("close") : t("cancel")}</button>
       {!results && isChoosing && <button type="button" class="btn filled" disabled={!picked} onClick={() => split.setChoosing(false)}>
         {t("use this picture")}</button>}
       {!results && !isChoosing && <button type="button" class="btn filled" disabled={isRunning || !split.chosen || !picked} onClick={() => picked && split.split(picked)}>
-        {isRunning ? t("splitting…") : t("split")}</button>}
+        {isSplitting ? t("splitting…") : t("split")}</button>}
       {results && <button type="button" class="btn filled" disabled={isRunning || split.placed === 0} onClick={() => split.place(results)}>
         {tn(split.placed, "place {n} layer", "place {n} layers")}</button>}
     </div>
   );
 }
 
-type LevelSplitDialogProps = { areaId: string; layers: Layer[]; onPlaced: () => void; onClose: () => void };
+type LevelSplitDialogProps = { sessionId: string; open: SplitOpen; onPlaced: () => void; onClose: () => void };
 
-export function LevelSplitDialog({ areaId, layers, onPlaced, onClose }: LevelSplitDialogProps): JSX.Element {
-  const split = useSplit({ areaId, layers, onPlaced });
+export function LevelSplitDialog({ sessionId, open, onPlaced, onClose }: LevelSplitDialogProps): JSX.Element {
+  const split = useSplit(sessionId, open, onPlaced);
   const { results, isChoosing, picked } = split;
   return (
-    <Dialog size="large" className="lv-split" label={t("split a picture into layers")} locked={split.isRunning} onClose={onClose}>
-      <DialogHeader title={results ? t("place the layers") : t("split a picture into layers")} disabled={split.isRunning} onClose={onClose}
+    <Dialog size="large" className="lv-split" label={t("split a picture into layers")} locked={split.isPlacing} onClose={onClose}>
+      <DialogHeader title={results ? t("place the layers") : t("split a picture into layers")} disabled={split.isPlacing} onClose={onClose}
         step={!results && (isChoosing ? t("1 of 2 · choose a picture") : t("2 of 2 · split"))} />
       {!results && isChoosing && <div class="dialog-body">
         <PicturePicker picked={picked} onPick={split.setPicked} onUse={(choice) => { split.setPicked(choice); split.setChoosing(false); }} /></div>}

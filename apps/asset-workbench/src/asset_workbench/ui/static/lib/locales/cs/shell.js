@@ -500,6 +500,8 @@ export default {
   "out of this list; it goes on and says when it is ready": "pryč z tohoto seznamu; pokračuje a ohlásí se, až bude hotovo",
   "steps from writing · {name}": "kroky z textu · {name}",
   "see the steps…": "ukázat kroky…",
+  "split into layers · {name}": "rozdělení na vrstvy · {name}",
+  "place the layers…": "umístit vrstvy…",
   "{what}: {n} of its renders did not run": "{what}: neproběhlo {n} z jeho renderů",
   "the render failed": "render selhal",
 };

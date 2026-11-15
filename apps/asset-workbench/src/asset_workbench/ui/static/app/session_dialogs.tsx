@@ -2,7 +2,7 @@
 // 2026-11-15, 4A): a variant, edit with a pipeline, change view, make moves and a cell's missing directions;
 // and recolour (5A), which renders nothing and is drawn here only so any place can open it.
 // So are the dialogs that wait for a model off the render line (state/dialog_tasks.ts: steps from
-// writing): closed while it works, the pill opens them again.
+// writing, split a picture into layers): closed while it works, the pill opens them again.
 // A place opens one through state/dialog_sessions.ts (`openRotate`, `openMoves`, `openEdit`,
 // `openDirections`); the jobs pill's strip and the toasts open it again, from any place and after
 // a reload. A dialog that renders registers here: its words for the pill (`registerDialogWords`)
@@ -36,6 +36,8 @@ import { FrameEditSheet } from "../stages/build/frame_edit.js";
 import { FRAME_EDIT } from "../shared/set_make.js";
 import type { FrameEditLive, FrameEditOpen } from "../shared/set_make.js";
 import { useBanner } from "../ui/banner.js";
+import { LevelSplitDialog, SPLIT } from "../panels/level/split.js";
+import type { SplitLive, SplitOpen } from "../panels/level/split.js";
 import type { Shell } from "./shell.js";
 
 type DrawnProps = { session: DialogSession; live: unknown; shell: Shell };
@@ -71,6 +73,10 @@ registerDialogWords(STEPS, {
 registerDialogWords(FRAME_EDIT, {
   title: (session) => t("edit with a pipeline · {what}", { what: (session.props as FrameEditOpen).set }),
   reopen: () => t("make the set…"),
+});
+registerDialogWords(SPLIT, {
+  title: (session) => t("split into layers · {name}", { name: (session.props as SplitOpen).area.name }),
+  reopen: () => t("place the layers…"),
 });
 
 function RotateDrawn({ session, live }: DrawnProps): JSX.Element {
@@ -136,10 +142,20 @@ function FrameEditDrawn({ session, live }: DrawnProps): JSX.Element {
   return <FrameEditSheet {...open} onBanner={showBanner} onMade={onMade} onClose={closeDialog} />;
 }
 
+// Split a picture into layers: the split is a task; once its layers are placed, done. The editor
+// that opened it hears, when it is still there.
+function SplitDrawn({ session, live }: DrawnProps): JSX.Element {
+  const onPlaced = (): void => { forgetSession(session.id); (live as SplitLive | null)?.onPlaced(); };
+  // Closed on its results, it is over (they stay in assets); closed before, it is kept as it was.
+  const onClose = (): void => ((session.state as { results?: unknown } | null)?.results ? forgetSession(session.id) : closeDialog());
+  return <LevelSplitDialog sessionId={session.id} open={session.props as SplitOpen} onPlaced={onPlaced} onClose={onClose} />;
+}
+
 // How each kind's dialog is drawn from its session.
 const DRAWN: Record<string, (props: DrawnProps) => JSX.Element | null> = {
   [ROTATE]: RotateDrawn, [MOVES]: MovesDrawn, [EDIT]: EditDrawn, [VARIANT]: VariantDrawn, [DIRECTIONS]: DirectionsDrawn,
   [RECOLOUR]: RecolourDrawn, [STEPS]: StepsDrawn, [FRAME_EDIT]: FrameEditDrawn,
+  [SPLIT]: SplitDrawn,
 };
 
 // The sessions are the open project's: read once its preferences are, and not written in between.
