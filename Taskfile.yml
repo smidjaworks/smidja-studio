@@ -118,12 +118,11 @@ tasks:
       - uvx --native-tls basedpyright@1.40.2 --pythonpath .venv/Scripts/python.exe
 
   tool:test:
-    desc: "Run one tool's tests: task tool:test TOOL=frame-picker"
+    desc: "Run one tool's tests in Docker: task tool:test TOOL=frame-picker"
     requires:
       vars: [TOOL]
-    dir: tools/{{.TOOL}}
     cmds:
-      - uv run pytest {{.CLI_ARGS}}
+      - python scripts/docker_tests.py tools/{{.TOOL}} {{.CLI_ARGS}}
 
   tokens:
     desc: Regenerate docs/design/tokens.json from the stylesheet

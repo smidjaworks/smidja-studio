@@ -110,13 +110,13 @@ uv run batch-comfy prompts/deer.json --workflow flux.json --dry-run</code></pre>
 <tr><td><code>--lyrics</code></td><td>words to sing, for prompts without their own</td></tr>
 <tr><td><code>-o, --output</code></td><td>output folder (default <code>renders/</code>)</td></tr>
 <tr><td><code>--dry-run</code></td><td>show the plan; contact nothing, write nothing</td></tr>
-<tr><td><code>--force</code></td><td>overwrite an existing folder</td></tr>
-<tr><td><code>-q, --quiet</code></td><td>no progress output</td></tr>
+<tr><td><code>--force</code></td><td>overwrite <code>&lt;output&gt;/manifest.json</code></td></tr>
+<tr><td><code>-q, --quiet</code></td><td>no progress or summary; errors still print</td></tr>
 </tbody>
 </table></div>
 <p>Exit codes: 2 for a bad argument, file or workflow, 1 when ComfyUI failed, 0 on success.</p>
 <h2 id="output">Output</h2>
-<p>The rendered files plus <code>manifest.json</code>: the workflow, settings, the nodes it found, and one entry per file (prompt, seed, size, media type, where it was saved).</p>
+<p>The rendered files plus <code>manifest.json</code>: the workflow, settings, the nodes it found, and one entry per file (prompt, seed, size, media type, where it was saved). They go straight into the output folder; no run subfolder is made, so give each batch its own <code>-o</code>. A folder that already holds a <code>manifest.json</code> is refused unless <code>--force</code> is given.</p>
 <p>It can also be used as a Python library (<code>run_batch</code>, <code>ComfyClient</code>), with progress events, stopping, and image-to-text describe workflows. See the <a href="https://github.com/ppincak/smidja-studio/blob/main/tools/comfy-batch/README.md">full README</a>.</p>
 <p class="source">Made from <a href="https://github.com/ppincak/smidja-studio/blob/main/site/docs-src/tool-comfy-batch.md"><code>site/docs-src/tool-comfy-batch.md</code></a>.</p>
   </main>

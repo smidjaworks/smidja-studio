@@ -44,6 +44,8 @@ These three work only with the default `smooth` method; the others refuse them.
 
 `--grid auto` (or a size) snaps pixel art to its grid before keying. It needs one of the hard methods; `smooth` refuses it.
 
+A flag the chosen method would ignore is refused rather than ignored: `--halo-width` and `--halo-tolerance` need `halo`, `--outline-dark` and `--outline-gap` need `outline`, `checker` and `outline` take no colour, and `outline` refuses `--everywhere`.
+
 ## Options
 
 | Option             | Default              | Meaning                                         |
@@ -66,8 +68,8 @@ These three work only with the default `smooth` method; the others refuse them.
 | `--recursive`      | off                  | include subfolders                              |
 | `--dry-run`        | off                  | report, write nothing                           |
 | `--force`          | off                  | overwrite                                       |
-| `-q, --quiet`      | off                  | no per-image output                             |
+| `-q, --quiet`      | off                  | no progress or summary; errors still print      |
 
-The output is always an RGBA PNG the same size as the input, so frames stay aligned.
+A folder's cutouts land in `cutouts/` itself, one PNG per image under its own name (with `--recursive`, in the same subfolders). The output is always an RGBA PNG the same size as the input, so frames stay aligned.
 
 It can also be used as a Python library (`remove_background`, `sample_key`). See the [full README](https://github.com/ppincak/smidja-studio/blob/main/tools/background-remover/README.md).

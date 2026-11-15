@@ -152,8 +152,7 @@ The marks live in `libs/workbench-audit`. The store is asset-workbench's (`audit
   (`workbench_agent.TurnRecord`: calls, model, usage, cost, how it ended, the transcript with a
   picture's bytes left out, unless `keep_transcripts` is off: then none, and the turn's dialog
   offers none); an agent's call is a turn of one call and no tokens. Written through
-  the trail's writer (`AuditLog.later`), dropped with the entries after 30 days. No page shows
-  them yet (ADR phase 6-7).
+  the trail's writer (`AuditLog.later`), dropped with the entries after 30 days. The log's *sessions* tab shows them (below).
 - **Settings**: `show_log` (default `false`); `keep_transcripts` (default `true`, settings › log,
   *keep what agents said*: off, a turn keeps its line, calls and tokens, and what was kept stays).
 - **Global preferences**: `log.open`, `log.height`, `log.collapsed`, `log.level`, `log.sources`,

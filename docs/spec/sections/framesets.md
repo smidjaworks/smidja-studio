@@ -6,7 +6,7 @@ big a set is on disk, what was made from it, which catalog entries use it, and r
 build half still works on one open set ([build](build.md)); this is the overview beside it.
 
 ## What the person sees
-- A **place** on the rail (*frame sets*, `panels/places.ts`), laid out as the library is
+- A **place** on the rail (*frame sets*, `panels/places.ts`), laid out as the assets are
   (`panels/frame_sets.tsx`): the same toolbar, a grid of `ImageTile` cards, the key hints and a
   `lib-drawer` for the one in focus. Loading keeps the head; with no sets at all only the empty
   message shows.
@@ -33,7 +33,7 @@ build half still works on one open set ([build](build.md)); this is the overview
   by*, *remove…* and *open in pick*. Keys: `← →` step, `home`/`end`, `space` plays, `[ ]` the set
   before / after in the grid's order, `esc` closes. Frames are the thumb route by `index` (640 px
   for the picture, 96 px for the strip), fetched up front so playing does not wait.
-- **Drawer** (`ui/drawer.tsx`, as the library's): it floats over the grid's right edge on a light
+- **Drawer** (`ui/drawer.tsx`, as the assets'): it floats over the grid's right edge on a light
   scrim that still takes clicks (a click on another card shows that one), Escape closes it. Head:
   name, `N frames · size`, `project · updated`; then the set's `History` (which says what it was
   made from), *used by* (the catalog entries linking to the set), and a foot: a red-text

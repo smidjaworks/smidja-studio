@@ -4,7 +4,7 @@ Everything generate made and everything the game keeps, in one place. A new rend
 
 ## The place
 
-- **Assets** in the rail counts what waits for review. It opens on that, grouped by run, newest first.
+- **Assets** in the rail counts what waits for review. It opens on that, grouped by run, newest first, or on what is kept when nothing waits.
 - The review state: **to review**, **kept**, **dropped** or **all**, each with its count. Then the kind (stills, clips, tracks, sheets, animations), the pipelines, sort, tile size and layout.
 - Layouts: by run, a grid, grouped by prompt, grouped by look, or a table per sweep.
 - **Keep shown** keeps everything the search shows; a run's **keep these** keeps that run.

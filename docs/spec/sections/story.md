@@ -6,7 +6,7 @@ catalog, and what is said in a step: its dialog, written as a screenplay and rea
 is the planning and writing half of the story canvas of 2026-10-29
 (https://claude.ai/artifact/4TjXmmJ55Khddr3EefoxXd): the place, the quest card, the step's
 editor, the map, and the dialog page (row 3, picked as 3E with 3F beside it). The dialog screen,
-the Dialogic export and the languages are later rows of the same canvas and are not built.
+the Dialogic export (Dialogic is a dialog add-on for Godot) and the languages are later rows of the same canvas and are not built.
 
 The words: an **act** groups quests; a **quest** is the thing (main, side, or a character's
 barks); a **step** is one beat of a quest: a goal sentence, where it happens (a catalog area),

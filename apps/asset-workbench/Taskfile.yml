@@ -24,21 +24,21 @@ tasks:
       - python ../../scripts/docker_tests.py apps/asset-workbench tests/ui/test_types.py {{.CLI_ARGS}}
 
   desktop:
-    desc: Open the workbench in its desktop window
+    desc: Start the workbench with a tray icon and open it in the browser
     cmds:
       - uv run asset-workbench-desktop {{.CLI_ARGS}}
 
   test:
-    desc: "Run one area's tests on two workers: task workbench:test AREA=frames"
+    desc: "Run one area's tests in Docker on two workers: task workbench:test AREA=frames"
     requires:
       vars: [AREA]
     cmds:
-      - uv run pytest -n 2 -m "{{.AREA}}" {{.CLI_ARGS}}
+      - python ../../scripts/docker_tests.py apps/asset-workbench -n 2 -m "{{.AREA}}" {{.CLI_ARGS}}
 
   test:all:
-    desc: Run the whole suite on two workers
+    desc: Run the whole suite in Docker on two workers
     cmds:
-      - uv run pytest -n 2 {{.CLI_ARGS}}
+      - python ../../scripts/docker_tests.py apps/asset-workbench -n 2 {{.CLI_ARGS}}
 
   installer:
     desc: Build the Windows setup exe (installer/build.ps1; STAGE_ONLY=1 stops after the smoke test)

@@ -86,6 +86,7 @@ uv run forge-prompts --idea "@idea.txt" -n 12 --model qwen2.5:14b
 uv run forge-prompts "a potion bottle icon" --axis tier --axis element -o prompts/potions.json --model qwen2.5:14b
 uv run forge-prompts "a deer sprite" --dry-run</code></pre>
 <p><code>@path</code> reads the anchor from a file.</p>
+<p><code>--avoid-existing prompts/deer.json</code> adds to a batch: the new prompts differ from the ones in that file. Only the new ones are written, so give <code>-o</code> a new file.</p>
 <h2 id="how-it-works">How it works</h2>
 <ul>
 <li>The parts of the anchor that set the style (type, framing, background, lighting) are copied into every variation, and only the subject changes. That keeps the batch looking like one game's assets.</li>
@@ -110,7 +111,7 @@ uv run forge-prompts "a deer sprite" --dry-run</code></pre>
 <tr><td><code>-o, --output</code></td><td>output file (default <code>prompts/&lt;slug&gt;.json</code>)</td></tr>
 <tr><td><code>--dry-run</code></td><td>show the request; call nothing, write nothing</td></tr>
 <tr><td><code>--force</code></td><td>overwrite the output file</td></tr>
-<tr><td><code>-q, --quiet</code></td><td>no summary</td></tr>
+<tr><td><code>-q, --quiet</code></td><td>no progress or summary; errors still print</td></tr>
 </tbody>
 </table></div>
 <p>Exit codes: 2 for a bad argument or refusing to overwrite, 1 when the model call failed, 0 on success.</p>

@@ -70,6 +70,15 @@ What changes before 1.0.0 is tagged is folded into it when it is.
   game*), generate's run view, palette and pipeline outcome, the set bar, the frames dialog, the
   hand-off, the picture pickers and a picture's history line said project or library where they
   meant the open game or assets.
+- **The docs say what the app does (2026-11-15).** An audit's text fixes: the guide's first run
+  follows settings as a page (connections first, *test all*, *← back*), the *starter* badge,
+  *+ open* under the title bar, *find on the board* and a double-click that renames, and edit's
+  real labels; the docs pages catch up with tray, level, catalog, log, disk, generate, build,
+  compose, edit and prompts controls; the specs name recipes in the rail, the web chip that
+  stays on, the 24 web calls, the sessions tab and the assets' words; the tool pages fix
+  recolour's options, background-remover's output and refusals, comfy-batch's `--force` and
+  `-q`; the READMEs, Taskfiles and CONTRIBUTING run the tests in Docker, and the quick starts
+  match the site's.
 - **A board chat's turn ends on words, and a web turn has room to write (2026-11-14).** A turn
   that spent its calls used to end at once: with the web on, searching and reading took the
   twelve and the notes they were for were never written. Now a call past the limit says so and

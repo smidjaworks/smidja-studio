@@ -6,26 +6,26 @@ set, or a file from disk) is one component, `PickerBody` (`shared/picker.tsx`). 
 hand-built pickers with four tile markups, three thumbnail sizes and three kinds of search.
 
 ## Where a picture is chosen
-| place                                          | file                                                        | what it does                                                 | picks   | from                                                                  |
-| ---------------------------------------------- | ----------------------------------------------------------- | ------------------------------------------------------------ | ------- | --------------------------------------------------------------------- |
-| describe an image, refine's "picture to match" | `shared/picturepicker.tsx` (`PicturePicker`)                | choose, then use; keeps the six used last                    | one     | renders, library, disk                                                |
-| generate: source image, prompt's start picture | `shared/imagepicker.tsx` (`ImagePicker`)                    | a click picks and closes                                     | one     | renders, library, disk (palette: renders)                             |
-| prompts: clip sources                          | `shared/sourcespicker.tsx` (`SourcesPicker`)                | clicks numbered in order, shift-click a range; clips refused | several | renders, library, disk                                                |
-| compose: gallery tab of the source drawer      | `stages/build/compose_gallery.tsx` (`ComposeGallery`)        | numbered in pick order; inline                               | several | renders, library                                                      |
-| catalog: portrait, references, item sources    | `stages/catalog/link_field.tsx` (`LinkDialog`)              | choose, then "use"; returns a pointer, not an image          | one     | library, frame sets                                                   |
-| catalog: a character's references              | `stages/catalog/references_dialog.tsx` (`ReferencesDialog`) | side list of places, a picked column; shift-click a range    | several | its board, its references, renders, library, frame sets, boards, disk |
-| catalog: assign a sheet to a slot              | `shared/assign_dialog.tsx` (`PickerBody inline`)            | picks a library sheet, then its animation; inline            | one     | library (sheets)                                                      |
-| board: a picture for the board                 | `panels/board/picture_dialog.tsx` (`PicturePicker moving`)  | choose, then use; animations offered too                     | one     | renders, library, disk                                                |
-| board: a sound for the board                   | `panels/board/picture_dialog.tsx` (`PicturePicker tracks`)  | choose, then use; tracks only                                | one     | library (tracks)                                                      |
-| levels: a picture for the level                | `panels/level/picture.tsx` (`PicturePicker`)                | choose, then use                                             | one     | renders, library, disk                                                |
-| levels: the picture to split                   | `panels/level/split.tsx` (`PicturePicker`)                  | choose, then use                                             | one     | renders, library, disk                                                |
+| place                                          | file                                                        | what it does                                                 | picks   | from                                                                 |
+| ---------------------------------------------- | ----------------------------------------------------------- | ------------------------------------------------------------ | ------- | -------------------------------------------------------------------- |
+| describe an image, refine's "picture to match" | `shared/picturepicker.tsx` (`PicturePicker`)                | choose, then use; keeps the six used last                    | one     | renders, assets, disk                                                |
+| generate: source image, prompt's start picture | `shared/imagepicker.tsx` (`ImagePicker`)                    | a click picks and closes                                     | one     | renders, assets, disk (palette: renders)                             |
+| prompts: clip sources                          | `shared/sourcespicker.tsx` (`SourcesPicker`)                | clicks numbered in order, shift-click a range; clips refused | several | renders, assets, disk                                                |
+| compose: assets tab of the source drawer       | `stages/build/compose_gallery.tsx` (`ComposeGallery`)       | numbered in pick order; inline                               | several | renders, assets                                                      |
+| catalog: portrait, references, item sources    | `stages/catalog/link_field.tsx` (`LinkDialog`)              | choose, then "use"; returns a pointer, not an image          | one     | assets, frame sets                                                   |
+| catalog: a character's references              | `stages/catalog/references_dialog.tsx` (`ReferencesDialog`) | side list of places, a picked column; shift-click a range    | several | its board, its references, renders, assets, frame sets, boards, disk |
+| catalog: assign a sheet to a slot              | `shared/assign_dialog.tsx` (`PickerBody inline`)            | picks a library sheet, then its animation; inline            | one     | assets (sheets)                                                      |
+| board: a picture for the board                 | `panels/board/picture_dialog.tsx` (`PicturePicker moving`)  | choose, then use; animations offered too                     | one     | renders, assets, disk                                                |
+| board: a sound for the board                   | `panels/board/picture_dialog.tsx` (`PicturePicker tracks`)  | choose, then use; tracks only                                | one     | assets (tracks)                                                      |
+| levels: a picture for the level                | `panels/level/picture.tsx` (`PicturePicker`)                | choose, then use                                             | one     | renders, assets, disk                                                |
+| levels: the picture to split                   | `panels/level/split.tsx` (`PicturePicker`)                  | choose, then use                                             | one     | renders, assets, disk                                                |
 
-The gallery page's own selection is not a picker (it selects to act on, with `ImageTile` cards).
+The assets place's own selection is not a picker (it selects to act on, with `ImageTile` cards).
 
 ## What the person sees
 Chosen design: **B** (a dialog with a detail pane) for dialogs, **C** (the same grid, inline) for the
 filmstrip and compose.
-- **Tabs** for where the pictures are (the shared `Tabs`, with counts): renders, library, frame sets, from disk,
+- **Tabs** for where the pictures are (the shared `Tabs`, with counts): renders, assets, frame sets, from disk,
   only the ones the picker offers. It opens on the first with something in it unless the person chose.
 - **Filters**: the shared `FilterBar` (search, all / starred, tags) on every tab, and `ScopeBar` (pipeline,
   run) on renders. Renders sit under their run, newest first; the library can lead with its starred

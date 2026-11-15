@@ -187,6 +187,7 @@
             <li><span class="pixel">+</span>A scene puts a sword on a hand; gif, apng or webp out.</li>
           </ul>
           <a class="btn small secondary" href="docs/app-pack.html">sheet in the docs →</a>
+          <a class="btn small secondary" href="docs/app-compose.html">scene in the docs →</a>
         </div>
       </article>
       <article class="place" id="place-assets" role="tabpanel" aria-labelledby="tab-assets">
@@ -232,7 +233,7 @@
 
   <section id="tools" class="wrap section">
     <h2>Inventory</h2>
-    <p class="lede">Nine command-line tools, each usable without the app, from a script or as a Python library. Every one has a README, tests and an examples folder you can run.</p>
+    <p class="lede">Nine command-line tools, ten commands (sprite-packer also recolours), each usable without the app, from a script or as a Python library. Every one has a README, tests and an examples folder you can run.</p>
     <div class="table-box">
       <table class="tools">
         <tbody>
@@ -243,8 +244,9 @@
           <tr><td><span class="slot">5</span></td><td class="cmd"><a href="https://github.com/ppincak/smidja-studio/tree/main/tools/frame-picker">pick-frames</a></td><td>drop the near-duplicates</td><td class="kind">build</td></tr>
           <tr><td><span class="slot">6</span></td><td class="cmd"><a href="https://github.com/ppincak/smidja-studio/tree/main/tools/background-remover">remove-background</a></td><td>key a flat background out; hard edges for pixel art</td><td class="kind">build</td></tr>
           <tr><td><span class="slot">7</span></td><td class="cmd"><a href="https://github.com/ppincak/smidja-studio/tree/main/tools/sprite-packer">pack-sprites</a></td><td>a folder of images into a sheet plus an atlas</td><td class="kind">build</td></tr>
-          <tr><td><span class="slot">8</span></td><td class="cmd"><a href="https://github.com/ppincak/smidja-studio/tree/main/tools/animation-builder">build-animation</a></td><td>gif, apng or animated webp</td><td class="kind">build</td></tr>
-          <tr><td><span class="slot">9</span></td><td class="cmd"><a href="https://github.com/ppincak/smidja-studio/tree/main/tools/palette-extractor">extract-palette</a></td><td>the colours of an image or a folder, as JSON</td><td class="kind">make</td></tr>
+          <tr><td><span class="slot">8</span></td><td class="cmd"><a href="https://github.com/ppincak/smidja-studio/tree/main/tools/sprite-packer">recolour-sprites</a></td><td>a recoloured copy of a set, colour groups moved by a look</td><td class="kind">build</td></tr>
+          <tr><td><span class="slot">9</span></td><td class="cmd"><a href="https://github.com/ppincak/smidja-studio/tree/main/tools/animation-builder">build-animation</a></td><td>gif, apng or animated webp</td><td class="kind">build</td></tr>
+          <tr><td><span class="slot">10</span></td><td class="cmd"><a href="https://github.com/ppincak/smidja-studio/tree/main/tools/palette-extractor">extract-palette</a></td><td>the colours of an image or a folder, as JSON</td><td class="kind">make</td></tr>
         </tbody>
       </table>
     </div>
@@ -254,7 +256,7 @@
     <div>
       <h2>Insert coin</h2>
       <p>Bring <a href="https://docs.astral.sh/uv/">uv</a>, <a href="https://nodejs.org/">Node.js</a> (the page is built on its first start), a running ComfyUI and any OpenAI-compatible LLM: ollama, LM Studio, vLLM or a cloud endpoint. The server binds to 127.0.0.1 and keeps keys in your OS keyring.</p>
-      <p>Then set ComfyUI and the LLM up in settings; <a href="docs/guide.html#before-you-start">the guide's first run</a> shows how.</p>
+      <p>The app picks a free port and opens the page in your browser. Then set ComfyUI and the LLM up in settings; <a href="docs/guide.html#before-you-start">the guide's first run</a> shows how.</p>
       <p>On Windows the app can also be built into a <a href="https://github.com/ppincak/smidja-studio/tree/main/apps/asset-workbench/installer">setup exe</a> that needs no Python, uv or Node; it starts with a tray icon and opens the page.</p>
     </div>
     <pre class="terminal"><span class="p">&gt;</span> git clone https://github.com/ppincak/smidja-studio

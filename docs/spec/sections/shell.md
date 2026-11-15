@@ -17,7 +17,8 @@ another branch.
   The open project's tab is lit in every place, and so is its activity button; choosing another tab
   opens that project and keeps the place shown.
 - **Places rail** down the left edge (`panels/places.ts`), in three named runs. *make*: first the
-  *board*, the game's ideas ([board](board.md)), then *generate* and *compose* (the open
+  *board*, the game's ideas ([board](board.md)), *recipes*, a board planned into tool-call steps
+  ([recipes](recipes.md); off until turned on), then *generate* and *compose* (the open
   project's steps, one half each; compose carries a count of the frame sets no pick was saved for,
   read from the latest events). *kept*, what is visited most first: its *assets* (every render
   waiting for review and everything kept, with a count of what waits; [assets](assets.md)), the
@@ -40,7 +41,7 @@ another branch.
   and recipes is off until turned on); every other place is
   locked on. A place turned off is not in the rail (`navItems()` in `lib/route.ts` answers only
   the places on, and the next place of a run carries the heading of a first place that is off),
-  nor anywhere else: see *Feature flags* below. An experimental place (levels, story) says so
+  nor anywhere else: see *Feature flags* below. An experimental place (recipes, levels, story) says so
   wherever it is met, through one part, `ExperimentalMark` (`ui/experimental_mark.tsx`; experimental
   tag canvas 2026-11-04, 1A + 2C + 3A on 4A): in the rail a warn circle with a flask in the
   place's top-right corner (`.place-mark`; with a count too, the count keeps the corner and the
@@ -155,8 +156,8 @@ another branch.
   or light) and a *dark mode* switch beside them; the language (English or čeština; picking one
   reloads the page in it, see `docs/spec/i18n.md`). Features (`panels/features_section.tsx`,
   features canvas 2026-11-03, F1): one group, *places*, every place of the rail in its order, each
-  row the rail's icon and name (levels and story with the warn badge *experimental*), the rail's
-  title as its hint, *added in 1.0.0* (`.set-added`) and a `Switch`; catalog, levels and story
+  row the rail's icon and name (recipes, levels and story with the warn badge *experimental*), the rail's
+  title as its hint, *added in 1.0.0* (`.set-added`) and a `Switch`; recipes, catalog, levels and story
   switch, every other place's switch is `locked` (on, greyed, a lock and *always on*). Turning one
   posts it (`useFlags().change`, `POST /features`) and reloads the page; a refusal is said under
   the row. The search finds a place by its name and title, under *features ›*. Model prompts

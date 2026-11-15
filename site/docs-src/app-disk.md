@@ -5,7 +5,7 @@ The first tab of the game place. It shows what the game and its footage folders 
 ## The table
 
 - One row per source (the game's folder and each footage folder) with its total and its own **prune…**, and its frame sets under it, largest first.
-- Columns: frames, picks, cutouts, sheets, total, and what can be made again.
+- Columns: frames, picks, cutouts, sheet, total, and what can be made again.
 - A last row holds caches that belong to no set.
 
 ## Prune

@@ -15,11 +15,11 @@
 
 ## What it does
 
-- **Generate**: an LLM writes variation prompts, ComfyUI renders them (images, clips, music),
-  and you keep the best in the game's assets.
+- **Generate**: gather the game's ideas on a board, an LLM writes variation prompts, ComfyUI
+  renders them (images, clips, music), and you keep the best in the game's assets.
 - **Build**: turn renders, a video or a folder of frames into clean cutouts, a sprite sheet and
   an animation. Pick frames, remove the background, edit by hand, pack.
-- **Plan**: an idea board, a catalog of what the game needs against what exists, and levels.
+- **Plan**: a catalog of what the game needs against what exists, levels and a story.
   Exports go straight into a Godot project.
 - **Local**: the server binds to `127.0.0.1`, your API keys stay in the OS keyring, and every
   step is also a command-line tool you can script.
@@ -36,11 +36,12 @@ first start), a running [ComfyUI](https://github.com/comfyanonymous/ComfyUI), an
 ```powershell
 git clone https://github.com/ppincak/smidja-studio
 cd smidja-studio/apps/asset-workbench
+uv sync
 uv run asset-workbench
 ```
 
-The page opens in your browser. Set the ComfyUI host and the LLM in settings, then open or
-start a game. On Windows the app can also be built into a setup exe that needs no Python, uv or Node; see
+The app picks a free port and opens the page in your browser. Set the ComfyUI host and the
+LLM in settings, then open or start a game. On Windows the app can also be built into a setup exe that needs no Python, uv or Node; see
 [`apps/asset-workbench/installer`](apps/asset-workbench/installer/README.md).
 
 The app's own [README](apps/asset-workbench/README.md) covers every place in it.
@@ -48,7 +49,7 @@ The app's own [README](apps/asset-workbench/README.md) covers every place in it.
 ## The command-line tools
 
 Each step of the app is also a standalone tool. Every tool writes a folder the next one reads,
-plus a manifest recording what it did.
+and most add a manifest recording what they did.
 
 ```
 from footage                                 from an idea

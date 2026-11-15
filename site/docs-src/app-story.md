@@ -43,4 +43,4 @@ Click a row to change it as text; **Esc** leaves it alone, **×** takes it out. 
 
 **flow** in the head draws the dialog as blocks and the choices between them, read from the script: a block is the lines from a label to the next, an edge a choice (its words on it), a jump (dashed), or a block going on to the next (grey). A red stub is a label or dialog that is not there. Drag a block to place it, **tidy** lays them out again, **fit** shows everything; click a block and **open in the script** to land on its first line. **flow beside** keeps the flow at the script's side: the block you are editing is lit in both, and a click on a block scrolls the script to it.
 
-The dialog screen, the Godot export and translations are planned next.
+The dialog screen, an export for Dialogic (a dialog add-on for Godot) and translations are planned next.

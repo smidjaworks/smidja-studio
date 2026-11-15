@@ -117,7 +117,11 @@ TOOLS = [
     ("contact-sheet", "contact-sheet", "one page of renders with their prompts and seeds"),
     ("frame-extractor", "extract-frames", "the frames of an mp4 as PNGs"),
     ("frame-picker", "pick-frames", "drop the near-duplicates"),
-    ("background-remover", "remove-background", "key a flat background out"),
+    (
+        "background-remover",
+        "remove-background",
+        "key a flat background out; hard edges for pixel art",
+    ),
     ("sprite-packer", "pack-sprites", "a folder of images into a sheet plus an atlas"),
     ("animation-builder", "build-animation", "gif, apng or animated webp"),
     ("palette-extractor", "extract-palette", "the colours of an image or a folder, as JSON"),

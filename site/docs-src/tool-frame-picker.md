@@ -26,24 +26,24 @@ Output goes to `picked/<folder>/` by default. To pick by hand with the same grou
 
 ## Options
 
-| Option              | Default            | Meaning                                       |
-| ------------------- | ------------------ | --------------------------------------------- |
-| `input`             |                    | folder of frames                              |
-| `-o, --output`      | `picked/<folder>/` | output folder                                 |
-| `--recursive`       | off                | include subfolders                            |
-| `--sort`            | `natural`          | `natural`, `name`, `mtime`, `none`            |
-| `--every`           |                    | consider only every Nth frame                 |
-| `--unique`          | off                | group near-duplicates                         |
-| `-t, --threshold`   | 5                  | hash distance that ends a group, 0 to 64      |
-| `--compare`         | `last`             | `last`, `first`, `all`                        |
-| `--scenes`          | off                | end a group at a scene cut                    |
-| `--scene-threshold` | 0.25               | how big a change counts as a cut, 0 to 1      |
-| `--pick`            | `first`            | `first`, `middle`, `sharpest`                 |
-| `--min-sharpness`   |                    | drop frames blurrier than this                |
-| `--max`             |                    | keep at most this many, evenly spread         |
-| `--dry-run`         | off                | report the picks, write nothing               |
-| `--force`           | off                | write into a non-empty folder                 |
-| `-q, --quiet`       | off                | no output                                     |
+| Option              | Default            | Meaning                                    |
+| ------------------- | ------------------ | ------------------------------------------ |
+| `input`             |                    | folder of frames                           |
+| `-o, --output`      | `picked/<folder>/` | output folder                              |
+| `--recursive`       | off                | include subfolders                         |
+| `--sort`            | `natural`          | `natural`, `name`, `mtime`, `none`         |
+| `--every`           |                    | consider only every Nth frame              |
+| `--unique`          | off                | group near-duplicates                      |
+| `-t, --threshold`   | 5                  | hash distance that ends a group, 0 to 64   |
+| `--compare`         | `last`             | `last`, `first`, `all`                     |
+| `--scenes`          | off                | end a group at a scene cut                 |
+| `--scene-threshold` | 0.25               | how big a change counts as a cut, 0 to 1   |
+| `--pick`            | `first`            | `first`, `middle`, `sharpest`              |
+| `--min-sharpness`   |                    | drop frames blurrier than this             |
+| `--max`             |                    | keep at most this many, evenly spread      |
+| `--dry-run`         | off                | report the picks, write nothing            |
+| `--force`           | off                | write into a non-empty folder              |
+| `-q, --quiet`       | off                | no progress or summary; errors still print |
 
 Picked frames keep their file names, so a frame from `extract-frames` still carries its frame number and timestamp.
 

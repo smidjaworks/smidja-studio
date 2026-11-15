@@ -31,5 +31,5 @@ The dock has three tabs: **trail** (everything that happened), **sessions** (wha
 ### Usage
 
 - Three tiles: tokens in and out (and the cost, where the model has a known price) for today, 7 days and 30 days. Click a tile to count that period in the table.
-- Tokens in per day on a calendar. Click a day to see only that day in the table; **all 30 days** (or clicking it again) goes back.
+- Tokens in per day on a calendar. Click a day to see only that day in the table; **all N days** (the period's length, or **all of today**), or clicking the day again, goes back.
 - A table for the period, grouped by model, use, game or provider, under a bar split the same way; each row shows its colour. Local models, models the price list does not know, and calls kept before costs were have no price; cost is an estimate.

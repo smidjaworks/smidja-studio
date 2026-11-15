@@ -40,39 +40,39 @@ By default the export holds one animation over every frame (`--animation`, `--fp
 
 ## Options
 
-| Option          | Default               | Meaning                                  |
-| --------------- | --------------------- | ---------------------------------------- |
-| `input`         |                       | folder of images                         |
-| `-o, --output`  | `sheets/<folder>.png` | output sheet                             |
-| `--layout`      | `grid`                | `grid` or `packed`                       |
-| `-c, --columns` | near-square           | grid columns                             |
-| `-r, --rows`    | derived               | grid rows                                |
-| `--cell`        | largest image         | cell size as `WxH`                       |
-| `-p, --padding` | 0                     | gap between sprites                      |
-| `-m, --margin`  | 0                     | border around the sheet                  |
-| `--trim`        | off                   | crop transparent borders                 |
-| `--max-width`   | 2048                  | wrap width for `packed`                  |
-| `--pot`         | off                   | round up to a power of two               |
-| `--square`      | off                   | make the sheet square                    |
-| `--background`  | transparent           | sheet background colour                  |
-| `--sort`        | `natural`             | `natural`, `name`, `mtime`, `none`       |
-| `--recursive`   | off                   | include subfolders                       |
-| `--atlas`       | `<sheet>.json`        | atlas path                               |
-| `--no-atlas`    | off                   | write the sheet only                     |
-| `--pixel-snap`  | off                   | snap pixel art to its grid               |
-| `--colors`      | all                   | shared palette size                      |
-| `--keep-size`   | off                   | scale snapped frames back up             |
-| `--export`      | none                  | `godot`, `aseprite`, `unity`; repeatable |
-| `--animation`   | the sheet's name      | exported animation name                  |
-| `--fps`         | 12                    | exported frame rate                      |
-| `--no-loop`     | off                   | play once                                |
-| `--animations`  | none                  | JSON file of named animations            |
-| `--dry-run`     | off                   | report, write nothing                    |
-| `--force`       | off                   | overwrite                                |
-| `-q, --quiet`   | off                   | no output                                |
+| Option          | Default               | Meaning                                    |
+| --------------- | --------------------- | ------------------------------------------ |
+| `input`         |                       | folder of images                           |
+| `-o, --output`  | `sheets/<folder>.png` | output sheet                               |
+| `--layout`      | `grid`                | `grid` or `packed`                         |
+| `-c, --columns` | near-square           | grid columns                               |
+| `-r, --rows`    | derived               | grid rows                                  |
+| `--cell`        | largest image         | cell size as `WxH`                         |
+| `-p, --padding` | 0                     | gap between sprites                        |
+| `-m, --margin`  | 0                     | border around the sheet                    |
+| `--trim`        | off                   | crop transparent borders                   |
+| `--max-width`   | 2048                  | wrap width for `packed`                    |
+| `--pot`         | off                   | round up to a power of two                 |
+| `--square`      | off                   | make the sheet square                      |
+| `--background`  | transparent           | sheet background colour                    |
+| `--sort`        | `natural`             | `natural`, `name`, `mtime`, `none`         |
+| `--recursive`   | off                   | include subfolders                         |
+| `--atlas`       | `<sheet>.json`        | atlas path                                 |
+| `--no-atlas`    | off                   | write the sheet only                       |
+| `--pixel-snap`  | off                   | snap pixel art to its grid                 |
+| `--colors`      | all                   | shared palette size                        |
+| `--keep-size`   | off                   | scale snapped frames back up               |
+| `--export`      | none                  | `godot`, `aseprite`, `unity`; repeatable   |
+| `--animation`   | the sheet's name      | exported animation name                    |
+| `--fps`         | 12                    | exported frame rate                        |
+| `--no-loop`     | off                   | play once                                  |
+| `--animations`  | none                  | JSON file of named animations              |
+| `--dry-run`     | off                   | report, write nothing                      |
+| `--force`       | off                   | overwrite                                  |
+| `-q, --quiet`   | off                   | no progress or summary; errors still print |
 
 ## Recolour
 
-The project's second command, `recolour-sprites`, recolours a folder of frames. `--groups` prints the set's colours gathered into groups by hue; `--look FILE -o DIR` writes a copy with each group moved by a hue turn, a saturation factor, a lightness shift or a target colour. Shading is kept, and pixels of groups the look leaves alone come out unchanged.
+The project's second command, `recolour-sprites`, recolours a folder of frames. `--groups` prints the set's colours gathered into groups by hue; `--look FILE` writes a copy with each group moved by a hue turn, a saturation factor, a lightness shift or a target colour, into `-o DIR` (default `recoloured/<folder>`). Shading is kept, and pixels of groups the look leaves alone come out unchanged. It takes `--dry-run`, `--force`, `--sort`, `--recursive` and `-q` as `pack-sprites` does.
 
 It can also be used as a Python library (`pack`, `compose`, `write_sheet`). A whole Godot level and its tilesets come from the Godot adapter, [export-godot](https://github.com/ppincak/smidja-studio/tree/main/libs/export-godot). See the [full README](https://github.com/ppincak/smidja-studio/blob/main/tools/sprite-packer/README.md).
