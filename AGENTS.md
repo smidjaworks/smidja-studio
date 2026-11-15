@@ -48,7 +48,7 @@ Libs marked stdlib-only in their README stay that way. No lib knows the app.
   records its saves as workbench-events.
 - `apps/asset-workbench` consumes prompt-forge, comfy-batch, contact-sheet, palette-extractor,
   sprite-workbench, workbench-core, workbench-events, workbench-agent,
-  workbench-audit, workbench-export, workbench-flags, workbench-llm,
+  workbench-audit, workbench-export, workbench-files, workbench-flags, workbench-llm,
   workbench-prompts, workbench-sync, workbench-websearch, export-model,
   export-godot, export-unity, export-tiled and export-json, all through uv path sources. It repeats
   sprite-workbench's and sprite-packer's own path sources (the export adapters
@@ -130,7 +130,7 @@ asset-workbench, the server:
 - the board, or any document two writers change: [sync](docs/spec/sync.md),
   [workbench-sync](libs/workbench-sync/README.md), [board](docs/spec/sections/board.md)
 - a file handed in (an upload, an import, a new kind of file): [workbench-files](libs/workbench-files/README.md),
-  [ADR 0002](docs/adr/0002-uploads-checked-by-workbench-files.md)
+  `src/asset_workbench/uploads.py`, [ADR 0002](docs/adr/0002-uploads-checked-by-workbench-files.md)
 - a feature flag or a setting: [shell](docs/spec/sections/shell.md),
   [workbench-flags](libs/workbench-flags/README.md)
 - the audit trail: [log](docs/spec/sections/log.md), [workbench-audit](libs/workbench-audit/README.md)

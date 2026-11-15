@@ -76,6 +76,8 @@ BASE = [
     "sources",
     "studio",
     "thumbs",
+    # What each place takes of the files handed in, checked by workbench-files.
+    "uploads",
     "cli",
     "desktop",
     "server",

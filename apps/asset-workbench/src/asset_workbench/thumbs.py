@@ -137,6 +137,24 @@ def _samples(path: Path) -> array:
     return samples
 
 
+def reads_as_sound(data: bytes) -> bool:
+    """Whether ``data`` is a sound ``_samples`` can read: the reader opens it and finds an
+    audio stream whose first frame decodes. A sound with no frames yet is one (its waveform is
+    a flat line), so what this takes is what a track's tile can draw."""
+    import av
+    from av.error import FFmpegError
+
+    try:
+        with av.open(BytesIO(data), "r") as container:
+            if not container.streams.audio:
+                return False
+            for _ in container.decode(audio=0):
+                break
+    except (FFmpegError, IndexError, OSError):
+        return False
+    return True
+
+
 def peaks(path: Path, bars: int) -> dict:
     """``{"seconds", "peaks"}``: a track's length and its loudness in ``bars`` steps, each 0 to 1
     against the loudest, for the page to draw a waveform in the theme's own colours."""

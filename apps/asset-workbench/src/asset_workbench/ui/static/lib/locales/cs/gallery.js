@@ -19,6 +19,7 @@ export default {
   "{n} were already here": "už tu bylo: {n}",
   "not a picture or a sound": "není obrázek ani zvuk",
   "not a picture": "není obrázek",
+  "not a sound": "není zvuk",
   "pictures are switched off": "obrázky jsou vypnuté",
   "sounds are switched off": "zvuky jsou vypnuté",
   "too large": "příliš velký",

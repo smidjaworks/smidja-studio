@@ -477,6 +477,7 @@ CODES: dict[str, tuple[str, ...]] = {
     "assets.unknown": ("id",),
     "assets.import_not_media": ("name",),
     "assets.import_not_picture": ("name",),
+    "assets.import_not_sound": ("name",),
     "assets.import_pictures_off": ("name",),
     "assets.import_sounds_off": ("name",),
     "render.no_longer_held": ("id",),

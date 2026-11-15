@@ -1,8 +1,8 @@
 // Import into the assets (import canvas 2026-11-15), apart from its drawing: which files it takes
 // (settings › assets › import says which kinds), what is said of one before it is sent, the turns
-// the files are sent in, and the sentences of what happened. The server decides the same again
-// (features/gallery/importing.py): this side only keeps a file that cannot come in from being read
-// and sent.
+// the files are sent in, and the sentences of what happened. The server decides again, and by a
+// file's bytes where this side goes by its name (features/gallery/importing.py): this side only
+// keeps a file that cannot come in from being read and sent.
 
 import { errorText, t, tn } from "../../lib/i18n.js";
 
@@ -56,6 +56,7 @@ export function refusalWord(error: Schema<"Error"> | undefined): string {
   switch (error?.code) {
     case "assets.import_not_media": return t("not a picture or a sound");
     case "assets.import_not_picture": return t("not a picture");
+    case "assets.import_not_sound": return t("not a sound");
     case "assets.import_pictures_off": return t("pictures are switched off");
     case "assets.import_sounds_off": return t("sounds are switched off");
     case "library.upload_too_large": return t("too large");
