@@ -2,9 +2,9 @@
 // 2026-11-15, 4A): a variant, edit with a pipeline, change view, make moves and a cell's missing directions;
 // and recolour (5A), which renders nothing and is drawn here only so any place can open it.
 // So are the dialogs that wait for a model off the render line (state/dialog_tasks.ts: steps from
-// writing, split a picture into layers): closed while it works, the pill opens them again.
 // writing, split a picture into layers, prompts from the board, describe an image): closed while it
 // works, the pill opens them again.
+// A place opens one through state/dialog_sessions.ts (`openRotate`, `openMoves`, `openEdit`,
 // `openDirections`); the jobs pill's strip and the toasts open it again, from any place and after
 // a reload. A dialog that renders registers here: its words for the pill (`registerDialogWords`)
 // and how it is drawn from its session (`DRAWN`).
