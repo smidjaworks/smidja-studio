@@ -6,13 +6,17 @@ import * as api from "../../lib/api.js";
 import { t, tn } from "../../lib/i18n.js";
 import { IconChevronDown, IconChevronRight } from "../../ui/icons.js";
 import { AssetTile } from "../../shared/asset_tile.js";
+import { Thumb } from "../../shared/thumb.js";
+import { isEditRunning, openAgain } from "../../shared/edit_pictures.js";
+import type { EditPicture } from "../../shared/edit_pictures.js";
+import { useDialogSessions } from "../../state/dialog_sessions.js";
 import { countText, runTitle } from "../../shared/assets_search.js";
 import type { PromptGroup } from "../../shared/gallery_scope_model.js";
 import { pipelineTitle } from "../generate_tabs.js";
 import { LookGroups } from "../gallery_looks.js";
 import { SweepGroups } from "../gallery_sweeps.js";
 import { asRenders } from "./assets_model.js";
-import type { Entry } from "./assets_model.js";
+import type { Entry, RunGroup } from "./assets_model.js";
 import type { AssetsList } from "./use_assets_list.js";
 import type { Handoffs } from "./use_handoffs.js";
 import type { States } from "./use_states.js";
@@ -83,7 +87,7 @@ function GroupHead({ title, items, lead = null, extra = null, onKeepAll }: Group
   const notKept = items.filter((i) => i.state !== "kept").length;
   return (
     <div class="group-head">
-      {lead}<span class="group-text">{title}</span>
+      {lead}<span class="group-text" title={title}>{title}</span>
       <span class="hint">{countText(items.length)}</span>
       {extra}
       <span class="grow"></span>
@@ -91,6 +95,43 @@ function GroupHead({ title, items, lead = null, extra = null, onKeepAll }: Group
         onClick={() => onKeepAll(items)}>{t("keep these {n}", { n: notKept })}</button>}
     </div>
   );
+}
+
+// What the results are named after: `<the picture> · variant` (`· edited`); a picture with no
+// name left only the word.
+function sourceName(group: RunGroup): string {
+  const { images } = group.source!;
+  if (images.length > 1) return tn(images.length, "{n} picture", "{n} pictures");
+  const label = group.items[0].label || "";
+  const at = label.lastIndexOf(" · ");
+  return at > 0 ? label.slice(0, at) : t("a picture");
+}
+
+// The pictures as the edit dialog takes them. A picture copied in from the library (`ref:`) has
+// no thumbnail of its own here.
+const sourcePictures = (group: RunGroup, name: string): EditPicture[] => group.source!.images.map((image) => (
+  { key: image, render: image, thumb: image.startsWith("ref:") ? "" : api.generate.thumbUrl(image, 320), label: group.source!.images.length === 1 ? name : "" }));
+
+// The band over an edit's or a variant's results (gaps canvas 6B): the picture they were made
+// from, the same asked again with its words to change, and the rest dropped once some are kept.
+function SourceHead({ group, states }: { group: RunGroup; states: States }): JSX.Element {
+  useDialogSessions(); // "again" waits while the renders are on the line
+  const { source, items } = group as RunGroup & { source: NonNullable<RunGroup["source"]> };
+  const name = sourceName(group);
+  const pictures = sourcePictures(group, name);
+  const waiting = items.filter((item) => item.state === "to_review");
+  const isBusy = isEditRunning(pictures, source.isVariant);
+  const title = source.isVariant ? t("variants of {what}", { what: name })
+    : t("edits of {what}: “{asked}”", { what: name, asked: source.instruction });
+  return <GroupHead title={title} items={items} onKeepAll={states.keepAll}
+    lead={pictures.length === 1 && <Thumb className="group-source" src={pictures[0].thumb} alt="" fallback="" />}
+    extra={<>
+      <button type="button" class="btn text small" disabled={isBusy}
+        title={isBusy ? t("its renders are still on the render line") : t("the same again, with its words to change")}
+        onClick={() => openAgain(pictures, source.isVariant, source.instruction)}>{t("again, with changes…")}</button>
+      {waiting.length > 0 && waiting.length < items.length && <button type="button" class="btn text small"
+        title={t("drop what is not kept of these")} onClick={() => { states.setStateOf(waiting, "dropped"); }}>{t("discard the rest")}</button>}
+    </>} />;
 }
 
 type PromptSectionProps = { group: PromptGroup<Entry>; list: AssetsList; tile: Tile; onKeepAll: (items: Entry[]) => void; onMoreLike: (item: Entry) => void };
@@ -120,8 +161,10 @@ type LaidTilesProps = { list: AssetsList; states: States; handoffs: Handoffs; ti
 export function LaidTiles({ list, states, handoffs, tile, tabNames, canBuild, canCatalog }: LaidTilesProps): JSX.Element {
   const { runs, prompts, sweeps, lookLayout, ordered } = list.laid;
   if (runs) {
-    return <>{runs.map((g) => <section class="prompt-group run-group" key={g.id || "none"} aria-label={runTitle(g.id, g.tab, tabNames)}>
-      <GroupHead title={runTitle(g.id, g.tab, tabNames)} items={g.items} onKeepAll={states.keepAll} /><Grid items={g.items} ordered={ordered} tile={tile} /></section>)}</>;
+    return <>{runs.map((g) => <section class={"prompt-group run-group" + (g.source ? " source-group" : "")} key={g.key || "none"} aria-label={runTitle(g.id, g.tab, tabNames)}>
+      {g.source ? <SourceHead group={g} states={states} />
+        : <GroupHead title={runTitle(g.id, g.tab, tabNames)} items={g.items} onKeepAll={states.keepAll} />}
+      <Grid items={g.items} ordered={ordered} tile={tile} /></section>)}</>;
   }
   if (prompts) {
     return <>{prompts.map((g) => <PromptSection key={g.index ?? "none"} group={g} list={list} tile={tile}

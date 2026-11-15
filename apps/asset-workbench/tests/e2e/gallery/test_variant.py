@@ -62,9 +62,13 @@ def test_a_variant_opens_on_the_pictures_prompt_and_its_renders_are_followed(
     strip = page.locator(".jobs-pop .jstrip")
     expect(strip).to_contain_text("a variant of")
     strip.get_by_role("button", name="see the variants…").click()
-    expect(dialog).to_contain_text("2 results · in assets as variants", timeout=20000)
-    dialog.get_by_role("button", name="done").click()
+    # No results step (gaps canvas 6B): they wait in assets, under a band that names the picture.
+    band = page.locator(".source-group")
+    expect(band.locator(".gallery-tile")).to_have_count(2, timeout=20000)
+    expect(band.locator(".group-head")).to_contain_text("variants of")
+    expect(band.locator(".group-source")).to_have_js_property("complete", True)
     expect(dialog).to_have_count(0)
+    expect(band.get_by_role("button", name="discard the rest")).to_have_count(0)
 
     images = get_json(workbench.base, "/generate/images.json")["images"]
     variants = [i for i in images if "variant" in (i.get("tags") or [])]
@@ -72,6 +76,14 @@ def test_a_variant_opens_on_the_pictures_prompt_and_its_renders_are_followed(
     assert all(i["label"].endswith(" · variant") for i in variants)
     assert all(i["prompt"] == own + SNOW and i["edit"]["variant"] for i in variants)
     assert len({i["edit"]["image"] for i in variants}) == 1
+
+    # One kept, the rest of the group is dropped in one go; again opens on the words asked.
+    band.locator(".gallery-tile").first.hover()
+    band.locator(".gallery-tile").first.get_by_role("button", name=re.compile("^keep")).click()
+    band.get_by_role("button", name="discard the rest").click()
+    expect(page.locator(".toast", has_text="dropped 1")).to_be_visible()
+    waiting = get_json(workbench.base, "/assets.json?q=state:review+tag:variant")["entries"]
+    assert waiting == []
 
 
 def test_open_in_generate_makes_the_picture_and_the_prompt_a_row(workbench, page, tmp_path):

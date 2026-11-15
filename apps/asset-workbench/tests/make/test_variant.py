@@ -38,6 +38,13 @@ def test_a_variant_is_named_and_keeps_its_whole_prompt(workbench, tmp_path):
     assert made["label"].endswith(" · variant") and made["tags"] == ["variant"]
     assert made["prompt"] == words
     assert made["edit"] == {"image": first["id"], "instruction": words, "variant": True}
+    # Its row in assets says so too, and the run it came in: the assets group it under its picture.
+    row = next(
+        entry
+        for entry in get_json(workbench.base, "/assets.json?q=state:review")["entries"]
+        if entry.get("render_id") == made["id"]
+    )
+    assert row["edit"] == made["edit"] and row["run"].startswith("run-")
     # Its prompt is its own: a variant of the variant starts from it.
     assert _own(workbench, "render=" + made["id"]) == {"prompt": words, "origin": "own"}
     assert _own(workbench, "render=" + first["id"]) == {"prompt": first["prompt"], "origin": "own"}

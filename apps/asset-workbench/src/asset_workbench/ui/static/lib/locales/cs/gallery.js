@@ -74,6 +74,13 @@ export default {
   "edit with a pipeline…": "upravit pipelinou…",
   // ---- what a picture can become (shared/make_list.tsx, make_block.tsx) and the keep lines ----
   "make from this picture": "udělat z tohoto obrázku",
+  "variants of {what}": "varianty: {what}",
+  "edits of {what}: “{asked}”": "úpravy: {what}: „{asked}“",
+  "again, with changes…": "znovu, se změnami…",
+  "discard the rest": "zahodit zbytek",
+  "drop what is not kept of these": "zahodit z nich to, co není ponecháno",
+  "its renders are still on the render line": "jeho rendery jsou ještě na renderovací lince",
+  "the same again, with its words to change": "totéž znovu, se slovy ke změně",
   "make from this set": "udělat z této sady",
   "from its first frame: a clip per move, on a sheet": "z jejího prvního snímku: klip na pohyb, na jednom archu",
   "{set} · frame {n}": "{set} · snímek {n}",

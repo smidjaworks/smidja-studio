@@ -138,6 +138,11 @@ LibraryEntry:
       $ref: renders.yaml#/RenderParams
     origin:
       $ref: lineage.yaml#/Origin
+    edit:
+      $ref: renders.yaml#/RenderEdit
+      description: >-
+        A render that is an edit's or a variant's result: what it was made from and the words
+        asked, as its render holds them. The assets group such results under their picture.
     state:
       $ref: '#/AssetState'
     tab:

@@ -22,8 +22,6 @@ export type EditMode = {
   notReady: () => string;
   job: (pictures: Pictures) => string;
   launched: (total: number) => string;
-  made: (results: string) => string;
-  madeSome: (results: string, lost: number) => string;
   failed: (why: string) => string;
 };
 
@@ -39,8 +37,6 @@ export const EDIT_MODE: EditMode = {
   job: (pictures) => t("editing {what}", { what: tn(pictures.length, "{n} picture", "{n} pictures") }),
   launched: (total) => tn(total, "rendering {n} edit. Carry on; it is followed in the title bar.",
     "rendering {n} edits. Carry on; they are followed in the title bar."),
-  made: (results) => t("{made} · in assets as edits", { made: results }),
-  madeSome: (results, lost) => t("{made}, {lost} not made · in assets as edits", { made: results, lost }),
   failed: (why) => t("the edit did not run: {why}", { why }),
 };
 
@@ -56,7 +52,5 @@ export const VARIANT_MODE: EditMode = {
   job: variantOf,
   launched: (total) => tn(total, "rendering {n} variant. Carry on; it is followed in the title bar.",
     "rendering {n} variants. Carry on; they are followed in the title bar."),
-  made: (results) => t("{made} · in assets as variants", { made: results }),
-  madeSome: (results, lost) => t("{made}, {lost} not made · in assets as variants", { made: results, lost }),
   failed: (why) => t("the variants did not run: {why}", { why }),
 };

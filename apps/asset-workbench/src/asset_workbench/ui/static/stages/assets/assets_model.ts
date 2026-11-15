@@ -62,17 +62,35 @@ export const fullFacets = (facets: Facets | null): FullFacets =>
 
 export const norm = (path: string | null | undefined): string => String(path || "").replace(/\\/g, "/").replace(/\/+$/, "").toLowerCase();
 
-export type RunGroup = { id: string; tab: string | null; items: Entry[] };
+// What a group's renders were made from, when they are one edit's or one variant's results
+// (gaps canvas 6B): the pictures (render ids), and the words asked.
+export type GroupSource = { images: string[]; instruction: string; isVariant: boolean };
+export type RunGroup = { key: string; id: string; tab: string | null; items: Entry[]; source: GroupSource | null };
 
-// The tiles under the run that made them, newest run first; what no run made comes last.
+// An edit of a picture, as its result holds it (a frame set's edit names a set instead).
+const editOf = (item: Entry) => (item.edit && item.edit.image ? item.edit : null);
+
+function sourceOf(items: Entry[]): GroupSource | null {
+  const first = editOf(items[0]);
+  if (!first) return null;
+  const images = [...new Set(items.map((item) => editOf(item)?.image).filter((image): image is string => !!image))];
+  return { images, instruction: first.instruction || "", isVariant: !!first.variant };
+}
+
+// The tiles under the run that made them, newest run first; what no run made comes last. One
+// edit's results are a group of their own, by the words asked: each of its renders is a run of
+// its own on the line, and the group stands where the first of them met does.
 export function groupByRun(items: Entry[]): RunGroup[] {
   const groups = new Map<string, RunGroup>();
   for (const item of items) {
-    const key = item.run || "";
-    const group = groups.get(key) || { id: key, tab: item.tab || null, items: [] };
+    const edit = editOf(item);
+    const id = item.run || "";
+    const key = edit ? `\n${edit.variant ? "variant" : "edit"}\n${edit.instruction || ""}` : id;
+    const group = groups.get(key) || { key, id, tab: item.tab || null, items: [], source: null };
     groups.set(key, group);
     group.items.push(item);
   }
+  for (const group of groups.values()) group.source = sourceOf(group.items);
   return [...groups.values()].sort((a, b) => (!a.id ? 1 : !b.id ? -1 : b.id.localeCompare(a.id)));
 }
 

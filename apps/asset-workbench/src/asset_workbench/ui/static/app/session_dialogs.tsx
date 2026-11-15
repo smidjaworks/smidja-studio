@@ -111,13 +111,19 @@ function MovesDrawn({ session, live, shell }: DrawnProps): JSX.Element {
     onClose={() => { closeDialog(); callbacks.onClosed?.(); }} />;
 }
 
-function EditDrawn({ session }: DrawnProps): JSX.Element {
-  return <EditPicturesDialog pictures={(session.props as EditOpen).pictures} onClose={closeDialog} />;
+// Where an edit's or a variant's results wait (gaps canvas 6B): assets, to review, those tagged so;
+// by run, each under the band that names its picture.
+const toResults = (shell: Shell, tag: string): void => shell.actions.visitAssets({ state: "to_review", q: "tag:" + tag });
+
+function EditDrawn({ session, shell }: DrawnProps): JSX.Element {
+  const open = session.props as EditOpen;
+  return <EditPicturesDialog pictures={open.pictures} text={open.text} onResults={() => toResults(shell, "edited")} onClose={closeDialog} />;
 }
 
 // A variant: "open in generate" hands the picture and its prompt to the prompts step as a row.
 function VariantDrawn({ session, shell }: DrawnProps): JSX.Element {
-  return <EditPicturesDialog pictures={(session.props as EditOpen).pictures} variant
+  const open = session.props as EditOpen;
+  return <EditPicturesDialog pictures={open.pictures} variant text={open.text} onResults={() => toResults(shell, "variant")}
     onGenerate={(row) => { sendVariant(shell, row); }} onClose={closeDialog} />;
 }
 

@@ -24,7 +24,9 @@ and mounts the step pages on whichever is open.
     header on every write the pages make. Off, a save that would overwrite is refused and comes back as a question
     (`ReplaceAsk`: keep the old one / replace);
   - **+ import…** (a folder of images, a video, your renders) and **this set ▾** (character
-    size…, on edit only; duplicate; mirrored copy…; edit with a pipeline…; manage sets…, which opens the
+    size…, on edit only; what the set can become, in the words and order its tile in the frame
+    sets place has, `shared/set_make.tsx`: edit with a pipeline…, mirrored copy…, make moves…
+    (from its first frame); duplicate; manage sets…, which opens the
     [frame sets place](framesets.md) on this project; on the sheet step, assign to catalog…,
     the newest sheet saved from the set onto a character's anim type
     ([catalog](catalog.md); a set with none saved says to save first); remove set…). A set made from another
@@ -142,6 +144,15 @@ sprite-workbench's own routers mounted whole under the prefix. Contract: `schema
   (`test_mirror_set.py`, `test_remove_set.py`, `test_frame_edit.py`).
 
 ## Decisions and open
+- 2026-11-15, gaps canvas (https://claude.ai/artifact/NSo3cvjqZ7989fa8nuoXXo), 8: a set and a
+  frame are on the make list. A frame in pick has it on right-click (`pick_menu.tsx`; *make from
+  this picture*, on `<set> · frame N`): a make that starts from it keeps the frame in assets
+  first (`POST /library/keep` with `frames`, once per frame). A set's edit with a pipeline is a
+  session dialog (`FRAME_EDIT`): launched it closes, the pill opens it on its results (*make the
+  set…*), *let it go* leaves the results in assets and makes no set, and any place opens it on
+  any set of the game (`openFrameEdit`; its frames are read by the set's name,
+  `/catalog/frameset/thumb` without `project`). The mirror dialog is `shared/mirror_sheet.tsx`
+  and names its set (`source`).
 - 2026-10-30, generate + compose ideas canvas (https://claude.ai/artifact/RDb7iQSugTfJyhZZPWK6D7), G2: *edit with Qwen…* is
   *edit with a pipeline…*, named for no one model; it lists every image pipeline that takes a
   picture, and the renders in assets have it too ([assets](assets.md)).

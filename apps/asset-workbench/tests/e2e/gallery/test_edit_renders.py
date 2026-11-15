@@ -1,6 +1,7 @@
 """Edit with a pipeline… on renders (canvas G2): chosen pictures through a pipeline that takes a
 picture, with an instruction; what comes back lands in the gallery as `<label> · edited`, linked
-to the render it was made from. The fake ComfyUI answers every edit."""
+to the render it was made from. The dialog shows no results (gaps canvas 6B): they wait in assets,
+to review, under a band that names what they were made from. The fake ComfyUI answers every edit."""
 
 from __future__ import annotations
 
@@ -33,9 +34,13 @@ def test_two_chosen_renders_are_edited_from_the_selection_bar(workbench, page, t
     dialog.get_by_role("button", name="render 4").click()
 
     expect(dialog).to_have_count(0)
+    # The toast's button leads to the results: assets, to review, one group under its band.
     reopen(page, "see the edits…")
-    expect(dialog).to_contain_text("4 results · in assets as edits", timeout=20000)
-    dialog.get_by_role("button", name="done").click()
+    expect(page).to_have_url(re.compile(r"#/assets\?.*state=to_review"))
+    band = page.locator(".source-group")
+    expect(band.locator(".gallery-tile")).to_have_count(4, timeout=20000)
+    expect(band.locator(".group-head")).to_contain_text("edits of 2 pictures")
+    expect(band.locator(".group-head")).to_contain_text("seen from behind")
     expect(dialog).to_have_count(0)
     images = get_json(workbench.base, "/generate/images.json")["images"]
     edits = [i for i in images if "edited" in (i.get("tags") or [])]
@@ -61,8 +66,16 @@ def test_one_render_is_edited_from_its_menu_starting_from_its_seed(workbench, pa
     dialog.get_by_role("button", name="render 1").click()
 
     reopen(page, "see the edits…")
-    expect(dialog).to_contain_text("1 result · in assets as edits", timeout=20000)
+    band = page.locator(".source-group")
+    expect(band.locator(".gallery-tile")).to_have_count(1, timeout=20000)
+    expect(band.locator(".group-head")).to_contain_text("the same character holding a staff")
     images = get_json(workbench.base, "/generate/images.json")["images"]
     (edit,) = [i for i in images if "edited" in (i.get("tags") or [])]
     assert edit["seed"] == seed
     assert edit["edit"]["instruction"] == "the same character holding a staff"
+
+    # Again, with changes: the dialog on the same picture, its words filled in to change.
+    again = band.get_by_role("button", name="again, with changes…")
+    expect(again).to_be_enabled()
+    again.click()
+    expect(dialog.get_by_label("instruction")).to_have_value("the same character holding a staff")
