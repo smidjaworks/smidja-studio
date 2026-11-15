@@ -13,18 +13,24 @@ type Run = Schema<"RecipeRun">;
 const LIVE_MS = 700;
 const IDLE_MS = 5000;
 
-// A run still on its way: waiting its turn or walking its steps.
-export const isLive = (run: Run | null): boolean => !!run && (run.state === "waiting" || run.state === "running");
+// A run still on its way: waiting its turn, walking its steps, or cut off by a restart (it goes
+// on from the step it was on once the line is resumed).
+export const isLive = (run: Run | null): boolean => !!run && (run.state === "waiting" || run.state === "running" || run.state === "interrupted");
+
+// Whether the line is held, and why ("restarted" after a restart that left runs on it, "asked").
+export type LineHold = { paused: boolean; reason: string | null };
+
+const NOT_HELD: LineHold = { paused: false, reason: null };
 
 type UseRecipeRunsOptions = { isOn?: boolean; liveMs?: number; idleMs?: number };
 
 // `failed` is why the last read failed (null once one answers); `reads` counts the reads ended (one
 // ended after a `reload()` read the line after it was asked); `reload()` reads the line now.
-export type RecipeRuns = { runs: Run[]; failed: unknown; reads: number; reload: () => void };
+export type RecipeRuns = { runs: Run[]; hold: LineHold; failed: unknown; reads: number; reload: () => void };
 
 // One read at a time; a reload asked during one reads again once it ends, so an answer read
 // before a change never stands for after it.
-function useLineRead(isOn: boolean, onRead: (runs: Run[]) => void, onFailed: (error: unknown) => void, onEnded: () => void): () => void {
+function useLineRead(isOn: boolean, onRead: (line: Schema<"RecipeRuns">) => void, onFailed: (error: unknown) => void, onEnded: () => void): () => void {
   const isMounted = useRef(true);
   useEffect(() => () => { isMounted.current = false; }, []);
   const isReading = useRef(false);
@@ -34,7 +40,7 @@ function useLineRead(isOn: boolean, onRead: (runs: Run[]) => void, onFailed: (er
     if (isReading.current) { isAskedAgain.current = true; return; }
     isReading.current = true;
     api.recipes.runs()
-      .then((line) => { if (isMounted.current) onRead(line.entries); }, (error) => { if (isMounted.current) onFailed(error); })
+      .then((line) => { if (isMounted.current) onRead(line); }, (error) => { if (isMounted.current) onFailed(error); })
       .finally(() => {
         isReading.current = false;
         if (isAskedAgain.current) { isAskedAgain.current = false; read(); } else if (isMounted.current) onEnded();
@@ -47,7 +53,9 @@ export function useRecipeRuns({ isOn = true, liveMs = LIVE_MS, idleMs = IDLE_MS 
   const [runs, setRuns] = useState<Run[]>([]);
   const [failed, setFailed] = useState<unknown>(null);
   const [reads, setReads] = useState(0);
-  const read = useLineRead(isOn, (entries) => { setRuns(entries); setFailed(null); }, setFailed, () => setReads((count) => count + 1));
+  const [hold, setHold] = useState<LineHold>(NOT_HELD);
+  const taken = (line: Schema<"RecipeRuns">): void => { setRuns(line.entries); setHold({ paused: line.paused, reason: line.reason }); setFailed(null); };
+  const read = useLineRead(isOn, taken, setFailed, () => setReads((count) => count + 1));
   const isGoing = runs.some(isLive);
   useEffect(() => {
     if (!isOn || document.hidden) return undefined;
@@ -55,5 +63,5 @@ export function useRecipeRuns({ isOn = true, liveMs = LIVE_MS, idleMs = IDLE_MS 
     return () => clearTimeout(timer);
   }, [reads, isOn, read]);
   useRecheckOnVisible(read);
-  return { runs, failed, reads, reload: read };
+  return { runs, hold, failed, reads, reload: read };
 }

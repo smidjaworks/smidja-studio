@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import re
 
-from conftest import get_json, put_note
+from conftest import get_json, post_json, put_note, wait_run
 from playwright.sync_api import expect
 
 from e2e.core.test_features import turn
@@ -219,3 +219,26 @@ def test_new_run_opens_a_recipe_or_the_planner_s_line(workbench, page):
     page.get_by_role("button", name="new run", exact=True).click()
     page.locator(".dd-opt", has_text="plan it from a line").click()
     expect(page.locator(".rc-start")).to_be_visible()
+
+
+def test_a_loop_s_round_offers_another_round_finishing_the_loop_and_a_stop(workbench, page):
+    turn(workbench, recipes=True)
+    inner = [{"id": "s1", "step": "read_board", "args": {}}]
+    steps = [{"id": "l1", "loop": {"steps": inner, "until": "you", "max": 3}}]
+    _, started = post_json(workbench.base, "/recipe-runs", {"name": "rounds", "steps": steps})
+    run_id = started["run"]["id"]
+    wait_run(workbench.base, run_id, "parked", "failed")
+
+    page.goto(workbench.base + "/#/recipes")
+    parked = page.locator(".rc-parked")
+    expect(parked).to_contain_text("round 1 is done; go round again, or finish the loop")
+    # A run that waits for you can be stopped where it stands.
+    expect(page.locator(".page-head").get_by_role("button", name="stop the run")).to_be_visible()
+    parked.get_by_role("button", name="another round").click()
+    expect(parked).to_contain_text("round 2 is done", timeout=30000)
+
+    parked.get_by_role("button", name="finish the loop").click()
+
+    expect(page.locator(".rc-tabs .run-tab.on")).to_contain_text("done", timeout=30000)
+    done = wait_run(workbench.base, run_id, "done", "failed")
+    assert len(done["plan"]["answers"]["l1"]["rounds"]) == 2

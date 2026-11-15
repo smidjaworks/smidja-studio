@@ -33,7 +33,21 @@ chosen step's form below, the planner a band at the foot).
   `Segmented` *all / going / ended*) and a `ListRow` per run (`lead` the tab's ring) under *waits
   for you*, *going* and *ended*: its name and number, *step 3 of 5, write prompts* or what it ended
   with (the error when it failed), when it started or ended; *open* (filled when it waits for you)
-  and *stop the run* while it goes. With no runs on the line the tab is the start page.
+  and *stop the run* until it ends (while it goes, waits its turn, waits for you, or stands
+  *interrupted*). With no runs on the line the tab is the start page.
+- **A run a restart cut off** (`interrupted`) is a run on its way, not one that ended
+  (`shared/recipe_runs.ts` `isLive`): it keeps its tab (which says *interrupted* and the step it
+  was on), is listed under *going*, its answered steps are ticked and the step it was cut off at
+  says *interrupted*; the head offers *stop the run* and *resume* (the line's resume: that run
+  goes first, from that step), and the line is read as often as while a run goes.
+- **The held line's note** (`app/recipe_held_note.tsx`, the render line's `HeldLineNote` of
+  `app/held_note.tsx`): while the recipes line is paused with runs waiting or cut off, a note
+  over the project's steps (a refine loop runs on this line too) and over the recipes place says
+  *Recipes are paused:* and why (the restart, the run it cut off by name, how many wait), with
+  *resume* (`POST /recipe-runs/resume`) and *clear the line* (stops each run it holds). Both
+  notes show in both places; when rendering is held too the recipes note says so (*resume
+  both*), since a run that renders waits for the render line. The note reads the line itself
+  (every 2.5 s while runs are on it, 5 s while none), whether or not the recipes place is on.
 - **The head**: on a run's tab the run's name, its number, when it started (and the error when it
   failed) and its buttons at the right of the second line; on the new run's tab the recipe (a chip
   select, grouped *built in* and *yours*, with *start over* at the top) and what the run is made on
@@ -87,7 +101,9 @@ chosen step's form below, the planner a band at the foot).
   and the place follows the new run.
 - **In assets**, while a run waits to have its renders kept, a band at the head (`RunAskBand`,
   `shared/run_ask.tsx`; the `.replace-ask` look) names the run, says *keep what fits here, then go
-  on*, and offers *open recipes →* and *go on* (canvas C2). It reads the recipes line through the
+  on*, and offers *open recipes →* and *go on* (canvas C2). After a loop's round (`recipe.wait.round`) both bands
+  offer *another round* (`again`, the default) and *finish the loop* (`given: {again: false}`),
+  and the head has *stop the run* for a run that waits for you. It reads the recipes line through the
   same `useRecipeRuns` (every 2.5 s while a run goes, 5 s while none does, never while the tab is
   hidden) while assets is open, and not at all while the recipes place is off.
 - A run is a line in the activity rail too (`recipe` events: started, waits for you, ran,
@@ -133,6 +149,8 @@ chosen step's form below, the planner a band at the foot).
   runs waiting or cut off opens the line paused (`reason` *restarted*), as the render line
   does: `POST /recipe-runs/resume` lets it go on, a cut-off run first, from the step it was on.
   A run that something else owns (a refine loop's session) is resumed there, never by the line.
+  Stopping or removing the last run a restart held lets the line go (`Line._release_own_hold`):
+  the hold was for those runs, and the next one asked takes its turn.
   A line whose file cannot be written goes on in memory and logs it.
 - **Events** `recipe` (workbench-events): `started`, `waiting` (at a step), `done`, `stopped`,
   `failed`, with the run's id, recipe and name.
@@ -155,10 +173,10 @@ its steps' calls under it); the routes are logged as requests, as any changing r
 - `features/core/recipe_steps.py`, `features/make/recipe_steps.py`, `features/make/routes/recipes.py`,
   `features/refine/refine_runner.py` (`refine_recipe`, the `refine.*` steps).
 - Tests: `tests/core/test_job_line.py`, `tests/core/test_recipes_engine.py`,
-  `tests/make/test_recipes.py`, `tests/refine/test_refine_runner.py`.
+  `tests/make/test_recipes.py`, `tests/refine/test_refine_runner.py`,
+  `tests/e2e/make/test_recipes_place.py`, `tests/e2e/make/test_recipes_held.py`.
 
 ## Left to build
 *walk cycle* (an H3 clip from a kept still), the activity rail's own live
 card for a run (canvas C1; today the run's job shows there like any job), a run made on a clip or
-a still from the place (today the place runs recipes made on a board; a clip recipe runs from a plan or an agent),
-the place's control to resume the line after a restart (the route is there; design first).
+a still from the place (today the place runs recipes made on a board; a clip recipe runs from a plan or an agent).
