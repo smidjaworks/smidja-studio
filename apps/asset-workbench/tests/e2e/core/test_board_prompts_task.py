@@ -6,6 +6,8 @@ from __future__ import annotations
 
 import re
 
+import pytest
+from conftest import get_json
 from playwright.sync_api import expect
 
 from e2e.core.test_board_place import _hero, _make, _saved
@@ -53,3 +55,54 @@ def test_the_writer_goes_on_under_a_closed_dialog_and_the_link_still_lands(workb
     # The next one from the same group starts afresh.
     _make(page, "prompts")
     expect(dialog.get_by_role("button", name="write, stay here")).to_be_enabled()
+
+
+def _writing(workbench, page, held):
+    """The writer asked for prompts into a new tab, its request held; the dialog."""
+    _hero(workbench.base)
+    page.route(re.compile(r"/prompts/generate(\?.*)?$"), lambda route: held.append(route))
+    page.goto(workbench.base + "/#/board")
+    _make(page, "prompts")
+    dialog = page.locator(".dialog[aria-label='prompts from the board']")
+    dialog.get_by_label(re.compile("picture, described first")).uncheck()
+    dialog.get_by_role("button", name="write, stay here").click()
+    expect(dialog).to_contain_text("close this and it goes on")
+    while not held:
+        page.wait_for_timeout(50)
+    return dialog
+
+
+def _tabs(workbench) -> list[str]:
+    return [tab["id"] for tab in get_json(workbench.base, "/generate/tabs")["tabs"]]
+
+
+@pytest.mark.allow_problems
+def test_a_writer_that_fails_leaves_no_empty_tab_behind(workbench, page):
+    before = _tabs(workbench)
+    held = []
+    dialog = _writing(workbench, page, held)
+    assert len(_tabs(workbench)) == len(before) + 1
+
+    held[0].fulfill(
+        status=502,
+        content_type="application/json",
+        body='{"code": "write.failed", "message": "the model is away", "params": {}, "errors": []}',
+    )
+    expect(dialog.get_by_role("alert")).to_be_visible()
+    assert _tabs(workbench) == before
+
+
+def test_a_writer_stopped_from_the_pill_leaves_no_empty_tab_behind(workbench, page):
+    before = _tabs(workbench)
+    dialog = _writing(workbench, page, [])
+    dialog.get_by_role("button", name="close", exact=True).last.click()
+
+    page.locator(".jobs-pill").click()
+    page.locator(".jobs-pop").get_by_role("button", name="stop", exact=True).click()
+    expect(page.locator(".toast", has_text="prompts from Ember: stopped")).to_be_visible()
+    expect(page.locator(".jobs-pill")).to_have_count(0)
+    for _ in range(40):
+        if _tabs(workbench) == before:
+            break
+        page.wait_for_timeout(100)
+    assert _tabs(workbench) == before

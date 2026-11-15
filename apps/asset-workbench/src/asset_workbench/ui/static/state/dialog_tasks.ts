@@ -3,14 +3,20 @@
 // be closed: the work goes on, the title bar's jobs pill holds a strip for it with the button that
 // opens the dialog again, and a toast says once when it has ended. What it answered is given to
 // `onDone`, which writes it into the session's state (dialog_sessions.ts), so the dialog opened
-// again shows it. Nothing of a task is kept over a reload: the request it waited for is gone.
+// again shows it.
+//
+// A task ends told, never silently. Stopped (the strip's stop, another game opened), its request
+// is aborted through `report.signal`, which the server takes as its page leaving: it stops what it
+// can and keeps nothing (web/leaving.py). Nothing of a task is kept over a reload, which aborts its
+// request the same way; what was running then is noted for the next load to say (`cutByReload`).
 //
 //   const task = useTask(session.id);
 //   task.start(t("the writer"), () => api.story.steps.fromSentence(body), (wrote) => update({ wrote }));
 //   <Dialog onClose={closeDialog}> ... disabled={task.busy} ... {task.problem}
 
+import * as api from "../lib/api.js";
 import { errorText } from "../lib/i18n.js";
-import { sessionOf, sessionsChanged, useDialogSessions } from "./dialog_sessions.js";
+import { sessionOf, sessionsChanged, useDialogSessions, wordsOf } from "./dialog_sessions.js";
 
 export type SessionTask = {
   ask: number; // which start this is: an answer to an earlier one is not heard
@@ -28,10 +34,19 @@ export type SessionTask = {
 
 // What the work is handed: how far it is, and whether it was dropped (to stop between steps).
 // `follow(jobId)`: the work is a tracked job, whose count and time the task's strip then shows
-// (the job's own strip gives way to it).
-export type TaskReport = { step: (done: number, total: number) => void; follow: (jobId: string) => void; isDropped: () => boolean };
+// (the job's own strip gives way to it). `signal` goes with each request the work waits on.
+export type TaskReport = {
+  step: (done: number, total: number) => void;
+  follow: (jobId: string) => void;
+  isDropped: () => boolean;
+  signal: AbortSignal;
+};
+
+// A running task's request: how to give it up, and when its work (and what it tidies) has ended.
+type Running = { ask: number; stop: AbortController; ended: Promise<void> };
 
 const tasks = new Map<string, SessionTask>();
+const running = new Map<string, Running>();
 let asks = 0;
 
 export const taskOf = (id: string): SessionTask | undefined => tasks.get(id);
@@ -53,20 +68,72 @@ export function startTask<Answer>(id: string, label: string, work: (report: Task
   const ask = ++asks;
   tasks.set(id, { ask, label, running: true, problem: "", done: 0, total: null, startedAt: Date.now(), told: false, seen: false, hidden: false, jobId: null });
   sessionsChanged();
+  const stop = new AbortController();
   const report: TaskReport = {
     step: (done, total) => { changeTask(id, ask, { done, total }); },
     follow: (jobId) => { changeTask(id, ask, { jobId }); },
     isDropped: () => tasks.get(id)?.ask !== ask,
+    signal: stop.signal,
   };
-  new Promise<Answer>((resolve) => resolve(work(report))).then(
+  const ended = new Promise<Answer>((resolve) => resolve(work(report))).then(
     (answer) => { if (changeTask(id, ask, { running: false })) onDone(answer); },
     (error) => { changeTask(id, ask, { running: false, problem: errorText(error) }); },
-  );
+  ).finally(() => { if (running.get(id)?.ask === ask) running.delete(id); });
+  running.set(id, { ask, stop, ended });
 }
 
-// The task let go: running, its answer is no longer heard; ended, its strip and problem go.
-export function dropTask(id: string): void {
+// The task let go: ended, its strip and problem go. Running, it is stopped: its request is
+// aborted and the job it follows asked to stop, so the server works no further; its answer is no
+// longer heard. Answers once its work has ended (it may tidy up after itself).
+export function dropTask(id: string): Promise<void> {
+  const task = tasks.get(id);
+  const live = running.get(id);
+  running.delete(id);
   if (tasks.delete(id)) sessionsChanged();
+  if (!task?.running || !live) return Promise.resolve();
+  if (task.jobId) api.cancelJob(task.jobId).catch(() => {});
+  live.stop.abort();
+  return live.ended.catch(() => {});
+}
+
+// What a running task is called, as its strip and its toasts say it.
+const titleOf = (id: string, task: SessionTask): string => {
+  const session = sessionOf(id);
+  return (session && wordsOf(session)?.title(session)) || task.label;
+};
+
+// Every running task stopped (another game is opened): what each was called, and when all have ended.
+export function dropRunningTasks(): { stopped: string[]; ended: Promise<unknown> } {
+  const live = allTasks().filter(([, task]) => task.running);
+  const stopped = live.map(([id, task]) => titleOf(id, task));
+  return { stopped, ended: Promise.all(live.map(([id]) => dropTask(id))) };
+}
+
+// A reload ends every task with the page. What is running as the unload is asked for is left in
+// this tab's storage, so the page that loads next can say what was cut off (`cutByReload`, read
+// once). Noted then and not as the page hides: by then the browser has given the requests up and
+// the tasks have ended on that. A page that stays after all is put right by the next unload,
+// which notes what runs then, or nothing.
+const CUT = "asset-workbench:tasks-cut-by-reload";
+
+function noteOnLeaving(): void {
+  const cut = allTasks().filter(([, task]) => task.running).map(([id, task]) => titleOf(id, task));
+  try {
+    if (cut.length) sessionStorage.setItem(CUT, JSON.stringify(cut)); else sessionStorage.removeItem(CUT);
+  } catch (error) {
+    /* storage can be blocked: the reload is then silent, as it was */
+  }
+}
+if (typeof window !== "undefined") window.addEventListener("beforeunload", noteOnLeaving);
+
+export function cutByReload(): string[] {
+  try {
+    const cut: unknown = JSON.parse(sessionStorage.getItem(CUT) || "[]");
+    sessionStorage.removeItem(CUT);
+    return Array.isArray(cut) ? cut.filter((what): what is string => typeof what === "string") : [];
+  } catch (error) {
+    return [];
+  }
 }
 
 export const markTask = (id: string, change: Partial<Pick<SessionTask, "told" | "seen" | "hidden">>): void => {
@@ -78,7 +145,7 @@ export type TaskHandle = {
   busy: boolean;
   problem: string;
   start: <Answer>(label: string, work: (report: TaskReport) => Promise<Answer>, onDone: (answer: Answer) => void) => void;
-  drop: () => void;
+  drop: () => Promise<void>;
 };
 
 // The task of session `id`, drawn again as it moves.

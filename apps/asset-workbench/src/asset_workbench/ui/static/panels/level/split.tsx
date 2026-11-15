@@ -89,7 +89,7 @@ function useSplit(sessionId: string, { area, drawn }: SplitOpen, onPlaced: () =>
   const split = (choice: PictureChoice): void => task.start(t("splitting into layers"),
     (report) => track(t("splitting into layers"), (id: string) => {
       report.follow(id);
-      return api.levels.split({ area_id: area.id, workflow: chosen, ...pictureSource(choice) }, id);
+      return api.levels.split({ area_id: area.id, workflow: chosen, ...pictureSource(choice) }, id, report.signal);
     }, { stage: "levels" }) as Promise<Answer<"splitLevelPicture">>,
     (answer) => { rememberPicture(choice); update({ results: answer.layers, goes: placements(answer.layers, drawn) }); });
   const placed = now.goes.filter((goal) => goal !== SKIP).length;

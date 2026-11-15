@@ -153,7 +153,7 @@ function useDescribe(id: string, initial: SourcePicture | null) {
   const run = () => {
     if (!picked) return;
     task.start(t("the describe pipeline"),
-      (report) => track(t("describing image"), (jobId) => { report.follow(jobId); return api.describe.run(describeBody(question, settings, picked), jobId); }, { stage: "describe" }),
+      (report) => track(t("describing image"), (jobId) => { report.follow(jobId); return api.describe.run(describeBody(question, settings, picked), jobId, report.signal); }, { stage: "describe" }),
       (answer) => {
         if (!answer.items) return; // taken off the line
         rememberPicture(picked);

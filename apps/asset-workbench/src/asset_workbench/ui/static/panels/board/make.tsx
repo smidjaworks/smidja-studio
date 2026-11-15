@@ -36,11 +36,12 @@ const saidOf = (answer: Answer<"describePicture">): string =>
   (answer.items || []).map((x) => x.text).filter(Boolean).join(" ").trim() || String(answer.raw || "").trim();
 
 // One describe per picture, in turn; {item id: text}. Stops at the first failure.
-export async function describePictures(track: Track, pictures: ReadonlyArray<PictureItem>): Promise<Record<string, string>> {
+// `signal` gives the describes up (a task stopped, state/dialog_tasks.ts).
+export async function describePictures(track: Track, pictures: ReadonlyArray<PictureItem>, signal?: AbortSignal): Promise<Record<string, string>> {
   const said: Record<string, string> = {};
   for (const [i, p] of pictures.entries()) {
     const label = t("describing {name} ({at} of {all})", { name: nameOf(p) || t("a picture"), at: i + 1, all: pictures.length });
-    const answer = await track(label, (id) => api.describe.run(describeBody(p), id), { stage: "board" });
+    const answer = await track(label, (id) => api.describe.run(describeBody(p), id, signal), { stage: "board" });
     if (isCancelled(answer)) break;
     said[p.id] = saidOf(answer);
   }
