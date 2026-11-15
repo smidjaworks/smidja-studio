@@ -911,6 +911,16 @@ always be removed, since only the person knows whether the link still matters. T
 the server's, never worked out in the page, so two places that remove the same thing (an area,
 from the catalog and from levels) show one table. While they are asked the yes waits, Enter too.
 
+## History holds what ended, jobs what runs (2026-11-15)
+
+The title bar's rail was *activity* and mixed two times: the past events and, pinned on top, a
+card for the job running now, with a dot on its button. Running work was also in the pill, in
+generate's tab rings and in each place's own panel, and some of it nowhere. The rail is now
+*history* and holds only what has ended (TODO canvas 2026-11-15, 4B). The word was picked knowing
+the viewer's tab, the editor's undo list and the catalog cell's drawer say *history* too: each is
+the history of one thing, this one the game's. Only the page's word changed; `activity` stays in
+the code, the preferences and the events, so nothing kept is renamed.
+
 ## Where the mockups live
 
 The progress and form-control designs were drawn as Claude Design canvases (private

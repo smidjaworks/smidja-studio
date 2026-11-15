@@ -44,7 +44,7 @@ class Tiled(BuildEvent):
     count: int | None = None
 ```
 
-Then give it a shape in asset-workbench's activity rail (`SHAPES` in
+Then give it a shape in asset-workbench's history rail (`SHAPES` in
 `ui/static/panels/activity/shapes.ts`) and regenerate the API component (below).
 asset-workbench's tests fail until both are done.
 

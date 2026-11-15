@@ -85,11 +85,10 @@ export default {
   "Rendering is paused too, and a run that renders waits for it: resume both.": "Pozastavené je i renderování a běh, který renderuje, na něj čeká: pokračuj v obojím.",
 
   // ---- the title bar and the project tabs ----------------------------------------
-  "unpin the activity bar": "odepnout panel aktivity",
-  "recent activity": "nedávná aktivita",
+  "unpin the history bar": "odepnout panel historie",
+  "recent history": "nedávná historie",
   "activity": "aktivita",
   ", {n} new": ", {n} nových",
-  ", a job is running": ", běží úloha",
   "log": "log",
   "close the log": "zavřít log",
   "open the log": "otevřít log",
@@ -131,8 +130,8 @@ export default {
   "in {folder}": "v {folder}",
   "project": "projekt",
   "go to {step}": "přejít na {step}",
-  "close activity": "zavřít aktivitu",
-  "show activity": "ukázat aktivitu",
+  "close history": "zavřít historii",
+  "show history": "ukázat historii",
   "title bar": "titulní lišta",
   "app": "aplikace",
   "a folder becomes a game": "ze složky se stane hra",
@@ -347,7 +346,6 @@ export default {
   "board page": "stránka nástěnky",
   "animate": "animace",
   "open the palette": "otevřít paletu",
-  "close the activity rail": "zavřít lištu aktivity",
   "search the settings": "hledat v nastavení",
 
   // ---- settings › behaviour (the knobs, lib/knobs.js) ---------------------------------------

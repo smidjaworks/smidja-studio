@@ -102,7 +102,7 @@ export function useJob(stage: string, opts: UseJobOptions = {}) {
   return { job, queued, cancel: stop, dismiss, setViewer, line, renders };
 }
 
-// The newest running job whichever stage started it, for the activity rail's live card.
+// The newest running job whichever stage started it, for what follows a job ending (the review count).
 export function useLiveJob(): { job: TrackedJob | null; cancel: () => void } {
   const { jobs, cancel } = useContext(JobContext);
   const job = [...jobs].reverse().find((one) => one.running && !one.queued) || null;

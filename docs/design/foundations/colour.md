@@ -93,7 +93,7 @@ Assigned by index, so the same character keeps its colour. Plum dusk uses dark's
 | token               | what it is                                                     |
 | ------------------- | -------------------------------------------------------------- |
 | `--scrim`           | the wash behind a dialog or the viewer                         |
-| `--rail-scrim`      | the light wash behind the sliding activity rail (still clicks) |
+| `--rail-scrim`      | the light wash behind the sliding history rail (still clicks) |
 | `--on-media-bg`     | the wash under a mark on a picture (a tile's tick box, star)   |
 | `--on-media-text`   | a mark's ring or icon on that wash; both the same every theme  |
 | `--checker-ground`  | the see-through squares behind a picture with no background    |

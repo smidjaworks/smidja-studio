@@ -2,7 +2,7 @@
 
 ## Purpose
 The frame around every step: which project is open, which step, which place, and the surfaces
-that belong to no step (activity, settings, the landing page). The shell (`app.tsx`, which mounts
+that belong to no step (history, settings, the landing page). The shell (`app.tsx`, which mounts
 `app/app_shell.tsx`'s `App`, with its state in `app/shell.ts`'s `useShell`) owns what is open and the
 address; each stage fetches and owns its own data. The steps are one list of records in `app/steps.ts`
 (`STEPS`: id, half, and for a build step the activity `event` that marks it done); what each place
@@ -12,9 +12,9 @@ another branch.
 
 ## What the person sees
 - **Title bar**: the open projects as tabs spanning the window under it, in every place;
-  right-hand actions in scope groups (option A): activity, the log (only when settings › log turns
+  right-hand actions in scope groups (option A): history, the log (only when settings › log turns
   it on; see [log](log.md)), ComfyUI status, then dark mode (the moon) and settings.
-  The open project's tab is lit in every place, and so is its activity button; choosing another tab
+  The open project's tab is lit in every place, and so is its history button; choosing another tab
   opens that project and keeps the place shown.
 - **Places rail** down the left edge (`panels/places.ts`), in three named runs. *make*: first the
   *board*, the game's ideas ([board](board.md)), *recipes*, a board planned into tool-call steps
@@ -93,14 +93,19 @@ another branch.
   rows: each saved project as a game or as footage of the project whose folder holds it (suggested
   from the folders), who takes the catalog, and the counts that move. Applying backs up the home
   catalog first and leaves its rows in place.
-- **Activity rail** (`panels/activity/activity.tsx`): closed until asked for; the title bar's button slides it in
+- **History rail** (`panels/activity/activity.tsx`; the page's word is *history* since 2026-11-15, and only
+  the word changed: the modules, `ActivityRail`, the `rail`/`rl-`/`activity-` classes, the `activity.pinned`
+  and `activity.seen` preferences, `/events.json` and workbench-events' *activity event* keep the name the
+  code has; the viewer's tab, the editor's undo list and the catalog cell's drawer are other histories):
+  closed until asked for; the title bar's button slides it in
   from under the title bar over a light scrim (no blur). Unpinned it is the shared `Drawer` (`open`,
   `scrim`, `scrimCloses`, `escape={false}`, `autoFocus`, class `rail-drawer` for its 340px and its
   46px head) in `.rail-layer`, which places it under the title bar: a click on the scrim, its ×,
   Escape (the shell keymap's `closeActivity`) or a jump from a row closes it, and it slides away
   each way. A pin docks it beside the stage (`.rail.docked`, a plain column). Timeline of
   what the project has done (prompts saved, batches rendered, images kept, picks, cutouts, packs...),
-  grouped by day; a job running now is pinned above the history; counters double as the filter; a
+  grouped by day; it holds only what has ended (no live card, and its button has no running dot: what
+  runs now is the jobs pill's to say); counters double as the filter; a
   render row shows thumbnails and expands to its parameters (`batchview.tsx`); a click jumps to the
   step that produced it. What is new is "since the bar was last open", kept per project folder.
   Each kind is drawn by its entry in `SHAPES`; a kind with none falls back to a clock and its name.
@@ -111,7 +116,7 @@ another branch.
 - **Settings page** (`panels/settings/settings.tsx`; whether it is shown is `app/settings_page.ts`): the
   whole window under the title bar, over whichever place is shown, with no game's tabs and no rail (the
   settings are the app's, the same for every game; `.shell.in-settings` hides them, and the place stays
-  mounted, so going back finds it as it was left). The title bar shows no game's name, activity or log
+  mounted, so going back finds it as it was left). The title bar shows no game's name, history or log
   while it is up, and the gear is pressed (`aria-pressed`). It opens with a game or with none. Its address
   is `#/settings/<section>` (the section's id, `#/settings/web_search`; `lib/route.ts`, no item of
   `nav.json`): opening it adds one history entry, going from section to section replaces it, an address
@@ -252,10 +257,10 @@ another branch.
   title bar's moon, which shows the dark theme over it while on. Picking a theme in settings turns dark
   mode off, so the pick shows. `<html data-theme>` is the one painted: `dusk`, `light` or `dark`.
 - **Running jobs** (`JobsPill` in `state/jobs_pill.tsx`): a pill in the title bar's row, before
-  *activity*, while a job runs on a step you are not looking at, or ended with a problem: a ring
+  *history*, while a job runs on a step you are not looking at, or ended with a problem: a ring
   with its progress, what it is and `done / total` (or *waiting*, *paused*, *needs a look* in red),
   `+N` for more. A click opens the jobs' strips under it; outside or Escape closes them. It is an
-  item of the bar's row, so it never covers a page, the log or the activity button.
+  item of the bar's row, so it never covers a page, the log or the history button.
 - **A dialog that renders does not hold the window** (make from canvas 2026-11-15, 4A;
   `state/dialog_sessions.ts`, `state/dialog_watch.ts`, `app/session_dialogs.tsx`): edit with a
   pipeline, change view, make moves and the catalog's missing directions. Each is a *session*,
@@ -322,7 +327,7 @@ another branch.
   while the catalog is off)
   and of what the page offers now (`lib/commands.ts`: a part of the page calls `useCommands(group,
   list)` while it is drawn; the shell offers the places, catalog tabs, the open project's steps,
-  activity, dark mode, the log and each settings tab, a build step its set bar's *this set ▾* and
+  history, dark mode, the log and each settings tab, a build step its set bar's *this set ▾* and
   *+ import…* items under "on <set>"; a place's command carries its `experimental`, and the row
   ends in the mini badge). ↑↓ move, ↵ opens, Tab lists what can be done on the
   highlighted hit (a set or a project: open in pick, edit, sheet or compose), a leading `>` lists
@@ -330,7 +335,7 @@ another branch.
   with that one open (the address is written before the place is drawn again). What was opened
   from here is kept (`command.recent`, shared) and shown first with nothing typed. A command that
   names a keymap action (`key: "board.fit"`) shows that key at its right, as bound now. The shell's
-  own keys are the `shell` scope of the keymap: ctrl+K, and Escape closing the activity rail
+  own keys are the `shell` scope of the keymap: ctrl+K, and Escape closing the history rail
   (fixed); no place may reuse a shell key.
 - **Starting and quitting**: from a checkout, `asset-workbench` serves from a console (Ctrl+C or
   the page's quit stops it). Installed, *Smidja Studio* starts `desktop.py` with no console: a tray
@@ -403,7 +408,7 @@ another branch.
   *Events* below; and the catalog files' tables for when no game is open, plus the shared rows of
   before games, kept after the merge), `games.json` (the merge is done), shared preferences.
 - **Preferences** (`GET/POST /preferences`, `lib/prefs.ts`) hold what is shared across projects (the
-  pin, the catalog tab, view modes, what the activity bar has shown per project: `activity.seen`);
+  pin, the catalog tab, view modes, what the history bar has shown per project: `activity.seen`);
   `localStorage` is only read where a choice was kept before it moved to the server. The colour
   picker's recent colours are still browser-only (the picker is copied into sprite-workbench).
 - Only one project is *active* on the server at a time; every route acts on it (`services/registry.py`).

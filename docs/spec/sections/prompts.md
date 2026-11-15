@@ -129,7 +129,7 @@ written for from pictures; a video pipeline without one takes words written for 
   session's to resume: a restart ends it, and never holds the recipes line.
   they survive reload and project switch; a round a stopped server cut off reopens as `interrupted`,
   to resume (without rendering again) or discard. State is `refine.json`. The page polls
-  `GET /refine` (`state/refine.tsx`) and every step's job shows in the activity strip.
+  `GET /refine` (`state/refine.tsx`) and every step's job shows in the jobs pill.
 - **Library** is in the game's own `catalog.sqlite3` (`saved_prompts`, `prompt_tags`, `prompt_styles`,
   `saved_searches`, `parent_id`, versions), outside the catalog dump. A prompt is unique by its text
   with case and spacing folded. Search is `catalog/prompt_query.py`: words must all appear in the

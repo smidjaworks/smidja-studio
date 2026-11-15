@@ -29,7 +29,7 @@ await Promise.all([loadFlags(), loadModelPrompts()]);
 // The shell's keys (lib/keymap.ts), heard in every place: no place may reuse them.
 defineKeys("shell", {
   palette: { keys: ["ctrl+k"], label: w("open the palette") },
-  closeActivity: { keys: ["escape"], label: w("close the activity rail"), fixed: true, hint: false },
+  closeActivity: { keys: ["escape"], label: w("close history"), fixed: true, hint: false },
 });
 // The shell's knobs (lib/knobs.ts, settings › behaviour).
 defineKnobs("shell", {
