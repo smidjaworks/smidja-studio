@@ -42,6 +42,32 @@
 .toc a:hover { color: var(--accent-brand); }
 .toc .lvl3 a { padding-left: 22px; }
 
+/* The guide is one link above the list (its runs are listed on its own page); a place's
+   steps or tabs nest under it, as in the app; the tools fold. */
+.guide-link {
+  display: flex; flex-direction: column; gap: 2px; margin-bottom: 8px; padding: 10px 12px;
+  border: 1px solid var(--border-strong); border-radius: var(--radius-sm);
+  background: var(--bg-panel); color: var(--text-primary);
+}
+.guide-link .pixel { font-size: 12px; }
+.guide-link small { color: var(--text-secondary); font-family: var(--font-mono); font-size: 11px; }
+.guide-link:hover { border-color: var(--accent-brand); }
+.side-sub { margin: 0 0 4px 12px; padding: 0; list-style: none; border-left: 2px solid var(--border-subtle); }
+.side-sub a { display: block; padding: 2px 10px; color: var(--text-secondary); font-size: 12.5px; }
+.side-sub a:hover { color: var(--accent-brand); }
+.side-sub a[aria-current="page"] { color: var(--text-primary); background: var(--bg-panel); box-shadow: inset 2px 0 0 var(--accent-brand); }
+.side-fold { margin-top: 18px; }
+.side-fold summary {
+  display: block; cursor: pointer; list-style: none;
+  font-family: var(--font-pixel); font-size: 11px; color: var(--text-secondary);
+}
+.side-fold summary::-webkit-details-marker { display: none; }
+.side-fold summary::after { content: " ▸"; }
+.side-fold[open] summary::after { content: " ▾"; }
+.side-fold summary:hover { color: var(--accent-brand); }
+.side-fold .side-list { margin-top: 6px; }
+.side-last { margin-top: 12px; }
+
 /* The page */
 
 .doc { min-width: 0; max-width: 820px; }

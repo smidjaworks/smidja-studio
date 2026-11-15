@@ -48,41 +48,21 @@ SRC = SITE / "docs-src"
 ASSETS = SITE / "assets" / "docs"
 GITHUB = "https://github.com/ppincak/smidja-studio"
 
-# The app's sections, in the order a person meets them; the words are for users.
+# The app's sections, grouped as its rail is (make, kept, plan), then what is around every
+# place; the words are for users. Every section has a page.
+AROUND = "Around the app"
 GROUPS = [
-    (
-        "Around the app",
-        [
-            (
-                "shell",
-                "Shell",
-                "the title bar, game tabs, places rail, steps, activity and settings",
-            ),
-            ("game", "Game", "a game's folder: disk, pipelines, footage sources, about"),
-            ("disk", "Disk", "what a game takes on disk, and what can be cleared and remade"),
-            ("framesets", "Frame sets", "every set of frames in a game: size, used by, remove"),
-            ("pickers", "Pickers", "the one way a picture is chosen, everywhere"),
-            ("log", "Log", "what was changed, when, in the dock at the bottom"),
-        ],
-    ),
     (
         "Make",
         [
-            ("board", "Idea board", "pictures, notes, groups and links for a game"),
+            ("board", "Board", "the game's ideas: pictures, notes, groups and links"),
             (
                 "recipes",
                 "Recipes",
                 "named plans of steps run on the server, from a board to what you keep",
             ),
-            ("prompts", "Prompts", "a batch written by an LLM, the prompt library, refine"),
             ("generate", "Generate", "pipelines and the render line: images, clips, music"),
-            ("assets", "Assets", "review renders, keep them, search what is kept; history"),
-        ],
-    ),
-    (
-        "Build",
-        [
-            ("build", "Build", "frame sets and the bar above every build step"),
+            ("build", "Compose", "a game's frame sets, step by step, and the bar above them"),
             ("pick", "Pick", "choose the frames worth keeping"),
             ("edit", "Edit", "paint, remove the background, resize, anchors"),
             ("pack", "Sheet", "a sprite sheet, its atlas and engine files"),
@@ -91,14 +71,44 @@ GROUPS = [
         ],
     ),
     (
-        "Game",
+        "Kept",
+        [
+            ("assets", "Assets", "review renders, keep them, search what is kept; history"),
+            ("framesets", "Frame sets", "every set of frames in a game: size, used by, remove"),
+            ("prompts", "Prompts", "a batch written by an LLM, the prompt library, refine"),
+        ],
+    ),
+    (
+        "Plan",
         [
             ("catalog", "Catalog", "what the game needs, and exporting it to the game"),
             ("level", "Levels", "each area as a level, exported to Godot, Tiled or JSON"),
             ("story", "Story", "acts, quests and their steps, what each owes, and the map"),
+            ("game", "Game", "a game's folder: pipelines, footage sources, tags, about"),
+            ("disk", "Disk", "what a game takes on disk, and what can be cleared and remade"),
+        ],
+    ),
+    (
+        AROUND,
+        [
+            (
+                "shell",
+                "Shell",
+                "the title bar, game tabs, places rail, steps, activity and settings",
+            ),
+            ("pickers", "Pickers", "the one way a picture is chosen, everywhere"),
+            ("log", "Log", "what was changed, when, in the dock at the bottom"),
         ],
     ),
 ]
+
+# Sections that live inside another in the app: compose's steps, and disk, a tab of game.
+# The side list nests them under it, and the map shows only the section they live in.
+NESTED = {
+    "build": ("pick", "edit", "pack", "animate", "compose"),
+    "game": ("disk",),
+}
+INSIDE = {child for children in NESTED.values() for child in children}
 
 # The command-line tools in pipeline order: project folder, command, what it does.
 TOOLS = [
@@ -443,6 +453,7 @@ class Site:
             self.pages[f"tools/{tool}/examples/README.md"] = f"examples.html#ex-{tool}"
             self.pages[f"tools/{tool}/examples"] = f"examples.html#ex-{tool}"
         self.copies: dict[str, str] = {}  # site/assets/docs/<name> -> repo path
+        self.guide_summary = guide_summary(self.read("site/docs-src/guide.md"))
 
     def asset(self, path: str) -> str:
         """The src of a tracked picture: the site's own media as they are, others copied."""
@@ -469,16 +480,33 @@ class Site:
                 entry += f'<ul class="toc">{inner}</ul>' if inner else ""
             return entry + "</li>"
 
-        parts = ['<ul class="side-list">', link("index.html", "Overview")]
-        parts += [link("guide.html", "Guide", "start here"), "</ul>"]
+        guide = (
+            '<a class="guide-link" href="guide.html"><span class="pixel">guide →</span>'
+            f"<small>{esc(self.guide_summary)} · start here</small></a>"
+        )
+        parts = [guide, '<ul class="side-list">', link("index.html", "Overview"), "</ul>"]
         for title, sections in GROUPS:
+            labels = {key: label for key, label, _ in sections}
             parts.append(f'<p class="side-head">{esc(title)}</p><ul class="side-list">')
-            parts += [link(f"app-{key}.html", label) for key, label, _ in sections]
+            for key, label, _ in sections:
+                if key in INSIDE:
+                    continue
+                entry = link(f"app-{key}.html", label)
+                if key in NESTED:
+                    inner = "".join(
+                        link(f"app-{child}.html", labels[child]) for child in NESTED[key]
+                    )
+                    entry = entry.removesuffix("</li>") + f'<ul class="side-sub">{inner}</ul></li>'
+                parts.append(entry)
             parts.append("</ul>")
-        parts.append('<p class="side-head">Tools</p><ul class="side-list">')
+        tool_here = " open" if current.startswith("tool-") else ""
+        parts.append(
+            f'<details class="side-fold"{tool_here}><summary>{len(TOOLS)} command-line tools'
+            '</summary><ul class="side-list">'
+        )
         parts += [link(f"tool-{tool}.html", tool) for tool, _, _ in TOOLS]
-        parts.append("</ul>")
-        parts.append('<p class="side-head">Runs</p><ul class="side-list">')
+        parts.append("</ul></details>")
+        parts.append('<ul class="side-list side-last">')
         parts.append(link("examples.html", "Examples", "real runs"))
         parts.append("</ul>")
         return "\n".join(parts)
@@ -768,9 +796,24 @@ GUIDE_SCRIPT = """<script>
 </script>"""
 
 
+def guide_summary(text: str) -> str:
+    """How many runs the guide has and how long they take, for the side list.
+
+    >>> guide_summary("### A\\n![Run 0, 39 seconds](a.mp4)\\n### B\\n![Run 1, 85 seconds](b.mp4)")
+    '2 runs · 2 min'
+    """
+    seconds = [int(m) for m in re.findall(r"^!\[[^\]]*?(\d+) seconds", text, re.M)]
+    return f"{len(seconds)} runs · {round(sum(seconds) / 60)} min"
+
+
 def map_body() -> str:
-    """The places as a flow: what a person starts with, make, build and game, what comes out."""
-    around, *stages = GROUPS  # the first group is the frame around the app, not a stage
+    """The places as a flow: what a person starts with, make, kept and plan, what comes out."""
+    around = next(group for group in GROUPS if group[0] == AROUND)
+    stages = [
+        (title, [section for section in sections if section[0] not in INSIDE])
+        for title, sections in GROUPS
+        if title != AROUND
+    ]
 
     def box(key: str, label: str, blurb: str) -> str:
         return (

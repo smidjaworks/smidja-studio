@@ -26,6 +26,12 @@ What changes before 1.0.0 is tagged is folded into it when it is.
 
 ### Changed
 
+- **The docs' side list follows the app's rail** (site layout canvas 2026-11-15, D1). Its groups
+  are make, kept and plan, as the rail's, then what is around the app; compose's steps (pick,
+  edit, sheet, animate, scene) nest under *Compose* and disk under *Game*; the guide is one link
+  above it with its runs and length; the tools fold. The overview's map has the same columns.
+  *Build* is called *Compose*, *Idea board* is *Board*, as in the app.
+
 - **The guide lists its runs beside the one shown** (site layout canvas 2026-11-15, G1). The nine
   runs stand in three chapters (set up, Sii through a game, a closer look) with their lengths,
   where they used to be tabs wrapping onto three rows; a run's steps are a list of times beside

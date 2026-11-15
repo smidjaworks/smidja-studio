@@ -129,7 +129,9 @@ tool is for, what you can do there, its keys or options. The section's spec
 them. A change a user would notice updates its `docs-src/` page in the same commit. Write them
 plainly: present tense, no superlatives, no design-board references, no code names (files,
 routes, components, preference keys). A new section in `GROUPS` or tool in `TOOLS` needs its
-page; the generator stops without one.
+page; the generator stops without one. `GROUPS` follows the app's rail (make, kept, plan, then
+what is around every place); a section that lives inside another in the app (compose's steps,
+disk under game) is listed in `NESTED`, so the side list nests it and the map leaves it out.
 
 Links to a markdown file with a page go to that page; every other link into the repository
 goes to GitHub, `blob/main` for a file and `tree/main` for a folder. A picture is copied only
