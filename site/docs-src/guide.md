@@ -8,13 +8,13 @@ A game is a folder: open one from **+ open**, under the title bar with the game 
 
 ### Before you start
 
-![Run 0, 39 seconds: settings for ComfyUI and the LLM, and the pipelines generate finds](../assets/guide/before-you-start.mp4)
+![Run 0, 42 seconds: settings for ComfyUI and the LLM, and the pipelines generate finds](../assets/guide/before-you-start.mp4)
 
 1. `0:00` **Settings and ComfyUI.** The gear in the title bar opens settings, a page over the whole window with its sections in a side list. The first time it opens on **connections**: ComfyUI and the LLM, each with how it stands, and **test all** to try them at once. Under **ComfyUI**, give the address ComfyUI serves on (`http://127.0.0.1:8188` when it runs on this machine) and press **test**. The **workflow folder** holds the pipelines imported for every game (**everywhere**). See [Shell](app-shell.md).
-2. `0:08` **The LLM.** Under **LLM**, pick a provider: its address and a model fill in. Local needs no key; for a cloud provider press **store key**, and the key goes to the OS keyring, one per provider, never into the settings file. **Custom** takes any address that speaks the OpenAI API.
-3. `0:18` **Test it, then go back.** **test** sends the model one short request with what the form holds, and says how long it took, or why it failed. Each change is kept as you make it; **← back** (it names the place under settings), the gear again or Escape leaves settings.
-4. `0:25` **Is ComfyUI there?** The **ComfyUI** mark in the title bar is green while ComfyUI answers and red while it does not. Click it to check again or to change the host.
-5. `0:32` **Pipelines.** A pipeline is a ComfyUI workflow saved with **Save (API Format)**. Generate lists the ones it found: a game's own, the workflow folder's (**everywhere**) and the bundled ones marked **starter**, each marked when it needs a model or a node your ComfyUI does not have. Import your own under **manage pipelines…**, into this game or everywhere. See [Generate](app-generate.md).
+2. `0:12` **The LLM.** Under **LLM**, pick a provider: its address and a model fill in. Local needs no key; for a cloud provider press **store key**, and the key goes to the OS keyring, one per provider, never into the settings file. **Custom** takes any address that speaks the OpenAI API.
+3. `0:22` **Test it, then go back.** **test** sends the model one short request with what the form holds, and says how long it took, or why it failed. Each change is kept as you make it; **← back** (it names the place under settings), the gear again or Escape leaves settings.
+4. `0:29` **Is ComfyUI there?** The **ComfyUI** mark in the title bar is green while ComfyUI answers and red while it does not. Click it to check again or to change the host.
+5. `0:35` **Pipelines.** A pipeline is a ComfyUI workflow saved with **Save (API Format)**. Generate lists the ones it found: a game's own, the workflow folder's (**everywhere**) and the bundled ones marked **starter**, each marked when it needs a model or a node your ComfyUI does not have. Import your own under **manage pipelines…**, into this game or everywhere. See [Generate](app-generate.md).
 
 ## Sii, one character through a game
 
