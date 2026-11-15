@@ -35,6 +35,7 @@ from .. import story
 from ..catalog_links import link_check
 from ..catalog_service import CatalogService
 from ..dialog_script import format_line, parse
+from ..story_character import CharacterStory, character_view
 from ..story_writer import resolved, steps_from_sentence
 
 router = APIRouter(prefix="/story")
@@ -78,6 +79,19 @@ def map_view(
     """The map: a lane per act, a node per quest, the edges the flags make, the hand relations,
     and the flags nobody gives."""
     return story.map_view(_snapshot(service, registry, gallery))
+
+
+@router.get("/character.json", response_model=None)
+def character(
+    character: str,
+    service: CatalogService = Depends(get_catalog),
+    registry: Registry = Depends(get_registry),
+    gallery: GalleryService = Depends(get_gallery),
+) -> CharacterStory:
+    """Where one character is in the story: the quests with a step that names it (every step,
+    the ones it is in marked), the dialogs it speaks in with its own lines and what each owes,
+    and the counts."""
+    return character_view(_snapshot(service, registry, gallery), character)
 
 
 # ---- acts ------------------------------------------------------------------------------------

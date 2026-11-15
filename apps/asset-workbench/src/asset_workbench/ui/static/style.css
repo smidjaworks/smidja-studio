@@ -5118,6 +5118,18 @@ button.owed-chip:hover { border-color: var(--text-primary); }
 .script-choice { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding-left: 20px; font-size: 13px; color: var(--accent-info); }
 .script-label { display: flex; align-items: center; gap: 10px; margin-top: 10px; font-size: 12px; color: var(--text-secondary); }
 .script-label::after { content: ""; flex: 1; height: 1px; background: var(--border-subtle); }
+/* The story read, not written (a character's story view in the catalog): the steps table without
+   its owed column and the steps the character is not in dimmed; a script row that opens its dialog. */
+.story-steps.brief .story-step { grid-template-columns: 20px minmax(0, 1fr) minmax(0, 90px) 124px; cursor: default; }
+.story-step.out > * { opacity: .45; }
+span.story-pip { cursor: default; }
+.script-row.read { cursor: pointer; }
+.cat-story { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.cat-story-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; align-items: start; }
+.cat-story-col { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.cat-story .story-title { cursor: default; }
+.cat-story-more { min-height: 28px; padding-left: 40px; }
+@media (max-width: 1180px) { .cat-story-cols { grid-template-columns: minmax(0, 1fr); } }
 .script-jump, .script-end { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 12px; color: var(--text-secondary); }
 .script-jump b, .script-end b { color: var(--text-primary); }
 .script-input { width: 100%; font-size: 13px; }

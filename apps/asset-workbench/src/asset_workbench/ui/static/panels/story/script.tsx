@@ -9,19 +9,11 @@ import { t } from "../../lib/i18n.js";
 import { TextField } from "../../ui/fields.js";
 import { EmptyState } from "../../ui/empty.js";
 import { IconQuote, IconX } from "../../ui/icons.js";
-import { Avatar } from "../../shared/catalog_status.js";
+import { SaidLine, ScriptRow, owedMarks } from "../../shared/story_rows.js";
 import { GLYPH } from "./flow_model.js";
-import { portraitUrl } from "./model.js";
 import type { DialogLine, DialogView } from "./model.js";
 
 const WHAT: Record<string, () => string> = { background: () => t("background"), music: () => t("music"), sound: () => t("sound") };
-const OWED_WORDS: Record<string, () => string> = {
-  character: () => t("no such character"),
-  portrait: () => t("no portrait"),
-  background: () => t("no picture"),
-  area: () => t("no such area"),
-  dialog: () => t("no such dialog"),
-};
 const NEW_LINE_HINT = (): string => t("Name: words · ♪ ▣ 🔊 · ‣ · == · → · ends");
 
 type LineInputProps = { value: string; label: string; placeholder?: string; onKeep: (text: string) => void; onLeave: () => void; autoFocus?: boolean };
@@ -47,21 +39,6 @@ function LineInput({ value, label, placeholder, onKeep, onLeave, autoFocus = tru
 
 type LineBodyProps = { line: DialogLine; owed: JSX.Element[]; dialogs: DialogView["dialogs"]; onOpenDialog: (id: string) => void };
 
-function SayBody({ line, owed }: LineBodyProps): JSX.Element {
-  return (
-    <>
-      <span class="script-speaker">
-        {line.who ? <Avatar name={line.who.name} size="s" src={portraitUrl(line.who)} /> : null}
-        <b>{line.speaker}</b>
-        {line.expression && <span class="chip">{line.expression}</span>}
-        {line.cue && <span class="chip">🔊 {line.cue}</span>}
-        {owed}
-      </span>
-      <span class="script-words">{line.text || <span class="hint">{t("(no words yet)")}</span>}</span>
-    </>
-  );
-}
-
 function JumpBody({ line, owed, dialogs, onOpenDialog }: LineBodyProps): JSX.Element {
   const target = dialogs.find((dialog) => dialog.id === line.target);
   return (
@@ -74,7 +51,7 @@ function JumpBody({ line, owed, dialogs, onOpenDialog }: LineBodyProps): JSX.Ele
 // A row's body, drawn by its kind.
 function LineBody(props: LineBodyProps): JSX.Element {
   const { line, owed } = props;
-  if (line.kind === "say") return <SayBody {...props} />;
+  if (line.kind === "say") return <SaidLine who={line.who} speaker={line.speaker} expression={line.expression} cue={line.cue} text={line.text} owed={owed} />;
   if (line.kind === "state") {
     return <span class="script-state"><span class="mono">{GLYPH[line.what]}</span><span class="micro">{WHAT[line.what] ? WHAT[line.what]() : line.what}</span><b>{line.text}</b>{owed}</span>;
   }
@@ -104,17 +81,16 @@ type RowProps = {
 
 // One row of the script, drawn by its kind; a click edits it.
 function Row({ line, isLit, isEditing, onEdit, onKeep, onLeave, onRemove, onOpenDialog, dialogs }: RowProps): JSX.Element {
-  const owed = line.owed.map((item) => <span key={item.kind + item.id} class="chip warn" title={item.name}>{OWED_WORDS[item.kind] ? OWED_WORDS[item.kind]() : item.kind}</span>);
+  const label = t("line {n}", { n: line.position + 1 });
+  const remove = <button type="button" class="icon-btn script-x" title={t("remove the line…")} aria-label={t("remove line {n}…", { n: line.position + 1 })}
+    onClick={(e) => { e.stopPropagation(); onRemove(); }}><IconX size="xs" /></button>;
   return (
-    <div id={"line-" + line.id} class={"script-row " + line.kind + (isLit ? " lit" : "") + (isEditing ? " editing" : "")} role="listitem"
-      aria-label={t("line {n}", { n: line.position + 1 })} onClick={isEditing ? undefined : onEdit}>
-      <span class="script-n mono hint">{line.position + 1}</span>
-      <span class="script-body">{isEditing
-        ? <LineInput value={line.text_line} label={t("line {n}", { n: line.position + 1 })} onKeep={onKeep} onLeave={onLeave} />
-        : <LineBody line={line} owed={owed} dialogs={dialogs} onOpenDialog={onOpenDialog} />}</span>
-      {!isEditing && <button type="button" class="icon-btn script-x" title={t("remove the line…")} aria-label={t("remove line {n}…", { n: line.position + 1 })}
-        onClick={(e) => { e.stopPropagation(); onRemove(); }}><IconX size="xs" /></button>}
-    </div>
+    <ScriptRow id={"line-" + line.id} n={line.position + 1} kind={line.kind} label={label} className={(isLit ? "lit" : "") + (isEditing ? " editing" : "")}
+      onClick={isEditing ? undefined : onEdit} tail={isEditing ? null : remove}>
+      {isEditing
+        ? <LineInput value={line.text_line} label={label} onKeep={onKeep} onLeave={onLeave} />
+        : <LineBody line={line} owed={owedMarks(line.owed)} dialogs={dialogs} onOpenDialog={onOpenDialog} />}
+    </ScriptRow>
   );
 }
 
