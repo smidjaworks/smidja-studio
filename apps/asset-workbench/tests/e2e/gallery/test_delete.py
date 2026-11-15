@@ -29,6 +29,8 @@ def test_delete_on_the_cursor_tile_asks_first_and_enter_deletes_it(workbench, pa
     page.keyboard.press("Delete")
     question = page.get_by_role("alertdialog", name="remove this render?")
     expect(question).to_be_visible()
+    # The yes waits until what still uses the render is counted.
+    expect(question.get_by_role("button", name="remove for good")).to_be_enabled()
 
     page.keyboard.press("Enter")
 
@@ -95,6 +97,8 @@ def test_delete_in_the_viewer_moves_it_on_to_the_next_render(workbench, page):
     page.evaluate("new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))")
 
     page.keyboard.press("Delete")
+    # The yes waits until what still uses the render is counted.
+    expect(page.get_by_role("button", name="remove for good")).to_be_enabled()
     page.keyboard.press("Enter")
 
     expect(viewer).to_be_visible()  # Enter answered the question; it did not reach the viewer
@@ -154,3 +158,27 @@ def test_delete_in_a_tiles_menu_asks_first_and_deletes_that_render(workbench, pa
 
     expect(page.locator(".gallery-tile")).to_have_count(7)
     assert len(_ids(workbench)) == 7
+
+
+def test_removing_an_asset_the_catalog_uses_says_so_first(workbench, page):
+    rendered(workbench)
+    first, second = _ids(workbench)[:2]
+    post_json(workbench.base, "/assets/state", {"ids": [first, second], "state": "kept"})
+    post_json(
+        workbench.base, "/catalog/characters/from-images", {"name": "Mira", "library_ids": [first]}
+    )
+    page.set_viewport_size({"width": 1400, "height": 900})
+    open_assets(page, workbench, "q=used%3Acatalog")
+    expect(page.locator(".gallery-tile")).to_have_count(1)
+    page.locator(".stage-title").click()
+
+    page.keyboard.press("ArrowRight")
+    page.keyboard.press("Delete")
+    question = page.get_by_role("alertdialog", name=re.compile(r"^remove "))
+
+    expect(question).to_contain_text("It is still used.")
+    expect(question.get_by_role("row", name="linked in the catalog 1")).to_be_visible()
+    expect(question.get_by_role("button", name="remove for good")).to_be_enabled()
+    page.keyboard.press("Escape")
+    kept = get_json(workbench.base, "/assets.json?q=state%3Akept")["entries"]
+    assert first in [entry["id"] for entry in kept]

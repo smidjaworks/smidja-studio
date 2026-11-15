@@ -11,6 +11,7 @@ from collections.abc import Callable
 from sprite_workbench.web.errors import Exists, Invalid, Missing
 
 from ...catalog import coverage, seed
+from ...catalog.removal import Removal, checked_kind
 from ...catalog.repository import CatalogRepository
 from ...exports import handoff
 
@@ -171,6 +172,17 @@ class CatalogService:
 
     def add_references(self, character_id: str, links: list[dict]) -> int:
         return self._writer.add_references(character_id, links)
+
+    def removal(self, kind: str, item_id: str, cards: Callable[[str], int]) -> Removal:
+        """What removing the character or the area ``item_id`` takes with it and leaves without
+        it, for every place that asks before removing one. ``cards`` counts a character's cards
+        on the game's boards, which the catalog does not hold."""
+        if self._repo is None:
+            raise Missing("catalog.missing", "no such {what}", what=checked_kind(kind))
+        found = self._repo.removal(kind, item_id)
+        if kind == "character":
+            found["loses"].append({"what": "board_cards", "count": cards(item_id)})
+        return found
 
     def remove_character(self, character_id: str) -> None:
         self._writer.remove_character(character_id)

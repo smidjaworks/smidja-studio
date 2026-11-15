@@ -9,6 +9,9 @@
 //   goes      `[label, count]` rows that go along; null while they are still counted (the button
 //             waits), left out when only the thing itself goes
 //   lead      the line over the table ("Goes with it (4 KB):")
+//   used      what uses it and is left without it: `[name]` or `[kind, count]` rows under a warning
+//             line (`usedLead`); null while it is asked (the button waits), nothing is drawn when
+//             nothing uses it. Removing stays allowed
 //   stays     what is not touched, in a sentence or two
 //   undone    the last line; a thing that can be brought back says how (a board)
 //   onConfirm may return a promise; the dialog closes once it settles to anything but false
@@ -21,6 +24,8 @@ import { useEnterAnswers } from "./confirm.js";
 
 // A row of what goes along: its label and how many.
 export type GoesRow = [ComponentChildren, number | string];
+// A row of what uses it: a name ("character Fox (portrait)"), or a kind and how many.
+export type UsedRow = readonly [ComponentChildren, (number | string)?];
 
 type RemoveDialogProps = {
   what?: ComponentChildren;
@@ -29,6 +34,8 @@ type RemoveDialogProps = {
   title?: string;
   goes?: ReadonlyArray<GoesRow> | null;
   lead?: ComponentChildren;
+  used?: ReadonlyArray<UsedRow> | null;
+  usedLead?: ComponentChildren;
   stays?: ComponentChildren;
   undone?: ComponentChildren;
   onConfirm: () => unknown;
@@ -48,11 +55,25 @@ function GoesTable({ goes }: { goes: ReadonlyArray<GoesRow> | null }): JSX.Eleme
   );
 }
 
+// What uses the thing, under a line in the warning colour: it is left without it.
+function UsedTable({ used, lead }: { used: ReadonlyArray<UsedRow>; lead: ComponentChildren }): JSX.Element {
+  return (
+    <>
+      <p class="remove-used-lead">{lead}</p>
+      <table class="remove-counts remove-used" aria-label={t("what uses it")}>
+        <tbody>
+          {used.map(([label, count]) => <tr key={String(label)}><td>{label}</td><td class="num">{count ?? ""}</td></tr>)}
+        </tbody>
+      </table>
+    </>
+  );
+}
+
 export function RemoveDialog({
-  what, kind, action, title, goes, lead = t("Goes with it:"), stays, undone = t("It cannot be undone."), onConfirm, onClose,
+  what, kind, action, title, goes, lead = t("Goes with it:"), used, usedLead = t("Still used, and left without it:"), stays, undone = t("It cannot be undone."), onConfirm, onClose,
 }: RemoveDialogProps): JSX.Element {
   const { busy, run } = useAction();
-  const isCounting = goes === null;
+  const isCounting = goes === null || used === null;
   const handleYes = () => { if (!isCounting) run(onConfirm, { onDone: (answer) => answer !== false && onClose() }); };
   const { yesRef, handleKey } = useEnterAnswers("remove-dialog", handleYes, isCounting);
   const heading = title || t("remove {what}?", { what });
@@ -62,6 +83,8 @@ export function RemoveDialog({
       <DialogHeader title={heading} onClose={onClose} />
       <div class="dialog-body remove-body">
         {goes !== undefined && <><p>{lead}</p><GoesTable goes={goes} /></>}
+        {used === null && goes !== null && <p class="hint">{t("counting…")}</p>}
+        {used && used.length > 0 && <UsedTable used={used} lead={usedLead} />}
         {stays && <p class="hint">{stays}</p>}
         <p class="hint">{undone}</p>
       </div>

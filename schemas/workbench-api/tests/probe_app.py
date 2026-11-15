@@ -462,6 +462,7 @@ def session(s: Session, root: Path) -> None:
     s.call("POST", "/assets/state", body={"ids": [], "state": "kept"})  # 400
     s.call("POST", "/assets/mark", body={"ids": ["nope"], "starred": True})  # 404
     s.call("POST", "/assets/remove", body={"ids": ["nope"]})  # 404
+    s.call("POST", "/assets/uses", body={"ids": ["nope"]})  # 404
     disk = [
         {"name": "fox.png", "data": base64.b64encode(dot.getvalue()).decode()},
         {"name": "notes.txt", "data": "bm90ZXM="},
@@ -559,6 +560,7 @@ def session(s: Session, root: Path) -> None:
     s.call("POST", "/tags/suggest", body={})  # 400: no picture named
     s.call("POST", "/assets/state", body={"ids": [sheet["id"]], "state": "dropped"})
     s.call("POST", "/assets/state", body={"ids": [sheet["id"]], "state": "kept"})
+    s.call("POST", "/assets/uses", body={"ids": [sheet["id"]]})
     s.call("GET", "/assets.json", "/assets.json?q=kind%3Asheet%20used%3Anone%20size%3Awide")
     s.call("GET", "/assets/facets", "/assets/facets?q=state%3Akept")
     history = s.call("GET", "/lineage.json", f"/lineage.json?kind=library&id={sheet['id']}")
@@ -854,6 +856,10 @@ def session(s: Session, root: Path) -> None:
     )  # 409 too: checked after content
     s.call("POST", "/catalog/restore", body={"format": "asset-workbench-catalog"})  # 400: no tables
     s.call("POST", "/catalog/characters/remove", body={"id": goblin["id"]})
+    s.call("GET", "/catalog/removal", f"/catalog/removal?kind=character&id={goblin['id']}")
+    s.call("GET", "/catalog/removal", f"/catalog/removal?kind=area&id={area['id']}")
+    s.call("GET", "/catalog/removal", "/catalog/removal?kind=area&id=nowhere")  # 404
+    s.call("GET", "/catalog/removal", "/catalog/removal?kind=quest&id=1")  # 400
     s.call("POST", "/catalog/characters/remove", body={"id": "nobody"})  # 404
     s.call("POST", "/catalog/templates/remove", body={"id": template["id"]})
     s.call("POST", "/catalog/areas/remove", body={"id": area["id"]})

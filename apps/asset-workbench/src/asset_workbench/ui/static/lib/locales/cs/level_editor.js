@@ -200,7 +200,6 @@ export default {
   "strip": "pruh",
   "the left": "levého okraje",
   "the level": "úroveň",
-  "the level and its area in the catalog": "úroveň a její oblast v katalogu",
   "the right edge beside the left": "pravý okraj vedle levého",
   "through ComfyUI": "přes ComfyUI",
   "tile layer": "vrstva dlaždic",

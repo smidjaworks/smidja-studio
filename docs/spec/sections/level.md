@@ -13,9 +13,10 @@ catalog's Scene (sprites + sound cues, a sword swing); a level is never called a
 - A **place** on the rail (*levels*, `panels/places.ts`, route `#/levels`), under the catalog. The list
   (`panels/level/levels.tsx`) is a card per area, its drawn layers stacked as the picture, its size and
   screens, chips for its layer count, missing layers and who stands in it. Its ⋯ menu has *open* and
-  *remove…*, which asks with the shared `RemoveDialog` (the area, its backgrounds, placed sprites and
-  markers go; the library's pictures and a scene already exported to Godot stay) and removes the
-  catalog area (`/catalog/areas/remove`). `+ level` opens a small
+  *remove…*, which asks with the dialog the catalog's area form asks with (`shared/catalog_removal.tsx`,
+  counted by `GET /catalog/removal`: the level, its backgrounds, placed sprites, props, markers and
+  tile layers go; the story steps that happen there are left without a place; the library's pictures
+  and a scene already exported to Godot stay) and removes the catalog area (`/catalog/areas/remove`). `+ level` opens a small
   `Dialog` (name, kind, layer preset, width, height, tile) that makes the area, applies the preset (one
   background per layer, status missing) and saves its level; the editor opens on it.
 - The **editor** (`panels/level/editor.tsx`, `?level=<area id>`): a head (back to *levels*, the name,

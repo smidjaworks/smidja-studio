@@ -25,6 +25,7 @@ import threading
 import uuid
 from collections.abc import Callable
 from pathlib import Path
+from typing import TypedDict
 
 from sqlalchemy import text
 
@@ -44,6 +45,17 @@ from . import looks
 
 STATES = library_query.STATES
 TO_REVIEW, KEPT, DROPPED = STATES
+
+
+class Uses(TypedDict):
+    """How many of some assets are used, by where: catalog entries that link to them, boards
+    that show them, levels that place them, frame sets built from them."""
+
+    catalog: int
+    board: int
+    level: int
+    frameset: int
+
 
 # The catalog's links to a library entry, as SQL over its tables: what ``used:catalog`` reads.
 _CATALOG_LINKS = (
@@ -452,6 +464,29 @@ class AssetsService:
             if renders:
                 studio.generate.mark(renders, **change)
         return marked
+
+    def uses(self, studio: Studio | None, ids: list[str]) -> Uses:
+        """How many of the assets ``ids`` something still uses, by where (what ``used:`` finds):
+        what a remove for good leaves without its picture. An unknown id is refused."""
+        # A row leaves out what it has none of (a sheet is no render's); ``_used`` reads both.
+        picked = [
+            {
+                "id": row["id"],
+                "render_id": row.get("render_id"),
+                "project_path": row.get("project_path"),
+            }
+            for row in self._rows(studio, ids)
+        ]
+        with self._db_of(studio).reading() as session:
+            if session is None:
+                return {"catalog": 0, "board": 0, "level": 0, "frameset": 0}
+            used = self._used(LibraryRepository(session), picked, studio)
+        return {
+            "catalog": len(used["catalog"]),
+            "board": len(used["board"]),
+            "level": len(used["level"]),
+            "frameset": len(used["frameset"]),
+        }
 
     def remove(self, studio: Studio | None, ids: list[str]) -> dict:
         """Remove for good: each render held here is deleted (its file too, unless a kept entry

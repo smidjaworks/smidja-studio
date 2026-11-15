@@ -46,6 +46,7 @@ from ..db import (
 )
 from ..db.base import now
 from ..db.story import Act, Dialog, DialogLine, Quest, QuestRelation, QuestStep, QuestStepWho
+from ..removal import Removal, removal
 from .mapper import link_fields, link_of, next_position, row
 from .story import StoryRepository
 from .tags import aliases_of
@@ -643,6 +644,10 @@ class CatalogRepository(StoryRepository):
         if added:
             self._set_references(character_id, have + added)
         return len(added)
+
+    def removal(self, kind: str, item_id: str) -> Removal:
+        """What removing a character or an area takes with it (``catalog/removal.py``)."""
+        return removal(self._s, kind, item_id)
 
     def remove_character(self, character_id: str) -> None:
         self._s.delete(self._get(Character, character_id, "character"))

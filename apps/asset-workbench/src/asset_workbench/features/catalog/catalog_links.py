@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from pathlib import Path
 
 from sprite_workbench.web.errors import Missing
@@ -139,9 +139,12 @@ def stage_check(registry: Registry, gallery: GalleryService):
 _LINKED = {
     "characters": ("portrait", "references"),
     "animations": ("source",),
+    "scenes": ("source",),
     "backgrounds": ("source",),
     "assets": ("source",),
 }
+# Whose a slot or a scene is, so it reads "animation Fox › walk": the snapshot list its owner is in.
+_OWNERS = (("character_id", "characters"), ("asset_id", "assets"))
 
 
 def game_snapshot(folder: str | Path) -> dict:
@@ -183,9 +186,8 @@ def set_users(registry: Registry) -> Callable[[dict, str], list[str]]:
     return users
 
 
-def used_by(snapshot: dict, project: str, name: str) -> list[str]:
-    """The catalog entries that link to a frame set, as "character Fox (portrait)" and so on."""
-    found = []
+def _set_links(snapshot: dict, project: str) -> Iterator[tuple[str, dict, str, dict]]:
+    """Every link to a frame set of ``project`` in a catalog: its list, item, field and link."""
     for key, fields in _LINKED.items():
         for item in snapshot.get(key, []):
             for field in fields:
@@ -194,9 +196,44 @@ def used_by(snapshot: dict, project: str, name: str) -> list[str]:
                     if (
                         link
                         and link.get("kind") == "frameset"
-                        and link["ref"] == name
                         and link.get("project")
                         and same_path(link["project"], project)
                     ):
-                        found.append(f"{key[:-1]} {item.get('name') or item['id']} ({field})")
-    return found
+                        yield key, item, field, link
+
+
+def _entry_name(snapshot: dict, item: dict) -> str:
+    """A catalog item's name, under its owner's when it is a slot or a scene: "Fox › walk"."""
+    kinds = {kind["id"]: kind["name"] for kind in snapshot.get("anim_types", [])}
+    name = item.get("name") or kinds.get(item.get("anim_type_id")) or item["id"]
+    if item.get("direction"):
+        name = f"{name} {item['direction']}"
+    for field, key in _OWNERS:
+        owner = next((o for o in snapshot.get(key, []) if o["id"] == item.get(field)), None)
+        if owner is not None:
+            return f"{owner.get('name') or owner['id']} › {name}"
+    return name
+
+
+def used_by(snapshot: dict, project: str, name: str) -> list[str]:
+    """The catalog entries that link to a frame set, as "character Fox (portrait)",
+    "animation Fox › walk (source)" and so on."""
+    return [
+        f"{key[:-1]} {_entry_name(snapshot, item)} ({field})"
+        for key, item, field, link in _set_links(snapshot, project)
+        if link["ref"] == name
+    ]
+
+
+def links_into(snapshot: dict, project: str) -> int:
+    """How many catalog links name a frame set of ``project``: what a game stops finding when
+    it no longer reads that folder."""
+    return sum(1 for _ in _set_links(snapshot, project))
+
+
+def game_set_users(registry: Registry, name: str) -> list[str]:
+    """What links to the set called ``name`` of the open game, wherever its frames are (its own
+    folder first, then a footage folder); nothing when no known folder has it."""
+    known = sorted(registry.known(), key=lambda project: project["id"] != registry.active_id)
+    holder = next((p for p in known if set_named(p, name) is not None), None)
+    return set_users(registry)(holder, name) if holder else []

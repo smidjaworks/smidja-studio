@@ -11,6 +11,7 @@ from .... import sources
 from ....studio import Studio
 from ....web.deps import get_studio
 from ....web.wire import IdBody
+from ...catalog.catalog_links import game_snapshot, links_into
 
 router = APIRouter(prefix="/sources")
 
@@ -31,8 +32,10 @@ class SourceBody(BaseModel):
 
 def listing(studio: Studio) -> dict:
     """``{main, sources}``: the game's folder with how many sets were built there, then each
-    footage folder with the sets it brings (a folder of frames is one set)."""
+    footage folder with the sets it brings (a folder of frames is one set) and how many catalog
+    links name one of them."""
     sets = studio.sets()
+    catalog = game_snapshot(studio.folder)
     return {
         "main": {
             "label": studio.folder.name or str(studio.folder),
@@ -45,6 +48,8 @@ def listing(studio: Studio) -> dict:
                 "sets": sum(
                     1 for held in sets if held.get("source_id") == s["id"] and held.get("source")
                 ),
+                # The catalog links that name a set of this folder: gone once it is not read.
+                "used": links_into(catalog, s["path"]),
             }
             for s in studio.sources()
         ],

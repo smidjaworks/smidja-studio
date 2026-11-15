@@ -9,6 +9,7 @@ import { PRIORITIES, STATUS_OPTIONS } from "../../shared/catalog_status.js";
 import { IconChecklist, IconPlus } from "../../ui/icons.js";
 import { EmptyState } from "../../ui/empty.js";
 import { RemoveDialog } from "../../shared/remove_dialog.js";
+import { CatalogRemoveDialog } from "../../shared/catalog_removal.js";
 import { TextArea } from "../../ui/fields.js";
 import { TagEditor } from "../../shared/tag_editor.js";
 import { t, tn } from "../../lib/i18n.js";
@@ -66,7 +67,9 @@ export function TagsField({ tags, onChange, clean = (tag) => tag }: TagsFieldPro
   );
 }
 
-type ConfirmButtonProps = { what?: string; kind?: string; used?: string; also?: string; onConfirm: () => unknown };
+// A character or an area to remove: the server counts what goes with it (CatalogRemoveDialog).
+type Counted = { kind: "character" | "area"; id: string; name: string };
+type ConfirmButtonProps = { what?: string; kind?: string; used?: string; also?: string; removal?: Counted; onConfirm: () => unknown };
 
 const sentence = (words: string): string => (words ? words[0].toUpperCase() + words.slice(1) + "." : "");
 
@@ -74,13 +77,16 @@ const sentence = (words: string): string => (words ? words[0].toUpperCase() + wo
 // after a form's save and cancel, asking with the shared RemoveDialog (canvas 2026-10-24, 1A).
 // `what` names it in the question ("this character") and `kind` on the button ("remove character";
 // without one, `what` less its "this"); `used` says what uses it and `also` what goes with it.
-export function ConfirmButton({ what = "this", kind, used = "", also = "", onConfirm }: ConfirmButtonProps): JSX.Element {
+// A character or an area gives `removal` instead: its dialog is the one every place asks with.
+export function ConfirmButton({ what = "this", kind, used = "", also = "", removal, onConfirm }: ConfirmButtonProps): JSX.Element {
   const [isAsking, setAsking] = useState(false);
   const stays = [sentence(used), sentence(also)].filter(Boolean).join(" ");
+  const noun = kind ?? what.replace(/^(this|the) /, "");
   return (
     <>
       <button type="button" class="btn text remove" onClick={() => setAsking(true)}>{t("remove…")}</button>
-      {isAsking && <RemoveDialog what={what} kind={kind ?? what.replace(/^(this|the) /, "")} stays={stays || undefined}
+      {isAsking && removal && <CatalogRemoveDialog {...removal} noun={noun} onConfirm={onConfirm} onClose={() => setAsking(false)} />}
+      {isAsking && !removal && <RemoveDialog what={what} kind={noun} stays={stays || undefined}
         onConfirm={onConfirm} onClose={() => setAsking(false)} />}
     </>
   );

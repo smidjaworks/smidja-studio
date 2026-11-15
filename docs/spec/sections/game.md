@@ -28,7 +28,9 @@ programs, the look, the log) stays in the title bar's settings.
     says what this ComfyUI lacks (a warning; the file is imported either way), or that it was not
     checked because ComfyUI did not answer.
 - **footage sources**: the folders the game reads (`shared/games.tsx` `SourcesPanel`; *remove…* on a
-  footage folder asks with the `RemoveDialog`, the sets it stops listing as its table; the set bar's
+  footage folder asks with the `RemoveDialog`, the sets it stops listing as its table and, when
+  the game's catalog links to any of them, how many links then count as gone (`used` on a listed
+  source, `catalog_links.links_into`), in the warning colour; the set bar's
   *+ add footage…* opens the same as a dialog).
 - **tags** (`shared/tags_tab.tsx`, `TagsTab`; tags canvas 2026-10-31, board 10,
   https://claude.ai/artifact/1XifN6anxgxS2YauT41kdS): the game's one vocabulary of tags, drawn as the pipelines tab. Every tag

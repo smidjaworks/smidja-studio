@@ -1,0 +1,26 @@
+post:
+  tags:
+  - Assets
+  summary: What still uses these assets
+  description: >-
+    How many of the assets the catalog, a board, a level or a frame set uses: what the remove
+    dialog says before anything goes. A POST only because of the ids that ride along; nothing
+    changes. An unknown id is refused.
+  operationId: assetUses
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/common.yaml#/IdsBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/gallery.yaml#/AssetUses
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
