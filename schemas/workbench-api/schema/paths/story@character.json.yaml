@@ -1,0 +1,27 @@
+get:
+  tags:
+  - Story
+  summary: Where one character is in the story
+  description: >-
+    The catalog's *story* view of a character: the quests with a step that names it, each with
+    every one of its steps and the ones the character is in marked; the dialogs it speaks in,
+    each with the character's own lines and what a line owes the catalog; and the counts
+    (quests, its steps of how many, dialogs, lines, lines that owe something).
+  operationId: getCharacterStory
+  parameters:
+  - name: character
+    in: query
+    required: true
+    schema: {type: string}
+    description: The character's id.
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/story.yaml#/CharacterStory
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/CatalogUnreadable

@@ -5,6 +5,7 @@
 import type { JSX } from "preact";
 import { useEffect, useState } from "../../vendor/hooks.module.js";
 import { t, tn } from "../../lib/i18n.js";
+import { stateWords } from "../../shared/story_rows.js";
 import { Segmented } from "../../ui/toggles.js";
 import { SelectBox } from "../../ui/select.js";
 import { TextArea, TextField } from "../../ui/fields.js";
@@ -21,8 +22,6 @@ type StepState = StepView["state"];
 export type StepPatch = Omit<BodyOf<"saveQuestStep">, "id" | "quest_id">;
 
 export const STATES: StepState[] = ["todo", "begun", "done"];
-const STATE_WORDS: Record<string, () => string> = { todo: () => t("to do"), begun: () => t("begun"), done: () => t("done") };
-export const stateWords = (state: string): string => (STATE_WORDS[state] ? STATE_WORDS[state]() : state);
 const STAGINGS = (): [StepView["staging"], string][] => [["overlay", t("overlay")], ["in_world", t("in the world")], ["bark", t("bark")]];
 
 type LabelledProps = { label: Children; hint?: string; children: Children };

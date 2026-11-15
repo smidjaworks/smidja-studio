@@ -22,15 +22,15 @@ import { SelectBox } from "../../ui/select.js";
 import { InlineName, TextArea } from "../../ui/fields.js";
 import { Chip, ChipGroup } from "../../ui/chip.js";
 import { EmptyState, Loading } from "../../ui/empty.js";
-import { IconChevronLeft, IconChevronRight, IconPencil, IconPlus, IconQuote, IconStory } from "../../ui/icons.js";
+import { IconChevronLeft, IconChevronRight, IconPencil, IconPlus, IconStory } from "../../ui/icons.js";
 import { ItemMenu } from "../../shared/item_menu.js";
 import { RemoveDialog } from "../../shared/remove_dialog.js";
-import { Avatar } from "../../shared/catalog_status.js";
 import { OwedChip, OwedStrip } from "../../shared/owed.js";
+import { QuestStatus, StepRow, StepsHead, WhoChip, stateWords } from "../../shared/story_rows.js";
 import { StepsDialog } from "./sentence.js";
-import { STATES, StepForm, stateWords } from "./step_form.js";
+import { STATES, StepForm } from "./step_form.js";
 import type { StepPatch } from "./step_form.js";
-import { makeOwed, portraitUrl } from "./model.js";
+import { makeOwed } from "./model.js";
 import type { Character, OverviewAct, QuestView, StepView } from "./model.js";
 
 // The unfolded step's keys (settings › keys).
@@ -40,11 +40,6 @@ defineKeys("story.step", {
   down: { keys: ["arrowdown"], label: w("the step below") },
 });
 
-const STATUS: Record<string, { cls: string; words: () => string }> = {
-  planned: { cls: "planned", words: () => t("planned") },
-  in_progress: { cls: "wip", words: () => t("in progress") },
-  done: { cls: "done", words: () => t("done") },
-};
 const KINDS = (): [QuestView["quest"]["kind"], string][] => [["main", t("main")], ["side", t("side")], ["barks", t("barks")]];
 type QuestPatch = Omit<BodyOf<"saveQuest">, "id">;
 
@@ -100,14 +95,13 @@ type QuestHeadProps = { view: QuestView; acts: OverviewAct[]; quest: QuestState;
 function QuestHead({ view, acts, quest, onOpen, onRemove }: QuestHeadProps): JSX.Element {
   const [isRenaming, setRenaming] = useState(false);
   const { name, kind } = view.quest;
-  const status = STATUS[view.quest.status] || STATUS.planned;
   const actOptions = acts.map((act, index) => ({ value: act.id, label: act.name, detail: t("act {n}", { n: index + 1 }) }));
   return (
     <div class="story-card-head">
       <InlineName name={name} onRename={(renamed) => quest.saveQuest({ name: renamed })} label={t("quest name")} title={t("rename")} className="story-title"
         inputClassName="story-rename" maxLength={120} editing={isRenaming} onEditing={setRenaming}><h3>{name}</h3><IconPencil size="xs" /></InlineName>
       <ChipGroup label={t("kind")} value={kind} options={KINDS()} onChange={(next) => quest.saveQuest({ kind: next })} className="story-kind" />
-      <span class={"st " + status.cls}>{status.words()}</span>
+      <QuestStatus status={view.quest.status} />
       <span class="grow"></span>
       <SelectBox label={t("act")} variant="chip" value={view.quest.act_id} options={actOptions} onChange={(e) => quest.saveQuest({ act_id: e.currentTarget.value })} />
       <button type="button" class="icon-btn" title={t("the quest before")} aria-label={t("the quest before")} disabled={!view.prev} onClick={() => view.prev && onOpen(view.prev)}><IconChevronLeft size="md" /></button>
@@ -141,19 +135,16 @@ function Summary({ view, quest }: { view: QuestView; quest: QuestState }): JSX.E
   );
 }
 
-type StepRowProps = { step: StepView; index: number; isUnfolded: boolean; onFold: () => void; onNext: () => void };
+type StepLineProps = { step: StepView; index: number; isUnfolded: boolean; onFold: () => void; onNext: () => void };
 
-function StepRow({ step, index, isUnfolded, onFold, onNext }: StepRowProps): JSX.Element {
+// A step's row in the card: the shared row, its pip moving the step on, a click unfolding it.
+function StepLine({ step, index, isUnfolded, onFold, onNext }: StepLineProps): JSX.Element {
   return (
-    <div class={"story-step" + (isUnfolded ? " lit" : "")} role="row" aria-expanded={isUnfolded} onClick={onFold}>
-      <span class="mono hint">{index + 1}</span>
-      <span class="story-step-goal"><StatePip state={step.state} onNext={onNext} />
-        {step.goal ? <span>{step.goal}</span> : <span class="hint">{t("untitled step")}</span>}
-        {step.dialog && <span class="story-step-dialog" title={step.dialog.name}><IconQuote size="xs" /></span>}</span>
-      <span class="hint">{step.where ? step.where.name : "—"}</span>
-      <span class="cat-chips">{step.who.length ? step.who.map((inStep) => <span key={inStep.id} class="chip"><Avatar name={inStep.name} size="s" src={portraitUrl(inStep)} /> {inStep.name}</span>) : <span class="hint">—</span>}</span>
-      <OwedChip count={step.owed.length} />
-    </div>
+    <StepRow n={index + 1} goal={step.goal} where={step.where ? step.where.name : null} dialog={step.dialog ? step.dialog.name : null}
+      className={isUnfolded ? "lit" : ""} isUnfolded={isUnfolded} onClick={onFold}
+      pip={<StatePip state={step.state} onNext={onNext} />}
+      who={step.who.length ? step.who.map((inStep) => <WhoChip key={inStep.id} who={inStep} />) : <span class="hint">—</span>}
+      tail={<OwedChip count={step.owed.length} />} />
   );
 }
 
@@ -167,12 +158,10 @@ function StepsTable({ view, characters, quest, onOpenDialog, onRemove }: StepsTa
   const nextState = (step: StepView): StepView["state"] => STATES[(STATES.indexOf(step.state) + 1) % STATES.length];
   return (
     <div class="story-steps" role="table" aria-label={t("steps")}>
-      <div class="story-step head" role="row">
-        <span></span><span class="micro">{t("step")}</span><span class="micro">{t("where")}</span><span class="micro">{t("who")}</span><span class="micro">{t("owed")}</span>
-      </div>
+      <StepsHead tail={t("owed")} />
       {steps.length === 0 && <EmptyState inline icon={IconStory} title={t("no steps yet")}>{t("A step is one beat: where it happens, who is in it, what it needs and gives.")}</EmptyState>}
       {steps.map((step, index) => <div key={step.id}>
-        <StepRow step={step} index={index} isUnfolded={step.id === unfolded} onFold={() => setUnfolded(step.id === unfolded ? null : step.id)}
+        <StepLine step={step} index={index} isUnfolded={step.id === unfolded} onFold={() => setUnfolded(step.id === unfolded ? null : step.id)}
           onNext={() => quest.saveStep(step.id, { state: nextState(step) })} />
         {step.id === unfolded && <StepForm step={step} areas={view.areas} characters={withPortraits}
           flags={view.flags} save={(patch) => quest.saveStep(step.id, patch)} onRemove={() => onRemove(step)}
