@@ -287,7 +287,10 @@ def test_the_games_moves_setup_is_kept_and_the_next_picture_starts_from_it(
     first = said.input_value()
     dialog.get_by_role("button", name="cancel").click()
 
-    # The next picture's dialog starts from the setup: its own prompt read, the tick left off.
+    # The next picture's dialog starts from the setup, after a reload too: its own prompt read,
+    # the tick left off.
+    page.reload()
+    expect(page.locator(".gallery-tile")).to_have_count(8)
     other = _open_moves(page, tile=2)
     expect(other.get_by_role("checkbox", name="plain white background")).not_to_be_checked()
     its_words = other.get_by_role("textbox", name="the character, said in every move")
