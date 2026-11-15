@@ -35,8 +35,11 @@ type Parked = { at?: string; why?: string; code?: string; round?: number };
 const PARKED_WORDS: Record<string, (parked: Parked) => string> = {
   "recipe.wait.keep": () => t("keep what fits in assets, then go on"),
   "recipe.wait.look": () => t("look at what it made, then go on"),
-  "recipe.wait.round": (parked) => t("round {n} is done; go round again, or stop", { n: parked.round ?? "" }),
+  "recipe.wait.round": (parked) => t("round {n} is done; go round again, or finish the loop", { n: parked.round ?? "" }),
 };
+
+// A run parked after a loop's round: go on is another round (`again`), or the loop ends there.
+export const isRoundWait = (run: Run): boolean => ((run.parked || {}) as Parked).code === "recipe.wait.round";
 
 // What a parked run says of itself: why it waits, in the person's words; a reason the page has no
 // words for reads as the server's English.
@@ -56,11 +59,13 @@ export function RunAskBand({ onRecipes }: RunAskBandProps): JSX.Element | null {
   const first = parked[0];
   if (!onRecipes || !first) return null;
   const goOn = () => run(() => api.recipes.goOn(first.id), { onDone: reload });
+  const finish = () => run(() => api.recipes.goOn(first.id, { again: false }), { onDone: reload });
   const title = parked.length > 1 ? t("{n} recipe runs wait for you", { n: parked.length }) : t("the run {name} waits for you", { name: first.label });
   return (
     <WaitBand className="run-ask" title={title} detail={parkedDetail(first)}>
       <button type="button" class="btn text small" onClick={onRecipes}>{t("open recipes →")}</button>
-      <button type="button" class="btn filled small" disabled={busy} onClick={goOn}>{t("go on")}</button>
+      {isRoundWait(first) && <button type="button" class="btn text small" disabled={busy} onClick={finish}>{t("finish the loop")}</button>}
+      <button type="button" class="btn filled small" disabled={busy} onClick={goOn}>{isRoundWait(first) ? t("another round") : t("go on")}</button>
     </WaitBand>
   );
 }

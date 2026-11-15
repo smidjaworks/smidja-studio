@@ -21,7 +21,7 @@ import { Made, ParkedBand } from "./made.js";
 import { PlannerBand, usePlanner } from "./planner.js";
 import { SaveRecipeDialog } from "./save_dialog.js";
 import { StepForm } from "./step_form.js";
-import { answerOf, argLabel, isLive, recipeOf, stepLabel, stepState, stripSteps } from "./model.js";
+import { answerOf, argLabel, isAt, isLive, recipeOf, stepLabel, stepState, stripSteps } from "./model.js";
 import type { Knobs, PlanStep, Recipe, Run, RunTarget, StepDesc, StripStep } from "./model.js";
 import { useRecipes, useRunActions } from "./use_recipes.js";
 
@@ -41,7 +41,7 @@ function useChosen(recipes: Recipe[], runs: Run[], draft: PlanStep[] | null) {
   const shownSteps = run ? (run.body as { steps: Recipe["steps"] }).steps : isNew ? draft || newRecipe?.steps : null;
   const steps = useMemo(() => stripSteps(shownSteps || []), [shownSteps]);
   const states = steps.map((step) => stepState(run, step, steps));
-  const followed = steps[states.findIndex((state) => state === "running" || state === "parked")] ?? null;
+  const followed = steps[states.findIndex(isAt)] ?? null;
   const step = steps.find((s) => s.id === stepId) ?? followed ?? steps[0] ?? null;
   const show = (id: string) => { setView(id); setStepId(null); };
   useFollowGoing(runs, (going) => show(going.id));
@@ -135,13 +135,13 @@ function PlanView({ data, actions, chosen, board, target, onTarget, draft, setDr
   return (
     <>
       <RecipesHead recipes={data.recipes} recipe={recipe} runs={data.runs} run={run} groups={board.groups} target={target}
-        onRecipe={(id) => { setDraft(null); chosen.setRecipe(id); }} onStartOver={onStartOver} onTarget={onTarget} onStart={start} onStop={() => run && actions.stop(run)} isBusy={actions.isBusy}
+        onRecipe={(id) => { setDraft(null); chosen.setRecipe(id); }} onStartOver={onStartOver} onTarget={onTarget} onStart={start} onStop={() => run && actions.stop(run)} onResume={actions.resume} isBusy={actions.isBusy}
         draft={!!draft && !run} onRunPlan={runPlan} onSave={() => setSaving(true)} then={then} onThen={onThen} />
       <Stepper half="make" place="recipes" steps={planSteps.map((s) => ({ id: s.id, name: stepLabel(data.steps[s.step], s.step) }))} active={step?.id ?? ""}
         done={new Set(planSteps.filter((_, i) => states[i] === "done").map((s) => s.id))} disabled={new Set()} onStep={chosen.setStep}
         attention={new Set(planSteps.filter((_, i) => states[i] === "parked").map((s) => s.id))}
         notes={Object.fromEntries(planSteps.map((s, i) => [s.id, stepNote(states[i], s, data.steps[s.step])]))} />
-      {run?.state === "parked" && <ParkedBand run={run} descs={data.steps} steps={planSteps} isBusy={actions.isBusy} onGoOn={() => actions.goOn(run)} onAssets={onAssets} />}
+      {run?.state === "parked" && <ParkedBand run={run} descs={data.steps} steps={planSteps} isBusy={actions.isBusy} onGoOn={() => actions.goOn(run)} onFinish={() => actions.goOn(run, { again: false })} onAssets={onAssets} />}
       <div class="rc-body">
         {step && <StepForm step={planSteps.find((s) => s.id === step.id) ?? step} desc={data.steps[step.step]} knobs={knobs[step.id] || {}} disabled={!!run}
           onKnob={(name, value) => setKnobs((now) => ({ ...now, [step.id]: { ...(now[step.id] || {}), [name]: value } }))} onStop={(stop) => setStops((now) => ({ ...now, [step.id]: stop }))}
@@ -155,9 +155,11 @@ function PlanView({ data, actions, chosen, board, target, onTarget, draft, setDr
   );
 }
 
-// What the strip says under a step: running, that it stops for you, or what it gives.
+// What the strip says under a step: running, cut off there by a restart, that it stops for you,
+// or what it gives.
 function stepNote(state: string, step: StripStep, desc: StepDesc | undefined): string {
   if (state === "running") return t("running");
+  if (state === "interrupted") return t("interrupted");
   if (step.stop || desc?.stops) return t("stops for you");
   return desc?.gives ? t("gives {what}", { what: argLabel(desc.gives) }) : step.step;
 }

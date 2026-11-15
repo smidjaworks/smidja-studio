@@ -183,6 +183,17 @@ What changes before 1.0.0 is tagged is folded into it when it is.
 
 ### Fixed
 
+- **The recipes line can be resumed after a restart (2026-11-15).** A restart that left runs on
+  the recipes line opens it paused, and the page had no control to let it go: every later run
+  sat at *waiting its turn*, and a refine loop (which runs on the same line) never started. A
+  note over the project's steps and over the recipes place now says *Recipes are paused:* and
+  why, with *resume* and *clear the line*; when rendering is held too it says to resume both. A
+  run the restart cut off is a run on its way again: it keeps its tab, is listed under *going*,
+  says *interrupted* at the step it was on, and has *stop the run* and *resume*; the line is
+  read while it stands. Stopping the last run a restart held lets the line go. A run that waits
+  for you can be stopped, and after a loop's round the bands offer *another round* or *finish
+  the loop* (the loop could not be ended before).
+
 - **The page says assets, game and the steps' names where old words were left (2026-11-15).** The
   catalog's sound picker said *the library* (now *choose from assets…*, *choose sounds from
   assets*); the log dock said *this project*, *which project*, *show all projects* and grouped
