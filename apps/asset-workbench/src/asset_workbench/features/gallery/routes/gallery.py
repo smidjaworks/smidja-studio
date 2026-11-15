@@ -3,20 +3,18 @@ thumbnail and peaks of any asset by its id. The assets place itself is ``assets.
 
 from __future__ import annotations
 
-import base64
-import binascii
-from pathlib import Path
 from typing import Literal
 
 from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import Response
 from pydantic import BaseModel, Field
 
-from sprite_workbench.web.errors import Invalid, Missing
+from sprite_workbench.web.errors import Invalid, Missing, Refusal
+from workbench_files import Reason, Refused
 
+from .... import uploads
 from ....exports.bundle import export_folder, export_zip
 from ....services.gallery_service import GalleryService
-from ....services.references import AUDIO_SUFFIXES, MAX_SOUND_BYTES
 from ....services.saves import SaveFlow
 from ....services.thumbs_cache import ThumbCache
 from ....studio import Studio
@@ -63,35 +61,36 @@ def upload_sounds(
     flow: SaveFlow = Depends(get_save_flow),
 ) -> dict:
     """Sound files from the person's disk into the library, each a track (a character's sounds
-    add them this way): the entry of each, in order; one there already is not added again."""
+    add them this way): the entry of each, in order; one there already is not added again. A
+    sound is what import takes for one (``uploads.SOUND_FILES``): a wav, ogg, mp3 or flac by
+    its bytes that the waveform's reader reads."""
     return {"ids": [entry["id"] for entry in flow.library_sounds(studio, _sounds(body.files))]}
 
 
+def _not_taken(refused: Refused) -> Refusal:
+    """Why a file is no sound for the library, in the API's codes."""
+    if refused.reason is Reason.UNREADABLE:
+        return Invalid("library.upload_unreadable", "{name} could not be read", name=refused.name)
+    if refused.reason is Reason.TOO_LARGE:
+        return Invalid(
+            "library.upload_too_large",
+            "{name} is larger than {mb} MB",
+            name=refused.name,
+            mb=uploads.megabytes(refused),
+        )
+    return Invalid(
+        "library.not_sound",
+        "{name} is not a sound file ({allowed})",
+        name=refused.name,
+        allowed=", ".join(uploads.SOUND_FILES.suffixes()),
+    )
+
+
 def _sounds(files: list[SoundUpload]) -> list[tuple[str, bytes]]:
-    sounds = []
-    for upload in files:
-        if Path(upload.name).suffix.lower() not in AUDIO_SUFFIXES:
-            raise Invalid(
-                "library.not_sound",
-                "{name} is not a sound file ({allowed})",
-                name=upload.name,
-                allowed=", ".join(AUDIO_SUFFIXES),
-            )
-        try:
-            data = base64.b64decode(upload.data, validate=True)
-        except (binascii.Error, ValueError):
-            raise Invalid(
-                "library.upload_unreadable", "{name} could not be read", name=upload.name
-            ) from None
-        if len(data) > MAX_SOUND_BYTES:
-            raise Invalid(
-                "library.upload_too_large",
-                "{name} is larger than {mb} MB",
-                name=upload.name,
-                mb=MAX_SOUND_BYTES // (1024 * 1024),
-            )
-        sounds.append((upload.name, data))
-    return sounds
+    """Each file as the name to store it under (its own, with the suffix of the sound it is)
+    and its bytes."""
+    read = [uploads.read(uploads.SOUND_FILES, f.name, f.data, _not_taken) for f in files]
+    return [(sound.filename, sound.data) for sound in read]
 
 
 @router.get("/library.json")

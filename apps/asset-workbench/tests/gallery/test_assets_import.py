@@ -9,10 +9,9 @@ from __future__ import annotations
 
 import base64
 import io
-import wave
 from pathlib import Path
 
-from conftest import PNG_1x1, get_json, post_json
+from conftest import PNG_1x1, get_json, post_json, wav_bytes
 from core.test_audit import until
 from PIL import Image
 
@@ -23,18 +22,8 @@ from asset_workbench.settings_registry import IMPORT_KINDS
 WAV_HEADER_ONLY = b"RIFF$\x00\x00\x00WAVEfmt " + bytes(28)
 
 
-def _wav(samples: int = 800) -> bytes:
-    """A tenth of a second of quiet: a sound the track tile can draw."""
-    out = io.BytesIO()
-    with wave.open(out, "wb") as sound:
-        sound.setnchannels(1)
-        sound.setsampwidth(2)
-        sound.setframerate(8000)
-        sound.writeframes(bytes(samples * 2))
-    return out.getvalue()
-
-
-WAV = _wav()
+# A tenth of a second of quiet: a sound the track tile can draw.
+WAV = wav_bytes()
 
 
 def _mp3_without_a_tag() -> bytes:

@@ -7,9 +7,9 @@ from __future__ import annotations
 
 import base64
 
-from conftest import get_json, post_json
+from conftest import PNG_1x1, get_json, post_json, wav_bytes
 
-WAV = b"RIFF$\x00\x00\x00WAVEfmt " + bytes(28)
+WAV = wav_bytes()
 
 
 def upload(wb, *names, data=WAV):
@@ -33,8 +33,12 @@ def sounds_of(wb, character_id):
 
 
 def test_sound_files_become_tracks_in_the_library_and_are_not_added_twice(workbench):
-    status, kept = upload(workbench, "takeoff.wav", "land.ogg")
-    assert status == 200 and len(kept["ids"]) == 2
+    files = [
+        {"name": name, "data": base64.b64encode(data).decode()}
+        for name, data in (("takeoff.wav", WAV), ("land.wav", wav_bytes(0.2)))
+    ]
+    status, kept = post_json(workbench.base, "/library/sounds", {"files": files})
+    assert status == 200 and len(set(kept["ids"])) == 2
     entries = {e["id"]: e for e in get_json(workbench.base, "/library.json")["entries"]}
     assert [entries[i]["kind"] for i in kept["ids"]] == ["track", "track"]
     assert entries[kept["ids"][0]]["label"] == "takeoff"
@@ -43,12 +47,31 @@ def test_sound_files_become_tracks_in_the_library_and_are_not_added_twice(workbe
 
 
 def test_a_file_that_is_not_a_sound_or_not_base64_is_refused(workbench):
-    status, refused = upload(workbench, "fox.png")
+    status, refused = upload(workbench, "fox.png", data=PNG_1x1)
     assert status == 400 and refused["code"] == "library.not_sound"
+    assert refused["params"] == {"name": "fox.png", "allowed": ".wav, .ogg, .mp3, .flac"}
+    # A sound's name on something that is none, and on what only starts like one.
+    status, refused = upload(workbench, "notes.wav", data=b"just some notes")
+    assert status == 400 and refused["code"] == "library.not_sound"
+    status, refused = upload(workbench, "cut.wav", data=b"RIFF$\x00\x00\x00WAVEfmt " + bytes(28))
+    assert status == 400 and refused["code"] == "library.not_sound"
+    status, refused = upload(workbench, "empty.wav", data=b"")
+    assert status == 400 and refused["code"] == "library.upload_unreadable"
     status, refused = post_json(
         workbench.base, "/library/sounds", {"files": [{"name": "a.wav", "data": "not base64!"}]}
     )
     assert status == 400 and refused["code"] == "library.upload_unreadable"
+
+
+def test_a_sound_is_one_by_its_bytes_whatever_it_is_called(workbench):
+    status, kept = upload(workbench, "growl.png")
+    assert status == 200
+    (entry,) = [
+        e for e in get_json(workbench.base, "/library.json")["entries"] if e["id"] == kept["ids"][0]
+    ]
+    assert entry["kind"] == "track" and entry["label"] == "growl"
+    assert entry["file"].endswith(".wav")
+    assert get_json(workbench.base, f"/library/peaks/{entry['id']}?bars=8")["seconds"] == 0.1
 
 
 def test_a_characters_sounds_are_kept_in_order_and_replaced_as_a_list(workbench):

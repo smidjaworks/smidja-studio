@@ -146,6 +146,20 @@ def _no_real_workbench_home(tmp_path, monkeypatch):
     close_shared()
 
 
+def wav_bytes(seconds=0.1, rate=8000):
+    """A real, short mono WAV of silence: a sound the library takes, since its reader reads it."""
+    import io
+    import wave
+
+    buffer = io.BytesIO()
+    with wave.open(buffer, "wb") as out:
+        out.setnchannels(1)
+        out.setsampwidth(2)
+        out.setframerate(rate)
+        out.writeframes(bytes(2 * int(seconds * rate)))
+    return buffer.getvalue()
+
+
 PNG_1x1 = base64.b64decode(
     "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="
 )

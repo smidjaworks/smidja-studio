@@ -108,7 +108,8 @@ chip that opens the gap list. The tab is remembered (`catalog.tab`) and is in th
   each with its sounds, where they start and *add…*; *a voice line* names a new one with its first
   sound; its own *save*. *add a sound ▾* (`sound_parts.tsx`) is *choose files…* (`POST
   /library/sounds`: .wav, .ogg, .mp3, .flac into the library as tracks, copied into the game's
-  references first), *choose from assets…* (its tracks, each to play and tick) and
+  references first; a sound is one by its bytes that the waveform's reader reads, as import
+  takes them, `uploads.SOUND_FILES`, so a text file named `.wav` is `library.not_sound`), *choose from assets…* (its tracks, each to play and tick) and
   *generate…* (`POST /catalog/characters/sound-tab`: a new generate tab named *Fox · jump*, holding
   one prompt from the model prompt `sound.action`, the character's name and description and the
   action; the person picks an audio pipeline there and links what is kept afterwards). A sound is a
