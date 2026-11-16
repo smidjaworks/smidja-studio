@@ -189,6 +189,26 @@ def test_a_kept_asset_sent_back_to_review_is_kept_again_without_a_second_copy(wo
     assert len(get_json(workbench.base, "/library.json")["entries"]) == 1
 
 
+def test_an_asset_kept_once_outlives_its_render_with_its_copy_and_its_catalog_link(workbench):
+    image = render(workbench, count=1)[0]
+    a = image["id"]
+    state(workbench, [a], "kept")
+    copy = Path(get_json(workbench.base, "/library.json")["entries"][0]["file"])
+    post_json(
+        workbench.base, "/catalog/characters/from-images", {"name": "Mira", "library_ids": [a]}
+    )
+    state(workbench, [a], "dropped")
+
+    # The render goes in generate: the dropped asset still holds the library's copy.
+    post_json(workbench.base, "/generate/delete", {"ids": [a]})
+
+    (row,) = assets(workbench, "state:dropped")["entries"]
+    assert row["id"] == a and Path(row["file"]) == copy and row["exists"] is True
+    assert post_json(workbench.base, "/assets/uses", {"ids": [a]})[1]["catalog"] == 1
+    # It can be kept again, and removing it for good still says who uses it first.
+    assert state(workbench, [a], "kept")["changed"] == [a]
+
+
 def test_the_auto_tag_rules_tag_what_is_kept(workbench):
     post_json(
         workbench.base,
