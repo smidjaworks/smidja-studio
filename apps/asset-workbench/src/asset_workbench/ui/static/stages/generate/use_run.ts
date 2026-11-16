@@ -53,6 +53,8 @@ function useHeld() {
   const [failed, setFailed] = useState<LastRun["failed"]>([]);
   const [isStopped, setStopped] = useState(false);
   const [unfinished, setUnfinished] = useState<Unfinished>([]);
+  // The render line's jobs that made it, for the review of just this run (shared/run_review.ts).
+  const [runJobs, setRunJobs] = useState<string[]>([]);
   // A render this page did not start (it was reloaded mid-render): seen from the server.
   const [isRemote, setRemote] = useState(false);
   const load = () => api.generate.images().then((answer) => {
@@ -63,11 +65,12 @@ function useHeld() {
       setFailed(answer.last_run.failed);
       setStopped(answer.last_run.stopped);
       setUnfinished(answer.last_run.unfinished || []);
+      setRunJobs(answer.last_run.jobs || []);
     }
   }).catch((error) => showBanner.error(error));
   // A run starting clears the page's view of "this run".
-  const clearRun = () => { setFailed([]); setStopped(false); setUnfinished([]); setRun(null); };
-  return { images, setImages, run, failed, isStopped, unfinished, isRemote, setRemote, load, clearRun };
+  const clearRun = () => { setFailed([]); setStopped(false); setUnfinished([]); setRun(null); setRunJobs([]); };
+  return { images, setImages, run, runJobs, failed, isStopped, unfinished, isRemote, setRemote, load, clearRun };
 }
 
 export function useRun(line: RenderLine, onChanged?: (() => void) | null) {

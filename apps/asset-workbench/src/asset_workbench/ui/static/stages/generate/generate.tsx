@@ -113,10 +113,12 @@ type GenerateStageProps = {
   onTab?: ((id: string) => void) | null;
   onChanged?: (() => void) | null;
   goGallery: () => void;
+  // The review of the last run's own renders, by the render line's jobs that made it.
+  goReview: (jobs: string[]) => void;
   goPipeline?: (() => void) | null;
 };
 
-export function GenerateStage({ pipeline, tab = "1", tabs, workflows = [], onTab, onChanged, goGallery, goPipeline }: GenerateStageProps): JSX.Element {
+export function GenerateStage({ pipeline, tab = "1", tabs, workflows = [], onTab, onChanged, goGallery, goReview, goPipeline }: GenerateStageProps): JSX.Element {
   const stage = useGenerateStage({ pipeline, tab, onChanged });
   const { run, preset, line } = stage;
   return <div class="stage">
@@ -131,7 +133,7 @@ export function GenerateStage({ pipeline, tab = "1", tabs, workflows = [], onTab
         : <Form stage={stage} pipeline={pipeline} goPipeline={goPipeline} />}
     </div>
     <LineView line={line} run={run} tabs={tabs} workflows={workflows} onTab={onTab} />
-    <RunView line={line} run={run} onRetry={stage.calls.retry} onOpen={stage.setOpenAt} goGallery={goGallery} />
+    <RunView line={line} run={run} onRetry={stage.calls.retry} onOpen={stage.setOpenAt} goGallery={goGallery} goReview={goReview} />
     <Bar stage={stage} />
     <SourcePickerDialog sources={stage.sources} images={run.images} />
     <RunLightbox run={run} openAt={stage.openAt} onOpenAt={stage.setOpenAt} />

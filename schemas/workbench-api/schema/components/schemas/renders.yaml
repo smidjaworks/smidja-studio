@@ -147,6 +147,13 @@ LastRun:
     stopped:
       type: boolean
       description: Whether it was stopped before the end.
+    jobs:
+      type: array
+      description: >
+        The render line's jobs that made it, the first and each retry folded in: what its
+        review asks for (`job:` in `/assets.json`'s search).
+      items:
+        type: string
     unfinished:
       type: array
       description: >

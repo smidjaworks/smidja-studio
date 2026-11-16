@@ -265,6 +265,8 @@ class AssetsService:
             keep &= self._look_alikes(repo, asset_id, studio)
         if q.characters:
             keep &= self._of_characters(repo, q.characters)
+        if q.jobs:
+            keep &= self._of_jobs(picked, q.jobs, studio)
         return list(keep)
 
     # ---- what only another file says -------------------------------------------------------
@@ -359,6 +361,21 @@ class AssetsService:
             p["id"]
             for p in repo.picked(library_query.LibraryQuery(all_states=True), None)
             if p["render_id"] in group and p["project_path"] in (here, None)
+        }
+
+    @staticmethod
+    def _of_jobs(picked: list[dict], jobs: list[str], studio: Studio | None) -> set[str]:
+        """The rows of the renders the render line's jobs ``jobs`` made in ``studio``'s game, as
+        the line's own file keeps them (so after a restart too): a job's renders can sit in
+        several run folders, so the job, not a folder, is the run."""
+        if studio is None:
+            return set()
+        made = studio.renders.images_of(jobs)
+        here = _norm(studio.folder)
+        return {
+            p["id"]
+            for p in picked
+            if p["render_id"] in made and p["project_path"] and _norm(p["project_path"]) == here
         }
 
     def _of_characters(self, repo: LibraryRepository, names: list[str]) -> set[str]:

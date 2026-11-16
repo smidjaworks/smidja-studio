@@ -552,6 +552,7 @@ class RenderJobs:
                 gate=job.gate,
             )
             self._snap(body.snap, result["run_image_ids"])
+            result = {**result, "last_run": studio.generate.note_job(entry_id)}
             if result.get("stopped") or result.get("aborted") or result.get("not_rendered"):
                 studio.generate.note_unfinished(job.items())
                 result = {**result, **studio.generate.payload()}
@@ -866,6 +867,7 @@ class RenderJobs:
                 gate=job.gate,
             )
             self._snap(plan.get("snap"), result["run_image_ids"])
+            result = {**result, "last_run": studio.generate.note_job(entry_id)}
             self._record(result["run_image_ids"], items[0]["seed"], workflow)
             return _with_earlier(result, prepared.get("made"))
         finally:

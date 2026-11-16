@@ -177,7 +177,9 @@ What changes before 1.0.0 is tagged is folded into it when it is.
   to 8 phrases), which the writer states inside the prompt (model prompt `motion.keeps`). `FrameEditBody` gains `slots` (`{node: "picture" | "none" | <held
   id or ref:>}`; without it every node gets the picture, as before), `seed_strategy`
   (`increment`, `random`) and `size: "source"` (the first picture's own size); the code
-  `render.slot_needed`.
+  `render.slot_needed`. The assets' search takes `job:<id>[,<id>]`, answered from the
+  render line's own file, so it holds after a restart; `LastRun.jobs` names the jobs that made
+  generate's last run.
 - **A frame set and a game can be renamed (2026-11-16).** *this set ▾ → rename set…* and the
   frame sets place's *rename…* move the set's folder with its picks, cutouts, sheet,
   animations, composed scene and added pictures, rewrite the paths and set names inside them
@@ -187,6 +189,13 @@ What changes before 1.0.0 is tagged is folded into it when it is.
   `POST /build/frames/sets/{name}/rename`, `POST /framesets/rename`, `POST /projects/rename`,
   codes `frameset.rename_same`, `frameset.rename_footage`, `frameset.rename_queued`,
   `frameset.outputs_taken`, `project.bad_label`.
+- **Review what one run made (2026-11-16, TODO canvas R + RA).** A finished render's card in
+  the jobs bar (a render job, a variant's or an edit's renders) leads with *review N →* while N
+  of what it made waits; the dialog's own button steps down to text. Generate's *this run* and
+  the toast of a render that ended open the same: `#/assets?review=1&job=<id>`, the review of
+  only that job's renders, wherever retries put them. Its head names the run (*review · a
+  variant of … 1 of 2 · this run*), and the chip *this run only ×* drops the filter for
+  everything that waits. Make moves keeps *pick the clips…*: its clips are chosen there.
 - **A maker's results play, enlarge and compare before one is picked (2026-11-15).** Make
   moves' clips, change view's views and clips, the missing directions and a frame set's edit
   share one result tile: a clip plays in place while pointed at or focused (muted, looping,

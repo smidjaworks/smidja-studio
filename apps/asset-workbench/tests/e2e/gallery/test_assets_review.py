@@ -162,4 +162,7 @@ def test_a_finished_render_offers_the_review_of_its_run(workbench, page):
     dialog = _review(page)
     expect(dialog.locator(".review-cell")).to_have_count(8)
     expect(page).to_have_url(re.compile(r"#/assets\?.*review=1"))
+    # The review of that render's own job (TODO canvas 2026-11-16, RA).
+    expect(page).to_have_url(re.compile(r"job="))
+    expect(dialog.locator(".dialog-header")).to_contain_text("1 of 8 · this run")
     expect(page.get_by_role("combobox", name="search the assets")).to_have_count(1)

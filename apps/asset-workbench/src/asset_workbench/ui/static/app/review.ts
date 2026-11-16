@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
 import * as api from "../lib/api.js";
 import { tn } from "../lib/i18n.js";
 import { useJobs } from "../state/progress.js";
+import { jobTerm, reviewOf } from "../shared/run_review.js";
 import type { TrackedJob } from "../state/progress.js";
 import type { ShellCore } from "./core.js";
 
@@ -15,7 +16,8 @@ type Counts = Answer<"assetsCounts">;
 const statesOf = (answer: Counts) => answer.states as NonNullable<Counts["states"]>;
 
 // A render that ends well says so with a link into the review stage (assets canvas U2): the
-// newest run that waits, filtered to it. One toast, replaced by the next run's.
+// review of the jobs that just ended, just their renders (shared/run_review.ts). One toast,
+// replaced by the next run's.
 function useRenderEndedToast(core: ShellCore, visitAssets: VisitAssets): void {
   const { jobs } = useJobs();
   const rendering = useRef(new Set<string>());
@@ -25,12 +27,11 @@ function useRenderEndedToast(core: ShellCore, visitAssets: VisitAssets): void {
     const ended = [...rendering.current].filter((id) => !now.has(id) && !jobs.some((job) => job.id === id && job.problem));
     rendering.current = now;
     if (!ended.length || !core.projects.studio) return;
-    api.assets.facets("state:review").then((answer) => {
-      const [run, , count] = (answer.runs || [])[0] || [];
-      if (!run || !count) return;
-      core.showBanner.done(tn(statesOf(answer).to_review, "rendered; {n} waits for review", "rendered; {n} wait for review"), {
+    Promise.all([api.assets.facets("state:review"), api.assets.search("state:review " + jobTerm(ended), { limit: 1 })]).then(([all, mine]) => {
+      if (!mine.total) return;
+      core.showBanner.done(tn(statesOf(all).to_review, "rendered; {n} waits for review", "rendered; {n} wait for review"), {
         key: "review",
-        action: { label: tn(count, "review {n} →", "review {n} →"), onClick: () => visitAssets({ state: "to_review", q: "run:" + run, review: "1" }) },
+        action: { label: tn(mine.total, "review {n} →", "review {n} →"), onClick: () => visitAssets(reviewOf(ended)) },
       });
     }).catch(() => {});
   }, [jobs]);
@@ -46,5 +47,6 @@ export function useReview(core: ShellCore, liveJob: TrackedJob | null, visitAsse
     api.assets.facets("state:review").then((answer) => setToReview(statesOf(answer).to_review)).catch(() => {});
   }, [studio && studio.folder, version, assetsTick, liveJob && liveJob.id, liveJob && liveJob.running]);
   useRenderEndedToast(core, visitAssets);
-  return { toReview, bumpAssets: () => setAssetsTick((count) => count + 1) };
+  // `assetsTick`: bumped whenever the assets changed something, for counts read elsewhere.
+  return { toReview, assetsTick, bumpAssets: () => setAssetsTick((count) => count + 1) };
 }

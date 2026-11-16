@@ -5,7 +5,10 @@ address name it "render", see [shell](shell.md)).
 
 ## Purpose
 Pick the ComfyUI pipeline a project renders with, then queue every prompt through it and watch the
-results arrive. The renders wait for review in the assets ([assets](assets.md)). A render may
+results arrive. The renders wait for review in the assets ([assets](assets.md)); the *this run*
+heading's **review N →** opens the review of just that run's renders, by the render line's jobs
+that made it (`last_run.jobs`: the first and each retry or *more like this* folded in), while N of
+them waits; with none waiting it is *review in assets →*, the tab's. A render may
 be a picture, a video clip or an audio track; those are held and shown alike, but only pictures
 can become frames to build with.
 

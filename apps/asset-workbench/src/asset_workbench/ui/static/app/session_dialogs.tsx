@@ -62,10 +62,12 @@ registerDialogWords(MOVES, {
 registerDialogWords(EDIT, {
   title: (session) => t("edit with a pipeline · {what}", { what: tn((session.props as EditOpen).pictures.length, "{n} picture", "{n} pictures") }),
   reopen: () => t("see the edits…"),
+  isReviewed: true,
 });
 registerDialogWords(VARIANT, {
   title: (session) => variantOf((session.props as EditOpen).pictures),
   reopen: () => t("see the variants…"),
+  isReviewed: true,
 });
 registerDialogWords(DIRECTIONS, {
   title: (session) => t("missing directions · {name}", { name: (session.props as DirectionsOpen).name }),
