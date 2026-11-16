@@ -12,6 +12,7 @@ imported (the app imports them where it wires the recipes line).
 
 from __future__ import annotations
 
+import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Protocol
@@ -26,6 +27,10 @@ if TYPE_CHECKING:
     from ..services.progress import ProgressBoard
     from ..services.settings_service import SettingsService
     from ..studio import Studio
+
+
+# How often a run held by its line's pause looks whether it may go on.
+HOLD_S = 0.2
 
 
 class Stopped(Exception):
@@ -67,6 +72,8 @@ class StepContext:
     name: str = ""
     given: dict | None = None
     stopped: Callable[[], bool] = lambda: False
+    # Whether the run is held (its line was paused): it waits at its next safe point.
+    held: Callable[[], bool] = lambda: False
     # The run's board job; a step's own work (a render, a describe) opens a job of its own,
     # under :meth:`job_for`'s id, which the page follows from the run.
     job_id: str = ""
@@ -92,7 +99,11 @@ class StepContext:
         return f"{self.run_id}-{where}-{what}-{self._made}"[:80]
 
     def check(self) -> None:
-        """Raise :class:`Stopped` when the run was asked to stop (a step calls it between parts)."""
+        """The run's safe point (the walk calls it before every step, a step between its parts):
+        waits here while the line is paused, and raises :class:`Stopped` when the run was asked
+        to stop."""
+        while self.held() and not self.stopped():
+            time.sleep(HOLD_S)
         if self.stopped():
             raise Stopped()
 

@@ -3,6 +3,8 @@
 A run is a job on the ``recipes`` line (``jobs/line.py``): one at a time per game, kept on
 disk, interrupted by a restart. Its steps put their own work on the other lines (a render on
 ``comfy``) and wait for it, so pausing or stopping the render line holds the recipe too.
+Pausing the recipes line itself holds the running run before its next step (and between a
+step's parts, where it has them): the walk waits at :meth:`StepContext.check`.
 
 What a run has done is its progress, written after every step (``keep(plan=...)``):
 ``answers`` by step id, the ids ``done``, each loop's ``rounds`` and where it is, and
@@ -199,6 +201,8 @@ class RecipeRunner:
             app=self.app,
             given=body.get("given"),
             stopped=lambda: self.board.was_cancelled(entry_id) or self.board.is_cancelled(entry_id),
+            # The line paused: its pause is the board's, on the run's own job.
+            held=lambda: self.board.gate(entry_id, -1) == "hold",
             job_id=entry_id,
             owner=self.owners.get(body.get("owner")),
             name=body.get("name") or "a recipe",

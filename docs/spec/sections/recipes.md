@@ -150,7 +150,10 @@ chosen step's form below, the planner a band at the foot).
   a render it already made, and each round's render is its own. *Write prompts* closes the tab
   it opened when the writing fails or the run is stopped. A step's own work takes
   its turn on the other lines (a render on the render line), so pausing or stopping that line
-  holds the recipe too, and stopping a run stops the render it waits on. A restart that leaves
+  holds the recipe too, and stopping a run stops the render it waits on. Pausing the recipes
+  line itself (`POST /recipe-runs/pause`) holds the running run before its next step, and
+  between a step's parts (`StepContext.check`: the board's pause on the run's own job), until
+  the line is resumed; a run held so can still be stopped. A restart that leaves
   runs waiting or cut off opens the line paused (`reason` *restarted*), as the render line
   does: `POST /recipe-runs/resume` lets it go on, a cut-off run first, from the step it was on.
   A run that something else owns (a refine loop's session) is resumed there, never by the line.
