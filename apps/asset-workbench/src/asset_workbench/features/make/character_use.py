@@ -16,7 +16,7 @@ from pydantic import BaseModel, Field, ValidationError
 from sprite_workbench.web.errors import Invalid, Missing
 
 from ...model_prompts import Render
-from ...services.references import store_reference
+from ...services.references import library_origin, remember_origin, store_reference
 from .palette_use import SLOT, resolved_palette
 
 REF_PREFIX = "ref:"
@@ -72,10 +72,9 @@ def apply_character(
                     name=character["name"],
                 )
             file = Path(entry["file"])
-            files.append(
-                REF_PREFIX
-                + store_reference(project, file.read_bytes(), file.suffix).split("/", 1)[1]
-            )
+            stored = store_reference(project, file.read_bytes(), file.suffix)
+            remember_origin(project, stored, library_origin(entry))
+            files.append(REF_PREFIX + stored.split("/", 1)[1])
         if not files:
             raise Invalid(
                 "character.references_not_theirs",

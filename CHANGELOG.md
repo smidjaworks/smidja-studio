@@ -943,6 +943,12 @@ What changes before 1.0.0 is tagged is folded into it when it is.
   checkerboard.** The checker tile said `internal error: ValueError: …` (a logged 500); a
   border of one colour is now refused with `edit.not_a_checkerboard` (400), and the tile
   says so in the page's language.
+- **What is made from a library picture keeps it in its history.** Change view, make moves, edit
+  with a pipeline, a generate source or a character's references from a picture of the assets
+  load a copy in the project's `references/`, and the render made from it had no parent: the
+  copy was not a render, so the link was dropped. The copy now remembers its entry
+  (`.asset-workbench/references.json`), and the render is linked to the render the entry was kept
+  from while the project holds it, else to the library entry, with the role it played.
 - **A thing added from the board's dock no longer lands on top of what is there.** A note, a
   page, a picture or colours from the dock (and from N, the palette or a paste) went to the
   middle of the view, covering what was there and joining the group there. It now goes in
