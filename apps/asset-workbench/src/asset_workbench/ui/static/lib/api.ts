@@ -536,6 +536,15 @@ export const comfy = {
   health: (force = false): Promise<Answer<"checkComfy">> => getJson(`/comfy/health${force ? "?force=true" : ""}`),
 };
 
+// Whether each connection still answers, asked by the server on its own interval
+// (state/checks.tsx); `run` asks one now, `setEvery` sets how often, in minutes (0: only when asked).
+export const checks = {
+  list: (): Promise<Answer<"listChecks">> => getJson("/checks"),
+  run: (id: string): Promise<Answer<"runCheck">> => postJson("/checks/run", { id }),
+  setEvery: (id: string, every: number): Promise<Answer<"setCheckEvery">> =>
+    sendJson("PUT", `/checks/${encodeURIComponent(id)}`, { every }),
+};
+
 // Which version this is and whether a newer one is out (state/updates.tsx); `auto` asks the
 // release feed first when the check setting says it is time.
 export const updates = {

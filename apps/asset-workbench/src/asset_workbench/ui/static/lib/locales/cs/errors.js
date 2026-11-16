@@ -710,6 +710,8 @@ export default {
   "settings.grid_unknown": "{key} nezná {unknown}",
   "settings.not_among": "{key} bere jen něco z: {allowed}",
   "settings.none_on": "v {key} zůstává aspoň jedno zapnuté",
+  "check.unknown": "žádná kontrola {id} není",
+  "check.every_unknown": "interval musí být jeden z {allowed} minut",
   "features.unknown": "funkce {feature} neexistuje",
   "features.locked": "{feature} je zapnuté vždy; vypnout nejde",
   "features.not_bool": "{feature} musí být true nebo false",

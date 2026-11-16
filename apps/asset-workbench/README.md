@@ -863,6 +863,7 @@ describe different schemas. [`spec/catalog.md`](../../docs/spec/catalog.md) is t
 | `llm_timeout`       | seconds one request to the writer may take before it counts as unreachable (default 120; edit `settings.json`) |
 | `llm_tested`        | each provider's last connection test (`{ok, at, model, base_url}`), written by settings › LLM's *test*; the board chat offers only providers whose test passed |
 | `search_tested`     | each web search provider's last test (`{ok, at, reads, address, detail}`), written by settings › web search's *test*                                           |
+| `check_every`       | how often each connection is asked whether it answers (`{check id: minutes}`, 0 never), only where it differs from the default; settings › connections (docs/spec/checks.md) |
 | `target_model`      | default formatting rules: `qwen` or `h3`                                                                       |
 | `workflow_dir`      | folder of API-format workflow templates                                                                        |
 | `library_path`      | folder kept images are copied into                                                                             |

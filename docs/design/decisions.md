@@ -8,6 +8,17 @@ first, so a later change can see what it is overturning.
 Scope: these decisions were made in asset-workbench. Where sprite-workbench is
 affected it is said so.
 
+## 2026-11-16 · A connection that stops answering wears ComfyUI's offline mark
+
+A watched check that finds no answer (the LLM, the web search; TODO canvas (2), HB with HC's
+mark) is a title bar mark drawn as ComfyUI's is offline: `.comfy-status.down`, its dot, name and
+*no answer*, with `.check-status` added. Not a new part: the bar already had the one shape for
+"a service is down", and a second would make two kinds of the same warning side by side. It
+shows only while a check fails (ComfyUI's mark is always there, since rendering waits on it);
+ComfyUI's own check feeds ComfyUI's mark, never a second one. The connection row's interval is
+the shared `SelectBox` and its answer the shared `Status` (`answered` words its ok), so HB adds
+no component.
+
 ## 2026-11-15 · A menu's rows all have an icon or none has; a footer's buttons are words
 
 The 2026-11-01 rule (every row of an action menu has an icon) had worn: read through on

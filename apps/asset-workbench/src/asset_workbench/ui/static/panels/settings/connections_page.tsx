@@ -1,9 +1,15 @@
 // Settings › connections (settings canvas 2026-11-14, 2B): what the workbench talks to, one row
 // each: what it is for, where it points, whether it answers, and the way to its own section.
-// Nothing is set here; "test all" runs each section's own test.
+// "test all" runs each section's own test. Each row also says how often its check asks it, and
+// what it last answered, with "check now" (TODO canvas 2026-11-16 (2), HB; state/checks.tsx).
 
 import type { JSX } from "preact";
 import { SettingGroup, SettingRow } from "../../ui/setting_row.js";
+import { SelectBox } from "../../ui/select.js";
+import { useBanner } from "../../ui/banner.js";
+import { agoText, msText } from "../../lib/format.js";
+import { checkReason, useChecks } from "../../state/checks.js";
+import type { CheckState } from "../../state/checks.js";
 import { t, tw } from "../../lib/i18n.js";
 import type { Test } from "./services.js";
 import { Status } from "./controls.js";
@@ -45,12 +51,47 @@ const CONNECTIONS: Record<string, (state: SettingsState, section: Section) => Co
 const connectionsOf = (state: SettingsState): Connection[] =>
   state.pages.filter((section) => section.id in CONNECTIONS).map((section) => CONNECTIONS[section.id](state, section));
 
+// An interval as the select names it: never, every minute, every 5 min, every hour.
+function everyName(minutes: number): string {
+  if (minutes === 0) return t("never");
+  if (minutes === 1) return t("every minute");
+  return minutes === 60 ? t("every hour") : t("every {n} min", { n: minutes });
+}
+
+// Where the connection stands: its check's last answer (HB, "answered 2 min ago · 340 ms", "no
+// answer: why") once it has one, else what the section's own test knows.
+function ConnectionStatus({ connection, check, isAsking }: { connection: Connection; check?: CheckState; isAsking: boolean }): JSX.Element {
+  if (isAsking || connection.test.status === "testing") return <Status test={{ status: "testing" }} ok="" testing={t("asking…")} err="" />;
+  if (!check?.last) return <Status test={connection.test} ok={connection.ok} testing={t("asking…")} err={connection.err} idle={t("not tested")} />;
+  const { last } = check;
+  return <Status test={{ status: last.ok ? "ok" : "err" }} ok={msText(last.latency_ms)} testing=""
+    answered={t("answered {ago}", { ago: agoText(last.at) })} err={t("no answer: {reason}", { reason: checkReason(check) })} />;
+}
+
+// How often the check is asked, and asking it now.
+function CheckControls({ check, name }: { check: CheckState; name: string }): JSX.Element {
+  const showBanner = useBanner();
+  const { intervals, asking, runNow, setEvery } = useChecks();
+  return (
+    <>
+      <SelectBox label={t("how often {what} is checked", { what: name })} value={String(check.every)}
+        options={intervals.map((minutes) => [String(minutes), everyName(minutes)])}
+        onChange={(e) => setEvery(check.id, Number(e.currentTarget.value)).catch((error) => showBanner.error(error))} />
+      <button type="button" class="btn small text" disabled={asking.has(check.id)} aria-label={t("check {what} now", { what: name })}
+        onClick={() => runNow(check.id).catch((error) => showBanner.error(error))}>{t("check now")}</button>
+    </>
+  );
+}
+
 function ConnectionRow({ state, connection }: { state: SettingsState; connection: Connection }): JSX.Element {
-  const { section, test } = connection;
+  const { section } = connection;
   const name = tw(section.name);
+  const { checks, asking } = useChecks();
+  const check = checks.find((each) => each.id === section.id);
   return (
     <SettingRow label={<><section.icon size={20} className="set-row-icon" />{name}</>} hint={`${connection.what} · ${connection.where}`}>
-      <Status test={test} ok={connection.ok} testing={t("asking…")} err={connection.err} idle={t("not tested")} />
+      <ConnectionStatus connection={connection} check={check} isAsking={!!check && asking.has(check.id)} />
+      {check && <CheckControls check={check} name={name} />}
       <button type="button" class="btn small text" aria-label={t("set up {what}", { what: name })}
         onClick={() => state.setTab(section.id)}>{t("set up →")}</button>
     </SettingRow>
@@ -59,10 +100,16 @@ function ConnectionRow({ state, connection }: { state: SettingsState; connection
 
 export function ConnectionsPage({ state, section }: PageProps): JSX.Element {
   const connections = connectionsOf(state);
-  const isTesting = connections.some((connection) => connection.test.status === "testing");
+  const { checks, asking, runNow } = useChecks();
+  const isTesting = asking.size > 0 || connections.some((connection) => connection.test.status === "testing");
+  // A connection with a check is asked through it, so its row says the answer; else its own test.
+  const ask = (connection: Connection): void => {
+    if (checks.some((check) => check.id === connection.section.id)) runNow(connection.section.id).catch(() => {});
+    else connection.run();
+  };
   const testAll = (
     <button type="button" class="btn small tonal" title={t("asks each one whether it answers")} disabled={isTesting}
-      onClick={() => connections.forEach((connection) => connection.run())}>{isTesting ? t("testing…") : t("test all")}</button>
+      onClick={() => connections.forEach(ask)}>{isTesting ? t("testing…") : t("test all")}</button>
   );
   return (
     <>
@@ -70,6 +117,7 @@ export function ConnectionsPage({ state, section }: PageProps): JSX.Element {
       <SettingGroup label={tw(section.name)}>
         {connections.map((connection) => <ConnectionRow key={connection.section.id} state={state} connection={connection} />)}
       </SettingGroup>
+      <p class="set-quiet">{t("Each one is asked again on its own interval while the workbench runs; one that stops answering is marked in the title bar and said once in a toast. Never: it is asked only when you press check now or test.")}</p>
       <p class="set-quiet">{t("Keys are kept in the OS keyring and never shown back.")}</p>
     </>
   );

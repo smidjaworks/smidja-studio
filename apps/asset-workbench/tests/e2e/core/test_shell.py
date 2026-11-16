@@ -896,7 +896,7 @@ def test_connections_lists_what_the_workbench_talks_to_and_set_up_goes_there(wor
     expect(rows.locator(".conn.pill")).to_have_count(0)
     expect(llm.locator(".conn")).to_contain_text("connected")
     expect(comfy.locator(".conn")).to_have_class(re.compile(r"\bok\b"))
-    expect(dialog.locator(".set-quiet")).to_have_text(
+    expect(dialog.locator(".set-quiet").last).to_have_text(
         "Keys are kept in the OS keyring and never shown back."
     )
 
@@ -934,11 +934,11 @@ def test_test_all_asks_every_connection_and_web_search_has_a_row_while_it_is_on(
     expect(web.locator(".set-row-hint")).to_have_text("the board chat's web line · smidja-search")
     expect(web.locator(".conn")).to_have_text("not tested")
 
+    # Each one is asked through its check (HB), so each row says that check's answer.
     dialog.get_by_role("button", name="test all").click()
-    expect(web.locator(".conn")).to_contain_text("connected")
-    expect(web.locator(".conn")).to_contain_text("reads no pages")
-    expect(connection(dialog, "ComfyUI").locator(".conn")).to_contain_text("not reachable")
-    expect(connection(dialog, "LLM").locator(".conn")).to_contain_text("connected")
+    expect(web.locator(".conn")).to_contain_text("answered just now")
+    expect(connection(dialog, "ComfyUI").locator(".conn")).to_contain_text("no answer")
+    expect(connection(dialog, "LLM").locator(".conn")).to_contain_text("answered just now")
     assert "smidja-search" in get_json(workbench.base, "/settings.json")["search_tested"]
     web.get_by_role("button", name="set up web search").click()
     expect(dialog.locator(".set-head h3")).to_have_text("web search")

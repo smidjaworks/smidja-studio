@@ -9,6 +9,7 @@ import * as api from "../lib/api.js";
 import { SETTINGS_PLACE } from "../lib/route.js";
 import { setShowDefaults } from "../lib/show_parts.js";
 import { recheckModel, takeModelSettings } from "../state/llm.js";
+import { onCheckAnswered } from "../state/checks.js";
 import { OPEN_SETTINGS_EVENT } from "../shared/show_menu.js";
 import type { Start } from "./start.js";
 
@@ -56,6 +57,11 @@ export function useSettingsDialog(start: Start) {
   useEffect(() => { takeModelSettings(settings); }, [settings]);
   const wasOpen = useRef(false);
   useEffect(() => { if (wasOpen.current && !shown.isOpen) recheckModel(); wasOpen.current = shown.isOpen; }, [shown.isOpen]);
+  // A check keeps what it found as a test does (llm_tested, search_tested): read them again, so a
+  // model that stopped answering is said where it is asked, and is ready again once it answers.
+  useEffect(() => onCheckAnswered((check) => {
+    if (check.kind !== "comfy") api.settings.read().then(setSettings).catch(() => {});
+  }), []);
   useEffect(() => {
     const handleOpen = (event: Event) => open((event as CustomEvent<string | null>).detail || null); // the event carries the section
     window.addEventListener(OPEN_SETTINGS_EVENT, handleOpen);

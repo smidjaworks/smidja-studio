@@ -16,6 +16,7 @@ import { BannerProvider } from "./ui/banner.js";
 import { ProgressProvider } from "./state/progress.js";
 import { RefineProvider } from "./state/refine.js";
 import { ComfyHealthProvider } from "./state/comfy.js";
+import { ChecksProvider } from "./state/checks.js";
 import { UpdatesProvider } from "./state/updates.js";
 import { ServerHealthProvider } from "./state/server.js";
 import { App } from "./app/app_shell.js";
@@ -48,13 +49,15 @@ render(
     <BannerProvider>
       <ServerHealthProvider>
         <ComfyHealthProvider>
-          <UpdatesProvider>
-            <ProgressProvider>
-              <RefineProvider>
-                <App start={start} />
-              </RefineProvider>
-            </ProgressProvider>
-          </UpdatesProvider>
+          <ChecksProvider>
+            <UpdatesProvider>
+              <ProgressProvider>
+                <RefineProvider>
+                  <App start={start} />
+                </RefineProvider>
+              </ProgressProvider>
+            </UpdatesProvider>
+          </ChecksProvider>
         </ComfyHealthProvider>
       </ServerHealthProvider>
     </BannerProvider>

@@ -49,6 +49,14 @@ Settings:
         its test. The settings form does not take it.
       additionalProperties:
         $ref: '#/SearchProviderTest'
+    check_every:
+      type: object
+      description: >
+        How often each connection is asked whether it still answers, `{check id: minutes}`, 0
+        never by itself (settings › connections). Only what differs from a check's default;
+        changed only through `PUT /checks/{check_id}`.
+      additionalProperties:
+        type: integer
     target_model:
       type: string
       description: The image model prompts are written for by default.
@@ -164,6 +172,7 @@ Settings:
     - llm_models
     - llm_tested
     - search_tested
+    - check_every
     - target_model
     - workflow_dir
     - library_path

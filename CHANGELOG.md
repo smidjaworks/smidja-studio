@@ -69,7 +69,7 @@ What changes before 1.0.0 is tagged is folded into it when it is.
   `h`, `anchor`, `fill`), with the codes `render.canvas_smaller`, `render.canvas_with_size` and
   `render.canvas_pictures_only`.
   `GET /prompt-library/outputs` (what was made from a saved prompt) and
-  `GET /prompt-library/prompts-of` (the saved prompts a render or a library entry was made from).
+  `GET /prompt-library/prompts-of` (the saved prompts a render or a library entry was made from). `GET /checks`, `POST /checks/run` and `PUT /checks/{check_id}` (`Checks`, `CheckState`, `CheckAnswer`), `Settings.check_every`, and the codes `check.unknown` and `check.every_unknown`.
 - **A saved prompt knows what was made from it (2026-11-16).** Every render made from a prompt
   of the library (put in from it, written as a variation of it, or with its very words) is
   paired with it as the render ends, and so is the library entry a paired render is kept as, in
@@ -230,6 +230,19 @@ What changes before 1.0.0 is tagged is folded into it when it is.
   one is in docs/design/patterns.md, *Help for a setting*. The docs gained sections for each of
   these settings.
 
+- **Each connection is asked on its own interval whether it still answers (2026-11-16, TODO
+  canvas (2), HB).** The LLM was found broken only when a prompt was written. Settings ›
+  connections now gives each row (ComfyUI, the LLM, web search) *check every never / minute /
+  5 / 15 min / hour*, its last answer (*answered 2 minutes ago · 340 ms*, *no answer: why*) and
+  *check now*; *test all* asks through the same checks. The server asks each in the background
+  while it runs: ComfyUI every minute, a local LLM every 5 min, smidja-search every 15 min, and a
+  hosted LLM or Tavily never until an interval is chosen (a run may be billed). A watched check
+  that stops answering is a mark in the title bar beside ComfyUI's (*LLM no answer*, with *check
+  now* and *open settings →*) and one toast; it clears when it answers again. The LLM's check is
+  its settings test, so a model that stopped answering is said not to be ready wherever it is
+  asked, and ready again once it answers. Underneath, a generic registry and scheduler
+  (`checks/`, stdlib only): a new kind of service is one provider of checks
+  (docs/spec/checks.md).
 - **Make moves gives the character room: the picture first, on a canvas (2026-11-16, TODO canvas
   P2 + W1).** The dialog is two steps. *1 / 2 · the picture* shows the clip's canvas large, the
   picture at its own size inside it, and sets it: *as the picture* (as before), *square*,

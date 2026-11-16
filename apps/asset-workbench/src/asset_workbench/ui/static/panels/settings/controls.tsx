@@ -26,15 +26,16 @@ import type { LlmState, SearchKeyState, SearchState, Test } from "./services.js"
 import type { SettingRowDef } from "./sections.js";
 import type { SettingsState } from "./state.js";
 
-type StatusProps = { test: Test; ok: string; testing: string; err: string; pill?: boolean; idle?: string };
+type StatusProps = { test: Test; ok: string; testing: string; err: string; pill?: boolean; idle?: string; answered?: string };
 
 // Where a connection stands: a dot and a word, the detail after it in mono. At the end of the
 // field it tested (ComfyUI), or as a pill in a section's head (`pill`: the LLM, web search).
 // Nothing while nothing is known, unless `idle` says what to call that (a row of connections).
-export function Status({ test, ok, testing, err, pill = false, idle = "" }: StatusProps): JSX.Element | null {
+// `answered` says an answer in other words than "connected" (a check's "answered 2 min ago").
+export function Status({ test, ok, testing, err, pill = false, idle = "", answered }: StatusProps): JSX.Element | null {
   if (test.status === "idle" && !idle) return null;
   if (test.status === "idle") return <span class="conn" role="status"><span class="conn-dot" aria-hidden="true"></span>{idle}</span>;
-  const words = test.status === "ok" ? t("connected") : test.status === "testing" ? testing : err;
+  const words = test.status === "ok" ? answered ?? t("connected") : test.status === "testing" ? testing : err;
   return (
     <span class={"conn " + (test.status === "testing" ? "run" : test.status) + (pill ? " pill" : "")} role="status">
       <span class="conn-dot" aria-hidden="true"></span>{words}
