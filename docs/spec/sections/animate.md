@@ -92,7 +92,12 @@ store; the server mirrors `write_animation`'s arithmetic (gif's rounding include
 - **Preview file** (folded): format, scale, resize, resample, background, gif colours and dither,
   webp lossless and quality; *write gif file* once the animation is saved. These knobs are
   remembered (`animate.file`) and are not part of the animation.
-- *remove "X" from the sheet…*, asked first (the host's `ConfirmDialog`, through `api.askFirst`).
+- *remove "X" from the sheet…*, asked first as every remove is (the host's `RemoveDialog`, through
+  `api.askFirst` with `remove`; `animate_remove.ts`): *goes with it* counts the flips of it, and
+  under the warning line it names what stays and is left without it: each catalog slot that is
+  this animation of the set's sheet (*catalog slot Fox › walk left*) and the set's scene when its
+  layers ride it. The button waits until those are read; a read that fails names nobody. A flip
+  asks the same way.
 - **Flips** (canvas C6): *+ flip of "X"* under the list makes `X_left` (or `X_up`), a flip of `X`.
   Its editor has the name, *mirror* (left – right / up – down), the line *timing, holds and loop
   follow "X"*, and a player that plays `X`'s frames mirrored; no knobs and no strip. The list row

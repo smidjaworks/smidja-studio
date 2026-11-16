@@ -12,6 +12,10 @@ What changes before 1.0.0 is tagged is folded into it when it is.
 
 ### Fixed
 
+- **Removing an animation from the sheet says what it takes and what it breaks (2026-11-16).**
+  It asked with a plain confirm. It now asks as every remove does (`RemoveDialog`): the flips
+  that go with it, and what stays and is left without it: the catalog slots that are this
+  animation, and the set's scene when its layers ride it.
 - **Edit's last strokes are kept when another game or set is opened (2026-11-16).** Hand work is
   sent a moment after each stroke. Opening another game, or another frame set, in that moment
   sent it after the switch, where the server refused it (*work not kept*) and a reload lost it.

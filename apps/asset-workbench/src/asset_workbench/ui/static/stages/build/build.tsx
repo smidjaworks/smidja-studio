@@ -17,6 +17,7 @@ import { LikenessProvider, useLikeness } from "./likeness.js";
 import { NormaliseDialog } from "./normalise.js";
 import { usePref } from "../../lib/prefs.js";
 import { ConfirmDialog } from "../../shared/confirm.js";
+import { RemoveDialog, type UsedRow } from "../../shared/remove_dialog.js";
 import { EmptyState, Loading } from "../../ui/empty.js";
 import { IconFilm } from "../../ui/icons.js";
 import { useAnswer } from "../../lib/hooks.js";
@@ -185,8 +186,7 @@ export function BuildStage(props: BuildStageProps): JSX.Element {
         onOpen={actions.open} onNewSet={props.onNewSet} newer={build.newer} onAddNewer={actions.addNewer}
         onImport={actions.importFrom} onThisSet={actions.thisSet} onFootage={props.onFootage} />
       {asks.asking && <ReplaceAsk path={asks.asking.path} onAnswer={asks.answer} />}
-      {asks.confirming && <ConfirmDialog title={asks.confirming.title as string} body={asks.confirming.body} action={asks.confirming.action || t("remove")}
-        danger={asks.confirming.danger} onConfirm={() => asks.confirmed(true)} onClose={() => asks.confirmed(false)} /> /* a question's title is a sentence */}
+      {asks.confirming && <Asked question={asks.confirming} onAnswer={asks.confirmed} />}
       <CutoutsBehind build={build} state={state} />
       <div class="project build-scope">
         <StepPage build={build} state={state} />
@@ -195,6 +195,21 @@ export function BuildStage(props: BuildStageProps): JSX.Element {
       <SetSheets build={build} state={state} />
     </div>
   );
+}
+
+// A page's question before a step it cannot undo. A remove is asked as every remove is: who uses
+// the thing is read as the question opens, and the button waits for it.
+function Asked({ question, onAnswer }: { question: Question; onAnswer: (yes: boolean) => void }): JSX.Element {
+  const title = question.title as string; // a question's title is a sentence
+  const { remove } = question;
+  const [used] = useAnswer(() => (remove ? remove.used() : null), [], { empty: [] });
+  if (!remove) {
+    return <ConfirmDialog title={title} body={question.body} action={question.action || t("remove")}
+      danger={question.danger} onConfirm={() => onAnswer(true)} onClose={() => onAnswer(false)} />;
+  }
+  return <RemoveDialog title={title} action={question.action} goes={remove.goes}
+    used={used && used.map((name): UsedRow => [name])} usedLead={remove.usedLead} stays={remove.stays}
+    onConfirm={() => onAnswer(true)} onClose={() => onAnswer(false)} />;
 }
 
 // On edit and the sheet step, that the cutouts were made from earlier picks (cutouts_note.tsx).
