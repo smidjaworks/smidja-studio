@@ -12,7 +12,7 @@ import { gridActions, useGridCursor } from "../lib/gridcursor.js";
 import { defineKeys } from "../lib/keymap.js";
 import { useBanner } from "../ui/banner.js";
 import { KeyHints } from "../ui/key_hints.js";
-import { IconChevronLeft, IconFilm } from "../ui/icons.js";
+import { IconChecklist, IconChevronLeft, IconCopy, IconFilm } from "../ui/icons.js";
 import { FrameSetViewer } from "../shared/frameviewer.js";
 import { RemoveSheet } from "../shared/removeset.js";
 import * as api from "../lib/api.js";
@@ -25,7 +25,8 @@ import { RemoveSelected, SelectionBar } from "../shared/selection_bar.js";
 import { countLine, filterTest, keyOf, listedSets, matchingSets, removable } from "./frame_sets_model.js";
 import type { ListedSet, RemovableSet, SetToRemove } from "./frame_sets_model.js";
 import { SetDrawer, SetTile, SetTools } from "./frame_sets_parts.js";
-import { setMakeActions } from "../shared/set_make.js";
+import { assignRow, copyName, duplicateRow, savedSheetOf, setMakeActions } from "../shared/set_make.js";
+import { AssignDialog } from "../shared/assign_dialog.js";
 import type { ItemAction } from "../shared/item_menu.js";
 import { MirrorSheet } from "../shared/mirror_sheet.js";
 import { t, tn, w } from "../lib/i18n.js";
@@ -65,6 +66,8 @@ function useFrameSets(version: number) {
   const [viewing, setViewing] = useState<string | null>(null);
   // The set a mirrored copy is being made of.
   const [mirroring, setMirroring] = useState<ListedSet | null>(null);
+  // A set's saved sheet, offered to the catalog.
+  const [assigning, setAssigning] = useState<Schema<"LibraryEntry"> | null>(null);
   const [overview, , load] = useAnswer(() => api.framesets.overview(), [version], { onError: (e) => showBanner.error(e) });
   const projects = overview ? overview.projects : [];
   const narrowed = projects.find((source) => source.id === projectId) || null;
@@ -75,6 +78,7 @@ function useFrameSets(version: number) {
     overview, load, projects, narrowed, all, matched, shown,
     filter, setFilter, query, setQuery, sort, setSort, tiles, setTiles,
     focus, setFocus, selected, setSelected, removing, setRemoving, viewing, setViewing, mirroring, setMirroring,
+    assigning, setAssigning,
   };
 }
 
@@ -96,6 +100,31 @@ function useSetActions(state: FrameSetsState, { onOpenSet, onChanged }: Pick<Fra
     set: { name: set.name, count: set.count, project: set.project_path }, taken: state.all.map((one) => one.name),
     onMirror: () => state.setMirroring(set), onMade: made, onError: (error) => showBanner.error(error as Error),
   }));
+  // The rows "this set ▾" has beside the makes (shared/set_make.tsx): an unchanged copy, and the
+  // set's saved sheet offered to the catalog. A folder opened as it is has neither.
+  const failed = (error: unknown): void => { showBanner.error(error as Error); };
+  const duplicate = (set: ListedSet): void => {
+    api.build.duplicate({ name: copyName(set.name, state.all.map((one) => one.name)), source: set.name }).then((built) => {
+      showBanner.done(t("made {name}: a copy of {from}; {from} is unchanged", { name: built.name, from: set.name }));
+      made();
+    }).catch(failed);
+  };
+  const assign = (set: ListedSet): void => {
+    savedSheetOf(set.name).then((saved) => {
+      if (saved) state.setAssigning(saved);
+      else showBanner(t("save the sheet first: nothing from {set} is in assets yet", { set: set.name }));
+    }).catch(failed);
+  };
+  const assigned = (slots: unknown[]): void => {
+    state.setAssigning(null);
+    showBanner.done(tn(slots.length, "assigned to {n} slot in the catalog", "assigned to {n} slots in the catalog"));
+    load();
+    onChanged();
+  };
+  const keeps = (set: ListedSet): ItemAction[] => (set.external ? [] : [
+    { ...duplicateRow(set.name, false), icon: <IconCopy size="md" />, onPick: () => duplicate(set) },
+    { ...assignRow(), icon: <IconChecklist size="md" />, onPick: () => assign(set) },
+  ]);
   const ask = (list: RemovableSet[]): void => { if (removable(list).length) setRemoving(removable(list)); };
   const open = (set: RemovableSet): void => onOpenSet({ project_path: set.project_path, set: set.name });
   const show = (set: ListedSet): void => setViewing(keyOf(set));
@@ -115,7 +144,7 @@ function useSetActions(state: FrameSetsState, { onOpenSet, onChanged }: Pick<Fra
     load();
     onChanged();
   };
-  return { ask, open, show, toggle, step, done, makes, mirrored };
+  return { ask, open, show, toggle, step, done, makes, keeps, assigned, mirrored };
 }
 
 type SetActions = ReturnType<typeof useSetActions>;
@@ -180,7 +209,7 @@ function SetGrid({ state, actions, cursor, gridRef, bulkBar }: SetGridProps): JS
         {shown.map((set, at) => <SetTile key={keyOf(set)} set={set} at={at} isCursor={at === cursor}
           isFocus={focus === keyOf(set)} isSelected={selected.has(keyOf(set))}
           onFocus={() => setFocus(focus === keyOf(set) ? null : keyOf(set))}
-          onShow={actions.show} onOpen={actions.open} onSelect={actions.toggle} onRemove={actions.ask} makes={actions.makes(set)} />)}
+          onShow={actions.show} onOpen={actions.open} onSelect={actions.toggle} onRemove={actions.ask} makes={actions.makes(set)} keeps={actions.keeps(set)} />)}
       </div>
       <KeyHints scope="framesets" dock={bulkBar} />
     </>
@@ -231,6 +260,8 @@ export function FrameSetsPlace({ game, version, onChanged, onOpenSet, onBack }: 
       {viewed && <FrameSetViewer key={viewing} set={viewed} onClose={() => setViewing(null)} onOpen={actions.open} onStep={actions.step}
         onRemove={viewed.external ? undefined : (set) => { setViewing(null); actions.ask([set]); }} />}
       {removing && <RemoveSheet sets={removing} onClose={() => setRemoving(null)} onDone={actions.done} />}
+      {state.assigning && <AssignDialog entry={state.assigning} onClose={() => state.setAssigning(null)}
+        onDone={actions.assigned} />}
       {state.mirroring && <MirrorSheet set={state.mirroring.name} taken={new Set(all.map((set) => set.name))}
         onClose={() => state.setMirroring(null)}
         onDone={actions.mirrored} />}

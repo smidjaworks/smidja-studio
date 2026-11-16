@@ -137,7 +137,7 @@ export default {
   "save sheet": "uložit list",
   "save sheet + {n} exports": { one: "uložit list + {n} export", few: "uložit list + {n} exporty", other: "uložit list + {n} exportů" },
   "written to {output} and {atlas}": "zapsáno do {output} a {atlas}",
-  "; {n} catalog slot built from this set now shows it": { one: "; {n} slot katalogu postavený z této sady ho teď ukazuje", few: "; {n} sloty katalogu postavené z této sady ho teď ukazují", other: "; {n} slotů katalogu postavených z této sady ho teď ukazuje" },
+  "; {n} catalog slots built from this set now show it": { one: "; {n} slot katalogu postavený z této sady ho teď ukazuje", few: "; {n} sloty katalogu postavené z této sady ho teď ukazují", other: "; {n} slotů katalogu postavených z této sady ho teď ukazuje" },
   "make an animation →": "vytvořit animaci →",
   ", with {files}": ", s {files}",
   "; frames these animations played are gone, check them: {names}": "; snímky, které tyto animace hrály, zmizely, zkontroluj je: {names}",

@@ -46,6 +46,16 @@ export function placeOfHalf(half: string): string | undefined {
   return navItems().filter((item) => item.half === half).pop()?.id;
 }
 
+// Where a frame set opens when no step is asked for: the step after the furthest one saved for it
+// (its activity events say which). A packed set opens on its sheet, where its animations are made;
+// only a set whose scene was saved opens on the scene.
+export function resumeBuildStep(events: ReadonlyArray<{ kind: string; set?: string | null }>, set: string): string {
+  const saved = (step: Step): boolean => events.some((event) => event.kind === step.event && event.set === set);
+  const furthest = BUILD_STEPS.reduce((last, step, at) => (saved(step) ? at : last), -1);
+  const sheet = BUILD_STEPS.findIndex((step) => step.id === "pack");
+  return BUILD_STEPS[furthest > sheet ? furthest : Math.min(furthest + 1, sheet)].id;
+}
+
 type ResumeFrom = { studio: Answer<"getProjectState"> | null; pipeline: string | null; buildOnly: boolean };
 
 // Where a project that was set up before should open: the first step it has not finished.

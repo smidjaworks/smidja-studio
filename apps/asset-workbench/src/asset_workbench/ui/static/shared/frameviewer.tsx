@@ -137,7 +137,7 @@ export function FrameSetViewer({ set, onClose, onOpen, onRemove, onStep }: Frame
     <>
       {onRemove && <button class="btn text remove" onClick={() => onRemove(set)}>{t("remove…")}</button>}
       <span class="grow"></span>
-      <button class="btn filled" onClick={() => onOpen(set)}>{t("open in pick →")}</button>
+      <button class="btn filled" onClick={() => onOpen(set)}>{t("open the set →")}</button>
     </>
   );
   return (

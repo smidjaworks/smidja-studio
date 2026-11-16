@@ -13,6 +13,7 @@ import { useKeys } from "../../lib/keys.js";
 import { folderName, plural } from "../../lib/format.js";
 import { IconChevronDown } from "../../ui/icons.js";
 import { useClickAway } from "../../lib/hooks.js";
+import { assignRow, duplicateRow } from "../../shared/set_make.js";
 import { t, tn } from "../../lib/i18n.js";
 
 // A set in the list; a footage set also says which footage folder it is from, and a folder of
@@ -40,8 +41,8 @@ export const THIS_SET = (set: string | null, external: boolean, step: string): (
   { id: "qwen-edit", label: t("edit with a pipeline…"), desc: t("an instruction for one frame or all of them, as a new set") },
   { id: "mirror", label: t("mirrored copy…"), desc: t("every frame flipped, as a set of its own") },
   { id: "moves", label: t("make moves…"), desc: t("from its first frame: a clip per move, on a sheet") },
-  { id: "duplicate", label: t("duplicate"), desc: external ? t("import the folder first") : t("{set}-copy, the same frames", { set }), disabled: external },
-  ...(SAVED[step] ? [{ id: "assign", label: t("assign to catalog…"), desc: t("this set's saved sheet as a character's anim type") }] : []),
+  duplicateRow(set, external),
+  ...(SAVED[step] ? [assignRow()] : []),
   "divider",
   { id: "manage", label: t("manage sets…"), desc: t("every set of this game: sizes, what uses them, remove") },
   { id: "remove", label: t("remove set…"), desc: external ? t("a folder of yours; nothing here to delete") : t("asks first, and says what goes with it"), danger: true, disabled: external },
