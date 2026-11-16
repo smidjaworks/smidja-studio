@@ -8,6 +8,7 @@ import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
 import * as api from "../lib/api.js";
 import { SETTINGS_PLACE } from "../lib/route.js";
 import { setShowDefaults } from "../lib/show_parts.js";
+import { recheckModel, takeModelSettings } from "../state/llm.js";
 import { OPEN_SETTINGS_EVENT } from "../shared/show_menu.js";
 import type { Start } from "./start.js";
 
@@ -50,6 +51,11 @@ export function useSettingsDialog(start: Start) {
   // What tiles and the viewer show in each place by default (settings › gallery).
   // The settings carry the grids (tile_parts, viewer_sections) among their other fields.
   useEffect(() => { setShowDefaults(settings as Parameters<typeof setShowDefaults>[0]); }, [settings]);
+  // Whether a model is ready, for every action that asks one (state/llm.tsx): from the settings as
+  // held here, and read again when the dialog closes (a test there is remembered by the server only).
+  useEffect(() => { takeModelSettings(settings); }, [settings]);
+  const wasOpen = useRef(false);
+  useEffect(() => { if (wasOpen.current && !shown.isOpen) recheckModel(); wasOpen.current = shown.isOpen; }, [shown.isOpen]);
   useEffect(() => {
     const handleOpen = (event: Event) => open((event as CustomEvent<string | null>).detail || null); // the event carries the section
     window.addEventListener(OPEN_SETTINGS_EVENT, handleOpen);
