@@ -36,6 +36,7 @@ export const SCOPES: ReadonlyArray<KeyScope> = [
   scope("compare", w("compare")),
   scope("framesets", w("frame sets")),
   scope("viewer", w("viewer")),
+  scope("viewer.crop", w("viewer: a crop")),
   scope("players", w("players")),
   scope("lists", w("lists")),
   scope("level", w("level"), "levels"),

@@ -18,9 +18,9 @@ import type { Turn, TurnTarget } from "./use_turn.js";
 
 type TurnRowProps = { onTurn: (op: TurnOp) => void; onCrop?: (() => void) | null; cropOn?: boolean; disabled?: boolean };
 
-// While a crop is drawn on the viewer's picture, Enter keeps the box and Escape gives it up (not
-// the viewer: its own Escape waits until the crop is done).
-defineKeys("viewer", {
+// While a crop is drawn on the viewer's picture, Enter keeps the box and Escape gives it up. Its
+// own scope, layered over the viewer's: the viewer's Escape waits until the crop is done.
+defineKeys("viewer.crop", {
   cropKeep: { keys: ["enter"], label: w("keep the crop"), fixed: true, when: w("a crop is drawn") },
   cropCancel: { keys: ["escape"], label: w("give up the crop"), fixed: true, when: w("a crop is drawn") },
 });
@@ -51,7 +51,7 @@ const clamp01 = (value: number): number => Math.min(1, Math.max(0, value));
 export function CropVeil({ onCrop, onCancel }: { onCrop: (box: CropBox) => void; onCancel: () => void }): JSX.Element {
   const veil = useRef<HTMLDivElement | null>(null);
   const [box, setBox] = useState<CropBox | null>(null);
-  useKeymap("viewer", {
+  useKeymap("viewer.crop", {
     cropCancel: () => { onCancel(); return true; },
     cropKeep: () => (box ? (onCrop(box), true) : false),
   });
