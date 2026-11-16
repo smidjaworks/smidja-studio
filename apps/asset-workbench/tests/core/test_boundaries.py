@@ -112,6 +112,7 @@ BASE = [
     "web/errors",
     "web/imaging",
     "web/leaving",
+    "web/same_game",
     "web/scopecss",
     "web/wire",
 ]
