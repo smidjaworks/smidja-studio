@@ -235,17 +235,43 @@ FrameEditBody:
       type: [integer, 'null']
       minimum: 0
       exclusiveMaximum: 4294967296
-      description: The first seed; each further one takes the next. Random when left out.
+      description: The first seed; each further one as `seed_strategy` says. Random when left out.
+    seed_strategy:
+      type: string
+      enum: [increment, random]
+      default: increment
+      description: >
+        `increment`: each seed after the first takes the next; `random`: each its own. Every
+        frame (or picture) takes the same seeds either way.
     size:
       type: [string, 'null']
-      description: Like `768x768`; the workflow's own when left out.
+      description: >
+        Like `768x768`, or `source` for the first frame's (or picture's) own size; the workflow's
+        own when left out.
+    slots:
+      type: [object, 'null']
+      maxProperties: 16
+      description: >
+        What each Load Image node of the workflow gets, by node id: `picture` (the frame or
+        picture being edited), `none` (a reference left out: the node and every wire from it are
+        taken out of the graph, as generate does with an unfilled reference) or another picture,
+        a held render's id or a kept `ref:` picture, given to every frame. Sent, a reference it
+        does not name gets nothing and any other node the picture; left out, every node gets the
+        picture. Each result is linked to the pictures it was given, by the node's title. Refused
+        for a node the workflow lacks, `none` on a node that is no reference (`render.slot_needed`)
+        or a picture that is not held.
+      additionalProperties:
+        type: string
+        minLength: 1
+        maxLength: 200
     overrides:
       oneOf:
         - type: 'null'
         - $ref: './renders.yaml#/RenderOverrides'
       description: >
         Knob values patched into the graph, `{node_id: {widget: value}}`: a clip's length when
-        make moves asks each move for its own. The enhancer's switch, when skipped, joins them.
+        make moves asks each move for its own, the steps, sampler or negative a variant is asked
+        with. The enhancer's switch, when skipped, joins them.
     skip_enhancer:
       type: boolean
       default: false

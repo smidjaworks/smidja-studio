@@ -161,8 +161,23 @@ What changes before 1.0.0 is tagged is folded into it when it is.
   document is sent as it is, mono and editable. A row says whether it is *written for MiniMax H3*
   or still *the plain words*, with *write for H3*, *write again* and *back to the plain words*.
   `SentText` takes `aside`, `mono`, `back` and `actions`.
+- **A variant's pictures say what each gets, and generate's knobs are in its render options
+  (2026-11-16, variant canvas VA).** In a variant and edit with a pipeline, the picture the
+  pipeline works on reads *← the render · edited*, and a reference beside it chooses *nothing*
+  (the default: it is taken out of the graph), *the render* or *another picture…* (generate's
+  picker; the chosen one shows in the row). Until now every slot got the render. The render
+  options fold gains the size (*as the source* unless one is typed), the seed strategy
+  (*increment*, *random*) and the pipeline's optional parameters (steps, cfg, sampler,
+  scheduler, denoise, negative) when it exposes them; the bar says what is set (*2 seeds · from
+  its seed · 768 × 768 · 20 steps · snap off*). Change view, make moves and a frame set's edit
+  are unchanged. New: `PictureSlotRows` (`shared/edit_slots.tsx`), `EditKnobFields`
+  (`shared/edit_knobs.tsx`), and generate's parameter fields moved to `shared/render_params.tsx`
+  (`ParamFields`, `ParamInputs`, `useRenderParams`); `RenderOptions` takes `knobs`.
 - **API 2.6.0 (continued).** `POST /prompts/motion` takes `keeps`, what the clip must keep (up
-  to 8 phrases), which the writer states inside the prompt (model prompt `motion.keeps`).
+  to 8 phrases), which the writer states inside the prompt (model prompt `motion.keeps`). `FrameEditBody` gains `slots` (`{node: "picture" | "none" | <held
+  id or ref:>}`; without it every node gets the picture, as before), `seed_strategy`
+  (`increment`, `random`) and `size: "source"` (the first picture's own size); the code
+  `render.slot_needed`.
 - **A maker's results play, enlarge and compare before one is picked (2026-11-15).** Make
   moves' clips, change view's views and clips, the missing directions and a frame set's edit
   share one result tile: a clip plays in place while pointed at or focused (muted, looping,

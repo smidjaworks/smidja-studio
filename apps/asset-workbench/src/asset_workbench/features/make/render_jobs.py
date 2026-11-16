@@ -16,7 +16,9 @@ from __future__ import annotations
 import random
 import secrets
 from pathlib import Path
+from typing import Annotated, Literal
 
+from PIL import Image
 from pydantic import BaseModel, Field, ValidationError
 
 from comfy_batch import seed_sequence
@@ -36,6 +38,12 @@ from .variant_service import own_prompt
 MORE_IMAGE_INDEX = 1000
 # An edit's snap moves it back to the original's colours: those that cover it best.
 SNAP_ACCENTS = "fold"
+# What an edit's Load Image node can get besides another picture (EditBody.slots): the picture
+# being edited, or nothing (a reference taken out of the graph).
+SLOT_PICTURE = "picture"
+SLOT_NOTHING = "none"
+# An edit's size that is the first picture's own (EditBody.size).
+SOURCE_SIZE = "source"
 
 
 class QueueBody(BaseModel):
@@ -140,7 +148,17 @@ class EditBody(BaseModel):
     # frames of one seed stay alike.
     seeds: int = Field(1, ge=1, le=8)
     seed: int | None = Field(None, ge=0, lt=SEED_LIMIT)
+    # "increment": each seed after the first takes the next; "random": each its own.
+    seed_strategy: Literal["increment", "random"] = "increment"
+    # Like 768x768, or "source" for the first picture's own size; the workflow's when left out.
     size: str | None = None
+    # What each Load Image node gets, by node: "picture" (the picture being edited), "none"
+    # (a reference taken out of the graph) or another picture (a held render or a kept `ref:`).
+    # Sent, a reference it leaves out gets nothing and any other node the picture; left out,
+    # every node gets the picture.
+    slots: dict[str, Annotated[str, Field(min_length=1, max_length=200)]] | None = Field(
+        None, max_length=16
+    )
     # How many colours of the set's first frame to move every result to; none leaves them.
     snap: int | None = Field(None, ge=2, le=32)
     # What every result is labelled and tagged with in the gallery, instead of `<set> · frame N ·
@@ -155,7 +173,8 @@ class EditBody(BaseModel):
     # their prompt is their own. Of `images` only.
     variant: bool = False
     # Render-knob overrides as {node_id: {widget: value}}: a clip's length when make moves asks
-    # each move for its own (the pipeline's saved values otherwise).
+    # each move for its own, the steps or sampler a variant is asked with (the pipeline's saved
+    # values otherwise).
     overrides: dict[str, dict] | None = None
     # Set when a restart cut the edit off and it is resumed: the images (by ``image_index``)
     # that had ended and are not made again, and the ones made, which its answer leads with.
@@ -557,10 +576,11 @@ class RenderJobs:
             body.set is not None and body.frames is None
         ):
             raise Invalid("render.edit_nothing_sent", "send a set and its frames, or images")
+        self._check_slots(body, wanted)
         if body.images is not None:
             return self._prepare_pictures(body, wanted, dry=dry)
         files, frames = self._edit_frames(body)
-        parse_size(body.size)
+        _check_size(body.size)
         _check_edit_seeds(body)
         if dry:
             return {}
@@ -588,10 +608,42 @@ class RenderJobs:
             "frames": len(frames),
             "plan": {
                 "workflow": body.workflow,
-                "size": body.size,
-                "sources": {w["node"]: refs for w in wanted},
+                "size": _edit_size(body.size, files[frames[0]]),
+                "sources": _slot_sources(body.slots, wanted, refs),
             },
         }
+
+    def _check_slots(self, body: EditBody, wanted: list[dict]) -> None:
+        """Every node ``slots`` names is a Load Image of the workflow, only a reference is left
+        with nothing, and another picture is one held in this project."""
+        if not body.slots:
+            return
+        nodes = {w["node"]: w for w in wanted}
+        unknown = sorted(set(body.slots) - set(nodes))
+        if unknown:
+            raise Invalid(
+                "generate.unknown_source_node",
+                "the workflow has no source image node {nodes}",
+                nodes=", ".join(unknown),
+            )
+        for node, pick in body.slots.items():
+            if pick == SLOT_NOTHING and nodes[node].get("role") != "reference":
+                raise Invalid(
+                    "render.slot_needed",
+                    "{label} is the picture the workflow works on; it cannot be left empty",
+                    label=nodes[node]["label"],
+                )
+            if pick not in (SLOT_PICTURE, SLOT_NOTHING):
+                self._check_held(pick)
+
+    def _check_held(self, image_id: str) -> None:
+        """Refused when ``image_id`` is no picture held in this project."""
+        try:
+            self.studio.generate.source_file(image_id)
+        except (KeyError, ValueError):
+            raise Invalid(
+                "render.not_held", "{id} is not a picture held in this project", id=image_id
+            ) from None
 
     def _prepare_pictures(self, body: EditBody, wanted: list[dict], *, dry: bool) -> dict:
         """Held renders (or kept pictures) through the workflow, as frames of a set are: each is
@@ -599,13 +651,8 @@ class RenderJobs:
         studio = self.studio
         images = list(dict.fromkeys(body.images))
         for image_id in images:
-            try:
-                studio.generate.source_file(image_id)
-            except (KeyError, ValueError):
-                raise Invalid(
-                    "render.not_held", "{id} is not a picture held in this project", id=image_id
-                ) from None
-        parse_size(body.size)
+            self._check_held(image_id)
+        _check_size(body.size)
         _check_edit_seeds(body)
         if dry:
             return {}
@@ -639,11 +686,9 @@ class RenderJobs:
             body,
             [(None if body.label else edited(image_id), edit_of(image_id)) for image_id in images],
         )
-        colors = None
-        if body.snap:
-            colors = extract(
-                studio.generate.source_file(images[0]), body.snap, accents=SNAP_ACCENTS
-            )
+        first = studio.generate.source_file(images[0])
+        colors = extract(first, body.snap, accents=SNAP_ACCENTS) if body.snap else None
+        sources = _slot_sources(body.slots, wanted, images)
         return {
             "items": items,
             "kind": "edit",
@@ -652,10 +697,13 @@ class RenderJobs:
             "frames": len(images),
             "plan": {
                 "workflow": body.workflow,
-                "size": body.size,
-                "sources": {w["node"]: images for w in wanted},
+                "size": _edit_size(body.size, first),
+                "sources": sources,
             },
-            "source_renders": [{w["node"]: image_id for w in wanted} for image_id in images],
+            # Each result is linked to every picture it was given, by the node's title.
+            "source_renders": [
+                {node: ids[at] for node, ids in sources.items()} for at in range(len(images))
+            ],
         }
 
     def _run_edit(self, entry_id: str, prepared: dict, keep) -> dict:
@@ -943,16 +991,59 @@ def _check_edit_seeds(body: EditBody) -> None:
         )
 
 
+def _check_size(size: str | None) -> None:
+    """An edit's size is a WxH, or the first picture's own."""
+    if size != SOURCE_SIZE:
+        parse_size(size)
+
+
+def _edit_size(size: str | None, first: Path) -> str | None:
+    """The size an edit renders at: the first picture's own for ``"source"``."""
+    if size != SOURCE_SIZE:
+        return size
+    with Image.open(first) as picture:
+        return f"{picture.width}x{picture.height}"
+
+
+def _slot_sources(
+    slots: dict[str, str] | None, wanted: list[dict], pictures: list[str]
+) -> dict[str, list[str]]:
+    """What each Load Image node takes, one per picture edited (as ``use_sources`` reads it):
+    the picture itself, another picture for every one, or nothing (the node is left out, and the
+    render takes it out of the graph). Without ``slots`` every node takes the picture."""
+    sources: dict[str, list[str]] = {}
+    for source in wanted:
+        if slots is None:
+            pick = SLOT_PICTURE
+        else:
+            unnamed = SLOT_NOTHING if source.get("role") == "reference" else SLOT_PICTURE
+            pick = slots.get(source["node"], unnamed)
+        if pick == SLOT_PICTURE:
+            sources[source["node"]] = list(pictures)
+        elif pick != SLOT_NOTHING:
+            sources[source["node"]] = [pick] * len(pictures)
+    return sources
+
+
+def _edit_seeds(body: EditBody) -> list[int]:
+    """The seeds every picture of an edit is rendered with: from the first, each the next, or
+    each a random one (``seed_strategy``)."""
+    base = body.seed if body.seed is not None else secrets.randbelow(SEED_LIMIT - body.seeds)
+    if body.seed_strategy == "random":
+        return [base, *(secrets.randbelow(SEED_LIMIT) for _ in range(body.seeds - 1))]
+    return [base + k for k in range(body.seeds)]
+
+
 def _edit_items(body: EditBody, pictures: list[tuple[str | None, dict]]) -> list[dict]:
     """One exact image per picture and seed, held under no prompt: each picture is
     ``(the name its edits get, its edit)``, and ``body.label`` names them all when given."""
-    base = body.seed if body.seed is not None else secrets.randbelow(SEED_LIMIT - body.seeds)
+    seeds = _edit_seeds(body)
     items = [
         {
             "prompt_index": None,
             "image_index": at * body.seeds + k,
             "slot": at,
-            "seed": base + k,
+            "seed": seeds[k],
             "prompt": edit["instruction"],
             "hold": {
                 "label": body.label or name,

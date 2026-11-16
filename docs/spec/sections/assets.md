@@ -202,14 +202,24 @@ step and the library place of before are this one place.
   without a seed has no seed tick; only a pipeline with an enhancer has its tick), and make moves
   adds *not wanted, in every move* when its pipeline takes one. Folded (the default; one choice
   for every maker, `render_options.open`), its bar says what is set: *4 seeds · from its seed ·
-  snap off · enhancer skipped*. The values stay each maker's own preferences.
+  snap off · enhancer skipped*. The values stay each maker's own preferences. A variant and edit
+  with a pipeline (one dialog) also carry generate's knobs (variant canvas VA,
+  `shared/edit_knobs.tsx`), drawn under the seeds in one grid: **size** (a `Combo` of generate's
+  sizes, empty is *as the source*: the first picture's own size, sent as `size: "source"`),
+  **seed strategy** (*increment* or *random*, `picture_edit.strategy`; *fixed* would render one
+  picture several times) and the pipeline's **optional parameters** (steps, cfg, sampler,
+  scheduler, denoise, negative: generate's own fields, `shared/render_params.tsx`, read from the
+  workflow with `GET /generate/params` once a pipeline is chosen, shown only when it exposes
+  them). Only a changed parameter is sent, as `overrides`. The bar then reads *2 seeds · from its
+  seed · 768 × 768 · 20 steps · snap off*: the size (or *as the source*), *random seeds* when so,
+  and each changed parameter. Change view, make moves and a frame set's edit do not have them.
 - **A variant…** (make from canvas 2026-11-15, 2A + 2B; `shared/edit_pictures.tsx` in its variant
   mode, `shared/edit_modes.ts`, `shared/variant_prompt.tsx`): one picture goes in as the source of
   a pipeline that takes a picture, and the text box is the **prompt**, opened holding the prompt
   that made the picture, to be changed where the variant should differ. It is the edit dialog,
-  not a second one: the same pipeline choice, presets (added to the end of the prompt here; they
-  replace an edit's instruction), seeds, *start from its seed*, *snap to its colours* and *skip
-  the prompt enhancer*. Under the box: *back to its prompt* (the prompt as it was read) and
+  not a second one: the same pipeline choice, picture rows, presets (added to the end of the
+  prompt here; they replace an edit's instruction), seeds, generate's knobs, *start from its
+  seed*, *snap to its colours* and *skip the prompt enhancer*. Under the box: *back to its prompt* (the prompt as it was read) and
   *draft with the writer* (`POST /prompts/variant`: the writer varies the picture's own prompt,
   or the box's words when it has none; nothing is kept; `variant.original` is what it is told).
   The foot has *open in generate →* (see below), *cancel* and **render N variants**: an `edit`
@@ -259,7 +269,18 @@ step and the library place of before are this one place.
     dialog), from the make list, for pictures (with a clip or a track among them it is disabled, saying so): a
     held render as it is, a kept or a board picture copied into the project's references first
     (`POST /generate/sources/keep`); one `edit` render (`images`) through an image
-    pipeline that takes a picture (pref `frame_edit.workflow`, shared with a frame set's edit), the
+    pipeline that takes a picture (pref `frame_edit.workflow`, shared with a frame set's edit).
+    **Pictures** (variant canvas VA, `shared/edit_slots.tsx`): a row per Load Image of the
+    pipeline, *<title> · <node>*. The one it works on (comfy-batch's role `edit`) says *← the
+    render · edited*; one with no role says *← the render*. A **reference** (role `reference`) has
+    a `Segmented`: **nothing** (the default; *a reference; left empty, it is taken out*: the node
+    and its wires leave the graph, as generate does with an unfilled reference), **the render**
+    (the picture again) or **another picture…**, which opens generate's source picker
+    (`ImagePicker`: a render, or a picture from assets or disk kept first, a `ref:`); chosen, its
+    thumb and name stand in the row and choose again. A new pipeline starts with nothing chosen.
+    The dialog always sends `slots` (`{node: "picture" | "none" | <id>}`); a body without it (a
+    frame set's edit, the catalog's directions) still gives every node the picture. Each result
+    is linked to every picture it was given, each by its node's title. The
     instruction in a text area with the shared preset chips (`EDIT_PRESETS`), and in its render options 1, 2, 4 or 8 seeds per
     picture (`picture_edit.seeds`), *start from its seed* for one picture with a seed
     (`picture_edit.same_seed`; off with the reason past `SEED_LIMIT`), snap to its colours (16, from
@@ -684,3 +705,9 @@ order sent; the check keeps nothing and is not in the audit trail), `gallery.py`
   writer is set up (the page is not told); its failure is said under the box. Stored `viewer_sections` gain *make* once (settings.py,
   `grid_rows`); a place's own *show* choice (`show.viewer.<place>`) made before this does not,
   until it is reset or the section is ticked.
+- 2026-11-16, variant canvas VA: the variant dialog (and edit with a pipeline) says what each
+  picture slot gets, a reference starting with *nothing*, and its render options carry
+  generate's size, seed strategy and optional parameters. A body without `slots` keeps giving
+  every node the picture, so a frame set's edit and the catalog's directions are as they were;
+  the dialog always sends it. *as the source* is the first picture's size for several pictures.
+  Untried on a real ComfyUI.
