@@ -103,3 +103,30 @@ def test_frames_written_after_the_sheet_are_said_to_wait_for_a_save(workbench, p
     os.utime(frame, (later, later))
     open_stage(page, workbench, "animate")
     expect(page.get_by_role("note").filter(has_text="frames changed")).to_be_visible()
+
+
+def test_an_unsaved_animation_survives_a_reload_and_is_let_go_once_saved(workbench, page, tmp_path):
+    dot_sheet(workbench, tmp_path, [48, 56, 64, 56], "sway")
+    open_stage(page, workbench, "animate")
+    tiles = page.locator(".sheet-strip .tile")
+    expect(tiles).to_have_count(4)
+    page.get_by_label("name").fill("idle")
+    tiles.nth(3).click()
+    expect(page.locator(".sheet-strip .tile.in")).to_have_count(3)
+
+    page.reload()
+    page.get_by_role("group", name="preview").get_by_role("button", name="animations").click()
+
+    expect(page.get_by_label("name")).to_have_value("idle")
+    expect(page.locator(".sheet-strip .tile.in")).to_have_count(3)
+    expect(page.locator(".anim-item.new .unsaved-dot")).to_be_visible()
+    page.get_by_role("button", name="save to sheet").click()
+    expect(page.get_by_role("option", name=re.compile("^idle"))).to_be_visible()
+
+    page.reload()
+    page.get_by_role("group", name="preview").get_by_role("button", name="animations").click()
+
+    expect(page.get_by_role("option", name=re.compile("^idle"))).to_be_visible()
+    expect(page.locator(".unsaved-dot")).to_have_count(0)
+    animations = get_json(workbench.base, "/build/animate/state.json")["animations"]
+    assert [(a["name"], a["frames"]) for a in animations] == [("idle", [0, 1, 2])]

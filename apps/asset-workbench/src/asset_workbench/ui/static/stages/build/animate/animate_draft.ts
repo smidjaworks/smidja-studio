@@ -59,12 +59,16 @@ function useDraftPlan(sheet: SheetState, first: Draft, current: Current) {
 
 type Live = { current: Snapshot | null };
 
-// What is not saved goes back to the list when the editor closes.
-function useDraftOnClose(live: Live, onDraft: (draft: Draft) => void) {
-  useEffect(() => () => {
+// What is not saved goes back to the list as it changes (which holds it for the session, so a
+// reload keeps it) and when the editor closes.
+function useDraftKept(live: Live, onDraft: (draft: Draft) => void) {
+  const tell = () => {
     const now = live.current!; // set on every render
     if (now.dirty) onDraft({ name: now.name, knobs: now.knobs, repeats: now.repeats, runs: now.runs, dirty: true });
-  }, []);
+  };
+  const { knobs, repeats, runs, name, dirty } = live.current!;
+  useEffect(tell, [knobs, repeats, runs, name, dirty]);
+  useEffect(() => tell, []);
 }
 
 type Restorable = {
@@ -113,7 +117,7 @@ export function useDraft(sheet: SheetState, item: AnimRow | null, start: Draft |
     notify(knobs, repeats, sorted);
   }, (message) => showBanner.error(message));
   live.current = { knobs, repeats, runs: runs.runs, fine, name, dirty };
-  useDraftOnClose(live, onDraft);
+  useDraftKept(live, onDraft);
   const set = <N extends keyof AnimKnobs>(key: N, value: AnimKnobs[N]) => {
     if (live.current!.knobs[key] === value) return; // set on every render
     history.record(before(), key);

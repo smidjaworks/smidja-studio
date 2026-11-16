@@ -27,6 +27,7 @@ import * as api from "../api.js";
 import { AnimationList } from "./animate_list.js";
 import { AnimationEditor } from "./animate_editor.js";
 import { FlipEditor } from "./animate_flip.js";
+import { useHeldDrafts } from "./animate_held.js";
 import { grouped, opened } from "./animate_model.js";
 import type { Draft, SheetAnimation, SheetState } from "./animate_model.js";
 import "../stage_keys.js";
@@ -59,8 +60,9 @@ function useSheet(version: string | null) {
 function useSheetView(version: string | null) {
   const sheet = useSheet(version);
   const [flipping, setFlipping] = useState<string | null>(null);
-  const [drafts, setDrafts] = useState<Record<string, Draft>>({});
   const [fresh, setFresh] = useState(0);
+  // Held for the session, so a reload does not lose them (animate_held.ts).
+  const [drafts, setDrafts] = useHeldDrafts(sheet.sheet, () => setFresh((n) => n + 1));
   return { ...sheet, flipping, setFlipping, drafts, setDrafts, fresh, setFresh, showBanner: useBanner() };
 }
 
