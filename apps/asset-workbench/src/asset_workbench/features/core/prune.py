@@ -19,6 +19,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from sprite_workbench import anchors
 from sprite_workbench.web.errors import Missing
 
 from ... import frameset
@@ -95,16 +96,20 @@ def _built(target: Target, name: str) -> bool:
     return bool(found["sheets"] or found["animations"])
 
 
+def _hand_made(folder: Path) -> bool:
+    """Whether a stage's folder holds what no rerun gives back: edit's kept hand work
+    (sprite_workbench.work), or points placed by hand (what a scene's layers ride), which a
+    folder saved before the work was kept, or written by the command line, holds alone."""
+    return (folder / ".edit").is_dir() or (folder / anchors.FILE).is_file()
+
+
 def _stage_folder(target: Target, kind: str) -> list[Candidate]:
     found = []
     for name in _owned(target):
         if not _built(target, name):
             continue
-        # Cutouts holding edit's kept hand work (sprite_workbench.work) are not a rerun away.
         paths = tuple(
-            p
-            for p in set_admin.outputs(target.output_root, name)[kind]
-            if not (p / ".edit").is_dir()
+            p for p in set_admin.outputs(target.output_root, name)[kind] if not _hand_made(p)
         )
         if paths:
             found.append(Candidate(name, name, paths, sum(set_admin.path_bytes(p) for p in paths)))
