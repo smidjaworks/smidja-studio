@@ -1006,6 +1006,22 @@ colours, each name over its chips; a place passes nothing for it. Saving and imp
 the places' own (generate's fold menu, the board's make menu); renaming and removing live in
 one place, settings › palettes (its icon the pipette, since appearance has the palette).
 
+## Make moves asks in two steps, the picture's canvas first (2026-11-16)
+
+Make moves sent the picture as it was, so a character cropped to its body had no room to reach,
+jump or step in its clips. Picked P2 and W1 on the TODO canvas 2026-11-16: the dialog becomes
+two steps, using the header's existing step line (`Dialog`'s `step`). The first, *the picture*,
+draws the clip's canvas large, at the clip's size scaled to fit, with the picture at its own
+size inside it (never scaled against the canvas, its old frame dashed), and beside it the canvas
+(*as the picture*, *square*, *16:9*, *own*; width and height never under the picture's; where
+the character sits; the fill) over what every move shares. The second, *the moves*, is the
+moves form full width, the first step summed up in one line with *← change*. A canvas is set
+once per game more than once per move, so it lives with the shared settings and in the game's
+moves setup, and every open starts on the picture (W1) so it is seen before a render. Where the
+character sits is the existing `AnchorGrid` with all nine cells offered, no new part. The
+picture is placed on the server, so the clip's render size follows the canvas and the results
+still name the picture.
+
 ## Where the mockups live
 
 The progress and form-control designs were drawn as Claude Design canvases (private

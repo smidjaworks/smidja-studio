@@ -681,6 +681,9 @@ export default {
   "render.size_malformed": "size musí vypadat jako 768x768",
   "render.slot_needed": "{label} je obrázek, se kterým workflow pracuje; nemůže zůstat prázdný",
   "render.size_too_small": "size musí být aspoň 1x1",
+  "render.canvas_smaller": "plátno klipu {canvas} je menší než obrázek, {picture}; ten se nikdy nezmenšuje ani neořezává",
+  "render.canvas_with_size": "plátno určuje velikost; pošli jedno, nebo druhé",
+  "render.canvas_pictures_only": "plátno je pro obrázky poslané jako images",
   "render.text_for_one": "text nahrazuje slova právě jednoho promptu",
 
   // ---- resize, save, settings, size -----------------------------------------------

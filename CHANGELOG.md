@@ -33,7 +33,9 @@ What changes before 1.0.0 is tagged is folded into it when it is.
   code `project.changed`. The render line's entries may be `describe` and `split` jobs
   (`LineKind`), whose `result` is their answer kept whole; `POST /prompts/describe`,
   `POST /levels/split`, `POST /tags/suggest` and `POST /prompts/from-sources` answer 409
-  `line.taken_off` when their work was taken off the line; the code `line.work_gone`.
+  `line.taken_off` when their work was taken off the line; the code `line.work_gone`. An edit render (`FrameEditBody`) takes `canvas` (`ClipCanvas`: `w`,
+  `h`, `anchor`, `fill`), with the codes `render.canvas_smaller`, `render.canvas_with_size` and
+  `render.canvas_pictures_only`.
 - **An animation being edited survives a reload (2026-11-16).** Animate's unsaved drafts lived
   in the page only, and a reload lost them without a word. They are now held for the session,
   per sheet, the way pick holds its selection, and come back with their *not saved yet* dots.
@@ -164,6 +166,15 @@ What changes before 1.0.0 is tagged is folded into it when it is.
 
 ### Added
 
+- **Make moves gives the character room: the picture first, on a canvas (2026-11-16, TODO canvas
+  P2 + W1).** The dialog is two steps. *1 / 2 · the picture* shows the clip's canvas large, the
+  picture at its own size inside it, and sets it: *as the picture* (as before), *square*,
+  *16:9* or *own* (never smaller than the picture), where the character sits (feet on the bottom
+  edge by default) and what is round it (white, its corner colour, transparent), over the
+  settings every move shares, which moved here. *2 / 2 · the moves* is the moves form full width
+  under one line that sums the picture up, with *← change*. The canvas is part of the game's
+  moves setup, and every open starts on the picture. The server places the picture and asks the
+  clip at the canvas's size (H3: the nearest aspect ratio), so the character keeps its size.
 - **Make moves writes each clip for MiniMax H3 (2026-11-16, TODO canvas MA).** *Draft all with
   the writer* told the writer only the picture's name and pasted H3's three-part answer into the
   move box, where it was wrapped in the plain sentence again and H3's structure broke. Now the

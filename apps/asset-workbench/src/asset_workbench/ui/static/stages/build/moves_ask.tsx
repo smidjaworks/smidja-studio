@@ -1,7 +1,8 @@
-// Make moves' first step (moves.tsx): what every move shares on the left (moves_shared.tsx), the
-// clip pipeline and its seeds, and a row per anim type with its length and words (moves_row.tsx),
-// which unfolds to the whole text its clip is asked with: the plain words, or what the writer
-// wrote for MiniMax H3 (moves_h3.ts).
+// Make moves' asking (moves.tsx), in two steps (TODO canvas 2026-11-16, P2 + W1): the picture
+// (moves_picture.tsx: the clip's canvas and what every move shares), then the moves, here: the
+// first step summed up in one line, the clip pipeline and its seeds, and a row per anim type with
+// its length and words (moves_row.tsx), which unfolds to the whole text its clip is asked with:
+// the plain words, or what the writer wrote for MiniMax H3 (moves_h3.ts).
 
 import type { JSX } from "preact";
 import { EmptyState, GoTo } from "../../ui/empty.js";
@@ -16,8 +17,11 @@ import {
 } from "./moves_model.js";
 import type { AskedMove, MoveRow } from "./moves_model.js";
 import { MoveRowLine } from "./moves_row.js";
-import { AskShared, UnwantedField, useSaid } from "./moves_shared.js";
+import { UnwantedField, useSaid } from "./moves_shared.js";
 import { useH3Writer } from "./moves_h3.js";
+import { canvasBody, canvasSize } from "./moves_canvas.js";
+import { useClipPicture } from "./moves_canvas_view.js";
+import { PictureSummary } from "./moves_picture.js";
 import type { Moves } from "./moves.js";
 
 const NO_ROW: MoveRow = { on: false, length: 2, text: "" };
@@ -34,10 +38,14 @@ export function useAsk(moves: Moves) {
   const canSeed = hasSeed && source.seed! + knobs.seeds <= SEED_LIMIT; // hasSeed: the seed is a number
   const sent = (id: string): string => sentOf(row(id), session);
   const tooLong = chosen.find((type) => sent(type.id).trim().length > MAX_SENT) || null;
-  const isReady = !!knobs.workflow && clips.some((wf) => wf.ref === knobs.workflow) && chosen.length > 0 && !tooLong
+  const picture = useClipPicture(source);
+  // A canvas round the picture is sent once the picture's size is read.
+  const isReady = (session.canvas.preset === "picture" || !!picture.size) && !!knobs.workflow && clips.some((wf) => wf.ref === knobs.workflow) && chosen.length > 0 && !tooLong
     && chosen.every((type) => isWorded(row(type.id)));
   const isAllOpen = chosen.length > 0 && chosen.every((type) => row(type.id).open);
   return {
+    picture, canvas: canvasBody(session.canvas, picture.size),
+    clipSize: picture.size ? canvasSize(session.canvas, picture.size) : null,
     clips, row, setRow, chosen, hasSeed, canSeed, isReady, sent, tooLong, isAllOpen, h3: useH3Writer(moves, row, setRow),
     isLengthy: isLengthy(knobs.lengthKnobs), fromSeed: knobs.sameSeed && canSeed, negative: knobs.negative,
     said: useSaid(moves),
@@ -75,6 +83,7 @@ function begin(moves: Moves, ask: Ask) {
         workflow: knobs.workflow, images: [image], instruction: move.instruction, seeds: knobs.seeds,
         ...(ask.fromSeed ? { seed: source.seed } : {}),
         ...(overrides ? { overrides } : {}),
+        ...(ask.canvas ? { canvas: ask.canvas } : {}),
         label: `${source.name} · ${move.name} · clip`,
         tags: ["moves", move.name, ...(character ? [character.name] : [])],
       }, t("{name} · {move} clip", { name: source.name, move: move.name }), knobs.seeds);
@@ -90,7 +99,7 @@ type StepProps = { moves: Moves; ask: Ask };
 export function AskBody({ moves, ask }: StepProps): JSX.Element {
   return (
     <div class="moves-ask">
-      <AskShared moves={moves} ask={ask} />
+      <PictureSummary moves={moves} ask={ask} />
       <div class="moves-form">
         <AskKnobs moves={moves} ask={ask} />
         <div class="moves-head">
@@ -136,13 +145,14 @@ function AskKnobs({ moves, ask }: StepProps): JSX.Element {
 
 export function AskFoot({ moves, ask }: StepProps): JSX.Element {
   const { source, knobs, action, onClose } = moves;
-  const { chosen } = ask;
+  const { chosen, clipSize } = ask;
   return (
     <>
       <span class={"hint grow" + (ask.tooLong ? " warn" : "")}>{ask.tooLong
         ? t("what is sent for {move} is over {max} characters; shorten it", { move: ask.tooLong.name, max: MAX_SENT })
-        : chosen.length ? `${tn(chosen.length, "{n} move", "{n} moves")} × ${tn(knobs.seeds, "{n} seed", "{n} seeds")} = ${tn(chosen.length * knobs.seeds, "{n} clip", "{n} clips")} · ${t("kept in assets as {label}", { label: `${source.name} · ${chosen[0].name} · clip` })}`
+        : chosen.length ? `${tn(chosen.length, "{n} move", "{n} moves")} × ${tn(knobs.seeds, "{n} seed", "{n} seeds")} = ${tn(chosen.length * knobs.seeds, "{n} clip", "{n} clips")}${clipSize ? ` ${t("at {w} × {h}", clipSize)}` : ""} · ${t("kept in assets as {label}", { label: `${source.name} · ${chosen[0].name} · clip` })}`
         : t("no move chosen")}</span>
+      <button type="button" class="btn text" onClick={() => moves.setAskStep(1)}>{t("← the picture")}</button>
       <button type="button" class="btn text" onClick={onClose}>{t("cancel")}</button>
       <button type="button" class="btn filled" disabled={action.busy || !ask.isReady} onClick={() => begin(moves, ask)}>{action.busy ? t("starting…")
         : tn(chosen.length, "render {n} move", "render {n} moves")}</button>

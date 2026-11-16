@@ -1103,6 +1103,8 @@ components:
       $ref: './components/schemas/render-queue.yaml#/RenderBody'
     FrameEditBody:
       $ref: './components/schemas/render-queue.yaml#/FrameEditBody'
+    ClipCanvas:
+      $ref: './components/schemas/render-queue.yaml#/ClipCanvas'
     SweepAxis:
       $ref: './components/schemas/render-queue.yaml#/SweepAxis'
     SweepBody:

@@ -5,6 +5,7 @@ ComfyUI answers the pictures, then the fox clip for every move."""
 
 from __future__ import annotations
 
+import io
 import json
 import re
 
@@ -20,6 +21,7 @@ from conftest import (
 )
 from make.test_h3_pipeline import _h3
 from make.test_source_images import _img2img
+from PIL import Image
 from playwright.sync_api import expect
 
 from e2e.catalog.test_catalog_page import open_catalog, pick
@@ -43,6 +45,18 @@ PICK = {
     "scene_threshold": 0.25,
     "pick": "first",
 }
+
+
+def _to_moves(dialog):
+    """From the picture (the first step) on to the moves."""
+    expect(dialog.locator(".dsc-step")).to_have_text("1 / 2 · the picture")
+    dialog.get_by_role("button", name="next: the moves →").click()
+    expect(dialog.locator(".dsc-step")).to_have_text("2 / 2 · the moves")
+
+
+def _back_to_picture(dialog):
+    dialog.get_by_role("button", name="← change").click()
+    expect(dialog.locator(".dsc-step")).to_have_text("1 / 2 · the picture")
 
 
 def _only(dialog, keep):
@@ -85,6 +99,7 @@ def test_a_picture_makes_moves_onto_one_sheet(workbench, page, tmp_path, fox):
     page.get_by_role("menuitem", name="make moves…").click()
 
     dialog = page.get_by_role("dialog", name="make moves")
+    _to_moves(dialog)
     expect(dialog.get_by_role("textbox", name="how walk moves")).to_have_value(
         re.compile("walks to the right")
     )
@@ -152,6 +167,7 @@ def test_the_catalog_portrait_makes_the_moves_its_character_owes(workbench, page
 
     dialog = page.get_by_role("dialog", name="make moves")
     expect(dialog).to_contain_text("make moves of Mira")
+    _to_moves(dialog)
     rows = dialog.get_by_role("list", name="moves")
     expect(rows.get_by_role("listitem")).to_have_count(7)
     dialog.get_by_role("button", name="cancel").click()
@@ -161,11 +177,16 @@ def test_the_catalog_portrait_makes_the_moves_its_character_owes(workbench, page
 # ---- what is sent, and the words every move shares (make from canvas 2026-11-15, 3A + 3B) ----
 
 
-def _open_moves(page, tile=1):
+def _open_moves(page, tile=1, on_moves=True):
+    """Make moves opened on a gallery picture: on to the moves, or (`on_moves` false) left on the
+    picture, where every open starts."""
     page.locator(".gallery-tile").nth(tile).locator(".item-menu button").click()
     page.get_by_role("menuitem", name="make moves…").click()
     dialog = page.get_by_role("dialog", name="make moves")
-    expect(dialog.get_by_role("list", name="moves").get_by_role("listitem")).to_have_count(7)
+    expect(dialog.get_by_role("img", name="the clip's canvas")).to_be_visible()
+    if on_moves:
+        _to_moves(dialog)
+        expect(dialog.get_by_role("list", name="moves").get_by_role("listitem")).to_have_count(7)
     return dialog
 
 
@@ -216,15 +237,19 @@ def test_a_move_unfolds_to_what_is_sent_and_a_changed_text_is_the_one_rendered(
     )
     # MiniMax H3 has no negative prompt: nothing is offered that it could not take.
     expect(dialog.get_by_role("textbox", name=re.compile("^not wanted"))).to_have_count(0)
-    dialog.get_by_role("checkbox", name="plain white background").uncheck()
-    expect(sent).not_to_have_value(re.compile("plain white background"))
 
-    # The character's words come from the picture's own prompt, and lead what is sent.
+    # What every move shares is on the picture: the ticks, and the character's words, here from
+    # the picture's own prompt; back on the moves, they lead what is sent.
+    _back_to_picture(dialog)
+    dialog.get_by_role("checkbox", name="plain white background").uncheck()
     dialog.get_by_role("group", name="where the character's words come from").get_by_role(
         "button", name="from its prompt"
     ).click()
     said = dialog.get_by_role("textbox", name="the character, said in every move")
     expect(said).to_have_value(re.compile(r"^a sprite variation \d$"))
+    _to_moves(dialog)
+    expect(dialog.locator(".moves-summary")).to_contain_text("the character said · 3 sprite rules")
+    expect(sent).not_to_have_value(re.compile("plain white background"))
     expect(sent).to_have_value(re.compile(r"^a sprite variation \d\. the character walks to the "))
 
     # Changed, the text is the person's: the parts no longer rewrite it, until asked back.
@@ -268,6 +293,95 @@ def test_a_move_unfolds_to_what_is_sent_and_a_changed_text_is_the_one_rendered(
     expect(row.locator(".chip", has_text="yours")).to_be_visible()
 
 
+# ---- the picture first: the clip's canvas (TODO canvas 2026-11-16, P2 + W1) ----
+
+BLUE = (40, 90, 200)
+GREEN = (10, 120, 30)
+
+
+def _pictures_96_by_64(workbench):
+    """Every gallery picture 96 × 64, blue, its top-left pixel green."""
+    for image in get_json(workbench.base, "/generate/images.json")["images"]:
+        picture = Image.new("RGB", (96, 64), BLUE)
+        picture.putpixel((0, 0), GREEN)
+        picture.save(image["file"])
+
+
+def _own_canvas(dialog, width, height):
+    dialog.get_by_role("group", name="the clip's size").get_by_role("button", name="own").click()
+    # The width last: a side under the picture's is fitted to it only when the field is left.
+    dialog.get_by_role("textbox", name="height").fill(height)
+    dialog.get_by_role("textbox", name="width").fill(width)
+
+
+def test_the_picture_comes_first_and_its_canvas_goes_with_every_move(workbench, page, tmp_path):
+    _gallery(workbench, page)
+    _pictures_96_by_64(workbench)
+    _h3(workbench, tmp_path)
+    clients = capture_comfy(workbench, MediaComfyClient)
+    dialog = _open_moves(page, on_moves=False)
+
+    # As the picture, the clip is the picture; a preset fills the size, the picture kept whole.
+    line = dialog.locator(".moves-canvas-line")
+    expect(line).to_have_text(
+        "the clip 96 × 64 · the character 96 × 64, as drawn · nothing round it"
+    )
+    sizes = dialog.get_by_role("group", name="the clip's size")
+    sizes.get_by_role("button", name="16:9").click()
+    expect(line).to_have_text(
+        "the clip 114 × 64 · the character 96 × 64, as drawn · feet on the bottom edge"
+    )
+    sizes.get_by_role("button", name="square").click()
+    expect(dialog.get_by_role("textbox", name="width")).to_have_value("96")
+    expect(dialog.get_by_role("textbox", name="height")).to_have_value("96")
+
+    # Own: typed, never smaller than the picture.
+    _own_canvas(dialog, "50", "100")
+    expect(dialog).to_contain_text("must be 96 to 4096")
+    dialog.get_by_role("textbox", name="width").fill("200")
+    dialog.get_by_role("group", name="where the character sits").get_by_role(
+        "button", name="bottom left"
+    ).click()
+    dialog.get_by_role("group", name="fill").get_by_role("button", name="its corner colour").click()
+    expect(line).to_have_text(
+        "the clip 200 × 100 · the character 96 × 64, as drawn · in the bottom left corner"
+    )
+    # The preview draws the picture at its own size inside the canvas, where the anchor puts it.
+    placed = dialog.locator(".moves-canvas-pic").evaluate(
+        "(e) => [e.style.left, e.style.top, e.style.width, e.style.height]"
+    )
+    assert placed == ["0%", "36%", "48%", "64%"], placed
+
+    # On to the moves: the picture in one line, and back to change it.
+    dialog.get_by_role("button", name="next: the moves →").click()
+    summary = dialog.locator(".moves-summary")
+    expect(summary).to_contain_text("every move starts from")
+    expect(summary).to_contain_text(
+        "clip 200 × 100 · in the bottom left corner · its corner colour · faces right"
+        " · the character not said · 4 sprite rules"
+    )
+    summary.get_by_role("button", name="← change").click()
+    expect(dialog.locator(".dsc-step")).to_have_text("1 / 2 · the picture")
+    _to_moves(dialog)
+
+    _only(dialog, ["walk"])
+    render_options(dialog).get_by_role("group", name="seeds each").get_by_role(
+        "button", name="1"
+    ).click()
+    expect(dialog).to_contain_text("1 move × 1 seed = 1 clip at 200 × 100")
+    dialog.get_by_role("button", name="render 1 move").click()
+    expect(dialog).to_have_count(0)
+
+    # The clip starts from the picture on its canvas.
+    eventually(lambda: any(client.uploads for client in clients))
+    _, sent = next(client.uploads[0] for client in clients if client.uploads)
+    canvas = Image.open(io.BytesIO(sent)).convert("RGB")
+    assert canvas.size == (200, 100)
+    assert canvas.getpixel((0, 36)) == GREEN and canvas.getpixel((5, 99)) == BLUE
+    assert canvas.getpixel((95, 99)) == BLUE and canvas.getpixel((96, 99)) == GREEN
+    assert canvas.getpixel((150, 10)) == GREEN
+
+
 # ---- written for MiniMax H3 (TODO canvas 2026-11-16, MA) ----
 
 
@@ -304,9 +418,10 @@ def test_write_all_for_h3_sends_the_writers_document_as_it_is(workbench, page, t
     clients = capture_comfy(workbench, MediaComfyClient)
     _WritesH3.told = []
     workbench.fakes.llm = _WritesH3
-    dialog = _open_moves(page)
-    _only(dialog, ["idle", "walk"])
+    dialog = _open_moves(page, on_moves=False)
     dialog.get_by_role("checkbox", name="in place, does not travel").uncheck()
+    _to_moves(dialog)
+    _only(dialog, ["idle", "walk"])
 
     # Each chosen move is written, and its row unfolds to the text: the writer's, unwrapped.
     dialog.get_by_role("button", name="write all for H3").click()
@@ -353,32 +468,40 @@ def test_the_games_moves_setup_is_kept_and_the_next_picture_starts_from_it(
 ):
     _gallery(workbench, page)
     _h3(workbench, tmp_path)
-    dialog = _open_moves(page)
+    dialog = _open_moves(page, on_moves=False)
     dialog.get_by_role("checkbox", name="plain white background").uncheck()
     dialog.get_by_role("group", name="where the character's words come from").get_by_role(
         "button", name="from its prompt"
     ).click()
     said = dialog.get_by_role("textbox", name="the character, said in every move")
     expect(said).to_have_value(re.compile(r"^a sprite variation \d$"))
+    dialog.get_by_role("group", name="the clip's size").get_by_role("button", name="square").click()
+    dialog.get_by_role("group", name="fill").get_by_role("button", name="transparent").click()
 
-    # The dialog still fits a 900 px window: the foot's button is on the screen.
-    box = dialog.get_by_role("button", name="render 5 moves").bounding_box()
-    assert box and box["y"] + box["height"] <= 900, box
-
-    # Kept as the game's setup: where the words come from and the ticks, not this picture's words.
+    # Kept as the game's setup: the canvas, where the words come from and the ticks, not this
+    # picture's words.
     dialog.get_by_role("button", name="keep these as the game's moves setup").click()
     expect(dialog.get_by_role("button", name="kept as the game's moves setup")).to_be_disabled()
     eventually(lambda: "moves.setup" in _project_prefs(workbench))
     setup = _project_prefs(workbench)["moves.setup"]
     assert setup["from"] == "prompt" and "text" not in setup and setup["keeps"] == {"plain": False}
+    assert setup["canvas"]["preset"] == "square" and setup["canvas"]["fill"] == "transparent"
     first = said.input_value()
+
+    # The dialog still fits a 900 px window: the foot's button is on the screen.
+    _to_moves(dialog)
+    box = dialog.get_by_role("button", name="render 5 moves").bounding_box()
+    assert box and box["y"] + box["height"] <= 900, box
     dialog.get_by_role("button", name="cancel").click()
 
-    # The next picture's dialog starts from the setup, after a reload too: its own prompt read,
-    # the tick left off.
+    # The next picture's dialog starts from the setup, after a reload too, on the picture: its
+    # own prompt read, the tick left off, the canvas as kept.
     page.reload()
     expect(page.locator(".gallery-tile")).to_have_count(8)
-    other = _open_moves(page, tile=2)
+    other = _open_moves(page, tile=2, on_moves=False)
+    expect(
+        other.get_by_role("group", name="the clip's size").get_by_role("button", name="square")
+    ).to_have_attribute("aria-pressed", "true")
     expect(other.get_by_role("checkbox", name="plain white background")).not_to_be_checked()
     its_words = other.get_by_role("textbox", name="the character, said in every move")
     expect(its_words).to_have_value(re.compile(r"^a sprite variation \d$"))
@@ -439,7 +562,6 @@ def test_the_catalogs_description_is_said_and_long_texts_outlive_a_reload(
     page.get_by_role("menuitem", name=re.compile("^make moves…")).click()
     dialog = page.get_by_role("dialog", name="make moves")
     names = ("idle", "walk", "run", "jump", "attack", "hurt", "death")
-    _only(dialog, names)
 
     dialog.get_by_role("group", name="where the character's words come from").get_by_role(
         "button", name="from the catalog"
@@ -447,6 +569,8 @@ def test_the_catalogs_description_is_said_and_long_texts_outlive_a_reload(
     expect(dialog.get_by_role("textbox", name="the character, said in every move")).to_have_value(
         "a small fox mage"
     )
+    _to_moves(dialog)
+    _only(dialog, names)
     # Seven moves, each with a long text of its own: more than one preference holds.
     dialog.get_by_role("button", name="show what is sent for each").click()
     long_text = ("a small fox mage in a char-black gown, " * 18).strip()
@@ -476,6 +600,7 @@ def test_the_catalogs_description_is_said_and_long_texts_outlive_a_reload(
         f"death: {long_text}"
     )
     expect(dialog.locator(".chip", has_text="yours")).to_have_count(7)
+    _back_to_picture(dialog)
     expect(dialog.get_by_role("textbox", name="the character, said in every move")).to_have_value(
         "a small fox mage"
     )

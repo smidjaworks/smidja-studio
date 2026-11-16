@@ -1,14 +1,14 @@
-// What every move of make moves shares, the left column of its first step (moves_ask.tsx; make
-// from canvas 2026-11-15, 3B): the picture and the way it faces, the character said in every
-// move, the ticks that keep a clip a sprite, what no clip should show, and keeping all of it as
-// the game's moves setup.
+// What every move of make moves shares, under the clip's canvas on its first step
+// (moves_picture.tsx; make from canvas 2026-11-15, 3B, moved there by TODO canvas 2026-11-16, P2):
+// the way the picture faces, the character said in every move, the ticks that keep a clip a
+// sprite, what no clip should show (a render option of the second step), and keeping all of it,
+// the canvas too, as the game's moves setup.
 
 import type { JSX } from "preact";
 import { useEffect, useState } from "../../vendor/hooks.module.js";
 import { Check, Segmented } from "../../ui/toggles.js";
 import { SelectBox } from "../../ui/select.js";
 import { TextArea } from "../../ui/fields.js";
-import { Thumb } from "../../shared/thumb.js";
 import { t, tw } from "../../lib/i18n.js";
 import { FACES, KEEPS } from "./moves_model.js";
 import type { SaidFrom } from "./moves_model.js";
@@ -97,7 +97,7 @@ function KeepSetup({ moves }: { moves: StepProps["moves"] }): JSX.Element {
   return (
     <div class="moves-unwanted">
       <button type="button" class="btn text small" disabled={isKept}
-        title={t("the next character's moves start from these: where its words come from, the ticks, what is not wanted")}
+        title={t("the next character's moves start from these: the clip's canvas, where its words come from, the ticks, what is not wanted")}
         onClick={() => { keepSetup(session); setKeptCount((count: number) => count + 1); }}>
         {isKept ? t("kept as the game's moves setup") : t("keep these as the game's moves setup")}</button>
     </div>
@@ -105,11 +105,9 @@ function KeepSetup({ moves }: { moves: StepProps["moves"] }): JSX.Element {
 }
 
 export function AskShared({ moves, ask }: StepProps): JSX.Element {
-  const { source, session } = moves;
+  const { session } = moves;
   return (
-    <div class="fedit-in moves-shared">
-      <span class="fedit-cap">{t("every move starts from")}</span>
-      <div class="moves-source"><Thumb src={source.thumb} alt={t("the picture every move starts from")} lazy={false} /></div>
+    <div class="moves-shared">
       <div class="rot-field"><span class="rot-cap">{t("this picture faces")}</span>
         <SelectBox label={t("this picture faces")} value={session.faces}
           options={FACES.map((face) => ({ value: face.value, label: tw(face.label) }))}

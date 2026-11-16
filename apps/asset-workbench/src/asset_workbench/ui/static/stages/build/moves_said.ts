@@ -5,12 +5,15 @@
 import * as api from "../../lib/api.js";
 import { pref, setPref } from "../../lib/prefs.js";
 import { KEEPS } from "./moves_model.js";
+import { keptCanvas } from "./moves_canvas.js";
+import type { ClipCanvas } from "./moves_canvas.js";
 import type { MovesCatalog, MovesCharacter, MovesSession, MovesSource, Said, SaidFrom } from "./moves_model.js";
 
-// The game's moves setup (pref `moves.setup`): where the character's words come from, the ticks
-// and what is not wanted in every move. Words read from a prompt or the catalog belong to one
-// character, so only where they came from is kept; words written by hand are kept as they are.
-export type MovesSetup = { from: SaidFrom; text?: string; keeps: Record<string, boolean>; unwanted: string };
+// The game's moves setup (pref `moves.setup`): where the character's words come from, the ticks,
+// what is not wanted in every move, and the clip's canvas. Words read from a prompt or the catalog
+// belong to one character, so only where they came from is kept; words written by hand are kept
+// as they are.
+export type MovesSetup = { from: SaidFrom; text?: string; keeps: Record<string, boolean>; unwanted: string; canvas?: ClipCanvas };
 
 const SETUP = "moves.setup";
 const FROMS: ReadonlyArray<SaidFrom> = ["prompt", "catalog", "none", "own"];
@@ -22,14 +25,18 @@ export const readSetup = (): MovesSetup | null => pref<MovesSetup | null>(SETUP,
 
 export function setupOf(session: MovesSession): MovesSetup {
   const { from, text } = session.said;
-  return { from, ...(from === "own" ? { text } : {}), keeps: session.keeps, unwanted: session.unwanted };
+  return { from, ...(from === "own" ? { text } : {}), keeps: session.keeps, unwanted: session.unwanted, canvas: session.canvas };
 }
 
 export const keepSetup = (session: MovesSession): void => setPref(SETUP, setupOf(session));
 
-// A setup as one line, whatever order it was written in: a tick left alone reads as on.
-const setupLine = (setup: MovesSetup): string =>
-  JSON.stringify([setup.from, setup.text || "", setup.unwanted || "", KEEPS.map((keep) => setup.keeps[keep.id] !== false)]);
+// A setup as one line, whatever order it was written in: a tick left alone reads as on, and a
+// setup kept before the canvas was one reads as the picture's own.
+const setupLine = (setup: MovesSetup): string => {
+  const canvas = keptCanvas(setup.canvas);
+  return JSON.stringify([setup.from, setup.text || "", setup.unwanted || "", KEEPS.map((keep) => setup.keeps[keep.id] !== false),
+    canvas.preset, canvas.preset === "own" ? [canvas.own.w, canvas.own.h] : [], canvas.anchor, canvas.fill]);
+};
 
 // Whether the dialog stands as the game's setup says.
 export function isSetupKept(session: MovesSession): boolean {
@@ -88,10 +95,10 @@ export async function stillWords(said: Said, source: MovesSource, described: str
 
 // What a new dialog starts from: the game's setup, with the catalog's words when it says so
 // (the prompt's are read after, see moves_shared.tsx).
-export function startOf(setup: MovesSetup | null, described: string): Pick<MovesSession, "keeps" | "unwanted" | "said"> | null {
+export function startOf(setup: MovesSetup | null, described: string): Pick<MovesSession, "keeps" | "unwanted" | "said" | "canvas"> | null {
   if (!setup) return null;
   const said: Said = setup.from === "own" ? { from: "own", text: setup.text || "" }
     : setup.from === "catalog" ? (described ? { from: "catalog", text: described } : { from: "none", text: "" })
     : { from: setup.from, text: "" };
-  return { keeps: setup.keeps, unwanted: setup.unwanted || "", said };
+  return { keeps: setup.keeps, unwanted: setup.unwanted || "", said, canvas: keptCanvas(setup.canvas) };
 }
