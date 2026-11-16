@@ -43,7 +43,7 @@ export function useJobRows({ isOn, isRecipesOn, leave, onOpenRun }: JobRowsOptio
     ...dialogRows(dialogs.strips, state, leave),
     ...taskRows(tasks.strips, showBanner, leave),
     ...workRows(works),
-    ...(isRecipesOn ? recipeRows(recipes.runs, asks) : []),
+    ...(isRecipesOn ? recipeRows(recipes.runs, recipes.hold, asks) : []),
     ...heldRows(state, recipes, asks),
   ];
   return { rows, counts: countsOf(rows) };

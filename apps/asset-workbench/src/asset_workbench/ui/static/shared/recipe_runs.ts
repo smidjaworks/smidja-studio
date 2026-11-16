@@ -13,17 +13,19 @@ type Run = Schema<"RecipeRun">;
 const LIVE_MS = 700;
 const IDLE_MS = 5000;
 
-// A run still on its way: waiting its turn, walking its steps, or cut off by a restart (it goes
-// on from the step it was on once the line is resumed).
+// A run still on its way: waiting its turn, walking its steps, or cut off (by a restart, or by
+// ComfyUI not answering; it goes on from the step it was on once the line is resumed).
 export const isLive = (run: Run | null): boolean => !!run && (run.state === "waiting" || run.state === "running" || run.state === "interrupted");
 
-// Whether the line is held, and why ("restarted" after a restart that left runs on it, "asked").
+// Whether the line is held, and why ("restarted" after a restart that left runs on it, "comfy"
+// when a run's step found ComfyUI not answering, "asked").
 export type LineHold = { paused: boolean; reason: string | null };
 
-// What a held line holds: the runs waiting their turn and the one a restart cut off, if any.
+// What a held line holds: the runs waiting their turn and the one cut off, if any; and whether
+// it was a restart or ComfyUI that cut it off.
 export function heldRuns(runs: ReadonlyArray<Run>, hold: LineHold) {
   const leftOver = hold.paused ? runs.filter((run) => run.state === "waiting" || run.state === "interrupted") : [];
-  return { leftOver, cutOff: leftOver.find((run) => run.state === "interrupted"), isRestart: hold.reason === "restarted" };
+  return { leftOver, cutOff: leftOver.find((run) => run.state === "interrupted"), isRestart: hold.reason === "restarted", isComfy: hold.reason === "comfy" };
 }
 
 const NOT_HELD: LineHold = { paused: false, reason: null };

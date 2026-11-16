@@ -189,7 +189,9 @@ RecipeRun:
   description: >
     One run on the game's recipes line (`jobs/line.py`). It waits its turn, runs, parks for the
     person (`parked` says where and why; `POST /recipe-runs/go-on` puts it back first in line)
-    and ends `done`, `failed` or `stopped`; one running when the server stopped is `interrupted`.
+    and ends `done`, `failed` or `stopped`; one running when the server stopped is `interrupted`,
+    and so is one whose step found ComfyUI not answering (its `error` says so): either goes on
+    from the step it was on when the line is resumed.
   properties:
     id:
       type: string
@@ -243,7 +245,9 @@ RecipeRun:
 
 RecipeRuns:
   type: object
-  description: The game's recipes line, oldest first; paused after a restart until resumed.
+  description: >-
+    The game's recipes line, oldest first; paused until resumed after a restart (`reason`
+    `restarted`), when a run's step found ComfyUI not answering (`comfy`), or when asked (`asked`).
   properties:
     paused:
       type: boolean

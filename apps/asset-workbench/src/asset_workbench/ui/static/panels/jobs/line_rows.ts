@@ -8,6 +8,7 @@ import { percentOf } from "../../lib/format.js";
 import { heldOf } from "../../state/progress_model.js";
 import type { JobState } from "../../state/progress_context.js";
 import { heldRuns } from "../../shared/recipe_runs.js";
+import type { LineHold } from "../../shared/recipe_runs.js";
 import type { RecipeLine } from "./recipe_line.js";
 import { parkedDetail } from "../../shared/run_ask.js";
 import { progressOf, stepLabel } from "../recipes/model.js";
@@ -35,11 +36,14 @@ function goingRow(run: Run, asks: RunAsks): JobRow {
   });
 }
 
-// A run that has not started (or was cut off by a restart): its place in line, and off the line.
-function waitingRow(run: Run, place: number, asks: RunAsks): JobRow {
+// A run that has not started (or was cut off, by a restart or by ComfyUI not answering): its
+// place in line or what cut it off, and off the line.
+function waitingRow(run: Run, place: number, hold: LineHold, asks: RunAsks): JobRow {
+  const isCutOff = run.state === "interrupted";
+  const where = isCutOff && hold.reason === "comfy" ? t("ComfyUI stopped answering") : placeText(place, isCutOff);
   return rowOf({
     key: "run:" + run.id, group: "waiting", tone: "waiting", title: titleOf(run),
-    line: [t("recipes line"), placeText(place, run.state === "interrupted")].join(" · "),
+    line: [t("recipes line"), where].join(" · "),
     buttons: [{ label: t("take it off"), title: t("off the line; nothing of it is made"), onClick: () => asks.ask(() => api.recipes.stop(run.id)) }],
   });
 }
@@ -52,11 +56,11 @@ function parkedRow(run: Run, asks: RunAsks): JobRow {
   });
 }
 
-export function recipeRows(runs: ReadonlyArray<Run>, asks: RunAsks): JobRow[] {
+export function recipeRows(runs: ReadonlyArray<Run>, hold: LineHold, asks: RunAsks): JobRow[] {
   const waiting = runs.filter((run) => run.state === "waiting");
   return runs.flatMap((run) => {
     if (run.state === "running") return [goingRow(run, asks)];
-    if (run.state === "waiting" || run.state === "interrupted") return [waitingRow(run, waiting.indexOf(run) + 1, asks)];
+    if (run.state === "waiting" || run.state === "interrupted") return [waitingRow(run, waiting.indexOf(run) + 1, hold, asks)];
     return run.state === "parked" ? [parkedRow(run, asks)] : [];
   });
 }
@@ -69,8 +73,8 @@ function heldButtons(resume: () => Promise<unknown>, clear: () => Promise<unknow
   ];
 }
 
-// The render line held after a restart or by ComfyUI going quiet, and the recipes line held
-// after a restart: each waits for the person's resume.
+// The render line and the recipes line held, after a restart or by ComfyUI going quiet: each
+// waits for the person's resume.
 export function heldRows(state: JobState, recipes: RecipeLine, asks: RunAsks): JobRow[] {
   const renders = heldOf(state.line);
   const runs = heldRuns(recipes.runs, recipes.hold);
@@ -87,7 +91,7 @@ export function heldRows(state: JobState, recipes: RecipeLine, asks: RunAsks): J
     const stopAll = () => Promise.all(runs.leftOver.map((run) => api.recipes.stop(run.id))).finally(recipes.reload);
     rows.push(rowOf({
       key: "held:recipes", group: "you", tone: "held", title: t("recipes are paused"),
-      line: [runs.isRestart ? t("the workbench restarted") : t("the line was paused"), tn(runs.leftOver.length, "{n} run waits", "{n} runs wait")].join(" · "),
+      line: [runs.isRestart ? t("the workbench restarted") : runs.isComfy ? t("ComfyUI stopped answering") : t("the line was paused"), tn(runs.leftOver.length, "{n} run waits", "{n} runs wait")].join(" · "),
       buttons: heldButtons(() => api.recipes.resume().then(recipes.reload), stopAll, asks),
     }));
   }

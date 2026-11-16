@@ -42,7 +42,15 @@ chosen step's form below, the planner a band at the foot).
   goes first, from that step), and the line is read as often as while a run goes.
 - **A run that failed or was stopped** says so at the step it ended at (the first not
   answered): that step's note reads *failed* or *stopped* and its form is the one shown; the
-  steps after it are still to come, as it never got to them (`model.ts` `stepState`).
+  steps after it are still to come, as it never got to them (`model.ts` `stepState`). Its head
+  offers **run again**: a new run of the same plan under the same name, from its first step
+  (`POST /recipe-runs` with the run's steps and recipe), opened in its tab. An ended run never
+  goes on from where it ended; a run a refine loop owns has no *run again* here.
+- **A run ComfyUI did not answer** is cut off, not failed (`interrupted`, as after a restart,
+  its head saying why): the line holds with `reason` *comfy*, the held note says *ComfyUI did
+  not answer the run …, which goes on from the step it was on. Start ComfyUI again, then
+  resume.*, and the jobs bar's rows say *ComfyUI stopped answering*. *Resume* runs that step
+  again; *stop the run* ends it and frees the line.
 - **The held line's note** (`app/recipe_held_note.tsx`, the render line's `HeldLineNote` of
   `app/held_note.tsx`): while the recipes line is paused with runs waiting or cut off, a note
   over the project's steps (a refine loop runs on this line too) and over the recipes place says
@@ -162,6 +170,12 @@ chosen step's form below, the planner a band at the foot).
   A run that something else owns (a refine loop's session) is resumed there, never by the line.
   Stopping or removing the last run a restart held lets the line go (`Line._release_own_hold`):
   the hold was for those runs, and the next one asked takes its turn.
+  A step that finds ComfyUI not answering (*describe* and *render* ask it first, and a render
+  that loses it mid-way says the same) raises `comfy_batch.Unreachable`; the run does not fail
+  for it: `Line.keeps_job` leaves it on the line `interrupted` with its `error`, the line
+  pauses with `reason` *comfy*, no event is told, and resume runs that step again (the steps
+  answered are kept, and their tab). A run something else owns fails as before. A run that
+  ended is never resumed: the page runs its plan again as a new run.
   A line whose file cannot be written goes on in memory and logs it.
 - **Events** `recipe` (workbench-events, version 2): `started`, `parked` (at a step; version 1
   said `waiting`, which on the line means waiting its turn, and is upgraded on read), `done`,

@@ -12,6 +12,13 @@ What changes before 1.0.0 is tagged is folded into it when it is.
 
 ### Fixed
 
+- **A recipe run waits for ComfyUI instead of failing, and a failed run can be run again
+  (2026-11-16).** A run whose *describe* or *render* step found ComfyUI not answering failed
+  whole, with nothing to do but start over by hand. It is now held where it was, as after a
+  restart: the note says *Recipes are paused: ComfyUI did not answer the run … Start ComfyUI
+  again, then resume.*, and **resume** runs that step again with the earlier steps' answers
+  kept. A run that did fail, or was stopped, has **run again** in its head: a new run of the
+  same plan.
 - **A failed recipe run says which step failed (2026-11-16).** Every unanswered step of a failed
   run was held as *stopped*, and none of them said anything. The step the run failed at now
   reads *failed* (a stopped run's reads *stopped*) and is the one the tab opens on.

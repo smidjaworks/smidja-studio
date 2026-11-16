@@ -1,6 +1,7 @@
 // The note while the game's recipes line is held: after a restart it opens paused when a run was
-// cut off or others were waiting, so no run (and no refine loop, which runs on the same line)
-// starts until the person says so. It is the render line's note (held_note.tsx), drawn over the
+// cut off or others were waiting, and it pauses itself when a run's step finds ComfyUI not
+// answering, so no run (and no refine loop, which runs on the same line) starts until the
+// person says so. It is the render line's note (held_note.tsx), drawn over the
 // project's steps and over the recipes place; it reads the line itself (shared/recipe_runs.ts).
 
 import type { JSX } from "preact";
@@ -16,17 +17,22 @@ type Run = Schema<"RecipeRun">;
 const LIVE_MS = 2500;
 
 // What the note says after "Recipes are paused:".
-function heldText({ leftOver, cutOff, isRestart }: ReturnType<typeof heldRuns>): string {
-  if (!isRestart) return tn(leftOver.length, "the line was paused, and {n} run is waiting.", "the line was paused, and {n} runs are waiting.");
+function heldText({ leftOver, cutOff, isRestart, isComfy }: ReturnType<typeof heldRuns>): string {
+  if (!isRestart && !isComfy) return tn(leftOver.length, "the line was paused, and {n} run is waiting.", "the line was paused, and {n} runs are waiting.");
   const others = leftOver.length - (cutOff ? 1 : 0);
-  const what = cutOff
-    ? t("the workbench restarted in the middle of the run {name}, which goes on from the step it was on", { name: cutOff.label })
-    : t("the workbench restarted with runs in its line");
   const rest = others > 0
     ? (cutOff ? tn(others, ", and {n} run is waiting", ", and {n} runs are waiting") : tn(others, ": {n} run is waiting", ": {n} runs are waiting"))
     : "";
-  return `${what}${rest}.`;
+  return isComfy ? `${comfyText(cutOff)}${rest}. ${t("Start ComfyUI again, then resume.")}` : `${restartText(cutOff)}${rest}.`;
 }
+
+const restartText = (cutOff: Run | undefined): string => (cutOff
+  ? t("the workbench restarted in the middle of the run {name}, which goes on from the step it was on", { name: cutOff.label })
+  : t("the workbench restarted with runs in its line"));
+
+const comfyText = (cutOff: Run | undefined): string => (cutOff
+  ? t("ComfyUI did not answer the run {name}, which goes on from the step it was on", { name: cutOff.label })
+  : t("ComfyUI stopped answering"));
 
 // `isOn`: whether the note's places are shown (it reads nothing otherwise); `renderLine` says
 // whether rendering is held too, which a run that renders also waits for.
