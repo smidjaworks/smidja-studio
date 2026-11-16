@@ -22,7 +22,7 @@ export type PaletteSection = { name: string; rows: PaletteRow[] };
 const RECENT_PREF = "command.recent";
 const RECENT_MAX = 8;
 // The build steps a frame set opens on, for Tab on a set or a project.
-const STEPS = [["pick", "pick"], ["edit", "edit"], ["pack", "sheet"], ["compose", "compose"]];
+const STEPS = [["pick", "pick"], ["edit", "edit"], ["pack", "sheet"], ["compose", "scene"]];
 
 export const hitKey = (hit: Hit): string => `${hit.kind}:${hit.project || ""}:${hit.id}`;
 export const commandKey = (command: RecentCommand): string => `do:${command.group}:${command.id}`;

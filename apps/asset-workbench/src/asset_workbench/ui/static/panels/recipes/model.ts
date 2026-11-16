@@ -174,7 +174,7 @@ const RUN_STATE: Record<string, () => string> = {
   waiting: () => t("waiting its turn"),
   running: () => t("running"),
   parked: () => t("waits for you"),
-  interrupted: () => t("interrupted"),
+  interrupted: () => t("cut off"),
   done: () => t("done"),
   failed: () => t("failed"),
   stopped: () => t("stopped"),

@@ -44,7 +44,7 @@ Status is a fixed, ordered enum shared by everything that can be finished:
 | `missing`      | missing     | Required, and nothing exists. The default when no row exists. | no   |
 | `planned`      | planned     | Agreed, not started.                                          | no   |
 | `in_progress`  | in progress | Someone is working on it.                                     | no   |
-| `needs_review` | review      | Delivered, awaiting a decision.                               | no   |
+| `needs_review` | to review   | Delivered, awaiting a decision.                               | no   |
 | `approved`     | approved    | Done.                                                         | yes  |
 
 Priority is `must` or `nice` (default `must`). It only orders the gap list; it never

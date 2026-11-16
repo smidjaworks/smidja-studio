@@ -109,7 +109,6 @@ export default {
   "gone": "pryč",
   "in front of the characters": "před postavami",
   "in game pixels": "v herních pixelech",
-  "in review": "k posouzení",
   "in the middle of the camera": "doprostřed kamery",
   "in {name}": "v {name}",
   "inspector": "inspektor",

@@ -158,8 +158,8 @@ type VersionWordsProps = { version: PromptVersion; number: number };
 
 // "now", or "v3" with its note and when it was replaced.
 function VersionWords({ version, number }: VersionWordsProps): JSX.Element {
-  return <><b>{version.current ? "now" : `v${number}`}</b>
-    <span class="hint">{version.current ? "current" : (version.note ? version.note + " · " : "") + "replaced " + savedOn(version.created)}</span></>;
+  return <><b>{version.current ? t("now") : `v${number}`}</b>
+    <span class="hint">{version.current ? t("current") : (version.note ? version.note + " · " : "") + t("replaced {when}", { when: savedOn(version.created) })}</span></>;
 }
 
 type VersionListProps = { versionPick: PromptVersions; line?: boolean };

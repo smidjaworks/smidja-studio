@@ -111,9 +111,9 @@ def test_a_cut_off_run_is_still_going_and_can_be_stopped_or_resumed(bare_workben
     expect(runs.locator(".card-label")).to_have_text(["going"])
     cut_off = runs.locator(".list-row", has_text="a fox")
     expect(cut_off).to_contain_text("step 2 of 2, read the board")
-    expect(cut_off.locator(".rc-run-state")).to_have_text("interrupted")
+    expect(cut_off.locator(".rc-run-state")).to_have_text("cut off")
     # Both have a tab: the one cut off is a run on its way, not one that ended.
-    expect(page.locator(".rc-tabs .run-tab", has_text="a fox")).to_contain_text("interrupted")
+    expect(page.locator(".rc-tabs .run-tab", has_text="a fox")).to_contain_text("cut off")
 
     # The run waiting behind it is taken off the line.
     runs.locator(".list-row", has_text="a deer").get_by_role("button", name="stop the run").click()
@@ -122,7 +122,7 @@ def test_a_cut_off_run_is_still_going_and_can_be_stopped_or_resumed(bare_workben
 
     cut_off.get_by_role("button", name="open").click()
     expect(page.locator(".stepper .step.done")).to_have_count(1)
-    expect(page.locator(".stepper .step-note").nth(1)).to_have_text("interrupted")
+    expect(page.locator(".stepper .step-note").nth(1)).to_have_text("cut off")
     expect(page.locator(".page-head").get_by_role("button", name="stop the run")).to_be_visible()
 
     page.locator(".page-head").get_by_role("button", name="resume").click()

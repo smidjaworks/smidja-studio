@@ -29,7 +29,7 @@ What the game needs and how far along each part is: characters and their animati
 
 ## Game export
 
-Writes the approved animations (or, if you choose, those in review too with **+ review**, or **all**) into your game's folder for Godot, Unity or plain files, with an optional `assets.json` manifest. The right side shows exactly what will be written. Sheets whose height drifts are held back. A file you changed in the game is kept unless you choose to replace it.
+Writes the approved animations (or, if you choose, those to review too with **+ to review**, or **all**) into your game's folder for Godot, Unity or plain files, with an optional `assets.json` manifest. The right side shows exactly what will be written. Sheets whose height drifts are held back. A file you changed in the game is kept unless you choose to replace it.
 
 ## Auto-tag rules
 

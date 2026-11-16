@@ -87,7 +87,7 @@ function RowRunning({ loop, job, onStop, onOpen }: { loop: RefineSession; job: R
 function RowInterrupted({ loop, onResume, onDiscard }: { loop: RefineSession } & Pick<OnRowHandlers, "onResume" | "onDiscard">): JSX.Element {
   const at = (loop.pending && loop.pending.at) || "render";
   const ids = loop.pending && loop.pending.ids;
-  return <div class="rf-onrow" role="status" aria-label={t("refine interrupted")}>
+  return <div class="rf-onrow" role="status" aria-label={t("refine cut off")}>
     <div class="rf-onrow-bar warn">
       <span class="grow">{ids
         ? (ids.length === 1
@@ -126,9 +126,9 @@ export function RefineOnRow({ loop, job, onOpen, onStop, onUse, onDismiss, onRes
   if (loop.step === "interrupted") return <RowInterrupted loop={loop} onResume={onResume} onDiscard={onDiscard} />;
   if (!loop.unseen) return null;
   if (loop.step === "failed" && loop.failure) {
-    return <div class="rf-onrow" role="status" aria-label={t("refine stopped")}>
+    return <div class="rf-onrow" role="status" aria-label={t("refine failed")}>
       <div class="rf-onrow-bar warn">
-        <span class="grow">{tx("Refine stopped at {step}: {why}", { step: <b>{stepName(loop.failure.step)}</b>, why: loop.failure.message })}</span>
+        <span class="grow">{tx("Refine failed at {step}: {why}", { step: <b>{stepName(loop.failure.step)}</b>, why: loop.failure.message })}</span>
         <button type="button" class="btn text small" onClick={onDismiss}>{t("dismiss")}</button>
         <button type="button" class="btn tonal small" onClick={onOpen}>{t("open")}</button>
       </div>

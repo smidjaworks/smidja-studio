@@ -143,7 +143,7 @@ function CharacterHead({ data, draft, live, row, story, view, onView, onVariant,
       {draft.id && !draft.variant_of && <button type="button" class="btn tonal" onClick={() => { if (draft.id) onVariant(draft.id); }}>{t("make a variant")}</button>}
       {draft.id && <ConfirmButton kind={t("character")} removal={{ kind: "character", id: draft.id, name: draft.name }} onConfirm={onRemove} />}
       {isUnsaved && <Unsaved onRevert={onRevert} />}
-      <button type="button" class="btn filled" disabled={!draft.name.trim() || isSaving} onClick={onSave}>{isFresh ? "add" : "save"}</button>
+      <button type="button" class="btn filled" disabled={!draft.name.trim() || isSaving} onClick={onSave}>{isFresh ? t("add") : t("save")}</button>
     </div>
   );
 }

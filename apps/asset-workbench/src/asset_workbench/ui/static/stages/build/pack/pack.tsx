@@ -133,7 +133,7 @@ export function PackStage({ stage, onSaved, onAssign, startView = "sheet" }: Pac
 
   return (
     <div class="stage">
-      <StageHead title={t("sheet")} count={`${count} sprites`} folder={stage.input} />
+      <StageHead title={t("sheet")} count={tn(count, "{n} sprite", "{n} sprites")} folder={stage.input} />
       <div class="cards">
         <div class="card">
           <SetsCard sets={sets} name={name} own={stage.count} count={count} exporting={exporting > 0} />

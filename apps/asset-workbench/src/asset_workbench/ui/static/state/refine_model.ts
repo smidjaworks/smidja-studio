@@ -132,7 +132,7 @@ export function absorb(loop: RefineLoop, server: ServerLoop): void {
 // What the toast says of a loop that ended with nobody watching.
 export function endedText(loop: RefineLoop): string {
   const last = loop.rounds[loop.rounds.length - 1];
-  const text = loop.step === "failed" && loop.failure ? t("refine stopped at {step}", { step: stepName(loop.failure.step) })
+  const text = loop.step === "failed" && loop.failure ? t("refine failed at {step}", { step: stepName(loop.failure.step) })
     : loop.step === "interrupted" ? t("refine was cut off; resume or discard it")
     : !last || last.unchanged || !last.proposal ? t("refine finished, nothing to change") : t("the writer has a new prompt");
   return `${loop.label}: ${text}`;

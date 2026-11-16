@@ -46,7 +46,7 @@ function ReferencesLine({ links, picked, takesPictures, onToggle }: ReferencesLi
     {links.length === 0
       ? <span class="hint">{t("this character has no pictures in assets; add some in the catalog")}</span>
       : links.map((link, i) => <ImageTile pick mini key={link.ref} className="char-ref" on={picked.has(link.ref)}
-          label={`reference ${i + 1}`} thumb={<Thumb item={libraryRef(link.ref)} w={96} />} onClick={() => onToggle(link.ref)} />)}
+          label={t("reference {n}", { n: i + 1 })} thumb={<Thumb item={libraryRef(link.ref)} w={96} />} onClick={() => onToggle(link.ref)} />)}
     {links.length > 0 && !takesPictures && <span class="hint">{t("this pipeline starts from no picture, so only the description is used")}</span>}
   </div>;
 }

@@ -51,7 +51,7 @@ export default {
   "pick a view first": "nejdřív vyber pohled",
   "add {n} to {name}'s references": "přidat {n} k referencím {name}",
   "done": "hotovo",
-  "did not run: {why}": "neproběhlo: {why}",
+  "failed: {why}": "selhalo: {why}",
   "picked": "vybráno",
   "{done} of {total}": "{done} z {total}",
   "added {n} references to {name}": { one: "{n} reference přidána k {name}", few: "{n} reference přidány k {name}", other: "{n} referencí přidáno k {name}" },

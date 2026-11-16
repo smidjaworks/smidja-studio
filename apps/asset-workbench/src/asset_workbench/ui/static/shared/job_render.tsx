@@ -73,7 +73,7 @@ function Stats({ job, counts, promptCount }: StatsProps): JSX.Element {
   return <div class="job-stats">
     <div class="job-stat"><span>{t("Image")}</span><b>{Math.min(finished + (running ? 1 : 0), total)} / {total}</b></div>
     <div class="job-stat"><span>{t("Prompt")}</span><b>{shown} / {promptCount}</b></div>
-    <div class="job-stat"><span>{t("Elapsed")}</span><b class="mono">{clock(job.elapsed_ms)}{isPaused && !isPausing ? " · " + t("stopped") : ""}</b></div>
+    <div class="job-stat"><span>{t("Elapsed")}</span><b class="mono">{clock(job.elapsed_ms)}{isPaused && !isPausing ? " · " + t("paused") : ""}</b></div>
     <div class="job-stat"><span>{t("Left, about")}</span><b class="mono">{left == null ? "…" : "~ " + clock(left)}</b></div>
   </div>;
 }

@@ -46,5 +46,6 @@ export default {
   "render {n}": "vykreslit {n}",
   // ---- rendering -------------------------------------------------------------------
   "editing {what}": "upravuji {what}",
-  "the edit did not run: {why}": "úprava neproběhla: {why}",
+  "the edit failed: {why}": "úprava selhala: {why}",
+  "see-through": "průhledné",
 };
