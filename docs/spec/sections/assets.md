@@ -482,7 +482,12 @@ it was used. `GET /lineage.json`.
 ## State
 - Whether a render is to review, kept or dropped is the `state` of its row in `library_entries`
   (catalog revision 0021, [review state](../catalog.md#review-state-revision-0021)); the rows of
-  renders not kept mirror `images.json` (`features/gallery/assets.py`). A project's `kept.json` of before
+  renders not kept mirror `images.json` (`features/gallery/assets.py`): a row whose render is no
+  longer held goes with it. An asset kept once and then sent back to review or dropped is the
+  exception: its row's file is the library's copy, and its catalog links stay, so when its render
+  is removed in generate the row stays an asset (dropped or to review, its file there) rather
+  than leaving a library file nothing lists and a catalog link to nothing; *remove…* then asks
+  with who uses it, as for any asset. A project's `kept.json` of before
   is kept once and removed. Marks (star, tags) are on the renders and their rows. The library is two tables in the open game's `catalog.sqlite3`,
   `library_entries` and `library_tags` (`services/gallery_service.py` over
   `catalog/repository/library.py`; see [catalog](../catalog.md#library-revisions-0010-0011)). The gallery
