@@ -794,6 +794,10 @@ canvas.pixels {
 .ba-dims, .ba-arrow { font-family: var(--font-mono); font-size: 10.5px; color: var(--text-tertiary); }
 /* The colours tab (canvas 2026-11-13, F1): the colour work's own rules are style.css's, shared with
    the recolour dialog. The tab's two ends side by side in the panel's width: neither label breaks. */
+/* The foot (why the ends wait, preview, the two ends) stays in sight at the tab's bottom edge while
+   the groups, knobs and looks scroll under it: they are what the tab is for. */
+.colours-section > .tab-foot { position: sticky; bottom: 0; z-index: 1; margin: auto -12px -12px; padding: 8px 12px 12px;
+  background: var(--bg-bar); border-top: 1px solid var(--border-subtle); }
 .colours-section .tab-foot.pair .btn { flex: 1 1 auto; min-width: 0; padding-left: 8px; padding-right: 8px; justify-content: center; white-space: nowrap; }
 .hud-chip.recolour-chip { pointer-events: auto; cursor: pointer; line-height: inherit; font-family: var(--font-ui); }
 .hud-chip.recolour-chip.on { border-color: var(--accent-brand); color: var(--on-media-text); }

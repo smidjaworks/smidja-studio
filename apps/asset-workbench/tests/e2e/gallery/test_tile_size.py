@@ -1,5 +1,5 @@
 """The tile size switch (S / M / L) in the gallery and the library, its `-` / `=` keys, and a
-tile's action row that fits the narrowest column."""
+tile's one caption row that fits the narrowest column."""
 
 from __future__ import annotations
 
@@ -70,6 +70,11 @@ def test_library_tiles_fit_their_column_and_offer_remove_once(workbench, page):
     expect(tiles).to_have_count(3)
 
     assert _overflowing(tiles) == 0
+    # One caption row with the ⋯ menu at its end; enlarge is in the picture's corner.
+    expect(tiles.first.locator(".cap")).to_have_count(1)
+    expect(tiles.first.locator(".cap .item-menu")).to_have_count(1)
+    corner = tiles.first.locator(".thumb .tile-corner")
+    expect(corner.get_by_role("button", name="enlarge and show details")).to_have_count(1)
     # The caption says the parts the assets show (show…; by default the seed), not the project
     # every tile shares; a part ticked there is said after it, dim (shared/asset_tile.tsx).
     expect(tiles.first.locator(".cap .name")).to_have_text(re.compile(r"^seed \d+$"))

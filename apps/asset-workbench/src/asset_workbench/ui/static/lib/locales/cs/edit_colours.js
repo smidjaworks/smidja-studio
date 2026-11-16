@@ -35,8 +35,8 @@ export default {
   "pick a group from the frame": "vybrat skupinu ze snímku",
   "click a pixel to pick its group · esc gives up": "klikni na pixel a vyber jeho skupinu · esc to vzdá",
   "{n} small groups were folded into their nearest": { one: "{n} malá skupina se spojila s nejbližší", few: "{n} malé skupiny se spojily s nejbližšími", other: "{n} malých skupin se spojilo s nejbližšími" },
-  "the set has more colours than are read one by one; they were gathered first": "sada má víc barev, než se čte po jedné; nejdřív se shrnuly",
-  "pick a group to change it; hover one to see where it is.": "vyber skupinu a změň ji; najetím myší uvidíš, kde je.",
+  "the set has many colours, so they were gathered into shades first; each group still changes as one": "sada má mnoho barev, proto se nejdřív shrnuly do odstínů; každá skupina se pořád mění jako celek",
+  "click a group to change it; hover one to see where it is.": "klikni na skupinu a změň ji; najetím myší uvidíš, kde je.",
   // ---- a group's row -------------------------------------------------------------------
   "colour groups": "skupiny barev",
   "change {name}": "změnit {name}",
@@ -72,6 +72,7 @@ export default {
   // ---- the two ends ----------------------------------------------------------------------
   "preview on the canvas": "náhled na plátně",
   "hold O for the frame as it is": "podrž O a uvidíš snímek, jak je",
+  "nothing to recolour yet: pick a group above and give it a colour or turn its hue": "zatím není co přebarvit: nahoře vyber skupinu a dej jí barvu nebo pootoč její tón",
   "on this set": "na této sadě",
   "recolour all {n} frames of this set in place; one undo step": "přebarvit všech {n} snímků této sady na místě; jeden krok zpět",
   "recolour · new set…": "přebarvit · nová sada…",

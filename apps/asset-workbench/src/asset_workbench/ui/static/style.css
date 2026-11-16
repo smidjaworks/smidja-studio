@@ -944,7 +944,7 @@ button.render-blocker:focus-visible { outline: 2px solid var(--accent-info); out
 .tiles-s { --tile: 104px; --tile-gap: 10px; }
 .tiles-m { --tile: 160px; }
 .tiles-l { --tile: 260px; --tile-gap: 18px; }
-.tiles-s .gallery-tile .cap, .tiles-s .gallery-tile .tag-row { display: none; }
+.tiles-s .gallery-tile .cap, .tiles-s .gallery-tile .tag-row, .tiles-s .gallery-tile .tile-corner { display: none; }
 .gallery-tile {
   display: block; width: 100%; padding: 0; border: 1px solid var(--border-strong);
   border-radius: var(--radius-md); background: var(--bg-panel); overflow: hidden;
@@ -2554,11 +2554,20 @@ span.fchip > button:focus-visible { outline: 2px solid var(--accent-info); outli
 /* A tile's date (the library's, shared/asset_tile.tsx) and a frame set's size line. */
 .lib-date, .gallery-tile .tile-date { font-size: 10.5px; color: var(--text-tertiary); white-space: nowrap; }
 .lib-more { display: flex; justify-content: center; padding: 18px 0 4px; }
-/* The actions, icons only so the row fits the narrowest column: details on the left, the
-   tile's menu (open in, delete) or its delete button on the right. */
-.gallery-tile .cap.tools { padding: 2px 6px 6px; min-height: 0; justify-content: flex-start; gap: 2px; }
-.gallery-tile .cap.tools .open-in, .gallery-tile .cap.tools .item-menu { margin-left: auto; }
-.gallery-tile .cap.tools .open-in + .item-menu { margin-left: 0; }
+/* One caption row (shared/imagetile.tsx): the words, cut short where the column is narrow, then
+   keep and the ⋯ menu at its end. Enlarge and open in sit in the picture's lower right corner,
+   on the media wash, shown while the card is pointed at or focused, as the star is. */
+.gallery-tile .cap { gap: 4px; padding: 8px 6px 8px 10px; }
+.gallery-tile .cap-words { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.gallery-tile .cap .kept-mark { margin-right: 0; }
+.gallery-tile .cap .item-menu .icon-btn { padding: 2px; }
+.tile-corner { position: absolute; right: 8px; bottom: 8px; z-index: 1; display: inline-flex; gap: 4px; opacity: 0; transition: opacity .12s; }
+.gallery-tile:hover .tile-corner, .gallery-tile:focus-within .tile-corner { opacity: 1; }
+.tile-corner .tile-zoom, .tile-corner .icon-btn { width: 26px; height: 26px; padding: 0; border: none; border-radius: 4px; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center; background: var(--on-media-bg); color: var(--on-media-text); }
+.tile-corner .icon-btn:hover:not(:disabled) { background: var(--on-media-bg); color: var(--on-media-text); }
+.tile-zoom:focus-visible, .tile-corner .icon-btn:focus-visible { outline: 2px solid var(--accent-info); outline-offset: 2px; }
+@media (hover: none) { .tile-corner { opacity: .85; } }
 .gallery-tile.missing { border-color: var(--accent-danger-bg); }
 .gallery-tile.missing .thumb img { opacity: .4; }
 .missing-tag {
@@ -5226,8 +5235,8 @@ label.knob-row input[type="range"] { width: 100%; min-width: 0; height: 16px; ma
 
 /* ---- shared/colour_panel, shared/colour_rows (canvas 2026-11-13, F1) ----------------------------
    The colour work, in edit's colours tab and in the recolour dialog. */
-/* A colour group row: its shades as a strip (the button
-   that picks it), its name, what its colour becomes, its share, its lock and its menu. */
+/* A colour group row: its shades as a strip and its name (one button that picks it), what its
+   colour becomes, its share, its lock and its menu. */
 .colours-section { gap: 8px; }
 .colours-head { display: flex; align-items: center; gap: 2px; }
 .colours-head .panel-hint { flex: 1; min-width: 0; }
@@ -5237,12 +5246,13 @@ label.knob-row input[type="range"] { width: 100%; min-width: 0; height: 16px; ma
 .colour-row:hover { background: var(--bg-panel-hover); }
 .colour-row.on { background: var(--rail-on-bg); }
 .colour-row.locked .colour-shades, .colour-row.locked .colour-name { opacity: .55; }
-.colour-pick { flex: none; display: inline-flex; padding: 2px; background: none; border: 1px solid transparent; border-radius: 4px; cursor: pointer; }
-.colour-row.on .colour-pick { border-color: var(--accent-brand); }
-.colour-shades { display: inline-flex; overflow: hidden; border: 1px solid var(--border-strong); border-radius: 3px; }
+.colour-pick { flex: 1; min-width: 0; display: inline-flex; align-items: center; gap: 6px; padding: 2px; background: none;
+  border: 1px solid transparent; border-radius: 4px; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.colour-pick.renaming { cursor: default; }
+.colour-row.on .colour-shades { outline: 1px solid var(--accent-brand); outline-offset: 1px; }
+.colour-shades { flex: none; display: inline-flex; overflow: hidden; border: 1px solid var(--border-strong); border-radius: 3px; }
 .colour-shades i { width: 9px; height: 16px; }
-.colour-name { flex: 1; min-width: 0; padding: 0 2px; background: none; border: none; font: inherit; font-size: 12px; text-align: left;
-  color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: text; }
+.colour-name { flex: 1; min-width: 0; padding: 0 2px; font-size: 12px; color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .colour-row.on .colour-name { color: var(--rail-on-fg); font-weight: 600; }
 .colour-row input.select.text { flex: 1; min-width: 0; font-size: 12px; padding: 1px 4px; }
 .colour-after { flex: none; width: 12px; height: 12px; border-radius: 50%; border: 1px solid var(--border-strong); }
