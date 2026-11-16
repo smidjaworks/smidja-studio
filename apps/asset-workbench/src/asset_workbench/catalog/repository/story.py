@@ -388,6 +388,7 @@ class StoryRepository:
             item = self._get(Dialog, data["id"], "dialog")
             if "name" in data:
                 item.name = self._dialog_name(data)
+                self._rename_jumps(item.id, item.name)
         else:
             step = self._get(QuestStep, str(data.get("step_id") or ""), "step")
             if self._s.exec(select(Dialog).where(Dialog.step_id == step.id)).first():
@@ -426,6 +427,45 @@ class StoryRepository:
             if " ".join(who.name.split()).casefold() == wanted:
                 return who.id
         return None
+
+    def _speaker_of(self, line: DialogLine) -> str | None:
+        """The character a line's speaker is: the one it is linked to while the name written is
+        still that character's (two characters may share a name), else whoever is named so."""
+        wanted = " ".join(line.speaker.split()).casefold()
+        linked = self._s.get(Character, line.speaker_id) if line.speaker_id else None
+        if linked is not None and " ".join(linked.name.split()).casefold() == wanted:
+            return linked.id
+        return self._character_named(line.speaker)
+
+    # ---- a rename carried into the lines ---------------------------------------------
+
+    def rename_speaker(self, character_id: str, name: str) -> None:
+        """A character was renamed: every line it speaks is written with the new name, so the
+        line reads right and its next edit still matches the character."""
+        for line in self._s.exec(
+            select(DialogLine).where(DialogLine.speaker_id == character_id)
+        ).all():
+            line.speaker = name[:MAX_NAME]
+            self._s.add(line)
+
+    def rename_background(self, old: str, name: str) -> None:
+        """An area was renamed: every background line that named it names it still. A line knows
+        its area by name (area names are unique), so the name is what is carried."""
+        wanted = " ".join(old.split()).casefold()
+        for line in self._s.exec(
+            select(DialogLine).where(DialogLine.kind == "state", DialogLine.what == "background")
+        ).all():
+            if " ".join(line.text.split()).casefold() == wanted:
+                line.text = name
+                self._s.add(line)
+
+    def _rename_jumps(self, dialog_id: str, name: str) -> None:
+        """A dialog was renamed: every jump that goes to it is written with the new name."""
+        for line in self._s.exec(
+            select(DialogLine).where(DialogLine.kind == "jump", DialogLine.target == dialog_id)
+        ).all():
+            line.text = name
+            self._s.add(line)
 
     def _dialog_named(self, name: str, not_this: str) -> str | None:
         wanted = " ".join(name.split()).casefold()
@@ -466,7 +506,7 @@ class StoryRepository:
             if kind == "say":
                 if not item.speaker:
                     raise Invalid("catalog.no_name", "a {what} needs a name", what="speaker")
-                item.speaker_id = self._character_named(item.speaker)
+                item.speaker_id = self._speaker_of(item)
             else:
                 item.speaker_id = None
             if kind == "choice":
