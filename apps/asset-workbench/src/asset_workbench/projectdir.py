@@ -53,6 +53,7 @@ STATE = {
     "kept": StateFile("kept.json", list),
     # The looks the game keeps for recolouring its sets (features/frames/recolour.py).
     "recolours": StateFile("recolours.json"),
+    "references": StateFile("references.json", sort_keys=True),
 }
 
 # Each state file's old place, relative to the project, by its name in DIRNAME.

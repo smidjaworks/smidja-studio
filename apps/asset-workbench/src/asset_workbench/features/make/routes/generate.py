@@ -20,7 +20,12 @@ from ....exports.bundle import contact_sheet, export_folder, export_zip
 from ....services.comfy_service import ComfyService
 from ....services.gallery_service import GalleryService
 from ....services.media_knobs import media_knobs
-from ....services.references import resolve_reference, store_reference
+from ....services.references import (
+    library_origin,
+    remember_origin,
+    resolve_reference,
+    store_reference,
+)
 from ....services.thumbs_cache import ThumbCache
 from ....studio import Studio
 from ....web.deps import (
@@ -251,7 +256,9 @@ def keep_source(
 ) -> dict:
     """Copy a source picture that is not a render into the project's ``references/``, so a
     render, its retry and a resume after a restart can all load it. Answers the source id
-    (``ref:<name>``) to choose it by, and the name to show."""
+    (``ref:<name>``) to choose it by, and the name to show. A library picture's copy remembers
+    the entry, so what is made from it is linked back to it (or to its render, when this project
+    holds it) in the history."""
     if (body.upload is None) == (body.library_id is None):
         raise Invalid(
             "source.choose_one", "choose one picture: a file from disk or one from the library"
@@ -260,6 +267,7 @@ def keep_source(
         upload = body.upload
         data = uploads.read(uploads.SOURCE_PICTURES, upload.name, upload.data, _no_source).data
         label, suffix = Path(upload.name).name, Path(upload.name).suffix
+        entry = None
     else:
         entry = gallery.entry(body.library_id)
         if entry is None:
@@ -275,6 +283,8 @@ def keep_source(
         if not uploads.opens_as_picture(data):  # a text file kept under a picture's name
             raise _not_a_picture(label)
     stored = store_reference(studio.folder, data, suffix)
+    if entry is not None:
+        remember_origin(studio.folder, stored, library_origin(entry))
     return {
         "id": "ref:" + stored.split("/", 1)[1],
         "file": stored,

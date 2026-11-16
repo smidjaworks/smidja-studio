@@ -37,7 +37,7 @@ from ...busy import Busy
 from ...marks import apply_marks, clean_tags, marks_of
 from ...projectdir import project_file
 from ...services.file_facts import file_facts
-from ...services.references import resolve_reference
+from ...services.references import origin_of, resolve_reference
 from .tabs import MAIN
 
 # The index keeps the newest this many images; older run folders stay on disk.
@@ -822,13 +822,48 @@ class GenerateStage:
             media=image.get("media"),
         )
 
+    def _held_node(self, render_id: str) -> dict[str, object] | None:
+        try:
+            return self.history_node(self.image(render_id))
+        except KeyError:
+            return None  # dropped from the index since it was chosen; the new render still stands
+
+    def _parent(self, source_id: str) -> dict[str, object] | None:
+        """What a source a render was made from is in the history: a held render; for a kept
+        copy (``ref:<name>``) of a library picture, the render it was kept from while this
+        project holds it, else the library entry. None for a file from disk."""
+        if not source_id.startswith("ref:"):
+            return self._held_node(source_id)
+        origin = origin_of(self.folder, source_id[4:])
+        if origin is None:
+            return None
+        render_id, project = origin.get("render_id"), origin.get("project_path")
+        if render_id and project and Path(project).resolve() == Path(self.folder).resolve():
+            held = self._held_node(render_id)
+            if held is not None:
+                return held
+        file: str | Path | None = origin.get("file")
+        if not file or not Path(file).is_file():
+            try:
+                file = self.source_file(source_id)  # the copy: the same picture
+            except KeyError:
+                file = None
+        return lineage.node(
+            lineage.ref("library", None, origin["library_id"]),
+            file=file,
+            label=origin.get("label"),
+            prompt=origin.get("prompt"),
+            seed=origin.get("seed"),
+            workflow=origin.get("workflow"),
+            media=origin.get("media"),
+        )
+
     def _link(self, entry: dict, made_from: list[tuple[str, str]]) -> dict | None:
         parents = []
-        for render_id, role in made_from:
-            try:
-                parents.append({**self.history_node(self.image(render_id)), "role": role})
-            except KeyError:
-                continue  # dropped from the index since it was chosen; the new render still stands
+        for source_id, role in made_from:
+            parent = self._parent(source_id)
+            if parent is not None:
+                parents.append({**parent, "role": role})
         if not parents:
             return None
         op = "more" if all(role == "more like" for _, role in made_from) else "render"

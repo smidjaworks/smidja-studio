@@ -262,7 +262,7 @@ step and the library place of before are this one place.
     the first picture, `picture_edit.snap`) and *skip the prompt enhancer* as change view has. Each result
     is held as `<its render's name> · edited` (its own label, else its prompt's label in the open
     tab's batch, else `edited`), tagged `edited`, and linked in the history to the render it was
-    made from. *render N* closes the dialog (see [shell](shell.md), *a dialog that renders*) and
+    made from (a library picture's: see [item history](#item-history-lineage)). *render N* closes the dialog (see [shell](shell.md), *a dialog that renders*) and
     it has no results step (gaps canvas 2026-11-15, 6B): *see the edits…* (*see the variants…*)
     leads to assets, *to review*, searched by the tag, where the results wait as they land.
     Nothing is picked: a render is never changed. An edit that failed opens on its words
@@ -483,6 +483,14 @@ game's `catalog.sqlite3`, revision 0012, thumbnails in the game's `.asset-workbe
 a record made for a project lands in that project's file, whichever is open). The viewer's *history* tab shows the chain back to the prompt that started it and a strip of
 what was made from it; every step opens, and one no longer held shows from the snapshot taken when
 it was used. `GET /lineage.json`.
+
+A render made from a picture of the library (change view, make moves, edit with a pipeline, a
+generate source or a character's references) loads a copy of it from the project's `references/`
+(`POST /generate/sources/keep`, `ref:<name>`). The copy remembers the entry it is
+(`references.json` in the project's `.asset-workbench/`, `services/references.py`), so the render is
+linked, with the role the picture played (*source image* or the pipeline's title for it), to the
+render the entry was kept from while this project still holds it, else to the library entry. A
+picture dropped from disk links to nothing.
 
 ## State
 - Whether a render is to review, kept or dropped is the `state` of its row in `library_entries`

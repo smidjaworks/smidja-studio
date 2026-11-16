@@ -506,7 +506,8 @@ another branch.
   (docs/spec/agent-tools.md).
 - **Per project**, in `<project>/.asset-workbench/`: `prompts.json`, `waiting.json`, `render_queue.json`, `images.json`, `recipe.json`, `looks.json`, `tabs.json` (the generate tabs; tab 2 and on keep their prompts, pipeline and recipe under `tabs/<id>/`),
   `pipeline.json`, `refine.json`, `preferences.json`, `sources.json`, `board.json` and `boards.json`
-  ([board](board.md)). Declared once in `projectdir.STATE`; projects from
+  ([board](board.md)), `references.json` (the library entry each copy in `references/` is,
+  [assets](assets.md#item-history-lineage)). Declared once in `projectdir.STATE`; projects from
   before the folder existed are adopted. See `projectdir.py`.
 - **The game's** `catalog.sqlite3` and `lineage-thumbs/`, in its `.asset-workbench/`: the catalog, the
   prompt library, the library and item history (`GameDatabase` follows the open project), and
