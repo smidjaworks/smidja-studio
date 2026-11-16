@@ -3,7 +3,7 @@
 
 import type { Toaster } from "../ui/banner.js";
 import type { useCatalog } from "../stages/catalog/state.js";
-import type { ActivityRailState } from "./activity.js";
+import type { RailState } from "./activity.js";
 import type { Place, ShellAsks } from "./place.js";
 import type { Projects } from "./projects.js";
 import type { Pipelines, StepState } from "./stage.js";
@@ -16,7 +16,9 @@ export type ShellCore = {
   projects: Projects;
   place: Place;
   asks: ShellAsks;
-  activity: ActivityRailState;
+  // The window's two rails: history (the code's activity rail) and the jobs bar.
+  activity: RailState;
+  jobsRail: RailState;
   catalog: Catalog;
   address: AddressRefs;
   steps: StepState;

@@ -7,7 +7,7 @@ The audit trail, along the bottom of the page like a terminal. It shows:
 - the renders and refine steps running in the background
 - the server's warnings and errors
 
-The [activity rail](shell.md) says what a project *made*. The log says what *happened*, call by
+The [history rail](shell.md) says what a project *made*. The log says what *happened*, call by
 call, with how long each step took and how it ended. Reads are not logged.
 
 The dock has three tabs (docs/adr/0001, canvas https://claude.ai/artifact/RLCWtX1kKovY9aNJ1Z2Zys,
@@ -18,7 +18,7 @@ MCP did) and **usage** (the tokens every model used, and about what they cost).
 - **Off by default.** The title bar has no log button until *settings › log* turns on
   *show the log button in the title bar*. The switch saves as it is flipped; the dialog has no
   save button for that tab. The trail is kept either way.
-- **The button** (`>_ log`) sits in the title bar after *activity*. It opens and closes the dock,
+- **The button** (`>_ log`) sits in the title bar after *history*. It opens and closes the dock,
   which rises from the stage's foot as it opens and sinks back as it closes (the bottom sheet's
   slides, `sheet-in`/`sheet-out`; a fade under reduced motion). `LogDock` takes `open` and stays
   drawn for the 180ms it leaves (`useExit` from `ui/drawer.tsx`).

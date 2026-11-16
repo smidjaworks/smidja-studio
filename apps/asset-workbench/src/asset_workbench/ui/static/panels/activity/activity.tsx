@@ -1,9 +1,10 @@
-// The activity rail: a timeline of what this project has done -- prompts
+// The history rail (the page says *history*; the code, the preference and the server's events
+// keep the name activity): a timeline of what this project has done -- prompts
 // saved, batches rendered, images kept -- read from the server's
-// /events.json, grouped by day. A job that is running now is pinned above the
-// history, the counters double as the filter, a render row shows thumbnails
+// /events.json, grouped by day. It holds only what has ended: what runs now is the jobs bar's
+// (panels/jobs/). The counters double as the filter, a render row shows thumbnails
 // and expands to its parameters, and a click jumps back to the stage that
-// produced it. It is closed until asked for: the title bar's activity button opens
+// produced it. It is closed until asked for: the title bar's history button opens
 // it over the stage (the shared Drawer), and a pin docks it beside the stage instead.
 // How each kind is drawn is shapes.ts; the rows are rows.tsx.
 
@@ -12,16 +13,13 @@ import { useEffect, useMemo, useState } from "../../vendor/hooks.module.js";
 import * as api from "../../lib/api.js";
 import { BatchView } from "./batchview.js";
 import type { BatchEvent } from "./batchview.js";
-import { useLiveJob } from "../../state/progress.js";
-import { IconActivity, IconClock, IconX } from "../../ui/icons.js";
-import { PinButton } from "../../ui/pin_button.js";
+import { IconActivity, IconClock } from "../../ui/icons.js";
+import { Rail } from "../../ui/rail.js";
 import { Segmented } from "../../ui/toggles.js";
 import { EmptyState } from "../../ui/empty.js";
-import { Drawer } from "../../ui/drawer.js";
 import { FILTERS, countsOf, groupsByDay, inFilter } from "./shapes.js";
 import type { ActivityEvent, Counts, DayGroup, Shape } from "./shapes.js";
-import { EventRow, LiveCard } from "./rows.js";
-import type { LiveJob } from "./rows.js";
+import { EventRow } from "./rows.js";
 import { t, tw } from "../../lib/i18n.js";
 
 type ActivityRailProps = {
@@ -83,23 +81,22 @@ function DayList({ groups, expanded, onExpand, onActivate }: DayListProps): JSX.
 
 function FilterCounts({ counts, filter, onFilter }: { counts: Counts; filter: string; onFilter: (filter: string) => void }): JSX.Element {
   return (
-    <Segmented className="rl-filter" label={t("filter activity")} value={filter} onChange={onFilter}
+    <Segmented className="rl-filter" label={t("filter history")} value={filter} onChange={onFilter}
       options={FILTERS.map((each) => ({ value: each.id, className: "rl-count", label: <>
         <span class={"mono" + (each.id === "kept" ? " ok" : "")}>{counts[each.id]}</span>
         <span>{tw(each.label)}</span></> }))} />
   );
 }
 
-type RailBodyProps = { activity: ReturnType<typeof useActivity>; live: LiveJob | null; onCancel: () => void; onJump: (stage: string) => void };
+type RailBodyProps = { activity: ReturnType<typeof useActivity>; onJump: (stage: string) => void };
 
-// The filter, the job running now, the days' events (or how to start), and the open batch.
-function RailBody({ activity, live, onCancel, onJump }: RailBodyProps): JSX.Element {
+// The filter, the days' events (or how to start), and the open batch.
+function RailBody({ activity, onJump }: RailBodyProps): JSX.Element {
   const { events, filter, batch } = activity;
   const shown = events.filter((event) => inFilter(event, filter));
   return (
     <>
       {events.length > 0 && <FilterCounts counts={activity.counts} filter={filter} onFilter={activity.setFilter} />}
-      {live && <LiveCard job={live} onCancel={onCancel} />}
       {events.length === 0
         ? <EmptyState inline className="rail-empty" icon={IconActivity} title={t("nothing yet")}
           action={<button class="rl-open" onClick={() => onJump("prompts")}>{t("start with prompts →")}</button>}>
@@ -118,40 +115,18 @@ function RailBody({ activity, live, onCancel, onJump }: RailBodyProps): JSX.Elem
   );
 }
 
-function ActivityPin({ isPinned, onPin }: { isPinned: boolean; onPin: () => void }): JSX.Element {
-  return <PinButton isPinned={isPinned} onPin={onPin} title={isPinned ? t("unpin: show it only when opened") : t("pin beside the page")}
-    label={isPinned ? t("unpin activity") : t("pin activity beside the page")} />;
-}
-
-// Pinned, it is a column of the page (`.rail.docked`). Otherwise it is the shared Drawer over the
-// right edge, drawn all along and shown while `open`, so it slides away however it is closed (its
-// ×, Escape, the scrim, a jump from a row). Opened, it takes focus, so the keyboard works at once.
+// Pinned, it is a column of the page; otherwise the shared Drawer over the right edge, drawn all
+// along and shown while `open`, so it slides away however it is closed (its ×, Escape, the scrim,
+// a jump from a row): ui/rail.tsx.
 export function ActivityRail(props: ActivityRailProps): JSX.Element | null {
   const { pinned, open = true, onPin, onClose, onJump } = props;
   const activity = useActivity(props);
-  const { job: live, cancel } = useLiveJob();
   const { events } = activity;
-  const count = events.length > 0 && <span class="rail-count mono">{events.length}</span>;
-  const body = <RailBody activity={activity} live={live} onCancel={cancel} onJump={onJump} />;
-  if (!pinned) {
-    return (
-      <Drawer open={open} scrim scrimCloses escape={false} autoFocus closeLabel={t("close activity")} className="rail rail-drawer"
-        label={t("recent activity")} title={<><span class="rail-title">{t("activity")}</span>{count}</>} actions={<ActivityPin isPinned={pinned} onPin={onPin} />} onClose={onClose}>
-        {body}
-      </Drawer>
-    );
-  }
+  const words = { title: t("history"), label: t("recent history"), close: t("close history"), pin: t("pin history beside the page"), unpin: t("unpin history") };
   return (
-    <aside class="rail docked" aria-label={t("recent activity")}>
-      <div class="rail-head">
-        <span class="rail-title">{t("activity")}</span>
-        {count}
-        <span class="grow"></span>
-        <ActivityPin isPinned={pinned} onPin={onPin} />
-        <button class="icon-btn" title={t("close activity")} aria-label={t("close activity")} onClick={onClose}>
-          <IconX size="md" /></button>
-      </div>
-      {body}
-    </aside>
+    <Rail words={words} pinned={pinned} open={open} onPin={onPin} onClose={onClose}
+      count={events.length > 0 && <span class="rail-count mono">{events.length}</span>}>
+      <RailBody activity={activity} onJump={onJump} />
+    </Rail>
   );
 }

@@ -37,4 +37,4 @@ The board's chat and an MCP agent can **list the recipes** and **run one** on a 
 
 - Prompts go into a generate tab named after the run; renders are that tab's, reviewed in assets.
 - A sheet and its animation are kept in the assets; the *into the catalog* step puts them into a character's or an asset's slot.
-- Every run is a line in the activity rail: started, waits for you, ran, stopped, failed.
+- Every run is a line in the history rail: started, waits for you, ran, stopped, failed.

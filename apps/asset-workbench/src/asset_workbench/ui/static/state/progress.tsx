@@ -11,11 +11,11 @@
 // by another tab, by a refine loop, or before a reload), and holds the line's controls:
 // pause, resume, stop after this image, stop now, and hold, release or stop one prompt.
 //
-// The stage that started a job shows it in full (see shared/jobpanel.tsx). Everywhere
-// else a pill in the title bar says it is still going (JobsPill, jobs_pill.tsx), and its
-// list holds a compact strip per job; a job that ended with something to know about (a failed
-// image, a dropped connection) stays there, the pill red, until it is looked at or
-// dismissed, instead of vanishing. Nothing is drawn over the page.
+// The stage that started a job shows it in full (see shared/jobpanel.tsx). The title bar's pill
+// (JobsPill, jobs_pill.tsx) counts what runs and what waits for the person, and opens the jobs
+// bar (panels/jobs/), which lists every job as a strip; a job that ended with something to know
+// about (a failed image, a dropped connection) stays there, the pill red, until it is looked at
+// or dismissed, instead of vanishing. Nothing is drawn over the page.
 //
 // This module is the provider and the hooks the page reads it by; its parts are progress_*.ts:
 // the job's shape and words (_model), the state (_store), the line (_line), track (_track),
@@ -31,10 +31,9 @@ import { useTrack } from "./progress_track.js";
 import { useCancel, useRenderControls, useShownStage } from "./progress_controls.js";
 import type { RenderLine, TrackedJob } from "./progress_model.js";
 
-export { clock, jobLine, stripDetail } from "./progress_model.js";
+export { clock, heldOf, jobLine, stripDetail } from "./progress_model.js";
 export type { JobItem, RenderLine, RenderResult, TrackedJob } from "./progress_model.js";
 export type { RenderControls, Track, TrackOptions } from "./progress_context.js";
-export { JobsPill } from "./jobs_pill.js";
 
 // Every job, the line, and how to follow and stop them.
 function useJobState(): { track: Track; state: JobState } {
@@ -52,12 +51,11 @@ function useJobState(): { track: Track; state: JobState } {
   // Whether this page is still following a job, by id.
   const isLive = useCallback((id: string) => store.live.current.has(id), []);
   const { jobs } = store;
-  // A render waiting its turn is listed by the stage's own panel, not as a strip each.
-  const strips = jobs.filter((job) => job.stage !== store.visible.current && !(job.render && job.queued && job.running));
-  const waiting = jobs.filter((job) => job.render && job.queued && job.running).length;
   return {
     track,
-    state: { jobs, line: lineStore.line, cancel, show, dismiss, setViewer, isLive, renders, strips, waiting, view },
+    // `shown`: the stage on screen, whose own panel shows its job in full (the jobs bar lists it
+    // under *here, on this page*).
+    state: { jobs, line: lineStore.line, cancel, show, dismiss, setViewer, isLive, renders, shown: store.visible.current, view },
   };
 }
 
@@ -83,7 +81,7 @@ export function useProgress(): Track {
 type UseJobOptions = { tab?: string | null };
 
 // The newest job this stage started, plus the controls. Calling it also tells
-// the provider this stage is on screen, so the strip steps aside. With opts.tab, only
+// the provider this stage is on screen, so the bar lists its job as this page's. With opts.tab, only
 // the jobs started in that generate tab count.
 export function useJob(stage: string, opts: UseJobOptions = {}) {
   const { jobs, line, cancel, show, dismiss, setViewer, renders } = useContext(JobContext);
@@ -102,7 +100,7 @@ export function useJob(stage: string, opts: UseJobOptions = {}) {
   return { job, queued, cancel: stop, dismiss, setViewer, line, renders };
 }
 
-// The newest running job whichever stage started it, for the activity rail's live card.
+// The newest running job whichever stage started it, for what follows a job ending (the review count).
 export function useLiveJob(): { job: TrackedJob | null; cancel: () => void } {
   const { jobs, cancel } = useContext(JobContext);
   const job = [...jobs].reverse().find((one) => one.running && !one.queued) || null;

@@ -6,8 +6,7 @@
 import type { JSX } from "preact";
 import * as api from "../lib/api.js";
 import { t, tn } from "../lib/i18n.js";
-import { useRecipeRuns } from "../shared/recipe_runs.js";
-import type { LineHold } from "../shared/recipe_runs.js";
+import { heldRuns, useRecipeRuns } from "../shared/recipe_runs.js";
 import type { RenderLine } from "../state/progress.js";
 import { HeldLineNote, heldOf } from "./held_note.js";
 
@@ -15,12 +14,6 @@ type Run = Schema<"RecipeRun">;
 
 // The note only has to see the line held and let go; it reads it less often than the recipes place.
 const LIVE_MS = 2500;
-
-// What a held line holds: the runs waiting their turn and the one a restart cut off, if any.
-export function heldRuns(runs: ReadonlyArray<Run>, hold: LineHold) {
-  const leftOver = hold.paused ? runs.filter((run) => run.state === "waiting" || run.state === "interrupted") : [];
-  return { leftOver, cutOff: leftOver.find((run) => run.state === "interrupted"), isRestart: hold.reason === "restarted" };
-}
 
 // What the note says after "Recipes are paused:".
 function heldText({ leftOver, cutOff, isRestart }: ReturnType<typeof heldRuns>): string {

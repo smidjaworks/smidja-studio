@@ -10,7 +10,7 @@ says how every view is laid out.
 
 ```
 ┌──────────────────────────────────────────────────────────────────────────┐
-│ .title-bar   anvil · smidja studio · path  activity log · ComfyUI · ☾ ⚙  │ 44
+│ .title-bar   anvil · smidja studio · path  history  log · ComfyUI · ☾ ⚙  │ 44
 ├──────────────────────────────────────────────────────────────────────────┤
 │ .tabs-bar    [ fox ● ] [ forest ] [ + open ▾ ]                            │ 44
 ├──────┬───────────────────────────────────────────────────────────────────┤
@@ -39,8 +39,11 @@ says how every view is laid out.
 - The **stepper** shows only in generate and compose: steps joined by hairlines,
   the current filled, a step that left evidence ticked, one that cannot be
   visited yet disabled with its reason.
-- The **activity rail** slides in from under the title bar over `--rail-scrim`,
-  or docks beside the stage when pinned. The board's chat rises from the foot of its
+- The **history rail** slides in from under the title bar over `--rail-scrim`,
+  or docks beside the stage when pinned. The **jobs bar** is a second rail on the same
+  edge, opened from the title bar's pill: history holds what ended, jobs what runs or
+  waits. One is open as a drawer at a time and one is pinned at a time (a pin unpins the
+  other; with one pinned the other opens over the page). Both are `Rail`. The board's chat rises from the foot of its
   canvas instead, clear of the rail, and pins as a band under it. Never blur.
 - With no game open there is no rail and no tabs' content: the landing page.
 
@@ -107,8 +110,8 @@ picks, save the sheet). Everything else is tonal or text.
   `locked` and its close is disabled.
 - A dialog that launches renders never holds the window for them. It is opened through
   `openDialog` (`state/dialog_sessions.ts`) and drawn by the shell over whatever place is
-  shown; its renders go on the render line and it can be closed at once. The jobs pill's
-  strip names it with one text button (`.jstrip-open`: *see the variants…*) and a `done`
+  shown; its renders go on the render line and it can be closed at once. Its strip in
+  the jobs bar names it with one text button (`.jstrip-open`: *see the variants…*) and a `done`
   toast says when it is ready; either opens it again where it was, from any place and
   after a reload. What it holds is its session, kept with the project, not in the page.
 - A dialog that waits for a model instead (steps from writing, prompts from the board,
@@ -130,7 +133,7 @@ and out again (.18s) when Escape or × close it, or when its `open` turns false;
 parent that stops drawing it after a save just removes it, and one taking over from a
 drawer already open is drawn `still`, in place. Escape closes it; a `scrim` dims the
 page lightly and still lets it be clicked. A drawer that may stay is pinnable
-(`PinButton` in its head): pinned, it is `docked`, a column of its page (the activity
+(`PinButton` in its head): pinned, it is `docked`, a column of its page (the history
 rail) or a band under it (the board's chat). `side="bottom"` makes it a sheet over its
 page's foot for the one thing it opened on (a board page, a swatch's colours): a press on the page
 around it also closes it, as Escape would, and still reaches the page; a side drawer
@@ -253,7 +256,9 @@ on a 2px left edge in the state colour.
   after 6s, warn after 10s, an error stays until closed and is an `alert`. A
   keyed toast changes in place.
 - A long job is shown by the stage that started it (`.job`: title, segment bar,
-  stats, stop/pause) and by a line in the title bar's jobs pill elsewhere. State
+  stats, stop/pause) and, wherever you are, by a strip in the jobs bar, which the title
+  bar's pill counts and opens: *running*, *here, on this page*, *waiting on the line*,
+  *waits for you*. A job has one strip, in the bar; nothing else lists it. State
   colours as in [`foundations/interaction.md`](foundations/interaction.md#status-colours).
 - Nothing to show comes in six kinds, each one look from `ui/empty.tsx`:
   - a page: `EmptyState`, the place's icon in a dashed 56px square in brand, a title, one line,
@@ -314,6 +319,6 @@ of two or more has *compare N…* in its head. A click never picks: looking clos
 change the choice. An edit's and a variant's results wait in assets, *to review*, as one group
 under a band that names the picture they were made from: *again, with changes…* asks the same
 with its words to change, *discard the rest* drops what was not kept, *keep these N* keeps what
-waits. A dialog that waits for a model and not the line is left the same way: the jobs pill has
+waits. A dialog that waits for a model and not the line is left the same way: the jobs bar has
 its strip, which can be hidden while it works, or stopped. What such a dialog waits for lives
 in the page: a reload or another game ends it, said in a toast, and nothing of it is made.

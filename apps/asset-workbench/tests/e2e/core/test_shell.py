@@ -219,8 +219,8 @@ def test_the_tabs_stay_lit_in_every_place_and_going_back_finds_the_step_as_left(
     page.locator(".place-assets").click()
     expect(page.locator(".tabs .tab.on")).to_have_count(1)
     expect(page.locator(".stepper")).to_have_count(0)
-    # The project's activity is there in every place, not only beside its steps.
-    expect(page.get_by_role("button", name=re.compile(r"^activity"))).to_be_visible()
+    # The project's history is there in every place, not only beside its steps.
+    expect(page.get_by_role("button", name=re.compile(r"^history"))).to_be_visible()
 
     page.locator(".place-prompts").click()
     expect(page.locator(".tabs .tab.on")).to_have_count(1)
@@ -1050,10 +1050,10 @@ def test_a_dark_theme_saved_before_plum_dusk_comes_back_as_dark_mode_on(workbenc
     assert theme(page) == "dusk"
 
 
-def test_the_title_bar_groups_activity_then_comfyui_then_theme_and_settings(workbench, page):
+def test_the_title_bar_groups_history_then_comfyui_then_theme_and_settings(workbench, page):
     open_stage(page, workbench, "prompts")
     bar = page.locator(".title-bar")
-    names = ["activity", "ComfyUI: running", "dark mode", "settings"]
+    names = ["history", "ComfyUI: running", "dark mode", "settings"]
     xs = [
         bar.get_by_role("button", name=re.compile("^" + re.escape(n))).bounding_box()["x"]
         for n in names

@@ -69,8 +69,8 @@ def test_from_a_folder_of_images_to_a_packed_sheet_in_the_library(workbench, bro
         save = page.get_by_role("button", name="save sheet")
         expect(save).to_be_enabled()
         save.click()
-        # The activity bar is closed until asked for; the pack shows up in it.
-        page.get_by_role("button", name=re.compile(r"^activity")).click()
+        # The history bar is closed until asked for; the pack shows up in it.
+        page.get_by_role("button", name=re.compile(r"^history")).click()
         expect(page.locator(".rl-label", has_text="packed")).to_be_visible()
         # Open, the bar dims the page behind it; close it before moving on.
         page.keyboard.press("Escape")

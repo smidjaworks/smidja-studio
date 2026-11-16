@@ -5,6 +5,8 @@
 import type { JSX } from "preact";
 import { t } from "../lib/i18n.js";
 import { ActivityRail } from "../panels/activity/activity.js";
+import { JobsBar } from "../panels/jobs/jobs.js";
+import { RecipeLineWatch } from "../panels/jobs/recipe_line.js";
 import { LogDock } from "../panels/log/log.js";
 import { showOnBoard } from "../panels/board/board.js";
 import { PlacesRail } from "../panels/places.js";
@@ -51,17 +53,20 @@ export function App({ start }: AppProps): JSX.Element {
               <PlaceView shell={shell} gameLabel={gameLabel ?? null} />
             </div>
             {isProjectShown && core.activity.isPinned && <ShellActivityRail shell={shell} />}
+            {isProjectShown && core.jobsRail.isPinned && <ShellJobsBar shell={shell} />}
           </main>
           {shell.logDock.isShown && <LogDock open={shell.logDock.isOpen} project={core.projects.studio?.folder ?? null}
             onClose={() => shell.logDock.setOpen(false)}
             onOpenBoard={(boardId) => { showOnBoard(boardId, []); shell.actions.goPlace("board"); }} />}
         </div>
       </div>
-      {isProjectShown && !core.activity.isPinned &&
+      {isProjectShown &&
         <div class="rail-layer">
-          <ShellActivityRail shell={shell} />
+          {!core.activity.isPinned && <ShellActivityRail shell={shell} />}
+          {!core.jobsRail.isPinned && <ShellJobsBar shell={shell} />}
         </div>}
       <SessionDialogs shell={shell} />
+      <RecipeLineWatch isOn={isProjectShown} />
     </div>
   );
 }
@@ -93,7 +98,7 @@ function ProjectHead({ shell }: ShellPartProps): JSX.Element {
   );
 }
 
-// The activity rail, docked beside the place when pinned, else a drawer over it.
+// The history rail, docked beside the place when pinned, else a drawer over it.
 function ShellActivityRail({ shell }: ShellPartProps): JSX.Element {
   const { core } = shell;
   const { activity } = core;
@@ -106,5 +111,14 @@ function ShellActivityRail({ shell }: ShellPartProps): JSX.Element {
   return (
     <ActivityRail version={core.projects.version} pinned={activity.isPinned} open={activity.isPinned ? undefined : activity.isOpen}
       onPin={activity.flipPin} onClose={activity.close} onJump={handleJump} />
+  );
+}
+
+// The jobs bar, on the same edge: docked when it is the one pinned, else a drawer over the page.
+function ShellJobsBar({ shell }: ShellPartProps): JSX.Element {
+  const { jobsRail, activity } = shell.core;
+  return (
+    <JobsBar rows={shell.jobs.rows} pinned={jobsRail.isPinned} open={jobsRail.isPinned ? undefined : jobsRail.isOpen}
+      onPin={jobsRail.flipPin} onClose={jobsRail.close} onHistory={() => { if (!activity.isShown) activity.show(); }} />
   );
 }

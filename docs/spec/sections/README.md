@@ -6,7 +6,7 @@ the decisions already made without re-reading the whole app.
 
 | section   | file                         | what it is                                                          |
 | --------- | ---------------------------- | ------------------------------------------------------------------- |
-| shell     | [shell.md](shell.md)         | title bar, project tabs, places rail, stepper, activity, settings   |
+| shell     | [shell.md](shell.md)         | title bar, project tabs, places rail, stepper, history, settings    |
 | board     | [board.md](board.md)         | the idea board: pictures, markdown notes, groups, relations         |
 | prompts   | [prompts.md](prompts.md)     | prompts step, saved prompts, refine loop                            |
 | recipes   | [recipes.md](recipes.md)     | named plans of steps run on the server; runs that park for you      |

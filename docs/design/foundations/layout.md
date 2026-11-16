@@ -32,7 +32,7 @@ The shell's bands have fixed heights so their rules meet across columns.
 | places rail (`.places`)       | 64px wide, a place 56px tall | icon over a 10.5px label                                   |
 | stepper (`.stepper`)          | 58px tall                    | the catalog's tab row is the same height                   |
 | set bar (`.setbar`)           | 46px tall                    | the rail header's height, so the rules meet                |
-| activity rail (`.rail`)       | min(340px, 92%) wide         | slides in from under the title bar                         |
+| history rail (`.rail`)       | min(340px, 92%) wide         | slides in from under the title bar                         |
 | drawer (`.cat-drawer`)        | min(440px, 100%) wide        | from the right edge of the page                            |
 | item drawer (library, sets)   | min(380px, 100%) wide        | over the grid's right edge                                 |
 | bottom sheet (`.bottom`)      | min(68%, 760px) tall         | full width, top corners `--radius-md`                      |
@@ -79,7 +79,7 @@ the page). There is no third.
 | ----- | ------------------------------------------------------- | ---------------------------------------------- |
 | 0     | the page, its panels and tiles                          | surface tokens and hairlines, `--shadow-panel` |
 | 1     | a sticky bar inside the page (key hints, a drawer)      | `--bg-bar`, `--border-strong` top or left      |
-| 2     | what floats: toast, dialog, menu, activity rail, drawer | `--shadow-snackbar`                            |
+| 2     | what floats: toast, dialog, menu, history rail, drawer | `--shadow-snackbar`                            |
 
 The `z-index` values are a short ladder; take a rung, do not invent one.
 
@@ -87,7 +87,7 @@ The `z-index` values are a short ladder; take a rung, do not invent one.
 | --------- | ----------------------------------------------------------------------------------- |
 | 1–6       | inside a component (a badge on a tile, a sticky head); a drawer without a scrim (4) |
 | 19–20     | a drawer and its scrim                                                              |
-| 24–25     | the activity rail's layer and the dialog scrim                                      |
+| 24–25     | the history rail's layer and the dialog scrim                                      |
 | 30        | the viewer (lightbox) and compare                                                   |
 | 32        | the ctrl+K palette; the jobs popover                                                |
 | 35        | a confirm asked over the viewer                                                     |

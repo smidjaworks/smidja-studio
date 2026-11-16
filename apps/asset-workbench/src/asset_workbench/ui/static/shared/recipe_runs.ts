@@ -20,6 +20,12 @@ export const isLive = (run: Run | null): boolean => !!run && (run.state === "wai
 // Whether the line is held, and why ("restarted" after a restart that left runs on it, "asked").
 export type LineHold = { paused: boolean; reason: string | null };
 
+// What a held line holds: the runs waiting their turn and the one a restart cut off, if any.
+export function heldRuns(runs: ReadonlyArray<Run>, hold: LineHold) {
+  const leftOver = hold.paused ? runs.filter((run) => run.state === "waiting" || run.state === "interrupted") : [];
+  return { leftOver, cutOff: leftOver.find((run) => run.state === "interrupted"), isRestart: hold.reason === "restarted" };
+}
+
 const NOT_HELD: LineHold = { paused: false, reason: null };
 
 type UseRecipeRunsOptions = { isOn?: boolean; liveMs?: number; idleMs?: number };

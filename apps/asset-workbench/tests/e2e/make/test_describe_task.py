@@ -8,7 +8,7 @@ import re
 
 from playwright.sync_api import expect
 
-from e2e.conftest import open_stage, rendered
+from e2e.conftest import open_jobs, open_stage, rendered
 
 
 def test_describing_goes_on_under_a_closed_dialog_and_the_pill_opens_the_answer(workbench, page):
@@ -31,7 +31,7 @@ def test_describing_goes_on_under_a_closed_dialog_and_the_pill_opens_the_answer(
     expect(dialog).to_have_count(0)
     anchor.fill("a doe")
     pill = page.locator(".jobs-pill")
-    expect(pill).to_contain_text("describe an image")
+    expect(pill).to_have_text("jobs · 1 running")
     expect(page.locator(".jstrip")).to_have_count(0)
 
     # The answer comes: a toast says so; the pill opens the dialog on what the model saw.
@@ -39,10 +39,11 @@ def test_describing_goes_on_under_a_closed_dialog_and_the_pill_opens_the_answer(
         page.wait_for_timeout(50)
     held[0].continue_()
     expect(page.locator(".toast", has_text="describe an image: ready")).to_be_visible()
-    pill.click()
-    page.locator(".jobs-pop").get_by_role("button", name="see what it saw…").click()
+    bar = open_jobs(page)
+    expect(bar.locator(".jstrip")).to_contain_text("describe an image")
+    bar.get_by_role("button", name="see what it saw…").click()
     expect(dialog.locator(".dsc-row")).to_have_count(3)
-    expect(page.locator(".jobs-pill")).to_have_count(0)
+    expect(page.locator(".jobs-pill")).to_have_text("jobs")
 
     # Inserted into the step as it is now, not as it was when the dialog was opened.
     dialog.get_by_label("use palette").uncheck()

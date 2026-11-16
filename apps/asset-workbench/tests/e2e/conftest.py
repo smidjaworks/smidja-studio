@@ -157,10 +157,25 @@ def settle(page):
     )
 
 
+def open_jobs(page):
+    """The jobs bar, opened from the title bar's pill: a drawer over the page until it is pinned."""
+    bar = page.locator(".jobs-bar")
+    if bar.count() == 0:
+        page.locator(".jobs-pill").click()
+    expect(bar).to_be_visible()
+    return bar
+
+
+def close_jobs(page):
+    """Escape closes the jobs bar's drawer, and the page under its scrim is free again."""
+    page.keyboard.press("Escape")
+    expect(page.locator(".jobs-bar")).to_have_count(0)
+
+
 def open_activity(page):
-    """The activity bar is closed until the title bar's button opens it."""
-    page.get_by_role("button", name=re.compile(r"^activity")).click()
-    expect(page.locator(".rail")).to_be_visible()
+    """The history bar (the code's activity rail) is closed until the title bar's button opens it."""
+    page.get_by_role("button", name=re.compile(r"^history")).click()
+    expect(page.locator(".rail:not(.jobs-bar)")).to_be_visible()
     settle(page)
 
 

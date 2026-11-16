@@ -37,7 +37,7 @@ function placeCommands(core: ShellCore, actions: ShellActions): Command[] {
   })));
 }
 
-// The open project's steps, and the activity bar.
+// The open project's steps, and its two rails: history and jobs.
 function projectCommands(core: ShellCore, blocked: ReadonlySet<string>): Command[] {
   return STEPS.map((step): Command => ({
     id: step.id, feature: placeOfHalf(step.half), label: t("go to {step}", { step: tw(step.name) }),
@@ -45,8 +45,11 @@ function projectCommands(core: ShellCore, blocked: ReadonlySet<string>): Command
     disabled: blocked.has(step.id),
     run: () => { core.place.setPlace("projects"); core.steps.setStage(core.activeId, step.id); },
   })).concat([{
-    id: "activity", label: core.activity.isShown ? t("close activity") : t("show activity"), detail: t("title bar"),
+    id: "activity", label: core.activity.isShown ? t("close history") : t("show history"), detail: t("title bar"),
     run: core.activity.toggle,
+  }, {
+    id: "jobs", label: core.jobsRail.isShown ? t("close jobs") : t("show jobs"), detail: t("title bar"),
+    run: core.jobsRail.toggle,
   }]);
 }
 

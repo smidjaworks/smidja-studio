@@ -1,6 +1,6 @@
 # Log
 
-A record of what happened, call by call, in a dock along the bottom of the page. The activity rail says what a game made; the log says how.
+A record of what happened, call by call, in a dock along the bottom of the page. The history rail says what a game made; the log says how.
 
 It records every change, each call to ComfyUI and the LLM, background renders, and server warnings and errors. Plain reads are not logged.
 
