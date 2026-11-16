@@ -12,6 +12,14 @@ What changes before 1.0.0 is tagged is folded into it when it is.
 
 ### Fixed
 
+- **A clip opened plays, and one thing is heard at a time (2026-11-16).** Opening a clip in the
+  viewer left it on its first frame, and a track playing from a tile (its play, or `p`) went on
+  under it. A clip now starts as it opens, with sound as mute says; a browser that will not start
+  it with sound gets it muted, mute lit to turn the sound on, never an error; under reduced motion
+  it waits for play, as a tile's hover preview does. Every track and clip player (tiles, rows,
+  board sounds, the viewer, compare) now registers with one page-wide rule
+  (`lib/now_playing.ts`): starting one with its sound on pauses whatever else was heard, a muted
+  hover preview stops nothing, and closing the viewer stops its clip.
 - **Describe and split wait their turn on the render line (2026-11-16).** They waited inside
   ComfyUI, behind whatever rendered, saying *waiting behind a render*: not in the jobs bar, with
   no way to take them off. They are now jobs of the render line (`describe`, `split`), first come

@@ -1,6 +1,6 @@
 // A track's sound and waveform, for track_player.tsx to draw. An <audio> element's state, with
-// what the person set for every track (loop, speed, mute), and one track playing at a time,
-// wherever it was started. The waveform's peaks are asked of the server (`GET /generate/peaks/{id}`,
+// what the person set for every track (loop, speed, mute); one thing is heard at a time, page-wide
+// (lib/now_playing.ts). The waveform's peaks are asked of the server (`GET /generate/peaks/{id}`,
 // `/library/peaks/{id}`), or decoded in the browser for a file with no such route.
 //
 // The track plays on its <audio> element's own clock, not lib/player.ts's loop of drawn frames.
@@ -10,10 +10,10 @@ import { useEffect, useState } from "../vendor/hooks.module.js";
 import { usePref } from "../lib/prefs.js";
 import { clamp } from "../lib/format.js";
 import * as api from "../lib/api.js";
+import { useNowPlaying } from "../lib/now_playing.js";
 
 export type AudioRef = RefObject<HTMLAudioElement | null>;
 
-let playing: HTMLAudioElement | null = null;
 // Each tile's play toggle by render id, so the gallery's `p` plays the track under its cursor.
 const toggles = new Map<string, () => void>();
 
@@ -31,19 +31,12 @@ export function useTrackToggle(id: string, toggle: () => void): void {
   });
 }
 
-// Starts this <audio>, stopping whatever else was playing.
-function playOnly(audio: HTMLAudioElement): Promise<void> {
-  if (playing && playing !== audio) playing.pause();
-  playing = audio;
-  return audio.play();
-}
-
 const SPEEDS = [1, 1.25, 1.5, 0.75];
 const EVENTS = ["play", "pause", "ended", "timeupdate", "loadedmetadata", "durationchange"];
 
 export type AudioState = { isPlaying: boolean; at: number; length: number };
 
-// The element's state, followed through its events; it stops when the element goes.
+// The element's state, followed through its events.
 function useAudioState(ref: AudioRef): AudioState {
   const [state, setState] = useState<AudioState>({ isPlaying: false, at: 0, length: NaN });
   useEffect(() => {
@@ -53,8 +46,6 @@ function useAudioState(ref: AudioRef): AudioState {
     EVENTS.forEach((name) => audio.addEventListener(name, update));
     return () => {
       EVENTS.forEach((name) => audio.removeEventListener(name, update));
-      audio.pause();
-      if (playing === audio) playing = null;
     };
   }, []);
   return state;
@@ -83,10 +74,11 @@ export type Audio = ReturnType<typeof useAudio>;
 export function useAudio(ref: AudioRef) {
   const state = useAudioState(ref);
   const prefs = useAudioPrefs(ref);
+  useNowPlaying(ref);
   const toggle = () => {
     const audio = ref.current;
     if (!audio) return;
-    if (audio.paused) playOnly(audio).catch(() => {});
+    if (audio.paused) audio.play().catch(() => {});
     else audio.pause();
   };
   const seekTo = (fraction: number) => {

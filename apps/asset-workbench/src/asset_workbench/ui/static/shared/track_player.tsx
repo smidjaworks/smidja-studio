@@ -5,7 +5,8 @@
 // a play button on hover and, while it plays, the part heard lit and a bar along its foot.
 // `TrackStage` is the viewer's: the player (waveform as the seek bar, play, time, loop, speed,
 // mute) and, for a sung track, the song under it (caption, sections, lyrics).
-// One track plays at a time, wherever it was started; loop, speed and mute are remembered.
+// One thing is heard at a time, page-wide (lib/now_playing.ts): a track started pauses any other
+// track or clip with its sound on. Loop, speed and mute are remembered.
 
 import type { JSX } from "preact";
 import { useRef, useState } from "../vendor/hooks.module.js";

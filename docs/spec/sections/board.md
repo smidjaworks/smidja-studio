@@ -92,8 +92,9 @@ it into characters, prompts and palettes).
     pointed at and never copied, drawn as a small card (`.bd-sound`): its name over the shared
     `TrackLine` (`shared/track_player.tsx`): a play button, its waveform with the part heard
     lit, its length. A sound never starts by itself and the head's *animate* does not drive it
-    (a board of sounds alone has no switch); one track plays at a time, wherever it was started
-    (`track_audio.ts`). A press on play is the button's alone: it neither selects the card nor
+    (a board of sounds alone has no switch); one thing is heard at a time, page-wide: a sound
+    started pauses any other track or clip with its sound on ([assets](assets.md),
+    `lib/now_playing.ts`). A press on play is the button's alone: it neither selects the card nor
     drags it; the card is taken anywhere else. It moves, resizes, groups, relates, copies and
     undoes as any thing does. Its bar says *sound · 0:01* (its length, once read) and holds its
     name field; the list names it with a speaker icon and *sound*. Make… reads nothing of it;

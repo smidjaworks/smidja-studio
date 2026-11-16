@@ -26,6 +26,9 @@ def fox_clip(workbench, monkeypatch):
 
 
 def _open(page, workbench):
+    # An opened clip plays at once (test_now_playing.py); under reduced motion it waits on its
+    # first frame, which these tests step from.
+    page.emulate_media(reduced_motion="reduce")
     open_assets(page, workbench)
     page.locator(".gallery-tile").first.get_by_role(
         "button", name="enlarge and show details"

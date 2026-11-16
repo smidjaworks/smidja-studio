@@ -14,7 +14,9 @@ import { t } from "../lib/i18n.js";
 // A pointer passing over a tile on its way elsewhere starts nothing.
 const WAIT_MS = 120;
 
-const isStill = (): boolean =>
+// Whether the person asked for less motion: then no clip plays by itself (here, or opened in the
+// viewer, clip_player.tsx). Hover previews are muted and so never in lib/now_playing.ts's way.
+export const isStill = (): boolean =>
   typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 // "1.2 / 3.0 s": how far a clip is and how long; the length is "–" until the file has said it.

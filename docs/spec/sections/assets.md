@@ -108,15 +108,26 @@ step and the library place of before are this one place.
   - Tile: the waveform fills it; *sung* or *instrumental* top left (sung = its lyrics have a
     line that is not a section tag, `shared/song.ts`), its length bottom right, a play button on
     hover; `p` plays the track under the cursor. While it plays, the part heard is lit, its time
-    shows and a bar runs along its foot; clicking the waveform seeks. One track plays at a time,
-    and playing never selects or opens the tile.
+    shows and a bar runs along its foot; clicking the waveform seeks. Playing never selects or
+    opens the tile.
   - Viewer: the player (waveform as seek bar with the time under the pointer, play, time, loop,
     speed, mute; loop, speed and mute are remembered; arrows step 5 s), and under it the song:
     the caption and its sections, and for a sung track the lyrics a block per section, each
     copyable. The panel keeps tags, keep and the parameters (no negative prompt or size).
+- **One thing heard at a time** (`lib/now_playing.ts`), page-wide: every track and clip player
+  registers there (a track's tile, row and board card, the viewer's track and clip, a clip in
+  compare, review or assign). Starting one with its sound on, or turning its sound on while it
+  plays, pauses whatever else was heard. A muted clip (a tile's hover preview, a viewer clip with
+  mute on) is not heard: it stops nothing and nothing stops it. A player that goes is paused, so
+  closing the viewer stops its clip or track.
 - **Clips** (`shared/clip_player.tsx`, players canvas 2026-10-23, V3 + V2). The viewer plays a
   clip in the app's own player, a panel under the picture like a track's (`shared/player_keys.ts`
   lets the player on the stage take its keys before the viewer's).
+  - Opening a clip (or stepping to one) plays it at once, with sound as mute says. A browser that
+    will not start it with sound gets it muted instead, mute lit to turn the sound on (that clip
+    only; the remembered mute is untouched), never an error. Under prefers-reduced-motion it waits
+    for play, as a tile's hover preview does. Elsewhere (compare, review, assign) a clip is the
+    browser's own player and waits for its play: two to four columns would talk over each other.
   - The seek bar is a plain bar (TODO canvas 2026-11-16, SA): the part played lit, a playhead,
     and two ends that set a range (dragged, or `[` `]` at the frame shown); outside the range is
     shaded and loop plays the range (`GET /generate/clip/{id}` gives frames and fps). Pointing at

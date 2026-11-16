@@ -57,7 +57,7 @@ A gif dropped or pasted onto the board stays a still picture. Keep it in the ass
 
 **sound…** in the dock offers the tracks kept in the assets. The one you choose lands as a small card with its name, a play button, its waveform and its length.
 
-- Press play to hear it. A sound never starts by itself, and only one plays at a time.
+- Press play to hear it. A sound never starts by itself, and only one thing is heard at a time: starting it pauses any other track or clip.
 - Pressing play does not select or move the card. Take the card anywhere else to move it; selected, its bar shows its length and lets you rename it.
 - The board points at the track in the assets; it does not copy it. An exported board file carries no audio.
 - **animate** does not affect sounds.
