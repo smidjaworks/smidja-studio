@@ -1,4 +1,5 @@
 import json
+from pathlib import Path
 
 import pytest
 from conftest import SAMPLES
@@ -103,8 +104,65 @@ def test_import_refuses_a_ui_format_export(tmp_path):
     ui.write_text(json.dumps({"nodes": [], "links": []}), encoding="utf-8")
 
     service = _service(tmp_path / "settings.json", workflows)
-    with pytest.raises(ValueError, match="API-format"):
+    with pytest.raises(ValueError, match="API-format") as refused:
         service.import_workflow(ui)
+    assert refused.value.code == "pipeline.not_api_format"
+    assert list(workflows.iterdir()) == []
+
+
+def test_import_refuses_a_graph_the_scope_holds_already_under_any_name(tmp_path):
+    workflows = tmp_path / "workflows"
+    workflows.mkdir()
+    service = _service(tmp_path / "settings.json", workflows)
+    service.import_workflow(_write(tmp_path / "flux.json", IMAGE_GRAPH))
+
+    # The same graph again, under another name and with its keys in another order.
+    shuffled = {
+        node_id: dict(reversed(list(node.items())))
+        for node_id, node in reversed(list(IMAGE_GRAPH.items()))
+    }
+    again = tmp_path / "flux-again.json"
+    again.write_text(json.dumps(shuffled, indent=2), encoding="utf-8")
+    assert again.read_text(encoding="utf-8") != (workflows / "flux.json").read_text(
+        encoding="utf-8"
+    )
+    for src in (tmp_path / "flux.json", again):
+        with pytest.raises(FileExistsError, match=r"here already as flux\.json") as refused:
+            service.import_workflow(src)
+        assert (refused.value.code, refused.value.params) == (
+            "pipeline.exists",
+            {"name": "flux.json"},
+        )
+    assert sorted(p.name for p in workflows.iterdir()) == ["flux.json"]
+
+
+def test_import_takes_a_different_graph_of_a_taken_name_beside_it(tmp_path):
+    workflows = tmp_path / "workflows"
+    workflows.mkdir()
+    service = _service(tmp_path / "settings.json", workflows)
+    service.import_workflow(_write(tmp_path / "flux.json", IMAGE_GRAPH))
+
+    other = tmp_path / "other"
+    other.mkdir()
+    entry = service.import_workflow(_write(other / "flux.json", VIDEO_GRAPH))
+
+    assert entry["name"] == "flux-2.json"
+    assert sorted(p.name for p in workflows.iterdir()) == ["flux-2.json", "flux.json"]
+
+
+def test_a_graph_held_in_one_scope_can_still_be_copied_into_the_other(tmp_path):
+    workflows = tmp_path / "workflows"
+    workflows.mkdir()
+    project = tmp_path / "proj"
+    project.mkdir()
+    service = _service(tmp_path / "settings.json", workflows)
+    held = service.import_workflow(_write(tmp_path / "flux.json", IMAGE_GRAPH))
+
+    copied = service.import_workflow(Path(held["path"]), "project", project)
+
+    assert copied["ref"] == "project:flux.json"
+    with pytest.raises(FileExistsError):
+        service.import_workflow(Path(held["path"]), "project", project)
 
 
 def test_workflows_are_listed_by_scope_with_the_bundled_starter_last(tmp_path):

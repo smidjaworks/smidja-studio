@@ -11,3 +11,5 @@ The open game's own setup: disk use, ComfyUI pipelines, footage folders and tags
 - **about**: the game's name and folder, and its **view**: side view (a platformer's camera, characters face left and right), top-down or isometric. The catalog's **sides** lays out each character by it, a new character is offered the direction counts that fit, and **change view** asks for each side from that camera.
 
 When you import a pipeline, a message says if your ComfyUI is missing anything. The file is imported either way.
+
+A pipeline that is already in the game (or already shared) is not imported a second time, even under another file name: the message names the file that has it. The game and the shared folder can each hold their own copy. A workflow saved with ComfyUI's plain **Save** is refused too: save it with **Save (API Format)**.

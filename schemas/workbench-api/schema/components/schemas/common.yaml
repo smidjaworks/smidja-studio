@@ -530,6 +530,8 @@ ErrorCode:
     - pipeline.import_no_project
     - pipeline.file_missing
     - pipeline.not_json
+    - pipeline.not_api_format
+    - pipeline.exists
     - tab.limit_reached
     - tab.last
     - tab.name_empty
