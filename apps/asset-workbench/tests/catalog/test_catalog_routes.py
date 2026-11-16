@@ -1152,8 +1152,12 @@ def _slot(wb, slot_id):
 def test_a_pack_and_an_animate_save_point_the_slot_built_from_the_set_at_what_they_made(workbench):
     slot_id = _built_slot(workbench)
 
-    post_json(workbench.base, "/build/pack/save", {"mode": "grid", "columns": 3})
+    _, saved = post_json(workbench.base, "/build/pack/save", {"mode": "grid", "columns": 3})
     save_animation(workbench.base)
+    # The save says it filled the slot, and a second save of the same sheet fills none.
+    again = {"mode": "grid", "columns": 3}
+    _, resaved = post_json(workbench.base, "/build/pack/save", again, headers={"X-Overwrite": "1"})
+    assert (saved["slots_filled"], resaved["slots_filled"]) == (1, 0)
 
     slot = _slot(workbench, slot_id)
     entries = {e["kind"]: e["id"] for e in get_json(workbench.base, "/library.json")["entries"]}
@@ -1165,7 +1169,8 @@ def test_a_pack_and_an_animate_save_point_the_slot_built_from_the_set_at_what_th
 def test_a_save_leaves_a_link_set_by_hand_and_a_link_to_a_lost_entry_is_not_done(workbench):
     slot_id = _built_slot(workbench, sheet_ref="by-hand")
 
-    post_json(workbench.base, "/build/pack/save", {"mode": "grid", "columns": 3})
+    _, saved = post_json(workbench.base, "/build/pack/save", {"mode": "grid", "columns": 3})
+    assert saved["slots_filled"] == 0
 
     slot = _slot(workbench, slot_id)
     # The library has the new sheet, and the provenance guess would call the stage done; the

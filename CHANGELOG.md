@@ -12,6 +12,11 @@ What changes before 1.0.0 is tagged is folded into it when it is.
 
 ### Fixed
 
+- **The sheet's save says what it did and leads on (2026-11-16).** Its message left out the
+  server's note (why no library copy was made), never said that catalog slots had been filled,
+  and offered nothing next. It now says both, and holds *assign to catalog…* (the set bar's own
+  action) or, when the save filled the slots already, *make an animation →*.
+- **API 2.6.0.** `POST /build/pack/save` answers `slots_filled`.
 - **Removing an animation from the sheet says what it takes and what it breaks (2026-11-16).**
   It asked with a plain confirm. It now asks as every remove does (`RemoveDialog`): the flips
   that go with it, and what stays and is left without it: the catalog slots that are this

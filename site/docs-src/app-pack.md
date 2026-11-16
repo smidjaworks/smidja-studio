@@ -2,6 +2,8 @@
 
 Pack the set's frames into a sprite sheet and atlas, using the same packer as the [`pack-sprites`](tool-sprite-packer.md) tool. The preview updates as you change settings. Saving writes the sheet picture and its atlas, named after the set.
 
+After a save, the message says where the sheet went and, when catalog slots built from this set were waiting for a sheet, that they now show it. Its button leads on: **assign to catalog…** for a sheet no slot uses yet, otherwise **make an animation →**.
+
 ## Sets on this sheet
 
 Other frame sets can join the sheet, so one character's idle, run and attack share one atlas and one Godot file. **+ add a set** picks one; each set brings an animation named in its row (its own name when left empty), and its frames are tinted on the preview. Drag a row by its grip (or **alt+↑** / **alt+↓**) to put the sets in another order, the open set's too; the sheet packs their frames in that order. Saving gives every set the sheet has no animation for one that plays its frames in order; an animation already made keeps its timing and moves with its set. The sets come back when the sheet is opened again. Frame data is written only for a sheet of one set.
