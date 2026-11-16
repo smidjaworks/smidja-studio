@@ -85,7 +85,9 @@ another branch.
   footage folders it reads); a dashed *start a new game* card is the way in, by idea or by footage;
   an activity calendar by day, drawn as a coloured bar with a legend, quiet games dimmed.
 - **A game and its sources**: a project is a game, its folder the main one. The tab's ▾ (*this game*)
-  has *sources…* (`shared/games.tsx`, `SourcesDialog`): the main folder and each footage folder the
+  starts with *rename…* (a `NameDialog`, *game name*, up to 80 characters; `POST /projects/rename`
+  changes the label on its tab and in lists, the folder stays; TODO canvas 2026-11-16, row N),
+  then *sources…* (`shared/games.tsx`, `SourcesDialog`): the main folder and each footage folder the
   game reads, with how many frame sets each brings, *+ add footage folder* and *remove* (nothing on
   disk is touched). The set bar's dropdown groups its sets by source and ends on *+ add footage…*.
   A footage folder opens as an external set named after it, built into its own `out/`.

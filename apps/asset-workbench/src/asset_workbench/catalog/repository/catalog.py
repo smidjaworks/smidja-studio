@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 from collections import defaultdict
+from collections.abc import Callable
 from typing import cast
 
 from sqlalchemy import delete
@@ -780,6 +781,39 @@ class CatalogRepository(StoryRepository):
             )
         ).all()
         return [slot for slot in slots if slot.source_project and same_project(slot.source_project)]
+
+    def rename_frameset(self, same_project: Callable[[str], bool], set_name: str, to: str) -> int:
+        """A frame set renamed: every link to it (a portrait, a reference, an animation's, a
+        scene's, a background's or an asset's source) names ``to``. ``same_project(path)`` says
+        whether a link's project folder is the set's. Answers how many links changed."""
+        columns = (
+            (Character, "portrait"),
+            (Animation, "source"),
+            (Scene, "source"),
+            (Background, "source"),
+            (Asset, "source"),
+        )
+        changed = 0
+        for model, field in columns:
+            kind, ref = getattr(model, f"{field}_kind"), getattr(model, f"{field}_ref")
+            for item in self._s.exec(select(model).where(kind == "frameset", ref == set_name)):
+                project = getattr(item, f"{field}_project")
+                if project and same_project(project):
+                    setattr(item, f"{field}_ref", to)
+                    self._s.add(item)
+                    changed += 1
+        refs = self._s.exec(
+            select(CharacterRef).where(
+                CharacterRef.kind == "frameset", CharacterRef.ref == set_name
+            )
+        ).all()
+        for link in refs:
+            if link.project and same_project(link.project):
+                link.ref = to
+                self._s.add(link)
+                changed += 1
+        self._s.flush()
+        return changed
 
     def fill_files(
         self, same_project, set_name: str, field: str, entry_id: str, anim_name: str | None = None

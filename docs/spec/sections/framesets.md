@@ -23,7 +23,7 @@ build half still works on one open set ([build](build.md)); this is the overview
   on the scene, and a set nothing was saved for on pick), then the two other rows *this set ▾*
   has, said once in `shared/set_make.tsx`: *duplicate* (`<set>-copy`) and *assign to catalog…*
   (the set's newest saved sheet in the assign dialog; *save the sheet first* when it has none),
-  and *remove…*, so remove is offered once. A folder opened as it is has neither of the two. The edit and the mirror open over this place. A click on the card opens
+  *rename…*, and *remove…*, so remove is offered once. A folder opened as it is has none of the three. The edit and the mirror open over this place. A click on the card opens
   the drawer.
 - **Chips** (all / made from another / unused), a **search** (`QueryInput`, plain words), a
   **source** select (only when the game has footage: *all sources*, the main folder, each footage
@@ -59,7 +59,15 @@ build half still works on one open set ([build](build.md)); this is the overview
   replacing a set shows it, [build](build.md).)
   Several sets can be ticked and removed together, across sources; their bar ends with a red *remove N…* and floats above the
   key hints, as the gallery's, so ticking moves no card.
-- A folder of frames opened as it is (an *external* set) is listed but cannot be removed here.
+- **Rename** (`shared/renameset.tsx`, `RenameSetDialog`, the set bar's too): a `NameDialog`
+  titled *rename <set> · N frames*, the name in *new name*, and under it *moves with it*: the
+  frames and frameset.json, picks, cutouts, the sheet, its animations, the composed scene and
+  added pictures (each only when there is one), *N catalog links (names)*, *N other sheets that
+  join it*, *N sets made from it*, and *where its frames came from (history)*. The drawer's foot
+  has *rename…* too. A taken name, one an earlier set's outputs still hold, and a set an edit job
+  waits to make are refused with what to do.
+- A folder of frames opened as it is (an *external* set) is listed but cannot be removed or
+  renamed here: it is your own folder and keeps its name.
 
 ## State
 Nothing of its own. Sets are `<project>/frames/<name>/` ([build](build.md)); the size is the set
@@ -76,7 +84,9 @@ are counted in the remove dialog, not in *used by*.
 sources', sized, with `used_by`; `?project=<folder>` narrows it), `footprint?project&name` (what
 goes, and `used_by`: the catalog entries that lose the set; `/build/frames/footprint` says the same
 of a set of the open game),
-`DELETE ?project&name`. What is known is `registry.known()`: the open game and its sources (with no
+`DELETE ?project&name`, `POST rename?project&name` with `{to}` (and
+`POST /build/frames/sets/{name}/rename` for the open game's set, answering its set list too).
+What is known is `registry.known()`: the open game and its sources (with no
 game open, every game and theirs); an unknown folder is a 404. Removing in the open project goes
 through its `Studio.remove_set` (stage caches, activity log, the open set moves on); in another
 project it goes straight to the folder (`services/set_admin.py`, which both share) and logs a
@@ -89,7 +99,15 @@ project it goes straight to the folder (`services/set_admin.py`, which both shar
 - `services/set_admin.py` (footprint, size, remove for any folder; `project_root`, `remove_in` for a
   known project, which the disk place shares), `features/catalog/catalog_links.py`
   (`used_by`), `services/registry.py` (`studio_at`)
-- Tests: `tests/frames/test_framesets_place.py`, `tests/e2e/frames/test_frame_sets_place.py`.
+- Rename: `frameset.rename_set` (the folder and its manifest), `set_admin.rename` (the outputs:
+  every path under the output root named for the set, the paths and set names inside the
+  sheets', animations' and compose's JSON, an engine file's picture name, other sets'
+  `source.set`), `Studio.rename_set` (benches, the open set follows),
+  `features/frames/set_rename.py` (`rename_in`: the queue check, then each game reading the
+  folder: catalog links `CatalogRepository.rename_frameset`, library provenance
+  `LibraryRepository.rename_set`, the lineage node `LineageRepository.rename`, recolour looks).
+- Tests: `tests/frames/test_framesets_place.py`, `tests/frames/test_set_rename.py`,
+  `tests/e2e/frames/test_frame_sets_place.py`, `tests/e2e/frames/test_rename_set.py`.
 
 ## Decisions and open
 - 2026-10-24, project = game (https://claude.ai/artifact/3bsctbMVcF6YnRjPmXVsRh), S2: the place shows the open game only, narrowed by
@@ -104,8 +122,12 @@ project it goes straight to the folder (`services/set_admin.py`, which both shar
   pictures go with it. Another set's sheet these frames were joined into (its atlas's `sets`,
   `joined_into` on the footprint) is named among what stays: the sheet keeps its picture, but
   packing it again will not find the frames.
-- Rename is not built: it would have to move the folder, the stage outputs, the lineage node and
-  every catalog link that names the set.
+- TODO canvas 2026-11-16 (https://claude.ai/artifact/QekFutkrKfQEzZU3XVquyq), row N, picked A: rename lists what moves
+  with the set, and moves all of it, catalog links and history included, rather than leaving
+  them to break. A footage set is not renamed (its folder is the person's). Left as they are:
+  a recipe run's recorded steps that name the set, a sheet copied into the home library (it
+  keeps its file name; its provenance says the new name), and the names of animations saved
+  from the set (only their files' set prefix moves).
 - Canvas of 2026-10-22 (consistency, https://claude.ai/artifact/NN63tpT48bYCTWZT5JuL6h): the place
   had drifted from the library (text actions and a separate trash on the card, a facts grid in the
   drawer, no sort, size or keys). Picked card A (one `⋯` menu) and drawer B (library head, "made

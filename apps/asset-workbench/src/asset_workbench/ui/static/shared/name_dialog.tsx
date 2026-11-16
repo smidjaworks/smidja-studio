@@ -1,5 +1,6 @@
-// One line asked for: a new name for a board or a generate tab (the place says which in
-// `label`). `onYes(name)` may return a promise; the dialog closes once it settles.
+// One line asked for: a new name for a board, a generate tab, a frame set or a game (the place
+// says which in `label`). `onYes(name)` may return a promise; the dialog closes once it settles.
+// `children` go under the field: what the new name changes, as rename set… lists what moves.
 
 import type { ComponentChildren, JSX } from "preact";
 import { useState } from "../vendor/hooks.module.js";
@@ -16,9 +17,10 @@ type NameDialogProps = {
   yes: ComponentChildren;
   onYes: (name: string) => unknown;
   onClose: () => void;
+  children?: ComponentChildren;
 };
 
-export function NameDialog({ title, label = t("board name"), max = 60, value = "", yes, onYes, onClose }: NameDialogProps): JSX.Element {
+export function NameDialog({ title, label = t("board name"), max = 60, value = "", yes, onYes, onClose, children }: NameDialogProps): JSX.Element {
   const [name, setName] = useState(value);
   const { busy, run } = useAction();
   const handleYes = () => {
@@ -29,6 +31,7 @@ export function NameDialog({ title, label = t("board name"), max = 60, value = "
       <DialogHeader title={title} disabled={busy} onClose={onClose} />
       <div class="dialog-body">
         <TextField label={label} value={name} maxLength={max} autoFocus onInput={(event) => setName(event.currentTarget.value)} onEnter={handleYes} />
+        {children}
       </div>
       <div class="dialog-footer">
         <button type="button" class="btn text" disabled={busy} onClick={onClose}>{t("cancel")}</button>

@@ -136,6 +136,17 @@ def add(body: AddBody, registry: Registry = Depends(get_registry)) -> dict:
     )
 
 
+class RenameBody(BaseModel):
+    id: str
+    label: str
+
+
+@router.post("/projects/rename")
+def rename(body: RenameBody, registry: Registry = Depends(get_registry)) -> dict:
+    """Give a game another name, the one on its tab and in lists; its folder stays."""
+    return registry.rename(body.id, body.label)
+
+
 @router.post("/projects/remove")
 def remove(body: IdBody, registry: Registry = Depends(get_registry)) -> dict:
     registry.remove(body.id)

@@ -7,13 +7,17 @@
 /** @type {Record<string, import("../../i18n.js").Words>} */
 export default {
   // ---- the rail's places (lib/nav.json) and the steps ------------------------
+  "game name": "název hry",
   "make": "výroba",
   "kept": "ponecháno",
   "plan": "plán",
   "board": "nástěnka",
+  "rename {game}": "přejmenovat {game}",
+  "the game is called {name} now; its folder stays": "hra se teď jmenuje {name}; její složka zůstává",
   "the game's ideas: pictures, notes and colours, and what each became": "nápady hry: obrázky, poznámky a barvy, a co z nich vzniklo",
   "generate": "tvorba",
   "Another window opened another game. This window shows that game now.": "V jiném okně byla otevřena jiná hra. Toto okno teď ukazuje ji.",
+  "the name on its tab and in lists; the folder stays": "název na její záložce a v seznamech; složka zůstává",
   "the open game's prompts, renders and assets": "prompty, rendery a podklady otevřené hry",
   "compose": "skládání",
   "the open game's frame sets: pick, edit, sheet and scene": "sady snímků otevřené hry: výběr, úpravy, list a scéna",
@@ -21,6 +25,7 @@ export default {
   "the open game's frame sets: sizes, what uses them, remove": "sady snímků otevřené hry: velikosti, co je používá, odstranění",
   "assets folder": "složka podkladů",
   "import takes": "import bere",
+  "this game: its name and sources": "tato hra: její název a zdroje",
   "which files import… and a drop on assets accept; another kind is refused by name": "které soubory bere importovat… a puštění na podklady; jiný druh se odmítne jménem",
   "list the files first": "nejdřív vypsat soubory",
   "show what will be imported before anything is taken; off, files go straight in": "ukáže, co se bude importovat, než se cokoli vezme; vypnuté, soubory jdou rovnou dovnitř",
@@ -101,7 +106,6 @@ export default {
   "dark mode on — turn off for your theme (settings › appearance)": "tmavý režim zapnutý — vypni pro svůj motiv (nastavení › vzhled)",
   "settings": "nastavení",
   "this game": "tato hra",
-  "this game: its sources": "tato hra: její zdroje",
   "sources…": "zdroje…",
   "its folder and the footage it reads": "její složka a záběry, které čte",
   "close": "zavřít",

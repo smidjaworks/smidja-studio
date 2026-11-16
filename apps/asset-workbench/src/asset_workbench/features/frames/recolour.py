@@ -29,6 +29,7 @@ from workbench_core.jsonstore import write_atomic
 
 from ... import clock, lineage
 from ...projectdir import project_file
+from ...services.set_admin import renamed_sets
 from ...studio import Studio
 from .layers import StudioLayers
 
@@ -200,6 +201,22 @@ class Looks:
         self._file.write({"v": 1, "looks": [*rest, kept]})
         return kept
 
+    def rename_set(self, name: str, to: str, keys: dict[str, str]) -> int:
+        """A set renamed: the looks made on it say ``to``, and a root of a look's family that
+        was the set (its key in the history, ``keys``: old to new) is its new key. Answers how
+        many looks changed."""
+        held = self._all()
+        changed = 0
+        for look in held:
+            family = [keys.get(key, key) for key in look["family"]]
+            if look["set"] == name or family != look["family"]:
+                look["set"] = to if look["set"] == name else look["set"]
+                look["family"] = family
+                changed += 1
+        if changed:
+            self._file.write({"v": 1, "looks": held})
+        return changed
+
     def remove(self, look_name: str, name: str, roots: list[str]) -> None:
         held = self._all()
         rest = [
@@ -222,28 +239,6 @@ def _carry_anchors(studio: Studio, source: str, made: str) -> None:
         if file.is_file():
             shutil.copyfile(file, Path(studio.frame_files(made)[0]).parent / anchor_marks.FILE)
             return
-
-
-def _renamed(value: object, names: dict[str, str]) -> object:
-    """A sheet's knobs or atlas rows for the recoloured set: wherever a set that was recoloured
-    too is named (a row's ``set``, a key of ``frame_order``), its new one is."""
-    if isinstance(value, list):
-        return [_renamed(row, names) for row in cast("list[object]", value)]
-    if not isinstance(value, dict):
-        return value
-    held = cast("dict[str, object]", value)
-    out: dict[str, object] = {}
-    for key, inner in held.items():
-        if key == "set" and isinstance(inner, str):
-            out[key] = names.get(inner, inner)
-        elif key == "frame_order" and isinstance(inner, dict):
-            order = cast("dict[str, object]", inner)
-            out[key] = {names.get(name, name): files for name, files in order.items()}
-        elif key == "sets":
-            out[key] = _renamed(inner, names)
-        else:
-            out[key] = inner
-    return out
 
 
 def _snap_knobs(snapped: object) -> dict[str, object]:
@@ -327,14 +322,14 @@ def pack_as_source(
     if not isinstance(atlas, dict):
         return None, []
     knobs = knobs_of(cast("dict[str, object]", atlas))
-    seeded = cast("dict[str, object]", _renamed({**atlas, "exports": []}, names))
+    seeded = cast("dict[str, object]", renamed_sets({**atlas, "exports": []}, names))
     target = _sheet_atlas(studio, made)
     target.parent.mkdir(parents=True, exist_ok=True)
     write_atomic(target, json.dumps(seeded, indent=2))
     bench = cast("Workbench", studio.bench(made))
     packed = flow.pack(
         bench,
-        cast("dict", _renamed(knobs, names)),
+        cast("dict", renamed_sets(knobs, names)),
         overwrite=True,
         layers=StudioLayers(studio),
     )

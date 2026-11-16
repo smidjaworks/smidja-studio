@@ -178,6 +178,15 @@ What changes before 1.0.0 is tagged is folded into it when it is.
   id or ref:>}`; without it every node gets the picture, as before), `seed_strategy`
   (`increment`, `random`) and `size: "source"` (the first picture's own size); the code
   `render.slot_needed`.
+- **A frame set and a game can be renamed (2026-11-16).** *this set ▾ → rename set…* and the
+  frame sets place's *rename…* move the set's folder with its picks, cutouts, sheet,
+  animations, composed scene and added pictures, rewrite the paths and set names inside them
+  and in other sheets that join it, and carry its catalog links, library provenance, history
+  and recolour looks over; the dialog lists what moves first. A footage set keeps its name.
+  The game tab's *this game ▾ → rename…* changes the game's name; its folder stays. API 2.6.0:
+  `POST /build/frames/sets/{name}/rename`, `POST /framesets/rename`, `POST /projects/rename`,
+  codes `frameset.rename_same`, `frameset.rename_footage`, `frameset.rename_queued`,
+  `frameset.outputs_taken`, `project.bad_label`.
 - **A maker's results play, enlarge and compare before one is picked (2026-11-15).** Make
   moves' clips, change view's views and clips, the missing directions and a frame set's edit
   share one result tile: a clip plays in place while pointed at or focused (muted, looping,

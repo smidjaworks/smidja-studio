@@ -134,6 +134,28 @@ class LineageRepository:
         self.session.flush()
         return {"op": op, "at": at, **({"detail": detail} if detail else {}), "inputs": inputs}
 
+    def rename(self, ref: dict, to: str, file: str | None = None) -> bool:
+        """The item ``ref`` known by the id ``to`` from now on (a frame set renamed), its links
+        kept, so its history follows it; its label says ``to`` when it said the old id. An item
+        already known as ``to`` (a set of that name removed earlier) keeps its history apart under
+        ``<to>~<row>``. ``file`` is where its picture is now. False when no link names the item."""
+        row = self._row(ref)
+        if row is None:
+            return False
+        stale = self._row({**ref, "id": to})
+        if stale is not None and stale.id != row.id:
+            stale.item_id = f"{to}~{stale.id}"
+            self.session.add(stale)
+            self.session.flush()
+        if row.label in (None, row.item_id):
+            row.label = to
+        row.item_id = to
+        if file is not None:
+            row.file = file
+        self.session.add(row)
+        self.session.flush()
+        return True
+
     # ---- reading -----------------------------------------------------------------------
 
     def held(self) -> bool:

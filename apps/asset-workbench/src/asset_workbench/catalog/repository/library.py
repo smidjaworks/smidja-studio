@@ -10,6 +10,7 @@ Every reader that does not say otherwise reads the kept rows alone, so what knew
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from datetime import UTC, date, datetime, time, timedelta
 
 from sqlalchemy import and_, delete, exists, func, not_, or_
@@ -523,6 +524,39 @@ class LibraryRepository:
         row.starred = bool(marks["starred"])
         self.session.add(row)
         self._set_tags(entry_id, marks["tags"])
+
+    def rename_set(
+        self,
+        same_project: Callable[[str], bool],
+        set_name: str,
+        to: str,
+        moved: Callable[[str], str],
+    ) -> int:
+        """A frame set renamed: the sheets and animations kept from it say ``to`` as their set
+        (and as their label, when it was the set's name), and an entry whose file was the
+        project's own output names where it moved (``moved(path)``). Answers how many changed."""
+        changed = 0
+        rows = self.session.exec(
+            select(LibraryEntry).where(col(LibraryEntry.kind).in_(("sheet", "animation")))
+        ).all()
+        for row in rows:
+            provenance = dict(row.extra.get("provenance") or {})
+            if provenance.get("set") != set_name or not same_project(
+                str(provenance.get("project_path") or "")
+            ):
+                continue
+            provenance["set"] = to
+            extra = {**row.extra, "provenance": provenance}
+            if isinstance(extra.get("manifest_file"), str):
+                extra["manifest_file"] = moved(extra["manifest_file"])
+            row.extra = extra
+            if row.label == set_name:
+                row.label = to
+            row.file = moved(row.file)
+            self.session.add(row)
+            changed += 1
+        self.session.flush()
+        return changed
 
     def remove(self, entry_id: str) -> None:
         """Forget an entry (its tags go with it); an unknown id is not an error. The file stays."""

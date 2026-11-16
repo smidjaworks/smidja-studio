@@ -28,11 +28,12 @@ type SetDrawerProps = {
   onOpen: (set: ListedSet) => void;
   onShow: (set: ListedSet) => void;
   onRemove: (list: ListedSet[]) => void;
+  onRename: (set: ListedSet) => void;
 };
 
 // The right-hand drawer, headed as the library's: what the set is, then its history (which says
 // what it was made from), the catalog entries using it, and the ways on.
-export function SetDrawer({ set, onClose, onOpen, onShow, onRemove }: SetDrawerProps): JSX.Element {
+export function SetDrawer({ set, onClose, onOpen, onShow, onRemove, onRename }: SetDrawerProps): JSX.Element {
   return (
     <Drawer className="lib-drawer" label={t("about this frame set")} scrim onClose={onClose}
       lead={<Thumb item={{ kind: "frameset", ref: set.name, project: set.project_path }} lazy={false} />}
@@ -43,6 +44,7 @@ export function SetDrawer({ set, onClose, onOpen, onShow, onRemove }: SetDrawerP
       ]}
       foot={<div class="lib-drawer-actions">
         {!set.external && <button class="btn text small remove" onClick={() => onRemove([set])}>{t("remove…")}</button>}
+        {!set.external && <button class="btn text small" onClick={() => onRename(set)}>{t("rename…")}</button>}
         <button class="btn tonal small" onClick={() => onShow(set)}>{t("show frames")}</button>
         <button class="btn filled small" onClick={() => onOpen(set)}>{t("open the set →")}</button>
       </div>}>
@@ -123,11 +125,11 @@ type SetTileProps = {
 };
 
 // One set's card. Its ItemMenu: what it can become, then show frames, open the set (on the step
-// it would resume at), duplicate, assign to catalog…, and remove… last unless the set is a folder
-// opened as it is.
+// it would resume at), duplicate, assign to catalog…, rename set…, and remove… last unless the set
+// is a folder opened as it is.
 export function SetTile({ set, at, isCursor, isFocus, isSelected, onFocus, onShow, onOpen, onSelect, onRemove, makes, keeps }: SetTileProps): JSX.Element {
-  const menu = <ItemMenu label={t("{name}: make from it, show frames, open, copy or remove", { name: set.name })}
-    title={t("make from it, show frames, open, copy, or remove")} onRemove={set.external ? null : () => onRemove([set])}
+  const menu = <ItemMenu label={t("{name}: make from it, show frames, open, copy, rename or remove", { name: set.name })}
+    title={t("make from it, show frames, open, copy, rename or remove")} onRemove={set.external ? null : () => onRemove([set])}
     items={[
       ...makes,
       { id: "show", label: t("show frames"), icon: <IconExpand size="md" />, onPick: () => onShow(set) },

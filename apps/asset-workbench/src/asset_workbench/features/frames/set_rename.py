@@ -1,0 +1,102 @@
+"""Renaming a frame set, and everything that names it following.
+
+The set's folder and what the stages wrote for it move on disk (``set_admin.rename``, through the
+project's studio when it is open). What names the set elsewhere then follows, in each game that
+reads the set's folder: the catalog's links to it, the sheets and animations the library kept
+from it, its item in the history (so what it was made from, and what was made from it, stay its
+own) and the recolour looks made on it. A set an edit waiting in the render line names is not
+renamed under it, and a footage folder is the person's own and keeps its name.
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+from sprite_workbench.web.errors import Conflict, Invalid
+
+from ... import frameset, lineage
+from ...catalog.repository import CatalogRepository, LibraryRepository, LineageRepository
+from ...projectdir import project_file
+from ...services import set_admin
+from ...services.catalog_database import for_project
+from ...services.registry import Registry
+from ..catalog.catalog_links import games_reading, same_path, set_named
+from .recolour import Looks
+
+# A render line job's states while it is still to run, or running.
+_PENDING = ("waiting", "running", "interrupted", "parked")
+
+
+def _edit_waits(registry: Registry, game: Path, name: str) -> bool:
+    """Whether an edit in ``game``'s render line, not ended yet, is of the set ``name``."""
+    studio = registry.studio_at(str(game))
+    entries = (
+        studio.renders.state()["entries"]
+        if studio is not None
+        else project_file(game, "queue").read()
+    )
+    return any(
+        isinstance(entry, dict)
+        and entry.get("kind") == "edit"
+        and entry.get("state") in _PENDING
+        and (entry.get("body") or {}).get("set") == name
+        for entry in entries or []
+    )
+
+
+def _first_frame(folder: Path, name: str) -> str | None:
+    try:
+        frames = frameset.read_set(folder, name)["frames"]
+    except (KeyError, ValueError):
+        return None
+    return str(frameset.set_path(folder, name) / frames[0]["file"]) if frames else None
+
+
+def _follow(registry: Registry, project: dict, name: str, to: str) -> int:
+    """Everything outside the set's folders that names it, in every game that reads it, names
+    ``to``. Answers how many catalog links changed."""
+    folder = Path(project["path"])
+    games = games_reading([e["path"] for e in registry.entries()], project)
+    was = lineage.ref("frameset", folder, name)
+    keys = {lineage.key_of(was): lineage.key_of({**was, "id": to})}
+    first = _first_frame(folder, to)
+    moved = set_admin.moved_output(set_admin.project_root(project), name, to)
+
+    def here(path: str) -> bool:
+        return bool(path) and same_path(path, str(folder))
+
+    links = 0
+    for game in {str(Path(g).resolve()): g for g in [*games, str(folder)]}.values():
+        db = for_project(game)
+        if db.exists():
+            with db.writing() as session:
+                links += CatalogRepository(session).rename_frameset(here, name, to)
+                LibraryRepository(session).rename_set(here, name, to, moved)
+                LineageRepository(session).rename(was, to, first)
+        Looks(game).rename_set(name, to, keys)
+    return links
+
+
+def rename_in(registry: Registry, project: dict, name: str, to: str) -> dict:
+    """Give the set ``name`` of a known project the name ``to``, through its studio when it is
+    open. The answer is what moved, the catalog links that now name ``to`` and the open set."""
+    held = set_named(project, name)
+    if held is not None and held.get("external"):
+        raise Invalid(
+            "frameset.rename_footage",
+            "{name} is a folder of yours, read as it is; it keeps its name",
+            name=name,
+        )
+    if _edit_waits(registry, Path(project.get("game") or project["path"]), name):
+        raise Conflict(
+            "frameset.rename_queued",
+            "an edit of {name} waits in the render line; rename it once that is done",
+            name=name,
+        )
+    studio = registry.studio_at(project["path"])
+    if studio is not None:
+        done = studio.rename_set(name, to)
+    else:
+        done = set_admin.rename(Path(project["path"]), set_admin.project_root(project), name, to)
+        done = {**done, "active": None}
+    return {**done, "links": _follow(registry, project, name, done["name"])}

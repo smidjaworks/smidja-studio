@@ -29,7 +29,8 @@ and mounts the step pages on whichever is open.
   - **+ import…** (a folder of images, a video, your renders) and **this set ▾** (character
     size…, on edit only; what the set can become, in the words and order its tile in the frame
     sets place has, `shared/set_make.tsx`: edit with a pipeline…, mirrored copy…, make moves…
-    (from its first frame); duplicate; manage sets…, which opens the
+    (from its first frame); duplicate; rename set… (`RenameSetDialog`, as the
+    [frame sets place](framesets.md) has it; not for a footage set); manage sets…, which opens the
     [frame sets place](framesets.md) on this project; on the sheet step, assign to catalog…
     (not while the catalog is turned off in settings › features),
     the newest sheet saved from the set onto a character's anim type

@@ -380,6 +380,10 @@ export default {
   "frameset.op_unknown": "op musí být jedno z: {allowed}",
   "frameset.open_first": "nejdřív otevři sadu snímků",
   "frameset.order_unknown": "order musí být jedno z: {allowed}",
+  "frameset.outputs_taken": "práce uložená pro dřívější sadu {name} tu pořád je; nejdřív ji odstraň",
+  "frameset.rename_footage": "{name} je tvoje složka, čtená tak, jak je; svůj název si nechává",
+  "frameset.rename_queued": "úprava sady {name} čeká ve frontě renderů; přejmenuj ji, až doběhne",
+  "frameset.rename_same": "sada se už jmenuje {name}",
   "frameset.source_empty": "{name} nemá žádné snímky, ze kterých udělat sadu",
 
   // ---- games, generate ------------------------------------------------------------
@@ -592,6 +596,7 @@ export default {
   "preferences.too_large": "{key} je na zapamatování příliš velké",
   "preferences.too_many": "drží se nejvýš {max} předvoleb",
   "project.folder_gone": "složka zmizela: {path}",
+  "project.bad_label": "název hry má 1–{max} znaků",
   "project.missing": "projekt {id} není",
   "project.no_folder": "taková složka není: {path}",
   "project.none_open": "není otevřený žádný projekt",

@@ -1,10 +1,11 @@
 // The build page's sheets (build.tsx): the start with no sets, the import sheet, and what
-// "this set" opens (remove, add to catalog, edit with a pipeline, mirrored copy).
+// "this set" opens (rename, remove, add to catalog, edit with a pipeline, mirrored copy).
 
 import type { JSX } from "preact";
 import { ImportSheet } from "./framesource.js";
 import { MirrorSheet } from "../../shared/mirror_sheet.js";
 import { RemoveSheet } from "../../shared/removeset.js";
+import { RenameSetDialog } from "../../shared/renameset.js";
 import { AssignDialog } from "../../shared/assign_dialog.js";
 import { plural } from "../../lib/format.js";
 import { EmptyState } from "../../ui/empty.js";
@@ -47,13 +48,20 @@ export function ImportFor({ build }: { build: BuildBase }): JSX.Element | null {
   );
 }
 
-// The sheets "this set" opens: remove, add to catalog, edit with a pipeline, mirrored copy.
+// The sheets "this set" opens: rename, remove, add to catalog, edit with a pipeline, mirrored copy.
 export function SetSheets({ build, state }: { build: BuildBase; state: BuildState }): JSX.Element {
   const { sheets, showBanner, reread } = build;
   const active = state.active || ""; // the sheets open only on an open set
   const taken = new Set(state.sets.map((set) => set.name));
+  const renamingSet = state.sets.find((set) => set.name === sheets.renaming);
   return (
     <>
+      {renamingSet && <RenameSetDialog set={{ name: renamingSet.name, count: renamingSet.count }} onClose={() => sheets.setRenaming(null)}
+        onDone={(result) => {
+          sheets.setRenaming(null);
+          showBanner.done(t("renamed {was} to {name}", { was: result.was, name: result.name }));
+          reread();
+        }} />}
       {sheets.removing && <RemoveSheet sets={[{ name: sheets.removing }]} onClose={() => sheets.setRemoving(null)}
         onDone={(results) => {
           const [result] = results as { name: string }[]; // one answer per set, each naming it

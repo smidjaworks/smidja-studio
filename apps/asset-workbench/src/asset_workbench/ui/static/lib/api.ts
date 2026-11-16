@@ -205,6 +205,8 @@ export const projects = {
   // `extra` carries a closed project's label and output folder when it is brought back.
   add: (path: string, extra: Partial<BodyOf<"addProject">> = {}): Promise<Answer<"addProject">> => postJson("/projects/add", { path, ...extra }),
   closed: (): Promise<Answer<"listClosedProjects">> => getJson("/projects/closed.json"),
+  // The name on its tab and in lists; its folder stays.
+  rename: (id: string, label: string): Promise<Answer<"renameProject">> => postJson("/projects/rename", { id, label }),
   // Closing the game this window shows leaves none open: the next list read says so.
   remove: (id: string): Promise<Answer<"removeProject">> =>
     movingGame(() => postJson<Answer<"removeProject">>("/projects/remove", { id }), () => (id === shownGame ? undefined : shownGame)),
@@ -578,6 +580,7 @@ export const build = {
   // What removing a set would delete, and the removal itself.
   footprint: (name: string): Promise<Answer<"frameSetFootprint">> => getJson(`/build/frames/footprint${query({ name })}`),
   remove: (name: string): Promise<Answer<"removeFrameSet">> => sendJson("DELETE", `/build/frames/sets/${encodeURIComponent(name)}`),
+  rename: (name: string, to: string): Promise<Answer<"renameFrameSet">> => postJson(`/build/frames/sets/${encodeURIComponent(name)}/rename`, { to }),
   // The kept renders the open set was not built from.
   newer: (): Promise<Answer<"listNewerRenders">> => getJson("/build/frames/newer"),
   importFrames: (body: BodyOf<"importFrameSet">, progressId?: ProgressId): Promise<Answer<"importFrameSet">> => postJson("/build/frames/import", body, watching(progressId)),
@@ -635,6 +638,7 @@ export const framesets = {
   overview: (): Promise<Answer<"getFrameSetsOverview">> => getJson("/framesets/overview.json"),
   footprint: (project: string | null, name: string): Promise<Answer<"getFrameSetFootprint">> => getJson("/framesets/footprint" + query({ project, name })),
   remove: (project: string | null, name: string): Promise<Answer<"removeFrameSetIn">> => sendJson("DELETE", "/framesets" + query({ project, name })),
+  rename: (project: string, name: string, to: string): Promise<Answer<"renameFrameSetIn">> => postJson("/framesets/rename" + query({ project, name }), { to }),
 };
 
 // The ctrl+K palette: projects, catalog names, frame sets, library and prompts that fit `q`.

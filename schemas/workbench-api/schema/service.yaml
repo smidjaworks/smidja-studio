@@ -207,6 +207,8 @@ paths:
     $ref: ./paths/projects@add.yaml
   /projects/remove:
     $ref: ./paths/projects@remove.yaml
+  /projects/rename:
+    $ref: ./paths/projects@rename.yaml
   /projects/open:
     $ref: ./paths/projects@open.yaml
   /state.json:
@@ -581,6 +583,8 @@ paths:
     $ref: ./paths/build@frames@footprint.yaml
   /build/frames/sets/{name}:
     $ref: ./paths/build@frames@sets@{name}.yaml
+  /build/frames/sets/{name}/rename:
+    $ref: ./paths/build@frames@sets@{name}@rename.yaml
   /search.json:
     $ref: ./paths/search.json.yaml
   /build/recolour/groups.json:
@@ -617,6 +621,8 @@ paths:
     $ref: ./paths/framesets@footprint.yaml
   /framesets:
     $ref: ./paths/framesets.yaml
+  /framesets/rename:
+    $ref: ./paths/framesets@rename.yaml
   /disk/overview.json:
     $ref: ./paths/disk@overview.json.yaml
   /disk/prune-plan:

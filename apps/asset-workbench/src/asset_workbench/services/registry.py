@@ -165,6 +165,26 @@ class Registry:
             self._forget_closed(resolved)
             return entry
 
+    # How long a game's name may be: it is a tab's label.
+    LABEL_MAX = 80
+
+    def rename(self, entry_id: str, label: str) -> dict:
+        """Give a listed game another name: the one on its tab and in every list. Its folder,
+        and everything in it, stays as it is. The answer is the entry."""
+        cleaned = " ".join(str(label).split())
+        if not cleaned or len(cleaned) > self.LABEL_MAX:
+            raise Invalid(
+                "project.bad_label", "a game's name is 1-{max} characters", max=self.LABEL_MAX
+            )
+        with self._lock:
+            entries = projects.load(self.projects_path)
+            entry = next((e for e in entries if e["id"] == entry_id), None)
+            if entry is None:
+                raise Missing("project.missing", "no project {id}", id=entry_id)
+            entry["label"] = cleaned
+            projects.save(entries, self.projects_path)
+        return next(e for e in self.entries() if e["id"] == entry_id)
+
     def closed(self) -> list[dict]:
         """Projects closed from their tab, newest first: ``{label, path, output_root, closed}``."""
         return [e for e in self._closed_file.read() if isinstance(e, dict) and e.get("path")]

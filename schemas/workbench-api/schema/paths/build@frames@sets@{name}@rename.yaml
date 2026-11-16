@@ -1,0 +1,39 @@
+post:
+  tags:
+  - Frame sets
+  summary: Rename a frame set of the open game
+  description: >
+    The set's folder and what the stages wrote for it (picks, cutouts, the sheet and its engine
+    files, animations, the composed scene, added pictures) move to the new name, and what names
+    the set follows it: other sheets' atlases that join it, sets made from it, the catalog's
+    links, the sheets and animations assets kept from it, its item history and recolour looks.
+    The open set follows. A footage folder keeps its name (400 `frameset.rename_footage`); a
+    taken name is 409 `frameset.exists`, as is output an earlier set of that name left
+    (`frameset.outputs_taken`); an edit of the set waiting in the render line is 409
+    `frameset.rename_queued`.
+  operationId: renameFrameSet
+  parameters:
+  - name: name
+    in: path
+    required: true
+    schema:
+      type: string
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/build.yaml#/RenameSetBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/build.yaml#/RenamedOpenSet
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/ProjectConflict

@@ -657,6 +657,11 @@ ErrorCode:
     - frameset.mode_unknown
     - frameset.exists
     - frameset.all_present
+    - frameset.rename_same
+    - frameset.rename_footage
+    - frameset.rename_queued
+    - frameset.outputs_taken
+    - project.bad_label
     - lineage.kind_unknown
     - tag.too_long
     - tag.too_many

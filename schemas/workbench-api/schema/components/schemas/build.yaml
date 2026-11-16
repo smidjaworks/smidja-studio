@@ -380,6 +380,48 @@ RemovedSet:
         $ref: '#/FrameSetSummary'
   required: [active, sets]
 
+RenameSetBody:
+  type: object
+  properties:
+    to:
+      type: string
+      description: The set's new name, checked as every set name is.
+  required:
+    - to
+
+RenamedSet:
+  type: object
+  description: A set given a new name, and what followed it.
+  properties:
+    name:
+      type: string
+      description: The new name.
+    was:
+      type: string
+      description: The name it had.
+    moved:
+      type: integer
+      description: How many folders and files the stages wrote for it moved with it.
+    links:
+      type: integer
+      description: How many catalog links name it by its new name.
+    active:
+      type: [string, 'null']
+      description: The open set of its project, when that project is open; null otherwise.
+  required: [name, was, moved, links, active]
+
+RenamedOpenSet:
+  type: object
+  description: A set of the open game given a new name, the sets now and the open one.
+  allOf:
+    - $ref: '#/RenamedSet'
+  properties:
+    sets:
+      type: array
+      items:
+        $ref: '#/FrameSetSummary'
+  required: [sets]
+
 DeriveBody:
   type: object
   description: >

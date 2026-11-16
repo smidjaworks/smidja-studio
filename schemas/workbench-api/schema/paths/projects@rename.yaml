@@ -1,0 +1,25 @@
+post:
+  tags:
+  - Projects
+  summary: Rename a game
+  description: >
+    The name on its tab and in every list (`label`), spaces folded, 1-80 characters. Its folder
+    and everything in it stay as they are.
+  operationId: renameProject
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/projects.yaml#/RenameProjectBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/projects.yaml#/ListedProject
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound

@@ -2971,6 +2971,9 @@ span.srow-thumb { background: var(--bg-panel-raised); border: 1px dashed var(--b
 .remove-counts td { padding: 6px 12px; border-bottom: 1px solid var(--border-strong); }
 .remove-counts tr:last-child td { border-bottom: 0; }
 .remove-counts .num { text-align: right; font-family: var(--font-mono); }
+/* rename set…: what moves with the set, under the name field (shared/renameset.tsx). */
+.rename-moves { display: flex; flex-direction: column; gap: 6px; margin-top: 16px; }
+.rename-moves ul { margin: 0; padding-left: 18px; font-size: 12.5px; color: var(--text-secondary); line-height: 1.6; }
 .remove-body .remove-used-lead { color: var(--accent-warn); }
 .remove-used { border-color: color-mix(in srgb, var(--accent-warn) 55%, transparent); }
 .remove-keys kbd { font-family: var(--font-mono); font-size: 11px; padding: 0 4px; border: 1px solid var(--border-input); border-radius: 4px; }
