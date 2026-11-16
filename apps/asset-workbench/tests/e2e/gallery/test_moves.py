@@ -22,7 +22,7 @@ from make.test_source_images import _img2img
 from playwright.sync_api import expect
 
 from e2e.catalog.test_catalog_page import open_catalog, pick
-from e2e.conftest import eventually, render_options, rendered, reopen
+from e2e.conftest import eventually, open_jobs, render_options, rendered, reopen
 from e2e.gallery.test_add_to_catalog import _gallery
 
 
@@ -389,8 +389,7 @@ def test_the_catalogs_description_is_said_and_long_texts_outlive_a_reload(
     page.keyboard.press("Escape")
     eventually(kept_in_parts)
     page.reload()
-    page.locator(".jobs-pill").click()
-    page.locator(".jobs-pop .jstrip").get_by_role("button", name="pick the clips…").click()
+    open_jobs(page).locator(".jstrip").get_by_role("button", name="pick the clips…").click()
     dialog.get_by_role("button", name="← moves").click()
     expect(dialog.get_by_role("textbox", name="what is sent · death")).to_have_value(
         f"death: {long_text}"

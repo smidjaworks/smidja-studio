@@ -11,7 +11,7 @@ import threading
 from conftest import capture_comfy, get_json, post_json, render
 from playwright.sync_api import expect
 
-from e2e.conftest import eventually
+from e2e.conftest import close_jobs, eventually, open_jobs
 
 WHAT = "split into layers · Moss Cave"
 
@@ -67,11 +67,14 @@ def test_the_pills_stop_gives_the_task_up_and_the_server_stops_with_it(workbench
     before = _library(workbench)
 
     pill = page.locator(".jobs-pill")
-    expect(pill).to_contain_text(WHAT)
-    pill.click()
-    page.locator(".jobs-pop").get_by_role("button", name="stop", exact=True).click()
+    expect(pill).to_have_text("jobs · 1 running")
+    bar = open_jobs(page)
+    expect(bar.locator(".jstrip")).to_contain_text(WHAT)
+    bar.get_by_role("button", name="stop", exact=True).click()
     expect(page.locator(".toast", has_text=f"{WHAT}: stopped")).to_be_visible()
-    expect(pill).to_have_count(0)
+    expect(pill).to_have_text("jobs")
+    expect(bar).to_contain_text("nothing is running")
+    close_jobs(page)
 
     _ended_keeping_nothing(workbench, page, held, before)
     # Nothing came back to say: no "ready", and the menu opens a fresh dialog.
@@ -89,7 +92,7 @@ def test_another_game_opened_stops_a_running_task_and_says_so(workbench, page, t
     expect(
         page.locator(".toast", has_text=f"{WHAT}: stopped, another game was opened")
     ).to_be_visible()
-    expect(page.locator(".jobs-pill")).to_have_count(0)
+    expect(page.locator(".jobs-pill")).to_have_text("jobs")
 
     # Nothing of the split lands anywhere: not in the game that asked, not in the one now open.
     _ended_keeping_nothing(workbench, page, held, before)
@@ -112,7 +115,7 @@ def test_a_reload_cuts_a_task_off_and_the_next_page_says_so(workbench, page):
             ".toast", has_text="steps from writing · the miller's key: cut off by a reload"
         )
     ).to_be_visible()
-    expect(page.locator(".jobs-pill")).to_have_count(0)
+    expect(page.locator(".jobs-pill")).to_have_text("jobs")
     # Said once: the next load starts clean.
     page.reload()
     expect(page.locator(".story-card").first).to_be_visible()

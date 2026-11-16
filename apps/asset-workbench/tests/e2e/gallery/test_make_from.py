@@ -15,7 +15,7 @@ from make.test_source_images import _img2img
 from PIL import Image
 from playwright.sync_api import expect
 
-from e2e.conftest import eventually, render_options
+from e2e.conftest import close_jobs, eventually, open_jobs, render_options
 from e2e.gallery.test_add_to_catalog import _gallery
 
 MAKE = ["a variant…", "edit with a pipeline…", "change view…", "make moves…", "recolour…"]
@@ -82,8 +82,7 @@ def test_a_launch_frees_the_window_and_the_jobs_pill_opens_it_again_after_a_relo
 
     # From another place, the pill's strip has the one button that opens the dialog again.
     page.goto(f"{workbench.base}/#/board")
-    page.locator(".jobs-pill").click()
-    strip = page.locator(".jobs-pop .jstrip")
+    strip = open_jobs(page).locator(".jstrip")
     expect(strip).to_have_count(1)
     expect(strip).to_contain_text("change view ·")
     strip.get_by_role("button", name="pick the views…").click()
@@ -95,15 +94,19 @@ def test_a_launch_frees_the_window_and_the_jobs_pill_opens_it_again_after_a_relo
     # The session is kept with the project: a reload brings the strip, and the dialog, back.
     eventually(lambda: "dialogs.index" in json.dumps(get_json(workbench.base, "/preferences.json")))
     page.reload()
-    page.locator(".jobs-pill").click()
-    page.locator(".jobs-pop .jstrip").get_by_role("button", name="pick the views…").click()
+    expect(page.locator(".jobs-pill")).to_have_text("jobs · 1 waits for you")
+    open_jobs(page).locator(".jobs-group.you .jstrip").get_by_role(
+        "button", name="pick the views…"
+    ).click()
     expect(views).to_have_count(1, timeout=20000)
     page.keyboard.press("Escape")
+    expect(page.locator(".jobs-bar")).to_have_count(0)
 
     # Dismissed, the strip is gone; the tile's entry still lands in the session.
-    page.locator(".jobs-pill").click()
-    page.locator(".jobs-pop .jstrip").get_by_role("button", name="dismiss").click()
-    expect(page.locator(".jobs-pill")).to_have_count(0)
+    open_jobs(page).locator(".jstrip").get_by_role("button", name="dismiss").click()
+    expect(page.locator(".jobs-pill")).to_have_text("jobs")
+    expect(page.locator(".jobs-bar")).to_contain_text("nothing is running")
+    close_jobs(page)
 
 
 def test_a_board_picture_s_menu_opens_with_the_list_and_keeps_the_picture_first(workbench, page):

@@ -158,6 +158,8 @@ def test_assets_shows_a_band_while_a_run_waits_to_have_its_renders_kept(workbenc
     band.get_by_role("button", name="open recipes →").click()
     expect(page.locator(".place-recipes")).to_have_attribute("aria-current", "page")
 
+    # The address is written after the place is drawn: going to the address it still has is no move.
+    page.wait_for_url("**/#/recipes")
     page.goto(workbench.base + "/#/assets")
     page.locator(".run-ask").get_by_role("button", name="go on").click()
     expect(page.locator(".run-ask")).to_have_count(0, timeout=30000)

@@ -52,7 +52,7 @@ and mounts the step pages on whichever is open.
   colours (16, from the first frame sent, pref `frame_edit.snap`); for a pipeline with a prompt
   enhancer, *skip the prompt enhancer (faster)* (pref `frame_edit.skip_enhancer`, on), which
   sends `skip_enhancer`. `render N` puts one `edit`
-  render on the project's render line (so it pauses, stops and shows in the jobs pill), and the
+  render on the project's render line (so it pauses, stops and shows in the jobs bar), and the
   sheet turns into its results as they land. One frame: click the result to keep. Every frame:
   all of them, in order. `make <name>` builds a new set from them (`frames/build` with
   `from_set`), so it shows `↩ from <set>`; the source set is never touched, and every result
@@ -187,7 +187,7 @@ sprite-workbench's own routers mounted whole under the prefix. Contract: `schema
   frame are on the make list. A frame in pick has it on right-click (`pick_menu.tsx`; *make from
   this picture*, on `<set> · frame N`): a make that starts from it keeps the frame in assets
   first (`POST /library/keep` with `frames`, once per frame). A set's edit with a pipeline is a
-  session dialog (`FRAME_EDIT`): launched it closes, the pill opens it on its results (*make the
+  session dialog (`FRAME_EDIT`): launched it closes, the jobs bar opens it on its results (*make the
   set…*), *let it go* leaves the results in assets and makes no set, and any place opens it on
   any set of the game (`openFrameEdit`; its frames are read by the set's name,
   `/catalog/frameset/thumb` without `project`). The mirror dialog is `shared/mirror_sheet.tsx`

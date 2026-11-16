@@ -143,9 +143,19 @@ export function jobsAfterLine(all: TrackedJob[], line: RenderLine, key: string |
   return [...next, ...adopted.map((entry) => adoptedJob(entry, key, placeOf(entry.id)))];
 }
 
+// Why the render line is held ("restarted" or "comfy"), what is left in it, and the render cut off.
+export function heldOf(line: RenderLine | null) {
+  const heldBy = line && line.paused && (line.reason === "restarted" || line.reason === "comfy") ? line.reason : null;
+  const leftOver = heldBy && line ? line.entries.filter((entry) => entry.state === "waiting" || entry.state === "interrupted") : [];
+  const cutOff = leftOver.find((entry) => entry.state === "interrupted");
+  const cutOffLeft = cutOff ? (cutOff.items || []).filter((item) => item.status === "queued" || item.status === "running").length : 0;
+  return { heldBy, leftOver, cutOff, cutOffLeft };
+}
+
 // What the strip says about a job, kept apart from the markup so it can be checked
 // without a running job. idleMs is how long the count has stood still.
-export function stripDetail(job: TrackedJob, idleMs: number) {
+export function stripDetail(job: TrackedJob | null, idleMs: number) {
+  if (!job) return { detail: "", slow: false, percent: 0, known: false };
   const isKnown = job.total != null && job.total > 0;
   const isCounted = job.running && isKnown && job.items.length === 0;
   const isSlow = isCounted && !job.stalled && idleMs >= SLOW_AFTER_MS;
@@ -174,19 +184,4 @@ function countText(job: TrackedJob): string {
   return (job.paused ? t("paused at {done} / {total}", { done: job.done, total }) : t("image {at} / {total}", { at: Math.min(job.done + 1, total), total }) +
     (running && running.steps ? " · " + t("step {step} / {steps}", { step: running.step, steps: running.steps }) : "")) +
     (failed ? " · " + t("{n} failed", { n: failed }) : "");
-}
-
-// What the title bar's pill says: the job it stands for (one that needs a look, else the one
-// running, else the first) and its words.
-export function pillOf(strips: TrackedJob[]) {
-  const first = strips.find((job) => job.problem) || strips.find((job) => job.running && !job.queued) || strips[0];
-  const isKnown = first.total != null && first.total > 0;
-  const text = first.problem ? t("needs a look") : first.queued ? `${first.label} · ${t("waiting")}`
-    : first.paused ? `${first.label} · ${t("paused")}` : isKnown ? `${first.label} ${first.done} / ${first.total}` : first.label;
-  return {
-    first, text, isKnown,
-    isBad: strips.some((job) => job.problem),
-    percent: percentOf(first.done, first.total),
-    more: strips.length - 1,
-  };
 }

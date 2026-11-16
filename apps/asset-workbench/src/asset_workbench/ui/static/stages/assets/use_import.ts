@@ -7,6 +7,8 @@ import { useEffect, useRef, useState } from "../../vendor/hooks.module.js";
 import * as api from "../../lib/api.js";
 import { filesOf } from "../../lib/hooks.js";
 import { isTyping } from "../../lib/keys.js";
+import { t } from "../../lib/i18n.js";
+import { beginWork } from "../../state/page_work.js";
 import { readImageFile } from "../../shared/picker_disk.js";
 import { IMPORT_EVENT, takeImportAsk } from "./import_ask.js";
 import { refusalOf, saidOf, turnsOf } from "./import_model.js";
@@ -33,14 +35,19 @@ async function sendTurn(turn: File[], send: Send): Promise<ImportedFile[]> {
 
 // What became of each of `files`, in order: one that cannot come in is said here without being
 // read, the others go to `send` (the import, or its check) a turn at a time.
-export async function sendFiles(files: File[], on: KindId[], send: Send): Promise<ImportedFile[]> {
+// `onTurn(done, total)` hears each turn end, counted in files.
+export async function sendFiles(files: File[], on: KindId[], send: Send, onTurn: (done: number, total: number) => void = () => {}): Promise<ImportedFile[]> {
   const said = new Map<File, ImportedFile>();
   for (const file of files) {
     const error = refusalOf(file, on);
     if (error) said.set(file, { name: file.name, outcome: "refused", error });
   }
-  for (const turn of turnsOf(files.filter((file) => !said.has(file)))) {
+  const going = files.filter((file) => !said.has(file));
+  let done = 0;
+  for (const turn of turnsOf(going)) {
     (await sendTurn(turn, send)).forEach((answer, at) => said.set(turn[at], answer));
+    done += turn.length;
+    onTurn(done, going.length);
   }
   return files.flatMap((file) => said.get(file) ?? []);
 }
@@ -93,10 +100,12 @@ export function useImport(list: AssetsList, ways: ImportWays) {
     list.changed();
     list.pages.reload();
   };
+  // The import is the page's own work: the jobs bar lists it while it goes (state/page_work.ts).
   const importNow = (files: File[], tags: string[] = []): Promise<void> => {
     setBusy(true);
-    return sendFiles(files, ways.kinds, (read) => api.assets.importFiles(read, tags))
-      .then(say).catch((error) => { list.fail(error); }).finally(() => setBusy(false));
+    const work = beginWork("import", t("import into assets"), { total: files.length });
+    return sendFiles(files, ways.kinds, (read) => api.assets.importFiles(read, tags), (done, total) => work.step(done, total))
+      .then(say).catch((error) => { list.fail(error); }).finally(() => { work.end(); setBusy(false); });
   };
   const take = (files: File[]): void => {
     if (!files.length || isBusy) return;
