@@ -105,10 +105,14 @@ step and the library place of before are this one place.
 - **Clips** (`shared/clip_player.tsx`, players canvas 2026-10-23, V3 + V2). The viewer plays a
   clip in the app's own player, a panel under the picture like a track's (`shared/player_keys.ts`
   lets the player on the stage take its keys before the viewer's).
-  - The seek bar is a strip of the clip's frames (`GET /generate/clip/{id}` for frames and fps,
-    `GET /generate/frame/{id}?at=&w=` for any one, frame-exact); a playhead, and two ends that set
-    a range (dragged, or `[` `]` at the frame shown); outside the range is shaded and loop plays
-    the range. A library file without that info gets a plain seek bar.
+  - The seek bar is a plain bar (TODO canvas 2026-11-16, SA): the part played lit, a playhead,
+    and two ends that set a range (dragged, or `[` `]` at the frame shown); outside the range is
+    shaded and loop plays the range (`GET /generate/clip/{id}` gives frames and fps). Pointing at
+    the bar shows that frame floating above the pointer, with *frame N · m:ss.cc* under it
+    (frames counted from 1; `GET /generate/frame/{id}?at=&w=160`, frame-exact). A picture is
+    asked for only when the frame pointed at changes, one at a time, and the one before stays
+    shown while the next loads. A library file without that info has no range, and its preview
+    says only the time. The keyboard never shows a preview.
   - Controls: first, previous frame (`,`), play (space), next frame (`.`), last; *frame N / M*
     with the time and fps; speed ¼ ½ 1 2×, loop (`l`), mute, zoom fit / 1:1 / 2× (pixelated),
     full screen. Speed, loop, mute and zoom are remembered.

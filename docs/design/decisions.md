@@ -985,6 +985,19 @@ one button). Work with no job on the server reports through `state/page_work.ts`
 dialog task, since an import has no dialog session to hang one on. `Rail` (`ui/rail.tsx`) is
 the new part: the frame both rails are drawn in.
 
+## A clip's seek bar is a plain bar; pointing shows the frame (2026-11-16)
+
+The clip viewer's seek bar was a strip of ten frame thumbnails with the range and playhead on
+top. It looked odd for video: ten stills read as a filmstrip to pick from, not a place in time,
+and they said little about a clip of a hundred frames. Picked SA over SB (SA plus a *show
+frames* switch bringing the strip back for setting a range) on the TODO canvas 2026-11-16: a
+plain bar, the part played in `--accent-info`, the range's shading and drag ends as before, and
+the frame pointed at shown above the pointer with its number and time, as video players do
+(YouTube's hover frame). One seek bar look, not two: the plain bar a library clip had is the
+same `ClipSeekBar`, its preview saying only the time. The preview asks for a frame only when
+the one pointed at changes, one request at a time, and keeps the picture before while the next
+loads, so a sweep along the bar does not queue a hundred requests.
+
 ## Where the mockups live
 
 The progress and form-control designs were drawn as Claude Design canvases (private

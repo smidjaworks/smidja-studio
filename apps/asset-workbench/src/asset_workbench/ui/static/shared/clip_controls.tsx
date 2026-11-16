@@ -1,19 +1,18 @@
-// The parts of a clip's player under the stage (clip_player.tsx): the strip of its frames that is
-// its seek bar and range, a plain seek bar for a clip with no frame facts, the row of controls,
-// and the range row with its ways on. The clip's state and transport are clip_player.tsx's; these
-// only draw it and say what was pressed.
+// The parts of a clip's player under the stage (clip_player.tsx): the seek bar with its range and
+// the frame pointed at shown above it, the row of controls, and the range row with its ways on.
+// The clip's state and transport are clip_player.tsx's; these only draw it and say what was pressed.
 
 import type { JSX } from "preact";
-import { useState } from "../vendor/hooks.module.js";
+import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
 import * as api from "../lib/api.js";
 import { clamp, playText } from "../lib/format.js";
 import { Segmented } from "../ui/toggles.js";
 import { t, tn } from "../lib/i18n.js";
 import { IconFirst, IconFullscreen, IconLast, IconMute, IconPause, IconPlay, IconRepeat, IconStepBack,
   IconStepForward, IconVolume } from "../ui/icons.js";
-import { Thumb } from "./thumb.js";
 
-const STRIP = 10;
+// Half the hover preview's width (`.clip-seek-preview` in style.css): how near an end it may go.
+const PREVIEW_HALF = 84;
 export const SPEEDS: [number, string][] = [[0.25, "¼×"], [0.5, "½×"], [1, "1×"], [2, "2×"]];
 export const ZOOMS: [string, string][] = [["fit", "fit"], ["1", "1:1"], ["2", "2×"]];
 
@@ -50,64 +49,125 @@ export type ClipPrefs = {
   setZoom: (zoom: string) => void;
 };
 
-// The frame shown cells along the strip, spread over the clip.
-function stripCells(frames: number, last: number): number[] {
-  const shown = Math.min(STRIP, frames);
-  return Array.from({ length: shown }, (_, at) => Math.round((at * last) / Math.max(1, shown - 1)));
-}
+// Where the pointer is over the seek bar, for the preview floating above it.
+type SeekPoint = { fraction: number; x: number; width: number };
 
-type FrameStripProps = {
-  clip: ClipFrames;
-  onGoFrame: (frame: number) => void;
-  onGoFraction: (fraction: number) => void;
-  onSetEnd: (end: RangeEnd, frame: number) => void;
+const seekPoint = (event: PointerEvent): SeekPoint => {
+  const box = (event.currentTarget as Element).getBoundingClientRect();
+  return { fraction: along(event), x: event.clientX - box.left, width: box.width };
 };
 
-// The clip's frames as its seek bar: a press seeks, a press on an end of the range drags it.
-export function ClipFrameStrip({ clip, onGoFrame, onGoFraction, onSetEnd }: FrameStripProps): JSX.Element {
-  const { id, frames, last, frame, rangeStart, rangeEnd, isWhole } = clip;
+// The newest of `src` that has loaded: one request at a time, the last one asked for next, and
+// the picture before kept while it loads (a sweep along the bar asks for many frames).
+function useLatestImage(src: string | null): string | null {
+  const [shown, setShown] = useState<string | null>(null);
+  const wanted = useRef(src);
+  const isLoading = useRef(false);
+  wanted.current = src;
+  useEffect(() => {
+    if (!src || isLoading.current) return;
+    const load = (url: string) => {
+      isLoading.current = true;
+      const image = new Image();
+      const settle = (isLoaded: boolean) => {
+        isLoading.current = false;
+        if (isLoaded) setShown(url);
+        if (wanted.current && wanted.current !== url) load(wanted.current);
+      };
+      image.onload = () => settle(true);
+      image.onerror = () => settle(false);
+      image.src = url;
+    };
+    load(src);
+  }, [src]);
+  return shown;
+}
+
+// What the preview shows at a place along the bar: that frame and when it is, or the time alone
+// for a clip with no frame facts; null when there is nothing to say.
+function previewAt(clip: ClipFrames, seconds: number, fraction: number): { src: string | null; label: string } | null {
+  const { id, frames, fps, last } = clip;
+  if (!frames) return seconds > 0 ? { src: null, label: playText(fraction * seconds, { cents: true }) } : null;
+  const at = Math.round(fraction * last);
+  return {
+    src: id ? api.generate.frameUrl(id, at, 160) : null,
+    label: t("frame {n} · {time}", { n: at + 1, time: playText(at / fps, { cents: true }) }),
+  };
+}
+
+type PreviewProps = { point: SeekPoint; src: string | null; label: string };
+
+// The frame pointed at, floating above the pointer and kept inside the bar's ends.
+function SeekPreview({ point, src, label }: PreviewProps): JSX.Element {
+  const picture = useLatestImage(src);
+  const left = point.width > PREVIEW_HALF * 2 ? clamp(point.x, PREVIEW_HALF, point.width - PREVIEW_HALF) : point.width / 2;
+  return (
+    <span class="clip-seek-preview" style={`left: ${left}px`} aria-hidden="true">
+      {src && picture && <img src={picture} alt="" draggable={false} />}
+      <span>{label}</span>
+    </span>
+  );
+}
+
+// A press seeks and a drag scrubs; a press on an end of the range drags that end.
+function useSeekDrag(last: number, onGoFraction: (fraction: number) => void, onSetEnd: (end: RangeEnd, frame: number) => void) {
   const [dragging, setDragging] = useState<RangeEnd | "seek" | null>(null);
-  const percent = (at: number) => (last ? (at / last) * 100 : 0);
-  const handleDown = (event: PointerEvent) => {
+  const down = (event: PointerEvent) => {
     const end = (event.target as HTMLElement).closest?.("[data-end]") as HTMLElement | null;
     (event.currentTarget as Element).setPointerCapture(event.pointerId);
     if (end) setDragging(end.dataset.end as RangeEnd);
     else { setDragging("seek"); onGoFraction(along(event)); }
   };
-  const handleMove = (event: PointerEvent) => {
+  const move = (event: PointerEvent) => {
     if (!dragging || !(event.buttons & 1)) return;
-    const at = Math.round(along(event, event.currentTarget as Element) * last);
-    if (dragging === "seek") onGoFrame(at);
-    else onSetEnd(dragging, at);
+    if (dragging === "seek") onGoFraction(along(event));
+    else onSetEnd(dragging, Math.round(along(event) * last));
   };
+  return { down, move, up: () => setDragging(null) };
+}
+
+// The range on the bar: the frames outside it shaded, and its two ends to drag.
+function RangeMarks({ clip }: { clip: ClipFrames }): JSX.Element {
+  const { last, rangeStart, rangeEnd, isWhole } = clip;
+  const percent = (at: number) => (last ? (at / last) * 100 : 0);
   return (
-    <div class="clip-frames" role="slider" tabindex={0} aria-label={t("frame")}
-      aria-valuemin={1} aria-valuemax={frames} aria-valuenow={frame + 1}
-      onPointerDown={handleDown} onPointerMove={handleMove} onPointerUp={() => setDragging(null)}>
-      {stripCells(frames, last).map((at) => <Thumb key={at} src={api.generate.frameUrl(id || "", at, 160)} draggable={false} lazy={false} />)}
-      {!isWhole && (
-        <>
-          <span class="clip-out" style={`left: 0; width: ${percent(rangeStart)}%`}></span>
-          <span class="clip-out" style={`left: ${percent(rangeEnd)}%; right: 0`}></span>
-        </>
-      )}
+    <>
+      {!isWhole && <span class="clip-out" style={`left: 0; width: ${percent(rangeStart)}%`}></span>}
+      {!isWhole && <span class="clip-out" style={`left: ${percent(rangeEnd)}%; right: 0`}></span>}
       <span class="clip-end" data-end="a" style={`left: ${percent(rangeStart)}%`} title={t("range start ([)")}></span>
       <span class="clip-end b" data-end="b" style={`left: ${percent(rangeEnd)}%`} title={t("range end (])")}></span>
-      <span class="clip-playhead" style={`left: ${percent(frame)}%`}></span>
-    </div>
+    </>
   );
 }
 
-type SeekBarProps = { time: number; seconds: number; onGoFraction: (fraction: number) => void };
+type SeekBarProps = {
+  clip: ClipFrames;
+  time: number;
+  seconds: number;
+  onGoFraction: (fraction: number) => void;
+  onSetEnd: (end: RangeEnd, frame: number) => void;
+};
 
-// A clip with no frame facts (a library entry): a plain bar of where it is.
-export function ClipSeekBar({ time, seconds, onGoFraction }: SeekBarProps): JSX.Element {
+// The clip's seek bar: the part played lit, the range on it when the clip has frame facts, and
+// pointing at it shows that frame above the pointer (TODO canvas 2026-11-16, SA).
+export function ClipSeekBar({ clip, time, seconds, onGoFraction, onSetEnd }: SeekBarProps): JSX.Element {
+  const { frames, last, frame } = clip;
+  const [point, setPoint] = useState<SeekPoint | null>(null);
+  const drag = useSeekDrag(last, onGoFraction, onSetEnd);
+  const done = frames ? (last ? frame / last : 0) : seconds > 0 ? clamp(time / seconds, 0, 1) : 0;
+  const preview = point && previewAt(clip, seconds, point.fraction);
+  const slider = frames
+    ? { "aria-label": t("frame"), "aria-valuemin": 1, "aria-valuemax": frames, "aria-valuenow": frame + 1 }
+    : { "aria-label": t("position in the clip"), "aria-valuemin": 0, "aria-valuemax": Math.round(seconds) || 0, "aria-valuenow": Math.round(time) };
   return (
-    <div class="clip-bar" role="slider" tabindex={0} aria-label={t("position in the clip")}
-      aria-valuemin={0} aria-valuemax={Math.round(seconds) || 0} aria-valuenow={Math.round(time)}
-      onPointerDown={(event) => { event.currentTarget.setPointerCapture(event.pointerId); onGoFraction(along(event)); }}
-      onPointerMove={(event) => event.buttons & 1 && onGoFraction(along(event))}>
-      <span style={`width: ${seconds > 0 ? (time / seconds) * 100 : 0}%`}></span>
+    <div class="clip-seek" role="slider" tabindex={0} {...slider}
+      onPointerDown={drag.down} onPointerMove={(event) => { setPoint(seekPoint(event)); drag.move(event); }}
+      onPointerUp={(event) => { drag.up(); if (event.pointerType !== "mouse") setPoint(null); }}
+      onPointerLeave={() => setPoint(null)}>
+      <span class="clip-seek-track"><span style={`width: ${done * 100}%`}></span></span>
+      {frames > 0 && <RangeMarks clip={clip} />}
+      <span class="clip-playhead" style={`left: ${done * 100}%`}></span>
+      {point && preview && <SeekPreview point={point} src={preview.src} label={preview.label} />}
     </div>
   );
 }
@@ -189,7 +249,7 @@ export function ClipRangeRow({ clip, isSaving, onWhole, onSave, onBuild }: Range
   return (
     <div class="clip-range">
       <span class="hint">{isWhole
-        ? t("range: the whole clip · drag the strip's ends, or [ ] at the frame shown")
+        ? t("range: the whole clip · drag the bar's ends, or [ ] at the frame shown")
         : <>{t("range")} <b class="mono">{rangeStart + 1} – {rangeEnd + 1}</b> · {tn(rangeEnd - rangeStart + 1, "{n} frame", "{n} frames")}</>}</span>
       {!isWhole && <button type="button" class="btn text small" onClick={onWhole}>{t("whole clip")}</button>}
       <span class="grow"></span>

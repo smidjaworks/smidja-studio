@@ -584,7 +584,7 @@ def clip_frame_picture(
     studio: Studio = Depends(get_studio),
     cache: ThumbCache = Depends(get_thumb_cache),
 ) -> Response:
-    """Frame ``at`` of a clip (from 0) as a JPEG, for the player's frame strip."""
+    """Frame ``at`` of a clip (from 0) as a JPEG, for the clip player's seek bar preview."""
     image = studio.generate.image(image_id)
     return frame_response(image["file"], image_id, at, w, cache, request)
 

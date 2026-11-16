@@ -1,11 +1,11 @@
 // A clip on the viewer's stage (players canvas 2026-10-23, V3 with V2's frame tools). The clip
-// sits above one panel, as a track sits above its own: the clip's frames are its seek bar (a
-// strip of them, the frame shown marked), then play and frame steps, which frame it is on, speed,
-// loop, mute and full screen. A clip is raw material for sprites, so a range is set on the strip
-// by dragging its ends ([ and ] set them at the frame shown); loop plays the range, *build
-// sprites* opens with the range filled in, and *save this frame* adds the frame shown to the
-// gallery as a picture. The frame facts come from GET /generate/clip/{id}; a clip that is not a
-// render (a library entry) has no strip and no range, only the seek bar and the rest.
+// sits above one panel, as a track sits above its own: a plain seek bar (pointing at it shows
+// that frame above the pointer, TODO canvas 2026-11-16, SA), then play and frame steps, which
+// frame it is on, speed, loop, mute and full screen. A clip is raw material for sprites, so a
+// range is set on the bar by dragging its ends ([ and ] set them at the frame shown); loop plays
+// the range, *build sprites* opens with the range filled in, and *save this frame* adds the frame
+// shown to the gallery as a picture. The frame facts come from GET /generate/clip/{id}; a clip
+// that is not a render (a library entry) has no range and its preview says only the time.
 //
 // The clip plays in its <video>, on the element's own clock: not lib/player.ts's loop, which
 // steps frames it draws itself. The parts under the stage are clip_controls.tsx's.
@@ -18,7 +18,7 @@ import { usePref } from "../lib/prefs.js";
 import { clamp } from "../lib/format.js";
 import { defineKeys, handle } from "../lib/keymap.js";
 import { usePlayerKeys } from "./player_keys.js";
-import { ClipControls, ClipFrameStrip, ClipRangeRow, ClipSeekBar, SPEEDS, ZOOMS } from "./clip_controls.js";
+import { ClipControls, ClipRangeRow, ClipSeekBar, SPEEDS, ZOOMS } from "./clip_controls.js";
 import type { ClipFrames, ClipPrefs, RangeEnd } from "./clip_controls.js";
 import { t } from "../lib/i18n.js";
 
@@ -231,9 +231,7 @@ export function ClipStage({ item, src, onBuild, onSaved, onError }: ClipStagePro
           aria-label={item.prompt || t("a video clip")} onClick={seek.toggle}></video>
       </div>
       <section class="clip-player" aria-label={t("clip player")}>
-        {frames
-          ? <ClipFrameStrip clip={clip} onGoFrame={seek.goFrame} onGoFraction={seek.goFraction} onSetEnd={setEnd} />
-          : <ClipSeekBar time={time} seconds={seconds} onGoFraction={seek.goFraction} />}
+        <ClipSeekBar key={src} clip={clip} time={time} seconds={seconds} onGoFraction={seek.goFraction} onSetEnd={setEnd} />
         <ClipControls clip={clip} isPlaying={isPlaying} time={time} seconds={seconds} onToggle={seek.toggle}
           onGoFrame={seek.goFrame} prefs={prefs} onFullScreen={fullScreen} />
         {frames > 0 && <ClipRangeRow clip={clip} isSaving={isSaving} onWhole={() => setRange(null)}
