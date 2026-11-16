@@ -3063,7 +3063,7 @@ span.srow-thumb { background: var(--bg-panel-raised); border: 1px dashed var(--b
 .rc-made-open { display: flex; gap: 12px; }
 .rc-made .rl-thumb { width: 56px; height: 56px; }
 /* WaitBand (shared/run_ask.tsx): a `.replace-ask` in the warning colour; each place gives its margin. */
-.wait-band { border-color: var(--accent-warn); }
+.replace-ask.wait-band { border-color: var(--accent-warn); }
 .wait-band > svg { color: var(--accent-warn); flex: none; }
 /* The recipes place's wait band, under its steps: in line with the place's sides. */
 .rc-parked { margin: 0 24px; }

@@ -91,7 +91,7 @@ export function outcomeOf(session: DialogSession): Outcome {
 
 // The outcome in a few words, as the session's row says it.
 export function outcomeText({ failed, isStopped, made, total }: Outcome): string {
-  if (failed) return t("{n} did not run", { n: failed });
+  if (failed) return t("{n} failed", { n: failed });
   if (isStopped) return t("stopped · {made} of {total} made", { made, total });
   return made < total ? t("only {made} of {total} made", { made, total }) : t("ready");
 }

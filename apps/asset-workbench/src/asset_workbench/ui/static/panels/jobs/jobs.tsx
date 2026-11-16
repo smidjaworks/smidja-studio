@@ -8,6 +8,7 @@ import type { JSX } from "preact";
 import { t } from "../../lib/i18n.js";
 import { EmptyState } from "../../ui/empty.js";
 import { IconClock, IconRing } from "../../ui/icons.js";
+import type { IconSize } from "../../ui/icons.js";
 import { Rail } from "../../ui/rail.js";
 import { GROUPS } from "./rows.js";
 import type { JobRow, RowGroup } from "./rows.js";
@@ -40,13 +41,16 @@ function Group({ group, rows }: { group: RowGroup; rows: JobRow[] }): JSX.Elemen
   );
 }
 
+// The pill's ring, empty: `IconRing`'s own class is the catalog's `.ring`, a filled disc.
+const EmptyRing = ({ size }: { size?: IconSize }) => <IconRing className="jobs-ring" size={size} />;
+
 export function JobsBar({ rows, pinned, open = true, onPin, onClose, onHistory }: JobsBarProps): JSX.Element | null {
   const words = { title: t("jobs"), label: t("running jobs"), close: t("close jobs"), pin: t("pin jobs beside the page"), unpin: t("unpin jobs") };
   return (
     <Rail words={words} pinned={pinned} open={open} className="jobs-bar" onPin={onPin} onClose={onClose}
       count={rows.length > 0 && <span class="rail-count mono">{rows.length}</span>}>
       {rows.length === 0
-        ? <EmptyState inline className="rail-empty" icon={IconRing} title={t("nothing is running")}
+        ? <EmptyState inline className="rail-empty" icon={EmptyRing} title={t("nothing is running")}
           action={<button type="button" class="rl-open" onClick={onHistory}>{t("open history →")}</button>}>
           {t("What has ended is in history.")}</EmptyState>
         : <div class="rail-list jobs-list">
