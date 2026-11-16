@@ -1,6 +1,8 @@
 // Edit's hand work kept on the server as it changes (sprite_workbench/work.py): picked up once per
 // set and revision when the page opens, sent a moment after every finished op (keepSoon) and on the
-// way out, and waited for before a save or a new set (keepWork). `keep` is what the panel's foot says.
+// way out, and waited for before a save or a new set (keepWork). Another game or another set opened
+// waits for it too (api.beforeProjectChange): sent after, the server would refuse it as work on
+// other frames. `keep` is what the panel's foot says.
 
 import { useEffect, useRef, useState } from "../../../vendor/hooks.module.js";
 import { routes } from "./routes.js";
@@ -9,6 +11,7 @@ import { dirtyWork, ensureLoaded, restoreFrame, storeFor } from "./store.js";
 import type { EditStore } from "./store.js";
 import { conform, takeLayout } from "./model/layout.js";
 import type { Toaster } from "../../../ui/banner.js";
+import { beforeProjectChange } from "../../../lib/api.js";
 import { errorText, tn } from "../../../lib/i18n.js";
 
 // The hand work kept on the server, as the panel's foot says it.
@@ -92,12 +95,15 @@ export function useKeptWork(env: KeptWorkEnv): KeptWork {
   const keeping = useRef<Promise<void>>(Promise.resolve());
   useRestore(env, setKeep);
 
-  // Keep what is left to keep on the way out of the page or the step.
+  // Keep what is left to keep on the way out of the page or the step, and before the server
+  // opens another game or set: the switch waits until the work has gone.
   useEffect(() => {
     const flush = () => keepWork();
     window.addEventListener("pagehide", flush);
+    const stopWaiting = beforeProjectChange(flush);
     return () => {
       window.removeEventListener("pagehide", flush);
+      stopWaiting();
       flush();
     };
   }, []);

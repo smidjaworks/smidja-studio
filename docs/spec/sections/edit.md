@@ -273,7 +273,9 @@ and named **points** (up to 16, `[a-z][a-z0-9_-]{0,23}`).
   survive remounts (`SETTINGS`) and are remembered between visits.
 - **Kept work** (`work.py`): the hand work is kept on disk as it goes, so a reload, a restart or
   a day off loses none of it. Each finished op schedules a send 600 ms later (a burst of strokes is
-  one) of the frames whose `version` moved past `kept`: `POST edit/work`, the same per-frame
+  one; what is still waiting goes on the way out of the page or the step, and before another game
+  or another set is opened, `api.beforeProjectChange`: sent after the switch it would be refused as
+  work on other frames) of the frames whose `version` moved past `kept`: `POST edit/work`, the same per-frame
   entries as the save, null for a frame with nothing left. One file per frame,
   `cutouts/<set>/.edit/<stem>.json`, holding a stamp of the frame it was made on, and
   `.edit/.state.json` (when the work changed, when the cutouts were saved). The set's layout goes up

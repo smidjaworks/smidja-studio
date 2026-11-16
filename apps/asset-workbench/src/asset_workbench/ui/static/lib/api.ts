@@ -116,10 +116,11 @@ let openedProject: string | null = null;
 // Waited on before the server opens another project: what was chosen in this one goes first
 // (lib/prefs.ts), and what a dialog still waited for is given up (state/dialog_watch.ts). Each is
 // waited for, the last one added first, and told the project about to open (which may be the one
-// that is); the answer takes it out again.
-type BeforeChange = (id: string) => Promise<unknown>;
+// that is: `projects.opened()`, as when only another of its frame sets is opened); the answer takes
+// it out again.
+type BeforeChange = (id: string | null) => Promise<unknown>;
 const beforeChanges: BeforeChange[] = [];
-const beforeChange = async (id: string): Promise<void> => {
+const beforeChange = async (id: string | null): Promise<void> => {
   for (const wait of [...beforeChanges].reverse()) await wait(id).catch(() => {});
 };
 export function beforeProjectChange(wait: BeforeChange): () => void {
@@ -503,7 +504,10 @@ export const build = {
   editSourceUrl: (index: number, w?: number, v?: number | string): string => `/build/edit/source/${index}${query({ w, v })}`,
   state: (progressId?: ProgressId): Promise<Answer<"getBuildState">> => getJson("/build/state.json", watching(progressId)),
   sets: (): Promise<Answer<"listFrameSets">> => getJson("/build/frames/sets"),
-  open: (name: string): Promise<Answer<"openFrameSet">> => postJson("/build/frames/open", { name }),
+  // Another set of the open game: what waits on a change of game (edit's hand work on its way)
+  // goes first here too, as the server answers the build steps for whichever set is open.
+  open: (name: string): Promise<Answer<"openFrameSet">> => beforeChange(openedProject)
+    .then(() => postJson("/build/frames/open", { name })),
   make: (body: BodyOf<"buildFrameSet">): Promise<Answer<"buildFrameSet">> => postJson("/build/frames/build", body),
   mirror: (body: BodyOf<"mirrorFrameSet">): Promise<Answer<"mirrorFrameSet">> => postJson("/build/frames/mirror", body),
   derive: (body: BodyOf<"deriveFrameSet">): Promise<Answer<"deriveFrameSet">> => postJson("/build/frames/derive", body),
