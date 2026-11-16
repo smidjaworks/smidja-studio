@@ -40,6 +40,9 @@ chosen step's form below, the planner a band at the foot).
   was on), is listed under *going*, its answered steps are ticked and the step it was cut off at
   says *interrupted*; the head offers *stop the run* and *resume* (the line's resume: that run
   goes first, from that step), and the line is read as often as while a run goes.
+- **A run that failed or was stopped** says so at the step it ended at (the first not
+  answered): that step's note reads *failed* or *stopped* and its form is the one shown; the
+  steps after it are still to come, as it never got to them (`model.ts` `stepState`).
 - **The held line's note** (`app/recipe_held_note.tsx`, the render line's `HeldLineNote` of
   `app/held_note.tsx`): while the recipes line is paused with runs waiting or cut off, a note
   over the project's steps (a refine loop runs on this line too) and over the recipes place says
@@ -160,8 +163,9 @@ chosen step's form below, the planner a band at the foot).
   Stopping or removing the last run a restart held lets the line go (`Line._release_own_hold`):
   the hold was for those runs, and the next one asked takes its turn.
   A line whose file cannot be written goes on in memory and logs it.
-- **Events** `recipe` (workbench-events): `started`, `waiting` (at a step), `done`, `stopped`,
-  `failed`, with the run's id, recipe and name. A run stopped while it is not walking (parked
+- **Events** `recipe` (workbench-events, version 2): `started`, `parked` (at a step; version 1
+  said `waiting`, which on the line means waiting its turn, and is upgraded on read), `done`,
+  `stopped`, `failed`, with the run's id, recipe and name. A run stopped while it is not walking (parked
   for you, cut off, or back in line after either) is told `stopped` too
   (`RecipeLine.stop_entry`); one taken off the line before it ever began is told nothing, as
   it was never told `started`.

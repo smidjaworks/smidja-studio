@@ -524,10 +524,15 @@ ComposedEvent:
   - v
 RecipeEvent:
   additionalProperties: true
-  description: 'A recipe run started, stopped for the person (`waiting`, at `step`),
+  description: 'A recipe run started, stopped for the person (`parked`, at `step`),
     or ended
 
-    (`done`, `stopped`, `failed`). `run` is its id on the recipes line.'
+    (`done`, `stopped`, `failed`). `run` is its id on the recipes line.
+
+
+    Version 1 said `waiting` for a run stopped for the person, which on the line itself
+
+    means waiting its turn; version 2 says `parked`, the line''s own word for it.'
   properties:
     kind:
       const: recipe
@@ -537,7 +542,7 @@ RecipeEvent:
       type: string
       format: date-time
     v:
-      default: 1
+      default: 2
       type: integer
     run:
       anyOf:

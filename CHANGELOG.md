@@ -12,6 +12,12 @@ What changes before 1.0.0 is tagged is folded into it when it is.
 
 ### Fixed
 
+- **A failed recipe run says which step failed (2026-11-16).** Every unanswered step of a failed
+  run was held as *stopped*, and none of them said anything. The step the run failed at now
+  reads *failed* (a stopped run's reads *stopped*) and is the one the tab opens on.
+- **API 2.6.0.** The `recipe` activity event is at version 2: a run stopped for the person is
+  `state: parked`, as the recipes line calls it (`waiting` there means waiting its turn). Rows
+  written as `waiting` are upgraded when they are read.
 - **Stopping a recipe run that waits for you is in the history (2026-11-16).** A run stopped
   while it was parked at a step, or cut off by a restart, ended with no line in the history:
   only a run stopped while walking its steps was told. Both are told *a recipe was stopped* now.

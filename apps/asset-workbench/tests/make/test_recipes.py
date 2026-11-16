@@ -110,7 +110,7 @@ def test_asset_from_a_board_reads_the_board_writes_prompts_renders_and_parks_to_
         for e in EventLog(workbench.project).recent()
         if e["kind"] == "recipe"
     ]
-    assert states == [("done", None), ("waiting", "keep"), ("started", None)]
+    assert states == [("done", None), ("parked", "keep"), ("started", None)]
 
 
 def _recipe_events(workbench):
