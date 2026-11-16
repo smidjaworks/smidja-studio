@@ -18,6 +18,7 @@ from .lineage import LineageItem, LineageLink  # noqa: F401
 from .place import Area, Background, LayerPreset, LayerPresetLayer  # noqa: F401
 from .prompts import (  # noqa: F401
     LibraryCollection,
+    PromptOutput,
     PromptStyle,
     PromptTag,
     PromptVersion,

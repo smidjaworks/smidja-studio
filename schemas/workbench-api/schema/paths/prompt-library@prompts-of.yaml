@@ -1,0 +1,35 @@
+get:
+  tags:
+  - Prompt library
+  summary: The saved prompts something was made from
+  description: >-
+    The saved prompts a render of the open project, or a library entry, was made from, with the
+    words it was made with. Empty for one made from free words, and for an id nothing names.
+  operationId: listPromptsOfOutput
+  parameters:
+  - name: kind
+    in: query
+    required: true
+    description: A render of the open project, or a library entry.
+    schema:
+      type: string
+      enum: [render, library]
+  - name: id
+    in: query
+    required: true
+    description: The render's or the library entry's id.
+    schema:
+      type: string
+      minLength: 1
+      maxLength: 100
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/prompt-library.yaml#/PromptsBehind
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '409':
+      $ref: ../components/responses/errors.yaml#/NoProject

@@ -20,6 +20,7 @@ from .. import prompt_query
 from ..db import (
     LibraryCollection,
     LibraryEntry,
+    PromptOutput,
     PromptStyle,
     PromptTag,
     PromptVersion,
@@ -447,6 +448,8 @@ class PromptRepository:
         row = self.session.get(SavedPrompt, entry_id)
         if row is not None:
             self.session.exec(delete(PromptVersion).where(col(PromptVersion.prompt_id) == row.id))
+            # What was made from it stays where it is; only its pairings with the prompt go.
+            self.session.exec(delete(PromptOutput).where(col(PromptOutput.prompt_id) == row.id))
             self._set_tags(row.id, [])
             self.session.delete(row)
 

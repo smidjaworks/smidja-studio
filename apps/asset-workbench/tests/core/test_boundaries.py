@@ -70,6 +70,8 @@ BASE = [
     "preferences",
     "projectdir",
     "projects",
+    # What was made from each saved prompt, recorded beside the render (as lineage is).
+    "prompt_outputs",
     "providers",
     "settings",
     "settings_registry",

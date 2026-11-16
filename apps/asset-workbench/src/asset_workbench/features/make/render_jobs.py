@@ -15,18 +15,19 @@ from __future__ import annotations
 
 import random
 import secrets
+from collections.abc import Mapping
 from pathlib import Path
-from typing import Annotated, Literal
+from typing import Annotated, Literal, TypedDict
 
 from PIL import Image
 from pydantic import BaseModel, Field, ValidationError
 
 from comfy_batch import load_workflow, seed_sequence
-from sprite_workbench.web.errors import Invalid
+from sprite_workbench.web.errors import Invalid, Missing
 from workbench_audit import audited
 from workbench_events import Rendered
 
-from ... import lineage
+from ... import lineage, prompt_outputs
 from ...services.comfy_service import SEED_LIMIT, prompt_enhancer
 from ...services.media_knobs import media_knobs
 from ...services.references import store_reference
@@ -222,6 +223,51 @@ def prompt_lyrics(studio) -> list[str | None]:
     return [p.get("lyrics") for p in studio.prompts.prompts if p["prompt"].strip()]
 
 
+class PromptRow(TypedDict):
+    """A row of the batch as a render reads it: its words and the saved prompt it came from."""
+
+    text: str
+    library: str | None
+
+
+def prompt_rows(studio) -> list[PromptRow]:
+    """Each of :func:`prompt_texts`' prompts with the saved prompt it came from, if any."""
+    return [
+        {"text": p["prompt"], "library": p.get("from_library")}
+        for p in studio.prompts.prompts
+        if p["prompt"].strip()
+    ]
+
+
+def _made(
+    image: Mapping[str, object], kind: str, body: BaseModel, rows: list[PromptRow]
+) -> prompt_outputs.Made:
+    """A render just made, with the batch row it was made from: the row its prompt number names
+    (the words a refine round tried instead, for that one row). An edit has no row, and more of
+    a render is of that render rather than of the row there now: both are paired by their words
+    (more is paired as its render too, `prompt_outputs.inherit`)."""
+    index = image.get("prompt_index")
+    numbered = kind not in ("edit", "more") and isinstance(index, int) and index < len(rows)
+    row = rows[index] if numbered and isinstance(index, int) else None
+    text = row["text"] if row is not None else str(image.get("prompt") or "")
+    if isinstance(body, PromptsBody) and body.text is not None:
+        text = body.text.strip()
+    media = image.get("media")
+    return {
+        "id": str(image["id"]),
+        "media": media if isinstance(media, str) else None,
+        "text": text,
+        "library": row["library"] if row is not None else None,
+    }
+
+
+def _source_of(kind: str, body: BaseModel) -> str:
+    """What made the renders, as a pairing says it: render, more, edit or variant."""
+    if isinstance(body, EditBody):
+        return "variant" if body.variant else "edit"
+    return "more" if kind == "more" else "render"
+
+
 def _sung(lyrics: list[str | None]) -> list[str | None] | None:
     """The lyrics to hand comfy-batch: None when no prompt has any, as for a picture."""
     return lyrics if any(words is not None for words in lyrics) else None
@@ -396,12 +442,34 @@ class RenderJobs:
         announce=True,
     )
     def run(self, entry_id: str, kind: str, body: dict, keep) -> dict:
-        prepared = self._prepare(kind, self.parse(kind, body), dry=False)
+        parsed = self.parse(kind, body)
+        prepared = self._prepare(kind, parsed, dry=False)
+        # The batch's rows as the render reads them, for the saved prompts it is made from.
+        rows = prompt_rows(self.studio)
         if kind == "queue":
-            return self._run_queue(entry_id, prepared, keep)
-        if kind == "edit":
-            return self._run_edit(entry_id, prepared, keep)
-        return self._run_items(entry_id, prepared, keep)
+            result = self._run_queue(entry_id, prepared, keep)
+        elif kind == "edit":
+            result = self._run_edit(entry_id, prepared, keep)
+        else:
+            result = self._run_items(entry_id, prepared, keep)
+        self._pair(kind, parsed, rows, result.get("run_image_ids") or [])
+        return result
+
+    def _pair(
+        self, kind: str, body: BaseModel, rows: list[PromptRow], image_ids: list[str]
+    ) -> None:
+        """Pair what the render made with the saved prompts it was made from (prompt_outputs)."""
+        made: list[prompt_outputs.Made] = []
+        for image_id in image_ids:
+            try:
+                image = self.studio.generate.image(image_id)
+            except Missing:
+                continue  # dropped from the index meanwhile
+            made.append(_made(image, kind, body, rows))
+        folder = self.studio.folder
+        if isinstance(body, MoreBody):
+            prompt_outputs.inherit(folder, body.image_id, image_ids, source="more")
+        prompt_outputs.record(folder, made, source=_source_of(kind, body))
 
     def _prepare(self, kind: str, body: BaseModel, *, dry: bool) -> dict:
         """What the render will make, read from the project as it is now."""
