@@ -11,7 +11,7 @@ from __future__ import annotations
 import json
 
 from sqlalchemy import delete
-from sqlmodel import col, select
+from sqlmodel import Session, col, select
 
 from sprite_workbench.web.errors import Invalid, Missing
 
@@ -428,11 +428,17 @@ class StoryRepository:
                 return who.id
         return None
 
+    def _session(self) -> Session:
+        """The repository's session, typed: this mixin does not declare what it is mixed into."""
+        session: Session = getattr(self, "_s")  # noqa: B009 -- the attribute is CatalogRepository's
+        return session
+
     def _speaker_of(self, line: DialogLine) -> str | None:
         """The character a line's speaker is: the one it is linked to while the name written is
         still that character's (two characters may share a name), else whoever is named so."""
+        session = self._session()
         wanted = " ".join(line.speaker.split()).casefold()
-        linked = self._s.get(Character, line.speaker_id) if line.speaker_id else None
+        linked = session.get(Character, line.speaker_id) if line.speaker_id else None
         if linked is not None and " ".join(linked.name.split()).casefold() == wanted:
             return linked.id
         return self._character_named(line.speaker)
@@ -442,30 +448,33 @@ class StoryRepository:
     def rename_speaker(self, character_id: str, name: str) -> None:
         """A character was renamed: every line it speaks is written with the new name, so the
         line reads right and its next edit still matches the character."""
-        for line in self._s.exec(
+        session = self._session()
+        for line in session.exec(
             select(DialogLine).where(DialogLine.speaker_id == character_id)
         ).all():
             line.speaker = name[:MAX_NAME]
-            self._s.add(line)
+            session.add(line)
 
     def rename_background(self, old: str, name: str) -> None:
         """An area was renamed: every background line that named it names it still. A line knows
         its area by name (area names are unique), so the name is what is carried."""
+        session = self._session()
         wanted = " ".join(old.split()).casefold()
-        for line in self._s.exec(
+        for line in session.exec(
             select(DialogLine).where(DialogLine.kind == "state", DialogLine.what == "background")
         ).all():
             if " ".join(line.text.split()).casefold() == wanted:
                 line.text = name
-                self._s.add(line)
+                session.add(line)
 
     def _rename_jumps(self, dialog_id: str, name: str) -> None:
         """A dialog was renamed: every jump that goes to it is written with the new name."""
-        for line in self._s.exec(
+        session = self._session()
+        for line in session.exec(
             select(DialogLine).where(DialogLine.kind == "jump", DialogLine.target == dialog_id)
         ).all():
             line.text = name
-            self._s.add(line)
+            session.add(line)
 
     def _dialog_named(self, name: str, not_this: str) -> str | None:
         wanted = " ".join(name.split()).casefold()
