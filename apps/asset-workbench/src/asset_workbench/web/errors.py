@@ -347,6 +347,7 @@ CODES: dict[str, tuple[str, ...]] = {
     "source.folder_missing": ("path",),
     "source.game_folder": (),
     "project.none_open": (),
+    "project.changed": (),
     "frameset.none_open": (),
     "describe.pipeline_gone": ("name",),
     "describe.no_pipeline": (),

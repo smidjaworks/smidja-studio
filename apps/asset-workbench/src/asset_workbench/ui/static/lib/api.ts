@@ -39,10 +39,66 @@ export async function getJson<T>(url: string, headers?: RequestHeaders): Promise
   return response.json();
 }
 
+// The game this window shows, by its id: what the server had open when the page first read the
+// list, then whichever this page opened. Undefined until the list has said. The server has one
+// open game for every window, so each request that changes something names this one (`X-Game`),
+// and the server refuses it once another window has opened another game (409 `project.changed`,
+// web/same_game.py) rather than write into a game this window does not show.
+let shownGame: string | null | undefined;
+// Counts this page's own opens and closes of a game, as they start and as they end: a list read
+// or a refusal that one of them overlaps says nothing about another window.
+let gameMoves = 0;
+let movesUnderWay = 0;
+const gameChangedListeners: (() => void)[] = [];
+// `listener()` once another window is found to have opened another game: the page reads what is
+// open again (the next list read says which game this window shows from then on).
+export function onGameChanged(listener: () => void): () => void {
+  gameChangedListeners.push(listener);
+  return () => { gameChangedListeners.splice(gameChangedListeners.indexOf(listener), 1); };
+}
+function gameChanged(): void {
+  if (shownGame === undefined) return; // said already, and not read again yet
+  shownGame = undefined;
+  for (const listener of [...gameChangedListeners]) listener();
+}
+// This page moving the server to another game (or closing one): `shown` is the game it shows after.
+async function movingGame<T>(move: () => Promise<T>, shown: (answer: T) => string | null | undefined): Promise<T> {
+  gameMoves += 1;
+  movesUnderWay += 1;
+  try {
+    const answer = await move();
+    shownGame = shown(answer);
+    return answer;
+  } finally {
+    gameMoves += 1;
+    movesUnderWay -= 1;
+  }
+}
+// The list said which game the server has open: the first time that is the game this window
+// shows; later, another one means another window opened it.
+function heardOpenGame(active: string | null, movesBefore: number): void {
+  if (movesBefore !== gameMoves) return;
+  if (shownGame === undefined) shownGame = active;
+  else if (active !== shownGame) gameChanged();
+}
+
+// A request that changes something, naming the game this window shows. A refusal because the
+// server has another open tells the listeners, unless this page moved on itself meanwhile.
+export async function send(url: string, init: RequestInit & { headers?: RequestHeaders }): Promise<Response> {
+  const shown = shownGame;
+  const movesBefore = gameMoves;
+  const response = await fetch(url, shown ? { ...init, headers: { ...init.headers, "X-Game": shown } } : init);
+  if (response.status === 409 && shown && movesBefore === gameMoves && !movesUnderWay) {
+    const refusal: Partial<Schema<"Error">> = await response.clone().json().catch(() => ({}));
+    if (refusal.code === "project.changed") gameChanged();
+  }
+  return response;
+}
+
 // `signal` lets the caller give the request up (a dialog's task, state/dialog_tasks.ts): the fetch
 // is aborted, and a route that looks for its page (web/leaving.py) stops its work.
 async function post(url: string, payload: unknown, headers: RequestHeaders = {}, signal?: AbortSignal): Promise<Response> {
-  const response = await fetch(url, {
+  const response = await send(url, {
     method: "POST",
     headers: { "Content-Type": "application/json", ...headers },
     body: JSON.stringify(payload),
@@ -57,7 +113,7 @@ export async function postJson<T>(url: string, payload: unknown, headers?: Reque
 }
 
 async function sendJson<T>(method: "PUT" | "PATCH" | "DELETE", url: string, payload?: unknown): Promise<T> {
-  const response = await fetch(url, {
+  const response = await send(url, {
     method,
     headers: { "Content-Type": "application/json" },
     body: payload === undefined ? undefined : JSON.stringify(payload),
@@ -129,7 +185,10 @@ export function beforeProjectChange(wait: BeforeChange): () => void {
 }
 
 export const projects = {
-  list: (): Promise<Answer<"listProjects">> => getJson("/projects.json"),
+  list: (): Promise<Answer<"listProjects">> => {
+    const movesBefore = gameMoves;
+    return getJson<Answer<"listProjects">>("/projects.json").then((answer) => { heardOpenGame(answer.active, movesBefore); return answer; });
+  },
   // What each saved project holds, by id: counts, milestones and how many previews exist.
   summaries: (): Promise<Answer<"summarizeProjects">> => getJson("/projects/summaries.json"),
   // What was done on each recent day across the saved projects: counts by kind, and which projects.
@@ -138,7 +197,7 @@ export const projects = {
   previewUrl: (id: string, index: number, w?: number, v?: number | string): string =>
     `/projects/${encodeURIComponent(id)}/preview/${index}${query({ w, v })}`,
   open: (id: string): Promise<Answer<"openProject">> => beforeChange(id)
-    .then(() => postJson<Answer<"openProject">>("/projects/open", { id }))
+    .then(() => movingGame(() => postJson<Answer<"openProject">>("/projects/open", { id }), () => id))
     .then((answer) => { openedProject = id; return answer; }),
   // The project the page last opened, so something applied on leaving a step can tell the
   // project is still the one it was made in (the server writes to whichever is open).
@@ -146,7 +205,9 @@ export const projects = {
   // `extra` carries a closed project's label and output folder when it is brought back.
   add: (path: string, extra: Partial<BodyOf<"addProject">> = {}): Promise<Answer<"addProject">> => postJson("/projects/add", { path, ...extra }),
   closed: (): Promise<Answer<"listClosedProjects">> => getJson("/projects/closed.json"),
-  remove: (id: string): Promise<Answer<"removeProject">> => postJson("/projects/remove", { id }),
+  // Closing the game this window shows leaves none open: the next list read says so.
+  remove: (id: string): Promise<Answer<"removeProject">> =>
+    movingGame(() => postJson<Answer<"removeProject">>("/projects/remove", { id }), () => (id === shownGame ? undefined : shownGame)),
   openPath: (path: string, extra?: Partial<BodyOf<"addProject">>): Promise<[Answer<"openProject">, string]> =>
     projects.add(path, extra).then((entry) =>
       projects.open(entry.id).then((answer): [Answer<"openProject">, string] => [answer, entry.id])
@@ -426,7 +487,7 @@ export const preferences = {
   read: (): Promise<Answer<"getPreferences">> => getJson("/preferences.json"),
   update: (values: Record<string, unknown>, scope: BodyOf<"changePreferences">["scope"] = "both",
     { keepalive = false }: { keepalive?: boolean } = {}): Promise<Answer<"changePreferences">> =>
-    fetch("/preferences", {
+    send("/preferences", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ values, scope }),

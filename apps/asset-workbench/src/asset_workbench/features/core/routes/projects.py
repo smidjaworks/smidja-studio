@@ -37,7 +37,9 @@ class AddBody(BaseModel):
 
 @router.get("/projects.json")
 def list_projects(registry: Registry = Depends(get_registry)) -> dict:
-    return {"entries": registry.entries()}
+    # ``active`` is the id the page names in ``X-Game`` (web/same_game.py): "cli" for a folder
+    # opened from the command line, which is no entry of the list.
+    return {"entries": registry.entries(), "active": registry.active_id}
 
 
 @router.get("/projects/closed.json")

@@ -13,6 +13,7 @@ export default {
   "board": "nástěnka",
   "the game's ideas: pictures, notes and colours, and what each became": "nápady hry: obrázky, poznámky a barvy, a co z nich vzniklo",
   "generate": "tvorba",
+  "Another window opened another game. This window shows that game now.": "V jiném okně byla otevřena jiná hra. Toto okno teď ukazuje ji.",
   "the open game's prompts, renders and assets": "prompty, rendery a podklady otevřené hry",
   "compose": "skládání",
   "the open game's frame sets: pick, edit, sheet and scene": "sady snímků otevřené hry: výběr, úpravy, list a scéna",

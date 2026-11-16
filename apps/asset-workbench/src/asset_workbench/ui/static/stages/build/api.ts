@@ -1,9 +1,10 @@
 // The build steps' routes, named by the step they belong to, so no step spells a path of its
-// own. The transport is lib/api's (JSON in, JSON or an image out, a ServerError on a no); what
+// own. The transport is lib/api's (JSON in, JSON or an image out, a ServerError on a no, every
+// write through its `send`, which names the game this window shows); what
 // is the build pages' own is how a write is sent: the host's headers on every one, and the
 // "replace?" question a save refused for an earlier file is answered with.
 
-import { ServerError, failure, getBlob, getJson, query } from "../../lib/api.js";
+import { ServerError, failure, getBlob, getJson, query, send as sendChange } from "../../lib/api.js";
 import type { QueryValue } from "../../lib/api.js";
 import type { Plan } from "./animate/animate_model.js";
 import type { Layout } from "./pack/pack_model.js";
@@ -42,7 +43,7 @@ export function onExists(fn: Ask): () => void {
 // `signal` aborts a request whose answer the page no longer wants (a preview it has moved past).
 async function post(url: string, payload: unknown, headers: Headers = {}, signal?: AbortSignal): Promise<Response> {
   const send = (more: Headers) =>
-    fetch(url, {
+    sendChange(url, {
       method: "POST",
       headers: { "Content-Type": "application/json", ...extraHeaders(), ...headers, ...more },
       body: JSON.stringify(payload),
@@ -79,7 +80,7 @@ export async function postJson<T>(url: string, payload: unknown, headers: Header
 }
 
 async function putJson<T>(url: string, payload: unknown): Promise<T> {
-  const response = await fetch(url, {
+  const response = await sendChange(url, {
     method: "PUT",
     headers: { "Content-Type": "application/json", ...extraHeaders() },
     body: JSON.stringify(payload),
@@ -95,7 +96,7 @@ export async function postImage(url: string, payload: unknown): Promise<string> 
 
 // A Blob sent as it is, with the host's headers, answering JSON.
 async function postBlob<T>(url: string, blob: Blob): Promise<T> {
-  const response = await fetch(url, {
+  const response = await sendChange(url, {
     method: "POST",
     headers: { "Content-Type": blob.type || "application/octet-stream", ...extraHeaders() },
     body: blob,
