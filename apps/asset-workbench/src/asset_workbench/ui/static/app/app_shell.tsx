@@ -1,16 +1,9 @@
 // The root: a title bar, the open projects as tabs, the rail, the stepper, and one place at a
 // time. Project selection, stage navigation, the chosen pipeline and settings live in the
 // shell's state (app/shell.ts); each stage fetches and owns its own data.
-//
-// The settings page, while it is shown, takes everything under the title bar: the tabs, the rail
-// and the place stay as they are under it, hidden (style.css `.shell.in-settings`), so going back
-// finds the place as it was left, a half-written prompt and all.
 
 import type { JSX } from "preact";
-import { t, tw } from "../lib/i18n.js";
-import { placeItem } from "../lib/route.js";
-import { useComfyHealth } from "../state/comfy.js";
-import { Settings } from "../panels/settings/settings.js";
+import { t } from "../lib/i18n.js";
 import { ActivityRail } from "../panels/activity/activity.js";
 import { LogDock } from "../panels/log/log.js";
 import { showOnBoard } from "../panels/board/board.js";
@@ -42,12 +35,10 @@ export function App({ start }: AppProps): JSX.Element {
   // Which of the rail's places is lit: generate or compose by the step shown, none on the landing.
   const half = halfOf(core.steps.stage);
   const railPlace = core.place.isInProjects ? (isProjectShown && half ? placeOfHalf(half) ?? null : null) : core.place.place;
-  const isInSettings = shell.settingsPage.isOpen;
   return (
-    <div class={"shell" + (isInSettings ? " in-settings" : "")}>
+    <div class="shell">
       <TitleBar shell={shell} />
       <ShellDialogs shell={shell} gameLabel={gameLabel} />
-      {isInSettings && <SettingsPlace shell={shell} back={backWords(isProjectShown, railPlace)} />}
       {/* The landing page lists the projects itself, so tabs above it would only repeat it. */}
       {core.projects.hasFolder !== false && <ProjectTabs core={core} actions={shell.actions} tabs={tabs} />}
       <div class="shell-body">
@@ -76,27 +67,6 @@ export function App({ start }: AppProps): JSX.Element {
 }
 
 type ShellPartProps = { shell: Shell };
-
-// What the settings page's way back says: the place it goes back to, by the name the rail gives
-// it; the start page with no game open; "back" alone where the place has no name.
-function backWords(isProjectShown: boolean, railPlace: string | null): string {
-  if (!isProjectShown) return t("back to start");
-  const item = railPlace ? placeItem(railPlace) : undefined;
-  return item ? t("back to {place}", { place: tw(item.label) }) : t("back");
-}
-
-// The settings page over the place: its section follows the address and the address it.
-function SettingsPlace({ shell, back }: ShellPartProps & { back: string }): JSX.Element | null {
-  const { settingsPage, core } = shell;
-  const { recheck: recheckComfy } = useComfyHealth();
-  if (!settingsPage.settings) return null;
-  return (
-    <Settings settings={settingsPage.settings} section={settingsPage.section} back={back}
-      onChanged={(saved) => { settingsPage.setSettings(saved); recheckComfy(); }}
-      onSection={settingsPage.showSection} onClose={settingsPage.close}
-      onPalette={() => core.asks.setPaletteOpen(true)} />
-  );
-}
 
 // What sits over the place: the generate tabs and the "every pipeline" dialog, the stepper, the
 // catalog's tabs and the notes of a held render line and a held recipes line (over the steps, where

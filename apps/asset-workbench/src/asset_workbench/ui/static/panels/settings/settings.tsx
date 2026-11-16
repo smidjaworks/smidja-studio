@@ -1,27 +1,26 @@
-// The settings page (settings canvas 2026-11-14, 1E; the sections' design is the canvas "Settings
-// redesign" 2026-10-26: 1B″, 2B, 3B, 4B, 5B). It takes the whole window under the title bar: the
-// settings are the app's, the same for every game, so no game's tabs and no rail are beside it.
-// A side list of sections, the services the workbench calls (ComfyUI, the LLM, web search) over
-// its own (assets, programs, appearance, features, log), with the way back and a search over
-// them all at its top, and the section beside it in one column, the two centred in the window.
-// A section is a head saying what it is for, then its settings in rows (SettingRow). A search
-// reads every setting's name, hint and section in the page's language and gathers the matches
-// from every section, live controls and all.
+// The settings dialog (TODO canvas 2026-11-15, 2B; the sections' design is the canvas "Settings
+// redesign" 2026-10-26: 1B″, 2B, 3B, 4B, 5B). A large `Dialog` over whichever place is shown,
+// which stays in view behind the scrim: the settings are the app's, the same for every game, and
+// the header says so. A side list of sections, the services the workbench calls (ComfyUI, the
+// LLM, web search) over its own (assets, programs, appearance, features, log), with a search
+// over them all at its top, and the section beside it in one column at most 760px wide; each
+// scrolls on its own. A section is a head saying what it is for, then its settings in rows
+// (SettingRow). A search reads every setting's name, hint and section in the page's language and
+// gathers the matches from every section, live controls and all.
 //
 // Every setting is kept the moment it is changed (audit canvas 2026-10-23, 6A; form.ts). The parts:
 // sections.ts (the side list and the rows), form.ts, services.ts (ComfyUI, the LLM, web search),
 // state.ts (all of it gathered), controls.tsx (one row's control), key_rows.tsx (keys and knobs),
 // pages.tsx, service_pages.tsx and connections_page.tsx (a section's page, a search's results).
-// Whether it is shown, and its address, are the shell's (app/settings_page.ts).
+// Whether it is shown, and its address, are the shell's (app/settings_dialog.ts).
 
 import type { JSX } from "preact";
 import { useEffect, useRef } from "../../vendor/hooks.module.js";
-import { useFocusInside } from "../../ui/dialog.js";
+import { Dialog, DialogHeader } from "../../ui/dialog.js";
 import { Tabs } from "../../ui/tabs.js";
 import { TextField } from "../../ui/fields.js";
-import { IconArrowLeft, IconSearch } from "../../ui/icons.js";
+import { IconSearch } from "../../ui/icons.js";
 import { isTyping, useKeys } from "../../lib/keys.js";
-import type { KeyHandler } from "../../lib/keys.js";
 import { ConfirmDialog } from "../../shared/confirm.js";
 import { RemoveDialog } from "../../shared/remove_dialog.js";
 import { defineKeys, handle, resetAllKeys } from "../../lib/keymap.js";
@@ -36,7 +35,7 @@ import { SearchResults, SectionPage } from "./pages.js";
 
 export { PAGES, TABS, sectionName } from "./sections.js";
 
-// The page's own key: "/" puts the cursor in the search, as it does in a place's search.
+// The dialog's own key: "/" puts the cursor in the search, as it does in a place's search.
 defineKeys("settings", { search: { keys: ["/"], label: w("search the settings") } });
 
 // A section's mark in the side list: where its connection stands, or a newer version.
@@ -83,7 +82,7 @@ function SettingsSearch({ state }: { state: SettingsState }): JSX.Element {
   );
 }
 
-// What the page asks before it acts: removing the stored key, resetting every key or knob.
+// What the dialog asks before it acts, over it: removing the stored key, resetting every key or knob.
 function SettingsAsks({ state }: { state: SettingsState }): JSX.Element {
   const { llm, resetting, setResetting } = state;
   const provider = llm.label;
@@ -104,21 +103,18 @@ function SettingsAsks({ state }: { state: SettingsState }): JSX.Element {
   );
 }
 
-// The page's keys. It is a modal layer, as a dialog is: nothing of the place under it hears a
-// key. Escape goes back (from a field too; what was typed is kept), "/" puts the cursor in the
-// search, and the palette's key opens the palette as it does everywhere.
-function settingsKeys(state: SettingsState, onClose: () => void, onPalette: () => void): KeyHandler {
+// The dialog's keys beyond Escape, which is `Dialog`'s (it closes from a field too). Drawn inside
+// the dialog, so its layer sits over the dialog's, and heard while typing: the palette's key
+// opens the palette from a field, as it does everywhere; "/" puts the cursor in the search.
+function SettingsKeys({ state, onPalette }: { state: SettingsState; onPalette: () => void }): null {
   const own = handle("settings", { search: (event) => { event.preventDefault(); state.searchRef.current?.focus(); } });
   const shell = handle("shell", { palette: (event) => { event.preventDefault(); onPalette(); } });
-  return (event, key) => {
-    if (shell(event, key)) return true;
-    if (key === "escape") { onClose(); return true; }
-    return !isTyping(event) && own(event, key);
-  };
+  useKeys((event, key) => shell(event, key) || (!isTyping(event) && own(event, key)), { typing: true });
+  return null;
 }
 
-// However the page is left (back, the gear, Escape, the browser's Back, a place opened from the
-// palette), what was typed into a field and not yet kept is kept, as leaving the field would.
+// However the dialog is closed (×, close, Escape, the scrim, the browser's Back, a place opened
+// from the palette), what was typed into a field and not yet kept is kept, as leaving the field would.
 function useKeepOnLeave(formState: SettingsFormState): void {
   const latest = useRef(formState);
   latest.current = formState;
@@ -128,49 +124,49 @@ function useKeepOnLeave(formState: SettingsFormState): void {
   }, []);
 }
 
-type SideProps = { state: SettingsState; back: string; onClose: () => void };
-
-// The side list: the way back, what this page is, the search, the sections, and how it saves.
-function SettingsSide({ state, back, onClose }: SideProps): JSX.Element {
+// The side list: the search, then the sections under their two heads.
+function SettingsSide({ state }: { state: SettingsState }): JSX.Element {
   return (
     <nav class={"settings-nav" + (state.found ? " searching" : "")} aria-label={t("settings sections")}>
-      <button type="button" class="btn small text settings-back" onClick={onClose}><IconArrowLeft size="md" />{back}</button>
-      <div class="settings-title"><h2>{t("settings")}</h2><span class="hint">{t("the same for every game")}</span></div>
       <SettingsSearch state={state} />
       <Tabs vertical label={t("settings sections")} value={state.tab} onChange={state.setTab} tabs={navTabs(state)} />
-      <p class="set-foot">{t("each change is kept as you make it")}</p>
     </nav>
   );
 }
 
-// `section` is the one to show (null: the one last shown), `back` the words of the way back
-// ("back to board"); `onSection` hears the section shown, `onPalette` opens the ctrl+K palette.
+// `section` is the one to show (null: the one last shown); `onSection` hears the section shown,
+// `onPalette` opens the ctrl+K palette.
 type SettingsProps = {
   settings: SettingsAnswer | null;
   section?: string | null;
-  back: string;
   onChanged: (saved: SettingsAnswer) => void;
   onSection: (id: string) => void;
   onClose: () => void;
   onPalette: () => void;
 };
 
-export function Settings({ settings, section = null, back, onChanged, onSection, onClose, onPalette }: SettingsProps): JSX.Element {
+export function Settings({ settings, section = null, onChanged, onSection, onClose, onPalette }: SettingsProps): JSX.Element {
   const state = useSettingsState({ settings, tab: section, onChanged, onSection });
   const { found } = state;
   const page = state.pages.find((each) => each.id === state.tab) || state.pages[0];
   useKeepOnLeave(state.formState);
-  useKeys(settingsKeys(state, onClose, onPalette), { modal: true, typing: true });
-  const boxRef = useFocusInside<HTMLElement>();
   return (
-    <section ref={boxRef} tabindex={-1} class="settings-place" aria-label={t("settings")}>
-      <div class="settings-main">
-        <SettingsSide state={state} back={back} onClose={onClose} />
-        <div class="settings-page" role={found ? "region" : "tabpanel"} aria-label={found ? t("search results") : tw(page.name)}>
-          {found ? <SearchResults state={state} found={found} /> : <SectionPage state={state} section={page} />}
-          <SettingsAsks state={state} />
+    <>
+      <Dialog size="large" label={t("settings")} className="settings" onClose={onClose}>
+        <SettingsKeys state={state} onPalette={onPalette} />
+        <DialogHeader title={t("settings")} step={t("the same for every game")} onClose={onClose} />
+        <div class="settings-main">
+          <SettingsSide state={state} />
+          <div class="settings-page" role={found ? "region" : "tabpanel"} aria-label={found ? t("search results") : tw(page.name)}>
+            {found ? <SearchResults state={state} found={found} /> : <SectionPage state={state} section={page} />}
+          </div>
         </div>
-      </div>
-    </section>
+        <div class="dialog-footer">
+          <span class="hint grow">{t("each change is kept as you make it")}</span>
+          <button type="button" class="btn text" onClick={onClose}>{t("close")}</button>
+        </div>
+      </Dialog>
+      <SettingsAsks state={state} />
+    </>
   );
 }

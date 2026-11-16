@@ -33,7 +33,7 @@ def test_the_comfyui_mark_opens_a_menu_to_check_again_or_change_the_host(workben
     menu = page.get_by_role("menu")
     expect(menu).to_contain_text("running at")
     menu.get_by_role("menuitem", name=re.compile("^change host")).click()
-    settings = page.locator(".settings-place")
+    settings = page.locator(".dialog.settings.large")
     expect(settings.get_by_role("tab", name="ComfyUI")).to_have_attribute("aria-selected", "true")
 
 

@@ -40,7 +40,7 @@ You provide the two backends it drives:
   vLLM, or a cloud endpoint), and
 - a running **ComfyUI** for the rendering.
 
-Both are configured from the page's settings page (or by hand in
+Both are configured from the page's settings dialog (or by hand in
 `~/.asset-workbench/settings.json`): the ComfyUI host, the LLM provider / base
 URL / model, a folder of ComfyUI "Save (API Format)" workflow templates, and the
 library folder that kept images are copied into. Pick a provider (OpenAI,
@@ -871,7 +871,7 @@ describe different schemas. [`spec/catalog.md`](../../docs/spec/catalog.md) is t
 Every setting is described once, in `src/asset_workbench/settings_registry.py`:
 its default, the check a change goes through, and where it is kept, `settings.json`
 or the OS keyring. Loading the file, validating `POST /settings` and the body that
-route accepts are all read from it, and so is the settings page: a setting given
+route accepts are all read from it, and so is the settings dialog: a setting given
 a `section`, `label` and `kind` (text, folder, choice, switch) gets its row there,
 drawn with the shared control its kind names. A new setting is one entry there,
 its words in `schemas/workbench-api/.../settings.yaml` (a test fails until they

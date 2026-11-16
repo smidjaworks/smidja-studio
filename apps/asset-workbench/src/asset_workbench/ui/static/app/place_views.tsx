@@ -41,7 +41,7 @@ const builtFromAssets = (actions: Shell["actions"]): AssetsBuilt => actions.buil
 function AssetsPlaceView({ shell, gameLabel }: PlaceViewProps): JSX.Element {
   const { core, actions, generateTabs: tabs } = shell;
   const { studio } = core.projects;
-  const { settings } = shell.settingsPage;
+  const { settings } = shell.settingsDialog;
   return (
     <AssetsView key={"assets:" + core.asks.visit + ":" + core.activeId} game={gameLabel} folder={studio && studio.folder}
       tabNames={tabs.names} workflows={tabs.workflows} onChanged={shell.review.bumpAssets} onBuilt={builtFromAssets(actions)}

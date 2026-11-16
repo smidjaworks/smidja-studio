@@ -156,7 +156,7 @@ def test_a_pick_frame_has_the_icon_and_pressing_it_neither_picks_nor_enlarges(
 
 def _programs_tab(page):
     page.get_by_role("button", name="settings").click()
-    dialog = page.locator(".settings-place")
+    dialog = page.locator(".dialog.settings.large")
     dialog.get_by_role("tab", name="programs").click()
     return dialog
 
@@ -209,7 +209,7 @@ def test_a_path_typed_for_a_missing_editor_makes_it_available(workbench, page):
     dialog.get_by_role("button", name="use this program").click()
 
     expect(dialog.locator(".prog-row").nth(2)).not_to_contain_text("not found")
-    dialog.locator(".settings-back").click()
+    dialog.locator(".dialog-footer .btn").click()
     _open_in(page.locator(".gallery-tile").first).click()
     expect(page.get_by_role("menuitem", name="Photoshop")).to_be_visible()
 
@@ -222,7 +222,7 @@ def test_an_editor_switched_off_in_settings_leaves_the_list(workbench, page):
     expect(
         dialog.get_by_role("checkbox", name="offer Photoshop in the open-in menus")
     ).not_to_be_checked()
-    dialog.locator(".settings-back").click()
+    dialog.locator(".dialog-footer .btn").click()
 
     # Only Aseprite is left, so the icon opens it straight away.
     expect(
