@@ -5,7 +5,8 @@ post:
   description: >-
     Each render is described by the describe preset (once, then cached), and the writer's
     LLM compares the descriptions. Stoppable between images; a stop answers `{"cancelled":
-    true}`.
+    true}`. Each picture's describe takes its turn on the render line as a `describe` job under the
+    request's `X-Progress-Id`; taken off the line, it answers as a stop.
   operationId: checkRenderLikeness
   parameters:
   - $ref: ../components/parameters/parameters.yaml#/ProgressId

@@ -279,6 +279,8 @@ CODES: dict[str, tuple[str, ...]] = {
     "line.running": (),
     "line.not_running": (),
     "line.not_parked": (),
+    "line.taken_off": (),
+    "line.work_gone": (),
     "recipe.plan_empty": (),
     "recipe.plan_too_long": ("max",),
     "recipe.plan_invalid": ("count",),

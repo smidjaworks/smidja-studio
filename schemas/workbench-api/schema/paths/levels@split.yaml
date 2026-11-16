@@ -7,7 +7,9 @@ post:
     each Load Image taking it, with a new seed when it has a sampler. Every picture it saves (its
     previews only when it saves none) is kept as a library entry, in the order ComfyUI lists them.
     Places nothing: the page links them to the area's backgrounds through
-    `/catalog/backgrounds/save`.
+    `/catalog/backgrounds/save`. With a game open the run takes its turn on the render line as a
+    `split` job under the request's `X-Progress-Id`, and the request waits for it (taken off the
+    line: 409 `line.taken_off`).
   operationId: splitLevelPicture
   parameters:
   - $ref: ../components/parameters/parameters.yaml#/ProgressId
@@ -29,6 +31,6 @@ post:
     '404':
       $ref: ../components/responses/errors.yaml#/NotFound
     '409':
-      $ref: ../components/responses/errors.yaml#/CatalogUnreadable
+      $ref: ../components/responses/errors.yaml#/TakenOff
     '502':
       $ref: ../components/responses/errors.yaml#/Upstream

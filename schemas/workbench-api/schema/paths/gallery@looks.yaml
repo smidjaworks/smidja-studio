@@ -20,7 +20,8 @@ post:
     Sorts the renders into groups that each show one character, tags each group's renders
     (`look-a`, ...) and keeps the result. Stoppable between images; a stop answers `{"cancelled":
     true}` and leaves the saved groups as they were. With `add` the renders are filed under the
-    existing looks instead.
+    existing looks instead. Each picture's describe takes its turn on the render line as a `describe` job under the
+    request's `X-Progress-Id`; taken off the line, it answers as a stop.
   operationId: groupByLook
   parameters:
   - $ref: ../components/parameters/parameters.yaml#/ProgressId

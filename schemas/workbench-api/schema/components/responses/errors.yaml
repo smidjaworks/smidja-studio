@@ -95,6 +95,15 @@ RefineConflict:
       schema:
         $ref: '../schemas/common.yaml#/Error'
 
+TakenOff:
+  description: >
+    No project is open (a split has none to need), the catalog cannot be read (a split), or the
+    work was taken off the render line, or stopped, before it answered (`line.taken_off`).
+  content:
+    application/json:
+      schema:
+        $ref: '../schemas/common.yaml#/Error'
+
 LineConflict:
   description: >
     No project is open, or the job is not in the state the control needs: not waiting for

@@ -21,7 +21,7 @@ class Library:
 def test_describing_the_picture_to_match_reads_the_loops_own_games_library(monkeypatch, tmp_path):
     seen = []
 
-    def described(body, studio, comfy, gallery, *rest):
+    def described(body, studio, comfy, gallery, *rest, **knobs):
         seen.append((body.library_id, gallery.folder))
         return {"items": [{"label": "hair", "text": "red"}], "reference": None}
 

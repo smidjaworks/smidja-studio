@@ -9,6 +9,19 @@ RenderKind:
     of a set or held pictures through an edit pipeline (after a restart it stays an edit, with
     `seed`, `skip` and `made` saying what is left).
 
+LineKind:
+  type: string
+  enum: [queue, retry, more, prompts, items, edit, describe, split]
+  description: >
+    What a job of the render line is: a render (`RenderKind`), or ComfyUI work that is not a
+    render and takes its turn on the line all the same, `describe` (a picture read by the
+    describe pipeline: `POST /prompts/describe`, a likeness check, tag suggestions, grouping by
+    look, clip prompts from pictures, the refine loop and the recipes' describe step) or `split`
+    (`POST /levels/split`). Those two are put in line by their own routes, never by
+    `POST /renders`; their `body` says what they read (`picture`, `workflow`, a split's
+    `area`). They answer their caller, which waits for them; one still in line when the server
+    stops ends `stopped` as it starts again, with `error` *cut off by a restart*.
+
 RenderEntryItem:
   type: object
   description: One image of the render, as kept for a resume.
@@ -73,7 +86,7 @@ RenderEntry:
     id:
       type: string
     kind:
-      $ref: '#/RenderKind'
+      $ref: '#/LineKind'
     body:
       type: object
       additionalProperties: true
@@ -107,9 +120,15 @@ RenderEntry:
       items:
         $ref: '#/RenderEntryItem'
     result:
-      oneOf:
+      anyOf:
         - type: 'null'
         - $ref: '#/RenderEntryResult'
+        - type: object
+          additionalProperties: true
+          description: >
+            A `describe`'s or a `split`'s answer, kept whole: what the model said (`items`,
+            `prose`, `raw`, `instruction`, as a `Description`), or the layers kept (`workflow`,
+            `layers`, as a `LevelSplit`).
     error:
       type: [string, 'null']
     resumed:

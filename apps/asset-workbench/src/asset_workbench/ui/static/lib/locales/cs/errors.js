@@ -459,6 +459,8 @@ export default {
   "line.kind_unknown": "kind musí být jedno z: {allowed}",
   "line.not_running": "ten render neběží",
   "line.not_parked": "na tebe to nečeká",
+  "line.taken_off": "odebráno z fronty dřív, než to odpovědělo",
+  "line.work_gone": "ta úloha už nemá co spustit",
   "recipe.plan_empty": "recept má aspoň jeden krok",
   "recipe.plan_too_long": "recept má nejvýš {max} kroků",
   "recipe.plan_invalid": "recept nejde spustit: {count} problémů",

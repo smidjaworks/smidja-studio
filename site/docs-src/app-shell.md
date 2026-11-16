@@ -36,7 +36,7 @@ The jobs pill opens a bar on the right that lists everything that is running or 
 
 - **running**: renders and recipe runs, each with how far it is and how long it has run. A render has **pause** and **stop now**; a recipe run has **open the run →** and **stop**.
 - **here, on this page**: what the place you are looking at is doing, and work the page does itself, such as building a sheet of moves or importing files.
-- **waiting on the line**: what waits its turn, with its place in line and **take it off**. A render the workbench restarted under is here too, marked *cut off by a restart*, with **resume**: it makes only the images it had left.
+- **waiting on the line**: what waits its turn, with its place in line and **take it off**. Describing a picture and splitting one into layers use ComfyUI too, so they wait their turn behind the renders asked before them: *describe · fox.png* is listed here until its turn comes, and its dialog says its place. A render the workbench restarted under is here too, marked *cut off by a restart*, with **resume**: it makes only the images it had left.
 - **waits for you**: a dialog whose renders are ready (its button opens it), a recipe run that asks you something (**answer…**), and a line paused after a restart (**resume**).
 
 Pin it to keep it beside the page. History and jobs share that edge, so pinning one unpins the other; the other still opens over the page. When nothing is running the bar says so: what has ended is in history.

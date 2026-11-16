@@ -218,10 +218,25 @@ per setup, shown on every generate step.
 - Progress is watched through the progress board (`GET /progress/{id}`, `X-Progress-Id`). Every
   part of a render says what its pipeline makes (`media`) from the start, so the count reads
   *clip 2 / 3* or *track 2 / 3* for a video or an audio pipeline, *image 2 / 3* otherwise.
-- **Describe and split are not on the render line.** They send ComfyUI their own prompt, which
-  it takes after the image it is on. Asked while a render is on ComfyUI, their job's phase is
-  *waiting behind a render* until their first node runs (`Studio.comfy_phase`), instead of
-  *uploading*. The recipe's describe step runs the same code and says the same.
+- **Describe and split take their turn on the render line** (TODO canvas 2026-11-16, QA;
+  `jobs/comfy_turn.py`, `in_turn`). They are jobs of the line's own (`describe`, `split`:
+  `Line.CALLED`), put in line by their routes with their work (`Line.call`) under the request's
+  `X-Progress-Id`, first come first served: behind the renders already waiting, ahead of those
+  asked after. The request waits for the job (`Line.wait`), as `render_and_wait` waits for a
+  render; the page follows it on the line by that id, with its place (*number 2 in line*), and
+  takes it off as a render (`DELETE /renders/{id}`, or a stop of its job, `POST
+  /progress/{id}/cancel`), which answers the request 409 `line.taken_off`. A running one stops at
+  once (ComfyUI interrupted) whatever stop was asked. Its answer is kept whole as the entry's
+  `result` (what the model said; a split's layers). Every describe goes this way: the describe
+  dialog, the board's make, describing a character's portrait, a likeness check (the pick page's
+  and the hand-off sheet's), grouping by look, tag suggestions, clip prompts from pictures, the
+  refine loop and the recipes' describe step; one that describes several pictures puts each in
+  line in turn under the caller's id, so its job waits whenever a picture does, and one taken off
+  answers as a stop. `POST /renders` never takes these kinds. Their work lives in memory: one
+  still in line when the server stops ends `stopped` (*cut off by a restart*) as it opens again,
+  and holds nothing (a describe's page lost its request with the server). With no game open (a
+  split from the catalog) there is no line and the work runs at once. A describe or split in a
+  tab does not keep the tab from closing.
 
 ## Routes
 `web/routes/`: `tabs.py` (list, new, active, rename, close, reopen, copy prompts), `generate.py` (workflows, compat, import, pipeline, params, knobs, sources,

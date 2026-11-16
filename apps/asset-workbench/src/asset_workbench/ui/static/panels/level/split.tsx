@@ -16,7 +16,8 @@ import { useBanner } from "../../ui/banner.js";
 import { useAction } from "../../ui/action.js";
 import { SelectBox } from "../../ui/select.js";
 import { Dialog, DialogHeader } from "../../ui/dialog.js";
-import { useProgress } from "../../state/progress.js";
+import { useJobs, useProgress } from "../../state/progress.js";
+import { stepText } from "../../state/progress_model.js";
 import { PicturePicker, rememberPicture } from "../../shared/picturepicker.js";
 import type { PictureChoice } from "../../shared/picturepicker.js";
 import { ComfyOffline } from "../../shared/comfy_status.js";
@@ -104,7 +105,7 @@ function useSplit(sessionId: string, { area, drawn }: SplitOpen, onPlaced: () =>
     setPicked: (picked: PictureChoice | null) => update({ picked }), setChoosing: (isChoosing: boolean) => update({ isChoosing }),
     setWorkflow: (workflow: string) => update({ workflow }),
     setGoal: (at: number, goal: string) => update((held) => ({ goes: held.goes.map((each, k) => (k === at ? goal : each)) })),
-    isSplitting: task.busy, isPlacing: placing.busy, isRunning: task.busy || placing.busy,
+    isSplitting: task.busy, isPlacing: placing.busy, isRunning: task.busy || placing.busy, jobId: task.task?.jobId ?? null,
   };
 }
 
@@ -153,11 +154,20 @@ function PlaceList({ split, results }: { split: Split; results: SplitLayer[] }):
   );
 }
 
+// While it splits: its place while it waits its turn on the render line, then that it splits.
+function SplittingHint({ jobId }: { jobId: string | null }): JSX.Element {
+  const { jobs } = useJobs();
+  const job = jobs.find((one) => one.id === jobId) || null;
+  return <span class="hint grow">{job && job.queued
+    ? t("{step} close this and it goes on; the title bar says when it is ready", { step: stepText(job) + "…" })
+    : t("splitting… close this and it goes on; the title bar says when the layers are ready")}</span>;
+}
+
 function SplitFooter({ split, onClose }: { split: Split; onClose: () => void }): JSX.Element {
   const { results, isChoosing, isRunning, isSplitting, picked } = split;
   return (
     <div class="dialog-footer">
-      <span class="hint grow">{isSplitting ? t("splitting… close this and it goes on; the title bar says when the layers are ready") : ""}</span>
+      {isSplitting ? <SplittingHint jobId={split.jobId} /> : <span class="hint grow" />}
       <button type="button" class="btn text" disabled={split.isPlacing} onClick={onClose}>{results || isSplitting ? t("close") : t("cancel")}</button>
       {!results && isChoosing && <button type="button" class="btn filled" disabled={!picked} onClick={() => split.setChoosing(false)}>
         {t("use this picture")}</button>}

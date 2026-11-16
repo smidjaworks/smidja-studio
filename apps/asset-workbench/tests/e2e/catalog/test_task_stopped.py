@@ -6,6 +6,7 @@ page loaded next says so. ComfyUI is the suite's fake, held mid-run."""
 from __future__ import annotations
 
 import json
+import re
 import threading
 
 from conftest import capture_comfy, get_json, post_json, render
@@ -13,7 +14,8 @@ from playwright.sync_api import expect
 
 from e2e.conftest import close_jobs, eventually, open_jobs
 
-WHAT = "split into layers · Moss Cave"
+# Named for the picture it splits (the first in the picker), as its job on the render line is.
+WHAT = "split · "
 
 
 def _held_split(workbench, page):
@@ -71,7 +73,7 @@ def test_the_pills_stop_gives_the_task_up_and_the_server_stops_with_it(workbench
     bar = open_jobs(page)
     expect(bar.locator(".jstrip")).to_contain_text(WHAT)
     bar.get_by_role("button", name="stop", exact=True).click()
-    expect(page.locator(".toast", has_text=f"{WHAT}: stopped")).to_be_visible()
+    expect(page.locator(".toast", has_text=re.compile(f"{WHAT}.*: stopped"))).to_be_visible()
     expect(pill).to_have_text("jobs")
     expect(bar).to_contain_text("nothing is running")
     close_jobs(page)
@@ -90,7 +92,7 @@ def test_another_game_opened_stops_a_running_task_and_says_so(workbench, page, t
 
     page.locator(".tabs .tab", has_text="meadow").click()
     expect(
-        page.locator(".toast", has_text=f"{WHAT}: stopped, another game was opened")
+        page.locator(".toast", has_text=re.compile(f"{WHAT}.*: stopped, another game was opened"))
     ).to_be_visible()
     expect(page.locator(".jobs-pill")).to_have_text("jobs")
 

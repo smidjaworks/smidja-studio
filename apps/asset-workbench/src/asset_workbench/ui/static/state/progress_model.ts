@@ -69,8 +69,12 @@ export function jobLine(job: Pick<TrackedJob, "phase" | "elapsed_ms">): string {
   return [job.phase, job.elapsed_ms ? clock(job.elapsed_ms) : ""].filter(Boolean).join(" · ");
 }
 
+// What a render's entry says of how it went; a describe's or a split's answer is none of that.
+export const renderResultOf = (entry: RenderEntry): Schema<"RenderEntryResult"> =>
+  (isCalled(entry) ? null : entry.result as Schema<"RenderEntryResult"> | null) || {};
+
 export function answerOf(entry: RenderEntry): RenderResult {
-  const result = entry.result || {};
+  const result = renderResultOf(entry);
   return {
     run_image_ids: result.run_image_ids || [],
     failed_count: result.failed || 0,
@@ -97,12 +101,24 @@ export const isInLine = (entry: Pick<RenderEntry, "state">): boolean =>
   entry.state === "waiting" || entry.state === "running" || entry.state === "interrupted";
 // Cut off by a restart: it has no place in the line until the line is resumed.
 export const isCutOff = (job: Pick<TrackedJob, "entry">): boolean => job.entry?.state === "interrupted";
+// ComfyUI work that is no render but waits its turn on the line all the same (a describe, a split):
+// its caller waits for it, and it stops at once, with no image to finish first.
+export const isCalled = (entry: Pick<RenderEntry, "kind"> | undefined): boolean => entry?.kind === "describe" || entry?.kind === "split";
+
+// A place in a line, as renders and the jobs bar say it; one a restart cut off has no place until the line goes on.
+export const placeText = (place: number | undefined, isHeld: boolean): string =>
+  (isHeld ? t("cut off by a restart") : place ? t("number {n} in line", { n: place }) : t("waiting"));
+
+// Where a job is at, in a few words: its place while it waits its turn on the line, else its phase.
+export const stepText = (job: TrackedJob | null): string | null =>
+  (job && job.queued ? placeText(job.place, isCutOff(job)) : job ? job.phase : null);
 
 // A render of the line the page follows like its own (asked for in another tab, by a refine loop,
 // or before a reload).
 function adoptedJob(entry: RenderEntry, key: string | null, place: number): TrackedJob {
   return {
-    ...freshJob(entry.id, entry.label, "generate"), queued: entry.state !== "running",
+    // A describe or a split shows on no stage of its own: the jobs bar is where it is followed.
+    ...freshJob(entry.id, entry.label, isCalled(entry) ? null : "generate"), queued: entry.state !== "running",
     render: true, project: key, adopted: true, entry, place, held: [], stopped_prompts: [], paused: false,
   };
 }
@@ -129,8 +145,9 @@ export function toAdopt(line: RenderLine, isFollowed: (id: string) => boolean): 
 }
 
 // Every job, after the line of project `key` answered: a job followed by its own id that put a
-// render in the line (a refine step) waits when its render waits, the rest of it (phase, done)
-// staying its own to report; the line's renders take what it says; `adopted` ones join.
+// render in the line (a refine step) or a describe (a likeness check, a describe dialog) waits
+// when that waits, with its place, the rest of it (phase, done) staying its own to report; the
+// line's renders take what it says; `adopted` ones join.
 export function jobsAfterLine(all: TrackedJob[], line: RenderLine, key: string | null, adopted: RenderEntry[]): TrackedJob[] {
   const entries = new Map(line.entries.map((entry) => [entry.id, entry]));
   const waitingIds = line.entries.filter((entry) => entry.state === "waiting").map((entry) => entry.id);
@@ -139,7 +156,8 @@ export function jobsAfterLine(all: TrackedJob[], line: RenderLine, key: string |
     const entry = entries.get(job.id);
     if (!job.render) {
       const isQueued = !!(job.running && entry && entry.state === "waiting");
-      return job.queued !== isQueued ? { ...job, queued: isQueued, place: placeOf(job.id) } : job;
+      const place = isQueued ? placeOf(job.id) : 0;
+      return job.queued !== isQueued || (job.place ?? 0) !== place ? { ...job, queued: isQueued, place } : job;
     }
     if (job.project !== key || !entry) return job;
     return lineJob(job, entry, line, placeOf(job.id));

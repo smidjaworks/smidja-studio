@@ -6,7 +6,8 @@ post:
     For a picture-to-video pipeline: one clip prompt per chosen render, in the order given,
     each written by the LLM (prompt-forge's `h3` contract) from the prompt that made its
     picture, plus `note` on what moves. A render with no prompt is described first through
-    the describe pipeline. Each new prompt keeps its render as `source`. Every render is
+    the describe pipeline, in its turn on the render line (a `describe` job under the request's
+    `X-Progress-Id`). Each new prompt keeps its render as `source`. Every render is
     checked before the writer is asked: one that is a clip or a track is refused (400), one
     no longer held is not found (404). With `X-Progress-Id` each prompt shows in the job as it
     is written; a stop, or a failure after the first, keeps the ones finished and says so
@@ -32,6 +33,6 @@ post:
     '404':
       $ref: ../components/responses/errors.yaml#/NotFound
     '409':
-      $ref: ../components/responses/errors.yaml#/NoProject
+      $ref: ../components/responses/errors.yaml#/TakenOff
     '502':
       $ref: ../components/responses/errors.yaml#/Upstream

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from collections.abc import Callable
 from pathlib import Path
 from typing import Annotated, Literal
 
@@ -13,10 +14,11 @@ from sprite_workbench.web.errors import Gone, Invalid, Missing, error_of
 from workbench_events import Prompts
 
 from .... import model_prompts
-from ....services.comfy_service import ComfyService
+from ....jobs.comfy_turn import DESCRIBE, in_turn, taken_off
+from ....services.comfy_service import ComfyService, StoppableClient
 from ....services.describe_service import DescribeService, describe_pipeline
 from ....services.llm_service import LlmService
-from ....services.progress import ProgressBoard
+from ....services.progress import Job, ProgressBoard
 from ....services.references import resolve_reference
 from ....services.settings_service import SettingsService
 from ....studio import Studio
@@ -323,8 +325,10 @@ def _still_prompt(
     studio: Studio,
     show,
     at: int,
+    turn: Callable[[Callable[[StoppableClient, Job], dict], str], dict | None],
 ) -> str:
-    """What the picture shows, in words: its own prompt, else what the describe pipeline reads off it.
+    """What the picture shows, in words: its own prompt, else what the describe pipeline reads off
+    it, in its turn on the render line (``turn(run, name)``, see ``jobs/comfy_turn.py``).
 
     ``show(at, **fields)`` updates the picture's row on the progress board."""
     if (image.get("prompt") or "").strip():
@@ -339,15 +343,20 @@ def _still_prompt(
         ) from None
     show(at, label="describing the picture")
     file = Path(image["file"])
-    result = describe.describe(
-        comfy.client(),
-        graph,
-        file.read_bytes(),
-        f"asset-workbench-describe{file.suffix.lower() or '.png'}",
-        DESCRIBE_FOR_CLIP,
-        shape="free",
-        temperature=0.2,
+    result = turn(
+        lambda client, _job: describe.describe(
+            client,
+            graph,
+            file.read_bytes(),
+            f"asset-workbench-describe{file.suffix.lower() or '.png'}",
+            DESCRIBE_FOR_CLIP,
+            shape="free",
+            temperature=0.2,
+        ),
+        file.name,
     )
+    if result is None:
+        raise taken_off()
     text = " ".join(item["text"] for item in result["items"]).strip()
     if not text:
         raise Invalid(
@@ -389,13 +398,27 @@ def from_sources(
 
     written: list[dict] = []
     incomplete = None
+
+    def turn(run, name: str) -> dict | None:
+        return in_turn(
+            studio,
+            comfy,
+            board,
+            run,
+            kind=DESCRIBE,
+            label=f"describe · {name}"[:80],
+            body={"picture": name},
+            entry_id=watch,
+            job=job,
+        )
+
     try:
         for at, image in enumerate(images):
             if job.should_stop():
                 break
             show(at, label=f"picture {at + 1}", status="writing")
             base = ((body.bases or {}).get(image["id"]) or "").strip()
-            still = base or _still_prompt(image, describe, comfy, settings, studio, show, at)
+            still = base or _still_prompt(image, describe, comfy, settings, studio, show, at, turn)
             show(at, label=f"picture {at + 1}", prompt=still)
             with llm.explaining():
                 made = write_motion(

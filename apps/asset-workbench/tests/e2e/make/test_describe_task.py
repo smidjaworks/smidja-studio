@@ -38,9 +38,9 @@ def test_describing_goes_on_under_a_closed_dialog_and_the_pill_opens_the_answer(
     while not held:
         page.wait_for_timeout(50)
     held[0].continue_()
-    expect(page.locator(".toast", has_text="describe an image: ready")).to_be_visible()
+    expect(page.locator(".toast", has_text=re.compile(r"describe · .*: ready"))).to_be_visible()
     bar = open_jobs(page)
-    expect(bar.locator(".jstrip")).to_contain_text("describe an image")
+    expect(bar.locator(".jstrip")).to_contain_text("describe · ")
     bar.get_by_role("button", name="see what it saw…").click()
     expect(dialog.locator(".dsc-row")).to_have_count(3)
     expect(page.locator(".jobs-pill")).to_have_text("jobs")

@@ -17,6 +17,7 @@ from comfy_batch import media_of
 from sprite_workbench.web.errors import Invalid, Missing, Refusal
 
 from .... import model_prompts
+from ....jobs.comfy_turn import DESCRIBE, in_turn, taken_off
 from ....services.comfy_service import ComfyService
 from ....services.describe_service import DescribeService, describe_pipeline
 from ....services.gallery_service import GalleryService
@@ -210,14 +211,16 @@ def suggest_tags(
     vocabulary = [row["tag"] for row in known["tags"]]
     chosen, graph = describe_pipeline(comfy, settings, studio, body.workflow)
     comfy.require_reachable()
-    with board.job(watch, "suggesting tags", total=1) as job:
+    question = tag_suggest.question(vocabulary, prompts=model_prompts.render)
+
+    def run(client, job) -> dict:
         job.phase("uploading")
-        answer = describe.describe(
-            comfy.client(),
+        return describe.describe(
+            client,
             graph,
             file.read_bytes(),
             f"asset-workbench-tags{file.suffix.lower() or '.png'}",
-            tag_suggest.question(vocabulary, prompts=model_prompts.render),
+            question,
             shape="free",
             detail="short",
             temperature=0.2,
@@ -225,6 +228,22 @@ def suggest_tags(
                 f"running {graph.get(node, {}).get('class_type', 'node')}"
             ),
         )
+
+    with board.job(watch, "suggesting tags", total=1) as job:
+        # In its turn on the render line, under this request's id.
+        answer = in_turn(
+            studio,
+            comfy,
+            board,
+            run,
+            kind=DESCRIBE,
+            label=f"describe · {file.name}"[:80],
+            body={"picture": file.name},
+            entry_id=watch,
+            job=job,
+        )
+        if answer is None:
+            raise taken_off()
         job.phase("sorting the tags")
         found = _sorted(answer["raw"], vocabulary, known["aliases"], llm)
     return {**found, "raw": answer["raw"], "workflow": chosen["ref"]}

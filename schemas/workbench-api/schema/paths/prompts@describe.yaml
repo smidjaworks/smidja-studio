@@ -5,6 +5,11 @@ post:
   description: >-
     Runs the describe preset (a ComfyUI text workflow) on one picture and splits its answer
     into lines for the prompts page. The picture is kept in the project's `references/` folder.
+    The run takes its turn on the render line as a `describe` job under the request's
+    `X-Progress-Id` (behind the renders asked before it, ahead of those asked after), and the
+    request waits for it; the page follows it on the line by that id (`GET /renders`), with its
+    place, and takes it off there (`DELETE /renders/{id}`), which answers 409
+    `line.taken_off`.
   operationId: describePicture
   parameters:
   - $ref: ../components/parameters/parameters.yaml#/ProgressId
@@ -26,6 +31,6 @@ post:
     '404':
       $ref: ../components/responses/errors.yaml#/NotFound
     '409':
-      $ref: ../components/responses/errors.yaml#/NoProject
+      $ref: ../components/responses/errors.yaml#/TakenOff
     '502':
       $ref: ../components/responses/errors.yaml#/Upstream

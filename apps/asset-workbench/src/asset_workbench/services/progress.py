@@ -104,6 +104,18 @@ class Job:
         """How to interrupt one of this job's ComfyUI prompts, for an abort asked from another request."""
         self._write(lambda entry: entry.update(_interrupt=interrupt))
 
+    def stops_with(self, stop: Callable[[], object] | None) -> None:
+        """What stops this job's one ComfyUI run at once when it is aborted, for work that is not
+        a render (a describe, a split); None once that run has ended."""
+
+        interrupt = None if stop is None else (lambda _prompt, stop=stop: stop())
+
+        def change(entry: dict) -> None:
+            entry["_interrupt"] = interrupt
+            entry["_current"] = None if interrupt is None else ("", -1)
+
+        self._write(change)
+
     def submitted(self, prompt_id: str, prompt_index: int) -> None:
         """The ComfyUI prompt now rendering for ``prompt_index``, so an abort knows which to stop."""
         self._write(lambda entry: entry.update(_current=(prompt_id, prompt_index)))

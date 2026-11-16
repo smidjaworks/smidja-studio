@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import base64
 import json
+import re
 
 from conftest import post_json, render
 from playwright.sync_api import expect
@@ -58,14 +59,13 @@ def test_a_split_goes_on_while_its_dialog_is_closed_and_the_pill_opens_it_again(
     expect(pill).to_have_text("jobs · 1 running")
     bar = open_jobs(page)
     expect(bar.locator(".jstrip")).to_have_count(1)
-    expect(bar.locator(".jobs-group.running .jstrip")).to_contain_text(
-        "split into layers · Moss Cave"
-    )
+    # Named for the picture it splits, as its job on the render line is.
+    expect(bar.locator(".jobs-group.running .jstrip")).to_contain_text("split · ")
     close_jobs(page)
 
     # The layers come back: a toast says so, and the pill opens the dialog on them, in assets.
     held[0].fulfill(status=200, content_type="application/json", body=json.dumps(LAYERS))
-    expect(page.locator(".toast", has_text="split into layers · Moss Cave: ready")).to_be_visible()
+    expect(page.locator(".toast", has_text=re.compile(r"split · .*: ready"))).to_be_visible()
     expect(pill).to_have_text("jobs · 1 waits for you")
     open_jobs(page).get_by_role("button", name="place the layers…").click()
     expect(dialog.get_by_role("list", name="split layers").locator("li")).to_have_count(2)

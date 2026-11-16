@@ -162,8 +162,9 @@ step and the library place of before are this one place.
   and stars, shows seed and its prompt with the words the others do not share marked) or *overlaid*
   (a slider, a flicker or the difference; B steps through the rest). A maker's results open it
   too (*compare N…*, `RunCompare`): there it only shows, with no keep and no star.
-- **By look** (`gallery_looks.tsx`): the describe pipeline describes each render and the writer's
-  model sorts them into groups that each show one character. Groups are stored in `looks.json`, can be
+- **By look** (`gallery_looks.tsx`): the describe pipeline describes each render (each in its
+  turn on the render line, `generate.md`; taken off, the grouping stops as a stop does) and the
+  writer's model sorts them into groups that each show one character. Groups are stored in `looks.json`, can be
   renamed (the group's tag chip is an `InlineName`: Enter keeps, Esc or leaving gives up) or merged, and tag their renders (`look-a` unless renamed) so a look filters in any
   layout and stays on a kept render. Renders that arrived since wait under *not grouped yet*.
 - **Recolour…** (`shared/recolour_picture.tsx`, `RecolourPictureDialog`; make from canvas
@@ -497,7 +498,8 @@ they chose. No clips.
   added as the kept tag; the server maps it the same way on every save (`marks.clean_tags`).
 - **suggest tags** (`btn tonal small`, sparkles; a picture in the assets and generate viewers,
   `Lightbox suggestOf`): `POST /tags/suggest` (`{library_id}` or `{render_id}`) asks the describe
-  pipeline for short tags with the game's tags in the question, used where they fit
+  pipeline, in its turn on the render line, for short tags with the game's tags in the question,
+  used where they fit
   (`features/gallery/tag_suggest.py`). Its words are sorted by spelling first (`catalog/tag_words.py`
   `sort_words`: a tag as written, an old spelling, a look-alike); the words left go to the
   writer's model when one is set up, which only names the game's tag a word means (`kimono` is

@@ -13,6 +13,7 @@ import { openDialog, sessionId, sessionOf, useSessionState } from "../../state/d
 import { useTask } from "../../state/dialog_tasks.js";
 import { Dialog, DialogHeader } from "../../ui/dialog.js";
 import { useJob, useProgress } from "../../state/progress.js";
+import { stepText } from "../../state/progress_model.js";
 import { useBanner } from "../../ui/banner.js";
 import { TextField } from "../../ui/fields.js";
 import { IconCheck } from "../../ui/icons.js";
@@ -262,7 +263,8 @@ type DescribeDialogProps = { sessionId: string; initial: SourcePicture | null; l
 // `initial` is the picture an earlier describe was made from (as the saved batch keeps it): the dialog
 // then opens on the question, with that picture and the settings used, to ask again.
 export function DescribeDialog({ sessionId: id, initial, live, onDone, onClose }: DescribeDialogProps): JSX.Element {
-  const { job } = useJob("describe");
+  // Waiting its turn on the render line, the job is among the queued: its place is said then.
+  const { job, queued } = useJob("describe");
   const describe = useDescribe(id, initial);
   const { result, isChoosing, picked, isRunning, presets } = describe;
   const close = isRunning ? onClose : onDone;
@@ -288,6 +290,6 @@ export function DescribeDialog({ sessionId: id, initial, live, onDone, onClose }
       isRemoving={presets.isRemoving} onRemoving={presets.setRemoving} />}
     {result && <div class="dialog-body"><Result result={result} items={describe.items} onItems={describe.setItems}
       isRawShown={describe.isRawShown} onRawShown={describe.setRawShown} asked={describe.question} /></div>}
-    <DescribeFoot describe={describe} phase={job && job.phase ? job.phase : null} canInsert={!!live && live.isShown()} onInsert={handleInsert} onClose={close} />
+    <DescribeFoot describe={describe} phase={stepText(job || queued[0] || null)} canInsert={!!live && live.isShown()} onInsert={handleInsert} onClose={close} />
   </Dialog>;
 }

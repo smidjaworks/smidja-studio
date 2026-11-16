@@ -12,6 +12,15 @@ What changes before 1.0.0 is tagged is folded into it when it is.
 
 ### Fixed
 
+- **Describe and split wait their turn on the render line (2026-11-16).** They waited inside
+  ComfyUI, behind whatever rendered, saying *waiting behind a render*: not in the jobs bar, with
+  no way to take them off. They are now jobs of the render line (`describe`, `split`), first come
+  first served behind the renders already waiting. The dialogs say their place (*number 2 in
+  line…*), the jobs bar lists them (*describe · fox.png*, *split · cave.png*) waiting on the line
+  with *take it off*, and once done, with the dialog closed, waiting for you with the button that
+  opens it. Every describe goes this way: the likeness checks, grouping by look, tag suggestions,
+  clip prompts from pictures, the refine loop and the recipes' describe step. A restart ends one
+  still in line, since nobody waits for it any more.
 - **A second window can no longer write into the wrong game (2026-11-16).** The server has one
   open game. With two browser windows, opening another game in one left the other showing the
   first, and whatever it sent next (an asset dropped, a catalog entry saved, a story step, a
@@ -21,7 +30,10 @@ What changes before 1.0.0 is tagged is folded into it when it is.
   another game* and shows the open one. Requests that name no game (the MCP relay, scripts)
   are not checked.
 - **API 2.6.0 (continued).** `GET /projects.json` answers `active`; the `X-Game` header and the
-  code `project.changed`.
+  code `project.changed`. The render line's entries may be `describe` and `split` jobs
+  (`LineKind`), whose `result` is their answer kept whole; `POST /prompts/describe`,
+  `POST /levels/split`, `POST /tags/suggest` and `POST /prompts/from-sources` answer 409
+  `line.taken_off` when their work was taken off the line; the code `line.work_gone`.
 - **An animation being edited survives a reload (2026-11-16).** Animate's unsaved drafts lived
   in the page only, and a reload lost them without a word. They are now held for the session,
   per sheet, the way pick holds its selection, and come back with their *not saved yet* dots.

@@ -525,6 +525,8 @@ export default {
   "steps from writing · {name}": "kroky z textu · {name}",
   "see the steps…": "ukázat kroky…",
   "split into layers · {name}": "rozdělení na vrstvy · {name}",
+  "split · {name}": "rozdělit · {name}",
+  "describe · {name}": "popsat · {name}",
   "place the layers…": "umístit vrstvy…",
   "{step} close this and it goes on; the title bar says when it is ready": "{step} zavři to a pokračuje se dál; titulní lišta ohlásí, až bude hotovo",
   "see the prompts…": "ukázat prompty…",

@@ -36,7 +36,8 @@ animate read next.
   `SaveFlow.pick` then re-aims edit, pack and animate at the new picks.
 
 ## Likeness (the odd-one-out check)
-The describe pipeline describes each checked frame, the writer's model compares the
+The describe pipeline describes each checked frame, each in its turn on the render line (the
+check's job waits when a frame's describe does, `generate.md`), the writer's model compares the
 descriptions, and frames that do not look like the same character are tagged `odd` with what
 differs. 3 to 32 frames at a time. Each has "it is fine" and "unpick it". Watchable and stoppable
 (`POST /build/likeness`); the state lives in the build host so a re-mount keeps it.
