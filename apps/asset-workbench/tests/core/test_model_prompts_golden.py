@@ -109,7 +109,12 @@ class _Describe:
 def _likeness_question() -> str:
     describe = _Describe()
     likeness_service.describe_each(
-        describe, None, {}, [(None, lambda: (b"", ".png"))], _Job(), prompts=render
+        describe,
+        lambda run, _name: run(None, _Job()),
+        {},
+        [(None, lambda: (b"", ".png"))],
+        _Job(),
+        prompts=render,
     )
     return describe.asked[0]
 

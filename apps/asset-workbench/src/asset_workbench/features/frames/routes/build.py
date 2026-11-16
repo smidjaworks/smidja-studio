@@ -39,7 +39,13 @@ from ....web.deps import (
 )
 from ....web.wire import RenameSetBody
 from ...catalog.catalog_links import game_set_users, known_project
-from ...gallery.likeness_service import MAX_FRAMES, MIN_FRAMES, compare, describe_each
+from ...gallery.likeness_service import (
+    MAX_FRAMES,
+    MIN_FRAMES,
+    compare,
+    describe_each,
+    describer,
+)
 from .. import recipe_steps as _recipe_steps  # noqa: F401 -- registers the build steps
 from .. import set_rename
 
@@ -310,7 +316,13 @@ def likeness(
         # A frame's file changes as it is edited, so frames are described afresh each time.
         pictures = [(None, lambda i=index: pick.frame_bytes(i)) for index in indices]
         described = describe_each(
-            describe, comfy.client(), graph, pictures, job, "frame", prompts=model_prompts.render
+            describe,
+            describer(studio, comfy, board, watch, job),
+            graph,
+            pictures,
+            job,
+            "frame",
+            prompts=model_prompts.render,
         )
         if described is None:
             return {"cancelled": True}

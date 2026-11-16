@@ -11,6 +11,7 @@ import { dropTask, markTask } from "../../state/dialog_tasks.js";
 import { outcomeOf, outcomeText } from "../../state/dialog_watch.js";
 import type { DialogStrip, TaskStrip } from "../../state/dialog_watch.js";
 import type { JobState } from "../../state/progress_context.js";
+import { isCutOff } from "../../state/progress_model.js";
 import { placeText, renderButtons, resumeLine, reviewButton, rowOf } from "./rows.js";
 import type { JobRow, Leave, RowButton, RunReview } from "./rows.js";
 
@@ -65,6 +66,17 @@ export function dialogRows(strips: DialogStrip[], state: JobState, leave: Leave,
 export const jobsOf = (session: DialogSession): string[] =>
   Object.values(session.runs).map((run) => run.id || "").filter(Boolean);
 
+// A task whose work waits its turn on the render line (a describe, a split): its place, and
+// taking it off, which ends the task as its stop does.
+function waitingTask(strip: TaskStrip, stop: () => void, leave: Leave): JobRow {
+  const { session, job } = strip;
+  return rowOf({
+    key: job.id, group: "waiting", tone: isCutOff(job) ? "held" : "waiting", title: job.label,
+    line: [t("render line"), placeText(job.place, isCutOff(job))].join(" · "),
+    buttons: [opener(session, t("open"), false, leave), { label: t("take it off"), title: t("off the line; nothing of it is made"), onClick: stop }],
+  });
+}
+
 // A task while it runs: open its dialog, hide it (out of the pill's count; it stays here) or stop it.
 function runningTask(strip: TaskStrip, showBanner: Toaster, leave: Leave): JobRow {
   const { session, task, job } = strip;
@@ -72,6 +84,7 @@ function runningTask(strip: TaskStrip, showBanner: Toaster, leave: Leave): JobRo
     dropTask(session.id);
     showBanner.info(t("{what}: stopped", { what: job.label }), { key: "dialog:" + session.id });
   };
+  if (job.queued) return waitingTask(strip, stop, leave);
   const hide: RowButton[] = task.hidden ? []
     : [{ label: t("hide"), title: t("out of the pill's count; it goes on and says when it is ready"), onClick: () => markTask(session.id, { hidden: true }) }];
   return rowOf({

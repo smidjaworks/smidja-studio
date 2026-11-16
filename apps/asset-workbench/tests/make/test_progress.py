@@ -1,7 +1,6 @@
 """What a watched request reports while it runs: the board itself, then the
 prompts and generate routes through the real server."""
 
-import base64
 import http.client
 import json
 import socket
@@ -11,7 +10,7 @@ import time
 import urllib.parse
 import urllib.request
 
-from conftest import FakeComfyClient, PNG_1x1, StreamingCompleter, get_json, post_json
+from conftest import FakeComfyClient, StreamingCompleter, get_json, post_json
 
 from asset_workbench.services.progress import ProgressBoard
 
@@ -439,40 +438,6 @@ def test_the_kind_of_a_pipeline_says_what_its_renders_are(tmp_path):
     assert ComfyService.media_of(workflow("song.json", "SaveAudio")) == "audio"
     # A pipeline that only answers in words renders nothing; its parts are counted as images.
     assert ComfyService.media_of(workflow("words.json", "TextGenerate")) == "image"
-
-
-def test_a_describe_asked_while_a_render_is_on_comfyui_says_it_waits_behind_it(workbench):
-    """Describe is not on the render line: ComfyUI takes it after the image it is on, and until
-    then the job says so instead of "uploading"."""
-    _write_prompts(workbench)
-    phases: list[str] = []
-    picture = {"name": "fox.png", "data": base64.b64encode(PNG_1x1).decode()}
-
-    class Looking(FakeComfyClient):
-        def queue(self, graph):
-            phases.append(get_json(workbench.base, "/progress/describing")["phase"])
-            return super().queue(graph)
-
-    def describe() -> None:
-        workbench.fakes.comfy = Looking
-        status, said = post_json(
-            workbench.base,
-            "/prompts/describe",
-            {"upload": picture, "question": "what is it?"},
-            headers={"X-Progress-Id": "describing"},
-        )
-        assert status == 200, said
-
-    def describe_meanwhile(n: int) -> None:
-        if n == 1:
-            describe()
-
-    workbench.fakes.comfy = lambda: FakeComfyClient(on_wait=describe_meanwhile)
-    status, _ = post_json(workbench.base, "/generate/queue", {"workflow": "flux.json"})
-    assert status == 200
-    describe()
-
-    assert phases == ["waiting behind a render", "uploading"]
 
 
 def test_a_page_that_leaves_stops_the_writer(workbench):

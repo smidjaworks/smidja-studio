@@ -9,7 +9,9 @@ The page only asks (``POST /renders``) and watches (``GET /renders``, and ``GET
 - a render that failed because ComfyUI stopped answering pauses the line (``reason``
   ``comfy``) when renders wait behind it, since they would only fail the same way;
 - a stopped render answers with the images it had made;
-- the page's waiting list from before the line was kept on the server is taken in once.
+- the page's waiting list from before the line was kept on the server is taken in once;
+- a describe or a split (``CALLED``) waits its turn here with its work, as ``jobs/comfy_turn.py``
+  puts it.
 
 What a render *is* -- which images, made how -- is the runner's business (``RenderJobs``),
 handed in by :meth:`RenderQueue.bind`; tests drive the line with a fake.
@@ -21,14 +23,18 @@ from pathlib import Path
 
 from comfy_batch import Unreachable
 
+from ...jobs.comfy_turn import DESCRIBE, SPLIT
 from ...jobs.line import ENDED, MAX_WAITING, STATES, WAIT_S, Line
 from ...projectdir import project_file
 
-__all__ = ["ENDED", "KINDS", "MAX_WAITING", "STATES", "WAIT_S", "RenderQueue"]
+__all__ = ["CALLED", "ENDED", "KINDS", "MAX_WAITING", "STATES", "WAIT_S", "RenderQueue"]
 
 # What the runner knows how to render. ``items`` is a list of exact images (prompt, words,
 # seed): what an interrupted render resumes as.
 KINDS = ("queue", "retry", "more", "prompts", "items", "edit")
+# ComfyUI work that is not a render, put in line with its work (``jobs/comfy_turn.py``): it
+# waits its turn like a render, and a restart ends it stopped.
+CALLED = (DESCRIBE, SPLIT)
 # An item's own status that means it still has to be made.
 UNFINISHED = ("queued", "running")
 # What an image is, enough to make it again exactly.
@@ -45,7 +51,8 @@ def _made_so_far(entry: dict) -> list[str]:
 class RenderQueue(Line):
     """One project's line of renders, backed by render_queue.json in its folder."""
 
-    KINDS = KINDS
+    KINDS = (*KINDS, *CALLED)
+    CALLED = CALLED
     STATE_FILE = "queue"
     NOUN = "render"
     DEFAULT_LABEL = "rendering"

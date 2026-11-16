@@ -1,9 +1,9 @@
 // The dialogs whose renders outlive them, drawn over whatever place is shown (make from canvas
 // 2026-11-15, 4A): a variant, edit with a pipeline, change view, make moves and a cell's missing directions;
 // and recolour (5A), which renders nothing and is drawn here only so any place can open it.
-// So are the dialogs that wait for a model off the render line (state/dialog_tasks.ts: steps from
-// writing, split a picture into layers, prompts from the board, describe an image): closed while it
-// works, the pill opens them again.
+// So are the dialogs that wait for a model (state/dialog_tasks.ts: steps from writing, prompts
+// from the board, and split a picture into layers and describe an image, which wait their turn on
+// the render line): closed while it works, the pill opens them again.
 // A place opens one through state/dialog_sessions.ts (`openRotate`, `openMoves`, `openEdit`,
 // `openDirections`); the jobs pill's strip and the toasts open it again, from any place and after
 // a reload. A dialog that renders registers here: its words for the pill (`registerDialogWords`)
@@ -83,8 +83,15 @@ registerDialogWords(FRAME_EDIT, {
   title: (session) => t("edit with a pipeline · {what}", { what: (session.props as FrameEditOpen).set }),
   reopen: () => t("make the set…"),
 });
+// The picture a describe or a split reads, once one is chosen: its strip and its row on the line say it.
+const pickedOf = (session: DialogSession): string | null =>
+  (session.state as { picked?: { name?: string } | null } | null)?.picked?.name || null;
+
 registerDialogWords(SPLIT, {
-  title: (session) => t("split into layers · {name}", { name: (session.props as SplitOpen).area.name }),
+  title: (session) => {
+    const picked = pickedOf(session);
+    return picked ? t("split · {name}", { name: picked }) : t("split into layers · {name}", { name: (session.props as SplitOpen).area.name });
+  },
   reopen: () => t("place the layers…"),
 });
 registerDialogWords(BOARD_PROMPTS, {
@@ -96,7 +103,10 @@ registerDialogWords(BOARD_PROMPTS, {
 });
 
 registerDialogWords(DESCRIBE, {
-  title: () => t("describe an image"),
+  title: (session) => {
+    const picked = pickedOf(session);
+    return picked ? t("describe · {name}", { name: picked }) : t("describe an image");
+  },
   reopen: () => t("see what it saw…"),
 });
 

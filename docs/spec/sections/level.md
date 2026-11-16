@@ -136,8 +136,11 @@ catalog's Scene (sprites + sound cues, a sword swing); a level is never called a
   to front, to a drawn layer of the area (its picture replaced), *a new layer* (a parallax background
   named *split layer N*) or *leave out* (where an empty one starts), and *place N layers* links them.
   It is a session dialog (`openSplit`, drawn by the shell): it does not hold the window while the
-  split renders. Closed, the split goes on as a task (`state/dialog_tasks.ts`); the jobs bar holds
-  one strip for it (*split into layers · <level>*, which can be hidden), a toast says when the layers
+  split renders. The split takes its turn on the render line (a `split` job, `generate.md`): while
+  renders wait before it the dialog says its place (*number 2 in line…*). Closed, the split goes on
+  as a task (`state/dialog_tasks.ts`); the jobs bar holds one strip for it (*split · <picture>*,
+  listed waiting on the line with *take it off* while it waits its turn, and which can be hidden
+  while it runs), a toast says when the layers
   are ready, and *place the layers…* opens the dialog again on them, from any place. Only placing
   locks it. Closed on its results it is over: the pictures stay in assets.
 - **Budget** (`panels/level/budget.tsx`, *budget* in the head): what the level keeps in memory in the

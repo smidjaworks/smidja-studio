@@ -96,6 +96,11 @@ def test_a_render_that_is_not_held_is_not_found_and_choosing_none_is_refused(
 # renders always have one), so it is set up here rather than through a server.
 
 
+def _now(run, name):
+    """The describe's turn on the render line, taken at once: there is no line here."""
+    return run(None, None)
+
+
 class _Job:
     def __init__(self):
         self.states = []
@@ -107,7 +112,9 @@ class _Job:
 def test_a_picture_with_a_prompt_is_not_described(tmp_path):
     image = {"prompt": "a fox girl", "file": str(tmp_path / "x.png")}
 
-    assert prompt_routes._still_prompt(image, None, None, None, None, _Job(), 0) == "a fox girl"
+    assert (
+        prompt_routes._still_prompt(image, None, None, None, None, _Job(), 0, _now) == "a fox girl"
+    )
 
 
 def test_a_picture_without_a_prompt_is_described_first(tmp_path, monkeypatch):
@@ -132,6 +139,7 @@ def test_a_picture_without_a_prompt_is_described_first(tmp_path, monkeypatch):
         None,
         job,
         0,
+        _now,
     )
 
     assert text == "a fox girl with a lantern"
@@ -151,7 +159,7 @@ def test_a_picture_without_a_prompt_and_no_describe_pipeline_is_refused_by_name(
         ValueError, match="has no prompt, and it cannot be described: no describe pipeline"
     ):
         prompt_routes._still_prompt(
-            {"prompt": "", "file": str(tmp_path / "x.png")}, None, None, None, None, _Job(), 0
+            {"prompt": "", "file": str(tmp_path / "x.png")}, None, None, None, None, _Job(), 0, _now
         )
 
 

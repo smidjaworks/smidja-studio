@@ -6,7 +6,7 @@
 import { percentOf } from "../../lib/format.js";
 import { t, tn } from "../../lib/i18n.js";
 import type { JobState } from "../../state/progress_context.js";
-import { isCutOff } from "../../state/progress_model.js";
+import { isCalled, isCutOff, placeText } from "../../state/progress_model.js";
 import type { TrackedJob } from "../../state/progress_model.js";
 import type { PageWork } from "../../state/page_work.js";
 import type { PillCounts } from "../../state/jobs_pill.js";
@@ -70,9 +70,7 @@ export function reviewButton(jobs: string[], review: RunReview, leave: Leave): R
   return [{ label: tn(count, "review {n} →", "review {n} →"), look: "tonal", title: t("review what this run made"), onClick: () => { leave(); review.open(jobs); } }];
 }
 
-// A place in a line, as a row says it; one a restart cut off has no place until the line goes on.
-export const placeText = (place: number | undefined, isCutOff: boolean): string =>
-  (isCutOff ? t("cut off by a restart") : place ? t("number {n} in line", { n: place }) : t("waiting"));
+export { placeText };
 
 const joined = (...parts: string[]): string => parts.filter(Boolean).join(" · ");
 
@@ -109,7 +107,7 @@ function trackedRow(job: TrackedJob, state: JobState, leave: Leave, review: RunR
   const isHere = !!stage && stage === shown;
   const viewIt: RowButton[] = stage && view && !isHere ? [{ label: t("view"), onClick: () => { leave(); view(stage); } }] : [];
   if (!job.running) return endedRow(job, viewIt, () => state.dismiss(job.id), job.render ? reviewButton([job.id], review, leave) : []);
-  const where = job.render ? t("render line") : job.phase || "";
+  const where = job.render || job.queued ? t("render line") : job.phase || "";
   if (job.queued) {
     const isHeld = isCutOff(job);
     const takeOff: RowButton = isHeld
@@ -120,7 +118,9 @@ function trackedRow(job: TrackedJob, state: JobState, leave: Leave, review: RunR
       buttons: [...(isHeld ? [resumeLine(renders)] : []), takeOff],
     });
   }
-  const controls = job.render ? renderButtons(job, renders) : [{ label: t("stop"), isDisabled: job.cancelling, onClick: () => cancel(job.id) }];
+  // A describe or a split on the line stops at once; it has no image to pause after.
+  const isRender = job.render && !isCalled(job.entry);
+  const controls = isRender ? renderButtons(job, renders) : [{ label: t("stop"), isDisabled: job.cancelling, onClick: () => cancel(job.id) }];
   return rowOf({
     key: job.id, group: isHere ? "here" : "running", tone: job.paused ? "held" : "running", title: job.paused ? `${job.label} · ${t("paused")}` : job.label, line: where, job,
     clockMs: job.elapsed_ms, bar: job.total ? percentOf(job.done, job.total) : "moving", buttons: [...controls, ...viewIt],

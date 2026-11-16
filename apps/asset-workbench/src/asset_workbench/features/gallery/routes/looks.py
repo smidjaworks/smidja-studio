@@ -46,6 +46,7 @@ from ..likeness_service import (
     add_to_looks,
     compare,
     describe_each,
+    describer,
     group_looks,
 )
 from ..likeness_service import UNPLACED as looks_unplaced
@@ -79,8 +80,9 @@ def _held(studio: Studio) -> set[str]:
     return {image["id"] for image in studio.generate.snapshot()}
 
 
-def _describe(studio, ids, why, comfy, settings, describe, workflow, job):
-    """The renders' descriptions (or None when stopped) and the pipeline that made them."""
+def _describe(studio, ids, why, comfy, settings, describe, workflow, job, board, watch):
+    """The renders' descriptions (or None when stopped) and the pipeline that made them, each
+    render described in its turn on the render line."""
     renders = [studio.generate.picture(i, why) for i in ids]
     chosen, graph = describe_pipeline(comfy, settings, studio, workflow)
     pictures = [
@@ -89,7 +91,7 @@ def _describe(studio, ids, why, comfy, settings, describe, workflow, job):
     ]
     described = describe_each(
         describe,
-        comfy.client(),
+        describer(studio, comfy, board, watch, job),
         graph,
         pictures,
         job,
@@ -159,7 +161,7 @@ def renders_likeness(
     with board.job(watch, "checking likeness", total=len(ids)) as job:
         why = "a likeness check reads pictures"
         described, chosen = _describe(
-            studio, ids, why, comfy, settings, describe, body.workflow, job
+            studio, ids, why, comfy, settings, describe, body.workflow, job, board, watch
         )
         if described is None:
             return {"cancelled": True}
@@ -203,7 +205,7 @@ def group_by_look(
     with board.job(watch, "grouping by look", total=len(ids)) as job:
         why = "grouping by look reads pictures"
         described, chosen = _describe(
-            studio, ids, why, comfy, settings, describe, body.workflow, job
+            studio, ids, why, comfy, settings, describe, body.workflow, job, board, watch
         )
         if described is None:
             return {"cancelled": True}
@@ -287,7 +289,7 @@ def _add_to_looks(body, studio, comfy, settings, describe, llm, board, watch) ->
     with board.job(watch, "adding to the looks", total=len(ids)) as job:
         why = "adding to the looks reads pictures"
         described, chosen = _describe(
-            studio, ids, why, comfy, settings, describe, body.workflow, job
+            studio, ids, why, comfy, settings, describe, body.workflow, job, board, watch
         )
         if described is None:
             return {"cancelled": True}

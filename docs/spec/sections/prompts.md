@@ -21,7 +21,9 @@ written for from pictures; a video pipeline without one takes words written for 
   empty, remembered open or shut (`prompts.folds`). A picture the batch was made from, or *made
   from your prompt*, is said under the line with *ask again* and *undo insert*. *Describe an image*
   does not hold the window: closed while the pipeline describes, it goes on, the jobs bar holds it
-  (*see what it saw…*) and a toast says when it is ready; its lines go into the step as it is
+  (*describe · <picture>*; *see what it saw…*) and a toast says when it is ready. It takes its turn
+  on the render line (`generate.md`): asked while renders wait, the dialog's footer says its place
+  (*number 2 in line…*) and the bar lists it waiting on the line with *take it off*; its lines go into the step as it is
   then, and only while the step is shown (else *from an image* opens the answer again). It is the step's
   one filled button (D7). A row can be rewritten on its own, steered by a quick nudge (shorter,
   different pose, more detail, change the element) or a nudge typed in free words. The rewrite panel
@@ -70,7 +72,9 @@ written for from pictures; a video pipeline without one takes words written for 
   more than `MATRIX_MAX` (512) is refused.
 - **From an image** (`prompts/describe_dialog.tsx`): pick a picture (the shared picker, `pickers.md`) and what to look for (labelled lines or
   free text, short / normal / long, temperature); the answer comes back as lines to tick and insert
-  into the anchor or the rules. It only reads; the stage owns the batch. Uses the describe pipeline.
+  into the anchor or the rules. It only reads; the stage owns the batch. Uses the describe pipeline,
+  in its turn on the render line, as do the refine loop's describe and clip prompts' describe of a
+  picture with no prompt.
 - **Clip prompts** (`clip_sources.tsx`): choose renders (`SourcesPicker`, `pickers.md`); each becomes one clip prompt written from
   the prompt that made it, keeping the render as the row's `source` so generate starts the clip from it.
   The pictures may also come from the library or disk: the picker's tabs (several files at once, kept

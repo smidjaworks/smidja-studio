@@ -96,6 +96,8 @@ class RefineSteps:
             self.state.describe,
             self.state.progress,
             job_id,
+            # In its turn on the render line: a loop stopped while it waits takes it off.
+            gave_up=lambda: self.cancelled(job_id),
         )
         return {
             "items": [{"label": item["label"], "text": item["text"]} for item in result["items"]],

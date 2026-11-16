@@ -24,6 +24,12 @@ What a job *is* is the runner's business, handed in by :meth:`Line.bind`: ``vali
 body)`` raises for a job that cannot run, and ``run(entry_id, kind, body, keep)`` does it under
 the board job ``entry_id`` and answers. A line of a kind of work subclasses this for the parts
 that are its own (the render line: which images were left, what a stopped render answers).
+
+A job of a **called** kind (``CALLED``: the render line's describe and split) is handed its work
+with it (:meth:`Line.call`): a function of the job's id, run in its turn, whose answer is kept
+whole as the job's ``result`` for whoever reads it. The work lives in memory only: such a job
+still in line when the server stops ends stopped as the line opens again (``RESTARTED``), since
+nobody waits for it any more.
 """
 
 from __future__ import annotations
@@ -58,6 +64,8 @@ MAX_LABEL = 80
 MAX_ID = 80
 # How often a wait for a job looks whether its caller gave up on it.
 WAIT_S = 0.25
+# What a called job still in line at a restart ends with.
+RESTARTED = "cut off by a restart"
 
 
 class Line:
@@ -76,6 +84,9 @@ class Line:
     ID_PREFIX = "jb-"
     # The keys of a progress part (``items``) worth keeping for a resume.
     ITEM_KEYS: tuple[str, ...] = ()
+    # The kinds (among KINDS) whose work is handed in with the job (:meth:`call`), not run by
+    # the runner.
+    CALLED: tuple[str, ...] = ()
 
     def __init__(self, folder: Path) -> None:
         self.file = project_file(Path(folder), self.STATE_FILE)
@@ -90,6 +101,8 @@ class Line:
         # waiting on it; kept in memory only, the file has a summary.
         self._answers: dict[str, dict] = {}
         self._errors: dict[str, BaseException] = {}
+        # The work of each called job not yet run, by its id (:meth:`call`).
+        self._calls: dict[str, Callable[[str], dict]] = {}
         # Which generate tab a job is asked in, and how to run it as that tab's (the Studio
         # points these at its tabs); a job from before tabs is the first tab's.
         self.tab_of: Callable[[], str] = lambda: "1"
@@ -99,7 +112,10 @@ class Line:
         for kept in stored if isinstance(stored, list) else []:
             if not self._is_entry(kept):
                 continue
-            if kept["state"] == "running":
+            if kept["kind"] in self.CALLED and kept["state"] not in (*ENDED, "parked"):
+                # Its work went with the server, and so did whoever waited for it.
+                kept = {**kept, "state": "stopped", "ended_at": clock.now(), "error": RESTARTED}
+            elif kept["state"] == "running":
                 # It did not finish: the server stopped under it.
                 kept = {**kept, "state": "interrupted"}
             self.entries.append(kept)
@@ -235,9 +251,42 @@ class Line:
 
     def submit(self, kind: str, body: dict, label: str = "", entry_id: str | None = None) -> dict:
         """Put a job at the end of the line; answers at once with its entry."""
+        if kind in self.CALLED:
+            raise Invalid(
+                "line.kind_unknown",
+                "kind must be one of {allowed}",
+                allowed=", ".join(k for k in self.KINDS if k not in self.CALLED),
+            )
+        return self._put(kind, body, label, entry_id, None)
+
+    def call(
+        self,
+        kind: str,
+        body: dict,
+        work: Callable[[str], dict],
+        label: str = "",
+        entry_id: str | None = None,
+    ) -> dict:
+        """Put a job of a called kind at the end of the line with its ``work``, run in its turn
+        as ``work(entry_id)``; answers at once with its entry. ``body`` says what it is (kept in
+        the file, for the jobs bar); what ``work`` answers is kept whole as its ``result``."""
+        if kind not in self.CALLED:
+            raise Invalid(
+                "line.kind_unknown", "kind must be one of {allowed}", allowed=", ".join(self.CALLED)
+            )
+        return self._put(kind, body, label, entry_id, work)
+
+    def _put(
+        self,
+        kind: str,
+        body: dict,
+        label: str,
+        entry_id: str | None,
+        work: Callable[[str], dict] | None,
+    ) -> dict:
         self._check_asked(kind, body, entry_id)
         with self._lock:
-            if self._runner is not None:
+            if self._runner is not None and work is None:
                 # Refused now rather than when its turn comes.
                 with self.scope(self.tab_of()):
                     self._runner.validate(kind, body)
@@ -253,6 +302,8 @@ class Line:
                 self._forget_id(entry_id)
             entry = self._new(kind, body, label, entry_id)
             self.entries.append(entry)
+            if work is not None:
+                self._calls[entry["id"]] = work
             self._save()
             self._changed.notify_all()
             return copy.deepcopy(entry)
@@ -262,6 +313,7 @@ class Line:
         self.entries = [e for e in self.entries if e["id"] != entry_id]
         self._answers.pop(entry_id, None)
         self._errors.pop(entry_id, None)
+        self._calls.pop(entry_id, None)
         if self._board is not None:
             self._board.unmark_stopped(entry_id)
 
@@ -342,7 +394,8 @@ class Line:
                 self.paused, self.reason = False, None
             running = self._running_id()
             if running is not None and self._board is not None:
-                self._stop_running(self._board, running, now)
+                called = self._find(running)["kind"] in self.CALLED
+                self._stop_running(self._board, running, now or called)
             self._save()
             self._changed.notify_all()
             return self.state()
@@ -361,7 +414,8 @@ class Line:
                 self._end(entry, "stopped")
                 self._release_own_hold()
             elif entry["state"] == "running" and self._board is not None:
-                self._stop_running(self._board, entry_id, now)
+                # A called job has no safe point to stop at: it stops at once.
+                self._stop_running(self._board, entry_id, now or entry["kind"] in self.CALLED)
             self._save()
             self._changed.notify_all()
             return copy.deepcopy(entry)
@@ -391,6 +445,7 @@ class Line:
             if entry["state"] in ("waiting", "interrupted") and self._board is not None:
                 self._board.mark_stopped(entry_id)
             self.entries = [e for e in self.entries if e["id"] != entry_id]
+            self._calls.pop(entry_id, None)
             self._release_own_hold()
             self._save()
             self._changed.notify_all()
@@ -454,11 +509,23 @@ class Line:
         entry_id = entry["id"]
         try:
             with self.scope(entry.get("tab")):
-                answer = runner.run(entry_id, entry["kind"], entry["body"], self._keeper(entry_id))
+                if entry["kind"] in self.CALLED:
+                    answer = self._called(entry_id)
+                else:
+                    answer = runner.run(
+                        entry_id, entry["kind"], entry["body"], self._keeper(entry_id)
+                    )
         except Exception as e:  # noqa: BLE001 -- handed to whoever waits, kept as text
             self._failed(entry_id, e)
             return
         self._finished(entry_id, answer)
+
+    def _called(self, entry_id: str) -> dict:
+        with self._lock:
+            work = self._calls.pop(entry_id, None)
+        if work is None:
+            raise Conflict("line.work_gone", "that job has nothing to run any more")
+        return work(entry_id)
 
     def _fail_in_memory(self, entry_id: str, error: Exception) -> None:
         with self._lock:
@@ -497,9 +564,10 @@ class Line:
                 return
             self._answers[entry_id] = answer
             stopped = bool(answer.get("stopped"))
-            self._end(
-                self._find(entry_id), "stopped" if stopped else "done", result=self.summary(answer)
-            )
+            entry = self._find(entry_id)
+            # A called job's answer is what its caller reads, so it is kept whole.
+            kept = answer if entry["kind"] in self.CALLED else self.summary(answer)
+            self._end(entry, "stopped" if stopped else "done", result=kept)
             if stopped:
                 self._release_if_idle()
             self._save_quietly()
@@ -545,6 +613,7 @@ class Line:
             entry["result"] = result
         if error is not None:
             entry["error"] = error
+        self._calls.pop(entry["id"], None)  # a called job ended unrun runs no more
         if state == "stopped" and entry.get("started_at") is None and self._board is not None:
             # Never started: tell anyone asking the board about it that it was stopped.
             self._board.mark_stopped(entry["id"])

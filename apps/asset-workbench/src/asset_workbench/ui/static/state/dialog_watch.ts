@@ -10,7 +10,7 @@ import { useBanner } from "../ui/banner.js";
 import type { Toaster } from "../ui/banner.js";
 import { t, tn } from "../lib/i18n.js";
 import { JobContext } from "./progress_context.js";
-import { ENDED, freshJob, isCutOff } from "./progress_model.js";
+import { ENDED, freshJob, isCutOff, renderResultOf } from "./progress_model.js";
 import type { JobItem, RenderLine, TrackedJob } from "./progress_model.js";
 import { allSessions, changeSession, isKeepable, launchDialog, reopenDialog, sessionOf, setRun, useDialogSessions, wordsOf } from "./dialog_sessions.js";
 import type { DialogSession, OpenedDialog, SessionRun } from "./dialog_sessions.js";
@@ -27,11 +27,11 @@ const seenInLine = new Set<string>();
 // stopped (or taken off before its turn) keeps what it had made and says it was stopped.
 function settled(run: SessionRun, entry: RenderLine["entries"][number]): SessionRun {
   if (entry.state === "failed") return { ...run, failed: entry.error || t("the render failed") };
-  const made = entry.result?.run_image_ids || [];
+  const made = renderResultOf(entry).run_image_ids || [];
   const items = made.map((imageId, index) => ({
     ...(run.items.find((item) => item.image_id === imageId) || {}), index, status: "done", image_id: imageId,
   }));
-  const isStopped = entry.state === "stopped" || !!entry.result?.stopped;
+  const isStopped = entry.state === "stopped" || !!renderResultOf(entry).stopped;
   return { ...run, items, made, ...(isStopped ? { stopped: true } : {}) };
 }
 
@@ -222,6 +222,8 @@ function taskStrip(session: DialogSession, task: SessionTask, followed: TrackedJ
   const title = wordsOf(session)?.title(session) || session.kind;
   const job: TrackedJob = {
     ...freshJob("task:" + session.id, title, null),
+    // Its job waiting its turn on the render line (a describe, a split): the strip says its place.
+    queued: !!(task.running && followed?.queued), place: followed?.place, entry: followed?.entry,
     running: task.running, done: followed?.done ?? task.done, total: followed?.total ?? task.total,
     phase: followed?.phase ?? null, elapsed_ms: followed?.elapsed_ms || Date.now() - task.startedAt,
     problem: task.problem ? t("{what}: failed", { what: title }) : null,

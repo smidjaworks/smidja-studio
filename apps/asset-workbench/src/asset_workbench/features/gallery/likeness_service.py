@@ -2,7 +2,8 @@
 pictures sorted into groups that each show one character (``group_looks``).
 
 Each picture is described by the vision model (the describe pipeline, one ``{label,
-text}`` list per picture, see ``describe_each``); the writer's model reads the
+text}`` list per picture, see ``describe_each``), each in its turn on the render line
+(``describer``); the writer's model reads the
 descriptions side by side. Pose and expression are allowed to change -- that is what an
 animation's frames do -- so only what makes the character who it is counts: face, hair,
 outfit, accessories, palette, proportions and style. The pictures are a frame set's
@@ -17,10 +18,14 @@ the writer and the vision model are told is the ``likeness.*`` model prompts
 
 from __future__ import annotations
 
+from collections.abc import Callable
+
 from sprite_workbench.web.errors import Invalid
 
+from ...jobs.comfy_turn import DESCRIBE, in_turn
 from ...model_prompts import Render, json_reply
 from ...services.llm_reply import reply_object
+from ...services.progress import Job
 from ..make.refine_service import MAX_LINE_TEXT, MAX_LINES
 
 MIN_FRAMES = 3
@@ -30,10 +35,35 @@ MAX_REASON = 300
 
 UNPLACED = "not placed by the model"
 
+# How one picture is described in its turn: ``turn(run, name)`` runs ``run(client, job)`` on the
+# render line and answers what it did, or None when it was taken off the line or stopped.
+Turn = Callable[[Callable[[object, Job], dict], str], "dict | None"]
+
+
+def describer(studio, comfy, board, watch: str | None, job: Job) -> Turn:
+    """Each picture described as a ``describe`` job of the render line under the caller's id
+    ``watch`` (one after another, so the page follows one job), reporting on the caller's
+    ``job``."""
+
+    def turn(run: Callable[[object, Job], dict], name: str) -> dict | None:
+        return in_turn(
+            studio,
+            comfy,
+            board,
+            run,
+            kind=DESCRIBE,
+            label=f"describe · {name}"[:80],
+            body={"picture": name},
+            entry_id=watch,
+            job=job,
+        )
+
+    return turn
+
 
 def describe_each(
     describe,
-    client,
+    turn: Turn,
     graph: dict,
     pictures: list,
     job,
@@ -46,8 +76,10 @@ def describe_each(
 
     ``pictures`` is ``[(key, load)]``: ``load()`` gives ``(bytes, suffix)``, and a ``key``
     other than None is looked up in, and saved to, ``cache`` -- describing is a ComfyUI run
-    per picture, so a render checked twice is described once. ``job`` is told the phase and
-    the count, and asked between pictures whether to stop; a stop answers None.
+    per picture, so a render checked twice is described once. Each run takes its turn on the
+    render line (``turn``, see ``describer``). ``job`` is told the phase and the count, and
+    asked between pictures whether to stop; a stop, or a picture taken off the line, answers
+    None.
     """
     described: list[list[dict]] = []
     total = len(pictures)
@@ -59,7 +91,15 @@ def describe_each(
             described.append(cache[key])
             continue
         job.phase(f"describing {noun} {done + 1} of {total}")
-        items = _describe_one(describe, client, graph, load, prompts)
+        said = turn(
+            lambda client, _job, load=load: {
+                "items": _describe_one(describe, client, graph, load, prompts)
+            },
+            f"{noun} {done + 1} of {total}",
+        )
+        if said is None:
+            return None
+        items = said["items"]
         if cache is not None and key is not None:
             cache[key] = items
         described.append(items)

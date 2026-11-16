@@ -1,7 +1,12 @@
-"""Describe a picture: ask a vision model in ComfyUI what is in it, for the prompts stage."""
+"""Describe a picture: ask a vision model in ComfyUI what is in it, for the prompts stage.
+
+A describe takes its turn on the project's render line (``jobs/comfy_turn.py``), as a job of its
+own under the page's progress id: behind the renders asked before it, ahead of those asked after.
+"""
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from pathlib import Path
 
 from fastapi import APIRouter, Depends, Query, Request
@@ -14,6 +19,7 @@ from workbench_events import Described
 from workbench_files import Reason, Refused
 
 from .... import uploads
+from ....jobs.comfy_turn import DESCRIBE, in_turn, taken_off
 from ....services.comfy_service import ComfyService
 from ....services.describe_service import (
     DescribeService,
@@ -108,8 +114,8 @@ def _not_read(refused: Refused) -> Refusal:
     return Invalid("source.unreadable", "the dropped file could not be read")
 
 
-def _picture(body: DescribeBody, studio: Studio, gallery: GalleryService) -> tuple[bytes, str]:
-    """The bytes and a file name of the one picture the request names."""
+def _picture(body: DescribeBody, studio: Studio, gallery: GalleryService) -> tuple[bytes, str, str]:
+    """The bytes, a file name for ComfyUI and the name shown of the one picture the request names."""
     named = [
         x for x in (body.render_id, body.library_id, body.upload, body.reference, body.board) if x
     ]
@@ -120,7 +126,7 @@ def _picture(body: DescribeBody, studio: Studio, gallery: GalleryService) -> tup
             file = studio.boards.picture_file(body.board)
         except KeyError:
             raise Missing("board.picture.gone", "that picture is no longer on the board") from None
-        return file.read_bytes(), f"asset-workbench-describe{file.suffix.lower()}"
+        return file.read_bytes(), f"asset-workbench-describe{file.suffix.lower()}", file.name
     if body.reference:
         try:
             file = resolve_reference(studio.folder, body.reference)
@@ -128,12 +134,16 @@ def _picture(body: DescribeBody, studio: Studio, gallery: GalleryService) -> tup
             raise Missing(
                 "source.not_stored", "that picture is no longer stored in the project"
             ) from None
-        return file.read_bytes(), f"asset-workbench-describe{file.suffix.lower() or '.png'}"
+        return (
+            file.read_bytes(),
+            f"asset-workbench-describe{file.suffix.lower() or '.png'}",
+            file.name,
+        )
     if body.upload is not None:
         upload = body.upload
         data = uploads.read(uploads.DROPPED_FILE, upload.name, upload.data, _not_read).data
         suffix = Path(upload.name).suffix.lower() or ".png"
-        return data, f"asset-workbench-describe{suffix}"
+        return data, f"asset-workbench-describe{suffix}", upload.name
     if body.render_id:
         try:
             file = Path(studio.generate.image(body.render_id)["file"])
@@ -151,7 +161,7 @@ def _picture(body: DescribeBody, studio: Studio, gallery: GalleryService) -> tup
         )
     if not file.is_file():
         raise Invalid("source.file_gone", "that image's file is gone")
-    return file.read_bytes(), f"asset-workbench-describe{file.suffix.lower() or '.png'}"
+    return file.read_bytes(), f"asset-workbench-describe{file.suffix.lower() or '.png'}", file.name
 
 
 @router.post("/prompts/describe")
@@ -166,8 +176,9 @@ async def describe_image(
     board: ProgressBoard = Depends(get_progress_board),
     watch: str | None = Depends(progress_id),
 ) -> dict:
-    """What a picture shows, read off it by the describe pipeline. A page that leaves stops the
-    run (ComfyUI is interrupted), and nothing of it is kept."""
+    """What a picture shows, read off it by the describe pipeline, in its turn on the render
+    line. A page that leaves takes it off the line, or stops the run (ComfyUI is interrupted),
+    and nothing of it is kept."""
 
     def run(leaving: Leaving) -> dict:
         return describe_picture(
@@ -187,21 +198,19 @@ def describe_picture(
     board: ProgressBoard,
     watch: str | None,
     leaving: Leaving | None = None,
+    gave_up: Callable[[], bool] | None = None,
 ) -> dict:
-    """What ``POST /prompts/describe`` does, for a caller that is not a request (the refine runner).
-    ``leaving`` is the request's: the run is stopped when its page goes, and keeps nothing.
-    The run is not on the render line: while a render is on ComfyUI it waits there, and says so."""
-    data, filename = _picture(body, studio, gallery)
+    """What ``POST /prompts/describe`` does, for a caller that is not a request (the refine runner,
+    a recipe step). The run takes its turn on the render line as a ``describe`` job under the id
+    ``watch``. ``leaving`` is the request's: when its page goes the job is taken off the line, or
+    stopped, and keeps nothing; so it is when ``gave_up`` says so (a refine loop or a recipe run
+    stopped). Taken off the line or stopped otherwise, it is refused (``line.taken_off``)."""
+    data, filename, shown = _picture(body, studio, gallery)
     chosen, graph = describe_pipeline(comfy, settings, studio, body.workflow)
     comfy.require_reachable()
-    client = comfy.stoppable()
-    if leaving is not None:
-        leaving.stops_with(client.stop)
 
-    job = board.job(watch, "describing image", total=1)
-    job.phase(studio.comfy_phase())
-    try:
-        result = describe.describe(
+    def run(client, job) -> dict:
+        return describe.describe(
             client,
             graph,
             data,
@@ -214,10 +223,22 @@ def describe_picture(
                 f"running {graph.get(node, {}).get('class_type', 'node')}"
             ),
         )
-    finally:
-        job.done()
+
+    result = in_turn(
+        studio,
+        comfy,
+        board,
+        run,
+        kind=DESCRIBE,
+        label=f"describe · {shown}"[:80],
+        body={"picture": shown, "workflow": chosen["ref"]},
+        entry_id=watch,
+        gave_up=lambda: (leaving is not None and leaving.left()) or bool(gave_up and gave_up()),
+    )
     if leaving is not None and leaving.left():  # nobody waits for the answer: nothing is kept
         raise Left()
+    if result is None:
+        raise taken_off()
     # Kept only now that the model answered, so a failed run leaves nothing behind.
     reference = store_reference(studio.folder, data, Path(filename).suffix)
     studio.events.record(

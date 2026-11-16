@@ -311,7 +311,13 @@ another branch.
     that opens it (a parked one has *stop* in place of *answer…*). A run a refine loop owns is
     never a row: the loop's session shows it.
   - *waiting on the line*: each render or run waiting its turn, with its place (*render line · number
-    2 in line*) and *take it off*. A render a restart cut off is listed here too, after a
+    2 in line*) and *take it off*; so is a describe or a split waiting its turn on the render line
+    (*describe · fox.png*, *split · cave.png*: a dialog's task, with *open*, or the job of a likeness
+    check, tag suggestions or grouping by look, which waits when its describe does), whose *take it
+    off* gives it up (the dialog's task ends as its *stop* does). Running, such a row has a plain
+    *stop* (at once: there is no image to finish first), not the render's pause. A restart ends a
+    describe or a split still in line (*cut off by a restart*), since nobody waits for it any more.
+    A render a restart cut off is listed here too, after a
     reload as well, in the held colour: *cut off by a restart*, with the line's *resume* and a
     *take it off* that leaves what it had made; so is a dialog's row when one of its renders was.
   - *waits for you*: a dialog's renders that have ended (*ready*; or *stopped · 1 of 2 made*,

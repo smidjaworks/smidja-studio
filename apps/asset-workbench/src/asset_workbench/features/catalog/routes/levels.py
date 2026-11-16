@@ -28,6 +28,7 @@ from ....catalog.models import (
     NewLevelBody,
 )
 from ....catalog.repository import CatalogRepository
+from ....jobs.comfy_turn import SPLIT, STOPPED, in_turn, taken_off
 from ....services.catalog_database import CatalogDatabase
 from ....services.comfy_service import ComfyService
 from ....services.gallery_service import GalleryService
@@ -36,6 +37,7 @@ from ....services.registry import Registry
 from ....services.settings_service import SettingsService
 from ....studio import Studio
 from ....web.deps import (
+    bind_lines,
     get_catalog,
     get_catalog_db,
     get_catalog_writer,
@@ -297,14 +299,16 @@ def _not_read(refused: Refused) -> Refusal:
 
 def _split_picture(
     body: LevelSplitBody | LevelPictureBody, registry: Registry, gallery: GalleryService
-) -> tuple[bytes, str, str | None]:
-    """The picture's bytes, a file name for ComfyUI, and the library entry it is (None for a render or a file)."""
+) -> tuple[bytes, str, str | None, str]:
+    """The picture's bytes, a file name for ComfyUI, the library entry it is (None for a render or
+    a file), and its name as shown."""
     if sum(x is not None for x in (body.render_id, body.library_id, body.upload)) != 1:
         raise Invalid("level.split_choose_one", "choose one picture")
     if body.upload is not None:
         upload = body.upload
         data = uploads.read(uploads.DROPPED_FILE, upload.name, upload.data, _not_read).data
-        return data, f"asset-workbench-split{Path(upload.name).suffix.lower() or '.png'}", None
+        suffix = Path(upload.name).suffix.lower() or ".png"
+        return data, f"asset-workbench-split{suffix}", None, upload.name
     if body.render_id is not None:
         studio = registry.active()
         if studio is None:
@@ -323,6 +327,7 @@ def _split_picture(
         file.read_bytes(),
         f"asset-workbench-split{file.suffix.lower()}",
         entry["id"] if entry else None,
+        file.name,
     )
 
 
@@ -341,8 +346,12 @@ async def split(
     studio: Studio | None = Depends(request_studio),
 ) -> dict:
     """Run a workflow on one picture and keep every picture it answers as a library entry, in the
-    order ComfyUI lists them; the page then places them on the area's layers. A page that leaves
-    stops the run (ComfyUI is interrupted), and nothing is kept."""
+    order ComfyUI lists them; the page then places them on the area's layers. With a game open the
+    run takes its turn on the render line (a ``split`` job under the page's progress id). A page
+    that leaves takes it off the line, or stops the run (ComfyUI is interrupted), and nothing is
+    kept."""
+    if studio is not None:
+        bind_lines(request.app.state, studio)
 
     def run(leaving: Leaving) -> dict:
         return _split(
@@ -373,13 +382,10 @@ def _split(
     # The run takes minutes: its pictures go to this game's library even if another opens meanwhile.
     gallery = gallery.pinned(game)
     graph = load_workflow(comfy.resolve_workflow(body.workflow, game))
-    data, filename, parent_id = _split_picture(body, registry, gallery)
+    data, filename, parent_id, shown = _split_picture(body, registry, gallery)
     comfy.require_reachable()
-    client = comfy.stoppable()
-    leaving.stops_with(client.stop)
-    job = board.job(watch, "splitting into layers", total=1)
-    job.phase(studio.comfy_phase() if studio else "uploading")
-    try:
+
+    def run_split(client, job) -> dict:
         answered = level_layers.split(
             client,
             graph,
@@ -389,10 +395,39 @@ def _split(
                 f"running {graph.get(node, {}).get('class_type', 'node')}"
             ),
         )
-    finally:
-        job.done()
-    if leaving.left():  # nobody waits for the layers: none is kept
+        if leaving.left():  # nobody waits for the layers: none is kept
+            return dict(STOPPED)
+        return _kept_layers(answered, area, body, home, settings, gallery, parent_id, game)
+
+    split = in_turn(
+        studio,
+        comfy,
+        board,
+        run_split,
+        kind=SPLIT,
+        label=f"split · {shown}"[:80],
+        body={"picture": shown, "area": area["id"], "workflow": body.workflow},
+        entry_id=watch,
+        gave_up=leaving.left,
+    )
+    if leaving.left():
         raise Left()
+    if split is None:
+        raise taken_off()
+    return split
+
+
+def _kept_layers(
+    answered: list,
+    area: dict,
+    body: LevelSplitBody,
+    home: Path,
+    settings: SettingsService,
+    gallery: GalleryService,
+    parent_id: str | None,
+    game: Path | None,
+) -> dict:
+    """Every picture a split answered, kept as a library entry of the area's folder."""
     folder = level_layers.folder_for(settings.library_root(), home, area["id"])
     layers = []
     for at, raw in enumerate(answered):
@@ -434,7 +469,7 @@ def picture(
     area = next((a for a in _snapshot(db)["areas"] if a["id"] == body.area_id), None)
     if area is None:
         raise Missing("level.area_missing", "no area {id}", id=body.area_id)
-    data, _, entry_id = _split_picture(body, registry, gallery)
+    data, _, entry_id, _ = _split_picture(body, registry, gallery)
     img = level_layers.opened(data)
     if entry_id is None:
         name = Path(body.upload.name).stem if body.upload is not None else f"{area['name']} picture"

@@ -7,7 +7,8 @@ post:
     words it answers are sorted into the game's tags (`listed`), the words said another way
     (`said_as`, as an old spelling, a look-alike or, with the writer's model set up, a word
     for the same thing) and the tags new to the game (`new`). Nothing is put on the picture.
-    Watchable.
+    Watchable. The describe takes its turn on the render line as a `describe` job under the
+    request's `X-Progress-Id`.
   operationId: suggestTags
   parameters:
   - $ref: ../components/parameters/parameters.yaml#/ProgressId
@@ -29,6 +30,6 @@ post:
     '404':
       $ref: ../components/responses/errors.yaml#/NotFound
     '409':
-      $ref: ../components/responses/errors.yaml#/NoProject
+      $ref: ../components/responses/errors.yaml#/TakenOff
     '502':
       $ref: ../components/responses/errors.yaml#/Upstream

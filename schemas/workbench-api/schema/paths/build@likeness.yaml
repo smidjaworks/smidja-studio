@@ -5,7 +5,8 @@ post:
   description: >-
     Each frame of the open set is described afresh by the describe preset, and the writer's
     LLM compares the descriptions. Stoppable between frames; a stop answers `{"cancelled":
-    true}`.
+    true}`. Each picture's describe takes its turn on the render line as a `describe` job under the
+    request's `X-Progress-Id`; taken off the line, it answers as a stop.
   operationId: checkFrameLikeness
   parameters:
   - $ref: ../components/parameters/parameters.yaml#/ProgressId

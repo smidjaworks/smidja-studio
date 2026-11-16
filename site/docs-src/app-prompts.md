@@ -7,7 +7,7 @@ The LLM writes a batch of prompts from an anchor, a picture or an idea. You edit
 - The writer is one line over the list: what to write about, the target model, how many, and the write button. **From an image** sits inside the idea field.
 - The write button says what it does: **add 8**, **refill 2 culled** or **replace all 8**. Its arrow switches between them; replace all can be undone for 30 seconds.
 - The rules and axes fold under the line. Folded, the line still shows what they are set to.
-- **From an image**: pick a picture and the LLM describes it. Tick the lines to add to the anchor or the rules. Not yet tried with a real model.
+- **From an image**: pick a picture and the LLM describes it. Tick the lines to add to the anchor or the rules. While renders wait, it waits its turn after them, and the dialog says its place in line. Not yet tried with a real model.
 - **Clip prompts**: pick renders or pictures, and each becomes a clip prompt that starts from that picture.
 
 ## Your own prompts

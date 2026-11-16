@@ -12,7 +12,7 @@ from __future__ import annotations
 import contextlib
 
 from comfy_batch import Unreachable
-from sprite_workbench.web.errors import Invalid
+from sprite_workbench.web.errors import Conflict, Invalid
 
 from ... import media as media_kinds
 from ... import model_prompts
@@ -67,16 +67,22 @@ def describe(ctx: StepContext, args: dict) -> dict:
             temperature=0.2,
             workflow=args.get("workflow") or None,
         )
-        said = describe_picture(
-            body,
-            ctx.studio,
-            app.comfy,
-            app.gallery,
-            app.settings,
-            app.describe,
-            app.progress,
-            ctx.job_for("describe"),
-        )
+        try:
+            # In its turn on the render line; a run stopped meanwhile takes it off, or stops it.
+            said = describe_picture(
+                body,
+                ctx.studio,
+                app.comfy,
+                app.gallery,
+                app.settings,
+                app.describe,
+                app.progress,
+                ctx.job_for("describe"),
+                gave_up=ctx.stopped,
+            )
+        except Conflict:
+            ctx.check()  # the run's own stop, not a failure of the step
+            raise
         text = "; ".join(f"{i['label']}: {i['text']}" for i in said["items"])
         notes.append({"name": picture["name"], "text": text})
     return {"notes": notes}
