@@ -360,6 +360,7 @@ export default {
   "shell": "celý workbench",
   "compare": "porovnání",
   "viewer": "prohlížeč",
+  "viewer: a crop": "prohlížeč: ořez",
   "players": "přehrávače",
   "lists": "seznamy",
   "level": "úroveň",
