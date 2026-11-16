@@ -624,7 +624,6 @@ export default {
   "cut off": "přerušeno restartem",
   "off the line; nothing of it is made": "pryč z fronty; nic z toho nevznikne",
   "off the line; what it had made stays": "pryč z fronty; co už vzniklo, zůstane",
-  "{n} failed": "selhalo {n}",
   "stopped · {made} of {total} made": "zastaveno · vzniklo {made} z {total}",
   "only {made} of {total} made": "vzniklo jen {made} z {total}",
   "{n} rendering": "renderuje se {n}",
