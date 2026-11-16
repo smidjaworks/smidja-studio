@@ -399,7 +399,11 @@ they chose. No clips.
   and kept · 1 was already here*); the refused are named in a warning toast, three by name and then
   *and N more*. The place then shows *kept*, where they are, newest first. While the files go,
   the jobs bar has a row for them (*import into assets*, counted in files, under *here, on this
-  page*; [shell](shell.md)); it has no stop.
+  page*; [shell](shell.md)). The files go twenty to a request (a turn). A turn that fails
+  ends the import there (`sendTurns`): what the turns before it brought in is said and shown
+  as ever, and a warning toast says *the import failed with N files left:* and why. An import
+  of more than one turn has *stop* on its row: it ends after the turn being sent, and says
+  *the import was stopped with N files left*.
 - **The list first** (settings › assets › import, *list the files first*): the same three ways open
   a dialog (`ImportDialog`: `FileRows` of each file's picture, name, size, and *new*, *already in
   assets* or why it is left out; *tags for all of them*; *N of M will be imported and kept*).

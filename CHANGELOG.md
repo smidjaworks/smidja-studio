@@ -12,6 +12,12 @@ What changes before 1.0.0 is tagged is folded into it when it is.
 
 ### Fixed
 
+- **An import that fails part-way still shows what came in, and a long one can be stopped
+  (2026-11-16).** Files are imported twenty at a time; when a later request failed, the place
+  showed only the error, though the files before it were kept on the server. It now says what
+  was imported, shows it, and says *the import failed with N files left* and why. An import of
+  more than twenty files has **stop** on its row in the jobs bar: it ends after the files being
+  sent, and says how many it left.
 - **A recipe run waits for ComfyUI instead of failing, and a failed run can be run again
   (2026-11-16).** A run whose *describe* or *render* step found ComfyUI not answering failed
   whole, with nothing to do but start over by hand. It is now held where it was, as after a

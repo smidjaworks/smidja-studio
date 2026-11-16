@@ -639,6 +639,8 @@ export default {
   "the line was paused": "fronta byla pozastavena",
   "{n} renders wait": { one: "čeká {n} render", few: "čekají {n} rendery", other: "čeká {n} renderů" },
   "{n} runs wait": { one: "čeká {n} běh", few: "čekají {n} běhy", other: "čeká {n} běhů" },
+  "the import failed with {n} files left: {why}": { one: "import selhal a zbyl {n} soubor: {why}", few: "import selhal a zbyly {n} soubory: {why}", other: "import selhal a zbylo {n} souborů: {why}" },
+  "the import was stopped with {n} files left": { one: "import byl zastaven a zbyl {n} soubor", few: "import byl zastaven a zbyly {n} soubory", other: "import byl zastaven a zbylo {n} souborů" },
   "build the sheet · {name}": "sestavit list · {name}",
   "packing the sheet": "balím list",
   "stopped before {move}": "zastaveno před pohybem {move}",
