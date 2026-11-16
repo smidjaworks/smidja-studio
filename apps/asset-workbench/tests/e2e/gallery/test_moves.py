@@ -12,6 +12,7 @@ import pytest
 from conftest import (
     SAMPLES,
     WORKFLOW,
+    FakeCompleter,
     MediaComfyClient,
     capture_comfy,
     get_json,
@@ -265,6 +266,86 @@ def test_a_move_unfolds_to_what_is_sent_and_a_changed_text_is_the_one_rendered(
     dialog.get_by_role("button", name="show what is sent for walk").click()
     expect(sent).to_have_value("my own walk")
     expect(row.locator(".chip", has_text="yours")).to_be_visible()
+
+
+# ---- written for MiniMax H3 (TODO canvas 2026-11-16, MA) ----
+
+
+def _h3_doc(verb):
+    return (
+        f"integrated_multimodal_description: [Shot 1] Fixed camera. The fox girl {verb} in place."
+        "\n\noverall_soundscape: quiet room tone.\n\nnon_diegetic_music: none."
+    )
+
+
+class _WritesH3(FakeCompleter):
+    """The writer answering H3's three-part document for the move it is told, keeping what it
+    was told."""
+
+    told: list[str] = []
+
+    def complete(self, messages):
+        said = messages[-1]["content"]
+        _WritesH3.told.append(said)
+        verb = re.search(r"the character (\w+)", said)
+        prompt = _h3_doc(verb.group(1) if verb else "moves")
+        return json.dumps({"variations": [{"label": "V1", "prompt": prompt, "axes": []}]})
+
+
+def _move_row(dialog, name):
+    return dialog.get_by_role("listitem").filter(
+        has=dialog.page.get_by_role("checkbox", name=name, exact=True)
+    )
+
+
+def test_write_all_for_h3_sends_the_writers_document_as_it_is(workbench, page, tmp_path):
+    _gallery(workbench, page)
+    _h3(workbench, tmp_path)
+    clients = capture_comfy(workbench, MediaComfyClient)
+    _WritesH3.told = []
+    workbench.fakes.llm = _WritesH3
+    dialog = _open_moves(page)
+    _only(dialog, ["idle", "walk"])
+    dialog.get_by_role("checkbox", name="in place, does not travel").uncheck()
+
+    # Each chosen move is written, and its row unfolds to the text: the writer's, unwrapped.
+    dialog.get_by_role("button", name="write all for H3").click()
+    walk = dialog.get_by_role("textbox", name="what is sent · walk")
+    idle = dialog.get_by_role("textbox", name="what is sent · idle")
+    expect(walk).to_have_value(_h3_doc("walks"))
+    expect(idle).to_have_value(_h3_doc("stands"))
+    expect(_move_row(dialog, "walk")).to_contain_text("written for MiniMax H3")
+    # The move box stays the short plain move.
+    expect(dialog.get_by_role("textbox", name="how walk moves")).to_have_value(
+        re.compile("^walks to the right")
+    )
+
+    # The writer was told the picture's words (its own prompt, the way it faces), the move and
+    # the ticks left on, and not the one taken off.
+    told = next(said for said in _WritesH3.told if "the character walks" in said)
+    assert re.search(r"a sprite variation \d, seen from the side, facing right", told), told
+    assert "- fixed camera that does not move" in told
+    assert "- plain white background" in told
+    assert "moves in place" not in told
+
+    # Back to the plain words drops the H3 text; writing it again brings it back.
+    idle_row = _move_row(dialog, "idle")
+    idle_row.get_by_role("button", name="back to the plain words").click()
+    expect(idle).to_have_value(re.compile("^the character stands still"))
+    expect(idle_row).to_contain_text("the plain words, not written for H3 yet")
+    idle_row.get_by_role("button", name="write for H3").click()
+    expect(idle).to_have_value(_h3_doc("stands"))
+
+    # What is rendered is the writer's document, nothing put round it.
+    render_options(dialog).get_by_role("group", name="seeds each").get_by_role(
+        "button", name="1"
+    ).click()
+    dialog.get_by_role("button", name="render 2 moves").click()
+    expect(dialog).to_have_count(0)
+    reopen(page, "pick the clips…")
+    expect(dialog).to_contain_text("2 / 2 picked", timeout=30000)
+    prompts = sorted(graph["105:104"]["inputs"]["prompt"] for graph in _graphs(clients))
+    assert prompts == sorted([_h3_doc("stands"), _h3_doc("walks")]), prompts
 
 
 def test_the_games_moves_setup_is_kept_and_the_next_picture_starts_from_it(

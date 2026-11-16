@@ -228,6 +228,12 @@ def _cases(tmp_path: Path) -> dict[str, object]:
         "motion.note_rules": motion_service.build_messages(
             still_prompt="a fox girl", note=" she runs ", rules=" no wings ", prompts=render
         ),
+        "motion.keeps": motion_service.build_messages(
+            still_prompt="a fox girl, seen from the side, facing right",
+            note="the character walks to the right",
+            keeps=[" fixed camera that does not move ", "", "plain white background"],
+            prompts=render,
+        ),
         "variant.plain": variant_service.build_messages(
             original=" a mossy brick tile ", prompts=render
         ),

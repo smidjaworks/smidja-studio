@@ -382,6 +382,16 @@ MotionBody:
       description: What should happen in the clip.
     rules:
       type: [string, 'null']
+    keeps:
+      type: array
+      maxItems: 8
+      items:
+        type: string
+        maxLength: 300
+      description: >-
+        What the clip must keep, one phrase each (make moves' ticks: a fixed camera, in place,
+        the whole body, a plain white background). The writer states them inside the prompt it
+        writes.
   required:
     - still
 

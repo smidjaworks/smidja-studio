@@ -11,7 +11,8 @@
 // draws it over any place (app/session_dialogs.tsx).
 //
 // The steps are moves_ask.tsx (the moves and their words: moves_shared.tsx what every move
-// shares, moves_row.tsx a move's row and what is sent for it), moves_pick.tsx (a clip per move)
+// shares, moves_row.tsx a move's row and what is sent for it, moves_h3.ts the writer that writes
+// it for MiniMax H3), moves_pick.tsx (a clip per move)
 // and moves_sheet.tsx (the moves to one sheet, then the catalog); what they work out is
 // moves_model.ts's, and moves_said.ts's for the shared words and the game's setup.
 

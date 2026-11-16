@@ -36,7 +36,7 @@ You help someone plan a video game's story. ... At most $max_steps steps; ...
   literal it replaced, byte for byte.
 - At load the body's variables must be the declared ones and every sample must render; a broken
   file fails the import of `model_prompts`, so the server does not start with one.
-- No conditionals. An optional section is a prompt of its own (`motion.note`, `writer.rules`), and
+- No conditionals. An optional section is a prompt of its own (`motion.note`, `motion.keeps`, `writer.rules`), and
   the builder decides whether to add it and how to join the parts.
 
 ## Ids, kinds, targets

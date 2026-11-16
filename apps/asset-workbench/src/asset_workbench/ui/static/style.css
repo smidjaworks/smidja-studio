@@ -3406,6 +3406,7 @@ span.srow-thumb { background: var(--bg-panel-raised); border: 1px dashed var(--b
 .sent-text-foot { display: flex; align-items: baseline; gap: 10px; }
 .sent-text textarea { width: 100%; box-sizing: border-box; resize: vertical; }
 .sent-text.own textarea { border-color: var(--accent-info); }
+.sent-text.mono textarea { font-family: var(--font-mono); line-height: 1.5; }
 .move-row textarea { width: 100%; box-sizing: border-box; min-height: 30px; resize: vertical; font-size: 12px; }
 .move-name { display: flex; flex-direction: column; }
 .move-name b { font-weight: 600; }

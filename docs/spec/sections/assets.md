@@ -330,16 +330,34 @@ step and the library place of before are this one place.
     (the first five, or from the catalog the ones the character owes), *loops* or *once*, a length
     (2, 4 or 6 s, only when the pipeline has a duration or frames-and-fps knob; sent as the edit
     body's `overrides`) and *how it moves*, prefilled from the way the picture faces (*this picture
-    faces* right, left, front, back) and the anim type's name; *draft all with the writer* asks
-    `POST /prompts/motion` for each. Four ticks add to every move (the camera does not move, in
-    place, whole body in frame, plain white background).
+    faces* right, left, front, back) and the anim type's name; it stays the short plain move.
+    Four ticks add to every move (the camera does not move, in place, whole body in frame, plain
+    white background).
     **What is sent** (make from canvas 2026-11-15, 3A; `moves_row.tsx`, `SentText`): a row's
     chevron unfolds it to *what is sent · <move>*, the whole text its clip is asked with in one
     field, put together from the parts: the character's words as a sentence of their own (when any
     are said), then `the character <how it moves>`, then the ticks' words, each after a comma
     (`sentOf` in `moves_model.ts`; the pieces are the `move.*` model prompts). A change makes it
-    *yours* for that move (`sent` on the row; the parts no longer rewrite it, the writer's draft
-    neither) until *back to the parts*. *show what is sent for each* unfolds every ticked move,
+    *yours* for that move (`sent` on the row; the parts no longer rewrite it) until *back to the
+    parts*. **Written for MiniMax H3** (TODO canvas 2026-11-16, MA; `moves_h3.ts`): a row is sent
+    in those plain words, its caption saying *the plain words, not written for H3 yet* with *write
+    for H3* in its foot, or as the writer's H3 document. The head's *write all for H3* asks
+    `POST /prompts/motion` for every ticked move at once: `still` is the character's words (the
+    field below; empty, the picture's own prompt read as *from its prompt* does, else the
+    catalog's description, else the picture's name) with the way it faces (`rotate.still` and
+    `view.*`), `note` is `the character <how it moves>`, and `keeps` the ticks left on, in the
+    `move.keep.*` words, which the writer states inside H3's own structure (`motion.keeps`). The
+    answer, prompt-forge's `h3` document (integrated_multimodal_description, overall_soundscape,
+    non_diegetic_music), is the row's `h3` and what is sent, as it is: no character's sentence or
+    ticks are put round it. The row unfolds to it, mono, captioned *written for MiniMax H3*;
+    changed, it is *yours* (`h3Own`); *write again* asks once more, *back to the plain words* drops
+    it. Each row's button says *writing…* while it is asked, the head's while any is; a failure is
+    said in the banner, once, and while a row is written or being written the model's state is
+    said above the rows (`ModelOffline`). The writer is offered when the clip pipeline's kind
+    writes for H3 (`media.json`: a video pipeline's target model is `h3`, which every clip
+    pipeline is today); otherwise its buttons are not shown and a written row keeps its text.
+    The way the picture faces and the ticks do not rewrite a written row: *write again* does.
+    *show what is sent for each* unfolds every ticked move,
     *fold what is sent* folds them. A text over 4000 characters (the edit body's limit) is said
     in the foot and holds the render. Under it, *not wanted*: what this move's clip should not
     show, sent as the pipeline's negative prompt, an `overrides` entry on the node and widget

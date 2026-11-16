@@ -78,6 +78,14 @@ export function catalogWords(catalog: MovesCatalog | null, source: MovesSource, 
   return (found?.description || "").trim();
 }
 
+/** The words the writer is told the picture shows: the character said in every move, else the
+ * picture's own prompt, else the catalog's description, else the picture's name. */
+export async function stillWords(said: Said, source: MovesSource, described: string): Promise<string> {
+  if (said.text.trim()) return said.text.trim();
+  const prompt = await sourcePrompt(source).catch(() => "");
+  return prompt || described || source.name;
+}
+
 // What a new dialog starts from: the game's setup, with the catalog's words when it says so
 // (the prompt's are read after, see moves_shared.tsx).
 export function startOf(setup: MovesSetup | null, described: string): Pick<MovesSession, "keeps" | "unwanted" | "said"> | null {

@@ -1,21 +1,23 @@
 // Make moves' first step (moves.tsx): what every move shares on the left (moves_shared.tsx), the
 // clip pipeline and its seeds, and a row per anim type with its length and words (moves_row.tsx),
-// which unfolds to the whole text its clip is asked with.
+// which unfolds to the whole text its clip is asked with: the plain words, or what the writer
+// wrote for MiniMax H3 (moves_h3.ts).
 
 import type { JSX } from "preact";
-import { useState } from "../../vendor/hooks.module.js";
 import { EmptyState, GoTo } from "../../ui/empty.js";
 import { SelectBox } from "../../ui/select.js";
 import { SEED_LIMIT, pipelineLabel, startEdit } from "../../shared/edit_render.js";
 import * as api from "../../lib/api.js";
 import { RenderOptions } from "../../shared/render_options.js";
+import { ModelOffline } from "../../shared/model_status.js";
 import { t, tn } from "../../lib/i18n.js";
 import {
-  MAX_SENT, canClip, facedRows, isLengthy, lengthOverride, mergedOverrides, negativeOverride, sentOf, unwantedOf, wayOf,
+  MAX_SENT, canClip, facedRows, isLengthy, isWritten, lengthOverride, mergedOverrides, negativeOverride, sentOf, unwantedOf,
 } from "./moves_model.js";
 import type { AskedMove, MoveRow } from "./moves_model.js";
 import { MoveRowLine } from "./moves_row.js";
 import { AskShared, UnwantedField, useSaid } from "./moves_shared.js";
+import { useH3Writer } from "./moves_h3.js";
 import type { Moves } from "./moves.js";
 
 const NO_ROW: MoveRow = { on: false, length: 2, text: "" };
@@ -23,7 +25,6 @@ const NO_ROW: MoveRow = { on: false, length: 2, text: "" };
 // What the ask works out from the session and the knobs, and what it does.
 export function useAsk(moves: Moves) {
   const { source, session, update, types, knobs } = moves;
-  const [isDrafting, setDrafting] = useState(false);
   const clips = (knobs.workflows || []).filter(canClip);
   const row = (id: string): MoveRow => (session.rows || {})[id] || NO_ROW;
   const setRow = (id: string, change: Partial<MoveRow>) =>
@@ -37,7 +38,7 @@ export function useAsk(moves: Moves) {
     && chosen.every((type) => isWorded(row(type.id)));
   const isAllOpen = chosen.length > 0 && chosen.every((type) => row(type.id).open);
   return {
-    clips, row, setRow, chosen, hasSeed, canSeed, isReady, isDrafting, setDrafting, sent, tooLong, isAllOpen,
+    clips, row, setRow, chosen, hasSeed, canSeed, isReady, sent, tooLong, isAllOpen, h3: useH3Writer(moves, row, setRow),
     isLengthy: isLengthy(knobs.lengthKnobs), fromSeed: knobs.sameSeed && canSeed, negative: knobs.negative,
     said: useSaid(moves),
     faceTo: (faces: string) => update((now) => facedRows(now, types, faces)),
@@ -46,26 +47,15 @@ export function useAsk(moves: Moves) {
   };
 }
 
-// A move has words to send: its own text when it was changed by hand, else how it moves.
-const isWorded = (row: MoveRow): boolean => !!(row.sent ?? row.text).trim();
+// A move has words to send: what was written for H3, its own text when it was changed by hand,
+// else how it moves.
+const isWorded = (row: MoveRow): boolean => !!(row.h3 ?? row.sent ?? row.text).trim();
 
 // The chosen rows unfolded (or folded); the others are left as they are.
 const openedRows = (rows: Record<string, MoveRow>, isOpen: boolean): Record<string, MoveRow> =>
   Object.fromEntries(Object.entries(rows).map(([id, row]) => [id, row.on ? { ...row, open: isOpen } : row]));
 
 export type Ask = ReturnType<typeof useAsk>;
-
-// Each chosen move's words asked of the writer, from the picture's name and the way it faces.
-function draftAll(moves: Moves, ask: Ask) {
-  const { source, session, showBanner } = moves;
-  ask.setDrafting(true);
-  Promise.all(ask.chosen.map((type) => api.prompts.motion({
-    still: `${source.name}, facing ${wayOf(session.faces).replace(/^(to|towards|away from) the /, "")}`,
-    note: `${type.name}: ${ask.row(type.id).text.trim()}`,
-  }).then((made) => ask.setRow(type.id, { text: made.prompt.replace(/^the character /i, "") }))))
-    .catch((error) => showBanner.error(error))
-    .finally(() => ask.setDrafting(false));
-}
 
 // Every chosen move asked onto the render line; a library picture is copied into the project
 // first, so the render line can load it. The dialog then closes: the jobs pill follows the clips.
@@ -109,10 +99,13 @@ export function AskBody({ moves, ask }: StepProps): JSX.Element {
           <button type="button" class="btn text small" disabled={!ask.chosen.length} aria-pressed={ask.isAllOpen}
             title={t("the whole text each chosen move's clip is asked with")} onClick={() => ask.openAll(!ask.isAllOpen)}>
             {ask.isAllOpen ? t("fold what is sent") : t("show what is sent for each")}</button>
-          <button type="button" class="btn text small" disabled={ask.isDrafting || !ask.chosen.length}
-            title={t("ask the writer for each chosen move's words")} onClick={() => draftAll(moves, ask)}>
-            {ask.isDrafting ? t("drafting…") : t("draft all with the writer")}</button>
+          {ask.h3.writesH3 && <button type="button" class="btn text small" disabled={ask.h3.isAnyWriting || !ask.chosen.length}
+            title={t("the writer turns each chosen move, the character and the ticks into MiniMax H3's three parts")}
+            onClick={() => ask.h3.write(ask.chosen)}>
+            {ask.h3.isAnyWriting ? t("writing…") : t("write all for H3")}</button>}
         </div>
+        {ask.h3.writesH3 && (ask.h3.isAnyWriting || ask.chosen.some((type) => isWritten(ask.row(type.id))))
+          && <ModelOffline what={t("writing for H3")} />}
         <div class="move-rows" role="list" aria-label={t("moves")}>
           {moves.types.map((type) => <MoveRowLine key={type.id} type={type} ask={ask} />)}
         </div>

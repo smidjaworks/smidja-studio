@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-from typing import Literal
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel, Field, model_validator
@@ -32,7 +32,7 @@ from ....web.deps import (
 from ....web.leaving import Leaving, working_until_left
 from ....web.wire import json_attachment
 from .. import prompt_chat
-from ..motion_service import MAX_NOTE, MAX_STILL, write_motion
+from ..motion_service import MAX_KEEP, MAX_KEEPS, MAX_NOTE, MAX_STILL, write_motion
 from ..prompts_stage import PromptsStage
 from ..refine_service import improve
 from ..variant_service import MAX_PROMPT, write_variant
@@ -460,6 +460,10 @@ class MotionBody(BaseModel):
     # What should happen in the clip.
     note: str = Field("", max_length=MAX_NOTE)
     rules: str | None = None
+    # What the clip must keep, one phrase each (make moves' ticks): said inside the prompt.
+    keeps: list[Annotated[str, Field(max_length=MAX_KEEP)]] = Field(
+        default_factory=list, max_length=MAX_KEEPS
+    )
 
 
 @router.post("/prompts/motion")
@@ -472,6 +476,7 @@ def motion(body: MotionBody, llm: LlmService = Depends(get_llm)) -> dict:
             still_prompt=body.still,
             note=body.note,
             rules=body.rules or "",
+            keeps=body.keeps,
             prompts=model_prompts.render,
         )
 
