@@ -36,23 +36,46 @@ export { DEFAULTS, payload } from "./pack_model.js";
 type PackStageProps = {
   stage: { input: string; count: number };
   onSaved?: () => void;
+  // The host's "assign to catalog…" for the saved sheet; left out where it is not offered.
+  onAssign?: () => void;
   startView?: string;
 };
 
+type Saved = Answer<"saveSheet">;
+// Where a save leads: the catalog, or the sheet's animations.
+type Onward = { onAssign?: () => void; onAnimate: () => void };
+
+// What a save wrote, in a sentence: the files, why there is no library copy (the server's note),
+// the catalog slots it filled, and the animations that lost frames.
+function savedLine(data: Saved): string {
+  const also = (data.exports || []).map((e: { file: string }) => e.file);
+  const filled = data.slots_filled || 0;
+  return t("written to {output} and {atlas}", { output: data.output, atlas: data.atlas }) +
+    (also.length ? t(", with {files}", { files: also }) : "") +
+    (data.note ? ` (${data.note})` : "") +
+    (filled ? tn(filled, "; {n} catalog slot built from this set now shows it", "; {n} catalog slots built from this set now show it") : "") +
+    (data.changed.length ? t("; frames these animations played are gone, check them: {names}", { names: data.changed }) : "");
+}
+
+// The way on the toast offers (it holds one): the catalog, unless the save filled its slots
+// already or the host does not offer it; then the sheet's animations.
+function onwardOf(data: Saved, { onAssign, onAnimate }: Onward) {
+  return onAssign && !data.slots_filled
+    ? { label: t("assign to catalog…"), onClick: onAssign }
+    : { label: t("make an animation →"), onClick: onAnimate };
+}
+
 // The saves: each writes the sheet, its atlas and the exports, and counts, so the animations
 // read the sheet anew after each one.
-function usePackSave(knobs: PackKnobs, joining: { current: Joining }, onSaved?: () => void) {
+function usePackSave(knobs: PackKnobs, joining: { current: Joining }, onward: Onward, onSaved?: () => void) {
   const showBanner = useBanner();
   const [saves, setSaves] = useState(0);
   const save = async () => {
     try {
       const data = await api.pack.save({ ...payload(knobs), ...joinedBody(joining.current) });
-      const also = (data.exports || []).map((e: { file: string }) => e.file);
-      const changed: string[] = data.changed || [];
-      showBanner(t("written to {output} and {atlas}", { output: data.output, atlas: data.atlas }) +
-        (also.length ? t(", with {files}", { files: also }) : "") +
-        (changed.length ? t("; frames these animations played are gone, check them: {names}", { names: changed }) : ""),
-        { kind: changed.length ? "error" : "done" });
+      // Lost frames are an error and stay; a plain save's toast stays long enough to take its way on.
+      if (data.changed.length) showBanner.error(savedLine(data));
+      else showBanner.done(savedLine(data), { action: onwardOf(data, onward), ms: 15000 });
       setSaves((n) => n + 1);
       if (onSaved) onSaved();
     } catch (error) {
@@ -88,14 +111,14 @@ function toMakeOf(sets: ReturnType<typeof useSheetSets>, name: string, animation
     : [];
 }
 
-export function PackStage({ stage, onSaved, startView = "sheet" }: PackStageProps): JSX.Element {
+export function PackStage({ stage, onSaved, onAssign, startView = "sheet" }: PackStageProps): JSX.Element {
   // The preview card shows the sheet, plays it through its atlas, lists its frame data,
   // or makes the saved sheet's animations.
   const [view, setView] = useState(startView);
   const joining = useRef<Joining>({ joined: [], own: "", ownAt: 0, order: {} });
   const sheetImg = useRef<HTMLImageElement | null>(null);
   const { knobs, set, notify, layout, preview, snapPair } = usePackLayout(joining);
-  const { saves, save } = usePackSave(knobs, joining, onSaved);
+  const { saves, save } = usePackSave(knobs, joining, { onAssign, onAnimate: () => setView("animations") }, onSaved);
   const sets = useSheetSets(joining, () => notify(knobs), saves);
   const saved = useSavedAnimations(saves, view === "animations");
   const exporting = knobs.exports.length;

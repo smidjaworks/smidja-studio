@@ -99,7 +99,13 @@ a copy is the workbench's own when its atlas's `source.dir` is a folder this set
 its picks or its cutouts). A file of the same name packed from anything else is never written
 over: the save stays in the project and says so.
 Packing again over a sheet **keeps its animations**, less the frames it no longer has (one left
-with none goes); the answer's `changed` names them and the banner asks to check them. A flip
+with none goes); the answer's `changed` names them and the banner asks to check them.
+**After a save** the toast says what was written, the server's `note` when no library copy was
+made, and how many catalog slots built from this set had no sheet and now show this one
+(`slots_filled`; `BuildFlow._record`). It stays 15 s and holds one way on: *assign to catalog…*
+(the set bar's own *this set ▾* action, so whatever takes that row away takes this too), or
+*make an animation →* (the animations view) when the save filled the slots already or the
+catalog is not offered. A save that cost animations frames stays as an error, with no action. A flip
 (see [animate](animate.md)) is packed without its copies and made again after, from its source.
 `?stage=animate` (and every old "open animate" link) opens this step on its animations view.
 

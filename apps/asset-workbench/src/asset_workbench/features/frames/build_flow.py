@@ -216,8 +216,9 @@ class BuildFlow(SaveFlow):
 
     def _record(
         self, workbench: Workbench, stage: str, manifest: dict, output: Path, extra: dict
-    ) -> None:
-        """Add the finished sheet or animation to the library, with its lineage."""
+    ) -> dict | None:
+        """Add the finished sheet or animation to the library, with its lineage. Answers how
+        many catalog slots the save filled (``slots_filled``), for the sheet's answer."""
         studio = self._studio(workbench)
         project_id, label = self._identity(workbench)
         recorded = Path(extra["library_copy"]) if extra["library_copy"] else output
@@ -242,25 +243,30 @@ class BuildFlow(SaveFlow):
         entry["id"] = self._gallery.pinned(studio.folder).id_of(entry["file"]) or entry["id"]
         self._keep(studio, entry, provenance)
         if stage == "compose":
-            return  # a scene points at it once the person says which; no slot is filled
-        self._fill_catalog(
+            return None  # a scene points at it once the person says which; no slot is filled
+        filled = self._fill_catalog(
             studio, entry, provenance["set"], (manifest.get("sheet") or {}).get("animation")
         )
+        return {"slots_filled": len(filled)}
 
     def _fill_catalog(
         self, studio: Studio, entry: dict, set_name: str, anim_name: str | None = None
-    ) -> None:
+    ) -> list[str]:
         """Point the catalog slots built from this set at the new sheet, or at the preview of
         the sheet animation ``anim_name`` for the slots that are it, where they point at none
-        yet. A home with no catalog file yet has no slots to point."""
+        yet. A home with no catalog file yet has no slots to point. Answers the slots filled."""
         field = "sheet_ref" if entry["kind"] == "sheet" else "anim_ref"
         folder = str(studio.folder)
+        filled: list[str] = []
         self._in_catalog(
             studio,
-            lambda repo: repo.fill_files(
-                lambda path: same_path(path, folder), set_name, field, entry["id"], anim_name
+            lambda repo: filled.extend(
+                repo.fill_files(
+                    lambda path: same_path(path, folder), set_name, field, entry["id"], anim_name
+                )
             ),
         )
+        return filled
 
     def _record_animation(self, workbench: Workbench, name: str, previous: str | None) -> None:
         """An animation stored on the sheet: the set's slots of the anim type it is named after

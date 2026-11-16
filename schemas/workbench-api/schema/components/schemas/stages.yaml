@@ -1112,6 +1112,11 @@ PackSaved:
           description: With other sets on the sheet, where each set's frames sit; empty otherwise.
           items:
             $ref: '#/SheetSet'
+        slots_filled:
+          type: integer
+          description: >
+            How many catalog slots built from this set had no sheet and now point at this one
+            (their status is not touched). Left out by a host with no catalog.
       required:
         - output
         - atlas

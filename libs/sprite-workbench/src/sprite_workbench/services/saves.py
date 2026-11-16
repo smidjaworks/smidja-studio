@@ -102,9 +102,10 @@ class SaveFlow:
         # The sheet is new, so its animations play new frames.
         workbench.note_saved_sheet()
         extra = self._copy_to_library(workbench, "pack", output, manifest)
-        self._record(workbench, "pack", manifest, output, extra)
+        added = self._record(workbench, "pack", manifest, output, extra)
         self._log(workbench, Packed(name=output.name))
         return {
+            **(added or {}),
             "output": str(output),
             "atlas": str(output.with_suffix(".json")),
             "sheet": manifest["sheet"],
@@ -315,11 +316,12 @@ class SaveFlow:
         manifest: dict,
         output: Path,
         extra: dict,
-    ) -> None:
+    ) -> dict | None:
         """Keep a finished pack or animate save in the host's library.
 
         Nothing here: a host with a library overrides this. `extra` says
         where the library copy landed (`library_copy`), or why there is none.
+        What it answers, if anything, a sheet's save adds to its own answer.
         """
 
     def _record_animation(self, workbench: Workbench, name: str, previous: str | None) -> None:
