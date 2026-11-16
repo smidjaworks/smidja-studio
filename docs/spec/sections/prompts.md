@@ -20,7 +20,7 @@ written for from pictures; a video pipeline without one takes words written for 
   (comma-separated) fold under it in a `FoldSection` whose line says their values, *none* when
   empty, remembered open or shut (`prompts.folds`). A picture the batch was made from, or *made
   from your prompt*, is said under the line with *ask again* and *undo insert*. *Describe an image*
-  does not hold the window: closed while the pipeline describes, it goes on, the jobs pill holds it
+  does not hold the window: closed while the pipeline describes, it goes on, the jobs bar holds it
   (*see what it saw…*) and a toast says when it is ready; its lines go into the step as it is
   then, and only while the step is shown (else *from an image* opens the answer again). It is the step's
   one filled button (D7). A row can be rewritten on its own, steered by a quick nudge (shorter,
@@ -129,7 +129,7 @@ written for from pictures; a video pipeline without one takes words written for 
   session's to resume: a restart ends it, and never holds the recipes line.
   they survive reload and project switch; a round a stopped server cut off reopens as `interrupted`,
   to resume (without rendering again) or discard. State is `refine.json`. The page polls
-  `GET /refine` (`state/refine.tsx`) and every step's job shows in the jobs pill.
+  `GET /refine` (`state/refine.tsx`) and every step's job shows in the jobs bar.
 - **Library** is in the game's own `catalog.sqlite3` (`saved_prompts`, `prompt_tags`, `prompt_styles`,
   `saved_searches`, `parent_id`, versions), outside the catalog dump. A prompt is unique by its text
   with case and spacing folded. Search is `catalog/prompt_query.py`: words must all appear in the

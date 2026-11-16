@@ -12,7 +12,7 @@ from conftest import get_json
 from make.test_source_images import _img2img
 from playwright.sync_api import expect
 
-from e2e.conftest import eventually, render_options
+from e2e.conftest import eventually, open_jobs, render_options
 from e2e.gallery.test_add_to_catalog import _gallery
 
 SNOW = ", covered in snow"
@@ -58,8 +58,7 @@ def test_a_variant_opens_on_the_pictures_prompt_and_its_renders_are_followed(
     # The session is kept with the project: after a reload the pill's strip opens the results.
     eventually(lambda: "dialogs.index" in json.dumps(get_json(workbench.base, "/preferences.json")))
     page.reload()
-    page.locator(".jobs-pill").click()
-    strip = page.locator(".jobs-pop .jstrip")
+    strip = open_jobs(page).locator(".jstrip")
     expect(strip).to_contain_text("a variant of")
     strip.get_by_role("button", name="see the variants…").click()
     # No results step (gaps canvas 6B): they wait in assets, under a band that names the picture.

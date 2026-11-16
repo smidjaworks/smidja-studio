@@ -31,6 +31,16 @@ What changes before 1.0.0 is tagged is folded into it when it is.
 
 ### Added
 
+- **A jobs bar: everything running or waiting, in one place (2026-11-15).** The title bar's pill
+  is now always there with a game open and reads *jobs* with the counts (*jobs · 3 running · 2 wait
+  for you*). It opens a rail titled *jobs*, beside the page like history, that lists each job as
+  one strip in four groups: *running* (renders and recipe runs on their lines, with pause, stop
+  now, *open the run →*), *here, on this page* (the job of the place you are looking at, make
+  moves' sheet build, an import), *waiting on the line* (with *take it off*) and *waits for you*
+  (a dialog whose renders are ready, a parked recipe run, a line held after a restart). The pill's
+  popover is gone. History and jobs share the right edge: each opens as a drawer, one can be
+  pinned, and the palette has *show jobs*. Make moves' sheet build can now be stopped between two
+  moves.
 - **Removing a frame set says who uses it (2026-11-15).** The remove dialog names the catalog
   entries that link to the set (a portrait, a move's slot, a scene) and says the game export
   holds them back; removing a footage folder counts the catalog links to its sets. A set's

@@ -2,7 +2,7 @@
 // session asked for is settled from the render line by its id (so a reload, or a dialog closed
 // since, loses nothing), one the line no longer holds is let go, and a session whose renders have
 // all ended is told once, by a toast with the button that opens its dialog. Also the strips the
-// jobs pill draws for them. The shell mounts it (app/session_dialogs.tsx).
+// jobs bar draws for them. The shell mounts it (app/session_dialogs.tsx).
 
 import { useContext, useEffect, useRef } from "../vendor/hooks.module.js";
 import * as api from "../lib/api.js";
@@ -125,7 +125,7 @@ function tellTask(id: string, task: SessionTask, opened: OpenedDialog | null, sh
   else showBanner.done(t("{what}: ready", { what }), how);
 }
 
-// A session as the jobs pill draws it: one strip for all its renders, the jobs it stands for,
+// A session as the jobs bar draws it: one strip for all its renders, the jobs it stands for,
 // and the one rendering now.
 export type DialogStrip = { session: DialogSession; job: TrackedJob; current: TrackedJob | null; mine: TrackedJob[] };
 
@@ -154,8 +154,9 @@ export function dialogStrips(sessions: DialogSession[], jobs: TrackedJob[]): { s
   return { strips: shown.map((session) => stripOf(session, jobs)), owned };
 }
 
-// A session's task as the jobs pill draws it: one strip, shown while it runs (unless hidden) and,
-// ended, until its dialog is opened or the strip dismissed. A task that follows a tracked job
+// A session's task as the jobs bar draws it: one strip, shown while it runs (hidden, it stays in
+// the bar and is left out of the pill's count) and, ended, until its dialog is opened or the
+// strip dismissed. A task that follows a tracked job
 // counts with it, and that job's own strip is left out (`owned`).
 export type TaskStrip = { session: DialogSession; task: SessionTask; job: TrackedJob };
 
@@ -177,7 +178,7 @@ export function taskStrips(opened: OpenedDialog | null, jobs: TrackedJob[]): { s
     const session = sessionOf(id);
     if (!session) continue;
     if (task.jobId && task.running) owned.add(task.jobId);
-    if (task.seen || (task.running && task.hidden) || (!task.running && opened?.id === id)) continue;
+    if (task.seen || (!task.running && opened?.id === id)) continue;
     strips.push(taskStrip(session, task, jobs.find((job) => job.id === task.jobId)));
   }
   return { strips, owned };

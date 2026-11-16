@@ -13,11 +13,10 @@ import { useEffect, useMemo, useState } from "../../vendor/hooks.module.js";
 import * as api from "../../lib/api.js";
 import { BatchView } from "./batchview.js";
 import type { BatchEvent } from "./batchview.js";
-import { IconActivity, IconClock, IconX } from "../../ui/icons.js";
-import { PinButton } from "../../ui/pin_button.js";
+import { IconActivity, IconClock } from "../../ui/icons.js";
+import { Rail } from "../../ui/rail.js";
 import { Segmented } from "../../ui/toggles.js";
 import { EmptyState } from "../../ui/empty.js";
-import { Drawer } from "../../ui/drawer.js";
 import { FILTERS, countsOf, groupsByDay, inFilter } from "./shapes.js";
 import type { ActivityEvent, Counts, DayGroup, Shape } from "./shapes.js";
 import { EventRow } from "./rows.js";
@@ -116,39 +115,18 @@ function RailBody({ activity, onJump }: RailBodyProps): JSX.Element {
   );
 }
 
-function ActivityPin({ isPinned, onPin }: { isPinned: boolean; onPin: () => void }): JSX.Element {
-  return <PinButton isPinned={isPinned} onPin={onPin} title={isPinned ? t("unpin: show it only when opened") : t("pin beside the page")}
-    label={isPinned ? t("unpin history") : t("pin history beside the page")} />;
-}
-
-// Pinned, it is a column of the page (`.rail.docked`). Otherwise it is the shared Drawer over the
-// right edge, drawn all along and shown while `open`, so it slides away however it is closed (its
-// ×, Escape, the scrim, a jump from a row). Opened, it takes focus, so the keyboard works at once.
+// Pinned, it is a column of the page; otherwise the shared Drawer over the right edge, drawn all
+// along and shown while `open`, so it slides away however it is closed (its ×, Escape, the scrim,
+// a jump from a row): ui/rail.tsx.
 export function ActivityRail(props: ActivityRailProps): JSX.Element | null {
   const { pinned, open = true, onPin, onClose, onJump } = props;
   const activity = useActivity(props);
   const { events } = activity;
-  const count = events.length > 0 && <span class="rail-count mono">{events.length}</span>;
-  const body = <RailBody activity={activity} onJump={onJump} />;
-  if (!pinned) {
-    return (
-      <Drawer open={open} scrim scrimCloses escape={false} autoFocus closeLabel={t("close history")} className="rail rail-drawer"
-        label={t("recent history")} title={<><span class="rail-title">{t("history")}</span>{count}</>} actions={<ActivityPin isPinned={pinned} onPin={onPin} />} onClose={onClose}>
-        {body}
-      </Drawer>
-    );
-  }
+  const words = { title: t("history"), label: t("recent history"), close: t("close history"), pin: t("pin history beside the page"), unpin: t("unpin history") };
   return (
-    <aside class="rail docked" aria-label={t("recent history")}>
-      <div class="rail-head">
-        <span class="rail-title">{t("history")}</span>
-        {count}
-        <span class="grow"></span>
-        <ActivityPin isPinned={pinned} onPin={onPin} />
-        <button class="icon-btn" title={t("close history")} aria-label={t("close history")} onClick={onClose}>
-          <IconX size="md" /></button>
-      </div>
-      {body}
-    </aside>
+    <Rail words={words} pinned={pinned} open={open} onPin={onPin} onClose={onClose}
+      count={events.length > 0 && <span class="rail-count mono">{events.length}</span>}>
+      <RailBody activity={activity} onJump={onJump} />
+    </Rail>
   );
 }

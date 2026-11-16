@@ -10,6 +10,7 @@ import pytest
 from conftest import get_json
 from playwright.sync_api import expect
 
+from e2e.conftest import close_jobs, open_jobs
 from e2e.core.test_board_place import _hero, _make, _saved
 
 
@@ -28,7 +29,7 @@ def test_the_writer_goes_on_under_a_closed_dialog_and_the_link_still_lands(workb
     dialog.get_by_role("button", name="close", exact=True).last.click()
     expect(dialog).to_have_count(0)
     pill = page.locator(".jobs-pill")
-    expect(pill).to_contain_text("prompts from Ember")
+    expect(pill).to_have_text("jobs · 1 running")
     page.locator(".bd-group-title", has_text="Ember").click()
 
     # The writer answers: the link lands on the group, a toast says so, and nobody is taken to
@@ -45,10 +46,11 @@ def test_the_writer_goes_on_under_a_closed_dialog_and_the_link_still_lands(workb
     assert "#/board" in page.url
 
     # Opened again from the pill, it says what was written; done lets it go.
-    pill.click()
-    page.locator(".jobs-pop").get_by_role("button", name="see the prompts…").click()
+    bar = open_jobs(page)
+    expect(bar.locator(".jstrip")).to_contain_text("prompts from Ember")
+    bar.get_by_role("button", name="see the prompts…").click()
     expect(dialog).to_contain_text(re.compile(r"wrote \d+ prompts? · tab 2; they wait in generate"))
-    expect(page.locator(".jobs-pill")).to_have_count(0)
+    expect(page.locator(".jobs-pill")).to_have_text("jobs")
     dialog.get_by_role("button", name="done", exact=True).click()
     expect(dialog).to_have_count(0)
 
@@ -97,10 +99,10 @@ def test_a_writer_stopped_from_the_pill_leaves_no_empty_tab_behind(workbench, pa
     dialog = _writing(workbench, page, [])
     dialog.get_by_role("button", name="close", exact=True).last.click()
 
-    page.locator(".jobs-pill").click()
-    page.locator(".jobs-pop").get_by_role("button", name="stop", exact=True).click()
+    open_jobs(page).get_by_role("button", name="stop", exact=True).click()
     expect(page.locator(".toast", has_text="prompts from Ember: stopped")).to_be_visible()
-    expect(page.locator(".jobs-pill")).to_have_count(0)
+    close_jobs(page)
+    expect(page.locator(".jobs-pill")).to_have_text("jobs")
     for _ in range(40):
         if _tabs(workbench) == before:
             break

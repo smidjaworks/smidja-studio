@@ -24,6 +24,7 @@ import { StepForm } from "./step_form.js";
 import { answerOf, argLabel, isAt, isLive, recipeOf, stepLabel, stepState, stripSteps } from "./model.js";
 import type { Knobs, PlanStep, Recipe, Run, RunTarget, StepDesc, StripStep } from "./model.js";
 import { useRecipes, useRunActions } from "./use_recipes.js";
+import { RUN_ASK_EVENT, runAsked, takeRunAsk } from "../../shared/recipe_run_ask.js";
 
 type RecipesPlaceProps = { onOpenTab: (id: string) => void; onAssets: () => void };
 
@@ -62,6 +63,24 @@ function useFollowGoing(runs: Run[], onGoing: (run: Run) => void): void {
   }, [runs]);
 }
 
+// A run asked for from outside the place (the jobs bar's *open the run →* and *answer…*,
+// shared/recipe_run_ask.ts) opens in its tab once the line has it; asked again while the place
+// is open, it is heard at once.
+function useRunAsk(runs: Run[], openRun: (id: string) => void): void {
+  const [asks, setAsks] = useState(0);
+  useEffect(() => {
+    const hear = (): void => setAsks((count) => count + 1);
+    window.addEventListener(RUN_ASK_EVENT, hear);
+    return () => window.removeEventListener(RUN_ASK_EVENT, hear);
+  }, []);
+  useEffect(() => {
+    const id = runAsked();
+    if (!id || !runs.some((run) => run.id === id)) return;
+    takeRunAsk();
+    openRun(id);
+  }, [asks, runs]);
+}
+
 export function RecipesPlace({ onOpenTab, onAssets }: RecipesPlaceProps): JSX.Element {
   const data = useRecipes();
   const actions = useRunActions(data);
@@ -71,8 +90,9 @@ export function RecipesPlace({ onOpenTab, onAssets }: RecipesPlaceProps): JSX.El
   const board = useBoardScope();
   const [target, setTarget] = useState<RunTarget>({ board: null, group: null });
   const planner = usePlanner(target, chosen.newRecipe?.id ?? null, (steps: PlanStep[]) => { setDraft(steps); chosen.show(NEW); });
-  if (data.loading && data.recipes.length === 0) return <Loading>{t("reading the recipes…")}</Loading>;
   const openRun = (id: string) => { tabs.open(id); chosen.show(id); };
+  useRunAsk(data.runs, openRun);
+  if (data.loading && data.recipes.length === 0) return <Loading>{t("reading the recipes…")}</Loading>;
   const opened = (made: Run | null) => { if (made) openRun(made.id); };
   const startOver = () => { setDraft(null); chosen.setRecipe(null); };
   const isSetUp = !!chosen.newRecipe || !!draft;

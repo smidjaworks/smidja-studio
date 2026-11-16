@@ -852,7 +852,7 @@ because a right-click is not found by looking; the menu keeps the plain rows.
 
 The four make dialogs were modal for as long as their renders ran, and where one had got to
 lived in the page's memory. The make from canvas (4A) keeps the dialog's state as a session
-with the project and lets the dialog close at once: the jobs pill's strip and a toast open it
+with the project and lets the dialog close at once: the jobs bar's strip and a toast open it
 again where it was. The alternative, a docked panel per dialog, would have been a fifth kind
 of surface; a dialog that can be left and come back to is still a dialog.
 
@@ -920,6 +920,23 @@ generate's tab rings and in each place's own panel, and some of it nowhere. The 
 the viewer's tab, the editor's undo list and the catalog cell's drawer say *history* too: each is
 the history of one thing, this one the game's. Only the page's word changed; `activity` stays in
 the code, the preferences and the events, so nothing kept is renamed.
+
+## Jobs are a rail, and the pill is its button (2026-11-15)
+
+Running work showed in five places (the pill's popover, a dot on *activity*, the rail's live
+card, generate's tab rings, each place's own panel) and some of it in none: a recipe run, make
+moves' sheet build, an import, and any job of the place on screen. Picked 4B over 4A (the same
+groups in the pill's popover): a *jobs* bar, a second rail beside history, since a list that
+can hold a dozen rows with buttons wants the height of the window and a pin, not a popover that
+closes on a click away. The pill stays as its button and is always there with a game open,
+reading *jobs* and the counts, so the bar has one fixed way in. One strip (`JobStrip`) draws
+every row, and a job is listed nowhere else: the popover and the live card are gone, not
+restyled. Two rails share one edge, so only one is pinned; the other still opens over the page.
+The groups are by what the person can do, not by where the work runs: *running*, *here, on this
+page* (it ends with the page), *waiting on the line* (take it off), *waits for you* (press the
+one button). Work with no job on the server reports through `state/page_work.ts` instead of a
+dialog task, since an import has no dialog session to hang one on. `Rail` (`ui/rail.tsx`) is
+the new part: the frame both rails are drawn in.
 
 ## Where the mockups live
 

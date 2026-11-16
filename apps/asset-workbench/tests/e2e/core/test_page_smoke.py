@@ -21,11 +21,13 @@ from e2e.conftest import (
     Proposes,
     built_and_saved,
     choose_pipeline,
+    close_jobs,
     eventually,
     hold_comfy,
     hold_the_refine_render,
     open_activity,
     open_assets,
+    open_jobs,
     open_refine,
     open_stage,
     pick_on_filmstrip,
@@ -503,19 +505,19 @@ def test_writing_prompts_while_a_render_runs_leaves_the_render_and_its_result_al
     page.get_by_role("button", name=re.compile(r"^(add|write) \d+$")).click()
     assert prompts_reached.wait(10)
 
-    # Both jobs are live and neither is on screen, so the title bar's pill lists both.
+    # Both jobs are live and neither is on screen: the pill counts both, the bar lists both as running.
     page.locator(".step").filter(
         has=page.locator(".step-name", has_text=re.compile(r"^pipeline$"))
     ).click()
-    page.locator(".jobs-pill").click()
-    expect(page.locator(".jobs-pop .jstrip")).to_have_count(2)
+    expect(page.locator(".jobs-pill")).to_have_text("jobs · 2 running")
+    bar = open_jobs(page)
+    expect(bar.locator(".jobs-group.running .jstrip")).to_have_count(2)
 
     release_prompts.set()
-    expect(page.locator(".jobs-pop .jstrip")).to_have_count(
-        1
-    )  # the prompts finished; the render goes on
+    expect(bar.locator(".jstrip")).to_have_count(1)  # the prompts finished; the render goes on
     release_render.set()
-    expect(page.locator(".jobs-pill")).to_have_count(0)
+    expect(page.locator(".jobs-pill")).to_have_text("jobs")
+    close_jobs(page)
     page.locator(".step").filter(
         has=page.locator(".step-name", has_text=re.compile(r"^render$"))
     ).click()
@@ -1608,8 +1610,7 @@ def test_a_render_from_a_prompt_row_keeps_the_list_and_shows_its_progress_on_gen
 
     # The list stays while it renders, and the title bar's pill says a render is going.
     expect(page.locator(".prow")).to_have_count(count)
-    expect(page.locator(".jobs-pill")).to_be_visible()
-    expect(page.locator(".jobs-more")).to_have_count(0)
+    expect(page.locator(".jobs-pill")).to_have_text("jobs · 1 running")
 
     # Generate shows it in full, as it does for a render started there.
     page.locator(".step").filter(
@@ -1617,7 +1618,7 @@ def test_a_render_from_a_prompt_row_keeps_the_list_and_shows_its_progress_on_gen
     ).click()
     expect(page.locator(".job-title")).to_be_visible()
     release.set()
-    expect(page.locator(".jobs-pill")).to_have_count(0)
+    expect(page.locator(".jobs-pill")).to_have_text("jobs")
 
 
 # ---- refining a prompt -------------------------------------------------------
@@ -1795,9 +1796,14 @@ def test_closing_the_refine_panel_hands_the_prompts_stage_its_jobs_back(workbenc
     page.get_by_role("button", name=re.compile(r"^(add|write) \d+$")).click()
     assert reached.wait(10)
 
-    # The stage is on screen, so its panel shows the job and the title bar has no pill for it.
+    # The stage is on screen, so its panel shows the job; the pill counts it, and the jobs bar
+    # lists it as this page's own.
     expect(page.locator(".job-title, .jobpanel").first).to_be_visible()
-    expect(page.locator(".jobs-pill")).to_have_count(0)
+    expect(page.locator(".jobs-pill")).to_have_text("jobs · 1 running")
+    bar = open_jobs(page)
+    expect(bar.locator(".jobs-group.here .jstrip")).to_have_count(1)
+    expect(bar.locator(".jobs-group.running")).to_have_count(0)
+    close_jobs(page)
     release.set()
 
 

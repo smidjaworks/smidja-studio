@@ -106,6 +106,11 @@ chosen step's form below, the planner a band at the foot).
   and the head has *stop the run* for a run that waits for you. It reads the recipes line through the
   same `useRecipeRuns` (every 2.5 s while a run goes, 5 s while none does, never while the tab is
   hidden) while assets is open, and not at all while the recipes place is off.
+- A run is a row of the title bar's jobs bar while it is on its way ([shell](shell.md): going, with
+  *open the run →* and *stop*; waiting its turn, with *take it off*; parked, under *waits for you*
+  with *answer…*; and the line held after a restart, with *resume*): *open the run →* and *answer…*
+  go to this place and open that run's tab (`shared/recipe_run_ask.ts`, taken by `useRunAsk` once
+  the line has the run).
 - A run is a line in the history rail too (`recipe` events: started, waits for you, ran,
   stopped, failed), and the tab it wrote prompts into appears in generate, named after the run.
 

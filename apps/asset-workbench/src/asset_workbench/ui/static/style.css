@@ -1392,45 +1392,52 @@ button.render-blocker:focus-visible { outline: 2px solid var(--accent-info); out
 .outcome-step.off .outcome-title { color: var(--text-secondary); }
 
 /* What the long jobs are doing. The stage that started one shows it in full
-   (.job and what sits under it); everywhere else a pill in the title bar's row says it
-   is still going, its list a strip per job, and keeps a job that ended badly until it is
-   looked at. The pill is in the row, so it takes room beside activity and the log. */
-.jobs { position: relative; flex: none; display: inline-flex; }
-.jobs-pill { display: inline-flex; align-items: center; gap: 6px; height: 28px; max-width: 280px; padding: 0 10px 0 8px;
+   (.job and what sits under it). The title bar's pill counts what runs and what waits for the
+   person and opens the jobs bar (panels/jobs/), a strip per job, which keeps a job that ended
+   badly until it is looked at. The pill is in the row, so it takes room beside history and the log. */
+.jobs-pill { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 28px; max-width: 280px; padding: 0 10px 0 8px;
   font: inherit; font-size: 12.5px; color: var(--text-primary); background: var(--bg-panel-raised);
   border: 1px solid var(--border-input); border-radius: 14px; cursor: pointer; }
 .jobs-pill:hover { background: var(--bg-panel-hover); }
 .jobs-pill:focus-visible { outline: 2px solid var(--accent-info); outline-offset: 2px; }
 .jobs-pill.bad { border-color: var(--accent-danger); background: var(--accent-danger-bg); }
 .jobs-pill.held { border-color: var(--accent-warn); }
+.jobs-pill.quiet { color: var(--text-secondary); background: transparent; border-color: var(--border-subtle); }
+.jobs-pill.quiet:hover, .jobs-pill.on { color: var(--text-primary); background: var(--bg-panel-raised); }
 .jobs-text { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
-.jobs-more { color: var(--text-secondary); flex: none; }
 .jobs-ring { flex: none; }
 .jobs-ring.spin { animation: jspin 1.1s linear infinite; }
 .jobs-ring-track { fill: none; stroke: var(--border-input); stroke-width: 2.4; }
 .jobs-ring-fill { fill: none; stroke: var(--accent-brand); stroke-width: 2.4; stroke-linecap: round; transition: stroke-dasharray .2s ease; }
 .jobs-pill.bad .jobs-ring-fill { stroke: var(--accent-danger); }
 .jobs-pill.held .jobs-ring-fill { stroke: var(--accent-warn); }
-.jobs-pop { position: absolute; right: 0; top: calc(100% + 8px); z-index: 32; width: min(480px, 90vw);
-  display: flex; flex-direction: column; gap: 6px; padding: 6px;
-  background: var(--bg-panel-raised); border: 1px solid var(--border-strong); border-radius: var(--radius-md);
-  box-shadow: var(--shadow-snackbar); }
+/* A job's strip in the jobs bar (panels/jobs/strip.tsx): what it is and how long it has run,
+   its bar while it runs, where it is at, its buttons. The dot says its state, one colour each:
+   running brand, waiting its turn `--border-strong`, done ok, held or waiting for you warn, failed danger. */
+.jobs-list { display: flex; flex-direction: column; padding: 0 0 12px; }
+.jobs-group { display: flex; flex-direction: column; gap: 8px; padding: 0 12px; }
+.jobs-group .rl-day { padding: 12px 4px 0; }
 .jstrip {
-  overflow: hidden;
-  background: var(--bg-bar); border: 1px solid var(--border-strong); border-radius: var(--radius-md);
+  display: flex; flex-direction: column; gap: 6px; padding: 10px 12px;
+  background: var(--bg-panel); border: 1px solid var(--border-strong); border-radius: var(--radius-md);
 }
 .jstrip.bad { border-color: var(--accent-danger); }
-.jstrip-bar { height: 4px; background: var(--bg-panel-raised); }
+.jstrip-bar { height: 4px; border-radius: 2px; overflow: hidden; background: var(--bg-panel-raised); }
 .jstrip-fill { display: block; height: 100%; background: var(--accent-brand); transition: width .2s ease; }
 .jstrip.bad .jstrip-fill { background: var(--accent-danger); }
 .jstrip.slow .jstrip-fill { background: var(--accent-warn); }
 .jstrip.slow .jstrip-detail { color: var(--accent-warn); }
 .jstrip-fill.indeterminate { width: 30%; animation: slide 1.1s infinite ease-in-out; }
-.jstrip-row { display: flex; align-items: center; gap: 12px; padding: 6px 14px; min-height: 40px; font-size: 13px; }
-.jstrip-title { color: var(--text-primary); }
-.jstrip-detail { color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.jstrip-row { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.jstrip-title { min-width: 0; color: var(--text-primary); overflow-wrap: anywhere; }
+.jstrip-time { flex: none; font-size: 10.5px; color: var(--text-secondary); }
+.jstrip-detail { font-size: 11px; line-height: 1.45; color: var(--text-secondary); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.jstrip-acts { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; }
 .jdot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent-brand); flex: none; }
 .jstrip.bad .jdot { background: var(--accent-danger); }
+.jstrip.waiting .jdot { background: var(--border-strong); }
+.jstrip.ready .jdot { background: var(--accent-ok); }
+.jstrip.held .jdot { background: var(--accent-warn); }
 @keyframes slide { 0% { margin-left: -30%; } 100% { margin-left: 100%; } }
 @keyframes jpulse { 0%, 100% { opacity: 1; } 50% { opacity: .45; } }
 @keyframes jspin { to { transform: rotate(360deg); } }
@@ -1483,9 +1490,6 @@ button.render-blocker:focus-visible { outline: 2px solid var(--accent-info); out
 .waiting-note > svg { color: var(--accent-warn); flex: none; }
 .jstrip.held { border-color: var(--accent-warn); }
 .jstrip.held .jstrip-fill { background: var(--accent-warn); }
-.jstrip .icon-btn { width: 24px; height: 24px; }
-/* A strip's own text button (a dialog's renders: "pick the clips…"), before its icon buttons. */
-.jstrip-open { flex: none; }
 .jtick { color: var(--accent-ok); flex: none; }
 .jtick.warn { color: var(--accent-danger); }
 .rbox.lbx-open { cursor: pointer; }

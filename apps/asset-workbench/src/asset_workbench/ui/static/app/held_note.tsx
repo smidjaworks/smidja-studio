@@ -7,18 +7,12 @@ import type { ComponentChildren, JSX } from "preact";
 import { t, tn } from "../lib/i18n.js";
 import { useBanner } from "../ui/banner.js";
 import { IconPause, IconPlay } from "../ui/icons.js";
+import { heldOf } from "../state/progress.js";
 import type { RenderControls, RenderLine } from "../state/progress.js";
 
-type HeldLine = { line: RenderLine | null } & Pick<RenderControls, "resume" | "clear">;
+export { heldOf };
 
-// Why the line is held ("restarted" or "comfy"), what is left in it, and the render cut off.
-export function heldOf(line: RenderLine | null) {
-  const heldBy = line && line.paused && (line.reason === "restarted" || line.reason === "comfy") ? line.reason : null;
-  const leftOver = heldBy && line ? line.entries.filter((entry) => entry.state === "waiting" || entry.state === "interrupted") : [];
-  const cutOff = leftOver.find((entry) => entry.state === "interrupted");
-  const cutOffLeft = cutOff ? (cutOff.items || []).filter((item) => item.status === "queued" || item.status === "running").length : 0;
-  return { heldBy, leftOver, cutOff, cutOffLeft };
-}
+type HeldLine = { line: RenderLine | null } & Pick<RenderControls, "resume" | "clear">;
 
 // What the note says after "Rendering is paused:".
 function heldText(held: ReturnType<typeof heldOf>): string {

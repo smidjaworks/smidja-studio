@@ -105,7 +105,7 @@ another branch.
   each way. A pin docks it beside the stage (`.rail.docked`, a plain column). Timeline of
   what the project has done (prompts saved, batches rendered, images kept, picks, cutouts, packs...),
   grouped by day; it holds only what has ended (no live card, and its button has no running dot: what
-  runs now is the jobs pill's to say); counters double as the filter; a
+  runs now is the jobs bar's to say); counters double as the filter; a
   render row shows thumbnails and expands to its parameters (`batchview.tsx`); a click jumps to the
   step that produced it. What is new is "since the bar was last open", kept per project folder.
   Each kind is drawn by its entry in `SHAPES`; a kind with none falls back to a clock and its name.
@@ -256,18 +256,61 @@ another branch.
 - **The look** (`useTheme` in `lib/hooks.ts`): the everyday theme from settings, and dark mode, the
   title bar's moon, which shows the dark theme over it while on. Picking a theme in settings turns dark
   mode off, so the pick shows. `<html data-theme>` is the one painted: `dusk`, `light` or `dark`.
-- **Running jobs** (`JobsPill` in `state/jobs_pill.tsx`): a pill in the title bar's row, before
-  *history*, while a job runs on a step you are not looking at, or ended with a problem: a ring
-  with its progress, what it is and `done / total` (or *waiting*, *paused*, *needs a look* in red),
-  `+N` for more. A click opens the jobs' strips under it; outside or Escape closes them. It is an
-  item of the bar's row, so it never covers a page, the log or the history button.
+- **The jobs pill** (`JobsPill` in `state/jobs_pill.tsx`; TODO canvas 2026-11-15, 4B): a pill in the
+  title bar's row, before *history*, whenever a game is open (not on the landing page, nor while
+  settings is up). It is the jobs bar's button and reads *jobs* with what the bar holds: *jobs · 3
+  running · 2 wait for you* (*N waiting* only while nothing runs), just *jobs*, quiet, with nothing in
+  it. A ring shows the first running row's progress; it is amber while something waits for you or
+  is held (a paused render), red while a job that failed waits to be looked at (*needs a look* in its
+  label), and pressed (`aria-pressed`) while the bar shows. A click opens and closes the bar; pinned,
+  it un-docks it. A row hidden while it runs is not counted. It has no popover any more.
+- **The jobs bar** (`panels/jobs/`; `JobsBar` in `jobs.tsx`): a rail of its own on the window's right
+  edge, titled *jobs*, built as history is (`ui/rail.tsx`, `Rail`: the shared `Drawer` unpinned, a
+  column `.rail.docked` pinned, `PinButton` in its head). It lists everything that runs or waits, one
+  strip each (`JobStrip`, `.jstrip`: a dot in its state's colour and what it is, how long it has run, a
+  bar while it runs, a mono line of where it is at, then its buttons), in four groups, each headed
+  with its count:
+  - *running*: a render running on the render line (*pause* / *resume*, *stop now*, *view*), a
+    recipe run walking its steps (*recipes line · step 2 / 5: render*; *open the run →* and *stop*),
+    a dialog's renders while one renders, a dialog's task (*open*, *hide*, *stop*), and any other
+    tracked job whose place is not on screen (*stop*, *view*).
+  - *here, on this page*: the tracked job of the place on screen (its own panel shows it in full; it
+    was in no shared place before), and work the page does itself (`state/page_work.ts`,
+    `beginWork(id, label, {total, canStop, open})` → `step`, `isStopped`, `end`): make moves' sheet
+    build (*open*, and *stop*, heard between two moves: the frame sets made so far stay) and an import
+    into the assets, counted in files (no stop: a turn is one request).
+  - *waiting on the line*: each render or run waiting its turn, with its place (*render line · number
+    2 in line*; *cut off by a restart* for one a restart left) and *take it off*.
+  - *waits for you*: a dialog's renders that are ready (its reopen button, *pick the clips…*, and
+    *dismiss*), a task that ended (*see the steps…*; red when it did not work), a job that ended with
+    a problem (*view*, *dismiss*), a parked recipe run (why it waits, and *answer…*, which opens the
+    run), and a line held after a restart or by ComfyUI going quiet (*rendering is paused*, *recipes
+    are paused*: the held notes' *resume* and *clear the line*).
+  The rows are read by `use_jobs.ts` (`useJobRows`, held by the shell so the pill and the bar count
+  the same ones) from where each kind of work already lives: `JobContext` (the tracked jobs, the
+  render line and `shown`, the stage on screen), `dialogStrips` and `taskStrips`
+  (`state/dialog_watch.ts`), `usePageWork`, and the recipes line (`recipe_line.ts`: `RecipeLineWatch`
+  reads `GET /recipe-runs` every 2.5 s while a game is
+  open, and hands on only what changed; with recipes off only the held line is said). A button that
+  goes to a place (*view*, a reopen, *open the run →*) closes the bar first when it is a drawer. *Open
+  the run →* asks the recipes place for that run (`shared/recipe_run_ask.ts`), which opens its tab
+  once its line has it. With nothing in it the bar says *nothing is running* (`EmptyState`) and
+  *What has ended is in history.*, with *open history →*; its foot says the same. Strips are no
+  longer drawn anywhere else: the toasts for finished sessions and tasks stay.
+- **Two rails, one edge** (`app/activity.ts`, `useEdgeRails`): history and jobs each open as a drawer
+  from their title-bar button, and only one is open as a drawer at a time. Only one is pinned beside
+  the page: pinning one unpins the other, and with one pinned the other opens as a drawer over the
+  page. Each keeps its own pin (`activity.pinned`, `jobs.pinned`, shared preferences; should both
+  be found on, history keeps the edge). Escape closes the open drawer (the shell keymap's one
+  `closeActivity`, *close history or jobs*); a pinned rail stays. The palette has *show history* /
+  *close history* and *show jobs* / *close jobs*.
 - **A dialog that renders does not hold the window** (make from canvas 2026-11-15, 4A;
   `state/dialog_sessions.ts`, `state/dialog_watch.ts`, `app/session_dialogs.tsx`): edit with a
   pipeline, change view, make moves and the catalog's missing directions. Each is a *session*,
   `<kind>:<key of what it was opened on>`: what it was opened with, where it has got, and its
   renders by id. When it puts renders on the line it closes and a toast says *rendering 4 clips
   of Fire Mage. Carry on; they are followed in the title bar.* with the button that opens it
-  again. The jobs pill then has **one strip for the session** (all its renders as one count, the
+  again. The jobs bar then has **one strip for the session** (all its renders as one count, the
   one running now, then *ready*) with one text button, *pick the views…*, *pick the clips…*,
   *see the clips…* or *see the edits…*, which opens the dialog where it had got, from any place.
   When the renders have all ended a toast says so (*…: the renders are ready*, or how many did
@@ -292,8 +335,8 @@ another branch.
   (prompts) and split a picture into layers (levels) are sessions too. The call is a **task** of
   the session (`useTask(id)`: `start(label, work(report), onDone)`; `report.step` says where it
   has got, `report.follow(jobId)` ties a line's job to it), so the dialog can be closed while it
-  works: the pill has a strip for it with **hide** while it runs (the strip goes and the toast
-  still says when it is ready), **stop**, and a dismiss once it has ended; a toast says
+  works: the jobs bar has a strip for it with **hide** while it runs (it leaves the pill's count
+  and stays in the bar, and the toast still says when it is ready), **stop**, and a dismiss once it has ended; a toast says
   *<what>: ready* or *<what>: it did not work* with the button that opens the dialog on what
   came back (*see the steps…*, *see the prompts…*, *see what it saw…*, *place the layers…*).
   Build sprites and normalise stay held: they are single quick requests, over before a dialog
@@ -335,7 +378,7 @@ another branch.
   with that one open (the address is written before the place is drawn again). What was opened
   from here is kept (`command.recent`, shared) and shown first with nothing typed. A command that
   names a keymap action (`key: "board.fit"`) shows that key at its right, as bound now. The shell's
-  own keys are the `shell` scope of the keymap: ctrl+K, and Escape closing the history rail
+  own keys are the `shell` scope of the keymap: ctrl+K, and Escape closing the history rail or the jobs bar
   (fixed); no place may reuse a shell key.
 - **Starting and quitting**: from a checkout, `asset-workbench` serves from a console (Ctrl+C or
   the page's quit stops it). Installed, *Smidja Studio* starts `desktop.py` with no console: a tray
@@ -408,7 +451,8 @@ another branch.
   *Events* below; and the catalog files' tables for when no game is open, plus the shared rows of
   before games, kept after the merge), `games.json` (the merge is done), shared preferences.
 - **Preferences** (`GET/POST /preferences`, `lib/prefs.ts`) hold what is shared across projects (the
-  pin, the catalog tab, view modes, what the history bar has shown per project: `activity.seen`);
+  pins of history and jobs, the catalog tab, view modes, what the history bar has shown per project:
+  `activity.seen`);
   `localStorage` is only read where a choice was kept before it moved to the server. The colour
   picker's recent colours are still browser-only (the picker is copied into sprite-workbench).
 - Only one project is *active* on the server at a time; every route acts on it (`services/registry.py`).
@@ -452,7 +496,9 @@ palette's `/search.json`).
   section, its rows and its search rows); `feature_registry.py`,
   `services/feature_service.py`, `libs/workbench-flags`
 - `static/state/progress.tsx` (job tracking; its parts `progress_{model,store,line,track,controls,context}.ts`
-  and `jobs_pill.tsx`), `static/state/{comfy,server,updates,refine}.tsx` (with `refine_model.ts`, `refine_loops.ts`), `static/ui/*` (dialog, banner, icons, components, nav_rail, tab_strip,
+  and `jobs_pill.tsx`; `page_work.ts`, the page's own work), `static/panels/jobs/` (the jobs bar: `jobs.tsx`,
+  `strip.tsx`, `use_jobs.ts`, `rows.ts`, `dialog_rows.ts`, `line_rows.ts`, `recipe_line.ts`), `static/ui/rail.tsx`,
+  `static/state/{comfy,server,updates,refine}.tsx` (with `refine_model.ts`, `refine_loops.ts`), `static/ui/*` (dialog, banner, icons, components, nav_rail, tab_strip,
   page_head)
 - `projects.py`, `projectdir.py`, `events.py`, `activity_days.py`, `keystore.py`, `settings.py`,
   `settings_registry.py` (every setting: default, check, file or keyring), `preferences.py`, `services/{registry,settings_service,progress,fsbrowse,editors,updates}.py`
@@ -605,3 +651,10 @@ palette's `/search.json`).
   rows each check grid had when the file was written, so a row added later (the viewer's *make
   from this*) is on where it is on by default instead of reading as switched off. A frame set's
   own *edit with a pipeline…* (`stages/build/frame_edit.tsx`) still holds its dialog.
+- 2026-11-15, TODO canvas 4B (history + jobs): the title bar's *activity* is *history* and holds only
+  what ended (the live card and the button's running dot went); the pill became the button of a
+  *jobs* bar, a second rail on the same edge that lists what runs, what this page does, what waits on
+  a line and what waits for you. Its popover went. Not picked: 4A, the same groups in the pill's
+  popover. A recipe run, make moves' sheet build, an import and the job of the place on screen had no
+  shared place before. Not built: a stop for an import, and a jobs row on the landing page or in
+  settings (the pill is not shown there).

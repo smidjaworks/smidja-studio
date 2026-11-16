@@ -8,9 +8,12 @@ import { useTheme } from "../lib/hooks.js";
 import { useBanner } from "../ui/banner.js";
 import { useLiveJob, useRenderLine } from "../state/progress.js";
 import { OPEN_ITEM_EVENT } from "../shared/history.js";
+import { askRun } from "../shared/recipe_run_ask.js";
+import { isPlace } from "../lib/route.js";
+import { useJobRows } from "../panels/jobs/use_jobs.js";
 import type { HistoryNode } from "../shared/history_model.js";
 import { useCatalog } from "../stages/catalog/state.js";
-import { useActivityRail, useLogDock, useUnseen } from "./activity.js";
+import { useEdgeRails, useLogDock, useUnseen } from "./activity.js";
 import { useSettingsPage } from "./settings_page.js";
 import type { SettingsPage } from "./settings_page.js";
 import { useUpdateNotices } from "./update_notices.js";
@@ -43,18 +46,18 @@ function isBuildOnly(projects: Projects): boolean {
   return (studio?.build?.sets?.length || 0) > 0 && !((studio?.stages?.prompts?.count || 0) > 0);
 }
 
-// The parts every action reads: the games, the place, the rail, the catalog, the address and the step.
+// The parts every action reads: the games, the place, the two rails, the catalog, the address and the step.
 function useShellCore(start: Start, place: Place) {
   const showBanner = useBanner();
   const asks = useShellAsks();
-  const activity = useActivityRail();
+  const { activity, jobs: jobsRail } = useEdgeRails();
   const projects = useProjects();
   const { listedActive, activeId } = activeIds(projects);
   const catalog = useCatalog(place.isCatalogOpen);
   useEffect(() => { if (start.route?.place === "catalog" && start.route.tab) catalog.setTab(start.route.tab); }, []);
   const address = useAddressRefs(start);
   const steps = useStepState(activeId);
-  return { showBanner, asks, activity, projects, listedActive, activeId, catalog, address, steps, buildOnly: isBuildOnly(projects) };
+  return { showBanner, asks, activity, jobsRail, projects, listedActive, activeId, catalog, address, steps, buildOnly: isBuildOnly(projects) };
 }
 
 // The open project's followers, pipeline and resume, the actions, and the address kept in step.
@@ -95,6 +98,18 @@ function placeUnder(place: Place, settingsPage: SettingsPage): Place {
   return { ...place, setPlace, setLibraryOpen: (isOn: boolean) => setPlace(isOn ? "assets" : "projects") };
 }
 
+// What runs and what waits, for the title bar's pill and the jobs bar (panels/jobs/): a button of
+// the bar that goes to a place closes the bar first when it is a drawer, and a run is opened in
+// the recipes place.
+function useJobs(core: ShellCore, goPlace: (id: string) => void) {
+  const { jobsRail } = core;
+  return useJobRows({
+    isOn: core.projects.hasFolder === true, isRecipesOn: isPlace("recipes"),
+    leave: () => { if (!jobsRail.isPinned) jobsRail.hide(); },
+    onOpenRun: (id) => { askRun(id); goPlace("recipes"); },
+  });
+}
+
 export function useShell(start: Start) {
   const theme = useTheme();
   const settingsPage = useSettingsPage(start);
@@ -110,10 +125,11 @@ export function useShell(start: Start) {
   useLastStep(core);
   const generateTabs = useGenerateTabs(core);
   const review = useReview(core, liveJob, actions.visitAssets);
+  const jobs = useJobs(core, actions.goPlace);
   useHistoryOpens(actions.openHistoryNode);
   const blocked = blockedSteps(core.projects.studio, core.pipelines.activePipeline);
   useShellCommands({ core, actions, isDark: theme.dark, toggleDark: theme.toggleDark, logDock, settingsPage, blocked });
-  return { ...open, theme, settingsPage, logDock, updates, liveJob, unseen, pipelineKind, generateTabs, review, blocked };
+  return { ...open, theme, settingsPage, logDock, updates, liveJob, jobs, unseen, pipelineKind, generateTabs, review, blocked };
 }
 
 export type Shell = ReturnType<typeof useShell>;

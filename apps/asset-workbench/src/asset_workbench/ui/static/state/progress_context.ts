@@ -47,8 +47,8 @@ export type JobState = {
   setViewer: (view: (stage: string) => void) => void;
   isLive: (id: string) => boolean;
   renders: RenderControls;
-  strips: TrackedJob[];
-  waiting: number;
+  // The stage on screen, if one shows its own job panel.
+  shown: string | null;
   view: ((stage: string) => void) | null;
 };
 
@@ -61,7 +61,7 @@ export const ProgressContext = createContext<Track>(runUntracked);
 const resolved = async (): Promise<void> => {};
 export const JobContext = createContext<JobState>({
   jobs: [], line: null, cancel() {}, show: () => () => {}, dismiss() {}, setViewer() {}, isLive: () => false,
-  strips: [], waiting: 0, view: null,
+  shown: null, view: null,
   renders: {
     pause: resolved, resume: resolved, abort: resolved, stopAll: resolved, prompt: resolved, clear: resolved, setProject() {},
   },
