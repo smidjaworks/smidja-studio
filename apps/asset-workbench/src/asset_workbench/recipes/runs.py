@@ -50,6 +50,21 @@ class RecipeLine(Line):
     def summary(self, answer: dict) -> dict:
         return {"stopped": bool(answer.get("stopped")), "answers": answer.get("answers") or {}}
 
+    def stop_entry(self, entry_id: str, *, now: bool = True) -> dict:
+        """Stop one run. A run that had begun and is not walking now (parked for the person,
+        cut off, or back in line after either) ends here, not in its walk, so its end is told
+        from here: the runner records it as the walk would have."""
+        with self._lock:
+            before = self._find(entry_id)
+            had_begun = before["state"] in ("parked", "interrupted") or (
+                before["state"] == "waiting" and bool(before.get("resumed"))
+            )
+            entry = super().stop_entry(entry_id, now=now)
+            runner = self._runner
+        if had_begun and runner is not None:
+            runner.stopped_off_the_walk(entry)
+        return entry
+
 
 class _Parked(Exception):
     def __init__(self, at: str, wait: Wait) -> None:
@@ -221,6 +236,10 @@ class RecipeRunner:
         else:
             self._record(entry_id, body, "stopped" if answer.get("stopped") else "done")
         return answer
+
+    def stopped_off_the_walk(self, entry: dict) -> None:
+        """A run stopped while it was not walking (see :meth:`RecipeLine.stop_entry`)."""
+        self._record(entry["id"], entry["body"], "stopped")
 
     def _record(self, entry_id: str, body: dict, state: str, step: str | None = None) -> None:
         """A line in the game's activity; a run that something else owns (a refine loop) has its own."""

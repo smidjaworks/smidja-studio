@@ -12,6 +12,9 @@ What changes before 1.0.0 is tagged is folded into it when it is.
 
 ### Fixed
 
+- **Stopping a recipe run that waits for you is in the history (2026-11-16).** A run stopped
+  while it was parked at a step, or cut off by a restart, ended with no line in the history:
+  only a run stopped while walking its steps was told. Both are told *a recipe was stopped* now.
 - **Pausing the recipes line holds the run that is going (2026-11-16).** `POST
   /recipe-runs/pause` kept new runs from starting, but the run walking its steps went on to its
   end, though the line said it would hold. The walk now waits before its next step while the

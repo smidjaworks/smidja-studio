@@ -113,6 +113,37 @@ def test_asset_from_a_board_reads_the_board_writes_prompts_renders_and_parks_to_
     assert states == [("done", None), ("waiting", "keep"), ("started", None)]
 
 
+def _recipe_events(workbench):
+    return [e["state"] for e in EventLog(workbench.project).recent() if e["kind"] == "recipe"]
+
+
+def test_stopping_a_run_that_waits_for_the_person_is_told_in_the_activity(workbench):
+    put_note(workbench.base, "a shy fox girl with a lantern", group="Ember")
+    _, started = post_json(workbench.base, "/recipes/asset-from-board/run", {"on": {"group": "g1"}})
+    run_id = started["run"]["id"]
+    assert wait_run(workbench.base, run_id, "parked", "failed", "done")["state"] == "parked"
+
+    status, stopped = post_json(workbench.base, "/recipe-runs/stop", {"id": run_id})
+
+    assert status == 200 and stopped["run"]["state"] == "stopped"
+    assert _recipe_events(workbench)[0] == "stopped"
+    # Stopped once: asking again for a run that has ended tells nothing more.
+    post_json(workbench.base, "/recipe-runs/stop", {"id": run_id})
+    assert _recipe_events(workbench).count("stopped") == 1
+
+
+def test_a_run_taken_off_the_line_before_it_began_leaves_no_activity(workbench):
+    put_note(workbench.base, "a deer")
+    post_json(workbench.base, "/recipe-runs/pause", {})
+    steps = [{"id": "s1", "step": "read_board", "args": {}}]
+    _, started = post_json(workbench.base, "/recipe-runs", {"name": "never", "steps": steps})
+
+    status, stopped = post_json(workbench.base, "/recipe-runs/stop", {"id": started["run"]["id"]})
+
+    assert status == 200 and stopped["run"]["state"] == "stopped"
+    assert _recipe_events(workbench) == []
+
+
 def test_only_a_parked_run_goes_on_and_a_saved_recipe_runs_like_a_built_in_one(workbench):
     put_note(workbench.base, "a deer")
     steps = [
