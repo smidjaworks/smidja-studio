@@ -2,8 +2,8 @@
 pictures sorted into groups that each show one character (``group_looks``).
 
 Each picture is described by the vision model (the describe pipeline, one ``{label,
-text}`` list per picture, see ``describe_each``), each in its turn on the render line
-(``describer``); the writer's model reads the
+text}`` list per picture, see ``describe_each``, ``BATCH`` at a time), each in its turn on the
+render line (``describer``); the writer's model reads the
 descriptions side by side. Pose and expression are allowed to change -- that is what an
 animation's frames do -- so only what makes the character who it is counts: face, hair,
 outfit, accessories, palette, proportions and style. The pictures are a frame set's
@@ -29,7 +29,18 @@ from ...services.progress import Job
 from ..make.refine_service import MAX_LINE_TEXT, MAX_LINES
 
 MIN_FRAMES = 3
+# Most pictures one ``compare`` reads: the odd ones out are measured against the rest in one
+# message, so it is not split into batches (each batch would have a "rest" of its own).
 MAX_FRAMES = 32
+# Pictures are described this many at a time: the job says how many are described as it goes
+# ("described 64 of 150 (batch 3 of 5)"), and a stop is heard between them.
+BATCH = 32
+# Most pictures one grouping (or one adding to the looks) reads. Describing has no such limit
+# (each picture is a run of its own, read from disk in its turn), but the writer's model reads
+# every description in one message: at some 600-1000 characters a description, 300 of them is
+# some 60-75 thousand tokens, about what a local writer's context holds while it still answers
+# with every picture placed.
+MAX_GROUPED = 300
 MAX_REASON = 300
 
 
@@ -71,26 +82,63 @@ def describe_each(
     cache: dict | None = None,
     *,
     prompts: Render,
+    batch: int = BATCH,
 ) -> list[list[dict]] | None:
     """Describe each picture with the describe pipeline, for ``compare`` or ``group_looks``.
 
     ``pictures`` is ``[(key, load)]``: ``load()`` gives ``(bytes, suffix)``, and a ``key``
     other than None is looked up in, and saved to, ``cache`` -- describing is a ComfyUI run
     per picture, so a render checked twice is described once. Each run takes its turn on the
-    render line (``turn``, see ``describer``). ``job`` is told the phase and the count, and
-    asked between pictures whether to stop; a stop, or a picture taken off the line, answers
-    None.
+    render line (``turn``, see ``describer``). The pictures go ``batch`` at a time: ``job`` is
+    told the phase ("described 64 of 150 (batch 3 of 5)") and the count, and asked before each
+    picture whether to stop; a stop, or a picture taken off the line, answers None.
     """
     described: list[list[dict]] = []
     total = len(pictures)
-    for done, (key, load) in enumerate(pictures):
+    batches = -(-total // batch)
+    for start in range(0, total, batch):
+        where = (start, total, start // batch + 1, batches)
+        said = _describe_batch(
+            describe, turn, graph, pictures[start : start + batch], job, where, noun, cache, prompts
+        )
+        if said is None:
+            return None
+        described += said
+    job.phase(f"described {total} of {total}")
+    job.counts(total, total)
+    return described
+
+
+def _progress(done: int, total: int, number: int, batches: int) -> str:
+    return f"described {done} of {total}" + (
+        f" (batch {number} of {batches})" if batches > 1 else ""
+    )
+
+
+def _describe_batch(
+    describe,
+    turn: Turn,
+    graph: dict,
+    chunk: list,
+    job,
+    where: tuple[int, int, int, int],
+    noun: str,
+    cache: dict | None,
+    prompts: Render,
+) -> list[list[dict]] | None:
+    """One batch of ``describe_each``: ``where`` is (the pictures before it, all of them, its
+    number, how many batches there are); None when stopped."""
+    start, total, number, batches = where
+    described: list[list[dict]] = []
+    for offset, (key, load) in enumerate(chunk):
+        done = start + offset
+        job.counts(done, total)
         if job.should_stop():
             return None
-        job.counts(done, total)
+        job.phase(_progress(done, total, number, batches))
         if cache is not None and key is not None and key in cache:
             described.append(cache[key])
             continue
-        job.phase(f"describing {noun} {done + 1} of {total}")
         said = turn(
             lambda client, _job, load=load: {
                 "items": _describe_one(describe, client, graph, load, prompts)
@@ -103,7 +151,6 @@ def describe_each(
         if cache is not None and key is not None:
             cache[key] = items
         described.append(items)
-    job.counts(total, total)
     return described
 
 
@@ -123,13 +170,15 @@ def _describe_one(describe, client, graph: dict, load, prompts: Render) -> list[
     return [{"label": item["label"], "text": item["text"]} for item in result["items"]]
 
 
-def _check_described(frames: list[list[dict]], minimum: int = MIN_FRAMES) -> None:
-    if not isinstance(frames, list) or not minimum <= len(frames) <= MAX_FRAMES:
+def _check_described(
+    frames: list[list[dict]], minimum: int = MIN_FRAMES, maximum: int = MAX_FRAMES
+) -> None:
+    if not isinstance(frames, list) or not minimum <= len(frames) <= maximum:
         raise Invalid(
             "likeness.count",
             "check between {low} and {high} pictures at a time",
             low=minimum,
-            high=MAX_FRAMES,
+            high=maximum,
         )
     for items in frames:
         if not isinstance(items, list) or len(items) > MAX_LINES:
@@ -265,7 +314,7 @@ def group_looks(completer, pictures: list[list[dict]], *, prompts: Render) -> li
     dropped; pictures it left out of every group are put together last, as "not placed by
     the model", so nothing silently disappears from the view.
     """
-    _check_described(pictures)
+    _check_described(pictures, maximum=MAX_GROUPED)
     placed: set[int] = set()
     groups: list[dict] = []
     for entry in _groups_reply(completer, build_group_messages(pictures, prompts=prompts)):
@@ -313,7 +362,7 @@ def add_to_looks(
     stays in the first place; a look or picture number the model made up is dropped; pictures it
     placed nowhere are ``left``, for the caller to keep in view.
     """
-    _check_described(pictures, minimum=1)
+    _check_described(pictures, minimum=1, maximum=MAX_GROUPED)
     if not known:
         raise Invalid("looks.none_yet", "there are no looks to add to; group the renders first")
     placed: set[int] = set()

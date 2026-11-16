@@ -24,7 +24,9 @@ type Render = Schema<"Render">;
 type Shown = { id: string; media?: string | null; kind?: string | null };
 
 const MIN = 3;
-const MAX = 32;
+// The most one run groups (the server's MAX_GROUPED): the writer's model reads every picture's
+// description in one message. Any number up to it goes in one run, described in batches.
+const MAX = 300;
 const letter = (at: number): string => String.fromCharCode(65 + (at % 26)) + (at >= 26 ? String(Math.floor(at / 26)) : "");
 // api.ts names a look's group a string; the routes take its place in the list (MergeBody, RenameBody)
 const groupAt = (at: number): string => at as unknown as string;
@@ -112,8 +114,8 @@ export function lookTarget(pictures: ReadonlyArray<Shown>, selected: ReadonlySet
   let why = "", note = "";
   if (pool.length < minimum) {
     why = ticked.length > 0
-      ? t("a look needs at least {n} pictures to compare; tick {more} more, or deselect them to group the first {max}",
-        { n: minimum, more: minimum - ticked.length, max: MAX })
+      ? t("a look needs at least {n} pictures to compare; tick {more} more, or deselect them to group all shown",
+        { n: minimum, more: minimum - ticked.length })
       : t("there must be at least {n} pictures shown to group", { n: minimum });
   } else if (left > 0) {
     note = ticked.length > 0
@@ -162,8 +164,8 @@ function BeforeGrouping<T extends Shown>({ props, target, why }: { props: LookGr
     <div class="looks-bar">
       <div class="looks-bar-text">
         <span>{t("Group by look: one group per character, from what the describe pipeline reads in each picture.")}</span>
-        <span class="hint">{counted} {t("Tick {min} to {max}, or tick none to group the first {max}. Each group tags its renders (look-a, look-b, …).",
-          { min: MIN, max: MAX })}</span>
+        <span class="hint">{counted} {t("Tick the ones to group (at least {min}), or tick none to group all shown. Each group tags its renders (look-a, look-b, …).",
+          { min: MIN })}</span>
       </div>
       <div class="looks-tools">
         <Tools state={state} target={target} why={why} onClear={onClear} />

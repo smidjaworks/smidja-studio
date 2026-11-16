@@ -42,6 +42,7 @@ from ....web.deps import (
 from .. import looks
 from ..likeness_service import (
     MAX_FRAMES,
+    MAX_GROUPED,
     MIN_FRAMES,
     add_to_looks,
     compare,
@@ -130,13 +131,29 @@ def _answer(saved: dict, changed: list[dict], untagged: list[str]) -> dict:
 
 
 def _ids(raw: list[str], minimum: int = MIN_FRAMES) -> list[str]:
-    ids = list(dict.fromkeys(raw))  # in the order given, each once
+    """The renders a likeness check reads: in the order given, each once."""
+    ids = list(dict.fromkeys(raw))
     if not minimum <= len(ids) <= MAX_FRAMES:
         raise Invalid(
             "looks.count",
             "check between {low} and {high} images at a time",
             low=minimum,
             high=MAX_FRAMES,
+        )
+    return ids
+
+
+def _grouped_ids(raw: list[str], minimum: int = MIN_FRAMES) -> list[str]:
+    """The renders a grouping (or an adding to the looks) reads, any number of them up to what
+    the writer reads in one message (``MAX_GROUPED``); they are described ``BATCH`` at a time."""
+    ids = list(dict.fromkeys(raw))
+    if not minimum <= len(ids) <= MAX_GROUPED:
+        raise Invalid(
+            "looks.group_count",
+            "group between {low} and {high} images at a time; "
+            "the writer's model reads all their descriptions at once",
+            low=minimum,
+            high=MAX_GROUPED,
         )
     return ids
 
@@ -193,14 +210,17 @@ def group_by_look(
 ) -> dict:
     """Sort these renders into groups that each show one character, and keep the result.
 
-    Watchable and stoppable between images; a stop answers ``{"cancelled": true}`` and
-    leaves the saved groups as they were. With ``add`` the renders are filed under the looks
+    Any number of renders up to ``MAX_GROUPED``, described ``BATCH`` at a time and grouped
+    together once all are described. Watchable and stoppable between images; a stop answers
+    ``{"cancelled": true}`` and leaves the saved groups as they were (what was described is
+    kept in the description cache, so a second run picks up where it stopped). With ``add``
+    the renders are filed under the looks
     already made (a new look only for a character none shows) and those looks keep their
     place, tag and name.
     """
     if body.add:
         return _add_to_looks(body, studio, comfy, settings, describe, llm, board, watch)
-    ids = _ids(body.ids)
+    ids = _grouped_ids(body.ids)
     completer = llm.completer(use="looks.group")
     with board.job(watch, "grouping by look", total=len(ids)) as job:
         why = "grouping by look reads pictures"
@@ -275,7 +295,7 @@ def _unfiled(asked: list[str], groups: list[dict], is_unplaced: list[bool]) -> l
     ids = [image_id for image_id in dict.fromkeys(asked) if image_id not in filed]
     if not ids:
         raise Invalid("looks.all_placed", "these renders are all in a look already")
-    return _ids(ids, minimum=1)
+    return _grouped_ids(ids, minimum=1)
 
 
 def _add_to_looks(body, studio, comfy, settings, describe, llm, board, watch) -> dict:

@@ -193,21 +193,57 @@ def test_one_or_two_ticked_renders_cannot_be_grouped_and_say_how_to_go_on(workbe
     expect(looks.get_by_role("button", name="group 8 by look")).to_be_enabled()
 
 
-def test_more_than_32_shown_groups_the_first_32_instead_of_being_disabled(workbench, page):
+class _HalvesThem(FakeCompleter):
+    def complete(self, messages):
+        count = len(re.findall(r"^picture \d+:$", messages[1]["content"], re.MULTILINE))
+        half = count // 2
+        return json.dumps(
+            {
+                "groups": [
+                    {"pictures": list(range(1, half + 1)), "summary": "red dress"},
+                    {"pictures": list(range(half + 1, count + 1)), "summary": "blue cape"},
+                ]
+            }
+        )
+
+
+def test_more_than_32_shown_are_grouped_together_in_one_run(workbench, page):
     _rendered_many(workbench, 5)
-    workbench.fakes.llm = _TwoLooks
+    workbench.fakes.llm = _HalvesThem
     open_assets(page, workbench)
     page.get_by_role("group", name="layout").get_by_role("button", name="by look").click()
     looks = page.get_by_role("region", name="by look")
     expect(looks).to_contain_text("40 shown")
-    expect(looks).to_contain_text("8 are left for the next run")
+    expect(looks).not_to_contain_text("left for the next run")
 
     with page.expect_request(
         lambda r: r.url.endswith("/gallery/looks") and r.method == "POST"
     ) as asked:
-        looks.get_by_role("button", name="group the first 32 by look").click()
-    assert len(_asked_ids(asked.value)) == 32
-    expect(page.get_by_role("region", name="not grouped yet")).to_contain_text("8 images")
+        looks.get_by_role("button", name="group 40 by look").click()
+    assert len(_asked_ids(asked.value)) == 40
+    expect(page.get_by_role("region", name="look A")).to_contain_text("20 images")
+    expect(page.get_by_role("region", name="look B")).to_contain_text("20 images")
+    expect(page.get_by_role("region", name="not grouped yet")).to_have_count(0)
+
+
+def test_more_than_32_ticked_are_all_grouped(workbench, page):
+    _rendered_many(workbench, 5)
+    workbench.fakes.llm = _HalvesThem
+    open_assets(page, workbench)
+    page.get_by_role("group", name="layout").get_by_role("button", name="by look").click()
+    looks = page.get_by_role("region", name="by look")
+    tiles = looks.locator(".gallery-tile")
+    tiles.nth(0).locator(".thumb img").click()
+    tiles.nth(35).locator(".thumb img").click(modifiers=["Shift"])
+    expect(looks).to_contain_text("40 shown, 36 ticked")
+
+    with page.expect_request(
+        lambda r: r.url.endswith("/gallery/looks") and r.method == "POST"
+    ) as asked:
+        looks.get_by_role("button", name="group the 36 selected by look").click()
+    assert len(_asked_ids(asked.value)) == 36
+    expect(page.get_by_role("region", name="look A")).to_contain_text("18 images")
+    expect(page.get_by_role("region", name="not grouped yet")).to_contain_text("4 images")
 
 
 class _FilesTheNew(FakeCompleter):

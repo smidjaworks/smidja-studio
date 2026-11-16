@@ -2,6 +2,7 @@
 the gallery's "by look" groups (/gallery/looks), both from the describe pipeline's answers."""
 
 import json
+import re
 
 import pytest
 from conftest import (
@@ -20,6 +21,7 @@ from asset_workbench.features.gallery.likeness_service import (
     add_to_looks,
     build_add_messages,
     build_group_messages,
+    describe_each,
     group_looks,
 )
 from asset_workbench.model_prompts import render as model_prompt
@@ -75,9 +77,90 @@ def test_a_reply_without_usable_groups_is_refused(reply):
         group_looks(Answers(reply), [PICTURE] * 3, prompts=model_prompt)
 
 
-def test_too_few_pictures_are_refused():
-    with pytest.raises(ValueError, match="between 3 and 32"):
+def test_too_few_or_too_many_pictures_are_refused():
+    with pytest.raises(ValueError, match="between 3 and 300"):
         group_looks(Answers(_groups(([1], "a"))), [PICTURE] * 2, prompts=model_prompt)
+    with pytest.raises(ValueError, match="between 3 and 300"):
+        group_looks(Answers(_groups(([1], "a"))), [PICTURE] * 301, prompts=model_prompt)
+
+
+def test_more_than_32_pictures_are_grouped_in_one_message():
+    answers = Answers(_groups((list(range(1, 51)), "red dress"), ([51, 52], "blue cape")))
+
+    groups = group_looks(answers, [PICTURE] * 52, prompts=model_prompt)
+
+    assert groups == [
+        {"pictures": list(range(50)), "summary": "red dress"},
+        {"pictures": [50, 51], "summary": "blue cape"},
+    ]
+    assert "picture 52:\n" in answers.messages[1]["content"]
+
+
+# ---- describing in batches ---------------------------------------------------------
+
+
+class _Job:
+    """A board job as describe_each uses it: the phases and counts it was told, and a stop
+    asked once ``stop_after`` pictures are described."""
+
+    def __init__(self, stop_after=None):
+        self.phases, self.counted, self.stop_after, self.described = [], [], stop_after, 0
+
+    def should_stop(self):
+        return self.stop_after is not None and self.described >= self.stop_after
+
+    def counts(self, done, total=None):
+        self.counted.append((done, total))
+
+    def phase(self, name):
+        self.phases.append(name)
+
+
+def _turns(job):
+    """A render line turn that describes at once and counts what it described on ``job``."""
+
+    def turn(run, name):
+        job.described += 1
+        return {"items": [{"label": "name", "text": name}]}
+
+    return turn
+
+
+def _pictures(count):
+    return [(f"r{at}", lambda: (b"", ".png")) for at in range(count)]
+
+
+def test_any_number_of_pictures_is_described_in_batches_with_the_count_said_as_it_goes():
+    job = _Job()
+
+    described = describe_each(
+        None, _turns(job), {}, _pictures(70), job, "image", prompts=model_prompt
+    )
+
+    assert described is not None and len(described) == 70
+    assert described[69] == [{"label": "name", "text": "image 70 of 70"}]
+    assert job.phases[0] == "described 0 of 70 (batch 1 of 3)"
+    assert "described 32 of 70 (batch 2 of 3)" in job.phases
+    assert "described 64 of 70 (batch 3 of 3)" in job.phases
+    assert job.phases[-1] == "described 70 of 70" and job.counted[-1] == (70, 70)
+
+
+def test_a_stop_between_batches_ends_it_and_keeps_what_was_described_for_the_next_run():
+    job, cache = _Job(stop_after=32), {}
+
+    described = describe_each(
+        None, _turns(job), {}, _pictures(70), job, "image", cache, prompts=model_prompt
+    )
+
+    assert described is None
+    assert job.described == 32 and len(cache) == 32
+    assert not any("batch 2" in phase for phase in job.phases) and job.counted[-1] == (32, 70)
+
+    again = _Job()
+    described = describe_each(
+        None, _turns(again), {}, _pictures(70), again, "image", cache, prompts=model_prompt
+    )
+    assert described is not None and len(described) == 70 and again.described == 38
 
 
 # ---- over HTTP ---------------------------------------------------------------
@@ -163,6 +246,51 @@ def test_looks_are_grouped_saved_read_back_and_merged(workbench):
     assert status == 200
     assert [g["ids"] for g in body["looks"]["groups"]] == [[ids[0], ids[2], ids[3]], [ids[1]]]
     assert post_json(workbench.base, "/gallery/looks/merge", {"group": 0, "into": 0})[0] == 400
+
+
+class _HalvesThem(FakeCompleter):
+    """Groups the pictures it is sent into a first and a second half, and keeps what it read."""
+
+    read: list[str] = []
+
+    def complete(self, messages):
+        count = len(re.findall(r"^picture \d+:$", messages[1]["content"], re.MULTILINE))
+        _HalvesThem.read.append(messages[1]["content"])
+        half = count // 2
+        return _groups(
+            (list(range(1, half + 1)), "red dress"), (list(range(half + 1, count + 1)), "cape")
+        )
+
+
+def test_more_than_32_renders_are_described_in_batches_and_grouped_in_one_run(workbench):
+    ids = [image["id"] for image in render(workbench, per=5)]
+    assert len(ids) == 40
+    _HalvesThem.read = []
+    workbench.fakes.llm = _HalvesThem
+    clients = capture_comfy(workbench)
+
+    status, body = post_json(
+        workbench.base, "/gallery/looks", {"ids": ids}, headers={"X-Progress-Id": "lk-40"}
+    )
+
+    assert status == 200, body
+    assert sum(c.queued for c in clients) == 40
+    # One grouping over all forty, not one per batch.
+    assert len(_HalvesThem.read) == 1 and "picture 40:\n" in _HalvesThem.read[0]
+    groups = body["looks"]["groups"]
+    assert [g["ids"] for g in groups] == [ids[:20], ids[20:]]
+    assert get_json(workbench.base, "/renders/lk-40")["render"]["label"].startswith(
+        "describe · image 40 of 40"
+    )
+
+
+def test_more_renders_than_the_writer_reads_at_once_are_refused(workbench):
+    status, body = post_json(
+        workbench.base, "/gallery/looks", {"ids": [f"r{at}" for at in range(301)]}
+    )
+
+    assert status == 400 and body["code"] == "looks.group_count"
+    assert body["params"] == {"low": 3, "high": 300}
 
 
 def test_no_looks_before_any_grouping(workbench):
@@ -304,7 +432,7 @@ def test_a_reply_that_files_nothing_is_refused(reply):
 def test_there_must_be_looks_and_a_picture_to_add():
     with pytest.raises(ValueError, match="no looks"):
         add_to_looks(Answers(_adds((1, [1], ""))), [], [PICTURE], prompts=model_prompt)
-    with pytest.raises(ValueError, match="between 1 and 32"):
+    with pytest.raises(ValueError, match="between 1 and 300"):
         add_to_looks(Answers(_adds((1, [1], ""))), KNOWN, [], prompts=model_prompt)
 
 
