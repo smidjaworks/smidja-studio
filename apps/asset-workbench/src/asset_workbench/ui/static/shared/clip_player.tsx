@@ -7,17 +7,24 @@
 // shown to the gallery as a picture. The frame facts come from GET /generate/clip/{id}; a clip
 // that is not a render (a library entry) has no range and its preview says only the time.
 //
+// Opening a clip plays it at once, with sound as mute says; a browser that will not start it with
+// sound gets it muted, with mute lit to undo. Under prefers-reduced-motion it waits for play, as a
+// tile's hover preview does (clip_hover.tsx). With its sound on it is the one thing heard
+// (lib/now_playing.ts), and it stops when the viewer closes.
+//
 // The clip plays in its <video>, on the element's own clock: not lib/player.ts's loop, which
 // steps frames it draws itself. The parts under the stage are clip_controls.tsx's.
 
 import type { JSX, RefObject } from "preact";
 import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
 import * as api from "../lib/api.js";
+import { useNowPlaying } from "../lib/now_playing.js";
 import { useAnswer } from "../lib/hooks.js";
 import { usePref } from "../lib/prefs.js";
 import { clamp } from "../lib/format.js";
 import { defineKeys, handle } from "../lib/keymap.js";
 import { usePlayerKeys } from "./player_keys.js";
+import { isStill } from "./clip_hover.js";
 import { ClipControls, ClipRangeRow, ClipSeekBar, SPEEDS, ZOOMS } from "./clip_controls.js";
 import type { ClipFrames, ClipPrefs, RangeEnd } from "./clip_controls.js";
 import { t } from "../lib/i18n.js";
@@ -45,12 +52,33 @@ const renderIdOf = (src: string): string | null => {
 
 const isBoolean = (value: unknown) => typeof value === "boolean";
 
-function useClipPrefs(): ClipPrefs {
+type StagePrefs = ClipPrefs & { hush: () => void };
+
+// What the person set for every clip; `hush` mutes this clip alone (the browser would not start it
+// with sound), until mute is pressed.
+function useClipPrefs(): StagePrefs {
   const [loop, setLoop] = usePref("clip.loop", true, { valid: isBoolean });
   const [speed, setSpeed] = usePref("clip.speed", 1, { valid: (value: unknown) => SPEEDS.some(([speed]) => speed === value) });
   const [muted, setMuted] = usePref("clip.muted", false, { valid: isBoolean });
+  const [isHushed, setHushed] = useState(false);
   const [zoom, setZoom] = usePref("clip.zoom", "fit", { valid: (value: unknown) => ZOOMS.some(([zoom]) => zoom === value) });
-  return { loop, setLoop, speed, setSpeed, muted, setMuted, zoom, setZoom };
+  const setSound = (isMuted: boolean) => { setHushed(false); setMuted(isMuted); };
+  return { loop, setLoop, speed, setSpeed, muted: muted || isHushed, setMuted: setSound, zoom, setZoom, hush: () => setHushed(true) };
+}
+
+// The clip starts as it opens, unless the person asked for less motion. Refused with sound, it
+// plays muted instead; any other refusal (a file it cannot play) leaves it on its first frame.
+function useAutoplay(video: VideoRef, hush: () => void) {
+  useEffect(() => {
+    const element = video.current;
+    if (!element || isStill()) return;
+    element.play().catch((error: Error) => {
+      if (error.name !== "NotAllowedError" || element.muted) return;
+      element.muted = true;
+      hush();
+      element.play().catch(() => {});
+    });
+  }, []);
 }
 
 // The clip's frames, and the range set on them: [start, end] frames, or null for the whole clip.
@@ -213,6 +241,8 @@ export function ClipStage({ item, src, onBuild, onSaved, onError }: ClipStagePro
   const { time, setTime, isPlaying, length } = useVideoClock(video, clipRange, prefs.loop);
   const clip: ClipFrames = { ...clipRange, frame: frameAtTime(clipRange, time) };
   useVideoSettings(video, prefs, clip.isWhole);
+  useNowPlaying(video);
+  useAutoplay(video, prefs.hush);
   useEffect(() => { setRange(null); setTime(0); }, [src]);
   const seconds = Number.isFinite(length) && length > 0 ? length : info ? info.seconds : NaN;
   const seek = useClipSeek(video, clip, seconds, setTime);
