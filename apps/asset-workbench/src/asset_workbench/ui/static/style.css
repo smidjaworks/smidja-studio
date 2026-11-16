@@ -3249,7 +3249,8 @@ span.srow-thumb { background: var(--bg-panel-raised); border: 1px dashed var(--b
 .mirror-body .fseg { align-self: flex-start; }
 
 /* Edit with Qwen (stages/build/frame_edit.tsx): the frame that goes in beside the form, then the results. */
-.fedit-body { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 18px; }
+/* The picture's column grows with the dialog: about 300 in a medium one, about 400 in a large one. */
+.fedit-body { display: grid; grid-template-columns: minmax(300px, 38%) minmax(0, 1fr); gap: 18px; }
 .fedit-in, .fedit-form, .fedit-slots, .fedit-make { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .fedit-form { gap: 12px; }
 .fedit-form label.field { margin: 0; }
