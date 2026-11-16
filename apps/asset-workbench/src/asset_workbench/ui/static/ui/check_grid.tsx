@@ -1,5 +1,5 @@
 // A grid of ticks (assets canvas 2026-10-31, 6A): rows down, columns across, a `Check` in each
-// cell. The settings page's "check grid" row kind draws one (settings › gallery: tile parts by
+// cell. The settings dialog's "check grid" row kind draws one (settings › gallery: tile parts by
 // place). `value` maps each column to the rows ticked in it; `onChange(next)` hears the whole
 // map after one tick, rows in their order.
 

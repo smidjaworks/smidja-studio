@@ -258,8 +258,6 @@ export default {
   "Enter goes to the first · Esc clears": "Enter přejde na první · Esc vymaže",
   "each change is kept as you make it": "každá změna se uloží hned, jak ji uděláš",
   "the same for every game": "stejné pro každou hru",
-  "back to {place}": "zpět na: {place}",
-  "back to start": "zpět na začátek",
   "go to programs →": "na programy →",
   "test": "test",
   "test connection": "otestovat spojení",

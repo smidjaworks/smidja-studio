@@ -877,6 +877,9 @@ on the strip that says what it brings back (*back to two docks*), not an icon.
 
 ## Settings is a page, not a dialog (2026-11-14)
 
+*Superseded on 2026-11-15 by [Settings is a dialog again](#settings-is-a-dialog-again-large-2026-11-15):
+the address and what it brought stay, the whole-window page does not.*
+
 Settings was a medium `Dialog` (880 × 640) and had outgrown it: fourteen sections, three of
 them (the LLM, model prompts, keys) scrolling inside the card, and nothing to link to. It is
 now the *settings place*, with an address (`#/settings/<section>`) so a notice, a refusal or
@@ -925,6 +928,23 @@ its own height, a past batch is medium. What still sets a width is listed in
 [patterns](patterns.md#a-dialog) and held by a test, which fails on a new one. The board's
 character dialog stays 720 wide and as tall as its tiles (H1b, 2026-11-14): tall and mostly
 empty is what that pick left behind.
+
+## Settings is a dialog again, large (2026-11-15)
+
+This supersedes *Settings is a page, not a dialog* (2026-11-14). The page solved two real
+problems, a card fourteen sections had outgrown and nothing to link to, and brought one of its
+own: opening settings took the game away. The tabs, the rail and the place went blank under
+it, the title bar dropped the game's name and the log, and a person who opened it to change
+one host lost sight of what they were doing; a way back that had to name the place it
+returned to was the sign. What made the card too small was its size, not its being a dialog,
+and a dialog now follows the window (the entry above). So settings is a large `Dialog`, 1120
+wide and up to 1000px tall, the place still in view behind the scrim, and it keeps everything
+the page gained: the address `#/settings/<section>` and its one history entry, the palette's
+command per section, the links that open a section, opening with no game, Escape from a
+field. The section stays one 760px column and the side list is the make dialog's again, each
+scrolling on its own. *The same for every game* moved from a title to the header's quiet
+line, which is where a dialog says what it is about. The gear is under the scrim while it is
+open: a press there closes it, as a press on the scrim anywhere does.
 
 ## Where the mockups live
 

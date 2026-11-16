@@ -5,9 +5,9 @@
 //   #/board   #/catalog[/<tab>]   #/assets   #/prompts   #/framesets   #/game[?tab=<tab>]   #/levels[?level=<area id>]
 //   #/settings[/<section>]
 //
-// Settings is the app's own page, not a place of the rail (it is no item of nav.json): it opens
-// with a game or none and cannot be turned off. Its section is named by its id, as the settings
-// list has it (#/settings/web_search, #/settings/model_prompts).
+// Settings is the app's own dialog, not a place of the rail (it is no item of nav.json): it opens
+// with a game or none, over the place shown, and cannot be turned off. Its section is named by
+// its id, as the settings list has it (#/settings/web_search, #/settings/model_prompts).
 //
 // Generate and compose are the two halves of a project's steps; a step is named as the stepper
 // names it (the generate step is "render", the compose step "scene"). Older links still open:
@@ -39,7 +39,7 @@ type HashParamValue = string | number | boolean | null | undefined;
 
 const PARAMS_EVENT = "routeparams";
 
-// What a route to the settings page calls its place; its `tab` is the section.
+// What a route to the settings dialog calls its place; its `tab` is the section.
 export const SETTINGS_PLACE = "settings";
 
 function splitHash(hash: unknown): { path: string; query: URLSearchParams } {
@@ -178,7 +178,7 @@ export function parseRoute(hash: unknown, stepNames: ReadonlyArray<string>, tabN
   const route: RouteMaker = (fields) => ({ place: "projects", projectId: null, stage: null, tab: null, half: null, params, ...fields });
   const catalog = (tab: string | undefined): Route | null =>
     !isPlace("catalog") || (tab && !tabNames.includes(tab)) ? null : route({ place: "catalog", tab: tab || null });
-  // Whichever section it names: the page shows the one it has, or the one it was last on.
+  // Whichever section it names: the dialog shows the one it has, or the one it was last on.
   if (parts[0] === SETTINGS_PLACE && parts.length <= 2) return route({ place: SETTINGS_PLACE, tab: parts[1] || null });
   const plain = plainPlaceOf(parts[0]);
   if (plain === "catalog" && parts.length <= 2) return catalog(parts[1]);

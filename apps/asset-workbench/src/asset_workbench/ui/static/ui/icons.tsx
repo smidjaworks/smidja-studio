@@ -125,7 +125,7 @@ export function IconCheck(props: IconProps): JSX.Element {
   );
 }
 
-// Lucide "arrow-left": the way back from a page that took the window (settings).
+// Lucide "arrow-left": a way back.
 export function IconArrowLeft(props: IconProps): JSX.Element {
   return (
     <Icon {...props}>

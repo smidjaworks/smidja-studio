@@ -1,5 +1,5 @@
-// The server's settings as the shell holds them, and the settings page: shown or not, on which
-// section. The page takes the whole window under the title bar and has an address
+// The server's settings as the shell holds them, and the settings dialog: shown or not, on which
+// section. The dialog is over whichever place is shown and has an address
 // (#/settings/<section>, app/route_sync.ts writes and follows it), so it is the same with a game
 // open or none. Anything may open it on a section with the `open-settings` event
 // (lib/settings_link.ts).
@@ -13,15 +13,15 @@ import type { Start } from "./start.js";
 
 export type Settings = Answer<"getSettings">;
 
-// How long a step back in the history may take before the page is closed without it.
+// How long a step back in the history may take before the dialog is closed without it.
 const BACK_MS = 500;
 
 // Shown on a section (null: the one last shown), or not shown.
 type Shown = { section: string | null } | null;
 
-// Whether the page is shown, and leaving it. `close` goes back to the address settings was
-// opened from, when the page wrote its own history entry (route_sync marks it); a link straight
-// to settings has none, so only the page goes. `closeNow` is the page gone at once, for whoever
+// Whether the dialog is shown, and closing it. `close` goes back to the address settings was
+// opened from, when the dialog wrote its own history entry (route_sync marks it); a link straight
+// to settings has none, so only the dialog goes. `closeNow` is the dialog gone at once, for whoever
 // already moved the address (the browser's Back, a place opened from the palette).
 function useShown(start: Start) {
   const [shown, setShown] = useState<Shown>(() => (start.route?.place === SETTINGS_PLACE ? { section: start.route.tab } : null));
@@ -36,12 +36,12 @@ function useShown(start: Start) {
   };
   // Asked for no section while it is open, it stays where it is.
   const open = (section: string | null = null): void => setShown((now) => (now && section === null ? now : { section }));
-  // The section the page shows now, as the page says it: the address follows.
+  // The section the dialog shows now, as the dialog says it: the address follows.
   const showSection = (section: string): void => setShown((now) => (now && now.section !== section ? { section } : now));
   return { isOpen: shown !== null, section: shown?.section ?? null, open, close, closeNow, showSection };
 }
 
-export function useSettingsPage(start: Start) {
+export function useSettingsDialog(start: Start) {
   const [settings, setSettings] = useState<Settings | null>(null);
   const shown = useShown(start);
   const { open } = shown;
@@ -59,4 +59,4 @@ export function useSettingsPage(start: Start) {
   return { settings, setSettings, ...shown };
 }
 
-export type SettingsPage = ReturnType<typeof useSettingsPage>;
+export type SettingsDialogState = ReturnType<typeof useSettingsDialog>;

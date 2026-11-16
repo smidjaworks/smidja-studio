@@ -1096,9 +1096,10 @@ button.render-blocker:focus-visible { outline: 2px solid var(--accent-info); out
 .cmdk-scope { margin-left: auto; color: var(--text-tertiary); font-size: 11px; text-align: right; }
 .confirm-dialog { width: min(400px, 90vw); }
 
-/* Settings (panels/settings/settings.tsx, canvas "Settings redesign" 2026-10-26, 1B″): a side list of
-   sections with a search at its top, the section's page beside it. The side list and the page are
-   also the make dialog's (shared/make_dialog.tsx), where each scrolls on its own. */
+/* Settings (panels/settings/settings.tsx, canvas "Settings redesign" 2026-10-26, 1B″; a large
+   Dialog again since the TODO canvas 2026-11-15, 2B): a side list of sections with a search at
+   its top, the section's page beside it, each scrolling on its own. The side list and the page
+   are also the make dialog's (shared/make_dialog.tsx). */
 .dialog.settings .dialog-footer { align-items: center; }
 .dialog.settings .dialog-footer .hint { font-size: 12px; }
 .settings-main { flex: 1; min-height: 0; display: flex; }
@@ -1148,22 +1149,11 @@ button.render-blocker:focus-visible { outline: 2px solid var(--accent-info); out
 .set-problem span { display: block; margin-top: 2px; color: var(--text-secondary); }
 .set-foot { margin: auto 0 0; color: var(--text-tertiary); font-size: 12px; }
 .set-quiet { color: var(--text-tertiary); font-size: 12px; }
-/* The settings place (settings canvas 2026-11-14, 1E): the whole window under the title bar. The
-   settings are the app's, so the game's tabs, the rail and the place are hidden under it (still
-   there: going back finds them as they were). The side list, bare on the app's ground, and one
-   760px column, the two centred; the page scrolls as one and the side list stays. */
-.shell.in-settings > .tabs-bar, .shell.in-settings > .shell-body, .shell.in-settings > .rail-layer { visibility: hidden; }
-.settings-place { position: absolute; top: 44px; right: 0; bottom: 0; left: 0; z-index: 20; display: flex; justify-content: center;
-  overflow-y: auto; background: var(--bg-app); outline: none; }
-.settings-place > .settings-main { flex: none; width: min(1080px, 100%); min-height: 100%; height: max-content; align-items: flex-start; padding: 0 24px; }
-.settings-place .settings-nav { position: sticky; top: 0; width: 240px; height: calc(100vh - 44px); padding: 20px 0 24px;
-  background: none; border-right: 0; }
-.settings-place .settings-page { flex: 0 1 760px; min-height: calc(100vh - 44px); padding: 28px 0 28px 32px; overflow: visible; }
-.settings-back { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; margin-left: -10px; }
-.settings-title { display: flex; flex-direction: column; gap: 2px; padding: 4px 0 6px; }
-.settings-title h2 { margin: 0; font-size: 18px; line-height: 1.3; }
-.settings-title .hint { color: var(--text-tertiary); font-size: 12px; }
-.settings-place .mp-split { max-height: calc(100vh - 220px); }
+/* In the large dialog the side list is wider and the section keeps to one column, so a row's
+   name and its control stay near each other. */
+.dialog.settings.large .settings-nav { width: 256px; padding: 16px 12px; }
+.dialog.settings.large .settings-page { padding: 20px 24px; }
+.dialog.settings.large .settings-page > * { max-width: 760px; }
 /* Settings › model prompts (panels/model_prompts_section.tsx): a list by group beside the one
    picked, its text, its variables and a preview with their samples. */
 .mp-top { display: flex; align-items: center; gap: 8px; }

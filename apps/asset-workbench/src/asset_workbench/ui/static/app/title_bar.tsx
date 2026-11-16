@@ -1,8 +1,7 @@
 // The title bar: the mark and the open game's folder, then the actions grouped by scope, left to
 // right, with a rule between groups: the running jobs and the project's activity, the log (when
 // settings › log turns it on), the ComfyUI server, then the app (dark mode and settings).
-// While settings is shown (app/settings_page.ts) it is the app's alone: no game's name, no
-// activity or log (their panels belong to the place under the page), and the gear is pressed.
+// While settings is shown (app/settings_dialog.ts) the gear is pressed.
 
 import type { JSX } from "preact";
 import { folderName } from "../lib/format.js";
@@ -15,9 +14,9 @@ import type { Shell } from "./shell.js";
 type TitleBarProps = { shell: Shell };
 
 export function TitleBar({ shell }: TitleBarProps): JSX.Element {
-  const { core, settingsPage } = shell;
+  const { core, settingsDialog } = shell;
   const { studio, hasFolder } = core.projects;
-  const isProjectShown = hasFolder === true && !settingsPage.isOpen;
+  const isProjectShown = hasFolder === true;
   return (
     <header class="title-bar">
       <img class="app-mark" src="./logo.svg" alt="" />
@@ -26,8 +25,8 @@ export function TitleBar({ shell }: TitleBarProps): JSX.Element {
       <span class="grow"></span>
       <JobsPill />
       {isProjectShown && <ActivityButton shell={shell} />}
-      {shell.logDock.isShown && !settingsPage.isOpen && <LogButton shell={shell} />}
-      <ComfyStatus onSettings={() => settingsPage.open("comfyui")} />
+      {shell.logDock.isShown && <LogButton shell={shell} />}
+      <ComfyStatus onSettings={() => settingsDialog.open("comfyui")} />
       <span class="bar-rule" aria-hidden="true"></span>
       <AppButtons shell={shell} />
     </header>
@@ -75,12 +74,12 @@ function LogButton({ shell }: TitleBarProps): JSX.Element {
 // Dark mode, and settings with a dot while a newer version waits to be looked at. The gear is
 // pressed while settings is shown, and pressing it again goes back to where it was opened from.
 function AppButtons({ shell }: TitleBarProps): JSX.Element {
-  const { theme, settingsPage } = shell;
+  const { theme, settingsDialog } = shell;
   const { newer, hasUpdateDot } = shell.updates;
   const settingsLabel = hasUpdateDot && newer ? t("settings · {version} is out", { version: newer.version }) : t("settings");
   const handleSettings = (): void => {
-    if (settingsPage.isOpen) settingsPage.close();
-    else settingsPage.open(hasUpdateDot ? "updates" : null);
+    if (settingsDialog.isOpen) settingsDialog.close();
+    else settingsDialog.open(hasUpdateDot ? "updates" : null);
   };
   return (
     <span class="bar-group">
@@ -88,7 +87,7 @@ function AppButtons({ shell }: TitleBarProps): JSX.Element {
         aria-label={t("dark mode")} title={theme.dark ? t("dark mode on — turn off for your theme (settings › appearance)") : t("dark mode")}>
         <IconMoon size="md" />
       </button>
-      <button class="icon-btn bar-icon" title={settingsLabel} aria-label={settingsLabel} aria-pressed={settingsPage.isOpen}
+      <button class="icon-btn bar-icon" title={settingsLabel} aria-label={settingsLabel} aria-pressed={settingsDialog.isOpen}
         onClick={handleSettings}>
         <IconGear size="md" />
         {hasUpdateDot && <span class="bar-dot" aria-hidden="true"></span>}

@@ -1,4 +1,4 @@
-// The settings page's form (settings.tsx). Every setting is kept the moment it is changed: a
+// The settings dialog's form (settings.tsx). Every setting is kept the moment it is changed: a
 // text field when it is left or Enter is pressed, a choice when it is made. Beside each field a
 // mark: "saved" for a moment after it was kept, or the reason it was not. A settings read does
 // not wipe what was typed and not yet kept; leaving the page straight from a field keeps it.

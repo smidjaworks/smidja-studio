@@ -1,5 +1,5 @@
 // The prompt formats prompt-forge can write (prompt_forge.system.TARGET_MODELS): [id, name, what it
-// writes]. The prompts stage and the settings page offer the same choice.
+// writes]. The prompts stage and the settings dialog offer the same choice.
 
 import { w } from "./i18n.js";
 
