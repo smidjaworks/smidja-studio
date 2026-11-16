@@ -8,9 +8,10 @@ import type { Toaster } from "../../ui/banner.js";
 import { changeSession, reopenDialog, wordsOf } from "../../state/dialog_sessions.js";
 import type { DialogSession } from "../../state/dialog_sessions.js";
 import { dropTask, markTask } from "../../state/dialog_tasks.js";
+import { outcomeOf, outcomeText } from "../../state/dialog_watch.js";
 import type { DialogStrip, TaskStrip } from "../../state/dialog_watch.js";
 import type { JobState } from "../../state/progress_context.js";
-import { renderButtons, rowOf } from "./rows.js";
+import { placeText, renderButtons, resumeLine, rowOf } from "./rows.js";
 import type { JobRow, Leave, RowButton } from "./rows.js";
 
 // What a session's dialog says waits in it ("pick the clips…").
@@ -21,24 +22,29 @@ function opener(session: DialogSession, label: string, isDone: boolean, leave: L
   return { label, look: isDone ? "tonal" : "text", isOpener: true, onClick: () => { leave(); reopenDialog(session.id); } };
 }
 
-// A session's renders: running while one renders, waiting while all wait their turn, and, all
-// ended, waiting for the person until the dialog's work is finished or the row dismissed.
+// A session's renders: running while one renders, waiting while all wait their turn (held, with
+// the line's resume, when a restart cut one off), and, all ended, waiting for the person until
+// the dialog's work is finished or the row dismissed: ready, or how it fell short (in red when a
+// render did not run).
 function dialogRow(strip: DialogStrip, state: JobState, leave: Leave): JobRow {
   const { session, job, current, mine } = strip;
   const open = opener(session, reopenWords(session), !job.running, leave);
   const key = job.id;
   if (!job.running) {
+    const went = outcomeOf(session);
     return rowOf({
-      key, group: "you", tone: "ready", title: job.label, line: t("ready"),
+      key, group: "you", tone: went.failed ? "bad" : "ready", title: job.label, line: outcomeText(went),
       buttons: [open, { label: t("dismiss"), onClick: () => changeSession(session.id, { dismissed: true }) }],
     });
   }
   const count = `${job.done} / ${job.total}`;
   if (!current) {
     const takeOff = (): void => { for (const one of mine) if (one.running) state.cancel(one.id); };
+    const held = strip.isCutOff;
     return rowOf({
-      key, group: "waiting", tone: "waiting", title: job.label, line: [t("render line"), count, t("waiting")].join(" · "),
-      buttons: [open, { label: t("take it off"), title: t("off the line; nothing of it is made"), onClick: takeOff }],
+      key, group: "waiting", tone: held ? "held" : "waiting", title: job.label, line: [t("render line"), count, placeText(0, held)].join(" · "),
+      buttons: [open, ...(held ? [resumeLine(state.renders)] : []),
+        { label: t("take it off"), title: held ? t("off the line; what it had made stays") : t("off the line; nothing of it is made"), onClick: takeOff }],
     });
   }
   return rowOf({

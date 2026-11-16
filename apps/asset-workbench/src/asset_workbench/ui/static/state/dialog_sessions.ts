@@ -18,7 +18,8 @@ import { ownPref, setPref } from "../lib/prefs.js";
 // One image of a run, as the render line says it.
 export type RunItem = { index: number; status: string; image_id?: string; seed?: number | null; error?: string };
 // One render a session asked for: its id on the line, how many images it makes, and what it made
-// (`made` null until it ends). `kept` marks one read back after a reload, which only the line settles.
+// (`made` null until it ends). `stopped`: it was stopped, or taken off the line, so `made` is not
+// all it was asked for. `kept` marks one read back after a reload, which only the line settles.
 export type SessionRun = {
   id: string | null;
   body?: unknown;
@@ -27,6 +28,7 @@ export type SessionRun = {
   items: RunItem[];
   made: string[] | null;
   failed: string | null;
+  stopped?: boolean;
   kept?: boolean;
 };
 
@@ -80,7 +82,7 @@ export const sessionId = (kind: string, key: string): string => `${kind}:${key}`
 // A run as it is kept: without its body, its items only once it has ended.
 function keptRun(run: SessionRun): SessionRun {
   const items = run.made === null ? [] : run.items.map(({ index, status, image_id, seed }) => ({ index, status, image_id, seed }));
-  return { id: run.id, label: run.label, total: run.total, items, made: run.made, failed: run.failed };
+  return { id: run.id, label: run.label, total: run.total, items, made: run.made, failed: run.failed, ...(run.stopped ? { stopped: true } : {}) };
 }
 
 // What a character weighs in a preference as the server writes it (JSON in ASCII): a quote or a
@@ -114,13 +116,23 @@ function writeSlot(slot: string, text: string | null): void {
   for (let at = parts.length; at < held; at += 1) setPref(`dialogs.${slot}.${at}`, null);
 }
 
+// A session as its preference holds it.
+function keptText(session: DialogSession): string {
+  const runs = Object.fromEntries(Object.entries(session.runs).map(([key, run]) => [key, keptRun(run)]));
+  return JSON.stringify({ ...session, runs });
+}
+
+const fits = (text: string): boolean => text.length <= MAX_KEPT || partsOf(text).length <= MAX_PARTS;
+// Whether the session can be kept over a reload: one too long stays in this page only, which
+// what launches it says (dialog_watch.ts).
+export const isKeepable = (session: DialogSession): boolean => fits(keptText(session));
+
 // A launched session goes to the project's preferences; one forgotten, or too big, leaves them.
 function keep(session: DialogSession): void {
   if (!isKeeping) return;
   const slots = new Set(ownPref<string[]>(INDEX) || []);
-  const runs = Object.fromEntries(Object.entries(session.runs).map(([key, run]) => [key, keptRun(run)]));
-  const text = JSON.stringify({ ...session, runs });
-  const isKept = session.launched && sessions.has(session.id) && (text.length <= MAX_KEPT || partsOf(text).length <= MAX_PARTS);
+  const text = keptText(session);
+  const isKept = session.launched && sessions.has(session.id) && fits(text);
   if (!isKept && !slots.has(session.slot)) return;
   writeSlot(session.slot, isKept ? text : null);
   if (isKept) slots.add(session.slot); else slots.delete(session.slot);

@@ -377,6 +377,8 @@ def test_a_render_running_when_the_server_stopped_resumes_with_only_the_images_i
     kind, body = runner.runs[0]
     assert kind == "items" and body["size"] == "64x64"
     assert [(i["prompt"], i["seed"]) for i in body["items"]] == [("a hare", 8), ("an owl", 9)]
+    # What it made before the restart goes with it, so its answer can still name every image.
+    assert body["made"] == ["i1"]
     assert runner.runs[1][0] == "queue"
 
 
@@ -476,3 +478,95 @@ def test_a_pause_asked_before_the_job_opens_holds_it_from_the_start():
     job = board.job("a", "rendering")
 
     assert job.gate(0) == "hold" and board.get("a")["paused"] is True
+
+
+def _cut_off_edit(tmp_path, **body) -> dict:
+    """An edit of two pictures at two seeds as a stopped server leaves it: the first picture's
+    two made, the second's first being made, its last not started."""
+    states = [("done", "e1"), ("done", "e2"), ("running", None), ("queued", None)]
+    entry = {
+        "id": "rq-edit",
+        "kind": "edit",
+        "body": {"workflow": "edit.json", "images": ["a", "b"], "instruction": "x", "seeds": 2}
+        | body,
+        "label": "editing",
+        "state": "running",
+        "asked_at": None,
+        "started_at": "x",
+        "ended_at": None,
+        "result": None,
+        "error": None,
+        "resumed": False,
+        "plan": None,
+        "items": [
+            {
+                "prompt_index": None,
+                "image_index": at,
+                "seed": 40 + at % 2,
+                "prompt": "x",
+                "status": status,
+                "image_id": image_id,
+            }
+            for at, (status, image_id) in enumerate(states)
+        ],
+    }
+    state_file(tmp_path, "render_queue.json").parent.mkdir(parents=True, exist_ok=True)
+    state_file(tmp_path, "render_queue.json").write_text(json.dumps([entry]), encoding="utf-8")
+    return entry
+
+
+def test_an_edit_cut_off_by_a_restart_resumes_as_the_same_edit_without_what_it_had_made(tmp_path):
+    _cut_off_edit(tmp_path)
+    runner = Runner()
+    queue = _queue(tmp_path, runner)
+
+    queue.resume()
+    queue.wait("rq-edit")
+
+    ((kind, body),) = runner.runs
+    assert kind == "edit" and body["images"] == ["a", "b"]
+    # The seed it drew, so the rest are the images it was going to make; the two made are left out.
+    assert body["seed"] == 40 and body["skip"] == [0, 1] and body["made"] == ["e1", "e2"]
+
+
+def test_a_render_cut_off_with_nothing_left_ends_with_what_it_made(tmp_path):
+    entry = _cut_off_edit(tmp_path)
+    for item, image_id in zip(entry["items"][2:], ("e3", "e4"), strict=True):
+        item.update(status="done", image_id=image_id)
+    state_file(tmp_path, "render_queue.json").write_text(json.dumps([entry]), encoding="utf-8")
+    runner = Runner()
+    queue = _queue(tmp_path, runner)
+
+    queue.resume()
+
+    done = queue.get("rq-edit")
+    assert done["state"] == "done" and done["result"]["run_image_ids"] == ["e1", "e2", "e3", "e4"]
+    assert runner.runs == []
+
+
+def test_clearing_the_line_keeps_what_a_cut_off_render_had_made(tmp_path):
+    _cut_off_edit(tmp_path)
+    queue = _queue(tmp_path)
+
+    queue.stop(now=False, clear=True)
+
+    stopped = queue.get("rq-edit")
+    assert stopped["state"] == "stopped"
+    assert stopped["result"]["run_image_ids"] == ["e1", "e2"] and stopped["result"]["stopped"]
+    assert queue.state()["paused"] is False
+
+
+def test_a_render_stopped_before_it_made_anything_leaves_no_row_in_the_activity_log(workbench):
+    _prompts(workbench)
+    capture_comfy(
+        workbench,
+        on_wait=lambda n: (
+            n == 1 and post_json(workbench.base, "/renders/stop", {"now": True, "clear": True})
+        ),
+    )
+
+    stopped = _ended(workbench, _ask(workbench))
+
+    assert stopped["state"] == "stopped" and stopped["result"]["run_image_ids"] == []
+    events = get_json(workbench.base, "/events.json")["events"]
+    assert [e for e in events if e["kind"] == "rendered"] == []

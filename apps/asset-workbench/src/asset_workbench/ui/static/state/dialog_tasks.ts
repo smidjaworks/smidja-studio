@@ -136,6 +136,51 @@ export function cutByReload(): string[] {
   }
 }
 
+// What a task made that is of no use once a reload cuts it off (the tab opened for prompts that
+// were then never written). The task notes it under its kind while it works and forgets it when
+// it ends; what is still noted when the page loads next is handed to that kind's undo, in the
+// game it was made in (`undoCut`). Kept in this tab's storage, like what a reload cut off.
+const UNDO = "asset-workbench:tasks-to-undo";
+type Undo = { kind: string; game: string | null; value: string };
+const undos = new Map<string, (value: string) => Promise<unknown>>();
+
+function notedUndos(): Undo[] {
+  try {
+    const noted: unknown = JSON.parse(sessionStorage.getItem(UNDO) || "[]");
+    return Array.isArray(noted) ? noted as Undo[] : [];
+  } catch (error) {
+    return [];
+  }
+}
+
+function noteUndos(noted: Undo[]): void {
+  try {
+    if (noted.length) sessionStorage.setItem(UNDO, JSON.stringify(noted)); else sessionStorage.removeItem(UNDO);
+  } catch (error) {
+    /* storage can be blocked: a reload then leaves what was made, as it did */
+  }
+}
+
+export function registerUndo(kind: string, undo: (value: string) => Promise<unknown>): void {
+  undos.set(kind, undo);
+}
+
+// `value` is noted for `kind`'s undo; answers how it is forgotten once the task has ended.
+export function noteUndo(kind: string, value: string): () => void {
+  const game = api.projects.opened();
+  noteUndos([...notedUndos(), { kind, game, value }]);
+  return () => noteUndos(notedUndos().filter((one) => !(one.kind === kind && one.game === game && one.value === value)));
+}
+
+// What a reload left noted is undone, once, for the game now open; answers how many were.
+export async function undoCut(game: string | null): Promise<number> {
+  const noted = notedUndos();
+  noteUndos([]);
+  const mine = noted.filter((one) => one.game === game && undos.has(one.kind));
+  await Promise.all(mine.map((one) => undos.get(one.kind)!(one.value).catch(() => {})));
+  return mine.length;
+}
+
 export const markTask = (id: string, change: Partial<Pick<SessionTask, "told" | "seen" | "hidden">>): void => {
   changeTask(id, null, change);
 };

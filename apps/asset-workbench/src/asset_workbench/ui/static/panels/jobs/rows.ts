@@ -6,6 +6,7 @@
 import { percentOf } from "../../lib/format.js";
 import { t } from "../../lib/i18n.js";
 import type { JobState } from "../../state/progress_context.js";
+import { isCutOff } from "../../state/progress_model.js";
 import type { TrackedJob } from "../../state/progress_model.js";
 import type { PageWork } from "../../state/page_work.js";
 import type { PillCounts } from "../../state/jobs_pill.js";
@@ -74,6 +75,11 @@ export function renderButtons(job: TrackedJob, renders: JobState["renders"]): Ro
   ];
 }
 
+// The line's resume, on a render a restart cut off: it is held until the line goes on.
+export const resumeLine = (renders: JobState["renders"]): RowButton => ({
+  label: t("resume"), look: "tonal", title: t("carry on, in the order they were asked for"), aria: t("resume rendering"), onClick: () => { renders.resume(); },
+});
+
 // A job that has ended and still has something to say: looked at or dismissed, it goes.
 function endedRow(job: TrackedJob, view: RowButton[], dismiss: () => void): JobRow {
   return rowOf({
@@ -83,7 +89,8 @@ function endedRow(job: TrackedJob, view: RowButton[], dismiss: () => void): JobR
 }
 
 // A tracked job as a row: this page's when its stage is on screen, waiting when its turn has
-// not come, else running; ended with something to know, it waits for the person.
+// not come (held, with the line's resume, when a restart cut it off), else running; ended with
+// something to know, it waits for the person.
 function trackedRow(job: TrackedJob, state: JobState, leave: Leave): JobRow {
   const { cancel, renders, view, shown } = state;
   const stage = job.stage;
@@ -92,9 +99,13 @@ function trackedRow(job: TrackedJob, state: JobState, leave: Leave): JobRow {
   if (!job.running) return endedRow(job, viewIt, () => state.dismiss(job.id));
   const where = job.render ? t("render line") : job.phase || "";
   if (job.queued) {
+    const isHeld = isCutOff(job);
+    const takeOff: RowButton = isHeld
+      ? { label: t("take it off"), title: t("off the line; what it had made stays"), isDisabled: job.cancelling, onClick: () => cancel(job.id) }
+      : { label: t("take it off"), title: t("off the line; nothing of it is made"), isDisabled: job.cancelling, onClick: () => cancel(job.id) };
     return rowOf({
-      key: job.id, group: "waiting", tone: "waiting", title: job.label, line: joined(where, placeText(job.place, job.entry?.state === "interrupted")),
-      buttons: [{ label: t("take it off"), title: t("off the line; nothing of it is made"), isDisabled: job.cancelling, onClick: () => cancel(job.id) }],
+      key: job.id, group: "waiting", tone: isHeld ? "held" : "waiting", title: job.label, line: joined(where, placeText(job.place, isHeld)),
+      buttons: [...(isHeld ? [resumeLine(renders)] : []), takeOff],
     });
   }
   const controls = job.render ? renderButtons(job, renders) : [{ label: t("stop"), isDisabled: job.cancelling, onClick: () => cancel(job.id) }];

@@ -118,7 +118,8 @@ export function PromptsOutcome({ incomplete, received, wanted, onKeep, onRetry }
 
 type WaitingRendersProps = { queued: WaitingJob[]; onCancel: (id: string) => void };
 
-// The renders waiting behind the running one, each with its way off the line.
+// The renders waiting behind the running one, each with its way off the line. One a restart cut
+// off says so: it goes first once the line is resumed (the held note over the steps).
 export function WaitingRenders({ queued, onCancel }: WaitingRendersProps): JSX.Element | null {
   if (!queued.length) return null;
   return <div class="job waiting-list">
@@ -132,7 +133,8 @@ export function WaitingRenders({ queued, onCancel }: WaitingRendersProps): JSX.E
       {queued.map((waiting, index) => <li class="wrow" key={waiting.id}>
         <span class="mono">{index + 1}</span>
         <span class="wlabel">{waitingLabel(waiting)}</span>
-        <span class="hint">{waiting.entry && waiting.entry.asked_at ? t("asked {time}", { time: waiting.entry.asked_at.slice(11, 16) }) : ""}</span>
+        <span class="hint">{waiting.entry?.state === "interrupted" ? t("cut off by a restart")
+          : waiting.entry && waiting.entry.asked_at ? t("asked {time}", { time: waiting.entry.asked_at.slice(11, 16) }) : ""}</span>
         <button type="button" class="icon-btn" aria-label={t("take render {n} off the line", { n: index + 1 })}
           disabled={waiting.cancelling} onClick={() => onCancel(waiting.id)}><IconX size="sm" /></button>
       </li>)}
