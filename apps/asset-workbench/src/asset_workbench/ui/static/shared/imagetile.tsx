@@ -53,15 +53,17 @@ export type CardItem = MediaCarrier & {
 
 // Card props:
 //   item, src            the render or library entry and its thumbnail url
-//   caption              what the caption row says (default "seed N"); the keep toggle sits at
-//                        its end, and the actions are icons on a row of their own, so neither
-//                        row can outgrow the narrowest column
+//   caption              what the caption row says (default "seed N"), cut short where the row is
+//                        narrow; the keep toggle and `tools` sit at its end, so the card is the
+//                        picture, one row and its tags
 //   selected, kept, cursor, className   how the card looks; `at` is data-at for keyboard movement
 //   badge, overlay       extra nodes on the picture; `badge` replaces the media badge
 //   onClick              the whole card was clicked (select, focus)
-//   onOpen               details button, and a double click on the picture unless dblOpen is false;
-//                        openLabel / openTitle name the button where it opens something else
-//   tools                the row's end: OpenIn and the item's ItemMenu, where remove… is
+//   onOpen               the enlarge button in the picture's lower right corner (shown while the
+//                        card is pointed at or focused), and a double click on the picture unless
+//                        dblOpen is false; openLabel / openTitle name it where it opens something else
+//   open                 beside the enlarge button in that corner: OpenIn
+//   tools                the caption row's end: the item's ItemMenu, where remove… is
 //   onSelect             draws the selection tick (cards that are not selected by clicking them)
 //   onStar, onKeep
 //   playSrc              the file of a track or a clip: a track's tile is its waveform and plays it in place
@@ -78,6 +80,7 @@ export type CardProps = {
   at?: number;
   badge?: ComponentChildren;
   overlay?: ComponentChildren;
+  open?: ComponentChildren;
   tools?: ComponentChildren;
   onClick?: ((event: MouseEvent) => void) | null;
   onOpen?: (() => void) | null;
@@ -110,25 +113,34 @@ function CardPicture({ item, src, playSrc, badge, overlay, selected = false, onO
   </div>;
 }
 
+type CornerProps = Pick<CardProps, "onOpen" | "openLabel" | "openTitle"> & { open?: ComponentChildren };
+
+// The picture's lower right corner, shown while the card is pointed at or focused: `open` (OpenIn)
+// and the enlarge button.
+function CardCorner({ open, onOpen, openLabel, openTitle }: CornerProps): JSX.Element | null {
+  if (!open && !onOpen) return null;
+  return <span class="tile-corner">
+    {open}
+    {onOpen && <button type="button" class="tile-zoom" aria-label={openLabel} title={openTitle}
+      onClick={stopping(onOpen)}><IconExpand size="sm" /></button>}
+  </span>;
+}
+
 function Card({
   item, src, playSrc, caption, selected = false, kept = false, cursor = false, className = "", at,
-  badge, overlay, tools, onClick, onOpen, dblOpen = true, onSelect, onStar, onKeep, openLabel = t("enlarge and show details"), openTitle = t("details"),
+  badge, overlay, open, tools, onClick, onOpen, dblOpen = true, onSelect, onStar, onKeep, openLabel = t("enlarge and show details"), openTitle = t("details"),
 }: CardProps): JSX.Element {
   const classes = "gallery-tile" + (kept ? " kept" : "") + (selected ? " picked" : "") +
     (cursor ? " cursor" : "") + (className ? " " + className : "");
-  const hasTools = onOpen || tools;
+  const corner = <CardCorner open={open} onOpen={onOpen} openLabel={openLabel} openTitle={openTitle} />;
   return <div class={classes} data-at={at} onClick={onClick ?? undefined}>
-    <CardPicture item={item} src={src} playSrc={playSrc} badge={badge} overlay={overlay} selected={selected}
+    <CardPicture item={item} src={src} playSrc={playSrc} badge={badge} overlay={<>{overlay}{corner}</>} selected={selected}
       onOpen={onOpen} dblOpen={dblOpen} onSelect={onSelect} onStar={onStar} />
-    <div class="cap">{caption || <span class="name">{item.seed != null ? t("seed {seed}", { seed: item.seed }) : item.label || t("from disk")}</span>}
+    <div class="cap"><span class="cap-words">{caption || <span class="name">{item.seed != null ? t("seed {seed}", { seed: item.seed }) : item.label || t("from disk")}</span>}</span>
       {onKeep && <button type="button" class="kept-mark" aria-pressed={kept}
         aria-label={kept ? t("kept; click to stop keeping it") : t("keep this render")}
-        onClick={stopping(onKeep)}>{kept ? <><IconCheck size="sm" /> {t("kept")}</> : t("keep")}</button>}</div>
-    {hasTools && <div class="cap tools">
-      {onOpen && <button type="button" class="icon-btn" aria-label={openLabel} title={openTitle}
-        onClick={stopping(onOpen)}><IconExpand size="md" /></button>}
-      {tools}
-    </div>}
+        onClick={stopping(onKeep)}>{kept ? <><IconCheck size="sm" /> {t("kept")}</> : t("keep")}</button>}
+      {tools}</div>
     <TagChips tags={item.tags} />
   </div>;
 }

@@ -31,9 +31,9 @@ A blue dot on **selection** means pixels are selected; an amber dot on **anchors
 
 ## Colours
 
-The **colours** tab recolours a set. It takes the whole panel while it is shown; **back to two docks** brings the other tabs back as they were. **Find the colours** reads every frame and gathers its colours into groups by hue: a robe, a skin, an outline. Pick a group and choose the colour it becomes, or turn its hue, saturation and lightness; the shading is kept unless you switch it off. The canvas shows the result as you go, and holding **O** shows the frame as it is. Rename, lock, join or split groups from their rows; a locked group never changes.
+The **colours** tab recolours a set. It takes the whole panel while it is shown; **back to two docks** brings the other tabs back as they were. **Find the colours** reads every frame and gathers its colours into groups by hue: a robe, a skin, an outline. Click a group (its shades or its name) and choose the colour it becomes, or turn its hue, saturation and lightness; the shading is kept unless you switch it off. A render with thousands of colours works the same: its colours are gathered into shades first. The canvas shows the result as you go, and holding **O** shows the frame as it is. Rename, lock, join or split groups from their rows' ⋯ menu; a locked group never changes.
 
-**On this set** recolours every frame in place as one undo step. **Recolour · new set…** makes a new set named after the look and leaves the original alone. It can do the same to the other sets made from the same source, pack their sheets the way the originals were packed, and add the recoloured character to the catalog as a variant. A look you name is kept with the game and offered on those sets again.
+The tab's foot stays in sight and waits until a group is changed. **On this set** recolours every frame in place as one undo step. **Recolour · new set…** makes a new set named after the look and leaves the original alone. It can do the same to the other sets made from the same source, pack their sheets the way the originals were packed, and add the recoloured character to the catalog as a variant. A look you name is kept with the game and offered on those sets again.
 
 ## Size strip
 

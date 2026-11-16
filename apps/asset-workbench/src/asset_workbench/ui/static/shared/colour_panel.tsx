@@ -141,7 +141,7 @@ function Looks({ colours, busy, words }: LooksProps): JSX.Element {
 // What the find left out or folded, said once under the rows.
 function tableNote(table: Table): string {
   const merged = table.merged ? tn(table.merged, "{n} small group was folded into its nearest", "{n} small groups were folded into their nearest") : "";
-  const reduced = table.reduced ? t("the set has more colours than are read one by one; they were gathered first") : "";
+  const reduced = table.reduced ? t("the set has many colours, so they were gathered into shades first; each group still changes as one") : "";
   return [merged, reduced].filter(Boolean).join(" · ");
 }
 
@@ -157,7 +157,7 @@ export function ColourPanel({ colours, busy, palette, sample, isSampling, words 
       {tableNote(table) && <p class="panel-hint">{tableNote(table)}</p>}
       {group
         ? <MoveKnobs group={group} move={colours.moves[group.id] || {}} onMove={(patch) => colours.move(group.id, patch)} palette={palette} sample={sample} />
-        : <p class="panel-hint">{t("pick a group to change it; hover one to see where it is.")}</p>}
+        : <p class="panel-hint">{t("click a group to change it; hover one to see where it is.")}</p>}
       <Looks colours={colours} busy={busy} words={words} />
     </>
   );

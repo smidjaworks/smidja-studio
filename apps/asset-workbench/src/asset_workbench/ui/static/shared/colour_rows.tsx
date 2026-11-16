@@ -1,8 +1,10 @@
-// The colour work's group rows (colour_panel.tsx; edit's colours tab and the recolour dialog): one row a colour group, with its shades, its
-// name renamed where it stands, its share of the set, what its colour becomes, its lock and its
-// menu (join with another, split, reset). Hovering a row lights the group on the canvas.
+// The colour work's group rows (colour_panel.tsx; edit's colours tab and the recolour dialog): one row a colour group, with its shades and
+// its name (one button that picks it; rename… in its menu makes the name a field), its share of
+// the set, what its colour becomes, its lock and its menu (rename, join with another, split,
+// reset). Hovering a row lights the group on the canvas.
 
 import type { JSX } from "preact";
+import { useState } from "../vendor/hooks.module.js";
 import { InlineName } from "../ui/fields.js";
 import { IconLock, IconMore, IconUnlock } from "../ui/icons.js";
 import { MenuButton } from "../ui/menus.js";
@@ -40,6 +42,7 @@ function shareOf(group: Group, table: Table): string {
 function menuItems(group: Group, table: Table, isMoved: boolean): MenuItem[] {
   const others = table.groups.filter((other) => other.id !== group.id);
   return [
+    { id: "rename", label: t("rename…") },
     { id: "split", label: t("split in two"), desc: t("by hue, else where its shades step furthest in lightness"), disabled: !canSplit(group) },
     { id: "lock", label: group.locked ? t("unlock") : t("lock"), desc: t("a locked group is left out of every look") },
     { id: "rest", label: t("reset"), disabled: !isMoved },
@@ -48,8 +51,9 @@ function menuItems(group: Group, table: Table, isMoved: boolean): MenuItem[] {
   ];
 }
 
-function runMenu(id: string, group: Group, acts: RowActs): void {
-  if (id === "split") acts.split(group.id);
+function runMenu(id: string, group: Group, acts: RowActs, rename: () => void): void {
+  if (id === "rename") rename();
+  else if (id === "split") acts.split(group.id);
   else if (id === "lock") acts.lock(group.id, !group.locked);
   else if (id === "rest") acts.rest(group.id);
   else if (id.startsWith("join:")) acts.join(group.id, id.slice(5));
@@ -57,20 +61,36 @@ function runMenu(id: string, group: Group, acts: RowActs): void {
 
 type ColourRowProps = { group: Group; table: Table; move: Move | undefined; isPicked: boolean; busy: boolean; acts: RowActs };
 
+const Shades = ({ group }: { group: Group }): JSX.Element =>
+  <span class="colour-shades">{shadesShown(group).map((colour) => <i key={colour} style={`background:${colour}`}></i>)}</span>;
+
+type PickProps = { group: Group; name: string; isPicked: boolean; acts: RowActs; isRenaming: boolean; setRenaming: (isRenaming: boolean) => void };
+
+// The group's shades and its name, one button that picks it; while it is renamed, the name is a field.
+function GroupPick({ group, name, isPicked, acts, isRenaming, setRenaming }: PickProps): JSX.Element {
+  if (isRenaming) {
+    return <span class="colour-pick renaming"><Shades group={group} />
+      <InlineName name={name} label={t("group name")} className="colour-name" maxLength={40} editing onEditing={setRenaming}
+        onRename={(typed) => acts.rename(group.id, typed)} /></span>;
+  }
+  return (
+    <button type="button" class="colour-pick" aria-pressed={isPicked} aria-label={t("change {name}", { name })}
+      title={t("{n} shades · {count} px", { n: group.shades.length, count: group.count })}
+      onClick={() => acts.pick(isPicked ? null : group.id)}>
+      <Shades group={group} /><span class="colour-name">{name}</span>
+    </button>
+  );
+}
+
 function ColourRow({ group, table, move, isPicked, busy, acts }: ColourRowProps): JSX.Element {
   const isMoved = !isStill(move) && !group.locked;
   const name = nameOf(group);
   const LockIcon = group.locked ? IconLock : IconUnlock;
+  const [isRenaming, setRenaming] = useState(false);
   return (
     <li class={"colour-row" + (isPicked ? " on" : "") + (group.locked ? " locked" : "")} data-group={group.id}
       onPointerEnter={() => acts.light(group.id)} onPointerLeave={() => acts.light(null)}>
-      <button type="button" class="colour-pick" aria-pressed={isPicked} aria-label={t("change {name}", { name })}
-        title={t("{n} shades · {count} px", { n: group.shades.length, count: group.count })}
-        onClick={() => acts.pick(isPicked ? null : group.id)}>
-        <span class="colour-shades">{shadesShown(group).map((colour) => <i key={colour} style={`background:${colour}`}></i>)}</span>
-      </button>
-      <InlineName name={name} label={t("group name")} title={t("rename")} className="colour-name" maxLength={40}
-        onRename={(typed) => acts.rename(group.id, typed)} />
+      <GroupPick group={group} name={name} isPicked={isPicked} acts={acts} isRenaming={isRenaming} setRenaming={setRenaming} />
       {isMoved && <i class="colour-after" title={t("what its colour becomes")}
         style={`background:${hexOf(...movedColour(...hexToRgb(group.colour), group, move!))}`}></i>}
       <span class="colour-share mono">{shareOf(group, table)}</span>
@@ -78,7 +98,7 @@ function ColourRow({ group, table, move, isPicked, busy, acts }: ColourRowProps)
         aria-label={t("lock {name}", { name })} title={group.locked ? t("locked: left out of every look") : t("lock: leave it out of every look")}
         onClick={() => acts.lock(group.id, !group.locked)}><LockIcon size="sm" /></button>
       <MenuButton label={t("{name}: more", { name })} icon={<IconMore size="sm" />} disabled={busy}
-        items={menuItems(group, table, isMoved)} onPick={(id) => runMenu(id, group, acts)} />
+        items={menuItems(group, table, isMoved)} onPick={(id) => runMenu(id, group, acts, () => setRenaming(true))} />
     </li>
   );
 }

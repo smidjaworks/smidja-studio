@@ -1,5 +1,6 @@
 // The tile of one asset: a render waiting for review, a kept picture, a sheet. ImageTile's card
-// with the caption, badges and tool row (gallery tiles canvas 2026-10-22: A3 + B1). Which parts
+// with the caption, badges, *open in* in the picture's corner and the ⋯ menu at the caption's end
+// (gallery tiles canvas 2026-10-22: A3 + B1; one row since 2026-11-16). Which parts
 // it says is the place's choice (assets canvas 2026-10-31, 7A: `parts`, from lib/show_parts.js):
 // title, seed, kind, date, size, file size and tab are the caption's words, one after another;
 // kept and star are the keep toggle and the star. With every word off it is the bare picture.
@@ -92,7 +93,7 @@ function Caption({ item, words }: CaptionProps): JSX.Element {
 //   target        what OpenIn opens ({kind, id}); not drawn while the file is missing
 //   menu, onRemove  the ⋯ menu's own lines, and its remove…
 //   overlay       the page's own marks on the picture (the pipeline and busy badges)
-type AssetTileProps = Omit<CardProps, "item" | "caption" | "badge" | "tools"> & {
+type AssetTileProps = Omit<CardProps, "item" | "caption" | "badge" | "open" | "tools"> & {
   item: Asset;
   src: string;
   parts: Set<string>;
@@ -120,6 +121,6 @@ export function AssetTile({
     badge={badge}
     overlay={<>{overlay}{isMissing && <span class="missing-tag">{t("file missing")}</span>}</>}
     caption={<Caption item={item} words={words} />}
-    tools={<>{target && !isMissing && <OpenIn target={target} file={item.file} />}
-      <ItemMenu label={t("more for {name}", { name: assetWhat(item) })} items={menu} onRemove={onRemove} /></>} />;
+    open={target && !isMissing && <OpenIn target={target} file={item.file} />}
+    tools={<ItemMenu label={t("more for {name}", { name: assetWhat(item) })} items={menu} onRemove={onRemove} />} />;
 }

@@ -99,9 +99,10 @@ def test_the_tab_finds_the_groups_and_a_moved_group_shows_on_the_canvas_only(
         f"() => document.querySelector('canvas.pixels').getContext('2d').getImageData({AT_RED[0]}, {AT_RED[1]}, 1, 1).data[0] === {RED[0]}"
     )
 
-    # A group renamed where it stands is kept with the set.
+    # A group renamed where it stands (rename… in its menu) is kept with the set.
     with page.expect_response("**/build/recolour/groups") as kept:
-        rows.first.locator(".colour-name").click()
+        rows.first.get_by_role("button", name="red: more").click()
+        page.get_by_role("menuitem", name="rename…").click()
         rows.first.get_by_label("group name").fill("robe")
         rows.first.get_by_label("group name").press("Enter")
     assert kept.value.json()["table"]["groups"][0]["name"] == "robe"
@@ -183,3 +184,53 @@ def test_recolour_new_set_makes_a_linked_set_with_the_pixels_the_canvas_showed(
     assert kept["set"] == "deer-green-robe" and [look["name"] for look in kept["looks"]] == [
         "green robe"
     ]
+
+
+def rendered(n: int) -> Image.Image:
+    """A render's many colours: a red robe over a blue band, each in a smooth ramp with a little
+    noise, so the set has far more colours than are read one by one."""
+    side = 96
+    image = Image.new("RGBA", (side, side), (0, 0, 0, 0))
+    for x in range(8, 88):
+        for y in range(8, 88):
+            wobble = (x * 7 + y * 13 + n * 5) % 23
+            if y < 56:
+                image.putpixel((x, y), (120 + x + wobble % 9, 20 + y // 3, 24 + wobble, 255))
+            else:
+                image.putpixel((x, y), (30 + wobble, 50 + y // 2, 120 + x + wobble % 7, 255))
+    return image
+
+
+def test_a_set_of_many_colours_is_recoloured_by_a_gathered_group(workbench, page, tmp_path):
+    import_set(workbench, tmp_path, rendered)
+    open_stage(page, workbench, "edit")
+    panel = page.locator(".edit-panel")
+    open_section(panel, "colours")
+    tab = panel.locator(".colours-section")
+    with page.expect_response("**/build/recolour/groups/find") as answer:
+        tab.get_by_role("button", name="find the colours").click()
+    assert answer.value.json()["table"]["reduced"] is True
+    expect(tab).to_contain_text("each group still changes as one")
+    # Until a group is changed the two ends wait, and the tab says what to do.
+    here = tab.get_by_role("button", name="on this set")
+    expect(here).to_be_disabled()
+    why = tab.get_by_text("nothing to recolour yet")
+    expect(why).to_be_visible()
+    # A group's name picks it, as its shades do.
+    row = tab.locator(".colour-row").first
+    row.locator(".colour-name").click()
+    expect(row.locator(".colour-pick")).to_have_attribute("aria-pressed", "true")
+    slide(tab, "hue", 120)
+    expect(row.locator(".colour-after")).to_be_visible()
+    expect(here).to_be_enabled()
+    expect(why).to_have_count(0)
+    # The knobs make the tab taller than the panel; its two ends stay in sight at its foot.
+    expect(here).to_be_in_viewport(ratio=1)
+    # Some of the robe turns green on the canvas (it is red: no pixel of it is greener).
+    page.wait_for_function(
+        "() => { const d = document.querySelector('canvas.pixels').getContext('2d').getImageData(8, 8, 80, 48).data;"
+        " for (let i = 0; i < d.length; i += 4) if (d[i + 1] > d[i]) return true; return false; }"
+    )
+    with page.expect_response("**/build/recolour/groups/find"):
+        here.click()
+    expect(page.locator(".toast", has_text="recoloured 3 frames")).to_be_visible()

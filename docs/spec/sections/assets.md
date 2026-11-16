@@ -85,9 +85,11 @@ step and the library place of before are this one place.
   the sections for this place (`show.viewer.assets`, defaults `viewer_sections`); a section with
   nothing to say (no prompt, no negative prompt) is left out, not shown empty.
 - **Tiles** (`shared/asset_tile.tsx`, `AssetTile` over `shared/imagetile.tsx`'s card; one tile for
-  every state): a square picture on the checker (contain), then a caption row
-  (seed, keep at its end) and an icon row (details on the left; on the right *open in* for the
-  image programs, then the ⋯ menu: a variant (a picture), edit with a pipeline (pictures), change view (a picture), make moves (a picture), add to the
+  every state): a square picture on the checker (contain), then one caption row (the words,
+  cut short where the column is narrow, then keep and the ⋯ menu at its end), then the tags.
+  While the tile is pointed at or focused its picture's lower right corner holds *open in* for
+  the image programs and the enlarge button (not at S, where the tile is its picture alone). The
+  ⋯ menu: a variant (a picture), edit with a pipeline (pictures), change view (a picture), make moves (a picture), add to the
   catalog, assign to catalog… (a kept sheet or animation), drop / restore, then a red *remove…* last; remove is offered
   only there; its `RemoveDialog` (`remove_assets.tsx`) first asks `/assets/uses` and, when the
   catalog links to the asset, a board shows it or a level places it, says so in the warning colour
@@ -678,7 +680,9 @@ order sent; the check keeps nothing and is not in the audit trail), `gallery.py`
 - Gallery tiles canvas (2026-10-22): A3 (today's card fixed: icon actions on their own row),
   B1 (contain on the checker, in a square) and C1 (S / M / L segmented, `-` / `=`) built. A1, A2
   (actions on hover, info on the picture), B2 (the picture's edge colour behind it), B3 (cover),
-  C2 (slider) and C3 (one view menu) were not picked.
+  C2 (slider) and C3 (one view menu) were not picked. 2026-11-16: the icon row went, since a
+  clip's (no *open in*) was the enlarge button and ⋯ alone on a line of their own: ⋯ ends the
+  caption row, enlarge and *open in* sit in the picture's corner as the star does.
 - 2026-10-29: the gallery and the library draw one tile, `AssetTile` (`shared/asset_tile.tsx`);
   the library's had its own caption (`seed N` on every kept still, which has no size), a mono
   name, text badges for clips and tracks and no hover. It takes the gallery's look at its width

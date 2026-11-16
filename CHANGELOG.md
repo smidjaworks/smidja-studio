@@ -29,6 +29,21 @@ What changes before 1.0.0 is tagged is folded into it when it is.
   run, what the writer's model reads in one message (`looks.group_count` past it). The likeness
   checks (pick page, hand-off sheet) stay at 32: they find the odd ones out against the rest in
   one message, which batches would split.
+- **Edit's colours tab shows how to recolour, and the way to it stays in sight (2026-11-16).**
+  Recolouring looked disabled: *on this set* and *recolour · new set…* wait until a group is
+  changed, but they sat at the tab's foot below the looks, out of sight, and nothing said why they
+  waited; a group's name, which looks like what to click, started a rename instead of picking it;
+  and the note on a set of many colours (*more colours than are read one by one*) read like a
+  limit. A set of many colours recolours as any other (its colours are gathered into shades
+  first). The foot now stays at the tab's bottom edge while the rest scrolls, and says *nothing to
+  recolour yet: pick a group above and give it a colour or turn its hue* until there is; the
+  name picks the group as its shades do (*rename…* is in the row's ⋯ menu); the note says each
+  group still changes as one.
+- **An asset's tile is one row again under its picture (2026-11-16).** Under the caption (size,
+  keep) a second row held the enlarge button and ⋯ apart at its two ends, which on a clip (no
+  *open in*) read as a stray line. The ⋯ menu now ends the caption row; enlarge and *open in* sit
+  in the picture's lower right corner while the tile is pointed at or focused, as the star does.
+  Every card (frame sets, the batch viewer) has the same shape.
 - **Describe and split wait their turn on the render line (2026-11-16).** They waited inside
   ComfyUI, behind whatever rendered, saying *waiting behind a render*: not in the jobs bar, with
   no way to take them off. They are now jobs of the render line (`describe`, `split`), first come

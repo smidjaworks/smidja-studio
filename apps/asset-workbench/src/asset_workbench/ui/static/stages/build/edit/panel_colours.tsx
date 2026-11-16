@@ -31,6 +31,7 @@ function ColoursFoot({ colours, busy, frameCount, makesSets, onHere, onNewSet }:
   const isIdle = busy || !colours.paint;
   return (
     <div class="tab-foot">
+      {!colours.paint && <p class="panel-hint">{t("nothing to recolour yet: pick a group above and give it a colour or turn its hue")}</p>}
       <Switch label={t("preview on the canvas")} title={t("hold O for the frame as it is")} checked={colours.isPreviewing}
         onChange={(event) => colours.setPreviewing(checkedOf(event))} />
       <div class="tab-foot pair">

@@ -162,18 +162,23 @@ PNG per frame, which pack and animate read next.
 - **Colours tab** (recolour, canvas 2026-11-13 F1; in the top dock after selection). Before the
   first find it offers *find the colours*: the server reads every frame with the kept hand work
   laid on and gathers the colours into groups by hue (at most 12; blacks, greys and whites
-  apart). Then a row per group: its shades as a strip (a click picks the group), its name
-  (what its hue is called until it is renamed where it stands), what its colour becomes once
-  moved, its share of the set's pixels, a lock and a ⋯ menu (*split in two*, *lock*, *reset*,
-  *join with …*). Hovering a row lights the group on the canvas and dims the rest; the pipette
+  apart). A set of more than 4096 colours (a render) is first counted at 5 bits a channel and
+  the head's note says so (*the set has many colours, so they were gathered into shades first;
+  each group still changes as one*): its groups recolour as any others. Then a row per group:
+  its shades as a strip and its name (what its hue is called until it is renamed), one button
+  that picks the group, what its colour becomes once moved, its share of the set's pixels, a
+  lock and a ⋯ menu (*rename…*, which makes the name a field where it stands, *split in two*,
+  *lock*, *reset*, *join with …*). Hovering a row lights the group on the canvas and dims the rest; the pipette
   in the head picks a group off the frame. The group picked has its knobs under the rows:
   *becomes* (a `ColorBox`; *keep the shading* on by default, off fills the group flat), hue
   (−180..180°), saturation (0..200%) and lightness (−100..100). The canvas shows the look as
   it goes (a *recolour preview* chip in the HUD turns it off; holding **O** shows the frame as
   it is), and the tab carries a dot while a look is in hand. *Looks*: a chip per look the game
   keeps for this set and the sets made from the same source (a click wears it), *keep as a
-  look* by name, *forget*. The foot: *on this set* (every frame in place, one undo step) and,
-  in host mode, *recolour · new set…*. The rows, the knobs and the looks are
+  look* by name, *forget*. The foot stays in sight at the tab's bottom edge while the rest
+  scrolls under it: *preview on the canvas*, *on this set* (every frame in place, one undo step)
+  and, in host mode, *recolour · new set…*. Until a group is changed both ends wait, and the foot
+  says why: *nothing to recolour yet: pick a group above and give it a colour or turn its hue*. The rows, the knobs and the looks are
   `shared/colour_panel.tsx` (`ColourPanel`), the same part the recolour dialog of a single
   picture draws ([assets](assets.md)); the tab adds the empty state, the pipette and its foot.
 - **Recolour dialog** (*recolour · new set…*, F2): a tile per look (the frame on the canvas in
