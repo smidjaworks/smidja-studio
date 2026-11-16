@@ -5,6 +5,8 @@ import { modelPrompt } from "../../lib/model_prompts.js";
 import { w } from "../../lib/i18n.js";
 import type { MovesCharacter } from "../../shared/moves_open.js";
 import type { Workflow } from "../../shared/pipelines_model.js";
+import { newCanvas } from "./moves_canvas.js";
+import type { ClipCanvas } from "./moves_canvas.js";
 
 export { MOVES, openMoves } from "../../shared/moves_open.js";
 export type { MovesCharacter, MovesLive, MovesOpen, MovesSource } from "../../shared/moves_open.js";
@@ -81,13 +83,13 @@ export type SheetState = {
 export type MovesPhase = "ask" | "pick" | "sheet";
 export type MovesSession = {
   phase: MovesPhase; faces: string; rows: Record<string, MoveRow> | null; keeps: Record<string, boolean>;
-  said: Said; unwanted: string;
+  said: Said; unwanted: string; canvas: ClipCanvas;
   asked: AskedMove[]; picks: Record<string, string>; ranges: Record<string, LoopRange | null>;
   image: string | null; sheet: SheetState | null;
 };
 
 export const newSession = (): MovesSession => ({
-  phase: "ask", faces: "right", rows: null, keeps: {}, said: { from: "none", text: "" }, unwanted: "", asked: [], picks: {}, ranges: {}, image: null, sheet: null,
+  phase: "ask", faces: "right", rows: null, keeps: {}, said: { from: "none", text: "" }, unwanted: "", canvas: newCanvas(), asked: [], picks: {}, ranges: {}, image: null, sheet: null,
 });
 
 export const canClip = (workflow: Workflow): boolean => workflow.type === "video" && (workflow.needs || []).length > 0;
@@ -116,6 +118,9 @@ export const keptWords = (keeps: Record<string, boolean>): string[] =>
   KEEPS.filter((keep) => keeps[keep.id] !== false).map((keep) => modelPrompt(keep.prompt));
 
 type Parts = Pick<MovesSession, "keeps" | "said" | "unwanted">;
+
+/** How many of the ticks that keep a clip a sprite are on. */
+export const keptCount = (keeps: Record<string, boolean>): number => KEEPS.filter((keep) => keeps[keep.id] !== false).length;
 
 /** Whether the writer wrote the move for MiniMax H3. */
 export const isWritten = (row: MoveRow): boolean => row.h3 != null;

@@ -10,9 +10,10 @@
 // again where it was, after a reload too (state/dialog_sessions.ts holds the session). The shell
 // draws it over any place (app/session_dialogs.tsx).
 //
-// The steps are moves_ask.tsx (the moves and their words: moves_shared.tsx what every move
-// shares, moves_row.tsx a move's row and what is sent for it, moves_h3.ts the writer that writes
-// it for MiniMax H3), moves_pick.tsx (a clip per move)
+// The steps are moves_picture.tsx (the picture: the clip's canvas, moves_canvas.ts and
+// moves_canvas_view.tsx, over moves_shared.tsx what every move shares), moves_ask.tsx (the moves
+// and their words: moves_row.tsx a move's row and what is sent for it, moves_h3.ts the writer
+// that writes it for MiniMax H3), moves_pick.tsx (a clip per move)
 // and moves_sheet.tsx (the moves to one sheet, then the catalog); what they work out is
 // moves_model.ts's, and moves_said.ts's for the shared words and the game's setup.
 
@@ -34,6 +35,7 @@ import { MOVES, canClip, firstRows, negativeOf, newSession } from "./moves_model
 import type { FrameSet, MovesCatalog, MovesCharacter, MovesSession, MovesSource, NegativeField } from "./moves_model.js";
 import { catalogWords, readSetup, startOf } from "./moves_said.js";
 import { AskBody, AskFoot, useAsk } from "./moves_ask.js";
+import { PictureBody, PictureFoot } from "./moves_picture.js";
 import { PickBody, PickFoot } from "./moves_pick.js";
 import { MovesSheet, SheetFoot } from "./moves_sheet.js";
 
@@ -99,10 +101,13 @@ function useMoves({ source, character = null, onClose, onOpen = null }: MovesDia
     update({ rows: firstRows(types, character, session.faces), ...startOf(readSetup(), catalogWords(catalog, source, character)) });
   }, [catalog]);
   const runKey = (typeId: string) => `${id}:${typeId}`;
+  // Which step of the asking shows: every open starts on the picture (W1); the pick's way back
+  // lands on the moves.
+  const [askStep, setAskStep] = useState<1 | 2>(1);
   // The session goes, and its runs with it.
   const finish = () => { forgetSession(id); onClose(); };
   return {
-    id, source, character, onClose, onOpen, session, update, catalog, types, runKey, finish, launch: useLaunch(id),
+    id, source, character, onClose, onOpen, session, update, catalog, types, runKey, finish, launch: useLaunch(id), askStep, setAskStep,
     track: useProgress(), showBanner: useBanner(), knobs: useMovesKnobs(), action: useAction({ inline: true }),
   };
 }
@@ -118,8 +123,13 @@ export function MovesDialog(props: MovesDialogProps): JSX.Element {
       <NoAnimTypes />
     </MovesShell>;
   }
+  if (phase === "ask" && moves.askStep === 1) {
+    return <MovesShell moves={moves} className="moves-asking" step={t("1 / 2 · the picture")} foot={<PictureFoot moves={moves} />}>
+      <PictureBody moves={moves} ask={ask} />
+    </MovesShell>;
+  }
   if (phase === "ask") {
-    return <MovesShell moves={moves} className="moves-asking" foot={<AskFoot moves={moves} ask={ask} />}>
+    return <MovesShell moves={moves} className="moves-asking" step={t("2 / 2 · the moves")} foot={<AskFoot moves={moves} ask={ask} />}>
       <AskBody moves={moves} ask={ask} />
     </MovesShell>;
   }
@@ -131,14 +141,14 @@ export function MovesDialog(props: MovesDialogProps): JSX.Element {
   </MovesShell>;
 }
 
-type MovesShellProps = { moves: Moves; foot: ComponentChildren; className?: string; children: ComponentChildren };
+type MovesShellProps = { moves: Moves; foot: ComponentChildren; className?: string; step?: string; children: ComponentChildren };
 
 // The dialog every step draws in: the title, the step's body with the problem under it, the foot.
-function MovesShell({ moves, foot, className = "", children }: MovesShellProps): JSX.Element {
+function MovesShell({ moves, foot, className = "", step = "", children }: MovesShellProps): JSX.Element {
   const { source, onClose, action } = moves;
   return (
     <Dialog label={t("make moves")} size="large" wide className={"rot moves " + className} locked={action.busy} onClose={onClose}>
-      <DialogHeader title={t("make moves of {name}", { name: source.name })} step={source.step || ""} onClose={onClose} />
+      <DialogHeader title={t("make moves of {name}", { name: source.name })} step={step || source.step || ""} onClose={onClose} />
       <div class="dialog-body">{children}{action.problem && <p class="rot-err" role="alert">{action.problem}</p>}</div>
       <div class="dialog-footer">{foot}</div>
     </Dialog>

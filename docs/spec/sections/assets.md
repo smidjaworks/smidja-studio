@@ -360,7 +360,31 @@ step and the library place of before are this one place.
     (*pick the views…*, *see the clips…*), the toasts and the picture's own entry open again where
     it had got, across a reload too (see [shell](shell.md), *a dialog that renders*).
   - *Make moves…* (`stages/build/moves.tsx`, with `moves_seam.ts`; moves canvas 2026-11-02, M1, M3,
-    M4): one picture, a clip per move. The moves are the catalog's anim types, each a row: a tick
+    M4): one picture, a clip per move. The asking is two steps (TODO canvas 2026-11-16, P2 + W1),
+    said by the header's step line, and every open starts on the first; the pick's *← moves*
+    comes back to the second.
+    **1 / 2 · the picture** (`moves_picture.tsx`, `moves_canvas.ts`, `moves_canvas_view.tsx`): on
+    the left the clip's canvas, scaled to fit, filled as chosen, with the picture (read whole from
+    `/generate/image/<id>` or `/library/image/<id>`) at its own size inside it, never scaled
+    against the canvas, placed by the anchor, its own frame dashed; under it a mono line, *the clip
+    1152 × 1060 · the character 768 × 768, as drawn · feet on the bottom edge*. On the right
+    (400 px) *the clip's canvas*: a Segmented of *as the picture* (the clip is the picture, nothing
+    sent round it: what make moves always did, and the default), *square* (its longer side both
+    ways), *16:9* (the smallest 16:9 it fits in: the height at least the picture's and the width's
+    9/16, the width that height's 16/9, at least the picture's) and *own*; width and height
+    (`NumberField`, px), filled from the preset and typed under *own* (which starts from the size
+    shown), never under the picture's side nor over 4096 (the field says so and fits it when
+    left); *where the character sits*, an `AnchorGrid` of all nine cells (bottom middle by
+    default: feet on the bottom edge), and *fill*: white, *its corner colour* (the picture's
+    top-left pixel), or transparent (kept as alpha; its title says most clip pipelines see it as
+    black). Anchor and fill show only when a canvas is chosen. Under them what every move shares
+    (below). The foot: *next: what each move does*, *cancel*, *next: the moves →*.
+    **2 / 2 · the moves** (`moves_ask.tsx`): the moves form full width, led by the first step in
+    one line: the canvas small, *every move starts from <name>*, and a hint, *clip 200 × 100 · in
+    the bottom left corner · its corner colour · faces right · the character not said · 4 sprite
+    rules*, with *← change* back to the first step. The foot adds *at W × H* (the canvas) to its
+    count, and *← the picture* before *cancel*.
+    The moves are the catalog's anim types, each a row: a tick
     (the first five, or from the catalog the ones the character owes), *loops* or *once*, a length
     (2, 4 or 6 s, only when the pipeline has a duration or frames-and-fps knob; sent as the edit
     body's `overrides`) and *how it moves*, prefilled from the way the picture faces (*this picture
@@ -399,8 +423,8 @@ step and the library place of before are this one place.
     with the length's; a move's own words come first, then *not wanted, in every move*. Left
     empty, nothing is sent and the pipeline's own negative stays (it is the fields' placeholder).
     A pipeline whose graph has no negative input (MiniMax H3) shows neither field.
-    **The words every move shares** (3B; `moves_shared.tsx`, `moves_said.ts`), in the left
-    column under a smaller picture: *the character, said in every move*, a text with three
+    **The words every move shares** (3B; `moves_shared.tsx`, `moves_said.ts`), on the first step
+    under the clip's canvas, after *this picture faces*: *the character, said in every move*, a text with three
     choices under it. *from its prompt* reads the picture's own prompt (`GET /lineage.json` and
     the held renders: an edit's result is walked back to the picture it was made from, a kept
     picture to its render; empty for a picture with none, which the field says), *from the
@@ -408,15 +432,24 @@ step and the library place of before are this one place.
     portrait the picture is (disabled without one), *none* says nothing, which is the default:
     an untouched dialog sends what it always sent. Whatever is chosen can be changed; changed, it
     is the person's own text. *keep these as the game's moves setup* writes the pref
-    `moves.setup` (`{from, text?, keeps, unwanted}`): where the words come from, the ticks and
-    what is not wanted in every move. Words read from a prompt or the catalog are one
+    `moves.setup` (`{from, text?, keeps, unwanted, canvas}`): where the words come from, the ticks,
+    what is not wanted in every move and the clip's canvas (`{preset, own: {w, h}, anchor, fill}`;
+    a setup kept before it reads as *as the picture*). Words read from a prompt or the catalog are one
     character's, so only `from` is kept and the next character's dialog reads its own; words
     written by hand (`from: "own"`) are kept as `text`. A new dialog starts from the setup; one
     already begun is not changed by it. One clip pipeline (video, takes a picture,
     pref `moves.workflow`), seeds each (1, 2, 4, 8, `moves.seeds`), *start from its seed*
     (`moves.same_seed`). Each move is one `edit` render (`images: [picture]`; a library picture is
     copied to the project's sources first), labelled `<name> · <move> · clip` and tagged `moves`,
-    the move and the character. Then a column per move (as change view's pick, the same result
+    the move and the character. With a canvas the body carries `canvas: {w, h, anchor, fill}`:
+    the server places the picture on it (`features/make/clip_canvas.py`; over white or the corner
+    colour a picture with alpha is laid over the fill, on transparent its pixels stay as they
+    are), keeps the copy as a reference of the project and sends that in the picture's place; the
+    render is asked at the canvas's size, and a pipeline that sizes its clip by an aspect ratio
+    (H3's ResolutionSelector) for the ratio nearest the canvas's (from ComfyUI's node info; offline
+    only its saved ratio is known). The results still name the picture as what they were made
+    from. A canvas under the picture (`render.canvas_smaller`), with `size`
+    (`render.canvas_with_size`) or with `set` (`render.canvas_pictures_only`) is refused. Then a column per move (as change view's pick, the same result
     tiles: a clip plays where it is pointed at, its tick picks it, a click enlarges it, the
     head compares them), the clips two to a row and as wide as the column, so they grow with
     the dialog (`.moves-picking`); the move with one
@@ -582,7 +615,7 @@ order sent; the check keeps nothing and is not in the audit trail), `gallery.py`
 ## Code map
 - `static/stages/assets/assets.tsx` (the place; its parts beside it: `assets_model.ts`, `use_address.ts`, `use_pages.ts`, `use_assets_list.ts`, `use_viewer.ts`, `use_states.ts`, `use_handoffs.tsx`, `use_grid.ts`, `use_import.ts` (with `import_model.ts`, `import_ask.ts`, `import_parts.tsx`, `import_dialog.tsx`), `assets_facets.tsx`, `assets_groups.tsx`, `assets_dialogs.tsx`, `remove_assets.tsx`, `assets_viewer.tsx`), `assets_review.tsx` (the review stage), `lib/show_parts.ts` and `shared/show_menu.tsx` (what a place shows), `gallery_looks.tsx`, `gallery_sweeps.tsx`
 - `static/shared/`: `assets_search.tsx` (the search box, filters, saved; its grammar `assets_search_model.ts`), `asset_tile.tsx`, `marks.tsx` (with `bulk_bar.tsx`, `star_button.tsx`, `tag_editor.tsx`, `filter_bar.tsx`, `selection_bar.tsx`), `tag_vocab.ts`, `lightbox.tsx` (with `lightbox_details.tsx`, `lightbox_tools.tsx`), `history.tsx` (with `history_model.ts`), `open_in.tsx`, `handoff.tsx` (with `handoff_match.tsx`, `handoff_model.ts`),
-  `exportdialog.tsx`, `make_dialog.tsx` (with `make_parts.tsx`, `make_model.ts`), `edit_pictures.tsx` (with `edit_workflows.ts`), `edit_render.tsx` (with `edit_tiles.tsx`, the result tiles, and `clip_hover.tsx`), `compare_view.tsx`, `rotate_dialog.tsx` (with `rotate_ask.tsx`, `rotate_pick.tsx`, `rotate_model.ts`), `views.ts`, `gallery_scope.tsx` (with `gallery_scope_model.ts`), `describe_pick.tsx`, `track_player.tsx` (with `track_audio.ts`), `clip_player.tsx` (with `clip_controls.tsx`); `static/stages/build/moves.tsx` (with `moves_ask.tsx`, `moves_pick.tsx`, `moves_sheet.tsx`, `moves_assign.tsx`, `moves_model.ts`, `moves_row.tsx`, `moves_shared.tsx`, `moves_said.ts`) and `moves_seam.ts` (make moves)
+  `exportdialog.tsx`, `make_dialog.tsx` (with `make_parts.tsx`, `make_model.ts`), `edit_pictures.tsx` (with `edit_workflows.ts`), `edit_render.tsx` (with `edit_tiles.tsx`, the result tiles, and `clip_hover.tsx`), `compare_view.tsx`, `rotate_dialog.tsx` (with `rotate_ask.tsx`, `rotate_pick.tsx`, `rotate_model.ts`), `views.ts`, `gallery_scope.tsx` (with `gallery_scope_model.ts`), `describe_pick.tsx`, `track_player.tsx` (with `track_audio.ts`), `clip_player.tsx` (with `clip_controls.tsx`); `static/stages/build/moves.tsx` (with `moves_picture.tsx`, `moves_canvas.ts`, `moves_canvas_view.tsx`, `moves_ask.tsx`, `moves_pick.tsx`, `moves_sheet.tsx`, `moves_assign.tsx`, `moves_model.ts`, `moves_row.tsx`, `moves_shared.tsx`, `moves_said.ts`) and `moves_seam.ts` (make moves)
 - `features/gallery/`: `assets.py` (`AssetsService`), `importing.py` (`AssetsImport`: the kinds, the
   refusals, what each file became; the keeping is `services/saves.py` `SaveFlow.imported_files`), `looks.py`, `likeness_service.py`,
   `lineage_service.py`, `tags.py`, `tag_suggest.py`, and the routes above under `routes/`; what

@@ -21,14 +21,16 @@ from typing import Annotated, Literal
 from PIL import Image
 from pydantic import BaseModel, Field, ValidationError
 
-from comfy_batch import seed_sequence
+from comfy_batch import load_workflow, seed_sequence
 from sprite_workbench.web.errors import Invalid
 from workbench_audit import audited
 from workbench_events import Rendered
 
 from ... import lineage
 from ...services.comfy_service import SEED_LIMIT, prompt_enhancer
+from ...services.media_knobs import media_knobs
 from ...services.references import store_reference
+from .clip_canvas import ClipCanvas, canvas_png, check_fits, nearest_aspect
 from .generate_stage import source_ids
 from .palette_use import extract, snap_file
 from .variant_service import own_prompt
@@ -44,6 +46,8 @@ SLOT_PICTURE = "picture"
 SLOT_NOTHING = "none"
 # An edit's size that is the first picture's own (EditBody.size).
 SOURCE_SIZE = "source"
+# Knob values patched into a graph: {node id: {widget: value}}.
+Overrides = dict[str, dict[str, object]]
 
 
 class QueueBody(BaseModel):
@@ -176,6 +180,10 @@ class EditBody(BaseModel):
     # each move for its own, the steps or sampler a variant is asked with (the pipeline's saved
     # values otherwise).
     overrides: dict[str, dict] | None = None
+    # The canvas each of ``images`` is placed on before it is sent (make moves' clip canvas):
+    # the picture at its own size, and the render asked at the canvas's size. Not with ``set``
+    # or ``size``.
+    canvas: ClipCanvas | None = None
     # Set when a restart cut the edit off and it is resumed: the images (by ``image_index``)
     # that had ended and are not made again, and the ones made, which its answer leads with.
     skip: list[int] | None = Field(None, max_length=512)
@@ -580,6 +588,8 @@ class RenderJobs:
         self._check_slots(body, wanted)
         if body.images is not None:
             return self._prepare_pictures(body, wanted, dry=dry)
+        if body.canvas is not None:
+            raise Invalid("render.canvas_pictures_only", "a canvas is for pictures sent as images")
         files, frames = self._edit_frames(body)
         _check_size(body.size)
         _check_edit_seeds(body)
@@ -655,6 +665,8 @@ class RenderJobs:
             self._check_held(image_id)
         _check_size(body.size)
         _check_edit_seeds(body)
+        if body.canvas is not None:
+            self._check_canvas(body.canvas, body.size, images)
         if dry:
             return {}
         instruction = body.instruction.strip()
@@ -690,6 +702,7 @@ class RenderJobs:
         first = studio.generate.source_file(images[0])
         colors = extract(first, body.snap, accents=SNAP_ACCENTS) if body.snap else None
         sources = _slot_sources(body.slots, wanted, images)
+        canvas = body.canvas
         return {
             "items": items,
             "kind": "edit",
@@ -698,14 +711,53 @@ class RenderJobs:
             "frames": len(images),
             "plan": {
                 "workflow": body.workflow,
-                "size": _edit_size(body.size, first),
-                "sources": sources,
+                # On a canvas, the picture is sent placed on it and rendered at its size.
+                "size": f"{canvas.w}x{canvas.h}" if canvas else _edit_size(body.size, first),
+                "sources": (
+                    _slot_sources(body.slots, wanted, self._on_canvas(images, canvas))
+                    if canvas
+                    else sources
+                ),
             },
             # Each result is linked to every picture it was given, by the node's title.
             "source_renders": [
                 {node: ids[at] for node, ids in sources.items()} for at in range(len(images))
             ],
         }
+
+    def _check_canvas(self, canvas: ClipCanvas, size: str | None, images: list[str]) -> None:
+        """A canvas decides the render's size itself, and holds every picture whole."""
+        if size is not None:
+            raise Invalid(
+                "render.canvas_with_size", "a canvas sets the size; send one or the other"
+            )
+        for image_id in images:
+            with Image.open(self.studio.generate.source_file(image_id)) as picture:
+                check_fits(canvas, picture.size)
+
+    def _on_canvas(self, images: list[str], canvas: ClipCanvas) -> list[str]:
+        """Each picture placed on the canvas, kept as a reference of the project (the same
+        picture on the same canvas is the same file, so a resumed edit sends it again); what is
+        sent in its place. Its results still name the picture itself as what they came from."""
+        placed = []
+        for image_id in images:
+            data = self.studio.generate.source_file(image_id).read_bytes()
+            stored = store_reference(self.studio.folder, canvas_png(data, canvas), ".png")
+            placed.append("ref:" + stored.split("/", 1)[1])
+        return placed
+
+    def _canvas_aspect(self, body: EditBody, workflow_path: Path) -> Overrides | None:
+        """A pipeline that sizes its clip by an aspect ratio (H3's ResolutionSelector) asked for
+        the one nearest the canvas's; one that types a width and height takes the canvas's size
+        (the plan's ``size``) instead, and one asked without a canvas keeps its own."""
+        if body.canvas is None:
+            return None
+        size = media_knobs(load_workflow(workflow_path), self.comfy.object_info())["size"]
+        if not size or size["mode"] != "aspect":
+            return None
+        aspect = size["aspect"]
+        chosen = nearest_aspect(aspect["options"], body.canvas.w, body.canvas.h)
+        return {size["node"]: {aspect["widget"]: chosen}} if chosen else None
 
     def _run_edit(self, entry_id: str, prepared: dict, keep) -> dict:
         """Render the edits one image at a time, each held under no prompt and recorded in the
@@ -718,7 +770,9 @@ class RenderJobs:
         prompt_overrides = studio.generate.use_sources(
             client, workflow_path, plan["sources"], prepared["frames"]
         )
-        overrides = _edit_overrides(body, workflow_path)
+        overrides = _merged(
+            _edit_overrides(body, workflow_path), self._canvas_aspect(body, workflow_path)
+        )
         job = board.job(entry_id, "editing", total=len(items))
         try:
             job.phase("editing")
@@ -1071,6 +1125,15 @@ def _edit_overrides(body: EditBody, workflow_path: Path) -> dict | None:
             {enhancer["widget"]: enhancer["bypass"], enhancer["text"]: body.instruction.strip()}
         )
     return overrides or None
+
+
+def _merged(*all_overrides: Overrides | None) -> Overrides | None:
+    """Overrides folded into one, node by node; None when there are none."""
+    merged: Overrides = {}
+    for overrides in all_overrides:
+        for node, values in (overrides or {}).items():
+            merged.setdefault(node, {}).update(values)
+    return merged or None
 
 
 def _job_row(index: int, prompt_index: int | None, item: dict, **extra) -> dict:

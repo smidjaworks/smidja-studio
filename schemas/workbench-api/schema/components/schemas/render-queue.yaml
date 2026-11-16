@@ -322,6 +322,17 @@ FrameEditBody:
       items:
         type: string
       description: Tags every result is held with.
+    canvas:
+      oneOf:
+        - type: 'null'
+        - $ref: '#/ClipCanvas'
+      description: >
+        Make moves' clip canvas: each of `images` is placed on it at its own size (never scaled)
+        before it is sent, and the render is asked at the canvas's size, so the character keeps
+        its size with room round it. Placed copies are kept as references of the project; the
+        results still name the picture itself as what they were made from. Refused with `set`
+        (`render.canvas_pictures_only`), with `size` (`render.canvas_with_size`), or when smaller
+        than a picture on either side (`render.canvas_smaller`).
     skip:
       type: [array, 'null']
       maxItems: 512
@@ -339,6 +350,38 @@ FrameEditBody:
   required:
     - workflow
     - instruction
+  additionalProperties: false
+
+ClipCanvas:
+  type: object
+  description: >
+    The canvas a picture is placed on before a clip is rendered from it (make moves).
+  properties:
+    w:
+      type: integer
+      minimum: 1
+      maximum: 4096
+      description: Its width in pixels; at least the picture's.
+    h:
+      type: integer
+      minimum: 1
+      maximum: 4096
+      description: Its height in pixels; at least the picture's.
+    anchor:
+      type: string
+      enum: [top-left, top-center, top-right, middle-left, center, middle-right, bottom-left, bottom-center, bottom-right]
+      default: bottom-center
+      description: Where the picture sits; the bottom middle puts the feet on the bottom edge.
+    fill:
+      type: string
+      enum: [white, corner, transparent]
+      default: white
+      description: >
+        What is round the picture: white, the picture's top-left colour, or transparent (kept as
+        alpha; a pipeline's Load Image takes it as a mask, and most clip models see it as black).
+  required:
+    - w
+    - h
   additionalProperties: false
 
 SweepAxis:
