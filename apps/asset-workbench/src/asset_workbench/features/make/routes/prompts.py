@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 from typing import Literal
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel, Field, model_validator
 
 from sprite_workbench.web.errors import Gone, Invalid, Missing, error_of
@@ -29,9 +29,11 @@ from ....web.deps import (
     get_studio,
     progress_id,
 )
+from ....web.leaving import Leaving, working_until_left
 from ....web.wire import json_attachment
 from .. import prompt_chat
 from ..motion_service import MAX_NOTE, MAX_STILL, write_motion
+from ..prompts_stage import PromptsStage
 from ..refine_service import improve
 from ..variant_service import MAX_PROMPT, write_variant
 
@@ -78,13 +80,35 @@ def prompts(studio: Studio = Depends(get_studio), llm: LlmService = Depends(get_
 
 
 @router.post("/prompts/generate")
-def generate(
+async def generate(
     body: GenerateBody,
+    request: Request,
     studio: Studio = Depends(get_studio),
     llm: LlmService = Depends(get_llm),
     board: ProgressBoard = Depends(get_progress_board),
     watch: str | None = Depends(progress_id),
 ) -> dict:
+    """The writer's batch, held in the tab's list. A page that leaves stops the writer as a stop
+    does: the model is asked for nothing more, and what it had written stays in the list."""
+    # The tab's prompts are read here, before the thread: the writer writes into the tab that
+    # was active when it was asked.
+    stage = studio.prompts
+
+    def run(leaving: Leaving) -> dict:
+        return _write_prompts(body, stage, llm, board, watch, leaving)
+
+    return await working_until_left(request, run)
+
+
+def _write_prompts(
+    body: GenerateBody,
+    stage: PromptsStage,
+    llm: LlmService,
+    board: ProgressBoard,
+    watch: str | None,
+    leaving: Leaving,
+) -> dict:
+    """What ``POST /prompts/generate`` does, on a thread."""
     defaults = llm.defaults()
     completer = llm.completer(use="prompts.write")
     job = board.job(watch, "writing prompts", total=body.count)
@@ -119,7 +143,7 @@ def generate(
 
     try:
         with llm.explaining():
-            return studio.prompts.generate(
+            return stage.generate(
                 completer,
                 anchor=body.anchor,
                 idea=body.idea,
@@ -136,7 +160,7 @@ def generate(
                 temperature=body.temperature,
                 on_partial=on_partial,
                 on_phase=job.phase,
-                should_stop=job.should_stop,
+                should_stop=lambda: job.should_stop() or leaving.left(),
                 prompts=model_prompts.render,
             )
     finally:

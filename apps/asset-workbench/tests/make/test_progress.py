@@ -1,10 +1,17 @@
 """What a watched request reports while it runs: the board itself, then the
 prompts and generate routes through the real server."""
 
+import base64
+import http.client
 import json
+import socket
+import struct
+import threading
+import time
+import urllib.parse
 import urllib.request
 
-from conftest import FakeComfyClient, StreamingCompleter, get_json, post_json
+from conftest import FakeComfyClient, PNG_1x1, StreamingCompleter, get_json, post_json
 
 from asset_workbench.services.progress import ProgressBoard
 
@@ -403,3 +410,101 @@ def test_a_job_asked_to_stop_is_still_known_as_stopped_after_it_ended():
     job.done()
 
     assert board.was_cancelled("a") and not board.was_cancelled("b")
+
+
+def test_every_part_of_a_render_says_what_the_pipeline_makes_before_any_is_made(workbench):
+    _write_prompts(workbench)
+    seen: list[dict] = []
+    workbench.fakes.comfy = lambda: FakeComfyClient(
+        on_wait=lambda n: seen.append(get_json(workbench.base, f"/progress/{WATCH}"))
+    )
+
+    _post_watched(workbench.base, "/generate/queue", {"workflow": "flux.json"})
+
+    # A picture pipeline here; a clip or a track pipeline says video or audio the same way, so
+    # the page can count "clip 1 / 3" while the first is still being made.
+    assert {item["media"] for item in seen[0]["items"]} == {"image"}
+
+
+def test_the_kind_of_a_pipeline_says_what_its_renders_are(tmp_path):
+    from asset_workbench.services.comfy_service import ComfyService
+
+    def workflow(name: str, class_type: str):
+        path = tmp_path / name
+        path.write_text(json.dumps({"1": {"class_type": class_type, "inputs": {}}}), "utf-8")
+        return path
+
+    assert ComfyService.media_of(workflow("still.json", "SaveImage")) == "image"
+    assert ComfyService.media_of(workflow("clip.json", "SaveVideo")) == "video"
+    assert ComfyService.media_of(workflow("song.json", "SaveAudio")) == "audio"
+    # A pipeline that only answers in words renders nothing; its parts are counted as images.
+    assert ComfyService.media_of(workflow("words.json", "TextGenerate")) == "image"
+
+
+def test_a_describe_asked_while_a_render_is_on_comfyui_says_it_waits_behind_it(workbench):
+    """Describe is not on the render line: ComfyUI takes it after the image it is on, and until
+    then the job says so instead of "uploading"."""
+    _write_prompts(workbench)
+    phases: list[str] = []
+    picture = {"name": "fox.png", "data": base64.b64encode(PNG_1x1).decode()}
+
+    class Looking(FakeComfyClient):
+        def queue(self, graph):
+            phases.append(get_json(workbench.base, "/progress/describing")["phase"])
+            return super().queue(graph)
+
+    def describe() -> None:
+        workbench.fakes.comfy = Looking
+        status, said = post_json(
+            workbench.base,
+            "/prompts/describe",
+            {"upload": picture, "question": "what is it?"},
+            headers={"X-Progress-Id": "describing"},
+        )
+        assert status == 200, said
+
+    def describe_meanwhile(n: int) -> None:
+        if n == 1:
+            describe()
+
+    workbench.fakes.comfy = lambda: FakeComfyClient(on_wait=describe_meanwhile)
+    status, _ = post_json(workbench.base, "/generate/queue", {"workflow": "flux.json"})
+    assert status == 200
+    describe()
+
+    assert phases == ["waiting behind a render", "uploading"]
+
+
+def test_a_page_that_leaves_stops_the_writer(workbench):
+    """The page's request is gone (a reload): the writer is stopped as a stop does it, instead of
+    writing the whole batch for nobody."""
+    reached, release = threading.Event(), threading.Event()
+
+    def hold(n: int) -> None:
+        if n == 0:
+            reached.set()
+            release.wait(10)
+
+    workbench.fakes.llm = lambda: StreamingCompleter(on_chunk=hold, piece=10)
+    where = urllib.parse.urlsplit(workbench.base)
+    page = http.client.HTTPConnection(where.hostname, where.port)
+    page.request(
+        "POST",
+        "/prompts/generate",
+        body=json.dumps({"anchor": "a deer", "count": 3}),
+        headers={"Content-Type": "application/json", "X-Progress-Id": WATCH},
+    )
+    assert reached.wait(10)
+
+    # Reset, as a browser drops a request it gives up: a plain close only says no more is sent.
+    page.sock.setsockopt(socket.SOL_SOCKET, socket.SO_LINGER, struct.pack("ii", 1, 0))
+    page.sock.close()
+    time.sleep(1.5)  # the server looks every half second whether its page is still there
+    release.set()
+
+    # Let go, it took no more of the reply than it had: none of the three prompts was finished.
+    for _ in range(40):
+        if get_json(workbench.base, f"/progress/{WATCH}").get("label") is None:
+            break
+        time.sleep(0.05)
+    assert get_json(workbench.base, "/prompts.json")["prompts"] == []

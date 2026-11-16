@@ -189,7 +189,8 @@ def describe_picture(
     leaving: Leaving | None = None,
 ) -> dict:
     """What ``POST /prompts/describe`` does, for a caller that is not a request (the refine runner).
-    ``leaving`` is the request's: the run is stopped when its page goes, and keeps nothing."""
+    ``leaving`` is the request's: the run is stopped when its page goes, and keeps nothing.
+    The run is not on the render line: while a render is on ComfyUI it waits there, and says so."""
     data, filename = _picture(body, studio, gallery)
     chosen, graph = describe_pipeline(comfy, settings, studio, body.workflow)
     comfy.require_reachable()
@@ -198,7 +199,7 @@ def describe_picture(
         leaving.stops_with(client.stop)
 
     job = board.job(watch, "describing image", total=1)
-    job.phase("uploading")
+    job.phase(studio.comfy_phase())
     try:
         result = describe.describe(
             client,

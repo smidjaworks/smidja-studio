@@ -318,3 +318,37 @@ def test_overrides_patch_the_graph_and_join_the_enhancer_switch(workbench, tmp_p
     assert graph["3"]["inputs"]["steps"] == 7
     assert graph["21"]["inputs"]["switch"] is False
     assert graph["21"]["inputs"]["on_false"] == "walks in place"
+
+
+def test_a_resumed_edit_makes_only_the_rest_and_answers_with_what_it_had_made_too(
+    workbench, tmp_path
+):
+    """What the render line asks of an edit a restart cut off (``RenderQueue.resume_as``): the
+    seed it drew, the images that had ended, and the ones they made."""
+    _set(workbench)
+    ref = _img2img(workbench, tmp_path)
+    earlier = get_json(workbench.base, "/generate/images.json")["images"][0]["id"]
+    before = len(get_json(workbench.base, "/generate/images.json")["images"])
+    events = len(get_json(workbench.base, "/events.json")["events"])
+
+    done = _edit(
+        workbench,
+        workflow=ref,
+        set="deer-walk",
+        frames=[2, 0],
+        instruction="seen from behind",
+        seeds=2,
+        seed=40,
+        skip=[0, 1],
+        made=[earlier],
+    )
+
+    assert done["state"] == "done", done
+    made = done["result"]["run_image_ids"]
+    assert made[0] == earlier and len(made) == 3
+    images = {i["id"]: i for i in get_json(workbench.base, "/generate/images.json")["images"]}
+    assert len(images) == before + 2
+    assert [(images[i]["edit"]["frame"], images[i]["seed"]) for i in made[1:]] == [(0, 40), (0, 41)]
+    # The activity log counts what this turn made, not what the turn before the restart did.
+    (rendered,) = get_json(workbench.base, "/events.json")["events"][: -events or None]
+    assert rendered["kind"] == "rendered" and rendered["image_ids"] == made[1:]

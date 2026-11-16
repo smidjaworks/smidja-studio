@@ -119,6 +119,8 @@ class ItemsBody(BaseModel):
     sources: dict[str, str | list[str]] | None = None
     snap: list[str] | None = None
     images_per_prompt: int | None = None
+    # The images the render made before the restart: its answer leads with them.
+    made: list[str] | None = None
 
 
 class EditBody(BaseModel):
@@ -155,6 +157,10 @@ class EditBody(BaseModel):
     # Render-knob overrides as {node_id: {widget: value}}: a clip's length when make moves asks
     # each move for its own (the pipeline's saved values otherwise).
     overrides: dict[str, dict] | None = None
+    # Set when a restart cut the edit off and it is resumed: the images (by ``image_index``)
+    # that had ended and are not made again, and the ones made, which its answer leads with.
+    skip: list[int] | None = Field(None, max_length=512)
+    made: list[str] | None = None
 
 
 BODIES = {
@@ -384,7 +390,7 @@ class RenderJobs:
         items, plan = readers.get(kind, _given_items)(body)
         self.comfy.resolve_workflow(plan["workflow"], self.studio.folder)
         parse_size(plan.get("size"))
-        return {"items": items, "plan": plan, "kind": kind}
+        return {"items": items, "plan": plan, "kind": kind, "made": getattr(body, "made", None)}
 
     def _prepare_queue(self, body: BaseModel) -> dict:
         """Every prompt of the list, with the run's prefix and suffix."""
@@ -501,7 +507,8 @@ class RenderJobs:
             job.attach(getattr(client, "interrupt", None))
             # One item per generation, all queued up front so the page can lay out every
             # prompt's tiles before the first image exists.
-            job.set_items(_queued_items(prompts, prepared["lyrics"], seeds, per))
+            media = comfy.media_of(workflow_path)
+            job.set_items(_queued_items(prompts, prepared["lyrics"], seeds, per, media))
             keep(plan=_queue_plan(body), items=job.items())
             result = studio.generate.queue(
                 client,
@@ -529,14 +536,7 @@ class RenderJobs:
             if result.get("stopped") or result.get("aborted") or result.get("not_rendered"):
                 studio.generate.note_unfinished(job.items())
                 result = {**result, **studio.generate.payload()}
-            studio.events.record(
-                Rendered(
-                    count=len(result["run_image_ids"]),  # the image total is capped, a run is not
-                    seed=body.seed,
-                    workflow=body.workflow,
-                    image_ids=result["run_image_ids"],
-                )
-            )
+            self._record(result["run_image_ids"], body.seed, body.workflow)
             return result
         finally:
             job.done()
@@ -660,8 +660,8 @@ class RenderJobs:
 
     def _run_edit(self, entry_id: str, prepared: dict, keep) -> dict:
         """Render the edits one image at a time, each held under no prompt and recorded in the
-        history as edited from the frame set. No plan is kept for a resume: an edit cut off by
-        a restart is asked again whole."""
+        history as edited from the frame set. One cut off by a restart is resumed from its own
+        body (``skip``, ``made``: :meth:`RenderQueue.resume_as`), so only the rest is made."""
         studio, comfy, board = self.studio, self.comfy, self.board
         items, plan, body = prepared["items"], prepared["plan"], prepared["body"]
         workflow_path = comfy.resolve_workflow(plan["workflow"], studio.folder)
@@ -680,6 +680,7 @@ class RenderJobs:
                         at,
                         None,
                         item,
+                        media=comfy.media_of(workflow_path),
                         **(
                             {"frame": item["hold"]["edit"]["frame"]}
                             if "frame" in item["hold"]["edit"]
@@ -711,7 +712,7 @@ class RenderJobs:
                 # Pictures are linked as they are held (`source_renders`); frames of a set here.
                 self._link_edits(body.set, made)
             self._record(made, items[0]["seed"], plan["workflow"])
-            return result
+            return _with_earlier(result, body.made)
         finally:
             job.done()
 
@@ -780,6 +781,8 @@ class RenderJobs:
         prompt_overrides = studio.generate.use_sources(
             client, workflow_path, sources, count, exact=False
         )
+        if prepared.get("made"):
+            studio.generate.carry_on_run(prepared["made"])
         job = board.job(entry_id, "rendering", total=len(items))
         try:
             job.phase("rendering")
@@ -790,6 +793,7 @@ class RenderJobs:
                         at,
                         item["prompt_index"],
                         item,
+                        media=comfy.media_of(workflow_path),
                         lyrics=item.get("lyrics"),
                         from_id=item.get("from_id"),
                     )
@@ -815,9 +819,16 @@ class RenderJobs:
             )
             self._snap(plan.get("snap"), result["run_image_ids"])
             self._record(result["run_image_ids"], items[0]["seed"], workflow)
-            return result
+            return _with_earlier(result, prepared.get("made"))
         finally:
             job.done()
+
+
+def _with_earlier(result: dict, made: list[str] | None) -> dict:
+    """A resumed render's answer, led by the images it made before the restart cut it off."""
+    if not made:
+        return result
+    return {**result, "run_image_ids": [*made, *result["run_image_ids"]]}
 
 
 def _plan_of(recipe: dict) -> dict:
@@ -865,9 +876,10 @@ def _check_prompts_body(body: BaseModel, wanted: list[int], prompt_count: int) -
         )
 
 
-def _queued_items(prompts: list[str], lyrics, seeds, per: int) -> list[dict]:
+def _queued_items(prompts: list[str], lyrics, seeds, per: int, media: str) -> list[dict]:
     """One item per generation, all queued up front so the page can lay out every prompt's
-    tiles before the first image exists."""
+    tiles before the first image exists. ``media`` is what the pipeline makes, so the count can
+    say clip or track before the first one is done."""
     return [
         {
             "index": p * per + i,
@@ -881,6 +893,7 @@ def _queued_items(prompts: list[str], lyrics, seeds, per: int) -> list[dict]:
             "error": None,
             "seed": seeds[p][i],
             "prompt": prompts[p],
+            "media": media,
             **({"lyrics": lyrics[p]} if lyrics else {}),
         }
         for p in range(len(prompts))
@@ -934,7 +947,7 @@ def _edit_items(body: EditBody, pictures: list[tuple[str | None, dict]]) -> list
     """One exact image per picture and seed, held under no prompt: each picture is
     ``(the name its edits get, its edit)``, and ``body.label`` names them all when given."""
     base = body.seed if body.seed is not None else secrets.randbelow(SEED_LIMIT - body.seeds)
-    return [
+    items = [
         {
             "prompt_index": None,
             "image_index": at * body.seeds + k,
@@ -950,6 +963,9 @@ def _edit_items(body: EditBody, pictures: list[tuple[str | None, dict]]) -> list
         for at, (name, edit) in enumerate(pictures)
         for k in range(body.seeds)
     ]
+    # Resumed after a restart, it leaves out what had ended (a skip of everything asks it whole).
+    left = [item for item in items if item["image_index"] not in (body.skip or ())]
+    return left or items
 
 
 def _edit_overrides(body: EditBody, workflow_path: Path) -> dict | None:

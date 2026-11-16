@@ -22,7 +22,7 @@ export type GenerateTab = Schema<"GenerateTab">;
 export type ClosedTab = Schema<"ClosedTab">;
 export type RenderLine = Schema<"RenderLine">;
 export type TabName = { name: string; task: string; kind: PipelineKind | null };
-export type TabStatus = { running: true; done: number; total: number } | { running?: false; waiting: number };
+export type TabStatus = { running: true; done: number; total: number } | { running?: false; waiting?: number; held?: boolean };
 
 const fileName = (ref: string): string => (String(ref).split(":").pop() || "").replace(/\.json$/, "");
 const workflowOf = (workflows: ReadonlyArray<Workflow>, ref: string | null | undefined): Workflow | null | undefined =>
@@ -42,7 +42,8 @@ export function tabNames(tabs: ReadonlyArray<GenerateTab>, workflows: ReadonlyAr
   }));
 }
 
-// Where a tab's renders stand in the line: the one going (done of total), else how many wait.
+// Where a tab's renders stand in the line: the one going (done of total), else one held after a
+// restart, else how many wait.
 export function tabStatus(line: RenderLine | null | undefined, id: string): TabStatus | null {
   const mine = ((line && line.entries) || []).filter((entry) => (entry.tab || "1") === id);
   const running = mine.find((entry) => entry.state === "running");
@@ -50,6 +51,8 @@ export function tabStatus(line: RenderLine | null | undefined, id: string): TabS
     const items = running.items || [];
     return { running: true, done: items.filter((item) => item.status !== "queued" && item.status !== "running").length, total: items.length };
   }
+  // One a restart cut off is held with the line, and still the tab's to finish.
+  if (mine.some((entry) => entry.state === "interrupted")) return { held: true };
   const waiting = mine.filter((entry) => entry.state === "waiting").length;
   return waiting ? { waiting } : null;
 }
@@ -91,9 +94,11 @@ function tabLead(status: TabStatus | null, kind: PipelineKind | null): JSX.Eleme
     : <span class="rt-kind" aria-hidden="true">{kind && <PipelineIcon type={kind} size="sm" />}</span>;
 }
 
-// What ends a tab: done / total while its render runs, else "waiting" while one waits.
+// What ends a tab: done / total while its render runs, else "paused" while one a restart cut off
+// is held, else "waiting" while one waits.
 function tabTail(status: TabStatus | null): JSX.Element | null {
   if (status && status.running) return <span class="rt-progress">{status.done}/{status.total}</span>;
+  if (status && status.held) return <span class="rt-waiting" title={t("cut off by a restart")}>{t("paused")}</span>;
   return status && status.waiting ? <span class="rt-waiting">{t("waiting")}</span> : null;
 }
 
@@ -117,9 +122,11 @@ function LineEnd({ line }: { line: RenderLine | null }): JSX.Element | null {
   const entries = (line && line.entries) || [];
   const rendering = entries.filter((entry) => entry.state === "running").length;
   const waiting = entries.filter((entry) => entry.state === "waiting").length;
-  if (rendering === 0 && waiting === 0) return null;
+  const held = entries.filter((entry) => entry.state === "interrupted").length;
+  if (rendering === 0 && waiting === 0 && held === 0) return null;
+  const said = [rendering && t("{n} rendering", { n: rendering }), held && t("{n} cut off by a restart", { n: held }), waiting && t("{n} waiting", { n: waiting })];
   return <span class="run-line">{t("the line")}
-    <b>{[rendering && `${rendering} rendering`, waiting && `${waiting} waiting`].filter(Boolean).join(" · ")}</b></span>;
+    <b>{said.filter(Boolean).join(" · ")}</b></span>;
 }
 
 type TabMenu = { id: string; at: { x: number; y: number } };

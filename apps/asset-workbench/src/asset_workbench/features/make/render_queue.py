@@ -35,6 +35,13 @@ UNFINISHED = ("queued", "running")
 ITEM_KEYS = ("prompt_index", "image_index", "seed", "prompt", "lyrics", "from_id")
 
 
+def _made_so_far(entry: dict) -> list[str]:
+    """The images a render has made: before a restart (``made``, in its body once resumed) and
+    since (its items)."""
+    earlier = entry["body"].get("made") or []
+    return [*earlier, *(i["image_id"] for i in entry.get("items") or [] if i.get("image_id"))]
+
+
 class RenderQueue(Line):
     """One project's line of renders, backed by render_queue.json in its folder."""
 
@@ -71,21 +78,48 @@ class RenderQueue(Line):
             legacy_file.path.unlink(missing_ok=True)
 
     def resume_as(self, entry: dict) -> dict | None:
-        """An interrupted render back in line, as exactly the images it had still to make."""
-        plan, items = entry.get("plan"), entry.get("items")
-        if not (plan and items):
-            # With no plan written it never got as far as its first image: it runs as asked.
+        """An interrupted render back in line, as exactly the images it had still to make. What
+        it had made goes with it (``made``), so its answer still names every image of it."""
+        plan, items, body = entry.get("plan"), entry.get("items"), entry["body"]
+        is_edit = entry["kind"] == "edit"
+        if not items or not (plan or is_edit):
+            # With nothing written it never got as far as its first image: it runs as asked.
             return None
         left = [i for i in items if i.get("status") in UNFINISHED]
+        made = _made_so_far(entry)
         if not left:
-            return {"run_image_ids": [i["image_id"] for i in items if i.get("image_id")]}
-        entry["kind"] = "items"
-        entry["body"] = {
-            **plan,
-            "items": [{k: i.get(k) for k in ITEM_KEYS if i.get(k) is not None} for i in left],
-        }
+            return {"run_image_ids": made}
+        earlier = {"made": made} if made else {}
+        if is_edit:
+            seeds = [i.get("seed") for i in items]
+            if body.get("seed") is None and None in seeds:
+                return None  # its seeds were never written down: it is asked again whole
+            # An edit makes its images again from its own body: with the seed it drew, and
+            # without the ones that ended (made or failed) before the restart.
+            ended = [i["image_index"] for i in items if i.get("status") not in UNFINISHED]
+            entry["body"] = {
+                **body,
+                "seed": body["seed"] if body.get("seed") is not None else min(seeds),
+                "skip": sorted({*(body.get("skip") or []), *ended}),
+                **earlier,
+            }
+        else:
+            entry["kind"] = "items"
+            entry["body"] = {
+                **plan,
+                "items": [{k: i.get(k) for k in ITEM_KEYS if i.get(k) is not None} for i in left],
+                **earlier,
+            }
         entry["items"] = []
         return None
+
+    def _end(
+        self, entry: dict, state: str, *, result: dict | None = None, error: str | None = None
+    ) -> None:
+        if state == "stopped" and result is None and _made_so_far(entry):
+            # Stopped while a restart held it: what it made before the restart is still its own.
+            result = self.summary({"run_image_ids": _made_so_far(entry), "stopped": True})
+        super()._end(entry, state, result=result, error=error)
 
     def summary(self, answer: dict) -> dict:
         """What the file keeps of a render's answer: enough to say how it went."""

@@ -454,6 +454,13 @@ class ComfyService:
         health check, the node list) are not."""
         return audited_calls(self._factory(self._settings.get()), "comfy", COMFY_AUDITED)
 
+    @staticmethod
+    def media_of(path: Path) -> str:
+        """What the workflow at ``path`` makes, as a render's file is told: ``video`` (a clip),
+        ``audio`` (a track), else ``image``. Its kind as set by hand, else as read off its graph."""
+        kind = _kind_set_by_hand(path) or guess_kind(path)[0]
+        return kind if kind in ("video", "audio") else "image"
+
     def stoppable(self) -> StoppableClient:
         """A client whose run can be stopped from another thread (a request whose page left)."""
         return StoppableClient(cast("_Runs", self.client()))

@@ -8,65 +8,122 @@ import { useContext, useEffect, useRef } from "../vendor/hooks.module.js";
 import * as api from "../lib/api.js";
 import { useBanner } from "../ui/banner.js";
 import type { Toaster } from "../ui/banner.js";
-import { t } from "../lib/i18n.js";
+import { t, tn } from "../lib/i18n.js";
 import { JobContext } from "./progress_context.js";
-import { ENDED, freshJob } from "./progress_model.js";
+import { ENDED, freshJob, isCutOff } from "./progress_model.js";
 import type { JobItem, RenderLine, TrackedJob } from "./progress_model.js";
-import { allSessions, changeSession, launchDialog, reopenDialog, sessionOf, setRun, useDialogSessions, wordsOf } from "./dialog_sessions.js";
+import { allSessions, changeSession, isKeepable, launchDialog, reopenDialog, sessionOf, setRun, useDialogSessions, wordsOf } from "./dialog_sessions.js";
 import type { DialogSession, OpenedDialog, SessionRun } from "./dialog_sessions.js";
 import { allTasks, cutByReload, dropRunningTasks, markTask } from "./dialog_tasks.js";
 import type { SessionTask } from "./dialog_tasks.js";
 
 const isSettled = (run: SessionRun): boolean => run.made !== null || !!run.failed;
 const runsOf = (session: DialogSession): SessionRun[] => Object.values(session.runs);
+// The renders this page has seen in the line: one gone from it since was taken off it, one never
+// seen there ended while the page was away and was dropped from the line's list of ended ones.
+const seenInLine = new Set<string>();
 
-// A run whose entry ended, as the entry says it did; the seeds seen while it ran are kept.
+// A run whose entry ended, as the entry says it did; the seeds seen while it ran are kept. One
+// stopped (or taken off before its turn) keeps what it had made and says it was stopped.
 function settled(run: SessionRun, entry: RenderLine["entries"][number]): SessionRun {
   if (entry.state === "failed") return { ...run, failed: entry.error || t("the render failed") };
   const made = entry.result?.run_image_ids || [];
   const items = made.map((imageId, index) => ({
     ...(run.items.find((item) => item.image_id === imageId) || {}), index, status: "done", image_id: imageId,
   }));
-  return { ...run, items, made };
+  const isStopped = entry.state === "stopped" || !!entry.result?.stopped;
+  return { ...run, items, made, ...(isStopped ? { stopped: true } : {}) };
 }
 
+// A session that lost a run from the line, and whether that was while the page was away.
+type LetGo = { id: string; isAway: boolean };
+
 // Every unsettled run looked up in the line: ended there, it is settled; gone from it and no
-// longer followed (taken off the line, or dropped from it since), it is let go.
-function settleRuns(line: RenderLine, isLive: (id: string) => boolean): void {
+// longer followed (taken off the line, or dropped from it since), it is let go, which is answered.
+function settleRuns(line: RenderLine, isLive: (id: string) => boolean): LetGo[] {
   const entries = new Map(line.entries.map((entry) => [entry.id, entry]));
+  const letGo: LetGo[] = [];
   for (const session of allSessions()) {
     for (const [key, run] of Object.entries(session.runs)) {
       if (isSettled(run) || !run.id) continue;
       const entry = entries.get(run.id);
+      if (entry) seenInLine.add(run.id);
       if (entry && ENDED.includes(entry.state)) setRun(key, settled(run, entry));
-      else if (!entry && !isLive(run.id)) setRun(key, null);
+      else if (!entry && !isLive(run.id)) {
+        setRun(key, null);
+        letGo.push({ id: session.id, isAway: !seenInLine.has(run.id) });
+      }
     }
+  }
+  return letGo;
+}
+
+// A launched session whose renders left the line. Ended while the page was away, that is said
+// once: what they made is in assets, and nothing here can show it. Left with no render at all,
+// the session is no longer followed: it has no strip, and is not kept with the project.
+function tellLetGo(letGo: LetGo[], showBanner: Toaster): void {
+  for (const id of new Set(letGo.map((one) => one.id))) {
+    const session = sessionOf(id);
+    if (!session?.launched) continue;
+    const away = letGo.filter((one) => one.id === id && one.isAway).length;
+    const what = wordsOf(session)?.title(session);
+    if (away && what) {
+      showBanner.info(tn(away, "{what}: {n} render ended while this page was away and is no longer in the line; what it made is in assets",
+        "{what}: {n} renders ended while this page was away and are no longer in the line; what they made is in assets", { what }), { key: "dialog:" + id });
+    }
+    if (!runsOf(session).length) changeSession(id, { launched: false });
   }
 }
 
-// A launched session whose renders have all ended says so once, unless its dialog is open.
+// How a session's renders went: how many did not run, whether one was stopped, and how many
+// images were made of those asked for.
+export type Outcome = { failed: number; isStopped: boolean; made: number; total: number };
+
+export function outcomeOf(session: DialogSession): Outcome {
+  const runs = runsOf(session);
+  return {
+    failed: runs.filter((run) => run.failed).length,
+    isStopped: runs.some((run) => run.stopped),
+    made: runs.reduce((sum, run) => sum + (run.made?.length ?? 0), 0),
+    total: runs.reduce((sum, run) => sum + run.total, 0),
+  };
+}
+
+// The outcome in a few words, as the session's row says it.
+export function outcomeText({ failed, isStopped, made, total }: Outcome): string {
+  if (failed) return t("{n} did not run", { n: failed });
+  if (isStopped) return t("stopped · {made} of {total} made", { made, total });
+  return made < total ? t("only {made} of {total} made", { made, total }) : t("ready");
+}
+
+// A launched session whose renders have all ended says so once, unless its dialog is open: ready
+// only when everything asked for was made.
 function tellDone(session: DialogSession, opened: OpenedDialog | null, showBanner: Toaster): void {
   const runs = runsOf(session);
   if (!session.launched || session.told || !runs.length || !runs.every(isSettled)) return;
   changeSession(session.id, { told: true });
   const words = wordsOf(session);
   if (!words || opened?.id === session.id) return;
-  const failed = runs.filter((run) => run.failed).length;
+  const { failed, isStopped, made, total } = outcomeOf(session);
   const what = words.title(session);
   const how = { key: "dialog:" + session.id, action: { label: words.reopen(session), onClick: () => reopenDialog(session.id) } };
   if (failed) showBanner.warn(t("{what}: {n} of its renders did not run", { what, n: failed }), how);
+  else if (isStopped) showBanner.info(t("{what}: stopped; {made} of {total} were made", { what, made, total }), how);
+  else if (made < total) showBanner.warn(t("{what}: only {made} of {total} were made", { what, made, total }), how);
   else showBanner.done(t("{what}: the renders are ready", { what }), how);
 }
 
 // What a dialog calls once its renders are on the line: the dialog closes, and `text` says once,
-// in a toast with the button that opens it again, that the title bar follows them from here.
+// in a toast with the button that opens it again, that the title bar follows them from here. A
+// session too long to keep with the project is followed by this page only, which the toast says.
 export function useLaunch(id: string): (text: string) => void {
   const showBanner = useBanner();
   return (text) => {
     launchDialog(id);
     const session = sessionOf(id);
     const words = session && wordsOf(session);
-    showBanner.info(text, {
+    const said = session && !isKeepable(session) ? text + " " + t("It is too long to keep over a reload: leave this page open until it is done.") : text;
+    showBanner.info(said, {
       key: "dialog:" + id,
       action: session && words ? { label: words.reopen(session), onClick: () => reopenDialog(id) } : null,
     });
@@ -80,7 +137,7 @@ export function useDialogWatch(isReady: boolean): void {
   const showBanner = useBanner();
   useEffect(() => {
     if (!isReady || !line) return;
-    settleRuns(line, isLive);
+    tellLetGo(settleRuns(line, isLive), showBanner);
     for (const session of allSessions()) tellDone(session, opened, showBanner);
   });
   useEffect(() => {
@@ -126,8 +183,9 @@ function tellTask(id: string, task: SessionTask, opened: OpenedDialog | null, sh
 }
 
 // A session as the jobs bar draws it: one strip for all its renders, the jobs it stands for,
-// and the one rendering now.
-export type DialogStrip = { session: DialogSession; job: TrackedJob; current: TrackedJob | null; mine: TrackedJob[] };
+// the one rendering now, and whether one of them was cut off by a restart (held until the line
+// is resumed).
+export type DialogStrip = { session: DialogSession; job: TrackedJob; current: TrackedJob | null; mine: TrackedJob[]; isCutOff: boolean };
 
 function stripOf(session: DialogSession, jobs: TrackedJob[]): DialogStrip {
   const runs = runsOf(session);
@@ -144,7 +202,7 @@ function stripOf(session: DialogSession, jobs: TrackedJob[]): DialogStrip {
     done: runs.reduce((sum, run) => sum + doneOf(run), 0), total: runs.reduce((sum, run) => sum + run.total, 0),
     elapsed_ms: current?.elapsed_ms ?? 0, render: true,
   };
-  return { session, job, current, mine };
+  return { session, job, current, mine, isCutOff: mine.some(isCutOff) };
 }
 
 // The strips of the launched sessions, and the ids of the jobs they stand for.

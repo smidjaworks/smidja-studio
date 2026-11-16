@@ -45,7 +45,7 @@ export const presetText = (preset: EditPreset): string => modelPrompt(preset.pro
 export type EditItem = CompactItem & { index: number; status: string; image_id?: string; seed?: number | null; error?: string };
 
 // What a run made, when it ends: the ids in order and the images the answer holds.
-type EditResult = { run_image_ids?: string[]; images?: { id: string; seed?: number | null }[] };
+type EditResult = { run_image_ids?: string[]; stopped?: boolean; images?: { id: string; seed?: number | null }[] };
 
 export type EditRun = Omit<SessionRun, "items"> & { items: EditItem[] };
 
@@ -79,6 +79,7 @@ export function startEdit(track: Track, key: string, body: unknown, label: strin
       if (run.made !== null) return;
       run.items = finishedItems(run, result);
       run.made = result.run_image_ids || [];
+      if (result.stopped) run.stopped = true;
       save();
     })
     // One taken off the line is no failure: the line's watcher lets it go.
