@@ -51,7 +51,7 @@ from ..features.frames.build_flow import BuildFlow
 from ..features.frames.routes import build, build_ui, framesets, recolour, recolour_picture
 from ..features.gallery.assets import AssetsService
 from ..features.gallery.lineage_service import LineageService
-from ..features.gallery.routes import assets, gallery, lineage, looks, tags
+from ..features.gallery.routes import assets, gallery, lineage, looks, picture, tags
 from ..features.make.backgrounds import BackgroundCheck
 from ..features.make.routes import comfy, describe, generate, prompts, recipes, renders, tabs
 from ..features.make.routes import prompt_library as prompt_library_routes
@@ -107,6 +107,7 @@ ROUTERS = (
     recipes.router,
     assets.router,
     gallery.router,
+    picture.router,
     games.router,
     lineage.router,
     looks.router,

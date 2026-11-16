@@ -50,13 +50,38 @@ def test_the_viewer_offers_the_list_and_an_entry_opens_over_the_place(workbench,
         "button", name="enlarge and show details"
     ).click()
     viewer = page.get_by_role("dialog", name="image details")
-    block = viewer.get_by_role("region", name="make from this")
-    expect(block.get_by_role("button")).to_have_text([*MAKE, "add to the catalog…"])
-
-    block.get_by_role("button", name="change view…").click()
+    block = viewer.get_by_role("region", name="change it · make from it")
+    # The entry used last (a variant, before any) and a caret with every entry, grouped.
+    expect(block.get_by_role("button", name="a variant…")).to_be_visible()
+    block.get_by_role("button", name="every way to change it or make from it").click()
+    expect(page.locator(".dd-group")).to_have_text(["change it", "make from it", "send to"])
+    expect(page.get_by_role("menuitem")).to_have_text(
+        [
+            "edit with a pipeline…",
+            "recolour…",
+            "a variant…",
+            "change view…",
+            "make moves…",
+            "add to the catalog…",
+        ]
+    )
+    page.get_by_role("menuitem", name="change view…").click()
 
     expect(viewer).to_have_count(0)
-    expect(page.get_by_role("dialog", name="change view")).to_be_visible()
+    change = page.get_by_role("dialog", name="change view")
+    expect(change).to_be_visible()
+    change.get_by_role("button", name="close").first.click()
+    expect(change).to_have_count(0)
+
+    # The split button now repeats change view; the ⋯ menu no longer lists the make entries.
+    page.locator(".gallery-tile").first.get_by_role(
+        "button", name="enlarge and show details"
+    ).click()
+    expect(block.locator(".split-btn > .btn")).to_have_text("change view…")
+    viewer.locator(".lbx-head").get_by_role("button", name="more actions").click()
+    expect(page.get_by_role("menuitem", name="change view…")).to_have_count(0)
+    expect(page.get_by_role("menuitem", name="add to the catalog…")).to_have_count(0)
+    expect(page.get_by_role("menuitem", name="open full file")).to_be_visible()
 
 
 def test_a_launch_frees_the_window_and_the_jobs_pill_opens_it_again_after_a_reload(

@@ -77,13 +77,34 @@ step and the library place of before are this one place.
   (`tile_parts`, a check grid in settings › tiles and viewer). `lib/show_parts.ts` (`useShown`) reads the
   pref, else the settings, else its own copy of the server's defaults (seed, pipeline, kept and star
   here). The pipeline badge still shows only while more than one pipeline made what is listed.
-- **Viewer** (`shared/lightbox.tsx`, one for every asset; canvas 7B): details (*make from this*
-  first, the make list as small tonal buttons with *add to the catalog…* after them, see
-  Hand-offs; then a *file* section:
+- **Viewer** (`shared/lightbox.tsx`, one for every asset; canvas 7B): details (*change it ·
+  make from it* first, see Hand-offs; then a *file* section:
   size, file size, kind, saved; then tags, prompt, negative prompt, parameters), *history*, *made
   from* (History `part="back"`, the chain alone) and *more like this*. The eye in its head ticks
   the sections for this place (`show.viewer.assets`, defaults `viewer_sections`); a section with
-  nothing to say (no prompt, no negative prompt) is left out, not shown empty.
+  nothing to say (no prompt, no negative prompt) is left out, not shown empty. The head's ⋯
+  menu keeps *open full file*, *drop* or *restore*, *assign to catalog…* and *remove…*; what the
+  picture can become is not repeated there (TODO canvas 2026-11-16 (2), VB).
+- **Quick turn** (`shared/turn_strip.tsx` `TurnStrip`, `shared/use_turn.ts`, `shared/turn_model.ts`,
+  `shared/lightbox_turn.tsx`; TODO canvas 2026-11-16 (2), VB): on a still picture in the viewer a
+  strip floats at the foot of the picture: *turn left*, *turn right*, *flip left to right*, *flip
+  upside down*, *crop* (drag a box on the picture; Enter or its *crop* button keeps it, Esc gives
+  up). Each step shows on the picture at once (the page draws it on a canvas; nothing is sent).
+  Once something changed the strip says what (*turned left · cropped to 120 × 80*, *back as it
+  was* when the steps cancel out), with *undo* (the last step), *replace this one…* and *save as a
+  new asset*. Keeping sends the steps in order (`POST /assets/picture/turn`, `{library_id, steps:
+  [{op, x, y, w, h}], keep: new|replace}`, worked in `features/gallery/picture_turn.py` with
+  Pillow: a quarter turn and a flip move whole pixels). **As a new asset**: a PNG in the game's
+  references, in assets as *<label> · edited*, the source's tags and `edited`, linked to its
+  source (lineage op `edit`, role *edited from*, the detail the steps' words). **Replace** (a kept
+  asset only, else `picture.replace_kept_only` and the button is off with the why) asks first
+  (`ConfirmDialog`: nothing is lost, so not the red remove ask): the entry keeps its id, star, tags
+  and whatever uses it, and shows the new file, its `edited` stamp set (the viewer and thumbs ask
+  for the file by it, and a render held here is shown from the library's file and history from
+  then on); the picture it showed is kept as *<label> · before*, dropped, restorable, and linked
+  as what the entry was made from (role *before the edit*). Steps that leave the picture as it was
+  are refused (`picture.nothing_changes`), a crop outside it too (`picture.crop_outside`); a sheet,
+  clip or track is not offered the strip (`picture.not_a_picture`).
 - **Tiles** (`shared/asset_tile.tsx`, `AssetTile` over `shared/imagetile.tsx`'s card; one tile for
   every state): a square picture on the checker (contain), then one caption row (the words,
   cut short where the column is narrow, then keep and the ⋯ menu at its end), then the tags.
@@ -236,11 +257,16 @@ step and the library place of before are this one place.
 - **Make from this picture** (`shared/make_list.tsx`, `MAKE_LIST`; make from canvas 2026-11-15,
   1A + 1B): what a picture can become is one list, read by every surface, so the entries, their
   order and their words are the same everywhere: *a variant…*, *edit with a pipeline…*, *change
-  view…*, *make moves…*, *recolour…*. It heads a tile's and the viewer's ⋯
-  menu (*make from this picture*), then a *keep* group (*add to the catalog…*, *assign to
-  catalog…* for a kept sheet or animation, *drop* or *restore*), then *remove…*; it is the
-  viewer's *make from this* block (`shared/make_block.tsx`, a viewer section the eye can hide);
-  and it is in the selection bar's *more*. An entry that cannot run stays in its place,
+  view…*, *make moves…*, *recolour…*. It heads a tile's ⋯ menu (*make from this picture*),
+  then a *keep* group (*add to the catalog…*, *assign to catalog…* for a kept sheet or
+  animation, *drop* or *restore*), then *remove…*; and it is in the selection bar's *more*. In
+  the viewer it is the *change it · make from it* block (`shared/make_block.tsx`, a viewer
+  section the eye can hide; TODO canvas 2026-11-16 (2), VB): a `SplitButton` whose face runs the
+  entry used last (`viewer.make_last`, a global pref, *a variant…* until one is used) and whose
+  caret lists every entry grouped as *change it* (edit with a pipeline, recolour), *make from it*
+  (a variant, change view, make moves) and *send to* (add to the catalog), the last used ticked;
+  beside it a filled *edit…* where the place offers the edit page of one picture. The viewer's ⋯
+  menu no longer repeats the list. An entry that cannot run stays in its place,
   disabled, with the why under it (a button's title in the viewer): *takes pictures; a clip, a
   track or a sheet is not one*, *takes one picture; choose one*. Picking an entry in the viewer
   closes the viewer, so the dialog is over the place. The dialogs are the shell's
@@ -648,7 +674,8 @@ frameset}` out: how many of them each still uses, what `used:` finds; it changes
 not in the audit trail), `assets/import` and `assets/import/check`: `{files: [{name,
 data}], tags?}` in, `{files: [{name, outcome: new|held|refused, kind?, id?, error?}]}` out, in the
 order sent; the check keeps nothing and is not in the audit trail), `gallery.py` (`library.json?q=&sort=&limit=&offset=`,
-`library/{facets,mark,remove,export,export-folder,thumb,image}`), `looks.py` (`generate/likeness`,
+`library/{facets,mark,remove,export,export-folder,thumb,image}`), `picture.py`
+(`POST assets/picture/turn`, the quick turn), `looks.py` (`generate/likeness`,
 `gallery/looks`, `merge`, `rename`, `edit`), `lineage.py`, `tags.py`. `web/routes/`: `prompt_library.py`
 (`library-collections*`), `generate.py` (`images.json`, `mark`, `delete`, `export*`,
 `backgrounds.json`, `prompts`).
@@ -657,7 +684,8 @@ order sent; the check keeps nothing and is not in the audit trail), `gallery.py`
 - `static/stages/assets/assets.tsx` (the place; its parts beside it: `assets_model.ts`, `use_address.ts`, `use_pages.ts`, `use_assets_list.ts`, `use_viewer.ts`, `use_states.ts`, `use_handoffs.tsx`, `use_grid.ts`, `use_import.ts` (with `import_model.ts`, `import_ask.ts`, `import_parts.tsx`, `import_dialog.tsx`), `assets_facets.tsx`, `assets_groups.tsx`, `assets_dialogs.tsx`, `remove_assets.tsx`, `assets_viewer.tsx`), `assets_review.tsx` (the review stage), `lib/show_parts.ts` and `shared/show_menu.tsx` (what a place shows), `gallery_looks.tsx` (with `gallery_look_tags.tsx`, a look's tags in its head), `gallery_sweeps.tsx`
 - `static/shared/`: `assets_search.tsx` (the search box, filters, saved; its grammar `assets_search_model.ts`), `asset_tile.tsx`, `marks.tsx` (with `bulk_bar.tsx`, `star_button.tsx`, `tag_editor.tsx`, `filter_bar.tsx`, `selection_bar.tsx`), `tag_vocab.ts`, `lightbox.tsx` (with `lightbox_details.tsx`, `lightbox_tools.tsx`), `history.tsx` (with `history_model.ts`), `open_in.tsx`, `handoff.tsx` (with `handoff_match.tsx`, `handoff_model.ts`),
   `exportdialog.tsx`, `make_dialog.tsx` (with `make_parts.tsx`, `make_model.ts`), `edit_pictures.tsx` (with `edit_workflows.ts`), `edit_render.tsx` (with `edit_tiles.tsx`, the result tiles, and `clip_hover.tsx`), `compare_view.tsx`, `rotate_dialog.tsx` (with `rotate_ask.tsx`, `rotate_pick.tsx`, `rotate_model.ts`), `views.ts`, `gallery_scope.tsx` (with `gallery_scope_model.ts`), `describe_pick.tsx`, `track_player.tsx` (with `track_audio.ts`), `clip_player.tsx` (with `clip_controls.tsx`); `static/stages/build/moves.tsx` (with `moves_picture.tsx`, `moves_canvas.ts`, `moves_canvas_view.tsx`, `moves_ask.tsx`, `moves_pick.tsx`, `moves_sheet.tsx`, `moves_assign.tsx`, `moves_model.ts`, `moves_row.tsx`, `moves_shared.tsx`, `moves_said.ts`) and `moves_seam.ts` (make moves)
-- `features/gallery/`: `assets.py` (`AssetsService`), `importing.py` (`AssetsImport`: the kinds, the
+- `features/gallery/`: `picture_turn.py` (the quick turn's steps and keep; the replace is
+  `services/saves.py` `SaveFlow.replaced_picture`), `assets.py` (`AssetsService`), `importing.py` (`AssetsImport`: the kinds, the
   refusals, what each file became; the keeping is `services/saves.py` `SaveFlow.imported_files`), `looks.py`, `likeness_service.py`,
   `lineage_service.py`, `tags.py`, `tag_suggest.py`, and the routes above under `routes/`; what
   likeness, looks and the tag suggestions ask the models is the model prompts
@@ -666,7 +694,7 @@ order sent; the check keeps nothing and is not in the audit trail), `gallery.py`
   `catalog/repository/library.py`, `services/{gallery_service,file_facts,backgrounds}.py`,
   `exports/bundle.py` (the zip, the folder copy
   and the contact sheet; packing is workbench-export's `bundle`)
-- Tests: `tests/gallery/` (`test_assets.py`, `test_assets_import.py`, `test_tags.py`), `tests/e2e/gallery/` (`test_tags_tab.py`, `test_assets_page.py`, `test_assets_import.py`, `test_assets_review.py`, `test_assets_show.py`, `test_edit_renders.py`, `test_moves.py`), `tests/make/test_frame_edit.py`; the zip and folder export's are `tests/export/test_bundle.py`.
+- Tests: `tests/gallery/` (`test_assets.py`, `test_assets_import.py`, `test_tags.py`, `test_picture_turn.py`), `tests/e2e/gallery/` (`test_quick_turn.py`, `test_make_from.py`, `test_tags_tab.py`, `test_assets_page.py`, `test_assets_import.py`, `test_assets_review.py`, `test_assets_show.py`, `test_edit_renders.py`, `test_moves.py`), `tests/make/test_frame_edit.py`; the zip and folder export's are `tests/export/test_bundle.py`.
 
 ## Decisions and open
 - 2026-11-15, [ADR 0002](../../adr/0002-uploads-checked-by-workbench-files.md): import's own
@@ -801,3 +829,10 @@ order sent; the check keeps nothing and is not in the audit trail), `gallery.py`
   every node the picture, so a frame set's edit and the catalog's directions are as they were;
   the dialog always sends it. *as the source* is the first picture's size for several pictures.
   Untried on a real ComfyUI.
+- 2026-11-16, TODO canvas (2), VB with the quick turn: the viewer's make block became *change it
+  · make from it*, a split button repeating the entry used last with every entry under its caret,
+  grouped; the ⋯ menu stopped repeating them. A still picture gets the quick turn strip on the
+  stage. A replace keeps the old picture as a dropped entry rather than as a version of the same
+  entry: the library has no versions, and a dropped entry is already restorable, searchable and
+  shown in *made from*. Only a kept asset is replaced, since a render waiting for review is its
+  render's file. EA (the edit page of one picture) follows.

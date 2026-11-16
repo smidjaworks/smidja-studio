@@ -135,6 +135,10 @@ LibraryEntry:
       description: A picture's, read from its file (a clip and a track have none).
     height:
       type: integer
+    edited:
+      type: string
+      format: date-time
+      description: When the picture was last changed in its place (a quick turn or the edit page's replace).
     count:
       type: integer
       description: Sheets and animations; how many frames.
@@ -536,3 +540,76 @@ KeptRenders:
         type: string
   required:
     - ids
+
+TurnStep:
+  type: object
+  description: >
+    One step of a quick turn: `left` and `right` turn a quarter, `flip_x` flips left to right,
+    `flip_y` upside down, `crop` keeps the box `x`, `y`, `w`, `h` (pixels of the picture as the
+    steps before it left it; the other steps ignore the box).
+  properties:
+    op:
+      type: string
+      enum: [left, right, flip_x, flip_y, crop]
+    x:
+      type: integer
+      minimum: 0
+      maximum: 65536
+      default: 0
+    y:
+      type: integer
+      minimum: 0
+      maximum: 65536
+      default: 0
+    w:
+      type: integer
+      minimum: 0
+      maximum: 65536
+      default: 0
+    h:
+      type: integer
+      minimum: 0
+      maximum: 65536
+      default: 0
+  required: [op]
+
+PictureKeep:
+  type: string
+  enum: [new, replace]
+  description: >
+    How a changed picture is kept: `new`, a new asset beside it (`<label> · edited`, tagged
+    `edited`, made from it); `replace`, in its place (its id, marks and uses stay), the picture
+    it showed kept as an entry of its own, dropped, `<label> · before`, linked as what it was
+    made from. Only a kept asset is replaced (`picture.replace_kept_only`).
+
+TurnBody:
+  type: object
+  properties:
+    library_id:
+      type: string
+      maxLength: 200
+    steps:
+      type: array
+      minItems: 1
+      maxItems: 64
+      items:
+        $ref: '#/TurnStep'
+    keep:
+      $ref: '#/PictureKeep'
+  required: [library_id, steps]
+
+KeptPicture:
+  type: object
+  description: What a keep made.
+  properties:
+    id:
+      type: string
+      description: The entry that shows the changed picture now (the new one, or the same id when replaced).
+    label:
+      type: string
+    replaced:
+      type: boolean
+    before:
+      type: [string, 'null']
+      description: For a replace, the dropped entry that keeps the picture it showed.
+  required: [id, label, replaced, before]

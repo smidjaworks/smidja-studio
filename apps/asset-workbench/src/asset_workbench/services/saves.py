@@ -16,17 +16,19 @@ from __future__ import annotations
 import filecmp
 import os
 import re
+import uuid
 from collections.abc import Callable, Collection
 from pathlib import Path
 from typing import TypedDict
 
 from sprite_workbench.web.errors import Invalid, Missing
 
-from .. import gallery
+from .. import clock, gallery
 from ..frameset import IMAGE_SUFFIXES
 from ..studio import Studio
+from .file_facts import file_facts
 from .gallery_service import GalleryService
-from .library_keeper import LibraryKeeper, write_whole
+from .library_keeper import LibraryKeeper, library_node, write_whole
 from .references import AUDIO_SUFFIXES, reference_file, resolve_reference, store_reference
 from .registry import Registry
 from .settings_service import SettingsService
@@ -155,6 +157,33 @@ class SaveFlow:
         stored = resolve_reference(studio.folder, store_reference(studio.folder, data, ".png"))
         (entry,) = self._kept_files(studio, [(stored, label)], "image", {"tags": tags}, made)
         return entry
+
+    def replaced_picture(
+        self, studio: Studio, entry: dict, data: bytes, *, detail: str
+    ) -> tuple[dict, dict]:
+        """``entry`` showing the picture ``data`` (a PNG) from now on, under its own id, marks
+        and links; the picture it showed is kept as an entry of its own, dropped, labelled
+        ``<label> · before``, and linked as what ``entry`` was made from (op ``edit``). The new
+        picture is copied into the project's references, and into the library folder when there
+        is one. Answers the entry as it is now and the one that keeps the old picture."""
+        old = Path(entry["file"])
+        try:
+            kept_old = store_reference(studio.folder, old.read_bytes(), old.suffix)
+        except OSError:
+            raise Missing(
+                "picture.unreadable", "{name} could not be read as a picture", name=old.name
+            ) from None
+        before_file = resolve_reference(studio.folder, kept_old)
+        stored = resolve_reference(studio.folder, store_reference(studio.folder, data, ".png"))
+        root = self._settings.library_root()
+        if root is not None:
+            _, label = self._registry.project_identity(studio.folder.name)
+            stored = _land(stored, root / f"{_UNSAFE_IN_NAMES.sub('_', label)}-{stored.name}")
+        before = _before_entry(entry, before_file)
+        now = self._library(studio).replace_file(entry["id"], stored.resolve(), before)
+        parent = {**library_node(before), "role": "before the edit"}
+        self._keeper.link(dict(now), [parent], op="edit", detail=detail, game=studio.folder)
+        return now, before
 
     def library_sounds(self, studio: Studio, uploads: list[tuple[str, bytes]]) -> list[dict]:
         """The library entry (a track) of each sound file handed in, ``(name, bytes)``, in order;
@@ -361,6 +390,36 @@ class SaveFlow:
         if self._on_save is not None:
             self._on_save("keep", len(entries), root)
         return {"saved": len(entries), "library": str(root) if root else None, "notes": notes}
+
+
+# What an entry that keeps a replaced picture does not take from the entry it was: its id and
+# file, the render it mirrors, its link back and its review state.
+_NOT_BEFORE = (
+    "id",
+    "file",
+    "render_id",
+    "origin",
+    "state",
+    "edited",
+    "file_size",
+    "width",
+    "height",
+)
+
+
+def _before_entry(entry: dict, file: Path) -> dict:
+    """The entry that keeps the picture ``entry`` showed before a replace: dropped (restorable
+    from *dropped*), labelled ``<label> · before``, its file ``file``."""
+    label = str(entry.get("label") or Path(entry["file"]).stem)
+    return {
+        **{k: v for k, v in entry.items() if k not in _NOT_BEFORE},
+        "id": uuid.uuid4().hex[:8],
+        "file": str(file.resolve()),
+        "label": f"{label} · before"[:120],
+        "state": "dropped",
+        "created": clock.now(),
+        **file_facts(file),
+    }
 
 
 def _normcased(file: str | Path) -> str:

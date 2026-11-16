@@ -971,6 +971,51 @@ export function IconCompass(props: IconProps): JSX.Element {
   );
 }
 
+// Lucide "rotate-ccw": a picture turned a quarter left (the quick turn strip, the edit page's turn row).
+export function IconTurnLeft(props: IconProps): JSX.Element {
+  return (
+    <Icon {...props}>
+      <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" /><path d="M3 3v5h5" />
+    </Icon>
+  );
+}
+
+// Lucide "rotate-cw" with the turn row's own name: a picture turned a quarter right.
+export function IconTurnRight(props: IconProps): JSX.Element {
+  return (
+    <Icon {...props}>
+      <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8" /><path d="M21 3v5h-5" />
+    </Icon>
+  );
+}
+
+// Lucide "flip-horizontal-2": a picture flipped left to right.
+export function IconFlipAcross(props: IconProps): JSX.Element {
+  return (
+    <Icon {...props}>
+      <path d="m3 7 5 5-5 5V7" /><path d="m21 7-5 5 5 5V7" /><path d="M12 20v2" /><path d="M12 14v2" /><path d="M12 8v2" /><path d="M12 2v2" />
+    </Icon>
+  );
+}
+
+// Lucide "flip-vertical-2": a picture flipped upside down.
+export function IconFlipDown(props: IconProps): JSX.Element {
+  return (
+    <Icon {...props}>
+      <path d="m17 3-5 5-5-5h10" /><path d="m17 21-5-5-5 5h10" /><path d="M4 12H2" /><path d="M10 12H8" /><path d="M16 12h-2" /><path d="M22 12h-2" />
+    </Icon>
+  );
+}
+
+// Lucide "crop": a picture cut to a box.
+export function IconCrop(props: IconProps): JSX.Element {
+  return (
+    <Icon {...props}>
+      <path d="M6 2v14a2 2 0 0 0 2 2h14" /><path d="M18 22V8a2 2 0 0 0-2-2H2" />
+    </Icon>
+  );
+}
+
 // A feature that is experimental: it works, but may still change or go (lucide flask-conical).
 export function IconFlask(props: IconProps): JSX.Element {
   return (

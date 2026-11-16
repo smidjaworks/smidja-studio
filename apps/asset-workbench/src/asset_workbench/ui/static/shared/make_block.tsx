@@ -1,38 +1,64 @@
-// The viewer's "make from this" block (make from canvas 2026-11-15, 1B): the make list
-// (make_list.tsx) as one small tonal button per entry, at the top of the details tab, so a
-// picture need not go back to its tile's menu to become something. An entry that cannot run on
-// this item is disabled, the why in its title. A place adds "add to the catalog…" after them.
+// The viewer's "change it · make from it" block (TODO canvas 2026-11-16 (2), VB; before it make
+// from canvas 2026-11-15, 1B): *edit…*, the one filled button, opens the picture's edit page where
+// the place has one; beside it a `SplitButton` runs the entry used last (remembered for the
+// person, `viewer.make_last`) and its caret opens every entry of the make list (make_list.tsx)
+// grouped as *change it* (edit with a pipeline, recolour), *make from it* (a variant, change view,
+// make moves, the missing directions) and *send to* (add to the catalog, where the place has it),
+// the one used last ticked. An entry that cannot run on this item is disabled, the why under it.
 
-import type { JSX } from "preact";
+import type { ComponentChildren, JSX } from "preact";
 import { useBanner } from "../ui/banner.js";
+import { SplitButton } from "../ui/menus.js";
+import { IconChecklist, IconPencil } from "../ui/icons.js";
 import { t } from "../lib/i18n.js";
+import { usePref } from "../lib/prefs.js";
 import { listedMakes, runMake, whyNot } from "./make_list.js";
 import type { MakeContext, MakeSubject } from "./make_list.js";
 
 // What a viewer is told of an item: the pictures the list acts on (the item), the place's
-// context, and its "add to the catalog…", where it has one.
-export type MakeOffer = { subjects: MakeSubject[]; context?: MakeContext; onCatalog?: (() => void) | null };
+// context, its "add to the catalog…" and its edit page, where it has them.
+export type MakeOffer = { subjects: MakeSubject[]; context?: MakeContext; onCatalog?: (() => void) | null; onEdit?: (() => void) | null };
 
 type MakeBlockProps = MakeOffer & { onPicked?: (() => void) | null };
 
+// The group each entry of the list stands under in the caret's menu.
+const CHANGES = new Set(["edit", "recolour"]);
+const groupOf = (id: string): string => (id === "catalog" ? t("send to") : CHANGES.has(id) ? t("change it") : t("make from it"));
+const CATALOG = "catalog";
+const FIRST = "variant";
+
+type Way = { id: string; label: string; icon: ComponentChildren; why: string | null };
+
+// The ways, in the menu's order: what changes it, what is made from it, where it is sent.
+function waysOf({ subjects, context = {}, onCatalog = null }: MakeOffer): Way[] {
+  const listed = listedMakes(context).map((entry): Way => ({ id: entry.id, label: entry.label(), icon: entry.icon(), why: whyNot(entry, subjects, context) }));
+  const catalog: Way[] = onCatalog ? [{ id: CATALOG, label: t("add to the catalog…"), icon: <IconChecklist size="md" />, why: null }] : [];
+  const rank = (way: Way) => (way.id === CATALOG ? 2 : CHANGES.has(way.id) ? 0 : 1);
+  return [...listed, ...catalog].sort((a, b) => rank(a) - rank(b));
+}
+
 // `onPicked()` runs before an entry starts (the viewer closes, so the dialog is not under it).
-export function MakeBlock({ subjects, context = {}, onCatalog = null, onPicked = null }: MakeBlockProps): JSX.Element {
+export function MakeBlock(props: MakeBlockProps): JSX.Element {
+  const { subjects, context = {}, onCatalog = null, onEdit = null, onPicked = null } = props;
   const showBanner = useBanner();
-  const pick = (id: string) => {
+  const [last, setLast] = usePref<string>("viewer.make_last", FIRST, { scope: "global" });
+  const ways = waysOf(props);
+  const lastWay = ways.find((way) => way.id === last) || ways.find((way) => way.id === FIRST) || ways[0];
+  const run = (id: string) => {
+    setLast(id);
     if (onPicked) onPicked();
+    if (id === CATALOG) { if (onCatalog) onCatalog(); return; }
     runMake("make:" + id, subjects, context).catch((error) => showBanner.error(error));
   };
   return (
-    <section class="lbx-block lbx-make" aria-label={t("make from this")}>
-      <div class="lbx-label">{t("make from this")}</div>
+    <section class="lbx-block lbx-make" aria-label={t("change it · make from it")}>
+      <div class="lbx-label">{t("change it · make from it")}</div>
       <div class="lbx-make-row">
-        {listedMakes(context).map((entry) => {
-          const why = whyNot(entry, subjects, context);
-          return <button type="button" key={entry.id} class="btn tonal small" disabled={!!why} title={why || ""}
-            onClick={() => pick(entry.id)}>{entry.label()}</button>;
-        })}
-        {onCatalog && <button type="button" class="btn tonal small"
-          onClick={() => { if (onPicked) onPicked(); onCatalog(); }}>{t("add to the catalog…")}</button>}
+        {onEdit && <button type="button" class="btn filled" onClick={() => { if (onPicked) onPicked(); onEdit(); }}>
+          <IconPencil size="sm" /> {t("edit…")}</button>}
+        {lastWay && <SplitButton label={lastWay.label} onClick={() => run(lastWay.id)} disabled={!!lastWay.why} title={lastWay.why || ""}
+          menuLabel={t("every way to change it or make from it")} onPick={run}
+          items={ways.map((way) => ({ id: way.id, label: way.label, icon: way.icon, group: groupOf(way.id), disabled: !!way.why, desc: way.why || undefined, on: way.id === lastWay.id }))} />}
       </div>
     </section>
   );

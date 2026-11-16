@@ -387,6 +387,8 @@ export const assets = {
   importFiles: (files: BodyOf<"importAssets">["files"], tags: string[] = []): Promise<Answer<"importAssets">> => postJson("/assets/import", { files, tags }),
   // The same answer with nothing kept: the list shown first.
   checkImport: (files: BodyOf<"checkAssetsImport">["files"]): Promise<Answer<"checkAssetsImport">> => postJson("/assets/import/check", { files }),
+  // A picture's quick turn kept: the steps laid on in order, as a new asset or in its place.
+  turn: (body: BodyOf<"turnPicture">): Promise<Answer<"turnPicture">> => postJson("/assets/picture/turn", body),
 };
 
 export const gallery = {
