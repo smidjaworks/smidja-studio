@@ -12,6 +12,38 @@ What changes before 1.0.0 is tagged is folded into it when it is.
 
 ### Fixed
 
+- **A render's end is told as it went (2026-11-16).** A dialog's renders (edit with a pipeline,
+  a variant, change view, make moves, the missing directions) were *ready* whenever they ended
+  without an error. Now the toast and the jobs bar's row say *ready* only when everything asked
+  for was made, else *stopped; 1 of 2 were made* or *only 1 of 2 were made* (a render that did
+  not run is red in the bar). The render strip's *Render failed: …* is translated, a video or
+  audio pipeline counts *clip 2 / 3* or *track 2 / 3*, and a render that made nothing leaves no
+  row in the activity log.
+- **A render cut off by a restart reads as held, everywhere (2026-11-16).** It was drawn as
+  *waiting*, was not listed at all after a reload, and a dialog row's *take it off* did nothing
+  then. It is now listed in the jobs bar and in generate's waiting list as *cut off by a
+  restart*, in the held colour, with the line's *resume* and a *take it off* that works; its
+  tab reads *paused*, and the page counts it as the tab's render, as the server always did.
+- **An edit cut off by a restart makes only what it had left (2026-11-16).** It was made again
+  whole, at new seeds, beside the images already made, while the held note said only the rest
+  was left. It now resumes with the seed it drew and without the images that had ended. Any
+  resumed render answers with the images made before the restart too, so a dialog's results
+  and generate's last run show the whole render, not only the part made after it. Clearing the
+  line keeps what a cut-off render had made.
+- **Sessions and runs no longer vanish without a word (2026-11-16).** A dialog too long to keep
+  with the game says so as it launches (*leave this page open until it is done*). Renders that
+  ended while the page was away and are no longer in the line are said once, and a session
+  left with no render to follow is no longer kept in the game's preferences for good.
+- **The prompts writer stops when its page leaves (2026-11-16).** A reload in the middle of
+  `POST /prompts/generate` stops the writer as *stop* does; it used to write the whole batch
+  for nobody. A tab made for prompts from the board that a reload then cut off is closed by the
+  page that loads next.
+- **Describe and split say when they wait behind a render (2026-11-16).** They are not on the
+  render line; asked while a render is on ComfyUI, their row read *uploading* while it in fact
+  waited. It now reads *waiting behind a render* until ComfyUI starts on it.
+- **API 2.6.0.** `FrameEditBody` gains `skip` and `made`, set by the line on an edit resumed
+  after a restart; a resumed render's `result.run_image_ids` leads with the images made before
+  the restart, and one stopped while held has a `result`.
 - **The sheet packs the same frames before and after a restart (2026-11-15).** With cutouts on
   disk and the picks saved again, the sheet packed the new picks until the app restarted and the
   cutouts of the old picks after it, and nothing said so. What edit and the sheet read is now

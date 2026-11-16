@@ -284,8 +284,11 @@ another branch.
     build (*open*, and *stop*, heard between two moves: the frame sets made so far stay) and an import
     into the assets, counted in files (no stop: a turn is one request).
   - *waiting on the line*: each render or run waiting its turn, with its place (*render line · number
-    2 in line*; *cut off by a restart* for one a restart left) and *take it off*.
-  - *waits for you*: a dialog's renders that are ready (its reopen button, *pick the clips…*, and
+    2 in line*) and *take it off*. A render a restart cut off is listed here too, after a
+    reload as well, in the held colour: *cut off by a restart*, with the line's *resume* and a
+    *take it off* that leaves what it had made; so is a dialog's row when one of its renders was.
+  - *waits for you*: a dialog's renders that have ended (*ready*; or *stopped · 1 of 2 made*,
+    *only 1 of 2 made*, or, in red, *1 did not run*; its reopen button, *pick the clips…*, and
     *dismiss*), a task that ended (*see the steps…*; red when it did not work), a job that ended with
     a problem (*view*, *dismiss*), a parked recipe run (why it waits, and *answer…*, which opens the
     run), and a line held after a restart or by ComfyUI going quiet (*rendering is paused*, *recipes
@@ -317,17 +320,23 @@ another branch.
   again. The jobs bar then has **one strip for the session** (all its renders as one count, the
   one running now, then *ready*) with one text button, *pick the views…*, *pick the clips…*,
   *see the clips…* or *see the edits…*, which opens the dialog where it had got, from any place.
-  When the renders have all ended a toast says so (*…: the renders are ready*, or how many did
-  not run) with the same button, unless the dialog is open. The strip stays until it is
+  When the renders have all ended a toast says so with the same button, unless the dialog is
+  open: *…: the renders are ready* only when everything asked for was made, else how many did
+  not run, *…: stopped; 1 of 2 were made* (a render stopped, or taken off the line while a
+  restart held it), or *…: only 1 of 2 were made* (images failed inside a render that ended). The strip stays until it is
   dismissed or the dialog's work is finished (kept, built, *done*), which forgets the session.
   Asking again from the original entry (the picture's *change view…*) lands in the session.
   A launched session is kept in the project's preferences (`dialogs.index`, `dialogs.<slot>`; one
   over 7000 characters, such as make moves with every move's text written out, is kept as text
   in up to six parts, `dialogs.<slot>` then `{parts: n}` and `dialogs.<slot>.<n>` each part,
-  cut by what the server's 8 KB a preference weighs; past that it is not kept), so a reload
-  brings the strip and the dialog back; its
-  renders are settled from the render line by id, and one the line no longer holds (it keeps
-  the last ended ones) reads *no longer on the render line; what it made is in assets*. The
+  cut by what the server's 8 KB a preference weighs; past that it is not kept, and the launch
+  toast adds *It is too long to keep over a reload: leave this page open until it is done.*),
+  so a reload brings the strip and the dialog back; its
+  renders are settled from the render line by id. One the line no longer holds is let go: taken
+  off the line by the person, quietly; ended while the page was away and dropped from the
+  line's list (it keeps the last 30 ended), with a toast, *…: 1 render ended while this page
+  was away and is no longer in the line; what it made is in assets*. A session left with no
+  render at all is no longer followed: no strip, and out of the preferences. The
   dialogs are mounted once, by the shell, over whatever place is shown; a place opens one
   (`openRotate`, `openMoves`, `openEdit`, `openDirections`) and never mounts it.
   An edit with a pipeline and a variant have no results step: their button leads to assets,
@@ -363,9 +372,13 @@ another branch.
   The server takes an aborted request as its page leaving (`web/leaving.py`): describe and
   split interrupt their ComfyUI prompt and keep nothing (no stored copy, no library entry, no
   event); the story writer's model call cannot be interrupted on its
-  thread, so its answer is dropped unread. The prompts writer stops at its next prompt (its
-  job is cancelled). Prompts from the board closes the tab it made when the writer fails or is
-  stopped, so no empty tab is left; a reload in the middle can still leave one.
+  thread, so its answer is dropped unread. The prompts writer stops at its next prompt: its
+  job is cancelled by a stop, and `POST /prompts/generate` takes its page leaving (a reload)
+  as a stop too. Prompts from the board closes the tab it made when the writer fails or is
+  stopped, so no empty tab is left. A reload in the middle cannot tidy up as it goes: a task
+  notes what it made for nothing (`noteUndo(kind, value)`, in the tab's `sessionStorage`) and
+  the page loaded next undoes it for the game it was made in (`registerUndo`, `undoCut`), so
+  the tab is closed then.
 - **ctrl+K** (`panels/command.tsx`, feature ideas canvas 2026-10-23, 13A): a box near the top that goes
   anywhere and does anything, from any place, a field included (cmd+K too; a dialog open over the
   page keeps its keys). What is typed is asked of the server (`GET /search.json`: projects, catalog

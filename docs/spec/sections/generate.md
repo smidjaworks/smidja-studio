@@ -183,7 +183,16 @@ per setup, shown on every generate step.
   server restart loses nothing: a render cut short comes back as `interrupted` with the images it
   made, the line opens paused, and *resume* continues with exactly the images still to make.
   Kinds: `queue`, `retry`, `more`, `prompts`, `items`, and `edit` (frames of a set through an
-  edit pipeline, from the set bar; see [build](build.md)); an edit cut short is asked again whole.
+  edit pipeline, from the set bar; see [build](build.md)). A render cut short resumes as `items`;
+  an edit stays an `edit`, its body told the seed it drew and which images had ended (`skip`),
+  so it too makes only the rest. Either carries the images made before the restart (`made`):
+  its answer and its entry's `result.run_image_ids` lead with them, and they lead the tab's
+  last run again (the last run is kept in memory, so the restart had forgotten them). One
+  taken off the line while it is held ends `stopped` with what it had made.
+  Until the line is resumed the page shows a render cut short as held, not as waiting: *cut off
+  by a restart* in the waiting list, in *also in the line* and at the tab strip's end, *paused*
+  on its tab; it counts as the tab's (a tab with one cannot be closed, as the server refuses).
+  A render that made nothing (stopped before its first image) leaves no row in the activity log.
   A request that cannot run is refused when asked (`RenderJobs.validate`), not in the line.
 - **ComfyUI going away** mid-render ends the wait in seconds, not at a timeout (comfy-batch's
   client asks where the prompt is every few seconds): cancelled in ComfyUI's own UI, the image
@@ -195,7 +204,13 @@ per setup, shown on every generate step.
   says the machine ran out of sockets, not that ComfyUI is down.
 - Renders are held in `images.json`; the last recipe in `recipe.json`; the files under
   `<project>/renders/`. Each image has an id, seed, params and marks (star, tags).
-- Progress is watched through the progress board (`GET /progress/{id}`, `X-Progress-Id`).
+- Progress is watched through the progress board (`GET /progress/{id}`, `X-Progress-Id`). Every
+  part of a render says what its pipeline makes (`media`) from the start, so the count reads
+  *clip 2 / 3* or *track 2 / 3* for a video or an audio pipeline, *image 2 / 3* otherwise.
+- **Describe and split are not on the render line.** They send ComfyUI their own prompt, which
+  it takes after the image it is on. Asked while a render is on ComfyUI, their job's phase is
+  *waiting behind a render* until their first node runs (`Studio.comfy_phase`), instead of
+  *uploading*. The recipe's describe step runs the same code and says the same.
 
 ## Routes
 `web/routes/`: `tabs.py` (list, new, active, rename, close, reopen, copy prompts), `generate.py` (workflows, compat, import, pipeline, params, knobs, sources,
