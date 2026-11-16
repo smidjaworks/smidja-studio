@@ -101,3 +101,19 @@ def test_a_change_is_in_the_audit_trail(bare_workbench):
         time.sleep(0.05)
     assert [e["action"] for e in found] == ["POST /features"]
     assert '"story": false' in found[0]["detail"]["body"]
+
+
+def test_levels_and_story_stand_on_the_catalog(bare_workbench):
+    status, answer = post_json(bare_workbench.base, "/features", {"changes": {"catalog": False}})
+    assert status == 200
+    found = rows(answer)
+    for place in ("levels", "story"):
+        assert found[place]["requires"] == ["catalog"]
+        assert found[place]["on"] is True and found[place]["enabled"] is False
+        assert found[place]["blocked_by"] == ["catalog"]
+    # Only the catalog's switch is kept: theirs never moved.
+    assert kept() == {"catalog": False}
+
+    post_json(bare_workbench.base, "/features", {"changes": {"catalog": True}})
+    found = rows(get_json(bare_workbench.base, "/features.json"))
+    assert found["levels"]["enabled"] is True and found["story"]["enabled"] is True

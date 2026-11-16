@@ -4,7 +4,9 @@ A feature is one thing the page shows: each place of the rail (``lib/nav.json``)
 ``Feature`` each, with the same id and label (``tests/ui/test_nav.py`` holds them together), and a
 part of a place (kind ``part``, under its place): the board's chat, and its web search. Only the
 recipes, the catalog, the levels, the story, the board's chat and its web search can be turned
-off; every other place is locked on, since the flow runs through it. The recipes, the levels, the
+off; every other place is locked on, since the flow runs through it. The levels and the story
+stand on the catalog (a level is one of its areas, a step is where its characters are), so each
+requires it: with the catalog off they are not enabled, whatever their own switch. The recipes, the levels, the
 story, the board's chat and its web search are experimental; the recipes and web search are off
 until they are turned on. A switch is kept in
 ``settings.json`` under ``features`` only while it differs from the default
@@ -52,8 +54,13 @@ FEATURES = Registry(
         _place("framesets", "the open game's frame sets", label="frame sets", locked=True),
         _place("prompts", "the open game's saved prompts and styles", locked=True),
         _place("catalog", "what the game needs and which of it exists"),
-        _place("levels", "each area of the catalog as a level", experimental=True),
-        _place("story", "acts, quests and their steps", experimental=True),
+        _place(
+            "levels",
+            "each area of the catalog as a level",
+            requires=("catalog",),
+            experimental=True,
+        ),
+        _place("story", "acts, quests and their steps", requires=("catalog",), experimental=True),
         _place("game", "the open game: its disk, pipelines and footage", locked=True),
         Feature(
             "board-chat",

@@ -16,6 +16,7 @@ import { sceneOriginIn } from "../../shared/scene_origin.js";
 import * as api from "../../lib/api.js";
 import { useAnswer } from "../../lib/hooks.js";
 import { t } from "../../lib/i18n.js";
+import { isPlace } from "../../lib/route.js";
 
 type Saved = Answer<"saveCompose">;
 type CatalogAnswer = Answer<"getCatalog">;
@@ -32,7 +33,8 @@ export function useSceneOffer() {
   const tell = (saved: Saved, name: string, said: string) => {
     const text = said + (saved.note ? ` (${saved.note})` : "");
     const id = saved.library_id;
-    if (!id) { showBanner.done(text); return; }
+    // The offer leads into the catalog: with that place off (settings › features) the save is only said.
+    if (!id || !isPlace("catalog")) { showBanner.done(text); return; }
     const from = sceneOriginIn(saved.set);
     const label = from ? t("update the scene {name}…", { name: from.name }) : t("add to catalog as a scene…");
     showBanner.done(text, { action: { label, onClick: () => setOffer({ saved, id, name }) }, ms: 15000 });

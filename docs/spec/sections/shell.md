@@ -360,6 +360,15 @@ another branch.
     *<what>: cut off by a reload; ask again*, once. The dialog itself is not brought back:
     asking again starts it afresh.
 
+  **A reload asks first while the page holds work only it has** (`lib/unsaved.ts`): whoever
+  holds such work says so once with `guardUnload(() => <is there any>)`, and while any does the
+  page's `beforeunload` asks the browser to ask (its own question, the only one a page may put
+  then; it shows once the page was clicked or typed into). Two hold some today: a catalog
+  character's form with fields typed and not saved (`stages/catalog/character_model.ts`) and
+  the steps the story's writer wrote that nobody added yet (`panels/story/sentence.tsx`).
+  Animate's unsaved drafts are not guarded yet. A change of language or of a feature reloads
+  the page and so is asked about too.
+
   The server takes an aborted request as its page leaving (`web/leaving.py`): describe and
   split interrupt their ComfyUI prompt and keep nothing (no stored copy, no library entry, no
   event); the story writer's model call cannot be interrupted on its
@@ -422,7 +431,15 @@ another branch.
 - **Feature flags** (settings › features). `feature_registry.py` lists every feature once (one
   `Feature` per place, `kind` "place", and a part of a place, `kind` "part" under its `parent`: the
   board's chat, `board-chat`, experimental, and its web search, `web-search`, experimental, off
-  by default and enabled only with the chat; all added in 1.0.0), with `libs/workbench-flags`; their
+  by default and enabled only with the chat; all added in 1.0.0), with `libs/workbench-flags`.
+  The levels and the story stand on the catalog (a level is one of its areas, a step is where
+  its characters are, what a step owes is made there), so each `requires` it: with the catalog
+  off they are not enabled, whatever their own switch, and their rows in settings › features
+  say *off while catalog is off* after the hint (as web search's does with the chat off;
+  `heldBack`, from the answer's `blocked_by`). A hand-off into the catalog is offered only
+  while the catalog is a place (`isPlace("catalog")`, the router's own question, which is how
+  assets and the board ask too): compose's toast after a save has no *add to catalog as a
+  scene…* and the set bar's *this set ▾* no *assign to catalog…* while it is off. Their
   switches are `settings.json`'s `features`, only what differs from a default, changed only through
   `POST /features` (`services/feature_service.py`; the settings form refuses the key). The page reads
   `GET /features.json` once, before it reads the address (`await loadFlags()` in `app.tsx`,

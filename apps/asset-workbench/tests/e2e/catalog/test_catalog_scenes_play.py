@@ -141,3 +141,27 @@ def test_a_compose_save_adds_a_new_scene_to_the_catalog(workbench, page, tmp_pat
 
     (scene,) = get_json(workbench.base, "/catalog.json")["scenes"]
     assert scene["name"] == "jab" and scene["source"]["ok"] is True and scene["length_ms"] > 0
+
+
+def test_with_the_catalog_off_a_save_and_the_set_menu_offer_nothing_that_leads_into_it(
+    workbench, page, tmp_path
+):
+    dot_sheet(workbench, tmp_path, [20, 34, 48], "jab-set")
+    post_json(workbench.base, "/build/animate/save", {"name": "jab", "knobs": {"fps": 8}})
+    post_json(workbench.base, "/features", {"changes": {"catalog": False}})
+
+    open_stage(page, workbench, "compose")
+    page.get_by_role("button", name="save composed animation").click()
+    expect(page.locator(".toast", has_text="written to")).to_be_visible()
+    expect(page.get_by_role("button", name="add to catalog as a scene…")).to_have_count(0)
+
+    open_stage(page, workbench, "pack")
+    page.get_by_role("button", name="this set").click()
+    expect(page.get_by_role("menuitem", name="mirrored copy…")).to_be_visible()
+    expect(page.get_by_role("menuitem", name="assign to catalog…")).to_have_count(0)
+
+    # Turned on again, the sheet step's menu has the row back.
+    post_json(workbench.base, "/features", {"changes": {"catalog": True}})
+    page.reload()
+    page.get_by_role("button", name="this set").click()
+    expect(page.get_by_role("menuitem", name="assign to catalog…")).to_be_visible()
