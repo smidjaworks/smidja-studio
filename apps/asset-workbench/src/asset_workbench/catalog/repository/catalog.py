@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 from collections import defaultdict
+from typing import cast
 
 from sqlalchemy import delete
 from sqlalchemy.exc import IntegrityError
@@ -560,15 +561,15 @@ class CatalogRepository(StoryRepository):
         if creating and "template_id" not in data:
             data["template_id"] = None
         self._check_character(data, item)
-        renamed = not creating and item.name != data["name"]
+        was_named = cast(Character, item).name
         self._apply(item, data, CHARACTER_FIELDS)
         if "portrait" in data:
             for key, value in link_fields(data["portrait"], "portrait").items():
                 setattr(item, key, value)
         self._s.add(item)
         self._flush("character", item.name)
-        if renamed:
-            self.rename_speaker(item.id, item.name)
+        if not creating and was_named != data["name"]:
+            self.rename_speaker(data["id"], data["name"])
         self._tags("character", item.id, data.get("tags"))
         if data.get("references") is not None:
             self._set_references(item.id, data["references"])
@@ -1062,7 +1063,7 @@ class CatalogRepository(StoryRepository):
             if data.get("id")
             else Area(name=name, position=next_position(self._s.exec(select(Area)).all()))
         )
-        old = item.name
+        old = cast(Area, item).name
         item.name = name
         if "kind" in data:
             item.kind = _one_of(data["kind"], vocab.AREA_KINDS, "kind")
