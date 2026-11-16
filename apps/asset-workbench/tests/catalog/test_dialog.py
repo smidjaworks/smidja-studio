@@ -375,3 +375,61 @@ def test_a_line_owes_a_character_a_portrait_an_area_a_background_or_a_dialog(wor
         workbench.base, "/story/lines/save", {"dialog_id": other["id"], "text": "x: y"}
     )
     assert status == 404
+
+
+def test_a_rename_is_carried_into_the_lines_and_their_next_edit_keeps_the_link(workbench):
+    _, who = post_json(
+        workbench.base,
+        "/catalog/characters/save",
+        {"name": "Old Tinker", "role": "npc", "directions": 1},
+    )
+    _, area = post_json(workbench.base, "/catalog/areas/save", {"name": "mill yard"})
+    quest, step = _quest_with_step(workbench)
+    dialog = _dialog(workbench, step["id"])
+    said = _line(workbench, dialog["id"], "old tinker (gruff): Keys are for people who pay.")
+    _line(workbench, dialog["id"], "▣ Mill Yard")
+    _, other_step = post_json(
+        workbench.base, "/story/steps/save", {"quest_id": quest["id"], "goal": "open the sluice"}
+    )
+    other = _dialog(workbench, other_step["id"], name="the water runs")
+    jump = _line(workbench, dialog["id"], "→ the water runs")
+
+    post_json(workbench.base, "/catalog/characters/save", {"id": who["id"], "name": "Tinker"})
+    post_json(workbench.base, "/catalog/areas/save", {"id": area["id"], "name": "the yard"})
+    post_json(workbench.base, "/story/dialogs/save", {"id": other["id"], "name": "water"})
+
+    view = _view(workbench, dialog["id"])
+    assert [ln["text_line"] for ln in view["lines"]] == [
+        "Tinker (gruff): Keys are for people who pay.",
+        "▣ the yard",
+        "→ water",
+    ]
+    assert view["lines"][0]["who"]["id"] == who["id"]
+    # Nothing is owed that was not owed before: the area is still found, the jump still lands.
+    assert [(o["kind"], o["name"]) for o in view["owed"]] == [
+        ("portrait", "Tinker"),
+        ("background", "the yard"),
+    ]
+    assert view["lines"][2]["target"] == other["id"] and jump["target"] == other["id"]
+
+    # The line's next edit, sent as the page sends it, matches the same character again.
+    status, again = post_json(
+        workbench.base,
+        "/story/lines/save",
+        {"id": said["id"], "text": view["lines"][0]["text_line"] + " Always."},
+    )
+    assert status == 200 and again["speaker_id"] == who["id"]
+
+
+def test_a_line_stays_with_its_character_when_two_share_the_name(workbench):
+    body = {"name": "Guard", "role": "npc", "directions": 1}
+    post_json(workbench.base, "/catalog/characters/save", body)
+    _, second = post_json(workbench.base, "/catalog/characters/save", {**body, "name": "Sentry"})
+    _, step = _quest_with_step(workbench)
+    dialog = _dialog(workbench, step["id"])
+    said = _line(workbench, dialog["id"], "Sentry: Halt.")
+    post_json(workbench.base, "/catalog/characters/save", {"id": second["id"], "name": "Guard"})
+    _, again = post_json(
+        workbench.base, "/story/lines/save", {"id": said["id"], "text": "Guard: Halt, I said."}
+    )
+    assert again["speaker_id"] == second["id"]
