@@ -23,6 +23,7 @@ from collections.abc import Callable
 from sprite_workbench.web.errors import Invalid
 
 from ...jobs.comfy_turn import DESCRIBE, in_turn
+from ...marks import MAX_TAG_LENGTH, clean_tags
 from ...model_prompts import Render, json_reply
 from ...services.llm_reply import reply_object
 from ...services.progress import Job
@@ -42,6 +43,9 @@ BATCH = 32
 # with every picture placed.
 MAX_GROUPED = 300
 MAX_REASON = 300
+# What the writer may say of a look: a short name, and the tags that make it that character.
+MAX_LOOK_NAME = 40
+MAX_WRITER_TAGS = 6
 
 
 UNPLACED = "not placed by the model"
@@ -225,6 +229,17 @@ def _summary(entry: dict, key: str = "summary") -> str:
     return " ".join(str(entry.get(key) or "").split())[:MAX_REASON]
 
 
+def _words(entry: dict) -> dict:
+    """The name and tags the writer gave a look: a short name or None, and at most
+    ``MAX_WRITER_TAGS`` tags as the marks keep them (none that reads as a look's own tag)."""
+    name = " ".join(str(entry.get("name") or "").split())[:MAX_LOOK_NAME]
+    raw = entry.get("tags")
+    said = raw if isinstance(raw, list) else []
+    words = [" ".join(text.split())[:MAX_TAG_LENGTH] for text in said if isinstance(text, str)]
+    tags = [tag for tag in clean_tags(words, strict=False) if not tag.startswith("look-")]
+    return {"name": name or None, "tags": tags[:MAX_WRITER_TAGS]}
+
+
 def _groups_reply(completer, messages: list[dict[str, str]]) -> list:
     """The ``groups`` list the model answered with; refused when it answered otherwise."""
     loaded = reply_object(completer.complete(messages))
@@ -307,8 +322,9 @@ def build_group_messages(pictures: list[list[dict]], *, prompts: Render) -> list
 
 
 def group_looks(completer, pictures: list[list[dict]], *, prompts: Render) -> list[dict]:
-    """``[{pictures: [i...], summary}]``, each a group showing one character, with ``i``
-    counted from 0 in ``pictures``' order and the largest group first.
+    """``[{pictures: [i...], summary, name, tags}]``, each a group showing one character, with
+    ``i`` counted from 0 in ``pictures``' order and the largest group first; ``name`` and
+    ``tags`` are what the writer called the character and the tags it picked (``_words``).
 
     A picture named in two groups stays in the first; a number the model made up is
     dropped; pictures it left out of every group are put together last, as "not placed by
@@ -322,7 +338,7 @@ def group_looks(completer, pictures: list[list[dict]], *, prompts: Render) -> li
             continue
         members = _claim(entry["pictures"], len(pictures), placed)
         if members:
-            groups.append({"pictures": sorted(members), "summary": _summary(entry)})
+            groups.append({"pictures": sorted(members), "summary": _summary(entry)} | _words(entry))
     if not groups:
         raise Invalid(
             "looks.writer_grouped_none", "the writer's model put no picture in any group; try again"
@@ -330,7 +346,7 @@ def group_looks(completer, pictures: list[list[dict]], *, prompts: Render) -> li
     _largest_first(groups)
     left = [at for at in range(len(pictures)) if at not in placed]
     if left:
-        groups.append({"pictures": left, "summary": UNPLACED})
+        groups.append({"pictures": left, "summary": UNPLACED, "name": None, "tags": []})
     return groups
 
 
@@ -357,7 +373,7 @@ def add_to_looks(
     """File new ``pictures`` under the ``known`` looks (``[{summary, sample}]``, ``sample`` being
     one picture's description lines or nothing), without regrouping the ones already filed.
 
-    ``{into: {look: [i...]}, new: [{pictures: [i...], summary}], left: [i...]}``, the indices
+    ``{into: {look: [i...]}, new: [{pictures: [i...], summary, name, tags}], left: [i...]}``, the indices
     counted from 0 (looks in ``known``'s order, pictures in ``pictures``'). A picture named twice
     stays in the first place; a look or picture number the model made up is dropped; pictures it
     placed nowhere are ``left``, for the caller to keep in view.
@@ -376,7 +392,7 @@ def add_to_looks(
         if look is not None:
             into.setdefault(look, []).extend(members)
         else:
-            new.append({"pictures": sorted(members), "summary": _summary(entry)})
+            new.append({"pictures": sorted(members), "summary": _summary(entry)} | _words(entry))
     if not placed:
         raise Invalid(
             "looks.writer_placed_none", "the writer's model put no picture in any look; try again"

@@ -15,7 +15,7 @@ Everything generate made and everything the game keeps, in one place. A new rend
 - The tag box offers the game's own tags. **Suggest tags** asks the describe model what is in the picture: it picks from the game's tags first, says which words it kept under an existing tag ("said as kimono: kept as robe"), and lists the new ones apart. Nothing is added until you click a tag or **add the N from the list**.
 - **Compare** shows two to four renders side by side or overlaid, with the words their prompts don't share marked.
 - A clip's tile plays the clip in place while you point at it (muted, looping, with how far it is at the tile's foot); the file is loaded only then. With reduced motion on, it plays from the play mark on the tile instead.
-- **By look**: the LLM sorts renders into groups that each show one character. Groups can be renamed or merged and work as tags.
+- **By look**: the LLM sorts renders into groups that each show one character, names each one and picks a few tags for it (red hair, blue robe, …), which go on its pictures with the look's own tag. Groups can be renamed or merged and work as tags. In a look's head, ✕ strikes a tag the LLM picked (it stays, crossed out, so ✓ can take it back) and **+ tag** adds one; nothing changes on the pictures until **apply to N**.
 - **Copy from another game** brings in pictures kept in another game.
 
 ## Import from disk

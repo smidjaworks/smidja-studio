@@ -36,6 +36,11 @@ def _groups(*groups):
     return json.dumps({"groups": [{"pictures": p, "summary": s} for p, s in groups]})
 
 
+def _said(pictures, summary, name=None, tags=()):
+    """A group as group_looks answers it: the writer gave no name or tags unless said."""
+    return {"pictures": pictures, "summary": summary, "name": name, "tags": list(tags)}
+
+
 # ---- group_looks ---------------------------------------------------------------
 
 
@@ -43,8 +48,8 @@ def test_groups_come_back_counted_from_zero_largest_first():
     answers = Answers(_groups(([4], "eyes closed"), ([1, 2, 3], "red dress, ornament")))
 
     assert group_looks(answers, [PICTURE] * 4, prompts=model_prompt) == [
-        {"pictures": [0, 1, 2], "summary": "red dress, ornament"},
-        {"pictures": [3], "summary": "eyes closed"},
+        _said([0, 1, 2], "red dress, ornament"),
+        _said([3], "eyes closed"),
     ]
     assert "picture 4:\nhair: orange, with an ornament" in answers.messages[1]["content"]
     assert (
@@ -56,8 +61,8 @@ def test_a_picture_in_two_groups_stays_in_the_first_and_a_made_up_number_is_drop
     answers = Answers(_groups(([1, 2, 9], "a"), (["2", 3, True], "b")))
 
     assert group_looks(answers, [PICTURE] * 3, prompts=model_prompt) == [
-        {"pictures": [0, 1], "summary": "a"},
-        {"pictures": [2], "summary": "b"},
+        _said([0, 1], "a"),
+        _said([2], "b"),
     ]
 
 
@@ -66,7 +71,7 @@ def test_pictures_left_out_of_every_group_are_put_together_last():
         Answers(_groups(([1, 2], "red dress"))), [PICTURE] * 4, prompts=model_prompt
     )
 
-    assert groups[-1] == {"pictures": [2, 3], "summary": UNPLACED}
+    assert groups[-1] == _said([2, 3], UNPLACED)
 
 
 @pytest.mark.parametrize(
@@ -90,8 +95,8 @@ def test_more_than_32_pictures_are_grouped_in_one_message():
     groups = group_looks(answers, [PICTURE] * 52, prompts=model_prompt)
 
     assert groups == [
-        {"pictures": list(range(50)), "summary": "red dress"},
-        {"pictures": [50, 51], "summary": "blue cape"},
+        _said(list(range(50)), "red dress"),
+        _said([50, 51], "blue cape"),
     ]
     assert "picture 52:\n" in answers.messages[1]["content"]
 
@@ -386,7 +391,14 @@ def test_looks_saved_before_tags_read_with_none(workbench):
     )
 
     assert get_json(workbench.base, "/gallery/looks")["looks"]["groups"] == [
-        {"summary": "red dress", "ids": ids[:3], "tag": None}
+        {
+            "summary": "red dress",
+            "ids": ids[:3],
+            "tag": None,
+            "name": None,
+            "tags": [],
+            "struck": [],
+        }
     ]
 
 
@@ -406,7 +418,7 @@ def test_new_pictures_are_filed_under_a_look_or_into_a_new_one_counted_from_zero
 
     assert add_to_looks(answers, KNOWN, [PICTURE] * 4, prompts=model_prompt) == {
         "into": {0: [3], 1: [0]},
-        "new": [{"pictures": [1, 2], "summary": "blue cape"}],
+        "new": [_said([1, 2], "blue cape")],
         "left": [],
     }
     text = build_add_messages(KNOWN, [PICTURE], prompts=model_prompt)[1]["content"]
@@ -520,3 +532,165 @@ def test_adding_needs_looks_and_renders_not_in_one_already(workbench):
     post_json(workbench.base, "/gallery/looks", {"ids": ids})
     status, body = post_json(workbench.base, "/gallery/looks", {"ids": ids[:3], "add": True})
     assert status == 400 and "in a look already" in body["message"]
+
+
+# ---- a look's name and tags (todo canvas 2026-11-16 (2), GB) ------------------------
+
+
+def test_the_writers_name_and_tags_are_cleaned_capped_and_never_a_look_tag():
+    said = ["Red Hair", "red hair", "look-x", 7, "blue robe", "wand", "a", "b", "c", "d"]
+    reply = json.dumps(
+        {
+            "groups": [
+                {"pictures": [1, 2, 3], "summary": "a fox", "name": " Fox  Noble ", "tags": said}
+            ]
+        }
+    )
+
+    groups = group_looks(Answers(reply), [PICTURE] * 3, prompts=model_prompt)
+
+    assert groups == [
+        _said([0, 1, 2], "a fox", "Fox Noble", ["red hair", "blue robe", "wand", "a", "b", "c"])
+    ]
+
+
+class _TaggedLooks(FakeCompleter):
+    """Two looks with tags, the first named; the fourth picture is left out."""
+
+    def complete(self, messages):
+        return json.dumps(
+            {
+                "groups": [
+                    {
+                        "pictures": [1, 3],
+                        "summary": "red dress",
+                        "name": "fox noble",
+                        "tags": ["red hair", "blue robe", "wine glass"],
+                    },
+                    {"pictures": [2], "summary": "eyes closed", "tags": ["purple hair"]},
+                ]
+            }
+        )
+
+
+def _grouped_with_tags(workbench):
+    ids = _renders(workbench)
+    workbench.fakes.llm = _TaggedLooks
+    _, body = post_json(workbench.base, "/gallery/looks", {"ids": ids})
+    return ids, body
+
+
+def test_grouping_puts_the_look_tag_and_the_writers_tags_on_the_renders(workbench):
+    ids, body = _grouped_with_tags(workbench)
+
+    first, second, unplaced = body["looks"]["groups"]
+    assert (first["name"], first["tags"], first["struck"]) == (
+        "fox noble",
+        ["red hair", "blue robe", "wine glass"],
+        [],
+    )
+    assert (second["name"], second["tags"]) == (None, ["purple hair"])
+    assert (unplaced["tag"], unplaced["tags"]) == (None, [])
+    tags = _tags(workbench)
+    assert tags[ids[0]] == ["look-a", "red hair", "blue robe", "wine glass"]
+    assert tags[ids[1]] == ["look-b", "purple hair"] and tags[ids[3]] == []
+
+
+def test_a_strike_and_an_added_tag_change_the_looks_renders_and_the_strike_is_kept(workbench):
+    ids, _ = _grouped_with_tags(workbench)
+
+    status, body = post_json(
+        workbench.base,
+        "/gallery/looks/edit",
+        {"group": 0, "tags": ["red hair", "blue robe", "White Tail"], "struck": ["wine glass"]},
+    )
+
+    assert status == 200, body
+    look = body["looks"]["groups"][0]
+    assert (look["tags"], look["struck"]) == (
+        ["red hair", "blue robe", "white tail"],
+        ["wine glass"],
+    )
+    assert {i["id"] for i in body["images"]} == {ids[0], ids[2]}
+    tags = _tags(workbench)
+    assert tags[ids[0]] == ["look-a", "red hair", "blue robe", "white tail"]
+    assert tags[ids[1]] == ["look-b", "purple hair"]  # another look is not touched
+    assert get_json(workbench.base, "/gallery/looks")["looks"]["groups"][0] == look
+
+    # Taken back: kept again, and no longer struck.
+    _, body = post_json(
+        workbench.base,
+        "/gallery/looks/edit",
+        {"group": 0, "tags": ["red hair", "wine glass"], "struck": ["wine glass", "blue robe"]},
+    )
+    look = body["looks"]["groups"][0]
+    assert (look["tags"], look["struck"]) == (["red hair", "wine glass"], ["blue robe"])
+    assert _tags(workbench)[ids[2]] == ["look-a", "red hair", "wine glass"]
+
+
+def test_a_look_is_renamed_without_touching_its_renders_and_a_blank_name_is_the_letter(workbench):
+    _grouped_with_tags(workbench)
+
+    _, body = post_json(
+        workbench.base, "/gallery/looks/edit", {"group": 1, "name": " Fox  Oracle "}
+    )
+    assert body["looks"]["groups"][1]["name"] == "Fox Oracle" and body["images"] == []
+    assert body["looks"]["groups"][1]["tags"] == ["purple hair"]  # left out, left as it was
+
+    _, body = post_json(workbench.base, "/gallery/looks/edit", {"group": 1, "name": ""})
+    assert body["looks"]["groups"][1]["name"] is None
+
+
+@pytest.mark.parametrize(
+    ("change", "code"),
+    [
+        ({"group": 0, "tags": ["look-b"]}, "looks.tag_is_a_look"),
+        ({"group": 0, "tags": [f"t{n}" for n in range(9)]}, "looks.too_many_tags"),
+        ({"group": 0, "name": "x" * 41}, "looks.name_too_long"),
+        ({"group": 2, "tags": ["red hair"]}, "looks.unplaced"),
+        ({"group": 7, "tags": ["red hair"]}, "looks.no_group"),
+        ({"group": 0, "tags": ["x" * 30]}, "tag.too_long"),
+    ],
+)
+def test_a_change_to_a_look_is_refused_with_a_code(workbench, change, code):
+    _grouped_with_tags(workbench)
+
+    status, body = post_json(workbench.base, "/gallery/looks/edit", change)
+
+    assert status == 400 and body["code"] == code, body
+
+
+def test_nothing_grouped_has_no_look_to_change(workbench):
+    status, body = post_json(workbench.base, "/gallery/looks/edit", {"group": 0, "name": "a"})
+    assert status == 400 and body["code"] == "looks.nothing_grouped"
+
+
+def test_merging_moves_a_render_onto_the_other_looks_tags(workbench):
+    ids, _ = _grouped_with_tags(workbench)
+
+    post_json(workbench.base, "/gallery/looks/merge", {"group": 1, "into": 0})
+
+    assert _tags(workbench)[ids[1]] == ["look-a", "red hair", "blue robe", "wine glass"]
+
+
+def test_a_look_tag_cannot_be_renamed_to_a_tag_a_look_keeps(workbench):
+    _grouped_with_tags(workbench)
+
+    status, body = post_json(
+        workbench.base, "/gallery/looks/rename", {"group": 1, "tag": "red hair"}
+    )
+
+    assert status == 400 and body["code"] == "looks.tag_taken"
+
+
+def test_a_render_with_little_room_takes_its_look_tag_first(workbench):
+    ids = _renders(workbench)
+    post_json(
+        workbench.base, "/generate/mark", {"ids": [ids[0]], "tags": [f"t{n}" for n in range(10)]}
+    )
+    workbench.fakes.llm = _TaggedLooks
+
+    _, body = post_json(workbench.base, "/gallery/looks", {"ids": ids})
+
+    assert body["untagged"] == [ids[0]]
+    assert _tags(workbench)[ids[0]][10:] == ["look-a", "red hair"]

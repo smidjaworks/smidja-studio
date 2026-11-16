@@ -11,7 +11,7 @@
 // one (`kind` "radio", or "tab" when each shows a different panel).
 
 import type { ComponentChildren, JSX } from "preact";
-import { IconX } from "./icons.js";
+import { IconCheck, IconX } from "./icons.js";
 import { t } from "../lib/i18n.js";
 
 type ChipRole = "radio" | "tab" | null;
@@ -94,5 +94,19 @@ export function TagChip({ tag, onRemove, removeLabel }: TagChipProps): JSX.Eleme
   return (
     <span class="tag-chip live">{tag}
       <button type="button" aria-label={removeLabel || t("remove tag {tag}", { tag })} onClick={onRemove}><IconX size="xs" /></button></span>
+  );
+}
+
+type KeptTagChipProps = { tag: string; struck: boolean; onToggle: () => void };
+
+// A tag that can be said no to and taken back (`.tag-chip.live`, `.tag-chip.struck`): kept, its ✕
+// strikes it; struck, it is drawn through and its ✓ keeps it again. Nothing is lost by a strike,
+// so the caller holds both lists (a look's tags in its head).
+export function KeptTagChip({ tag, struck, onToggle }: KeptTagChipProps): JSX.Element {
+  const label = struck ? t("keep tag {tag}", { tag }) : t("strike tag {tag}", { tag });
+  return (
+    <span class={"tag-chip " + (struck ? "struck" : "live")}>{struck ? <s>{tag}</s> : tag}
+      <button type="button" aria-label={label} title={label} onClick={onToggle}>
+        {struck ? <IconCheck size="xs" /> : <IconX size="xs" />}</button></span>
   );
 }

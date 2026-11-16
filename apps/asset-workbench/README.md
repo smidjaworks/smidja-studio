@@ -423,7 +423,10 @@ and on everything. Opening an image pushes a history entry (Back closes it); typ
    any tag and goes to the library with a kept render. Click a group's tag to rename it
    (`POST /gallery/looks/rename`); merging and grouping again move the tags with the
    renders, and a render that already has the most tags allowed (12) is left untagged and
-   named in the banner.
+   named in the banner. The writer also names each character and picks up to 6 tags for it,
+   put on its renders too; in a look's head ✕ strikes one, ✓ takes it back, **+ tag** adds
+   one and **apply to N** re-tags the look's renders (`POST /gallery/looks/edit`, which also
+   renames the look).
 
    **Kept renders not in the set.** On every build page the frame set bar shows
    "+N kept renders not in the set" when kept renders the open set was not built

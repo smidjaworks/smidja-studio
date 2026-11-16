@@ -189,6 +189,22 @@ step and the library place of before are this one place.
   ones out against the rest in one message, which batches would split. Groups are stored in `looks.json`, can be
   renamed (the group's tag chip is an `InlineName`: Enter keeps, Esc or leaving gives up) or merged, and tag their renders (`look-a` unless renamed) so a look filters in any
   layout and stays on a kept render. Renders that arrived since wait under *not grouped yet*.
+  - *A look's name and tags* (canvas K4dmxgN4 2026-11-16, GB; `gallery_look_tags.tsx`): the writer
+    also names each character (*fox noble*; none shows *look A*) and picks up to 6 tags for what
+    makes it that character (hair, outfit, accessories, colours; never a `look-…` tag), and a
+    grouping or an adding puts them on the look's renders with its look tag. A look's head shows
+    its name (an `InlineName`, saved at once: it touches no picture) and, under it, its tags as
+    `KeptTagChip`s: ✕ strikes a kept one (drawn through, kept in the head so its ✓ takes it
+    back), *+ tag* adds one (Enter; the game's tags that match are offered as `+ tag` chips, an
+    old spelling is added as the tag kept for it), at most 8 kept. Strikes and additions wait in
+    the head, counted (*2 changes not applied*), until *apply to N* (N: all the look's renders,
+    shown or not) sends them in one `POST /gallery/looks/edit`, which puts the kept tags on the
+    look's renders and takes off the ones no longer kept. The group the model could not place
+    has no tags. Merging moves a render onto the other look's tags; grouping again takes the old
+    looks' tags off first. A look's tag is no tag a look keeps (`looks.tag_is_a_look`,
+    `looks.tag_taken`), since a render moving between looks would mix them. A tag the render
+    carried before the look also gave it comes off with a strike. A render with too little room
+    takes its look tag first, then what fits, and is named in `untagged`.
 - **Recolour…** (`shared/recolour_picture.tsx`, `RecolourPictureDialog`; make from canvas
   2026-11-15, 5A): the make list's last entry, on one still (a clip, a track or a sheet keeps it
   disabled with the why: a recoloured sheet would lose its atlas). A large dialog: the picture big
@@ -630,12 +646,12 @@ not in the audit trail), `assets/import` and `assets/import/check`: `{files: [{n
 data}], tags?}` in, `{files: [{name, outcome: new|held|refused, kind?, id?, error?}]}` out, in the
 order sent; the check keeps nothing and is not in the audit trail), `gallery.py` (`library.json?q=&sort=&limit=&offset=`,
 `library/{facets,mark,remove,export,export-folder,thumb,image}`), `looks.py` (`generate/likeness`,
-`gallery/looks`, `merge`, `rename`), `lineage.py`, `tags.py`. `web/routes/`: `prompt_library.py`
+`gallery/looks`, `merge`, `rename`, `edit`), `lineage.py`, `tags.py`. `web/routes/`: `prompt_library.py`
 (`library-collections*`), `generate.py` (`images.json`, `mark`, `delete`, `export*`,
 `backgrounds.json`, `prompts`).
 
 ## Code map
-- `static/stages/assets/assets.tsx` (the place; its parts beside it: `assets_model.ts`, `use_address.ts`, `use_pages.ts`, `use_assets_list.ts`, `use_viewer.ts`, `use_states.ts`, `use_handoffs.tsx`, `use_grid.ts`, `use_import.ts` (with `import_model.ts`, `import_ask.ts`, `import_parts.tsx`, `import_dialog.tsx`), `assets_facets.tsx`, `assets_groups.tsx`, `assets_dialogs.tsx`, `remove_assets.tsx`, `assets_viewer.tsx`), `assets_review.tsx` (the review stage), `lib/show_parts.ts` and `shared/show_menu.tsx` (what a place shows), `gallery_looks.tsx`, `gallery_sweeps.tsx`
+- `static/stages/assets/assets.tsx` (the place; its parts beside it: `assets_model.ts`, `use_address.ts`, `use_pages.ts`, `use_assets_list.ts`, `use_viewer.ts`, `use_states.ts`, `use_handoffs.tsx`, `use_grid.ts`, `use_import.ts` (with `import_model.ts`, `import_ask.ts`, `import_parts.tsx`, `import_dialog.tsx`), `assets_facets.tsx`, `assets_groups.tsx`, `assets_dialogs.tsx`, `remove_assets.tsx`, `assets_viewer.tsx`), `assets_review.tsx` (the review stage), `lib/show_parts.ts` and `shared/show_menu.tsx` (what a place shows), `gallery_looks.tsx` (with `gallery_look_tags.tsx`, a look's tags in its head), `gallery_sweeps.tsx`
 - `static/shared/`: `assets_search.tsx` (the search box, filters, saved; its grammar `assets_search_model.ts`), `asset_tile.tsx`, `marks.tsx` (with `bulk_bar.tsx`, `star_button.tsx`, `tag_editor.tsx`, `filter_bar.tsx`, `selection_bar.tsx`), `tag_vocab.ts`, `lightbox.tsx` (with `lightbox_details.tsx`, `lightbox_tools.tsx`), `history.tsx` (with `history_model.ts`), `open_in.tsx`, `handoff.tsx` (with `handoff_match.tsx`, `handoff_model.ts`),
   `exportdialog.tsx`, `make_dialog.tsx` (with `make_parts.tsx`, `make_model.ts`), `edit_pictures.tsx` (with `edit_workflows.ts`), `edit_render.tsx` (with `edit_tiles.tsx`, the result tiles, and `clip_hover.tsx`), `compare_view.tsx`, `rotate_dialog.tsx` (with `rotate_ask.tsx`, `rotate_pick.tsx`, `rotate_model.ts`), `views.ts`, `gallery_scope.tsx` (with `gallery_scope_model.ts`), `describe_pick.tsx`, `track_player.tsx` (with `track_audio.ts`), `clip_player.tsx` (with `clip_controls.tsx`); `static/stages/build/moves.tsx` (with `moves_picture.tsx`, `moves_canvas.ts`, `moves_canvas_view.tsx`, `moves_ask.tsx`, `moves_pick.tsx`, `moves_sheet.tsx`, `moves_assign.tsx`, `moves_model.ts`, `moves_row.tsx`, `moves_shared.tsx`, `moves_said.ts`) and `moves_seam.ts` (make moves)
 - `features/gallery/`: `assets.py` (`AssetsService`), `importing.py` (`AssetsImport`: the kinds, the

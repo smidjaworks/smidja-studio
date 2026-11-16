@@ -14,10 +14,32 @@ LookGroup:
     tag:
       type: [string, 'null']
       description: The tag its renders carry, `look-a`, `look-b`, ... unless renamed.
+    name:
+      type: [string, 'null']
+      maxLength: 40
+      description: >
+        What the look is called in its head: the writer's name for the character, or one
+        typed. Null shows `look A`, `look B`, ...
+    tags:
+      type: array
+      maxItems: 8
+      description: >
+        The tags kept for the look (at first the writer's, up to 6), put on its renders with
+        its look tag.
+      items:
+        type: string
+    struck:
+      type: array
+      description: The tags struck from the look, kept so a strike can be taken back.
+      items:
+        type: string
   required:
     - summary
     - ids
     - tag
+    - name
+    - tags
+    - struck
 
 Looks:
   type: object
@@ -138,6 +160,34 @@ RenameBody:
   required:
     - group
     - tag
+
+LookEditBody:
+  type: object
+  description: A look's changes; each field left out leaves that as it is.
+  properties:
+    group:
+      type: integer
+      minimum: 0
+      description: The look, by its place in the saved list.
+    name:
+      type: [string, 'null']
+      description: Its name, at most 40 characters (`looks.name_too_long`); blank or null is back to `look A`.
+    tags:
+      type: array
+      maxItems: 50
+      description: >-
+        The tags it keeps, put on its renders; the ones it kept before and not now come off them.
+        At most 8 (`looks.too_many_tags`), none a look's own tag (`looks.tag_is_a_look`).
+      items:
+        type: string
+    struck:
+      type: array
+      maxItems: 50
+      description: The tags struck from it; one also in `tags` is kept.
+      items:
+        type: string
+  required:
+    - group
 
 RenderLikeness:
   type: object

@@ -398,6 +398,8 @@ export const gallery = {
   group: (body: BodyOf<"groupByLook">, progressId?: ProgressId): Promise<Answer<"groupByLook">> => postJson("/gallery/looks", body, watching(progressId)),
   merge: (group: string, into: string): Promise<Answer<"mergeLooks">> => postJson("/gallery/looks/merge", { group, into }),
   rename: (group: string, tag: string): Promise<Answer<"renameLook">> => postJson("/gallery/looks/rename", { group, tag }),
+  // A look's name, the tags it keeps (put on its renders) and the ones struck; each left out stays.
+  edit: (body: BodyOf<"editLook">): Promise<Answer<"editLook">> => postJson("/gallery/looks/edit", body),
 };
 
 export const library = {

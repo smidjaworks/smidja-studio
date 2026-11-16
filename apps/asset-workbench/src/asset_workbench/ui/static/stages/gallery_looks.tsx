@@ -14,12 +14,14 @@ import { DescribePipelineSelect, pipelineName, useDescribePipelines } from "../s
 import { isPicture } from "../shared/pipeline_kind.js";
 import * as api from "../lib/api.js";
 import { InlineName } from "../ui/fields.js";
+import { LookTags } from "./gallery_look_tags.js";
 import { indexById } from "../lib/collections.js";
 import { t, tn } from "../lib/i18n.js";
 
 type Looks = Schema<"Looks">;
 type LooksAnswer = Schema<"LooksAnswer">;
 type Render = Schema<"Render">;
+type LookChange = Omit<BodyOf<"editLook">, "group">;
 // What a look's tiles are: anything the gallery shows, by its id.
 type Shown = { id: string; media?: string | null; kind?: string | null };
 
@@ -65,13 +67,18 @@ export function useLooks(onMarks?: ((images: Render[]) => void) | null) {
   };
   const merge = (from: number, into: number) => api.gallery.merge(groupAt(from), groupAt(into)).then(took).catch((error) => showBanner.error(error));
   const rename = (at: number, tag: string) => api.gallery.rename(groupAt(at), tag).then(took).catch((error) => showBanner.error(error));
+  // A look's name, or its kept and struck tags (which re-tag its renders).
+  const edit = (at: number, change: LookChange) => api.gallery.edit({ group: at, ...change }).then(took).catch((error) => showBanner.error(error));
   const progress: string = job && job.running ? jobLine(job) : "";
-  return { looks, pick, isRunning, progress, group, merge, rename, stop: () => cancel() };
+  return { looks, pick, isRunning, progress, group, merge, rename, edit, stop: () => cancel() };
 }
 
 export type LooksState = ReturnType<typeof useLooks>;
 
-export type LookGroup<T> = { at: number; name: string; summary: string; tag: string | null; items: T[] };
+// `name` is what the head shows (the look's own, else "look A"); `count` all its renders, shown or not.
+export type LookGroup<T> = {
+  at: number; name: string; summary: string; tag: string | null; tags: string[]; struck: string[]; count: number; items: T[];
+};
 export type LaidLooks<T> = { groups: LookGroup<T>[]; ungrouped: T[] };
 
 // The saved groups laid over what the gallery shows now: each group keeps only its renders
@@ -80,7 +87,8 @@ export function lookGroups<T extends Shown>(looks: Looks | null, shown: T[]): La
   if (!looks) return { groups: [], ungrouped: shown };
   const byId = indexById(shown);
   const groups = looks.groups.map((group, at) => ({
-    at, name: t("look {letter}", { letter: letter(at) }), summary: group.summary, tag: group.tag,
+    at, name: group.name || t("look {letter}", { letter: letter(at) }), summary: group.summary, tag: group.tag,
+    tags: group.tags, struck: group.struck, count: group.ids.length,
     items: group.ids.map((id) => byId.get(id)).filter((item): item is T => !!item),
   }));
   const placed = new Set(looks.groups.flatMap((group) => group.ids));
@@ -181,7 +189,9 @@ function LookSection<T extends Shown>({ props, group }: { props: LookGroupsProps
   const { state, tile, ordered, onKeep, onBuild, onCatalog } = props;
   return <section class="look-group" aria-label={group.name}>
     <div class="look-head">
-      <span class="look-name">{group.name}</span>
+      <InlineName name={group.name} onRename={(name) => state.edit(group.at, { name })} label={t("the look's name")} maxLength={40}
+        className="look-name" inputClassName="tagedit-input look-name-input" title={t("click to rename this look")}
+        ariaLabel={t("{name}, rename it", { name: group.name })} />
       <LookTag tag={group.tag} onRename={(tag) => state.rename(group.at, tag)} />
       <span class="hint look-summary">{tn(group.items.length, "{n} image", "{n} images")}{group.summary ? ` · ${group.summary}` : ""}</span>
       <span class="grow"></span>
@@ -191,6 +201,8 @@ function LookSection<T extends Shown>({ props, group }: { props: LookGroupsProps
       {group.at > 0 && <button type="button" class="btn text small" title={t("put these with look A")}
         onClick={() => state.merge(group.at, 0)}>{t("merge into A")}</button>}
     </div>
+    {group.tag && <LookTags saved={{ tags: group.tags, struck: group.struck }} count={group.count}
+      onApply={(draft) => state.edit(group.at, { tags: draft.kept, struck: draft.struck })} />}
     <div class="gallery-grid">{group.items.map((item) => tile(item, ordered.indexOf(item)))}</div>
   </section>;
 }

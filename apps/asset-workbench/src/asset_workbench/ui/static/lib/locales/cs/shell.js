@@ -429,6 +429,8 @@ export default {
   "reading your games…": "načítám tvoje hry…",
   "clear {what}": "vymazat {what}",
   "remove tag {tag}": "odstranit štítek {tag}",
+  "keep tag {tag}": "ponechat štítek {tag}",
+  "strike tag {tag}": "škrtnout štítek {tag}",
   "close {name}": "zavřít {name}",
   "Events by kind": "Události podle druhu",
   "Activity by day": "Aktivita podle dnů",

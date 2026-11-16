@@ -1022,6 +1022,17 @@ character sits is the existing `AnchorGrid` with all nine cells offered, no new 
 picture is placed on the server, so the clip's render size follows the canvas and the results
 still name the picture.
 
+## A look's tags are struck, not removed (2026-11-16)
+
+Canvas K4dmxgN4, GB (picked over GA's dialog). The tags the writer picked for a look stand in
+the look's head, not in a dialog after describing: always there to change later. A tag said no
+to stays as a struck chip (`KeptTagChip`, `.tag-chip.struck`: the live chip's size, dashed,
+quiet and drawn through, a ✓ to keep it again) instead of going the way `TagChip`'s ✕ sends it,
+because a strike is a judgement on what the writer read and is worth seeing, and taking it back
+should not mean remembering how it was spelt. A chip added here and struck again is simply gone,
+since nothing read it. The changes wait in the head, counted (*2 changes not applied*), and go to
+the pictures on *apply to N*, so a look of 60 pictures is re-tagged once, not on every click.
+
 ## Where the mockups live
 
 The progress and form-control designs were drawn as Claude Design canvases (private

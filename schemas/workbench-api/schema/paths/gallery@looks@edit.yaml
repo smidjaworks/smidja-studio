@@ -1,0 +1,26 @@
+post:
+  tags:
+  - Gallery
+  summary: Change a look's name and the tags it keeps
+  description: >-
+    Its name, the tags it keeps and the ones struck from it. Its renders take the kept tags
+    and lose the ones it kept before and not now; the name touches no render. The pictures the
+    model could not place are no look and take no tags (`looks.unplaced`).
+  operationId: editLook
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/looks.yaml#/LookEditBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/looks.yaml#/LooksAnswer
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '409':
+      $ref: ../components/responses/errors.yaml#/NoProject
