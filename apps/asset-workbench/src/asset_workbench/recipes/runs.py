@@ -232,7 +232,7 @@ class RecipeRunner:
             self._record(entry_id, body, "failed")
             raise
         if "parked" in answer:
-            self._record(entry_id, body, "waiting", step=answer["parked"].get("at"))
+            self._record(entry_id, body, "parked", step=answer["parked"].get("at"))
         else:
             self._record(entry_id, body, "stopped" if answer.get("stopped") else "done")
         return answer

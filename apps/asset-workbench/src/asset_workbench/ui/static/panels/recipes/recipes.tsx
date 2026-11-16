@@ -21,7 +21,7 @@ import { Made, ParkedBand } from "./made.js";
 import { PlannerBand, usePlanner } from "./planner.js";
 import { SaveRecipeDialog } from "./save_dialog.js";
 import { StepForm } from "./step_form.js";
-import { answerOf, argLabel, isAt, isLive, recipeOf, stepLabel, stepState, stripSteps } from "./model.js";
+import { answerOf, argLabel, isAt, isEndedAt, isLive, recipeOf, stepLabel, stepState, stripSteps } from "./model.js";
 import type { Knobs, PlanStep, Recipe, Run, RunTarget, StepDesc, StripStep } from "./model.js";
 import { useRecipes, useRunActions } from "./use_recipes.js";
 import { RUN_ASK_EVENT, runAsked, takeRunAsk } from "../../shared/recipe_run_ask.js";
@@ -42,7 +42,7 @@ function useChosen(recipes: Recipe[], runs: Run[], draft: PlanStep[] | null) {
   const shownSteps = run ? (run.body as { steps: Recipe["steps"] }).steps : isNew ? draft || newRecipe?.steps : null;
   const steps = useMemo(() => stripSteps(shownSteps || []), [shownSteps]);
   const states = steps.map((step) => stepState(run, step, steps));
-  const followed = steps[states.findIndex(isAt)] ?? null;
+  const followed = steps[states.findIndex((state) => isAt(state) || isEndedAt(state))] ?? null;
   const step = steps.find((s) => s.id === stepId) ?? followed ?? steps[0] ?? null;
   const show = (id: string) => { setView(id); setStepId(null); };
   useFollowGoing(runs, (going) => show(going.id));
@@ -175,11 +175,13 @@ function PlanView({ data, actions, chosen, board, target, onTarget, draft, setDr
   );
 }
 
-// What the strip says under a step: running, cut off there by a restart, that it stops for you,
-// or what it gives.
+// What the strip says under a step: running, cut off there, where the run failed or was stopped,
+// that it stops for you, or what it gives.
 function stepNote(state: string, step: StripStep, desc: StepDesc | undefined): string {
   if (state === "running") return t("running");
   if (state === "interrupted") return t("interrupted");
+  if (state === "failed") return t("failed");
+  if (state === "stopped") return t("stopped");
   if (step.stop || desc?.stops) return t("stops for you");
   return desc?.gives ? t("gives {what}", { what: argLabel(desc.gives) }) : step.step;
 }

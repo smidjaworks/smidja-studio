@@ -22,7 +22,7 @@ export type Knobs = Record<string, StepKnobs>;
 // A step as the strip shows it: its place in the plan, and the loop it is in, if one.
 export type StripStep = { id: string; step: string; args: Record<string, unknown>; stop: boolean; loop: string | null };
 
-export type StepState = "done" | "running" | "interrupted" | "parked" | "todo" | "stopped";
+export type StepState = "done" | "running" | "interrupted" | "parked" | "todo" | "stopped" | "failed";
 
 type Link = { from: string | string[] };
 
@@ -111,18 +111,24 @@ function isDone(progress: Progress | null, step: StripStep): boolean {
   return done.includes(step.loop) || (loops[step.loop]?.done || []).includes(step.id);
 }
 
-// Where a step of a run stands: answered, the one running (the first not answered) or the one a
-// restart cut the run off at, parked for you, or still to come.
+// The states of a run that say themselves at the step it is on, or ended at.
+const AT_STEP: ReadonlyArray<string> = ["running", "interrupted", "stopped", "failed"];
+
+// Where a step of a run stands: answered, the one running (the first not answered) or the one the
+// run was cut off at, parked for you, the one it failed or was stopped at, or still to come (as
+// are the steps after the one a run ended at: it never got to them).
 export function stepState(run: Run | null, step: StripStep, order: ReadonlyArray<StripStep>): StepState {
   if (!run) return "todo";
   const progress = (run.plan || null) as Progress | null;
   if (isDone(progress, step)) return "done";
   const parkedAt = (progress?.parked_at || "").replace(/:after$/, "");
   if (run.state === "parked" && (parkedAt === step.id || parkedAt === step.loop)) return "parked";
-  if (run.state === "stopped" || run.state === "failed") return "stopped";
-  if ((run.state === "running" || run.state === "interrupted") && order.find((s) => !isDone(progress, s))?.id === step.id) return run.state;
+  if (AT_STEP.includes(run.state) && order.find((s) => !isDone(progress, s))?.id === step.id) return run.state as StepState;
   return "todo";
 }
+
+// The step a run ended at without finishing: where it failed, or was stopped.
+export const isEndedAt = (state: StepState): boolean => state === "failed" || state === "stopped";
 
 // What a step answered in a run, if it has.
 export const answerOf = (run: Run | null, id: string): Record<string, unknown> | null =>

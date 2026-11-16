@@ -1,4 +1,4 @@
-"""Every kind the activity log holds today, all at version 1.
+"""Every kind the activity log holds today, at version 1 unless it says otherwise.
 
 Detail fields are optional: rows written before a field existed (a render without its
 ``image_ids``) still read. To change a kind's shape, raise its ``v`` default and register
@@ -10,7 +10,7 @@ from __future__ import annotations
 from typing import Literal
 
 from .model import BuildEvent, Event
-from .registry import event_kind
+from .registry import Row, event_kind, upgrader
 
 # The make half: prompts, renders, the gallery.
 
@@ -158,15 +158,26 @@ class Composed(BuildEvent):
 
 @event_kind
 class Recipe(Event):
-    """A recipe run started, stopped for the person (``waiting``, at ``step``), or ended
-    (``done``, ``stopped``, ``failed``). ``run`` is its id on the recipes line."""
+    """A recipe run started, stopped for the person (``parked``, at ``step``), or ended
+    (``done``, ``stopped``, ``failed``). ``run`` is its id on the recipes line.
+
+    Version 1 said ``waiting`` for a run stopped for the person, which on the line itself
+    means waiting its turn; version 2 says ``parked``, the line's own word for it."""
 
     kind: Literal["recipe"] = "recipe"
+    v: int = 2
     run: str | None = None
     recipe: str | None = None
     name: str | None = None
     state: str | None = None
     step: str | None = None
+
+
+@upgrader("recipe", 1)
+def _waiting_to_parked(row: Row) -> Row:
+    if row.get("state") == "waiting":
+        row["state"] = "parked"
+    return row
 
 
 @event_kind

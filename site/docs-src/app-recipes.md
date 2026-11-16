@@ -17,7 +17,7 @@ With no runs yet the place opens on a start page; once there are runs it opens o
 ## The place
 
 - On a run's tab the head says the run, its number, when it started and its buttons: **stop the run**, or **then…** after it. On the new run's tab it picks the **recipe** and what the run is **made on**: the whole board, or a group of it. **Run the recipe** starts one, and its tab opens.
-- The steps go across the top. A done step is ticked; the one waiting for you is marked. Under each, what it gives, *stops for you* or *running*.
+- The steps go across the top. A done step is ticked; the one waiting for you is marked. Under each, what it gives, *stops for you* or *running*; the step a run failed at says *failed*, the one it was stopped at *stopped*.
 - Below, the chosen step's **form**: its inputs, drawn from what the step takes. An input an earlier step fills shows as a chip (*from step read*). *Read the board* shows what it will read there: pictures, notes, pages, colours and groups. **Stop for me after it** parks the run after that step so you can look. Changed inputs are the next run's; while a run is shown the form is read-only.
 - **Made so far** beside it: a card per step that answered, with the prompts, the renders as thumbnails, *open the tab →* and *open assets →*.
 - While the run **waits for you**, a band under the steps says which step and why. Keep what fits in assets, then **go on**. The assets place shows a band too while a run waits there: it names the run and offers **open recipes →** and **go on**. After a round of a loop the band offers **another round** or **finish the loop**.
