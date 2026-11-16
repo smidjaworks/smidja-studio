@@ -4,6 +4,7 @@
 // one it made up an amber one (the step is still added, without it). Each step is ticked to land;
 // what lands is saved after the quest's steps, and the card then shows them to change like any
 // other. The text stays, so "write again" asks once more. Nothing is added that was not ticked.
+// Until then what was written waits on this page: a reload asks first.
 //
 // A session dialog (state/dialog_sessions.ts): the place opens it with `openSteps`, and while the
 // writer works it can be closed. The jobs pill then holds it and opens it again on what was written.
@@ -16,8 +17,9 @@ import { Dialog, DialogHeader } from "../../ui/dialog.js";
 import { Check } from "../../ui/toggles.js";
 import { toggled } from "../../lib/collections.js";
 import { TextArea } from "../../ui/fields.js";
-import { openDialog, useSessionState } from "../../state/dialog_sessions.js";
+import { allSessions, openDialog, useSessionState } from "../../state/dialog_sessions.js";
 import { useTask } from "../../state/dialog_tasks.js";
+import { guardUnload } from "../../lib/unsaved.js";
 
 export const STEPS = "story-steps";
 export type StepsOpen = { quest: { id: string; name: string } };
@@ -38,6 +40,10 @@ function Named({ isKnown, children }: { isKnown: boolean; children: Children }):
 
 // Where the dialog had got: the text, what the writer wrote, and which of its steps are unticked.
 type StepsState = { text: string; wrote: Written | null; off: number[] };
+
+// What the writer wrote lives on this page until it is added (closing the dialog keeps it, a
+// reload would not): the browser asks before a reload while some is waiting (lib/unsaved.ts).
+guardUnload(() => allSessions().some((session) => session.kind === STEPS && !!(session.state as StepsState | null)?.wrote));
 
 // Writing (a task: the dialog may be closed under it), and adding what is ticked.
 function useStepsWriter(sessionId: string, questId: string, onAdded: (count: number) => void) {

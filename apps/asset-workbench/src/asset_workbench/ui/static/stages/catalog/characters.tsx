@@ -1,7 +1,9 @@
 // The characters the game needs: a list, and a form for the one chosen. What a character requires
 // is its template's animations, plus the ones added and minus the ones removed here; a template is
 // live, so editing it in Setup changes every character that uses it. Template and requirement
-// changes are written at once; the other fields are written by save. The details view is
+// changes are written at once; the other fields are written by save, and until then the form says
+// *not saved* and keeps what was typed (character_model.ts) while another character, tab or place
+// is looked at; *revert* puts it back as saved. The details view is
 // character_details.tsx (its parts character_requires.tsx and character_links.tsx); the draft and
 // the body a save sends are character_model.ts's.
 
@@ -22,7 +24,7 @@ import { StoryView, useCharacterStory } from "./story_view.js";
 import type { CharacterStory } from "./story_view.js";
 import * as api from "../../lib/api.js";
 import { ConfirmButton } from "./fields.js";
-import { blank, bodyOf, castOrder, draftOf, owedOf } from "./character_model.js";
+import { blank, bodyOf, castOrder, draftOf, hasUnsaved, keepUnsaved, owedOf, unsavedOf } from "./character_model.js";
 import type { CharacterDraft } from "./character_model.js";
 import { CharacterDetails } from "./character_details.js";
 import type { Act, CatalogData, CatalogDrawer, Character, CoverageMatrix, OpenBoard, OpenSet, OpenSoundTab } from "./state.js";
@@ -50,31 +52,34 @@ function views(data: CatalogData, character: Character, row: CoverageRow | undef
 
 type CatalogWays = { open: (drawer: CatalogDrawer) => void; onOpenSet?: OpenSet; onOpenBoard?: OpenBoard; onSoundTab?: OpenSoundTab };
 
-// The draft, its save and its removal. Busy from the click until the catalog is read again: that
-// read can make the form afresh (its key holds the character's `updated`), and what was typed
-// meanwhile would go with it.
-function useCharacterForm(start: CharacterDraft, act: Act, onSaved: (id: string | null) => void) {
-  const [draft, setDraft] = useState(start);
-  const set = (change: Partial<CharacterDraft>) => setDraft((now) => ({ ...now, ...change }));
+type FormStart = { start: CharacterDraft; draftKey: string; onDraft: () => void };
+
+// The draft (the character as saved with what was typed since laid over it, kept under `draftKey`
+// so it outlives this form), its save, its removal and its revert. Busy from the click until the
+// catalog is read again: that read makes the form afresh (its key holds the character's `updated`).
+function useCharacterForm({ start, draftKey, onDraft }: FormStart, act: Act, onSaved: (id: string | null) => void) {
+  const [changes, setChanges] = useState(() => unsavedOf(draftKey, start));
+  const draft: CharacterDraft = { ...start, ...changes };
+  const keep = (next: Partial<CharacterDraft>): void => { setChanges(keepUnsaved(draftKey, next, start)); onDraft(); };
+  const set = (change: Partial<CharacterDraft>) => keep({ ...unsavedOf(draftKey, start), ...change });
   const isFresh = !draft.id;
   const [isSaving, setSaving] = useState(false);
   const save = () => {
     setSaving(true);
     return act(api.catalog.characters.save(bodyOf(draft)), isFresh ? t("added {name}", { name: draft.name }) : t("saved {name}", { name: draft.name }))
-      .then((saved) => saved && onSaved(saved.id))
+      .then((saved) => { if (saved) { keep({}); onSaved(saved.id); } })
       .finally(() => setSaving(false));
   };
   const remove = () => {
     if (!draft.id) return;
-    return act(api.catalog.characters.remove(draft.id), t("removed {name}", { name: draft.name })).then((ok) => ok && onSaved(null));
+    return act(api.catalog.characters.remove(draft.id), t("removed {name}", { name: draft.name })).then((ok) => { if (ok) { keep({}); onSaved(null); } });
   };
-  return { draft, set, isFresh, isSaving, save, remove };
+  return { draft, set, isFresh, isSaving, save, remove, isUnsaved: Object.keys(changes).length > 0, revert: () => keep({}) };
 }
 
-type CharacterFormProps = CatalogWays & {
+type CharacterFormProps = CatalogWays & FormStart & {
   data: CatalogData;
   matrix: CoverageMatrix;
-  start: CharacterDraft;
   act: Act;
   onSaved: (id: string | null) => void;
   onVariant: (id: string) => void;
@@ -82,8 +87,8 @@ type CharacterFormProps = CatalogWays & {
   onView: (view: View) => void;
 };
 
-function CharacterForm({ data, matrix, start, act, open, onOpenSet, onOpenBoard, onSoundTab, onSaved, onVariant, view, onView }: CharacterFormProps): JSX.Element {
-  const form = useCharacterForm(start, act, onSaved);
+function CharacterForm({ data, matrix, start, draftKey, onDraft, act, open, onOpenSet, onOpenBoard, onSoundTab, onSaved, onVariant, view, onView }: CharacterFormProps): JSX.Element {
+  const form = useCharacterForm({ start, draftKey, onDraft }, act, onSaved);
   const { draft, set } = form;
   const live = draft.id ? data.characters.find((c) => c.id === draft.id) : undefined;
   const row = matrix.rows.find((r) => r.character_id === draft.id);
@@ -92,7 +97,7 @@ function CharacterForm({ data, matrix, start, act, open, onOpenSet, onOpenBoard,
   return (
     <div class="panel cat-form" aria-busy={form.isSaving ? "true" : undefined}>
       <CharacterHead data={data} draft={draft} live={live} row={row} story={story} view={view} onView={onView} onVariant={onVariant}
-        isSaving={form.isSaving} onSave={form.save} onRemove={form.remove} />
+        isSaving={form.isSaving} isUnsaved={form.isUnsaved} onRevert={form.revert} onSave={form.save} onRemove={form.remove} />
       {shown
         ? <CharacterView data={data} matrix={matrix} character={shown.character} story={story} view={shown.view} act={act} open={open} onOpenSet={onOpenSet} onSoundTab={onSoundTab} />
         : <CharacterDetails data={data} draft={draft} set={set} live={live} owed={owedOf(data, row)} act={act}
@@ -111,12 +116,24 @@ type CharacterHeadProps = {
   onView: (view: View) => void;
   onVariant: (id: string) => void;
   isSaving: boolean;
+  isUnsaved: boolean;
+  onRevert: () => void;
   onSave: () => unknown;
   onRemove: () => unknown;
 };
 
-// The form's head: its name and facts, the views, make a variant, remove, and add or save.
-function CharacterHead({ data, draft, live, row, story, view, onView, onVariant, isSaving, onSave, onRemove }: CharacterHeadProps): JSX.Element {
+// What the head says while the form holds something save has not written, and the way back.
+function Unsaved({ onRevert }: { onRevert: () => void }): JSX.Element {
+  return (
+    <>
+      <span class="hint" role="status"><span class="tabstrip-dot" aria-hidden="true"></span> {t("not saved")}</span>
+      <button type="button" class="btn text small" title={t("put the form back as it is saved")} onClick={onRevert}>{t("revert")}</button>
+    </>
+  );
+}
+
+// The form's head: its name and facts, the views, make a variant, remove, not saved, and add or save.
+function CharacterHead({ data, draft, live, row, story, view, onView, onVariant, isSaving, isUnsaved, onRevert, onSave, onRemove }: CharacterHeadProps): JSX.Element {
   const isFresh = !draft.id;
   return (
     <div class="cat-row head">
@@ -125,6 +142,7 @@ function CharacterHead({ data, draft, live, row, story, view, onView, onVariant,
       {live && <Segmented label={t("show")} className="cat-views" value={view} onChange={onView} options={views(data, live, row, story)} />}
       {draft.id && !draft.variant_of && <button type="button" class="btn tonal" onClick={() => { if (draft.id) onVariant(draft.id); }}>{t("make a variant")}</button>}
       {draft.id && <ConfirmButton kind={t("character")} removal={{ kind: "character", id: draft.id, name: draft.name }} onConfirm={onRemove} />}
+      {isUnsaved && <Unsaved onRevert={onRevert} />}
       <button type="button" class="btn filled" disabled={!draft.name.trim() || isSaving} onClick={onSave}>{isFresh ? "add" : "save"}</button>
     </div>
   );
@@ -160,6 +178,8 @@ export function CharactersTab({ data, matrix, act, open, onOpenSet, onOpenBoard,
   });
   const [variantOf, setVariantOf] = useState("");
   const [view, setView] = useState<View>("details");
+  // The list marks a character whose form holds something unsaved: drawn again as that changes.
+  const [, redraw] = useState(0);
   const selected = data.characters.find((c) => c.id === chosen);
   const start = selected ? draftOf(selected) : blank(variantOf);
   const choose = (id: string) => { setVariantOf(""); setChosen(id); };
@@ -168,6 +188,7 @@ export function CharactersTab({ data, matrix, act, open, onOpenSet, onOpenBoard,
     <div class="cat-page cat-split">
       <CharacterList data={data} matrix={matrix} chosen={chosen} onChoose={choose} />
       <CharacterForm key={chosen + variantOf + (selected ? selected.updated : "")} data={data} matrix={matrix} start={start} act={act}
+        draftKey={chosen + variantOf} onDraft={() => redraw((count: number) => count + 1)}
         open={open} onOpenSet={onOpenSet} onOpenBoard={onOpenBoard} onSoundTab={onSoundTab}
         view={view} onView={setView}
         onSaved={(id) => choose(id || data.characters.find((c) => c.id !== chosen)?.id || "new")}
@@ -187,22 +208,22 @@ function CharacterList({ data, matrix, chosen, onChoose }: CharacterListProps): 
       <div class="cat-row"><h2>{t("characters")}</h2><span class="grow"></span>
         <button type="button" class="btn tonal" onClick={() => onChoose("new")}><IconPlus size="md" /> {t("character")}</button></div>
       {order.length === 0 ? <EmptyState inline icon={IconChecklist} title={t("no characters yet")}>{t("Fill in the form and add the first.")}</EmptyState> : <div class="panel">
-        {order.map((c) => <CharacterItem key={c.id} data={data} character={c} byId={byId} isOn={c.id === chosen}
+        {order.map((c) => <CharacterItem key={c.id} data={data} character={c} byId={byId} isOn={c.id === chosen} isUnsaved={hasUnsaved(c.id)}
           percent={matrix.rows.find((r) => r.character_id === c.id)?.percent ?? 0} onChoose={() => onChoose(c.id)} />)}</div>}
     </div>
   );
 }
 
-type CharacterItemProps = { data: CatalogData; character: Character; byId: LibraryById; isOn: boolean; percent: number; onChoose: () => void };
+type CharacterItemProps = { data: CatalogData; character: Character; byId: LibraryById; isOn: boolean; isUnsaved: boolean; percent: number; onChoose: () => void };
 
-function CharacterItem({ data, character: c, byId, isOn, percent, onChoose }: CharacterItemProps): JSX.Element {
+function CharacterItem({ data, character: c, byId, isOn, isUnsaved, percent, onChoose }: CharacterItemProps): JSX.Element {
   const isStarred = !!(c.portrait && c.portrait.kind === "library" && byId.get(c.portrait.ref)?.starred);
   const template = c.template_id ? " · " + (data.templates.find((one) => one.id === c.template_id)?.name || "") : "";
   return (
     <button type="button" class={"cat-item" + (isOn ? " on" : "") + (c.variant_of ? " variant" : "")}
       aria-pressed={isOn} onClick={onChoose}>
       <Avatar name={c.name} src={linkThumb(c.portrait, byId, 96)} starred={isStarred} />
-      <span class="grow"><b>{c.name}</b><span class="hint">{c.variant_of ? t("variant") : c.role} · {tn(c.directions, "{n} direction", "{n} directions")}{template}</span></span>
+      <span class="grow"><b>{c.name}{isUnsaved && <span class="tabstrip-dot" title={t("unsaved changes")} aria-label={t("unsaved changes")}></span>}</b><span class="hint">{c.variant_of ? t("variant") : c.role} · {tn(c.directions, "{n} direction", "{n} directions")}{template}</span></span>
       <Ring percent={percent} />
     </button>
   );
