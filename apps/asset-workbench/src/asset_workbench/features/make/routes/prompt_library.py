@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+from typing import Literal, TypedDict
+
 from fastapi import APIRouter, Depends, Query
 
+from .... import prompt_outputs
 from ....catalog.prompt_models import (
     EditBody,
     ParentBody,
@@ -13,6 +16,7 @@ from ....catalog.prompt_models import (
     StyleBody,
     TagBody,
 )
+from ....catalog.repository.prompt_outputs import Output, PromptBehind
 from ....services.gallery_service import GalleryService
 from ....services.prompt_library import PromptLibrary
 from ....services.registry import Registry
@@ -87,6 +91,35 @@ def versions(
 ) -> dict:
     """The current text first, then the earlier ones, newest first."""
     return {"versions": library.versions(id)}
+
+
+class OutputsAnswer(TypedDict):
+    outputs: list[Output]
+
+
+class PromptsOfAnswer(TypedDict):
+    prompts: list[PromptBehind]
+
+
+@router.get("/prompt-library/outputs", response_model=None)
+def outputs(
+    id: str = Query(..., max_length=8), library: PromptLibrary = Depends(get_prompt_library)
+) -> OutputsAnswer:
+    """What was made from a saved prompt: renders of any project, and the library entries kept
+    from them, newest first."""
+    return {"outputs": library.outputs(id)}
+
+
+@router.get("/prompt-library/prompts-of", response_model=None)
+def prompts_of(
+    kind: Literal["render", "library"],
+    id: str = Query(..., min_length=1, max_length=100),
+    studio: Studio = Depends(get_studio),
+    library: PromptLibrary = Depends(get_prompt_library),
+) -> PromptsOfAnswer:
+    """The saved prompts a render of the open project, or a library entry, was made from."""
+    project = prompt_outputs.project_of(studio.folder) if kind == "render" else ""
+    return {"prompts": library.prompts_of(kind, project, id)}
 
 
 @router.post("/prompt-library/restore")

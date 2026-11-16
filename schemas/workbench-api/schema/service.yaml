@@ -331,6 +331,10 @@ paths:
     $ref: ./paths/prompt-library@edit.yaml
   /prompt-library/versions:
     $ref: ./paths/prompt-library@versions.yaml
+  /prompt-library/outputs:
+    $ref: ./paths/prompt-library@outputs.yaml
+  /prompt-library/prompts-of:
+    $ref: ./paths/prompt-library@prompts-of.yaml
   /prompt-library/restore:
     $ref: ./paths/prompt-library@restore.yaml
   /prompt-library/add:
@@ -1159,6 +1163,14 @@ components:
       $ref: './components/schemas/prompt-library.yaml#/PromptVersion'
     PromptVersions:
       $ref: './components/schemas/prompt-library.yaml#/PromptVersions'
+    PromptOutput:
+      $ref: './components/schemas/prompt-library.yaml#/PromptOutput'
+    PromptOutputs:
+      $ref: './components/schemas/prompt-library.yaml#/PromptOutputs'
+    PromptBehind:
+      $ref: './components/schemas/prompt-library.yaml#/PromptBehind'
+    PromptsBehind:
+      $ref: './components/schemas/prompt-library.yaml#/PromptsBehind'
     TagPromptBody:
       $ref: './components/schemas/prompt-library.yaml#/TagPromptBody'
     PromptStyle:

@@ -68,6 +68,15 @@ What changes before 1.0.0 is tagged is folded into it when it is.
   `line.taken_off` when their work was taken off the line; the code `line.work_gone`. An edit render (`FrameEditBody`) takes `canvas` (`ClipCanvas`: `w`,
   `h`, `anchor`, `fill`), with the codes `render.canvas_smaller`, `render.canvas_with_size` and
   `render.canvas_pictures_only`.
+  `GET /prompt-library/outputs` (what was made from a saved prompt) and
+  `GET /prompt-library/prompts-of` (the saved prompts a render or a library entry was made from).
+- **A saved prompt knows what was made from it (2026-11-16).** Every render made from a prompt
+  of the library (put in from it, written as a variation of it, or with its very words) is
+  paired with it as the render ends, and so is the library entry a paired render is kept as, in
+  a new catalog table (`prompt_outputs`, revision 0024). The pairing keeps the words used, so it
+  still says what was asked after the prompt is edited; it goes when the prompt, the render or
+  the entry is removed for good. No page shows it yet; agents and a later page read it through
+  the two routes above. Renders made before it are not paired.
 - **An animation being edited survives a reload (2026-11-16).** Animate's unsaved drafts lived
   in the page only, and a reload lost them without a word. They are now held for the session,
   per sheet, the way pick holds its selection, and come back with their *not saved yet* dots.

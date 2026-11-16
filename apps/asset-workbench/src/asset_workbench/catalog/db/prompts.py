@@ -1,4 +1,5 @@
-"""The prompt library: the game's kept prompts, their styles, and saved searches.
+"""The prompt library: the game's kept prompts, their styles, saved searches, and what was made
+from each prompt (``prompt_outputs``).
 
 Not part of the catalog document (``dump``/``restore``): a prompt is reused as text, and
 restoring a catalog must not touch the prompts. They share the file, and its migrations.
@@ -6,7 +7,7 @@ restoring a catalog must not touch the prompts. They share the file, and its mig
 
 from __future__ import annotations
 
-from sqlalchemy import VARCHAR, Column, ForeignKey, Index, Integer
+from sqlalchemy import VARCHAR, Boolean, Column, ForeignKey, Index, Integer, Text
 from sqlmodel import Field, SQLModel
 
 from .base import new_id
@@ -105,3 +106,44 @@ class LibraryCollection(SQLModel, table=True):
     name_key: str = Field(sa_column=Column(VARCHAR(60), nullable=False, unique=True))
     query: str = Field(sa_column=Column(VARCHAR(500), nullable=False))
     created: str = Field(sa_column=Column(VARCHAR(40), nullable=False))
+
+
+class PromptOutput(SQLModel, table=True):
+    """What was made from a saved prompt: a render (a picture, a clip or a track) of a project, or
+    a library entry kept from one. ``text`` is the words it was made with, so the pairing still
+    says what was asked after the prompt is edited; removing the prompt takes its pairings along,
+    and so does removing the render or the entry for good."""
+
+    # SQLModel types __tablename__ as a declared_attr; a plain name is what it takes at run time.
+    __tablename__ = "prompt_outputs"  # pyright: ignore[reportAssignmentType]
+    __table_args__ = (
+        Index("ux_prompt_outputs_pair", "prompt_id", "kind", "project", "item_id", unique=True),
+        Index("ix_prompt_outputs_item", "kind", "project", "item_id"),
+    )
+
+    # Newest is highest: two made in the same second keep their order.
+    id: int | None = Field(
+        default=None, sa_column=Column(Integer, primary_key=True, autoincrement=True)
+    )
+    prompt_id: str = Field(
+        sa_column=Column(
+            VARCHAR(8), ForeignKey("saved_prompts.id", ondelete="CASCADE"), nullable=False
+        )
+    )
+    # render or library (`prompt_outputs.KINDS`).
+    kind: str = Field(sa_column=Column(VARCHAR(20), nullable=False))
+    # The render's project folder; '' for a library entry, which belongs to no project.
+    project: str = Field(default="", sa_column=Column(VARCHAR(1000), nullable=False))
+    item_id: str = Field(sa_column=Column(VARCHAR(100), nullable=False))
+    # image, video or audio: a picture, a clip or a track.
+    media: str | None = Field(default=None, sa_column=Column(VARCHAR(20), nullable=True))
+    # The words of the batch's row that made it (before a character's or a palette's words).
+    text: str = Field(sa_column=Column(Text, nullable=False))
+    # Whether ``text`` was the saved prompt's own when it was made (case and spacing aside).
+    exact: bool = Field(default=True, sa_column=Column(Boolean, nullable=False))
+    # How the pairing is known: "library" (the row was put in from the saved prompt, or written
+    # as a variation of it) or "text" (the row's words were the saved prompt's).
+    link: str = Field(sa_column=Column(VARCHAR(20), nullable=False))
+    # What made it: render, more, edit, variant; kept for a library entry kept from a render.
+    source: str = Field(sa_column=Column(VARCHAR(20), nullable=False))
+    made_at: str = Field(sa_column=Column(VARCHAR(40), nullable=False))

@@ -8,10 +8,13 @@ re-read and re-written whole.
 from __future__ import annotations
 
 from pathlib import Path
+from typing import NoReturn
 
 from sprite_workbench.web.errors import Missing
 
-from ..catalog.repository import PromptRepository
+from ..catalog.db import SavedPrompt
+from ..catalog.repository import PromptOutputRepository, PromptRepository
+from ..catalog.repository.prompt_outputs import Output, PromptBehind
 from ..catalog.repository.prompts import MAX_PROMPT_LENGTH  # noqa: F401
 
 
@@ -72,6 +75,27 @@ class PromptLibrary:
 
     def restore(self, entry_id: str, version_id: str) -> dict:
         return self._writer.restore(entry_id, version_id)
+
+    # ---- what was made from a prompt ---------------------------------------------------
+
+    def outputs(self, entry_id: str) -> list[Output]:
+        """The renders and library entries made from the prompt, newest first."""
+
+        def nothing() -> NoReturn:
+            raise Missing("prompts.missing", "no saved prompt {id}", id=entry_id)
+
+        def read(repo: PromptRepository) -> list[Output]:
+            if repo.session.get(SavedPrompt, entry_id) is None:
+                nothing()
+            return PromptOutputRepository(repo.session).outputs(entry_id)
+
+        return self._read(read, nothing)
+
+    def prompts_of(self, kind: str, project: str, item_id: str) -> list[PromptBehind]:
+        """The saved prompts a render (of ``project``) or a library entry was made from."""
+        return self._read(
+            lambda r: PromptOutputRepository(r.session).prompts_of(kind, project, item_id), list
+        )
 
     def entries(self) -> list[dict]:
         return self.search()["entries"]

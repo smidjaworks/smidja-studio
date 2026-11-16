@@ -141,12 +141,25 @@ written for from pictures; a video pipeline without one takes words written for 
   and `is:root`, `is:variation`, `has:variations`. A prompt inserted into a batch from the library
   is remembered (`from_library`) so variations written from it are filed under it; deleting a parent
   turns its variations into roots. The data model is in `docs/spec/catalog.md`.
+- **What was made from a saved prompt** (`prompt_outputs`, catalog revision 0024; no page shows it
+  yet): every render made from a library prompt is paired with it as the render ends, and so is
+  the library entry a paired render is kept as. A batch row with `from_library` (put in from the
+  library, or written as a variation of it, even rewritten since) is paired with that prompt; a
+  row whose words are a saved prompt's, case and spacing aside, with that one; a row of free
+  words with none. The pairing keeps the words the row had (`text`), whether they were the
+  prompt's own (`exact`), how it is known (`link`: `library` or `text`) and what made it
+  (`source`: render, more, edit, variant, kept). *More like this* is paired as the render it is
+  more of; an edit, a variant or make moves only by its words. Removing the prompt removes its
+  pairings and leaves the renders; deleting a render or removing a library entry for good removes
+  its own. Renders made before 0024 are not paired: they name no saved prompt.
 
 ## Routes
 `web/routes/`: `prompts.py` (`prompts.json`, generate, refine, chat-edit, from-sources, motion (one clip prompt, not
 added to the batch), edit, export, save),
 `prompt_library.py` (library, facets, add, tag, parent, edit, versions, restore, styles, searches,
-remove, collections), `describe.py`, `games.py` (another game's prompts, and
+remove, collections; `GET /prompt-library/outputs?id=` what was made from a prompt, newest first,
+and `GET /prompt-library/prompts-of?kind=render|library&id=` the prompts a render of the open
+project or a library entry was made from, for agents and a later page), `describe.py`, `games.py` (another game's prompts, and
 `POST /prompt-library/copy`, copy from another game). `features/refine/routes/refine.py`: the
 refine loops (`/refine`, run, stop, resume, discard, improve-again).
 
@@ -164,7 +177,8 @@ refine loops (`/refine`, run, stop, resume, discard, improve-again).
   prompt_offer}.js`; `static/panels/{prompts_place,prompts_browser}.js`
 - `features/make/prompts_stage.py` (drives `tools/prompt-forge`), `services/{prompt_library,refine_service,
   describe_service,llm_service,prompt_chat,motion_service}.py`, `catalog/db/prompts.py`,
-  `catalog/repository/prompts.py`
+  `catalog/repository/prompts.py`; what was made from a prompt: `prompt_outputs.py` (recorded from
+  `features/make/render_jobs.py`, forgotten by `GenerateStage.delete`), `catalog/repository/prompt_outputs.py`
 - `features/refine/`: `refine_runner.py` (`RefineLoops`, the loops on the server),
   `refine_steps.py` (`RefineSteps`, the render, describe and improve a round calls),
   `routes/refine.py`
@@ -185,11 +199,18 @@ refine loops (`/refine`, run, stop, resume, discard, improve-again).
   `describe_presets.json`, and the labelled-lines contract).
 - Prompt-writing skills: `minimax-h3-prompt`, `minimax-music3-prompt`, `qwen-image-prompt`,
   `sprite-prompt-variations`. prompt-forge's `music` target (`resources/music.md`) is the last's contract.
-- Tests: `tests/e2e/make/test_prompts_table.py`, `tests/e2e/make/test_prompt_matrix.py`, `tests/make/` (`test_prompt_chat.py`), `tests/refine/`, `tests/llm/`, `tests/catalog/test_prompt_query.py`,
+- Tests: `tests/e2e/make/test_prompts_table.py`, `tests/e2e/make/test_prompt_matrix.py`, `tests/make/` (`test_prompt_chat.py`, `test_prompt_outputs.py`), `tests/refine/`, `tests/llm/`, `tests/catalog/test_prompt_query.py`,
   `tests/e2e/make/test_prompts_follow_pipeline.py`, `tests/e2e/make/test_prompt_chat.py`,
   `tests/e2e/make/test_song_prompts.py`, `tests/make/test_music_pipeline.py`.
 
 ## Decisions and open
+- 2026-11-16: what was made from a saved prompt is a table of the game's catalog
+  (`prompt_outputs`), not a field on the render: a render outlives its batch row, and a library
+  entry outlives its render. Recorded on the server as a render ends, from the row's
+  `from_library` or the row's words, so every way a render is asked (generate, a row's render, a
+  refine round, a recipe, the board's make) pairs alike. A pairing is not history: it goes with
+  the prompt, the render or the entry removed for good. Open: a page that shows it (the prompts
+  place's detail, the viewer's *made from*).
 - 2026-11-15: removing a saved prompt in the prompts place says what the remove does: its earlier
   versions go with it, and its variations stay as prompts of their own (`RemovePrompt` in
   `panels/prompts_browser.tsx`, counted from what the detail already shows).

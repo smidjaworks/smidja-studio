@@ -22,6 +22,8 @@ from sprite_workbench.web.errors import Invalid, Missing
 from ...marks import clean_tags
 from .. import library_query
 from ..db import LibraryEntry, LibraryTag
+from ..db.base import now
+from .prompt_outputs import PromptOutputRepository
 
 # The entry's fields that have a column of their own; everything else is kept in ``extra``.
 COLUMNS = ("kind", "prompt", "label", "project", "created", "render_id")
@@ -440,11 +442,24 @@ class LibraryRepository:
                 held.file = entry["file"]
                 self._update(held, entry)
                 entry["id"] = held.id
+                self._pair_kept(held)
                 continue
             if self.session.get(LibraryEntry, entry["id"]) is not None:
                 raise Invalid("library.duplicate", "the library already holds {id}", id=entry["id"])
             self._insert(entry, position)
             position += 1
+            row = self.session.get(LibraryEntry, entry["id"])
+            if row is not None:
+                self._pair_kept(row)
+
+    def _pair_kept(self, row: LibraryEntry) -> None:
+        """A kept render's entry is made from the saved prompts its render was."""
+        project = row.extra.get("project_path")
+        if row.state != KEPT or not row.render_id or not isinstance(project, str):
+            return
+        PromptOutputRepository(self.session).copy(
+            ("render", project, row.render_id), ("library", "", row.id), source="kept", at=now()
+        )
 
     def id_of(self, file: str) -> str | None:
         """The kept entry that holds ``file``, if one does."""
@@ -503,6 +518,7 @@ class LibraryRepository:
                 position += 1
             row.state = state
             self.session.add(row)
+            self._pair_kept(row)
             changed.append(entry_id)
         self.session.flush()
         return changed
@@ -559,7 +575,9 @@ class LibraryRepository:
         return changed
 
     def remove(self, entry_id: str) -> None:
-        """Forget an entry (its tags go with it); an unknown id is not an error. The file stays."""
+        """Forget an entry (its tags and its pairings with saved prompts go with it); an unknown
+        id is not an error. The file stays."""
+        PromptOutputRepository(self.session).forget("library", "", [entry_id])
         row = self.session.get(LibraryEntry, entry_id)
         if row is not None:
             self.session.delete(row)

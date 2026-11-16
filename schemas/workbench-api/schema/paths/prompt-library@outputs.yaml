@@ -1,0 +1,27 @@
+get:
+  tags:
+  - Prompt library
+  summary: What was made from a saved prompt
+  description: >-
+    The renders (pictures, clips, tracks) of any of the game's projects made from the prompt, and
+    the library entries kept from them, newest first. A render made from free words that are no
+    saved prompt's is paired with none. Removing the prompt, the render or the entry for good
+    takes the pairing with it.
+  operationId: listPromptOutputs
+  parameters:
+  - name: id
+    in: query
+    required: true
+    description: The saved prompt.
+    schema:
+      type: string
+      maxLength: 8
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/prompt-library.yaml#/PromptOutputs
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound

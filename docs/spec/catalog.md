@@ -293,7 +293,7 @@ src/asset_workbench/catalog/
   prompt_query.py      the prompt library's search string, parsed
   library_query.py     the library's search, sort and counts, run in the database
   tag_rules.py         auto-tag rules: which tags a new library entry gets
-  migrations/          env.py, script.py.mako, versions/0001_initial_schema.py, 0002_prompt_library.py, 0003_prompt_parent.py, 0004_character_references.py, 0005_prompt_versions.py, 0006_library_collections.py, 0007_tag_rules.py, 0008_character_standing_height.py, 0009_activity.py, 0010_library_entries.py, 0011_library_unique_file.py, 0012_lineage.py, 0013_sheets_and_scenes.py, 0014_slot_animation_name.py, 0015_saved_prompt_lyrics.py, 0016_levels.py, 0017_character_boards.py, 0018_game_view.py, 0019_story.py, 0020_dialogs.py, 0021_review_state.py
+  migrations/          env.py, script.py.mako, versions/0001_initial_schema.py, 0002_prompt_library.py, 0003_prompt_parent.py, 0004_character_references.py, 0005_prompt_versions.py, 0006_library_collections.py, 0007_tag_rules.py, 0008_character_standing_height.py, 0009_activity.py, 0010_library_entries.py, 0011_library_unique_file.py, 0012_lineage.py, 0013_sheets_and_scenes.py, 0014_slot_animation_name.py, 0015_saved_prompt_lyrics.py, 0016_levels.py, 0017_character_boards.py, 0018_game_view.py, 0019_story.py, 0020_dialogs.py, 0021_review_state.py, 0022_tag_vocabulary.py, 0023_character_sounds.py, 0024_prompt_outputs.py
   alembic.ini          for the command line (autogenerate)
 services/catalog_database.py  the file's lifetime, reading and writing sessions
 features/catalog/catalog_service.py   the catalog over a request's repository: one method per save/remove, snapshot, export
@@ -345,6 +345,8 @@ the same request session as the catalog.
   or `restored` over. The current text stays on `saved_prompts`, so a prompt never edited has no
   rows and counts as one version. A text that is already another saved prompt is refused, and
   removing a prompt removes its versions.
+- Revision 0024 adds `prompt_outputs`: what was made from each prompt (below, *What was made
+  from a saved prompt*).
 - A saved search is a name and a query string, listed in the order first saved.
 - Revision 0006 adds `library_collections`: a name and a query over the *library's* kept renders
   (`tag:fox -tag:old project:"fox girl" kind:sheet starred:yes missing:yes walk`), in the order first
@@ -519,6 +521,35 @@ one row of text by `features/catalog/dialog_script.py` before the repository see
 ### Character sounds (revision 0023)
 
 `character_sounds`, in `catalog/db/character.py`; see Character sound above.
+
+### What was made from a saved prompt (revision 0024)
+
+`prompt_outputs` (`catalog/db/prompts.py`, `catalog/repository/prompt_outputs.py`) pairs a saved
+prompt with each thing made from it: a render of one of the game's projects (a picture, a clip or a
+track; `kind` `render`, `project` its folder resolved, `item_id` the render's id) or a library entry
+kept from one (`kind` `library`, `project` ''). Unique per prompt and output
+(`ux_prompt_outputs_pair`); looked up by output (`ix_prompt_outputs_item`). Beside the library and
+outside `TABLES`, like it: a catalog dump or restore leaves the pairings alone. A row keeps:
+
+| Column    | Holds                                                                                                     |
+| --------- | --------------------------------------------------------------------------------------------------------- |
+| `media`   | image, video or audio, as the render said                                                                 |
+| `text`    | the words of the batch row that made it, before a character's or a palette's: an edited prompt keeps them |
+| `exact`   | whether those words were the saved prompt's own then, case and spacing folded                             |
+| `link`    | `library`: the row came from the prompt (`from_library`); `text`: the row's words were the prompt's       |
+| `source`  | `render`, `more`, `edit`, `variant`, or `kept` for an entry kept from a paired render                     |
+| `made_at` | when it was paired                                                                                        |
+
+Written by `prompt_outputs.py` (the app's base) as a render ends (`RenderJobs.run`), never by the
+page: a row with a `from_library` that still names a saved prompt is paired with it, any other row
+whose words fold to a saved prompt's `key` with that one, and a row of free words with nothing. An
+edit (a pipeline edit, a variant, make moves) has no row and is paired by its instruction's words
+alone; *more like this* takes the pairings of the render it is more of. Keeping a paired render in
+the library (`LibraryRepository.add`, or a review row set to kept) pairs the entry too. The prompt
+removed takes its pairings (`ON DELETE CASCADE`, and `PromptRepository.remove`); a render deleted
+(`GenerateStage.delete`) or a library entry removed (`LibraryRepository.remove`) takes its own. A
+render that only drops out of the newest renders keeps them. Nothing is backfilled: renders made
+before 0024 name no saved prompt, only their prompt number in a batch long since changed.
 
 ### Coverage and gaps
 

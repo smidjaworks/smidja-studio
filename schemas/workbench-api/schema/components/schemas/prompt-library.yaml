@@ -312,6 +312,113 @@ PromptVersions:
   required:
     - versions
 
+PromptOutput:
+  type: object
+  description: Something made from a saved prompt.
+  properties:
+    kind:
+      type: string
+      enum: [render, library]
+      description: A render of a project, or a library entry kept from one.
+    project:
+      type: [string, 'null']
+      description: The render's project folder; null for a library entry.
+    id:
+      type: string
+      description: The render's or the library entry's id.
+    media:
+      type: [string, 'null']
+      enum: [image, video, audio, null]
+      description: A picture, a clip or a track; null when it was not said.
+    text:
+      type: string
+      description: >-
+        The words of the batch row it was made with, before a character's or a palette's were
+        put around them; kept as they were when the prompt is edited later.
+    exact:
+      type: boolean
+      description: Whether those words were the saved prompt's own then (case and spacing aside).
+    link:
+      type: string
+      enum: [library, text]
+      description: >-
+        `library`: the row was put in from the saved prompt or written as a variation of it;
+        `text`: the row's words were the saved prompt's.
+    source:
+      type: string
+      enum: [render, more, edit, variant, kept]
+      description: What made it; `kept` for a library entry kept from a paired render.
+    made_at:
+      type: string
+      format: date-time
+  required:
+    - kind
+    - project
+    - id
+    - media
+    - text
+    - exact
+    - link
+    - source
+    - made_at
+
+PromptOutputs:
+  type: object
+  properties:
+    outputs:
+      type: array
+      description: Newest first.
+      items:
+        $ref: '#/PromptOutput'
+  required:
+    - outputs
+
+PromptBehind:
+  type: object
+  description: A saved prompt something was made from, and how.
+  properties:
+    prompt_id:
+      type: string
+    label:
+      type: string
+    prompt:
+      type: string
+      description: The saved prompt's text now.
+    text:
+      type: string
+      description: The words it was made with.
+    exact:
+      type: boolean
+    link:
+      type: string
+      enum: [library, text]
+    source:
+      type: string
+      enum: [render, more, edit, variant, kept]
+    made_at:
+      type: string
+      format: date-time
+  required:
+    - prompt_id
+    - label
+    - prompt
+    - text
+    - exact
+    - link
+    - source
+    - made_at
+
+PromptsBehind:
+  type: object
+  properties:
+    prompts:
+      type: array
+      description: Newest first; one, nearly always, and none for something made from free words.
+      items:
+        $ref: '#/PromptBehind'
+  required:
+    - prompts
+
 TagPromptBody:
   type: object
   properties:

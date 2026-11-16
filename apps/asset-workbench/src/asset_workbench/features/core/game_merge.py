@@ -318,7 +318,7 @@ class GameMerge:
                             f"{key} IN (SELECT value FROM json_each(?))",
                             (json.dumps(ids[parent]),),
                         )
-                    elif table in ("prompt_versions",):
+                    elif table in ("prompt_versions", "prompt_outputs"):
                         where, params = (
                             "prompt_id IN (SELECT value FROM json_each(?))",
                             (json.dumps(ids["saved_prompts"]),),

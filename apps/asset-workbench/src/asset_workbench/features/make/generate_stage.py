@@ -31,7 +31,7 @@ from comfy_batch import (
 from sprite_workbench.web.errors import Invalid, Missing
 from workbench_core.jsonstore import JsonFile
 
-from ... import lineage
+from ... import lineage, prompt_outputs
 from ... import media as media_kinds
 from ...busy import Busy
 from ...marks import apply_marks, clean_tags, marks_of
@@ -1014,6 +1014,8 @@ class GenerateStage:
             self.images = [image for image in self.images if image["id"] not in gone]
             self._index = [row for row in self._index if row["id"] not in gone]
             self.index_file.write(self._index)
+        # Gone for good: no longer something a saved prompt made.
+        prompt_outputs.forget(self.folder, gone)
         left = []
         for image_id in dict.fromkeys(image_ids):
             if os.path.normcase(str(Path(held[image_id]["file"]).resolve())) in keep_files:
