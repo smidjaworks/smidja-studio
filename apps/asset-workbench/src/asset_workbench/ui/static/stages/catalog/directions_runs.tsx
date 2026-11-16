@@ -2,7 +2,8 @@
 // view, one to pick, and where its clip lands.
 
 import type { JSX } from "preact";
-import { EditTiles, useEditRun } from "../../shared/edit_render.js";
+import { useEditRun } from "../../shared/edit_render.js";
+import { EditTiles, RunCompare } from "../../shared/edit_tiles.js";
 import { directionText } from "../../shared/catalog_status.js";
 import type { DirectionRow } from "./directions.js";
 import { t } from "../../lib/i18n.js";
@@ -17,7 +18,8 @@ export function ViewPick({ direction: d, runKey, row, onPick }: ViewPickProps): 
       {run ? (
         <>
           <EditTiles run={run} chosen={row.pick} onChoose={onPick} />
-          <span class="hint">{run.failed ? t("did not run: {why}", { why: run.failed }) : run.done ? (row.pick ? t("picked") : t("click the view to use")) : t("{n} of {count}", { n: run.ids.length, count: run.total })}</span>
+          <span class="hint">{run.failed ? t("did not run: {why}", { why: run.failed }) : run.done ? (row.pick ? t("picked") : t("tick the view to use")) : t("{n} of {count}", { n: run.ids.length, count: run.total })}</span>
+          <RunCompare run={run} />
         </>
       ) : <p class="hint">{t("no longer on the render line; what it made is in assets")}</p>}
     </section>

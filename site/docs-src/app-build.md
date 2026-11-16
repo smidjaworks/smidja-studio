@@ -16,4 +16,4 @@ With no set yet, the page offers the same three ways to start: a folder, a video
 
 ## Edit with a pipeline
 
-Run frames of the set through a pipeline that takes a picture (an image-edit one, such as Qwen-Image edit) with an instruction, such as "seen from behind" or "recolour". Do one frame with a few seeds and pick the best, or every frame with one seed so they stay alike. **make <name>** builds a new set from the results; the original set is not changed.
+Run frames of the set through a pipeline that takes a picture (an image-edit one, such as Qwen-Image edit) with an instruction, such as "seen from behind" or "recolour". Do one frame with a few seeds and pick the best (tick it; a click enlarges a result, **compare N…** lays them side by side), or every frame with one seed so they stay alike. **make <name>** builds a new set from the results; the original set is not changed.

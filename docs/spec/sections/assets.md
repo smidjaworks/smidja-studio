@@ -141,9 +141,10 @@ step and the library place of before are this one place.
   server refuses any other with `editor.cannot_open`. The open item is in the address (`?item=<id>`).
   A render held in the open project shows its render's history, kept or not (keeping made no new
   item: the row has the render's id); anything else the library entry's.
-- **Compare** (`gallery_compare.tsx`): two to four renders, *side by side* (each column keeps
+- **Compare** (`shared/compare_view.tsx`): two to four renders, *side by side* (each column keeps
   and stars, shows seed and its prompt with the words the others do not share marked) or *overlaid*
-  (a slider, a flicker or the difference; B steps through the rest).
+  (a slider, a flicker or the difference; B steps through the rest). A maker's results open it
+  too (*compare N…*, `RunCompare`): there it only shows, with no keep and no star.
 - **By look** (`gallery_looks.tsx`): the describe pipeline describes each render and the writer's
   model sorts them into groups that each show one character. Groups are stored in `looks.json`, can be
   renamed (the group's tag chip is an `InlineName`: Enter keeps, Esc or leaving gives up) or merged, and tag their renders (`look-a` unless renamed) so a look filters in any
@@ -295,7 +296,20 @@ step and the library place of before are this one place.
     `<name> · <side>`, tagged `rotate` and the side. Then one view per side is picked (rotate pick
     canvas 2026-10-30, B + H): a column per side, the picture first, each side's renders under the
     one picked (ringed); a side with one render is picked as it lands, and a tile whose thumbnail
-    fails is asked again a few times (`ImageTile`'s compact `RetryImg`). *keep N in assets*
+    fails is asked again a few times (`ImageTile`'s compact `RetryImg`). The renders are
+    **result tiles** (`EditTiles`, `shared/edit_tiles.tsx`; todo canvas 2026-11-15, 3A), the same
+    in make moves, the missing directions and a frame set's edit: the tick in a tile's corner
+    picks it (`PickTick`, one per column; the picked tile keeps its `--accent-info` ring), a
+    click on the tile or its enlarge button opens it in the viewer (`RenderLightbox`), Space
+    picks and Enter enlarges, and a column with two or more renders has *compare N…* in its
+    head (`RunCompare`: the compare view on up to four of them, which only shows there). A
+    tile that holds a clip plays it in place while pointed at or focused, muted and looping,
+    with a line at its foot and a readout (`1.2 / 3.0 s`); the `<video>` exists only while it
+    plays, and under reduced motion a play mark plays it on a click instead
+    (`shared/clip_hover.tsx`, which the assets' own clip tiles and the render lists use too,
+    through `ImageTile`'s `playSrc`). A tile's caption is its seed and, for a clip, its length
+    (`seed 362603485 · 3.0 s`, the length from `GET /generate/clip/{id}`), *image N* only when
+    it has neither. *keep N in assets*
     keeps the picks (`POST /library/keep`, apart from what is marked kept; one there already is
     reused) and closes.
     *keep and make clips…* keeps them too, then a column per side with *how it moves* (*draft with
@@ -345,7 +359,10 @@ step and the library place of before are this one place.
     pref `moves.workflow`), seeds each (1, 2, 4, 8, `moves.seeds`), *start from its seed*
     (`moves.same_seed`). Each move is one `edit` render (`images: [picture]`; a library picture is
     copied to the project's sources first), labelled `<name> · <move> · clip` and tagged `moves`,
-    the move and the character. Then a column per move (as change view's pick): the move with one
+    the move and the character. Then a column per move (as change view's pick, the same result
+    tiles: a clip plays where it is pointed at, its tick picks it, a click enlarges it, the
+    head compares them), the clips two to a row and as wide as the column, so they grow with
+    the dialog (`.moves-picking`); the move with one
     clip is picked as it lands; a looping move's pick shows its *seam*, how far its last frame is
     from its first (measured on 32 px copies of the two frames in the page, `.seam.warn` past 10 %),
     and past that *find the loop in it* ends the move where a later frame comes closest to the
@@ -482,9 +499,9 @@ order sent; the check keeps nothing and is not in the audit trail), `gallery.py`
 `backgrounds.json`, `prompts`).
 
 ## Code map
-- `static/stages/assets/assets.tsx` (the place; its parts beside it: `assets_model.ts`, `use_address.ts`, `use_pages.ts`, `use_assets_list.ts`, `use_viewer.ts`, `use_states.ts`, `use_handoffs.tsx`, `use_grid.ts`, `use_import.ts` (with `import_model.ts`, `import_ask.ts`, `import_parts.tsx`, `import_dialog.tsx`), `assets_facets.tsx`, `assets_groups.tsx`, `assets_dialogs.tsx`, `remove_assets.tsx`, `assets_viewer.tsx`), `assets_review.tsx` (the review stage), `lib/show_parts.ts` and `shared/show_menu.tsx` (what a place shows), `gallery_compare.tsx`, `gallery_looks.tsx`, `gallery_sweeps.tsx`
+- `static/stages/assets/assets.tsx` (the place; its parts beside it: `assets_model.ts`, `use_address.ts`, `use_pages.ts`, `use_assets_list.ts`, `use_viewer.ts`, `use_states.ts`, `use_handoffs.tsx`, `use_grid.ts`, `use_import.ts` (with `import_model.ts`, `import_ask.ts`, `import_parts.tsx`, `import_dialog.tsx`), `assets_facets.tsx`, `assets_groups.tsx`, `assets_dialogs.tsx`, `remove_assets.tsx`, `assets_viewer.tsx`), `assets_review.tsx` (the review stage), `lib/show_parts.ts` and `shared/show_menu.tsx` (what a place shows), `gallery_looks.tsx`, `gallery_sweeps.tsx`
 - `static/shared/`: `assets_search.tsx` (the search box, filters, saved; its grammar `assets_search_model.ts`), `asset_tile.tsx`, `marks.tsx` (with `bulk_bar.tsx`, `star_button.tsx`, `tag_editor.tsx`, `filter_bar.tsx`, `selection_bar.tsx`), `tag_vocab.ts`, `lightbox.tsx` (with `lightbox_details.tsx`, `lightbox_tools.tsx`), `history.tsx` (with `history_model.ts`), `open_in.tsx`, `handoff.tsx` (with `handoff_match.tsx`, `handoff_model.ts`),
-  `exportdialog.tsx`, `make_dialog.tsx` (with `make_parts.tsx`, `make_model.ts`), `edit_pictures.tsx` (with `edit_workflows.ts`), `edit_render.tsx`, `rotate_dialog.tsx` (with `rotate_ask.tsx`, `rotate_pick.tsx`, `rotate_model.ts`), `views.ts`, `gallery_scope.tsx` (with `gallery_scope_model.ts`), `describe_pick.tsx`, `track_player.tsx` (with `track_audio.ts`), `clip_player.tsx` (with `clip_controls.tsx`); `static/stages/build/moves.tsx` (with `moves_ask.tsx`, `moves_pick.tsx`, `moves_sheet.tsx`, `moves_assign.tsx`, `moves_model.ts`, `moves_row.tsx`, `moves_shared.tsx`, `moves_said.ts`) and `moves_seam.ts` (make moves)
+  `exportdialog.tsx`, `make_dialog.tsx` (with `make_parts.tsx`, `make_model.ts`), `edit_pictures.tsx` (with `edit_workflows.ts`), `edit_render.tsx` (with `edit_tiles.tsx`, the result tiles, and `clip_hover.tsx`), `compare_view.tsx`, `rotate_dialog.tsx` (with `rotate_ask.tsx`, `rotate_pick.tsx`, `rotate_model.ts`), `views.ts`, `gallery_scope.tsx` (with `gallery_scope_model.ts`), `describe_pick.tsx`, `track_player.tsx` (with `track_audio.ts`), `clip_player.tsx` (with `clip_controls.tsx`); `static/stages/build/moves.tsx` (with `moves_ask.tsx`, `moves_pick.tsx`, `moves_sheet.tsx`, `moves_assign.tsx`, `moves_model.ts`, `moves_row.tsx`, `moves_shared.tsx`, `moves_said.ts`) and `moves_seam.ts` (make moves)
 - `features/gallery/`: `assets.py` (`AssetsService`), `importing.py` (`AssetsImport`: the kinds, the
   refusals, what each file became; the keeping is `services/saves.py` `SaveFlow.imported_files`), `looks.py`, `likeness_service.py`,
   `lineage_service.py`, `tags.py`, `tag_suggest.py`, and the routes above under `routes/`; what

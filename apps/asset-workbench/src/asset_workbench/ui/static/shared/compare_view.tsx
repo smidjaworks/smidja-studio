@@ -1,4 +1,5 @@
-// Compare: two to four selected renders side by side, opened from the gallery's bulk bar.
+// Compare: two to four renders side by side, opened from assets' bulk bar and from a maker's
+// results (shared/edit_tiles.tsx, which only looks: no keep and no star are passed).
 // "side by side" gives each its own column with keep and star, its seed, and its
 // prompt with the words the others do not share marked. "overlaid" lays two pictures over
 // each other -- a slider, a flicker, or their difference -- for variants too close to tell
@@ -9,9 +10,9 @@ import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
 import { Segmented } from "../ui/toggles.js";
 import { KeyHints } from "../ui/key_hints.js";
 import { IconCheck } from "../ui/icons.js";
-import { isPicture } from "../shared/pipeline_kind.js";
-import { Media } from "../shared/media.js";
-import type { MediaItem } from "../shared/media.js";
+import { isPicture } from "./pipeline_kind.js";
+import { Media } from "./media.js";
+import type { MediaItem } from "./media.js";
 import * as api from "../lib/api.js";
 import { usePref } from "../lib/prefs.js";
 import { isTyping } from "../lib/keys.js";
@@ -19,7 +20,7 @@ import { defineKeys, handle, useKeymap } from "../lib/keymap.js";
 import { Dialog, DialogHeader } from "../ui/dialog.js";
 import { clamp } from "../lib/format.js";
 import { indexById } from "../lib/collections.js";
-import { StarButton } from "../shared/star_button.js";
+import { StarButton } from "./star_button.js";
 import { t, tc, tn, tw, w } from "../lib/i18n.js";
 
 // The compare view's keys (lib/keymap.ts): the columns' first, the flicker's pause, and Escape.
@@ -39,6 +40,9 @@ const COMPARE_MAX = 4;
 export type CompareItem = MediaItem & { id: string; prompt?: string | null; seed?: number | null; starred?: boolean | null; src?: string };
 type Kept = ReadonlySet<string>;
 type OnKeep = (item: CompareItem, keep: boolean) => void;
+type OnStar = (item: CompareItem) => void;
+// Nothing kept: a comparison that only looks.
+const NONE: Kept = new Set();
 
 // A prompt cut into words and what lies between them, each word marked when some other
 // prompt in the comparison lacks it. Case and punctuation do not count as a difference.
@@ -66,22 +70,26 @@ const srcOf = (item: CompareItem): string => item.src || api.generate.imageUrl(i
 
 type ColumnsProps = {
   items: CompareItem[]; focus: number; onFocus: (at: number) => void; kept: Kept;
-  onKeep: OnKeep; onStar: (item: CompareItem) => void; onDrop: (item: CompareItem) => void;
+  onKeep: OnKeep | null; onStar: OnStar | null; onDrop: (item: CompareItem) => void;
 };
+
+// A column's name: its number, and its seed when it has one.
+const columnName = (item: CompareItem, n: number): string =>
+  (item.seed != null ? t("render {n}, seed {seed}", { n, seed: item.seed }) : tc("compare", "render {n}", { n }));
 
 function Columns({ items, focus, onFocus, kept, onKeep, onStar, onDrop }: ColumnsProps): JSX.Element {
   return <div class="cmp-cols" style={`grid-template-columns: repeat(${items.length}, minmax(0, 1fr))`}>
     {items.map((item, i) => <section key={item.id} class={"cmp-col" + (i === focus ? " focus" : "")}
-      aria-label={t("render {n}, seed {seed}", { n: i + 1, seed: item.seed })} onClick={() => onFocus(i)}>
+      aria-label={columnName(item, i + 1)} onClick={() => onFocus(i)}>
       <div class="cmp-media"><Media item={item} src={srcOf(item)} className="cmp-img" /></div>
       <Prompt item={item} items={items} />
       <div class="cmp-actions">
-        <span class="mono hint">{t("seed {seed}", { seed: item.seed })}</span>
+        {item.seed != null && <span class="mono hint">{t("seed {seed}", { seed: item.seed })}</span>}
         <span class="grow"></span>
-        <StarButton inline on={!!item.starred} label={tc("compare", "render {n}", { n: i + 1 })} onClick={() => onStar(item)} />
+        {onStar && <StarButton inline on={!!item.starred} label={tc("compare", "render {n}", { n: i + 1 })} onClick={() => onStar(item)} />}
         {items.length > COMPARE_MIN && <button type="button" class="btn text small"
           onClick={(event) => { event.stopPropagation(); onDrop(item); }}>{t("remove")}</button>}
-        <KeepButton isKept={kept.has(item.id)} onClick={() => onKeep(item, !kept.has(item.id))} />
+        {onKeep && <KeepButton isKept={kept.has(item.id)} onClick={() => onKeep(item, !kept.has(item.id))} />}
       </div>
     </section>)}
   </div>;
@@ -142,7 +150,7 @@ function Stack({ overlay }: { overlay: Overlaid }): JSX.Element {
   </div>;
 }
 
-type OverlayProps = { items: CompareItem[]; kept: Kept; onKeep: OnKeep };
+type OverlayProps = { items: CompareItem[]; kept: Kept; onKeep: OnKeep | null };
 
 function Overlay({ items, kept, onKeep }: OverlayProps): JSX.Element {
   const overlay = useOverlay(items);
@@ -160,8 +168,8 @@ function Overlay({ items, kept, onKeep }: OverlayProps): JSX.Element {
         <Prompt item={item} items={[a, other]} />
       </div>)}
       <div class="cmp-actions">
-        <KeepButton isKept={kept.has(a.id)} label={t("keep A")} onClick={() => onKeep(a, !kept.has(a.id))} />
-        <KeepButton isKept={kept.has(other.id)} label={t("keep B")} onClick={() => onKeep(other, !kept.has(other.id))} />
+        {onKeep && <KeepButton isKept={kept.has(a.id)} label={t("keep A")} onClick={() => onKeep(a, !kept.has(a.id))} />}
+        {onKeep && <KeepButton isKept={kept.has(other.id)} label={t("keep B")} onClick={() => onKeep(other, !kept.has(other.id))} />}
         <span class="grow"></span>
         {items.length > 2 && <button type="button" class="btn tonal small" onClick={overlay.nextB}>{t("next B")}</button>}
       </div>
@@ -169,11 +177,11 @@ function Overlay({ items, kept, onKeep }: OverlayProps): JSX.Element {
   </div>;
 }
 
-type CompareViewProps = { items: CompareItem[]; kept: Kept; onKeep: OnKeep; onStar: (item: CompareItem) => void; onClose: () => void };
+type CompareViewProps = { items: CompareItem[]; kept?: Kept; onKeep?: OnKeep | null; onStar?: OnStar | null; onClose: () => void };
 
 // The comparison's members in its own order, the column in focus, and its keys. The Dialog is a
 // modal layer: the gallery under it hears nothing; Escape closes even from a field.
-function useCompare({ items: initial, kept, onKeep, onStar }: CompareViewProps) {
+function useCompare({ items: initial, kept = NONE, onKeep = null, onStar = null }: CompareViewProps) {
   const [ids, setIds] = useState(() => initial.slice(0, COMPARE_MAX).map((item) => item.id));
   const [chosenMode, setMode] = usePref("compare.mode", "columns", { valid: (value) => value === "columns" || value === "overlay" });
   const [focus, setFocus] = useState(0);
@@ -190,8 +198,8 @@ function useCompare({ items: initial, kept, onKeep, onStar }: CompareViewProps) 
   const focused = items[focus];
   const own = handle("compare", {
     focus: (_event, key) => setFocus((at) => (key === "arrowleft" ? Math.max(0, at - 1) : Math.min(items.length - 1, at + 1))),
-    keep: () => (focused ? onKeep(focused, !kept.has(focused.id)) : false),
-    star: () => (focused ? onStar(focused) : false),
+    keep: () => (focused && onKeep ? onKeep(focused, !kept.has(focused.id)) : false),
+    star: () => (focused && onStar ? onStar(focused) : false),
     drop: () => (focused ? drop(focused) : false),
   });
   const handleKey = (event: KeyboardEvent, key: string) => {
@@ -203,9 +211,10 @@ function useCompare({ items: initial, kept, onKeep, onStar }: CompareViewProps) 
 }
 
 // items: the renders to compare (2 to 4); kept: the gallery's kept ids; onKeep(item, keep)
-// and onStar(item) change them where the gallery would.
+// and onStar(item) change them where the gallery would. Without them it only shows.
 export function CompareView(props: CompareViewProps): JSX.Element {
-  const { kept, onKeep, onStar, onClose } = props;
+  const { kept = NONE, onKeep = null, onStar = null, onClose } = props;
+  const columnKeys = ["focus", onKeep && "keep", onStar && "star", "drop", "close"].filter((key): key is string => !!key);
   const { items, isPictures, mode, setMode, focus, setFocus, drop, handleKey } = useCompare(props);
   const title = tn(items.length, "compare {n} render", "compare {n} renders");
   return <Dialog label={title} scrimClass="cmp-scrim" className="cmp-shell" onClose={onClose} onKey={handleKey}>
@@ -217,6 +226,6 @@ export function CompareView(props: CompareViewProps): JSX.Element {
     {mode === "columns"
       ? <Columns items={items} focus={focus} onFocus={setFocus} kept={kept} onKeep={onKeep} onStar={onStar} onDrop={drop} />
       : <Overlay items={items} kept={kept} onKeep={onKeep} />}
-    <KeyHints className="cmp-keys" scope="compare" only={mode === "columns" ? ["focus", "keep", "star", "drop", "close"] : ["pause", "close"]} />
+    <KeyHints className="cmp-keys" scope="compare" only={mode === "columns" ? columnKeys : ["pause", "close"]} />
   </Dialog>;
 }

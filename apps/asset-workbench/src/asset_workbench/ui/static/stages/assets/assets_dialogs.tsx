@@ -11,7 +11,7 @@ import { AssignDialog } from "../../shared/assign_dialog.js";
 import { BuildSheet } from "../../shared/handoff.js";
 import { MakeDialog, fromLibrary, fromRenders } from "../../shared/make_dialog.js";
 import { ImportSheet } from "../build/framesource.js";
-import { CompareView } from "../gallery_compare.js";
+import { CompareView } from "../../shared/compare_view.js";
 import { asRender } from "./use_handoffs.js";
 import type { AssetsWays, Handoffs } from "./use_handoffs.js";
 import type { AssetsList } from "./use_assets_list.js";

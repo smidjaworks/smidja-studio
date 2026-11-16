@@ -1,0 +1,97 @@
+// A clip that plays where its still is (todo canvas 2026-11-15, 3A): pointing at a tile that holds
+// a clip, or focusing it, plays the clip over the still, muted and looping, with a thin line at
+// the tile's foot for how far it is and a small readout ("1.2 / 3.0 s"); leaving shows the still
+// again. The <video> exists only while it plays, so a grid of clips loads none of them. Under
+// prefers-reduced-motion nothing plays by itself: a play mark sits on the still and plays on a
+// click. ImageTile's card and compact tile both use it (shared/imagetile.tsx).
+
+import type { JSX } from "preact";
+import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
+import { IconPause, IconPlay } from "../ui/icons.js";
+import { percentOf } from "../lib/format.js";
+import { t } from "../lib/i18n.js";
+
+// A pointer passing over a tile on its way elsewhere starts nothing.
+const WAIT_MS = 120;
+
+const isStill = (): boolean =>
+  typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+// "1.2 / 3.0 s": how far a clip is and how long; the length is "–" until the file has said it.
+export function clipTimeText(time: number, length: number): string {
+  const known = Number.isFinite(length) && length > 0;
+  return t("{at} / {length} s", { at: (known ? Math.min(time, length) : time).toFixed(1), length: known ? length.toFixed(1) : "–" });
+}
+
+// The clip over its still, the line at the tile's foot and the readout.
+function ClipHoverLayer({ src, label }: { src: string; label: string }): JSX.Element {
+  const video = useRef<HTMLVideoElement | null>(null);
+  const [clock, setClock] = useState({ time: 0, length: NaN });
+  useEffect(() => {
+    const element = video.current;
+    if (!element) return undefined;
+    let request = 0;
+    const tick = () => {
+      setClock({ time: element.currentTime, length: element.duration });
+      request = requestAnimationFrame(tick);
+    };
+    element.muted = true;
+    element.play().catch(() => {}); // a clip the browser cannot play stays on its first frame
+    request = requestAnimationFrame(tick);
+    return () => {
+      cancelAnimationFrame(request);
+      // Let go of the file: a clip left half-loaded would go on downloading.
+      element.pause();
+      element.removeAttribute("src");
+      element.load();
+    };
+  }, [src]);
+  return <>
+    <video ref={video} class="clip-hover-video" src={src} muted loop playsInline preload="auto" aria-label={label}></video>
+    <span class="clip-hover-time mono">{clipTimeText(clock.time, clock.length)}</span>
+    <span class="clip-hover-bar" role="progressbar" aria-label={t("how far the clip is")} aria-valuemin={0} aria-valuemax={100}
+      aria-valuenow={percentOf(clock.time, clock.length)}><span style={`width: ${percentOf(clock.time, clock.length)}%`}></span></span>
+  </>;
+}
+
+type HoverHandlers = {
+  onPointerEnter?: () => void; onPointerLeave?: () => void;
+  onFocusIn?: () => void; onFocusOut?: (event: FocusEvent) => void;
+};
+// `on` goes on the element that holds the still; `layer` is drawn inside it, after the still.
+export type ClipHover = { on: HoverHandlers; layer: JSX.Element | null; isPlaying: boolean };
+
+// The play mark under reduced motion: the clip plays on a click of it, and stops on another.
+function PlayMark({ isPlaying, onToggle }: { isPlaying: boolean; onToggle: () => void }): JSX.Element {
+  const handleClick = (event: MouseEvent) => { event.stopPropagation(); onToggle(); };
+  return <button type="button" class="clip-hover-play" aria-pressed={isPlaying}
+    aria-label={isPlaying ? t("stop the clip") : t("play the clip")} onClick={handleClick}
+    onKeyDown={(event) => event.stopPropagation()}>{isPlaying ? <IconPause size="md" /> : <IconPlay size="md" />}</button>;
+}
+
+/**
+ * `src` is the clip's file, or nothing for a tile that holds no clip (then nothing is drawn or
+ * heard); `label` names the clip for a screen reader.
+ */
+export function useClipHover(src: string | null | undefined, label: string = t("a video clip")): ClipHover {
+  const [isPlaying, setPlaying] = useState(false);
+  const timer = useRef(0);
+  const still = isStill();
+  const stop = () => { clearTimeout(timer.current); setPlaying(false); };
+  const start = () => {
+    if (still) return;
+    clearTimeout(timer.current);
+    timer.current = window.setTimeout(() => setPlaying(true), WAIT_MS);
+  };
+  // Focus moving between the tile's own marks is not leaving it.
+  const handleFocusOut = (event: FocusEvent) => {
+    if (!(event.currentTarget as Element).contains(event.relatedTarget as Node | null)) stop();
+  };
+  useEffect(() => stop, [src]);
+  if (!src) return { on: {}, layer: null, isPlaying: false };
+  const layer = <>
+    {isPlaying && <ClipHoverLayer src={src} label={label} />}
+    {still && <PlayMark isPlaying={isPlaying} onToggle={() => setPlaying((now) => !now)} />}
+  </>;
+  return { on: { onPointerEnter: start, onPointerLeave: stop, onFocusIn: start, onFocusOut: handleFocusOut }, layer, isPlaying };
+}
