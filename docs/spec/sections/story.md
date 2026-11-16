@@ -11,7 +11,8 @@ the Dialogic export (Dialogic is a dialog add-on for Godot) and the languages ar
 The words: an **act** groups quests; a **quest** is the thing (main, side, or a character's
 barks); a **step** is one beat of a quest: a goal sentence, where it happens (a catalog area),
 who is in it (catalog characters), how it is staged (an overlay, in the world, a bark), how far
-it got (to do, begun, done), and the **flags** it needs and gives. A flag is a plain name the
+it got (planned, in progress, done: the words a quest's status and the catalog use; kept as
+`todo`, `begun`, `done`), and the **flags** it needs and gives. A flag is a plain name the
 whole story shares (`miller's key`): a quest that gives it and one that needs it are joined by
 it. A step may have one **dialog**: a name over its **lines**, each one row of a screenplay of
 one kind: a character's words (`say`), a state change (`state`: the background, the music, a
@@ -50,8 +51,8 @@ one with no picture, a jump to a dialog that is not there.
   (flag chips, a bare `TextField` *+ flag, Enter adds*, a `MenuButton` *known* of the story's
   other flags), *state* (`Segmented`), and what the step owes (an `OwedStrip`). One row at a
   time; ↑ ↓ unfold the step above or below, Escape folds (the `story.step` scope of the keymap).
-  A field is saved when it is left, a chip at once. A click on a row's pip moves the step on (to
-  do → begun → done). *remove step…* asks with `RemoveDialog`. A character or an area removed
+  A field is saved when it is left, a chip at once. A click on a row's pip moves the step on
+  (planned → in progress → done). *remove step…* asks with `RemoveDialog`. A character or an area removed
   in the catalog leaves its steps (without it, or without a place) and its dialog lines (without
   a speaker); the catalog's remove dialog counts both first ([catalog](catalog.md)).
 - **Steps from writing** (2B, `panels/story/sentence.tsx`): a `Dialog` with a textarea (at most

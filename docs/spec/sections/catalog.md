@@ -257,11 +257,13 @@ assign*. *make another on this sheet →* (drawn on E2) is not built.
 Packs the catalog's approved animations into the game's folder. Left column: engine (those that write
 sheets, from `GET /levels/engines.json?writes=sheet`: Godot, Unity; then plain),
 game folder, an id pattern (`{character}/{animation}_{direction}`), *which sheets* (approved,
-+ review, all), frame
++ to review, all), frame
 data (pivots, boxes, points), an `assets.json` manifest and *hold back sets whose height drifts*.
 Right: exactly what would be written, a row per sheet with a state badge, and the manifest. A sheet
 is held back (unticked, and says why) when its frames' height drifts from the character's or its set
-is gone; any row can be ticked anyway. With a folder chosen, a sheet whose file was changed in the
+is gone; any row can be ticked anyway. With no row, the empty line names the cause by *which sheets*:
+no animation made from a frame set is approved yet (a status is set by hand, so this is the usual
+one), none is approved or to review, or, under *all*, none is linked to a frame set. With a folder chosen, a sheet whose file was changed in the
 game since it was exported says *changed in game*, one whose file the workbench never wrote *not
 written here*; the dialog then counts them and asks *keep the game's* (the default) or *replace*,
 as the level's export to Godot does (`conflictChoices` in `shared/exportdialog.tsx`). The foot counts

@@ -34,11 +34,11 @@ chosen step's form below, the planner a band at the foot).
   for you*, *going* and *ended*: its name and number, *step 3 of 5, write prompts* or what it ended
   with (the error when it failed), when it started or ended; *open* (filled when it waits for you)
   and *stop the run* until it ends (while it goes, waits its turn, waits for you, or stands
-  *interrupted*). With no runs on the line the tab is the start page.
+  *cut off*). With no runs on the line the tab is the start page.
 - **A run a restart cut off** (`interrupted`) is a run on its way, not one that ended
-  (`shared/recipe_runs.ts` `isLive`): it keeps its tab (which says *interrupted* and the step it
+  (`shared/recipe_runs.ts` `isLive`): it keeps its tab (which says *cut off* and the step it
   was on), is listed under *going*, its answered steps are ticked and the step it was cut off at
-  says *interrupted*; the head offers *stop the run* and *resume* (the line's resume: that run
+  says *cut off*; the head offers *stop the run* and *resume* (the line's resume: that run
   goes first, from that step), and the line is read as often as while a run goes.
 - **The held line's note** (`app/recipe_held_note.tsx`, the render line's `HeldLineNote` of
   `app/held_note.tsx`): while the recipes line is paused with runs waiting or cut off, a note

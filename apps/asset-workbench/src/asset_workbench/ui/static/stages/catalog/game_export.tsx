@@ -37,7 +37,14 @@ type Choice = [string, string];
 // engine's file. Godot and plain until the list is read, so a remembered choice still shows.
 const PLAIN: Choice = ["plain", w("plain")];
 const FIRST_ENGINES: Choice[] = [["godot", "Godot"], PLAIN];
-const WHICH: Choice[] = [["approved", w("approved")], ["review", w("+ review")], ["all", w("all")]];
+const WHICH: Choice[] = [["approved", w("approved")], ["review", w("+ to review")], ["all", w("all")]];
+// Why the plan is empty, by which sheets were asked for: a status is set by hand, so slots that
+// have their frame set and were never approved are the usual cause.
+const EMPTY: Record<string, string> = {
+  approved: w("No animation made from a frame set is approved yet. Set one to approved in the coverage matrix, or choose “+ to review” or “all”."),
+  review: w("No animation made from a frame set is approved or to review. Set its status in the coverage matrix, or choose “all”."),
+  all: w("No animation is linked to a frame set yet. Link one in the coverage matrix."),
+};
 const conflictOptions = (): Segment[] => conflictChoices(t("keep the game's"));
 // A list's choices with their words in the page's language.
 const inWords = (list: Choice[]): Segment[] => list.map(([id, label]) => [id, tw(label)]);
@@ -183,7 +190,7 @@ function GameMain({ exporting }: GameMainProps): JSX.Element {
       {plan === null
         ? <Loading inline>{t("reading the catalog…")}</Loading>
         : plan.rows.length === 0
-        ? <EmptyState inline icon={IconChecklist} title={t("nothing at this status")}>{t("Link a frame set to an animation in the coverage matrix, or choose “+ review” or “all”.")}</EmptyState>
+        ? <EmptyState inline icon={IconChecklist} title={exporting.options.which === "all" ? t("nothing to export yet") : t("nothing at this status")}>{tw(EMPTY[exporting.options.which] || EMPTY.all)}</EmptyState>
         : <PlanTable rows={plan.rows} isTicked={exporting.isTicked} onTick={exporting.tick} />}
       {held.length > 0 && <p class="hint">{held[0].note
         ? t("{id} is held back: {why}.", { id: held[0].id, why: held[0].note }) : t("{id} is held back.", { id: held[0].id })}{" "}

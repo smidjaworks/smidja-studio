@@ -65,7 +65,7 @@ function CanvasHead({ px }: { px: PixelColour }): JSX.Element {
   return (
     <>
       {isSolid && <span class="ctx-swatch" style={{ background: px.hex }}></span>}
-      <span class="ctx-hex">{isSolid ? px.hex : "see-through"}</span><span>x {px.x} · y {px.y}</span>
+      <span class="ctx-hex">{isSolid ? px.hex : t("see-through")}</span><span>x {px.x} · y {px.y}</span>
     </>
   );
 }

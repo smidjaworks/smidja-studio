@@ -98,7 +98,7 @@ def test_a_round_cut_off_by_a_stopped_server_is_offered_to_resume_and_finishes(
     open_stage(page, wb, "prompts")
 
     row = page.locator(".prow").first
-    cut_off = row.get_by_role("status", name="refine interrupted")
+    cut_off = row.get_by_role("status", name="refine cut off")
     expect(cut_off).to_contain_text("cut off at describing the renders")
     expect(cut_off).to_contain_text("its 1 render is kept")
     cut_off.get_by_role("button", name="resume").click()

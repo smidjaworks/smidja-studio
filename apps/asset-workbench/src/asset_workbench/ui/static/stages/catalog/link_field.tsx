@@ -154,10 +154,10 @@ export function LinkField({ label, value, onChange, portrait = false, subject = 
   const [isChoosing, setChoosing] = useState(false);
   const [isViewing, setViewing] = useState(false);
   const look = useLinkLook(value, portrait);
-  const title = asked || (portrait ? `Choose a portrait${subject ? " for " + subject : ""}` : "Link a file");
+  const title = asked || (portrait ? (subject ? t("choose a portrait for {name}", { name: subject }) : t("choose a portrait")) : t("link a file"));
   const dialog = isChoosing && <LinkDialog current={value} title={title} useLabel={portrait ? t("use as portrait") : t("link this")} kinds={kinds}
     onClose={() => setChoosing(false)} onPick={(link) => { setChoosing(false); onChange(link); }} />;
-  const viewer = isViewing && value && !look.isGone && <Viewer heading={portrait ? `portrait${subject ? " for " + subject : ""}` : ""}
+  const viewer = isViewing && value && !look.isGone && <Viewer heading={portrait ? (subject ? t("portrait of {name}", { name: subject }) : t("portrait")) : ""}
     items={[value.kind === "library" && look.entry ? itemOf(look.entry) : { id: value.ref, src: sourceOf(value).imageUrl(value), prompt: value.ref, kind: "still" }]}
     onClose={() => setViewing(false)} />;
   if (!portrait) {
@@ -165,7 +165,7 @@ export function LinkField({ label, value, onChange, portrait = false, subject = 
       <Field label={label} hint={hint}>
         <div class="cat-link">
           <LinkLine value={value} look={look} />
-          <button type="button" class="btn tonal small" onClick={() => setChoosing(true)}>{value ? "change" : "link a file"}</button>
+          <button type="button" class="btn tonal small" onClick={() => setChoosing(true)}>{value ? t("change") : t("link a file")}</button>
           {value && <button type="button" class="btn text small" onClick={() => onChange(null)}>{t("clear")}</button>}
         </div>
         {dialog}
@@ -215,7 +215,7 @@ function PortraitTile({ value, look, subject, onChoose, onView }: PortraitTilePr
   }
   return (
     <div class="pt">
-      {look.thumb ? <Thumb className="pic" src={look.thumb} alt={`portrait${subject ? " of " + subject : ""}`} lazy={false} /> : <Loading slot className="pt-reading">{t("reading the picture…")}</Loading>}
+      {look.thumb ? <Thumb className="pic" src={look.thumb} alt={subject ? t("portrait of {name}", { name: subject }) : t("portrait")} lazy={false} /> : <Loading slot className="pt-reading">{t("reading the picture…")}</Loading>}
       {value.kind === "library" ? <Star isOn={!!(look.entry && look.entry.starred)} /> : <span class="bd kind">{t("frame set")}</span>}
       <button type="button" class="bd big" title={t("view at full size")} aria-label={t("view the portrait at full size")}
         onClick={onView}><IconExpand size="md" /></button>

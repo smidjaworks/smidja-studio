@@ -43,6 +43,27 @@ A dialog's foot is cancel then the yes, the yes last. Cancel is "cancel", or
 | remove…                | delete, drop (discard only for a draft)                                                                                 |
 | deselect               | clear selection, clear, none, drop the selection (emptying a selection or the ticked frames)                            |
 
+## One word per state
+
+What a job, a render or a run came to is said with one word each, wherever it shows. The server's
+own names (`aborted`, `interrupted`, `parked`, `needs_review`, `todo`, `begun`) are never drawn.
+
+| state                                              | the one word                               | not                                          | where it shows                                                        |
+| -------------------------------------------------- | ------------------------------------------ | -------------------------------------------- | --------------------------------------------------------------------- |
+| it was tried and an error ended it                 | **failed** (*the edit failed: …*)          | did not run, did not work, stopped           | a tile, a job's legend, a run's state, a dialog's line, a toast       |
+| you ended it while it ran; what it made is kept    | **stopped** (the button: *stop*)           | cancelled, interrupted                       | a job's result, a run's state, a toast (*…: stopped*)                 |
+| you took it out before it started; nothing is made | *take it off* (the line), *clear the line* | stop, cancel (*cancel* only closes a dialog) | the jobs bar's waiting rows, the job panel's rows, the held notes     |
+| the one image *stop now* ended half-made           | **interrupted**                            | failed, aborted (it is not a failure)        | its tile, a job's legend (*1 interrupted*), the result's hint         |
+| a restart or a reload ended it; it can go on       | **cut off** (*cut off by a restart*)       | interrupted, stopped                         | a recipe run's state and step, refine's row, the jobs bar, held notes |
+| it stands until you let it go on                   | **paused** (a line, a render)              | stopped, held (*held* is one prompt's row)   | the job panel, the jobs bar, the held notes                           |
+| it stands because it needs your answer             | **waits for you**                          | parked, paused                               | a recipe run, the jobs bar's group                                    |
+| made or delivered, and it needs your yes or no     | **to review**                              | review, in review, needs review              | assets' state, a catalog status, the export's *+ to review*           |
+| agreed, nothing made yet                           | **planned**                                | to do (a count of gaps is *N to do*)         | a catalog status, a quest, a story step                               |
+| somebody is on it                                  | **in progress**                            | begun, started                               | a catalog status, a quest, a story step                               |
+| a render you said no to (its file stays)           | **dropped** (*drop*, *drop the rest*)      | discarded, removed (*remove…* deletes)       | assets, the review stage                                              |
+
+*review* alone is the verb: the review stage, a button that opens something to decide on.
+
 ## Web search
 
 The feature is **web search**. Who answers it is its **provider**, called by its own name:

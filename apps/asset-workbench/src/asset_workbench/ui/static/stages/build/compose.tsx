@@ -168,9 +168,9 @@ function ComposeHead({ stage, composed, data, sheet, onSave }: ComposeHeadProps)
       `${plan.animate.size[0]}×${plan.animate.size[1]}`, tn(doc.layers.length, "{n} layer", "{n} layers")].join(" · ")
     : tn(stage.count, "{n} frame", "{n} frames");
   return (
-    <StageHead title={t("compose")} count={count} folder={stage.input}
+    <StageHead title={t("scene")} count={count} folder={stage.input}
       actions={<button class="btn filled" disabled={!plan} onClick={onSave}>{t("save composed animation")}</button>}>
-      {animations.length > 0 && <Select label={`on ${sheet} ›`} title={t("the sheet animation the layers ride")}
+      {animations.length > 0 && <Select label={t("on {sheet} ›", { sheet })} title={t("the sheet animation the layers ride")}
         value={data.base.animation} options={animations.map((a) => [a.name, a.name, pace(a)])}
         onChange={(e) => commit({ ...doc, base: e.currentTarget.value })} />}
     </StageHead>

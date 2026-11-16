@@ -28,7 +28,7 @@ import { StarButton } from "../shared/star_button.js";
 
 defineKeys("review", {
   keep: { keys: ["k"], label: w("keep") },
-  drop: { keys: ["x"], label: w("drop") },
+  drop: { keys: ["d"], label: w("drop") },
   star: { keys: ["s"], label: w("star") },
   skip: { keys: ["arrowright"], label: w("skip") },
   back: { keys: ["arrowleft"], label: w("back") },

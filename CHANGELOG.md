@@ -179,6 +179,30 @@ What changes before 1.0.0 is tagged is folded into it when it is.
 
 ### Changed
 
+- **One word per state, across the page (2026-11-16).** A failure is *failed* wherever it shows
+  (*the edit failed: …*, *<what>: failed*, *refine failed at <step>*; it was also *did not run*,
+  *it did not work* and, for refine, *stopped*). What a restart ended is *cut off* (a recipe
+  run's state and step, refine's row), which leaves *interrupted* to the one image *stop now*
+  ended. A paused render's clock says *paused*, not *stopped*. Assets' group button is *drop the
+  rest* (it was *discard the rest*), a catalog status is *to review* as assets' is (it was
+  *review*, and *in review* in level play; the game export's choice is *+ to review*), and a
+  story step is *planned → in progress → done*, the words its quest and the catalog already
+  used (it was *to do → begun*). The feature list's hints say *the open game's*. The glossary is
+  in `docs/design/foundations/voice.md`, *One word per state*. No server state or event kind
+  changed.
+- **Drop is `d` in the review stage too (2026-11-16).** It was `x`, which selects in the assets
+  grid. A rebind of the old default is kept.
+- **The scene step's head says *scene* (2026-11-16)**, as the stepper does; so do the palette's
+  *open in scene* and settings › keys.
+- **The game export's empty plan names its cause (2026-11-16):** no animation made from a frame
+  set is approved yet (the usual one, since a status is set by hand), none is approved or to
+  review, or none is linked. It said to link a frame set whichever it was.
+- **English left outside the translations (2026-11-16):** the catalog's *add* / *save*, a linked
+  file's *change* / *link a file*, the portrait chooser's title, a scene's unnamed layers, import
+  frames' *taken* / *free*, the scene head's *on <sheet> ›*, the sheet's count, a prompt's
+  versions, the viewer's *N of M*, and a few labels read to a screen reader. The test that keeps
+  English out (`tests/ui/test_untranslated.py`) now also reads a string an expression between
+  tags answers and an attribute written as a template.
 - **Settings is a dialog again (2026-11-15).** Since 2026-11-14 settings took the whole window
   and hid the game under it. It is a large dialog now (1120 wide, as tall as the window lets it,
   up to 1000px), with the place you were in still in view behind it and the title bar as it

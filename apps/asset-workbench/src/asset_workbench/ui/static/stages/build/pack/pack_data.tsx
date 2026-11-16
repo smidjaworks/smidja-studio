@@ -10,7 +10,7 @@ type AnchorBox = Schema<"AnchorBox">;
 
 // A box as the atlas holds it: `x, y, w, h`, or a shape's name with its box or its corners.
 const list = (value: AnchorBox | number[] | undefined): string => {
-  if (!value) return "none";
+  if (!value) return t("none");
   if (Array.isArray(value)) return value.join(", ");
   if ("points" in value) return `polygon · ${value.points.map((corner) => corner.join(",")).join(" ")}`;
   return `${value.shape} · ${value.box.join(", ")}`;
@@ -70,7 +70,7 @@ function FrameDataRow({ frame }: { frame: LayoutFrame }): JSX.Element {
       <td>{list(data.pivot)}</td>
       <td>{list(data.hurtbox)}</td>
       <td class={data.hitbox ? "" : "none"}>{list(data.hitbox)}</td>
-      <td class={data.points ? "" : "none"}>{data.points ? Object.keys(data.points).join(", ") : "none"}</td>
+      <td class={data.points ? "" : "none"}>{data.points ? Object.keys(data.points).join(", ") : t("none")}</td>
     </tr>
   );
 }

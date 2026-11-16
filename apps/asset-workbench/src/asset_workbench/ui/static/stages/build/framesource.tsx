@@ -236,7 +236,7 @@ function ImportSide({ state, render, isTaken }: ImportSideProps): JSX.Element {
     <div class="handoff-side">
       <div class="handoff-field">
         <span class="card-label">{t("frame set name")}
-          <span class={"handoff-free" + (isTaken ? " taken" : "")}>{clean ? (isTaken ? "taken" : "free") : ""}</span></span>
+          <span class={"handoff-free" + (isTaken ? " taken" : "")}>{clean ? (isTaken ? t("taken") : t("free")) : ""}</span></span>
         <TextField bare label={t("frame set name")} value={shownName}
           onInput={(e) => fields.typeName(e.currentTarget.value)} />
       </div>
