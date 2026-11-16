@@ -521,4 +521,5 @@ export default {
   "the render failed": "render selhal",
   "what uses it": "co to používá",
   "Still used, and left without it:": "Stále se používá a zůstane bez toho:",
+  "off while {name} is off": "vypnuto, dokud je vypnuté: {name}",
 };

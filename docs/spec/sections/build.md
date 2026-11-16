@@ -30,7 +30,8 @@ and mounts the step pages on whichever is open.
     size…, on edit only; what the set can become, in the words and order its tile in the frame
     sets place has, `shared/set_make.tsx`: edit with a pipeline…, mirrored copy…, make moves…
     (from its first frame); duplicate; manage sets…, which opens the
-    [frame sets place](framesets.md) on this project; on the sheet step, assign to catalog…,
+    [frame sets place](framesets.md) on this project; on the sheet step, assign to catalog…
+    (not while the catalog is turned off in settings › features),
     the newest sheet saved from the set onto a character's anim type
     ([catalog](catalog.md); a set with none saved says to save first); remove set…). A set made from another
     shows `made from <set>` under its name in the select.

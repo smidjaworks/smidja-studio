@@ -65,18 +65,20 @@ def test_a_place_turned_off_is_nowhere_and_comes_back_when_turned_on(workbench, 
     assert "story.map" in page.evaluate(SCOPES_JS)
 
 
-def test_a_run_whose_first_place_is_off_keeps_its_heading(workbench, page):
-    turn(workbench, catalog=False)
+def test_a_run_keeps_its_heading_while_one_of_its_places_is_on(workbench, page):
+    turn(workbench, levels=False)
     open_board(page, workbench)
     expect(page.locator(".places .place-head")).to_have_text(["make", "kept", "plan"])
-    expect(page.locator(".place-levels")).to_have_class(re.compile(r"\bplace\b"))
+    expect(page.locator(".place-story")).to_have_class(re.compile(r"\bplace\b"))
+    assert "levels" not in page.evaluate(COMMANDS_JS)
+
+    # The catalog off takes the levels and the story with it (they stand on it), so every
+    # place of the run is off: its heading goes too, and the foot takes none.
+    turn(workbench, levels=True, catalog=False)
+    page.reload()
     commands = page.evaluate(COMMANDS_JS)
     assert "catalog" not in commands
     assert not [c for c in commands if c.startswith("catalog:")]
-
-    # Every place of the run off: its heading goes too, and the foot takes none.
-    turn(workbench, levels=False, story=False)
-    page.reload()
     expect(page.locator(".places .place-head")).to_have_text(["make", "kept"])
     expect(page.locator(".places .place-label")).to_have_text(
         [p for p in ON_RAIL if p not in ("catalog", "levels", "story")]
@@ -180,3 +182,21 @@ def test_with_the_catalog_off_the_palette_finds_none_of_its_characters(workbench
     turn_in_settings(page, open_features(page), "catalog")
     box = palette_labels(page, "moss")
     expect(box.locator(".cmdk-label", has_text="Moss Imp")).to_have_count(1)
+
+
+def test_levels_and_story_go_with_the_catalog_and_their_rows_say_why(workbench, page):
+    turn(workbench, catalog=False)
+    open_board(page, workbench)
+    gone = ("catalog", "levels", "story")
+    expect(page.locator(".places .place-label")).to_have_text([p for p in ON_RAIL if p not in gone])
+    assert not [c for c in page.evaluate(COMMANDS_JS) if c in ("levels", "story")]
+
+    # Their own switches are still on: each row says what holds it back.
+    dialog = open_features(page)
+    for place in ("levels", "story"):
+        expect(switch_of(dialog, place)).to_be_checked()
+        row = dialog.locator(".set-row").filter(
+            has=page.get_by_role("checkbox", name=place, exact=True)
+        )
+        expect(row).to_contain_text("off while catalog is off")
+    expect(dialog.get_by_text("off while catalog is off")).to_have_count(2)
