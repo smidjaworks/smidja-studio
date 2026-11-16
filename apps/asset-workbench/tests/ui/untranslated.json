@@ -1,6 +1,7 @@
 {
   "panels/board/dock.tsx": 1,
   "panels/editors.tsx": 1,
+  "shared/compare_view.tsx": 1,
   "shared/filter_bar.tsx": 1,
   "shared/jobpanel.tsx": 1,
   "shared/layers_strip.tsx": 1,
@@ -9,7 +10,6 @@
   "stages/catalog/characters.tsx": 2,
   "stages/catalog/game_export.tsx": 1,
   "stages/catalog/row.tsx": 1,
-  "stages/gallery_compare.tsx": 1,
   "stages/generate_filmstrip.tsx": 1,
   "stages/prompts/describe_parts.tsx": 1
 }

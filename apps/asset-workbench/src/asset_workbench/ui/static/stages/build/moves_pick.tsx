@@ -1,9 +1,12 @@
-// Make moves' picking (M3, moves.tsx): a column per move, its clips under it; one is clicked. A
-// looping move shows its seam, and a big one offers to end the move where its first pose comes back.
+// Make moves' picking (M3, moves.tsx): a column per move, its clips under it, two to a row and as
+// wide as the column; a clip plays while pointed at, its tick picks it, a click enlarges it, and
+// the move's head compares them (shared/edit_tiles.tsx). A looping move shows its seam, and a big
+// one offers to end the move where its first pose comes back.
 
 import type { JSX } from "preact";
 import { useEffect, useState } from "../../vendor/hooks.module.js";
-import { EditTiles, useEditRun } from "../../shared/edit_render.js";
+import { useEditRun } from "../../shared/edit_render.js";
+import { EditTiles, RunCompare } from "../../shared/edit_tiles.js";
 import { Thumb } from "../../shared/thumb.js";
 import * as api from "../../lib/api.js";
 import { t, tn } from "../../lib/i18n.js";
@@ -31,7 +34,7 @@ export function PickBody({ moves }: { moves: Moves }): JSX.Element {
           chosen={session.picks[move.id] || null} range={session.ranges[move.id] || null}
           onPick={(image) => pick(move.id, image)} onRange={(range) => setRange(move.id, range)} />)}
       </div>
-      <p class="hint">{t("The clips not picked stay in assets. The renders go on if you close this.")}</p>
+      <p class="hint">{t("Point at a clip to play it; its tick picks it, a click enlarges it. The clips not picked stay in assets. The renders go on if you close this.")}</p>
     </>
   );
 }
@@ -86,7 +89,8 @@ function MovePick(props: MovePickProps): JSX.Element {
     <section class="rot-col" aria-label={t("{move} clips", { move: move.name })}>
       <div class="rot-col-head"><h4>{move.name}</h4><span class="mono hint">{move.loops ? t("loops") : t("once")}</span><span class="grow"></span>
         {run && <span class={"hint" + (chosen ? " rot-ok" : "")}>{run.failed ? t("did not run: {why}", { why: run.failed })
-          : chosen ? t("picked") : run.done ? t("pick one") : t("{done} of {total}", { done: run.ids.length, total: run.total })}</span>}</div>
+          : chosen ? t("picked") : run.done ? t("pick one") : t("{done} of {total}", { done: run.ids.length, total: run.total })}</span>}
+        {run && <RunCompare run={run} />}</div>
       {run ? <EditTiles run={run} chosen={chosen} onChoose={onPick} />
         : <p class="hint">{t("no longer on the render line; what it made is in assets")}</p>}
       {chosen && move.loops && <MoveSeam {...props} />}

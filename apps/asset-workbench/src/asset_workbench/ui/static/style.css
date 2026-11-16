@@ -1594,6 +1594,24 @@ i.seg { display: inline-block; width: 10px; height: 10px; margin-right: 6px; bor
 /* A long ComfyUI message must not push the retry button out of the 130px tile. */
 .rfail span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
 .rcap { font-size: 12px; color: var(--text-secondary); font-variant-numeric: tabular-nums; min-height: 16px; }
+/* A finished tile's corner marks where one of several is picked (shared/edit_tiles.tsx): the
+   shared tick box on the left, always there since it is how one is picked, and the enlarge
+   button on the right, shown as a pick tile's is (.ptile-zoom). */
+.rtile .sel-box { top: 8px; opacity: 1; }
+.rtile-zoom { top: 6px; right: 6px; }
+/* A clip playing where its still is (shared/clip_hover.tsx): the <video> over the still, how far
+   it is as a thin line at the tile's foot, and the readout above it, on the --on-media-* wash.
+   The play mark is drawn only under reduced motion, where nothing plays by itself. */
+.clip-hover-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; display: block; pointer-events: none; }
+.clip-hover-time { position: absolute; left: 6px; bottom: 9px; z-index: 1; padding: 0 6px; border-radius: 4px; pointer-events: none;
+  font-family: var(--font-mono); font-size: 10.5px; line-height: 16px; background: var(--on-media-bg); color: var(--on-media-text); }
+.clip-hover-bar { position: absolute; left: 0; right: 0; bottom: 0; z-index: 1; height: 3px; background: var(--on-media-bg); pointer-events: none; }
+.clip-hover-bar > span { display: block; height: 100%; background: var(--on-media-text); }
+.rbox:has(.clip-hover-video) .media-badge, .thumb:has(.clip-hover-video) .media-badge { display: none; }
+.clip-hover-play { position: absolute; left: 50%; top: 50%; z-index: 1; width: 36px; height: 36px; margin: -18px 0 0 -18px; padding: 0;
+  border: none; border-radius: 50%; cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
+  background: var(--on-media-bg); color: var(--on-media-text); }
+.clip-hover-play:focus-visible { outline: 2px solid var(--accent-info); outline-offset: 2px; }
 @media (max-width: 900px) {
   .rprompt { grid-template-columns: minmax(0, 1fr); }
   .rtiles { justify-content: flex-start; }
@@ -3207,7 +3225,7 @@ span.srow-thumb { background: var(--bg-panel-raised); border: 1px dashed var(--b
 .likeness-text { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; color: var(--text-secondary); }
 .likeness-text b { color: var(--text-primary); font-weight: 600; }
 
-/* Compare (stages/gallery_compare.js): two to four renders over the gallery, as columns or
+/* Compare (shared/compare_view.tsx): two to four renders over the gallery, as columns or
    two laid over each other. Its own scrim, not the lightbox's, so the dialogs that check for
    an open lightbox before closing on Escape are not fooled by it. */
 /* Compare is a Dialog that fills the window. */
@@ -3349,6 +3367,13 @@ span.srow-thumb { background: var(--bg-panel-raised); border: 1px dashed var(--b
 .rot-big.empty { border-style: dashed; background: none; }
 .rot-col .fedit-results { grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 0; }
 .rot-col .fedit-result .rtile { width: auto; }
+/* A result in a column is as wide as its half of it and square, so it grows with the dialog. */
+.rot-col .fedit-result .rbox { width: 100%; height: auto; aspect-ratio: 1 / 1; }
+.rot-col .fedit-result .rbox.done img { width: 100%; height: 100%; }
+.rot-col-head .run-compare { align-self: center; }
+/* Make moves' pick (stages/build/moves_pick.tsx): the moves share whatever width the dialog has,
+   the picture they start from keeps its narrow column. */
+.moves-picking .rot-col:not(.here) { flex: 2 0 320px; max-width: 720px; }
 .rot-ask-line { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .rot-draft { align-self: flex-start; }
 @media (max-width: 760px) { .rot-ask { flex-direction: column; } .rot-cols { flex-direction: column; } .rot-col { max-width: none; border-right: 0; border-bottom: 1px solid var(--border-subtle); } }
@@ -3998,12 +4023,14 @@ label.clip-note { flex: 1 1 260px; min-width: 0; margin: 0; } /* label.field wou
 .ptile-star { position: absolute; top: 6px; left: 6px; display: inline-flex; color: var(--accent-brand); }
 .ptile-n { position: absolute; top: 6px; right: 6px; min-width: 22px; height: 22px; border-radius: 999px; font-size: 12px; font-weight: 700;
   display: flex; align-items: center; justify-content: center; background: var(--accent-brand); color: var(--accent-brand-text); }
-.ptile-zoom { position: absolute; right: 6px; bottom: 34px; width: 26px; height: 26px; padding: 0; border: none; cursor: pointer;
+/* The enlarge button on a picture: a pick tile's, and a result tile's (.rtile-zoom, placed by its own rule). */
+.ptile-zoom, .rtile-zoom { position: absolute; width: 26px; height: 26px; padding: 0; border: none; cursor: pointer;
   display: inline-flex; align-items: center; justify-content: center; border-radius: 4px;
   background: var(--on-media-bg); color: var(--on-media-text); opacity: 0; transition: opacity .12s; }
-.ptile:hover .ptile-zoom, .ptile:focus-within .ptile-zoom { opacity: 1; }
-.ptile-zoom:focus-visible { outline: 2px solid var(--accent-info); outline-offset: 2px; }
-@media (hover: none) { .ptile-zoom { opacity: .85; } }
+.ptile-zoom { right: 6px; bottom: 34px; }
+.ptile:hover .ptile-zoom, .ptile:focus-within .ptile-zoom, .rtile:hover .rtile-zoom, .rtile:focus-within .rtile-zoom { opacity: 1; }
+.ptile-zoom:focus-visible, .rtile-zoom:focus-visible { outline: 2px solid var(--accent-info); outline-offset: 2px; }
+@media (hover: none) { .ptile-zoom, .rtile-zoom { opacity: .85; } }
 .ptile-cap { display: flex; flex-direction: column; padding: 4px 6px 4px; font-size: 11px; line-height: 1.3; color: var(--text-secondary); min-width: 0; }
 .ptile-cap span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--text-body); }
 .pkr.tiles-s .ptile-cap { display: none; }

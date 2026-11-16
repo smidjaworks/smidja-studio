@@ -5,16 +5,13 @@
 // dialog sessions (state/dialog_sessions.ts): a key that starts with a session's id is that
 // session's, kept through a reload with it and settled from the line (state/dialog_watch.ts).
 // Also what every edit dialog shares: which pipelines can edit, how one is named, and the
-// instructions to start from.
+// instructions to start from. What a run made is drawn by shared/edit_tiles.tsx.
 
 import { modelPrompt } from "../lib/model_prompts.js";
-import type { JSX } from "preact";
 import { useJobs } from "../state/progress.js";
 import { runOf, setRun, useDialogSessions } from "../state/dialog_sessions.js";
 import type { SessionRun } from "../state/dialog_sessions.js";
-import { ImageTile } from "./imagetile.js";
 import type { CompactItem } from "./imagetile.js";
-import * as api from "../lib/api.js";
 import { errorText, w } from "../lib/i18n.js";
 
 // A pipeline as these lines read it.
@@ -109,26 +106,4 @@ export function useEditRun(key: string | null | undefined): EditRunState | null 
   if (run.made === null && job && job.items && job.items.length) run.items = job.items;
   const ids = run.made || run.items.filter((item) => item.status === "done" && item.image_id).map((item) => item.image_id as string);
   return { ...run, ids, done: run.made !== null, lost: run.made !== null ? run.total - run.made.length : 0 };
-}
-
-type EditTilesProps = {
-  run: Pick<EditRun, "items" | "total">;
-  chosen?: string | null;
-  onChoose?: ((imageId: string) => void) | null;
-  className?: string;
-};
-
-// A run's images as tiles, queued ones too. With `onChoose`, a finished one is clicked to choose it.
-export function EditTiles({ run, chosen, onChoose, className = "" }: EditTilesProps): JSX.Element {
-  const shown: EditItem[] = run.items.length ? run.items : [...Array(run.total).keys()].map((index) => ({ index, status: "queued" }));
-  return <div class={"fedit-results" + (className ? " " + className : "")}>
-    {shown.map((item) => {
-      const readyId = item.status === "done" && item.image_id ? item.image_id : null;
-      return <div key={item.index} class={"fedit-result" + (onChoose && readyId && chosen === readyId ? " on" : "")}>
-        <ImageTile compact status={item.status} item={item}
-          src={readyId ? api.generate.thumbUrl(readyId, 260) : undefined} error={item.error}
-          caption={item.seed != null ? `seed ${item.seed}` : `image ${item.index + 1}`}
-          onOpen={onChoose && readyId ? () => onChoose(readyId) : undefined} /></div>;
-    })}
-  </div>;
 }

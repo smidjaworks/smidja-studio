@@ -216,7 +216,8 @@ default), snap the views to the set's colours, and tag the clips. The steps:
 1. *make right, render the views*: each mirror is made at once and linked into its slot as
    `needs_review`; each edit + clip direction puts an `edit` render on the line (the start frame, 4
    seeds, labelled `<owner> · <type> · <direction> · view`).
-2. *you pick*: each direction's four views as they land; click one.
+2. *you pick*: each direction's four views as they land; tick one (result tiles, as change
+   view's: a click enlarges, *compare N…* lays them side by side; see [assets](assets.md)).
 3. *render N clips*: an `edit` render of the picked view through the clip pipeline, labelled
    `<owner> · <type> · <direction>` and tagged with the three, linked to the view as its start frame;
    the slot is set to `in_progress`.

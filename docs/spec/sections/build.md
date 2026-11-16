@@ -53,7 +53,9 @@ and mounts the step pages on whichever is open.
   enhancer, *skip the prompt enhancer (faster)* (pref `frame_edit.skip_enhancer`, on), which
   sends `skip_enhancer`. `render N` puts one `edit`
   render on the project's render line (so it pauses, stops and shows in the jobs pill), and the
-  sheet turns into its results as they land. One frame: click the result to keep. Every frame:
+  sheet turns into its results as they land. One frame: tick the result to keep (result tiles,
+  `shared/edit_tiles.tsx`: a click enlarges it, *compare N…* lays the seeds side by side; see
+  [assets](assets.md)). Every frame:
   all of them, in order. `make <name>` builds a new set from them (`frames/build` with
   `from_set`), so it shows `↩ from <set>`; the source set is never touched, and every result
   stays in assets as a render labelled `<set> · frame N · edited`. Closing the sheet leaves

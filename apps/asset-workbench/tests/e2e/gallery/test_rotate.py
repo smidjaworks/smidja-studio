@@ -29,9 +29,10 @@ def _ask(dialog, sides, seeds="2"):
 
 def _pick_first(dialog, sides, count):
     for side in sides:
-        tiles = dialog.get_by_role("region", name=f"{side} view").locator(".fedit-result img")
-        expect(tiles).to_have_count(count, timeout=20000)
-        tiles.first.click()
+        tiles = dialog.get_by_role("region", name=f"{side} view").locator(".fedit-result")
+        expect(tiles.locator("img")).to_have_count(count, timeout=20000)
+        # The tick picks; a click on the view itself would enlarge it.
+        tiles.first.get_by_role("button", name="pick this one").click()
 
 
 def test_a_render_rotated_from_its_menu_keeps_the_picked_views_in_the_library(

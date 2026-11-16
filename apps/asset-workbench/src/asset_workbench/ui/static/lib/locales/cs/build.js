@@ -90,7 +90,7 @@ export default {
   "choose in assets": "vybrat v podkladech",
   "choose kept renders in assets": "vyber uložené rendery v podkladech",
   "clear": "vyčistit",
-  "click the one to keep": "klikni na ten, který si necháš",
+  "tick the one to keep; a click enlarges it": "zaškrtni ten, který si necháš; kliknutím ho zvětšíš",
   "close the enlarged frame": "zavřít zvětšený snímek",
   "colour brush": "barevný štětec",
   "copy the previous frame's placement": "zkopírovat umístění z předchozího snímku",

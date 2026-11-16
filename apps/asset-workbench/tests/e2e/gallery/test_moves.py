@@ -399,3 +399,95 @@ def test_the_catalogs_description_is_said_and_long_texts_outlive_a_reload(
     expect(dialog.get_by_role("textbox", name="the character, said in every move")).to_have_value(
         "a small fox mage"
     )
+
+
+# ---- the clips to pick from (todo canvas 2026-11-15, 3A) ----
+
+
+def _two_walks(workbench, page, tmp_path, seeds="2"):
+    """Walk asked for with `seeds` seeds, and the dialog open again on its clips."""
+    _img2img(workbench, tmp_path)
+    _gallery(workbench, page)
+    _h3(workbench, tmp_path)
+    workbench.fakes.comfy = MediaComfyClient
+    dialog = _open_moves(page)
+    _only(dialog, ["walk"])
+    render_options(dialog).get_by_role("group", name="seeds each").get_by_role(
+        "button", name=seeds
+    ).click()
+    dialog.get_by_role("button", name="render 1 move").click()
+    expect(dialog).to_have_count(0)
+    reopen(page, "pick the clips…")
+    walk = dialog.get_by_role("region", name="walk clips")
+    expect(walk.locator(".fedit-result img")).to_have_count(int(seeds), timeout=30000)
+    return dialog, walk
+
+
+def test_a_clip_plays_where_it_is_pointed_at_is_ticked_enlarged_and_compared(
+    workbench, page, tmp_path, fox
+):
+    dialog, walk = _two_walks(workbench, page, tmp_path)
+    tiles = walk.locator(".fedit-result")
+    # Two clips: nothing is picked for the person, and each says its seed and how long it is.
+    expect(dialog).to_contain_text("0 / 1 picked")
+    expect(tiles.first.locator(".rcap")).to_have_text(re.compile(r"^seed \d+ · \d+\.\d s$"))
+    # No clip is loaded until one is pointed at; leaving it shows the still again.
+    expect(dialog.locator("video")).to_have_count(0)
+    tiles.first.locator(".rbox").hover()
+    video = tiles.first.locator("video.clip-hover-video")
+    expect(video).to_have_count(1)
+    expect(video).to_have_attribute("src", re.compile(r"^/generate/image/"))
+    expect(tiles.first.locator(".clip-hover-time")).to_have_text(re.compile(r"^\d+\.\d / \S+ s$"))
+    expect(tiles.first.get_by_role("progressbar")).to_have_count(1)
+    dialog.get_by_role("heading", name="walk", exact=True).hover()
+    expect(dialog.locator("video")).to_have_count(0)
+    # Keyboard focus plays it too.
+    tiles.first.locator(".rbox").focus()
+    expect(tiles.first.locator("video")).to_have_count(1)
+    page.keyboard.press("Space")
+    expect(dialog).to_contain_text("1 / 1 picked")
+    expect(tiles.first).to_have_class(re.compile(r"\bon\b"))
+
+    # The tick picks, one per move: ticking the other moves the pick.
+    tiles.nth(1).get_by_role("button", name="pick this one").click()
+    expect(walk.locator(".fedit-result.on")).to_have_count(1)
+    expect(tiles.nth(1)).to_have_class(re.compile(r"\bon\b"))
+    expect(tiles.nth(1).get_by_role("button", name="picked")).to_have_attribute(
+        "aria-pressed", "true"
+    )
+
+    # A click on the clip enlarges it in the viewer, where it plays with its controls; the pick stays.
+    tiles.first.locator(".rbox").click()
+    viewer = page.get_by_role("dialog", name="image details")
+    expect(viewer.locator("video")).to_be_visible()
+    page.keyboard.press("Escape")
+    expect(viewer).to_have_count(0)
+    expect(tiles.nth(1)).to_have_class(re.compile(r"\bon\b"))
+    tiles.first.get_by_role("button", name="enlarge", exact=True).click()
+    expect(viewer.locator("video")).to_be_visible()
+    page.keyboard.press("Escape")
+
+    # The move's head compares its clips side by side.
+    walk.get_by_role("button", name="compare 2…").click()
+    compare = page.get_by_role("dialog", name="compare 2 renders")
+    expect(compare.locator("video")).to_have_count(2)
+    page.keyboard.press("Escape")
+    expect(compare).to_have_count(0)
+    expect(dialog).to_contain_text("1 / 1 picked")
+
+
+def test_under_reduced_motion_a_clip_plays_only_from_its_play_mark(workbench, page, tmp_path, fox):
+    page.emulate_media(reduced_motion="reduce")
+    dialog, walk = _two_walks(workbench, page, tmp_path, seeds="1")
+    tile = walk.locator(".fedit-result").first
+    tile.locator(".rbox").hover()
+    play = tile.get_by_role("button", name="play the clip")
+    expect(play).to_be_visible()
+    expect(dialog.locator("video")).to_have_count(0)
+    play.click()
+    expect(tile.locator("video")).to_have_count(1)
+    tile.get_by_role("button", name="stop the clip").click()
+    expect(dialog.locator("video")).to_have_count(0)
+    # One clip has nothing to choose between: it was picked as it landed, and no compare is offered.
+    expect(dialog).to_contain_text("1 / 1 picked")
+    expect(walk.get_by_role("button", name=re.compile("^compare"))).to_have_count(0)
