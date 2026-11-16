@@ -1,5 +1,5 @@
 // The title bar: the mark and the open game's folder, then the actions grouped by scope, left to
-// right, with a rule between groups: the running jobs and the project's activity, the log (when
+// right, with a rule between groups: the jobs pill (the jobs bar's button) and the project's history, the log (when
 // settings › log turns it on), the ComfyUI server, then the app (dark mode and settings).
 // While settings is shown (app/settings_dialog.ts) the gear is pressed.
 
@@ -7,7 +7,7 @@ import type { JSX } from "preact";
 import { folderName } from "../lib/format.js";
 import { t, tn } from "../lib/i18n.js";
 import { IconClock, IconGear, IconMoon, IconTerminal } from "../ui/icons.js";
-import { JobsPill } from "../state/progress.js";
+import { JobsPill } from "../state/jobs_pill.js";
 import { ComfyStatus } from "../shared/comfy_status.js";
 import type { Shell } from "./shell.js";
 
@@ -23,7 +23,7 @@ export function TitleBar({ shell }: TitleBarProps): JSX.Element {
       <span class="title">smidja studio</span>
       {isProjectShown && studio && <span class="subtitle" title={studio.folder}>{folderName(studio.folder)}</span>}
       <span class="grow"></span>
-      <JobsPill />
+      {isProjectShown && <JobsPill counts={shell.jobs.counts} isOpen={core.jobsRail.isShown} isPinned={core.jobsRail.isPinned} onToggle={core.jobsRail.toggle} />}
       {isProjectShown && <ActivityButton shell={shell} />}
       {shell.logDock.isShown && <LogButton shell={shell} />}
       <ComfyStatus onSettings={() => settingsDialog.open("comfyui")} />
@@ -33,19 +33,19 @@ export function TitleBar({ shell }: TitleBarProps): JSX.Element {
   );
 }
 
-// Activity: open or pinned, how many events are new, and whether a job is running.
+// History (the code's "activity" rail): open or pinned, and how many events are new. What runs
+// now is the jobs pill's to say, not this button's.
 function ActivityButton({ shell }: TitleBarProps): JSX.Element {
   const { activity } = shell.core;
-  const { unseen, liveJob } = shell;
+  const { unseen } = shell;
   return (
     <>
       <button class={"activity-btn" + (activity.isShown ? " on" : "")} aria-pressed={activity.isShown}
-        title={activity.isPinned ? t("unpin the activity bar") : t("recent activity")}
-        aria-label={t("activity") + (unseen ? t(", {n} new", { n: unseen }) : "") + (liveJob ? t(", a job is running") : "")}
+        title={activity.isPinned ? t("unpin the history bar") : t("recent history")}
+        aria-label={t("history") + (unseen ? t(", {n} new", { n: unseen }) : "")}
         onClick={activity.toggle}>
         <IconClock size="md" />
-        <span class="activity-label">{t("activity")}</span>
-        {liveJob && <span class="jdot live"></span>}
+        <span class="activity-label">{t("history")}</span>
         {unseen > 0 && <span class="activity-badge mono">{unseen > 9 ? "9+" : unseen}</span>}
       </button>
       <span class="bar-rule" aria-hidden="true"></span>

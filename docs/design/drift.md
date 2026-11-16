@@ -62,8 +62,7 @@ comes back (a value let back in is a row here, `| 3px | aw N | why |`).
 
 ## Stacking and motion
 
-- `.newer-pop` (aw 2947) takes z 20, the drawer's rung; `.jobs-pop` shares 32 with
-  the ctrl+K palette, which never shows with it; bw `.cp-point` takes 99, on no
+- `.newer-pop` (aw 2947) takes z 20, the drawer's rung; bw `.cp-point` takes 99, on no
   rung: 6, inside its component.
 - bw's selection ants march at .6s, the one loop under .7s.
 - The same `jspin` turn runs at .8s on a job's spinner (`.jspin`, aw 1421) and

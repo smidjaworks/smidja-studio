@@ -41,6 +41,16 @@ What changes before 1.0.0 is tagged is folded into it when it is.
   lists play on hover too. New: `useClipHover` (`shared/clip_hover.tsx`), `EditTiles` and
   `RunCompare` in `shared/edit_tiles.tsx`; `CompareView` moved to `shared/compare_view.tsx`
   and shows without keep or star when given neither; `PickTick` takes `labels`.
+- **A jobs bar: everything running or waiting, in one place (2026-11-15).** The title bar's pill
+  is now always there with a game open and reads *jobs* with the counts (*jobs · 3 running · 2 wait
+  for you*). It opens a rail titled *jobs*, beside the page like history, that lists each job as
+  one strip in four groups: *running* (renders and recipe runs on their lines, with pause, stop
+  now, *open the run →*), *here, on this page* (the job of the place you are looking at, make
+  moves' sheet build, an import), *waiting on the line* (with *take it off*) and *waits for you*
+  (a dialog whose renders are ready, a parked recipe run, a line held after a restart). The pill's
+  popover is gone. History and jobs share the right edge: each opens as a drawer, one can be
+  pinned, and the palette has *show jobs*. Make moves' sheet build can now be stopped between two
+  moves.
 - **Removing a frame set says who uses it (2026-11-15).** The remove dialog names the catalog
   entries that link to the set (a portrait, a move's slot, a scene) and says the game export
   holds them back; removing a footage folder counts the catalog links to its sets. A set's
@@ -183,6 +193,10 @@ What changes before 1.0.0 is tagged is folded into it when it is.
   up to 1600px (`Dialog wide`). The game and level exports are large, a past batch's pictures
   open in a medium dialog rather than a 480px one, and add to the catalog, the confirm and the
   mirror dialogs lost sizes of their own. A test lists the few dialogs that still set a width.
+- **The title bar's *activity* is *history* (2026-11-15).** The button, its rail, the pin and the
+  palette's *show history* say what the rail holds: what the game made, once it has ended. The job
+  running now is no longer pinned above it and the button has no running dot. Only the word
+  changed: the code, the `activity.pinned` preference and the events keep their names.
 - **Import reads what a file is from its bytes (2026-11-15).** Import into the assets checks
   its files through `libs/workbench-files` (`uploads.py`). A sound is no longer one by its
   suffix alone: a text file called `jump.wav`, or a sound file the waveform's reader cannot

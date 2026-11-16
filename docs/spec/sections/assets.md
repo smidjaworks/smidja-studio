@@ -90,7 +90,7 @@ step and the library place of before are this one place.
   - Everywhere a track is a picture: the assets grid and the batch viewer are the tile below;
     the render lists' squares, pickers, a character's references and any
     other `Thumb` whose item names its media are `TrackWave`, the bars still. Where the page only
-    has an id (the activity rail, a row's takes, a saved prompt's row, the landing cards) the
+    has an id (the history rail, a row's takes, a saved prompt's row, the landing cards) the
     server's thumbnail is a PNG of grey bars on nothing, so the theme shows through it.
   - Tile: the waveform fills it; *sung* or *instrumental* top left (sung = its lyrics have a
     line that is not a section tag, `shared/song.ts`), its length bottom right, a play button on
@@ -210,7 +210,7 @@ step and the library place of before are this one place.
   The foot has *open in generate →* (see below), *cancel* and **render N variants**: an `edit`
   render with `variant: true`, so the results are `<label> · variant`, tagged `variant`, linked
   to the picture as an edit's are (the history's *render* link, role *source image*), and their
-  prompt is the whole prompt sent. Launched, it closes and the jobs pill follows it (*see the
+  prompt is the whole prompt sent. Launched, it closes and the jobs bar follows it (*see the
   variants…*), as every make dialog; its session is `variant:<the picture's key>`, apart from
   the same picture's edit.
   - **The picture's own prompt** (`GET /generate/own-prompt?render=` or `?library=`,
@@ -317,7 +317,7 @@ step and the library place of before are this one place.
     `rotate.clip_workflow`); the picture itself has *a clip too* (on). *make N clips →* is one `edit`
     render per side (`images: [view]`, one seed), labelled `<name> · <side> · clip`; each clip is built
     into its own frame set by hand. The views never make one frame set: each side is animated on its
-    own. *render N directions* and *make N clips →* close the dialog, which the jobs pill's strip
+    own. *render N directions* and *make N clips →* close the dialog, which the jobs bar's strip
     (*pick the views…*, *see the clips…*), the toasts and the picture's own entry open again where
     it had got, across a reload too (see [shell](shell.md), *a dialog that renders*).
   - *Make moves…* (`stages/build/moves.tsx`, with `moves_seam.ts`; moves canvas 2026-11-02, M1, M3,
@@ -371,7 +371,11 @@ step and the library place of before are this one place.
     frames of its range as a new frame set `<name>-<move>`, pick, remove the background, check the
     heights) and packs the moves that went through onto one sheet, the first set's, the others
     joined (`own_animation` and `sets`). A move that needs a person stops (*needs you*, with *open
-    <set> →*) and the others go on. Then *into the catalog*: each move whose name is an anim type is
+    <set> →*) and the others go on. The build is the page's own work, so it is a row of the jobs
+    bar while it goes (*build the sheet · <name>*, counted in moves, under *here, on this page*;
+    [shell](shell.md)): *open* opens the dialog again and *stop* is heard between two moves (the
+    frame sets made so far stay, the sheet is not packed, and the dialog says *stopped before
+    <move>*). Then *into the catalog*: each move whose name is an anim type is
     assigned to a character (`POST /catalog/animations/assign`, the library's newest sheet of that
     set, the direction the picture faces, or the one slot of a one-direction character; a taken
     slot turns the button to *replace and assign*). *open the sheet →* opens pack.
@@ -393,7 +397,9 @@ they chose. No clips.
   the game they are kept in. A drag over a dialog open on the place is the dialog's.
 - **Straight in** (the default): the files are read, sent, kept, and said in a toast (*3 imported
   and kept · 1 was already here*); the refused are named in a warning toast, three by name and then
-  *and N more*. The place then shows *kept*, where they are, newest first.
+  *and N more*. The place then shows *kept*, where they are, newest first. While the files go,
+  the jobs bar has a row for them (*import into assets*, counted in files, under *here, on this
+  page*; [shell](shell.md)); it has no stop.
 - **The list first** (settings › assets › import, *list the files first*): the same three ways open
   a dialog (`ImportDialog`: `FileRows` of each file's picture, name, size, and *new*, *already in
   assets* or why it is left out; *tags for all of them*; *N of M will be imported and kept*).

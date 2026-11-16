@@ -15,6 +15,9 @@ import { MAX_FRAMES, freeName, slug } from "./moves_model.js";
 import type { FrameSet, LineStatus, SheetLine, SheetMove, SheetState } from "./moves_model.js";
 import { AssignMoves } from "./moves_assign.js";
 import type { Moves } from "./moves.js";
+import { beginWork } from "../../state/page_work.js";
+import type { WorkReport } from "../../state/page_work.js";
+import { reopenDialog } from "../../state/dialog_sessions.js";
 
 // What each move's line says of its status.
 const STATUS: Record<LineStatus, () => string> = {
@@ -85,12 +88,16 @@ async function packMoves(run: SheetRun, ready: ReadyMove[], knobs: Knobs): Promi
   run.set({ result: first.result, sheet: { set: first.set, file: saved.output, moves: ready.map((one) => one.move.name) } });
 }
 
-// Every move in turn, then the sheet of those that went through.
-async function buildSheet(run: SheetRun, moves: SheetMove[]): Promise<void> {
+// Every move in turn, then the sheet of those that went through. The build runs in this page: it
+// says how far it is to the jobs bar (state/page_work.ts), and a stop asked there is heard
+// between two moves (the move it is on finishes; the frame sets made so far stay).
+async function buildSheet(run: SheetRun, moves: SheetMove[], work: WorkReport): Promise<void> {
   const knobs = laneKnobs();
   const taken = new Set((await api.build.sets()).sets.map((set) => set.name));
   const ready: ReadyMove[] = [];
-  for (const move of moves) {
+  for (const [at, move] of moves.entries()) {
+    if (work.isStopped()) { run.set({ failed: t("stopped before {move}", { move: move.name }) }); return; }
+    work.step(at, moves.length, move.name);
     run.line(move.id, "running", t("extracting the frames"));
     try {
       const reached = await throughLane(run, move, knobs, taken);
@@ -99,6 +106,7 @@ async function buildSheet(run: SheetRun, moves: SheetMove[]): Promise<void> {
       run.line(move.id, "stopped", errorText(error));
     }
   }
+  work.step(moves.length, moves.length, t("packing the sheet"));
   if (!ready.length) { run.set({ failed: t("no move reached the sheet") }); return; }
   try {
     await packMoves(run, ready, knobs);
@@ -123,7 +131,9 @@ export function MovesSheet({ moves }: { moves: Moves }): JSX.Element {
   const start = () => {
     const run = sheetRun(name.trim(), picked, (sheet) => update({ sheet }));
     run.set({});
-    void buildSheet(run, picked);
+    const work = beginWork("sheet:" + moves.id, t("build the sheet · {name}", { name: source.name }),
+      { total: picked.length, canStop: true, open: { label: t("open"), onClick: () => reopenDialog(moves.id) } });
+    void buildSheet(run, picked, work).finally(work.end);
   };
   return (
     <div class="moves-build">

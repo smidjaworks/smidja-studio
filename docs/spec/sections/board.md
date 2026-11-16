@@ -382,7 +382,7 @@ it into characters, prompts and palettes).
   the model reads. Pinned by the pin in its head (`PinButton`), it is a band under the canvas
   (`Drawer docked` in `.bd-main`, 260 px at once, fading in: the head one row, the log at the left, the
   compose row at the right, the list keeping its height). The pin is kept for every game (pref
-  `board.chat.pinned`); the sheet is closed on each visit, as the activity rail's drawer is. ×
+  `board.chat.pinned`); the sheet is closed on each visit, as the history rail's drawer is. ×
   closes the sheet and unpins the band. The sheet opens upwards from its own foot, a short rise and a fade (`chat-rise`; `chat-sink` going), never over the dock. Opening the sheet puts the focus in its line. The chat is
   read each time it shows; closed mid-turn and opened again it still takes the turn's answer, and
   the unsent line and its *web* chip are kept through a close or a pin. The person writes a line

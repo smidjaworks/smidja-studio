@@ -11,6 +11,8 @@ import json
 from conftest import post_json, render
 from playwright.sync_api import expect
 
+from e2e.conftest import close_jobs, open_jobs
+
 LAYERS = {
     "layers": [
         {"entry_id": "made-up-1", "w": 64, "h": 32, "cover": 0.9},
@@ -53,19 +55,22 @@ def test_a_split_goes_on_while_its_dialog_is_closed_and_the_pill_opens_it_again(
     expect(dialog).to_have_count(0)
     page.goto(workbench.base + "/#/assets")
     pill = page.locator(".jobs-pill")
-    expect(pill).to_contain_text("split into layers · Moss Cave")
-    pill.click()
-    expect(page.locator(".jobs-pop .jstrip")).to_have_count(1)
-    page.keyboard.press("Escape")
+    expect(pill).to_have_text("jobs · 1 running")
+    bar = open_jobs(page)
+    expect(bar.locator(".jstrip")).to_have_count(1)
+    expect(bar.locator(".jobs-group.running .jstrip")).to_contain_text(
+        "split into layers · Moss Cave"
+    )
+    close_jobs(page)
 
     # The layers come back: a toast says so, and the pill opens the dialog on them, in assets.
     held[0].fulfill(status=200, content_type="application/json", body=json.dumps(LAYERS))
     expect(page.locator(".toast", has_text="split into layers · Moss Cave: ready")).to_be_visible()
-    pill.click()
-    page.locator(".jobs-pop").get_by_role("button", name="place the layers…").click()
+    expect(pill).to_have_text("jobs · 1 waits for you")
+    open_jobs(page).get_by_role("button", name="place the layers…").click()
     expect(dialog.get_by_role("list", name="split layers").locator("li")).to_have_count(2)
     expect(dialog.get_by_role("button", name="place 2 layers")).to_be_enabled()
-    expect(page.locator(".jobs-pill")).to_have_count(0)
+    expect(page.locator(".jobs-pill")).to_have_text("jobs")
 
     # Closed on its results it is over: the menu opens a fresh one.
     dialog.get_by_role("button", name="close", exact=True).last.click()

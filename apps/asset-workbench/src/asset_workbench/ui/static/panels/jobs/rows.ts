@@ -1,0 +1,138 @@
+// A row of the jobs bar (jobs.tsx), whatever it stands for: a tracked job or a render on the
+// line, a dialog's renders, a dialog's task, work the page does itself, a recipe run, a held
+// line. Each source builds its rows here (and in dialog_rows.ts, line_rows.ts); the bar draws
+// them all as one strip (strip.tsx). Nothing is drawn here.
+
+import { percentOf } from "../../lib/format.js";
+import { t } from "../../lib/i18n.js";
+import type { JobState } from "../../state/progress_context.js";
+import type { TrackedJob } from "../../state/progress_model.js";
+import type { PageWork } from "../../state/page_work.js";
+import type { PillCounts } from "../../state/jobs_pill.js";
+
+// Where a row is listed: running on a line or in another place, this page's own, waiting its
+// turn on a line, or waiting for the person.
+export type RowGroup = "running" | "here" | "waiting" | "you";
+export const GROUPS: RowGroup[] = ["running", "here", "waiting", "you"];
+
+// What a row's dot and bar say, one colour each (docs/design/foundations/colour.md): running,
+// waiting its turn, done, held or waiting for the person, failed.
+export type RowTone = "running" | "waiting" | "ready" | "held" | "bad";
+
+export type RowButton = {
+  label: string;
+  onClick: () => void;
+  look?: "text" | "tonal" | "filled";
+  title?: string;
+  // What a screen reader hears, where the label alone is too short ("pause rendering").
+  aria?: string;
+  isDisabled?: boolean;
+  // The one button that opens what the row stands for (`jstrip-open`).
+  isOpener?: boolean;
+};
+
+export type JobRow = {
+  key: string;
+  group: RowGroup;
+  tone: RowTone;
+  title: string;
+  // Where it is at, under the title: the line it is on, the step, the place in line.
+  line: string;
+  // How long it has run: as its job says (`clockMs`), or counted here from when it began (`since`).
+  clockMs: number | null;
+  since: number | null;
+  // Its bar: how far in percent, "moving" while that is not known, none for a row that only waits.
+  bar: number | "moving" | null;
+  // The tracked job it stands for, whose count and time left the strip words (progress_model.ts).
+  job: TrackedJob | null;
+  buttons: RowButton[];
+  // A row hidden while it runs stays in the bar and is left out of the pill's count.
+  isCounted: boolean;
+};
+
+type RowStart = Pick<JobRow, "key" | "group" | "tone" | "title"> & Partial<JobRow>;
+
+export const rowOf = (row: RowStart): JobRow => ({ line: "", clockMs: null, since: null, bar: null, job: null, buttons: [], isCounted: true, ...row });
+
+// What the bar hands every source: how a button leaves for a place (the bar, when it is a
+// drawer, closes first).
+export type Leave = () => void;
+
+// A place in a line, as a row says it; one a restart cut off has no place until the line goes on.
+export const placeText = (place: number | undefined, isCutOff: boolean): string =>
+  (isCutOff ? t("cut off by a restart") : place ? t("number {n} in line", { n: place }) : t("waiting"));
+
+const joined = (...parts: string[]): string => parts.filter(Boolean).join(" · ");
+
+// A render's pause or resume and its stop now, as the stage's own panel has them.
+export function renderButtons(job: TrackedJob, renders: JobState["renders"]): RowButton[] {
+  return [
+    job.paused
+      ? { label: t("resume"), aria: t("resume rendering"), onClick: () => { renders.resume(); } }
+      : { label: t("pause"), title: t("pause after this image"), aria: t("pause rendering"), onClick: () => { renders.pause(); } },
+    { label: t("stop now"), aria: t("stop rendering now"), isDisabled: job.cancelling, onClick: () => { renders.abort(job.id); } },
+  ];
+}
+
+// A job that has ended and still has something to say: looked at or dismissed, it goes.
+function endedRow(job: TrackedJob, view: RowButton[], dismiss: () => void): JobRow {
+  return rowOf({
+    key: job.id, group: "you", tone: job.problem ? "bad" : "ready", title: job.problem || job.label, job,
+    buttons: [...view, { label: t("dismiss"), look: "tonal", onClick: dismiss }],
+  });
+}
+
+// A tracked job as a row: this page's when its stage is on screen, waiting when its turn has
+// not come, else running; ended with something to know, it waits for the person.
+function trackedRow(job: TrackedJob, state: JobState, leave: Leave): JobRow {
+  const { cancel, renders, view, shown } = state;
+  const stage = job.stage;
+  const isHere = !!stage && stage === shown;
+  const viewIt: RowButton[] = stage && view && !isHere ? [{ label: t("view"), onClick: () => { leave(); view(stage); } }] : [];
+  if (!job.running) return endedRow(job, viewIt, () => state.dismiss(job.id));
+  const where = job.render ? t("render line") : job.phase || "";
+  if (job.queued) {
+    return rowOf({
+      key: job.id, group: "waiting", tone: "waiting", title: job.label, line: joined(where, placeText(job.place, job.entry?.state === "interrupted")),
+      buttons: [{ label: t("take it off"), title: t("off the line; nothing of it is made"), isDisabled: job.cancelling, onClick: () => cancel(job.id) }],
+    });
+  }
+  const controls = job.render ? renderButtons(job, renders) : [{ label: t("stop"), isDisabled: job.cancelling, onClick: () => cancel(job.id) }];
+  return rowOf({
+    key: job.id, group: isHere ? "here" : "running", tone: job.paused ? "held" : "running", title: job.paused ? `${job.label} · ${t("paused")}` : job.label, line: where, job,
+    clockMs: job.elapsed_ms, bar: job.total ? percentOf(job.done, job.total) : "moving", buttons: [...controls, ...viewIt],
+  });
+}
+
+// The tracked jobs that are no dialog's or task's own (`owned`: those have a row of their own).
+export function trackedRows(state: JobState, owned: ReadonlySet<string>, leave: Leave): JobRow[] {
+  return state.jobs.filter((job) => !owned.has(job.id)).map((job) => trackedRow(job, state, leave));
+}
+
+// Work the page does itself (state/page_work.ts): always this page's, stopped only where it can stop.
+export function workRows(works: PageWork[]): JobRow[] {
+  return works.map((work) => rowOf({
+    key: "work:" + work.id, group: "here", tone: "running", title: work.label,
+    line: joined(work.detail, work.total ? `${work.done} / ${work.total}` : ""),
+    since: work.startedAt, bar: work.total ? percentOf(work.done, work.total) : "moving",
+    buttons: [
+      ...(work.open ? [{ ...work.open, isOpener: true }] : []),
+      ...(work.stop ? [{ label: t("stop"), title: t("it ends after the step it is on"), isDisabled: work.stopping, onClick: work.stop }] : []),
+    ],
+  }));
+}
+
+// What the pill says of the rows: how many run (on a line or here), wait their turn and wait for
+// the person, whether one failed, and the first running row's bar for its ring.
+export function countsOf(rows: JobRow[]): PillCounts {
+  const counted = rows.filter((row) => row.isCounted);
+  const running = counted.filter((row) => row.group === "running" || row.group === "here");
+  return {
+    running: running.length,
+    waiting: counted.filter((row) => row.group === "waiting").length,
+    you: counted.filter((row) => row.group === "you").length,
+    isBad: counted.some((row) => row.tone === "bad"),
+    isHeld: counted.some((row) => row.tone === "held"),
+    percent: running.length ? running[0].bar : null,
+  };
+}

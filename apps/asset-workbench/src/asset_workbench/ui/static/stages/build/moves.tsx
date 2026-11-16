@@ -101,7 +101,7 @@ function useMoves({ source, character = null, onClose, onOpen = null }: MovesDia
   // The session goes, and its runs with it.
   const finish = () => { forgetSession(id); onClose(); };
   return {
-    source, character, onClose, onOpen, session, update, catalog, types, runKey, finish, launch: useLaunch(id),
+    id, source, character, onClose, onOpen, session, update, catalog, types, runKey, finish, launch: useLaunch(id),
     track: useProgress(), showBanner: useBanner(), knobs: useMovesKnobs(), action: useAction({ inline: true }),
   };
 }
