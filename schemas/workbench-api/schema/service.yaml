@@ -511,6 +511,8 @@ paths:
     $ref: ./paths/gallery@looks@merge.yaml
   /gallery/looks/rename:
     $ref: ./paths/gallery@looks@rename.yaml
+  /gallery/looks/edit:
+    $ref: ./paths/gallery@looks@edit.yaml
   /tags.json:
     $ref: ./paths/tags.json.yaml
   /tags/new:

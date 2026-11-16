@@ -7,8 +7,9 @@ describe each render with the describe pipeline, the way the pick page's check d
 (``/build/likeness``), and both share the studio's description cache, so a render is
 described once however often it is checked.
 
-Grouping also tags each group's renders (``look-a`` unless renamed): every route that
-changes the groups -- group, merge, rename -- moves the tags with them, and answers with
+Grouping also tags each group's renders (``look-a`` unless renamed, and the tags the writer
+picked for the look): every route that changes the groups -- group, merge, rename, edit (a
+look's name, its kept and struck tags) -- moves the tags with them, and answers with
 the renders whose marks changed (``images``) and any that could not take a tag because
 they already have the most allowed (``untagged``).
 """
@@ -18,7 +19,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from fastapi import APIRouter, Depends
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from sprite_workbench.web.errors import Invalid
 from workbench_events import Grouped, Likeness
@@ -77,6 +78,14 @@ class RenameBody(BaseModel):
     tag: str
 
 
+class EditBody(BaseModel):
+    group: int
+    # Each left out leaves it as it is; a name blank or null is back to "look A".
+    name: str | None = Field(default=None, max_length=200)
+    tags: list[str] | None = Field(default=None, max_length=50)
+    struck: list[str] | None = Field(default=None, max_length=50)
+
+
 def _held(studio: Studio) -> set[str]:
     return {image["id"] for image in studio.generate.snapshot()}
 
@@ -107,8 +116,9 @@ def _apply(studio: Studio, before: list[dict], after: list[dict]) -> tuple[list[
     """Move the look tags from the groups ``before`` to ``after`` on the renders themselves.
 
     One render at a time: ``mark`` refuses a whole batch for one render that is full, and
-    one full render must not stop the rest being tagged. A render that cannot take its new
-    tag still loses its old one, and is named in the second list.
+    one full render must not stop the rest being tagged. A render that cannot take all its
+    new tags still loses its old ones, takes what fits (its look tag first), and is named in
+    the second list.
     """
     changed: list[dict] = []
     untagged: list[str] = []
@@ -120,10 +130,20 @@ def _apply(studio: Studio, before: list[dict], after: list[dict]) -> tuple[list[
         except KeyError:
             continue  # no longer held
         except ValueError:
-            if remove:
-                changed += studio.generate.mark([render], remove_tags=remove)
+            changed += _fit(studio, render, add, remove)
             untagged.append(render)
     return changed, untagged
+
+
+def _fit(studio: Studio, render: str, add: list[str], remove: list[str]) -> list[dict]:
+    """A full render's old look tags off, then as many of its new ones as it has room for."""
+    changed = studio.generate.mark([render], remove_tags=remove) if remove else []
+    for tag in add:
+        try:
+            changed = studio.generate.mark([render], add_tags=[tag])
+        except ValueError:
+            break
+    return changed
 
 
 def _answer(saved: dict, changed: list[dict], untagged: list[str]) -> dict:
@@ -248,6 +268,8 @@ def _new_looks(ids: list[str], grouped: list[dict]) -> list[dict]:
             "ids": [ids[at] for at in group["pictures"]],
             # The pictures the model could not place are not one character, so they get no tag.
             "tag": None if group["summary"] == looks_unplaced else looks.default_tag(at),
+            "name": group.get("name"),
+            "tags": group.get("tags") or [],
         }
         for at, group in enumerate(grouped)
     ]
@@ -276,7 +298,12 @@ def _filed_looks(current: dict, offered: list[int], ids: list[str], filing: dict
         current,
         {offered[look]: [ids[at] for at in members] for look, members in filing["into"].items()},
         [
-            {"summary": group["summary"], "ids": [ids[at] for at in group["pictures"]]}
+            {
+                "summary": group["summary"],
+                "ids": [ids[at] for at in group["pictures"]],
+                "name": group.get("name"),
+                "tags": group.get("tags") or [],
+            }
             for group in filing["new"]
         ],
         [ids[at] for at in filing["left"]],
@@ -298,10 +325,14 @@ def _unfiled(asked: list[str], groups: list[dict], is_unplaced: list[bool]) -> l
     return _grouped_ids(ids, minimum=1)
 
 
+def _is_unplaced(group: dict) -> bool:
+    return group.get("tag") is None and group["summary"] == looks_unplaced
+
+
 def _add_to_looks(body, studio, comfy, settings, describe, llm, board, watch) -> dict:
     current = _saved(studio)
     groups = current["groups"]
-    is_unplaced = [g.get("tag") is None and g["summary"] == looks_unplaced for g in groups]
+    is_unplaced = [_is_unplaced(g) for g in groups]
     ids = _unfiled(body.ids, groups, is_unplaced)
     # The unplaced group is not a character, so it is not offered as a look to file under.
     offered = [at for at, unplaced in enumerate(is_unplaced) if not unplaced]
@@ -350,6 +381,28 @@ def rename_look(body: RenameBody, studio: Studio = Depends(get_studio)) -> dict:
     current = _saved(studio)
     after = looks.renamed(current, body.group, body.tag)
     changed, untagged = _apply(studio, current["groups"], after)
+    return _answer(
+        looks.save(studio.folder, current["workflow"], after, current["made"]), changed, untagged
+    )
+
+
+@router.post("/gallery/looks/edit")
+def edit_look(body: EditBody, studio: Studio = Depends(get_studio)) -> dict:
+    """A look's name, the tags it keeps and the ones struck from it; its renders take the kept
+    tags and lose the ones no longer kept. The pictures the model could not place are no look,
+    so they take no tags."""
+    current = _saved(studio)
+    groups = current["groups"]
+    at = body.group
+    unplaced = 0 <= at < len(groups) and _is_unplaced(groups[at])
+    if unplaced and (body.tags or body.struck):
+        raise Invalid(
+            "looks.unplaced",
+            "the pictures the model could not place are no look, so they take no tags",
+        )
+    change = body.model_dump(include=body.model_fields_set - {"group"})
+    after = looks.edited(current, at, change)
+    changed, untagged = _apply(studio, groups, after)
     return _answer(
         looks.save(studio.folder, current["workflow"], after, current["made"]), changed, untagged
     )

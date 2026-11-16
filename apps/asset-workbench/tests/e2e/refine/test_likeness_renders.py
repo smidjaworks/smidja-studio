@@ -143,6 +143,69 @@ def test_each_look_tags_its_renders_which_can_be_filtered_renamed_and_merged(wor
     expect(a.locator(".gallery-tile .tag-chip")).to_have_text(["red-dress"] * 4)
 
 
+class _TaggedLooks(FakeCompleter):
+    def complete(self, messages):
+        return json.dumps(
+            {
+                "groups": [
+                    {
+                        "pictures": [1, 3, 4],
+                        "summary": "red dress",
+                        "name": "fox noble",
+                        "tags": ["red hair", "blue robe", "wine glass"],
+                    },
+                    {"pictures": [2], "summary": "eyes closed", "tags": ["purple hair"]},
+                ]
+            }
+        )
+
+
+def _render_tags(workbench):
+    return {i["id"]: i["tags"] for i in get_json(workbench.base, "/generate/images.json")["images"]}
+
+
+def test_a_looks_tags_are_struck_kept_added_and_applied_in_its_head(workbench, page):
+    ids = _rendered(workbench)
+    workbench.fakes.llm = _TaggedLooks
+    open_assets(page, workbench)
+    page.get_by_role("group", name="layout").get_by_role("button", name="by look").click()
+    looks = page.get_by_role("region", name="by look")
+    looks.get_by_role("button", name=f"group {len(ids)} by look").click()
+
+    noble = looks.get_by_role("region", name="fox noble")
+    chips = noble.get_by_role("group", name="kept and struck tags")
+    expect(chips.locator(".tag-chip.live")).to_have_text(["red hair", "blue robe", "wine glass"])
+    expect(chips).not_to_contain_text("changes not applied")
+
+    chips.get_by_role("button", name="strike tag wine glass").click()
+    expect(chips.locator(".tag-chip.struck")).to_have_text("wine glass")
+    expect(chips).to_contain_text("1 change not applied")
+    chips.get_by_label("add a tag to this look").fill("White Tail")
+    chips.get_by_label("add a tag to this look").press("Enter")
+    expect(chips).to_contain_text("2 changes not applied")
+    # Nothing is on the pictures before "apply".
+    assert "white tail" not in _render_tags(workbench)[ids[0]]
+
+    chips.get_by_role("button", name="apply to 3").click()
+    expect(chips).not_to_contain_text("not applied")
+    tags = _render_tags(workbench)
+    assert tags[ids[0]] == ["look-a", "red hair", "blue robe", "white tail"]
+    assert tags[ids[1]] == ["look-b", "purple hair"]
+    # The struck tag stays in the head, to be taken back.
+    chips.get_by_role("button", name="keep tag wine glass").click()
+    expect(chips).to_contain_text("1 change not applied")
+    chips.get_by_role("button", name="strike tag wine glass").click()
+    expect(chips).not_to_contain_text("not applied")
+
+    noble.get_by_role("button", name="fox noble, rename it").click()
+    rename = noble.get_by_label("the look's name")
+    rename.fill("fox queen")
+    rename.press("Enter")
+    expect(looks.get_by_role("region", name="fox queen")).to_be_visible()
+    saved = get_json(workbench.base, "/gallery/looks")["looks"]["groups"][0]
+    assert (saved["name"], saved["struck"]) == ("fox queen", ["wine glass"])
+
+
 def _rendered_many(workbench, rounds):
     seed_prompts(workbench)
     for _ in range(rounds):

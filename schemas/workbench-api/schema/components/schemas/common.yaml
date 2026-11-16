@@ -640,6 +640,10 @@ ErrorCode:
     - looks.group_count
     - looks.all_placed
     - looks.nothing_grouped
+    - looks.name_too_long
+    - looks.tag_is_a_look
+    - looks.too_many_tags
+    - looks.unplaced
     - describe.no_pipeline_set
     - prompts.nothing_to_save
     - llm.no_model_set

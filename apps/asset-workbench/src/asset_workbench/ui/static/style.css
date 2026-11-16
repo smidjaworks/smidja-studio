@@ -804,8 +804,14 @@ button.badge:focus-visible { outline: 2px solid var(--accent-info); outline-offs
 .look-group { display: flex; flex-direction: column; gap: 10px; }
 .look-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .look-name { font-weight: 600; color: var(--text-primary); }
+button.look-name { font: inherit; font-weight: 600; padding: 0; border: none; background: none; cursor: pointer; }
+button.look-name:hover { text-decoration: underline dotted; }
+.look-name-input { width: 16em; height: 26px; }
 .look-tag { cursor: pointer; font: inherit; font-size: 11.5px; }
 .look-tag-input { width: 14em; height: 26px; }
+/* A look's tags (gallery_look_tags.tsx): kept and struck chips, "+ tag", then apply on the right. */
+.look-tags { gap: 6px; }
+.look-add-tag { width: 9em; height: 24px; }
 .look-summary { min-width: 0; }
 .look-group.later .look-name { color: var(--text-secondary); }
 
@@ -2431,9 +2437,14 @@ video.lbx-img { background: #000; }
 .tag-chip.mono, .fchip .mono, .fseg .mono, .tagedit .mono, .bulk .mono, .fbar .mono { font-family: var(--font-mono); }
 .tag-chip.live { font-size: 12px; padding: 2px 4px 2px 8px; border-radius: 12px; color: var(--text-primary);
   background: var(--accent-info-bg); border-color: var(--accent-info); }
-.tag-chip.live button { width: 16px; height: 16px; padding: 0; border: none; background: none; cursor: pointer; border-radius: 50%;
+.tag-chip.live button, .tag-chip.struck button { width: 16px; height: 16px; padding: 0; border: none; background: none; cursor: pointer; border-radius: 50%;
   display: inline-flex; align-items: center; justify-content: center; color: var(--text-secondary); }
 .tag-chip.live button:hover { background: var(--bg-panel-hover); color: var(--text-primary); }
+/* A tag struck and kept for taking back (KeptTagChip): the live chip's size, drawn through and quiet. */
+.tag-chip.struck { font-size: 12px; padding: 2px 4px 2px 8px; border-radius: 12px; color: var(--text-tertiary);
+  background: none; border-style: dashed; }
+.tag-chip.struck s { text-decoration-thickness: 1px; }
+.tag-chip.struck button:hover { background: var(--bg-panel-hover); color: var(--accent-ok); }
 .tag-chip.pick { cursor: pointer; font: inherit; font-size: 11.5px; padding: 2px 8px; border-radius: 12px; }
 .tag-chip.pick:hover { border-color: var(--border-input); color: var(--text-primary); }
 .tag-chip button:focus-visible, .tag-chip.pick:focus-visible { outline: 2px solid var(--accent-info); outline-offset: 1px; }

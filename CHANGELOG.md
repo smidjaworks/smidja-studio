@@ -207,6 +207,15 @@ What changes before 1.0.0 is tagged is folded into it when it is.
 
 ### Added
 
+- **A look's tags, to keep or strike, in its head (2026-11-16, canvas K4dmxgN4 GB).** Grouping by
+  look put only `look-a` on the pictures, and what the describe pipeline read was never shown.
+  The writer now also names each character (*fox noble*) and picks up to 6 tags for what makes
+  it that character, put on its pictures with the look tag. In the by-look layout each look's
+  head shows its name (click to rename) and its tags: ✕ strikes one (it stays, drawn through,
+  with ✓ to take it back), *+ tag* adds one with the game's tags offered as you type. Nothing
+  changes on the pictures until *apply to N*; until then the head says *2 changes not applied*.
+  Merging moves a picture onto the other look's tags. New part: `KeptTagChip` (`ui/chip.tsx`,
+  `.tag-chip.struck`).
 - **Make moves gives the character room: the picture first, on a canvas (2026-11-16, TODO canvas
   P2 + W1).** The dialog is two steps. *1 / 2 · the picture* shows the clip's canvas large, the
   picture at its own size inside it, and sets it: *as the picture* (as before), *square*,
@@ -243,7 +252,11 @@ What changes before 1.0.0 is tagged is folded into it when it is.
   (`increment`, `random`) and `size: "source"` (the first picture's own size); the code
   `render.slot_needed`. The assets' search takes `job:<id>[,<id>]`, answered from the
   render line's own file, so it holds after a restart; `LastRun.jobs` names the jobs that made
-  generate's last run. `GET /palettes.json`, `POST /palettes/save`, `/palettes/rename`, `/palettes/remove` and `/palettes/import`; the codes `palettes.*`.
+  generate's last run. `GET /palettes.json`, `POST /palettes/save`, `/palettes/rename`, `/palettes/remove` and `/palettes/import`; the codes `palettes.*`. `LookGroup` gains `name`,
+  `tags` and `struck`; `POST /gallery/looks/edit` (`LookEditBody`: `group`, and any of `name`,
+  `tags`, `struck`) changes a look and re-tags its renders, answering `LooksAnswer`; the codes
+  `looks.name_too_long`, `looks.tag_is_a_look`, `looks.too_many_tags` and `looks.unplaced`. The
+  model prompts `likeness.groups.*` and `likeness.add.*` ask for a name and tags.
 - **A frame set and a game can be renamed (2026-11-16).** *this set ▾ → rename set…* and the
   frame sets place's *rename…* move the set's folder with its picks, cutouts, sheet,
   animations, composed scene and added pictures, rewrite the paths and set names inside them
