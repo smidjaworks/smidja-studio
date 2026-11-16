@@ -106,7 +106,7 @@ class RenderQueue(Line):
         else:
             entry["kind"] = "items"
             entry["body"] = {
-                **plan,
+                **(plan or {}),
                 "items": [{k: i.get(k) for k in ITEM_KEYS if i.get(k) is not None} for i in left],
                 **earlier,
             }

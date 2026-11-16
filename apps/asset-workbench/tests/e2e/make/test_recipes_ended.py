@@ -88,7 +88,7 @@ def test_a_run_comfyui_did_not_answer_is_held_and_the_note_resumes_it(workbench,
     expect(note).to_contain_text("ComfyUI did not answer the run Ember · asset from a board")
     expect(note).to_contain_text("Start ComfyUI again, then resume.")
     # The run is on its way, cut off at the render, and its head says why.
-    expect(page.locator(".stepper .step.on .step-note")).to_have_text("interrupted")
+    expect(page.locator(".stepper .step.on .step-note")).to_have_text("cut off")
     expect(page.locator(".page-head")).to_contain_text("could not reach ComfyUI")
 
     monkeypatch.setattr(FakeComfyClient, "down", False)
