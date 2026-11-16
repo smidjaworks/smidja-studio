@@ -553,6 +553,7 @@ ErrorCode:
     - source.folder_missing
     - source.game_folder
     - project.none_open
+    - project.changed
     - frameset.none_open
     - describe.pipeline_gone
     - describe.no_pipeline

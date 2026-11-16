@@ -49,8 +49,14 @@ ProjectList:
             required:
               - is_open
               - is_active
+    active:
+      type: [string, 'null']
+      description: >
+        The id of the game the server has open (what a page names in `X-Game`): an entry's, or
+        `cli` for a folder opened from the command line, which is no entry. Null with none open.
   required:
     - entries
+    - active
 
 ProjectSummary:
   type: object

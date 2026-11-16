@@ -402,6 +402,19 @@ another branch.
   server answers, then gives way to *answers again*. A × keeps it shut until the next time.
 
 ## State
+- **One open game, many windows.** The server has one open game (`Registry.active_id`) and every
+  route answers for it. A window keeps the id of the game it shows (`lib/api.ts`: what
+  `GET /projects.json` said was `active` when the page first read it, then whichever game the page
+  opened itself) and names it on every request that changes something (`X-Game`, through
+  `api.send`; the build pages' writes too). When another window has opened another game, the
+  server refuses such a request before any route sees it (`web/same_game.py`: 409
+  `project.changed`), so nothing is written into a game the window does not show. The page then
+  says *Another window opened another game. This window shows that game now.* (a sticky warning,
+  `useGameChanged` in `app/shell.ts`) and reads the list and the state again; a list read that
+  names another game than the window shows does the same without a write. A request that names
+  no game (the MCP relay, a script) is not checked, nor are `/projects/open`, `/projects/add`,
+  `/projects/remove` and `/quit`. Reads are not checked: until its next write or list read, a
+  window left behind draws the open game's answers under the old game's tab.
 - **The address** is the route: `#/projects[/<id>]/generate[/<step>]` and
   `#/projects[/<id>]/compose[/<step>]` with a step's name (`render`, `scene`), `#/catalog[/<tab>]`,
   `#/assets`, `#/prompts`, `#/framesets[?project=<id>]`, `#/board`, `#/game[?tab=<tab>]` (the old

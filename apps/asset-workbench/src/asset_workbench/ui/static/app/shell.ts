@@ -6,6 +6,9 @@
 import { useEffect, useRef } from "../vendor/hooks.module.js";
 import { useTheme } from "../lib/hooks.js";
 import { useBanner } from "../ui/banner.js";
+import type { Toaster } from "../ui/banner.js";
+import * as api from "../lib/api.js";
+import { t } from "../lib/i18n.js";
 import { useLiveJob, useRenderLine } from "../state/progress.js";
 import { OPEN_ITEM_EVENT } from "../shared/history.js";
 import { askRun } from "../shared/recipe_run_ask.js";
@@ -46,12 +49,25 @@ function isBuildOnly(projects: Projects): boolean {
   return (studio?.build?.sets?.length || 0) > 0 && !((studio?.stages?.prompts?.count || 0) > 0);
 }
 
+// Another window opened another game (lib/api.ts hears it: a write refused with `project.changed`,
+// or the list naming another game than this window shows). The server answers every window for
+// the one game it has open, so this window says so and shows that game from here on.
+function useGameChanged(projects: Projects, showBanner: Toaster): void {
+  const now = useRef({ projects, showBanner });
+  now.current = { projects, showBanner };
+  useEffect(() => api.onGameChanged(() => {
+    now.current.showBanner.warn(t("Another window opened another game. This window shows that game now."), { key: "game-changed", sticky: true });
+    now.current.projects.bump();
+  }), []);
+}
+
 // The parts every action reads: the games, the place, the two rails, the catalog, the address and the step.
 function useShellCore(start: Start, place: Place) {
   const showBanner = useBanner();
   const asks = useShellAsks();
   const { activity, jobs: jobsRail } = useEdgeRails();
   const projects = useProjects();
+  useGameChanged(projects, showBanner);
   const { listedActive, activeId } = activeIds(projects);
   const catalog = useCatalog(place.isCatalogOpen);
   useEffect(() => { if (start.route?.place === "catalog" && start.route.tab) catalog.setTab(start.route.tab); }, []);

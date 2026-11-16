@@ -70,6 +70,7 @@ from ..services.thumbs_cache import ThumbCache
 from ..services.updates import Updates
 from . import errors
 from .deps import get_bench, get_build_flow, get_layers
+from .same_game import SameGame
 
 # Static's catch-all answers for everything unmatched, so it mounts last.
 ROUTERS = (
@@ -238,6 +239,8 @@ def create_app(
     # Only requests that change something are recorded. Quitting, the page remembering its own
     # choices (a filter, a pane's size), and the POSTs that only preview (NOT_CHANGES) are not
     # worth a line.
+    # Added before the trail's, so it runs inside it: a refused request is in the trail.
+    app.add_middleware(SameGame, open_game=lambda: registry.active_id)
     app.add_middleware(
         AuditMiddleware, project=open_project, skip=("/quit", "/preferences", *NOT_CHANGES)
     )

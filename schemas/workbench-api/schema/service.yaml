@@ -42,6 +42,16 @@ info:
     Each operation lists the failures it can give; 403 and 500 can come from any of
     them and are not repeated.
 
+    ## Two windows
+
+    The server has one open game. A page says which game it shows with every request
+    that changes something: `X-Game: <id>`, the `active` of `GET /projects.json`. When
+    another window has opened another game since, the request is refused before it
+    changes anything: 409, code `project.changed`. It can come from any POST, PUT,
+    PATCH or DELETE but `/projects/open`, `/projects/add`, `/projects/remove` and
+    `/quit`, and is not repeated on each operation. A request that sends no `X-Game`
+    is not checked.
+
     ## Long requests
 
     Writing prompts, rendering, describing, likeness checks, decoding a video and
