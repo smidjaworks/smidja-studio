@@ -71,6 +71,36 @@ What changes before 1.0.0 is tagged is folded into it when it is.
   pointing at nothing; the row now stays (dropped or to review) while its file is there.
 - **A board picture whose file is gone says so (2026-11-16)**: a dashed frame with *its
   picture is gone* instead of the browser's broken image.
+- **The jobs bar lists a recipe run while the recipes place is switched off (2026-11-16).** A run
+  started before the place was turned off went on running, and rendering, with no row and so
+  no stop. It is listed now, with **stop** and nothing to open. A refine loop's own run on the
+  recipes line is no longer listed as a recipe: the loop shows and stops it.
+- **An import that fails part-way still shows what came in, and a long one can be stopped
+  (2026-11-16).** Files are imported twenty at a time; when a later request failed, the place
+  showed only the error, though the files before it were kept on the server. It now says what
+  was imported, shows it, and says *the import failed with N files left* and why. An import of
+  more than twenty files has **stop** on its row in the jobs bar: it ends after the files being
+  sent, and says how many it left.
+- **A recipe run waits for ComfyUI instead of failing, and a failed run can be run again
+  (2026-11-16).** A run whose *describe* or *render* step found ComfyUI not answering failed
+  whole, with nothing to do but start over by hand. It is now held where it was, as after a
+  restart: the note says *Recipes are paused: ComfyUI did not answer the run … Start ComfyUI
+  again, then resume.*, and **resume** runs that step again with the earlier steps' answers
+  kept. A run that did fail, or was stopped, has **run again** in its head: a new run of the
+  same plan.
+- **A failed recipe run says which step failed (2026-11-16).** Every unanswered step of a failed
+  run was held as *stopped*, and none of them said anything. The step the run failed at now
+  reads *failed* (a stopped run's reads *stopped*) and is the one the tab opens on.
+- **API 2.6.0.** The `recipe` activity event is at version 2: a run stopped for the person is
+  `state: parked`, as the recipes line calls it (`waiting` there means waiting its turn). Rows
+  written as `waiting` are upgraded when they are read.
+- **Stopping a recipe run that waits for you is in the history (2026-11-16).** A run stopped
+  while it was parked at a step, or cut off by a restart, ended with no line in the history:
+  only a run stopped while walking its steps was told. Both are told *a recipe was stopped* now.
+- **Pausing the recipes line holds the run that is going (2026-11-16).** `POST
+  /recipe-runs/pause` kept new runs from starting, but the run walking its steps went on to its
+  end, though the line said it would hold. The walk now waits before its next step while the
+  line is paused and goes on when it is resumed; a run held so can still be stopped.
 - **The sheet packs the same frames before and after a restart (2026-11-15).** With cutouts on
   disk and the picks saved again, the sheet packed the new picks until the app restarted and the
   cutouts of the old picks after it, and nothing said so. What edit and the sheet read is now

@@ -7,6 +7,9 @@
 import { errorText, t, tn } from "../../lib/i18n.js";
 
 export type ImportedFile = Schema<"ImportedFile">;
+// What a sending in turns came to: what was said of each file that was answered, why it ended
+// early (a turn failed, or it was stopped between turns), and how many files that left unsent.
+export type Sent = { files: ImportedFile[]; failed: unknown; isStopped: boolean; left: number };
 export type KindId = "pictures" | "sounds";
 
 type Kind = { id: KindId; suffixes: string[]; maxMb: number };
@@ -92,6 +95,15 @@ export function saidOf(files: ImportedFile[]): { done: string | null; refused: s
   const named = refused.slice(0, NAMED).map((file) => errorText(file.error));
   if (refused.length > NAMED) named.push(tn(refused.length - NAMED, "and {n} more", "and {n} more"));
   return { done: done || null, refused: named.length ? named.join(" · ") : null };
+}
+
+// What an import that ended early says of the files it left: stopped, or failed and why; null
+// for one that went through.
+export function leftText({ failed, isStopped, left }: Sent): string | null {
+  if (failed) {
+    return tn(left, "the import failed with {n} file left: {why}", "the import failed with {n} files left: {why}", { why: errorText(failed) });
+  }
+  return isStopped ? tn(left, "the import was stopped with {n} file left", "the import was stopped with {n} files left") : null;
 }
 
 // The tags a text field holds, as typed between commas.

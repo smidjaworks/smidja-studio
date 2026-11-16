@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import time
 
-from conftest import get_json, post_json, put_note, recipe_run, wait_run
+from conftest import FakeComfyClient, get_json, post_json, put_note, recipe_run, wait_run
 
 from asset_workbench.events import EventLog
 
@@ -110,7 +110,65 @@ def test_asset_from_a_board_reads_the_board_writes_prompts_renders_and_parks_to_
         for e in EventLog(workbench.project).recent()
         if e["kind"] == "recipe"
     ]
-    assert states == [("done", None), ("waiting", "keep"), ("started", None)]
+    assert states == [("done", None), ("parked", "keep"), ("started", None)]
+
+
+def _recipe_events(workbench):
+    return [e["state"] for e in EventLog(workbench.project).recent() if e["kind"] == "recipe"]
+
+
+def test_stopping_a_run_that_waits_for_the_person_is_told_in_the_activity(workbench):
+    put_note(workbench.base, "a shy fox girl with a lantern", group="Ember")
+    _, started = post_json(workbench.base, "/recipes/asset-from-board/run", {"on": {"group": "g1"}})
+    run_id = started["run"]["id"]
+    assert wait_run(workbench.base, run_id, "parked", "failed", "done")["state"] == "parked"
+
+    status, stopped = post_json(workbench.base, "/recipe-runs/stop", {"id": run_id})
+
+    assert status == 200 and stopped["run"]["state"] == "stopped"
+    assert _recipe_events(workbench)[0] == "stopped"
+    # Stopped once: asking again for a run that has ended tells nothing more.
+    post_json(workbench.base, "/recipe-runs/stop", {"id": run_id})
+    assert _recipe_events(workbench).count("stopped") == 1
+
+
+def test_a_run_taken_off_the_line_before_it_began_leaves_no_activity(workbench):
+    put_note(workbench.base, "a deer")
+    post_json(workbench.base, "/recipe-runs/pause", {})
+    steps = [{"id": "s1", "step": "read_board", "args": {}}]
+    _, started = post_json(workbench.base, "/recipe-runs", {"name": "never", "steps": steps})
+
+    status, stopped = post_json(workbench.base, "/recipe-runs/stop", {"id": started["run"]["id"]})
+
+    assert status == 200 and stopped["run"]["state"] == "stopped"
+    assert _recipe_events(workbench) == []
+
+
+def test_a_run_that_finds_comfyui_down_is_held_until_resumed_not_failed(workbench, monkeypatch):
+    put_note(workbench.base, "a shy fox girl with a lantern", group="Ember")
+    monkeypatch.setattr(FakeComfyClient, "down", True)
+
+    _, started = post_json(workbench.base, "/recipes/asset-from-board/run", {"on": {"group": "g1"}})
+    run_id = started["run"]["id"]
+    held = wait_run(workbench.base, run_id, "interrupted", "failed", "parked")
+
+    assert held["state"] == "interrupted" and "could not reach ComfyUI" in held["error"]
+    # The steps before the render answered and are kept; the line says why it holds.
+    assert held["plan"]["done"] == ["read", "describe", "write"]
+    line = get_json(workbench.base, "/recipe-runs")
+    assert line["paused"] and line["reason"] == "comfy"
+    assert _recipe_events(workbench) == ["started"]
+    tabs_before = len(get_json(workbench.base, "/generate/tabs")["tabs"])
+
+    monkeypatch.setattr(FakeComfyClient, "down", False)
+    status, line = post_json(workbench.base, "/recipe-runs/resume", {})
+
+    assert status == 200 and not line["paused"]
+    parked = wait_run(workbench.base, run_id, "parked", "failed", "interrupted")
+    assert parked["state"] == "parked" and parked["error"] is None
+    assert parked["plan"]["answers"]["render"]["ids"]
+    # The prompts were written once: resuming made no second tab.
+    assert len(get_json(workbench.base, "/generate/tabs")["tabs"]) == tabs_before
 
 
 def test_only_a_parked_run_goes_on_and_a_saved_recipe_runs_like_a_built_in_one(workbench):
