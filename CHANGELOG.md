@@ -12,6 +12,10 @@ What changes before 1.0.0 is tagged is folded into it when it is.
 
 ### Fixed
 
+- **The jobs bar lists a recipe run while the recipes place is switched off (2026-11-16).** A run
+  started before the place was turned off went on running, and rendering, with no row and so
+  no stop. It is listed now, with **stop** and nothing to open. A refine loop's own run on the
+  recipes line is no longer listed as a recipe: the loop shows and stops it.
 - **An import that fails part-way still shows what came in, and a long one can be stopped
   (2026-11-16).** Files are imported twenty at a time; when a later request failed, the place
   showed only the error, though the files before it were kept on the server. It now says what

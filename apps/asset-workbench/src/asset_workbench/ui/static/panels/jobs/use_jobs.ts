@@ -18,8 +18,8 @@ import type { RunAsks } from "./line_rows.js";
 import { countsOf, trackedRows, workRows } from "./rows.js";
 import type { JobRow, Leave } from "./rows.js";
 
-// `isOn`: a game is open. `isRecipesOn`: the recipes place is on, so a run has a row that opens it
-// there (off, only the line held after a restart is said: a refine loop waits on it too). `leave`:
+// `isOn`: a game is open. `isRecipesOn`: the recipes place is on, so a run's row opens it there
+// (off, a run still on the line is listed all the same, with stop and nothing to open). `leave`:
 // what a button that goes to a place does first. `onOpenRun`: a run opened in the recipes place.
 type JobRowsOptions = { isOn: boolean; isRecipesOn: boolean; leave: Leave; onOpenRun: (id: string) => void };
 
@@ -35,7 +35,7 @@ export function useJobRows({ isOn, isRecipesOn, leave, onOpenRun }: JobRowsOptio
   const dialogs = dialogStrips(sessions, state.jobs);
   const tasks = taskStrips(opened, state.jobs);
   const asks: RunAsks = {
-    open: (id) => { leave(); onOpenRun(id); },
+    open: isRecipesOn ? (id) => { leave(); onOpenRun(id); } : null,
     ask: (what) => { what().then(recipes.reload, (error) => showBanner.error(error)); },
   };
   const rows = [
@@ -43,7 +43,7 @@ export function useJobRows({ isOn, isRecipesOn, leave, onOpenRun }: JobRowsOptio
     ...dialogRows(dialogs.strips, state, leave),
     ...taskRows(tasks.strips, showBanner, leave),
     ...workRows(works),
-    ...(isRecipesOn ? recipeRows(recipes.runs, recipes.hold, asks) : []),
+    ...recipeRows(recipes.runs, recipes.hold, asks),
     ...heldRows(state, recipes, asks),
   ];
   return { rows, counts: countsOf(rows) };
