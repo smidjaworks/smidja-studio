@@ -998,6 +998,14 @@ same `ClipSeekBar`, its preview saying only the time. The preview asks for a fra
 the one pointed at changes, one request at a time, and keeps the picture before while the next
 loads, so a sweep along the bar does not queue a hundred requests.
 
+## Saved palettes are offered by every colour box (2026-11-16)
+
+Canvas QekFutkr, LA. A palette kept for every game is offered wherever a colour is picked, so
+the `ColorBox` itself reads them (`lib/saved_palettes.ts`) and lists them under the recent
+colours, each name over its chips; a place passes nothing for it. Saving and importing are
+the places' own (generate's fold menu, the board's make menu); renaming and removing live in
+one place, settings › palettes (its icon the pipette, since appearance has the palette).
+
 ## Where the mockups live
 
 The progress and form-control designs were drawn as Claude Design canvases (private

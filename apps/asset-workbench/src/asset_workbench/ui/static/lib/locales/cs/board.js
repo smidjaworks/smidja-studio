@@ -469,4 +469,6 @@ export default {
   "messages": "zprávy",
   "The board stays as it is.": "Nástěnka zůstane, jak je.",
   "the models could not be read": "modely nejde přečíst",
+  "save as palette…": "uložit jako paletu…",
+  "its swatches' colours, kept for every game": "barvy jeho vzorníků, uchované pro každou hru",
 };

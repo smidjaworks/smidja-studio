@@ -2012,6 +2012,10 @@ button.log-tokens:hover { background: var(--bg-panel-hover); color: var(--text-p
 .color-chips { display: grid; grid-template-columns: repeat(auto-fill, minmax(20px, 1fr)); gap: 4px; }
 .color-chip { height: 20px; padding: 0; cursor: pointer; border: 1px solid var(--border-strong); border-radius: 3px; }
 .color-chip:focus-visible { outline: 2px solid var(--accent-info); outline-offset: 1px; }
+/* The saved palettes (ColorPalettes), under the recent colours: each its name over its chips. */
+.color-saved { display: flex; flex-direction: column; gap: 6px; max-height: 168px; overflow-y: auto; }
+.color-saved-one { display: flex; flex-direction: column; gap: 4px; }
+.color-saved-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dd-search {
   position: sticky; top: -4px; z-index: 1; display: block; width: 100%; box-sizing: border-box; height: 30px; margin: -4px 0 4px;
   padding: 0 10px; border: 0; border-bottom: 1px solid var(--border-subtle); border-radius: var(--radius-md) var(--radius-md) 0 0;

@@ -91,6 +91,7 @@ From a group or a selection:
 - **add to the catalog**: a character, asset or background.
 - **prompts**: a batch for generate, written from the notes, pictures and colours.
 - **palette for generate**: the colours become the generate tab's palette.
+- **save as palette…**: the swatches' colours, with their names, kept as a saved palette that every game offers (generate's palette, every colour picker). The board does not change.
 - **describe the pictures**: a note under each picture saying what is in it.
 
 What was made shows as a green chip on the board that opens it.

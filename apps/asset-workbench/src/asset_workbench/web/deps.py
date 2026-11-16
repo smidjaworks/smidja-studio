@@ -29,6 +29,7 @@ from ..services.progress import ProgressBoard
 from ..services.prompt_library import PromptLibrary
 from ..services.prompt_service import PromptService
 from ..services.registry import Registry
+from ..services.saved_palettes import SavedPalettes
 from ..services.saves import SaveFlow
 from ..services.settings_service import SettingsService
 from ..services.thumbs_cache import ThumbCache
@@ -155,6 +156,10 @@ def get_prompts(request: Request) -> PromptService:
 
 def get_preferences(request: Request) -> Preferences:
     return request.app.state.preferences
+
+
+def get_saved_palettes(request: Request) -> SavedPalettes:
+    return request.app.state.saved_palettes
 
 
 def get_save_flow(request: Request) -> SaveFlow:

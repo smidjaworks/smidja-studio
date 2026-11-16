@@ -946,6 +946,10 @@ anywhere. On generate, a project's last render comes between the two: its size i
 the shared one. Which set to add to or replace, the prompts step's add or replace, and a
 video's range are chosen each time.
 
+Saved palettes are kept once for every game, in `palettes.json` in the workbench home
+(generate's palette fold, every colour box, the board's *save as palette…*, settings ›
+palettes).
+
 The choices that belong to no project are written to the home file only: the theme, the
 history pin, the prompts place and the catalog tab. They live on the server rather than in
 the browser, because the page is served on a free port by default and a browser keeps its

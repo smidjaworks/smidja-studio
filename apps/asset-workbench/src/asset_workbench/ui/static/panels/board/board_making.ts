@@ -21,8 +21,8 @@ import type { Workflow } from "../../shared/pipelines_model.js";
 // What a make leaves in the catalog: its chip opens it there.
 export const IN_CATALOG = new Set(["character", "asset", "background"]);
 
-// A make dialog: what it makes, of which scope.
-export type Making = { what: "catalog"; scope: Scope };
+// A make dialog: what it makes, of which scope (the catalog's, or a saved palette named).
+export type Making = { what: "catalog" | "saved-palette"; scope: Scope };
 
 export type MakingOptions = {
   boardId: string;

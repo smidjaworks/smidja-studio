@@ -330,6 +330,12 @@ it into characters, prompts and palettes).
   - *palette for generate*: the swatches' colours (else up to four pictures' main colours) become
     the active tab's palette, switched on; its other choices (in the words, as a picture, snapped)
     stay as they were.
+  - *save as palette…* (only where there are swatches; canvas 2026-11-16, LA): the swatches'
+    colours, each once and with the name a swatch gave it, named (`SavePaletteDialog`, the
+    group's or the thing's name to start from) and kept as a saved palette for every game
+    (`POST /palettes/save`, made from `board swatches`). The board document is not changed and
+    no link is kept: the palette lives in the home, offered by generate's palette fold and every
+    `ColorBox` (the swatch's own, the pen's).
   - *describe the pictures*: what the describe pipeline sees in each picture, as a note under it.
 - **The picture dialog** (`panels/board/picture_dialog.tsx`, the dock's *pictures…* and the board
   menu's *pictures here…*): the shared `PicturePicker` ([pickers](pickers.md)) asked for what

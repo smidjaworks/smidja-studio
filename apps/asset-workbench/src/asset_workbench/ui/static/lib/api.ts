@@ -500,6 +500,16 @@ export const preferences = {
     }),
 };
 
+// Saved palettes, kept for every game (lib/saved_palettes.ts holds them for the page).
+export const palettes = {
+  list: (): Promise<Answer<"listPalettes">> => getJson("/palettes.json"),
+  save: (body: BodyOf<"savePalette">): Promise<Answer<"savePalette">> => postJson("/palettes/save", body),
+  rename: (id: string, name: string): Promise<Answer<"renamePalette">> => postJson("/palettes/rename", { id, name }),
+  remove: (id: string): Promise<Answer<"removePalette">> => postJson("/palettes/remove", { id }),
+  // An extract-palette file, base64 as a FileReader hands it over.
+  import: (name: string, data: string): Promise<Answer<"importPalette">> => postJson("/palettes/import", { name, data }),
+};
+
 // Other programs an image can be opened in (Aseprite, Clip Studio Paint, Photoshop); the
 // server looks for them at startup. An image is named by what the page knows it by.
 export const editors = {

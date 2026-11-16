@@ -179,7 +179,7 @@ What changes before 1.0.0 is tagged is folded into it when it is.
   (`increment`, `random`) and `size: "source"` (the first picture's own size); the code
   `render.slot_needed`. The assets' search takes `job:<id>[,<id>]`, answered from the
   render line's own file, so it holds after a restart; `LastRun.jobs` names the jobs that made
-  generate's last run.
+  generate's last run. `GET /palettes.json`, `POST /palettes/save`, `/palettes/rename`, `/palettes/remove` and `/palettes/import`; the codes `palettes.*`.
 - **A frame set and a game can be renamed (2026-11-16).** *this set ▾ → rename set…* and the
   frame sets place's *rename…* move the set's folder with its picks, cutouts, sheet,
   animations, composed scene and added pictures, rewrite the paths and set names inside them
@@ -196,6 +196,15 @@ What changes before 1.0.0 is tagged is folded into it when it is.
   only that job's renders, wherever retries put them. Its head names the run (*review · a
   variant of … 1 of 2 · this run*), and the chip *this run only ×* drops the filter for
   everything that waits. Make moves keeps *pick the clips…*: its clips are chosen there.
+- **Saved palettes, kept for every game (2026-11-16, canvas QekFutkr, LA).** A palette can be
+  named and kept in the workbench home (`palettes.json`): its colours in order, each with a
+  name it may carry. Generate's palette fold has a *saved palettes* menu that fills its colours
+  from one, saves the colours shown (*save these colours…*) and imports a `.json`
+  extract-palette wrote (*import palette…*). Every colour box (the pencil, the colour brush,
+  recolour, the board's swatches and pen) lists the saved palettes under the recent colours. A
+  board's swatches, a group or a selection holding them, are saved with *save as palette…*;
+  the board itself is not changed. Settings › palettes lists them, with rename, remove and
+  import.
 - **A maker's results play, enlarge and compare before one is picked (2026-11-15).** Make
   moves' clips, change view's views and clips, the missing directions and a frame set's edit
   share one result tile: a clip plays in place while pointed at or focused (muted, looping,

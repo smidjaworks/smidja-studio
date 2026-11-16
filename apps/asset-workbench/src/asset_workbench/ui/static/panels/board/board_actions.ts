@@ -100,6 +100,7 @@ function useMake(board: BoardState) {
     if (id === "make-prompts") making.openPrompts(scope);
     else if (id === "make-catalog") making.setMaking({ what: "catalog", scope });
     else if (id === "make-palette") making.giveColours(scope);
+    else if (id === "make-saved-palette") making.setMaking({ what: "saved-palette", scope });
     else making.describeAll(scope);
   };
   // A make is picked from a thing's menu, so `ownerId` names one.

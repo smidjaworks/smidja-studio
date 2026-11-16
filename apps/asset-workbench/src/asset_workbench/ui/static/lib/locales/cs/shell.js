@@ -543,4 +543,12 @@ export default {
   "asking the model": "dotaz na model",
   "settings › LLM…": "nastavení › LLM…",
   "writing steps": "psaní kroků",
+  // ---- settings › palettes (panels/palettes_section.tsx) -----------------------------------
+  "palettes": "palety",
+  "named colours kept for every game: generate's palette, the colour box and the board's swatches offer them": "pojmenované barvy uchované pro každou hru: nabízí je paleta tvorby, výběr barvy i vzorníky nástěnky",
+  "saved palettes: rename, remove, import": "uložené palety: přejmenovat, odebrat, importovat",
+  "rename the palette": "přejmenovat paletu",
+  "what was made with its colours keeps them": "co vzniklo s jejími barvami, si je ponechá",
+  "no saved palettes yet": "zatím žádné uložené palety",
+  "save one from generate's palette or a board's swatches, or import one extract-palette wrote": "ulož ji z palety tvorby nebo ze vzorníků nástěnky, nebo importuj tu, kterou zapsal extract-palette",
 };

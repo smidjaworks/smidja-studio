@@ -68,8 +68,11 @@ PNG per frame, which pack and animate read next.
   `pickerWindow` (3-31, odd) and `pickerClose` (1-30 %).
 - **Colour**: every colour (pencil, picker, colour brush, the background's key colour) is a
   `ColorBox`: a swatch that opens a square, H/S/V or R/G/B sliders with numbers, the hex, *in
-  this frame* (its ten most used colours, `pixels.ts` `topColours`, read as it opens) and the
-  last ten picked anywhere (browser storage). A pipette beside the hex (`onSample`) takes the colour
+  this frame* (its ten most used colours, `pixels.ts` `topColours`, read as it opens), the
+  last ten picked anywhere (browser storage) and, under them, the *saved palettes* kept for every
+  game (canvas 2026-11-16, LA; `ColorPalettes`, each palette's name over its chips, a colour's
+  name in its title; read as it opens from `GET /palettes.json`, `lib/saved_palettes.ts`, and left
+  out while none is saved). A chip takes its colour. A pipette beside the hex (`onSample`) takes the colour
   from the frame without leaving the tool in hand: armed, the picker stays open and follows the pixel
   under the pointer, a click takes it (a see-through pixel keeps it armed, a click off the frame gives
   up), Esc puts the colour back.
@@ -446,8 +449,8 @@ also in `edit.py` `SOURCE_OPS`; one op type more in the history is an entry in `
 - Tools as records (`tools/`), so adding one touches one file.
 - Recolour (2026-11-14, canvas SxSWPBxr row F, F1 + F2 picked): groups by hue in OKLab, a look
   as moves per group, in place or as new sets. Open: a row's eye (a group's move switched off
-  without losing it) was drawn and not built; the `ColorBox` offers the frame's colours, not
-  a game palette; the filmstrip's tiles do not show the preview; the catalog has no *recolour
+  without losing it) was drawn and not built; the `ColorBox` offers the frame's colours and,
+  since canvas 2026-11-16 LA, the saved palettes kept for every game; the filmstrip's tiles do not show the preview; the catalog has no *recolour
   it* for a variant whose sets are not all recoloured (`variants.lacking` answers which).
 - Make from canvas 2026-11-15, 5B: the colours tab takes the whole column (a solo tab of
   `PanelTabs`). 5A moved the colour work's page modules to `static/shared/` and `Slider` to

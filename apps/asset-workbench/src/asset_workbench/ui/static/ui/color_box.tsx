@@ -2,7 +2,8 @@
 //
 // A colour, as a swatch that opens a picker under it: a saturation x value square, a slider
 // with a number for each of H, S and V (or R, G and B), the hex, the colours of what is being
-// edited and the last ones picked anywhere. `value` is "#rrggbb"; `onInput` hears every move,
+// edited, the last ones picked anywhere and the saved palettes kept for every game
+// (lib/saved_palettes.ts). `value` is "#rrggbb"; `onInput` hears every move,
 // in the event shape the other controls send. `palette` is called as the picker opens and
 // returns the "#rrggbb" colours it offers under `paletteLabel` (none: the row is left out).
 // `onSample`, from a page with pixels to pick from (edit), puts a pipette beside the hex. Pressed,
@@ -23,7 +24,9 @@ import {
   hsvHex, hsvToward, keepRecent, loadRecents, parseHex, rgbToHsv, slidersFor, toHex,
 } from "./color_model.js";
 import type { Hsv, Rgb, SliderMode } from "./color_model.js";
-import { ColorChips, ColorSliderRow, ColorSquare } from "./color_parts.js";
+import { ColorChips, ColorPalettes, ColorSliderRow, ColorSquare } from "./color_parts.js";
+import { heldPalettes, loadPalettes } from "../lib/saved_palettes.js";
+import type { SavedPalette } from "../lib/saved_palettes.js";
 
 export type Sampler = { preview: (colour: string) => void; take: (colour: string) => void; cancel: () => void };
 type OnSample = (sampler: Sampler | null) => void;
@@ -154,12 +157,14 @@ type ColorPopProps = {
   palette: string[];
   paletteLabel: string;
   recents: string[];
+  saved: SavedPalette[];
   mode: SliderMode;
   onMode: (mode: SliderMode) => void;
 };
 
-// The open picker: the square and the palette beside it, the sliders, the hex row, the recent colours.
-function ColorPop({ id, popRef, style, label, colour, sampling, palette, paletteLabel, recents, mode, onMode }: ColorPopProps): JSX.Element {
+// The open picker: the square and the palette beside it, the sliders, the hex row, the recent
+// colours, the saved palettes.
+function ColorPop({ id, popRef, style, label, colour, sampling, palette, paletteLabel, recents, saved, mode, onMode }: ColorPopProps): JSX.Element {
   return (
     <div class="dd-list color-pop" ref={popRef} id={id} style={style} tabindex={-1} role="dialog" aria-label={label}>
       <div class="color-top">
@@ -176,21 +181,26 @@ function ColorPop({ id, popRef, style, label, colour, sampling, palette, palette
       {sampling && sampling.isSampling && <span class="color-caption color-sampling">{t("picking: click a pixel · esc puts it back")}</span>}
       {recents.length > 0 && <span class="color-caption">{t("recent")}</span>}
       {recents.length > 0 && <ColorChips colours={recents} onPick={colour.take} />}
+      {saved.length > 0 && <ColorPalettes palettes={saved} onPick={colour.take} />}
     </div>
   );
 }
 
-// Opening reads the palette and the recent colours; closing gives up a pick, settles the hex as
-// typed, and keeps the colour among the recent ones when it changed.
+// Opening reads the palette, the recent colours and the saved palettes (as held at once, then as
+// the server has them); closing gives up a pick, settles the hex as typed, and keeps the colour
+// among the recent ones when it changed.
 function usePickerOpen(colour: Colour, sampling: Sampling, palette: (() => string[]) | null, boxRef: RefObject<HTMLElement | null>) {
   const [isOpen, setOpen] = useState(false);
   const [recents, setRecents] = useState<string[]>([]);
   const [colours, setColours] = useState<string[]>([]);
+  const [saved, setSaved] = useState<SavedPalette[]>([]);
   const opened = useRef(colour.current);
   const show = () => {
     opened.current = colour.current;
     setRecents(loadRecents());
     setColours(palette ? palette() : []);
+    setSaved(heldPalettes());
+    loadPalettes().then(setSaved);
     setOpen(true);
   };
   const close = (refocus: boolean) => {
@@ -200,7 +210,7 @@ function usePickerOpen(colour: Colour, sampling: Sampling, palette: (() => strin
     if (colour.hex !== opened.current) keepRecent(colour.hex);
     if (refocus && boxRef.current) boxRef.current.focus();
   };
-  return { isOpen, recents, colours, show, close };
+  return { isOpen, recents, colours, saved, show, close };
 }
 
 type ColorBoxProps = {
@@ -241,7 +251,7 @@ export function ColorBox({ value, onInput, label = t("colour"), palette = null, 
         onClick={() => (picker.isOpen ? picker.close(false) : picker.show())}></button>
       {picker.isOpen && (
         <ColorPop id={id} popRef={popRef} style={style} label={label} colour={colour} sampling={onSample ? sampling : null}
-          palette={picker.colours} paletteLabel={paletteLabel} recents={picker.recents}
+          palette={picker.colours} paletteLabel={paletteLabel} recents={picker.recents} saved={picker.saved}
           mode={mode} onMode={setMode} />
       )}
     </span>

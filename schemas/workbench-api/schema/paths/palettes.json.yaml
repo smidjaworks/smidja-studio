@@ -1,0 +1,13 @@
+get:
+  tags:
+  - Palettes
+  summary: The saved palettes
+  description: Every palette kept for every game, by name; none when the file is not there yet.
+  operationId: listPalettes
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/palettes.yaml#/SavedPalettes

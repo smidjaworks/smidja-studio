@@ -55,6 +55,6 @@ A short palette folds small accents into their neighbours. `--accents keep` read
 | `--force`           | off                    | overwrite an existing palette                    |
 | `-q, --quiet`       | off                    | no progress or summary; errors still print       |
 
-The file follows a JSON Schema the tool ships. The app reads colours the same way, so a palette taken from an image in the app and this command choose the same colours.
+The file follows a JSON Schema the tool ships. The app reads colours the same way, so a palette taken from an image in the app and this command choose the same colours. A palette file it wrote can be imported into the app as a saved palette (generate's palette menu, or settings › palettes).
 
 It can also be used as a Python library (`extract_palette`, `write_palette`, `swatch`). See the [full README](https://github.com/ppincak/smidja-studio/blob/main/tools/palette-extractor/README.md).

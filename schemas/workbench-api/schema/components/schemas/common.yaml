@@ -545,6 +545,19 @@ ErrorCode:
     - palette.no_slot
     - palette.slot_off
     - palette.clear_picture
+    - palettes.missing
+    - palettes.name_taken
+    - palettes.no_name
+    - palettes.name_too_long
+    - palettes.no_colours
+    - palettes.too_many_colours
+    - palettes.not_a_colour
+    - palettes.colour_name_too_long
+    - palettes.too_many
+    - palettes.import_unreadable
+    - palettes.import_too_large
+    - palettes.import_not_json
+    - palettes.import_not_a_palette
     - motion.no_prompt
     - motion.prompt_too_long
     - motion.note_too_long

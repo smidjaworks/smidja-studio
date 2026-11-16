@@ -1,0 +1,24 @@
+post:
+  tags:
+  - Palettes
+  summary: Import an extract-palette file as a palette
+  description: >-
+    The file is checked as a JSON file (workbench-files, by its bytes and name) and read as
+    extract-palette writes one: its colours in the file's order, no names. The palette is named
+    after the file's `name` (else the file's), with ` (2)` and on added when that name is taken.
+  operationId: importPalette
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/palettes.yaml#/ImportPaletteBody
+  responses:
+    '200':
+      description: The palette as kept.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/palettes.yaml#/SavedPalette
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
