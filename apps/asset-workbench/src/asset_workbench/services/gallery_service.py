@@ -16,6 +16,7 @@ from pathlib import Path
 
 from sprite_workbench.web.errors import Missing
 
+from .. import clock
 from ..catalog import library_query, tag_rules
 from ..catalog.repository import LibraryRepository, aliases_of
 from ..marks import apply_marks, marks_of
@@ -175,6 +176,17 @@ class GalleryService:
                 tag_rules.apply_to(entry, rules)
         with self._db.writing() as session:
             LibraryRepository(session).add(entries)
+
+    def replace_file(self, entry_id: str, file: Path, before: dict) -> dict:
+        """Point the entry at ``file`` (its size read again, ``edited`` stamped) and record
+        ``before``, the entry that keeps the picture it showed, in one step. Answers the entry
+        as it is now."""
+        facts = {**file_facts(file), "edited": clock.now()}
+        with self._db.writing() as session:
+            repo = LibraryRepository(session)
+            repo.replace_file(entry_id, str(file), facts)
+            repo.add([before])
+            return repo.entry(entry_id) or {}
 
     def mark(self, entry_ids: list[str], **change) -> list[dict]:
         """Star and tag entries (see ``marks.apply_marks``); a bad id changes nothing."""

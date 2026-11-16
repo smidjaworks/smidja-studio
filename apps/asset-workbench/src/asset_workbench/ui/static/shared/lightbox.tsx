@@ -33,6 +33,8 @@ import type { EditorTarget, MenuAction } from "./lightbox_tools.js";
 import type { LightboxItem, MarkChange, SuggestTarget } from "./lightbox_details.js";
 import type { ClipBuildRange } from "./clip_player.js";
 import type { MakeOffer } from "./make_block.js";
+import { TurnStage } from "./lightbox_turn.js";
+import type { TurnTarget } from "./use_turn.js";
 
 export type { LightboxItem, MarkChange } from "./lightbox_details.js";
 
@@ -68,6 +70,7 @@ type LightboxProps = {
   editorOf?: ((item: LightboxItem) => EditorTarget | null) | null;
   alsoOf?: ((item: LightboxItem) => MenuAction[]) | null;
   makeOf?: ((item: LightboxItem) => MakeOffer | null) | null;
+  turnOf?: ((item: LightboxItem) => TurnTarget | null) | null;
   knownTags?: string[];
   suggestOf?: ((item: LightboxItem) => SuggestTarget) | null;
   useLabel?: string;
@@ -149,11 +152,12 @@ function stageHint(item: LightboxItem, { onKeep, onMark, onMore, onDelete, onUse
 function LightboxStage({ item, props }: { item: LightboxItem; props: LightboxProps }): JSX.Element {
   const { items, index, onIndex, onClose, onBuildClip, onFrameSaved } = props;
   const showBanner = useBanner();
+  const turning = props.turnOf ? props.turnOf(item) : null;
   return (
     <div class="lbx-stage" onClick={closeOnSelf(onClose)}>
-      <Media item={item} src={item.fullSrc || item.src} className="lbx-img" song={true}
+      {turning ? <TurnStage key={item.id} item={item} target={turning} /> : <Media item={item} src={item.fullSrc || item.src} className="lbx-img" song={true}
         clip={{ onBuild: onBuildClip && ((_clip, range) => onBuildClip(item, range)), onSaved: onFrameSaved,
-          onError: (error) => showBanner.error(error) }} />
+          onError: (error) => showBanner.error(error) }} />}
       <StageNav index={index} last={items.length - 1} onGo={(at) => onIndex(at)} />
       <div class="lbx-hint">{stageHint(item, props)}</div>
     </div>
@@ -170,9 +174,11 @@ function LightboxStage({ item, props }: { item: LightboxItem; props: LightboxPro
 // historyOf(item) names the item for its history ({kind, id, project?}); without it the panel has none.
 // editorOf(item) names the image for opening in another program ({kind, id}, or null); without it there is no such button.
 // alsoOf(item) adds the workbench's own actions to its ⋯ menu (shared/item_menu.tsx), before remove….
-// makeOf(item) says what the item can become ({subjects, context, onCatalog}, shared/make_list.tsx):
-// the make list heads the ⋯ menu and is the "make from this" block at the top of the details tab;
-// one picked closes the viewer first.
+// makeOf(item) says what the item can become ({subjects, context, onCatalog, onEdit},
+// shared/make_list.tsx): the "change it · make from it" block at the top of the details tab
+// (make_block.tsx); one picked closes the viewer first.
+// turnOf(item) names a still picture for the quick turn on the stage ({id, label, replaceWhy,
+// onKept, onEditor}, use_turn.ts), or null; without it the picture has no turn strip.
 // onDelete(item) adds a delete button and the Delete key; the caller asks first and does the work.
 // onBuildClip(item, {start, end}) and onFrameSaved(image) give a clip's player its build sprites
 // and save this frame buttons (shared/clip_player.tsx).
@@ -192,8 +198,7 @@ export function Lightbox(props: LightboxProps): JSX.Element | null {
   const make = props.makeOf ? props.makeOf(item) : null;
   return (
     <ViewerShell label={t("image details")} main={<LightboxStage item={item} props={props} />} onClose={onClose}
-      tools={<LightboxTools item={item} menu={menu} onMark={onMark} editorOf={props.editorOf} alsoOf={props.alsoOf} onDelete={props.onDelete}
-        make={make} onClose={onClose} />}
+      tools={<LightboxTools item={item} menu={menu} onMark={onMark} editorOf={props.editorOf} alsoOf={props.alsoOf} onDelete={props.onDelete} />}
       foot={(onUse || (onKeep && !onMark)) && <LightboxFoot item={item} useLabel={useLabel} isKept={!!kept} onUse={onUse} onKeep={onMark ? null : onKeep} />}
       title={`${heading || unitOf(mediaOf(item), 1)} ${heading ? "· " : ""}${t("{n} of {count}", { n: index + 1, count: items.length })}`}
       tabs={tabs.length > 1 && <Tabs label={t("image details")} tabs={tabs} value={shownTab} onChange={focus.setTab} />}>

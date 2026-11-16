@@ -532,6 +532,17 @@ class LibraryRepository:
         row.extra = {**row.extra, **{k: v for k, v in facts.items() if row.extra.get(k) is None}}
         self.session.add(row)
 
+    def replace_file(self, entry_id: str, file: str, facts: dict) -> None:
+        """Point an entry at another file (a picture edited in its place), with what the disk
+        says of it now; its id, state, marks and links stay."""
+        row = self.session.get(LibraryEntry, entry_id)
+        if row is None:
+            raise Missing("library.missing", "no library entry {id}", id=entry_id)
+        row.file = file
+        row.extra = {**row.extra, **facts}
+        self.session.add(row)
+        self.session.flush()
+
     def set_marks(self, entry_id: str, marks: dict) -> None:
         """Set an entry's star and replace its tags (``marks.apply_marks`` worked them out)."""
         row = self.session.get(LibraryEntry, entry_id)

@@ -1056,6 +1056,20 @@ reaches the app's styles or keys; same origin, it is dressed with the app's toke
 uses the same names). It sits over the dialogs (z 26), since settings is a dialog and its ?s
 open it. The guide's search and F1 for the place you are in (TC) are not built.
 
+## The viewer offers one way to change a picture, and remembers it (2026-11-16)
+
+The viewer's details tab had every make entry as its own button and the ⋯ menu repeated them:
+too many buttons for a picture someone mostly turns, varies or recolours the same way each
+time. Now *edit…* is the one filled button (the edit page of one picture), and beside it a
+`SplitButton` repeats the entry used last, with every entry under its caret grouped by what it
+does to the picture (*change it*, *make from it*, *send to*). The last used is remembered for
+the person (a global pref), not per picture: it is a habit, not a property of the picture. The
+⋯ menu keeps only what is about the file (open full file, drop, remove).
+
+Turning, flipping and cropping is a strip on the picture itself (`TurnStrip`), previewed in
+place, because a turn wants to be seen before it is kept. A replace asks with a plain
+`ConfirmDialog`, not the red remove ask: the old picture is kept, dropped, so nothing is lost.
+
 ## Where the mockups live
 
 The progress and form-control designs were drawn as Claude Design canvases (private

@@ -2275,6 +2275,20 @@ video.lbx-img { background: #000; }
 .lbx-block .facts { margin-top: 6px; }
 /* The viewer's "make from this" block: the make list as small tonal buttons, wrapping. */
 .lbx-make-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+/* A picture's turn row (shared/turn_strip.tsx): turn left, turn right, flip across, flip down,
+   crop as icon buttons; the quick turn strip floats it on the viewer's picture, over the hint. */
+.turn-row { display: inline-flex; align-items: center; gap: 2px; }
+.turn-strip { position: absolute; left: 50%; bottom: 40px; transform: translateX(-50%); max-width: calc(100% - 32px);
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: center; padding: 4px 8px;
+  border-radius: var(--radius-md); background: var(--bg-panel); border: 1px solid var(--border-strong); box-shadow: var(--shadow-snackbar); }
+.turn-strip .turn-row { padding-right: 8px; border-right: 1px solid var(--border-subtle); }
+.turn-strip .turn-row:last-child { padding-right: 0; border-right: 0; }
+.turn-said { font-size: 12px; color: var(--text-body); }
+/* The picture as the steps leave it, and the crop box dragged on it. */
+.turn-picture { position: relative; display: inline-flex; max-width: 100%; max-height: 100%; }
+.crop-veil { position: absolute; inset: 0; cursor: crosshair; background: rgb(0 0 0 / .25); touch-action: none; }
+.crop-box { position: absolute; border: 1px dashed var(--accent-brand); background: rgb(255 255 255 / .08);
+  display: flex; align-items: flex-end; justify-content: flex-end; padding: 4px; min-width: 2px; min-height: 2px; }
 .lbx-panel .tabstrip { padding: 0 8px; }
 .lbx-gone { margin: auto; padding: 16px 20px; background: var(--bg-panel); border: 1px solid var(--border-strong); border-radius: var(--radius-md); color: var(--text-body); }
 .lbx-open { cursor: zoom-in; }

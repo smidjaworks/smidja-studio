@@ -31,8 +31,11 @@ export function useViewer({ laid, pages, isHere }: AssetsList) {
     if (index >= 0) setOpenState(index);
     else if (pages.hasMore) pages.more();
   }, [itemParam, orderKey]);
-  // A render held here is shown from its render (the clip player reads its frames there).
-  const srcOf = (item: Entry) => (isHere(item) && item.render_id ? api.generate.imageUrl(item.render_id) : api.library.imageUrl(item.id));
+  // A render held here is shown from its render (the clip player reads its frames there), unless
+  // it was changed in its place since (a quick turn replaced it): then the library's file, asked
+  // for by when it changed, so the browser's copy of the old one is not shown.
+  const srcOf = (item: Entry) => (isHere(item) && item.render_id && !item.edited ? api.generate.imageUrl(item.render_id)
+    : api.library.imageUrl(item.id) + (item.edited ? `?v=${encodeURIComponent(item.edited)}` : ""));
   const items: ViewerItem[] = open === null ? [] : ordered.map((item) => ({ ...item, src: srcOf(item) }));
   const at = Math.min(open ?? 0, items.length - 1);
   return { open, setOpen, setOpenState, srcOf, items, at };
@@ -41,8 +44,8 @@ export function useViewer({ laid, pages, isHere }: AssetsList) {
 export type Viewer = ReturnType<typeof useViewer>;
 
 // A render held here is its own history, kept or not (keeping it made no new item); what was
-// kept from elsewhere, or made here (a sheet), has the library's.
+// kept from elsewhere, made here (a sheet) or changed in its place since, has the library's.
 export function historyOf(item: Entry, isHere: boolean) {
-  if (isHere && item.render_id) return { kind: "render", id: item.render_id };
+  if (isHere && item.render_id && !item.edited) return { kind: "render", id: item.render_id };
   return { kind: "library", id: item.id, empty: item.origin ? undefined : t("Kept before history was recorded, so where it came from is not known.") };
 }

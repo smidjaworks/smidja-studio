@@ -239,6 +239,11 @@ ErrorCode:
     - recolour.not_a_picture
     - recolour.picture_unreadable
     - recolour.nothing_moves
+    - picture.not_a_picture
+    - picture.unreadable
+    - picture.crop_outside
+    - picture.nothing_changes
+    - picture.replace_kept_only
     - stage.no_folder
     - edit.layer_kind_unknown
     - busy

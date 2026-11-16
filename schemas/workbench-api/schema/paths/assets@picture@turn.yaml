@@ -1,0 +1,31 @@
+post:
+  tags:
+  - Assets
+  summary: Turn, flip or crop a picture and keep it
+  description: >
+    The viewer's quick turn. The page previews the steps itself and sends them only to keep the
+    result: they are laid on the picture's own pixels in order (a quarter turn and a flip move
+    whole pixels, nothing is resampled), and the result is kept as a new asset or in the
+    picture's place (`keep`, see `PictureKeep`). Steps that leave the picture as it was are
+    refused (`picture.nothing_changes`), as is a crop outside it (`picture.crop_outside`) and
+    anything but a still (`picture.not_a_picture`).
+  operationId: turnPicture
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/gallery.yaml#/TurnBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/gallery.yaml#/KeptPicture
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/ProjectConflict
