@@ -257,6 +257,21 @@ another branch.
   The key is write-only; the server keeps it in the OS keyring and never sends it back.
 - **ComfyUI status** (`shared/comfy_status.tsx`, `/comfy/health`): warns while it does not answer;
   renders are refused at once.
+- **Whether a model is ready** (`state/llm.tsx`, `shared/model_status.tsx`): one state for the
+  page, read off the settings (`GET /settings.json`: the provider, `keys_set`, `llm_tested`),
+  never by asking the model. Not ready when the provider needs a key and none is stored, or its
+  last test failed; ready when its last test passed at the base URL it is asked at now; unknown
+  when it was never tested there. The shell hands its settings in as it reads or changes them
+  and reads them again when the settings dialog closes (a test there is remembered by the
+  server only). An action that asks the model draws `ModelOffline` (ComfyOffline's line): an
+  alert when not ready, a status (*has not been tested yet … may fail*) when unknown, nothing
+  when ready, with *settings › LLM…*, which opens settings on that section. It never disables
+  the action: a model never tested may well answer. Drawn by the story's *steps from writing*,
+  the prompt writer of the prompts step, the board's *prompts from …* dialog and the prompt
+  chat edit. Not yet by: likeness (pick's bar, the render hand-off), group by look, the motion
+  prompts of rotate, make moves and missing directions, the variant prompt, the recipes planner.
+  The board's chat has its own model chip, which offers only providers whose test passed. The
+  title bar says nothing of the model.
 - **The look** (`useTheme` in `lib/hooks.ts`): the everyday theme from settings, and dark mode, the
   title bar's moon, which shows the dark theme over it while on. Picking a theme in settings turns dark
   mode off, so the pick shows. `<html data-theme>` is the one painted: `dusk`, `light` or `dark`.
