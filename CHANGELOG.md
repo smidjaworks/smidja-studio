@@ -12,6 +12,10 @@ What changes before 1.0.0 is tagged is folded into it when it is.
 
 ### Fixed
 
+- **Edit's last strokes are kept when another game or set is opened (2026-11-16).** Hand work is
+  sent a moment after each stroke. Opening another game, or another frame set, in that moment
+  sent it after the switch, where the server refused it (*work not kept*) and a reload lost it.
+  The switch now waits until the work has gone.
 - **Pruning built cutouts leaves hand-placed points alone (2026-11-16).** The *cutouts of sets
   that were built* rule skipped a cutouts folder only when it held edit's kept work (`.edit/`).
   A folder with an `anchors.json` and no kept work (saved before the work was kept, or written

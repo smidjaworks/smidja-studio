@@ -6,6 +6,7 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
+from conftest import post_json
 from PIL import Image
 from playwright.sync_api import expect
 
@@ -69,3 +70,19 @@ def test_saving_again_after_a_reload_keeps_the_saved_work(workbench, page, tmp_p
         assert opened.convert("RGBA").getpixel((8, 8))[3] == 0
         assert opened.convert("RGBA").getpixel((0, 0)) == BLUE
     assert (output / ".previous" / first.name).is_file()
+
+
+def test_work_still_waiting_goes_before_another_game_opens(workbench, page, tmp_path):
+    """A stroke is sent a moment after it is made. Another game opened in that moment once had
+    the server refuse it as work on other frames: the switch now waits until it has gone."""
+    other = tmp_path / "meadow"
+    other.mkdir()
+    post_json(workbench.base, "/projects/add", {"path": str(other)})
+    open_edit(workbench, page, tmp_path)
+    pick(page, "e", "eraser")
+    page.mouse.click(*centre(page, 8, 8))
+
+    page.locator(".tabs .tab").filter(has_text="meadow").click()
+
+    expect(page.locator(".tabs .tab.on")).to_contain_text("meadow")
+    assert list((tmp_path / "project").rglob(".edit/frame_*.json"))
