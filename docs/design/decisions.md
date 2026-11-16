@@ -1033,6 +1033,18 @@ should not mean remembering how it was spelt. A chip added here and struck again
 since nothing read it. The changes wait in the head, counted (*2 changes not applied*), and go to
 the pictures on *apply to N*, so a look of 60 pictures is re-tagged once, not on every click.
 
+## A setting's help is a ?, and the guide is in the app (2026-11-16)
+
+TODO canvas 2026-11-16 (2), row T: TA + TC picked, TB (a dotted label explaining itself on hover)
+not. A ? is found by touch and by the keyboard, and has room for a link; a hover tooltip has
+neither. Its popover is the lists' `.dd-list` surface, not a new one, and its "read more" opens
+the guide drawer, so the words in the app stay short and the long ones live once, in the site's
+docs. The drawer shows the served page in an iframe rather than its HTML fetched and drawn in the
+app: the docs keep their stylesheet, anchors, links and the guide's clips, and nothing of theirs
+reaches the app's styles or keys; same origin, it is dressed with the app's tokens (the site
+uses the same names). It sits over the dialogs (z 26), since settings is a dialog and its ?s
+open it. The guide's search and F1 for the place you are in (TC) are not built.
+
 ## Where the mockups live
 
 The progress and form-control designs were drawn as Claude Design canvases (private

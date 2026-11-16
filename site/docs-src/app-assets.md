@@ -52,6 +52,26 @@ One box. Type a word to find it in prompts, tags and labels, or a term like `tag
 - **Change view**: renders the character seen from up to eight sides and lets you pick one view per side (tick a view to pick it, click it to enlarge it, **compare N…** lays a side's views side by side); the picks are kept (not yet tried on a real ComfyUI). **Keep and make clips** goes on to a clip from each side, since every side is animated on its own; build each clip into its own frame set.
 - **Export**: a zip, a folder copy, a contact sheet, or on to build.
 
+### Render options
+
+A variant, edit with a pipeline, change view, make moves and a frame set's edit share one fold of render options under their own fields: how many seeds, and the ticks below where the maker has them. Folded, its line says what is set. A **?** after a tick says what it does and opens this section.
+
+#### Start from its seed
+
+The first result starts from the seed the picture was made with, and the other seeds follow it, so the result stays closest to the picture. It is off, with why, for a picture made without a seed or one whose seed is too high to count on from.
+
+#### Snap to its colours
+
+Every result is moved to the source picture's 16 colours, as a palette's snap does in generate, so an edit keeps the picture's colours exactly. Clips are not snapped.
+
+#### Skip the prompt enhancer
+
+Some pipelines (a Qwen-Image 2.1 edit) have a model rewrite the instruction before every picture. Skipping it sends your words as they are and is faster; leave it on when a short instruction should be filled out.
+
+### The clip's canvas
+
+Make moves renders each clip at the size of its canvas. **as the picture** keeps the picture's own size. **square**, **16:9** or your **own** width and height give the character room to reach, walk or jump; the picture is never scaled or cut, so the canvas is never smaller than it. **where the character sits** places the picture on the canvas (feet on the bottom edge by default), and **fill** says what is round it: white, its corner colour, or transparent.
+
 ## History
 
 Every render, kept picture and frame set remembers what it was made from. The viewer's history tab shows the chain back to the first prompt and what was made from it since.

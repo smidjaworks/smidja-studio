@@ -38,7 +38,6 @@ export default {
   "snap off": "bez přichycení",
   "enhancer skipped": "bez vylepšovače",
   "enhancer on": "s vylepšovačem",
-  "every result is moved to the source's colours": "každý výsledek se převede do barev zdroje",
   "one seed for all, so they stay alike": "jeden seed pro všechny, aby si zůstaly podobné",
   "{n} renders on the render line": { one: "{n} render ve frontě renderů", few: "{n} rendery ve frontě renderů", other: "{n} renderů ve frontě renderů" },
   "kept in assets as edits, linked to what they were made from": "zůstanou v podkladech jako úpravy, propojené s tím, z čeho vznikly",

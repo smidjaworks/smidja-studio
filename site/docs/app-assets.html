@@ -43,7 +43,7 @@
 <li><a href="app-build.html">Compose</a><ul class="side-sub"><li><a href="app-pick.html">Pick</a></li><li><a href="app-edit.html">Edit</a></li><li><a href="app-pack.html">Sheet</a></li><li><a href="app-animate.html">Animate</a></li><li><a href="app-compose.html">Scene</a></li></ul></li>
 </ul>
 <p class="side-head">Kept</p><ul class="side-list">
-<li><a href="app-assets.html" aria-current="page">Assets</a><ul class="toc"><li class="lvl2"><a href="#the-place">The place</a></li><li class="lvl2"><a href="#import-from-disk">Import from disk</a></li><li class="lvl2"><a href="#search">Search</a></li><li class="lvl2"><a href="#clips-and-tracks">Clips and tracks</a></li><li class="lvl2"><a href="#sending-work-on">Sending work on</a></li><li class="lvl2"><a href="#history">History</a></li><li class="lvl2"><a href="#keys">Keys</a></li></ul></li>
+<li><a href="app-assets.html" aria-current="page">Assets</a><ul class="toc"><li class="lvl2"><a href="#the-place">The place</a></li><li class="lvl2"><a href="#import-from-disk">Import from disk</a></li><li class="lvl2"><a href="#search">Search</a></li><li class="lvl2"><a href="#clips-and-tracks">Clips and tracks</a></li><li class="lvl2"><a href="#sending-work-on">Sending work on</a></li><li class="lvl3"><a href="#render-options">Render options</a></li><li class="lvl3"><a href="#the-clip-s-canvas">The clip's canvas</a></li><li class="lvl2"><a href="#history">History</a></li><li class="lvl2"><a href="#keys">Keys</a></li></ul></li>
 <li><a href="app-framesets.html">Frame sets</a></li>
 <li><a href="app-prompts.html">Prompts</a></li>
 </ul>
@@ -125,6 +125,16 @@
 <li><strong>Change view</strong>: renders the character seen from up to eight sides and lets you pick one view per side (tick a view to pick it, click it to enlarge it, <strong>compare N…</strong> lays a side's views side by side); the picks are kept (not yet tried on a real ComfyUI). <strong>Keep and make clips</strong> goes on to a clip from each side, since every side is animated on its own; build each clip into its own frame set.</li>
 <li><strong>Export</strong>: a zip, a folder copy, a contact sheet, or on to build.</li>
 </ul>
+<h3 id="render-options">Render options</h3>
+<p>A variant, edit with a pipeline, change view, make moves and a frame set's edit share one fold of render options under their own fields: how many seeds, and the ticks below where the maker has them. Folded, its line says what is set. A <strong>?</strong> after a tick says what it does and opens this section.</p>
+<h4 id="start-from-its-seed">Start from its seed</h4>
+<p>The first result starts from the seed the picture was made with, and the other seeds follow it, so the result stays closest to the picture. It is off, with why, for a picture made without a seed or one whose seed is too high to count on from.</p>
+<h4 id="snap-to-its-colours">Snap to its colours</h4>
+<p>Every result is moved to the source picture's 16 colours, as a palette's snap does in generate, so an edit keeps the picture's colours exactly. Clips are not snapped.</p>
+<h4 id="skip-the-prompt-enhancer">Skip the prompt enhancer</h4>
+<p>Some pipelines (a Qwen-Image 2.1 edit) have a model rewrite the instruction before every picture. Skipping it sends your words as they are and is faster; leave it on when a short instruction should be filled out.</p>
+<h3 id="the-clip-s-canvas">The clip's canvas</h3>
+<p>Make moves renders each clip at the size of its canvas. <strong>as the picture</strong> keeps the picture's own size. <strong>square</strong>, <strong>16:9</strong> or your <strong>own</strong> width and height give the character room to reach, walk or jump; the picture is never scaled or cut, so the canvas is never smaller than it. <strong>where the character sits</strong> places the picture on the canvas (feet on the bottom edge by default), and <strong>fill</strong> says what is round it: white, its corner colour, or transparent.</p>
 <h2 id="history">History</h2>
 <p>Every render, kept picture and frame set remembers what it was made from. The viewer's history tab shows the chain back to the first prompt and what was made from it since.</p>
 <h2 id="keys">Keys</h2>

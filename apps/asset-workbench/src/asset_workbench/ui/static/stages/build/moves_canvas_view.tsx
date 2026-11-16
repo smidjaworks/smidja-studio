@@ -7,6 +7,7 @@ import { useEffect, useState } from "../../vendor/hooks.module.js";
 import { NumberField } from "../../ui/fields.js";
 import { Segmented } from "../../ui/toggles.js";
 import { AnchorGrid } from "../../ui/anchor_grid.js";
+import { HelpTip } from "../../ui/help_tip.js";
 import * as api from "../../lib/api.js";
 import { t, tw } from "../../lib/i18n.js";
 import { ANCHOR_CELLS, FILLS, MOST_SIDE, PRESETS, anchorWords, canvasSize, placeOf } from "./moves_canvas.js";
@@ -101,6 +102,11 @@ function CanvasSides({ moves, picture }: FieldsProps): JSX.Element {
   );
 }
 
+// What the canvas is for, and its section of the guide (canvas 2026-11-16, TA).
+const CanvasHelp = (): JSX.Element => <HelpTip title={t("the clip's canvas")} guide={{ page: "app-assets", anchor: "the-clip-s-canvas" }}>
+  {t("Each clip is rendered at the canvas's size. Give the character room to reach or jump; the picture is never scaled or cut.")}
+</HelpTip>;
+
 /** The clip's canvas: its preset, its size, where the character sits and what is round it. */
 export function CanvasFields({ moves, picture }: FieldsProps): JSX.Element {
   const { session, update } = moves;
@@ -113,7 +119,7 @@ export function CanvasFields({ moves, picture }: FieldsProps): JSX.Element {
   };
   return (
     <div class="moves-canvas-fields" role="group" aria-label={t("the clip's canvas")}>
-      <span class="fedit-cap">{t("the clip's canvas")}</span>
+      <span class="fedit-cap">{t("the clip's canvas")}<CanvasHelp /></span>
       <Segmented wide label={t("the clip's size")} value={canvas.preset} onChange={choose}
         options={PRESETS.map((preset) => ({ value: preset.value, label: tw(preset.label), title: tw(preset.title) }))} />
       <CanvasSides moves={moves} picture={picture} />

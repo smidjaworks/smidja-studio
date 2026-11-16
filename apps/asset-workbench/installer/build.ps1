@@ -95,6 +95,14 @@ $links = @(Get-ChildItem $packages -Filter "*.pth" | Where-Object { $_.Name -mat
 if ($links) { throw "editable installs point back into the checkout: $($links.Name -join ', ')" }
 # --target puts console scripts in bin\; the launcher is the only way in.
 Remove-Item -Recurse -Force (Join-Path $packages "bin") -ErrorAction SilentlyContinue
+# The project site's docs, served by the app as the guide (features/core/routes/guide.py looks for
+# asset_workbench\guide\ first). Static files only: the generator and its sources stay behind.
+$site = Join-Path (Split-Path (Split-Path $app -Parent) -Parent) "site"
+$guide = Join-Path $packages "asset_workbench\guide"
+New-Item -ItemType Directory -Force $guide | Out-Null
+foreach ($part in "docs", "assets", "style.css", "index.html") {
+    Copy-Item -Recurse (Join-Path $site $part) $guide
+}
 Native $python -m compileall -q -j 0 $packages
 
 Step "launcher"
@@ -138,7 +146,8 @@ try {
     if (-not $answered) { throw "the staged workbench did not answer on $base" }
     # The page, the build pages' scoped stylesheet, a catalog read (migrations) and a compiled module.
     # /ui/toggles.js is a compiled .tsx module: the page's compiled output made it into the package.
-    foreach ($path in "/settings.json", "/logo.svg", "/build-ui/style.css", "/catalog.json", "/ui/toggles.js") {
+    # /guide/docs/index.html: the site's docs were copied in for the guide drawer.
+    foreach ($path in "/settings.json", "/logo.svg", "/build-ui/style.css", "/catalog.json", "/ui/toggles.js", "/guide/docs/index.html") {
         $status = (Invoke-WebRequest -UseBasicParsing "$base$path").StatusCode
         if ($status -ne 200) { throw "$path answered $status" }
     }

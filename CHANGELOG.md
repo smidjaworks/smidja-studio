@@ -216,6 +216,20 @@ What changes before 1.0.0 is tagged is folded into it when it is.
   changes on the pictures until *apply to N*; until then the head says *2 changes not applied*.
   Merging moves a picture onto the other look's tags. New part: `KeptTagChip` (`ui/chip.tsx`,
   `.tag-chip.struck`).
+- **A ? after a setting, and the guide inside the app (2026-11-16).** A setting whose name does
+  not say what it does now has a small ? after it that opens one or two sentences on it, what is
+  wrong here when something is, and *read more in the guide →* (design canvas 2026-11-16, TA + TC).
+  First on generate's palette (*write it into the prompt*, *send it as a picture*, *snap the
+  results to the palette*), seed strategy and seed scope, the makers' render options (*start
+  from its seed*, *snap to its colours*, *skip the prompt enhancer*) and make moves' clip
+  canvas. The link opens the guide drawer: the project site's docs pages, served by the workbench
+  at `/guide/` (read-only, without their web fonts), in a drawer over the right edge at the
+  setting's section, in the app's theme, with *open in a window ↗*; it opens over settings too.
+  The palette's *open the guide* opens it at the overview. The installer ships the docs inside
+  the package. New shared part `HelpTip` (`help` on `Check` and `Select`); when a setting gets
+  one is in docs/design/patterns.md, *Help for a setting*. The docs gained sections for each of
+  these settings.
+
 - **Make moves gives the character room: the picture first, on a canvas (2026-11-16, TODO canvas
   P2 + W1).** The dialog is two steps. *1 / 2 · the picture* shows the clip's canvas large, the
   picture at its own size inside it, and sets it: *as the picture* (as before), *square*,

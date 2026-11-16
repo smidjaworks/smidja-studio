@@ -1,7 +1,7 @@
 // The shell's state, built up in the order its parts depend on one another (and in which their
 // effects run): the settings (and their page) and the place, the rail and the log, the games, the open project's
 // step and pipeline, the actions that move between them, the address, the generate tabs, the
-// review count and the palette's commands. App (app/app_shell.tsx) only draws what this holds.
+// review count, the guide drawer and the palette's commands. App (app/app_shell.tsx) only draws what this holds.
 
 import { useEffect, useRef } from "../vendor/hooks.module.js";
 import { useTheme } from "../lib/hooks.js";
@@ -17,6 +17,7 @@ import { useJobRows } from "../panels/jobs/use_jobs.js";
 import type { HistoryNode } from "../shared/history_model.js";
 import { useCatalog } from "../stages/catalog/state.js";
 import { useEdgeRails, useLogDock, useUnseen } from "./activity.js";
+import { useGuide } from "./guide.js";
 import { useSettingsDialog } from "./settings_dialog.js";
 import type { SettingsDialogState } from "./settings_dialog.js";
 import { useUpdateNotices } from "./update_notices.js";
@@ -137,6 +138,7 @@ export function useShell(start: Start) {
   const updates = useUpdateNotices(() => settingsDialog.open("updates"));
   const { job: liveJob } = useLiveJob();
   const partial = useShellCore(start, place);
+  const guide = useGuide(partial.activity, partial.jobsRail);
   const unseen = useUnseen(partial.projects.studio ? partial.projects.studio.folder : null, partial.projects.events, partial.activity.isShown);
   const open = useOpenProject(start, { ...partial, place }, settingsDialog);
   const { core, actions } = open;
@@ -148,7 +150,7 @@ export function useShell(start: Start) {
   useHistoryOpens(actions.openHistoryNode);
   const blocked = blockedSteps(core.projects.studio, core.pipelines.activePipeline);
   useShellCommands({ core, actions, isDark: theme.dark, toggleDark: theme.toggleDark, logDock, settingsDialog, blocked });
-  return { ...open, theme, settingsDialog, logDock, updates, liveJob, jobs, unseen, pipelineKind, generateTabs, review, blocked };
+  return { ...open, theme, settingsDialog, logDock, updates, liveJob, jobs, unseen, pipelineKind, generateTabs, review, blocked, guide };
 }
 
 export type Shell = ReturnType<typeof useShell>;

@@ -25,6 +25,34 @@ The page is one column. What every render needs is always on screen; the rest is
 
 The bar shows how many renders the run makes and how long it should take. When something is in the way, it says what in an amber pill; press the pill to go to it.
 
+A **?** after a setting says in a sentence or two what it does, and **read more in the guide →** opens this guide beside the page, at its section below.
+
+### Seeds
+
+#### Seed strategy
+
+How the seed changes from one image to the next, starting from the seed above. **increment** adds one each time, so the run can be rendered again exactly; **fixed** keeps the same seed, so only the words change the picture; **random** draws a new seed each time, still reproducible from the seed above.
+
+#### Seed scope
+
+How often the seed changes. **image** gives every image its own; **prompt** gives each prompt one, so its images differ only where the pipeline makes several at once; **batch** gives the whole run one seed, so every prompt starts from the same noise. A music pipeline has none: each track gets its own seed.
+
+### Palette
+
+A palette is a short list of colours a render should keep to. Turn it on, add colours by hand, take them from a picture (**from an image**) or a saved palette, then choose where they go. Any of the three can be on together.
+
+#### Write it into the prompt
+
+Adds the colours to the end of every prompt as words, *colour palette: grey (#808080), …*. It works with every pipeline; a model may follow it loosely.
+
+#### Send it as a picture
+
+Sends a strip of the colours as the picture the pipeline reads for its palette. Only a pipeline with a source picture titled "palette" takes it; with any other the tick is off and says so. Such a pipeline cannot render until the palette is on, has colours, and this is ticked.
+
+#### Snap the results to the palette
+
+After the render, every pixel is moved to its nearest palette colour. The colours are exact, at the cost of smooth shading; the render as it was is kept beside the snapped one.
+
 ## While it runs
 
 Each image shows its progress, then its thumbnail or error. You can star results, retry failed ones, stop now or after the current image, and pause or resume the queue or a single prompt. In the assets, **more like this** puts a picture's prompt back in the prompts step, to render again from there; when the tab's pipeline takes a picture, the picture goes along as the row's source.

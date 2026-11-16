@@ -42,7 +42,6 @@ export default {
   "the other seeds follow it": "další seedy jdou po něm",
   "too high to count on from": "příliš vysoký na to, aby se od něj dalo počítat dál",
   "skip the prompt enhancer (faster)": "přeskočit vylepšovač promptu (rychlejší)",
-  "the instruction goes to the model as written": "pokyn jde modelu tak, jak je napsaný",
   "starting…": "spouštím…",
   "{name} · {side} view": "{name} · pohled {side}",
   // ---- picking ---------------------------------------------------------------------

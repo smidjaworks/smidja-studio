@@ -45,6 +45,10 @@ says how every view is laid out.
   waits. One is open as a drawer at a time and one is pinned at a time (a pin unpins the
   other; with one pinned the other opens over the page). Both are `Rail`. The board's chat rises from the foot of its
   canvas instead, clear of the rail, and pins as a band under it. Never blur.
+- The **guide drawer** (`GuideDrawer`) hangs from the same edge: the project site's docs in the
+  app, opened at a section by a setting's ? or at the overview from the palette. It is over the
+  dialogs too (settings among them), so a ? in one opens it beside it, and it never pins.
+  Opening it closes a rail open as a drawer, and a rail opened closes it.
 - With no game open there is no rail and no tabs' content: the landing page.
 
 ## A place
@@ -192,6 +196,33 @@ foot says *each change is kept as you make it* and has one text button, *close*.
   an info-washed panel with its notes and *get it*; until it is looked at, the
   title bar's gear carries the brand `.bar-dot`, and the toast says so once.
 - Only what differs from a default is stored.
+
+## Help for a setting
+
+A setting says its name, and a hint under it when a few words fit on its row. When it needs
+more than that, it gets a `HelpTip` (design canvas 2026-11-16, TA): a small ? after its label
+that opens one or two sentences, a line on what is wrong here when something is, and *read
+more in the guide →*, which opens the guide drawer at its section.
+
+- **When.** A setting whose name does not say what it changes or where (*send it as a
+  picture*, *seed scope*), one whose effect is only seen after a render, or one a pipeline
+  decides (*skip the prompt enhancer*). Not one the name already says (*images per prompt*,
+  *size*), not every row of a section, and never a ? for words a hint can say in its row.
+- **Where.** Right after the label: `help` on a `Check` (outside its `<label>`, so the ?
+  never ticks it) or a `Select`, after a section caption's words otherwise. One ? per setting;
+  a choice's options keep their own `title`s.
+- **Words.** The popover's title is the setting's name as it reads on the page; the sentences
+  say what it does and what it costs, present tense, as the voice says
+  ([voice](foundations/voice.md)). They live with the setting's other words, through `t()`,
+  with Czech in the same commit. What is wrong *here* (this pipeline has no such picture) goes
+  in `note`, not in the sentences.
+- **The guide.** Every ? names its section: `guide={{ page, anchor }}`, a page of
+  `site/docs-src/` and a heading's id on it. A setting with a ? has a heading in the guide
+  (a `####` under its section, written for a user); add one with the ?, and rebuild the docs
+  (`python site/build-docs.py`). A ? without a section is a ? with nothing more to say: then
+  it is a hint.
+- A `title` that holds sentences on a setting is a ? waiting to be made; a `title` stays for a
+  word or two on a button or an option.
 
 ## A grid with a selection
 

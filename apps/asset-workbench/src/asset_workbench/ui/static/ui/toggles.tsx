@@ -31,7 +31,8 @@ export function Switch({
 }
 
 // A plain tick box, for choosing rows in a list (a Switch is for a setting that is on or off).
-// It stays a visible native input, so it is found and ticked like one.
+// It stays a visible native input, so it is found and ticked like one. `help` (a HelpTip) is
+// drawn after the label, outside it, so pressing the "?" never ticks the box.
 type CheckProps = {
   label?: Children;
   title?: string;
@@ -39,15 +40,17 @@ type CheckProps = {
   onChange: (event: Event) => void;
   ariaLabel?: string;
   disabled?: boolean;
+  help?: Children;
 };
 
-export function Check({ label, title, checked, onChange, ariaLabel, disabled = false }: CheckProps): JSX.Element {
-  return (
+export function Check({ label, title, checked, onChange, ariaLabel, disabled = false, help }: CheckProps): JSX.Element {
+  const box = (
     <label class="check-row" title={title}>
       <input type="checkbox" checked={checked} disabled={disabled} aria-label={ariaLabel} onChange={onChange} />
       {label && <span>{label}</span>}
     </label>
   );
+  return help ? <span class="check-help">{box}{help}</span> : box;
 }
 
 // Two to four views of the same thing, one on at a time: the `.fseg` group. `options` are

@@ -8,6 +8,7 @@ import { ActivityRail } from "../panels/activity/activity.js";
 import { JobsBar } from "../panels/jobs/jobs.js";
 import { RecipeLineWatch } from "../panels/jobs/recipe_line.js";
 import { LogDock } from "../panels/log/log.js";
+import { GuideDrawer } from "../panels/guide_drawer.js";
 import { showOnBoard } from "../panels/board/board.js";
 import { PlacesRail } from "../panels/places.js";
 import { GenerateTabs } from "../stages/generate_tabs.js";
@@ -65,6 +66,10 @@ export function App({ start }: AppProps): JSX.Element {
           {!core.activity.isPinned && <ShellActivityRail shell={shell} />}
           {!core.jobsRail.isPinned && <ShellJobsBar shell={shell} />}
         </div>}
+      {/* Over the right edge like the rails, but over settings too: its "?"s open it. */}
+      <div class="guide-layer">
+        <GuideDrawer place={shell.guide.place} asked={shell.guide.asked} open={shell.guide.isOpen} onClose={shell.guide.close} />
+      </div>
       <SessionDialogs shell={shell} />
       <RecipeLineWatch isOn={isProjectShown} />
     </div>

@@ -39,7 +39,7 @@
 <p class="side-head">Make</p><ul class="side-list">
 <li><a href="app-board.html">Board</a></li>
 <li><a href="app-recipes.html">Recipes</a></li>
-<li><a href="app-generate.html" aria-current="page">Generate</a><ul class="toc"><li class="lvl2"><a href="#tabs">Tabs</a></li><li class="lvl2"><a href="#pipeline-step">Pipeline step</a></li><li class="lvl2"><a href="#render-step">Render step</a></li><li class="lvl2"><a href="#while-it-runs">While it runs</a></li></ul></li>
+<li><a href="app-generate.html" aria-current="page">Generate</a><ul class="toc"><li class="lvl2"><a href="#tabs">Tabs</a></li><li class="lvl2"><a href="#pipeline-step">Pipeline step</a></li><li class="lvl2"><a href="#render-step">Render step</a></li><li class="lvl3"><a href="#seeds">Seeds</a></li><li class="lvl3"><a href="#palette">Palette</a></li><li class="lvl2"><a href="#while-it-runs">While it runs</a></li></ul></li>
 <li><a href="app-build.html">Compose</a><ul class="side-sub"><li><a href="app-pick.html">Pick</a></li><li><a href="app-edit.html">Edit</a></li><li><a href="app-pack.html">Sheet</a></li><li><a href="app-animate.html">Animate</a></li><li><a href="app-compose.html">Scene</a></li></ul></li>
 </ul>
 <p class="side-head">Kept</p><ul class="side-list">
@@ -97,6 +97,20 @@
 </ul></li>
 </ul>
 <p>The bar shows how many renders the run makes and how long it should take. When something is in the way, it says what in an amber pill; press the pill to go to it.</p>
+<p>A <strong>?</strong> after a setting says in a sentence or two what it does, and <strong>read more in the guide →</strong> opens this guide beside the page, at its section below.</p>
+<h3 id="seeds">Seeds</h3>
+<h4 id="seed-strategy">Seed strategy</h4>
+<p>How the seed changes from one image to the next, starting from the seed above. <strong>increment</strong> adds one each time, so the run can be rendered again exactly; <strong>fixed</strong> keeps the same seed, so only the words change the picture; <strong>random</strong> draws a new seed each time, still reproducible from the seed above.</p>
+<h4 id="seed-scope">Seed scope</h4>
+<p>How often the seed changes. <strong>image</strong> gives every image its own; <strong>prompt</strong> gives each prompt one, so its images differ only where the pipeline makes several at once; <strong>batch</strong> gives the whole run one seed, so every prompt starts from the same noise. A music pipeline has none: each track gets its own seed.</p>
+<h3 id="palette">Palette</h3>
+<p>A palette is a short list of colours a render should keep to. Turn it on, add colours by hand, take them from a picture (<strong>from an image</strong>) or a saved palette, then choose where they go. Any of the three can be on together.</p>
+<h4 id="write-it-into-the-prompt">Write it into the prompt</h4>
+<p>Adds the colours to the end of every prompt as words, <em>colour palette: grey (#808080), …</em>. It works with every pipeline; a model may follow it loosely.</p>
+<h4 id="send-it-as-a-picture">Send it as a picture</h4>
+<p>Sends a strip of the colours as the picture the pipeline reads for its palette. Only a pipeline with a source picture titled "palette" takes it; with any other the tick is off and says so. Such a pipeline cannot render until the palette is on, has colours, and this is ticked.</p>
+<h4 id="snap-the-results-to-the-palette">Snap the results to the palette</h4>
+<p>After the render, every pixel is moved to its nearest palette colour. The colours are exact, at the cost of smooth shading; the render as it was is kept beside the snapped one.</p>
 <h2 id="while-it-runs">While it runs</h2>
 <p>Each image shows its progress, then its thumbnail or error. You can star results, retry failed ones, stop now or after the current image, and pause or resume the queue or a single prompt. In the assets, <strong>more like this</strong> puts a picture's prompt back in the prompts step, to render again from there; when the tab's pipeline takes a picture, the picture goes along as the row's source.</p>
 <p class="source">Made from <a href="https://github.com/ppincak/smidja-studio/blob/main/site/docs-src/app-generate.md"><code>site/docs-src/app-generate.md</code></a>.</p>

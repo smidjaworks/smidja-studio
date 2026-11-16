@@ -253,7 +253,10 @@ step and the library place of before are this one place.
   without a seed has no seed tick; only a pipeline with an enhancer has its tick), and make moves
   adds *not wanted, in every move* when its pipeline takes one. Folded (the default; one choice
   for every maker, `render_options.open`), its bar says what is set: *4 seeds · from its seed ·
-  snap off · enhancer skipped*. The values stay each maker's own preferences. A variant and edit
+  snap off · enhancer skipped*. The values stay each maker's own preferences. *Start from its
+  seed*, *snap to its colours* and *skip the prompt enhancer* each have a ? (`HelpTip`, design
+  canvas 2026-11-16, TA; their tooltips became it) leading to its section of the guide's assets
+  page, *Render options*. A variant and edit
   with a pipeline (one dialog) also carry generate's knobs (variant canvas VA,
   `shared/edit_knobs.tsx`), drawn under the seeds in one grid: **size** (a `Combo` of generate's
   sizes, empty is *as the source*: the first picture's own size, sent as `size: "source"`),
@@ -406,7 +409,7 @@ step and the library place of before are this one place.
     `/generate/image/<id>` or `/library/image/<id>`) at its own size inside it, never scaled
     against the canvas, placed by the anchor, its own frame dashed; under it a mono line, *the clip
     1152 × 1060 · the character 768 × 768, as drawn · feet on the bottom edge*. On the right
-    (400 px) *the clip's canvas*: a Segmented of *as the picture* (the clip is the picture, nothing
+    (400 px) *the clip's canvas*, with a ? (`HelpTip`, to the guide's *The clip's canvas*): a Segmented of *as the picture* (the clip is the picture, nothing
     sent round it: what make moves always did, and the default), *square* (its longer side both
     ways), *16:9* (the smallest 16:9 it fits in: the height at least the picture's and the width's
     9/16, the width that height's 16/9, at least the picture's) and *own*; width and height

@@ -7,6 +7,7 @@ import { t, tn } from "../../lib/i18n.js";
 import { Combo, Select } from "../../ui/select.js";
 import { NumberField } from "../../ui/fields.js";
 import { IconDice } from "../../ui/icons.js";
+import { HelpTip } from "../../ui/help_tip.js";
 import { KindTag, PipelineIcon, isPicture } from "../../shared/pipeline_kind.js";
 import type { Unit } from "../../shared/pipeline_kind.js";
 import { SourceField } from "../generate_sources.js";
@@ -60,6 +61,15 @@ function SourceSlots({ sources, prompts, images, blocking, missing }: SourcesPro
 
 type KnobFieldsProps = { settings: Settings; unit: Unit };
 
+// The seed's two choices are not obvious from their names: each has a "?" (canvas 2026-11-16, TA).
+const StrategyHelp = (): JSX.Element => <HelpTip title={t("seed strategy")} guide={{ page: "app-generate", anchor: "seed-strategy" }}>
+  {t("How the seed changes from one image to the next: increment adds one, fixed keeps it, random draws a new one.")}
+</HelpTip>;
+
+const ScopeHelp = (): JSX.Element => <HelpTip title={t("seed scope")} guide={{ page: "app-generate", anchor: "seed-scope" }}>
+  {t("How often the seed changes: for every image, once for each prompt, or once for the whole run.")}
+</HelpTip>;
+
 // How many per prompt, the size (unless the aspect ratio sets it, or a track has none), the seed and its use.
 function KnobFields({ settings, unit }: KnobFieldsProps): JSX.Element {
   const { knobs, kind, isAudio } = settings;
@@ -76,9 +86,9 @@ function KnobFields({ settings, unit }: KnobFieldsProps): JSX.Element {
       title={t("the seed the first image starts from; the dice picks a random one")}
       action={{ icon: IconDice, label: t("random seed"), disabled: false, onClick: () => settings.setSeed(String(randomSeed())) }}
       onInput={(event) => settings.setSeed(event.currentTarget.value)} />
-    <Select label={t("seed strategy")} value={settings.strategy} options={STRATEGIES}
+    <Select label={t("seed strategy")} value={settings.strategy} options={STRATEGIES} help={<StrategyHelp />}
       onChange={(event) => settings.setStrategy(event.currentTarget.value)} />
-    {!isAudio && <Select label={t("seed scope")} value={settings.scope} options={SCOPES}
+    {!isAudio && <Select label={t("seed scope")} value={settings.scope} options={SCOPES} help={<ScopeHelp />}
       onChange={(event) => settings.setScope(event.currentTarget.value)} />}
   </div>;
 }

@@ -59,7 +59,6 @@ export default {
   "describe and refine": "popis a ladění",
   "drop to put on prompt {n}": "pusť a dej na prompt {n}",
   "each song ends when its lyrics run out; an instrumental one may run to the cap": "každá píseň skončí, když dojde text; instrumentální může běžet až ke stropu",
-  "every pixel moves to its nearest palette colour; the render as it was is kept beside it": "každý pixel se posune na nejbližší barvu palety; původní render zůstane vedle",
   "fill the rest with this one": "doplnit zbytek tímto",
   "filled from prompts · {n} of {count}": "doplněno z promptů · {n} z {count}",
   "filter by name, model or kind": "filtrovat podle jména, modelu nebo druhu",

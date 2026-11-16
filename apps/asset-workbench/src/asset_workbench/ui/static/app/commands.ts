@@ -1,5 +1,5 @@
 // What the ctrl+K palette can do from anywhere: the places, the open project's steps, the app's
-// own switches and every settings tab. An entry of a place turned off is tagged with its feature,
+// own switches (the guide among them) and every settings tab. An entry of a place turned off is tagged with its feature,
 // and the palette leaves it out (lib/commands.ts).
 
 import { useCommands } from "../lib/commands.js";
@@ -7,6 +7,7 @@ import type { Command } from "../lib/commands.js";
 import { folderName } from "../lib/format.js";
 import { t, tw, w } from "../lib/i18n.js";
 import { navItems } from "../lib/route.js";
+import { GUIDE_HOME, openGuide } from "../lib/guide_link.js";
 import { TABS } from "../stages/catalog/state.js";
 import { askImport } from "../stages/assets/import_ask.js";
 import { PAGES as SETTINGS_PAGES } from "../panels/settings/settings.js";
@@ -76,6 +77,7 @@ export function useShellCommands({ core, actions, isDark, toggleDark, logDock, s
       run: () => { actions.goPlace("assets"); askImport(); },
     }] : []),
     { id: "dark", label: isDark ? t("dark mode off") : t("dark mode on"), detail: t("title bar"), run: toggleDark },
+    { id: "guide", label: t("open the guide"), detail: t("the docs and the guide, in a drawer"), run: () => openGuide(GUIDE_HOME) },
     ...(logDock.isShown ? [{
       id: "log", label: logDock.isOpen ? t("close the log") : t("open the log"), detail: t("title bar"),
       run: () => logDock.setOpen(!logDock.isOpen),
