@@ -8,6 +8,7 @@ import * as api from "../api.js";
 import { TIMING, byPosition, payload, pickFile, runsAt } from "./animate_model.js";
 import type { SheetAnimation } from "./animate_model.js";
 import type { AnimDraft } from "./animate_draft.js";
+import { removeAsk } from "./animate_remove.js";
 import { t } from "../../../lib/i18n.js";
 
 type Handlers = {
@@ -48,7 +49,7 @@ export function useEditorActions(d: AnimDraft, { onStored, onRemoved }: Handlers
     remove: async () => {
       if (!item) return;
       const yes = await api.askFirst({ title: t("remove “{name}” from the sheet?", { name: item.name }),
-        body: t("The animation's frames and timing are taken out of the sheet; the frames themselves stay."), action: t("remove"), danger: true });
+        action: t("remove animation"), danger: true, remove: removeAsk(item.name, d.sheet.animations) });
       if (!yes) return;
       try {
         const data = await api.animate.remove({ name: item.name });

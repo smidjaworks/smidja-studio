@@ -55,13 +55,17 @@ export function takenSlots(slots: Slot[], directions: string[], field: "sheet_re
     && (slot[field] !== entryId || (animation && slot.anim_name && slot.anim_name !== animation.name)));
 }
 
-// Who else is this sheet animation already: "Fox › walk left", ….
-export function usedByOf(catalog: AssignCatalog, entryId: string, animation: SheetAnimation | null): string[] {
-  if (!animation) return [];
-  return catalog.animations.filter((slot) => slot.sheet_ref === entryId && slot.anim_name === animation.name)
+// The slots that are the animation `name` of the sheet `entryId`, each said by its owner, anim
+// type and direction: "Fox › walk left", ….
+export function slotsNaming(catalog: AssignCatalog, entryId: string, name: string): string[] {
+  return catalog.animations.filter((slot) => slot.sheet_ref === entryId && slot.anim_name === name)
     .map((slot) => {
       const by = catalog.characters.find((one) => one.id === slot.character_id) || catalog.assets.find((one) => one.id === slot.asset_id);
       const kind = catalog.anim_types.find((one) => one.id === slot.anim_type_id);
       return `${by?.name || "?"} › ${kind?.name || "?"}${slot.direction ? " " + directionText(slot.direction) : ""}`;
     });
 }
+
+// Who else is this sheet animation already.
+export const usedByOf = (catalog: AssignCatalog, entryId: string, animation: SheetAnimation | null): string[] =>
+  (animation ? slotsNaming(catalog, entryId, animation.name) : []);

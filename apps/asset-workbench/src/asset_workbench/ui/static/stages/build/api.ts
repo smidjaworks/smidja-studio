@@ -12,8 +12,11 @@ import { t } from "../../lib/i18n.js";
 export { ServerError, getBlob, getJson };
 
 type Headers = Record<string, string>;
-// The host's question before something that cannot be undone.
-export type Question = { title: Children; body?: Children; action?: string; danger?: boolean };
+// The host's question before something that cannot be undone. A remove asks as every remove does
+// (shared/remove_dialog.tsx), with `remove`: what goes along, who uses the thing and is left
+// without it (read when the question opens), and what stays.
+export type RemoveAsk = { goes?: [string, number][]; used: () => Promise<string[]>; usedLead: string; stays: string };
+export type Question = { title: Children; body?: Children; action?: string; danger?: boolean; remove?: RemoveAsk };
 type Ask = (refusal: ServerError) => Promise<boolean>;
 type Confirm = (question: Question) => boolean | Promise<boolean>;
 

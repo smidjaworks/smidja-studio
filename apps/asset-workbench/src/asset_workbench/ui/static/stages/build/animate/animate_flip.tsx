@@ -16,6 +16,7 @@ import * as api from "../api.js";
 import { usePlayer } from "../../../lib/player.js";
 import { FLIPS, flipName } from "./animate_model.js";
 import type { AnimRow, SheetAnimation, SheetState } from "./animate_model.js";
+import { removeAsk } from "./animate_remove.js";
 import { t, tx, tw } from "../../../lib/i18n.js";
 
 type FlipEditorProps = {
@@ -46,7 +47,8 @@ function useFlipEdit({ sheet, item, of, names, onStored, onRemoved }: FlipEditor
   const remove = async () => {
     if (!item) return;
     const yes = await api.askFirst({ title: t("remove “{name}” from the sheet?", { name: item.name }),
-      body: t("Its mirrored frames are taken off the sheet; \"{source}\" stays.", { source: source ? source.name : item.flip_of }), action: t("remove"), danger: true });
+      action: t("remove animation"), danger: true,
+      remove: removeAsk(item.name, sheet.animations, t("Its mirrored frames are taken off the sheet; \"{source}\" stays.", { source: source ? source.name : item.flip_of })) });
     if (!yes) return;
     try {
       onRemoved((await api.animate.remove({ name: item.name })).animations);
