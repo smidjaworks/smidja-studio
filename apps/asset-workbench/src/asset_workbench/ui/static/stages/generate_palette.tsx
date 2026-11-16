@@ -11,6 +11,8 @@ import { Check, Segmented, Switch } from "../ui/toggles.js";
 import { ColorBox } from "../ui/color_box.js";
 import { IconPlus, IconX } from "../ui/icons.js";
 import { MenuButton } from "../ui/menus.js";
+import { HelpTip } from "../ui/help_tip.js";
+import type { GuidePlace } from "../lib/guide_link.js";
 import { ImagePicker } from "../shared/imagepicker.js";
 import { SavePaletteDialog, usePaletteImport } from "../shared/saved_palettes.js";
 import { useBanner } from "../ui/banner.js";
@@ -147,16 +149,31 @@ function SavedPalettesMenu({ value, onSet }: SavedMenuProps): JSX.Element {
 
 type WhereProps = { value: Palette; hasSlot: boolean; onSet: (change: Partial<Palette>) => void };
 
-// Where the colours go: the prompt, the palette picture, the snap.
+// Each place's help: what it does, and its section of the guide (canvas 2026-11-16, TA).
+const guideAt = (anchor: string): GuidePlace => ({ page: "app-generate", anchor });
+
+const PromptHelp = (): JSX.Element => <HelpTip title={t("write it into the prompt")} guide={guideAt("write-it-into-the-prompt")}>
+  {t("Adds the colours to the end of every prompt as words. It works with every pipeline; a model may follow it loosely.")}
+</HelpTip>;
+
+const PictureHelp = ({ hasSlot }: { hasSlot: boolean }): JSX.Element => <HelpTip title={t("send it as a picture")} guide={guideAt("send-it-as-a-picture")}
+  note={hasSlot ? null : t("This pipeline has none: choose another, or write it into the prompt.")}>
+  {t("Sends a strip of the colours as the picture the pipeline reads. Only a pipeline with a source picture titled “palette” takes it.")}
+</HelpTip>;
+
+const SnapHelp = (): JSX.Element => <HelpTip title={t("snap the results to the palette")} guide={guideAt("snap-the-results-to-the-palette")}>
+  {t("After the render, every pixel moves to its nearest palette colour: exact colours, at the cost of smooth shading. The render as it was is kept beside it.")}
+</HelpTip>;
+
+// Where the colours go: the prompt, the palette picture, the snap, each with its "?".
 function Where({ value, hasSlot, onSet }: WhereProps): JSX.Element {
   return <div class="palette-how">
-    <Check label={t("write it into the prompt")} checked={value.prompt}
+    <Check label={t("write it into the prompt")} checked={value.prompt} help={<PromptHelp />}
       onChange={(event) => onSet({ prompt: checkedOf(event) })} />
     <Check label={<>{t("send it as a picture")}{!hasSlot ? <> <span class="hint">{t("(this pipeline has no picture titled “palette”)")}</span></> : ""}</>}
-      checked={value.picture && hasSlot} disabled={!hasSlot}
+      checked={value.picture && hasSlot} disabled={!hasSlot} help={<PictureHelp hasSlot={hasSlot} />}
       onChange={(event) => onSet({ picture: checkedOf(event) })} />
-    <Check label={t("snap the results to the palette")} checked={value.snap}
-      title={t("every pixel moves to its nearest palette colour; the render as it was is kept beside it")}
+    <Check label={t("snap the results to the palette")} checked={value.snap} help={<SnapHelp />}
       onChange={(event) => onSet({ snap: checkedOf(event) })} />
   </div>;
 }

@@ -187,6 +187,7 @@ export function SelectBox(props: SelectBoxProps): JSX.Element {
   );
 }
 
+// `help` (a HelpTip) stands after the caption.
 type SelectProps = {
   label: Children;
   title?: string;
@@ -195,12 +196,13 @@ type SelectProps = {
   onChange: InputHandler;
   disabled?: boolean;
   searchable?: boolean;
+  help?: Children;
 };
 
-export function Select({ label, title, value, options, onChange, disabled, searchable }: SelectProps): JSX.Element {
+export function Select({ label, title, value, options, onChange, disabled, searchable, help }: SelectProps): JSX.Element {
   return (
     <div class="knob" title={title}>
-      <span class="knob-label">{label}</span>
+      <span class="knob-label">{label}{help}</span>
       <SelectBox value={value} options={options} onChange={onChange}
         label={label as string} disabled={disabled} searchable={searchable} />
     </div>

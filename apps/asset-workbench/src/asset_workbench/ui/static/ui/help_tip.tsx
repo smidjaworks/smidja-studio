@@ -1,0 +1,90 @@
+// A setting's help (design canvas 2026-11-16, TA): a small "?" after a setting that is not
+// obvious opens a popover with its name, one or two sentences, a line on what is wrong here when
+// something is, and "read more in the guide →", which opens the guide drawer at the setting's
+// section (lib/guide_link.ts; the shell draws the drawer, app/guide.ts).
+//
+// The words are the caller's, translated with the setting's other words: `title` the setting's
+// name, the children the sentences, `note` the line about this case. Only where a setting needs
+// words (docs/design/patterns.md, Help for a setting); never instead of a hint that fits on its row.
+//
+// The popover is the lists' surface (`.dd-list`, fixed to the window by useAnchoredList, so a
+// scrolling dialog cannot clip it), a `role=dialog` named by the setting. It takes the focus as it
+// opens, so a screen reader reads it and Tab reaches the guide link; Escape, a press elsewhere or
+// the focus leaving closes it, Escape giving the focus back to the "?".
+
+import type { ComponentChildren, JSX, RefObject } from "preact";
+import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
+import { t } from "../lib/i18n.js";
+import { openGuide } from "../lib/guide_link.js";
+import type { GuidePlace } from "../lib/guide_link.js";
+import { nextId, useAnchoredList } from "./anchored_list.js";
+import type { ListStyle } from "./anchored_list.js";
+import { IconHelp, IconLibrary } from "./icons.js";
+
+type HelpTipProps = {
+  title: string;
+  note?: ComponentChildren;
+  guide?: GuidePlace | null;
+  children: ComponentChildren;
+};
+
+type HelpPopProps = HelpTipProps & { id: string; popRef: RefObject<HTMLDivElement | null>; style: ListStyle; onGuide: () => void };
+
+// The open popover: the setting's name, what it does, what is wrong here, and the guide link.
+function HelpPop({ id, popRef, style, title, note, guide, children, onGuide }: HelpPopProps): JSX.Element {
+  return (
+    <div class="dd-list help-pop" ref={popRef} id={id} style={style} tabindex={-1} role="dialog" aria-label={title}>
+      <strong class="help-pop-title">{title}</strong>
+      <p class="help-pop-text">{children}</p>
+      {note && <p class="help-pop-note">{note}</p>}
+      {guide && (
+        <button type="button" class="help-pop-guide" onClick={onGuide}>
+          <IconLibrary size="sm" />{t("read more in the guide →")}
+        </button>
+      )}
+    </div>
+  );
+}
+
+// Open and close, and closing on a press anywhere outside the "?" and its popover.
+function useHelpOpen(wrapRef: RefObject<HTMLElement | null>, popRef: RefObject<HTMLElement | null>) {
+  const [isOpen, setOpen] = useState(false);
+  useEffect(() => {
+    if (!isOpen) return undefined;
+    popRef.current?.focus({ preventScroll: true });
+    const away = (event: PointerEvent) => {
+      if (!wrapRef.current?.contains(event.target as Node | null)) setOpen(false);
+    };
+    window.addEventListener("pointerdown", away, true);
+    return () => window.removeEventListener("pointerdown", away, true);
+  }, [isOpen]);
+  return { isOpen, setOpen };
+}
+
+export function HelpTip({ title, note, guide = null, children }: HelpTipProps): JSX.Element {
+  const [id] = useState(() => nextId("help-pop"));
+  const wrapRef = useRef<HTMLSpanElement | null>(null);
+  const buttonRef = useRef<HTMLButtonElement | null>(null);
+  const popRef = useRef<HTMLDivElement | null>(null);
+  const { isOpen, setOpen } = useHelpOpen(wrapRef, popRef);
+  const style = useAnchoredList(buttonRef, popRef, isOpen);
+  const handleKeyDown = (event: KeyboardEvent) => {
+    if (event.key !== "Escape" || !isOpen) return;
+    event.preventDefault();
+    event.stopPropagation();
+    setOpen(false);
+    buttonRef.current?.focus();
+  };
+  const handleFocusOut = (event: FocusEvent) => {
+    if (isOpen && !wrapRef.current?.contains(event.relatedTarget as Node | null)) setOpen(false);
+  };
+  const handleGuide = () => { setOpen(false); if (guide) openGuide(guide); };
+  return (
+    <span class="help-tip" ref={wrapRef} onKeyDown={handleKeyDown} onFocusOut={handleFocusOut}>
+      <button type="button" ref={buttonRef} class="icon-btn help-tip-btn"
+        aria-label={t("about {setting}", { setting: title })} aria-haspopup="dialog" aria-expanded={isOpen} aria-controls={id}
+        onClick={() => setOpen(!isOpen)}><IconHelp size="sm" /></button>
+      {isOpen && <HelpPop id={id} popRef={popRef} style={style} title={title} note={note} guide={guide} onGuide={handleGuide}>{children}</HelpPop>}
+    </span>
+  );
+}

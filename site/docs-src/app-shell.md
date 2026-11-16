@@ -63,6 +63,10 @@ The first time it opens on **connections**: what the workbench talks to (ComfyUI
 
 **Updates** checks GitHub for a new version once a day, each time it starts, or never, and **check now** asks at once. A new version is told once by a toast, and the gear has a dot until you open the section. There you can read its notes or **skip this version**; the installed app can **download** it and **close and install**, and a checkout is shown the commands to type.
 
+## Help and the guide
+
+A setting that is not obvious from its name has a small **?** after it. Press it for a sentence or two on what the setting does (and what is wrong with it here, when something is); Escape or a click elsewhere closes it. **read more in the guide →** opens these docs inside the app, in a panel over the right edge at that setting's section, in the app's colours. **open in a window** shows the same page in a browser tab. **open the guide** in Ctrl+K opens the docs at the overview. The docs come with the app, so they work offline.
+
 ## Keys
 
 - **Ctrl+K** opens a command box: type to find a game, frame set, prompt, picture or action.

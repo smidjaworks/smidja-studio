@@ -1,0 +1,20 @@
+/* The guide's pages as the guide drawer shows them (panels/guide_drawer.tsx): the project site's
+   docs, served by the workbench under /guide/, in an iframe. The drawer adds this sheet to the
+   page it loads, with the app's theme tokens set on its root (`html.in-app`), so the docs read as
+   part of the app. A sheet of its own, not a part of style.css: it styles another document, and
+   only names the site's classes (site/style.css, site/docs/docs.css). */
+
+html.in-app { scroll-padding-top: 12px; }
+.in-app body { background-image: none; font-size: 13px; }
+/* The site's own frame: its bar, its foot and where a page was made from. */
+.in-app .bar, .in-app .foot, .in-app .doc .source { display: none; }
+.in-app .wrap.docs, .in-app .wrap.guide { padding: 16px 20px 32px; }
+.in-app .doc h1 { font-size: 22px; }
+.in-app .doc h2 { margin-top: 24px; font-size: 16px; }
+.in-app .doc h3 { margin-top: 20px; font-size: 14px; }
+.in-app .doc h4 { font-size: 13px; }
+/* The section a "read more" opened at: marked as the app marks what it points at. */
+.in-app :target {
+  margin-inline: -8px; padding: 4px 8px; border-radius: var(--radius-sm);
+  background: var(--accent-info-bg); box-shadow: inset 2px 0 0 var(--accent-info);
+}

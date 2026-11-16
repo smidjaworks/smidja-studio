@@ -352,6 +352,21 @@ another branch.
   be found on, history keeps the edge). Escape closes the open drawer (the shell keymap's one
   `closeActivity`, *close history or jobs*); a pinned rail stays. The palette has *show history* /
   *close history* and *show jobs* / *close jobs*.
+- **The guide in the app** (design canvas 2026-11-16, TA + TC; `app/guide.ts`,
+  `panels/guide_drawer.tsx`, `lib/guide_link.ts`): the project site's docs pages, served by the
+  workbench under `/guide/` (see Routes), in a drawer over the window's right edge under the title
+  bar. A setting's `HelpTip` (a ? after its label: one or two sentences and *read more in the
+  guide →*) opens it at the setting's section (`openGuide({page, anchor})`, an event the shell
+  hears, as `openSettings`); the palette's *open the guide* (*app*) opens it at the overview.
+  Asked again for the page shown, it goes back to the section. The page is an iframe of the served
+  page, dressed as it loads: the app's theme tokens on its root (again when the theme changes),
+  `guide_frame.css` hiding the site's bar and foot and marking the section opened at, links out of
+  the docs opening a tab, Escape in it closing the drawer. Its head says *guide* and the page's
+  name, with *open in a window ↗* (the same page in a browser tab, the site's side list and links
+  with it) and close. It shares the edge with the two rails: opening it closes a rail open as a
+  drawer, a rail opened closes it, a pinned rail stays under it. Its layer is over the dialogs
+  (z 26: settings is one, and its ?s open the guide beside it), under the palette and a question;
+  Escape closes it first. It never pins.
 - **A dialog that renders does not hold the window** (make from canvas 2026-11-15, 4A;
   `state/dialog_sessions.ts`, `state/dialog_watch.ts`, `app/session_dialogs.tsx`): edit with a
   pipeline, change view, make moves and the catalog's missing directions. Each is a *session*,
@@ -568,7 +583,14 @@ games), `sources.py` (the open game's footage folders), `games.py` (another game
 prompts, to copy from), `state.py`, `events.py`, `progress.py`, `settings.py`, `features.py`
 (`GET /features.json`, `POST /features`: settings › features), `preferences.py`, `editors.py`,
 `browse.py`, `health.py` (`GET /health`, liveness), `updates.py` (the update check), `quit.py`, `static.py`, `audit.py` ([log](log.md)), `search.py` (the
-palette's `/search.json`).
+palette's `/search.json`), `guide.py` (`GET /guide/<path>`: the site's docs, read-only, outside the
+API schema like static's files). The guide keeps the site's layout, so a page's `../style.css`
+and `../assets/` resolve: `/guide/docs/app-generate.html`. Only `docs/`, `assets/`, `style.css`
+and `index.html` are served, judged by where a path resolves; anything else, or a page that is
+not there, is 404 `no_route`. An HTML page goes out without its Google Fonts links (the app asks
+nothing of the web for its own pages). An install reads the copy the installer puts in the
+package (`asset_workbench/guide/`); a checkout reads the repository's `site/` above the package.
+Nothing imports from `site/`: the files are read, never run.
 
 ## Code map
 - `static/app.tsx` (the entry: flags, the shell's keys, providers), `static/app/` (the shell: `app_shell.tsx`
@@ -580,6 +602,10 @@ palette's `/search.json`).
   palette, `places.ts` the rail, `stepper.tsx` the stepper), `static/lib/nav.json` (the rail's items), `static/stages/{landing,open}.js`
 - `static/ui/experimental_mark.tsx` (the experimental mark, three sizes), `static/lib/settings_link.ts`
   (`openSettings(tab)`, the event the shell opens settings on)
+- `static/ui/help_tip.tsx` (`HelpTip`, a setting's ?), `static/lib/guide_link.ts` (`openGuide`,
+  `guideUrl`), `static/app/guide.ts` (`useGuide`), `static/panels/guide_drawer.tsx`
+  (`GuideDrawer`), `static/guide_frame.css` (the docs page dressed in the drawer),
+  `features/core/routes/guide.py`
 - `static/lib/flags.ts` (`withFeatures`, what is off; `withMarks`, experimental and added in), `static/state/flags.tsx` (`loadFlags`,
   `FlagsProvider`, `useFlags` for settings › features), `static/panels/features_section.tsx` (the
   section, its rows and its search rows); `feature_registry.py`,
@@ -595,7 +621,8 @@ palette's `/search.json`).
   setup exe; see its README)
 - Tests: `tests/core/`, `tests/e2e/core/`, `tests/ui/test_nav.py` (nav.json's items and icons),
   `tests/core/test_features.py`, `tests/e2e/core/test_features.py`, `tests/ui/test_flags_boundary.py`,
-  `tests/e2e/core/test_experimental_mark.py`.
+  `tests/e2e/core/test_experimental_mark.py`, `tests/core/test_guide.py` and
+  `tests/e2e/core/test_guide.py` (the guide served, a ?, the drawer, the palette's entry).
 
 ## Decisions and open
 - 2026-11-04, experimental tag canvas (1A + 2C + 3A, built on 4A): the rail's flask in the corner,

@@ -115,6 +115,16 @@ python site/build-docs.py --check   # exit 1 when a page is stale (also runs its
 
 `scripts/affected-tests.py` runs the check when one of the sources changed, and always with `--all`.
 
+The app serves the same pages in its guide drawer (a setting's **?** › *read more in the guide →*,
+or *open the guide* in its palette), read-only under `/guide/`, from this folder in a checkout and
+from a copy the installer puts in the package (`installer/build.ps1`). Only `docs/`, `assets/`,
+`style.css` and `index.html` are served; a page goes out without its Google Fonts links, and the
+drawer hides the bar and the foot (`ui/static/guide_frame.css` in asset-workbench, which names
+`.bar`, `.foot`, `.doc .source` and `.wrap.docs`: keep those names, or change both). A setting's
+**?** links to a heading's id here (`#### Send it as a picture` is `#send-it-as-a-picture`), so
+renaming a heading a **?** names breaks its link: search asset-workbench's `ui/static` for the id
+first. The app reads the files and never imports or runs anything from `site/`.
+
 | page                    | made from                                                          |
 | ----------------------- | ------------------------------------------------------------------ |
 | `docs/index.html`       | the generator itself (`GROUPS`, `TOOLS`, the map's `MAP_IN`/`OUT`) |

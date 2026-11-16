@@ -27,6 +27,7 @@ from ..features.core.routes import (
     events,
     features,
     games,
+    guide,
     health,
     model_prompts,
     palettes,
@@ -120,6 +121,7 @@ ROUTERS = (
     story.router,
     build_ui.router,
     updates.router,
+    guide.router,
     quit.router,
     static.router,
 )

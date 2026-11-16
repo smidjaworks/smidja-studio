@@ -1644,6 +1644,15 @@ i.seg { display: inline-block; width: 10px; height: 10px; margin-right: 6px; bor
   pointer-events: none; }
 .rail-layer > * { pointer-events: auto; }
 .cat-drawer.rail-drawer { width: min(340px, 92%); border-left-color: var(--border-subtle); }
+/* The guide drawer (panels/guide_drawer.tsx) hangs from the title bar's foot like a rail, but over
+   settings and the dialogs too, since a "?" in one opens it beside it; under the palette and a
+   question. The page in it is an iframe of the guide's served page, edge to edge. */
+.guide-layer { position: absolute; top: 44px; right: 0; bottom: 0; left: 0; z-index: 26; overflow: hidden; overflow: clip;
+  pointer-events: none; }
+.guide-layer > * { pointer-events: auto; }
+.cat-drawer.guide-drawer { width: min(520px, 92%); }
+.guide-drawer .cat-drawer-body { padding: 0; gap: 0; overflow: hidden; }
+.guide-frame { flex: 1; width: 100%; border: 0; background: var(--bg-app); }
 .rail-drawer .cat-drawer-head { height: 46px; box-sizing: border-box; gap: 8px; padding: 0 8px 0 16px; }
 .rail-drawer .drawer-title h2 { display: flex; align-items: center; gap: 8px; }
 .rail-drawer .cat-drawer-body { padding: 0; gap: 0; overflow: hidden; }
@@ -1983,6 +1992,21 @@ button.log-tokens:hover { background: var(--bg-panel-hover); color: var(--text-p
   padding: 4px; background: var(--bg-panel-raised); border: 1px solid var(--border-strong);
   border-radius: var(--radius-md); box-shadow: var(--shadow-snackbar);
 }
+/* HelpTip (ui/help_tip.tsx): a small ? after a setting, opening a .dd-list popover with its name,
+   a sentence or two, what is wrong here, and "read more in the guide →". */
+.help-tip { display: inline-flex; vertical-align: middle; }
+.icon-btn.help-tip-btn { padding: 2px; margin-left: 4px; border-radius: 50%; }
+.icon-btn.help-tip-btn[aria-expanded="true"] { color: var(--accent-info); background: var(--accent-info-bg); }
+.check-help { display: inline-flex; align-items: center; gap: 2px; }
+.help-pop { width: 320px; padding: 12px 14px; display: flex; flex-direction: column; align-items: flex-start; gap: 6px;
+  white-space: normal; color: var(--text-body); font-size: 12.5px; line-height: 1.5; }
+.help-pop-title { color: var(--text-primary); font-size: 13px; font-weight: 600; }
+.help-pop p { margin: 0; }
+.help-pop-note { color: var(--text-secondary); font-size: 12px; }
+.help-pop-guide { display: inline-flex; align-items: center; gap: 6px; margin-top: 4px; padding: 0; font: inherit; font-size: 12px;
+  color: var(--accent-info); background: none; border: none; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+.help-pop-guide:hover { color: var(--text-primary); }
+.help-pop-guide:focus-visible { outline: 2px solid var(--accent-info); outline-offset: 2px; border-radius: var(--radius-sm); }
 /* ColorBox (ui/color_box.js): a swatch, and the picker it opens in a .dd-list. */
 .color-field { display: inline-flex; }
 .color-box {

@@ -73,7 +73,9 @@ per setup, shown on every generate step.
   to the pipeline step), the character bar, the **picture slots** (below), a video's or a track's
   own knobs, and one row of **images per prompt, size, seed** (the dice picks a random one),
   **seed strategy** and **seed scope**. Seed strategy and scope are never folded away (the user
-  asked for that). Under the card, three `FoldSection`s: **palette** (*off*, or the colour count
+  asked for that). Each has a ? after its caption (`HelpTip`, design canvas 2026-11-16, TA): what
+  it does in a sentence, and *read more in the guide →* to its section of the docs page
+  (`app-generate`, *Seed strategy*, *Seed scope*) in the guide drawer ([shell](shell.md)). Under the card, three `FoldSection`s: **palette** (*off*, or the colour count
   and where they go), **sweep** (*off*, or what varies: `cfg 3, 5, 7 × steps 20, 30`) and
   **optional parameters** (*the workflow's saved values*, or *N changed*). A fold whose line is
   not its default wears `--accent-info`. Each has a pin; a pinned fold stays open (its head does
@@ -156,6 +158,11 @@ per setup, shown on every generate step.
   - **snap the results**: after the render, every pixel of each picture moves to the nearest palette
     colour (`sprite_packer.pixelsnap.apply_palette`); the picture as it was stays beside it as
     `<name>.unsnapped.png`. The only exact one.
+  Each of the three ticks has a ? after it (`HelpTip`, design canvas 2026-11-16, TA): what it
+  does and what it costs, *send it as a picture*'s also what is wrong here on a pipeline without
+  the slot (*This pipeline has none: choose another, or write it into the prompt.*), and *read
+  more in the guide →* to its section of the docs page (`app-generate`, under *Palette*). The
+  snap's old tooltip became its ?.
   The palette is the project's (`generate.palette`) and is sent as `use_palette`, resolved with
   `use_character` into plain values (`prompt_suffix`, a `ref:` source, `snap`) that the recipe keeps,
   so retry, more like this and a resumed render snap the same way. Not yet shown to a real ComfyUI:
