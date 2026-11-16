@@ -4613,6 +4613,9 @@ label.clip-note { flex: 1 1 260px; min-width: 0; margin: 0; } /* label.field wou
 .bd-item { position: absolute; box-sizing: border-box; border-radius: 3px; user-select: none; }
 .bd-item.on { outline: 2px solid var(--accent-brand); outline-offset: 2px; }
 .bd-picture img { display: block; width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
+/* A picture whose file is gone: its frame kept, dashed, saying so (as .bd-char-card.gone). */
+.bd-picture-gone { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; box-sizing: border-box;
+  border: 1px dashed var(--border-subtle); border-radius: var(--radius-sm); pointer-events: none; }
 /* A picture that moves (live.tsx): its sprite fills the frame as a still one does, pixels kept
    crisp; the press is the item's. */
 .bd-live { position: absolute; inset: 0; pointer-events: none; }
