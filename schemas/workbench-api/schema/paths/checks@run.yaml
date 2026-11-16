@@ -1,0 +1,27 @@
+post:
+  tags:
+  - Settings
+  summary: Ask one check now
+  description: >-
+    Asks the check at once and answers when it has (a run already under way is waited for, not
+    doubled). A service that does not answer is still a 200: the check worked, the service did
+    not. What it showed is kept as a test is (`Settings.llm_tested`, `Settings.search_tested`).
+    Not in the audit trail, as a test is not.
+  operationId: runCheck
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/checks.yaml#/RunCheckBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/checks.yaml#/CheckState
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound

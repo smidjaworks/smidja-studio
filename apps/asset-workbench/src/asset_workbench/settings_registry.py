@@ -398,6 +398,10 @@ SETTINGS: tuple[Setting, ...] = (
     # by settings › web search's *test* (routes/settings.py), so the page says whether it works
     # after a reload; removing a provider's key forgets its test.
     Setting("search_tested", {}),
+    # How often each connection is asked whether it still answers ({check id: minutes}, 0 never;
+    # checks/), only what differs from a check's default. Not on the form: settings ›
+    # connections changes it, through PUT /checks/{id} (features/core/routes/checks.py).
+    Setting("check_every", {}),
     # Which model's formatting rules prompts are written for. The page names them from the list
     # the prompts stage shares (TARGET_MODELS in ui/static/lib/target_models.js).
     Setting(

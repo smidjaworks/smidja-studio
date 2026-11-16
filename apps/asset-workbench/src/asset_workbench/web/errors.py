@@ -533,6 +533,8 @@ CODES: dict[str, tuple[str, ...]] = {
     "settings.grid_unknown": ("key", "unknown"),
     "settings.not_among": ("key", "allowed"),
     "settings.none_on": ("key",),
+    "check.unknown": ("id",),
+    "check.every_unknown": ("allowed",),
     "features.unknown": ("feature",),
     "features.locked": ("feature",),
     "features.not_bool": ("feature",),

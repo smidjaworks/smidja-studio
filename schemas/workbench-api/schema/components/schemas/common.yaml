@@ -739,6 +739,8 @@ ErrorCode:
     - settings.grid_unknown
     - settings.not_among
     - settings.none_on
+    - check.unknown
+    - check.every_unknown
     - features.unknown
     - features.locked
     - features.not_bool

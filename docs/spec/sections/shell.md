@@ -13,7 +13,8 @@ another branch.
 ## What the person sees
 - **Title bar**: the open projects as tabs spanning the window under it, in every place;
   right-hand actions in scope groups (option A): history, the log (only when settings › log turns
-  it on; see [log](log.md)), ComfyUI status, then dark mode (the moon) and settings.
+  it on; see [log](log.md)), a mark for each watched connection whose check found no answer
+  (*Connection checks* below), ComfyUI status, then dark mode (the moon) and settings.
   The open project's tab is lit in every place, and so is its history button; choosing another tab
   opens that project and keeps the place shown.
 - **Places rail** down the left edge (`panels/places.ts`), in three named runs. *make*: first the
@@ -227,9 +228,17 @@ another branch.
   http://127.0.0.1:8188*; *writes and rewrites prompts, answers in the board chat · <provider>*;
   *the board chat's web line · <provider>*), the shared `Status` (never the pill; *not tested*
   while nothing is known, from the same tests the sections show: ComfyUI's health, `llm_tested`,
-  `search_tested`) and *set up →*, which goes to that section. *test all* in the head runs each
-  section's own test at once. Nothing is set here. Under the group: *Keys are kept in the OS
-  keyring and never shown back.*
+  `search_tested`) and *set up →*, which goes to that section. Each row also says how often its
+  connection is asked whether it still answers (TODO canvas 2026-11-16 (2), HB; *Connection
+  checks* below): after the status a `SelectBox`, *never*, *every minute*, *every 5 min*, *every
+  15 min*, *every hour* (`PUT /checks/{id}`, kept as it is chosen), and *check now*
+  (`POST /checks/run`). Once its check has answered, the status says that answer instead of the
+  test's: *answered 2 minutes ago* with the time it took in mono, or *no answer: <why>*; *asking…*
+  while one runs. *test all* in the head asks each connection through its check (each row then
+  says the answer), or runs a section's own test where there is no check. Under the group: *Each
+  one is asked again on its own interval while the workbench runs; one that stops answering is
+  marked in the title bar and said once in a toast. Never: it is asked only when you press check
+  now or test.*, then *Keys are kept in the OS keyring and never shown back.*
 - **Settings › web search** (settings canvas 2026-11-14, 2A; `service_pages.tsx`): the board
   chat's web search has a section of its own under *services*, after LLM, there only while the
   `web-search` feature is on. Its head says what it is for and holds the test as the LLM's does
@@ -264,7 +273,20 @@ another branch.
 - **Log dock** (`panels/log/log.tsx`): the audit trail under the stage, live; see [log](log.md).
   The key is write-only; the server keeps it in the OS keyring and never sends it back.
 - **ComfyUI status** (`shared/comfy_status.tsx`, `/comfy/health`): warns while it does not answer;
-  renders are refused at once.
+  renders are refused at once. ComfyUI's check asks the same health afresh, so the mark follows it.
+- **Connection checks** (`state/checks.tsx`, `shared/check_status.tsx`; the server's registry and
+  scheduler in [checks](../checks.md)): the server asks ComfyUI, the LLM and the web search (while
+  its feature is on) whether each still answers, each on its own interval (ComfyUI every minute,
+  a local LLM every 5 min, smidja-search every 15 min; a hosted LLM and Tavily never until an
+  interval is chosen, since a run may be billed), while the server runs. The page reads
+  `GET /checks` every 10 s (not while the tab is hidden). A check asked on an interval
+  (*watched*) whose last run found no answer is a mark in the title bar beside ComfyUI's, drawn as
+  ComfyUI's offline mark: a red dot, its name and *no answer* (`CheckMarks`; ComfyUI has none
+  here, its check feeds its own mark); its menu says why, with *check now* and *open settings →*
+  (settings › connections). It goes once the check answers again. A watched check that stops
+  answering is said once in a warn toast, *LLM does not answer: <why>*, with *settings ›
+  connections…*; when it answers again the same toast (keyed per check) becomes *LLM answers
+  again.* Nothing more is said while it stays down. A render never waits on a check.
 - **Whether a model is ready** (`state/llm.tsx`, `shared/model_status.tsx`): one state for the
   page, read off the settings (`GET /settings.json`: the provider, `keys_set`, `llm_tested`),
   never by asking the model. Not ready when the provider needs a key and none is stored, or its
@@ -279,7 +301,11 @@ another branch.
   chat edit. Not yet by: likeness (pick's bar, the render hand-off), group by look, the motion
   prompts of rotate, make moves and missing directions, the variant prompt, the recipes planner.
   The board's chat has its own model chip, which offers only providers whose test passed. The
-  title bar says nothing of the model.
+  LLM's check is the same test on the saved settings and keeps its record in `llm_tested`: when
+  a check answers, the shell reads the settings again (`onCheckAnswered` in
+  `app/settings_dialog.ts`), so a model that stopped answering is not ready wherever it is asked,
+  and ready again once it answers. The title bar marks the model only through its check, while
+  the check is watched and finds no answer.
 - **The look** (`useTheme` in `lib/hooks.ts`): the everyday theme from settings, and dark mode, the
   title bar's moon, which shows the dark theme over it while on. Picking a theme in settings turns dark
   mode off, so the pick shows. `<html data-theme>` is the one painted: `dusk`, `light` or `dark`.
@@ -580,7 +606,8 @@ until the API's `events.yaml` is regenerated from it.
 ## Routes
 `web/routes/`: `projects.py` (list, closed, summaries, activity, add, remove, open, the merge into
 games), `sources.py` (the open game's footage folders), `games.py` (another game's library and
-prompts, to copy from), `state.py`, `events.py`, `progress.py`, `settings.py`, `features.py`
+prompts, to copy from), `state.py`, `events.py`, `progress.py`, `settings.py`, `checks.py`
+(`GET /checks`, `POST /checks/run`, `PUT /checks/{id}`: settings › connections' checks), `features.py`
 (`GET /features.json`, `POST /features`: settings › features), `preferences.py`, `editors.py`,
 `browse.py`, `health.py` (`GET /health`, liveness), `updates.py` (the update check), `quit.py`, `static.py`, `audit.py` ([log](log.md)), `search.py` (the
 palette's `/search.json`), `guide.py` (`GET /guide/<path>`: the site's docs, read-only, outside the
@@ -613,18 +640,27 @@ Nothing imports from `site/`: the files are read, never run.
 - `static/state/progress.tsx` (job tracking; its parts `progress_{model,store,line,track,controls,context}.ts`
   and `jobs_pill.tsx`; `page_work.ts`, the page's own work), `static/panels/jobs/` (the jobs bar: `jobs.tsx`,
   `strip.tsx`, `use_jobs.ts`, `rows.ts`, `dialog_rows.ts`, `line_rows.ts`, `recipe_line.ts`), `static/ui/rail.tsx`,
-  `static/state/{comfy,server,updates,refine}.tsx` (with `refine_model.ts`, `refine_loops.ts`), `static/ui/*` (dialog, banner, icons, components, nav_rail, tab_strip,
+  `static/state/{comfy,checks,server,updates,refine}.tsx` (`shared/check_status.tsx` the checks' title bar mark) (with `refine_model.ts`, `refine_loops.ts`), `static/ui/*` (dialog, banner, icons, components, nav_rail, tab_strip,
   page_head)
 - `projects.py`, `projectdir.py`, `events.py`, `activity_days.py`, `keystore.py`, `settings.py`,
-  `settings_registry.py` (every setting: default, check, file or keyring), `preferences.py`, `services/{registry,settings_service,progress,fsbrowse,editors,updates}.py`
+  `settings_registry.py` (every setting: default, check, file or keyring), `preferences.py`, `services/{registry,settings_service,progress,fsbrowse,editors,updates,search_test}.py`,
+  `checks/` (the connection checks: `__init__.py` the generic registry and scheduler, `kinds.py` the workbench's)
 - `desktop.py` (the installed app's tray entry), `installer/` (the bundled Python, launcher and
   setup exe; see its README)
 - Tests: `tests/core/`, `tests/e2e/core/`, `tests/ui/test_nav.py` (nav.json's items and icons),
+  `tests/core/test_checks.py` and `tests/e2e/core/test_checks.py` (the connection checks),
   `tests/core/test_features.py`, `tests/e2e/core/test_features.py`, `tests/ui/test_flags_boundary.py`,
   `tests/e2e/core/test_experimental_mark.py`, `tests/core/test_guide.py` and
   `tests/e2e/core/test_guide.py` (the guide served, a ?, the drawer, the palette's entry).
 
 ## Decisions and open
+- 2026-11-16, TODO canvas (2), row H, HB built: no *checks* section (HA); each connection's row
+  on settings › connections takes its interval and says its last answer. A failure is HC's mark
+  beside ComfyUI's and one toast. The registry underneath is generic (a check is a provider's,
+  the scheduler knows none), in the app's base and stdlib only. Defaults: a hosted LLM and Tavily
+  are never asked by themselves (a run may be billed), the rest are. Open: HA's *when a check
+  fails* choices (nowhere to live in HB); the describe pipeline as a check; the answers are kept
+  in memory only.
 - 2026-11-04, experimental tag canvas (1A + 2C + 3A, built on 4A): the rail's flask in the corner,
   the head's badge that explains itself in a menu (no strip that nags every visit), the palette's
   trailing mini badge, all one `ExperimentalMark` in warn (settings already used `badge warn`;

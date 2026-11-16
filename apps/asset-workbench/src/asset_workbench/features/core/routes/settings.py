@@ -9,8 +9,7 @@ and is never returned. The page is told only which providers hold a key
 
 from __future__ import annotations
 
-from datetime import UTC, datetime
-from typing import Any, Literal, TypedDict
+from typing import Any, Literal
 
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, ConfigDict, create_model
@@ -23,25 +22,12 @@ from .... import providers
 from ....feature_registry import FEATURES
 from ....services.llm_service import LlmService
 from ....services.model_service import ModelService
+from ....services.search_test import SEARCH_TESTED, ask_search, without
 from ....services.settings_service import SettingsService
 from ....settings_registry import SEARCH_KEYS, SETTINGS, described
 from ....web.deps import get_llm, get_models, get_settings
 
 router = APIRouter()
-
-# The setting each web search provider's last test is kept in (settings_registry.py).
-SEARCH_TESTED = "search_tested"
-
-
-class SearchTested(TypedDict):
-    """What one web search provider's last test showed, as ``search_tested`` keeps it."""
-
-    ok: bool
-    at: str
-    reads: bool
-    address: str
-    detail: str
-
 
 # The settings the page can change, one optional field each; a field left out is left alone.
 # Built from the registry so it cannot drift from it; checking each value is the service's.
@@ -122,7 +108,7 @@ def clear_key(
     if body.key in ("search_api_key", "search_service_key"):
         settings.forget(body.key)
         tested = next(provider for provider, key in SEARCH_KEYS.items() if key == body.key)
-        settings.put(SEARCH_TESTED, lambda kept: _without(kept, tested))
+        settings.put(SEARCH_TESTED, lambda kept: without(kept, tested))
         return _payload(settings)
     if not providers.is_known(body.provider):
         raise Invalid(
@@ -146,8 +132,7 @@ def test_search(body: SearchTestBody, settings: SettingsService = Depends(get_se
     """Whether the web search answers with the posted (or saved) provider, address and key:
     ``{provider, status, detail, reads}``; it searches nothing. What it showed is remembered
     per provider (``search_tested``), so the page can say so after a reload."""
-    saved = settings.get()
-    chosen = body.search_provider or saved["search_provider"]
+    chosen = body.search_provider or settings.get()["search_provider"]
     try:
         provider = SEARCH_PROVIDERS.get(chosen)
     except UnknownProvider as unknown:
@@ -156,32 +141,13 @@ def test_search(body: SearchTestBody, settings: SettingsService = Depends(get_se
             "search_provider must be one of {allowed}",
             allowed=", ".join(SEARCH_PROVIDERS.ids()),
         ) from unknown
-    key = body.key or settings.secret(SEARCH_KEYS[provider.id])
-    address = body.search_address or saved["search_address"]
-    health = provider.make(key, address).check()
-    record: SearchTested = {
-        "ok": health.status != "down",
-        "at": datetime.now(UTC).isoformat(timespec="seconds"),
-        "reads": health.reads,
-        "address": address if provider.needs_address else "",
-        "detail": health.detail,
-    }
-    settings.put(SEARCH_TESTED, lambda kept: {**_records(kept), provider.id: record})
+    _, health = ask_search(settings, provider, body.search_address, body.key)
     return {
         "provider": provider.id,
         "status": health.status,
         "detail": health.detail,
         "reads": health.reads,
     }
-
-
-def _records(kept: object) -> dict[str, object]:
-    """The remembered tests as kept, or none when the file holds something else."""
-    return dict(kept) if isinstance(kept, dict) else {}
-
-
-def _without(kept: object, provider: str) -> dict[str, object]:
-    return {each: record for each, record in _records(kept).items() if each != provider}
 
 
 @router.get("/llm/models")

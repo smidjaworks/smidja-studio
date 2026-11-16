@@ -1,0 +1,122 @@
+"""The workbench's own checks: ComfyUI, the writer's LLM and the board chat's web search, one
+provider each on a :class:`~asset_workbench.checks.CheckRegistry` (docs/spec/checks.md).
+
+Each asks what settings › connections' *test* asks, the same way, so a check and a test say the
+same thing and leave the same record: the LLM's is ``LlmService.test`` on the saved settings
+(one tiny completion, kept in ``llm_tested``, which the page's model state reads), ComfyUI's its
+health asked afresh (the answer the title bar's mark reads), the web search's the provider's
+own health (kept in ``search_tested``). A check's id is its section's in settings, and
+``check_every`` keeps the person's interval for it, only where it differs from the default:
+
+- ComfyUI every minute (it is on this computer, and asking costs nothing);
+- the LLM every 5 minutes when its provider needs no key (a local server), never by itself when
+  it does (a hosted provider: each check is a request that may be billed);
+- the web search every 15 minutes for smidja-search (your own service), never by itself for
+  Tavily (a hosted search on a key).
+
+A new kind is one more provider added in :func:`app_checks`.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable, Iterator, Mapping
+
+from workbench_websearch import PROVIDERS as SEARCH_PROVIDERS
+from workbench_websearch import UnknownProvider
+
+from .. import providers
+from ..services.comfy_service import ComfyService
+from ..services.feature_service import FeatureService
+from ..services.llm_service import LlmService
+from ..services.search_test import ask_search
+from ..services.settings_service import SettingsService
+from . import INTERVALS, Check, CheckRegistry, Outcome
+
+# The setting the person's intervals are kept in (settings_registry.py).
+EVERY = "check_every"
+
+# The defaults, in minutes (the module's docstring says why).
+COMFY_EVERY = 1
+LOCAL_LLM_EVERY = 5
+OWN_SEARCH_EVERY = 15
+
+
+def every_of(settings: SettingsService) -> Callable[[Check], int]:
+    """The interval in force for a check: the person's (``check_every``), else its default."""
+
+    def every(check: Check) -> int:
+        kept = settings.get().get(EVERY)
+        chosen = kept.get(check.id) if isinstance(kept, Mapping) else None
+        return chosen if isinstance(chosen, int) and chosen in INTERVALS else check.every
+
+    return every
+
+
+def app_checks(
+    settings: SettingsService, llm: LlmService, comfy: ComfyService, features: FeatureService
+) -> CheckRegistry:
+    """The registry of the workbench's checks."""
+    registry = CheckRegistry()
+    registry.add(lambda: _comfy(comfy))
+    registry.add(lambda: _llm(settings, llm))
+    registry.add(lambda: _web_search(settings, features))
+    return registry
+
+
+def _comfy(comfy: ComfyService) -> Iterator[Check]:
+    def run() -> Outcome:
+        answer = comfy.health(force=True)
+        if answer["ok"]:
+            return Outcome(True, f"ComfyUI {answer.get('version') or ''}".strip())
+        error = answer["error"]
+        return Outcome(False, str(error.get("message") or ""), error)
+
+    yield Check("comfyui", "comfy", "ComfyUI", run, every=COMFY_EVERY, what="asks for its version")
+
+
+def _llm(settings: SettingsService, llm: LlmService) -> Iterator[Check]:
+    provider = settings.get()["llm_provider"]
+    paid = providers.needs_key(provider)
+
+    def run() -> Outcome:
+        answer = llm.test()
+        if answer["ok"]:
+            return Outcome(True, str(answer.get("model") or ""))
+        error = answer["error"]
+        said = str(error.get("message") or "")
+        hint = answer.get("hint")
+        return Outcome(False, f"{said}. {hint}" if hint else said, error)
+
+    yield Check(
+        "llm",
+        "llm",
+        f"LLM · {providers.label_of(provider) or provider}",
+        run,
+        every=0 if paid else LOCAL_LLM_EVERY,
+        what="asks the model for one short word",
+        paid=paid,
+    )
+
+
+def _web_search(settings: SettingsService, features: FeatureService) -> Iterator[Check]:
+    if not features.state().is_enabled("web-search"):
+        return
+    try:
+        provider = SEARCH_PROVIDERS.get(settings.get()["search_provider"])
+    except UnknownProvider:
+        return
+
+    def run() -> Outcome:
+        _, health = ask_search(settings, provider)
+        if health.status == "down":
+            return Outcome(False, health.detail or "the search does not answer")
+        return Outcome(True, health.detail or health.status)
+
+    yield Check(
+        "web_search",
+        "websearch",
+        f"web search · {provider.label}",
+        run,
+        every=0 if provider.sends_queries_away else OWN_SEARCH_EVERY,
+        what="asks whether it answers; searches nothing",
+    )

@@ -13,6 +13,7 @@ from sprite_workbench.web.errors import Conflict
 
 from ..audit import AgentSessions, AuditLog
 from ..catalog.repository import CatalogRepository, PromptRepository
+from ..checks import Scheduler
 from ..features.catalog.catalog_service import CatalogService
 from ..features.core.editors import EditorService
 from ..features.gallery.lineage_service import LineageService
@@ -188,6 +189,11 @@ def get_models(request: Request) -> ModelService:
 
 def get_comfy(request: Request) -> ComfyService:
     return request.app.state.comfy
+
+
+def get_checks(request: Request) -> Scheduler:
+    """Whether each connection still answers, asked on its own interval (checks/)."""
+    return request.app.state.checks
 
 
 def progress_id(request: Request) -> str | None:

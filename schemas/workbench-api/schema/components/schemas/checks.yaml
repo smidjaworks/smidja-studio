@@ -1,0 +1,103 @@
+Checks:
+  type: object
+  description: >
+    Every check there is now (ComfyUI, the writer's LLM, the board chat's web search while its
+    feature is on), each asked again on its own interval while the server runs, and the intervals
+    a check may take.
+  properties:
+    intervals:
+      type: array
+      description: The intervals a check may be asked at, in minutes; 0 is never by itself, only when asked.
+      items:
+        type: integer
+      examples:
+        - [0, 1, 5, 15, 60]
+    checks:
+      type: array
+      items:
+        $ref: '#/CheckState'
+  required: [intervals, checks]
+
+CheckState:
+  type: object
+  description: One check, its interval and what it last answered.
+  properties:
+    id:
+      type: string
+      description: The check, as settings › connections names its section.
+      examples: [llm]
+    kind:
+      type: string
+      description: What kind of service it asks (`comfy`, `llm`, `websearch`; a new kind may come).
+      examples: [llm]
+    label:
+      type: string
+      description: What it asks, in English (`LLM · DeepSeek`).
+    what:
+      type: string
+      description: How it asks, in a few English words.
+    paid:
+      type: boolean
+      description: Whether a run may cost money (a hosted model's tokens); such a check is off by default.
+    every:
+      type: integer
+      description: How often it is asked, in minutes; 0 only when asked (`check_every`, else its default).
+    default_every:
+      type: integer
+      description: Its interval when none was chosen.
+    running:
+      type: boolean
+      description: Whether it is being asked now.
+    last:
+      oneOf:
+        - $ref: '#/CheckAnswer'
+        - type: 'null'
+      description: What it answered last; null when it was not asked since the server started.
+    history:
+      type: array
+      description: Its last answers since the server started, oldest first (ten at most).
+      items:
+        $ref: '#/CheckAnswer'
+  required: [id, kind, label, what, paid, every, default_every, running, last, history]
+
+CheckAnswer:
+  type: object
+  description: What one run of a check found.
+  properties:
+    ok:
+      type: boolean
+      description: Whether the service answered.
+    message:
+      type: string
+      description: What it said (a model, a version) or why it did not answer, in English.
+    error:
+      oneOf:
+        - $ref: './common.yaml#/Error'
+        - type: 'null'
+      description: Why it did not answer, as an Error the page can say in its language, when the service gave one.
+    latency_ms:
+      type: integer
+      description: How long the run took.
+    at:
+      type: string
+      format: date-time
+      description: When it ended.
+  required: [ok, message, error, latency_ms, at]
+
+RunCheckBody:
+  type: object
+  additionalProperties: false
+  properties:
+    id:
+      type: string
+      description: The check to ask now.
+  required: [id]
+
+CheckEveryBody:
+  type: object
+  additionalProperties: false
+  properties:
+    every:
+      type: integer
+      description: How often to ask it, in minutes; one of `Checks.intervals`, 0 only when asked.
+  required: [every]
