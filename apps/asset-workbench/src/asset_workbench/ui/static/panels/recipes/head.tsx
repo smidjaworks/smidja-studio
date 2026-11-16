@@ -10,7 +10,7 @@ import { MenuButton } from "../../ui/menus.js";
 import { placeItem } from "../../lib/route.js";
 import { t, tw } from "../../lib/i18n.js";
 import { timeText } from "../../lib/format.js";
-import { isCutOff, isLive, isWaiting, runNumber, stateText } from "./model.js";
+import { canRunAgain, isCutOff, isLive, isWaiting, runNumber, stateText } from "./model.js";
 import type { Recipe, Run, RunTarget } from "./model.js";
 import type { Group } from "./board_scope.js";
 
@@ -32,8 +32,10 @@ type HeadProps = {
   onTarget: (target: RunTarget) => void;
   onStart: () => void;
   onStop: () => void;
-  // Let the held line go on: the run a restart cut off goes first.
+  // Let the held line go on: the run that was cut off goes first.
   onResume: () => void;
+  // A run that failed or was stopped, run again: a new run of its plan.
+  onAgain: () => void;
   // An action on the run asked and not answered yet: its buttons wait.
   isBusy: boolean;
   // A plan the planner wrote (or one changed by hand), not a recipe's own yet.
@@ -69,15 +71,18 @@ export function RecipesHead(props: HeadProps): JSX.Element {
   );
 }
 
-// The run's buttons, by where it is: stop it while it goes or waits for you (and resume it when a
-// restart cut it off), then… once done, run the plan or the recipe before one; each waits while
-// an action is on its way.
-function runButtons({ recipe, run, isBusy, onStart, onStop, onResume, draft, onRunPlan, onSave, then, onThen }: HeadProps): JSX.Element | null {
+// The run's buttons, by where it is: stop it while it goes or waits for you (and resume it when
+// it was cut off), run it again once it failed or was stopped, then… once done, run the plan or
+// the recipe before one; each waits while an action is on its way.
+function runButtons({ recipe, run, isBusy, onStart, onStop, onResume, onAgain, draft, onRunPlan, onSave, then, onThen }: HeadProps): JSX.Element | null {
   if (run && isCutOff(run)) {
     return <><button type="button" class="btn text small" disabled={isBusy} onClick={onStop}>{t("stop the run")}</button>
       <button type="button" class="btn filled small" disabled={isBusy} title={t("let the recipes line go on; this run goes first, from the step it was on")} onClick={onResume}>{t("resume")}</button></>;
   }
   if (run && (isLive(run) || isWaiting(run))) return <button type="button" class="btn tonal small" disabled={isBusy} onClick={onStop}>{t("stop the run")}</button>;
+  if (run && canRunAgain(run)) {
+    return <button type="button" class="btn tonal small" disabled={isBusy} title={t("a new run of the same plan, from its first step")} onClick={onAgain}>{t("run again")}</button>;
+  }
   if (run?.state === "done" && then.length > 0) {
     return <MenuButton label={t("then…")} title={t("run another recipe on what this one made")} items={then.map((r) => ({ id: r.id, label: r.name }))} disabled={isBusy}
       onPick={(id) => { const picked = then.find((r) => r.id === id); if (picked) onThen(picked); }} caret />;

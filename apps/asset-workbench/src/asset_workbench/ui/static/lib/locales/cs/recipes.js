@@ -40,6 +40,8 @@ export default {
   "let the recipes line go on; this run goes first, from the step it was on": "pustit frontu receptů dál; tento běh půjde první, od kroku, u kterého byl",
   "keep what fits in assets, then go on": "v assetech ponech, co se hodí, a pokračuj",
   "go on": "pokračovat",
+  "run again": "spustit znovu",
+  "a new run of the same plan, from its first step": "nový běh téhož plánu, od prvního kroku",
   "planned": "naplánováno",
   "a plan": "plán",
   "save as a recipe…": "uložit jako recept…",

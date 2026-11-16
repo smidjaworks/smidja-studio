@@ -189,8 +189,19 @@ export const isWaiting = (run: Run): boolean => run.state === "parked";
 // The step a run is on, among its steps' states: running, cut off there, or waiting for you.
 export const isAt = (state: StepState): boolean => state === "running" || state === "interrupted" || state === "parked";
 
-// A run a restart cut off: it goes on from the step it was on once the line is resumed.
+// A run cut off (by a restart, or by ComfyUI not answering): it goes on from the step it was on
+// once the line is resumed.
 export const isCutOff = (run: Run): boolean => run.state === "interrupted";
+
+// A run that ended without finishing and can be run again: a new run of its plan. Not a run
+// something else owns (a refine loop's), which is run again where it was started.
+export const canRunAgain = (run: Run): boolean =>
+  (run.state === "failed" || run.state === "stopped") && !(run.body as { owner?: string | null }).owner;
+
+// What a run again is asked with: the run's own name, plan and recipe.
+export function planOf(run: Run): { name: string; steps: PlanStep[]; recipe: string | null } {
+  return { name: run.label, steps: (run.body as { steps?: PlanStep[] }).steps || [], recipe: recipeOf(run) };
+}
 
 // How far a run is: its steps answered of all, and the step it is on (running, cut off, or waiting for you).
 export function progressOf(run: Run): { done: number; total: number; at: StripStep | null } {

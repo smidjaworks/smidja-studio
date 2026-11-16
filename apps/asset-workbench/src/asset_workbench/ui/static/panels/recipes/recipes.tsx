@@ -21,7 +21,7 @@ import { Made, ParkedBand } from "./made.js";
 import { PlannerBand, usePlanner } from "./planner.js";
 import { SaveRecipeDialog } from "./save_dialog.js";
 import { StepForm } from "./step_form.js";
-import { answerOf, argLabel, isAt, isEndedAt, isLive, recipeOf, stepLabel, stepState, stripSteps } from "./model.js";
+import { answerOf, argLabel, isAt, isEndedAt, isLive, planOf, recipeOf, stepLabel, stepState, stripSteps } from "./model.js";
 import type { Knobs, PlanStep, Recipe, Run, RunTarget, StepDesc, StripStep } from "./model.js";
 import { useRecipes, useRunActions } from "./use_recipes.js";
 import { RUN_ASK_EVENT, runAsked, takeRunAsk } from "../../shared/recipe_run_ask.js";
@@ -149,13 +149,14 @@ function PlanView({ data, actions, chosen, board, target, onTarget, draft, setDr
   const start = () => { if (recipe) actions.run(recipe, target, withStops(knobs, stops)).then(ran); };
   const planName = () => (recipe ? `${recipe.name} · ${t("planned")}` : t("a plan"));
   const runPlan = () => { if (draft) actions.runPlan(planName(), withStopsOn(draft, stops), recipe?.id ?? null).then(ran); };
+  const again = () => { if (run) { const plan = planOf(run); actions.runPlan(plan.name, plan.steps, plan.recipe).then(opened); } };
   const keptClip = keptClipOf(run, steps);
   const then = keptClip ? data.recipes.filter((r) => r.takes === "clip") : [];
   const onThen = (next: Recipe) => { if (keptClip) actions.run(next, { board: null, group: null, render: keptClip }, {}).then(opened); };
   return (
     <>
       <RecipesHead recipes={data.recipes} recipe={recipe} runs={data.runs} run={run} groups={board.groups} target={target}
-        onRecipe={(id) => { setDraft(null); chosen.setRecipe(id); }} onStartOver={onStartOver} onTarget={onTarget} onStart={start} onStop={() => run && actions.stop(run)} onResume={actions.resume} isBusy={actions.isBusy}
+        onRecipe={(id) => { setDraft(null); chosen.setRecipe(id); }} onStartOver={onStartOver} onTarget={onTarget} onStart={start} onStop={() => run && actions.stop(run)} onResume={actions.resume} onAgain={again} isBusy={actions.isBusy}
         draft={!!draft && !run} onRunPlan={runPlan} onSave={() => setSaving(true)} then={then} onThen={onThen} />
       <Stepper half="make" place="recipes" steps={planSteps.map((s) => ({ id: s.id, name: stepLabel(data.steps[s.step], s.step) }))} active={step?.id ?? ""}
         done={new Set(planSteps.filter((_, i) => states[i] === "done").map((s) => s.id))} disabled={new Set()} onStep={chosen.setStep}

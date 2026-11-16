@@ -3,9 +3,10 @@ post:
   - Recipes
   summary: Resume the recipes line
   description: >-
-    The line opens paused after a restart that left runs on it (`reason` is `restarted`); this
-    lets it go on. A run the restart interrupted goes first, from the step it was on: a step
-    that answered is never run again.
+    The line opens paused after a restart that left runs on it (`reason` is `restarted`), and
+    pauses when a run's step finds ComfyUI not answering (`comfy`); this lets it go on. The
+    run that was interrupted goes first, from the step it was on: a step that answered is
+    never run again.
   operationId: resumeRecipeRuns
   responses:
     '200':
