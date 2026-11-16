@@ -447,4 +447,6 @@ export default {
   "lines that belong to the character, not to one animation": "repliky, které patří postavě, ne jedné animaci",
   "{have} of {n} actions have a sound": { one: "zvuk má {have} z {n} akce", few: "zvuk má {have} ze {n} akcí", other: "zvuk má {have} z {n} akcí" },
   "removed {name}, its backgrounds and its level": "odstraněno {name} i s pozadími a úrovní",
+  "revert": "vrátit",
+  "put the form back as it is saved": "vrátit formulář do uložené podoby",
 };

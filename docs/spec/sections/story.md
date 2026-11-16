@@ -59,7 +59,9 @@ one with no picture, a jump to a dialog that is not there.
   named: a place or character the catalog has is a green chip, one it made up an amber one (the
   step is still added, without it), the flags as chips. Each step is ticked to land; *add n
   steps* saves them after the quest's steps; *write again* asks once more. Nothing is added that
-  was not ticked.
+  was not ticked. What the writer wrote waits on the page until it is added (the dialog closed
+  and opened again shows it); a reload would lose it, so the browser asks first while some waits
+  (`lib/unsaved.ts`).
 - **Make…** on an owed thing goes where it is made: a background to the area's level
   (`#/levels?level=<area>`), an area the catalog lacks to levels, a portrait to the catalog with
   the character that lacks it open (the shell's `openInCatalog`, handed to the place as
@@ -96,7 +98,7 @@ one with no picture, a jump to a dialog that is not there.
   the next block); `== clear`; `→ the water runs if imps cleared`; `ends · gives miller's favour,
   sluice open`. Enter keeps the row and opens a new row under it, Escape leaves it, leaving the
   field keeps a change; a row the grammar does not read is refused with `story.line.unknown` and
-  stays open. The row at the foot adds lines at the end; × on a row takes it out, with no asking.
+  stays open. The row at the foot adds lines at the end; × on a row asks first (*remove line n?*, the shared `RemoveDialog`), as every remove of the story does but a map tie's clear, which is drawn again in two clicks.
   Rows typed quickly are saved one after another (`useInOrder`), so a second save never lands
   before the first and the lines keep the order they were typed in.
   A speaker is matched to a character by name (case and spacing aside), a jump to a dialog by
