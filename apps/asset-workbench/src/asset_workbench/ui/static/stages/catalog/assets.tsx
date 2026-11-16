@@ -71,7 +71,7 @@ function TypeTree({ data, chosen, onChoose, onEdit }: TypeTreeProps): JSX.Elemen
       <div class={"cat-node" + (chosen === type.id ? " on" : "")} style={`padding-left:${8 + depth * 14}px`}>
         <button type="button" class="cat-nodebtn" aria-pressed={chosen === type.id} onClick={() => onChoose(chosen === type.id ? "" : type.id)}>
           <span>{type.name}</span><span class="n mono">{count(type.id)}</span></button>
-        <button type="button" class="btn text small" aria-label={`edit ${type.name}`} onClick={() => onEdit(type.id)}>{t("edit")}</button>
+        <button type="button" class="btn text small" aria-label={t("edit {name}", { name: type.name })} onClick={() => onEdit(type.id)}>{t("edit")}</button>
       </div>
       {branch(type.id, depth + 1)}
     </div>

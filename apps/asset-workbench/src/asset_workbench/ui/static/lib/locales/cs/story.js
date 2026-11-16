@@ -62,7 +62,6 @@ export default {
   "The catalog's characters, areas and pictures stay.": "Postavy, oblasti a obrázky katalogu zůstávají.",
   // ---- a quest's card ---------------------------------------------------------------------
   "to do": "čeká",
-  "begun": "rozpracován",
   "planned": "naplánován",
   "in progress": "rozpracován",
   "in the world": "ve světě",

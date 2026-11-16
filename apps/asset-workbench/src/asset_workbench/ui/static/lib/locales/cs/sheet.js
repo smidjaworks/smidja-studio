@@ -297,4 +297,6 @@ export default {
   "duplicate \"{name}\"": "duplikovat \"{name}\"",
   "Frames are the sheet's (1–{count}); one frame can play in many animations.": "Snímky jsou snímky listu (1–{count}); jeden snímek může hrát v mnoha animacích.",
   "The frames changed after this sheet was saved. The animations play the saved sheet; save the sheet again to play the new frames.": "Snímky se změnily po uložení tohoto listu. Animace hrají uložený list; ulož list znovu a zahrají nové snímky.",
+  "{n} sprites": { one: "{n} sprite", few: "{n} sprity", other: "{n} spritů" },
+  "pass {n}": "průchod {n}",
 };

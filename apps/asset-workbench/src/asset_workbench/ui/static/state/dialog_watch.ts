@@ -54,7 +54,7 @@ function tellDone(session: DialogSession, opened: OpenedDialog | null, showBanne
   const failed = runs.filter((run) => run.failed).length;
   const what = words.title(session);
   const how = { key: "dialog:" + session.id, action: { label: words.reopen(session), onClick: () => reopenDialog(session.id) } };
-  if (failed) showBanner.warn(t("{what}: {n} of its renders did not run", { what, n: failed }), how);
+  if (failed) showBanner.warn(t("{what}: {n} of its renders failed", { what, n: failed }), how);
   else showBanner.done(t("{what}: the renders are ready", { what }), how);
 }
 
@@ -121,7 +121,7 @@ function tellTask(id: string, task: SessionTask, opened: OpenedDialog | null, sh
   markTask(id, { told: true });
   const what = words.title(session);
   const how = { key: "dialog:" + id, action: { label: words.reopen(session), onClick: () => reopenDialog(id) } };
-  if (task.problem) showBanner.warn(t("{what}: it did not work", { what }), how);
+  if (task.problem) showBanner.warn(t("{what}: failed", { what }), how);
   else showBanner.done(t("{what}: ready", { what }), how);
 }
 
@@ -166,7 +166,7 @@ function taskStrip(session: DialogSession, task: SessionTask, followed: TrackedJ
     ...freshJob("task:" + session.id, title, null),
     running: task.running, done: followed?.done ?? task.done, total: followed?.total ?? task.total,
     phase: followed?.phase ?? null, elapsed_ms: followed?.elapsed_ms || Date.now() - task.startedAt,
-    problem: task.problem ? t("{what}: it did not work", { what: title }) : null,
+    problem: task.problem ? t("{what}: failed", { what: title }) : null,
   };
   return { session, task, job };
 }

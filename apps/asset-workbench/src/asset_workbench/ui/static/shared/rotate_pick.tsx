@@ -35,7 +35,7 @@ function ViewPick({ side, runKey, chosen, onPick }: ViewPickProps): JSX.Element 
   const only = run && run.done && run.ids.length === 1 ? run.ids[0] : null;
   useEffect(() => { if (only && !chosen) onPick(only); }, [only]);
   const seed = run && chosen ? (run.items.find((item) => item.image_id === chosen) || { seed: undefined }).seed : null;
-  const state = !run ? null : run.failed ? t("did not run: {why}", { why: run.failed })
+  const state = !run ? null : run.failed ? t("failed: {why}", { why: run.failed })
     : chosen ? t("picked") : run.done ? t("pick one") : t("{done} of {total}", { done: run.ids.length, total: run.total });
   return (
     <section class="rot-col" aria-label={t("{side} view", { side: label })}>
@@ -193,7 +193,7 @@ function ClipLanding({ label, runKey }: { label: string; runKey: string }): JSX.
     <section class="rot-col" aria-label={t("{side} clip", { side: label })}>
       <div class="rot-col-head"><h4>{label}</h4></div>
       {run && <><EditTiles run={run} />
-        <span class="hint">{run.failed ? t("did not run: {why}", { why: run.failed }) : run.done ? t("in assets") : t("rendering…")}</span></>}
+        <span class="hint">{run.failed ? t("failed: {why}", { why: run.failed }) : run.done ? t("in assets") : t("rendering…")}</span></>}
     </section>
   );
 }

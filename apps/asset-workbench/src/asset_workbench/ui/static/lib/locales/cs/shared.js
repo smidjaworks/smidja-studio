@@ -621,6 +621,7 @@ export default {
   "recipes line": "fronta receptů",
   "number {n} in line": "{n}. ve frontě",
   "cut off by a restart": "přerušeno restartem",
+  "cut off": "přerušeno restartem",
   "off the line; nothing of it is made": "pryč z fronty; nic z toho nevznikne",
   "out of the pill's count; it goes on and says when it is ready": "pryč z počtu v liště; pokračuje a ohlásí se, až bude hotovo",
   "it ends after the step it is on": "skončí po kroku, na kterém je",
@@ -647,7 +648,7 @@ export default {
   "nothing new for {n} s": "{n} s nic nového",
   "paused at {done} / {total}": "pozastaveno na {done} / {total}",
   "refine finished, nothing to change": "ladění skončilo, není co měnit",
-  "refine stopped at {step}": "ladění se zastavilo v kroku {step}",
+  "refine failed at {step}": "ladění selhalo v kroku {step}",
   "refine was cut off; resume or discard it": "ladění bylo přerušeno; pokračuj, nebo ho zahoď",
   "running jobs": "běžící úlohy",
   "step {step} / {steps}": "krok {step} / {steps}",
@@ -688,4 +689,6 @@ export default {
   "The pictures and sounds in assets stay.": "Obrázky a zvuky v podkladech zůstanou.",
   "These stay, and are left without it:": "Tohle zůstane, ale bez toho:",
   "The sheets of {names} hold these frames too: they stay as they are, but packing them again will not find them.": { one: "List sady {names} obsahuje i tyto snímky: zůstane, jak je, ale při novém balení je už nenajde.", few: "Listy sad {names} obsahují i tyto snímky: zůstanou, jak jsou, ale při novém balení je už nenajdou.", other: "Listy sad {names} obsahují i tyto snímky: zůstanou, jak jsou, ale při novém balení je už nenajdou." },
+  "current": "aktuální",
+  "replaced {when}": "nahrazeno {when}",
 };

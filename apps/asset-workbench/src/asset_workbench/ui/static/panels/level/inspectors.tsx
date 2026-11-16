@@ -21,7 +21,7 @@ const NUMBERS: [NumberKey, string, number, number, number][] = [
   ["w", w("width"), 16, 65536, 16], ["h", w("height"), 16, 65536, 16], ["view_w", w("camera width"), 16, 8192, 16],
   ["view_h", w("camera height"), 16, 8192, 16], ["tile", w("tile"), 4, 256, 1], ["actor_h", w("a character stands"), 4, 2048, 1],
 ];
-export const STATUS_WORDS: Record<string, string> = { approved: w("approved"), needs_review: w("review"), in_progress: w("in progress"), planned: w("planned"), missing: w("missing") };
+export const STATUS_WORDS: Record<string, string> = { approved: w("approved"), needs_review: w("to review"), in_progress: w("in progress"), planned: w("planned"), missing: w("missing") };
 const statusOf = (status: string): string => tw(STATUS_WORDS[status] || status);
 const slotLabel = (slot: Slot): string => `${slot.owner} · ${slot.animation}${slot.direction ? ` · ${slot.direction}` : ""}`;
 // A number typed into a field, or null while it is not one yet.

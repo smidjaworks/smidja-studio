@@ -166,7 +166,7 @@ function PickedRow({ item, isPortrait, onPortrait, onLeave }: PickedRowProps): J
   return (
     <li class={isPortrait ? "portrait" : ""}>
       <Thumb item={thumbRef(item)} w={96} lazy={false} alt="" />
-      <span class="grow">{isPortrait ? "portrait" : "reference"}<small class="hint">{nameOf(item)}</small></span>
+      <span class="grow">{isPortrait ? t("portrait") : t("reference")}<small class="hint">{nameOf(item)}</small></span>
       <button type="button" class={"icon-btn" + (isPortrait ? " on" : "")} aria-pressed={isPortrait}
         aria-label={starTitle} title={starTitle}
         onClick={() => onPortrait(isPortrait ? null : item.key)}><IconStar size="sm" filled={isPortrait} /></button>

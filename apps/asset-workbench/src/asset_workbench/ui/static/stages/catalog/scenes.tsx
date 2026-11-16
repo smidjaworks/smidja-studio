@@ -113,7 +113,7 @@ function LayersField({ data, layers, onChange }: LayersFieldProps): JSX.Element 
       <div class="cat-scene-list">
         {layers.map((layer, i) => (
           <div key={i} class="cat-scene-layer">
-            <span class="grow">{layer.animation_id ? named.get(layer.animation_id) || "a slot" : layer.label}</span>
+            <span class="grow">{layer.animation_id ? named.get(layer.animation_id) || t("a slot") : layer.label}</span>
             {!layer.animation_id && <span class="badge">{t("no slot")}</span>}
             <button type="button" class="icon-btn" aria-label={t("remove this layer")} title={t("remove this layer (kept until save)")}
               onClick={() => onChange(layers.filter((_, j) => j !== i))}><IconTrash size="sm" /></button>
@@ -160,7 +160,7 @@ function SceneCard({ scene, byId, onOpen }: SceneCardProps): JSX.Element {
       <ScenePicture scene={scene} file={sceneFileOf(scene, byId)} live={isLive} />
       <span class="grow cat-scene-facts">
         <span class="cat-row"><b class="grow">{scene.name}</b><StatusTag status={scene.status} /></span>
-        <span class="cat-chips">{scene.layers.map((layer, i) => <span key={i} class="badge">{layer.label || "slot"}</span>)}
+        <span class="cat-chips">{scene.layers.map((layer, i) => <span key={i} class="badge">{layer.label || t("slot")}</span>)}
           {scene.cues.map((cue) => <span key={cue.id} class="badge info">♪ {cue.label || cue.track_ref}</span>)}</span>
         {length && <span class="cat-scene-ruler" aria-hidden="true">{scene.cues.map((cue) => <i key={cue.id}
           style={{ left: `${Math.min(100, (cue.at_ms / length) * 100)}%` }}></i>)}</span>}

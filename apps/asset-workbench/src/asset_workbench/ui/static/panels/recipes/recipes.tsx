@@ -179,7 +179,7 @@ function PlanView({ data, actions, chosen, board, target, onTarget, draft, setDr
 // or what it gives.
 function stepNote(state: string, step: StripStep, desc: StepDesc | undefined): string {
   if (state === "running") return t("running");
-  if (state === "interrupted") return t("interrupted");
+  if (state === "interrupted") return t("cut off");
   if (step.stop || desc?.stops) return t("stops for you");
   return desc?.gives ? t("gives {what}", { what: argLabel(desc.gives) }) : step.step;
 }

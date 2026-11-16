@@ -655,7 +655,8 @@ shows one item and its tabs, while review is about the queue, so its strip at th
 part that matters (what is kept, dropped, skipped, still to do). It fills the window as compare
 does (`.review-shell` copies `.cmp-shell`) and colours the strip with the state tokens already
 there (`--accent-ok` kept, dimmed dropped), so it adds no token. Its keys are their own scope,
-`review`, since `x` drops there and selects in the grid.
+`review` (→ skips and ← goes back there, where they move the grid's cursor); keep, drop and star
+are the grid's keys (`k`, `d`, `s`). Drop was `x` at first, the grid's select: changed 2026-11-16.
 
 ## What a place shows (assets canvas, 2026-10-31)
 

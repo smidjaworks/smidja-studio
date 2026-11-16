@@ -143,3 +143,25 @@ def test_a_sheet_changed_in_the_game_says_so_and_is_kept_unless_replace_is_chose
         {"id": "moss_imp/idle", "files": ["moss_imp/idle.tres"]}
     ]
     assert "tuned in Godot" not in tres.read_text(encoding="utf-8")
+
+
+def test_an_empty_plan_names_its_cause_by_which_sheets_were_asked_for(workbench, page, tmp_path):
+    """Flow review S6: a slot that has its frame set and was never approved is the usual cause,
+    and the dialog said to link a frame set."""
+    import_set(workbench, tmp_path, steady, count=4, name="idle-set")
+    character, kinds = enemy(workbench, directions=1)
+    link(workbench, character, kinds["idle"], "idle-set", status="in_progress")
+
+    open_catalog(workbench, page, "Coverage")
+    page.get_by_role("button", name="export").click()
+    page.get_by_role("menuitem", name=re.compile("^game assets")).click()
+    dialog = page.get_by_role("dialog", name="export game assets")
+
+    expect(
+        dialog.get_by_text("No animation made from a frame set is approved yet.")
+    ).to_be_visible()
+    which = dialog.get_by_role("group", name="which sheets")
+    which.get_by_role("button", name="+ to review").click()
+    expect(dialog.get_by_text("is approved or to review.")).to_be_visible()
+    which.get_by_role("button", name="all", exact=True).click()
+    expect(dialog.locator(".game-table tbody tr")).to_have_count(1)

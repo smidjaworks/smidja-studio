@@ -24,7 +24,8 @@ step and the library place of before are this one place.
   `imported:yes`. It is there while anything was, or while it is on.
 - **Kind** (`ChipGroup`, `?kind=`), **pipelines** (`SelectBox multiple`, writes `pipeline:` terms,
   shown while more than one made what is listed), **search** (`AssetsSearch`, below), sort
-  (*newest first*, *oldest first*, *starred first*, *kept first*), tile size, layout. Review state,
+  (*newest first*, *oldest first*, *starred first*; the server's fourth, `kept`, is the order kept in,
+  which the pickers read and the place does not offer), tile size, layout. Review state,
   kind and pipelines share the filter bar's first row at one height (28 px, `.fbar-row`), so their
   middles line up.
 - **Layouts** (`assets.layout`, remembered): *by run* (the default: a group per run, newest first,
@@ -51,7 +52,7 @@ step and the library place of before are this one place.
   on the checker, its prompt and facts at the right with *drop* / star / *skip* / *keep* (filled),
   and the queue as a strip at the foot (`.review-cell` kept green, dropped dim, skipped grey, the
   one now ringed; a cell goes to it) with *N still to do*. Keys, the `review` scope (rebindable):
-  `k` keep, `x` drop, `s` star, → skip, ← back, Esc back to the assets. *one / side by side*
+  `k` keep, `d` drop (the grid's key: `x` selects there, so it is no key here), `s` star, → skip, ← back, Esc back to the assets. *one / side by side*
   (`review.mode`, remembered) shows the next one beside. The queue is read once as it opens (up
   to 1000), so a decision never moves what is shown; deciding the last says *kept N · dropped N
   · skipped N*. It is in the address (`?review=1`); leaving waits for the decisions still on
@@ -264,8 +265,8 @@ step and the library place of before are this one place.
     made from. *render N* closes the dialog (see [shell](shell.md), *a dialog that renders*) and
     it has no results step (gaps canvas 2026-11-15, 6B): *see the edits…* (*see the variants…*)
     leads to assets, *to review*, searched by the tag, where the results wait as they land.
-    Nothing is picked: a render is never changed. An edit that did not run opens on its words
-    again, with why it did not.
+    Nothing is picked: a render is never changed. An edit that failed opens on its words
+    again, with why (*the edit failed: …*).
   - **The band over an edit's results** (`SourceHead` in `stages/assets/assets_groups.tsx`; by
     run only). One edit's or one variant's results are a group of their own, by the words asked
     (`groupByRun`: each of its renders is a run of its own on the line, so the run cannot group
@@ -273,7 +274,7 @@ step and the library place of before are this one place.
     of <picture>* or *edits of <picture>: “<instruction>”* (*N pictures* for more than one), with
     the picture's thumbnail in front, and has **again, with changes…** (the same dialog on the
     same picture with the words it was asked with, `openAgain`; disabled while its renders are
-    still on the line), **discard the rest** (drops what still waits of the group, shown once
+    still on the line), **drop the rest** (drops what still waits of the group, shown once
     something of it is kept or dropped) and the group's *keep these N*. A picture copied in from
     the library (`ref:`) has no thumbnail here, and *again* does not offer its own seed.
   - *Change view…* (`shared/rotate_dialog.tsx`, *rotate* in the code, prefs and tags; rotate character
@@ -587,6 +588,8 @@ order sent; the check keeps nothing and is not in the audit trail), `gallery.py`
   it, while the grid keeps `d` (`x` selects in the grid); the two are separate scopes. The queue
   is read once as the stage opens, not followed, so a render finishing meanwhile waits for the
   next review.
+- 2026-11-16: drop is `d` in the review stage too. `x` dropped there and selected in the grid, so
+  the same key did two things a step apart; a rebind of the old default is kept.
 - 2026-10-31, assets canvas, step 4: one viewer (7B), *show…* (7A) and settings › gallery (6A).
   The grid has two places, *assets* and *pickers*: the gallery and the library are one place now,
   and a frame set's card shows a set, not a picture, so the canvas's four columns became two.

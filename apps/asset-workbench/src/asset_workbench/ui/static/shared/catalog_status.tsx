@@ -16,7 +16,7 @@ export const STATUSES: StatusInfo[] = [
   { id: "missing", label: t("missing"), cls: "missing" },
   { id: "planned", label: t("planned"), cls: "planned" },
   { id: "in_progress", label: t("in progress"), cls: "wip" },
-  { id: "needs_review", label: t("review"), cls: "review" },
+  { id: "needs_review", label: t("to review"), cls: "review" },
   { id: "approved", label: t("approved"), cls: "done" },
 ];
 

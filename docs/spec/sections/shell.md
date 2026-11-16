@@ -286,7 +286,7 @@ another branch.
   - *waiting on the line*: each render or run waiting its turn, with its place (*render line · number
     2 in line*; *cut off by a restart* for one a restart left) and *take it off*.
   - *waits for you*: a dialog's renders that are ready (its reopen button, *pick the clips…*, and
-    *dismiss*), a task that ended (*see the steps…*; red when it did not work), a job that ended with
+    *dismiss*), a task that ended (*see the steps…*; red when it failed), a job that ended with
     a problem (*view*, *dismiss*), a parked recipe run (why it waits, and *answer…*, which opens the
     run), and a line held after a restart or by ComfyUI going quiet (*rendering is paused*, *recipes
     are paused*: the held notes' *resume* and *clear the line*).
@@ -341,7 +341,7 @@ another branch.
   has got, `report.follow(jobId)` ties a line's job to it), so the dialog can be closed while it
   works: the jobs bar has a strip for it with **hide** while it runs (it leaves the pill's count
   and stays in the bar, and the toast still says when it is ready), **stop**, and a dismiss once it has ended; a toast says
-  *<what>: ready* or *<what>: it did not work* with the button that opens the dialog on what
+  *<what>: ready* or *<what>: failed* with the button that opens the dialog on what
   came back (*see the steps…*, *see the prompts…*, *see what it saw…*, *place the layers…*).
   Build sprites and normalise stay held: they are single quick requests, over before a dialog
   could be left.

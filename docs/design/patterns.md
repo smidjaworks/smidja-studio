@@ -198,7 +198,10 @@ The gallery, the library, frame sets and pick are grids of tiles.
 - Tiles are `ImageTile` (`.gallery-tile`): `--bg-panel`, `--border-strong`,
   8px corners, the picture contained on a checker or the panel, a caption line
   under it. Hover lifts the border one step.
-- A click opens the viewer (`Lightbox`); ctrl or shift click, or the box, selects.
+- What a click does is the grid's own, since each is there for another thing: in assets a click
+  selects (shift-click a range) and Enter opens the viewer (`Lightbox`); in pick a click picks and
+  `l` or a double-click enlarges; a frame set's card opens its drawer. Tiles shown to look at (an
+  edit's results, a dialog's renders) enlarge on a click and are picked by their tick.
 - A tile that holds a clip plays it in place while pointed at or focused (`useClipHover`,
   through `ImageTile`'s `playSrc`): muted, looping, a thin line at the tile's foot and a mono
   readout on the `--on-media-*` wash. Nothing is loaded before that, and under reduced motion
@@ -318,7 +321,7 @@ column, a click enlarges it in the viewer, a clip plays where it is pointed at, 
 of two or more has *compare N…* in its head. A click never picks: looking closer must not
 change the choice. An edit's and a variant's results wait in assets, *to review*, as one group
 under a band that names the picture they were made from: *again, with changes…* asks the same
-with its words to change, *discard the rest* drops what was not kept, *keep these N* keeps what
+with its words to change, *drop the rest* drops what was not kept, *keep these N* keeps what
 waits. A dialog that waits for a model and not the line is left the same way: the jobs bar has
 its strip, which can be hidden while it works, or stopped. What such a dialog waits for lives
 in the page: a reload or another game ends it, said in a toast, and nothing of it is made.
