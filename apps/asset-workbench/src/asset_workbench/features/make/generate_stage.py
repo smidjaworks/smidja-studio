@@ -644,6 +644,20 @@ class GenerateStage:
             "stopped": stopped,
         }
 
+    def carry_on_run(self, image_ids: list[str]) -> None:
+        """A run a restart cut off goes on: the images it had made lead the last run again
+        (the last run is kept in memory, so the restart forgot them). Left alone when the tab
+        has rendered something else since."""
+        if self._last_run is not None:
+            return
+        held = {image["id"] for image in self.snapshot()}
+        self._last_run = {
+            "image_ids": [image_id for image_id in image_ids if image_id in held],
+            "failed": [],
+            "stopped": False,
+            "unfinished": [],
+        }
+
     def note_unfinished(self, items: list[dict]) -> None:
         """The images the last run was stopped before making (interrupted, or never sent),
         each with its seed, so they can be rendered as they would have been."""
