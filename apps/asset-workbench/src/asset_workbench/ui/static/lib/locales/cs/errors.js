@@ -510,6 +510,7 @@ export default {
   "llm.no_tools": "{model} neumí volat nástroje; v nastavení vyber model, který to umí (Qwen 3, Llama 3.1 nebo novější, GPT-4.1)",
   "looks.all_placed": "tyto rendery už všechny ve vzhledu jsou",
   "looks.count": "kontroluj {low} až {high} obrázků naráz",
+  "looks.group_count": "seskupuj {low} až {high} obrázků naráz; model pisatele čte všechny jejich popisy najednou",
   "looks.merge_same": "vyber ke sloučení dvě různé skupiny",
   "looks.no_group": "taková skupina není",
   "looks.none_yet": "nejsou žádné vzhledy, ke kterým přidávat; nejdřív rendery seskup",

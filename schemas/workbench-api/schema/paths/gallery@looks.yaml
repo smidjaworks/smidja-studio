@@ -18,8 +18,10 @@ post:
   summary: Group renders by look
   description: >-
     Sorts the renders into groups that each show one character, tags each group's renders
-    (`look-a`, ...) and keeps the result. Stoppable between images; a stop answers `{"cancelled":
-    true}` and leaves the saved groups as they were. With `add` the renders are filed under the
+    (`look-a`, ...) and keeps the result. The renders are described in batches of 32 (the job's
+    phase says `described 64 of 150 (batch 3 of 5)`) and grouped in one go once all are described.
+    Stoppable between images; a stop answers `{"cancelled": true}` and leaves the saved groups as
+    they were (the renders described so far are not described again). With `add` the renders are filed under the
     existing looks instead. Each picture's describe takes its turn on the render line as a `describe` job under the
     request's `X-Progress-Id`; taken off the line, it answers as a stop.
   operationId: groupByLook

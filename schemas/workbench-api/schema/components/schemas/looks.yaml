@@ -93,8 +93,10 @@ GroupBody:
     ids:
       type: array
       description: >-
-        Between 3 and 32 renders to group afresh; repeats are dropped. With `add`, between 1 and 32,
-        and any already in a look are left out.
+        Between 3 and 300 renders to group afresh; repeats are dropped. With `add`, between 1 and
+        300, and any already in a look are left out. They are described 32 at a time and grouped
+        together once all are described; 300 is what the writer's model reads in one message
+        (`looks.group_count` past it).
       items:
         type: string
     workflow:

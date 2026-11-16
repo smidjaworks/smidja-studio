@@ -20,6 +20,15 @@ What changes before 1.0.0 is tagged is folded into it when it is.
   board sounds, the viewer, compare) now registers with one page-wide rule
   (`lib/now_playing.ts`): starting one with its sound on pauses whatever else was heard, a muted
   hover preview stops nothing, and closing the viewer stops its clip.
+- **Group by look takes any number of pictures (2026-11-16).** Grouping, and adding to the looks,
+  read at most 32 pictures a run; more shown grouped the first 32 and left the rest for another
+  run, which grouped them apart from the first. One run now takes every ticked picture (or every
+  one shown), describes them 32 at a time with the jobs bar saying *described 64 of 150 (batch 3
+  of 5)*, stoppable between pictures, and groups them all together at the end. A stopped run
+  keeps what it described, so the next one picks up where it stopped. The real bound is 300 a
+  run, what the writer's model reads in one message (`looks.group_count` past it). The likeness
+  checks (pick page, hand-off sheet) stay at 32: they find the odd ones out against the rest in
+  one message, which batches would split.
 - **Describe and split wait their turn on the render line (2026-11-16).** They waited inside
   ComfyUI, behind whatever rendered, saying *waiting behind a render*: not in the jobs bar, with
   no way to take them off. They are now jobs of the render line (`describe`, `split`), first come

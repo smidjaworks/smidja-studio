@@ -431,6 +431,7 @@ CODES: dict[str, tuple[str, ...]] = {
     "looks.merge_same": (),
     "looks.tag_taken": ("tag",),
     "looks.count": ("low", "high"),
+    "looks.group_count": ("low", "high"),
     "looks.all_placed": (),
     "looks.nothing_grouped": (),
     "describe.no_pipeline_set": (),

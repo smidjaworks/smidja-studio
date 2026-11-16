@@ -175,7 +175,16 @@ step and the library place of before are this one place.
   too (*compare N…*, `RunCompare`): there it only shows, with no keep and no star.
 - **By look** (`gallery_looks.tsx`): the describe pipeline describes each render (each in its
   turn on the render line, `generate.md`; taken off, the grouping stops as a stop does) and the
-  writer's model sorts them into groups that each show one character. Groups are stored in `looks.json`, can be
+  writer's model sorts them into groups that each show one character. One run takes the ticked
+  pictures, or all shown when none is ticked, any number up to 300 (`MAX_GROUPED`: the writer
+  reads every description in one message, about all a local model's context holds; past it the
+  first 300 go and the rest wait for the next run, and the server refuses more with
+  `looks.group_count`). They are described 32 at a time (`BATCH`; the jobs bar row and the
+  layout's bar say *described 64 of 150 (batch 3 of 5)*), stoppable between pictures, and grouped
+  together once all are described; a stopped run's descriptions are kept, so the next run
+  describes only the rest. *Add to the looks* takes the same numbers from one picture up. The pick
+  page's and the hand-off sheet's likeness checks stay at 32 (`MAX_FRAMES`): they find the odd
+  ones out against the rest in one message, which batches would split. Groups are stored in `looks.json`, can be
   renamed (the group's tag chip is an `InlineName`: Enter keeps, Esc or leaving gives up) or merged, and tag their renders (`look-a` unless renamed) so a look filters in any
   layout and stays on a kept render. Renders that arrived since wait under *not grouped yet*.
 - **Recolour…** (`shared/recolour_picture.tsx`, `RecolourPictureDialog`; make from canvas

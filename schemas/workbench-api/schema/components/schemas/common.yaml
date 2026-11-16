@@ -637,6 +637,7 @@ ErrorCode:
     - looks.merge_same
     - looks.tag_taken
     - looks.count
+    - looks.group_count
     - looks.all_placed
     - looks.nothing_grouped
     - describe.no_pipeline_set
