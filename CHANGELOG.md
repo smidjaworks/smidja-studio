@@ -12,6 +12,9 @@ What changes before 1.0.0 is tagged is folded into it when it is.
 
 ### Fixed
 
+- **An animation being edited survives a reload (2026-11-16).** Animate's unsaved drafts lived
+  in the page only, and a reload lost them without a word. They are now held for the session,
+  per sheet, the way pick holds its selection, and come back with their *not saved yet* dots.
 - **A frame set opened from the frame sets place lands where it would resume (2026-11-16).** It
   always opened on pick. It now opens on the step after the furthest one saved for it (edit
   after picks, the sheet for a cut out or packed set, the scene once one was saved), and the

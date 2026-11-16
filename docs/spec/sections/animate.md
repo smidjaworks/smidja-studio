@@ -15,7 +15,11 @@ store; the server mirrors `write_animation`'s arithmetic (gif's rounding include
 - With no saved sheet: *Animations are made on a sheet* and *back to the sheet*. Every route but
   `state.json` answers 409 (`no saved sheet yet; pack it first`).
 - **List** of the sheet's animations (name · frames · ms · loops), *+ new animation*, and
-  *duplicate "X"*. An animation changed and left unsaved keeps its draft and shows `•`. A row
+  *duplicate "X"*. An animation changed and left unsaved keeps its draft and shows `•`. The drafts are held for the
+  session (`animate_held.ts`, `sessionStorage` per sheet, as pick holds its selection), the one
+  being edited as it changes: a reload puts them back, dots and all. A draft is let go when it is
+  saved or its animation removed, and all of a sheet's when the sheet has another number of
+  frames than they were made on. Undo history does not survive the reload. A row
   drags into another place by its grip (`ReorderList`; alt+↑/↓ on a focused row): the atlas keeps
   the new order (`animate/order`) and the engine files follow; what each one plays does not change.
 - **Editor**: the *name* (letters, digits, space, `_ . -`, up to 64; a name another one has is

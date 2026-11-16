@@ -4,7 +4,7 @@ A saved sheet holds named animations (idle, run, attack), each with its own fram
 
 ## What you can do
 
-- Add, duplicate, rename and remove animations. Unsaved changes are marked with a •. A new animation starts on every frame of the sheet, or, when other sets share the sheet, on this set's own frames.
+- Add, duplicate, rename and remove animations. Unsaved changes are marked with a • and survive a reload of the page; they are gone when the app's tab is closed. A new animation starts on every frame of the sheet, or, when other sets share the sheet, on this set's own frames.
 - Drag an animation by its grip to put the list in another order (or **alt+↑** / **alt+↓** on the focused one). The order is saved in the sheet.
 - The switch over the sheet strip says what a click does. On **frames**, click frames to put them in or take them out; **+** and **-** repeat a frame. Drag a frame (or press **alt+←** / **alt+→** on it) to play the frames in another order than the sheet's; the line under the strip says the order.
 - Play a stretch of frames more than once: on **runs**, click the first frame and then the last (or, on frames, shift-click them, right-click, and choose **play 3 – 6 more than once**). Set ×2, ×3, ×4 in the row under the strip, or type runs in the **runs** field (`3-6x3, 8x2`). On runs, click a run's outline to pick it again; **take the run off** in its row removes it, and **Esc** lets go.
