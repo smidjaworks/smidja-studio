@@ -1,8 +1,11 @@
-"""A clip in the viewer plays in the app's own player (players canvas V3 + V2): its frames are
-the seek bar, it steps frame by frame, a range is set on it, build sprites opens with that
-range, and the frame shown can be saved to the gallery as a picture."""
+"""A clip in the viewer plays in the app's own player (players canvas V3 + V2): a plain seek bar
+that shows the frame pointed at above it (TODO canvas 2026-11-16, SA), it steps frame by frame, a
+range is set on it, build sprites opens with that range, and the frame shown can be saved to the
+gallery as a picture."""
 
 from __future__ import annotations
+
+import re
 
 import pytest
 from conftest import SAMPLES, MediaComfyClient, post_json
@@ -32,9 +35,47 @@ def _open(page, workbench):
     return player
 
 
+def test_pointing_at_the_seek_bar_shows_that_frame_above_it(workbench, page, fox_clip):
+    player = _open(page, workbench)
+    bar = player.get_by_role("slider", name="frame")
+    expect(bar.locator("img")).to_have_count(0)
+    box = bar.bounding_box()
+    assert box is not None
+    middle = box["y"] + box["height"] / 2
+
+    page.mouse.move(box["x"] + box["width"] - 1, middle)
+
+    preview = player.locator(".clip-seek-preview")
+    expect(preview.locator("img")).to_have_count(1)
+    expect(preview.locator("img")).to_have_attribute(
+        "src", re.compile(r"/generate/frame/[^?]+\?at=123&w=160")
+    )
+    expect(preview).to_have_text("frame 124 · 0:05.12")
+    page.mouse.move(box["x"] + 1, middle)
+    expect(preview.locator("img")).to_have_attribute("src", re.compile(r"\?at=0&w=160"))
+    expect(preview).to_have_text("frame 1 · 0:00.00")
+    page.mouse.move(box["x"] + box["width"] / 2, box["y"] - 200)
+    expect(preview).to_have_count(0)
+
+
+def test_dragging_the_seek_bar_s_end_sets_the_range(workbench, page, fox_clip):
+    player = _open(page, workbench)
+    bar = player.get_by_role("slider", name="frame")
+    box = bar.bounding_box()
+    end = player.locator(".clip-end.b").bounding_box()
+    assert box is not None and end is not None
+
+    page.mouse.move(end["x"] + end["width"] / 2, end["y"] + end["height"] / 2)
+    page.mouse.down()
+    page.mouse.move(box["x"] + box["width"] / 4, end["y"] + end["height"] / 2, steps=5)
+    page.mouse.up()
+
+    expect(player).to_contain_text(re.compile(r"range 1 – 3\d · 3\d frames"))
+    expect(player.locator(".clip-out")).to_have_count(2)
+
+
 def test_a_clip_steps_by_frame_and_its_range_is_set_with_brackets(workbench, page, fox_clip):
     player = _open(page, workbench)
-    expect(player.locator(".clip-frames img")).to_have_count(10)
 
     for _ in range(3):
         player.get_by_role("button", name="next frame").click()

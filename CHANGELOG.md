@@ -300,6 +300,11 @@ What changes before 1.0.0 is tagged is folded into it when it is.
 
 ### Changed
 
+- **A clip's seek bar is a plain bar that shows the frame pointed at (2026-11-16).** The clip
+  viewer's seek bar was a strip of ten frame thumbnails; it is now a plain bar, the part played
+  lit, with the range's shading, its drag ends and `[` `]` working as before. Pointing at it
+  shows that frame above the pointer with *frame N · m:ss.cc* under it (a library clip with no
+  frame facts shows the time only). A frame is asked for only when the one pointed at changes.
 - **The variant and edit-with-a-pipeline dialog is large (2026-11-16).** It was medium (880
   wide); now 1120, and the picture going in grows with it (about 400 instead of 300).
 - **One word per state, across the page (2026-11-16).** A failure is *failed* wherever it shows

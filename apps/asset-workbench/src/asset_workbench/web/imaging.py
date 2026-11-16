@@ -103,7 +103,7 @@ def frame_response(
     cache: ThumbCache,
     request: Request | None = None,
 ) -> Response:
-    """Frame ``index`` of a clip as a JPEG ``width`` wide, for the player's frame strip."""
+    """Frame ``index`` of a clip as a JPEG ``width`` wide, for the clip player's seek bar preview."""
     index, width = max(0, index), _width(width)
     body, etag = _cached(
         path,

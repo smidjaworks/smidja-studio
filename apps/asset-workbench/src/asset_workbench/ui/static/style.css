@@ -2181,8 +2181,8 @@ video.lbx-img { background: #000; }
 .gallery-tile:has(.track-tile.on) { border-color: var(--accent-brand); }
 @media (max-width: 760px) { .track-song { grid-template-columns: minmax(0, 1fr); } }
 
-/* A clip (shared/clip_player.js): the clip above one panel, its frames the seek bar, pixels kept
-   crisp at every zoom; the range's ends are bars on the strip, the frame shown an accent line. */
+/* A clip (shared/clip_player.js): the clip above one panel, a plain seek bar, pixels kept crisp
+   at every zoom; the range's ends are bars on the seek bar, the frame shown an accent line. */
 .clip-stage { display: flex; flex-direction: column; gap: 14px; width: 100%; height: 100%; min-height: 0; padding-bottom: 18px; box-sizing: border-box; }
 .clip-view { flex: 1 1 auto; min-height: 0; display: flex; align-items: center; justify-content: center; overflow: hidden;
   border-radius: var(--radius-sm); }
@@ -2194,16 +2194,28 @@ video.lbx-img { background: #000; }
 .clip-view:fullscreen .clip-video { max-width: 100%; max-height: 100%; width: auto !important; height: auto !important; }
 .clip-player { flex: none; display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; border-radius: var(--radius-sm);
   background: var(--bg-panel); border: 1px solid var(--border-strong); }
-.clip-frames { position: relative; display: flex; gap: 2px; height: 64px; cursor: pointer; touch-action: none; user-select: none; }
-.clip-frames:focus-visible { outline: 2px solid var(--accent-info); outline-offset: 3px; }
-.clip-frames img { flex: 1 1 0; min-width: 0; height: 100%; object-fit: cover; border-radius: 3px; image-rendering: pixelated; pointer-events: none; }
-.clip-out { position: absolute; top: -3px; bottom: -3px; background: color-mix(in srgb, var(--bg-app) 65%, transparent); pointer-events: none; }
+/* The seek bar (TODO canvas 2026-11-16, SA): a thin track in a taller place to press, the part
+   played lit; pointing shows that frame floating above the pointer (.clip-seek-preview). */
+.clip-seek { position: relative; height: 20px; cursor: pointer; touch-action: none; user-select: none; }
+.clip-seek:focus-visible { outline: 2px solid var(--accent-info); outline-offset: 3px; border-radius: var(--radius-sm); }
+.clip-seek-track { position: absolute; left: 0; right: 0; top: 7px; height: 6px; border-radius: 3px; overflow: hidden;
+  background: var(--border-strong); pointer-events: none; }
+.clip-seek-track > span { display: block; height: 100%; background: var(--accent-info); }
+.clip-seek .clip-end { top: 0; bottom: 0; }
+.clip-seek-preview { position: absolute; bottom: calc(100% + 8px); transform: translateX(-50%); z-index: 2; display: flex;
+  flex-direction: column; align-items: center; gap: 4px; padding: 4px; max-width: 168px; box-sizing: border-box;
+  background: var(--bg-panel-raised); border-radius: var(--radius-md); box-shadow: var(--shadow-snackbar);
+  pointer-events: none; animation: clip-seek-preview-in .12s ease-out; }
+.clip-seek-preview img { display: block; width: 160px; max-height: 160px; object-fit: contain; border-radius: var(--radius-sm);
+  image-rendering: pixelated; }
+.clip-seek-preview span { padding: 0 4px 1px; font-family: var(--font-mono); font-size: 11px; color: var(--text-secondary); white-space: nowrap; }
+@keyframes clip-seek-preview-in { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .clip-seek-preview { animation: none; } }
+.clip-out { position: absolute; top: 4px; bottom: 4px; background: color-mix(in srgb, var(--bg-app) 65%, transparent); pointer-events: none; }
 /* A range's drag end: the clip player's, and a run's on animate's sheet strip (.strip-run-end). */
 .clip-end, .strip-run-end { position: absolute; top: -5px; bottom: -5px; width: 6px; margin-left: -2px; border-radius: 3px;
   background: var(--text-primary); cursor: ew-resize; box-shadow: 0 0 0 1px var(--bg-app); touch-action: none; }
-.clip-playhead { position: absolute; top: -8px; bottom: -8px; width: 2px; margin-left: -1px; background: var(--accent-brand); pointer-events: none; }
-.clip-bar { position: relative; height: 8px; border-radius: 4px; background: var(--border-strong); cursor: pointer; touch-action: none; }
-.clip-bar span { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 4px; background: var(--accent-brand); }
+.clip-playhead { position: absolute; top: 2px; bottom: 2px; width: 2px; margin-left: -1px; background: var(--accent-brand); pointer-events: none; }
 .clip-controls { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .clip-count { display: inline-flex; flex-direction: column; margin-left: 6px; font-size: 12px; line-height: 1.3; }
 .clip-count b { font-family: var(--font-mono); font-weight: 500; color: var(--text-primary); }
