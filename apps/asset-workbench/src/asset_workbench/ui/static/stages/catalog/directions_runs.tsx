@@ -18,7 +18,7 @@ export function ViewPick({ direction: d, runKey, row, onPick }: ViewPickProps): 
       {run ? (
         <>
           <EditTiles run={run} chosen={row.pick} onChoose={onPick} />
-          <span class="hint">{run.failed ? t("did not run: {why}", { why: run.failed }) : run.done ? (row.pick ? t("picked") : t("tick the view to use")) : t("{n} of {count}", { n: run.ids.length, count: run.total })}</span>
+          <span class="hint">{run.failed ? t("failed: {why}", { why: run.failed }) : run.done ? (row.pick ? t("picked") : t("tick the view to use")) : t("{n} of {count}", { n: run.ids.length, count: run.total })}</span>
           <RunCompare run={run} />
         </>
       ) : <p class="hint">{t("no longer on the render line; what it made is in assets")}</p>}
@@ -36,7 +36,7 @@ export function ClipLanding({ direction: d, runKey }: ClipLandingProps): JSX.Ele
       {run && (
         <>
           <EditTiles run={run} />
-          <span class="hint">{run.failed ? t("did not run: {why}", { why: run.failed }) : run.done ? t("in assets") : t("rendering…")}</span>
+          <span class="hint">{run.failed ? t("failed: {why}", { why: run.failed }) : run.done ? t("in assets") : t("rendering…")}</span>
         </>
       )}
     </section>

@@ -52,7 +52,7 @@ def test_the_head_button_opens_it_on_the_first_with_the_queue_below(workbench, p
     expect(page).to_have_url(re.compile(r"review=1"))
 
 
-def test_k_keeps_x_drops_and_the_arrows_skip_and_go_back(workbench, page):
+def test_k_keeps_d_drops_and_the_arrows_skip_and_go_back(workbench, page):
     ids = rendered(workbench)
     dialog = _open(page, workbench)
     cells = dialog.locator(".review-cell")
@@ -61,7 +61,10 @@ def test_k_keeps_x_drops_and_the_arrows_skip_and_go_back(workbench, page):
     page.keyboard.press("k")
     expect(first).to_have_class(re.compile(r"\bkept\b"))
     expect(dialog.locator(".dialog-header")).to_contain_text("review · 2 of 8")
+    # Drop is the grid's key; x, the grid's select, says nothing here.
     page.keyboard.press("x")
+    expect(second).to_have_class(re.compile(r"\bnow\b"))
+    page.keyboard.press("d")
     expect(second).to_have_class(re.compile(r"\bdropped\b"))
     page.keyboard.press("ArrowRight")
     expect(cells.nth(2)).to_have_class(re.compile(r"\bskipped\b"))
@@ -105,7 +108,7 @@ def test_escape_goes_back_to_the_assets_read_again(workbench, page):
 def test_deciding_the_last_one_says_what_was_done(workbench, page):
     rendered(workbench)
     dialog = _open(page, workbench)
-    for key in ["k", "k", "x", "ArrowRight", "k", "x", "k", "x"]:
+    for key in ["k", "k", "d", "ArrowRight", "k", "d", "k", "d"]:
         page.keyboard.press(key)
 
     expect(dialog.locator(".dialog-header")).to_contain_text("review · done")

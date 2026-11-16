@@ -16,7 +16,7 @@ export type Facing = "left" | "right";
 // A slot's animation name that plays a state, best first.
 const NAMES: Record<PlayState, string[]> = { idle: ["idle", "stand"], run: ["run", "walk"], jump: ["jump", "fall"], attack: ["attack", "slash", "swing", "hit"] };
 export const ATTACK_MS = 400;
-const STATUS_WORDS: Record<string, string> = { approved: w("approved"), needs_review: w("in review"), in_progress: w("in progress"), planned: w("planned"), missing: w("missing") };
+const STATUS_WORDS: Record<string, string> = { approved: w("approved"), needs_review: w("to review"), in_progress: w("in progress"), planned: w("planned"), missing: w("missing") };
 // A state's name, as a finding says it.
 const STATE_WORDS: Record<PlayState, string> = { idle: w("idle"), run: w("run"), jump: w("jump"), attack: w("attack") };
 const capital = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);

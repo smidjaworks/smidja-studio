@@ -23,7 +23,7 @@ type Named = Portrayed & { name: string };
 export const portraitUrl = (who: Portrayed | null): string =>
   (who && who.portrait && who.portrait.ok && who.portrait.kind === "library" ? `/library/image/${who.portrait.ref}?w=64` : "");
 
-const STATE_WORDS: Record<string, () => string> = { todo: () => t("to do"), begun: () => t("begun"), done: () => t("done") };
+const STATE_WORDS: Record<string, () => string> = { todo: () => t("planned"), begun: () => t("in progress"), done: () => t("done") };
 export const stateWords = (state: string): string => (STATE_WORDS[state] ? STATE_WORDS[state]() : state);
 
 const KIND_WORDS: Record<string, () => string> = { main: () => t("main"), side: () => t("side"), barks: () => t("barks") };

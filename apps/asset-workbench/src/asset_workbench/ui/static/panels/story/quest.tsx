@@ -7,7 +7,7 @@
 // columns wide -- goal, where, staging, who; needs, gives, what the step owes -- while the other
 // rows stay, so the quest is still readable; one row open at a time, ↑ ↓ unfold the step above or
 // below, Escape folds. A field is saved when it is left (a chip at once). A click on a row's pip
-// moves the step on: to do → begun → done. "+ step" adds an empty step and unfolds it; "+ steps
+// moves the step on: planned → in progress → done. "+ step" adds an empty step and unfolds it; "+ steps
 // from writing…" opens the writer (sentence.tsx, 2B). A step's *dialog* field opens its dialog
 // page (dialog.tsx, 3E), or writes one.
 

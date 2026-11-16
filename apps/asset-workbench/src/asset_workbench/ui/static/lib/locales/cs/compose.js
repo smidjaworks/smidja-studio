@@ -62,4 +62,5 @@ export default {
   "the composed animation": "složená animace",
   "update {name}": "aktualizovat {name}",
   "add scene": "přidat scénu",
+  "on {sheet} ›": "na {sheet} ›",
 };

@@ -20,9 +20,9 @@ served by played position (`compose/base/{i}`, `compose/base-thumb/{i}`).
   would, with `PUT /compose/layers` (the layers and holds as they were, `base` the animation)
   before the step shows (`app/navigation.ts`, `openFrameSet` with `lineage.base`), so undo here does not
   reach it; a name the sheet does not carry leaves the base as it was.
-- **No sheet yet**: "Compose is made on a sheet" with *back to the sheet*. Every route but the
+- **No sheet yet**: *a scene is made on a sheet* with *back to the sheet*. Every route but the
   state is refused (409) until the sheet is saved.
-- **Header**: *on `<sheet>` ›* picks the base among the sheet's animations (each with its frames
+- **Header**: titled *scene*, as the stepper names the step. *on `<sheet>` ›* picks the base among the sheet's animations (each with its frames
   and pace); the count reads positions · ms · size · layers.
 - Knobs: the timing only. It is the base animation's own (*run's own · 7 · 12 fps · loops*, with *change it on the sheet →*); fps,
   loop, reverse and boomerang come back only when the sheet has no animation and the base is

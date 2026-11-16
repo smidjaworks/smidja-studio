@@ -37,7 +37,7 @@ export const EDIT_MODE: EditMode = {
   job: (pictures) => t("editing {what}", { what: tn(pictures.length, "{n} picture", "{n} pictures") }),
   launched: (total) => tn(total, "rendering {n} edit. Carry on; it is followed in the title bar.",
     "rendering {n} edits. Carry on; they are followed in the title bar."),
-  failed: (why) => t("the edit did not run: {why}", { why }),
+  failed: (why) => t("the edit failed: {why}", { why }),
 };
 
 // What a variant is of: the picture's name, or "this picture" for one without.
@@ -52,5 +52,5 @@ export const VARIANT_MODE: EditMode = {
   job: variantOf,
   launched: (total) => tn(total, "rendering {n} variant. Carry on; it is followed in the title bar.",
     "rendering {n} variants. Carry on; they are followed in the title bar."),
-  failed: (why) => t("the variants did not run: {why}", { why }),
+  failed: (why) => t("the variants failed: {why}", { why }),
 };

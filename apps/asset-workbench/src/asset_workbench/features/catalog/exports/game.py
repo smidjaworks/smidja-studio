@@ -65,7 +65,7 @@ WHICH = {
 MANIFEST = "assets.json"
 _STATE = {
     "approved": "approved",
-    "needs_review": "review",
+    "needs_review": "to review",
     "in_progress": "in progress",
     "planned": "planned",
     "missing": "missing",

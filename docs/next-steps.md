@@ -1,6 +1,6 @@
 # Next steps: what is still not done
 
-Everything below was checked against main on 2026-10-27. It replaces `feature-ideas.md`,
+Everything below was checked against main on 2026-10-27, and again on 2026-11-16. It replaces `feature-ideas.md`,
 `feature-ideas-discussion.md`, `edit-next-steps.md` and `test-cleanup.md`; what those listed and
 is now built is left out. The designs are on the
 [feature ideas canvas](https://claude.ai/artifact/WRzpAJSvEEJmELdka4gzUD), each board found by its
@@ -16,19 +16,12 @@ From the release review of 2026-10-28. The repository has a remote (`origin`,
    installed (`tests/ui/test_types.py` skips without it).
 2. **Real runs** of what was never run on a real ComfyUI or LLM (§3), from a checklist in
    `docs/release/`; what still fails gets an *experimental* mark.
-3. **Czech in every place**: levels, gallery, prompts, catalog, the build stages
-   (sprite-workbench's page too), activity/log, disk, library, frame sets, game, editors and
-   music have no `lib/locales/cs/` file; about 140 modules never import `i18n.js`. Then a test
-   that fails on an English literal outside `t()`.
-5. **Contrast**: white on the brand orange in the light theme is 3.0:1 and dark `--accent-info`
-   text 3.7:1 (`docs/design/drift.md`); the layers strip never seen in the light theme.
-6. **Docs a user can follow**: the app README's setup says `cd asset-workbench`; no first-run
-   page naming the ComfyUI models and custom nodes each starter workflow needs.
-7. **Third-party notices** for what the setup bundles (Python, PyAV with FFmpeg, numpy, openai,
+3. **Docs a user can follow**: no first-run page naming the ComfyUI models and custom nodes each
+   starter workflow needs.
+4. **Third-party notices** for what the setup bundles (Python, PyAV with FFmpeg, numpy, openai,
    puremagic, Preact/htm), and the `.iss`'s `LicenseFile`/`AppURL`.
-9. **"replace?" on save** (§1, item 1).
-10. **Fold** `## Unreleased` of the CHANGELOG into 1.0.0 and give it its date when tagged
-    (`asset-workbench-v1.0.0`).
+5. **Fold** `## Unreleased` of the CHANGELOG into 1.0.0 and give it its date when tagged
+   (`asset-workbench-v1.0.0`).
 
 Built since the ideas were written, so gone from here: 13A ctrl+K, 4A make the missing directions
 (mirror, Qwen edit of one frame, H3 clip), and 6A/6B/6C-budget/10A/10B/10C as the levels place
@@ -50,24 +43,20 @@ from the app; a tool never learns about the app.
 
 ## 1 · Edit
 
-1. **"replace?" on save (S).** Edit's and pick's save refuse with code `save.not_empty`
-   (`edit.py`, `pick.py`), but `ui/static/stages/build/api.ts` asks "replace?" only when the
-   message matches `/already exists/`. Check the code instead, for every saver; an e2e test that
-   a not-empty save asks.
-2. **Onion skin in edit (S, board 5C).** The animation player has one; edit does not. Client only:
+1. **Onion skin in edit (S, board 5C).** The animation player has one; edit does not. Client only:
    draw the previous and next frames under the active one, tinted, at a chosen opacity. Edit
    already holds every frame's bitmap.
-3. **Edit's env in slices (M).** The state is out of `index.tsx` (`editor_state.ts`
+2. **Edit's env in slices (M).** The state is out of `index.tsx` (`editor_state.ts`
    `useEditorState`, typed), but every `make<Name>(env)` still gets the whole state spread in and
    `env.late()` remains for names made further down. Left: slices `view`, `frames`, `anchors`, `ui`
    that the modules take instead, `late()` mostly gone. Done when the edit e2e tests (`test_edit_*`,
    `test_undo`, `test_pixel_pencil`, `test_anchors*`) pass unchanged.
-4. **Undo history across a reload (M).** Per frame `cutouts/<set>/.edit/<stem>.history` (ops +
+3. **Undo history across a reload (M).** Per frame `cutouts/<set>/.edit/<stem>.history` (ops +
    cursor, slices compressed, `seq` kept), the layout's ops in `.edit/.layout.json`; sent with the
    kept work (`POST /build/edit/work`, only new ops), capped per set; cleared when the frame's
    stamp or the set's revision moves. Undecided: whether a save or "remove background" clears it.
    Changes `EditWorkBody`/`EditWork` and the spec's "Kept work".
-5. **Layers strip leftovers.** A mask's keep/cut on the colour brush; delete clearing a layer;
+4. **Layers strip leftovers.** A mask's keep/cut on the colour brush; delete clearing a layer;
    "on N" and filmstrip marks count only loaded frames; light theme never looked at.
 
 ## 2 · Feature boards not built
@@ -126,9 +115,7 @@ export played once through as one; exporting its parts to the game folder, chain
   it sees).
 - Real ComfyUI/LLM runs never made: Qwen-Image-Layered split for levels, Qwen palette obedience,
   MiniMax Music 3 pipeline, prompt chat-edit, describe-from-image, change view (assets and catalog).
-- Make from canvas 2026-11-15, left: *a variant…* (first in the make list)
-  is not built, and make moves' prompts were not reworked; a frame set's own *edit with a
-  pipeline…* (`stages/build/frame_edit.tsx`) still holds its dialog while it renders; a place's
+- Make from canvas 2026-11-15, left: make moves' prompts were not reworked; a place's
   own viewer *show* choice made before the *make from this* section does not gain it until reset;
   a dialog session over 7000 characters is not kept across a reload. Run only on the fake
   ComfyUI, and not looked at by a person.

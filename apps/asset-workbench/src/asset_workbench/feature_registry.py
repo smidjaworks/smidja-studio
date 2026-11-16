@@ -46,10 +46,8 @@ FEATURES = Registry(
             experimental=True,
             default=False,
         ),
-        _place("generate", "the open project's prompts, renders and assets", locked=True),
-        _place(
-            "compose", "the open project's frame sets: pick, edit, sheet and scene", locked=True
-        ),
+        _place("generate", "the open game's prompts, renders and assets", locked=True),
+        _place("compose", "the open game's frame sets: pick, edit, sheet and scene", locked=True),
         _place("assets", "what the game made and keeps", locked=True),
         _place("framesets", "the open game's frame sets", label="frame sets", locked=True),
         _place("prompts", "the open game's saved prompts and styles", locked=True),

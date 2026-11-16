@@ -189,7 +189,7 @@ function Segment({ part, k, props }: SegmentProps): JSX.Element {
   return (
     <span class={"seq-seg" + (run ? " run" : "") + (chosen(run) ? " on" : "") + (isCut ? " cut" : "")
         + (isPicked ? " picking" : "") + (held(p) ? " held" : "") + (p === now ? " now" : "")}
-      style={`flex: ${durations[p]} 1 0`} title={`${p + 1}: frame ${order[p] + 1} · ${durations[p]} ms`}>{order[p] + 1}</span>
+      style={`flex: ${durations[p]} 1 0`} title={`${p + 1}: ${t("frame {n}", { n: order[p] + 1 })} · ${durations[p]} ms`}>{order[p] + 1}</span>
   );
 }
 
@@ -256,8 +256,8 @@ function Pictures({ order, parts, runs, now, chosen, pickedFrames, hit, thumbOf,
         if (!run) return positions.map((p) => pic(p));
         return (
           <div key={`g${part.from}`} class={"seq-group" + (chosen(run) ? " on" : "")} role="group"
-            aria-label={`${runLabel(run)}, pass ${part.pass}`}>
-            <span class="seq-group-label">{part.pass === 1 ? `${runLabel(run)} · pass 1` : `pass ${part.pass}`}</span>
+            aria-label={`${runLabel(run)}, ${t("pass {n}", { n: part.pass })}`}>
+            <span class="seq-group-label">{part.pass === 1 ? `${runLabel(run)} · ${t("pass {n}", { n: 1 })}` : t("pass {n}", { n: part.pass })}</span>
             <div class="seq-group-pics">{positions.map((p) => pic(p, true))}</div>
           </div>
         );

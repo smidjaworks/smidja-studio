@@ -90,7 +90,7 @@ def test_the_corner_button_opens_the_portrait_at_full_size_and_escape_comes_back
     page.get_by_role("button", name="view the portrait at full size").click()
     viewer = page.get_by_role("dialog", name="image details")
     expect(viewer.locator("img.lbx-img")).to_have_attribute("src", re.compile(r"/library/image/"))
-    expect(viewer).to_contain_text("portrait for Fox Girl")
+    expect(viewer).to_contain_text("portrait of Fox Girl")
 
     # Key listeners are attached after the first paint; give the viewer its moment.
     page.wait_for_timeout(300)
@@ -106,7 +106,7 @@ def test_the_picker_lists_the_starred_first_and_links_only_when_use_is_pressed(w
 
     page.get_by_role("button", name="choose a portrait").click()
     dialog = page.get_by_role("dialog", name="choose a file to link")
-    expect(dialog).to_contain_text("Choose a portrait for Fox Girl")
+    expect(dialog).to_contain_text("choose a portrait for Fox Girl")
     grid = dialog.locator(".ptile")
     expect(grid).to_have_count(len(entries))
     # The starred one leads, under its own heading, with its star.
@@ -146,7 +146,7 @@ def test_starred_only_narrows_the_picker_and_the_viewer_inside_it_can_use_a_pict
     dialog.locator(".ptile").first.hover()
     dialog.locator(".ptile").first.get_by_role("button", name="enlarge").click()
     viewer = page.get_by_role("dialog", name="image details")
-    expect(viewer).to_contain_text("Choose a portrait for Fox Girl")
+    expect(viewer).to_contain_text("choose a portrait for Fox Girl")
     viewer.get_by_role("button", name="use as portrait").click()
 
     expect(dialog).to_have_count(0)

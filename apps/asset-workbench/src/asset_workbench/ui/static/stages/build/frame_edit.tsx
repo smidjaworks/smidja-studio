@@ -154,8 +154,8 @@ function FrameIn({ set, count, ask }: { set: string; count: number; ask: Ask }):
       <span class="hint">{t("frame {n} of {set}", { n: frame + 1, set })}</span>
       {mode === "one" && <div class="fedit-strip" role="listbox" aria-label={t("the frame to send")}>
         {[...Array(count).keys()].map((i) => <button type="button" key={i} role="option" aria-selected={i === frame}
-          class={"fedit-frame" + (i === frame ? " on" : "")} title={`frame ${i + 1}`} onClick={() => setFrame(i)}>
-          <img src={frameUrl(set, i, 96)} alt={`frame ${i + 1}`} loading="lazy" /></button>)}
+          class={"fedit-frame" + (i === frame ? " on" : "")} title={t("frame {n}", { n: i + 1 })} onClick={() => setFrame(i)}>
+          <img src={frameUrl(set, i, 96)} alt={t("frame {n}", { n: i + 1 })} loading="lazy" /></button>)}
       </div>}
     </div>
   );
@@ -271,7 +271,7 @@ function ResultsLine({ set, asked, run }: { set: string; asked: Asked; run: Edit
   return (
     <>
       <p class="fedit-asked">“{asked.body.instruction}”</p>
-      <p class="hint">{failed ? t("the edit did not run: {why}", { why: failed })
+      <p class="hint">{failed ? t("the edit failed: {why}", { why: failed })
         // a done run has its list of what it made
         : done ? (lost
           ? tn(made!.length, "{n} result, {lost} not made · kept in assets as edits of {set}", "{n} results, {lost} not made · kept in assets as edits of {set}", { lost, set })

@@ -88,7 +88,7 @@ function MovePick(props: MovePickProps): JSX.Element {
   return (
     <section class="rot-col" aria-label={t("{move} clips", { move: move.name })}>
       <div class="rot-col-head"><h4>{move.name}</h4><span class="mono hint">{move.loops ? t("loops") : t("once")}</span><span class="grow"></span>
-        {run && <span class={"hint" + (chosen ? " rot-ok" : "")}>{run.failed ? t("did not run: {why}", { why: run.failed })
+        {run && <span class={"hint" + (chosen ? " rot-ok" : "")}>{run.failed ? t("failed: {why}", { why: run.failed })
           : chosen ? t("picked") : run.done ? t("pick one") : t("{done} of {total}", { done: run.ids.length, total: run.total })}</span>}
         {run && <RunCompare run={run} />}</div>
       {run ? <EditTiles run={run} chosen={chosen} onChoose={onPick} />

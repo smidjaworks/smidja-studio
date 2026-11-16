@@ -19,7 +19,7 @@ export default {
     few: "Vykresluji {n} varianty. Pokračuj v práci; sledují se v titulní liště.",
     other: "Vykresluji {n} variant. Pokračuj v práci; sledují se v titulní liště.",
   },
-  "the variants did not run: {why}": "varianty neproběhly: {why}",
+  "the variants failed: {why}": "varianty selhaly: {why}",
   "see the variants…": "zobrazit varianty…",
   "variant · {name}": "varianta · {name}",
   "open in generate →": "otevřít v tvorbě →",

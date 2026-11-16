@@ -6,14 +6,14 @@ The place is experimental: settings › features turns it off. It stands on the 
 
 ## The outline
 
-Acts are groups; quests are the rows under them. Each row shows its steps as pips (empty, half for begun, full for done), its kind, and how much it still owes. Click a quest to open it on the right. Drag rows by their handle to reorder them. **+ quest** and **+ act** ask for a name; the first quest makes *act 1* by itself.
+Acts are groups; quests are the rows under them. Each row shows its steps as pips (empty, half for in progress, full for done), its kind, and how much it still owes. Click a quest to open it on the right. Drag rows by their handle to reorder them. **+ quest** and **+ act** ask for a name; the first quest makes *act 1* by itself.
 
 ## A quest
 
 The card shows the quest's name (click it to rename), kind (main, side or barks), status, its act, and the quests before and after it. Below are its summary, the flags it needs and gives, and its steps as a table.
 
 - **Click a step** to unfold its form right under the row: the goal, where it happens, who is in it, how it is staged, its dialog, the flags it needs and gives, and its state. Fields save when you leave them. **↑ ↓** move to the step above or below, **Esc** folds.
-- **Click a step's pip** to move it on: to do → begun → done.
+- **Click a step's pip** to move it on: planned → in progress → done.
 - **+ step** adds an empty step. **+ steps from writing…** takes a few sentences about the quest and has the writer's model break them into steps you tick before they are added. While no model is known to be ready (no key stored, a failed test, or never tested), the dialog says so and links to settings › LLM. Steps written and not yet added wait while the page is open; the browser asks before a reload would lose them.
 
 ## What a step owes

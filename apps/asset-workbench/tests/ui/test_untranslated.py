@@ -1,6 +1,8 @@
 """No new English the reader sees bypasses t() (docs/spec/i18n.md). test_i18n reads only the
 modules that import t(); this one reads every .tsx for words drawn as they are: text between
-tags, and the title, aria-label, placeholder, label, alt and hint written as a plain string.
+tags, a string an expression between tags answers ({isFresh ? "add" : "save"}), and the title,
+aria-label, placeholder, label, alt and hint written as a plain string or as a template
+(label={`on ${sheet} ›`}).
 
 The modules not swept yet keep a count each in untranslated.json: a module may not draw more
 than its count, and once it draws fewer the count comes down with it, until the file is empty.
@@ -25,6 +27,15 @@ _ATTR = re.compile(r'\b(?:title|aria-label|placeholder|label|alt|hint)="([^"]*[A
 _CODE = re.compile(
     r"[=|&]|=>|;\s*$|^\s*;|\b(?:let|if)\b|\?\.|\w\(|\)\s*[:{]|^[,)(:?]|:\s*[A-Z]\w*$|\b(?:return|void|const|Promise|Set|Map)\b"
 )
+# An expression between tags, and the strings it holds: {isTaken ? "taken" : "free"}.
+_CHILD = re.compile(r">\s*\{([^{}<>]*)\}\s*<")
+_STRING = re.compile(r'"((?:[^"\\]|\\.)*)"')
+# A string that is an argument, a key or one side of a comparison is not drawn.
+_NOT_DRAWN_AFTER = ("(", "[", ",", "===", "!==")
+_NOT_DRAWN_BEFORE = ("===", "!==", "]")
+# An attribute written as a template; what its ${…} hold (one {…} deep) is code.
+_TEMPLATE = re.compile(r"(?:title|aria-label|placeholder|label|alt|hint)=\{`([^`]*)`\}")
+_HOLE = re.compile(r"\$\{(?:[^{}]|\{[^{}]*\})*\}")
 _COMMENT = re.compile(r"/\*.*?\*/", re.S)
 _LINE_COMMENT = re.compile(r"^\s*//.*$", re.M)
 
@@ -35,7 +46,28 @@ NOT_WORDS = {
     "WxH",  # the size's notation
     "**bold**",  # markdown the page reads
     "[[thing]]",  # the page's link syntax
+    "ComfyUI",  # its name
+    "px",  # a unit
+    "ms",  # a unit
 }
+
+
+def _drawn_strings(expression: str) -> list[str]:
+    """The plain strings an expression between tags would draw."""
+    found = []
+    for match in _STRING.finditer(expression):
+        before = expression[: match.start()].rstrip()
+        after = expression[match.end() :].lstrip()
+        is_code = before.endswith(_NOT_DRAWN_AFTER) or after.startswith(_NOT_DRAWN_BEFORE)
+        if not is_code and re.search(r"[A-Za-z]{2,}", match.group(1)):
+            found.append(match.group(1))
+    return found
+
+
+def _template_words(text: str) -> list[str]:
+    """What the templates among the attributes say between their ${…}."""
+    said = (_HOLE.sub("", match.group(1)).strip(" ·,:") for match in _TEMPLATE.finditer(text))
+    return [words for words in said if re.search(r"[A-Za-z]{2,}", words)]
 
 
 def untranslated(text: str) -> list[str]:
@@ -48,6 +80,9 @@ def untranslated(text: str) -> list[str]:
         if not _CODE.search(words) and not re.fullmatch(r"[A-Z]\w*", words)
     ]
     found += [match.group(1) for match in _ATTR.finditer(text)]
+    for match in _CHILD.finditer(text):
+        found += _drawn_strings(match.group(1))
+    found += _template_words(text)
     return [words for words in found if words not in NOT_WORDS]
 
 

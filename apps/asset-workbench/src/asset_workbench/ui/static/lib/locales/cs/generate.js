@@ -35,4 +35,5 @@ export default {
   "take out": "vyjmout",
   "+ add a reference picture": "+ přidat referenční obrázek",
   "this pipeline takes {n} more · without them the render uses only the picture to edit": { one: "tato pipeline vezme ještě {n} · bez něj render použije jen obrázek k úpravě", few: "tato pipeline vezme ještě {n} · bez nich render použije jen obrázek k úpravě", other: "tato pipeline vezme ještě {n} · bez nich render použije jen obrázek k úpravě" },
+  "reference {n}": "reference {n}",
 };

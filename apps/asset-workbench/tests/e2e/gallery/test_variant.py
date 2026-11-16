@@ -67,7 +67,7 @@ def test_a_variant_opens_on_the_pictures_prompt_and_its_renders_are_followed(
     expect(band.locator(".group-head")).to_contain_text("variants of")
     expect(band.locator(".group-source")).to_have_js_property("complete", True)
     expect(dialog).to_have_count(0)
-    expect(band.get_by_role("button", name="discard the rest")).to_have_count(0)
+    expect(band.get_by_role("button", name="drop the rest")).to_have_count(0)
 
     images = get_json(workbench.base, "/generate/images.json")["images"]
     variants = [i for i in images if "variant" in (i.get("tags") or [])]
@@ -79,7 +79,7 @@ def test_a_variant_opens_on_the_pictures_prompt_and_its_renders_are_followed(
     # One kept, the rest of the group is dropped in one go; again opens on the words asked.
     band.locator(".gallery-tile").first.hover()
     band.locator(".gallery-tile").first.get_by_role("button", name=re.compile("^keep")).click()
-    band.get_by_role("button", name="discard the rest").click()
+    band.get_by_role("button", name="drop the rest").click()
     expect(page.locator(".toast", has_text="dropped 1")).to_be_visible()
     waiting = get_json(workbench.base, "/assets.json?q=state:review+tag:variant")["entries"]
     assert waiting == []

@@ -130,7 +130,7 @@ function SourceHead({ group, states }: { group: RunGroup; states: States }): JSX
         title={isBusy ? t("its renders are still on the render line") : t("the same again, with its words to change")}
         onClick={() => openAgain(pictures, source.isVariant, source.instruction)}>{t("again, with changes…")}</button>
       {waiting.length > 0 && waiting.length < items.length && <button type="button" class="btn text small"
-        title={t("drop what is not kept of these")} onClick={() => { states.setStateOf(waiting, "dropped"); }}>{t("discard the rest")}</button>}
+        title={t("drop what is not kept of these")} onClick={() => { states.setStateOf(waiting, "dropped"); }}>{t("drop the rest")}</button>}
     </>} />;
 }
 
