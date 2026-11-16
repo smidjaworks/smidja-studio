@@ -111,3 +111,81 @@ def test_odd_spacings_do_not_grow():
                     f"{sheet} {size}px: {n}, drift.md says {counted.get((sheet, size), 0)}"
                 )
     assert grown == []
+
+
+# A dialog's box takes one of Dialog's three sizes, and `wide` (docs/design/patterns.md, A dialog).
+# The few that set a width or a height of their own, each with why; the list only shrinks.
+DIALOG_OWN_SIZES = {
+    "confirm-dialog": "a question (ConfirmDialog, RemoveDialog): narrower than small",
+    "cmdk": "the ctrl+K palette: a search field over a list, near the top of the window",
+    "pipe-dialog": "the pipeline chooser: one field and a list under it",
+    "bd-make-dialog": "the board's make dialogs: one field and a list under it",
+    "bd-export": "the board's export: the make dialogs' width",
+    "bd-cast-dialog": "the board's character dialog: three character tiles to a row, no taller",
+    "import-dialog": "import into assets: the make dialogs' width",
+    "review-shell": "the review takes the whole window, as a place does",
+    "cmp-shell": "compare takes the whole window, as a place does",
+}
+_SIZES = {"small", "medium", "large", "wide"}
+_SIZING = re.compile(r"(?:^|;)\s*(?:min-|max-)?(?:width|height)\s*:")
+
+
+def _tag_at(source: str, start: int) -> str:
+    """The opening tag that starts at `start`, to the `>` that closes it (not one inside braces)."""
+    depth = 0
+    for at in range(start, len(source)):
+        char = source[at]
+        depth += (char == "{") - (char == "}")
+        if char == ">" and depth == 0 and source[at - 1] != "=":
+            return source[start:at]
+    return source[start:]
+
+
+def _dialog_classes() -> set[str]:
+    """Every class a page module puts on a `Dialog`'s box through `className`."""
+    classes: set[str] = set()
+    for module in STATIC.rglob("*.tsx"):
+        if "vendor" in module.parts:
+            continue
+        source = module.read_text(encoding="utf-8")
+        for match in re.finditer(r"<Dialog\b", source):
+            named = re.search(
+                r'\bclassName=(?:"([^"]*)"|\{([^}]*)\})', _tag_at(source, match.start())
+            )
+            if not named:
+                continue
+            words = named.group(1) or " ".join(re.findall(r'"([^"]*)"', named.group(2) or ""))
+            classes |= set(words.split())
+    return classes
+
+
+def _box_rules(css: str, boxes: set[str]):
+    """Each rule that styles a dialog's box: (selector, the box's classes, its declarations)."""
+    css = re.sub(r"/\*.*?\*/", "", css, flags=re.S)
+    for selectors, body in re.findall(r"([^{}]+)\{([^{}]*)\}", css):
+        for selector in selectors.split(","):
+            compounds = re.split(r"\s*[>+~]\s*|\s+", selector.strip())
+            subject = set(re.findall(r"\.([\w-]+)", compounds[-1].split(":")[0]))
+            if "dialog" in subject or subject & boxes:
+                yield selector.strip(), subject, body
+
+
+def test_no_dialog_sets_its_own_size():
+    """A new dialog picks a size (and `wide`); it does not write a width or a height for its box."""
+    boxes = _dialog_classes()
+    assert {"confirm-dialog", "picker", "settings"} <= boxes, "the Dialog tags were not read"
+    own = []
+    for name in SHEETS:
+        for selector, subject, body in _box_rules(_css(name), boxes):
+            if not _SIZING.search(body):
+                continue
+            named = subject - {"dialog"}
+            if named <= _SIZES or named & set(DIALOG_OWN_SIZES):
+                continue
+            own.append(f"{name}: {selector}")
+    assert own == []
+
+
+def test_every_listed_dialog_size_is_still_there():
+    boxes = _dialog_classes()
+    assert sorted(set(DIALOG_OWN_SIZES) - boxes) == []

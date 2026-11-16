@@ -76,12 +76,23 @@ picks, save the sheet). Everything else is tonal or text.
   words (*open in generate →*). The same test holds it.
 
 - Sizes: small (480, as tall as it needs, at most 80vh), medium (880) or large
-  (1120); medium and large keep one height, min(640px, 84vh), on every tab and
-  step, and the body scrolls, so nothing jumps. A dialog with one field and a list
-  under it may take its own width between small and medium through `className`:
-  the board's make dialogs are min(560px, 92vw) (`.bd-make-dialog`), the ctrl+K
-  palette 620px, the pipeline dialog 600px. A question (`ConfirmDialog`, `RemoveDialog`:
-  `.confirm-dialog`) is narrower than small, min(400px, 90vw). Nothing else sets a width.
+  (1120). Medium and large keep one height on every tab and step, and the body
+  scrolls, so nothing jumps; that height follows the window up to a ceiling,
+  min(820px, 86vh) for medium and min(1000px, 86vh) for large, so a big screen
+  shows more of a list and a small one still holds the box. Their width does not
+  follow the window: a form or a table gains nothing from a longer line.
+- A dialog whose body is a grid of pictures or clips is `wide` (a `Dialog` prop,
+  on a medium or large one): its width follows the window too, min(1600px, 94vw).
+  The pickers (`PickerDialog`, a picture for the board, a level, the sheet, refine),
+  make moves, change view, missing directions and normalise are.
+- A dialog with one field and a list under it may take its own width between small
+  and medium through `className`: the board's make dialogs, its export and import
+  into assets are min(560px, 92vw) (`.bd-make-dialog`, `.bd-export`,
+  `.import-dialog`), the ctrl+K palette 620px, the pipeline dialog 600px, the
+  board's character dialog 720px (three tiles to a row). A question (`ConfirmDialog`,
+  `RemoveDialog`: `.confirm-dialog`) is narrower than small, min(400px, 90vw).
+  Review and compare take the whole window. Nothing else sets a width or a height:
+  `tests/ui/test_design_system.py` lists these and fails on a new one.
 - Sections are `Tabs` under the header (`.tabstrip`); a dot marks a tab with
   unsaved edits.
 - The foot: on the left a quiet extra (`.btn.text.remove`, a hint), then
@@ -137,20 +148,20 @@ inside would be placed from it.
 
 ## Settings
 
-Settings (`panels/settings/settings.tsx`) is a page of its own, the *settings place*,
-not a `Dialog`: it takes the whole window under the title bar, with no game's tabs
-and no rail, since what it holds is the app's and the same for every game. A side
-list on the left, bare on the app's ground: the way back (`← back to board`, a text
-button naming the place it returns to), the title over *the same for every game*,
-the search, the sections (a vertical `Tabs` under the heads *services* and
-*workbench*, each section with its icon, a status dot and, while searching, its
-count of hits) and, at its foot, *each change is kept as you make it*. Beside it
-the open section in one column, at most 760px wide; the two are centred in the
-window, the page scrolls as one and the side list stays.
+Settings (`panels/settings/settings.tsx`) is a large `Dialog` over whichever place
+is shown, which stays in view behind the scrim. Its header says *settings* and,
+quieter, *the same for every game*, since what it holds is the app's. The body is
+a side list (`.settings-nav`, 256px: the search, then the sections, a vertical
+`Tabs` under the heads *services* and *workbench*, each section with its icon, a
+status dot and, while searching, its count of hits) beside the open section in one
+column, at most 760px wide; each scrolls on its own, so the side list stays. The
+foot says *each change is kept as you make it* and has one text button, *close*.
 
-- It has an address, `#/settings/<section>`; the gear (pressed while it is shown),
-  the way back, Escape and the browser's Back all return to the place it was
-  opened from, as that place was left.
+- It has an address, `#/settings/<section>`; ×, *close*, Escape (from a field too),
+  a press on the scrim and the browser's Back all return to the address it was
+  opened from. The gear is pressed while it is shown.
+- A question it asks (`RemoveDialog`, `ConfirmDialog`) is drawn beside it, not in
+  it, and stacks over it.
 
 - The search (`/` focuses it) matches every setting's name and hint without
   accents or case and shows the hits live under a crumb (*behaviour › board*);

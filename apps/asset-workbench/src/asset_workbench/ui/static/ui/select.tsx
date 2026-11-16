@@ -136,7 +136,7 @@ function useSelectBox({ value, options, onChange, searchable, multiple = false }
   return { ...state, query, setQuery, needle, values, isOn };
 }
 
-// The bare select, for forms that lay out their own label (the settings page). An option
+// The bare select, for forms that lay out their own label (the settings dialog). An option
 // may carry a second line (`detail`), words it is found by (`search`), a `group` it is headed
 // under (rows of a group follow each other) and `action` for a last row that does rather than chooses. A long list opens
 // with a search field (`searchable` forces it either way). `variant="chip"` draws the box as

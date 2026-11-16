@@ -11,8 +11,8 @@ import { OPEN_ITEM_EVENT } from "../shared/history.js";
 import type { HistoryNode } from "../shared/history_model.js";
 import { useCatalog } from "../stages/catalog/state.js";
 import { useActivityRail, useLogDock, useUnseen } from "./activity.js";
-import { useSettingsPage } from "./settings_page.js";
-import type { SettingsPage } from "./settings_page.js";
+import { useSettingsDialog } from "./settings_dialog.js";
+import type { SettingsDialogState } from "./settings_dialog.js";
 import { useUpdateNotices } from "./update_notices.js";
 import { useProjects } from "./projects.js";
 import { usePlace, useShellAsks } from "./place.js";
@@ -58,7 +58,7 @@ function useShellCore(start: Start, place: Place) {
 }
 
 // The open project's followers, pipeline and resume, the actions, and the address kept in step.
-function useOpenProject(start: Start, core: Omit<ShellCore, "pipelines" | "lastStep">, settingsPage: SettingsPage) {
+function useOpenProject(start: Start, core: Omit<ShellCore, "pipelines" | "lastStep">, settingsDialog: SettingsDialogState) {
   const { projects, activeId, steps, place } = core;
   const prefsKey = projects.studio ? projects.studio.folder : null;
   const { prefsFor } = useProjectFollowers({
@@ -74,8 +74,8 @@ function useOpenProject(start: Start, core: Omit<ShellCore, "pipelines" | "lastS
   const full: ShellCore = { ...core, pipelines, lastStep };
   const actions = shellActions(full);
   useOpenAskedProject(full, actions);
-  useRouteWrite(full, settingsPage);
-  useHashChange(full, actions, settingsPage);
+  useRouteWrite(full, settingsDialog);
+  useHashChange(full, actions, settingsDialog);
   return { core: full, actions, prefsKey, prefsFor, renderLine };
 }
 
@@ -88,23 +88,23 @@ function useHistoryOpens(openHistoryNode: (node: HistoryNode) => void): void {
   });
 }
 
-// The place under the settings page: going to one, from wherever (the palette, a job's "view", a
-// notice), leaves settings, which is over every place and never one of them.
-function placeUnder(place: Place, settingsPage: SettingsPage): Place {
-  const setPlace = (next: string): void => { settingsPage.closeNow(); place.setPlace(next); };
+// The place under the settings dialog: going to one, from wherever (the palette, a job's "view", a
+// notice), closes settings, which is over every place and never one of them.
+function placeUnder(place: Place, settingsDialog: SettingsDialogState): Place {
+  const setPlace = (next: string): void => { settingsDialog.closeNow(); place.setPlace(next); };
   return { ...place, setPlace, setLibraryOpen: (isOn: boolean) => setPlace(isOn ? "assets" : "projects") };
 }
 
 export function useShell(start: Start) {
   const theme = useTheme();
-  const settingsPage = useSettingsPage(start);
-  const place = placeUnder(usePlace(start), settingsPage);
-  const logDock = useLogDock(settingsPage.settings);
-  const updates = useUpdateNotices(() => settingsPage.open("updates"));
+  const settingsDialog = useSettingsDialog(start);
+  const place = placeUnder(usePlace(start), settingsDialog);
+  const logDock = useLogDock(settingsDialog.settings);
+  const updates = useUpdateNotices(() => settingsDialog.open("updates"));
   const { job: liveJob } = useLiveJob();
   const partial = useShellCore(start, place);
   const unseen = useUnseen(partial.projects.studio ? partial.projects.studio.folder : null, partial.projects.events, partial.activity.isShown);
-  const open = useOpenProject(start, { ...partial, place }, settingsPage);
+  const open = useOpenProject(start, { ...partial, place }, settingsDialog);
   const { core, actions } = open;
   const pipelineKind = usePipelineKind(core);
   useLastStep(core);
@@ -112,8 +112,8 @@ export function useShell(start: Start) {
   const review = useReview(core, liveJob, actions.visitAssets);
   useHistoryOpens(actions.openHistoryNode);
   const blocked = blockedSteps(core.projects.studio, core.pipelines.activePipeline);
-  useShellCommands({ core, actions, isDark: theme.dark, toggleDark: theme.toggleDark, logDock, settingsPage, blocked });
-  return { ...open, theme, settingsPage, logDock, updates, liveJob, unseen, pipelineKind, generateTabs, review, blocked };
+  useShellCommands({ core, actions, isDark: theme.dark, toggleDark: theme.toggleDark, logDock, settingsDialog, blocked });
+  return { ...open, theme, settingsDialog, logDock, updates, liveJob, unseen, pipelineKind, generateTabs, review, blocked };
 }
 
 export type Shell = ReturnType<typeof useShell>;

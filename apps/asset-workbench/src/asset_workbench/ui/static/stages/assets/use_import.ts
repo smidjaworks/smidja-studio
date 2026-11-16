@@ -46,7 +46,7 @@ export async function sendFiles(files: File[], on: KindId[], send: Send): Promis
 }
 
 // Anything open over the place, which a paste then belongs to.
-const OVER_THE_PLACE = '[role="dialog"], [role="alertdialog"], .shell.in-settings';
+const OVER_THE_PLACE = '[role="dialog"], [role="alertdialog"]';
 
 // Files pasted on the place (a copied picture, files copied in the file manager) are taken; a
 // paste into a field, into a dialog or one something else took is left alone.

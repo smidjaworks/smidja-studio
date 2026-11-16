@@ -29,12 +29,13 @@ Generate has three steps (pipeline, prompts, render), ending on a button that op
 With no game open you see your games, newest first, and a card to start a new one from an idea or from footage.
 
 ## Activity
+- A dialog grows with the window: taller on a tall screen, and the ones that show a grid of pictures or clips (a picker, make moves, change view) wider too. It keeps one height from tab to tab and step to step.
 
 The activity button slides in a timeline of what the game has made, grouped by day. Click an entry to go to the step that made it. Pin it to keep it beside the page.
 
 ## Settings
 
-The gear in the title bar opens settings as a page of its own, over the whole window: the settings are the same for every game, so no game's tabs and no rail are beside it. **← back** (it names the place you came from), the gear again or Escape returns you there, as you left it. Each section has an address of its own, so the browser's Back leaves settings too, and each change is kept as you make it. It opens on the section you last looked at.
+The gear in the title bar opens settings in a large dialog over the place you are in, which stays in view behind it; the settings are the same for every game. **close**, the ×, Escape or a click outside the dialog returns you to the place, as you left it. Each section has an address of its own, so the browser's Back closes settings too, and each change is kept as you make it. It opens on the section you last looked at.
 
 The first time it opens on **connections**: what the workbench talks to (ComfyUI, the LLM, and web search while that feature is on), each with what it is for, where it points and whether it answers; **test all** asks every one, and **set up →** goes to its section. Then sections for ComfyUI, the LLM, web search, model prompts, assets (the folder where kept pictures land, and what import from disk takes), tiles and viewer (what tiles and the viewer show in each place), external programs, appearance (the theme, dark mode, and the **language**, English or Czech; picking one reloads the page), features, keys, behaviour, the log and updates. Every setting saves as you change it, except a key (the LLM's, Tavily's, smidja-search's), which goes to the OS keyring once you press **store key** and is never shown back. Use the search box to find a setting.
 

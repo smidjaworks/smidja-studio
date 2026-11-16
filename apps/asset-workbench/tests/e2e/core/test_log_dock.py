@@ -20,15 +20,16 @@ def test_the_log_button_is_hidden_until_settings_turn_it_on(workbench, page):
     expect(page.locator(".title-bar .activity-btn").first).to_be_visible()
     expect(log_button(page)).to_have_count(0)
     page.get_by_title("settings", exact=True).click()
-    dialog = page.locator(".settings-place")
+    dialog = page.locator(".dialog.settings.large")
     dialog.get_by_role("tab", name="log").click()
     dialog.locator(
         "label.switch",
         has=page.get_by_role("checkbox", name="log button in the title bar"),
     ).click()
-    # The title bar is the app's alone while settings is shown; the button is there once back.
-    dialog.locator(".settings-back").click()
+    # The title bar keeps its buttons behind the dialog: the log's is there at once.
     expect(log_button(page)).to_be_visible()
+    dialog.locator(".dialog-footer .btn").click()
+    expect(dialog).to_have_count(0)
     page.reload()
     expect(log_button(page)).to_be_visible()
 

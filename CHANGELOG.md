@@ -159,6 +159,20 @@ What changes before 1.0.0 is tagged is folded into it when it is.
 
 ### Changed
 
+- **Settings is a dialog again (2026-11-15).** Since 2026-11-14 settings took the whole window
+  and hid the game under it. It is a large dialog now (1120 wide, as tall as the window lets it,
+  up to 1000px), with the place you were in still in view behind it and the title bar as it
+  was. Everything the page brought stays: the address `#/settings/<section>`, the browser's
+  Back, the palette's command per section, the links that open a section, opening with no
+  game. *back to <place>* is gone; ×, *close*, Escape and a press outside close it.
+  `app/settings_page.ts` is `app/settings_dialog.ts`.
+- **Dialogs follow the window (2026-11-15).** A medium or large dialog was 640px tall on any
+  screen. It is now 86% of the window's height, up to 820px (medium) and 1000px (large), still
+  one height on every tab and step. The dialogs that show a grid of pictures or clips (the
+  pickers, make moves, change view, missing directions, normalise) also widen with the window,
+  up to 1600px (`Dialog wide`). The game and level exports are large, a past batch's pictures
+  open in a medium dialog rather than a 480px one, and add to the catalog, the confirm and the
+  mirror dialogs lost sizes of their own. A test lists the few dialogs that still set a width.
 - **Import reads what a file is from its bytes (2026-11-15).** Import into the assets checks
   its files through `libs/workbench-files` (`uploads.py`). A sound is no longer one by its
   suffix alone: a text file called `jump.wav`, or a sound file the waveform's reader cannot

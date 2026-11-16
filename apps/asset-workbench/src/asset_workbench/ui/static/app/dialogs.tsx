@@ -1,15 +1,15 @@
-// The dialogs the shell opens over any place: open a folder, the ctrl+K palette, the open
-// game's sources, the one-time split of the old shared catalog into games, and the
+// The dialogs the shell opens over any place: settings, open a folder, the ctrl+K palette, the
+// open game's sources, the one-time split of the old shared catalog into games, and the
 // "every pipeline" list a new generate tab starts from.
 
 import type { JSX } from "preact";
 import { t } from "../lib/i18n.js";
-
+import { useComfyHealth } from "../state/comfy.js";
 import { OpenDialog } from "../stages/open.js";
 import { PipelineDialog } from "../stages/pipeline_dialog.js";
 import { MergeDialog, SourcesDialog } from "../shared/games.js";
 import { CommandPalette } from "../panels/command.js";
-
+import { Settings } from "../panels/settings/settings.js";
 import type { Studio } from "./projects.js";
 import type { Shell } from "./shell.js";
 
@@ -20,6 +20,7 @@ export function ShellDialogs({ shell, gameLabel }: ShellDialogsProps): JSX.Eleme
   const { asks, projects } = core;
   return (
     <>
+      {shell.settingsDialog.isOpen && <SettingsDialog shell={shell} />}
       {asks.openAsk && <OpenProjectDialog shell={shell} intent={asks.openAsk} />}
       {asks.isPaletteOpen && <CommandPalette onClose={() => asks.setPaletteOpen(false)} onOpen={actions.openHit} />}
       {asks.sourcesAsk && core.activeId &&
@@ -27,8 +28,20 @@ export function ShellDialogs({ shell, gameLabel }: ShellDialogsProps): JSX.Eleme
           onChanged={projects.bump} onClose={() => asks.setSourcesAsk(null)} />}
       {projects.merge &&
         <MergeDialog proposal={projects.merge} onLater={() => projects.setMerge(null)} onDone={() => location.reload()} />}
-
     </>
+  );
+}
+
+// Settings over the place shown: its section follows the address and the address it.
+function SettingsDialog({ shell }: { shell: Shell }): JSX.Element | null {
+  const { settingsDialog, core } = shell;
+  const { recheck: recheckComfy } = useComfyHealth();
+  if (!settingsDialog.settings) return null;
+  return (
+    <Settings settings={settingsDialog.settings} section={settingsDialog.section}
+      onChanged={(saved) => { settingsDialog.setSettings(saved); recheckComfy(); }}
+      onSection={settingsDialog.showSection} onClose={settingsDialog.close}
+      onPalette={() => core.asks.setPaletteOpen(true)} />
   );
 }
 

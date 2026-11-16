@@ -80,7 +80,7 @@ type RotateShellProps = { rotate: Rotate; className: string; foot: ComponentChil
 export function RotateShell({ rotate, className, foot, children }: RotateShellProps): JSX.Element {
   const { source, onClose, action } = rotate;
   return (
-    <Dialog label={t("change view")} size="large" className={"rot " + className} locked={action.busy} onClose={onClose}>
+    <Dialog label={t("change view")} size="large" wide className={"rot " + className} locked={action.busy} onClose={onClose}>
       <DialogHeader title={t("change the view of {name}", { name: source.name })} step={source.step || ""} onClose={onClose} />
       <div class="dialog-body">{children}{action.problem && <p class="rot-err" role="alert">{action.problem}</p>}</div>
       <div class="dialog-footer">{foot}</div>

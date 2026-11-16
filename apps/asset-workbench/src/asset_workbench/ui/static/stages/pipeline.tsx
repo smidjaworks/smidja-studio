@@ -98,8 +98,9 @@ function Outcome({ type }: { type: string | null | undefined }): JSX.Element {
 }
 
 // The imported pipelines, read again when the choice changes or the dialog shuts; with nothing
-// chosen the dialog is the only thing to do, so it opens.
-function usePipelines(selected: string | null | undefined) {
+// chosen the dialog is the only thing to do, so it opens, once nothing else is over the step
+// (`held`: settings opened by its address as the page loads).
+function usePipelines(selected: string | null | undefined, held: boolean) {
   const showBanner = useBanner();
   const [workflows, setWorkflows] = useState<Workflow[]>([]);
   const [isChoosing, setChoosing] = useState(false);
@@ -108,8 +109,8 @@ function usePipelines(selected: string | null | undefined) {
     api.generate.workflows().then((answer) => setWorkflows(answer.workflows)).catch((error) => showBanner.error(error));
   }, [selected, isChoosing]);
   useEffect(() => {
-    if (!selected && !isAsked) { setAsked(true); setChoosing(true); }
-  }, [selected, isAsked]);
+    if (!selected && !isAsked && !held) { setAsked(true); setChoosing(true); }
+  }, [selected, isAsked, held]);
   const current = workflows.find((workflow) => workflow.ref === selected || workflow.name === selected) || null;
   return { current, isChoosing, setChoosing };
 }
@@ -159,10 +160,11 @@ type PipelineStageProps = {
   onContinue: () => void;
   comfyHost?: string | null;
   onManage?: (() => void) | null;
+  held?: boolean;
 };
 
-export function PipelineStage({ selected, onSelect, onContinue, comfyHost, onManage }: PipelineStageProps): JSX.Element {
-  const { current, isChoosing, setChoosing } = usePipelines(selected);
+export function PipelineStage({ selected, onSelect, onContinue, comfyHost, onManage, held = false }: PipelineStageProps): JSX.Element {
+  const { current, isChoosing, setChoosing } = usePipelines(selected, held);
   const openInComfy = useOpenInComfy(comfyHost, current);
   return <div class="stage">
     <div class="stage-head">

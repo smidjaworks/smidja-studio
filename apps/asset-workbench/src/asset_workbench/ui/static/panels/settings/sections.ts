@@ -1,4 +1,4 @@
-// The settings page's sections and rows (settings.tsx): the side list, every setting in its
+// The settings dialog's sections and rows (settings.tsx): the side list, every setting in its
 // section's order (the server's from its registry, the page's own after the row each follows),
 // and what a search finds. Pure, so the page only draws.
 

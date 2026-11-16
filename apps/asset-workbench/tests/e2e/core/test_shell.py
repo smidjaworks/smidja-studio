@@ -1,5 +1,5 @@
 """The shell around the steps: the landing page, project tabs, the library with nothing
-open, the settings page and the theme. One behaviour per test, as in test_page_smoke.py."""
+open, the settings dialog and the theme. One behaviour per test, as in test_page_smoke.py."""
 
 from __future__ import annotations
 
@@ -101,6 +101,33 @@ def test_the_open_menu_offers_a_folder_in_a_dialog_and_cancelling_it_leaves_the_
     expect(dialog).to_have_count(0)
     expect(page.locator(".tabs .tab")).to_have_count(1)
     expect(page.locator(".step.on .step-name")).to_have_text("prompts")
+
+
+@pytest.mark.parametrize(
+    ("window", "tall"),
+    [((1280, 720), 619), ((1440, 900), 774), ((2560, 1440), 820)],
+)
+def test_a_medium_dialog_is_as_tall_as_the_window_lets_it_up_to_its_ceiling(
+    workbench, page, window, tall
+):
+    page.set_viewport_size({"width": window[0], "height": window[1]})
+    open_stage(page, workbench, "prompts")
+    page.get_by_title("open a game").click()
+    page.get_by_role("menuitem", name=re.compile("open a folder")).click()
+    dialog = page.locator(".dialog[aria-label='open a game']")
+    expect(dialog).to_be_visible()
+
+    box = dialog.bounding_box()
+    # 86% of the window, at most 820px; the width stays 880 on any window this wide.
+    assert round(box["width"]) == 880
+    assert abs(box["height"] - tall) <= 1
+    assert box["y"] >= 0 and box["y"] + box["height"] <= window[1]
+    # The folder list takes the height the dialog gained: it ends where the body does.
+    listing = dialog.locator(".browse-list").bounding_box()
+    body = dialog.locator(".dialog-body").bounding_box()
+    assert abs((listing["y"] + listing["height"]) - (body["y"] + body["height"])) <= 16
+    foot = dialog.locator(".dialog-footer").bounding_box()
+    assert foot["y"] + foot["height"] <= box["y"] + box["height"] + 1
 
 
 def test_a_project_closed_from_its_tab_comes_back_from_the_open_menu(workbench, page, tmp_path):
@@ -366,12 +393,12 @@ def test_the_prompts_place_copies_prompts_from_another_game(bare_workbench, page
 def open_settings(page, section: str | None = None):
     """Settings, opened by the gear; on ``section`` (its name in the side list) when given, else
     where it opens: connections the first time, then the section last shown. A page reloaded at
-    settings' address is in settings already: the gear, which would leave, is not pressed again."""
+    settings' address has the dialog open already: the gear, under its scrim, is not pressed."""
     gear = page.get_by_title("settings", exact=True)
     expect(gear).to_be_visible()
     if gear.get_attribute("aria-pressed") != "true":
         gear.click()
-    dialog = page.locator(".settings-place")
+    dialog = page.locator(".dialog.settings.large")
     expect(dialog).to_be_visible()
     if section:
         dialog.get_by_role("tab", name=re.compile("^" + re.escape(section) + r"\b")).click()
@@ -379,53 +406,83 @@ def open_settings(page, section: str | None = None):
 
 
 def close_settings(page):
-    """Back from settings by its own way back; the place under it is shown again."""
-    page.locator(".settings-back").click()
-    expect(page.locator(".settings-place")).to_have_count(0)
+    """Settings closed by the close of its foot; the place under it is the page's again."""
+    page.locator(".dialog.settings.large .dialog-footer .btn").click()
+    expect(page.locator(".dialog.settings.large")).to_have_count(0)
 
 
-def test_settings_take_the_window_and_the_way_back_returns_to_the_place_and_its_address(
-    workbench, page
-):
+def test_settings_are_a_dialog_over_the_place_and_closing_returns_to_its_address(workbench, page):
     open_stage(page, workbench, "prompts")
     page.goto(f"{workbench.base}/#/assets?state=kept")
     expect(page.locator(".places .place-assets")).to_have_attribute("aria-current", "page")
     settings = open_settings(page, "ComfyUI")
 
-    # The whole window under the title bar: no game's tabs, no rail, and the gear is pressed.
-    expect(page.locator(".tabs-bar")).to_be_hidden()
-    expect(page.locator(".places")).to_be_hidden()
+    # A large dialog; the game's tabs, the rail and its name in the title bar stay behind it.
+    expect(settings).to_have_attribute("role", "dialog")
+    assert round(settings.bounding_box()["width"]) == 1120
+    expect(page.locator(".tabs-bar")).to_be_visible()
+    expect(page.locator(".places")).to_be_visible()
+    expect(page.locator(".title-bar .subtitle")).to_be_visible()
     expect(page.get_by_title("settings", exact=True)).to_have_attribute("aria-pressed", "true")
-    expect(settings.get_by_role("heading", name="settings", exact=True)).to_be_visible()
-    expect(settings).to_contain_text("the same for every game")
+    expect(settings.locator(".dialog-header")).to_contain_text("settings")
+    expect(settings.locator(".dialog-header")).to_contain_text("the same for every game")
+    expect(settings.locator(".dialog-footer")).to_contain_text("each change is kept as you make it")
     # Its address names the section, and follows it.
     page.wait_for_function("() => location.hash === '#/settings/comfyui'")
     settings.get_by_role("tab", name="appearance").click()
     page.wait_for_function("() => location.hash === '#/settings/appearance'")
 
-    back = settings.get_by_role("button", name="back to assets")
-    expect(back).to_be_visible()
-    back.click()
+    settings.locator(".dialog-footer").get_by_role("button", name="close").click()
     expect(settings).to_have_count(0)
     expect(page.locator(".places .place-assets")).to_have_attribute("aria-current", "page")
-    expect(page.locator(".tabs-bar")).to_be_visible()
     page.wait_for_function("() => location.hash === '#/assets?state=kept'")
 
 
-def test_the_gear_and_escape_leave_settings_as_the_way_back_does(workbench, page):
+@pytest.mark.parametrize("window", [(1280, 720), (1440, 900), (2560, 1440)])
+def test_the_settings_dialog_fits_the_window_and_its_columns_scroll_apart(workbench, page, window):
+    page.set_viewport_size({"width": window[0], "height": window[1]})
+    open_stage(page, workbench, "prompts")
+    settings = open_settings(page, "keys")
+
+    box = settings.bounding_box()
+    assert round(box["width"]) == 1120
+    assert abs(box["height"] - min(1000, window[1] * 0.86)) <= 1
+    assert box["y"] >= 0 and box["y"] + box["height"] <= window[1]
+    # The section is one column, at most 760px wide, and scrolls without the side list.
+    section = settings.locator(".settings-page")
+    assert settings.locator(".settings-page > *").first.bounding_box()["width"] <= 760
+    foot = settings.locator(".dialog-footer").bounding_box()
+    assert abs((foot["y"] + foot["height"]) - (box["y"] + box["height"])) <= 2
+    if window[1] == 720:
+        assert section.evaluate("el => el.scrollHeight > el.clientHeight")
+        section.evaluate("el => el.scrollTo(0, 400)")
+        expect(settings.get_by_role("searchbox", name="search settings")).to_be_in_viewport()
+
+
+def test_the_x_the_scrim_and_escape_close_settings_as_its_close_does(workbench, page):
     open_stage(page, workbench, "prompts")
     page.wait_for_function("() => location.hash.startsWith('#/')")
     before = page.evaluate("location.hash")
     settings = open_settings(page)
-    page.get_by_title("settings", exact=True).click()
+    settings.locator(".dialog-header").get_by_role("button", name="close").click()
     expect(settings).to_have_count(0)
     page.wait_for_function("hash => location.hash === hash", arg=before)
 
+    # The gear is under the scrim: a press where it is closes settings, as a press on it would.
+    gear = page.get_by_title("settings", exact=True)
     settings = open_settings(page)
+    at = gear.bounding_box()
+    page.mouse.click(at["x"] + at["width"] / 2, at["y"] + at["height"] / 2)
+    expect(settings).to_have_count(0)
+    page.wait_for_function("hash => location.hash === hash", arg=before)
+
+    # Escape closes it from a field too.
+    settings = open_settings(page)
+    settings.get_by_role("searchbox", name="search settings").focus()
     page.keyboard.press("Escape")
     expect(settings).to_have_count(0)
     page.wait_for_function("hash => location.hash === hash", arg=before)
-    expect(page.get_by_title("settings", exact=True)).to_have_attribute("aria-pressed", "false")
+    expect(gear).to_have_attribute("aria-pressed", "false")
 
 
 def test_an_address_to_a_settings_section_opens_it_and_the_browsers_back_leaves(workbench, page):
@@ -433,7 +490,7 @@ def test_an_address_to_a_settings_section_opens_it_and_the_browsers_back_leaves(
     page.wait_for_function("() => location.hash.startsWith('#/')")
     before = page.evaluate("location.hash")
     page.evaluate("location.hash = '#/settings/log'")
-    settings = page.locator(".settings-place")
+    settings = page.locator(".dialog.settings.large")
     expect(settings.get_by_role("tab", name="log")).to_have_attribute("aria-selected", "true")
 
     page.go_back()
@@ -446,21 +503,28 @@ def test_an_address_to_a_settings_section_opens_it_and_the_browsers_back_leaves(
     expect(settings.get_by_role("tab", name="appearance")).to_have_attribute(
         "aria-selected", "true"
     )
-    close_settings(page)
     expect(page.locator(".tabs-bar")).to_be_visible()
+    expect(page.locator(".step.on")).to_be_visible()
+    # The step under it holds its own dialog back (the pipeline chooser) until settings is closed.
+    chooser = page.locator(".dialog[aria-label='choose a pipeline']")
+    expect(chooser).to_have_count(0)
+    close_settings(page)
+    expect(chooser).to_be_visible()
 
 
 # With no project open, /state.json answers 409; that alone is allowed.
 @pytest.mark.allow_problems
-def test_settings_open_with_no_game_and_go_back_to_start(bare_workbench, page):
+def test_settings_open_with_no_game_over_the_start_page(bare_workbench, page):
     page.goto(f"{bare_workbench.base}/")
     start = page.get_by_role("heading", name="make something worth animating")
     expect(start).to_be_visible()
     settings = open_settings(page, "appearance")
-    expect(start).to_be_hidden()
-    settings.get_by_role("button", name="back to start").click()
+    page.wait_for_function("() => location.hash === '#/settings/appearance'")
+    expect(start).to_be_visible()
+    close_settings(page)
     expect(settings).to_have_count(0)
     expect(start).to_be_visible()
+    page.wait_for_function("() => !location.hash.includes('settings')")
 
 
 def test_a_place_opened_from_the_palette_leaves_settings(workbench, page):
@@ -651,8 +715,9 @@ def test_the_side_list_and_the_column_stay_put_in_every_section(workbench, page)
         places.append(
             (round(nav["x"]), round(nav["width"]), round(column["x"]), round(column["width"]))
         )
-        assert column["width"] <= 760, name
-    # A long section makes the page scroll; the side list and the column do not move or resize.
+        head = dialog.locator(".settings-page > *").first.bounding_box()
+        assert head["width"] <= 760, name
+    # A long section scrolls in its column; the side list and the column do not move or resize.
     assert len(set(places)) == 1, places
 
 
@@ -721,7 +786,7 @@ def test_an_api_key_is_kept_in_the_keyring_never_shown_back_and_can_be_removed(w
     # Reopened, it says a key is stored and shows nothing of it; removing it forgets it.
     page.keyboard.press("Escape")
     # Leaving is a step back in history: wait for it, or the gear still reads as pressed.
-    expect(page.locator(".settings-place")).to_have_count(0)
+    expect(page.locator(".dialog.settings.large")).to_have_count(0)
     dialog = open_settings(page)
     dialog.get_by_role("tab", name="LLM").click()
     expect(dialog.locator(".set-stored")).to_have_text("stored")
