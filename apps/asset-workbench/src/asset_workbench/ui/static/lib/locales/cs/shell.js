@@ -522,4 +522,11 @@ export default {
   "the render failed": "render selhal",
   "what uses it": "co to používá",
   "Still used, and left without it:": "Stále se používá a zůstane bez toho:",
+  "off while {name} is off": "vypnuto, dokud je vypnuté: {name}",
+  "{provider} needs an API key and none is stored, so {what} will fail. Store one in settings.": "{provider} potřebuje API klíč a žádný není uložen, takže {what} selže. Ulož ho v nastavení.",
+  "{provider} did not answer when it was last tested, so {what} may fail. Test it again in settings.": "{provider} při posledním testu neodpověděl, takže {what} může selhat. Otestuj ho znovu v nastavení.",
+  "The model ({provider}) has not been tested yet, so {what} may fail. Test it in settings.": "Model ({provider}) ještě nebyl otestován, takže {what} může selhat. Otestuj ho v nastavení.",
+  "asking the model": "dotaz na model",
+  "settings › LLM…": "nastavení › LLM…",
+  "writing steps": "psaní kroků",
 };

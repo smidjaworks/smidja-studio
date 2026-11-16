@@ -23,6 +23,13 @@ chip that opens the gap list. The tab is remembered (`catalog.tab`) and is in th
   a side view, 1, 4 or 8 from above, and always the character's own), template, variant of,
   standing height, artist, licence, tags, portrait,
   references. Template and requirement changes are written at once; the other fields by *save*.
+  Until then the form's head says *not saved* (a dot, `role=status`) with *revert* beside it,
+  which puts the form back as it is saved, and the character's row in the list carries the same
+  dot. What was typed is kept on the page per character (and for the new one), as the fields
+  that differ from what is saved (`character_model.ts`: `unsavedOf`, `keepUnsaved`): another
+  character, tab or place opened in between throws nothing away, and neither does a change
+  written at once, which makes the form afresh. A reload would, so the browser asks first
+  (`lib/unsaved.ts`, see [shell](shell.md)).
   A reference is written at once too, so its trash button asks first (the picture itself stays).
   *Add references…* (canvas B2, `references_dialog.tsx`, `ReferencesDialog`) is the shared picker
   in three columns: where to look on the left (for the character: its board's pictures and the

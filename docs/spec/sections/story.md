@@ -55,11 +55,14 @@ one with no picture, a jump to a dialog that is not there.
   in the catalog leaves its steps (without it, or without a place) and its dialog lines (without
   a speaker); the catalog's remove dialog counts both first ([catalog](catalog.md)).
 - **Steps from writing** (2B, `panels/story/sentence.tsx`): a `Dialog` with a textarea (at most
-  2000 characters, Ctrl+Enter writes); the writer's model answers steps, listed with what it
+  2000 characters, Ctrl+Enter writes), over it `ModelOffline` while no model is known to be
+  ready ([shell](shell.md)); the writer's model answers steps, listed with what it
   named: a place or character the catalog has is a green chip, one it made up an amber one (the
   step is still added, without it), the flags as chips. Each step is ticked to land; *add n
   steps* saves them after the quest's steps; *write again* asks once more. Nothing is added that
-  was not ticked.
+  was not ticked. What the writer wrote waits on the page until it is added (the dialog closed
+  and opened again shows it); a reload would lose it, so the browser asks first while some waits
+  (`lib/unsaved.ts`).
 - **Make…** on an owed thing goes where it is made: a background to the area's level
   (`#/levels?level=<area>`), an area the catalog lacks to levels, a portrait to the catalog with
   the character that lacks it open (the shell's `openInCatalog`, handed to the place as
@@ -96,11 +99,17 @@ one with no picture, a jump to a dialog that is not there.
   the next block); `== clear`; `→ the water runs if imps cleared`; `ends · gives miller's favour,
   sluice open`. Enter keeps the row and opens a new row under it, Escape leaves it, leaving the
   field keeps a change; a row the grammar does not read is refused with `story.line.unknown` and
-  stays open. The row at the foot adds lines at the end; × on a row takes it out, with no asking.
+  stays open. The row at the foot adds lines at the end; × on a row asks first (*remove line n?*, the shared `RemoveDialog`), as every remove of the story does but a map tie's clear, which is drawn again in two clicks.
   Rows typed quickly are saved one after another (`useInOrder`), so a second save never lands
   before the first and the lines keep the order they were typed in.
   A speaker is matched to a character by name (case and spacing aside), a jump to a dialog by
-  name, on the server, each time the row is saved.
+  name, on the server, each time the row is saved; a row already matched stays with its
+  character while the name written is still that character's (two characters may share one).
+  A **rename is carried into the rows**: renaming a character rewrites the speaker of every line
+  it speaks, renaming an area rewrites every background row that named it (area names are
+  unique, so the name is the tie), renaming a dialog rewrites every jump that lands on it
+  (`catalog/repository/story.py`: `rename_speaker`, `rename_background`, `_rename_jumps`). So a
+  rename never makes a row owe *no such area* or lose its speaker at its next edit.
 - The **flow** (3E, `panels/story/flow.tsx`): read from the rows, never drawn by hand. A node is a
   block, the rows from a label (or the start) to the next label: its label (or *start*, with a
   brand rule), how many lines are said, its state changes as chips, the first and last line said,
@@ -161,7 +170,8 @@ quests with every step, its dialogs with its own lines, the counts); `acts`, `qu
   `model_prompts/story/story.writer.*`, see `docs/spec/model-prompts.md`).
 - Tests: `tests/catalog/test_story.py` (the routes, owed, order and status, neighbours, the map's
   edges and lonely flags, relations, the dump, the writer), `tests/catalog/test_dialog.py` (the
-  grammar both ways, the flow's blocks and edges, dialogs and lines over HTTP, what a line owes),
+  grammar both ways, the flow's blocks and edges, dialogs and lines over HTTP, what a line owes,
+  a rename carried into the rows),
   `tests/e2e/catalog/test_story_place.py` (the place in the page: a quest made, a step unfolded
   and filled, owed shown, the map), `tests/e2e/catalog/test_story_dialog.py` (a dialog written
   from the step's row, rows typed and edited, the flow, a block lit both ways),
@@ -186,8 +196,8 @@ quests with every step, its dialogs with its own lines, the counts); `acts`, `qu
   is wide; tidy helps and hand places are kept, like the map's.
 - **Labels are names** (as flags are): a choice naming a label that is not there, or a jump
   naming a dialog that is not there, points at a red stub and the row carries a warn chip; a
-  dialog is matched to a jump by its name, so renaming it breaks jumps to it until the rows are
-  saved again. A flags-and-labels table with renames is open.
+  dialog is matched to a jump by its name; renaming it rewrites the jumps that landed on it.
+  A flags-and-labels table with renames is open.
 - **What a line owes** stops at what the catalog can hold: a character's expression is only a
   word on the line (characters have no expressions yet, board 4 of the game-asset canvas), a
   music track and a sound cue are only names (the catalog has no tracks). They become owed once

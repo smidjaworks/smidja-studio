@@ -72,6 +72,10 @@ it into characters, prompts and palettes).
   - the corner square resizes (a picture keeps its shape unless shift is held); the round dot on the
     right edge is dragged onto another thing to relate the two;
   - **pictures** (a library entry, a render, or a file dropped or pasted) with their name under them.
+    A still picture whose file no longer answers (its asset removed for good and its file
+    deleted) keeps its place as a dashed frame with the warn chip *its picture is gone*
+    (`StillPicture`, `.bd-picture-gone`), as a character card whose character went does. A
+    sound whose file is gone still draws its card with an empty line and does not say so yet.
     A picture that points at a library **animation** (a gif, apng or webp the sheet step saved)
     or **sheet** moves (`MovingPicture`, `live.tsx`; since 2026-11-14): it is drawn as the shared
     `Sprite` (`shared/anim_play.tsx`) filling its frame, pixels kept crisp, its name still under

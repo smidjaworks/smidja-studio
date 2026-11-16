@@ -4,6 +4,7 @@
 // one it made up an amber one (the step is still added, without it). Each step is ticked to land;
 // what lands is saved after the quest's steps, and the card then shows them to change like any
 // other. The text stays, so "write again" asks once more. Nothing is added that was not ticked.
+// Until then what was written waits on this page: a reload asks first.
 //
 // A session dialog (state/dialog_sessions.ts): the place opens it with `openSteps`, and while the
 // writer works it can be closed. The jobs pill then holds it and opens it again on what was written.
@@ -16,8 +17,10 @@ import { Dialog, DialogHeader } from "../../ui/dialog.js";
 import { Check } from "../../ui/toggles.js";
 import { toggled } from "../../lib/collections.js";
 import { TextArea } from "../../ui/fields.js";
-import { openDialog, useSessionState } from "../../state/dialog_sessions.js";
+import { allSessions, openDialog, useSessionState } from "../../state/dialog_sessions.js";
 import { useTask } from "../../state/dialog_tasks.js";
+import { guardUnload } from "../../lib/unsaved.js";
+import { ModelOffline } from "../../shared/model_status.js";
 
 export const STEPS = "story-steps";
 export type StepsOpen = { quest: { id: string; name: string } };
@@ -38,6 +41,10 @@ function Named({ isKnown, children }: { isKnown: boolean; children: Children }):
 
 // Where the dialog had got: the text, what the writer wrote, and which of its steps are unticked.
 type StepsState = { text: string; wrote: Written | null; off: number[] };
+
+// What the writer wrote lives on this page until it is added (closing the dialog keeps it, a
+// reload would not): the browser asks before a reload while some is waiting (lib/unsaved.ts).
+guardUnload(() => allSessions().some((session) => session.kind === STEPS && !!(session.state as StepsState | null)?.wrote));
 
 // Writing (a task: the dialog may be closed under it), and adding what is ticked.
 function useStepsWriter(sessionId: string, questId: string, onAdded: (count: number) => void) {
@@ -120,6 +127,7 @@ export function StepsDialog({ sessionId, quest, onAdded, onClose }: StepsDialogP
     <Dialog label={t("steps from writing")} className="story-write" locked={writer.isAdding} onClose={onClose}>
       <DialogHeader title={t("steps from writing")} step={quest.name} disabled={writer.isAdding} onClose={onClose} />
       <div class="dialog-body story-write-body">
+        <ModelOffline what={t("writing steps")} />
         <label class="handoff-field"><span class="cap">{t("what happens in the quest?")}</span>
           <TextArea bare className="notes-box story-write-text" rows="4" label={t("what happens in the quest")} value={text} maxLength={MAX} autoFocus disabled={busy}
             placeholder={t("Fox Girl asks the miller for the sluice key; he will not give it up until the imps are gone from the millrace. She clears them, he softens, and she opens the sluice.")}

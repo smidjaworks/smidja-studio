@@ -1,6 +1,7 @@
 // A character's form apart from its drawing (characters.tsx and its parts): the draft the form
 // edits, the body a save sends, the list's order, and what a character owes.
 
+import { guardUnload } from "../../lib/unsaved.js";
 import type { FieldLink } from "./link_field.js";
 import type { CatalogData, Character, CoverageMatrix } from "./state.js";
 
@@ -35,6 +36,33 @@ export function draftOf(character: Character): CharacterDraft {
     directions: character.directions, template_id: character.template_id || NO_TEMPLATE, variant_of: character.variant_of || "",
     standing_height: character.standing_height == null ? "" : String(character.standing_height), portrait: character.portrait,
     artist: character.artist, license: character.license, notes: character.notes, tags: character.tags, extras: character.extras };
+}
+
+// What was typed into a form and not saved yet, by form (a character's id, "new", or "new" and
+// the original a variant is made of). Kept while the page lives, so another character, tab or
+// place opened in between throws nothing away, and a form made afresh by a change written at once
+// (a template, a reference) keeps what was typed. Only the fields changed are kept, laid over the
+// character as it is saved now; a reload is asked about (lib/unsaved.ts).
+export type DraftChanges = Partial<CharacterDraft>;
+const unsaved = new Map<string, DraftChanges>();
+guardUnload(() => unsaved.size > 0);
+
+const isSame = (one: unknown, other: unknown): boolean => JSON.stringify(one) === JSON.stringify(other);
+
+// The changes that still differ from the character as saved.
+function differing(changes: DraftChanges, start: CharacterDraft): DraftChanges {
+  const fields = Object.keys(changes) as (keyof CharacterDraft)[];
+  return Object.fromEntries(fields.filter((field) => !isSame(changes[field], start[field])).map((field) => [field, changes[field]]));
+}
+
+export const unsavedOf = (key: string, start: CharacterDraft): DraftChanges => differing(unsaved.get(key) ?? {}, start);
+export const hasUnsaved = (key: string): boolean => unsaved.has(key);
+
+// Keep the form's changes (what differs from `start`), or forget them when nothing does. Answers what is kept.
+export function keepUnsaved(key: string, changes: DraftChanges, start: CharacterDraft): DraftChanges {
+  const kept = differing(changes, start);
+  if (Object.keys(kept).length) unsaved.set(key, kept); else unsaved.delete(key);
+  return kept;
 }
 
 // What a save sends: a new character also says its template.
