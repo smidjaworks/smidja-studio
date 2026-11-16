@@ -162,16 +162,18 @@ export function MarksBulk<T extends MarkedItem>({ marked, onBuild, onCatalog, ma
     onDelete={withAll(items, onDelete)} />;
 }
 
-type PickTickProps = { on: boolean; onClick: () => void };
+// `labels` names it off and on where it is not a selection for the bulk bar (a result picked).
+type PickTickProps = { on: boolean; onClick: () => void; labels?: [off: string, on: string] };
 
 // A tile's selection tick.
-export function PickTick({ on, onClick }: PickTickProps): JSX.Element {
+export function PickTick({ on, onClick, labels }: PickTickProps): JSX.Element {
+  const [offLabel, onLabel] = labels || [t("select for bulk marks"), t("deselect")];
   const handleClick = (event: MouseEvent) => {
     event.stopPropagation();
     onClick();
   };
   return <button type="button" class={"sel-box" + (on ? " on" : "")} aria-pressed={on}
-    aria-label={on ? t("deselect") : t("select for bulk marks")}
+    aria-label={on ? onLabel : offLabel}
     onClick={handleClick}>
     {on && <IconCheck size="xs" />}</button>;
 }

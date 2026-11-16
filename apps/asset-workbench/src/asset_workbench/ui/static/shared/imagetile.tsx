@@ -8,7 +8,10 @@
 //   the card (default): `.gallery-tile`, a bordered card with its caption inside it.
 //   the compact tile: `.rtile`, the square in a render list. It also draws the states
 //   a render passes through (queued, held, running, failed, interrupted), so it is one
-//   tile from the queue to the picture.
+//   tile from the queue to the picture. Where one of several is picked (a maker's results,
+//   shared/edit_tiles.tsx) it wears the pick tick and an enlarge button in its corners.
+// A card or a compact tile that holds a clip plays it in place while pointed at or focused
+// (shared/clip_hover.tsx).
 //   the pick tile (`pick`): `.ptile`, the one tile every picker draws (shared/picker.js): a
 //   square picture and a caption under it, a star, a full-size button and, when several are
 //   chosen in order, the number it was chosen as.
@@ -22,6 +25,7 @@ import { IconCheck, IconExpand, IconPause, IconStar, IconStop } from "../ui/icon
 import { MediaBadge, mediaOf } from "./pipeline_kind.js";
 import type { MediaCarrier } from "./pipeline_kind.js";
 import { TrackTile, TrackWave } from "./track_player.js";
+import { useClipHover } from "./clip_hover.js";
 import { StarButton } from "./star_button.js";
 import { PickTick, TagChips } from "./marks.js";
 import { MiniTile, PickTile } from "./pick_tile.js";
@@ -60,7 +64,8 @@ export type CardItem = MediaCarrier & {
 //   tools                the row's end: OpenIn and the item's ItemMenu, where remove… is
 //   onSelect             draws the selection tick (cards that are not selected by clicking them)
 //   onStar, onKeep
-//   playSrc              a track's file: its tile is its waveform and plays it in place (shared/track_player.tsx)
+//   playSrc              the file of a track or a clip: a track's tile is its waveform and plays it in place
+//                        (shared/track_player.tsx), a clip plays over its still while pointed at (shared/clip_hover.tsx)
 export type CardProps = {
   item: CardItem;
   src?: string;
@@ -91,11 +96,13 @@ function CardPicture({ item, src, playSrc, badge, overlay, selected = false, onO
   const handleDblClick = (event: MouseEvent) => {
     if (onOpen && !(event.target as Element).closest("button, input")) onOpen();
   };
-  return <div class="thumb" onDblClick={onOpen && dblOpen ? handleDblClick : undefined}>
+  const clip = useClipHover(mediaOf(item) === "video" ? playSrc : null, item.prompt || undefined);
+  return <div class="thumb" onDblClick={onOpen && dblOpen ? handleDblClick : undefined} {...clip.on}>
     {playSrc && mediaOf(item) === "audio"
       ? <TrackTile id={item.id ?? ""} src={playSrc} lyrics={item.lyrics}
           label={item.label || (item.seed != null ? t("seed {seed}", { seed: item.seed }) : t("the track"))} />
       : <img loading="lazy" src={src} alt={item.prompt ?? undefined} />}
+    {clip.layer}
     {badge === undefined ? <MediaBadge item={item} /> : badge}
     {overlay}
     {onSelect && <PickTick on={selected} onClick={onSelect} />}
@@ -143,11 +150,14 @@ function RetryImg({ src, alt }: { src: string; alt?: string }): JSX.Element {
 //                        purpose, not a failure; skipped: never sent, its prompt was stopped)
 //   item                 what the badge and the running bar read (media, node, step, steps)
 //   src, alt             the thumbnail, once done
-//   playSrc              a track's file: its square is its waveform (TrackWave) instead of the thumbnail
+//   playSrc              a track's file: its square is its waveform (TrackWave) instead of the thumbnail;
+//                        a clip's: it plays over its still while pointed at or focused
 //   caption              under the square ("seed 3", "image 2")
 //   skipping             the run is stopping: queued tiles read "not rendered"
 //   error, onRetry, retryLabel   the failed state's message and its retry button
 //   onOpen               click or Enter enlarges (done only); onStar draws the star (done only)
+//   onPick, picked       draws the pick tick in the corner (done only), on when `picked`; space picks
+//   enlarge              with onOpen: an enlarge button in the other corner, for the same thing
 // What a compact tile reads of its render: the media badge, and the running bar's node and steps.
 export type CompactItem = MediaCarrier & { node?: string | null; step?: number; steps?: number | null; starred?: boolean | null };
 
@@ -164,6 +174,9 @@ export type CompactProps = {
   retryLabel?: string;
   onOpen?: (() => void) | null;
   onStar?: (() => void) | null;
+  onPick?: (() => void) | null;
+  picked?: boolean;
+  enlarge?: boolean;
 };
 
 type CompactBodyProps = Pick<CompactProps, "item" | "src" | "playSrc" | "alt" | "skipping" | "error" | "onRetry" | "retryLabel"> & { status: string; item: CompactItem };
@@ -196,22 +209,39 @@ function CompactBody({ status, item, src, playSrc, alt, skipping, error, onRetry
   return <span class="rbox-note">{(skipping && status === "queued") || status === "skipped" ? t("not rendered") : t("queued")}</span>;
 }
 
-function Compact({ status = "done", item = {}, src, playSrc, alt, caption, skipping = false, error, onRetry, retryLabel, onOpen, onStar }: CompactProps): JSX.Element {
+type CompactMarksProps = Pick<CompactProps, "item" | "onOpen" | "onStar" | "onPick" | "picked" | "enlarge">;
+
+// What a finished tile wears in its corners: the pick tick, the enlarge button, the star.
+function CompactMarks({ item = {}, onOpen, onStar, onPick, picked = false, enlarge = false }: CompactMarksProps): JSX.Element {
+  return <>
+    {onPick && <PickTick on={picked} onClick={onPick} labels={[t("pick this one"), t("picked")]} />}
+    {enlarge && onOpen && <button type="button" class="rtile-zoom" aria-label={t("enlarge")} title={t("enlarge (enter)")}
+      onClick={onOpen}><IconExpand size="sm" /></button>}
+    {onStar && <StarButton on={!!item.starred} onClick={onStar} />}
+  </>;
+}
+
+// Enter enlarges; space picks where the tile is picked from, and enlarges elsewhere.
+const compactKeys = (onOpen: CompactProps["onOpen"], onPick: CompactProps["onPick"]) => (event: KeyboardEvent) => {
+  const action = event.key === " " ? onPick || onOpen : event.key === "Enter" ? onOpen : null;
+  if (!action || event.target !== event.currentTarget) return;
+  event.preventDefault();
+  action();
+};
+
+function Compact({ status = "done", item = {}, src, playSrc, alt, caption, skipping = false, error, onRetry, retryLabel, onOpen, onStar, onPick, picked, enlarge }: CompactProps): JSX.Element {
   const classes = "rbox " + ((status === "queued" && skipping) || status === "skipped" ? "skip" : status);
-  const body = <CompactBody status={status} item={item} src={src} playSrc={playSrc} alt={alt} skipping={skipping}
-    error={error} onRetry={onRetry} retryLabel={retryLabel} />;
-  const handleKeyDown = (event: KeyboardEvent) => {
-    if (onOpen && (event.key === "Enter" || event.key === " ")) {
-      event.preventDefault();
-      onOpen();
-    }
-  };
-  return <div class="rtile">
-    {status === "done" && src && onOpen
+  const isShown = status === "done" && !!src;
+  const clip = useClipHover(isShown && mediaOf(item) === "video" ? playSrc : null, alt);
+  const body = <><CompactBody status={status} item={item} src={src} playSrc={playSrc} alt={alt} skipping={skipping}
+    error={error} onRetry={onRetry} retryLabel={retryLabel} />{clip.layer}</>;
+  // The whole tile is pointed at: reaching for a corner mark does not stop the clip.
+  return <div class="rtile" {...clip.on}>
+    {isShown && onOpen
       ? <div class={classes + " lbx-open"} role="button" tabindex={0} aria-label={t("enlarge image")}
-          onClick={onOpen} onKeyDown={handleKeyDown}>{body}</div>
+          onClick={onOpen} onKeyDown={compactKeys(onOpen, onPick)}>{body}</div>
       : <div class={classes}>{body}</div>}
-    {status === "done" && src && onStar && <StarButton on={!!item.starred} onClick={onStar} />}
+    {isShown && <CompactMarks item={item} onOpen={onOpen} onStar={onStar} onPick={onPick} picked={picked} enlarge={enlarge} />}
     <div class="rcap">{caption}</div>
   </div>;
 }

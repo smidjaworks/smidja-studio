@@ -58,7 +58,7 @@ export default {
   "loop 0 – {end} s": "smyčka 0 – {end} s",
   "use the whole clip": "použít celý klip",
   "pick a clip first": "nejdřív vyber klip",
-  "The clips not picked stay in assets. The renders go on if you close this.": "Nevybrané klipy zůstanou v assetech. Rendery pokračují, i když tohle zavři.",
+  "Point at a clip to play it; its tick picks it, a click enlarges it. The clips not picked stay in assets. The renders go on if you close this.": "Najeď na klip a přehraje se; zaškrtnutím ho vybereš, kliknutím zvětšíš. Nevybrané klipy zůstanou v assetech. Rendery pokračují, i když tohle zavřeš.",
   "← moves": "← pohyby",
   "keep and build the sheet…": "uložit a postavit sheet…",
   // ---- the sheet -------------------------------------------------------------------

@@ -46,7 +46,7 @@ export default {
   "starting…": "spouštím…",
   "{name} · {side} view": "{name} · pohled {side}",
   // ---- picking ---------------------------------------------------------------------
-  "The views not picked stay in assets, labelled {name} · their side. The renders go on if you close this.": "Nevybrané pohledy zůstanou v podkladech se štítkem {name} · jejich strana. Když tohle zavřeš, rendery běží dál.",
+  "A view's tick picks it, a click enlarges it. The views not picked stay in assets, labelled {name} · their side. The renders go on if you close this.": "Zaškrtnutím pohled vybereš, kliknutím zvětšíš. Nevybrané pohledy zůstanou v podkladech se štítkem {name} · jejich strana. Když tohle zavřeš, rendery běží dál.",
   "{picked} / {asked} picked": "vybráno {picked} / {asked}",
   "pick a view first": "nejdřív vyber pohled",
   "add {n} to {name}'s references": "přidat {n} k referencím {name}",

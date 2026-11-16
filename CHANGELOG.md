@@ -31,6 +31,16 @@ What changes before 1.0.0 is tagged is folded into it when it is.
 
 ### Added
 
+- **A maker's results play, enlarge and compare before one is picked (2026-11-15).** Make
+  moves' clips, change view's views and clips, the missing directions and a frame set's edit
+  share one result tile: a clip plays in place while pointed at or focused (muted, looping,
+  a line at its foot and `1.2 / 3.0 s`; loaded only then; a play mark under reduced motion),
+  the tick in its corner picks it, a click or the enlarge button opens it in the viewer, and
+  a column with two or more has *compare N…*. Captions say the seed and a clip's length.
+  Make moves' clips fill their column, two to a row. Clip tiles in assets and in the render
+  lists play on hover too. New: `useClipHover` (`shared/clip_hover.tsx`), `EditTiles` and
+  `RunCompare` in `shared/edit_tiles.tsx`; `CompareView` moved to `shared/compare_view.tsx`
+  and shows without keep or star when given neither; `PickTick` takes `labels`.
 - **Removing a frame set says who uses it (2026-11-15).** The remove dialog names the catalog
   entries that link to the set (a portrait, a move's slot, a scene) and says the game export
   holds them back; removing a footage folder counts the catalog links to its sets. A set's

@@ -23,7 +23,7 @@ What the game needs and how far along each part is: characters and their animati
 - **Add references** from the board, renders, the assets, frame sets or a file. A star makes one the portrait.
 - **Make ▾** beside the portrait has what any picture's menu has (see [Assets](app-assets.md), make from this picture): **edit with a pipeline…**; **missing directions…**, with the moves that lack sides under it, which opens the first of them; **change view…** renders the portrait from other sides and adds the views you pick as references (not yet tried on a real ComfyUI); **make moves…** makes the moves the character still owes, a clip each, onto one sheet assigned to it (see [Assets](app-assets.md), make moves).
 - **Sounds on an animation**: open its cell and add sounds under the frames. Type the frame a sound starts on and a tick marks it on the strip; several sounds on one frame are takes the game picks between.
-- **Make the missing directions**: mirror an existing direction, or render a new view and a clip from it.
+- **Make the missing directions**: mirror an existing direction, or render a new view and a clip from it. Tick the view to use; a click enlarges it.
 - **Assign to the catalog**: put a kept sheet's animation on a character's animation type for the chosen directions. A new character, asset or background can also be made from pictures in the [Assets](app-assets.md) (**add to the catalog**), or from the idea board.
 - Click a sprite in the reel or line-up for a player with frame stepping, onion skin and the pixel grid. **open in scene** opens it in compose.
 
