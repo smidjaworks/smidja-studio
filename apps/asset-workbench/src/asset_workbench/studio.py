@@ -155,6 +155,12 @@ class Studio:
         self.refine.close()
         self.lines.close()
 
+    def comfy_phase(self) -> str:
+        """What a ComfyUI run that is not on the render line (describe, split into layers) is
+        doing as it starts. ComfyUI takes one prompt at a time, so while a render is on it the
+        run waits its turn there; its first node then says it is running."""
+        return "waiting behind a render" if self.generate.running else "uploading"
+
     def busy(self) -> str | None:
         """What is running in this project, in a few words, or None when nothing is."""
         if self.generate.running:
