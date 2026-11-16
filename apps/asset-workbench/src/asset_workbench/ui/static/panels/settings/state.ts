@@ -1,4 +1,4 @@
-// Everything the settings page (settings.tsx) holds, gathered once and handed to its parts: the
+// Everything the settings dialog (settings.tsx) holds, gathered once and handed to its parts: the
 // rows, the form, the services, the look, updates, the keymap and knobs, the tab and the search.
 
 import { useEffect, useRef, useState } from "../../vendor/hooks.module.js";

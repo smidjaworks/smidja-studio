@@ -14,7 +14,7 @@ import { STEPS, placeOfHalf } from "./steps.js";
 import type { ShellCore } from "./core.js";
 import type { ShellActions } from "./navigation.js";
 import type { LogDockState } from "./activity.js";
-import type { SettingsPage } from "./settings_page.js";
+import type { SettingsDialogState } from "./settings_dialog.js";
 
 // What the palette says for each settings section (panels/settings/sections.ts names them by id).
 const SETTINGS_NAMES: Record<string, string> = {
@@ -56,11 +56,11 @@ type ShellCommandsOptions = {
   isDark: boolean;
   toggleDark: () => void;
   logDock: LogDockState;
-  settingsPage: SettingsPage;
+  settingsDialog: SettingsDialogState;
   blocked: ReadonlySet<string>;
 };
 
-export function useShellCommands({ core, actions, isDark, toggleDark, logDock, settingsPage, blocked }: ShellCommandsOptions): void {
+export function useShellCommands({ core, actions, isDark, toggleDark, logDock, settingsDialog, blocked }: ShellCommandsOptions): void {
   const { studio, hasFolder } = core.projects;
   useCommands("places", placeCommands(core, actions));
   useCommands(studio ? t("in {folder}", { folder: folderName(studio.folder) }) : t("game"),
@@ -80,6 +80,6 @@ export function useShellCommands({ core, actions, isDark, toggleDark, logDock, s
   ]);
   useCommands(t("settings"), SETTINGS_PAGES.map(({ id, name, feature }) => ({
     id, feature, label: t("settings › {tab}", { tab: tw(name) }), detail: tw(SETTINGS_NAMES[id] || id),
-    run: () => settingsPage.open(id),
+    run: () => settingsDialog.open(id),
   })));
 }

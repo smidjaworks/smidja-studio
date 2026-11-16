@@ -17,8 +17,11 @@ import { t } from "../lib/i18n.js";
 
 // label        the accessible name (and what tests find the dialog by)
 // size         "small" 480 wide, as tall as it needs (a question, a short form); "medium" 880 and
-//              "large" 1120 wide, both one fixed height whatever their tab or step shows, the body
-//              scrolling inside (canvas 2026-10-23, 5A)
+//              "large" 1120 wide, each one height whatever its tab or step shows, the body scrolling
+//              inside (canvas 2026-10-23, 5A). The height follows the window up to a ceiling: 86% of
+//              it, at most 820 (medium) or 1000 (large)
+// wide         a medium or large dialog whose body is a grid of pictures or clips: its width follows
+//              the window too, 94% of it, at most 1600
 // className    extra classes on the box; scrimClass on the scrim
 // locked       a dialog busy with a job: neither Escape nor a click on the scrim closes it
 // role         "alertdialog" for a question that must be answered
@@ -27,6 +30,7 @@ type DialogProps = {
   label: string;
   onClose: () => void;
   size?: "" | "small" | "medium" | "large";
+  wide?: boolean;
   className?: string;
   scrimClass?: string;
   locked?: boolean;
@@ -36,9 +40,8 @@ type DialogProps = {
 };
 
 // Focus into the box as it opens, unless a field inside took it; back to what had it as it closes.
-// Also for a page that takes the window as a dialog would (settings).
-export function useFocusInside<Box extends HTMLElement = HTMLDivElement>(): { current: Box | null } {
-  const boxRef = useRef<Box | null>(null);
+function useFocusInside(): { current: HTMLDivElement | null } {
+  const boxRef = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
     const before = document.activeElement as HTMLElement | null;
     const box = boxRef.current;
@@ -50,7 +53,7 @@ export function useFocusInside<Box extends HTMLElement = HTMLDivElement>(): { cu
   return boxRef;
 }
 
-export function Dialog({ label, onClose, size = "", className = "", scrimClass = "", locked = false, role = "dialog", onKey = null, children }: DialogProps): JSX.Element {
+export function Dialog({ label, onClose, size = "", wide = false, className = "", scrimClass = "", locked = false, role = "dialog", onKey = null, children }: DialogProps): JSX.Element {
   useKeys((event: KeyboardEvent, key: string) => {
     if (onKey && onKey(event, key)) return true;
     if (key !== "escape") return false;
@@ -64,7 +67,7 @@ export function Dialog({ label, onClose, size = "", className = "", scrimClass =
   return (
     <div class={"dialog-scrim" + (scrimClass ? " " + scrimClass : "")}
       onClick={(event) => event.target === event.currentTarget && !locked && onClose()}>
-      <div ref={boxRef} tabindex={-1} class={"dialog " + (size || "small") + (className ? " " + className : "")} role={role} aria-label={label}>
+      <div ref={boxRef} tabindex={-1} class={"dialog " + (size || "small") + (wide ? " wide" : "") + (className ? " " + className : "")} role={role} aria-label={label}>
         {children}
       </div>
     </div>

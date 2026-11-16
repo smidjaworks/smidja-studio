@@ -95,7 +95,7 @@ def test_settings_gallery_is_a_grid_of_parts_by_place(workbench, page):
     menu = _show(page)
     menu.get_by_role("menuitem", name=re.compile("settings › tiles and viewer")).click()
 
-    dialog = page.locator(".settings-place")
+    dialog = page.locator(".dialog.settings.large")
     grid = dialog.get_by_role("table", name="on tiles")
     expect(grid.get_by_role("columnheader", name="assets")).to_be_visible()
     expect(grid.get_by_role("columnheader", name="pickers")).to_be_visible()
@@ -112,7 +112,7 @@ def test_settings_gallery_is_a_grid_of_parts_by_place(workbench, page):
     viewer = dialog.get_by_role("table", name="in the viewer")
     expect(viewer.get_by_role("checkbox", name="negative prompt in assets")).not_to_be_checked()
 
-    dialog.locator(".settings-back").click()
+    dialog.locator(".dialog-footer .btn").click()
     expect(page.locator(".gallery-tile .tile-seed")).to_have_count(0)
 
 

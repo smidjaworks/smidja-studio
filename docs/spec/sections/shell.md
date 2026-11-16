@@ -107,21 +107,25 @@ another branch.
 - **Settings › gallery** (assets canvas 6A): `tile_parts` and `viewer_sections`, each a *check
   grid* (a registry row kind: `rows` down, `columns` across, a `Check` per cell, `ui/check_grid.tsx`)
   of parts by place. *reset every place to these* forgets each place's *show…* choice. A place's
-  *show…* menu ends on a line that opens this page (the `open-settings` event, which `app/settings_page.ts` hears).
-- **Settings page** (`panels/settings/settings.tsx`; whether it is shown is `app/settings_page.ts`): the
-  whole window under the title bar, over whichever place is shown, with no game's tabs and no rail (the
-  settings are the app's, the same for every game; `.shell.in-settings` hides them, and the place stays
-  mounted, so going back finds it as it was left). The title bar shows no game's name, activity or log
-  while it is up, and the gear is pressed (`aria-pressed`). It opens with a game or with none. Its address
-  is `#/settings/<section>` (the section's id, `#/settings/web_search`; `lib/route.ts`, no item of
-  `nav.json`): opening it adds one history entry, going from section to section replaces it, an address
-  to it from outside opens it and any other address closes it. The way back (*← back to board*, naming
-  the place under it by the rail's name; *back to start* with no game), the gear again, Escape (from a
-  field too) and the browser's Back all leave it for the address it was opened from, query and all; going
-  to a place from the palette leaves it too. However it is left, what was typed and not yet kept is kept.
-  It is a modal key layer: no key reaches the place under it, and ctrl+K still opens the palette. The side
-  list (240px) and the section's column (at most 760px) are centred in the window; the page scrolls as one
-  and the side list stays, with *each change is kept as you make it* at its foot.
+  *show…* menu ends on a line that opens this page (the `open-settings` event, which `app/settings_dialog.ts` hears).
+- **Settings dialog** (`panels/settings/settings.tsx`; whether it is shown is `app/settings_dialog.ts`,
+  and the shell's `ShellDialogs` draws it): a large `Dialog` (1120 wide, min(1000px, 86vh) tall) over
+  whichever place is shown, which stays in view behind the scrim, the title bar with the game's name,
+  activity and log too. The header says *settings* and *the same for every game*; the gear is pressed
+  (`aria-pressed`) while it is open. It opens with a game or with none, over the start page then. Its
+  address is `#/settings/<section>` (the section's id, `#/settings/web_search`; `lib/route.ts`, no item
+  of `nav.json`): opening it adds one history entry, going from section to section replaces it, an
+  address to it from outside opens it (on a reload, over the place the game resumes on) and any other
+  address closes it. Opened by its address as the page loads, it is over the step the game resumes
+  on, and the pipeline step's own chooser waits until it is closed (`PipelineStage held`), so
+  nothing opens over it. ×, *close* in the foot, Escape (from a field too), a press on the scrim (the gear
+  is under it, so a press there closes too) and the browser's Back all close it for the address it was
+  opened from, query and all; going to a place from the palette closes it too. However it is closed,
+  what was typed and not yet kept is kept. No key reaches the place under it; ctrl+K still opens the
+  palette, from a field too, and `/` puts the cursor in the search (`SettingsKeys`, a key layer over
+  the dialog's). A question it asks (remove a stored key, reset every key or knob) is drawn beside
+  the dialog and stacks over it. The side list (256px) and the section's column (at most 760px) each
+  scroll on their own; the foot says *each change is kept as you make it*.
   A side list of sections under two heads, *services*
   (connections, ComfyUI, LLM, web search while its feature is on, model prompts) and *workbench* (assets, tiles
   and viewer, programs, appearance, features, keys, behaviour, log, updates), `SECTIONS` in
@@ -385,7 +389,7 @@ another branch.
   `experimental`, `added_in`, from the same answer), so `navItems()` (and `placeItem(id)`, what a
   place's `PageHead` is given as `place`) answers each place with them, and the rail, the palette's
   place commands and the head read them off the item as they read its label. `tests/ui/test_flags_boundary.py` holds who may import the flags. The server
-  filters its own lists the same way (`FeatureState.filter`: the settings page's rows, by a
+  filters its own lists the same way (`FeatureState.filter`: the settings dialog's rows, by a
   `Setting`'s `feature`); its routes do not check flags, but for what a model may reach: a board
   chat line with the web is refused while `web-search` is off (`board.chat.web_off`), and the
   recipe tools are offered to the chat and to agents only while `recipes` is on
@@ -434,7 +438,7 @@ palette's `/search.json`).
 
 ## Code map
 - `static/app.tsx` (the entry: flags, the shell's keys, providers), `static/app/` (the shell: `app_shell.tsx`
-  the layout, `shell.ts` its state built from `activity`, `settings_page`, `update_notices`, `projects`,
+  the layout, `shell.ts` its state built from `activity`, `settings_dialog`, `update_notices`, `projects`,
   `place`, `stage`, `stage_follow`, `route_sync`, `navigation`, `generate_tabs`, `review` and `commands`;
   `steps.ts`, `start.ts`, `stepper_model.ts`, `activity_seen.ts` pure; `title_bar`, `project_tabs`,
   `dialogs`, `held_note`, `recipe_held_note`, `project_stepper`, `place_views` and `step_views` draw),
@@ -562,6 +566,15 @@ palette's `/search.json`).
 - 2026-10-23, same canvas (5A): dialogs come in three sizes, small 480 × auto, medium 880 and
   large 1120, both min(640px, 84vh) tall on every tab; settings and export are medium, the
   picker, describe, refine, paste prompts and normalise large.
+- 2026-11-15, TODO canvas (2B): settings is a dialog again, large, with the address, the
+  palette's commands and the links the page gained (2026-11-14) kept. Not picked: the page as it
+  was (2A).
+- 2026-11-15, TODO canvas (1A): the three sizes follow the window. Medium is min(820px, 86vh)
+  tall and large min(1000px, 86vh), still one height on every tab and step. A dialog of
+  pictures or clips is `wide`, min(1600px, 94vw): the pickers, make moves, change view, missing
+  directions, normalise. The game and level exports are large (were 1040 wide), a past batch
+  medium (was small), add to the catalog has no height of its own. Not picked: a width that
+  grows for every dialog.
 - 2026-10-24, feature ideas canvas (13A): ctrl+K built. The search is a union of the searches
   there were, not an index of its own; names rank whole > start > word start > anywhere, the
   library and prompts keep their own order. Edit's *remove background* (inside sprite-workbench's

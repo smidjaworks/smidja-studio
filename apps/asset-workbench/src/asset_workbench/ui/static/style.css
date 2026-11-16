@@ -1061,12 +1061,16 @@ button.render-blocker:focus-visible { outline: 2px solid var(--accent-info); out
 .seg-tile-thumb { width: 32px; height: 32px; border-radius: 4px; overflow: hidden; display: inline-flex; align-items: center; justify-content: center;
   background: var(--checker-panel) 0 0 / 8px 8px; }
 .seg-tile-thumb img { width: 100%; height: 100%; object-fit: contain; image-rendering: pixelated; }
-/* Three sizes (ui/dialog.js): small is as tall as it needs; medium and large keep one height on
+/* Three sizes (ui/dialog.tsx): small is as tall as it needs; medium and large keep one height on
    every tab and step, so nothing jumps as you click through. The body scrolls and the header,
-   tab strip and footer stay put. */
-.dialog.medium { width: min(880px, 94vw); }
-.dialog.large { width: min(1120px, 94vw); }
-.dialog.medium, .dialog.large { height: min(640px, 84vh); max-height: none; overflow: hidden; }
+   tab strip and footer stay put. That height follows the window up to a ceiling, so a big screen
+   shows more of a list or a grid and a small one still holds the box. A dialog of pictures or
+   clips is `wide`: its width follows the window too. No other dialog sets a width or a height
+   (tests/ui/test_design_system.py holds the few that may). */
+.dialog.medium { width: min(880px, 94vw); height: min(820px, 86vh); }
+.dialog.large { width: min(1120px, 94vw); height: min(1000px, 86vh); }
+.dialog.medium, .dialog.large { max-height: none; overflow: hidden; }
+.dialog.wide { width: min(1600px, 94vw); }
 .dialog.medium > .dialog-body, .dialog.large > .dialog-body { flex: 1; min-height: 0; }
 /* Asked over the viewer too, so above its scrim. */
 .dialog-scrim.confirm { z-index: 35; }
@@ -1092,9 +1096,10 @@ button.render-blocker:focus-visible { outline: 2px solid var(--accent-info); out
 .cmdk-scope { margin-left: auto; color: var(--text-tertiary); font-size: 11px; text-align: right; }
 .confirm-dialog { width: min(400px, 90vw); }
 
-/* Settings (panels/settings/settings.tsx, canvas "Settings redesign" 2026-10-26, 1B″): a side list of
-   sections with a search at its top, the section's page beside it. The side list and the page are
-   also the make dialog's (shared/make_dialog.tsx), where each scrolls on its own. */
+/* Settings (panels/settings/settings.tsx, canvas "Settings redesign" 2026-10-26, 1B″; a large
+   Dialog again since the TODO canvas 2026-11-15, 2B): a side list of sections with a search at
+   its top, the section's page beside it, each scrolling on its own. The side list and the page
+   are also the make dialog's (shared/make_dialog.tsx). */
 .dialog.settings .dialog-footer { align-items: center; }
 .dialog.settings .dialog-footer .hint { font-size: 12px; }
 .settings-main { flex: 1; min-height: 0; display: flex; }
@@ -1144,22 +1149,11 @@ button.render-blocker:focus-visible { outline: 2px solid var(--accent-info); out
 .set-problem span { display: block; margin-top: 2px; color: var(--text-secondary); }
 .set-foot { margin: auto 0 0; color: var(--text-tertiary); font-size: 12px; }
 .set-quiet { color: var(--text-tertiary); font-size: 12px; }
-/* The settings place (settings canvas 2026-11-14, 1E): the whole window under the title bar. The
-   settings are the app's, so the game's tabs, the rail and the place are hidden under it (still
-   there: going back finds them as they were). The side list, bare on the app's ground, and one
-   760px column, the two centred; the page scrolls as one and the side list stays. */
-.shell.in-settings > .tabs-bar, .shell.in-settings > .shell-body, .shell.in-settings > .rail-layer { visibility: hidden; }
-.settings-place { position: absolute; top: 44px; right: 0; bottom: 0; left: 0; z-index: 20; display: flex; justify-content: center;
-  overflow-y: auto; background: var(--bg-app); outline: none; }
-.settings-place > .settings-main { flex: none; width: min(1080px, 100%); min-height: 100%; height: max-content; align-items: flex-start; padding: 0 24px; }
-.settings-place .settings-nav { position: sticky; top: 0; width: 240px; height: calc(100vh - 44px); padding: 20px 0 24px;
-  background: none; border-right: 0; }
-.settings-place .settings-page { flex: 0 1 760px; min-height: calc(100vh - 44px); padding: 28px 0 28px 32px; overflow: visible; }
-.settings-back { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; margin-left: -10px; }
-.settings-title { display: flex; flex-direction: column; gap: 2px; padding: 4px 0 6px; }
-.settings-title h2 { margin: 0; font-size: 18px; line-height: 1.3; }
-.settings-title .hint { color: var(--text-tertiary); font-size: 12px; }
-.settings-place .mp-split { max-height: calc(100vh - 220px); }
+/* In the large dialog the side list is wider and the section keeps to one column, so a row's
+   name and its control stay near each other. */
+.dialog.settings.large .settings-nav { width: 256px; padding: 16px 12px; }
+.dialog.settings.large .settings-page { padding: 20px 24px; }
+.dialog.settings.large .settings-page > * { max-width: 760px; }
 /* Settings › model prompts (panels/model_prompts_section.tsx): a list by group beside the one
    picked, its text, its variables and a preview with their samples. */
 .mp-top { display: flex; align-items: center; gap: 8px; }
@@ -2580,7 +2574,6 @@ span.fchip > button:focus-visible { outline: 2px solid var(--accent-info); outli
 .file-row-words .hint { font-size: 11px; }
 .file-row.off .file-row-words b { color: var(--text-tertiary); }
 /* The list of files before an import (stages/assets/import_dialog.tsx). */
-.dialog.import-dialog { width: min(560px, 94vw); }
 .import-dialog .dialog-footer { align-items: center; }
 .import-dialog .import-count { margin-right: auto; }
 .import-dialog .dialog-body > .knob { display: flex; align-items: center; gap: 10px; }
@@ -2635,8 +2628,12 @@ span.fchip > button:focus-visible { outline: 2px solid var(--accent-info); outli
 .lbx-file .facts { margin-top: 4px; }
 @media (max-width: 760px) { .lib-search { max-width: none; } }
 
-/* The open dialog: the browser keeps its height while the side lists closed projects. */
-.open-dialog .handoff-main .browse-list { height: 340px; }
+/* The open dialog: the browser takes the dialog's height while the side lists closed projects. */
+@media (min-width: 761px) {
+  .open-dialog { grid-template-rows: minmax(0, 1fr); }
+  .open-dialog .folder-field { flex: 1; min-height: 0; }
+  .open-dialog .handoff-main .browse-list { flex: 1; min-height: 0; max-height: none; }
+}
 .open-dialog .badge { margin-left: auto; }
 .open-foot .btn { flex: none; white-space: nowrap; }
 .open-foot .open-path {
@@ -2688,9 +2685,8 @@ span.fchip > button:focus-visible { outline: 2px solid var(--accent-info); outli
 .cat-board > svg { color: var(--accent-brand); flex: none; }
 .cat-board.gone { opacity: .6; }
 .cat-board .cat-chips { margin: 0; }
-/* Add to the catalog (shared/make_dialog.js, canvas C4): settings' side list of kinds, a steady height
-   as the kind's fields change, the size and priority on one row. */
-.dialog.make-dialog { height: min(700px, 92vh); }
+/* Add to the catalog (shared/make_dialog.tsx, canvas C4): settings' side list of kinds, the size
+   and priority on one row. */
 .make-row { display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap; }
 .make-row .knob { width: 110px; }
 .make-said { color: var(--accent-info); }
@@ -2950,7 +2946,7 @@ span.srow-thumb { background: var(--bg-panel-raised); border: 1px dashed var(--b
 /* The build half's start page, and the import sheet's file list. */
 .start-doors { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
 /* The remove-set sheet: the counts of what goes with the set. */
-.remove-body { display: flex; flex-direction: column; gap: 12px; min-width: 360px; }
+.remove-body { display: flex; flex-direction: column; gap: 12px; }
 .remove-body p { margin: 0; font-size: 12.5px; color: var(--text-secondary); }
 .remove-counts { border-collapse: collapse; width: 100%; border: 1px solid var(--border-strong); border-radius: 6px; font-size: 12.5px; }
 .remove-counts td { padding: 6px 12px; border-bottom: 1px solid var(--border-strong); }
@@ -3242,7 +3238,7 @@ span.srow-thumb { background: var(--bg-panel-raised); border: 1px dashed var(--b
 .key-hints.cmp-keys { position: static; margin: 0; }
 
 /* The mirrored-copy sheet (stages/build/mirror.tsx). */
-.mirror-body { display: flex; flex-direction: column; gap: 14px; min-width: 380px; }
+.mirror-body { display: flex; flex-direction: column; gap: 14px; }
 .mirror-body .fseg { align-self: flex-start; }
 
 /* Edit with Qwen (stages/build/frame_edit.tsx): the frame that goes in beside the form, then the results. */
@@ -3939,7 +3935,6 @@ label.clip-note { flex: 1 1 260px; min-width: 0; margin: 0; } /* label.field wou
 .badge.ok { background: var(--accent-ok-bg); color: var(--accent-ok); border-color: transparent; }
 
 /* Export game assets: where and how on the left, what will be written on the right. */
-.game-export { width: min(1040px, calc(100vw - 48px)); }
 .game-body { display: grid; grid-template-columns: 292px minmax(0, 1fr); gap: 24px; overflow: auto; min-height: 0; }
 .game-side, .game-main { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 .game-side .knob { display: flex; flex-direction: column; align-items: stretch; gap: 6px; }
@@ -4531,7 +4526,6 @@ label.clip-note { flex: 1 1 260px; min-width: 0; margin: 0; } /* label.field wou
 .bd-send .bd-target-new > :first-child { flex: 1; }
 /* "export the board" (export_dialog.tsx): what leaves, the formats as OptionCards with each
    file's extension at the end of its title, and the file's name at the footer's left. */
-.dialog.bd-export { width: min(540px, 94vw); }
 .bd-export-body { display: flex; flex-direction: column; gap: 10px; }
 .bd-export-what { margin: 0; }
 .bd-export-what b { color: var(--text-primary); margin-right: 6px; }
@@ -4770,7 +4764,7 @@ label.clip-note { flex: 1 1 260px; min-width: 0; margin: 0; } /* label.field wou
 .bd-group .bd-made { top: auto; bottom: 8px; left: 10px; }
 /* The make dialogs (board_make.js): what the writer reads, then how many and where to. A width of
    their own, between small and medium; the body never sets one (it overflowed the small dialog). */
-.dialog.bd-make-dialog { width: min(560px, 92vw); }
+.dialog.bd-make-dialog, .dialog.bd-export, .dialog.import-dialog { width: min(560px, 92vw); }
 .bd-make { display: flex; flex-direction: column; gap: 14px; }
 /* What a writer wrote, to tick before it lands (the story's steps from a sentence, panels/story/sentence.tsx):
    the line's count, then one list, a row each; a row left out is struck. */
