@@ -1,0 +1,25 @@
+post:
+  tags:
+  - Assets
+  summary: Close the editor of one picture
+  description: >
+    Removes the working set (only a `picture-…` one, else `picture.not_working_set`) and opens
+    `back` again when it is still there. Closing twice is harmless.
+  operationId: closePictureEditor
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/gallery.yaml#/PictureEditCloseBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/gallery.yaml#/PictureEditClosed
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '409':
+      $ref: ../components/responses/errors.yaml#/ProjectConflict

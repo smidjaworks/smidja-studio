@@ -547,6 +547,12 @@ paths:
     $ref: ./paths/assets@uses.yaml
   /assets/picture/turn:
     $ref: ./paths/assets@picture@turn.yaml
+  /assets/picture/edit:
+    $ref: ./paths/assets@picture@edit.yaml
+  /assets/picture/edit/keep:
+    $ref: ./paths/assets@picture@edit@keep.yaml
+  /assets/picture/edit/close:
+    $ref: ./paths/assets@picture@edit@close.yaml
   /assets/import:
     $ref: ./paths/assets@import.yaml
   /assets/import/check:

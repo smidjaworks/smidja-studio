@@ -6,6 +6,22 @@ level the character's height across the set, and place anchors (pivot, boxes, na
 Edit reads the picks (or the raw set when there are none) and writes `cutouts/<set>/`, one RGBA
 PNG per frame, which pack and animate read next.
 
+**One picture** (TODO canvas 2026-11-16 (2), EA): the same stage edits one picture of the assets,
+from the viewer's *edit…* or the quick turn's *open in the editor →*, at `#/assets?edit=<id>`
+(`stages/assets/picture_editor.tsx` hosts it; `EditStage`'s `single` prop, `edit/single.tsx`).
+The server makes the picture a working set of one frame, `picture-<id>` (`POST
+/assets/picture/edit`, `Studio.import_picture`), and opens it; the page drops it as it leaves
+(`edit/close`), opening the set that was open before, so the frame sets place never keeps it.
+In this mode there is no size strip and no filmstrip; a turn row (`TurnRow`, the quick turn's)
+sits under the options bar: turn left or right and flip are the editor's own steps on the frame
+(undone with the rest), *crop* is a box dragged on the frame, laid on last as the picture is kept
+(*cropped to W × H as it is kept*, *no crop* drops it; a turn after it drops it too). The panel's
+foot is *replace this one…* (a kept picture only; asks first) and *save as a new asset*: the
+frame is saved as edit always saves it, then kept (`edit/keep`) as the quick turn keeps
+([assets](assets.md): a new asset *<label> · edited* made from it, or in its place with the old
+picture kept dropped), and the page goes back to where it was opened, the viewer open again. A
+frame that is the picture as it was is refused (`picture.nothing_changes`).
+
 ## What the person sees
 - **Options bar** (top) follows the tool in hand: brush size, hardness, opacity, pen pressure,
   colour; magic wand tolerance and contiguous, and for the wand and the lasso `new | add ⇧ |
@@ -360,6 +376,10 @@ resize preview and the size survey are not asked while a derive is busy, and one
 when the page moves past it (a new set, other knobs) is aborted, so its stale 409 never comes back.
 
 ## Code map
+- One picture: `edit/single.tsx` (`SingleBar`, `SingleFoot`, `useSingleCrop`),
+  `stages/assets/picture_editor.tsx` (the host), `features/gallery/picture_edit.py` and its routes
+  in `features/gallery/routes/picture.py` (`/assets/picture/edit`, `edit/keep`, `edit/close`).
+  Tests: `tests/gallery/test_picture_edit.py`, `tests/e2e/gallery/test_picture_editor.py`.
 - `static/stages/build/edit/` (strict TypeScript): `index.tsx` (`EditStage`, the only module the
   host imports, lays the workspace out). Its state is `editor_state.ts` (`useEditorState`, a hook
   per part in `state_parts.ts`), its effects `editor_effects.ts`, and `editor.ts` (`useEditor`)
@@ -539,3 +559,9 @@ also in `edit.py` `SOURCE_OPS`; one op type more in the history is an entry in `
   grows every frame to the largest, centred (sprite sheets want one cell). `ContextMenu` grew
   submenus for it. Open: *reset frame* does not take a turn's anchors back; the history panel's jump
   is per frame, not by group.
+- 2026-11-16, TODO canvas (2), EA: the stage edits one picture of the assets through a working
+  set of one frame rather than a second editor or a picture mode in the routes: every tool, the
+  history and the save work as they do on a set. The set is dropped as the page leaves; a page
+  closed with the window leaves it behind (`picture-<id>`, removable like any set, made again
+  over the next time). The crop is a box laid on as the picture is kept, since the stage has no
+  crop of a frame of its own (a set keeps one size).

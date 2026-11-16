@@ -47,6 +47,7 @@ import type { TileContext } from "./assets_groups.js";
 import { AssetsDialogs } from "./assets_dialogs.js";
 import { RunAskBand } from "../../shared/run_ask.js";
 import { AssetsViewer } from "./assets_viewer.js";
+import { PictureEditor } from "./picture_editor.js";
 import { useImport } from "./use_import.js";
 import type { ImportWays } from "./use_import.js";
 import { ImportParts } from "./import_parts.js";
@@ -83,8 +84,14 @@ type Parts = { list: AssetsList; viewer: Viewer; states: States; handoffs: Hando
 // `tabNames` names the generate tabs by id; `onChanged` hears that the counts moved (the rail's
 // badge); `onBuilt`, `onCatalog` and `onToPrompts` carry a pick on to compose, the catalog and
 // the prompts step (the viewer's history opens the frame set an output was built from). Files
-// dropped anywhere on the place are imported (`importing`).
-export function AssetsView({ game, folder, tabNames = {}, workflows = [], onChanged, onBuilt, onCatalog, onToPrompts, onRecipes = null, importing: importWays }: AssetsViewProps): JSX.Element {
+// dropped anywhere on the place are imported (`importing`). With ?edit=<id> in the address the
+// place is the edit page of that picture (picture_editor.tsx) until it goes back.
+export function AssetsView(props: AssetsViewProps): JSX.Element {
+  const editing = useHashParam("edit");
+  return editing ? <PictureEditor id={editing} /> : <AssetsPlace {...props} />;
+}
+
+function AssetsPlace({ game, folder, tabNames = {}, workflows = [], onChanged, onBuilt, onCatalog, onToPrompts, onRecipes = null, importing: importWays }: AssetsViewProps): JSX.Element {
   const ways: AssetsWays = { onBuilt, onCatalog, onToPrompts };
   const list = useAssetsList(folder, onChanged);
   const viewer = useViewer(list);

@@ -121,7 +121,7 @@ def png_of(image: Image.Image) -> bytes:
     return buffer.getvalue()
 
 
-def _same(before: Image.Image, after: Image.Image) -> bool:
+def same_picture(before: Image.Image, after: Image.Image) -> bool:
     return (
         before.size == after.size
         and before.convert("RGBA").tobytes() == after.convert("RGBA").tobytes()
@@ -133,7 +133,7 @@ def turned_png(entry: dict, steps: list[TurnStep]) -> bytes:
     flips, four turns) are refused, since keeping them would keep a copy."""
     before = opened(entry)
     after = turned(before, steps)
-    if _same(before, after):
+    if same_picture(before, after):
         raise Invalid("picture.nothing_changes", "the picture is the same after these steps")
     return png_of(after)
 

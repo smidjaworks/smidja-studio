@@ -54,7 +54,7 @@ export function MakeBlock(props: MakeBlockProps): JSX.Element {
     <section class="lbx-block lbx-make" aria-label={t("change it · make from it")}>
       <div class="lbx-label">{t("change it · make from it")}</div>
       <div class="lbx-make-row">
-        {onEdit && <button type="button" class="btn filled" onClick={() => { if (onPicked) onPicked(); onEdit(); }}>
+        {onEdit && <button type="button" class="btn filled" onClick={onEdit}>
           <IconPencil size="sm" /> {t("edit…")}</button>}
         {lastWay && <SplitButton label={lastWay.label} onClick={() => run(lastWay.id)} disabled={!!lastWay.why} title={lastWay.why || ""}
           menuLabel={t("every way to change it or make from it")} onPick={run}

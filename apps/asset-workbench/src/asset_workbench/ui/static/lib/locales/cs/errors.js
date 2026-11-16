@@ -549,6 +549,8 @@ export default {
   "picture.crop_outside": "ořez není uvnitř obrázku",
   "picture.nothing_changes": "obrázek je po těchto krocích stejný",
   "picture.replace_kept_only": "nahradit jde jen ponechaný asset; nejdřív ho ponech, nebo ulož jako nový asset",
+  "picture.not_working_set": "{name} není pracovní sada obrázku",
+  "picture.nothing_saved": "v editoru ještě nic není uložené",
   "pack.below_minimum": "{field} musí být >= {min}",
   "pack.cell_malformed": "cell musí vypadat jako 64x64, ne „{value}“",
   "pack.cell_too_small": "cell musí být aspoň 1x1",

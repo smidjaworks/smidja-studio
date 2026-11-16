@@ -48,7 +48,7 @@ export function TurnRow({ onTurn, onCrop = null, cropOn = false, disabled = fals
 const clamp01 = (value: number): number => Math.min(1, Math.max(0, value));
 
 // A box dragged on the picture, as fractions of it; Enter or *crop* keeps it, Esc gives up.
-function CropVeil({ onCrop, onCancel }: { onCrop: (box: CropBox) => void; onCancel: () => void }): JSX.Element {
+export function CropVeil({ onCrop, onCancel }: { onCrop: (box: CropBox) => void; onCancel: () => void }): JSX.Element {
   const veil = useRef<HTMLDivElement | null>(null);
   const [box, setBox] = useState<CropBox | null>(null);
   useKeymap("viewer", {

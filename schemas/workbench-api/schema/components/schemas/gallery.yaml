@@ -613,3 +613,67 @@ KeptPicture:
       type: [string, 'null']
       description: For a replace, the dropped entry that keeps the picture it showed.
   required: [id, label, replaced, before]
+
+PictureEditBody:
+  type: object
+  properties:
+    library_id:
+      type: string
+      maxLength: 200
+  required: [library_id]
+
+PictureEditOpened:
+  type: object
+  description: >
+    The working set of one frame made from the picture and opened for the editor, the set that
+    was open before it (to open again when the page closes), the picture's name and whether it
+    is kept.
+  properties:
+    set:
+      type: string
+    back:
+      type: [string, 'null']
+    label:
+      type: string
+    kept:
+      type: boolean
+      description: Whether the picture is kept; only a kept one is replaced.
+  required: [set, back, label, kept]
+
+PictureEditKeepBody:
+  type: object
+  properties:
+    library_id:
+      type: string
+      maxLength: 200
+    set:
+      type: string
+      maxLength: 200
+      description: The working set the editor saved into (`picture-…`).
+    keep:
+      $ref: '#/PictureKeep'
+    crop:
+      description: A crop drawn over the saved frame, laid on last (`op` is `crop`); none keeps it whole.
+      oneOf:
+        - $ref: '#/TurnStep'
+        - type: 'null'
+  required: [library_id, set]
+
+PictureEditCloseBody:
+  type: object
+  properties:
+    set:
+      type: string
+      maxLength: 200
+    back:
+      type: [string, 'null']
+      maxLength: 200
+  required: [set]
+
+PictureEditClosed:
+  type: object
+  properties:
+    active:
+      type: [string, 'null']
+      description: The frame set open now.
+  required: [active]

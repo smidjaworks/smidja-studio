@@ -389,6 +389,11 @@ export const assets = {
   checkImport: (files: BodyOf<"checkAssetsImport">["files"]): Promise<Answer<"checkAssetsImport">> => postJson("/assets/import/check", { files }),
   // A picture's quick turn kept: the steps laid on in order, as a new asset or in its place.
   turn: (body: BodyOf<"turnPicture">): Promise<Answer<"turnPicture">> => postJson("/assets/picture/turn", body),
+  // The edit page of one picture: the picture opened as a working set of one frame, what the
+  // editor saved there kept, and the working set dropped (the set open before opened again).
+  openEditor: (libraryId: string): Promise<Answer<"openPictureEditor">> => postJson("/assets/picture/edit", { library_id: libraryId }),
+  keepEdit: (body: BodyOf<"keepPictureEdit">): Promise<Answer<"keepPictureEdit">> => postJson("/assets/picture/edit/keep", body),
+  closeEditor: (set: string, back: string | null): Promise<Answer<"closePictureEditor">> => postJson("/assets/picture/edit/close", { set, back }),
 };
 
 export const gallery = {

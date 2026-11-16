@@ -15,6 +15,7 @@ import type { OnDerive } from "./actions.js";
 import type { OnRecolour } from "./colour_acts.js";
 import type { MenuAsk, TurnAsk } from "./frame_menus.js";
 import type { MenuButtonType } from "./panel_anchors.js";
+import type { SinglePicture } from "./single.js";
 import type { ToolCtx } from "./tools/index.js";
 import type { FrameEntry, Live, LiveState, Survey } from "./live.js";
 import type { FrameWork, Point } from "./model/types.js";
@@ -49,6 +50,8 @@ export type EditStageProps = {
   standing?: { name: string; height: number } | null;
   MenuButton?: MenuButtonType | null;
   sizeAsk?: number;
+  // The edit page of one picture (single.tsx): the set is that picture alone, kept back into the assets.
+  single?: SinglePicture | null;
 };
 
 type ViewState = ReturnType<typeof useViewState>;

@@ -108,12 +108,13 @@ function KeepNote({ keep }: KeepNoteProps): JSX.Element | null {
   );
 }
 
-type EditPanelProps = { layout: DockLayout; onLayout: (layout: DockLayout) => void; parts: PanelParts; dots: PanelDots; foot: PanelFoot };
+// `own`, the edit page of one picture's foot (single.tsx), takes the save's place.
+type EditPanelProps = { layout: DockLayout; onLayout: (layout: DockLayout) => void; parts: PanelParts; dots: PanelDots; foot: PanelFoot; own?: JSX.Element | null };
 
 // `layout` is where the tabs sit (ui/panel_tabs.tsx), `onLayout` hears a change; `parts[id]` are each
 // tab's props; `dots` ({ id: [kind, why] }) the tabs holding something live; `foot` is
 // {canReset, onReset, busy, saved, keep, onSaveAndContinue}.
-export function EditPanel({ layout, onLayout, parts, dots, foot }: EditPanelProps): JSX.Element {
+export function EditPanel({ layout, onLayout, parts, dots, foot, own = null }: EditPanelProps): JSX.Element {
   const words = titles(parts);
   const tabs = TABS.map((tab) => {
     const dot = dots[tab.id as TabId]; // TABS lists the parts' ids
@@ -122,14 +123,14 @@ export function EditPanel({ layout, onLayout, parts, dots, foot }: EditPanelProp
   const save = foot.saved ? t("continue to sheet →") : t("save & continue to sheet →");
   return <PanelTabs className="edit-panel" label={t("properties")} tabs={tabs} layout={layout} onLayout={onLayout}
     render={(id) => <PanelPart key={id} id={id as TabId} parts={parts} />} // the dock renders the tabs TABS lists
-    foot={<div class="panel-foot">
+    foot={own || <div class="panel-foot">
       <KeepNote keep={foot.keep} />
       <button class="btn tonal small" disabled={!foot.canReset} onClick={foot.onReset}>
         {t("reset frame")}
       </button>
       <button class="btn filled" disabled={foot.busy} onClick={foot.onSaveAndContinue}>{save}</button>
     </div>}
-    footFolded={<div class="panel-foot folded">
+    footFolded={own || <div class="panel-foot folded">
       <button type="button" class="btn filled square" disabled={foot.busy} title={save} aria-label={save}
         onClick={foot.onSaveAndContinue}><IconCheck size="sm" /></button>
     </div>} />;

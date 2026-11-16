@@ -286,6 +286,17 @@ input[type="range"] { accent-color: var(--accent-info); }
   flex-direction: column;
   background: var(--edit-bg);
 }
+/* The edit page of one picture (edit/single.tsx): the turn row over the frame. */
+.single-bar {
+  flex: none;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 12px;
+  background: var(--bg-bar);
+  border-bottom: 1px solid var(--border-subtle);
+}
 .edit-options {
   flex: none;
   height: 40px;

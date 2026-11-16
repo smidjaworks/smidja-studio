@@ -244,6 +244,8 @@ ErrorCode:
     - picture.crop_outside
     - picture.nothing_changes
     - picture.replace_kept_only
+    - picture.not_working_set
+    - picture.nothing_saved
     - stage.no_folder
     - edit.layer_kind_unknown
     - busy
