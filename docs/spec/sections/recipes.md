@@ -161,7 +161,10 @@ chosen step's form below, the planner a band at the foot).
   the hold was for those runs, and the next one asked takes its turn.
   A line whose file cannot be written goes on in memory and logs it.
 - **Events** `recipe` (workbench-events): `started`, `waiting` (at a step), `done`, `stopped`,
-  `failed`, with the run's id, recipe and name.
+  `failed`, with the run's id, recipe and name. A run stopped while it is not walking (parked
+  for you, cut off, or back in line after either) is told `stopped` too
+  (`RecipeLine.stop_entry`); one taken off the line before it ever began is told nothing, as
+  it was never told `started`.
 
 ## API
 `GET /recipes` (the recipes and the steps as described), `POST /recipes` (save a plan by name),
