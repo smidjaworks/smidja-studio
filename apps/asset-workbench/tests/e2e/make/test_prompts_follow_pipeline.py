@@ -128,6 +128,8 @@ def test_choosing_pictures_shows_the_prompt_each_was_made_from(workbench, page, 
         "title", re.compile(r"a sprite variation \d")
     )
     pane = dialog.get_by_role("complementary", name="the picture's prompt")
+    # A wide dialog opens with a picture under the pointer the button was pressed with.
+    page.mouse.move(2, 2)
     expect(pane).to_contain_text("point at a picture")
 
     tile = dialog.locator(".ptile-pick").nth(2)
