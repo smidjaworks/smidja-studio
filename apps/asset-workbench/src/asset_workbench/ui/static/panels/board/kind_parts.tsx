@@ -11,6 +11,7 @@ import { Segmented } from "../../ui/toggles.js";
 import { MenuButton } from "../../ui/menus.js";
 import { ColorBox } from "../../ui/color_box.js";
 import { TextArea } from "../../ui/fields.js";
+import { Chip } from "../../ui/chip.js";
 import { IconPlus } from "../../ui/icons.js";
 import { t, tn } from "../../lib/i18n.js";
 import { isMoving, pictureUrl } from "./model.js";
@@ -90,12 +91,22 @@ export function SwatchBody({ item }: BodyProps<SwatchItem>): JSX.Element {
   );
 }
 
+// A still picture, or what is left of it: one whose file no longer answers (its asset was removed
+// for good, its file deleted) keeps its place on the board as a dashed frame that says so, as a
+// character card whose character went does, rather than the browser's broken image.
+function StillPicture({ item, zoom }: Pick<BodyProps<PictureItem>, "item" | "zoom">): JSX.Element {
+  const src = pictureUrl(item, item.w * zoom > 300 ? 0 : 400);
+  const [goneSrc, setGoneSrc] = useState<string | null>(null);
+  if (goneSrc === pictureUrl(item)) return <div class="bd-picture-gone" role="img" aria-label={t("{name}: its picture is gone", { name: item.name || t("picture") })}><Chip className="warn">{t("its picture is gone")}</Chip></div>;
+  return <img src={src} alt={item.name || "picture"} draggable={false} onError={() => setGoneSrc(pictureUrl(item))} />;
+}
+
 // A picture that moves (a library animation, a sheet) is drawn playing (live.tsx); its name stays under it.
 export function PictureBody({ item, zoom }: BodyProps<PictureItem>): JSX.Element {
   return (
     <>
       {isMoving(item) ? <MovingPicture item={item} zoom={zoom} />
-        : <img src={pictureUrl(item, item.w * zoom > 300 ? 0 : 400)} alt={item.name || "picture"} draggable={false} />}
+        : <StillPicture item={item} zoom={zoom} />}
       {item.name && <span class="bd-caption">{item.name}</span>}
     </>
   );
