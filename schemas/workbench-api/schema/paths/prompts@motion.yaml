@@ -4,9 +4,10 @@ post:
   summary: Draft one clip prompt, without adding it to the batch
   description: >-
     One clip prompt for a picture-to-video pipeline, written by the LLM (prompt-forge's `h3`
-    contract) from what the picture shows (`still`) and what should move (`note`). Nothing is
-    kept: the catalog's missing directions draft each direction's clip with it, and the person
-    edits the answer before it is sent.
+    contract) from what the picture shows (`still`), what should move (`note`) and what the clip
+    must keep (`keeps`). Nothing is kept: the catalog's missing directions draft each direction's
+    clip with it, make moves writes each move's clip for H3 with it, and the person may edit the
+    answer before it is sent.
   operationId: draftMotionPrompt
   requestBody:
     required: true

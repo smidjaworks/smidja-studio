@@ -47,8 +47,13 @@ export type FrameSet = Schema<"FrameSet">;
 
 // A move's row on the ask: chosen, its length in seconds, its words. `sent` is what is sent
 // once it was changed by hand (the parts no longer write it), `unwanted` what its clip should
-// not show, `open` whether the row is unfolded to show them.
-export type MoveRow = { on: boolean; length: number; text: string; sent?: string | null; unwanted?: string; open?: boolean };
+// not show, `open` whether the row is unfolded to show them. `h3` is what is sent once the
+// writer wrote the move for MiniMax H3 (its three-part document, sent as it is), `h3Own` whether
+// that was changed by hand since.
+export type MoveRow = {
+  on: boolean; length: number; text: string; sent?: string | null; unwanted?: string; open?: boolean;
+  h3?: string | null; h3Own?: boolean;
+};
 // Where the character's words came from: the picture's own prompt, the catalog's description,
 // nowhere (none are said), or written by hand.
 export type SaidFrom = "prompt" | "catalog" | "none" | "own";
@@ -98,17 +103,28 @@ export function motionOf(name: string, faces: string): string {
 /** The instruction a move's clip is rendered with: the character's words as a sentence of
  * their own (when any are said), the move's words, then what keeps it a sprite. */
 export function instructionOf(text: string, keeps: Record<string, boolean>, character = ""): string {
-  const ends = KEEPS.filter((keep) => keeps[keep.id] !== false).map((keep) => modelPrompt(keep.prompt));
-  const move = [modelPrompt("move.character", { motion: text.trim() }), ...ends].join(", ");
+  const move = [moveWords(text), ...keptWords(keeps)].join(", ");
   const who = character.trim().replace(/[\s.]+$/, "");
   return who ? `${who}. ${move}` : move;
 }
 
+/** How the character moves, as a clause: "the character walks to the right". */
+export const moveWords = (text: string): string => modelPrompt("move.character", { motion: text.trim() });
+
+/** The ticks left on, each in the words a video model reads (move.keep.*). */
+export const keptWords = (keeps: Record<string, boolean>): string[] =>
+  KEEPS.filter((keep) => keeps[keep.id] !== false).map((keep) => modelPrompt(keep.prompt));
+
 type Parts = Pick<MovesSession, "keeps" | "said" | "unwanted">;
 
-/** What is sent for a move: its own text once changed by hand, else composed from the parts. */
+/** Whether the writer wrote the move for MiniMax H3. */
+export const isWritten = (row: MoveRow): boolean => row.h3 != null;
+
+/** What is sent for a move: the writer's H3 document as it stands, else its own text once
+ * changed by hand, else composed from the parts. The H3 document is sent as it is: nothing is
+ * put round it. */
 export const sentOf = (row: MoveRow, parts: Parts): string =>
-  row.sent ?? instructionOf(row.text, parts.keeps, parts.said.text);
+  row.h3 ?? row.sent ?? instructionOf(row.text, parts.keeps, parts.said.text);
 
 /** What a move's clip should not show: its own words, then every move's. */
 export const unwantedOf = (row: MoveRow, parts: Parts): string =>

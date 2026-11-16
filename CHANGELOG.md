@@ -152,6 +152,17 @@ What changes before 1.0.0 is tagged is folded into it when it is.
 
 ### Added
 
+- **Make moves writes each clip for MiniMax H3 (2026-11-16, TODO canvas MA).** *Draft all with
+  the writer* told the writer only the picture's name and pasted H3's three-part answer into the
+  move box, where it was wrapped in the plain sentence again and H3's structure broke. Now the
+  move box stays the short plain move, and *write all for H3* fills each ticked row's *what is
+  sent* fold with the writer's document, told the character's words (else the picture's prompt,
+  the catalog's description or its name), the way it faces, the move and the ticks left on; the
+  document is sent as it is, mono and editable. A row says whether it is *written for MiniMax H3*
+  or still *the plain words*, with *write for H3*, *write again* and *back to the plain words*.
+  `SentText` takes `aside`, `mono`, `back` and `actions`.
+- **API 2.6.0 (continued).** `POST /prompts/motion` takes `keeps`, what the clip must keep (up
+  to 8 phrases), which the writer states inside the prompt (model prompt `motion.keeps`).
 - **A maker's results play, enlarge and compare before one is picked (2026-11-15).** Make
   moves' clips, change view's views and clips, the missing directions and a frame set's edit
   share one result tile: a clip plays in place while pointed at or focused (muted, looping,
