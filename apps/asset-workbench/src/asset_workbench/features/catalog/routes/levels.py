@@ -378,7 +378,7 @@ def _split(
     client = comfy.stoppable()
     leaving.stops_with(client.stop)
     job = board.job(watch, "splitting into layers", total=1)
-    job.phase("uploading")
+    job.phase(studio.comfy_phase() if studio else "uploading")
     try:
         answered = level_layers.split(
             client,
