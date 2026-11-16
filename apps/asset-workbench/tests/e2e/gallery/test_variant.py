@@ -8,8 +8,8 @@ from __future__ import annotations
 import json
 import re
 
-from conftest import get_json
-from make.test_source_images import _img2img
+from conftest import capture_comfy, get_json
+from make.test_source_images import _edit_pipeline, _img2img
 from playwright.sync_api import expect
 
 from e2e.conftest import eventually, open_jobs, render_options
@@ -83,6 +83,50 @@ def test_a_variant_opens_on_the_pictures_prompt_and_its_renders_are_followed(
     expect(page.locator(".toast", has_text="dropped 1")).to_be_visible()
     waiting = get_json(workbench.base, "/assets.json?q=state:review+tag:variant")["entries"]
     assert waiting == []
+
+
+def test_each_picture_says_what_it_gets_and_generate_s_knobs_go_with_the_variant(
+    workbench, page, tmp_path
+):
+    # Variant canvas VA: the picture worked on is the render; a reference starts with nothing
+    # and can take another picture; the render options carry the size and the parameters.
+    _edit_pipeline(workbench, tmp_path)
+    clients = capture_comfy(workbench)
+    _gallery(workbench, page)
+    dialog, _, _ = _variant(page)
+
+    rows = dialog.locator(".fedit-slot")
+    expect(rows).to_have_count(2)
+    expect(rows.first).to_contain_text("← the render · edited")
+    gets = dialog.get_by_role("group", name="what Load Image gets")
+    expect(gets.get_by_role("button", name="nothing")).to_have_attribute("aria-pressed", "true")
+    expect(rows.nth(1)).to_contain_text("left empty, it is taken out")
+    gets.get_by_role("button", name="another picture…").click()
+    picker = page.get_by_role("dialog", name="choose Load Image")
+    picker.locator(".ptile-pick").first.click()
+    expect(picker).to_have_count(0)
+    expect(gets.get_by_role("button", name="another picture…")).to_have_attribute(
+        "aria-pressed", "true"
+    )
+    expect(rows.nth(1).locator(".fedit-slot-pick img")).to_be_visible()
+
+    options = render_options(dialog)
+    expect(options.get_by_role("combobox", name="size")).to_have_attribute(
+        "placeholder", "as the source"
+    )
+    options.get_by_role("combobox", name="size").fill("640x320")
+    options.get_by_label("steps", exact=True).fill("9")
+    head = dialog.get_by_role("button", name=re.compile("^render options"))
+    expect(head).to_contain_text("640 × 320")
+    expect(head).to_contain_text("9 steps")
+    dialog.get_by_role("button", name=re.compile(r"^render \d+ variants?$")).click()
+    expect(dialog).to_have_count(0)
+
+    eventually(lambda: bool(clients) and bool(clients[-1].graphs), seconds=20)
+    graph = clients[-1].graphs[-1]
+    assert graph["21"]["inputs"]["image"].startswith("asset-workbench-")
+    assert (graph["5"]["inputs"]["width"], graph["5"]["inputs"]["height"]) == (640, 320)
+    assert graph["3"]["inputs"]["steps"] == 9
 
 
 def test_open_in_generate_makes_the_picture_and_the_prompt_a_row(workbench, page, tmp_path):

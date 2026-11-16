@@ -257,6 +257,7 @@ CODES: dict[str, tuple[str, ...]] = {
     "render.no_such_set": ("set",),
     "render.no_such_frame": ("set", "count", "number"),
     "render.not_held": ("id",),
+    "render.slot_needed": ("label",),
     "generate.unknown_source_node": ("nodes",),
     "generate.source_missing": ("labels",),
     "generate.sources_short": ("label", "chosen", "count"),

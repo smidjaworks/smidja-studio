@@ -1,6 +1,9 @@
 // "Edit with a pipeline…" on pictures (canvas G2): one or more pictures through a pipeline that
-// takes a picture, with an instruction ("seen from behind", "recolour the scarf red"). Every
-// picture the workflow takes is the picture. It is an `edit` render on the project's render line,
+// takes a picture, with an instruction ("seen from behind", "recolour the scarf red"). The
+// picture the workflow works on is the picture; each reference beside it gets nothing, the
+// picture again or another one (edit_slots.tsx, variant canvas VA), and the render options carry
+// generate's size, seed strategy and optional parameters (edit_knobs.tsx). It is an `edit` render
+// on the project's render line,
 // as a frame set's edit is (`stages/build/frame_edit.js`); what it makes lands in the gallery as
 // `<label> · edited`, linked in the history to the render it was made from, and the picture
 // itself is never touched. A picture that is no render of this project (one kept from elsewhere,
@@ -41,12 +44,16 @@ import { usePref } from "../lib/prefs.js";
 import { useAnswer } from "../lib/hooks.js";
 import * as api from "../lib/api.js";
 import { RenderOptions, isSeedChoice } from "./render_options.js";
+import { EditKnobFields, knobsBody, knobsSummary, useEditKnobs } from "./edit_knobs.js";
+import { PictureSlotRows, slotsBody, usePictureSlots } from "./edit_slots.js";
 import { t, tn, tw } from "../lib/i18n.js";
 
 export { EDIT, VARIANT };
 export type { EditPicture };
 
 // Whether a Check was ticked by the change it hears.
+
+const NO_SLOTS: Schema<"SourceField">[] = [];
 
 // Pictures shown in the "what goes in" strip; the rest are counted.
 const SHOWN = 8;
@@ -91,7 +98,10 @@ function useEditForm(pictures: EditPicture[], mode: EditMode, text: string) {
   // The pipeline a frame set's edit uses too: one choice for "edit with a pipeline" everywhere.
   const [workflow, setWorkflow] = useWorkflowPref("frame_edit.workflow", workflows, canEdit);
   const [slots] = useAnswer(() => (workflow ? api.generate.sources(workflow).then((answer) => answer.sources) : null), [workflow],
-    { initial: [], empty: [] });
+    { initial: NO_SLOTS, empty: NO_SLOTS });
+  const shown = slots || NO_SLOTS;
+  const pictureSlots = usePictureSlots(shown, workflow);
+  const knobs = useEditKnobs(workflow);
   const [instruction, setInstruction] = useState(text);
   // A variant's text is the prompt that made its picture, filled in once it is read; not over
   // the words it is opened with.
@@ -108,7 +118,7 @@ function useEditForm(pictures: EditPicture[], mode: EditMode, text: string) {
   const seedFits = hasSeed && one!.seed! + each <= SEED_LIMIT;
   const chosen = (edits || []).find((one) => one.ref === workflow);
   return {
-    mode, own, edits, workflow, setWorkflow, slots: slots || [], instruction, setInstruction, seeds, setSeeds, setSameSeed, snap, setSnap,
+    mode, own, edits, workflow, setWorkflow, slots: shown, pictureSlots, knobs, instruction, setInstruction, seeds, setSeeds, setSameSeed, snap, setSnap,
     skipEnhancer, setSkipEnhancer, each, one, hasSeed, seedFits, fromSeed: sameSeed && seedFits, total: pictures.length * each,
     isEnhanced: !!chosen?.enhancer, isReady: !!(chosen && instruction.trim()),
   };
@@ -135,7 +145,7 @@ function EditInput({ pictures, one }: { pictures: EditPicture[]; one: EditPictur
 
 // The pipeline and the pictures it takes, or what is needed when none can edit.
 function PipelineField({ form }: { form: EditForm }): JSX.Element {
-  const { edits, workflow, setWorkflow, slots } = form;
+  const { edits, workflow, setWorkflow } = form;
   return (
     <>
       {edits && !edits.length
@@ -144,11 +154,7 @@ function PipelineField({ form }: { form: EditForm }): JSX.Element {
         : <SelectBox label={t("pipeline")} value={workflow}
           options={(edits || []).map((one) => ({ value: one.ref, label: pipelineLabel(one), detail: tn(one.needs.length, "takes {n} picture", "takes {n} pictures") }))}
           onChange={(event) => setWorkflow(event.currentTarget.value)} />}
-      {slots.length > 0 && <div class="fedit-slots">
-        <span class="fedit-cap">{t("pictures")}</span>
-        {slots.map((slot) => <div class="fedit-slot" key={slot.node}>
-          <span>{slot.label} · {slot.node}</span><span class="fedit-gets">{t("← the render")}</span></div>)}
-      </div>}
+      <PictureSlotRows state={form.pictureSlots} />
     </>
   );
 }
@@ -175,21 +181,24 @@ function EditText({ form }: { form: EditForm }): JSX.Element {
   );
 }
 
-// The render options: the seeds, the picture's own seed, snap and the enhancer.
+// The render options: the seeds, the picture's own seed, generate's knobs, snap and the enhancer.
 function EditFields({ form }: { form: EditForm }): JSX.Element {
   return (
     <RenderOptions seeds={form.each} onSeeds={form.setSeeds} each={form.total > form.each}
       fromSeed={form.hasSeed ? { seed: form.one?.seed, checked: form.fromSeed, fits: form.seedFits, onChange: form.setSameSeed } : null}
       snap={{ checked: form.snap, onChange: form.setSnap }}
-      enhancer={form.isEnhanced ? { checked: form.skipEnhancer, onChange: form.setSkipEnhancer } : null} />
+      enhancer={form.isEnhanced ? { checked: form.skipEnhancer, onChange: form.setSkipEnhancer } : null}
+      knobs={{ summary: knobsSummary(form.knobs), fields: <EditKnobFields knobs={form.knobs} /> }} />
   );
 }
 
-// The edit's body, as the render line takes it; `images` are the pictures as the line loads them.
+// The edit's body, as the render line takes it; `images` are the pictures as the line loads them,
+// and every picture slot says what it gets.
 function bodyOf(form: EditForm, images: string[]): Record<string, unknown> {
   return {
     workflow: form.workflow, images, instruction: form.instruction.trim(), seeds: form.each,
-    tags: [form.mode.tag],
+    tags: [form.mode.tag], ...knobsBody(form.knobs),
+    ...(form.slots.length ? { slots: slotsBody(form.slots, form.pictureSlots.chosen) } : {}),
     ...(form.mode.isVariant ? { variant: true } : {}),
     ...(form.fromSeed ? { seed: form.one?.seed } : {}),
     ...(form.snap ? { snap: SNAP_COLOURS } : {}),

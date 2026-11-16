@@ -3,7 +3,6 @@
 // optional parameters, read once their fold is first opened.
 
 import { useEffect, useState } from "../../vendor/hooks.module.js";
-import { useBanner } from "../../ui/banner.js";
 import { ownPref, pref, setPref, tabKey, usePref } from "../../lib/prefs.js";
 import * as api from "../../lib/api.js";
 import { kindOf } from "../../shared/pipeline_kind.js";
@@ -14,8 +13,11 @@ import type { Palette } from "../generate_palette.js";
 import { clipLength, initialValues, knobKeys, knobOverrides, useKnobs } from "../generate_knobs.js";
 import type { KnobValues } from "../generate_knobs.js";
 import type { Workflow } from "../generate_tabs.js";
-import { SCOPES, STRATEGIES, among, isChanged, paramKey, sizeName } from "./generate_model.js";
-import type { Field } from "./generate_model.js";
+import { useRenderParams } from "../../shared/render_params.js";
+import type { RenderParams } from "../../shared/render_params.js";
+import { SCOPES, STRATEGIES, among, sizeName } from "./generate_model.js";
+
+const NONE_HIDDEN: ReadonlySet<string> = new Set<string>();
 
 type Recipe = NonNullable<Answer<"getCoverage">["recipe"]>;
 
@@ -94,29 +96,9 @@ export type Settings = ReturnType<typeof useSettings>;
 // they are specific to the pipeline. Read once their fold is first opened, and kept while it is
 // folded again, so what was changed still goes with the render. They leave out what the card shows.
 export function useParams(pipeline: string | null | undefined, isOpen: boolean, knobs: Settings["knobs"]) {
-  const showBanner = useBanner();
   const [isWanted, setWanted] = useState(false);
   useEffect(() => { if (isOpen) setWanted(true); }, [isOpen]);
-  const [fields, setFields] = useState<Field[]>([]);
-  const [values, setValues] = useState<Record<string, unknown>>({});
-  const [isLive, setLive] = useState(true);
-  const [isLoading, setLoading] = useState(false);
-  useEffect(() => {
-    if (!isWanted || !pipeline) { setFields([]); setValues({}); return undefined; }
-    let isAlive = true;
-    setLoading(true);
-    api.generate.params(pipeline).then((answer) => {
-      if (!isAlive) return;
-      setFields(answer.fields);
-      setLive(answer.live);
-      setValues(Object.fromEntries(answer.fields.map((field) => [paramKey(field), field.value])));
-    }).catch((error) => isAlive && showBanner.error(error)).finally(() => isAlive && setLoading(false));
-    return () => { isAlive = false; };
-  }, [pipeline, isWanted]);
-  const shown = knobs ? knobKeys(knobs) : new Set<string>();
-  const optional = fields.filter((field) => !shown.has(paramKey(field)));
-  return { fields, values, isLive, isLoading, optional, changed: optional.filter((field) => isChanged(field, values)),
-    setValue: (key: string, value: unknown) => setValues((now) => ({ ...now, [key]: value })) };
+  return useRenderParams(pipeline, isWanted, knobs ? knobKeys(knobs) : NONE_HIDDEN);
 }
 
-export type Params = ReturnType<typeof useParams>;
+export type Params = RenderParams;

@@ -3,7 +3,7 @@
 // of a render. Pure.
 
 import { pad } from "../../lib/format.js";
-import { paramKind } from "../../shared/param_kinds.js";
+import { paramOverrides } from "../../shared/render_params.js";
 import type { Prompt, Slot, SlotPicture, Source } from "../generate_sources.js";
 import type { Overrides } from "../generate_track.js";
 import { t } from "../../lib/i18n.js";
@@ -15,13 +15,8 @@ export type Chosen = Record<string, Slot>;
 // Which picker is open: a node's one picture (`index` null) or one prompt's, and who hears the choice.
 export type Picking = { node: string; index: number | null; onChosen?: (id: string) => void };
 
-// Suggestions only: the size box accepts any WxH.
-export const SIZES = ["512x512", "768x768", "1024x1024", "768x1152", "1152x768"];
-export const STRATEGIES: Choice[] = [
-  ["increment", t("increment"), t("seed + 1 per image")],
-  ["fixed", t("fixed"), t("same seed every image")],
-  ["random", t("random"), t("new seed each time")],
-];
+// The size suggestions and seed strategies are generate's and the variant dialog's (shared/render_params.tsx).
+export { SIZES, STRATEGIES, isChanged, paramKey } from "../../shared/render_params.js";
 export const SCOPES: Choice[] = [
   ["image", t("image"), t("a seed per image")],
   ["prompt", t("prompt"), t("one seed per prompt")],
@@ -108,22 +103,9 @@ export function blockerOf({ pipeline, prompts, paletteBlock, missing, numbers }:
     : t("prompts {list} still need a source image", { list: numbers.join(", ") });
 }
 
-export const paramKey = (field: { node: string; widget: string }): string => `${field.node}::${field.widget}`;
-
-// Only what was changed from the workflow's saved value is sent; the rest renders as saved.
-export const isChanged = (field: Field, values: Record<string, unknown>): boolean =>
-  String(values[paramKey(field)] ?? "") !== String(field.value ?? "");
-
 // The changed parameters as overrides on their nodes, with the knobs' own after them.
 export function overridesOf(changed: ReadonlyArray<Field>, values: Record<string, unknown>, knobs: Overrides): Overrides {
-  const overrides: Overrides = {};
-  for (const field of changed) {
-    const raw = values[paramKey(field)];
-    if (raw === "" || raw == null) continue;
-    const value = paramKind(field.kind).parse(raw as string); // a field's value is what its input typed
-    if (value === undefined) continue;
-    (overrides[field.node] || (overrides[field.node] = {}))[field.widget] = value;
-  }
+  const overrides = paramOverrides(changed, values);
   for (const [node, widgets] of Object.entries(knobs)) overrides[node] = { ...(overrides[node] || {}), ...widgets };
   return overrides;
 }

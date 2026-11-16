@@ -70,9 +70,10 @@ def test_a_launch_frees_the_window_and_the_jobs_pill_opens_it_again_after_a_relo
     dialog.get_by_role("group", name="directions").get_by_role(
         "button", name="right", exact=True
     ).click()
-    render_options(dialog).get_by_role("group", name="seeds each").get_by_role(
-        "button", name="1"
-    ).click()
+    options = render_options(dialog)
+    options.get_by_role("group", name="seeds each").get_by_role("button", name="1").click()
+    # Generate's knobs are a variant's and an edit's (variant canvas VA), not every maker's.
+    expect(options.get_by_role("combobox", name="size")).to_have_count(0)
     dialog.get_by_role("button", name="render 1 direction").click()
 
     expect(dialog).to_have_count(0)

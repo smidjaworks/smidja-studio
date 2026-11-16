@@ -3278,6 +3278,12 @@ span.srow-thumb { background: var(--bg-panel-raised); border: 1px dashed var(--b
 .fedit-slot { display: flex; justify-content: space-between; gap: 10px; padding: 6px 10px; font-size: 13px;
   border-radius: var(--radius-sm); background: var(--bg-panel); }
 .fedit-gets { color: var(--accent-ok); }
+/* A reference's row (shared/edit_slots.tsx): what it gets, then the picture chosen or what nothing means. */
+.fedit-slot { align-items: center; flex-wrap: wrap; }
+.fedit-slot .fseg { margin-right: auto; }
+.fedit-slot-pick { display: inline-flex; align-items: center; gap: 8px; max-width: 50%; }
+.fedit-slot-pick img { width: 32px; height: 32px; object-fit: contain; border-radius: var(--radius-sm); background: var(--bg-panel-raised); }
+.fedit-slot-pick span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .fedit-presets { display: flex; flex-wrap: wrap; gap: 6px; }
 .fedit-presets .fchip, .fedit-form .fseg { align-self: flex-start; }
 .fedit-row { display: flex; align-items: flex-end; gap: 14px; flex-wrap: wrap; }

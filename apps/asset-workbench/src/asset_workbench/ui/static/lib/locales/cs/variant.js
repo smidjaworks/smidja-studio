@@ -35,6 +35,18 @@ export default {
   "back to its prompt": "zpět k jeho promptu",
   "ask the writer for a varied prompt": "požádat pisatele o pozměněný prompt",
   "there is no prompt to draft from; write what the picture shows first": "není z čeho navrhovat; nejdřív napiš, co je na obrázku",
+  // ---- what each picture gets, and generate's knobs (variant canvas VA) --------------
+  "← the render · edited": "← render · upravuje se",
+  "another picture…": "jiný obrázek…",
+  "what {what} gets": "co dostane {what}",
+  "choose another picture": "vybrat jiný obrázek",
+  "a reference; left empty, it is taken out": "reference; prázdná se vynechá",
+  "the render again, as a reference": "render znovu, jako reference",
+  "a render": "render",
+  "as the source": "jako zdroj",
+  "left empty, the results are the size of the picture that goes in": "prázdné: výsledky mají velikost obrázku, který jde dovnitř",
+  "random seeds": "náhodné seedy",
+  "{what} changed": "změněno: {what}",
   // ---- a variant as a row of generate ----------------------------------------------
   "no pipeline takes a picture; import one in the game's pipelines": "žádná pipeline nebere obrázek; importuj nějakou v pipelinách hry",
   "a variant is row {row}: its picture as the source, its prompt as the words. Change them, then render.": "Varianta je řádek {row}: její obrázek jako zdroj, její prompt jako slova. Změň je a pak vykresli.",

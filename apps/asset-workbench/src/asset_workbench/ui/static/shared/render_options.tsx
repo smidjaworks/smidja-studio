@@ -4,6 +4,8 @@
 // pipeline, change view, make moves and a frame set's edit. Folded, its bar says what is set, so
 // the dialog stays about the words. A maker passes only the knobs it has (clips are not snapped);
 // what is its own (what is not wanted, in make moves) goes in as children, under the ticks.
+// A variant and edit with a pipeline also pass generate's knobs (`knobs`, edit_knobs.tsx), drawn
+// under the seeds and said in the bar after the seed.
 //
 // The values stay each maker's own preferences; whether the fold is open is one choice for all.
 
@@ -35,16 +37,19 @@ export type RenderOptionsProps = {
   snap?: SnapTick | null;
   // Only a pipeline with a prompt enhancer has it.
   enhancer?: Tick | null;
+  // More knobs: their fields under the seeds, and what the bar says of them.
+  knobs?: { summary: string[]; fields: ComponentChildren } | null;
   children?: ComponentChildren;
 };
 
 const isChecked = (event: Event): boolean => (event.currentTarget as HTMLInputElement).checked;
 
 // What the folded bar says: every knob the maker has, in the order they are drawn.
-export function optionsSummary({ seeds, oneSeed, fromSeed, snap, enhancer }: RenderOptionsProps): string {
+export function optionsSummary({ seeds, oneSeed, fromSeed, snap, enhancer, knobs }: RenderOptionsProps): string {
   return [
     tn(oneSeed ? 1 : seeds, "{n} seed", "{n} seeds"),
     fromSeed ? (fromSeed.checked && fromSeed.fits ? t("from its seed") : t("new seeds")) : "",
+    ...(knobs ? knobs.summary : []),
     snap ? (snap.checked ? t("snapped to its colours") : t("snap off")) : "",
     enhancer ? (enhancer.checked ? t("enhancer skipped") : t("enhancer on")) : "",
   ].filter(Boolean).join(" · ");
@@ -63,7 +68,7 @@ function SeedRow({ fromSeed, seeds }: { fromSeed: SeedTick; seeds: number }): JS
 }
 
 export function RenderOptions(props: RenderOptionsProps): JSX.Element {
-  const { seeds, onSeeds, each = false, oneSeed = false, fromSeed, snap, enhancer, children } = props;
+  const { seeds, onSeeds, each = false, oneSeed = false, fromSeed, snap, enhancer, knobs, children } = props;
   const [isOpen, setOpen] = usePref("render_options.open", false, { scope: "global" });
   const seedsLabel = each ? t("seeds each") : t("seeds");
   return (
@@ -72,6 +77,7 @@ export function RenderOptions(props: RenderOptionsProps): JSX.Element {
         <Segmented label={seedsLabel} value={oneSeed ? 1 : seeds} onChange={onSeeds} disabled={oneSeed}
           options={SEED_CHOICES.map((count) => [count, String(count)] as [number, string])} />
         {oneSeed && <span class="hint">{t("one seed for all, so they stay alike")}</span>}</div>
+      {knobs?.fields}
       {fromSeed && fromSeed.seed != null && <SeedRow fromSeed={fromSeed} seeds={seeds} />}
       {snap && <Check label={snap.label || t("snap to its colours ({n})", { n: SNAP_COLOURS })} checked={snap.checked}
         title={t("every result is moved to the source's colours")} onChange={(event) => snap.onChange(isChecked(event))} />}
