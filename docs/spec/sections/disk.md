@@ -73,7 +73,11 @@ per project (`freed`, `rules`) and drops the open project's cached stages for th
 - Rules are code, not settings: the person ticks what a prune does, not which things count.
 - 2026-10-24, delete / game settings / pipelines canvas (https://claude.ai/artifact/6Vo81qc9LfrKQFgZKnW61G), 2A: disk left
   the rail for the game place's first tab; the page head is the place's.
-- Open: unkept renders, finished refine sessions and orphaned library thumbnails as rules; a
+- Open: unkept renders (dropped assets: a rule for them is not one `@rule` function like the
+  others, since a rule only names paths inside the project and a dropped asset is a row of the
+  library, a render of `images.json` and sometimes a file in the library folder outside the
+  project, removed through `AssetsService.remove`; it needs a candidate that is removed by its
+  owner, as a whole set is, and the core area reaching the gallery's), finished refine sessions and orphaned library thumbnails as rules; a
   per-set prune button in the frame sets drawer; sorting the table by a column.
 - 2026-10-23, UI unify 3 (https://claude.ai/artifact/4MNit1AZ4G2fgZgtBE8KQN): the head is a `PageHead` (two lines, prune in its tool row),
   loading a `Loading` and no projects an `EmptyState`.
