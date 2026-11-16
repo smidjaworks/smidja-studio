@@ -1,16 +1,22 @@
 // "palette", a fold of the render step (canvas D3 A2). A palette is a list of colours that
 // can go three places: in the words of every prompt, as a strip of swatches in the pipeline's own
 // "palette" source picture, and as the colours every finished picture is snapped to. It is off until
-// switched on, and while off it changes nothing about a render and shows nothing else.
+// switched on, and while off it changes nothing about a render and shows nothing else. Its
+// "saved palettes" menu (canvas 2026-11-16, LA) fills the colours from a palette kept for every
+// game, saves the colours shown as one, or imports an extract-palette file.
 
 import type { JSX } from "preact";
 import { useState } from "../vendor/hooks.module.js";
 import { Check, Segmented, Switch } from "../ui/toggles.js";
 import { ColorBox } from "../ui/color_box.js";
 import { IconPlus, IconX } from "../ui/icons.js";
+import { MenuButton } from "../ui/menus.js";
 import { ImagePicker } from "../shared/imagepicker.js";
+import { SavePaletteDialog, usePaletteImport } from "../shared/saved_palettes.js";
 import { useBanner } from "../ui/banner.js";
 import * as api from "../lib/api.js";
+import { hexesOf, useSavedPalettes } from "../lib/saved_palettes.js";
+import type { SavedPalette } from "../lib/saved_palettes.js";
 import { t, tn } from "../lib/i18n.js";
 
 // How "from an image" reads a picture: keep its small bright colours (eyes, a gem) among the
@@ -97,7 +103,46 @@ function Colours({ value, hasPictures, onSet, onChoose }: ColoursProps): JSX.Ele
     <button type="button" class="palette-add" aria-label={t("add a colour")} disabled={value.colors.length >= MAX_COLOURS}
       onClick={addColour}><IconPlus size="md" /></button>
     <FromImage value={value} hasPictures={hasPictures} onSet={onSet} onChoose={onChoose} />
+    <SavedPalettesMenu value={value} onSet={onSet} />
   </div>;
+}
+
+// The menu's rows: each saved palette, then save and import.
+function savedRows(palettes: SavedPalette[], hasColours: boolean): MenuItem[] {
+  return [
+    ...palettes.map((palette) => ({ id: "use:" + palette.id, label: palette.name, desc: tn(palette.colours.length, "{n} colour", "{n} colours") })),
+    ...(palettes.length ? ["divider" as const] : []),
+    { id: "save", label: t("save these colours…"), disabled: !hasColours },
+    { id: "import", label: t("import palette…"), desc: t("a .json extract-palette wrote") },
+  ];
+}
+
+type SavedMenuProps = { value: Palette; onSet: (change: Partial<Palette>) => void };
+
+// "saved palettes": one picked fills the colours (the first sixteen), the colours shown are saved
+// as one, or an extract-palette file is imported and used.
+function SavedPalettesMenu({ value, onSet }: SavedMenuProps): JSX.Element {
+  const showBanner = useBanner();
+  const palettes = useSavedPalettes();
+  const [isSaving, setSaving] = useState(false);
+  const use = (palette: SavedPalette) => {
+    onSet({ on: true, colors: hexesOf(palette).slice(0, MAX_COLOURS) });
+    if (palette.colours.length > MAX_COLOURS) showBanner(t("took the first {n} of {name}'s colours; a palette here holds {n}", { n: MAX_COLOURS, name: palette.name }));
+  };
+  const importing = usePaletteImport(use);
+  const pick = (id: string) => {
+    const palette = palettes.find((each) => "use:" + each.id === id);
+    if (palette) use(palette);
+    else if (id === "save") setSaving(true);
+    else if (id === "import") importing.choose();
+  };
+  return <>
+    <MenuButton label={t("saved palettes")} caret title={t("palettes kept for every game")}
+      items={savedRows(palettes, value.colors.length > 0)} onPick={pick} />
+    {importing.input}
+    {isSaving && <SavePaletteDialog colours={value.colors.map((hex) => ({ hex }))} madeFrom="generate"
+      onClose={() => setSaving(false)} />}
+  </>;
 }
 
 type WhereProps = { value: Palette; hasSlot: boolean; onSet: (change: Partial<Palette>) => void };

@@ -1,8 +1,9 @@
 // The small parts of ColorBox's picker (ui/color_box.tsx): a slider with its number, the
-// saturation x value square, and a row of colour chips to take one from.
+// saturation x value square, a row of colour chips to take one from, and the saved palettes.
 
 import type { JSX } from "preact";
 import { t } from "../lib/i18n.js";
+import type { SavedPalette } from "../lib/saved_palettes.js";
 import { NumberField, number } from "./fields.js";
 import { clamp } from "../lib/format.js";
 import { arrowStep, dragOn, hsvHex } from "./color_model.js";
@@ -37,12 +38,30 @@ export function ColorSliderRow({ slider }: { slider: Slider }): JSX.Element {
   );
 }
 
-export function ColorChips({ colours, onPick }: { colours: string[]; onPick: (colour: string) => void }): JSX.Element {
+type ColorChipsProps = { colours: string[]; names?: ReadonlyArray<string | undefined>; onPick: (colour: string) => void };
+
+// `names` are the colours' own (coat, outline), said with the hex.
+export function ColorChips({ colours, names = [], onPick }: ColorChipsProps): JSX.Element {
   return (
     <div class="color-chips">
-      {colours.map((colour) => (
-        <button type="button" key={colour} class="color-chip" style={{ background: colour }}
-          title={colour} aria-label={colour} onClick={() => onPick(colour)}></button>
+      {colours.map((colour, at) => (
+        <button type="button" key={at + colour} class="color-chip" style={{ background: colour }}
+          title={names[at] ? `${names[at]} ${colour}` : colour} aria-label={colour} onClick={() => onPick(colour)}></button>
+      ))}
+    </div>
+  );
+}
+
+// The palettes kept for every game (lib/saved_palettes.ts), each its name over its colours.
+export function ColorPalettes({ palettes, onPick }: { palettes: ReadonlyArray<SavedPalette>; onPick: (colour: string) => void }): JSX.Element {
+  return (
+    <div class="color-saved" role="group" aria-label={t("saved palettes")}>
+      <span class="color-caption">{t("saved palettes")}</span>
+      {palettes.map((palette) => (
+        <div key={palette.id} class="color-saved-one" role="group" aria-label={palette.name}>
+          <span class="color-caption color-saved-name">{palette.name}</span>
+          <ColorChips colours={palette.colours.map((colour) => colour.hex)} names={palette.colours.map((colour) => colour.name)} onPick={onPick} />
+        </div>
       ))}
     </div>
   );

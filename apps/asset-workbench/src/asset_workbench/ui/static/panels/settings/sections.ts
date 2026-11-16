@@ -4,7 +4,7 @@
 
 import type { ComponentType } from "preact";
 import {
-  IconChat, IconComfy, IconDownload, IconExternal, IconFlag, IconGlobe, IconGrid, IconKeyboard, IconLibrary, IconPalette, IconPlug, IconSliders, IconSparkles,
+  IconChat, IconComfy, IconDownload, IconExternal, IconFlag, IconGlobe, IconGrid, IconKeyboard, IconLibrary, IconPalette, IconPipette, IconPlug, IconSliders, IconSparkles,
   IconTerminal,
 } from "../../ui/icons.js";
 import type { IconProps } from "../../ui/icons.js";
@@ -55,6 +55,7 @@ export const SECTIONS: (string | Section)[] = [
   { id: "gallery", name: w("tiles and viewer"), icon: IconGrid, about: w("what tiles and the viewer show in each place; a place's show… menu changes it there") },
   { id: "programs", name: w("programs"), icon: IconExternal, about: w("the image editors “open a copy in…” offers") },
   { id: "appearance", name: w("appearance"), icon: IconPalette, about: w("how the workbench looks and which language it speaks") },
+  { id: "palettes", name: w("palettes"), icon: IconPipette, about: w("named colours kept for every game: generate's palette, the colour box and the board's swatches offer them") },
   { id: "features", name: w("features"), icon: IconFlag, about: w("what the workbench shows; turn a part off to hide it everywhere") },
   { id: "keys", name: w("keys"), icon: IconKeyboard, about: w("what each key does, in every place; click a key to change it") },
   { id: "behaviour", name: w("behaviour"), icon: IconSliders, about: w("how the places behave: sizes, steps and delays, for every game") },

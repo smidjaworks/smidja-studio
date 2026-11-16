@@ -103,3 +103,10 @@ LineConflict:
     application/json:
       schema:
         $ref: '../schemas/common.yaml#/Error'
+
+NameTaken:
+  description: The name is already another's (`palettes.name_taken`); nothing was changed.
+  content:
+    application/json:
+      schema:
+        $ref: '../schemas/common.yaml#/Error'

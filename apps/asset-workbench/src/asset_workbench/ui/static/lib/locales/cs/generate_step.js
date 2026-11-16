@@ -199,4 +199,7 @@ export default {
   "· needed to render": "· potřeba k vykreslení",
   "≈ {n} s each": "≈ {n} s každý",
   "≤ {n} s each": "≤ {n} s každá",
+  "save these colours…": "uložit tyto barvy…",
+  "palettes kept for every game": "palety uchované pro každou hru",
+  "took the first {n} of {name}'s colours; a palette here holds {n}": "vzato prvních {n} barev palety {name}; paleta tady pojme {n}",
 };

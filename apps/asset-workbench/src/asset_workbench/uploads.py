@@ -10,6 +10,7 @@ checked file or raises the refusal the route says in its own code.
 from __future__ import annotations
 
 import io
+import json
 from collections.abc import Callable
 
 from PIL import Image
@@ -53,6 +54,28 @@ SOURCE_PICTURES = Registry(
 # board keeps it with Pillow, describe and a level's split send it to ComfyUI): the picture's
 # limit, and nothing asked of its bytes here.
 DROPPED_FILE = Registry((), otherwise=Kind("file", "image", max_bytes=MAX_UPLOAD_BYTES))
+
+
+def parses_as_json(data: bytes) -> bool:
+    """Whether the bytes are a JSON object: what a palette file is, before it is read as one."""
+    try:
+        return isinstance(json.loads(data.decode("utf-8-sig")), dict)
+    except (UnicodeDecodeError, json.JSONDecodeError):
+        return False
+
+
+# A JSON file: text, so a sniff rarely knows it; its name vouches and the probe decides.
+JSON = Kind(
+    "json",
+    "data",
+    (".json",),
+    ("application/json", ".json"),
+    max_bytes=2 * MB,
+    probe=parses_as_json,
+    by_name=True,
+)
+# A palette imported into the saved palettes: extract-palette's JSON (tools/palette-extractor).
+PALETTE_FILES = Registry([JSON])
 
 
 def megabytes(refused: Refused) -> int:

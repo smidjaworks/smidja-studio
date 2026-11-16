@@ -83,6 +83,14 @@ export function partsOf(doc: BoardDoc, scope: Scope): Parts {
 // The palette of a scope: its swatches' colours.
 export const paletteOf = (doc: BoardDoc, scope: Scope): string[] => partsOf(doc, scope).colours;
 
+// A scope's swatches' colours as "save as palette…" keeps them: every one, each once, with the
+// name a swatch gave it.
+export function namedColoursOf(scope: Scope): { hex: string; name?: string }[] {
+  const names = colourNamesOf(scope.things);
+  const hexes = [...new Set(reading(scope.things, "colours").flatMap((swatch) => swatch.colours))];
+  return hexes.map((hex) => (names[hex] ? { hex, name: names[hex] } : { hex }));
+}
+
 export type Idea = {
   name: string;
   notes: ReadonlyArray<NoteItem>;

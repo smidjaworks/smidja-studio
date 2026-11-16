@@ -95,6 +95,8 @@ BASE = [
     "services/prompt_service",
     "services/references",
     "services/saves",
+    # Saved palettes: generate, the colour box and the board all offer them.
+    "services/saved_palettes",
     "services/set_admin",
     "services/gallery_service",
     "services/llm_models",

@@ -135,7 +135,7 @@ another branch.
   scroll on their own; the foot says *each change is kept as you make it*.
   A side list of sections under two heads, *services*
   (connections, ComfyUI, LLM, web search while its feature is on, model prompts) and *workbench* (assets, tiles
-  and viewer, programs, appearance, features, keys, behaviour, log, updates), `SECTIONS` in
+  and viewer, programs, appearance, palettes, features, keys, behaviour, log, updates), `SECTIONS` in
   `sections.ts`, drawn by `Tabs vertical`
   (arrow keys up and down), with the section's page beside it. A section tagged with a `feature`
   is in the list only while the server sends it a row (it sends none for a feature that is off),
@@ -165,7 +165,13 @@ another branch.
   program…* through `FolderField` with `/browse?pick=program`, *use the one found*); *detect the
   missing* in the head. Appearance: the everyday theme as swatch cards (plum dusk, the default,
   or light) and a *dark mode* switch beside them; the language (English or čeština; picking one
-  reloads the page in it, see `docs/spec/i18n.md`). Features (`panels/features_section.tsx`,
+  reloads the page in it, see `docs/spec/i18n.md`). Palettes (`panels/palettes_section.tsx`,
+  canvas 2026-11-16, LA): the saved palettes kept for every game (the home's `palettes.json`,
+  `/palettes*`), one `SettingRow` each (its colours as dots, its name, how many and what it was
+  made from) with *rename…* (`NameDialog`) and *remove…* (`RemoveDialog`); *import palette…* in
+  the head takes a `.json` extract-palette wrote (`POST /palettes/import`, checked as a JSON file
+  by `uploads.PALETTE_FILES`), named after its `name` with ` (2)` added when that is taken; with
+  none, an `EmptyState` says where one comes from. Features (`panels/features_section.tsx`,
   features canvas 2026-11-03, F1): one group, *places*, every place of the rail in its order, each
   row the rail's icon and name (recipes, levels and story with the warn badge *experimental*), the rail's
   title as its hint, *added in 1.0.0* (`.set-added`) and a `Switch`; recipes, catalog, levels and story

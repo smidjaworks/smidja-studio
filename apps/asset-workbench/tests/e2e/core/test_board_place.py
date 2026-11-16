@@ -678,6 +678,24 @@ def _make(page, what):
     page.get_by_role("menuitem", name=re.compile(what)).click()
 
 
+def test_a_groups_swatches_are_saved_as_a_palette_for_every_game_and_the_board_stays(
+    workbench, page
+):
+    _hero(workbench.base)
+    page.goto(workbench.base + "/#/board")
+    before = get_json(workbench.base, "/board/board.json")
+    _make(page, "^save as palette…")
+    dialog = page.get_by_role("dialog", name="save as a palette")
+    expect(dialog.get_by_label("palette name")).to_have_value("Ember")
+    dialog.get_by_role("button", name="save", exact=True).click()
+    expect(dialog).to_have_count(0)
+    kept = get_json(workbench.base, "/palettes.json")["palettes"]
+    assert [(p["name"], p["made_from"]) for p in kept] == [("Ember", "board swatches")]
+    assert [c["hex"] for c in kept[0]["colours"]] == ["#c84b2c", "#f0bb5a"]
+    # The palette lives in the home: nothing on the board is made or linked.
+    assert get_json(workbench.base, "/board/board.json")["items"] == before["items"]
+
+
 def test_a_group_is_made_into_prompts_in_a_new_tab(workbench, page):
     _hero(workbench.base)
     page.goto(workbench.base + "/#/board")

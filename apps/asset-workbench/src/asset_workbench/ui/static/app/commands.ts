@@ -21,7 +21,7 @@ const SETTINGS_NAMES: Record<string, string> = {
   connections: w("ComfyUI, the LLM and web search: whether each answers"),
   comfyui: w("ComfyUI host"), llm: w("LLM provider, key and model"), web_search: w("web search provider, and its key or address"),
   library: w("assets folder"),
-  programs: w("programs images open in"), appearance: w("theme and language"), keys: w("what each key does; change a key"),
+  programs: w("programs images open in"), appearance: w("theme and language"), palettes: w("saved palettes: rename, remove, import"), keys: w("what each key does; change a key"),
   behaviour: w("sizes, steps and delays of the places"), log: w("the log button"),
 };
 

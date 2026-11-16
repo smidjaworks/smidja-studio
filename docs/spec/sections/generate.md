@@ -160,6 +160,14 @@ per setup, shown on every generate step.
   `use_character` into plain values (`prompt_suffix`, a `ref:` source, `snap`) that the recipe keeps,
   so retry, more like this and a resumed render snap the same way. Not yet shown to a real ComfyUI:
   how far Qwen obeys hex codes or the strip is untested (see Decisions).
+  Beside "from an image", a **saved palettes ▾** `MenuButton` (canvas 2026-11-16, LA): the
+  palettes kept for every game (`GET /palettes.json`, the home's `palettes.json`), each by name
+  with its colour count; one picked fills the colours (the first sixteen; a toast says when it
+  held more) and switches the palette on. Under a divider, *save these colours…* names the
+  colours shown and keeps them as a palette (`SavePaletteDialog`, `POST /palettes/save`, made
+  from `generate`; a name another palette has is refused, `palettes.name_taken`, and the dialog
+  stays), and *import palette…* takes a `.json` extract-palette wrote (`POST /palettes/import`)
+  and uses it. Every `ColorBox` lists the saved palettes too (see edit).
 - **Sweep** (`generate_sweep.tsx`, a fold; its axes are the page's for this visit): the same prompts and seeds over the combinations of one or two
   numeric settings (max 8 values an axis, 48 cells). Seed is not an axis; a random seed strategy is
   turned into `increment` so cells stay comparable. Each combination is an ordinary render in the
@@ -237,7 +245,7 @@ per-prompt actions), `comfy.py`. Contract: `schemas/workbench-api/schema/`.
   `features/make/render_jobs.py`; `tools/comfy-batch` runs the graph. `model_prompts/palette/` holds the
   palette's words (`docs/spec/model-prompts.md`).
 - Tests: `tests/make/` (`test_generate_tabs`, `test_kept_sources`, `test_music_pipeline`), `tests/e2e/make/` (`test_generate_tabs`, `test_source_well`, `test_render_controls`, `test_generate_sweep`,
-  `test_generate_character`, `test_generate_palette`, `test_pipeline_kind`, `test_comfy_status`,
+  `test_generate_character`, `test_generate_palette`, `test_saved_palettes`, `test_pipeline_kind`, `test_comfy_status`,
   `test_track_card`, `test_render_step`, `test_reference_slot`); `tests/make/test_source_images.py`.
 
 ## Decisions and open
@@ -257,7 +265,8 @@ per-prompt actions), `comfy.py`. Contract: `schemas/workbench-api/schema/`.
 - Palette (canvas 2026-10-22, option C, off by default). Qwen-Image-2512 takes no picture, so for it
   only the words and the snap apply; Qwen-Image-Edit-2511 takes a list of pictures, so the strip can be
   one. Hex codes and the strip are unproven on Qwen: try both on the real ComfyUI before trusting them.
-  Saved/named palettes and a palette on a catalog character are not built.
+  Saved palettes built (canvas 2026-11-16, LA): one store in the home for every game, picked,
+  saved and imported from the fold. A palette on a catalog character is not built.
 - Prompt enhancer (2026-10-27): a workflow whose prompt reaches the model through an if/else
   switch between an LLM's rewrite and a written text (ComfyUI's Qwen-Image 2.1 edit template:
   a 9B enhancer thinking before every picture) is found by comfy-batch's `find_prompt_enhancer`

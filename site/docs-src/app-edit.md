@@ -8,6 +8,7 @@ Hand **h**, restore brush **b**, eraser **e**, colour brush **c**, magic wand **
 
 - The **pencil** draws whole pixels, 1 to 4 wide. Right-drag erases.
 - The **picker** also shows the nearby shades under the pointer as chips.
+- A colour swatch (the pencil's, the colour brush's, recolour's) opens a picker with the frame's own colours, the last ones you picked and your **saved palettes**, kept for every game.
 - The **transform** flips and turns. **Shift+H** flips across, **Shift+V** flips down, **Ctrl+[** and **Ctrl+]** turn by 90°; these keys work with any tool. Type an angle or drag round the frame to turn it freely, then press **Enter** to apply or **Esc** to cancel. A turn can grow the canvas or crop. Every frame of a set stays one size, so when one frame grows the others grow with it. A turn on several frames is one undo.
 - The **wand** and **lasso** select pixels, as in Photoshop: **shift** adds and **alt** takes away. While a selection is held, every tool paints only inside it. **Del** erases the selection, **Esc** drops it.
 

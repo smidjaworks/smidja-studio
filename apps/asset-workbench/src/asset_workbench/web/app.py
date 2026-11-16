@@ -29,6 +29,7 @@ from ..features.core.routes import (
     games,
     health,
     model_prompts,
+    palettes,
     preferences,
     progress,
     projects,
@@ -64,6 +65,7 @@ from ..services.model_service import ModelService
 from ..services.progress import ProgressBoard
 from ..services.prompt_service import PromptService
 from ..services.registry import Registry
+from ..services.saved_palettes import SavedPalettes
 from ..services.saves import SaveFlow
 from ..services.settings_service import SettingsService
 from ..services.thumbs_cache import ThumbCache
@@ -87,6 +89,7 @@ ROUTERS = (
     agent.router,
     vectors.router,
     preferences.router,
+    palettes.router,
     browse.router,
     progress.router,
     prompts.router,
@@ -275,6 +278,8 @@ def create_app(
     app.state.preferences = Preferences(
         JsonFile(settings_service.path.with_name("preferences.json"), sort_keys=True)
     )
+    # Saved palettes, named colours kept for every game, beside them.
+    app.state.saved_palettes = SavedPalettes(home / "palettes.json")
     app.state.build_flow = BuildFlow(registry, gallery_service, settings_service, catalog_db)
     # What a refine loop's steps call, for a loop running in its own project (studio.refine).
     app.state.refine_steps = RefineSteps(app.state)

@@ -27,6 +27,7 @@ export function makeItems(scope: Scope): MenuItem[] {
     ...(has("pictures") ? [{ id: "make-catalog", label: t("add to the catalog…"), desc: t("a character, an asset or a background") }] : []),
     ...(hasWords ? [{ id: "make-prompts", label: t("prompts…"), desc: t("written from it into a generate tab") }] : []),
     ...(has("colours") || has("pictures") ? [{ id: "make-palette", label: t("palette for generate"), desc: t("the active tab's, switched on") }] : []),
+    ...(has("colours") ? [{ id: "make-saved-palette", label: t("save as palette…"), desc: t("its swatches' colours, kept for every game") }] : []),
     ...(has("pictures") ? [{ id: "describe", label: t("describe the pictures"), desc: t("a note under each") }] : []),
   ];
   return items.length ? [...items, "divider"] : [];

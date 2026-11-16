@@ -623,6 +623,7 @@ SECTIONS = [
     "tiles and viewer",
     "programs",
     "appearance",
+    "palettes",
     "features",
     "keys",
     "behaviour",

@@ -102,6 +102,10 @@ tags:
       person where a step needs them (docs/spec/sections/recipes.md).
   - name: Describe
     description: Asking a vision model in ComfyUI what is in a picture, to write prompts from it.
+  - name: Palettes
+    description: >
+      Saved palettes, kept for every game in the workbench home: named colours generate's
+      palette fold, the colour box and the board offer, and extract-palette's files imported.
   - name: Prompt library
     description: Prompts and styles saved from one project for use in another.
   - name: Workflows
@@ -233,6 +237,16 @@ paths:
     $ref: ./paths/preferences.json.yaml
   /preferences:
     $ref: ./paths/preferences.yaml
+  /palettes.json:
+    $ref: ./paths/palettes.json.yaml
+  /palettes/save:
+    $ref: ./paths/palettes@save.yaml
+  /palettes/rename:
+    $ref: ./paths/palettes@rename.yaml
+  /palettes/remove:
+    $ref: ./paths/palettes@remove.yaml
+  /palettes/import:
+    $ref: ./paths/palettes@import.yaml
   /editors.json:
     $ref: ./paths/editors.json.yaml
   /editors/open:
@@ -1299,6 +1313,20 @@ components:
       $ref: './components/schemas/preferences.yaml#/PreferenceMap'
     PreferencesBody:
       $ref: './components/schemas/preferences.yaml#/PreferencesBody'
+    SavedPalette:
+      $ref: './components/schemas/palettes.yaml#/SavedPalette'
+    PaletteColour:
+      $ref: './components/schemas/palettes.yaml#/PaletteColour'
+    SavedPalettes:
+      $ref: './components/schemas/palettes.yaml#/SavedPalettes'
+    PaletteColourBody:
+      $ref: './components/schemas/palettes.yaml#/PaletteColourBody'
+    SavePaletteBody:
+      $ref: './components/schemas/palettes.yaml#/SavePaletteBody'
+    RenamePaletteBody:
+      $ref: './components/schemas/palettes.yaml#/RenamePaletteBody'
+    ImportPaletteBody:
+      $ref: './components/schemas/palettes.yaml#/ImportPaletteBody'
     Editor:
       $ref: './components/schemas/editors.yaml#/Editor'
     Editors:

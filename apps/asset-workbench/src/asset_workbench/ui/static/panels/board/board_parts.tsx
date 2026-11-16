@@ -14,6 +14,8 @@ import { PageHead } from "../../ui/page_head.js";
 import { IconBoard } from "../../ui/icons.js";
 import { RemoveDialog } from "../../shared/remove_dialog.js";
 import { NameDialog } from "../../shared/name_dialog.js";
+import { SavePaletteDialog } from "../../shared/saved_palettes.js";
+import { namedColoursOf, scopeName } from "./making.js";
 import { t, tn, tw } from "../../lib/i18n.js";
 import type { BoardDoc } from "./model.js";
 import { isContainer } from "./kinds.js";
@@ -141,6 +143,8 @@ export function BoardDialogs({ board, actions, doc }: PartProps): JSX.Element {
       {menu && <ContextMenu at={menu.at} label={t("the board")} items={menuItems(menu, doc, sel.selection)} onPick={actions.pickMenu} onClose={() => setMenu(null)} />}
       {opened?.what === "catalog" && <CatalogDialog doc={doc} scope={opened.scope} boardId={props.boardId}
         onMade={making.made(opened.scope)} onClose={() => making.setMaking(null)} />}
+      {opened?.what === "saved-palette" && <SavePaletteDialog colours={namedColoursOf(opened.scope)} madeFrom="board swatches"
+        value={scopeName(opened.scope)} onClose={() => making.setMaking(null)} />}
       {others.tabMenu && <ContextMenu at={others.tabMenu.at} label={t("the board {name}", { name: others.boardRow(others.tabMenu.id)?.name || "" })}
         items={tabItems(others.tabMenu.id, props.list.boards.length >= 2)} onPick={others.pickBoard} onClose={() => others.setTabMenu(null)} />}
       <BoardQuestions board={board} actions={actions} doc={doc} />
