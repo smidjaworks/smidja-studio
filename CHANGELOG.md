@@ -12,6 +12,10 @@ What changes before 1.0.0 is tagged is folded into it when it is.
 
 ### Fixed
 
+- **Pausing the recipes line holds the run that is going (2026-11-16).** `POST
+  /recipe-runs/pause` kept new runs from starting, but the run walking its steps went on to its
+  end, though the line said it would hold. The walk now waits before its next step while the
+  line is paused and goes on when it is resumed; a run held so can still be stopped.
 - **The sheet packs the same frames before and after a restart (2026-11-15).** With cutouts on
   disk and the picks saved again, the sheet packed the new picks until the app restarted and the
   cutouts of the old picks after it, and nothing said so. What edit and the sheet read is now

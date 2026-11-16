@@ -2,6 +2,7 @@
 step on the recipes line; a stop parks the run for the person, a loop goes round until it
 matches or the person says enough, and a resumed run never makes a step's answer twice."""
 
+import threading
 import time
 
 import pytest
@@ -45,6 +46,25 @@ def _keep(ctx, args):
 def _job(ctx, args):
     CALLS.append(("job", {"id": ctx.job_for("render")}))
     return {"ids": []}
+
+
+gate = threading.Event()
+
+
+@step("t.gate", gives="nothing")
+def _gate(ctx, args):
+    CALLS.append(("gate", args))
+    gate.wait(5)
+    return {}
+
+
+def _wait_for(holds, timeout=5.0):
+    end = time.monotonic() + timeout
+    while time.monotonic() < end:
+        if holds():
+            return
+        time.sleep(0.02)
+    raise AssertionError("never happened")
 
 
 @pytest.fixture(autouse=True)
@@ -242,6 +262,41 @@ def test_a_run_left_waiting_by_a_restart_runs_once_the_line_is_resumed(tmp_path)
 
     assert _until(again, run, "done")["state"] == "done"
     assert [n for n, _ in CALLS] == ["write", "render"]
+
+
+def test_pausing_the_line_holds_the_running_run_before_its_next_step(tmp_path):
+    gate.clear()
+    line = _line(tmp_path)
+    run = _ask(line, [{"id": "s0", "step": "t.gate", "args": {}}, *WRITE_RENDER])
+    _until(line, run, "running")
+    _wait_for(lambda: CALLS == [("gate", {})])
+
+    line.pause()
+    gate.set()
+    time.sleep(0.5)
+
+    # The step it was on ended; the next one waits for the line.
+    assert line.get(run)["state"] == "running" and CALLS == [("gate", {})]
+
+    line.resume()
+
+    assert _until(line, run, "done")["state"] == "done"
+    assert [name for name, _ in CALLS] == ["gate", "write", "render"]
+
+
+def test_a_run_held_by_a_pause_can_still_be_stopped(tmp_path):
+    gate.clear()
+    line = _line(tmp_path)
+    run = _ask(line, [{"id": "s0", "step": "t.gate", "args": {}}, *WRITE_RENDER])
+    _wait_for(lambda: CALLS == [("gate", {})])
+    line.pause()
+    gate.set()
+    time.sleep(0.3)
+
+    line.stop_entry(run)
+
+    assert _until(line, run, "stopped")["state"] == "stopped"
+    assert CALLS == [("gate", {})]
 
 
 def test_a_stopped_run_ends_stopped_and_takes_no_more_steps(tmp_path):
