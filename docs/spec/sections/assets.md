@@ -251,8 +251,8 @@ step and the library place of before are this one place.
     a kind is picked by hand. The renders are kept in assets first (one already there is
     reused); the catalog then opens on what was made (a character's form, an asset's or a
     background's drawer). See [catalog](catalog.md).
-  - *Edit with a pipeline…* (`shared/edit_pictures.tsx`, `EditPicturesDialog`; canvas G2), from
-    the make list, for pictures (with a clip or a track among them it is disabled, saying so): a
+  - *Edit with a pipeline…* (`shared/edit_pictures.tsx`, `EditPicturesDialog`; canvas G2; a large
+    dialog), from the make list, for pictures (with a clip or a track among them it is disabled, saying so): a
     held render as it is, a kept or a board picture copied into the project's references first
     (`POST /generate/sources/keep`); one `edit` render (`images`) through an image
     pipeline that takes a picture (pref `frame_edit.workflow`, shared with a frame set's edit), the

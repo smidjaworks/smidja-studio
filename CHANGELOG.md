@@ -300,6 +300,8 @@ What changes before 1.0.0 is tagged is folded into it when it is.
 
 ### Changed
 
+- **The variant and edit-with-a-pipeline dialog is large (2026-11-16).** It was medium (880
+  wide); now 1120, and the picture going in grows with it (about 400 instead of 300).
 - **One word per state, across the page (2026-11-16).** A failure is *failed* wherever it shows
   (*the edit failed: …*, *<what>: failed*, *refine failed at <step>*; it was also *did not run*,
   *it did not work* and, for refine, *stopped*). What a restart ended is *cut off* (a recipe

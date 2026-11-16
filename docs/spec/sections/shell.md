@@ -689,6 +689,9 @@ palette's `/search.json`).
   directions, normalise. The game and level exports are large (were 1040 wide), a past batch
   medium (was small), add to the catalog has no height of its own. Not picked: a width that
   grows for every dialog.
+- 2026-11-16, TODO 7: *edit with a pipeline…* and *a variant…* (`EditPicturesDialog`) are
+  large, were medium. The picture going in grows with it (its column is 38% of the body, at least
+  300: about 400 here), the form takes the rest. A frame set's edit (`frame_edit.tsx`) stays medium.
 - 2026-10-24, feature ideas canvas (13A): ctrl+K built. The search is a union of the searches
   there were, not an index of its own; names rank whole > start > word start > anywhere, the
   library and prompts keep their own order. Edit's *remove background* (inside sprite-workbench's

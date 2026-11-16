@@ -275,7 +275,7 @@ function EditPicturesAsk(props: EditPicturesAskProps): JSX.Element {
   const { one, total, isReady } = form;
   const title = mode.title(pictures);
   return (
-    <Dialog label={title} size="medium" className="fedit" locked={action.busy} onClose={onClose}>
+    <Dialog label={title} size="large" className="fedit" locked={action.busy} onClose={onClose}>
       <DialogHeader title={title} step={stepOf(form)} onClose={onClose} />
       <div class="dialog-body fedit-body">
         <EditInput pictures={pictures} one={one} />
