@@ -284,6 +284,9 @@ another branch.
     build (*open*, and *stop*, heard between two moves: the frame sets made so far stay) and an import
     into the assets, counted in files (*stop* when it takes more than one request, heard between
     two of them: the files already sent stay).
+    A recipe run is listed whether or not the recipes place is on: off, its row has no button
+    that opens it (a parked one has *stop* in place of *answer…*). A run a refine loop owns is
+    never a row: the loop's session shows it.
   - *waiting on the line*: each render or run waiting its turn, with its place (*render line · number
     2 in line*; *cut off by a restart* for one a restart left) and *take it off*.
   - *waits for you*: a dialog's renders that are ready (its reopen button, *pick the clips…*, and

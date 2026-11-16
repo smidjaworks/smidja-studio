@@ -26,6 +26,7 @@ from e2e.conftest import (
 )
 from e2e.core.test_command_palette import palette
 from e2e.core.test_features import turn
+from e2e.make.test_recipes_held import _open as _open_game
 from e2e.make.test_recipes_held import _run
 
 RENDER = re.compile(r"^render \d+ images?$")
@@ -181,3 +182,27 @@ def test_the_palette_shows_and_closes_the_jobs_bar(workbench, page):
     palette(page).get_by_label("search everything").fill("close jobs")
     page.keyboard.press("Enter")
     expect(page.locator(".jobs-bar")).to_have_count(0)
+
+
+def test_a_run_is_listed_with_stop_while_the_recipes_place_is_off(bare_workbench, page):
+    parked = {**_run("rr-park", "a fox", "parked", {"answers": {}, "done": [], "loops": {}})}
+    parked["parked"] = {"at": "s1", "why": "look", "code": "recipe.wait.look"}
+    owned = _run("rr-owned", "a loop", "parked", {"answers": {}, "done": [], "loops": {}})
+    owned["body"]["owner"] = "refine"
+    folder = bare_workbench.project / ".asset-workbench"
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / "recipe_runs.json").write_text(json.dumps([parked, owned]), encoding="utf-8")
+    _open_game(bare_workbench)
+
+    page.goto(bare_workbench.base + "/")
+    rows = open_jobs(page).locator(".jstrip")
+
+    # The run is there with no place to open it in; the refine loop's own run is the loop's.
+    expect(rows).to_have_count(1)
+    expect(rows).to_contain_text("recipe · a fox")
+    expect(rows.get_by_role("button", name="answer…")).to_have_count(0)
+    rows.get_by_role("button", name="stop").click()
+
+    expect(rows).to_have_count(0)
+    states = {e["id"]: e["state"] for e in get_json(bare_workbench.base, "/recipe-runs")["entries"]}
+    assert states == {"rr-park": "stopped", "rr-owned": "parked"}

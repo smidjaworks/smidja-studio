@@ -16,8 +16,21 @@ import type { Run } from "../recipes/model.js";
 import { placeText, rowOf } from "./rows.js";
 import type { JobRow, RowButton } from "./rows.js";
 
-// What a run's buttons ask: its tab in the recipes place, and the server (a refusal is said).
-export type RunAsks = { open: (id: string) => void; ask: (what: () => Promise<unknown>) => void };
+// What a run's buttons ask: its tab in the recipes place (null while that place is switched off:
+// the run is still listed, and can be stopped), and the server (a refusal is said).
+export type RunAsks = { open: ((id: string) => void) | null; ask: (what: () => Promise<unknown>) => void };
+
+// The button that opens a run in its place, while there is one to open it in.
+const opener = (label: string, run: Run, asks: RunAsks, look?: RowButton["look"]): RowButton[] => {
+  const open = asks.open;
+  return open ? [{ label, look, isOpener: true, onClick: () => open(run.id) }] : [];
+};
+
+const stopButton = (run: Run, asks: RunAsks): RowButton =>
+  ({ label: t("stop"), title: t("stop the run; what its steps made stays"), onClick: () => asks.ask(() => api.recipes.stop(run.id)) });
+
+// A run a refine loop owns is the loop's: its own session shows it, and stops it.
+const isOwned = (run: Run): boolean => !!(run.body as { owner?: string | null }).owner;
 
 const titleOf = (run: Run): string => t("recipe · {name}", { name: run.label });
 const startOf = (iso: string | null | undefined): number | null => (iso ? Date.parse(iso) : null);
@@ -29,10 +42,7 @@ function goingRow(run: Run, asks: RunAsks): JobRow {
   return rowOf({
     key: "run:" + run.id, group: "running", tone: "running", title: titleOf(run), line: [t("recipes line"), step].filter(Boolean).join(" · "),
     since: startOf(run.started_at), bar: total ? percentOf(done, total) : "moving",
-    buttons: [
-      { label: t("open the run →"), isOpener: true, onClick: () => asks.open(run.id) },
-      { label: t("stop"), title: t("stop the run; what its steps made stays"), onClick: () => asks.ask(() => api.recipes.stop(run.id)) },
-    ],
+    buttons: [...opener(t("open the run →"), run, asks), stopButton(run, asks)],
   });
 }
 
@@ -48,17 +58,20 @@ function waitingRow(run: Run, place: number, hold: LineHold, asks: RunAsks): Job
   });
 }
 
-// A run parked at a step: why it waits, and the button that opens it where it is answered.
+// A run parked at a step: why it waits, and the button that opens it where it is answered; with
+// the recipes place off there is nowhere to answer it, and the row stops it.
 function parkedRow(run: Run, asks: RunAsks): JobRow {
+  const answer = opener(t("answer…"), run, asks, "tonal");
   return rowOf({
     key: "run:" + run.id, group: "you", tone: "held", title: titleOf(run), line: parkedDetail(run),
-    buttons: [{ label: t("answer…"), look: "tonal", isOpener: true, onClick: () => asks.open(run.id) }],
+    buttons: answer.length ? answer : [stopButton(run, asks)],
   });
 }
 
 export function recipeRows(runs: ReadonlyArray<Run>, hold: LineHold, asks: RunAsks): JobRow[] {
   const waiting = runs.filter((run) => run.state === "waiting");
   return runs.flatMap((run) => {
+    if (isOwned(run)) return [];
     if (run.state === "running") return [goingRow(run, asks)];
     if (run.state === "waiting" || run.state === "interrupted") return [waitingRow(run, waiting.indexOf(run) + 1, hold, asks)];
     return run.state === "parked" ? [parkedRow(run, asks)] : [];
