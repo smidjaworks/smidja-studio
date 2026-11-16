@@ -6,6 +6,7 @@
 
 import { IconColumns, IconFilm, IconWand } from "../ui/icons.js";
 import { t } from "../lib/i18n.js";
+import { isPlace } from "../lib/route.js";
 import * as api from "../lib/api.js";
 import { openDialog } from "../state/dialog_sessions.js";
 import { runMake } from "./make_list.js";
@@ -38,8 +39,10 @@ export const setMakeGroup = (): string => t("make from this set");
 // The two rows compose's "this set ▾" and a set's tile share beside the makes: said once, here.
 export const duplicateRow = (set: string | null, external: boolean) =>
   ({ id: "duplicate", label: t("duplicate"), desc: external ? t("import the folder first") : t("{set}-copy, the same frames", { set }), disabled: external });
-export const assignRow = () =>
+const assignRow = () =>
   ({ id: "assign", label: t("assign to catalog…"), desc: t("this set's saved sheet as a character's anim type") });
+// None while the catalog is off: a hand-off into a place that is not there is not offered.
+export const assignRows = () => (isPlace("catalog") ? [assignRow()] : []);
 
 // The first free "<set>-copy" among the names taken.
 export function copyName(set: string, taken: ReadonlyArray<string>): string {

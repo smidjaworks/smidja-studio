@@ -6,8 +6,10 @@ settings and marks, as the render has them), so one paged query finds all of the
 
 ``sync`` keeps the rows in step with the renders, whenever the game's images.json changed since
 it last looked: a render with no row gets one (``to_review``; a picture imported from disk is
-kept at once), a row whose render is no longer held goes unless it is kept, and a row that
-mirrors a render takes its marks and words again. The first sync of a game is its migration:
+kept at once), a row whose render is no longer held goes unless it is kept or its file is still
+there (an asset kept once and sent back or dropped holds the library's copy, which outlives the
+render: it stays an asset, so no file is orphaned and no catalog link is left pointing at
+nothing), and a row that mirrors a render takes its marks and words again. The first sync of a game is its migration:
 every library entry was kept by revision 0021, every render not in the library becomes to
 review, and the kept ids of the gallery's ``kept.json`` (which held what *save kept* had not
 saved yet) are kept, then the file is removed.
@@ -152,8 +154,13 @@ class AssetsService:
                 for row_id, image in matched["new"]
             ]
             # A row that waits for review mirrors its render; one whose render went goes too.
-            for row_id, render_id, path, state, _ in rows:
-                if state != KEPT and render_id and path == here and row_id not in matched["seen"]:
+            # Not one that was kept once and sent back: its file is the library's copy, which
+            # is still there, so the row stays an asset (with whatever the catalog links to it)
+            # rather than leaving a file nothing lists and a link to nothing.
+            for row_id, render_id, path, state, file in rows:
+                if state == KEPT or not render_id or path != here or row_id in matched["seen"]:
+                    continue
+                if not Path(file).is_file():
                     repo.remove(row_id)
             _refresh_mirrored(repo, matched["mirrored"], label, studio.folder)
             if added:

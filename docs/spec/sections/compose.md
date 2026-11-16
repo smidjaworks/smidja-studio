@@ -158,7 +158,8 @@ survive a re-sorted folder), each `{dx, dy, rot, opacity, z}`. `set` `shadow:` i
   animation, `_composed_here`); another file of that name stays, and `note` says so. No catalog
   slot is filled with it: a scene points at it once the person says which. The answer carries
   `set`, `library_copy`, `note` and `library_id`.
-- After the save the toast offers *add to catalog as a scene…* (catalog canvas C1,
+- After the save the toast offers *add to catalog as a scene…* (not while the catalog is turned
+  off in settings › features: the save is then only said; catalog canvas C1,
   `compose_scene.tsx`, `useSceneOffer`): a dialog with the file, *character or asset*, *scene* (*a
   new scene*, named after the base animation, or one the owner has) and *add scene* / *update
   {name}*, which is `POST /catalog/scenes/save` with the library entry as `source` and the file's

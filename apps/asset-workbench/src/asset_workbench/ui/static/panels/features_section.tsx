@@ -84,11 +84,20 @@ function FeatureName({ feature }: FeatureNameProps): JSX.Element {
 
 type FeatureRowProps = { feature: Feature; crumb?: Children };
 
+// A feature switched on that is off all the same says what it stands on (levels and story on the
+// catalog, web search on the board's chat): "off while catalog is off".
+function heldBack(feature: Feature, features: ReadonlyArray<Feature>): string {
+  if (!feature.on || feature.enabled || !feature.blocked_by.length) return "";
+  const names = feature.blocked_by.map((id) => { const needed = features.find((one) => one.id === id); return needed ? tw(nameOf(needed)) : id; });
+  return " · " + t("off while {name} is off", { name: names.join(", ") });
+}
+
 export function FeatureRow({ feature, crumb = null }: FeatureRowProps): JSX.Element {
   const { isOn, refusal, turn } = useTurn(feature);
+  const { answer } = useFlags();
   const name = tw(nameOf(feature));
   return (
-    <SettingRow label={<FeatureName feature={feature} />} hint={tw(hintOf(feature))} crumb={crumb} error={refusal}>
+    <SettingRow label={<FeatureName feature={feature} />} hint={tw(hintOf(feature)) + heldBack(feature, answer?.features ?? [])} crumb={crumb} error={refusal}>
       <span class="set-added">{t("added in {version}", { version: feature.added_in })}</span>
       {feature.locked
         ? <Switch locked checked={feature.on} ariaLabel={name} label={t("always on")}

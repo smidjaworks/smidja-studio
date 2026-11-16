@@ -5,6 +5,7 @@
 
 import type { JSX } from "preact";
 import { t, tn, tw, tx } from "../../lib/i18n.js";
+import { ModelOffline } from "../../shared/model_status.js";
 import { Segmented } from "../../ui/toggles.js";
 import { SelectBox } from "../../ui/select.js";
 import { NumberField, TextArea, TextField } from "../../ui/fields.js";
@@ -108,6 +109,7 @@ type WriterProps = Omit<IdeaFieldProps, "cue"> & {
 export function Writer({ line, idea, anchorRef, onDescribe, isFromPictures, clips, shape, toWrite, isRefill, button, madeFrom, fold }: WriterProps): JSX.Element {
   const axes = axesOf(line.axes);
   return <section class="writer" aria-label={t("write prompts")}>
+    <ModelOffline what={t("writing prompts")} />
     <div class="writer-line">
       {isFromPictures
         ? <div class="writer-idea clips"><span class="hint">{tn(clips.clipPics.length, "one prompt per picture · {n} picture", "one prompt per picture · {n} pictures")}</span>

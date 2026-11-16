@@ -2,7 +2,7 @@
 
 Each catalog area as a level of the game: its parallax layers, the sprites and props placed in it, tile layers and markers. It exports as a Godot scene, a Tiled map or plain JSON.
 
-The place is experimental: settings › features turns it off.
+The place is experimental: settings › features turns it off. It stands on the catalog, so turning the catalog off turns it off too.
 
 ## The list
 

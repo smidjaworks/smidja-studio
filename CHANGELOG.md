@@ -48,6 +48,29 @@ What changes before 1.0.0 is tagged is folded into it when it is.
   A folder with an `anchors.json` and no kept work (saved before the work was kept, or written
   by the command line) was offered, and its points went with it. Such a folder is no longer
   offered.
+- **A rename no longer breaks the story's dialog lines (2026-11-16).** Renaming an area made
+  every background row that named it owe *no such area*, and a renamed character's lines kept
+  the old name and lost their speaker at the next edit. Renaming a character, an area or a
+  dialog now rewrites the rows that name it, and a line stays with the character it is linked
+  to while the name written is still that character's.
+- **A character's form says *not saved* and keeps what was typed (2026-11-16).** The catalog's
+  character form marks unsaved fields in its head and on the list's row, keeps them while
+  another character, tab or place is looked at (and when a template or reference change
+  draws the form afresh), and has *revert*. The browser asks before a reload while a form
+  holds something unsaved, or while steps the story's writer wrote wait to be added.
+- **Levels and story go with the catalog (2026-11-16).** Both require it in the feature
+  registry: with the catalog off they are off, and their rows in settings › features say *off
+  while catalog is off*. Compose's save no longer offers *add to catalog as a scene…* and the
+  set bar no *assign to catalog…* while the catalog is off.
+- **Whether a model is ready is said where a model is asked (2026-11-16).** One state for the
+  page, read off the settings (no key stored, the last test failed, never tested, passed):
+  the story's *steps from writing*, the prompt writer, the board's prompts dialog and the
+  prompt chat edit show a line with *settings › LLM…* until the provider's test has passed.
+- **An asset kept once and sent back outlives its render (2026-11-16).** Removing its render
+  in generate deleted its row, leaving the library copy unlisted and its catalog links
+  pointing at nothing; the row now stays (dropped or to review) while its file is there.
+- **A board picture whose file is gone says so (2026-11-16)**: a dashed frame with *its
+  picture is gone* instead of the browser's broken image.
 - **The sheet packs the same frames before and after a restart (2026-11-15).** With cutouts on
   disk and the picks saved again, the sheet packed the new picks until the app restarted and the
   cutouts of the old picks after it, and nothing said so. What edit and the sheet read is now

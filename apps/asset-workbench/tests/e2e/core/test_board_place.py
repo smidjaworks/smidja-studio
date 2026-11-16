@@ -9,7 +9,8 @@ import os
 import re
 from pathlib import Path
 
-from conftest import get_json, post_json, put_json
+import pytest
+from conftest import get_json, post_json, put_json, render
 from PIL import Image
 from playwright.sync_api import expect
 
@@ -1158,3 +1159,27 @@ def test_the_list_beside_the_board_holds_everything_on_it(workbench, page):
     expect(page.locator(".bd-relations")).to_contain_text("favourite weapon")
     page.get_by_role("button", name="show the list of what is on the board").click()
     expect(page.get_by_role("region", name="on the board")).to_be_visible()
+
+
+@pytest.mark.allow_problems
+def test_a_picture_whose_asset_was_removed_keeps_its_place_and_says_it_is_gone(workbench, page):
+    a, b = (image["id"] for image in render(workbench, count=2)[:2])
+    post_json(workbench.base, "/assets/state", {"ids": [a, b], "state": "kept"})
+    items = []
+    for at, library_id in enumerate((a, b)):
+        _, made = post_json(workbench.base, "/board/picture", {"library_id": library_id})
+        frame = {"x": 120 + 260 * at, "y": 120, "w": 200, "h": 200}
+        items.append({"id": f"p{at}", "kind": "picture", **frame, "source": made["source"]})
+    assert put_json(workbench.base, "/board/board.json", {"items": items, "edges": []})[0] == 200
+    # Removed for good, and its library copy deleted: nothing answers for the first picture.
+    entries = {e["id"]: e for e in get_json(workbench.base, "/library.json")["entries"]}
+    post_json(workbench.base, "/assets/remove", {"ids": [a]})
+    Path(entries[a]["file"]).unlink(missing_ok=True)
+
+    page.goto(workbench.base + "/#/board")
+    pictures = page.locator(".bd-picture")
+    expect(pictures).to_have_count(2)
+    expect(pictures.nth(1).locator("img")).to_have_count(1)
+    gone = pictures.nth(0).locator(".bd-picture-gone")
+    expect(gone).to_have_text("its picture is gone")
+    expect(pictures.nth(0).locator("img")).to_have_count(0)

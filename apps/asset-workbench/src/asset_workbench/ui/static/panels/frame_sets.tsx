@@ -25,7 +25,7 @@ import { RemoveSelected, SelectionBar } from "../shared/selection_bar.js";
 import { countLine, filterTest, keyOf, listedSets, matchingSets, removable } from "./frame_sets_model.js";
 import type { ListedSet, RemovableSet, SetToRemove } from "./frame_sets_model.js";
 import { SetDrawer, SetTile, SetTools } from "./frame_sets_parts.js";
-import { assignRow, copyName, duplicateRow, savedSheetOf, setMakeActions } from "../shared/set_make.js";
+import { assignRows, copyName, duplicateRow, savedSheetOf, setMakeActions } from "../shared/set_make.js";
 import { AssignDialog } from "../shared/assign_dialog.js";
 import type { ItemAction } from "../shared/item_menu.js";
 import { MirrorSheet } from "../shared/mirror_sheet.js";
@@ -123,7 +123,7 @@ function useSetActions(state: FrameSetsState, { onOpenSet, onChanged }: Pick<Fra
   };
   const keeps = (set: ListedSet): ItemAction[] => (set.external ? [] : [
     { ...duplicateRow(set.name, false), icon: <IconCopy size="md" />, onPick: () => duplicate(set) },
-    { ...assignRow(), icon: <IconChecklist size="md" />, onPick: () => assign(set) },
+    ...assignRows().map((row) => ({ ...row, icon: <IconChecklist size="md" />, onPick: () => assign(set) })),
   ]);
   const ask = (list: RemovableSet[]): void => { if (removable(list).length) setRemoving(removable(list)); };
   const open = (set: RemovableSet): void => onOpenSet({ project_path: set.project_path, set: set.name });

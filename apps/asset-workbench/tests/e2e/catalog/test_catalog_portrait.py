@@ -121,7 +121,8 @@ def test_the_picker_lists_the_starred_first_and_links_only_when_use_is_pressed(w
     dialog.get_by_role("button", name="use as portrait").click()
     expect(page.locator(".pt img.pic")).to_have_count(1)
     # Choosing sets the form's field; save writes it, like every other field.
-    page.get_by_role("button", name="save").click()
+    # (The list's row reads "Fox Girl unsaved changes" meanwhile, so the button is named exactly.)
+    page.get_by_role("button", name="save", exact=True).click()
     expect(page.get_by_text("saved Fox Girl")).to_be_visible()
     assert (
         get_json(workbench.base, "/catalog.json")["characters"][0]["portrait"]["kind"] == "library"

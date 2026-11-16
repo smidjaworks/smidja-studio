@@ -2,7 +2,7 @@
 
 What the game tells: acts, quests and their steps, what each beat still needs from the catalog, and what is said in a step. Two views of the same quests: the **outline**, with a quest's card beside it, and the **map**; a step's **dialog** has a page of its own.
 
-The place is experimental: settings › features turns it off.
+The place is experimental: settings › features turns it off. It stands on the catalog, so turning the catalog off turns it off too.
 
 ## The outline
 
@@ -14,7 +14,7 @@ The card shows the quest's name (click it to rename), kind (main, side or barks)
 
 - **Click a step** to unfold its form right under the row: the goal, where it happens, who is in it, how it is staged, its dialog, the flags it needs and gives, and its state. Fields save when you leave them. **↑ ↓** move to the step above or below, **Esc** folds.
 - **Click a step's pip** to move it on: to do → begun → done.
-- **+ step** adds an empty step. **+ steps from writing…** takes a few sentences about the quest and has the writer's model break them into steps you tick before they are added.
+- **+ step** adds an empty step. **+ steps from writing…** takes a few sentences about the quest and has the writer's model break them into steps you tick before they are added. While no model is known to be ready (no key stored, a failed test, or never tested), the dialog says so and links to settings › LLM. Steps written and not yet added wait while the page is open; the browser asks before a reload would lose them.
 
 ## What a step owes
 
@@ -37,7 +37,7 @@ In a step's unfolded form, **write one…** makes the step's dialog and opens it
 - `‣ I'll clear them. → clear if imps cleared` is one option of a choice: → the label it goes to, *if* its condition. A run of options is one choice; an option with no → falls through.
 - `== clear` is a label: a block starts here. `→ the water runs` jumps into another dialog by its name. `ends · gives miller's favour` is an end, with the flags it gives.
 
-Click a row to change it as text; **Esc** leaves it alone, **×** takes it out. A speaker becomes the catalog's character of that name, and a row shows what it still owes: no such character, no portrait, no picture for the background, no such area, no such dialog.
+Click a row to change it as text; **Esc** leaves it alone, **×** takes it out, after asking. Renaming a character, an area or a dialog rewrites the rows that name it, so nothing comes loose. A speaker becomes the catalog's character of that name, and a row shows what it still owes: no such character, no portrait, no picture for the background, no such area, no such dialog.
 
 ## The flow
 
