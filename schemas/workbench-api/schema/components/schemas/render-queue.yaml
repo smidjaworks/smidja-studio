@@ -4,8 +4,10 @@ RenderKind:
   description: >
     Which render: `queue`, `retry`, `more` and `prompts` take the body of
     `POST /generate/{kind}`; `items` is a list of exact images (prompt, words, seed), which
-    is what a render interrupted by a restart resumes as; `edit` takes a `FrameEditBody`, frames
-    of a set or held pictures through an edit pipeline (a restart asks it again whole).
+    is what a render interrupted by a restart resumes as (its `made` then lists the images made
+    before the restart, which its result leads with); `edit` takes a `FrameEditBody`, frames
+    of a set or held pictures through an edit pipeline (after a restart it stays an edit, with
+    `seed`, `skip` and `made` saying what is left).
 
 RenderEntryItem:
   type: object
@@ -32,10 +34,13 @@ RenderEntryItem:
 
 RenderEntryResult:
   type: object
-  description: How a finished render went, in short; its images are held in the project.
+  description: >
+    How a finished render went, in short; its images are held in the project. One stopped while
+    a restart held it has a result too, with what it had made.
   properties:
     run_image_ids:
       type: array
+      description: Every image it made, those from before a restart it was resumed after first.
       items:
         type: string
     failed:
@@ -272,6 +277,20 @@ FrameEditBody:
       items:
         type: string
       description: Tags every result is held with.
+    skip:
+      type: [array, 'null']
+      maxItems: 512
+      items:
+        type: integer
+        minimum: 0
+      description: >
+        Set by the line when a restart cut the edit off and it is resumed: the images, by
+        `image_index` (picture × `seeds` + seed), that had ended and are not made again.
+    made:
+      type: [array, 'null']
+      items:
+        type: string
+      description: Set with `skip`; the images made before the restart, which the result leads with.
   required:
     - workflow
     - instruction
