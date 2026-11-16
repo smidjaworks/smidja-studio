@@ -31,7 +31,7 @@ the plan route and the event need no change for a new rule. `risk` is `safe` (re
 | `compose-cache`  | safe     | `compose/<set>-drawn/` (`-images/` is the person's and is never touched)                                                                   |
 | `thumbnails`     | safe     | `.asset-workbench/thumbs/` of the game: every thumbnail the page was shown, each made again on use (`services/thumbs_cache.py`)            |
 | `built-picks`    | safe     | `picked/<set>/` of a set that has a sheet or an animation                                                                                  |
-| `built-cutouts`  | costly   | `cutouts/<set>/` of a set that has a sheet or an animation, unless it holds edit's kept work                                               |
+| `built-cutouts`  | costly   | `cutouts/<set>/` of a set that has a sheet or an animation, unless it holds edit's kept work or hand-placed points (`anchors.json`)        |
 | `source-sets`    | way-back | a set others were made from that no catalog entry uses, nothing was built from and that is not open; removed through the host's own remove |
 | `board-pictures` | way-back | pictures dropped or pasted on a board and since taken off it, held by no board, removed or not ([board](board.md))                         |
 | `board-vectors`  | way-back | drawings' vector files (`vectors/`) no board, removed or not, names: rubbed out, changed or removed ([board](board.md))                    |

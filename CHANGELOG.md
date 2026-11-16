@@ -12,6 +12,11 @@ What changes before 1.0.0 is tagged is folded into it when it is.
 
 ### Fixed
 
+- **Pruning built cutouts leaves hand-placed points alone (2026-11-16).** The *cutouts of sets
+  that were built* rule skipped a cutouts folder only when it held edit's kept work (`.edit/`).
+  A folder with an `anchors.json` and no kept work (saved before the work was kept, or written
+  by the command line) was offered, and its points went with it. Such a folder is no longer
+  offered.
 - **The sheet packs the same frames before and after a restart (2026-11-15).** With cutouts on
   disk and the picks saved again, the sheet packed the new picks until the app restarted and the
   cutouts of the old picks after it, and nothing said so. What edit and the sheet read is now

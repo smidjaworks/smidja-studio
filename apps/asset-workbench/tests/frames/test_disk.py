@@ -67,6 +67,21 @@ def test_each_rule_finds_only_what_can_be_made_again(tmp_path):
     assert raw.whole and raw.bytes > 0
 
 
+@pytest.mark.parametrize("kept", [".edit/frame_000.json", "anchors.json"])
+def test_cutouts_holding_hand_work_or_hand_placed_points_are_not_offered(tmp_path, kept):
+    """Edit's kept work, and points placed by hand in a folder with no kept work (saved before
+    it was kept, or written by the command line), are not a background-removal run away."""
+    folder = game(tmp_path / "forest")
+    held = folder / "out" / "cutouts" / "walk" / kept
+    held.parent.mkdir(parents=True, exist_ok=True)
+    held.write_text("{}", encoding="utf-8")
+
+    rules = found(target(folder))
+
+    assert rules["built-cutouts"] == {}
+    assert rules["built-picks"] == {"walk": "walk"}
+
+
 def test_the_kept_thumbnails_are_offered_whole_and_safe(tmp_path):
     folder = game(tmp_path / "forest")
     thumbs = folder / ".asset-workbench" / "thumbs" / "ab"

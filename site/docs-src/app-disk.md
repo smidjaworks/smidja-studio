@@ -15,7 +15,7 @@ The first tab of the game place. It shows what the game and its footage folders 
 What it can offer:
 
 - Safe: compose's drawn frames, the thumbnails the page keeps, and the picks of a set that already has a sheet or an animation.
-- Costly: the cutouts of a set that already has a sheet or an animation, unless edit keeps hand work there.
+- Costly: the cutouts of a set that already has a sheet or an animation, unless edit keeps hand work there or they hold points you placed by hand.
 - The only way back: a set others were made from that nothing uses, pictures taken off every board, and drawings no board holds any more.
 
 Renders, the library and any set a catalog entry uses are never offered, in any game that reads that set's folder.
