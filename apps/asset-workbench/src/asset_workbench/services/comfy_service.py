@@ -9,6 +9,7 @@ away. A wrong guess is corrected with a kind set by hand, kept beside the preset
 
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 import shutil
@@ -18,7 +19,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Protocol, cast
 
-from sprite_workbench.web.errors import Gone, Invalid, error_body
+from sprite_workbench.web.errors import Exists, Gone, Invalid, error_body
 from workbench_audit import audited_calls
 
 from .. import media as media_kinds
@@ -381,6 +382,24 @@ def _kind_set_by_hand(path: Path) -> str | None:
     return kind if kind in KINDS else None
 
 
+def graph_key(graph: dict[str, object]) -> str:
+    """What a graph is, whatever its file's name or the order its keys were written in: the
+    sha256 of its JSON with sorted keys and no spaces. Two presets with one key are one graph."""
+    canonical = json.dumps(graph, sort_keys=True, separators=(",", ":"))
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+
+
+def _twin(directory: Path, key: str) -> Path | None:
+    """The preset in `directory` whose graph has `key`, or None; an unreadable one is no twin."""
+    if not directory.is_dir():
+        return None
+    for path in sorted(directory.glob(f"*{_WORKFLOW_SUFFIX}"), key=lambda p: p.name.lower()):
+        graph = _graph(path)
+        if graph and graph_key(graph) == key:
+            return path
+    return None
+
+
 def _dedupe(path: Path) -> Path:
     """`path`, or the first `<stem>-N.json` beside it that is free."""
     if not path.exists():
@@ -701,7 +720,10 @@ class ComfyService:
         With no global folder set yet, a managed one is created under the
         workbench home and remembered, so the first import just works. A
         UI-format export is refused with the message that names the right
-        ComfyUI menu item.
+        ComfyUI menu item. A graph the folder already holds, under any name and
+        in any key order (`graph_key`), is refused with that file's name: only
+        this scope is compared, so copying a preset into the other scope works.
+        A different graph whose name is taken comes in as `<stem>-N.json`.
         """
         from comfy_batch.workflow import load_workflow
 
@@ -716,9 +738,22 @@ class ComfyService:
             raise Gone("pipeline.file_missing", "no such file: {path}", path=src)
         if src.suffix.lower() != _WORKFLOW_SUFFIX:
             raise Invalid("pipeline.not_json", "a preset is a ComfyUI workflow .json file")
-        load_workflow(src)  # validates the API format, raising ValueError otherwise
+        try:
+            graph = load_workflow(src)
+        except ValueError as exc:  # a UI-format export, a broken file, not JSON at all
+            raise Invalid(
+                "pipeline.not_api_format",
+                "this is not an API-format workflow; in ComfyUI use Save (API Format), "
+                "not the plain Save",
+            ) from exc
 
         directory = self._directory(scope, project)
+        if directory is not None:
+            twin = _twin(directory, graph_key(graph))
+            if twin is not None:
+                raise Exists(
+                    "pipeline.exists", "this pipeline is here already as {name}", name=twin.name
+                )
         if directory is None:
             directory = settings.home() / "workflows"
             directory.mkdir(parents=True, exist_ok=True)

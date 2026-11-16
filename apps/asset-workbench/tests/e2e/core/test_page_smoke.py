@@ -937,11 +937,13 @@ def test_the_assets_narrow_by_pipeline_run_and_kept_and_copy_a_selection_to_a_fo
     workbench, page, tmp_path
 ):
     import json
-    import shutil
 
     rendered(workbench)
     other = tmp_path / "other.json"
-    shutil.copy(tmp_path / "workflows" / "flux.json", other)
+    # Another graph: the same one again would be refused (`pipeline.exists`).
+    graph = json.loads((tmp_path / "workflows" / "flux.json").read_text(encoding="utf-8"))
+    graph["7"]["inputs"]["text"] = "other"
+    other.write_text(json.dumps(graph), encoding="utf-8")
     assert (
         post_json(workbench.base, "/generate/import", {"path": str(other), "scope": "global"})[0]
         == 200

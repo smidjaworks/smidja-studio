@@ -17,6 +17,20 @@ post:
           schema:
             $ref: ../components/schemas/workflows.yaml#/ImportedWorkflow
     '400':
-      $ref: ../components/responses/errors.yaml#/BadRequest
+      description: >
+        The request was refused: an unknown scope, a file that is not a .json, or one that is
+        not an API-format workflow (`pipeline.not_api_format`, a UI-format export among them).
+        Nothing was copied.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/common.yaml#/Error
     '409':
-      $ref: ../components/responses/errors.yaml#/NoProject
+      description: >
+        No project is open, or the scope holds this graph already under some name
+        (`pipeline.exists`, `params.name` the file that has it); two graphs are the same
+        whatever their keys' order. Only the scope imported into is compared.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/common.yaml#/Error

@@ -324,6 +324,8 @@ CODES: dict[str, tuple[str, ...]] = {
     "pipeline.import_no_project": (),
     "pipeline.file_missing": ("path",),
     "pipeline.not_json": (),
+    "pipeline.not_api_format": (),
+    "pipeline.exists": ("name",),
     "tab.limit_reached": ("max",),
     "tab.last": (),
     "tab.name_empty": (),

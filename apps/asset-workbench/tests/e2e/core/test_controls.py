@@ -3,7 +3,7 @@ list inside a dialog that scrolls, and the ways it closes."""
 
 from __future__ import annotations
 
-import shutil
+import json
 
 from conftest import SRC, get_json, post_json
 from playwright.sync_api import expect
@@ -30,7 +30,10 @@ def test_the_search_offers_stay_inside_the_window_and_narrow_as_typed(workbench,
     for _ in range(13):
         assert post_json(workbench.base, "/generate/queue", {"workflow": "flux.json"})[0] == 200
     other = tmp_path / "other.json"
-    shutil.copy(tmp_path / "workflows" / "flux.json", other)
+    # Another graph: the same one again would be refused (`pipeline.exists`).
+    graph = json.loads((tmp_path / "workflows" / "flux.json").read_text(encoding="utf-8"))
+    graph["7"]["inputs"]["text"] = "other"
+    other.write_text(json.dumps(graph), encoding="utf-8")
     post_json(workbench.base, "/generate/import", {"path": str(other), "scope": "global"})
     assert post_json(workbench.base, "/generate/queue", {"workflow": "global:other.json"})[0] == 200
     page.set_viewport_size({"width": 1200, "height": 600})

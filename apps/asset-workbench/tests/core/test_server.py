@@ -486,7 +486,10 @@ def test_removing_the_chosen_preset_clears_the_projects_choice_but_removing_anot
         if w["name"] == "flux.json"
     )
     for name in ("chosen.json", "other.json"):
-        (tmp_path / name).write_text(flux.read_text(encoding="utf-8"), encoding="utf-8")
+        # Two different graphs: the same one twice would be refused (`pipeline.exists`).
+        graph = json.loads(flux.read_text(encoding="utf-8"))
+        graph["7"]["inputs"]["text"] = name
+        (tmp_path / name).write_text(json.dumps(graph), encoding="utf-8")
         post_json(
             workbench.base, "/generate/import", {"path": str(tmp_path / name), "scope": "project"}
         )
@@ -528,6 +531,50 @@ def test_a_preset_can_be_imported_into_the_project_and_removed(workbench, tmp_pa
         workbench.base, "/generate/import", {"path": str(src), "scope": "nowhere"}
     )
     assert status == 400
+
+
+def test_an_import_of_a_graph_the_scope_holds_already_is_refused_with_its_name(workbench, tmp_path):
+    flux = tmp_path / "workflows" / "flux.json"
+    graph = json.loads(flux.read_text(encoding="utf-8"))
+    # The same graph under another name, its nodes written in another order.
+    twin = tmp_path / "twin.json"
+    twin.write_text(json.dumps(dict(reversed(list(graph.items())))), encoding="utf-8")
+
+    status, data = post_json(
+        workbench.base, "/generate/import", {"path": str(twin), "scope": "global"}
+    )
+    assert status == 409, data
+    assert (data["code"], data["params"]) == ("pipeline.exists", {"name": "flux.json"})
+    assert not (tmp_path / "workflows" / "twin.json").exists()
+
+    # The other scope does not hold it, so it can be copied there.
+    status, data = post_json(
+        workbench.base, "/generate/import", {"path": str(flux), "scope": "project"}
+    )
+    assert status == 200, data
+    assert data["imported"]["ref"] == "project:flux.json"
+
+    # A graph that differs in one value is another pipeline.
+    graph["7"]["inputs"]["text"] = "something else"
+    twin.write_text(json.dumps(graph), encoding="utf-8")
+    status, data = post_json(
+        workbench.base, "/generate/import", {"path": str(twin), "scope": "global"}
+    )
+    assert status == 200, data
+    assert data["imported"]["ref"] == "global:twin.json"
+
+
+def test_a_ui_format_export_is_refused_with_its_code(workbench, tmp_path):
+    ui = tmp_path / "ui.json"
+    ui.write_text(json.dumps({"nodes": [], "links": []}), encoding="utf-8")
+
+    status, data = post_json(
+        workbench.base, "/generate/import", {"path": str(ui), "scope": "project"}
+    )
+
+    assert status == 400, data
+    assert data["code"] == "pipeline.not_api_format"
+    assert "Save (API Format)" in data["message"]
 
 
 def test_the_logo_is_served_as_an_svg_and_the_page_uses_it_as_its_icon_and_title_mark(workbench):

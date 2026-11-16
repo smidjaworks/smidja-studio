@@ -18,6 +18,12 @@ programs, the look, the log) stays in the title bar's settings.
   one of that name), *treat as* (the kind by hand) and *remove…* ([remove dialog](../component-catalog.md)).
   The tool row filters by kind and imports into this game or everywhere. Generate's pipeline step
   only chooses, and its *manage pipelines…* opens this tab.
+  - **One graph once per scope**: an import or a copy of a graph the scope already holds, under
+    any name and in any key order, is refused (`pipeline.exists`, *this pipeline is here already
+    as flux.json*) and nothing is written. Only the scope imported into is compared, so a preset
+    can be in this game and everywhere. A different graph whose name is taken still comes in as
+    `<name>-2.json`. A UI-format export (or a file that is not a workflow at all) is refused with
+    `pipeline.not_api_format`, naming ComfyUI's *Save (API Format)*.
   - **Can this ComfyUI run it** (`check_graph` in `services/comfy_service.py`): every node class
     against ComfyUI's node info, and every choice input set to a literal (a checkpoint, a LoRA, a
     VAE, a sampler) against the list that info offers, both spellings of a choice read
@@ -66,7 +72,9 @@ programs, the look, the log) stays in the title bar's settings.
 
 ## State
 Nothing of its own but the view, which is the catalog's: the tab is the address's. Pipelines are `GET /generate/workflows`; copying is
-`POST /generate/import` with the row's file and the other scope. The tags are `GET /tags.json` (it
+`POST /generate/import` with the row's file and the other scope; a graph is compared by
+`graph_key` in `services/comfy_service.py` (the sha256 of its JSON with sorted keys), and a
+pipeline stays a plain file, with no catalog row. The tags are `GET /tags.json` (it
 brings the assets' rows up to the renders first, `AssetsService.sync`) and `POST
 /tags/{new,rename,merge,remove,apart}`, each answering the vocabulary again with what changed per
 store (`done.changed`); the tab hands that answer to every tag box on the page
