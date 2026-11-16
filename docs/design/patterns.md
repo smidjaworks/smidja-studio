@@ -196,6 +196,10 @@ The gallery, the library, frame sets and pick are grids of tiles.
   8px corners, the picture contained on a checker or the panel, a caption line
   under it. Hover lifts the border one step.
 - A click opens the viewer (`Lightbox`); ctrl or shift click, or the box, selects.
+- A tile that holds a clip plays it in place while pointed at or focused (`useClipHover`,
+  through `ImageTile`'s `playSrc`): muted, looping, a thin line at the tile's foot and a mono
+  readout on the `--on-media-*` wash. Nothing is loaded before that, and under reduced motion
+  it waits for a click on its play mark.
 - Selected is an `--accent-info` border; kept only an `--accent-ok` mark (no border: a grid of kept
   tiles all ringed green is clutter); a
   kind badge in its kind colour.
@@ -304,7 +308,10 @@ the space, chrome floats over it.
 
 A dialog that puts renders on the line closes when it does, and shows no results of its own
 unless something must be picked from them (a side per direction, a clip per move, the frame a
-set is made of). An edit's and a variant's results wait in assets, *to review*, as one group
+set is made of). Those results are `EditTiles`: the tick in a tile's corner picks it, one per
+column, a click enlarges it in the viewer, a clip plays where it is pointed at, and a column
+of two or more has *compare N…* in its head. A click never picks: looking closer must not
+change the choice. An edit's and a variant's results wait in assets, *to review*, as one group
 under a band that names the picture they were made from: *again, with changes…* asks the same
 with its words to change, *discard the rest* drops what was not kept, *keep these N* keeps what
 waits. A dialog that waits for a model and not the line is left the same way: the jobs pill has

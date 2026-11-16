@@ -61,7 +61,16 @@ def test_one_frame_is_rendered_with_its_seeds_and_the_one_picked_becomes_a_linke
     expect(sheet.get_by_text("2 results")).to_be_visible(timeout=15000)
     make = sheet.get_by_role("button", name="make deer-back")
     expect(make).to_be_disabled()
-    sheet.locator(".fedit-result img").first.click()
+    # A click on a result enlarges it and picks nothing; its tick is what picks it.
+    sheet.locator(".fedit-result .rbox").first.click()
+    viewer = page.get_by_role("dialog", name="image details")
+    expect(viewer.locator("img.lbx-img")).to_be_visible()
+    page.keyboard.press("Escape")
+    expect(viewer).to_have_count(0)
+    expect(make).to_be_disabled()
+    expect(sheet.get_by_role("button", name="compare 2…")).to_be_visible()
+    sheet.locator(".fedit-result").first.get_by_role("button", name="pick this one").click()
+    expect(sheet.locator(".fedit-result.on")).to_have_count(1)
     make.click()
 
     expect(sheet).to_have_count(0)

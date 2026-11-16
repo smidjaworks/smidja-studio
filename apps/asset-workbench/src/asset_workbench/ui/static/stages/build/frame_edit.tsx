@@ -23,7 +23,8 @@ import { SelectBox } from "../../ui/select.js";
 import { TextArea, TextField } from "../../ui/fields.js";
 import { Chip } from "../../ui/chip.js";
 import type { EditPreset } from "../../shared/edit_render.js";
-import { EDIT_PRESETS, EditTiles, presetText, SNAP_COLOURS, canEdit, pipelineLabel, startEdit, useEditRun } from "../../shared/edit_render.js";
+import { EditTiles, RunCompare } from "../../shared/edit_tiles.js";
+import { EDIT_PRESETS, presetText, SNAP_COLOURS, canEdit, pipelineLabel, startEdit, useEditRun } from "../../shared/edit_render.js";
 import type { EditRunState } from "../../shared/edit_render.js";
 import { useProgress } from "../../state/progress.js";
 import { usePref } from "../../lib/prefs.js";
@@ -240,7 +241,8 @@ function EditResults({ id, set, asked, taken, onClose, onMade, onBanner }: EditR
         <ResultsLine set={set} asked={asked} run={run} />
         <EditTiles run={run} chosen={chosen} onChoose={asked.one ? setChosen : undefined} />
         {/* a done run has its list of what it made */}
-        {asked.one && done && run.made!.length > 0 && !chosen && <p class="hint">{t("click the one to keep")}</p>}
+        {asked.one && done && run.made!.length > 0 && !chosen && <p class="hint">{t("tick the one to keep; a click enlarges it")}</p>}
+        <RunCompare run={run} />
         <div class="fedit-make">
           <TextField label={t("new frame set")} value={name} onInput={(e) => setName(e.currentTarget.value)} />
           {/* the Switch's change event comes from its checkbox input */}

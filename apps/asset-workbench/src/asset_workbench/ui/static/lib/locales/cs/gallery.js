@@ -246,7 +246,7 @@ export default {
   "what the tiles show here": "co tu dlaždice ukazují",
   "what tiles and the viewer show in each place; a place's show… menu changes it there": "co dlaždice a prohlížeč ukazují v každém místě; nabídka „zobrazit…“ místa to mění tam",
   "{row} in {place}": "{row} v místě {place}",
-  // ---- compare (gallery_compare.tsx), by look (gallery_looks.tsx), by sweep ----
+  // ---- compare (shared/compare_view.tsx), by look (gallery_looks.tsx), by sweep ----
   "(paused)": "(pozastaveno)",
   "+ tag": "+ štítek",
   "A and B swap twice a second; space pauses": "A a B se dvakrát za sekundu vystřídají; mezerník je zastaví",

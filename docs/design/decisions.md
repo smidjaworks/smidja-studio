@@ -856,6 +856,17 @@ with the project and lets the dialog close at once: the jobs pill's strip and a 
 again where it was. The alternative, a docked panel per dialog, would have been a fifth kind
 of surface; a dialog that can be left and come back to is still a dialog.
 
+## A result tile shows what it holds; its tick picks it (2026-11-15)
+
+A maker's results were still thumbnails captioned *image 1*, and a click picked one: a clip
+could not be played, enlarged or compared before choosing it. The todo canvas (3A) makes the
+tile do what an assets tile does: the tick in its corner picks (one per column), a click
+enlarges, *compare N…* sits in the column's head, and a clip plays in place while pointed
+at. Hover play is one part (`useClipHover`) for every tile that holds a clip, assets' own
+included; the `<video>` is made on hover and dropped on leave, so a grid of clips loads
+nothing, and reduced motion gets a play mark. Rejected: a player under each column (a
+second place to look), and picking from the viewer (the pick would hide behind it).
+
 ## A character's story is the story's own rows (2026-11-15)
 
 The first take of a character's story view (6A) drew its own summary cards. The pick (6B)

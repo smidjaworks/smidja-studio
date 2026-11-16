@@ -115,7 +115,7 @@ export default {
   "clear filters, show all {n}": "zrušit filtry, ukázat všech {n}",
   "click picks · shift-click a range · space shows it big": "klik vybírá · shift+klik rozsah · mezerník zvětší",
   "click pictures to pick them; they are added in this order": "klikáním vybírej obrázky; přidají se v tomto pořadí",
-  "click the view to use": "klikni na pohled, který použít",
+  "tick the view to use": "zaškrtni pohled, který použít",
   "clip": "klip",
   "collapse all": "sbalit vše",
   "composed file": "složený soubor",

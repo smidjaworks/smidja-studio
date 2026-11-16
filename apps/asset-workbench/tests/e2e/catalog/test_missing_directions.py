@@ -82,9 +82,10 @@ def test_a_mirror_is_linked_at_once_and_the_other_directions_go_view_then_clip(
         and slots["right"]["status"] == "needs_review"
     )
     for direction in ("up", "down"):
+        # The tick picks; a click on the view itself would enlarge it.
         dialog.get_by_role("region", name=f"{direction} view").locator(
-            ".fedit-result img"
-        ).first.click()
+            ".fedit-result"
+        ).first.get_by_role("button", name="pick this one").click()
     dialog.get_by_role("button", name="render 2 clips").click()
 
     reopen(page, "see the clips…", "rendering 2 clips of")

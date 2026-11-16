@@ -11,7 +11,8 @@ import { Check } from "../ui/toggles.js";
 import { SelectBox } from "../ui/select.js";
 import { TextArea } from "../ui/fields.js";
 import { pipelineLabel, startEdit } from "./edit_render.js";
-import { EditTiles, useEditRun } from "./edit_render.js";
+import { useEditRun } from "./edit_render.js";
+import { EditTiles, RunCompare } from "./edit_tiles.js";
 import { Thumb } from "./thumb.js";
 import * as api from "../lib/api.js";
 import { t, tn } from "../lib/i18n.js";
@@ -39,7 +40,8 @@ function ViewPick({ side, runKey, chosen, onPick }: ViewPickProps): JSX.Element 
   return (
     <section class="rot-col" aria-label={t("{side} view", { side: label })}>
       <div class="rot-col-head"><h4>{label}</h4>{seed != null && <span class="mono hint">{seed}</span>}<span class="grow"></span>
-        {state && <span class={"hint" + (chosen ? " rot-ok" : "")}>{state}</span>}</div>
+        {state && <span class={"hint" + (chosen ? " rot-ok" : "")}>{state}</span>}
+        {run && <RunCompare run={run} />}</div>
       <div class={"rot-big" + (chosen ? " on" : " empty")}>{chosen
         ? <Thumb src={api.generate.thumbUrl(chosen, 320)} lazy={false} />
         : <span class="hint">{t("not picked yet")}</span>}</div>
@@ -64,7 +66,7 @@ export function PickBody({ rotate }: StepProps): JSX.Element {
         {session.asked.map((side) => <ViewPick key={side.id} side={side} runKey={runKey(side.id)}
           chosen={session.picks[side.id] || null} onPick={(image) => pick(side.id, image)} />)}
       </div>
-      <p class="hint">{t("The views not picked stay in assets, labelled {name} · their side. The renders go on if you close this.", { name: source.name })}</p>
+      <p class="hint">{t("A view's tick picks it, a click enlarges it. The views not picked stay in assets, labelled {name} · their side. The renders go on if you close this.", { name: source.name })}</p>
     </>
   );
 }

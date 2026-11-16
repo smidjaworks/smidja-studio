@@ -123,7 +123,7 @@ export function MovesDialog(props: MovesDialogProps): JSX.Element {
     </MovesShell>;
   }
   if (phase === "pick") {
-    return <MovesShell moves={moves} className="rot-pick" foot={<PickFoot moves={moves} />}><PickBody moves={moves} /></MovesShell>;
+    return <MovesShell moves={moves} className="rot-pick moves-picking" foot={<PickFoot moves={moves} />}><PickBody moves={moves} /></MovesShell>;
   }
   return <MovesShell moves={moves} className="rot-pick moves-sheet" foot={<SheetFoot moves={moves} />}>
     <MovesSheet moves={moves} />
