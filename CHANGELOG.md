@@ -12,6 +12,11 @@ What changes before 1.0.0 is tagged is folded into it when it is.
 
 ### Fixed
 
+- **A frame set opened from the frame sets place lands where it would resume (2026-11-16).** It
+  always opened on pick. It now opens on the step after the furthest one saved for it (edit
+  after picks, the sheet for a cut out or packed set, the scene once one was saved), and the
+  buttons read *open the set*. Its menu gains *duplicate* and *assign to catalog…*, the rows
+  *this set ▾* has.
 - **The sheet's save says what it did and leads on (2026-11-16).** Its message left out the
   server's note (why no library copy was made), never said that catalog slots had been filled,
   and offered nothing next. It now says both, and holds *assign to catalog…* (the set bar's own

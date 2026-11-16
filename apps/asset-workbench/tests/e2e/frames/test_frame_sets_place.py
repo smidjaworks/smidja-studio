@@ -35,9 +35,7 @@ def test_manage_sets_opens_the_place_on_this_project_and_a_set_is_removed_from_t
     expect(cards).to_have_count(2)
     expect(page.get_by_role("button", name="back to")).to_be_visible()
 
-    page.get_by_role(
-        "button", name="deer: make from it, show frames, open in pick or remove"
-    ).click()
+    page.get_by_role("button", name="deer: make from it, show frames, open, copy or remove").click()
     page.get_by_role("menuitem", name="remove…").click()
     sheet = page.get_by_role("alertdialog", name=re.compile(r"^remove "))
     expect(sheet).to_contain_text("remove deer?")
@@ -56,9 +54,7 @@ def test_removing_a_set_the_catalog_links_to_names_what_loses_it(workbench, page
     open_stage(page, workbench, "pick")
     page.locator(".place-framesets").click()
 
-    page.get_by_role(
-        "button", name="deer: make from it, show frames, open in pick or remove"
-    ).click()
+    page.get_by_role("button", name="deer: make from it, show frames, open, copy or remove").click()
     page.get_by_role("menuitem", name="remove…").click()
     sheet = page.get_by_role("alertdialog", name=re.compile(r"^remove "))
     expect(sheet).to_contain_text("These lose their set, and the game export holds them back")
@@ -67,9 +63,7 @@ def test_removing_a_set_the_catalog_links_to_names_what_loses_it(workbench, page
     )
     sheet.get_by_role("button", name="cancel").click()
 
-    page.get_by_role(
-        "button", name="fox: make from it, show frames, open in pick or remove"
-    ).click()
+    page.get_by_role("button", name="fox: make from it, show frames, open, copy or remove").click()
     page.get_by_role("menuitem", name="remove…").click()
     expect(sheet.get_by_role("row", name="frames 2")).to_be_visible()
     expect(sheet.get_by_role("table", name="what uses it")).to_have_count(0)
@@ -168,3 +162,55 @@ def test_the_open_button_shows_every_frame_and_steps_through_them(workbench, pag
     page.keyboard.press("Escape")
     expect(page.locator(".fsv")).to_have_count(0)
     expect(page.locator(".gallery-tile")).to_have_count(2)
+
+
+def menu_of(page, name):
+    page.get_by_role(
+        "button", name=f"{name}: make from it, show frames, open, copy or remove"
+    ).click()
+
+
+def current_step(page):
+    return page.get_by_role("navigation", name="stages").locator("[aria-current=step] .step-name")
+
+
+def test_a_set_opens_on_the_step_it_would_resume_at(workbench, page, tmp_path):
+    two_sets(workbench, tmp_path)
+    # deer was packed; fox, the open set, has nothing saved yet.
+    post_json(workbench.base, "/build/frames/open", {"name": "deer"})
+    assert post_json(workbench.base, "/build/pack/save", {"mode": "grid"})[0] == 200
+    post_json(workbench.base, "/build/frames/open", {"name": "fox"})
+    open_stage(page, workbench, "pick")
+    page.locator(".place-framesets").click()
+
+    menu_of(page, "deer")
+    page.get_by_role("menuitem", name="open the set").click()
+    expect(current_step(page)).to_have_text("sheet")
+    expect(page.locator(".setbar-select")).to_contain_text("deer")
+
+    page.locator(".place-framesets").click()
+    menu_of(page, "fox")
+    page.get_by_role("menuitem", name="open the set").click()
+    expect(current_step(page)).to_have_text("pick")
+
+
+def test_a_sets_menu_duplicates_it_and_offers_its_sheet_to_the_catalog(workbench, page, tmp_path):
+    root = two_sets(workbench, tmp_path)
+    open_stage(page, workbench, "pick")
+    page.locator(".place-framesets").click()
+
+    menu_of(page, "deer")
+    page.get_by_role("menuitem", name="assign to catalog…").click()
+    expect(page.locator(".toast")).to_contain_text("save the sheet first")
+
+    menu_of(page, "deer")
+    page.get_by_role("menuitem", name="duplicate").click()
+    expect(page.locator(".toast").filter(has_text="made deer-copy")).to_be_visible()
+    expect(page.locator(".gallery-tile")).to_have_count(3)
+    assert len(list((root / "deer-copy").glob("*.png"))) == 3
+
+    post_json(workbench.base, "/build/frames/open", {"name": "deer"})
+    assert post_json(workbench.base, "/build/pack/save", {"mode": "grid"})[0] == 200
+    menu_of(page, "deer")
+    page.get_by_role("menuitem", name="assign to catalog…").click()
+    expect(page.get_by_role("dialog", name="assign to the catalog")).to_be_visible()

@@ -44,7 +44,7 @@ export function SetDrawer({ set, onClose, onOpen, onShow, onRemove }: SetDrawerP
       foot={<div class="lib-drawer-actions">
         {!set.external && <button class="btn text small remove" onClick={() => onRemove([set])}>{t("remove…")}</button>}
         <button class="btn tonal small" onClick={() => onShow(set)}>{t("show frames")}</button>
-        <button class="btn filled small" onClick={() => onOpen(set)}>{t("open in pick →")}</button>
+        <button class="btn filled small" onClick={() => onOpen(set)}>{t("open the set →")}</button>
       </div>}>
       {!set.external && <History key={keyOf(set)} kind="frameset" id={set.name} project={set.project_path}
         empty={t("Not made from another set, and nothing has been made from it yet.")} />}
@@ -118,17 +118,21 @@ type SetTileProps = {
   onRemove: (list: ListedSet[]) => void;
   // What the set can become (shared/set_make.tsx), first in its menu.
   makes: ItemAction[];
+  // A copy of it, and its saved sheet offered to the catalog: the rows "this set ▾" has too.
+  keeps: ItemAction[];
 };
 
-// One set's card. Its ItemMenu: what it can become, then show frames, open in pick, and remove…
-// last unless the set is a folder opened as it is.
-export function SetTile({ set, at, isCursor, isFocus, isSelected, onFocus, onShow, onOpen, onSelect, onRemove, makes }: SetTileProps): JSX.Element {
-  const menu = <ItemMenu label={t("{name}: make from it, show frames, open in pick or remove", { name: set.name })}
-    title={t("make from it, show frames, open in pick, or remove")} onRemove={set.external ? null : () => onRemove([set])}
+// One set's card. Its ItemMenu: what it can become, then show frames, open the set (on the step
+// it would resume at), duplicate, assign to catalog…, and remove… last unless the set is a folder
+// opened as it is.
+export function SetTile({ set, at, isCursor, isFocus, isSelected, onFocus, onShow, onOpen, onSelect, onRemove, makes, keeps }: SetTileProps): JSX.Element {
+  const menu = <ItemMenu label={t("{name}: make from it, show frames, open, copy or remove", { name: set.name })}
+    title={t("make from it, show frames, open, copy, or remove")} onRemove={set.external ? null : () => onRemove([set])}
     items={[
       ...makes,
       { id: "show", label: t("show frames"), icon: <IconExpand size="md" />, onPick: () => onShow(set) },
-      { id: "open", label: t("open in pick"), icon: <IconArrowRight size="md" />, onPick: () => onOpen(set) },
+      { id: "open", label: t("open the set"), icon: <IconArrowRight size="md" />, onPick: () => onOpen(set) },
+      ...keeps,
     ]} />;
   return (
     <ImageTile item={{ prompt: set.name }} at={at} cursor={isCursor}

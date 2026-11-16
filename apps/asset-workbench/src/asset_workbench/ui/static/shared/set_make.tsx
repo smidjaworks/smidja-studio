@@ -35,6 +35,26 @@ export function frameSubject(set: string, index: number, project: string | null 
 
 export const setMakeGroup = (): string => t("make from this set");
 
+// The two rows compose's "this set ▾" and a set's tile share beside the makes: said once, here.
+export const duplicateRow = (set: string | null, external: boolean) =>
+  ({ id: "duplicate", label: t("duplicate"), desc: external ? t("import the folder first") : t("{set}-copy, the same frames", { set }), disabled: external });
+export const assignRow = () =>
+  ({ id: "assign", label: t("assign to catalog…"), desc: t("this set's saved sheet as a character's anim type") });
+
+// The first free "<set>-copy" among the names taken.
+export function copyName(set: string, taken: ReadonlyArray<string>): string {
+  let copy = `${set}-copy`;
+  for (let count = 2; taken.includes(copy); count++) copy = `${set}-copy-${count}`;
+  return copy;
+}
+
+// The newest sheet saved from `set` that assets still hold, which "assign to catalog…" offers.
+export function savedSheetOf(set: string, kind = "sheet"): Promise<Schema<"LibraryEntry"> | undefined> {
+  return api.library.list().then((answer) => answer.entries
+    .filter((entry) => entry.kind === kind && entry.exists !== false && (entry.provenance || {}).set === set)
+    .sort((a, b) => String(b.created).localeCompare(String(a.created)))[0]);
+}
+
 // A set as its rows read it, and what the place does for them: `onMirror` opens its mirror sheet,
 // `onMade` hears a set made from it, `onError` a frame that could not be kept.
 export type SetMake = {

@@ -5,7 +5,7 @@ import * as api from "../../lib/api.js";
 import { useCommands } from "../../lib/commands.js";
 import { SAVED, THIS_SET, imports } from "./build_setbar.js";
 import type { BuildBase } from "./build.js";
-import { frameSubject, openFrameEdit } from "../../shared/set_make.js";
+import { copyName, frameSubject, openFrameEdit, savedSheetOf } from "../../shared/set_make.js";
 import { runMake } from "../../shared/make_list.js";
 import { t } from "../../lib/i18n.js";
 
@@ -83,9 +83,7 @@ function editSet({ state, reread }: BuildBase): void {
 // An unchanged copy, named after the set and the first free number.
 function duplicate({ state, showBanner, reread }: BuildBase, failed: (error: unknown) => void) {
   const open = state!; // "this set" acts only on an open set
-  const taken = new Set(open.sets.map((set) => set.name));
-  let copy = `${open.active}-copy`;
-  for (let count = 2; taken.has(copy); count++) copy = `${open.active}-copy-${count}`;
+  const copy = copyName(open.active!, open.sets.map((set) => set.name)); // "this set" acts only on an open set
   api.build.duplicate({ name: copy }).then((built) => {
     const from = built.source!.set; // a copy always names the set it copied
     showBanner.done(t("made {name}: a copy of {from}; {from} is unchanged", { name: built.name, from }));
@@ -96,10 +94,7 @@ function duplicate({ state, showBanner, reread }: BuildBase, failed: (error: unk
 // The newest sheet or animation saved from the open set, offered to the catalog.
 function assignSaved({ props, state, showBanner, sheets }: BuildBase, failed: (error: unknown) => void) {
   const active = state!.active; // "this set" acts only on an open set
-  api.library.list().then((answer) => {
-    const kind = SAVED[props.name];
-    const saved = answer.entries.filter((entry) => entry.kind === kind && entry.exists !== false && (entry.provenance || {}).set === active)
-      .sort((a, b) => String(b.created).localeCompare(String(a.created)))[0];
+  savedSheetOf(active!, SAVED[props.name]).then((saved) => {
     if (saved) sheets.setAssigning(saved);
     else showBanner(t("save the sheet first: nothing from {set} is in assets yet", { set: active }));
   }).catch(failed);

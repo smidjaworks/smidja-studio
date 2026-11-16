@@ -80,7 +80,7 @@ const PLACE_VIEWS: Record<string, PlaceViewDraw> = {
   prompts: ({ shell, gameLabel }) => <PromptsPlace key={"prompts:" + shell.core.asks.visit + ":" + shell.core.activeId} game={gameLabel} />,
   framesets: ({ shell, gameLabel }) => (
     <FrameSetsPlace game={gameLabel} version={shell.core.projects.version} onChanged={shell.core.projects.bump}
-      onOpenSet={shell.actions.openFrameSet} onBack={() => shell.core.place.setPlace("projects")} />
+      onOpenSet={(opened) => shell.actions.openFrameSet(opened, null)} onBack={() => shell.core.place.setPlace("projects")} />
   ),
   recipes: ({ shell }) => (
     <RecipesPlace key={"recipes:" + shell.core.asks.visit + ":" + shell.core.activeId}

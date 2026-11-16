@@ -10,7 +10,7 @@ import { showItem } from "../stages/catalog/catalog.js";
 import { showCharacter } from "../stages/catalog/characters.js";
 import type { Lineage as CatalogLineage } from "../stages/catalog/state.js";
 import type { HistoryNode } from "../shared/history_model.js";
-import { CLI_ID, halfOf, halfOfPlace, resumeStage } from "./steps.js";
+import { CLI_ID, halfOf, halfOfPlace, resumeBuildStep, resumeStage } from "./steps.js";
 import { keyOf } from "./stage.js";
 import type { ShellCore } from "./core.js";
 import type { Studio } from "./projects.js";
@@ -82,12 +82,15 @@ const pathOf = (lineage: Lineage): string => lineage.project_path as string;
 function lineageOpeners(core: ShellCore, { landOn }: ProjectOpeners) {
   const { showBanner } = core;
   return {
-    openFrameSet: (lineage: Lineage, step = "pick") => {
+    // `step` null opens the set where it would resume (the frame sets place: resumeBuildStep).
+    openFrameSet: (lineage: Lineage, step: string | null = "pick") => {
+      const set = lineage.set as string; // a frame set's lineage names its set
       api.projects.openPath(pathOf(lineage))
         .then(([, id]) =>
-          api.build.open(lineage.set as string) // a frame set's lineage names its set
+          api.build.open(set)
             .then(() => (step === "compose" && lineage.base ? chooseSceneBase(lineage.base) : null))
-            .then(() => api.state()).then((answer) => landOn(answer, id, step)))
+            .then(() => Promise.all([api.state(), step ? null : api.events()]))
+            .then(([answer, log]) => landOn(answer, id, step || resumeBuildStep(log ? log.events : [], set))))
         .catch((error) => showBanner.error(error));
     },
     // The project at `path` made the open one, without leaving the place shown: the catalog's

@@ -63,13 +63,13 @@ export default {
   "selected frame sets": "vybrané sady snímků",
   "show every frame": "ukázat všechny snímky",
   "show frames": "ukázat snímky",
-  "make from it, show frames, open in pick, or remove": "udělat z ní něco, ukázat snímky, otevřít ve výběru, nebo odebrat",
+  "make from it, show frames, open, copy, or remove": "udělat z ní něco, ukázat snímky, otevřít, zkopírovat, nebo odebrat",
   "The search and the filter above hide every set.": "Hledání a filtr výše skrývají všechny sady.",
   "the main folder": "hlavní složka",
   "the sets of this game, from every source": "sady této hry ze všech zdrojů",
   "the sets of {game}, from every source": "sady hry {game} ze všech zdrojů",
   "which sets": "které sady",
-  "{name}: make from it, show frames, open in pick or remove": "{name}: udělat z ní něco, ukázat snímky, otevřít ve výběru nebo odebrat",
+  "{name}: make from it, show frames, open, copy or remove": "{name}: udělat z ní něco, ukázat snímky, otevřít, zkopírovat nebo odebrat",
 
   // ---- the prompts place ----
   "a variation of another saved prompt": "obměna jiného uloženého promptu",

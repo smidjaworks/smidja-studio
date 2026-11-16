@@ -17,8 +17,13 @@ build half still works on one open set ([build](build.md)); this is the overview
   the left opens the **viewer**, one `⋯` menu on the right with what the set can become under
   *make from this set* (`setMakeGroup`, `shared/set_make.tsx`: *edit with a pipeline…*,
   *mirrored copy…*, *make moves…*, the rows compose's *this set ▾* has; gaps canvas 2026-11-15,
-  8), then *show frames*, *open in pick* (through `openFrameSet`) and *remove…*, so remove is
-  offered once. The edit and the mirror open over this place. A click on the card opens
+  8), then *show frames*, *open the set* (through `openFrameSet`, on the step the set would
+  resume at: the one after the furthest step saved for it, `resumeBuildStep` in `app/steps.ts`,
+  so a set with picks opens on edit, a cut out or packed one on the sheet, one with a saved scene
+  on the scene, and a set nothing was saved for on pick), then the two other rows *this set ▾*
+  has, said once in `shared/set_make.tsx`: *duplicate* (`<set>-copy`) and *assign to catalog…*
+  (the set's newest saved sheet in the assign dialog; *save the sheet first* when it has none),
+  and *remove…*, so remove is offered once. A folder opened as it is has neither of the two. The edit and the mirror open over this place. A click on the card opens
   the drawer.
 - **Chips** (all / made from another / unused), a **search** (`QueryInput`, plain words), a
   **source** select (only when the game has footage: *all sources*, the main folder, each footage
@@ -33,14 +38,14 @@ build half still works on one open set ([build](build.md)); this is the overview
 - **Viewer** (`shared/frameviewer.tsx`), the enlarge view's shape: every frame of the set at full
   size, a play button and its fps (`NumberField`, 1-60, 12 by default), `frame N / count`, and a
   filmstrip of every frame that follows the one shown. Beside it the drawer's facts, `History`, *used
-  by*, *remove…* and *open in pick*. Keys: `← →` step, `home`/`end`, `space` plays, `[ ]` the set
+  by*, *remove…* and *open the set*. Keys: `← →` step, `home`/`end`, `space` plays, `[ ]` the set
   before / after in the grid's order, `esc` closes. Frames are the thumb route by `index` (640 px
   for the picture, 96 px for the strip), fetched up front so playing does not wait.
 - **Drawer** (`ui/drawer.tsx`, as the assets'): it floats over the grid's right edge on a light
   scrim that still takes clicks (a click on another card shows that one), Escape closes it. Head:
   name, `N frames · size`, `project · updated`; then the set's `History` (which says what it was
   made from), *used by* (the catalog entries linking to the set), and a foot: a red-text
-  *remove…* at its start, then *show frames* and *open in pick*.
+  *remove…* at its start, then *show frames* and *open the set*.
 - **Remove** asks first (`shared/removeset.tsx`, the dialog the set bar uses too, built on the shared
   `RemoveDialog` since canvas 2026-10-24, 1A): the counts of frames, picks, cutouts, sheets and
   animations, the size, and the sets made from it that stay; *remove set* / *remove N sets*, Enter removes.
