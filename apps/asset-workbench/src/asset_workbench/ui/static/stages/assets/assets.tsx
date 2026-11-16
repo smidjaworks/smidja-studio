@@ -15,7 +15,8 @@
 
 import type { JSX } from "preact";
 import { useState } from "../../vendor/hooks.module.js";
-import { dropHashParam, useHashParam } from "../../lib/route.js";
+import { dropHashParam, setHashParams, useHashParam } from "../../lib/route.js";
+import { JOB_PARAM, jobTerm, jobsIn, useRunTitle } from "../../shared/run_review.js";
 import { usePlaceDrop } from "../../lib/hooks.js";
 import * as api from "../../lib/api.js";
 import { t, w } from "../../lib/i18n.js";
@@ -115,16 +116,20 @@ export function AssetsView({ game, folder, tabNames = {}, workflows = [], onChan
 type ReviewProps = { list: AssetsList; states: States; srcOf: Viewer["srcOf"] };
 
 // The review stage (U2) is in the address (?review=1), so a toast's link opens it and Back
-// leaves it; the assets are read again on the way out.
+// leaves it; the assets are read again on the way out. With ?job= it reviews one run alone
+// (shared/run_review.ts): its chip, or leaving, drops the job from the address.
 function Review({ list, states, srcOf }: ReviewProps): JSX.Element | null {
   const isReviewing = useHashParam("review") === "1";
+  const jobs = jobsIn(useHashParam(JOB_PARAM));
+  const runTitle = useRunTitle(jobs);
   if (!isReviewing) return null;
   const closeReview = () => {
-    dropHashParam("review");
+    if (!dropHashParam("review")) setHashParams({ [JOB_PARAM]: null });
     list.changed();
     list.pages.reload();
   };
-  return <ReviewStage query={[list.narrowing, "state:review"].filter(Boolean).join(" ")} sort={list.address.sort}
+  const run = jobs.length ? { title: runTitle || t("this run"), onAll: () => setHashParams({ [JOB_PARAM]: null }) } : null;
+  return <ReviewStage query={[list.narrowing, "state:review", jobTerm(jobs)].filter(Boolean).join(" ")} sort={list.address.sort} run={run}
     srcOf={srcOf} onState={(item, next) => states.setStateOf([item], asNext(next), { quiet: true })}
     onStar={(item) => api.assets.mark([item.id], { starred: !item.starred }).catch(list.fail)}
     onClose={closeReview} onError={list.fail} />;

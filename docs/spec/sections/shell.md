@@ -314,6 +314,14 @@ another branch.
     a problem (*view*, *dismiss*), a parked recipe run (why it waits, and *answer…*, which opens the
     run), and a line held after a restart or by ComfyUI going quiet (*rendering is paused*, *recipes
     are paused*: the held notes' *resume* and *clear the line*).
+  A finished render's card (a render job that ended, or a variant's or an edit's renders: dialog
+  words with `isReviewed`) leads with a tonal **review N →** while N of what its jobs made still
+  waits for review (none at 0; `reviewButton` in `rows.ts`, counted by `useWaiting` in
+  `shared/run_review.ts` as each ends and again when what waits changes). It opens the review of
+  just those renders, `#/assets?review=1&job=<ids>` ([assets](assets.md)); the card's own button
+  (*see the variants…*, *dismiss*) steps down to text. Make moves, change view, a cell's missing
+  directions and a frame set's edit keep their reopen button alone: their renders are chosen in
+  the dialog (TODO canvas 2026-11-16, R).
   The rows are read by `use_jobs.ts` (`useJobRows`, held by the shell so the pill and the bar count
   the same ones) from where each kind of work already lives: `JobContext` (the tracked jobs, the
   render line and `shown`, the stage on screen), `dialogStrips` and `taskStrips`

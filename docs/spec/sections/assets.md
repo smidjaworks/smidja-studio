@@ -57,7 +57,19 @@ step and the library place of before are this one place.
   to 1000), so a decision never moves what is shown; deciding the last says *kept N · dropped N
   · skipped N*. It is in the address (`?review=1`); leaving waits for the decisions still on
   their way, then reads the assets again. A render that ends well says so in a toast (`app/review.ts`,
-  key `review`) whose *review N →* opens the stage on that run (`run:` and `?review=1`).
+  key `review`) whose *review N →* opens the stage on that run.
+- **Review of one run** (`shared/run_review.ts`; TODO canvas 2026-11-16, RA): `?review=1&job=<id>`
+  (several jobs with commas) reviews only what those jobs of the render line made: the queue is the
+  search shown plus `job:<ids>` (catalog/library_query.py), which the server answers from the
+  line's own file, `render_queue.json` (an ended job's `result.run_image_ids`, a running or cut-off
+  one's items), so it holds after a restart until the line drops the job with its oldest ended
+  ones. The run is the job, not a folder: a retry makes a folder per image. The head reads *review
+  · <the run's name> 1 of N · this run* (the name is the dialog's that asked for it, else the job's
+  label) with a `Chip` *this run only* (on, with ×): its × drops `job` from the address, the queue
+  is read again with everything that waits, and the counts are everyone's. Esc and *back to the
+  assets* take `review` and `job` out together. It is opened by the toast of a render that ended
+  (its jobs), a finished render's card in the jobs bar ([shell](shell.md)) and generate's *this
+  run* ([generate](generate.md)).
 - **Show…** (`shared/show_menu.tsx`, `ShowMenu`; canvas 7A) beside the tile size: an eye and a tick
   row per tile part (title, seed, kind, date, size, file size, pipeline, tab, kept and star), then
   *reset to defaults* and *defaults for every place in settings › tiles and viewer…*. A change is this place's

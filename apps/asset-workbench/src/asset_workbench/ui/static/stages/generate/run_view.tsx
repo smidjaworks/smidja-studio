@@ -13,6 +13,7 @@ import { tagsOf } from "../../shared/filter_bar.js";
 import { IconImage } from "../../ui/icons.js";
 import { EmptyState } from "../../ui/empty.js";
 import * as api from "../../lib/api.js";
+import { useWaiting } from "../../shared/run_review.js";
 import { tabNames } from "../generate_tabs.js";
 import type { Workflow } from "../generate_tabs.js";
 import type { LineEntry, RenderLine, Run } from "./use_run.js";
@@ -60,7 +61,10 @@ export function LineView({ line, run, tabs, workflows, onTab }: LineViewProps): 
   </>;
 }
 
-type RunViewProps = { line: RenderLine; run: Run; onRetry: Parameters<typeof RenderResult>[0]["onRetry"]; onOpen: (at: number) => void; goGallery: () => void };
+type RunViewProps = {
+  line: RenderLine; run: Run; onRetry: Parameters<typeof RenderResult>[0]["onRetry"]; onOpen: (at: number) => void;
+  goGallery: () => void; goReview: (jobs: string[]) => void;
+};
 
 // This run's images, failures and unmade ones; with no image or failure of its own, how many images the project has.
 export function RunView(props: RunViewProps): JSX.Element | null {
@@ -76,14 +80,23 @@ export function RunView(props: RunViewProps): JSX.Element | null {
   </>;
 }
 
-function ThisRun({ run, onRetry, onOpen, goGallery }: RunViewProps): JSX.Element | null {
+// The review of just this run's renders (TODO canvas 2026-11-16, R) while any of them waits; else
+// the assets on this tab's.
+function ReviewRun({ run, goGallery, goReview }: Pick<RunViewProps, "run" | "goGallery" | "goReview">): JSX.Element {
+  const waiting = useWaiting([run.runJobs], run.images)(run.runJobs);
+  if (!waiting) return <button class="btn tonal" onClick={goGallery}>{t("review in assets →")}</button>;
+  return <button class="btn tonal" title={t("review what this run made")} onClick={() => goReview(run.runJobs)}>
+    {tn(waiting, "review {n} →", "review {n} →")}</button>;
+}
+
+function ThisRun({ run, onRetry, onOpen, goGallery, goReview }: RunViewProps): JSX.Element | null {
   const { runImages, failed, unfinished } = run;
   if (runImages.length > 0 || failed.length > 0 || unfinished.length > 0) {
     return <>
       <div class="stage-head section">
         <span class="stage-title">{t("this run")}</span>
         <span class="grow"></span>
-        <button class="btn tonal" onClick={goGallery}>{t("review in assets →")}</button>
+        <ReviewRun run={run} goGallery={goGallery} goReview={goReview} />
       </div>
       <div class="stage-body">
         {/* a run's images all carry the prompt they were rendered from */}

@@ -134,6 +134,21 @@ class RenderQueue(Line):
             "skipped": list(answer.get("skipped") or []),
         }
 
+    def images_of(self, entry_ids: list[str]) -> set[str]:
+        """The images the renders ``entry_ids`` made (any case), as their entries keep them, so
+        a restart loses none: what an ended one answered, and what a running or cut-off one has
+        made so far. A job the line no longer lists (dropped with the oldest ended ones) made
+        none it can name."""
+        wanted = {entry_id.casefold() for entry_id in entry_ids}
+        found: set[str] = set()
+        with self._lock:
+            for entry in self.entries:
+                if entry["id"].casefold() not in wanted:
+                    continue
+                found.update((entry.get("result") or {}).get("run_image_ids") or [])
+                found.update(_made_so_far(entry))
+        return found
+
     def stopped_answer(self, entry: dict | None) -> dict:
         made = ((entry or {}).get("result") or {}).get("run_image_ids") or []
         return {"run_image_ids": list(made), "failed": [], "skipped": [], "stopped": True}

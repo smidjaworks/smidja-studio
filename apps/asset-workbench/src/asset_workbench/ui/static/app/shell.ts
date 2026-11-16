@@ -25,6 +25,8 @@ import { usePlace, useShellAsks } from "./place.js";
 import { usePipelines, useProjectFollowers, useResume, useStepState } from "./stage.js";
 import { useAddressRefs, useHashChange, useOpenAskedProject, useRouteWrite } from "./route_sync.js";
 import { shellActions } from "./navigation.js";
+import type { ShellActions } from "./navigation.js";
+import { reviewOf } from "../shared/run_review.js";
 import { useGenerateTabs } from "./generate_tabs.js";
 import { useReview } from "./review.js";
 import { useShellCommands } from "./commands.js";
@@ -116,13 +118,14 @@ function placeUnder(place: Place, settingsDialog: SettingsDialogState): Place {
 
 // What runs and what waits, for the title bar's pill and the jobs bar (panels/jobs/): a button of
 // the bar that goes to a place closes the bar first when it is a drawer, and a run is opened in
-// the recipes place.
-function useJobs(core: ShellCore, goPlace: (id: string) => void) {
+// the recipes place, and a finished render's review in the assets (shared/run_review.ts).
+function useJobs(core: ShellCore, actions: Pick<ShellActions, "goPlace" | "visitAssets">, reviewTick: number) {
   const { jobsRail } = core;
   return useJobRows({
     isOn: core.projects.hasFolder === true, isRecipesOn: isPlace("recipes"),
     leave: () => { if (!jobsRail.isPinned) jobsRail.hide(); },
-    onOpenRun: (id) => { askRun(id); goPlace("recipes"); },
+    onOpenRun: (id) => { askRun(id); actions.goPlace("recipes"); },
+    onReview: (jobs) => actions.visitAssets(reviewOf(jobs)), reviewTick,
   });
 }
 
@@ -141,7 +144,7 @@ export function useShell(start: Start) {
   useLastStep(core);
   const generateTabs = useGenerateTabs(core);
   const review = useReview(core, liveJob, actions.visitAssets);
-  const jobs = useJobs(core, actions.goPlace);
+  const jobs = useJobs(core, actions, review.assetsTick);
   useHistoryOpens(actions.openHistoryNode);
   const blocked = blockedSteps(core.projects.studio, core.pipelines.activePipeline);
   useShellCommands({ core, actions, isDark: theme.dark, toggleDark: theme.toggleDark, logDock, settingsDialog, blocked });

@@ -13,6 +13,7 @@ from PIL import Image
 
 from asset_workbench.catalog import library_query
 from asset_workbench.catalog.repository import LibraryRepository
+from asset_workbench.features.make.render_queue import RenderQueue
 from asset_workbench.projectdir import project_file
 from asset_workbench.services.catalog_database import CatalogDatabase
 from asset_workbench.services.gallery_service import GalleryService
@@ -360,14 +361,15 @@ def test_each_term_keeps_what_fits(rows, text, expected):
 def test_the_terms_parse_and_a_term_it_cannot_read_is_a_word():
     q = library_query.parse(
         "state:review -pipeline:flux seed:1..3 busy:yes date:week size:wide w:>=64 bytes:>1mb "
-        "used:none from:ab12 like:cd34 character:mira tab:2 run:run-1 seed:x used:nowhere",
+        "used:none from:ab12 like:cd34 character:mira tab:2 run:run-1 seed:x used:nowhere "
+        "job:rq-a,rq-b job:rq-c",
         today=TODAY,
     )
     assert q.states == ["to_review"] and q.not_pipelines == ["flux"] and q.seed == (1, 3)
     assert q.busy and q.days == ("2026-10-25", "2026-10-31") and q.shapes == ["wide"]
     assert q.sizes == [("w", ">=", 64.0)] and q.bytes == [(">", 1024.0**2)]
     assert (q.used, q.made_from, q.like, q.characters) == (["none"], ["ab12"], ["cd34"], ["mira"])
-    assert (q.tabs, q.runs) == (["2"], ["run-1"])
+    assert (q.tabs, q.runs, q.jobs) == (["2"], ["run-1"], ["rq-a", "rq-b", "rq-c"])
     assert q.words == ["seed:x", "used:nowhere"]
     assert q.needs_disk()
 
@@ -444,6 +446,39 @@ def test_uses_counts_where_the_assets_to_remove_are_still_used(workbench):
     assert status == 200 and of_sheet["catalog"] == 0
     # Asking removed nothing: the three kept pictures, and the sheet.
     assert len(ids_of(assets(workbench, "state:kept"))) == 4
+
+
+def test_job_finds_what_one_render_job_made_and_its_retries_join_the_run(workbench):
+    earlier = {i["id"] for i in render(workbench, count=2)}
+    status, ran = post_json(workbench.base, "/generate/queue", {"workflow": "flux.json"})
+    assert status == 200, ran
+    (job,) = ran["last_run"]["jobs"]
+    made = set(ran["last_run"]["image_ids"])
+
+    assert set(ids_of(assets(workbench, f"state:review job:{job}"))) == made
+    assert not made & earlier
+    # Several jobs are any of them; an unknown one made nothing.
+    status, more = post_json(workbench.base, "/generate/more", {"image_id": sorted(made)[0]})
+    assert status == 200, more
+    jobs = more["last_run"]["jobs"]
+    assert jobs[0] == job and len(jobs) == 2  # "more like this" folds into the run
+    both = set(ids_of(assets(workbench, "job:" + ",".join(jobs))))
+    assert both == set(more["last_run"]["image_ids"]) and both > made
+    assert assets(workbench, "job:rq-nothing")["total"] == 0
+    counts = get_json(workbench.base, "/assets/facets?q=" + urllib.parse.quote(f"job:{job}"))
+    assert counts["states"]["to_review"] == len(made)
+
+
+def test_a_jobs_renders_are_read_back_from_the_line_after_a_restart(workbench):
+    render(workbench, count=1)  # the prompts to render
+    status, ran = post_json(workbench.base, "/generate/queue", {"workflow": "flux.json"})
+    assert status == 200, ran
+    (job,) = ran["last_run"]["jobs"]
+
+    reopened = RenderQueue(workbench.project)  # what a restarted server reads
+
+    assert reopened.images_of([job.upper()]) == set(ran["last_run"]["image_ids"])
+    assert reopened.images_of(["rq-nothing"]) == set()
 
 
 def test_from_finds_what_was_made_from_an_asset(workbench):

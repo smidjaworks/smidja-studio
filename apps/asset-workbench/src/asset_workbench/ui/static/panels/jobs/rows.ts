@@ -4,7 +4,7 @@
 // them all as one strip (strip.tsx). Nothing is drawn here.
 
 import { percentOf } from "../../lib/format.js";
-import { t } from "../../lib/i18n.js";
+import { t, tn } from "../../lib/i18n.js";
 import type { JobState } from "../../state/progress_context.js";
 import { isCutOff } from "../../state/progress_model.js";
 import type { TrackedJob } from "../../state/progress_model.js";
@@ -59,6 +59,17 @@ export const rowOf = (row: RowStart): JobRow => ({ line: "", clockMs: null, sinc
 // drawer, closes first).
 export type Leave = () => void;
 
+// What the bar hands a finished render's row (TODO canvas 2026-11-16, R): how many of its jobs'
+// renders still wait for review, and the review of just those (shared/run_review.ts).
+export type RunReview = { waiting: (jobs: string[]) => number; open: (jobs: string[]) => void };
+
+// "review N →" for a finished render's jobs, while any of what they made waits; none at 0.
+export function reviewButton(jobs: string[], review: RunReview, leave: Leave): RowButton[] {
+  const count = review.waiting(jobs);
+  if (!count) return [];
+  return [{ label: tn(count, "review {n} →", "review {n} →"), look: "tonal", title: t("review what this run made"), onClick: () => { leave(); review.open(jobs); } }];
+}
+
 // A place in a line, as a row says it; one a restart cut off has no place until the line goes on.
 export const placeText = (place: number | undefined, isCutOff: boolean): string =>
   (isCutOff ? t("cut off by a restart") : place ? t("number {n} in line", { n: place }) : t("waiting"));
@@ -80,23 +91,24 @@ export const resumeLine = (renders: JobState["renders"]): RowButton => ({
   label: t("resume"), look: "tonal", title: t("carry on, in the order they were asked for"), aria: t("resume rendering"), onClick: () => { renders.resume(); },
 });
 
-// A job that has ended and still has something to say: looked at or dismissed, it goes.
-function endedRow(job: TrackedJob, view: RowButton[], dismiss: () => void): JobRow {
+// A job that has ended and still has something to say: looked at or dismissed, it goes. A render's
+// leads with the review of what it made; dismiss then steps down to text.
+function endedRow(job: TrackedJob, view: RowButton[], dismiss: () => void, review: RowButton[]): JobRow {
   return rowOf({
     key: job.id, group: "you", tone: job.problem ? "bad" : "ready", title: job.problem || job.label, job,
-    buttons: [...view, { label: t("dismiss"), look: "tonal", onClick: dismiss }],
+    buttons: [...review, ...view, { label: t("dismiss"), look: review.length ? "text" : "tonal", onClick: dismiss }],
   });
 }
 
 // A tracked job as a row: this page's when its stage is on screen, waiting when its turn has
 // not come (held, with the line's resume, when a restart cut it off), else running; ended with
 // something to know, it waits for the person.
-function trackedRow(job: TrackedJob, state: JobState, leave: Leave): JobRow {
+function trackedRow(job: TrackedJob, state: JobState, leave: Leave, review: RunReview): JobRow {
   const { cancel, renders, view, shown } = state;
   const stage = job.stage;
   const isHere = !!stage && stage === shown;
   const viewIt: RowButton[] = stage && view && !isHere ? [{ label: t("view"), onClick: () => { leave(); view(stage); } }] : [];
-  if (!job.running) return endedRow(job, viewIt, () => state.dismiss(job.id));
+  if (!job.running) return endedRow(job, viewIt, () => state.dismiss(job.id), job.render ? reviewButton([job.id], review, leave) : []);
   const where = job.render ? t("render line") : job.phase || "";
   if (job.queued) {
     const isHeld = isCutOff(job);
@@ -116,8 +128,8 @@ function trackedRow(job: TrackedJob, state: JobState, leave: Leave): JobRow {
 }
 
 // The tracked jobs that are no dialog's or task's own (`owned`: those have a row of their own).
-export function trackedRows(state: JobState, owned: ReadonlySet<string>, leave: Leave): JobRow[] {
-  return state.jobs.filter((job) => !owned.has(job.id)).map((job) => trackedRow(job, state, leave));
+export function trackedRows(state: JobState, owned: ReadonlySet<string>, leave: Leave, review: RunReview): JobRow[] {
+  return state.jobs.filter((job) => !owned.has(job.id)).map((job) => trackedRow(job, state, leave, review));
 }
 
 // Work the page does itself (state/page_work.ts): always this page's, stopped only where it can stop.

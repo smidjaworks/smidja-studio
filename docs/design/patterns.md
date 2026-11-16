@@ -114,6 +114,8 @@ picks, save the sheet). Everything else is tonal or text.
   the jobs bar names it with one text button (`.jstrip-open`: *see the variants…*) and a `done`
   toast says when it is ready; either opens it again where it was, from any place and
   after a reload. What it holds is its session, kept with the project, not in the page.
+  When its results wait in assets for review (a variant, an edit), the finished strip leads
+  with a tonal *review N →*, the review of just its renders, and its own button stays text.
 - A dialog that waits for a model instead (steps from writing, prompts from the board,
   describe an image, split a picture into layers) can be closed the same way, but its wait
   is the page's: it is not opened again after a reload. Its strip has **hide** and **stop**.

@@ -658,6 +658,17 @@ class GenerateStage:
             "unfinished": [],
         }
 
+    def note_job(self, job_id: str) -> dict | None:
+        """The render line's job that made the last run, or a part of it (a retry folds in):
+        the page reviews the run by its jobs (``job:`` in the assets' search). Answers the last
+        run as it is now."""
+        if self._last_run is None:
+            return None
+        jobs = list(self._last_run.get("jobs") or [])
+        if job_id not in jobs:
+            self._last_run = {**self._last_run, "jobs": [*jobs, job_id]}
+        return self._last_run
+
     def note_unfinished(self, items: list[dict]) -> None:
         """The images the last run was stopped before making (interrupted, or never sent),
         each with its seed, so they can be rendered as they would have been."""

@@ -7,7 +7,8 @@ get:
     its file is still on disk and its review `state`. `q` is the library's search
     (`/library.json`) and more: `state:` to review (`review`), kept, dropped or all; `pipeline:`
     (part of the pipeline's file name, `-pipeline:` leaves it out), `tab:` (a generate tab's id),
-    `run:` (a run's folder); `seed:42` or `seed:40..60`; `busy:yes` (a picture whose border is
+    `run:` (a run's folder), `job:` (what a job of the render line made, by its id, several
+    with commas: a job's renders can sit in several run folders); `seed:42` or `seed:40..60`; `busy:yes` (a picture whose border is
     not one flat colour); `date:` today, yesterday, week, `2026-10-30` or a range of days
     `2026-10-01..2026-10-15`; `size:` square, tall, wide or `>=512` (the longer side), `w:` and
     `h:` with `>=`, `<=`, `>`, `<` or `=`; `bytes:>2mb`; `used:` catalog, frameset, level,

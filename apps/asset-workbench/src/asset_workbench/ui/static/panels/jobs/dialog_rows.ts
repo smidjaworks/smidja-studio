@@ -11,8 +11,8 @@ import { dropTask, markTask } from "../../state/dialog_tasks.js";
 import { outcomeOf, outcomeText } from "../../state/dialog_watch.js";
 import type { DialogStrip, TaskStrip } from "../../state/dialog_watch.js";
 import type { JobState } from "../../state/progress_context.js";
-import { placeText, renderButtons, resumeLine, rowOf } from "./rows.js";
-import type { JobRow, Leave, RowButton } from "./rows.js";
+import { placeText, renderButtons, resumeLine, reviewButton, rowOf } from "./rows.js";
+import type { JobRow, Leave, RowButton, RunReview } from "./rows.js";
 
 // What a session's dialog says waits in it ("pick the clips…").
 const reopenWords = (session: DialogSession): string => wordsOf(session)?.reopen(session) || t("open");
@@ -25,18 +25,21 @@ function opener(session: DialogSession, label: string, isDone: boolean, leave: L
 // A session's renders: running while one renders, waiting while all wait their turn (held, with
 // the line's resume, when a restart cut one off), and, all ended, waiting for the person until
 // the dialog's work is finished or the row dismissed: ready, or how it fell short (in red when a
-// render did not run).
-function dialogRow(strip: DialogStrip, state: JobState, leave: Leave): JobRow {
+// render did not run). A dialog whose renders wait in assets offers their review first.
+function dialogRow(strip: DialogStrip, state: JobState, leave: Leave, review: RunReview): JobRow {
   const { session, job, current, mine } = strip;
-  const open = opener(session, reopenWords(session), !job.running, leave);
   const key = job.id;
   if (!job.running) {
     const went = outcomeOf(session);
+    // What waits in assets is reviewed there (TODO canvas 2026-11-16, R); the dialog steps down.
+    const reviewIt = wordsOf(session)?.isReviewed ? reviewButton(jobsOf(session), review, leave) : [];
     return rowOf({
       key, group: "you", tone: went.failed ? "bad" : "ready", title: job.label, line: outcomeText(went),
-      buttons: [open, { label: t("dismiss"), onClick: () => changeSession(session.id, { dismissed: true }) }],
+      buttons: [...reviewIt, opener(session, reopenWords(session), !reviewIt.length, leave),
+        { label: t("dismiss"), onClick: () => changeSession(session.id, { dismissed: true }) }],
     });
   }
+  const open = opener(session, reopenWords(session), false, leave);
   const count = `${job.done} / ${job.total}`;
   if (!current) {
     const takeOff = (): void => { for (const one of mine) if (one.running) state.cancel(one.id); };
@@ -54,9 +57,13 @@ function dialogRow(strip: DialogStrip, state: JobState, leave: Leave): JobRow {
   });
 }
 
-export function dialogRows(strips: DialogStrip[], state: JobState, leave: Leave): JobRow[] {
-  return strips.map((strip) => dialogRow(strip, state, leave));
+export function dialogRows(strips: DialogStrip[], state: JobState, leave: Leave, review: RunReview): JobRow[] {
+  return strips.map((strip) => dialogRow(strip, state, leave, review));
 }
+
+// The render jobs a session asked for: what its review is of.
+export const jobsOf = (session: DialogSession): string[] =>
+  Object.values(session.runs).map((run) => run.id || "").filter(Boolean);
 
 // A task while it runs: open its dialog, hide it (out of the pill's count; it stays here) or stop it.
 function runningTask(strip: TaskStrip, showBanner: Toaster, leave: Leave): JobRow {

@@ -6,6 +6,10 @@
 //
 // The queue is read once as the stage opens (the search shown, on what waits for review), so a
 // decision never moves the picture under the pointer; the assets read again on the way out.
+//
+// Opened on one run (TODO canvas 2026-11-16, RA: ?job=, shared/run_review.ts), it names the run,
+// its queue and counts are the run's alone, and the chip *this run only* drops that for
+// everything that waits (the queue is read again).
 
 import type { JSX } from "preact";
 import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
@@ -16,6 +20,7 @@ import { defineKeys, handle } from "../lib/keymap.js";
 import { isTyping } from "../lib/keys.js";
 import { Dialog, DialogHeader } from "../ui/dialog.js";
 import { Segmented } from "../ui/toggles.js";
+import { Chip } from "../ui/chip.js";
 import { KeyHints } from "../ui/key_hints.js";
 import { Facts } from "../ui/facts.js";
 import type { Fact } from "../ui/facts.js";
@@ -52,8 +57,12 @@ const factsOf = (item: Entry): Fact[] => [
   [t("tags"), (item.tags || []).length ? item.tags.join(", ") : null, { wide: true }],
 ];
 
+// The run reviewed alone: its name, and how to drop the filter for everything that waits.
+export type ReviewedRun = { title: string; onAll: () => void };
+
 type ReviewStageProps = {
   query: string;
+  run?: ReviewedRun | null;
   sort: string;
   srcOf: (item: Entry) => string;
   onState: (item: Entry, next: string) => Promise<boolean>;
@@ -69,11 +78,14 @@ function useQueue({ query, sort, onClose, onError }: ReviewStageProps) {
   const [at, setAt] = useState(0);
   const [said, setSaid] = useState<Record<string, Said>>({});
   const pending = useRef<Set<Promise<unknown>>>(new Set());
+  // Read again only when what is reviewed changes (the run's chip dropped).
   useEffect(() => {
+    setQueue(null);
+    setAt(0);
     api.assets.search(query, { sort, limit: LIMIT })
       .then((answer) => setQueue(answer.entries))
       .catch((error) => { onError(error); setQueue([]); });
-  }, []);
+  }, [query]);
   const hold = (sent: Promise<unknown>) => {
     pending.current.add(sent);
     sent.finally(() => pending.current.delete(sent));
@@ -186,21 +198,31 @@ function Body({ review, mode, srcOf }: { review: Review; mode: string; srcOf: (i
   </>;
 }
 
+// The head's words: where the review is, and, of one run, its name with where it is beside.
+function headOf({ queue, items, at, isDone }: Review, run: ReviewedRun | null | undefined): { title: string; step: string | null } {
+  if (!run) {
+    return { title: queue === null ? t("review") : isDone ? t("review · done") : t("review · {n} of {total}", { n: at + 1, total: items.length }), step: null };
+  }
+  const where = queue === null ? null : isDone ? t("done · this run") : t("{n} of {total} · this run", { n: at + 1, total: items.length });
+  return { title: t("review · {name}", { name: run.title }), step: where };
+}
+
 export function ReviewStage(props: ReviewStageProps): JSX.Element {
   const review = useReview(props);
-  const { queue, items, at, isDone } = review;
+  const { queue, items } = review;
   const [mode, setMode] = usePref("review.mode", "one", { valid: (value) => MODES.some(([id]) => id === value) });
-  const title = queue === null ? t("review")
-    : isDone ? t("review · done") : t("review · {n} of {total}", { n: at + 1, total: items.length });
+  const { title, step } = headOf(review, props.run);
   return <Dialog label={t("review")} className="review-shell" scrimClass="review-scrim" onClose={review.leave} onKey={review.handleKey}>
-    <DialogHeader title={title} onClose={review.leave}>
+    <DialogHeader title={title} step={step} onClose={review.leave}>
+      {props.run && <Chip on onRemove={props.run.onAll} label={t("this run only")}
+        removeLabel={t("show everything that waits")}>{t("this run only")}</Chip>}
       <span class="grow"></span>
       <Segmented label={t("show")} value={mode} onChange={setMode} options={MODES.map(([id, label]) => [id, tw(label)])} />
     </DialogHeader>
     {queue === null
       ? <Loading>{t("reading what waits for review…")}</Loading>
       : items.length === 0
-      ? <EmptyState icon={IconGrid} title={t("nothing waits for review")}>{t("What generate renders waits here until it is kept or dropped.")}</EmptyState>
+      ? <EmptyState icon={IconGrid} title={props.run ? t("nothing of this run waits for review") : t("nothing waits for review")}>{t("What generate renders waits here until it is kept or dropped.")}</EmptyState>
       : <Body review={review} mode={mode} srcOf={props.srcOf} />}
     <KeyHints className="review-keys" scope="review" />
   </Dialog>;

@@ -11,6 +11,7 @@ import { PromptsStage } from "../stages/prompts/prompts.js";
 import { GenerateStage } from "../stages/generate/generate.js";
 import { BuildStage } from "../stages/build/build.js";
 import { BUILD_NAMES } from "./steps.js";
+import { reviewOf } from "../shared/run_review.js";
 import type { GenerateTabsAnswer } from "./generate_tabs.js";
 import type { Shell } from "./shell.js";
 
@@ -39,6 +40,7 @@ function MakeView({ shell, step }: { shell: Shell; step: string }): JSX.Element 
   return <GenerateStage key={"tab:" + activeTab} tab={activeTab ?? "1"}
     tabs={tabs.tabs} workflows={tabs.workflows} onTab={tabs.open} pipeline={activePipeline} onChanged={bump}
     goGallery={() => actions.visitAssets({ state: "to_review", q: "tab:" + (activeTab ?? "1") })}
+    goReview={(jobs) => actions.visitAssets(reviewOf(jobs))}
     goPipeline={() => goStep("pipeline")} />;
 }
 

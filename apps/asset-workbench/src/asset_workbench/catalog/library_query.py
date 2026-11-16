@@ -10,7 +10,9 @@ Collections are such strings kept under a name. The keys, and what each keeps:
 - ``kind:`` still, clip, track, sheet, animation (any of them).
 - ``state:`` to review (``review``), kept, dropped (any of them); ``all`` is every state.
 - ``pipeline:`` / ``-pipeline:`` made by a pipeline whose file name holds this; ``tab:`` from
-  this generate tab (its id); ``run:`` from this run (its folder, ``run-20261031-080412``).
+  this generate tab (its id); ``run:`` from this run (its folder, ``run-20261031-080412``);
+  ``job:`` made by this job of the render line (its id, ``rq-1a2b3c``; several with commas), which
+  may span run folders (a retry makes a folder per image).
 - ``seed:`` 42, or a range ``40..60``.
 - ``starred:yes``, ``imported:yes`` (a file from the person's disk), ``missing:yes`` (its file is gone), ``busy:yes`` (its border is not one flat
   colour; pictures only).
@@ -76,6 +78,7 @@ class LibraryQuery:
     not_pipelines: list[str] = field(default_factory=list)
     tabs: list[str] = field(default_factory=list)  # any of them
     runs: list[str] = field(default_factory=list)  # any of them
+    jobs: list[str] = field(default_factory=list)  # render line job ids; any of them
     seed: tuple[int, int] | None = None  # from, to (both in)
     busy: bool = False
     days: tuple[str, str] | None = None  # the first and the last local day, YYYY-MM-DD
@@ -107,6 +110,7 @@ class LibraryQuery:
                 self.not_pipelines,
                 self.tabs,
                 self.runs,
+                self.jobs,
                 self.seed,
                 self.busy,
                 self.days,
@@ -123,7 +127,13 @@ class LibraryQuery:
     def needs_disk(self) -> bool:
         """Does a term ask what only the disk or another file can answer (see ``features/gallery/assets``)?"""
         return bool(
-            self.missing or self.busy or self.used or self.made_from or self.like or self.characters
+            self.missing
+            or self.busy
+            or self.used
+            or self.made_from
+            or self.like
+            or self.characters
+            or self.jobs
         )
 
 
@@ -238,6 +248,8 @@ def _term(query: LibraryQuery, key: str, word: str, minus: bool, today: date) ->
         query.tabs.append(word)
     elif key == "run":
         query.runs.append(word)
+    elif key == "job":
+        query.jobs.extend(one for one in word.split(",") if one)
     elif key == "seed" and (seed := _seed(word)) is not None:
         query.seed = seed
     elif key == "date" and (days := _days(word, today)) is not None:
