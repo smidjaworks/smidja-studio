@@ -265,7 +265,8 @@ step and the library place of before are this one place.
   entry used last (`viewer.make_last`, a global pref, *a variant…* until one is used) and whose
   caret lists every entry grouped as *change it* (edit with a pipeline, recolour), *make from it*
   (a variant, change view, make moves) and *send to* (add to the catalog), the last used ticked;
-  beside it a filled *edit…* where the place offers the edit page of one picture. The viewer's ⋯
+  beside it a filled *edit…*, the edit page of one picture (`#/assets?edit=<id>`, [edit](edit.md)),
+  for a still. The viewer's ⋯
   menu no longer repeats the list. An entry that cannot run stays in its place,
   disabled, with the why under it (a button's title in the viewer): *takes pictures; a clip, a
   track or a sheet is not one*, *takes one picture; choose one*. Picking an entry in the viewer
@@ -675,7 +676,8 @@ not in the audit trail), `assets/import` and `assets/import/check`: `{files: [{n
 data}], tags?}` in, `{files: [{name, outcome: new|held|refused, kind?, id?, error?}]}` out, in the
 order sent; the check keeps nothing and is not in the audit trail), `gallery.py` (`library.json?q=&sort=&limit=&offset=`,
 `library/{facets,mark,remove,export,export-folder,thumb,image}`), `picture.py`
-(`POST assets/picture/turn`, the quick turn), `looks.py` (`generate/likeness`,
+(`POST assets/picture/turn`, the quick turn; `assets/picture/edit`, `edit/keep`, `edit/close`,
+the edit page of one picture, see [edit](edit.md)), `looks.py` (`generate/likeness`,
 `gallery/looks`, `merge`, `rename`, `edit`), `lineage.py`, `tags.py`. `web/routes/`: `prompt_library.py`
 (`library-collections*`), `generate.py` (`images.json`, `mark`, `delete`, `export*`,
 `backgrounds.json`, `prompts`).
@@ -835,4 +837,5 @@ order sent; the check keeps nothing and is not in the audit trail), `gallery.py`
   stage. A replace keeps the old picture as a dropped entry rather than as a version of the same
   entry: the library has no versions, and a dropped entry is already restorable, searchable and
   shown in *made from*. Only a kept asset is replaced, since a render waiting for review is its
-  render's file. EA (the edit page of one picture) follows.
+  render's file. EA, the edit page of one picture, is built too: the viewer's *edit…* and the
+  strip's *open in the editor →* open the edit stage on the picture alone ([edit](edit.md)).

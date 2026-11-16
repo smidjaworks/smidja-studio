@@ -36,5 +36,11 @@ export default {
   "kept as a new asset": "ponecháno jako nový asset",
   "replaced; the picture it showed waits in dropped": "nahrazeno; obrázek, který ukazoval, čeká mezi zahozenými",
   "The changed picture takes its place: its tags, its star and whatever uses it (the catalog, a board, a level) show it from now on. The picture it shows now is not lost: it is kept as “{name} · before”, dropped, to restore from dropped.": "Změněný obrázek zaujme jeho místo: jeho štítky, hvězdička i všechno, co ho používá (katalog, nástěnka, úroveň), od teď ukazují ten nový. Obrázek, který ukazuje teď, se neztratí: zůstane jako „{name} · before“ mezi zahozenými, odkud ho jde obnovit.",
+  // ---- the edit page of one picture ----------------------------------------------------
+  "back to assets": "zpět do podkladů",
+  "the picture could not be opened": "obrázek nejde otevřít",
+  "opening the picture…": "otevírám obrázek…",
+  "cropped to {w} × {h} as it is kept": "při uložení se ořízne na {w} × {h}",
+  "no crop": "bez ořezu",
   "only a kept asset is replaced; keep it first, or save as a new asset": "nahradit jde jen ponechaný asset; nejdřív ho ponech, nebo ulož jako nový asset",
 };

@@ -367,6 +367,14 @@ class Studio:
         )
         return self._opened(built, mode, "folder")
 
+    def import_picture(self, file: Path, name: str, library_id: str) -> dict:
+        """One picture of the assets as a set of one frame, opened: the edit page of one
+        picture works on it (``features/gallery/picture_edit.py``), and drops it when it is
+        done. Made again over one of the same name."""
+        source = {"kind": "picture", "library": library_id, "path": str(file.parent)}
+        built = frameset.import_set(self.folder, [file], name, source=source, mode="replace")
+        return self._opened(built, "replace", "picture")
+
     def import_video(
         self,
         path: str,

@@ -1,0 +1,29 @@
+post:
+  tags:
+  - Assets
+  summary: Open a picture in the editor
+  description: >
+    The edit page of one picture. The frame editor works on the open frame set, so the picture
+    is made a working set of one frame (`picture-…`) and opened; the answer names it and the set
+    that was open before, which `/assets/picture/edit/close` opens again. A file that is gone is
+    refused here (`picture.unreadable`), as is anything but a still (`picture.not_a_picture`).
+  operationId: openPictureEditor
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/gallery.yaml#/PictureEditBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/gallery.yaml#/PictureEditOpened
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/ProjectConflict

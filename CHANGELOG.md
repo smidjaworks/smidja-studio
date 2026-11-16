@@ -69,7 +69,7 @@ What changes before 1.0.0 is tagged is folded into it when it is.
   `h`, `anchor`, `fill`), with the codes `render.canvas_smaller`, `render.canvas_with_size` and
   `render.canvas_pictures_only`.
   `GET /prompt-library/outputs` (what was made from a saved prompt) and
-  `GET /prompt-library/prompts-of` (the saved prompts a render or a library entry was made from). `GET /checks`, `POST /checks/run` and `PUT /checks/{check_id}` (`Checks`, `CheckState`, `CheckAnswer`), `Settings.check_every`, and the codes `check.unknown` and `check.every_unknown`. `POST /assets/picture/turn` (`TurnBody`: `library_id`, `steps` of `left`, `right`, `flip_x`, `flip_y`, `crop` with its box, `keep` `new` or `replace`; answers `KeptPicture`); `LibraryEntry` answers `edited`, when its picture was replaced; the codes `picture.not_a_picture`, `picture.unreadable`, `picture.crop_outside`, `picture.nothing_changes` and `picture.replace_kept_only`.
+  `GET /prompt-library/prompts-of` (the saved prompts a render or a library entry was made from). `GET /checks`, `POST /checks/run` and `PUT /checks/{check_id}` (`Checks`, `CheckState`, `CheckAnswer`), `Settings.check_every`, and the codes `check.unknown` and `check.every_unknown`. `POST /assets/picture/turn` (`TurnBody`: `library_id`, `steps` of `left`, `right`, `flip_x`, `flip_y`, `crop` with its box, `keep` `new` or `replace`; answers `KeptPicture`); `LibraryEntry` answers `edited`, when its picture was replaced; the codes `picture.not_a_picture`, `picture.unreadable`, `picture.crop_outside`, `picture.nothing_changes` and `picture.replace_kept_only`. `POST /assets/picture/edit` (opens a picture as a working set of one frame, `PictureEditOpened`), `POST /assets/picture/edit/keep` (`PictureEditKeepBody`, answers `KeptPicture`) and `POST /assets/picture/edit/close`, with the codes `picture.nothing_saved` and `picture.not_working_set`.
 - **A saved prompt knows what was made from it (2026-11-16).** Every render made from a prompt
   of the library (put in from it, written as a variation of it, or with its very words) is
   paired with it as the render ends, and so is the library entry a paired render is kept as, in
@@ -251,6 +251,11 @@ What changes before 1.0.0 is tagged is folded into it when it is.
   dropped as *<name> · before*. The details tab's make buttons became *change it · make from it*:
   one button that repeats the way used last, every way under its caret, grouped; the ⋯ menu no
   longer repeats them (TODO canvas 2026-11-16 (2), VB).
+- **Edit one picture in the frame editor (2026-11-16).** *edit…* in the viewer (and *open in the
+  editor →* on the turn strip) opens the edit stage on that picture alone: every tool, the
+  history, turn and flip in a row over it, a crop box laid on as it is kept. *save as a new asset*
+  and *replace this one…* keep it as the turn strip does, and the page goes back to the viewer
+  (TODO canvas 2026-11-16 (2), EA).
 - **Make moves gives the character room: the picture first, on a canvas (2026-11-16, TODO canvas
   P2 + W1).** The dialog is two steps. *1 / 2 · the picture* shows the clip's canvas large, the
   picture at its own size inside it, and sets it: *as the picture* (as before), *square*,

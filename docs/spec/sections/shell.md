@@ -523,7 +523,8 @@ another branch.
   `#/projects[/<id>]/compose[/<step>]` with a step's name (`render`, `scene`), `#/catalog[/<tab>]`,
   `#/assets`, `#/prompts`, `#/framesets[?project=<id>]`, `#/board`, `#/game[?tab=<tab>]` (the old
   `#/disk` lands on its first tab), `#/levels[?level=<area id>]`, then `?key=value` for what a page keeps (the assets' state, search,
-  sort and open `?item=`). The old `#/library` opens the assets on what is kept, and the gallery
+  sort and open `?item=`; `?edit=<id>` is the edit page of that picture, pushed so Back returns
+  to the viewer). The old `#/library` opens the assets on what is kept, and the gallery
   step (`.../generate/gallery[?image=]`) the assets on everything, its image the open item
   (`respellOld` in `lib/route.ts`). The path is the App's, the query is the page's. `?stage=` is an
   alias for a step. Back and forward work (`hashchange`). Older `#/projects/.../catalog` links still open it,

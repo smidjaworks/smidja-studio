@@ -2286,6 +2286,13 @@ video.lbx-img { background: #000; }
 .turn-said { font-size: 12px; color: var(--text-body); }
 /* The picture as the steps leave it, and the crop box dragged on it. */
 .turn-picture { position: relative; display: inline-flex; max-width: 100%; max-height: 100%; }
+/* The edit page of one picture (stages/assets/picture_editor.tsx): a head with the way back, then
+   the frame editor. */
+.picture-edit-head { flex: none; display: flex; align-items: center; gap: 12px; padding: 8px 16px;
+  border-bottom: 1px solid var(--border-subtle); }
+.picture-edit-title { margin: 0; font-size: 14px; font-weight: 600; color: var(--text-primary); }
+/* Over the edit page's frame (the edit page of one picture), where the frame shows on the screen. */
+.crop-over { position: fixed; z-index: 20; }
 .crop-veil { position: absolute; inset: 0; cursor: crosshair; background: rgb(0 0 0 / .25); touch-action: none; }
 .crop-box { position: absolute; border: 1px dashed var(--accent-brand); background: rgb(255 255 255 / .08);
   display: flex; align-items: flex-end; justify-content: flex-end; padding: 4px; min-width: 2px; min-height: 2px; }

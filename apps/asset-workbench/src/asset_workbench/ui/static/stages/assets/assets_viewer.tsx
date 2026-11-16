@@ -4,6 +4,7 @@
 
 import type { JSX } from "preact";
 import { t } from "../../lib/i18n.js";
+import { setHashParams } from "../../lib/route.js";
 import { Lightbox } from "../../shared/lightbox.js";
 import type { MarkChange } from "../../shared/lightbox_details.js";
 import type { ClipBuildRange } from "../../shared/clip_player.js";
@@ -40,11 +41,13 @@ const AssetsLightbox = Lightbox as unknown as (props: AssetsLightboxProps) => JS
 
 type AssetsViewerProps = { list: AssetsList; viewer: Viewer; states: States; handoffs: Handoffs };
 
+const isStill = (item: ViewerItem): boolean => isPicture(item) && (!item.kind || item.kind === "still");
+
 // A still is turned on the stage (the quick turn); only a kept one is replaced in its place.
-function turnTarget(item: ViewerItem, onKept: (kept: KeptPicture) => void): TurnTarget | null {
-  if (!isPicture(item) || (item.kind && item.kind !== "still")) return null;
+function turnTarget(item: ViewerItem, onKept: (kept: KeptPicture) => void, onEditor: () => void): TurnTarget | null {
+  if (!isStill(item)) return null;
   return {
-    id: item.id, label: item.label || t("this picture"), onKept,
+    id: item.id, label: item.label || t("this picture"), onKept, onEditor,
     replaceWhy: item.state === "kept" ? null : t("only a kept asset is replaced; keep it first, or save as a new asset"),
   };
 }
@@ -60,6 +63,9 @@ export function AssetsViewer({ list, viewer, states, handoffs }: AssetsViewerPro
   };
   // A picture kept as a new asset, or replaced: the list reads again (the viewer stays on what it shows).
   const turned = () => { changed(); pages.reload(); };
+  // The edit page of one picture takes the place, the viewer's address left as it is, so going
+  // back (or Back) finds the viewer open on the picture again.
+  const editPage = (item: ViewerItem) => { setHashParams({ edit: item.id }, { push: true }); };
   return (
     <AssetsLightbox items={items} index={at} place="assets"
       onIndex={viewer.setOpen} onClose={() => viewer.setOpen(null)}
@@ -73,8 +79,9 @@ export function AssetsViewer({ list, viewer, states, handoffs }: AssetsViewerPro
         subjects: handoffs.subjectsOf([item]),
         context: handoffs.madeContext,
         onCatalog: handoffs.canCatalog && isPicture(item) ? () => { handoffs.toCatalog([item]); } : null,
+        onEdit: isStill(item) ? () => editPage(item) : null,
       })}
-      turnOf={(item) => turnTarget(item, turned)}
+      turnOf={(item) => turnTarget(item, turned, () => editPage(item))}
       onMark={(item, change) => marked.apply([item.id], change)}
       suggestOf={(item) => ({ library_id: item.id })}
       onBuildClip={buildClip}

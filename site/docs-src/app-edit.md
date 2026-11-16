@@ -2,6 +2,8 @@
 
 Turn the picked frames into clean cutouts. You can paint, remove the background, resize, even out the character's height across the set, and place anchors. Edit writes a transparent picture per frame, which the sheet step reads.
 
+Edit also opens on a single picture: **edit…** in an asset's viewer. There it has no filmstrip; a row over the picture turns, flips and crops it, and **save as a new asset** or **replace this one…** keep it in your assets (see [Assets](app-assets.md)).
+
 ## Tools
 
 Hand **h**, restore brush **b**, eraser **e**, colour brush **c**, magic wand **w**, lasso **l**, pencil **p**, colour picker **i**, anchors **a**, transform **t**. Hold **space** to pan. **[** and **]** change the brush size. **+** and **−** zoom, **0** fits the frame and **1** shows it at its real size. The options bar at the top changes with the tool.

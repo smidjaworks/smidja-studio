@@ -1,0 +1,30 @@
+post:
+  tags:
+  - Assets
+  summary: Keep what the editor saved for one picture
+  description: >
+    Reads the frame the editor saved for the working set (refused with `picture.nothing_saved`
+    before a save), lays on the crop drawn over it, and keeps it as `/assets/picture/turn` does:
+    a new asset made from the picture, or in its place (`keep`, see `PictureKeep`). A frame that
+    is the picture as it was is refused (`picture.nothing_changes`). The working set stays until
+    the page closes it.
+  operationId: keepPictureEdit
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/gallery.yaml#/PictureEditKeepBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/gallery.yaml#/KeptPicture
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/ProjectConflict

@@ -42,6 +42,7 @@ import { EditCentre } from "./viewport.js";
 import { EditDialogs } from "./dialogs.js";
 import { SizeStrip } from "./sizestrip.js";
 import { Filmstrip } from "./filmstrip.js";
+import { SingleBar, SingleFoot, useSingleCrop } from "./single.js";
 
 export type { EditStageProps };
 
@@ -91,20 +92,26 @@ function EditStrips({ editor: e }: EditorProps): JSX.Element {
   );
 }
 
+// `single` (the edit page of one picture, single.tsx): the turn row over the frame, the panel's
+// foot keeping the picture, and no strips under it.
 export function EditStage(props: EditStageProps): JSX.Element {
   const e = useEditor(props);
   const tool = toolById(effectiveTool(e));
   const turn = useTurnPreview(e, tool.id);
+  const { single = null } = props;
+  const crop = useSingleCrop(e);
   return (
-    <div class="edit-page">
+    <div class={"edit-page" + (single ? " single" : "")}>
       <EditOptions editor={e} tool={tool} turn={turn} />
+      {single && <SingleBar editor={e} crop={crop} />}
       <div class="edit-body">
         <ToolRail current={tool.id} onPick={(id) => e.setSettings({ tool: id })} />
         <EditLayers editor={e} />
         <EditCentre editor={e} tool={tool} turn={turn} />
-        <EditPanel layout={e.docks} onLayout={e.setDocks} dots={panelDots(e)} parts={panelParts(e)} foot={panelFoot(e)} />
+        <EditPanel layout={e.docks} onLayout={e.setDocks} dots={panelDots(e)} parts={panelParts(e)} foot={panelFoot(e)}
+          own={single && <SingleFoot editor={e} single={single} crop={crop} />} />
       </div>
-      <EditStrips editor={e} />
+      {!single && <EditStrips editor={e} />}
       <EditDialogs editor={e} />
     </div>
   );
