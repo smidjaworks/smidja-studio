@@ -5,7 +5,7 @@
 import { useCallback } from "../vendor/hooks.module.js";
 import * as api from "../lib/api.js";
 import { t } from "../lib/i18n.js";
-import { freshJob, newId } from "./progress_model.js";
+import { freshJob, isInLine, newId } from "./progress_model.js";
 import type { RenderResult } from "./progress_model.js";
 import { STALL_AFTER } from "./progress_line.js";
 import type { JobStore, LineStore } from "./progress_store.js";
@@ -25,9 +25,9 @@ function trackRender(store: JobStore, lineStore: LineStore, label: string, opts:
   const key = lineStore.project.current;
   store.live.current.add(id);
   if (opts.onId) opts.onId(id);
-  // Until the line answers, it waits only if something is already running or waiting there.
+  // Until the line answers, it waits only if something is already running, waiting or held there.
   const line = lineStore.lineRef.current;
-  const isBehind = !!(line && line.entries.some((entry) => entry.state === "running" || entry.state === "waiting"));
+  const isBehind = !!(line && line.entries.some(isInLine));
   store.setJobs((all) => [...all, {
     ...freshJob(id, label, opts.stage || null), queued: isBehind,
     render: true, project: key, asking: true, place: 0, held: [], stopped_prompts: [], paused: false,

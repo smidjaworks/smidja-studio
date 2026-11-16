@@ -141,7 +141,7 @@ export type WaitingJob = {
   id: string;
   label: string;
   cancelling?: boolean;
-  entry?: { kind: string; label?: string; asked_at?: string | null; body?: WaitingBody | null } | null;
+  entry?: { kind: string; state?: string; label?: string; asked_at?: string | null; body?: WaitingBody | null } | null;
 };
 type WaitingBody = { images_per_prompt?: number; items?: unknown[]; count?: number; indices?: number[] };
 

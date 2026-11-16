@@ -3,6 +3,8 @@
 // notes), how many prompts, for which pipeline and into which tab. The tab is opened (or made)
 // first, the writer writes into it, and the prompts are kept there. A tab made for a writer that
 // then failed or was stopped is closed again, as the recipe's step does: no empty tab is left.
+// A reload in the middle cuts the writer off (the server stops it), so the tab made for it is
+// noted while it works and closed by the page that loads next.
 //
 // A session dialog (state/dialog_sessions.ts), opened with `openBoardPrompts`: what the writer reads
 // is taken from the board as it was when opened. The writing is a task (state/dialog_tasks.ts), so
@@ -20,7 +22,7 @@ import { NumberField } from "../../ui/fields.js";
 import { Dialog, DialogHeader } from "../../ui/dialog.js";
 import { useProgress } from "../../state/progress.js";
 import { openDialog, useSessionState } from "../../state/dialog_sessions.js";
-import { useTask } from "../../state/dialog_tasks.js";
+import { noteUndo, registerUndo, useTask } from "../../state/dialog_tasks.js";
 import type { TaskReport } from "../../state/dialog_tasks.js";
 import { kindOf } from "../../shared/pipeline_kind.js";
 import { targetModelOf } from "../../lib/media.js";
@@ -42,6 +44,8 @@ const titleOfPipeline = (workflow: { title?: string | null; name?: string; ref: 
   (workflow.title || workflow.name || workflow.ref).replace(/\.json$/, "");
 
 export const BOARD_PROMPTS = "board-prompts";
+// A tab made for a writer a reload then cut off: closed by the page loaded next.
+registerUndo(BOARD_PROMPTS, (tabId) => api.generate.closeTab(tabId));
 // What the dialog is opened with: the scope's name, how many things it holds, what the writer may read.
 export type PromptsOpen = { name: string; things: number; parts: Parts };
 // The board's side, while it is shown: generate's tabs and pipelines, a link kept on what it was
@@ -96,7 +100,8 @@ async function writePrompts(writing: Writing, options: WriteOptions): Promise<[M
   // The tab is opened (or made) first: the writer writes into the active one.
   const tabs = into === "new" ? await api.generate.newTab("blank", { pipeline }) : await api.generate.openTab(into);
   const closeNew = async (): Promise<void> => { if (into === "new") await api.generate.closeTab(tabs.active).catch(() => {}); };
-  const link = await writeInto(tabs.active, said, writing, options).catch(async (error) => { await closeNew(); throw error; });
+  const written = into === "new" ? noteUndo(BOARD_PROMPTS, tabs.active) : () => {};
+  const link = await writeInto(tabs.active, said, writing, options).catch(async (error) => { await closeNew(); throw error; }).finally(written);
   if (!link) await closeNew();
   return link && [link, tabs];
 }

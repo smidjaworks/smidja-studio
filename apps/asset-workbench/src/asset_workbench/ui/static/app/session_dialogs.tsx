@@ -11,9 +11,11 @@
 
 import type { JSX } from "preact";
 import { useEffect } from "../vendor/hooks.module.js";
+import * as api from "../lib/api.js";
 import { t, tn } from "../lib/i18n.js";
 import { closeDialog, forgetSession, keepSessions, loadSessions, registerDialogWords, sessionOf, useDialogSessions } from "../state/dialog_sessions.js";
 import type { DialogSession } from "../state/dialog_sessions.js";
+import { undoCut } from "../state/dialog_tasks.js";
 import { useDialogWatch, useTaskEndings } from "../state/dialog_watch.js";
 import { EDIT, EditPicturesDialog, VARIANT } from "../shared/edit_pictures.js";
 import type { EditOpen } from "../shared/edit_pictures.js";
@@ -204,6 +206,8 @@ function useProjectSessions(shell: Shell): boolean {
     if (!isReady) return;
     stopTasks();
     loadSessions();
+    // What a task cut off by a reload had made for nothing (a tab for prompts never written) goes.
+    undoCut(api.projects.opened()).then((undone) => { if (undone) shell.core.projects.bump(); });
   }, [shell.prefsKey, isReady]);
   return isReady;
 }

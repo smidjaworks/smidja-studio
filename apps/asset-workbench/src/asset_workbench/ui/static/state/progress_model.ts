@@ -91,14 +91,18 @@ export const freshJob = (id: string, label: string, stage: string | null): Track
   phase: null, done: 0, total: null, items: [], elapsed_ms: 0, problem: null,
 });
 
-// Waiting its turn or running now.
-const isInLine = (entry: RenderEntry): boolean => entry.state === "waiting" || entry.state === "running";
+// Still to finish: waiting its turn, running now, or cut off by a restart and held until the line
+// is resumed (the server's tab guard counts the same three).
+export const isInLine = (entry: Pick<RenderEntry, "state">): boolean =>
+  entry.state === "waiting" || entry.state === "running" || entry.state === "interrupted";
+// Cut off by a restart: it has no place in the line until the line is resumed.
+export const isCutOff = (job: Pick<TrackedJob, "entry">): boolean => job.entry?.state === "interrupted";
 
 // A render of the line the page follows like its own (asked for in another tab, by a refine loop,
 // or before a reload).
 function adoptedJob(entry: RenderEntry, key: string | null, place: number): TrackedJob {
   return {
-    ...freshJob(entry.id, entry.label, "generate"), queued: entry.state === "waiting",
+    ...freshJob(entry.id, entry.label, "generate"), queued: entry.state !== "running",
     render: true, project: key, adopted: true, entry, place, held: [], stopped_prompts: [], paused: false,
   };
 }
@@ -173,6 +177,14 @@ export function stripDetail(job: TrackedJob | null, idleMs: number) {
   return { detail, slow: isSlow, percent, known: isKnown };
 }
 
+// Which of a render's parts it is on, named for what the pipeline makes (the server says so on
+// every part): a clip, a track, else an image.
+function atText(job: TrackedJob, total: number): string {
+  const media = job.items.find((item) => item.media)?.media;
+  const at = { at: Math.min(job.done + 1, total), total };
+  return media === "video" ? t("clip {at} / {total}", at) : media === "audio" ? t("track {at} / {total}", at) : t("image {at} / {total}", at);
+}
+
 // How far a counted job is: a render's image and step, or a plain count.
 function countText(job: TrackedJob): string {
   const total = job.total as number; // only asked while the total is known
@@ -181,7 +193,7 @@ function countText(job: TrackedJob): string {
   if (!job.items.some((item) => "image_index" in item)) {
     return `${job.done.toLocaleString(locale ?? "en-US")} / ${total.toLocaleString(locale ?? "en-US")}`;
   }
-  return (job.paused ? t("paused at {done} / {total}", { done: job.done, total }) : t("image {at} / {total}", { at: Math.min(job.done + 1, total), total }) +
+  return (job.paused ? t("paused at {done} / {total}", { done: job.done, total }) : atText(job, total) +
     (running && running.steps ? " · " + t("step {step} / {steps}", { step: running.step, steps: running.steps }) : "")) +
     (failed ? " · " + t("{n} failed", { n: failed }) : "");
 }

@@ -35,7 +35,7 @@ function AlsoInLine({ entries, tabs, workflows, onTab }: AlsoInLineProps): JSX.E
       const items = entry.items || [];
       const done = items.filter((item) => item.status !== "queued" && item.status !== "running").length;
       return <button key={entry.id} type="button" class="also-entry" title={t("open {name}", { name })} onClick={() => onTab && onTab(id)}>
-        <b>{name}</b> · {entry.state === "running" ? `${done} / ${items.length || "?"}` : "waiting"}
+        <b>{name}</b> · {entry.state === "running" ? `${done} / ${items.length || "?"}` : entry.state === "interrupted" ? t("cut off by a restart") : t("waiting")}
       </button>;
     })}
   </div>;

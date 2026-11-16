@@ -94,6 +94,21 @@ def test_a_writer_that_fails_leaves_no_empty_tab_behind(workbench, page):
     assert _tabs(workbench) == before
 
 
+def test_a_reload_under_the_writer_closes_the_tab_made_for_it(workbench, page):
+    before = _tabs(workbench)
+    _writing(workbench, page, [])
+    assert len(_tabs(workbench)) == len(before) + 1
+
+    # The reload cuts the writer off; the page loaded next says so and closes the tab it made.
+    page.reload()
+    expect(page.locator(".toast", has_text="cut off by a reload")).to_be_visible()
+    for _ in range(40):
+        if _tabs(workbench) == before:
+            break
+        page.wait_for_timeout(100)
+    assert _tabs(workbench) == before
+
+
 def test_a_writer_stopped_from_the_pill_leaves_no_empty_tab_behind(workbench, page):
     before = _tabs(workbench)
     dialog = _writing(workbench, page, [])
