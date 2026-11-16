@@ -282,7 +282,8 @@ another branch.
     was in no shared place before), and work the page does itself (`state/page_work.ts`,
     `beginWork(id, label, {total, canStop, open})` → `step`, `isStopped`, `end`): make moves' sheet
     build (*open*, and *stop*, heard between two moves: the frame sets made so far stay) and an import
-    into the assets, counted in files (no stop: a turn is one request).
+    into the assets, counted in files (*stop* when it takes more than one request, heard between
+    two of them: the files already sent stay).
   - *waiting on the line*: each render or run waiting its turn, with its place (*render line · number
     2 in line*; *cut off by a restart* for one a restart left) and *take it off*.
   - *waits for you*: a dialog's renders that are ready (its reopen button, *pick the clips…*, and

@@ -14,7 +14,7 @@ from conftest import get_json, post_json
 from PIL import Image
 from playwright.sync_api import expect
 
-from e2e.conftest import eventually, rendered
+from e2e.conftest import eventually, open_jobs, rendered
 
 
 def _wav() -> bytes:
@@ -259,3 +259,55 @@ def test_a_pasted_picture_is_imported_and_a_paste_into_a_field_is_left_alone(wor
 
     expect(page.locator(".toast", has_text="1 imported and kept")).to_be_visible()
     assert [entry["label"] for entry in _kept(workbench)] == ["fox"]
+
+
+def _many(tmp_path, count: int) -> list[str]:
+    """`count` different pictures on disk: more than one request's worth when over twenty."""
+    paths = []
+    for at in range(count):
+        path = tmp_path / f"tile{at:02d}.png"
+        path.write_bytes(_png(at * 5))
+        paths.append(str(path))
+    return paths
+
+
+def test_an_import_that_fails_part_way_shows_what_came_in_and_says_what_was_left(
+    workbench, page, tmp_path
+):
+    _open(page, workbench)
+    asked = []
+
+    def second_fails(route):
+        asked.append(route)
+        if len(asked) == 2:
+            route.abort()
+        else:
+            route.continue_()
+
+    page.route("**/assets/import", second_fails)
+
+    _choose(page, _many(tmp_path, 23))
+
+    expect(page.locator(".toast", has_text="20 imported and kept")).to_be_visible()
+    expect(page.locator(".toast", has_text="the import failed with 3 files left")).to_be_visible()
+    expect(page.locator(".gallery-tile")).to_have_count(20)
+    assert len(_kept(workbench)) == 20
+
+
+def test_a_long_import_is_stopped_from_the_jobs_bar_between_two_requests(workbench, page, tmp_path):
+    _open(page, workbench)
+    held = []
+    page.route("**/assets/import", lambda route: held.append(route))
+
+    _choose(page, _many(tmp_path, 45))
+    row = open_jobs(page).locator(".jstrip", has_text="import into assets")
+    eventually(lambda: len(held) == 1)
+    row.get_by_role("button", name="stop").click()
+    held[0].continue_()
+
+    expect(page.locator(".toast", has_text="20 imported and kept")).to_be_visible()
+    expect(
+        page.locator(".toast", has_text="the import was stopped with 25 files left")
+    ).to_be_visible()
+    expect(row).to_have_count(0)
+    assert len(held) == 1 and len(_kept(workbench)) == 20
