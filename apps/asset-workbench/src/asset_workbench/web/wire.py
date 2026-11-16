@@ -70,6 +70,11 @@ class IdsBody(BaseModel):
     ids: list[str]
 
 
+class RenameSetBody(BaseModel):
+    # The set's new name; the server checks it as every set name is checked.
+    to: str
+
+
 class FolderExportBody(BaseModel):
     ids: list[str]
     folder: str

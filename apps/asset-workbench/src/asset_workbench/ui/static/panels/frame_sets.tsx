@@ -12,9 +12,11 @@ import { gridActions, useGridCursor } from "../lib/gridcursor.js";
 import { defineKeys } from "../lib/keymap.js";
 import { useBanner } from "../ui/banner.js";
 import { KeyHints } from "../ui/key_hints.js";
-import { IconChecklist, IconChevronLeft, IconCopy, IconFilm } from "../ui/icons.js";
+import { IconChecklist, IconChevronLeft, IconCopy, IconFilm, IconPencil } from "../ui/icons.js";
 import { FrameSetViewer } from "../shared/frameviewer.js";
 import { RemoveSheet } from "../shared/removeset.js";
+import { RenameSetDialog } from "../shared/renameset.js";
+import type { RenamedSet } from "../shared/renameset.js";
 import * as api from "../lib/api.js";
 import { TILE_SIZE_ACTIONS, tileClass, tileSizeActions, useTileSize } from "../shared/tilesize.js";
 import { useAnswer } from "../lib/hooks.js";
@@ -25,7 +27,7 @@ import { RemoveSelected, SelectionBar } from "../shared/selection_bar.js";
 import { countLine, filterTest, keyOf, listedSets, matchingSets, removable } from "./frame_sets_model.js";
 import type { ListedSet, RemovableSet, SetToRemove } from "./frame_sets_model.js";
 import { SetDrawer, SetTile, SetTools } from "./frame_sets_parts.js";
-import { assignRows, copyName, duplicateRow, savedSheetOf, setMakeActions } from "../shared/set_make.js";
+import { assignRows, copyName, duplicateRow, renameRow, savedSheetOf, setMakeActions } from "../shared/set_make.js";
 import { AssignDialog } from "../shared/assign_dialog.js";
 import type { ItemAction } from "../shared/item_menu.js";
 import { MirrorSheet } from "../shared/mirror_sheet.js";
@@ -68,6 +70,8 @@ function useFrameSets(version: number) {
   const [mirroring, setMirroring] = useState<ListedSet | null>(null);
   // A set's saved sheet, offered to the catalog.
   const [assigning, setAssigning] = useState<Schema<"LibraryEntry"> | null>(null);
+  // The set a new name is asked for.
+  const [renaming, setRenaming] = useState<ListedSet | null>(null);
   const [overview, , load] = useAnswer(() => api.framesets.overview(), [version], { onError: (e) => showBanner.error(e) });
   const projects = overview ? overview.projects : [];
   const narrowed = projects.find((source) => source.id === projectId) || null;
@@ -78,7 +82,7 @@ function useFrameSets(version: number) {
     overview, load, projects, narrowed, all, matched, shown,
     filter, setFilter, query, setQuery, sort, setSort, tiles, setTiles,
     focus, setFocus, selected, setSelected, removing, setRemoving, viewing, setViewing, mirroring, setMirroring,
-    assigning, setAssigning,
+    assigning, setAssigning, renaming, setRenaming,
   };
 }
 
@@ -124,7 +128,17 @@ function useSetActions(state: FrameSetsState, { onOpenSet, onChanged }: Pick<Fra
   const keeps = (set: ListedSet): ItemAction[] => (set.external ? [] : [
     { ...duplicateRow(set.name, false), icon: <IconCopy size="md" />, onPick: () => duplicate(set) },
     ...assignRows().map((row) => ({ ...row, icon: <IconChecklist size="md" />, onPick: () => assign(set) })),
+    { ...renameRow(false), icon: <IconPencil size="md" />, onPick: () => state.setRenaming(set) },
   ]);
+  // A set under its new name: the list read again, the drawer and viewer let go of the old one.
+  const renamed = (result: RenamedSet): void => {
+    showBanner.done(t("renamed {was} to {name}", { was: result.was, name: result.name }));
+    state.setRenaming(null);
+    setFocus(null);
+    setViewing(null);
+    load();
+    onChanged();
+  };
   const ask = (list: RemovableSet[]): void => { if (removable(list).length) setRemoving(removable(list)); };
   const open = (set: RemovableSet): void => onOpenSet({ project_path: set.project_path, set: set.name });
   const show = (set: ListedSet): void => setViewing(keyOf(set));
@@ -144,7 +158,7 @@ function useSetActions(state: FrameSetsState, { onOpenSet, onChanged }: Pick<Fra
     load();
     onChanged();
   };
-  return { ask, open, show, toggle, step, done, makes, keeps, assigned, mirrored };
+  return { ask, open, show, toggle, step, done, makes, keeps, assigned, mirrored, renamed };
 }
 
 type SetActions = ReturnType<typeof useSetActions>;
@@ -255,11 +269,14 @@ export function FrameSetsPlace({ game, version, onChanged, onOpenSet, onBack }: 
         <div class="stage-body">
           <SetsBody game={game} state={state} actions={actions} cursor={cursor} gridRef={gridRef} bulkBar={bulkBar} />
         </div>
-        {focused && <SetDrawer set={focused} onClose={() => setFocus(null)} onOpen={actions.open} onShow={actions.show} onRemove={actions.ask} />}
+        {focused && <SetDrawer set={focused} onClose={() => setFocus(null)} onOpen={actions.open} onShow={actions.show} onRemove={actions.ask}
+          onRename={(set) => state.setRenaming(set)} />}
       </div>
       {viewed && <FrameSetViewer key={viewing} set={viewed} onClose={() => setViewing(null)} onOpen={actions.open} onStep={actions.step}
         onRemove={viewed.external ? undefined : (set) => { setViewing(null); actions.ask([set]); }} />}
       {removing && <RemoveSheet sets={removing} onClose={() => setRemoving(null)} onDone={actions.done} />}
+      {state.renaming && <RenameSetDialog set={{ name: state.renaming.name, count: state.renaming.count, project: state.renaming.project_path }}
+        onClose={() => state.setRenaming(null)} onDone={actions.renamed} />}
       {state.assigning && <AssignDialog entry={state.assigning} onClose={() => state.setAssigning(null)}
         onDone={actions.assigned} />}
       {state.mirroring && <MirrorSheet set={state.mirroring.name} taken={new Set(all.map((set) => set.name))}

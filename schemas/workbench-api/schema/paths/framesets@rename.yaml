@@ -1,0 +1,34 @@
+post:
+  tags:
+  - Frame sets
+  summary: Rename a frame set in any project
+  description: >
+    As `POST /build/frames/sets/{name}/rename`, for a set of any project the workbench knows,
+    open or not. An open project's studio drops the set's stages, and its open set follows.
+  operationId: renameFrameSetIn
+  parameters:
+  - $ref: ../components/parameters/parameters.yaml#/FrameSetProject
+  - name: name
+    in: query
+    required: true
+    schema:
+      type: string
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/build.yaml#/RenameSetBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/build.yaml#/RenamedSet
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/ProjectConflict

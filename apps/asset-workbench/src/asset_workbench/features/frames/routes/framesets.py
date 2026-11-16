@@ -1,4 +1,4 @@
-"""The frame sets place: every known project's sets, what each holds, and removing one.
+"""The frame sets place: every known project's sets, what each holds, renaming and removing one.
 
 ``/build/frames/*`` answers for the open project and its open set. This answers for any project
 the workbench knows, open or not, so a set can be looked at and deleted without opening its
@@ -15,7 +15,9 @@ from fastapi import APIRouter, Depends
 from ....services import set_admin
 from ....services.registry import Registry
 from ....web.deps import get_registry
+from ....web.wire import RenameSetBody
 from ...catalog.catalog_links import known_project, set_users, sets_of
+from .. import set_rename
 
 router = APIRouter(prefix="/framesets")
 
@@ -70,3 +72,12 @@ def footprint(project: str, name: str, registry: Registry = Depends(get_registry
 def remove(project: str, name: str, registry: Registry = Depends(get_registry)) -> dict:
     """Delete a set and what the stages built from it, whichever project it is in."""
     return set_admin.remove_in(registry, known_project(registry, project), name)
+
+
+@router.post("/rename")
+def rename(
+    project: str, name: str, body: RenameSetBody, registry: Registry = Depends(get_registry)
+) -> dict:
+    """Give a set a new name, whichever project it is in; what the stages built from it, the
+    catalog links, the library's sheets and the history follow it."""
+    return set_rename.rename_in(registry, known_project(registry, project), name, body.to)

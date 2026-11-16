@@ -35,7 +35,9 @@ def test_manage_sets_opens_the_place_on_this_project_and_a_set_is_removed_from_t
     expect(cards).to_have_count(2)
     expect(page.get_by_role("button", name="back to")).to_be_visible()
 
-    page.get_by_role("button", name="deer: make from it, show frames, open, copy or remove").click()
+    page.get_by_role(
+        "button", name="deer: make from it, show frames, open, copy, rename or remove"
+    ).click()
     page.get_by_role("menuitem", name="remove…").click()
     sheet = page.get_by_role("alertdialog", name=re.compile(r"^remove "))
     expect(sheet).to_contain_text("remove deer?")
@@ -54,7 +56,9 @@ def test_removing_a_set_the_catalog_links_to_names_what_loses_it(workbench, page
     open_stage(page, workbench, "pick")
     page.locator(".place-framesets").click()
 
-    page.get_by_role("button", name="deer: make from it, show frames, open, copy or remove").click()
+    page.get_by_role(
+        "button", name="deer: make from it, show frames, open, copy, rename or remove"
+    ).click()
     page.get_by_role("menuitem", name="remove…").click()
     sheet = page.get_by_role("alertdialog", name=re.compile(r"^remove "))
     expect(sheet).to_contain_text("These lose their set, and the game export holds them back")
@@ -63,7 +67,9 @@ def test_removing_a_set_the_catalog_links_to_names_what_loses_it(workbench, page
     )
     sheet.get_by_role("button", name="cancel").click()
 
-    page.get_by_role("button", name="fox: make from it, show frames, open, copy or remove").click()
+    page.get_by_role(
+        "button", name="fox: make from it, show frames, open, copy, rename or remove"
+    ).click()
     page.get_by_role("menuitem", name="remove…").click()
     expect(sheet.get_by_role("row", name="frames 2")).to_be_visible()
     expect(sheet.get_by_role("table", name="what uses it")).to_have_count(0)
@@ -166,7 +172,7 @@ def test_the_open_button_shows_every_frame_and_steps_through_them(workbench, pag
 
 def menu_of(page, name):
     page.get_by_role(
-        "button", name=f"{name}: make from it, show frames, open, copy or remove"
+        "button", name=f"{name}: make from it, show frames, open, copy, rename or remove"
     ).click()
 
 

@@ -351,6 +351,34 @@ def remove_set(project: Path, name: str) -> None:
             shutil.rmtree(folder.with_name(folder.name + leftover), ignore_errors=True)
 
 
+def rename_set(project: Path, name: str, to: str) -> str:
+    """Give the set ``name`` the name ``to``: its folder moves and its manifest says the new name.
+
+    Missing when there is no such set, Exists when ``to`` is taken (a set, or a staging folder of
+    one); a change of case only is allowed. Answers the new name, cleaned. Only the frames move;
+    what the stages built for it is the caller's, as for `remove_set`.
+    """
+    name, to = clean_name(name), clean_name(to)
+    if to == name:
+        raise Invalid("frameset.rename_same", "{name} is already its name", name=name)
+    with _lock_for(project):
+        recover_sets(project)
+        folder, target = set_path(project, name), set_path(project, to)
+        if not (folder / MANIFEST).is_file():
+            raise Missing("frameset.missing", "no frame set {name}", name=name)
+        # The same folder under another case (Windows, macOS) is a change of case, not a clash.
+        same = to.lower() == name.lower() and target.exists() and target.samefile(folder)
+        taken = [target, *(target.with_name(target.name + s) for s in _STAGING)]
+        if not same and any(p.exists() for p in taken):
+            raise Exists(
+                "frameset.exists", "a set called {name} already exists in this project", name=to
+            )
+        folder.rename(target)
+        manifest = json.loads((target / MANIFEST).read_text(encoding="utf-8"))
+        write_atomic(target / MANIFEST, json.dumps({**manifest, "name": to}, indent=2))
+    return to
+
+
 # What each way of making a set from another calls the link, in the frames and the history.
 # What a set can be made from another by (sprite_workbench.operations), and how the lineage
 # names the source: "<role> <source>".

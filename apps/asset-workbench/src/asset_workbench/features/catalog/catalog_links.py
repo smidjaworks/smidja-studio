@@ -154,6 +154,19 @@ def game_snapshot(folder: str | Path) -> dict:
         return CatalogService(None if session is None else CatalogRepository(session)).snapshot()
 
 
+def games_reading(games: list[str], project: dict) -> list[str]:
+    """The folders of the games whose catalog may link to a set of ``project`` (a ``known``
+    folder): the game it is known under, and each of ``games`` that is it or reads it as
+    footage, each once."""
+    folder = project["path"]
+    found = [project.get("game") or folder]
+    for game in games:
+        own = same_path(game, folder)
+        if own or any(same_path(s["path"], folder) for s in sources.load(game)):
+            found.append(game)
+    return list({str(Path(g).resolve()): g for g in found}.values())
+
+
 def set_users(registry: Registry) -> Callable[[dict, str], list[str]]:
     """``users(project, name)``: what links to a set of ``project`` (a ``known`` folder), from
     the catalog of every game that reads that folder (its own, or as footage), each read once.
@@ -167,12 +180,7 @@ def set_users(registry: Registry) -> Callable[[dict, str], list[str]]:
     def reading(project: dict) -> list[str]:
         folder = project["path"]
         if folder not in readers:
-            found = [project.get("game") or folder]
-            for game in games:
-                own = same_path(game, folder)
-                if own or any(same_path(s["path"], folder) for s in sources.load(game)):
-                    found.append(game)
-            readers[folder] = list({str(Path(g).resolve()): g for g in found}.values())
+            readers[folder] = games_reading(games, project)
         return readers[folder]
 
     def users(project: dict, name: str) -> list[str]:

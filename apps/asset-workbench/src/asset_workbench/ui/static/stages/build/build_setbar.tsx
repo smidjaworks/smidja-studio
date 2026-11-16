@@ -13,7 +13,7 @@ import { useKeys } from "../../lib/keys.js";
 import { folderName, plural } from "../../lib/format.js";
 import { IconChevronDown } from "../../ui/icons.js";
 import { useClickAway } from "../../lib/hooks.js";
-import { assignRows, duplicateRow } from "../../shared/set_make.js";
+import { assignRows, duplicateRow, renameRow } from "../../shared/set_make.js";
 import { t, tn } from "../../lib/i18n.js";
 
 // A set in the list; a footage set also says which footage folder it is from, and a folder of
@@ -46,6 +46,7 @@ export const THIS_SET = (set: string | null, external: boolean, step: string): (
   ...(SAVED[step] ? assignRows() : []),
   "divider",
   { id: "manage", label: t("manage sets…"), desc: t("every set of this game: sizes, what uses them, remove") },
+  renameRow(external),
   { id: "remove", label: t("remove set…"), desc: external ? t("a folder of yours; nothing here to delete") : t("asks first, and says what goes with it"), danger: true, disabled: external },
 ];
 

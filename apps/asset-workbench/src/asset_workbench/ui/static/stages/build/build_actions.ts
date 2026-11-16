@@ -63,6 +63,7 @@ export function setActions(build: BuildBase) {
     else if (action === "qwen-edit") editSet(build);
     else if (action === "moves") runMake("make:moves", [frameSubject(state!.active!, 0)]).catch(failed); // enabled only on an open set
     else if (action === "manage") props.onManage();
+    else if (action === "rename") sheets.setRenaming(state!.active); // the menu is enabled only on an open set
     else if (action === "remove") sheets.setRemoving(state!.active); // the menu is enabled only on an open set
     else if (action === "size") sheets.setSizeAsk((count: number) => count + 1);
     else if (action === "recolour") sheets.setRecolourAsk((count: number) => count + 1);

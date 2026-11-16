@@ -135,6 +135,8 @@ function useBuildSheets() {
   const [recolourAsk, setRecolourAsk] = useState(0);
   // The remove-set sheet: the set it is for, or null.
   const [removing, setRemoving] = useState<string | null>(null);
+  // The rename-set dialog: the set it is for, or null.
+  const [renaming, setRenaming] = useState<string | null>(null);
   // The newest sheet or animation saved from the open set, offered to the catalog.
   const [assigning, setAssigning] = useState<Schema<"LibraryEntry"> | null>(null);
   // Frames added to the open set change what the page lists but not where it reads from,
@@ -143,7 +145,7 @@ function useBuildSheets() {
   return {
     importing, setImporting, isMirroring, setMirroring, sizeAsk, setSizeAsk,
     recolourAsk, setRecolourAsk,
-    removing, setRemoving, assigning, setAssigning, added, setAdded,
+    removing, setRemoving, renaming, setRenaming, assigning, setAssigning, added, setAdded,
   };
 }
 

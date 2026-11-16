@@ -37,9 +37,11 @@ from ....web.deps import (
     get_studio,
     progress_id,
 )
-from ...catalog.catalog_links import game_set_users
+from ....web.wire import RenameSetBody
+from ...catalog.catalog_links import game_set_users, known_project
 from ...gallery.likeness_service import MAX_FRAMES, MIN_FRAMES, compare, describe_each
 from .. import recipe_steps as _recipe_steps  # noqa: F401 -- registers the build steps
+from .. import set_rename
 
 router = APIRouter(prefix="/build")
 
@@ -241,6 +243,21 @@ def remove_set(name: str, studio: Studio = Depends(get_studio)) -> dict:
     """Delete a frame set and its picks, cutouts, sheet and animation; the newest set left opens."""
     result = studio.remove_set(name)
     return {**result, "sets": studio.sets()}
+
+
+@router.post("/frames/sets/{name}/rename")
+def rename_set(
+    name: str,
+    body: RenameSetBody,
+    studio: Studio = Depends(get_studio),
+    registry: Registry = Depends(get_registry),
+) -> dict:
+    """Give a frame set of the open game a new name; its picks, cutouts, sheet, animations,
+    catalog links and history follow it, and so does the open set."""
+    result = set_rename.rename_in(
+        registry, known_project(registry, str(studio.folder)), name, body.to
+    )
+    return {**result, "sets": studio.sets(), "active": studio.active_set}
 
 
 @router.post("/frames/derive")

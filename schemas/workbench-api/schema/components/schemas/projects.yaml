@@ -30,25 +30,29 @@ ProjectEntry:
     - created
     - last_opened
 
+ListedProject:
+  description: A project as the list gives it, with whether it is open.
+  allOf:
+    - $ref: '#/ProjectEntry'
+    - type: object
+      properties:
+        is_open:
+          type: boolean
+          description: Loaded in this server since it started (a tab).
+        is_active:
+          type: boolean
+          description: The one the project routes answer for.
+      required:
+        - is_open
+        - is_active
+
 ProjectList:
   type: object
   properties:
     entries:
       type: array
       items:
-        allOf:
-          - $ref: '#/ProjectEntry'
-          - type: object
-            properties:
-              is_open:
-                type: boolean
-                description: Loaded in this server since it started (a tab).
-              is_active:
-                type: boolean
-                description: The one the project routes answer for.
-            required:
-              - is_open
-              - is_active
+        $ref: '#/ListedProject'
     active:
       type: [string, 'null']
       description: >
@@ -257,6 +261,18 @@ ProjectState:
     - renders_dir
     - stages
     - build
+
+RenameProjectBody:
+  type: object
+  properties:
+    id:
+      type: string
+    label:
+      type: string
+      description: The game's new name; the folder keeps its own.
+  required:
+    - id
+    - label
 
 AddProjectBody:
   type: object

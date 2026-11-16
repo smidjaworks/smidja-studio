@@ -7,13 +7,16 @@ project, open or not, so it works from a folder and its output root rather than 
 from __future__ import annotations
 
 import json
+import os
 import shutil
+from collections.abc import Callable
 from glob import escape as glob_escape
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
 from sprite_workbench import work as kept_work
-from sprite_workbench.web.errors import Missing
+from sprite_workbench.web.errors import Exists, Missing
+from workbench_core.jsonstore import write_atomic
 from workbench_events import Removed
 
 from .. import frameset
@@ -142,6 +145,198 @@ def remove(folder: Path, output_root: Path, name: str) -> dict:
                 missing_ok=True
             )
     return gone
+
+
+# ---- renaming ------------------------------------------------------------------------------
+
+# The folders under the output root whose files a set's name starts (``<name>.png``, ``<name>.gif``,
+# an engine's ``<name>.tres``), and the files written as JSON there.
+_NAMED_FILES = ("sheets", "anims")
+_REWRITTEN = ("sheets", "anims", "compose")
+
+
+def renamed_sets(
+    value: object, names: dict[str, str], repoint: Callable[[str], str] | None = None
+) -> object:
+    """A stage's JSON (a sheet's atlas or knobs, an animation's record, a composed scene) with
+    the sets in ``names`` called by their new names wherever one is named: a ``set``, a key of
+    ``frame_order``. ``repoint`` changes any other text, a path to what moved."""
+    if isinstance(value, list):
+        return [renamed_sets(row, names, repoint) for row in cast("list[object]", value)]
+    if isinstance(value, str):
+        return repoint(value) if repoint is not None else value
+    if not isinstance(value, dict):
+        return value
+    out: dict[str, object] = {}
+    for key, inner in cast("dict[str, object]", value).items():
+        if key == "set" and isinstance(inner, str):
+            out[key] = names.get(inner, inner)
+        elif key == "frame_order" and isinstance(inner, dict):
+            order = cast("dict[str, object]", inner)
+            out[key] = {names.get(n, n): renamed_sets(f, names, repoint) for n, f in order.items()}
+        else:
+            out[key] = renamed_sets(inner, names, repoint)
+    return out
+
+
+def _real(path: str | Path) -> str:
+    return os.path.normcase(os.path.realpath(path))
+
+
+def repointer(base: Path, moves: list[tuple[Path, Path]]) -> Callable[[str], str]:
+    """``repoint(text)``: a path (absolute, or from ``base``) into something in ``moves`` as a
+    path to where it went, written as it was (absolute stays absolute); a moved file's bare
+    name (an atlas's ``image``) as its new name; any other text as it is."""
+    olds = [(_real(old), Path(new)) for old, new in moves]
+    # Files only: a folder's bare name is the set's name, which may also be an animation's.
+    names = {old.name: new.name for old, new in moves if old.parent == new.parent and new.is_file()}
+
+    def repoint(text: str) -> str:
+        if text in names:
+            return names[text]
+        if "/" not in text and "\\" not in text:
+            return text
+        absolute = os.path.isabs(text)
+        full = _real(text if absolute else Path(base) / text)
+        for old, new in olds:
+            if full == old or full.startswith(old + os.sep):
+                moved = str(new) + full[len(old) :]
+                return moved if absolute else Path(os.path.relpath(moved, base)).as_posix()
+        return text
+
+    return repoint
+
+
+def _of_another(file: str, name: str, others: set[str]) -> bool:
+    """Whether ``file`` (``<name>.<rest>``) is another set's, whose name starts with ``name.``."""
+    return any(o != name and len(o) > len(name) and file.startswith(o + ".") for o in others)
+
+
+def rename_moves(
+    output_root: Path, name: str, to: str, others: set[str]
+) -> list[tuple[Path, Path]]:
+    """What the stages wrote for the set ``name``, each with where it goes as ``to``'s: the folders
+    keyed by its name, and every file of ``sheets/`` and ``anims/`` its name starts (the sheet,
+    its atlas and engine files, the animations). ``others`` are the game's set names."""
+    root = Path(output_root)
+    pairs = [
+        (root / "picked" / name, root / "picked" / to),
+        (root / "cutouts" / name, root / "cutouts" / to),
+        *(
+            (root / "compose" / f"{name}{end}", root / "compose" / f"{to}{end}")
+            for end in (".json", "-images", "-drawn")
+        ),
+        (root / "pack" / f"{name}-pictures", root / "pack" / f"{to}-pictures"),
+    ]
+    for kind in _NAMED_FILES:
+        folder = root / kind
+        if folder.is_dir():
+            pairs += [
+                (f, folder / (to + f.name[len(name) :]))
+                for f in sorted(folder.iterdir())
+                if f.is_file()
+                and f.name.startswith(name + ".")
+                and not _of_another(f.name, name, others)
+            ]
+    return [(old, new) for old, new in pairs if old.exists()]
+
+
+def moved_output(output_root: Path, name: str, to: str) -> Callable[[str], str]:
+    """``moved(path)``: a file of ``sheets/`` or ``anims/`` the set ``name`` starts (a library
+    entry kept as the project's own output) as where `rename` put it; any other path as it is."""
+    folders = {_real(Path(output_root) / kind) for kind in _NAMED_FILES}
+
+    def moved(path: str) -> str:
+        file = Path(path)
+        if _real(file.parent) in folders and file.name.startswith(name + "."):
+            return str(file.with_name(to + file.name[len(name) :]))
+        return path
+
+    return moved
+
+
+def _rewrite_json(file: Path, names: dict[str, str], moves: list[tuple[Path, Path]]) -> None:
+    try:
+        held = json.loads(file.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return
+    changed = renamed_sets(held, names, repointer(file.parent, moves))
+    if changed != held:
+        write_atomic(file, json.dumps(changed, indent=2))
+
+
+def _rewrite_text(file: Path, moves: list[tuple[Path, Path]]) -> None:
+    """An engine's file beside a moved sheet names the sheet's picture by its file name."""
+    try:
+        text = file.read_text(encoding="utf-8")
+    except (OSError, ValueError):
+        return  # a picture, or not text
+    swapped = text
+    for old, new in moves:
+        if old.parent == file.parent:
+            swapped = swapped.replace(old.name, new.name)
+    if swapped != text:
+        write_atomic(file, swapped)
+
+
+def _renamed_in_sets(folder: Path, name: str, to: str) -> None:
+    """The other sets that name ``name`` as what they were made from, or a frame of it
+    (``mirrored_from``, ``derived_from``, ``copied_from``: ``<set>/<file>``), name ``to``."""
+    for other in frameset.list_sets(folder):
+        if other["name"] == to:
+            continue
+        file = frameset.set_path(folder, other["name"]) / frameset.MANIFEST
+        try:
+            held = json.loads(file.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        changed = json.loads(json.dumps(held))
+        source = changed.get("source")
+        if isinstance(source, dict) and source.get("set") == name:
+            source["set"] = to
+        for frame in changed.get("frames") or []:
+            for key in ("mirrored_from", "derived_from", "copied_from"):
+                value = frame.get(key)
+                if isinstance(value, str) and value.startswith(name + "/"):
+                    frame[key] = to + value[len(name) :]
+        if changed != held:
+            write_atomic(file, json.dumps(changed, indent=2))
+
+
+def rename(folder: Path, output_root: Path, name: str, to: str) -> dict:
+    """Give a set a new name, and everything the stages wrote for it with it: its picks, cutouts,
+    sheet, animations, scene and added pictures move, and what names the set on disk (its own
+    and the other sheets' atlases, scenes and animation records, the sets made from it) names
+    the new one. The answer is the new name, the old one and how many outputs moved.
+
+    Refused before anything moves: a bad or taken name, or output of an earlier set of the new
+    name still there."""
+    name, to = frameset.clean_name(name), frameset.clean_name(to)
+    others = {s["name"] for s in frameset.list_sets(folder)}
+    root = Path(output_root)
+    moves = rename_moves(root, name, to, others)
+    same_case = to.lower() == name.lower()
+    if not same_case and any(new.exists() for _, new in moves):
+        raise Exists(
+            "frameset.outputs_taken",
+            "work saved for an earlier set called {name} is still there; remove it first",
+            name=to,
+        )
+    to = frameset.rename_set(folder, name, to)
+    for old, new in moves:
+        new.parent.mkdir(parents=True, exist_ok=True)
+        old.rename(new)
+    everything = [(frameset.frames_root(folder) / name, frameset.frames_root(folder) / to), *moves]
+    names = {name: to}
+    for kind in _REWRITTEN:
+        held = root / kind
+        for file in sorted(held.glob("*.json")) if held.is_dir() else []:
+            _rewrite_json(file, names, everything)
+    for _, new in moves:
+        if new.is_file() and new.suffix.lower() not in (".json", *frameset.IMAGE_SUFFIXES):
+            _rewrite_text(new, moves)
+    _renamed_in_sets(folder, name, to)
+    return {"name": to, "was": name, "moved": len(moves)}
 
 
 def project_root(project: dict) -> Path:
