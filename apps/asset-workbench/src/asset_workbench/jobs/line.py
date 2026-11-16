@@ -10,7 +10,8 @@ The line is kept in its state file in the project's ``.asset-workbench/``, writt
 change of state and whenever the running job records progress (``keep``). So a server stopped
 mid-job loses nothing that was done: the job opens as ``interrupted``, the line opens paused,
 and **resume** carries on with what was left (:meth:`Line.resume_as` says what that is), ahead
-of the jobs that were waiting.
+of the jobs that were waiting. A line may hold a job the same way when it fails for a reason
+that is not its own (:meth:`Line.keeps_job`: a recipe run when ComfyUI does not answer).
 
 A job may also **park** (answer ``{"parked": {...}}``): it waits for the person, out of the
 line, and :meth:`Line.go_on` puts it back at the head with what they gave.
@@ -136,6 +137,13 @@ class Line:
 
     def holds_line(self, error: BaseException) -> str | None:
         """A pause reason when a job's failure means the jobs behind it would fail the same way."""
+        return None
+
+    def keeps_job(self, entry: dict, error: BaseException) -> str | None:
+        """A pause reason when a job's failure is not its own doing and it can go on from where
+        it was: the job does not end failed, it stays on the line cut off (``interrupted``, its
+        ``error`` saying why) and the line holds, so **resume** carries on with it as after a
+        restart. None (the default) lets the job fail."""
         return None
 
     # ---- wiring ----------------------------------------------------------------
@@ -465,11 +473,18 @@ class Line:
 
     def _failed(self, entry_id: str, error: Exception) -> None:
         with self._lock:
-            self._errors[entry_id] = error
-            self._end(self._find(entry_id), "failed", error=str(error))
-            reason = self.holds_line(error)
-            if reason is not None and self._next() is not None:
-                self.paused, self.reason = True, reason
+            entry = self._find(entry_id)
+            kept_for = self.keeps_job(entry, error)
+            if kept_for is not None:
+                # Held, not ended: whoever waits for it goes on waiting, as for a restart's.
+                entry.update(state="interrupted", error=str(error))
+                self.paused, self.reason = True, kept_for
+            else:
+                self._errors[entry_id] = error
+                self._end(entry, "failed", error=str(error))
+                reason = self.holds_line(error)
+                if reason is not None and self._next() is not None:
+                    self.paused, self.reason = True, reason
             self._save_quietly()
             self._changed.notify_all()
 
@@ -542,7 +557,8 @@ class Line:
         if result is not None:
             self._end(entry, "done", result=result)
             return
-        entry.update(state="waiting", started_at=None, resumed=True)
+        # What cut it off (see :meth:`keeps_job`) is over once it is back in line.
+        entry.update(state="waiting", started_at=None, resumed=True, error=None)
 
     def _trim(self) -> None:
         ended = [e for e in self.entries if e["state"] in ENDED]

@@ -37,7 +37,7 @@ function likenessLine(isRenders: boolean, odd: number, checked: number): string 
 // A recipe run's line, by where it got to.
 const RECIPE_LINES: Record<string, () => string> = {
   started: () => t("started a recipe"),
-  waiting: () => t("a recipe waits for you"),
+  parked: () => t("a recipe waits for you"),
   done: () => t("a recipe ran"),
   stopped: () => t("a recipe was stopped"),
   failed: () => t("a recipe failed"),

@@ -11,12 +11,24 @@ from __future__ import annotations
 
 import contextlib
 
+from comfy_batch import Unreachable
 from sprite_workbench.web.errors import Invalid
 
 from ... import media as media_kinds
 from ... import model_prompts
-from ...recipes.steps import StepContext, Stopped, Wait, step
+from ...recipes.steps import AppServices, StepContext, Stopped, Wait, step
 from .routes.describe import DescribeBody, describe_picture
+
+
+def _comfy_answers(app: AppServices) -> None:
+    """ComfyUI asked before a step hands it work. One that does not answer is ``Unreachable``,
+    which holds the run on its line until ComfyUI is back (``recipes/runs.py``) where any other
+    failure would end it."""
+    # Asked afresh: a resume right after ComfyUI came back must not read the old answer.
+    health = app.comfy.health(force=True)
+    if not health["ok"]:
+        raise Unreachable(health["error"]["message"])
+
 
 MAX_PROMPTS = 16
 MAX_PER = 8
@@ -46,6 +58,7 @@ def describe(ctx: StepContext, args: dict) -> dict:
     notes = []
     for picture in reading.get("pictures") or []:
         ctx.check()
+        _comfy_answers(app)
         body = DescribeBody(
             board=picture["file"],
             question=question,
@@ -190,7 +203,8 @@ def _rendered_before(ctx: StepContext, job: str) -> dict | None:
     },
 )
 def render(ctx: StepContext, args: dict) -> dict:
-    """The prompts' tab rendered through the render line; the renders it made."""
+    """The prompts' tab rendered through the render line; the renders it made. ComfyUI not
+    answering, before the render or under it, holds the run instead of failing it."""
     prompts = args.get("prompts") or {}
     tab = prompts.get("tab")
     if not tab:
@@ -200,7 +214,7 @@ def render(ctx: StepContext, args: dict) -> dict:
         raise Invalid("recipe.per_range", "per must be between 1 and {max}", max=MAX_PER)
     studio, app = ctx.studio, ctx.app
     ref = _pipeline(ctx, tab, prompts.get("kind") or "image", args.get("pipeline"))
-    app.comfy.require_reachable()
+    _comfy_answers(app)
     job = ctx.job_for("render")
     made = _rendered_before(ctx, job)
     if made is None:

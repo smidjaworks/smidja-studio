@@ -149,6 +149,16 @@ def test_upgraders_run_one_version_at_a_time_up_to_the_current_one(scratch_kinds
     assert Sized().v == 3
 
 
+def test_a_recipe_run_told_as_waiting_by_version_1_reads_as_parked():
+    at = "2026-11-10T09:00:00+00:00"
+    old = parse({"kind": "recipe", "at": at, "run": "rr-1", "state": "waiting", "step": "keep"})
+    started = parse({"kind": "recipe", "at": at, "v": 1, "run": "rr-1", "state": "started"})
+
+    assert (old.v, old.state, old.step) == (2, "parked", "keep")
+    assert dump(old)["state"] == "parked" and dump(old)["v"] == 2
+    assert (started.v, started.state) == (2, "started")
+
+
 def test_a_missing_upgrade_step_leaves_the_row_as_it_was(scratch_kinds):
     @event_kind
     class Moved(Event):

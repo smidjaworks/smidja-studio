@@ -3,17 +3,28 @@
 A run is a job on the ``recipes`` line (``jobs/line.py``): one at a time per game, kept on
 disk, interrupted by a restart. Its steps put their own work on the other lines (a render on
 ``comfy``) and wait for it, so pausing or stopping the render line holds the recipe too.
+Pausing the recipes line itself holds the running run before its next step (and between a
+step's parts, where it has them): the walk waits at :meth:`StepContext.check`.
 
 What a run has done is its progress, written after every step (``keep(plan=...)``):
 ``answers`` by step id, the ids ``done``, each loop's ``rounds`` and where it is, and
-``parked_at`` while it waits for the person. A run resumed (after a restart, or *go on* after a
-stop) carries on from there: a step that answered is never run again.
+``parked_at`` while it waits for the person. A run that carries on does so from there, and a
+step that answered is never run again. Two things carry a run on: the line's **resume**, for a
+run cut off (by a restart, or by ComfyUI not answering, below), and *go on*, for a run parked
+at a step for the person. A run that ended (``done``, ``failed``, ``stopped``) does not carry
+on: it is run again as a new run of the same plan.
+
+A step that finds ComfyUI not answering raises ``comfy_batch.Unreachable``, as a render does
+when ComfyUI stops under it. The run does not fail for that: it stays on the line cut off, the
+line pauses with ``reason`` ``comfy`` (:meth:`RecipeLine.keeps_job`), and resume, once ComfyUI
+is back, runs that step again. A run something else owns fails as before; its owner decides.
 """
 
 from __future__ import annotations
 
 import copy
 
+from comfy_batch import Unreachable
 from workbench_audit import audited
 from workbench_events import Recipe
 
@@ -47,6 +58,32 @@ class RecipeLine(Line):
 
     def summary(self, answer: dict) -> dict:
         return {"stopped": bool(answer.get("stopped")), "answers": answer.get("answers") or {}}
+
+    def keeps_job(self, entry: dict, error: BaseException) -> str | None:
+        # ComfyUI not answering is no fault of the run's: it is held, to go on from the step
+        # it was on once ComfyUI is back, as the render line holds its renders.
+        return "comfy" if is_held_by(entry["body"], error) else None
+
+    def stop_entry(self, entry_id: str, *, now: bool = True) -> dict:
+        """Stop one run. A run that had begun and is not walking now (parked for the person,
+        cut off, or back in line after either) ends here, not in its walk, so its end is told
+        from here: the runner records it as the walk would have."""
+        with self._lock:
+            before = self._find(entry_id)
+            had_begun = before["state"] in ("parked", "interrupted") or (
+                before["state"] == "waiting" and bool(before.get("resumed"))
+            )
+            entry = super().stop_entry(entry_id, now=now)
+            runner = self._runner
+        if had_begun and runner is not None:
+            runner.stopped_off_the_walk(entry)
+        return entry
+
+
+def is_held_by(body: dict, error: BaseException) -> bool:
+    """Whether a run's failure holds it on the line rather than ending it (ComfyUI did not
+    answer); a run something else owns is never held, its owner resumes it its own way."""
+    return isinstance(error, Unreachable) and not body.get("owner")
 
 
 class _Parked(Exception):
@@ -199,6 +236,8 @@ class RecipeRunner:
             app=self.app,
             given=body.get("given"),
             stopped=lambda: self.board.was_cancelled(entry_id) or self.board.is_cancelled(entry_id),
+            # The line paused: its pause is the board's, on the run's own job.
+            held=lambda: self.board.gate(entry_id, -1) == "hold",
             job_id=entry_id,
             owner=self.owners.get(body.get("owner")),
             name=body.get("name") or "a recipe",
@@ -209,14 +248,20 @@ class RecipeRunner:
         try:
             with self.board.job(entry_id, ctx.name):
                 answer = Walk(body["steps"], ctx, progress, keep).run()
-        except Exception:
-            self._record(entry_id, body, "failed")
+        except Exception as error:
+            # A run the line holds has not ended: nothing is told until it has.
+            if not is_held_by(body, error):
+                self._record(entry_id, body, "failed")
             raise
         if "parked" in answer:
-            self._record(entry_id, body, "waiting", step=answer["parked"].get("at"))
+            self._record(entry_id, body, "parked", step=answer["parked"].get("at"))
         else:
             self._record(entry_id, body, "stopped" if answer.get("stopped") else "done")
         return answer
+
+    def stopped_off_the_walk(self, entry: dict) -> None:
+        """A run stopped while it was not walking (see :meth:`RecipeLine.stop_entry`)."""
+        self._record(entry["id"], entry["body"], "stopped")
 
     def _record(self, entry_id: str, body: dict, state: str, step: str | None = None) -> None:
         """A line in the game's activity; a run that something else owns (a refine loop) has its own."""

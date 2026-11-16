@@ -40,6 +40,17 @@ chosen step's form below, the planner a band at the foot).
   was on), is listed under *going*, its answered steps are ticked and the step it was cut off at
   says *interrupted*; the head offers *stop the run* and *resume* (the line's resume: that run
   goes first, from that step), and the line is read as often as while a run goes.
+- **A run that failed or was stopped** says so at the step it ended at (the first not
+  answered): that step's note reads *failed* or *stopped* and its form is the one shown; the
+  steps after it are still to come, as it never got to them (`model.ts` `stepState`). Its head
+  offers **run again**: a new run of the same plan under the same name, from its first step
+  (`POST /recipe-runs` with the run's steps and recipe), opened in its tab. An ended run never
+  goes on from where it ended; a run a refine loop owns has no *run again* here.
+- **A run ComfyUI did not answer** is cut off, not failed (`interrupted`, as after a restart,
+  its head saying why): the line holds with `reason` *comfy*, the held note says *ComfyUI did
+  not answer the run …, which goes on from the step it was on. Start ComfyUI again, then
+  resume.*, and the jobs bar's rows say *ComfyUI stopped answering*. *Resume* runs that step
+  again; *stop the run* ends it and frees the line.
 - **The held line's note** (`app/recipe_held_note.tsx`, the render line's `HeldLineNote` of
   `app/held_note.tsx`): while the recipes line is paused with runs waiting or cut off, a note
   over the project's steps (a refine loop runs on this line too) and over the recipes place says
@@ -150,15 +161,28 @@ chosen step's form below, the planner a band at the foot).
   a render it already made, and each round's render is its own. *Write prompts* closes the tab
   it opened when the writing fails or the run is stopped. A step's own work takes
   its turn on the other lines (a render on the render line), so pausing or stopping that line
-  holds the recipe too, and stopping a run stops the render it waits on. A restart that leaves
+  holds the recipe too, and stopping a run stops the render it waits on. Pausing the recipes
+  line itself (`POST /recipe-runs/pause`) holds the running run before its next step, and
+  between a step's parts (`StepContext.check`: the board's pause on the run's own job), until
+  the line is resumed; a run held so can still be stopped. A restart that leaves
   runs waiting or cut off opens the line paused (`reason` *restarted*), as the render line
   does: `POST /recipe-runs/resume` lets it go on, a cut-off run first, from the step it was on.
   A run that something else owns (a refine loop's session) is resumed there, never by the line.
   Stopping or removing the last run a restart held lets the line go (`Line._release_own_hold`):
   the hold was for those runs, and the next one asked takes its turn.
+  A step that finds ComfyUI not answering (*describe* and *render* ask it first, and a render
+  that loses it mid-way says the same) raises `comfy_batch.Unreachable`; the run does not fail
+  for it: `Line.keeps_job` leaves it on the line `interrupted` with its `error`, the line
+  pauses with `reason` *comfy*, no event is told, and resume runs that step again (the steps
+  answered are kept, and their tab). A run something else owns fails as before. A run that
+  ended is never resumed: the page runs its plan again as a new run.
   A line whose file cannot be written goes on in memory and logs it.
-- **Events** `recipe` (workbench-events): `started`, `waiting` (at a step), `done`, `stopped`,
-  `failed`, with the run's id, recipe and name.
+- **Events** `recipe` (workbench-events, version 2): `started`, `parked` (at a step; version 1
+  said `waiting`, which on the line means waiting its turn, and is upgraded on read), `done`,
+  `stopped`, `failed`, with the run's id, recipe and name. A run stopped while it is not walking (parked
+  for you, cut off, or back in line after either) is told `stopped` too
+  (`RecipeLine.stop_entry`); one taken off the line before it ever began is told nothing, as
+  it was never told `started`.
 
 ## API
 `GET /recipes` (the recipes and the steps as described), `POST /recipes` (save a plan by name),

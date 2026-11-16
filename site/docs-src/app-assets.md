@@ -24,6 +24,7 @@ Pictures (png, jpg, webp, gif, up to 12 MB) and sounds (wav, ogg, mp3, flac, up 
 
 - **Import…** opens the file chooser. Or drop files anywhere on the place: it dims and says what the drop will do. A copied picture can be pasted too.
 - They are kept at once, and a toast says how many came in. A file the game already holds is not copied twice; one that cannot come in is named with the reason, and the others still come in. A file is taken for what it is, not for what it is called: a jpg named `.png` comes in as the picture it is, and a text file named `.wav` is refused as *not a sound*.
+- Many files go in twenty at a time. If the import fails part-way, or you **stop** it from the jobs bar, what came in before is kept and shown, and a message says how many files were left.
 - The **from disk** chip (or `imported:yes` in the search) shows what was imported. Its viewer says *from disk* and the day it came.
 - Settings › assets › **import** chooses what import takes (pictures, sounds) and can **list the files first**: a dialog with each file, whether it is new, tags for all of them, and nothing kept until you press **import**.
 

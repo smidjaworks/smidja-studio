@@ -83,6 +83,8 @@ export default {
   "the workbench restarted with runs in its line": "workbench se restartoval s běhy ve frontě",
   ", and {n} runs are waiting": { one: " a čeká {n} běh", few: " a čekají {n} běhy", other: " a čeká {n} běhů" },
   ": {n} runs are waiting": { one: ": čeká {n} běh", few: ": čekají {n} běhy", other: ": čeká {n} běhů" },
+  "ComfyUI did not answer the run {name}, which goes on from the step it was on": "ComfyUI neodpovědělo běhu {name}; ten naváže krokem, u kterého byl",
+  "Start ComfyUI again, then resume.": "Spusť ComfyUI znovu a pokračuj.",
   "Rendering is paused too, and a run that renders waits for it: resume both.": "Pozastavené je i renderování a běh, který renderuje, na něj čeká: pokračuj v obojím.",
 
   // ---- the title bar and the project tabs ----------------------------------------
