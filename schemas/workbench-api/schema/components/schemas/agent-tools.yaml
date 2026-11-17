@@ -225,11 +225,13 @@ AddCharacterInput:
   properties:
     board:
       $ref: '#/BoardChoice'
-    character_id:
+    character:
       type: string
       minLength: 1
       maxLength: 64
-      description: A catalog character's id, as list_characters names it.
+      description: >-
+        A catalog character's id or name (any case; a variation by its own name or its full
+        name, `Fox · Ice`), as list_characters names it.
     group:
       $ref: '#/ThingId'
       description: The id of a group to put it in.
@@ -238,7 +240,7 @@ AddCharacterInput:
       description: >-
         The id of a thing to place it beside. Beside a thing in a group, it joins that group.
         `group` wins when both are given.
-  required: [character_id]
+  required: [character]
 
 RelateCharactersInput:
   type: object
@@ -248,12 +250,14 @@ RelateCharactersInput:
       type: string
       minLength: 1
       maxLength: 64
-      description: The id of the character the tie reads from (list_characters names them).
+      description: >-
+        The character the tie reads from, by its id or name (any case), as list_characters
+        names them.
     to:
       type: string
       minLength: 1
       maxLength: 64
-      description: The id of the other character.
+      description: The other character, by its id or name.
     kind:
       type: string
       enum: [family, friend, ally, rival, enemy, mentor, serves, other]
@@ -304,7 +308,9 @@ GiveItemInput:
       type: string
       minLength: 1
       maxLength: 64
-      description: A catalog character's id or name, as list_characters names it.
+      description: >-
+        A catalog character's id or name (any case; a variation by its own name or its full
+        name, `Fox · Ice`), as list_characters names it.
     variation:
       type: string
       minLength: 1
@@ -850,6 +856,11 @@ CharactersListed:
           description:
             type: string
             description: The start of how the catalog describes it, when it does.
+          variation_of:
+            type: string
+            description: >-
+              The name of the character it is a variation of (the same character in another
+              form), for a variation.
           portrait:
             $ref: '#/CharacterPicture'
             description: The picture the catalog shows it by, when it has one.

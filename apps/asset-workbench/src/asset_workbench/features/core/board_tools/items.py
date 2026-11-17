@@ -3,7 +3,8 @@
 
 It writes the game's catalog for real, so a proposed turn (ask first, or a line with the web) is
 never offered it, and a call is refused, as ``run_recipe`` is. Names are matched as the person
-says them (any case); an id is matched too. A variation of the name the character lacks is made.
+says them (any case); an id is matched too. The character is named as every character tool
+names one (``characters.character_named``). A variation of the name the character lacks is made.
 """
 
 from __future__ import annotations
@@ -19,6 +20,7 @@ from ....catalog import family
 from ....catalog.db import Asset, Character, ItemSlot
 from ....catalog.repository import CatalogRepository
 from ....services.catalog_database import for_project
+from .characters import character_named
 from .workbench import Live, Scratch, boards_of
 
 T = TypeVar("T", Asset, Character, ItemSlot)
@@ -38,13 +40,11 @@ def _live(caller: Caller) -> Live:
     return boards
 
 
-def _found(rows, said: str, *names) -> object | None:
-    """The row whose id is ``said``, else the first whose name (or another of ``names``, a
-    function of the row) is, in any case."""
+def _found(rows, said: str) -> object | None:
+    """The row whose id is ``said``, else the first whose name is, in any case."""
     wanted = " ".join(said.split()).lower()
     return next((r for r in rows if r.id == said), None) or next(
-        (r for r in rows if any(name(r).lower() == wanted for name in (lambda r: r.name, *names))),
-        None,
+        (r for r in rows if r.name.lower() == wanted), None
     )
 
 
@@ -54,23 +54,6 @@ def _named(session: Session, model: type[T], said: str, what: str, *where) -> T:
     if found is None:
         raise Missing("look.not_found", "the catalog has no {what} {name}", what=what, name=said)
     return found  # pyright: ignore[reportReturnType]
-
-
-def _character(session: Session, said: str) -> Character:
-    """The character named (a base first; a variation by its name or its full name)."""
-    rows = session.exec(select(Character)).all()
-    names = {c.id: c.name for c in rows}
-
-    def full(c: Character) -> str:
-        return family.full_name(c.name, names.get(c.variant_of or ""))
-
-    bases = [c for c in rows if not c.variant_of]
-    found = _found(bases, said) or _found(rows, said, full)
-    if not isinstance(found, Character):
-        raise Missing(
-            "look.not_found", "the catalog has no {what} {name}", what="character", name=said
-        )
-    return found
 
 
 def _variation(repo: CatalogRepository, session: Session, base: Character, said: str):
@@ -86,9 +69,10 @@ def _variation(repo: CatalogRepository, session: Session, base: Character, said:
 
 def give_item(args: dict, caller: Caller) -> Answer:
     live = _live(caller)
+    named = character_named(live, args["character"])
     with for_project(live.studio.folder).writing() as session:
         repo = CatalogRepository(session)
-        character = _character(session, args["character"])
+        character = _named(session, Character, named["id"], "character")
         slot = _named(session, ItemSlot, args["slot"], "slot")
         item = _named(session, Asset, args["item"], "item")
         made = False

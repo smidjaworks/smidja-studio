@@ -619,6 +619,12 @@ What changes before 1.0.0 is tagged is folded into it when it is.
 
 ### Changed
 
+- **The character tools name a character one way (2026-11-17, review batch 3).**
+  `add_character` takes `character` (was `character_id`), and it, `relate_characters` (`from`,
+  `to`) and `give_item` all take an id or a name, in any case, a variation by its own name or
+  its full one (`Fox · Ice`), through one resolver; a character the catalog has not is
+  `agent.character.missing` from all three. `list_characters` says whose variation each
+  variation is (`variation_of`). `agent_tools.json` is regenerated.
 - **Making a version current has one shape (2026-11-17, review batch 3).** The assets' set
   viewer makes version `n` current with `POST /framesets/versions/{n}/current?project&name`
   (`n` in the path, no body), as the open set's `POST /build/versions/{n}/current` does. Both

@@ -10,6 +10,7 @@ from typing import NotRequired, TypedDict
 
 from sqlmodel import Session
 
+from ...catalog import family
 from ...catalog.repository import CatalogRepository
 from ...catalog.repository.refs import is_drawn_from
 from ...services.catalog_database import for_project
@@ -44,6 +45,8 @@ class Character(TypedDict):
     name: str
     role: str
     description: NotRequired[str]
+    # The name of the character it is a variation of, for a variation.
+    variation_of: NotRequired[str]
     portrait: NotRequired[Linked]
     references: list[Linked]
     sheets: list[Sheet]
@@ -82,7 +85,9 @@ def _sheets(slots: list[dict], types: dict[str, str], entries: dict[str, dict]) 
     return list(found.values())
 
 
-def _character(row: dict, slots: list[dict], types: dict[str, str], entries: dict) -> Character:
+def _character(
+    row: dict, slots: list[dict], types: dict[str, str], entries: dict, names: dict[str, str]
+) -> Character:
     listed: Character = {
         "id": row["id"],
         "name": row["name"],
@@ -98,6 +103,8 @@ def _character(row: dict, slots: list[dict], types: dict[str, str], entries: dic
     if words:
         short = len(words) <= DESCRIPTION_START
         listed["description"] = words if short else words[: DESCRIPTION_START - 1] + "…"
+    if row.get("variant_of") in names:
+        listed["variation_of"] = names[row["variant_of"]]
     portrait = _linked(row["portrait"], entries)
     if portrait is not None:
         listed["portrait"] = portrait
@@ -122,9 +129,29 @@ def characters_of(catalog: dict, entries: dict[str, dict]) -> list[Character]:
     for animation in catalog["animations"]:
         if animation.get("character_id"):
             slots.setdefault(animation["character_id"], []).append(animation)
+    names = {row["id"]: row["name"] for row in catalog["characters"]}
     return [
-        _character(row, slots.get(row["id"], []), types, entries) for row in catalog["characters"]
+        _character(row, slots.get(row["id"], []), types, entries, names)
+        for row in catalog["characters"]
     ]
+
+
+def named(characters: list[Character], said: str) -> Character | None:
+    """The character ``said`` names, as every character tool takes one: its id, else a base
+    character's name, else a variation's name or its full name (``Fox · Ice``), in any case."""
+    by_id = next((row for row in characters if row["id"] == said), None)
+    if by_id is not None:
+        return by_id
+    wanted = " ".join(said.split()).lower()
+
+    def names(row: Character) -> list[str]:
+        base = row.get("variation_of")
+        return [row["name"]] + ([family.full_name(row["name"], base)] if base else [])
+
+    bases = (row for row in characters if "variation_of" not in row)
+    return next((row for row in bases if row["name"].lower() == wanted), None) or next(
+        (row for row in characters if any(name.lower() == wanted for name in names(row))), None
+    )
 
 
 # A tie as ``relate_characters`` answers it: the catalog's row in the tool's words.

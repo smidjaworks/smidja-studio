@@ -441,17 +441,29 @@ def test_a_library_track_goes_on_the_board_as_a_sound_and_only_through_add_sound
     )
 
 
-def test_a_characters_card_goes_on_the_board_by_its_catalog_id():
+def test_a_characters_card_goes_on_the_board_by_its_catalog_id_or_its_name():
     board = Board(note("a", "# Cast"))
     board.live.cast = [
-        {"id": "c1", "name": "Fox", "role": "player", "references": [], "sheets": []}
+        {"id": "c1", "name": "Fox", "role": "player", "references": [], "sheets": []},
+        {
+            "id": "c2",
+            "name": "Ice",
+            "role": "player",
+            "variation_of": "Fox",
+            "references": [],
+            "sheets": [],
+        },
     ]
-    got = board.item(board.call("add_character", character_id="c1", near="a").result["id"])
+    got = board.item(board.call("add_character", character="c1", near="a").result["id"])
     assert (got["kind"], got["ref"], got["name"]) == ("character", "c1", "Fox")
     assert (got["w"], got["h"]) == (300, 176)
     assert f'character {got["id"]}: "Fox" (catalog c1)' in board.call("read_board").text
+    # By name, in any case; a variation by its own name or its full one.
+    assert board.item(board.call("add_character", character="fox").result["id"])["ref"] == "c1"
+    by_full = board.call("add_character", character="Fox · ice").result["id"]
+    assert board.item(by_full)["ref"] == "c2"
     assert "list_characters" in refused(
-        "agent.character.missing", board.call, "add_character", character_id="nobody"
+        "agent.character.missing", board.call, "add_character", character="nobody"
     )
 
 
@@ -902,10 +914,17 @@ def test_two_characters_are_tied_in_the_catalog_and_tied_again_changes_the_tie(w
     )
     assert tied["result"]["changed"] is False and tied["result"]["both_ways"] is False
     assert f'{matron} is {mage}\'s "mother" (family, one way)' in tied["text"]
+    # Named, as list_characters names them, in any case.
     again = _call(
         workbench.base,
         "relate_characters",
-        {"from": mage, "to": matron, "kind": "family", "label": "mother", "both_ways": True},
+        {
+            "from": "fire mage",
+            "to": "Ember Matron",
+            "kind": "family",
+            "label": "mother",
+            "both_ways": True,
+        },
     )
     # The tie the two had, changed; it still reads from the mother.
     assert again["result"]["id"] == tied["result"]["id"] and again["result"]["changed"] is True
@@ -921,9 +940,13 @@ def test_two_characters_are_tied_in_the_catalog_and_tied_again_changes_the_tie(w
 
 
 def test_a_tie_is_never_proposed():
+    board = Board()
+    board.live.cast = [
+        {"id": c, "name": c, "role": "npc", "references": [], "sheets": []} for c in ("c1", "c2")
+    ]
     refused(
         "relation.ask_first",
-        Board().call,
+        board.call,
         "relate_characters",
         **{"from": "c1", "to": "c2", "kind": "rival"},
     )

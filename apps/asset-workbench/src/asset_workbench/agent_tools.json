@@ -466,7 +466,7 @@
     },
     {
       "name": "list_characters",
-      "description": "List the characters in the open game's catalog: each one's id, name, role and the start of its description, with the pictures it is drawn from: its `portrait`, its `references` and the `sheets` its animations are packed in (with which animations). Each picture kept in the library has a `library_id`: pass it to add_picture to put a character's reference or sheet on a board. A reference that is a frame set has no id and is not a picture to add. A character's `id` is what add_character takes, to put its card on a board. Read it when the person names a character (*put Fox's references beside her notes*). Never guess an id.",
+      "description": "List the characters in the open game's catalog: each one's id, name, role and the start of its description, with the pictures it is drawn from: its `portrait`, its `references` and the `sheets` its animations are packed in (with which animations). Each picture kept in the library has a `library_id`: pass it to add_picture to put a character's reference or sheet on a board. A reference that is a frame set has no id and is not a picture to add. A variation (the same character in another form) says whose it is (`variation_of`). A character's `id` or name is what add_character, relate_characters and give_item take. Read it when the person names a character (*put Fox's references beside her notes*). Never guess an id.",
       "inputSchema": {
         "type": "object",
         "additionalProperties": false,
@@ -501,6 +501,10 @@
                 "description": {
                   "type": "string",
                   "description": "The start of how the catalog describes it, when it does."
+                },
+                "variation_of": {
+                  "type": "string",
+                  "description": "The name of the character it is a variation of (the same character in another form), for a variation."
                 },
                 "portrait": {
                   "type": "object",
@@ -794,7 +798,7 @@
     },
     {
       "name": "add_character",
-      "description": "Add a catalog character's card to a board, by the character's id (`character_id`; list_characters names them). The card copies nothing: it shows the character as the catalog has it now, its portrait, its name, its animations playing and its sounds, and the person opens the character from it. It is placed for you, like a note. To put a character's pictures on a board instead (its references, a sheet), use add_picture with their `library_id`. Answers its id.",
+      "description": "Add a catalog character's card to a board, by the character's id or name (`character`, any case; list_characters names them). The card copies nothing: it shows the character as the catalog has it now, its portrait, its name, its animations playing and its sounds, and the person opens the character from it. It is placed for you, like a note. To put a character's pictures on a board instead (its references, a sheet), use add_picture with their `library_id`. Answers its id.",
       "inputSchema": {
         "type": "object",
         "additionalProperties": false,
@@ -804,11 +808,11 @@
             "pattern": "^[0-9]+$",
             "description": "The board (list_boards names them). Left out: the board you are on, which read_board marks (the chat's own board; for an agent, the one open in the workbench)."
           },
-          "character_id": {
+          "character": {
             "type": "string",
             "minLength": 1,
             "maxLength": 64,
-            "description": "A catalog character's id, as list_characters names it."
+            "description": "A catalog character's id or name (any case; a variation by its own name or its full name, `Fox · Ice`), as list_characters names it."
           },
           "group": {
             "type": "string",
@@ -822,7 +826,7 @@
           }
         },
         "required": [
-          "character_id"
+          "character"
         ]
       },
       "outputSchema": {
@@ -867,7 +871,7 @@
     },
     {
       "name": "relate_characters",
-      "description": "Tie two of the open game's catalog characters, by their ids (`from`, `to`; list_characters names them). The tie reads \"from is to's label\": `from` Ember Matron, `to` Fire Mage, `kind` family, `label` mother. `kind` is family, friend, ally, rival, enemy, mentor (from teaches to), serves (from serves to) or other; `label` says the rest in a few words; `both_ways` for a tie that holds both ways (sisters, rivals). Two characters have one tie each way, so when they already have one it is changed, not doubled. The tie is kept in the catalog, not on a board: the board shows it between the two characters' cards by itself. Answers the tie as kept.",
+      "description": "Tie two of the open game's catalog characters, by their ids or names (`from`, `to`, any case; list_characters names them). The tie reads \"from is to's label\": `from` Ember Matron, `to` Fire Mage, `kind` family, `label` mother. `kind` is family, friend, ally, rival, enemy, mentor (from teaches to), serves (from serves to) or other; `label` says the rest in a few words; `both_ways` for a tie that holds both ways (sisters, rivals). Two characters have one tie each way, so when they already have one it is changed, not doubled. The tie is kept in the catalog, not on a board: the board shows it between the two characters' cards by itself. Answers the tie as kept.",
       "inputSchema": {
         "type": "object",
         "additionalProperties": false,
@@ -876,13 +880,13 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 64,
-            "description": "The id of the character the tie reads from (list_characters names them)."
+            "description": "The character the tie reads from, by its id or name (any case), as list_characters names them."
           },
           "to": {
             "type": "string",
             "minLength": 1,
             "maxLength": 64,
-            "description": "The id of the other character."
+            "description": "The other character, by its id or name."
           },
           "kind": {
             "type": "string",
@@ -985,7 +989,7 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 64,
-            "description": "A catalog character's id or name, as list_characters names it."
+            "description": "A catalog character's id or name (any case; a variation by its own name or its full name, `Fox · Ice`), as list_characters names it."
           },
           "variation": {
             "type": "string",

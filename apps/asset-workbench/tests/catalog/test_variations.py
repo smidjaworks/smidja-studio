@@ -524,7 +524,7 @@ def test_give_item_puts_an_item_on_a_variation_made_for_it(workbench):
         "/agent/tools/give_item",
         {"character": "nobody", "slot": "head", "item": "Cloak"},
     )
-    assert status == 404 and missing["code"] == "look.not_found"
+    assert status == 404 and missing["code"] == "agent.character.missing"
 
 
 def test_a_recolour_variation_kept_under_its_old_name_is_answered_by_that_name(catalog):
