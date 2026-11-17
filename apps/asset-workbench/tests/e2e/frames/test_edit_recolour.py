@@ -155,7 +155,7 @@ def test_recolour_new_set_makes_a_linked_set_with_the_pixels_the_canvas_showed(
     ).to_be_disabled()  # a look needs a name
     dialog.get_by_label("look name").fill("green robe")
     expect(dialog.locator(".recolour-new")).to_have_text("→ deer-green-robe")
-    expect(dialog.locator(".recolour-foot")).to_contain_text("1 new set · 3 frames")
+    expect(dialog.locator(".dialog-footer")).to_contain_text("1 new set · 3 frames")
     with page.expect_response("**/build/recolour/sets") as made:
         dialog.get_by_role("button", name="recolour", exact=True).click()
     body = made.value.json()

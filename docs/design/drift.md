@@ -73,7 +73,12 @@ comes back (a value let back in is a row here, `| 3px | aw N | why |`).
 - **The build steps' stylesheet.** `build.css` holds only the edit workspace's six stage
   tokens and reads every shared one from `style.css`, which always loads first; its fallbacks
   (`var(--accent-warn, #e0a93b)`) went on 2026-11-06. It is served under `.build-scope`
-  (`web/scopecss.py`).
+  (`web/scopecss.py`). Its copies of the shared controls went on 2026-11-17 (review UI-S5);
+  what is left defined in both sheets differs on purpose, and is drift where it draws a shared
+  control another way: `.btn.small` is square (`padding: 6px`) in the build pages and
+  `6px 10px` elsewhere, `.hint` is 11.5px under a 10px 24px padding, `.card-label` 12px,
+  `.fields` a 110px grid with 11px knobs. Each is a change of look in edit, pick and pack,
+  made with a look at those pages.
 - **Glyphs.** The rail's flow arrow (`.place.flow::after`, "▾", aw 585) is a text
   glyph, which [`foundations/icons.md`](foundations/icons.md) rules out.
 - **The guide and the project site** (`docs/guide/style.css`) are a hand copy of plum dusk, not checked

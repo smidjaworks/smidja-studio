@@ -17,43 +17,11 @@ body {
 ::-webkit-scrollbar { width: 10px; height: 10px; }
 ::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 5px; }
 
-.grow { flex: 1; }
-
-/* A stage fills whatever box the host page gives it. */
-.stage {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-}
-.subtitle {
-  font-size: 12px;
-  color: var(--text-tertiary);
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-/* Every stage opens with a heading row -- what the stage does, a word of
-   status, the actions on the right -- and most follow it with a row of
-   knobs closed by a hairline. */
-.stage-head {
-  flex: none;
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 12px;
-  padding: 16px 24px 12px;
-}
-.stage-title { font-size: 16px; font-weight: 600; color: var(--text-primary); }
+/* The shared controls (.btn, .switch, .knob, .icon-btn, .select.text, a range) and the stage's
+   frame (.stage, .stage-head, .card, .path, .count) are the app's (style.css): only what a
+   build page draws differently is here. Every stage opens with a heading row, and most
+   follow it with a row of knobs closed by a hairline. */
 .stage-head .subtitle { max-width: 36ch; }
-.count {
-  font-size: 12px;
-  color: var(--text-secondary);
-  white-space: nowrap;
-}
-.actions { display: flex; align-items: center; gap: 10px; }
 .knobs {
   flex: none;
   display: flex;
@@ -80,25 +48,6 @@ body {
 }
 
 /* Cards: a panel with a small uppercase label, laid side by side. */
-.cards {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 24px;
-  padding: 18px 24px 24px;
-}
-.card {
-  flex: 1;
-  min-width: 280px;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding: 16px;
-  background: var(--bg-panel);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-panel);
-}
-.card.wide { flex: 2; min-width: 320px; }
 .card-label {
   font-size: 12px;
   color: var(--text-secondary);
@@ -107,19 +56,6 @@ body {
 }
 .card .select, .card .path { background: var(--bg-app); }
 .card .btn.filled { margin-top: 6px; }
-/* A path, a file name: one line of what was chosen, in a field's clothes. */
-.path {
-  padding: 10px 12px;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-sm);
-  background: var(--bg-input);
-  color: var(--text-body);
-  font-size: 13px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.path.placeholder { color: var(--text-tertiary); }
 /* Knobs stacked in a card: label above control, two or three to a row. */
 .fields {
   display: grid;
@@ -132,14 +68,6 @@ body {
   gap: 6px;
   font-size: 11px;
 }
-.fields .knob .select { width: 100%; }
-.fields .switch {
-  flex-direction: row-reverse;
-  justify-content: flex-end;
-  align-self: end;
-  padding-bottom: 8px;
-}
-.fields .switch-label { font-size: 11px; }
 /* Pack's engine exports: a label over a row of switches, one per engine. */
 .card-label.sub { margin-top: 4px; }
 .fields.exports { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); }
@@ -149,95 +77,9 @@ body {
 .swatch { width: 14px; height: 14px; border-radius: 3px; border: 1px solid var(--border-strong); }
 .checker.pixelated img, .snap-pair img { image-rendering: pixelated; }
 
-.icon-btn {
-  background: none;
-  border: none;
-  color: var(--text-secondary);
-  cursor: pointer;
-  padding: 4px;
-  border-radius: var(--radius-sm);
-  display: inline-flex;
-}
 .icon-btn:hover { color: var(--text-primary); background: var(--bg-panel-hover); }
 
-/* Buttons: filled for the one action that matters, tonal and text for the
-   rest. */
-.btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 8px 16px;
-  border: none;
-  border-radius: var(--radius-sm);
-  font-family: inherit;
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: filter .15s, background .15s, border-color .15s, color .15s;
-}
-.btn.filled { background: var(--accent-brand); color: var(--accent-brand-text); padding: 8px 18px; }
-.btn.filled:hover:not(:disabled) { filter: brightness(1.08); }
-.btn.tonal {
-  background: var(--bg-panel-raised);
-  color: var(--text-body);
-  border: 1px solid var(--border-strong);
-  font-weight: 500;
-}
-.btn.tonal:hover:not(:disabled) { border-color: var(--border-input); color: var(--text-primary); }
-.btn.text { background: none; color: var(--text-secondary); border: 1px solid transparent; font-weight: 500; }
-.btn.text:hover:not(:disabled) { color: var(--text-primary); background: var(--bg-panel-raised); }
-.btn:disabled { opacity: .4; cursor: default; }
-
-/* Switches for the settings that are simply on or off (and the theme). */
-.switch {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  cursor: pointer;
-  position: relative;
-}
-.switch input { position: absolute; opacity: 0; width: 0; height: 0; }
-.switch .track {
-  width: 30px;
-  height: 17px;
-  border-radius: 999px;
-  background: var(--border-strong);
-  position: relative;
-  transition: background .15s;
-  flex: none;
-}
-.switch .thumb {
-  position: absolute;
-  top: 2px;
-  left: 2px;
-  width: 13px;
-  height: 13px;
-  border-radius: 50%;
-  background: var(--text-secondary);
-  box-shadow: var(--shadow-thumb);
-  transition: left .15s, background .15s;
-}
-.switch input:checked + .track { background: var(--accent-info); }
-.switch input:checked + .track .thumb { left: 15px; background: #fff; }
-.switch input:focus-visible + .track { outline: 2px solid var(--accent-info); outline-offset: 2px; }
-.switch-label { font-size: 12px; color: var(--text-secondary); }
-
-/* Knobs: label plus control, inline. */
-.knob {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 12px;
-  color: var(--text-secondary);
-}
-.knob .value {
-  font-family: var(--font-mono);
-  font-size: 12px;
-  color: var(--text-body);
-  min-width: 2ch;
-  text-align: center;
-}
-input[type="range"] { accent-color: var(--accent-info); }
+/* A select or text box in a knob. */
 .select {
   padding: 6px 10px;
   border: 1px solid var(--border-strong);
@@ -249,7 +91,6 @@ input[type="range"] { accent-color: var(--accent-info); }
 }
 .select:hover { border-color: var(--border-input); }
 .select:focus-visible { outline: 2px solid var(--accent-info); outline-offset: 1px; }
-.select.text { width: 12em; }
 .select::placeholder { color: var(--text-tertiary); }
 
 /* The edit workspace: an options bar that follows the tool, a tool rail, the
@@ -943,7 +784,8 @@ canvas.pixels {
   align-items: center;
   justify-content: center;
 }
-.badge {
+/* A tile's readout over its foot, shown on hover: its own name, since the app's .badge is a pill. */
+.thumb-badge {
   position: absolute;
   left: 0;
   right: 0;
@@ -960,8 +802,8 @@ canvas.pixels {
   opacity: 0;
   transition: opacity .15s;
 }
-.cell:hover .badge, .cell:focus-visible .badge { opacity: 1; }
-:root[data-theme="light"] .badge { color: #fff; }
+.cell:hover .thumb-badge, .cell:focus-visible .thumb-badge { opacity: 1; }
+:root[data-theme="light"] .thumb-badge { color: #fff; }
 .mark {
   position: absolute;
   top: 5px;
@@ -1664,7 +1506,6 @@ button.size-chip:hover { color: var(--text-primary); }
 .anim-file summary { cursor: pointer; font-size: 12px; color: var(--text-secondary); padding: 4px 0; }
 .anim-file .knobs { padding-top: 8px; align-items: flex-end; }
 .anim-foot { display: flex; justify-content: flex-end; }
-.btn.text.danger { color: var(--accent-danger); }
 /* Pack's line naming the saved sheet's animations. */
 .anim-line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 4px 0 10px; font-size: 12px; color: var(--text-secondary); }
 
