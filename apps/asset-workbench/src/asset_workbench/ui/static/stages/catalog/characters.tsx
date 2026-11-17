@@ -50,7 +50,8 @@ function views(data: CatalogData, character: Character, row: CoverageRow | undef
   const scenes = data.scenes.filter((s) => s.character_id === character.id).length;
   const inStory: Segment = ["story", <>{t("story")} {story && <span class="n">{story.counts.places}</span>}</>];
   const related: Segment = ["relations", <>{t("relations")} <span class="n">{tiesOf(data.character_relations, character.id).length}</span></>];
-  return [["details", t("details")], ["gallery", <>{t("gallery")} <span class="n">{(character.references || []).length}</span></>], ["sheets", <>{t("sheets")} <span class="n">{slots}{row && row.total ? "/" + row.total : ""}</span></>],
+  const inGallery: Segment = ["gallery", <>{t("gallery")} <span class="n">{(character.references || []).length}</span></>];
+  return [["details", t("details")], inGallery, ["sheets", <>{t("sheets")} <span class="n">{slots}{row && row.total ? "/" + row.total : ""}</span></>],
     ["scenes", <>{t("scenes")} <span class="n">{scenes}</span></>], inStory, ["reel", <><IconPlay size="sm" /> {t("reel")}</>], ["sides", t("sides")],
     ["sounds", <>{t("sounds")} <span class="n">{character.sounds.length}</span></>], related];
 }

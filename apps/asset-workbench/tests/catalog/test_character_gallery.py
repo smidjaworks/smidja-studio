@@ -163,7 +163,7 @@ def test_a_dump_carries_the_roles_and_restores_them(catalog):
     character = fox(catalog, {**LIB[0], "role": "promotional", "caption": "poster"})
     dump = catalog.dump()
 
-    catalog.restore(dump)
+    catalog.restore(dump, overwrite=True)
 
     (row,) = gallery(catalog, character)
     assert (row["role"], row["caption"]) == ("promotional", "poster")
