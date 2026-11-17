@@ -1,6 +1,7 @@
 # Next steps: what is still not done
 
-Everything below was checked against main on 2026-10-27, and again on 2026-11-16. It replaces `feature-ideas.md`,
+Everything below was checked against main on 2026-10-27, on 2026-11-16, and again on 2026-11-17
+(after the build places rethink). It replaces `feature-ideas.md`,
 `feature-ideas-discussion.md`, `edit-next-steps.md` and `test-cleanup.md`; what those listed and
 is now built is left out. The designs are on the
 [feature ideas canvas](https://claude.ai/artifact/WRzpAJSvEEJmELdka4gzUD), each board found by its
@@ -42,6 +43,25 @@ Pixel work a command-line tool could do goes in that tool as a function with a C
 from the app; a tool never learns about the app.
 
 ## 1 · Edit
+
+### The frame places, left (build places rethink canvas 2026-11-17)
+
+Edit, sheet and layers as places, a set's versions (ADR 0004), the frame sets in assets and
+*pick frames…* on a clip (P) are on main. Left:
+
+- **Guide runs to re-take.** *Make her walk* (run 4) and *on the edit page* (run 8) still show the
+  old frames UI: run 4 imports the clip's frames as a set where the clip now has *pick frames…*,
+  run 8 opens edit from the compose place. Their captions say the new words; the videos do not.
+- **Catalog scenes.** Layers no longer saves a composed file, so nothing makes a new catalog
+  scene. Open: drop `/build/compose/save` (still in the API for the agent tools) and mark scenes
+  legacy, or give layers a way to make a scene again. Until then the scenes tab's empty hint (*or
+  save one from compose: it offers to add itself here*) is wrong.
+- **Words that still say scene for layers**: the palette's *open in scene*, the catalog's *open in
+  scene →*, the layers place's *a scene is made on a sheet* (voice, *Names that mean two things*).
+- **Guide page ids** keep the old names (`app-pack`, `app-compose`, `app-pick`,
+  `app-framesets`; docs/guide/README.md); renaming them is optional.
+
+### Edit
 
 1. **Onion skin in edit (S, board 5C).** The animation player has one; edit does not. Client only:
    draw the previous and next frames under the active one, tinted, at a chosen opacity. Edit
@@ -108,7 +128,7 @@ export played once through as one; exporting its parts to the game folder, chain
 - **A character's attached items out to the engines**: an attached item rides a point of every
   frame (a Godot `Sprite2D` under the point's `Marker2D`, a Unity child `SpriteRenderer`, JSON
   points per frame). export-model carries no per-frame points or attachments, so they do not go
-  out yet. Also: compose reading a character's attached items, and the item's own loop
+  out yet. Also: the layers place reading a character's attached items, and the item's own loop
   (`character_items.loop_ref`) played anywhere.
 
 ## 3 · Owed checks
