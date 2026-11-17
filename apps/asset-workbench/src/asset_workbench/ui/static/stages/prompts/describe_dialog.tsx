@@ -16,7 +16,6 @@ import { useJob, useProgress } from "../../state/progress.js";
 import { stepText } from "../../state/progress_model.js";
 import { useBanner } from "../../ui/banner.js";
 import { TextField } from "../../ui/fields.js";
-import { IconCheck } from "../../ui/icons.js";
 import { PicturePicker, rememberPicture } from "../../shared/picturepicker.js";
 import type { PictureChoice } from "../../shared/picturepicker.js";
 import * as api from "../../lib/api.js";
@@ -218,7 +217,7 @@ function AnswerFoot({ describe, canInsert, onInsert }: AnswerFootProps): JSX.Ele
       ? <button class="btn tonal" disabled={!ruleLines.length} onClick={() => setStyleName("")}>{t("save style as…")}</button>
       : <><TextField bare className="" label={t("style name")} placeholder={t("style name")} value={styleName}
           onInput={(event) => setStyleName(event.currentTarget.value)} />
-        <button class="btn tonal" disabled={!styleName.trim()} onClick={handleSaveStyle}><IconCheck size="sm" /> {t("save")}</button></>}
+        <button class="btn tonal" disabled={!styleName.trim()} onClick={handleSaveStyle}>{t("save")}</button></>}
     <button class="btn tonal" disabled={!ticked.length || !canInsert} title={canInsert ? "" : t("open generate's prompts step, then “from an image”, to insert")}
       onClick={() => onInsert(true)}>{t("replace anchor")}</button>
     <button class="btn filled" disabled={!ticked.length || !canInsert} title={canInsert ? "" : t("open generate's prompts step, then “from an image”, to insert")}

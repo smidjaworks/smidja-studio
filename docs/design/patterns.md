@@ -89,7 +89,7 @@ picks, save the sheet). Everything else is tonal or text.
 
 - The header's only icon is its close (and icon `actions` beside it, where a dialog has
   them). A footer's buttons are words: no icon, except a direction arrow that is part of the
-  words (*open in generate →*). The same test holds it.
+  words (*open in generate →*). `tests/ui/test_design_system.py` holds it, in every foot.
 
 - Sizes: small (480, as tall as it needs, at most 80vh), medium (880) or large
   (1120). Medium and large keep one height on every tab and step, and the body

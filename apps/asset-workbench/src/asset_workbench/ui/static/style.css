@@ -4144,7 +4144,6 @@ label.clip-note { flex: 1 1 260px; min-width: 0; margin: 0; } /* label.field wou
 .recolour-set { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 12px; }
 .recolour-new { font-size: 11px; color: var(--text-tertiary); }
 .recolour-switches { display: flex; flex-direction: column; gap: 6px; }
-.recolour-foot { margin-right: auto; }
 
 /* "normalise · new set": the dialog that brings a set's frames to one character height. */
 .norm-sub { margin-left: 8px; font-weight: 400; }

@@ -7,8 +7,10 @@ import type { JSX } from "preact";
 import { useEffect, useMemo, useState } from "../../../vendor/hooks.module.js";
 import * as api from "../../../lib/api.js";
 import { Dialog, DialogHeader } from "../../../ui/dialog.js";
+import { DialogError } from "../../../ui/dialog_error.js";
+import { useAction } from "../../../ui/action.js";
 import { Captioned, TextField } from "../../../ui/fields.js";
-import { Check, Switch } from "../../../ui/toggles.js";
+import { Check } from "../../../ui/toggles.js";
 import { toggled } from "../../../lib/collections.js";
 import { checkedOf } from "./inputs.js";
 import { fullRect, makeCanvas } from "./pixels.js";
@@ -84,36 +86,37 @@ function SetList({ plan, chosen, slug, onToggle }: SetsProps): JSX.Element {
 
 type RecolourDialogProps = {
   colours: Colours; display: ImageData | null; busy: boolean;
-  onClose: () => void; onMake: (name: string, sets: string[], options: MakeOptions) => void;
+  onClose: () => void; onMake: (name: string, sets: string[], options: MakeOptions) => Promise<void>;
 };
 
-// The plan read once, the name, the sets ticked and the two switches.
+// The plan read once, the name, the sets ticked and the two options.
 function useRecolourAsk(colours: Colours) {
   const [plan, setPlan] = useState<Plan | null>(null);
-  const [error, setError] = useState("");
+  const [error, setError] = useState<unknown>(null);
   const [name, setName] = useState(colours.worn || "");
   const [chosen, setChosen] = useState<Set<string>>(() => new Set());
   const [options, setOptions] = useState<MakeOptions>({ pack: false, variant: false });
   useEffect(() => {
-    api.recolour.plan().then(setPlan).catch((refused: Error) => setError(refused.message || String(refused)));
+    api.recolour.plan().then(setPlan).catch(setError);
   }, []);
   const sets = plan ? plan.sets.filter((set) => set.name === plan.set || chosen.has(set.name)) : [];
   return { plan, error, name, setName, sets, chosen, toggle: (set: string) => setChosen((was) => toggled(was, set)), options, setOptions };
 }
 
 type Ask = ReturnType<typeof useRecolourAsk>;
-type SwitchesProps = { ask: Ask; plan: Plan };
+type OptionsProps = { ask: Ask; plan: Plan };
 
-function MakeSwitches({ ask, plan }: SwitchesProps): JSX.Element {
+// What the yes makes besides the sets: ticks, as a picture's recolour and the render options have.
+function MakeOptionChecks({ ask, plan }: OptionsProps): JSX.Element {
   const { options, setOptions, sets, name } = ask;
   const sheets = sets.filter((set) => set.sheet).length;
   const character = plan.character;
   return (
     <div class="recolour-switches">
-      <Switch label={t("pack the sheets too")} disabled={!sheets} checked={options.pack && sheets > 0}
+      <Check label={t("pack the sheets too")} disabled={!sheets} checked={options.pack && sheets > 0}
         title={sheets ? t("each new set is packed as its source's sheet was, its animations with it") : t("none of these sets has a saved sheet")}
         onChange={(event) => setOptions({ ...options, pack: checkedOf(event) })} />
-      <Switch label={character ? t("a variant in the catalog: {name}", { name: `${character.name} · ${name.trim() || "…"}` }) : t("a variant in the catalog")}
+      <Check label={character ? t("a variant in the catalog: {name}", { name: `${character.name} · ${name.trim() || "…"}` }) : t("a variant in the catalog")}
         disabled={!character} checked={options.variant && !!character}
         title={character ? t("a character made as a variant of {name}, its animations pointing at the new sets", { name: character.name }) : t("no catalog character uses these sets")}
         onChange={(event) => setOptions({ ...options, variant: checkedOf(event) })} />
@@ -121,12 +124,14 @@ function MakeSwitches({ ask, plan }: SwitchesProps): JSX.Element {
   );
 }
 
-export function RecolourDialog({ colours, display, busy, onClose, onMake }: RecolourDialogProps): JSX.Element {
+export function RecolourDialog({ colours, display, busy: isHostBusy, onClose, onMake }: RecolourDialogProps): JSX.Element {
   const ask = useRecolourAsk(colours);
+  const action = useAction({ inline: true });
+  const busy = isHostBusy || action.busy;
   const { plan, name, sets } = ask;
   const frames = sets.reduce((sum, set) => sum + set.count, 0);
   const isReady = !!plan && !!name.trim() && !!colours.paint && !busy;
-  const make = () => onMake(name.trim(), sets.map((set) => set.name), ask.options);
+  const make = () => action.run(() => onMake(name.trim(), sets.map((set) => set.name), ask.options));
   return (
     <Dialog label={t("recolour as new sets")} size="medium" locked={busy} onClose={onClose} className="recolour-dialog">
       <DialogHeader onClose={onClose} title={t("recolour · new set")} />
@@ -135,15 +140,14 @@ export function RecolourDialog({ colours, display, busy, onClose, onMake }: Reco
         <Captioned label={t("look name")}>
           <TextField bare label={t("look name")} placeholder={t("name the look")} value={name} onInput={(event) => ask.setName(event.currentTarget.value)}
             onEnter={() => { if (isReady) make(); }} /></Captioned>
-        {ask.error && <p class="hint warn">{ask.error}</p>}
         {plan && <SetList plan={plan} chosen={ask.chosen} slug={slugOf(name.trim())} onToggle={ask.toggle} />}
-        {plan && <MakeSwitches ask={ask} plan={plan} />}
+        {plan && <MakeOptionChecks ask={ask} plan={plan} />}
+        <DialogError error={action.problem || ask.error} />
       </div>
       <div class="dialog-footer">
-        <span class="hint recolour-foot">{busy ? t("recolouring…")
-          : `${tn(sets.length, "{n} new set", "{n} new sets")} · ${tn(frames, "{n} frame", "{n} frames")} · ${t("the originals stay")}`}</span>
+        <span class="hint grow">{`${tn(sets.length, "{n} new set", "{n} new sets")} · ${tn(frames, "{n} frame", "{n} frames")} · ${t("the originals stay")}`}</span>
         <button type="button" class="btn text" disabled={busy} onClick={onClose}>{t("cancel")}</button>
-        <button type="button" class="btn filled" disabled={!isReady} onClick={make}>{t("recolour")}</button>
+        <button type="button" class="btn filled" disabled={!isReady} onClick={make}>{busy ? t("recolouring…") : t("recolour")}</button>
       </div>
     </Dialog>
   );

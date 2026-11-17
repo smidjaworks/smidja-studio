@@ -65,7 +65,7 @@ function Normalising({ editor: e }: EditorProps): JSX.Element | null {
 function Recolouring({ editor: e }: EditorProps): JSX.Element | null {
   if (!e.recolouring || !e.colours.table) return null;
   return <RecolourDialog colours={e.colours} display={e.display.current} busy={e.busy} onClose={() => e.setRecolouring(false)}
-    onMake={(name, sets, options) => { recolourSets(e, name, sets, options); }} />;
+    onMake={(name, sets, options) => recolourSets(e, name, sets, options)} />;
 }
 
 function Turning({ editor: e }: EditorProps): JSX.Element | null {
