@@ -2,16 +2,17 @@
 // every cell the same size, with its direction squares always drawn, so a one-direction boss and an
 // eight-direction player line up. A cell is the lowest status among that animation's directions; a row
 // ends in a ring and how much of what it requires is approved. A click opens the cell's editor.
-// Her variations are rows under her: a type a variation follows is the base's cell, marked; one it
-// does not need is a dash; its own are its cells.
-// TODO(variations): the fold-out and the cell marks are the variations spec's page section.
+// A base's variations fold out under its row (variations canvas 2026-11-17, C3; "variations: folded
+// / shown", remembered in every game, and a base's chevron for one family): a type a variation
+// follows is the base's cell, dashed and faded with a FollowsMark and counted nowhere; one it does
+// not need says so; its own are its cells, counted in its own ring.
 
 import type { JSX } from "preact";
 import { useState } from "../../vendor/hooks.module.js";
 import { Segmented } from "../../ui/toggles.js";
 import { MenuButton } from "../../ui/menus.js";
 import { Avatar, DirectionSquares, Ring, ROLES, StagePips, stagesOf, STATUSES, statusMeta, StatusTag } from "../../shared/catalog_status.js";
-import { IconChevronDown, IconLink, IconPlus } from "../../ui/icons.js";
+import { IconChevronDown, IconChevronRight, IconPlus } from "../../ui/icons.js";
 import { ExportCatalog } from "./gaps_export.js";
 import { GameExport } from "./game_export.js";
 import { linkThumb, useLibrary } from "./portrait.js";
@@ -20,10 +21,15 @@ import { Chip } from "../../ui/chip.js";
 import { EmptyState, GoTo, NoMatch } from "../../ui/empty.js";
 import { PageHead } from "../../ui/page_head.js";
 import type { AnimType, CatalogAnimation, CatalogContext, CatalogDrawer, Character, CoverageMatrix } from "./state.js";
-import { t, tw } from "../../lib/i18n.js";
+import { usePref } from "../../lib/prefs.js";
+import { FollowsMark } from "./variation_parts.js";
+import { ownText } from "./variation_model.js";
+import type { CoverageRow, VariationRow } from "./variation_model.js";
+import { t, tn, tw } from "../../lib/i18n.js";
 
-type CoverageRow = Schema<"CoverageRow">;
-type VariationRow = Schema<"VariationRow">;
+// Whether a base's variations are shown under it: the same in every game.
+const VARIATIONS_PREF = "catalog.coverage.variations";
+type Fold = "folded" | "shown";
 type Filters = { role: string; isMustOnly: boolean; isHidingDone: boolean };
 
 const isShown = (row: CoverageRow, character: Character | undefined, { role, isMustOnly, isHidingDone }: Filters): boolean => {
@@ -43,6 +49,7 @@ export function CoverageTab({ data, matrix, open, onGo }: CoverageTabProps): JSX
   const [role, setRole] = useState("all");
   const [isMustOnly, setMustOnly] = useState(false);
   const [isHidingDone, setHidingDone] = useState(false);
+  const [fold, setFold] = usePref<Fold>(VARIATIONS_PREF, "folded", { valid: (value) => value === "folded" || value === "shown", scope: "global" });
   // "hand-off" (a list for an artist) or "game" (sheets for the engine) while its dialog is open.
   const [exporting, setExporting] = useState<string | null>(null);
   const characters = new Map(data.characters.map((c) => [c.id, c]));
@@ -59,6 +66,8 @@ export function CoverageTab({ data, matrix, open, onGo }: CoverageTabProps): JSX
         <Segmented label={t("role")} value={role} onChange={setRole} options={[["all", t("all")], ...ROLES.map((name) => [name, tw(name)])] as [string, string][]} />
         <Chip on={isMustOnly} onClick={() => setMustOnly(!isMustOnly)}>{t("must only")}</Chip>
         <Chip on={isHidingDone} onClick={() => setHidingDone(!isHidingDone)}>{t("hide complete")}</Chip>
+        {matrix.rows.some((row) => row.variations.length) && <Segmented label={t("variations")} className="cat-fold" value={fold} onChange={setFold}
+          options={[["folded", t("variations: folded")], ["shown", t("shown")]]} />}
         <span class="grow"></span>
         <MenuButton className="cat-export-menu" label={<>{t("export")} <IconChevronDown size="sm" /></>}
           title={t("hand the catalog on: a list for an artist, or the sheets for the game")}
@@ -70,7 +79,7 @@ export function CoverageTab({ data, matrix, open, onGo }: CoverageTabProps): JSX
       </PageHead>
       {matrix.anim_types.length === 0
         ? <EmptyState inline needs title={t("needs a template")} action={<GoTo href="#/catalog/characters">{t("characters")}</GoTo>}>{t("Give a character a template, or any animation, in characters.")}</EmptyState>
-        : <Matrix matrix={matrix} rows={rows} characters={characters} slotRows={new Map(data.animations.map((a) => [a.id, a]))} byId={byId} open={open}
+        : <Matrix matrix={matrix} rows={rows} characters={characters} slotRows={new Map(data.animations.map((a) => [a.id, a]))} byId={byId} open={open} isShowingVariations={fold === "shown"}
             onClear={() => { setRole("all"); setMustOnly(false); setHidingDone(false); }} />}
       {exporting === "hand-off" && <ExportCatalog data={data} onClose={() => setExporting(null)} />}
       {exporting === "game" && <GameExport onClose={() => setExporting(null)} />}
@@ -86,11 +95,23 @@ type MatrixProps = {
   byId: LibraryById;
   open: (drawer: CatalogDrawer) => void;
   onClear: () => void;
+  isShowingVariations: boolean;
 };
 
+// The families folded the other way from the switch, by their chevron (not remembered).
+function useFolds(isShowingVariations: boolean) {
+  const [flipped, setFlipped] = useState<ReadonlySet<string>>(new Set());
+  const flip = (id: string) => setFlipped((now) => { const next = new Set(now); if (!next.delete(id)) next.add(id); return next; });
+  return (row: CoverageRow): FamilyFold | null =>
+    (row.variations.length ? { isOpen: isShowingVariations !== flipped.has(row.character_id), onFlip: () => flip(row.character_id) } : null);
+}
+
+type FamilyFold = { isOpen: boolean; onFlip: () => void };
+
 // The table, what to do when the filters hide every row, and the legend.
-function Matrix({ matrix, rows, characters, slotRows, byId, open, onClear }: MatrixProps): JSX.Element {
+function Matrix({ matrix, rows, characters, slotRows, byId, open, onClear, isShowingVariations }: MatrixProps): JSX.Element {
   const columns = matrix.anim_types;
+  const foldOf = useFolds(isShowingVariations);
   const grid = `grid-template-columns: 250px repeat(${columns.length}, minmax(0, 1fr)) 150px; min-width: ${250 + columns.length * 112 + 190}px`;
   return (
     <>
@@ -102,9 +123,10 @@ function Matrix({ matrix, rows, characters, slotRows, byId, open, onClear }: Mat
         </div>
         {rows.map((row) => {
           const character = characters.get(row.character_id) as Character; // every row of the matrix is a character's
-          return [<MatrixRow key={row.character_id} row={row} character={character} columns={columns} grid={grid} slotRows={slotRows} byId={byId} open={open} />,
-            ...row.variations.map((variation) => <VariationMatrixRow key={variation.character_id} variation={variation} character={character}
-              columns={columns} grid={grid} slotRows={slotRows} open={open} />)];
+          const fold = foldOf(row);
+          return [<MatrixRow key={row.character_id} row={row} character={character} columns={columns} grid={grid} slotRows={slotRows} byId={byId} open={open} fold={fold} />,
+            ...(fold?.isOpen ? row.variations : []).map((variation) => <VariationMatrixRow key={variation.character_id} variation={variation}
+              columns={columns} grid={grid} slotRows={slotRows} byId={byId} open={open} />)];
         })}
       </div></div>
       {rows.length === 0 && <NoMatch inline title={t("no character matches these filters")}
@@ -127,15 +149,24 @@ type MatrixRowProps = {
   slotRows: Map<string, CatalogAnimation>;
   byId: LibraryById;
   open: (drawer: CatalogDrawer) => void;
+  fold: FamilyFold | null;
 };
 
-function MatrixRow({ row, character, columns, grid, slotRows, byId, open }: MatrixRowProps): JSX.Element {
+// A base's name, with the chevron that folds its variations out.
+function RowName({ character, fold }: Pick<MatrixRowProps, "character" | "fold">): JSX.Element {
+  if (!fold) return <b>{character.name}</b>;
+  const Chevron = fold.isOpen ? IconChevronDown : IconChevronRight;
+  return <button type="button" class="cat-fold-btn" aria-expanded={fold.isOpen} onClick={fold.onFlip}
+    title={fold.isOpen ? t("fold its variations") : t("show its variations")}><Chevron size="xs" /> <b>{character.name}</b></button>;
+}
+
+function MatrixRow({ row, character, columns, grid, slotRows, byId, open, fold }: MatrixRowProps): JSX.Element {
+  const facts = row.variations.length ? tn(row.variations.length, "{n} variation", "{n} variations") : directionsText(character);
   return (
-    <div class={"cat-r" + (character.variant_of ? " variant" : "")} role="row" style={grid}>
+    <div class="cat-r" role="row" style={grid}>
       <div class="cat-who" role="rowheader">
         <Avatar name={character.name} src={linkThumb(character.portrait, byId, 96)} />
-        <div><b>{character.name}</b>
-          <small>{character.variant_of ? "variant" : character.role} · {directionsText(character)}</small></div>
+        <div><RowName character={character} fold={fold} /><small>{tw(character.role)} · {facts}</small></div>
       </div>
       {columns.map((a) => (row.cells[a.id]
         ? <MatrixCell key={a.id} cell={row.cells[a.id]} type={a} name={character.name} slotRows={slotRows}
@@ -146,32 +177,34 @@ function MatrixRow({ row, character, columns, grid, slotRows, byId, open }: Matr
   );
 }
 
-type VariationMatrixRowProps = Omit<MatrixRowProps, "row" | "byId"> & { variation: VariationRow };
+type VariationMatrixRowProps = Omit<MatrixRowProps, "row" | "character" | "fold"> & { variation: VariationRow };
 
-// A variation under its base: its own cells, the base's where it follows, a dash where it needs none.
-function VariationMatrixRow({ variation, character, columns, grid, slotRows, open }: VariationMatrixRowProps): JSX.Element {
+// A variation under its base: its own cells, the base's where it follows, "not needed" where it needs none.
+function VariationMatrixRow({ variation, columns, grid, slotRows, byId, open }: VariationMatrixRowProps): JSX.Element {
   return (
     <div class="cat-r variant" role="row" style={grid}>
-      <div class="cat-who" role="rowheader"><div><b>{variation.name}</b><small>{t("variant")} · {directionsText(character)}</small></div></div>
+      <div class="cat-who" role="rowheader">
+        <Avatar name={variation.name} src={linkThumb(variation.portrait, byId, 96)} />
+        <div><b>{variation.name}</b><small>{ownText(variation)}</small></div></div>
       {columns.map((a) => {
         const cell = variation.cells[a.id];
-        if (!cell || cell.not_needed) return <div key={a.id} class="cat-na" role="cell">-</div>;
-        if (cell.follows) return <FollowedCell key={a.id} cell={cell} />;
+        if (!cell) return <div key={a.id} class="cat-na" role="cell">-</div>;
+        if (cell.not_needed) return <div key={a.id} role="cell"><div class="cat-cell skipped"><span class="hint">{t("not needed")}</span></div></div>;
+        if (cell.follows) return <FollowedCell key={a.id} cell={cell} name={`${variation.full_name} · ${a.name}`} />;
         return <MatrixCell key={a.id} cell={cell} type={a} name={variation.full_name} slotRows={slotRows}
           onOpen={() => open({ kind: "cell", ownerId: variation.character_id, typeId: a.id })} />;
       })}
-      <div class="cat-pct" role="cell">{variation.total ? <><Ring percent={variation.percent} /><span class="mono">{variation.done} / {variation.total}</span></>
-        : <span class="hint">{t("follows the base")}</span>}</div>
+      <div class="cat-pct" role="cell"><Ring percent={variation.percent} /><span class="mono">{variation.done} / {variation.total}</span></div>
     </div>
   );
 }
 
-// A cell a variation follows: the base's status, nothing to draw.
-function FollowedCell({ cell }: { cell: Schema<"Cell"> }): JSX.Element {
+// A cell a variation follows: the base's, faded and dashed; it opens nothing and counts nowhere.
+function FollowedCell({ cell, name }: { cell: Schema<"Cell">; name: string }): JSX.Element {
   return (
-    <div role="cell"><div class="cat-cell follows" title={t("attached · follows the base")}>
-      <span class="cat-follows"><IconLink size="sm" /> {t("attached · follows the base")}</span>
-      <StatusTag status={cell.status} />
+    <div role="cell"><div class="cat-cell follows" title={t("{name}: the base's", { name })}>
+      <FollowsMark />
+      <span class="cat-cell-foot"><DirectionSquares slots={cell.slots} /></span>
     </div></div>
   );
 }

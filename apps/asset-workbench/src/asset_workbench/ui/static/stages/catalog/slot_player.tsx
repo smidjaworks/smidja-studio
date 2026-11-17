@@ -13,6 +13,7 @@ import { playsOf } from "../../shared/catalog_slots.js";
 import { DIRECTIONS, useAssign } from "../../shared/assign_dialog.js";
 import { StatusTag, directionText } from "../../shared/catalog_status.js";
 import { useLibrary } from "./portrait.js";
+import { ownerOfType } from "./variation_model.js";
 import type { LibraryById, LibraryEntry } from "./portrait.js";
 import { folderName } from "../../lib/format.js";
 import { t } from "../../lib/i18n.js";
@@ -45,8 +46,10 @@ export function sceneOf(slot: Slot, byId: LibraryById | null): SceneWay {
   return { lineage: { ...lineage, base: slot.anim_name || null } };
 }
 
+// A variation's slot of a type it follows is its base's (variation_model.ts, ownerOfType).
 export function slotOf(data: CatalogData, character: Character, typeId: string, direction: string): CatalogAnimation | undefined {
-  return data.animations.find((a) => a.character_id === character.id && a.anim_type_id === typeId && a.direction === direction);
+  const owner = ownerOfType(data, character, typeId);
+  return data.animations.find((a) => a.character_id === owner && a.anim_type_id === typeId && a.direction === direction);
 }
 
 // The slot's facts beside the player: what plays, its sheet, what the slot says, what it was made from.

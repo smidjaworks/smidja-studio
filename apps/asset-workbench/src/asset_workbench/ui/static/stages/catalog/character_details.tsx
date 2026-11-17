@@ -1,15 +1,12 @@
 // A character's details view: the portrait and what can be made from it, its identity, size,
-// description, variant, artist and tags, its notes, and what it requires, its references and the
-// boards it came from (a new character only picks its template).
+// description, variant (on a base with variations, what the family calls it), artist and tags, its
+// notes, and what it requires, its references, its items and the boards it came from (a new
+// character only picks its template). A variation's is variation_details.tsx.
 
 import type { JSX } from "preact";
 import { Segmented } from "../../ui/toggles.js";
 import { SelectBox } from "../../ui/select.js";
 import { TextField } from "../../ui/fields.js";
-import { MenuButton } from "../../ui/menus.js";
-import { useBanner } from "../../ui/banner.js";
-import { makeItems, runMake } from "../../shared/make_list.js";
-import type { MakeContext, MakeSubject } from "../../shared/make_list.js";
 import { ROLE_OPTIONS } from "../../shared/catalog_status.js";
 import { countsFor } from "../../shared/game_view.js";
 import * as api from "../../lib/api.js";
@@ -18,58 +15,15 @@ import { LinkField } from "./link_field.js";
 import { linkThumb, useLibrary } from "./portrait.js";
 import { Field, NotesField, TagsField } from "./fields.js";
 import { NO_TEMPLATE } from "./character_model.js";
-import { missingCells } from "./cell_drawer.js";
-import { openDirections } from "./directions.js";
+import { PortraitMake } from "./portrait_make.js";
 import type { CharacterDraft } from "./character_model.js";
 import { Requirements, SpriteSize, templateOptions } from "./character_requires.js";
 import { FromBoard, References } from "./character_links.js";
+import { ItemsSection } from "./items_section.js";
+import { VariationDetails } from "./variation_details.js";
 import type { Act, CatalogData, Character, OpenBoard, OpenSet } from "./state.js";
 
-type MoveResult = { name: string };
-
 const roleOf = (value: string): Character["role"] => value as Character["role"]; // the role box offers ROLES, the schema's roles
-
-type PortraitMakeProps = { data: CatalogData; live: Character; owed: string[]; act: Act; onOpenSet?: OpenSet };
-
-// The portrait as the make list reads it; one that is not a picture in assets has nothing to start from.
-function portraitSubject(live: Character, byId: ReturnType<typeof useLibrary>["byId"]): MakeSubject {
-  const ref = live.portrait ? live.portrait.ref : "";
-  return { key: "library:" + ref, name: live.name, library: ref, step: "portrait", isPicture: true,
-    seed: byId.get(ref)?.seed ?? null, thumb: linkThumb(live.portrait, byId, 320) };
-}
-
-// make ▾ under a saved portrait: the make list (shared/make_list.tsx), the same entries as a
-// tile's menu, with the catalog's own lines under change view and make moves. A portrait that is
-// not a picture in assets keeps the entries, disabled, with the why.
-function PortraitMake({ data, live, owed, act, onOpenSet }: PortraitMakeProps): JSX.Element {
-  const showBanner = useBanner();
-  const { byId } = useLibrary();
-  const isInAssets = !!live.portrait && live.portrait.kind === "library" && live.portrait.ok !== false;
-  // The sheet a move set made, opened in the build half of the open project.
-  const openSheet = (result: MoveResult, stage: string) => api.projects.list()
-    .then((d) => {
-      const here = (d.entries || []).find((e) => e.is_active);
-      if (here && onOpenSet) onOpenSet({ project_path: here.path, set: result.name }, stage);
-    })
-    .catch(() => null);
-  const refresh = () => { act(Promise.resolve(), null); };
-  // The moves with sides to make from one they have; a character facing one way has none.
-  const cells = live.directions > 1 ? missingCells(data, live) : null;
-  const context: MakeContext = {
-    directions: cells && { open: cells.length ? () => openDirections(cells[0].open) : null },
-    character: { id: live.id, name: live.name, directions: live.directions, owed },
-    blocked: isInAssets ? null : t("the portrait is not a picture in assets; link one from assets first"),
-    hints: { ...(cells && cells.length ? { directions: cells.map((cell) => tn(cell.count, "{type}: {n} side", "{type}: {n} sides", { type: cell.type })).join(" · ") } : {}),
-      rotate: t("the other sides of the portrait, as references"),
-      moves: owed.length ? tn(owed.length, "{n} owed: {names}", "{n} owed: {names}", { names: owed.join(", ") }) : t("a clip per move, onto one sheet") },
-    rotate: { onAdded: refresh },
-    moves: { onOpen: openSheet, onClosed: refresh },
-    recolour: { onMade: refresh },
-  };
-  const subjects = [portraitSubject(live, byId)];
-  return <MenuButton caret className="grow" label={t("make")} title={t("make more from the portrait")} items={makeItems(subjects, context)}
-    onPick={(id) => { runMake(id, subjects, context).catch((error) => showBanner.error(error)); }} />;
-}
 
 export type CharacterDetailsProps = {
   data: CatalogData;
@@ -83,7 +37,9 @@ export type CharacterDetailsProps = {
   onGallery?: () => void;
 };
 
-export function CharacterDetails({ data, draft, set, live, owed, act, onOpenSet, onOpenBoard, onGallery }: CharacterDetailsProps): JSX.Element {
+export function CharacterDetails(props: CharacterDetailsProps): JSX.Element {
+  const { data, draft, set, live, owed, act, onOpenSet, onOpenBoard, onGallery } = props;
+  if (live && live.variant_of) return <VariationDetails {...props} live={live} />;
   const original = data.characters.find((c) => c.id === draft.variant_of);
   const inherited = original ? original.standing_height : null;
   return (
@@ -104,6 +60,7 @@ export function CharacterDetails({ data, draft, set, live, owed, act, onOpenSet,
         ? <NewRequires data={data} draft={draft} set={set} />
         : <><Requirements data={data} character={live} act={act} />
           <References character={live} act={act} onGallery={onGallery} />
+          <ItemsSection data={data} character={live} act={act} />
           <FromBoard character={live} act={act} onOpenBoard={onOpenBoard} /></>}
     </div>
   );
@@ -126,15 +83,19 @@ function IdentityFields({ data, draft, set, directions }: DraftFieldsProps & { d
   );
 }
 
-// What it is a variant of, its artist and its license.
+// What it is a variant of (a base with variations: what the family strip calls it), its artist and its license.
 function VariantFields({ data, draft, set }: DraftFieldsProps): JSX.Element {
   const originals = data.characters.filter((c) => !c.variant_of && c.id !== draft.id);
+  const hasVariations = !!draft.id && data.characters.some((c) => c.variant_of === draft.id);
   return (
     <div class="cat-grid3">
-      <Field label={t("variant of")}>
-        <SelectBox label={t("variant of")} value={draft.variant_of || ""} placeholder={t("not a variant")}
-          options={[{ value: "", label: t("not a variant") }, ...originals.map((c) => ({ value: c.id, label: c.name }))]}
-          onChange={(e) => set({ variant_of: e.currentTarget.value })} /></Field>
+      {hasVariations
+        ? <TextField label={t("called among its variations")} value={draft.variation_label} placeholder={t("the base")} maxLength={64}
+            onInput={(e) => set({ variation_label: e.currentTarget.value })} />
+        : <Field label={t("variant of")}>
+          <SelectBox label={t("variant of")} value={draft.variant_of || ""} placeholder={t("not a variant")}
+            options={[{ value: "", label: t("not a variant") }, ...originals.map((c) => ({ value: c.id, label: c.name }))]}
+            onChange={(e) => set({ variant_of: e.currentTarget.value })} /></Field>}
       <TextField label={t("artist")} value={draft.artist} onInput={(e) => set({ artist: e.currentTarget.value })} />
       <TextField label={t("license")} value={draft.license} onInput={(e) => set({ license: e.currentTarget.value })} />
     </div>

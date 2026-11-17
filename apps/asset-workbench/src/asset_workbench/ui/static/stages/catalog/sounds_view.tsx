@@ -17,12 +17,13 @@ import type { CellSoundsState } from "./cell_sounds.js";
 import { isFor, soundsFor, withActionSounds } from "./sounds_model.js";
 import type { SoundAction, SoundDraft } from "./sounds_model.js";
 import type { Act, CatalogData, Character, CoverageMatrix, OpenSoundTab } from "./state.js";
+import { rowOf } from "./variation_model.js";
 
 type ActionRow = { key: string; name: string; action: SoundAction };
 
 // Its animations (required or made, in the types' order), then the voice lines its sounds name.
 function actionsOf(data: CatalogData, matrix: CoverageMatrix, character: Character, sounds: ReadonlyArray<SoundDraft>): ActionRow[] {
-  const cells = matrix.rows.find((row) => row.character_id === character.id)?.cells ?? {};
+  const cells = rowOf(matrix, character.id)?.cells ?? {};
   const typed = data.anim_types.filter((type) => type.id in cells || sounds.some((s) => s.anim_type_id === type.id))
     .map((type) => ({ key: "a" + type.id, name: type.name, action: { anim_type_id: type.id } }));
   const voices = [...new Set(sounds.map((s) => s.voice).filter((voice): voice is string => !!voice))]

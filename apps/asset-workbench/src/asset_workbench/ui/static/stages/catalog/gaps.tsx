@@ -19,6 +19,7 @@ import { EmptyState, Loading } from "../../ui/empty.js";
 import { PageHead } from "../../ui/page_head.js";
 import { toggled } from "../../lib/collections.js";
 import type { CatalogAnimation, CatalogContext, CatalogData, CatalogDrawer, CoverageMatrix } from "./state.js";
+import { rowOf } from "./variation_model.js";
 import { t, tn } from "../../lib/i18n.js";
 
 type WorkItem = Schema<"WorkItem">;
@@ -65,7 +66,7 @@ function grouped(lines: ReadonlyArray<GapLine>): GapGroup[] {
 // How much of an owner is approved, for the ring on its header.
 function percentOf(group: GapGroup, data: CatalogData, matrix: CoverageMatrix): number {
   if (group.key.startsWith("character:")) {
-    return matrix.rows.flatMap((r) => [r, ...r.variations]).find((r) => r.character_id === group.owner_id)?.percent ?? 0;
+    return rowOf(matrix, group.owner_id)?.percent ?? 0;
   }
   const mine: ReadonlyArray<{ status: string }> = group.key === "assets" ? data.assets : data.backgrounds.filter((b) => b.area_id === group.owner_id);
   return mine.length ? Math.round(100 * mine.filter((b) => b.status === "approved").length / mine.length) : 0;

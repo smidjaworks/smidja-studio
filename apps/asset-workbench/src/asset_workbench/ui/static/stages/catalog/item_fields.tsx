@@ -73,8 +73,7 @@ function GripPicture({ asset, grip, onGrip }: GripPictureProps): JSX.Element {
 
 type HoldersProps = { data: CatalogData; asset: CatalogAsset; slotId: string | null; act: Act };
 
-// Who holds it, and give it to… any character or variation (in its usual slot).
-// TODO(variations): the page section of the variations spec words this for variations.
+// Who holds it, and give it to… any character or variation (in its usual slot; a variation by its full name).
 function Holders({ data, asset, slotId, act }: HoldersProps): JSX.Element {
   const holders = holdersOf(data, asset.id);
   const items = data.characters.filter((c) => !holders.some((h) => h.character.id === c.id))
@@ -85,7 +84,7 @@ function Holders({ data, asset, slotId, act }: HoldersProps): JSX.Element {
       <div class="cat-chips">
         {holders.map((h) => <Chip key={h.character.id + h.slot} title={h.slot}>{h.character.full_name}</Chip>)}
         <MenuButton label={t("give it to…")} items={items} disabled={!slotId || !items.length} onPick={give}
-          title={slotId ? (items.length ? "" : t("every look holds it already")) : t("choose the slot it is held in first")} />
+          title={slotId ? (items.length ? "" : t("every character holds it already")) : t("choose the slot it is held in first")} />
       </div>
     </Field>
   );

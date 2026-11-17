@@ -24,6 +24,7 @@ import { useLibrary } from "./portrait.js";
 import { EMPTY, FLOOR, layoutOf, offOf, playedOf, stripsOf } from "./reel_model.js";
 import type { Played, ReelLayout, Shown, Strip } from "./reel_model.js";
 import type { Act, CatalogAnimation, CatalogData, CatalogDrawer, Character, CoverageMatrix, OpenSet } from "./state.js";
+import { rowOf } from "./variation_model.js";
 
 type Point = { x: number; y: number };
 type Playing = { typeId: string; direction: string };
@@ -32,8 +33,8 @@ type Menu = Playing & { at: Point; slot: CatalogAnimation | undefined; label: st
 // The strips, their animations decoded, their layout, and what stands off.
 function useReel(data: CatalogData, matrix: CoverageMatrix, character: Character, isMirroring: boolean) {
   const playback = usePlayback("catalog.reel");
-  const row = matrix.rows.find((r) => r.character_id === character.id);
-  const types = matrix.anim_types.filter((a) => row && row.cells[a.id]);
+  const row = rowOf(matrix, character.id);
+  const types = matrix.anim_types.filter((a) => row && row.cells[a.id] && !row.cells[a.id].not_needed);
   const names = DIRECTIONS[character.directions] || [""];
   const standing = character.standing_height || null;
   const strips = row ? stripsOf(data, character, row, types, names, isMirroring) : [];

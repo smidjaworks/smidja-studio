@@ -14,7 +14,8 @@ export const FLOOR = 64; // px under the floor line: the name, the readout and *
 export const EMPTY = 112; // px an empty slot stands at most
 const NARROW = 124; // px a column is at the least (an empty slot and its button fit)
 
-type CoverageRow = CoverageMatrix["rows"][number];
+// A base's row or a variation's sub-row: only its cells are read.
+type CoverageRow = Pick<CoverageMatrix["rows"][number], "cells">;
 type CoverageType = CoverageMatrix["anim_types"][number];
 
 // One column of a strip: a file that plays (its own, or the opposite side's mirrored), or an empty slot.

@@ -22,12 +22,13 @@ import { SlotPlayer } from "./slot_player.js";
 import { SAY, listedOf, placeOf, readoutOf, sideName, sidesOf, sizeOf } from "./sides_model.js";
 import type { Side, SidesSize } from "./sides_model.js";
 import type { Act, AnimType, CatalogData, CatalogDrawer, Character, CoverageMatrix, OpenSet } from "./state.js";
+import { rowOf } from "./variation_model.js";
 
 // The animation shown, its sides decoded, and how big they stand.
 function useSides(data: CatalogData, matrix: CoverageMatrix, character: Character, isMirroring: boolean) {
   const playback = usePlayback("catalog.sides");
-  const row = matrix.rows.find((r) => r.character_id === character.id);
-  const types = matrix.anim_types.filter((a) => row && row.cells[a.id]);
+  const row = rowOf(matrix, character.id);
+  const types = matrix.anim_types.filter((a) => row && row.cells[a.id] && !row.cells[a.id].not_needed);
   const [picked, setPicked] = useState<string | null>(null);
   const type = types.find((a) => a.id === picked) || types.find((a) => a.loops) || types[0] || null;
   const names = DIRECTIONS[character.directions] || [""];

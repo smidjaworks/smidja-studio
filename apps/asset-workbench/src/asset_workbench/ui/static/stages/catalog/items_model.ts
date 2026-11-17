@@ -1,6 +1,6 @@
 // What characters hold, as the page reads it from the catalog (docs/spec/catalog.md, Variations and
 // items): which assets an empty slot offers, who holds an item, and the line a slot's hint says.
-// Pure: the views are look_parts.tsx and item_fields.tsx.
+// Pure: the views are item_parts.tsx and item_fields.tsx.
 
 import type { CatalogAsset, CatalogData, Character, CharacterItem, ItemSlot } from "./state.js";
 import { t } from "../../lib/i18n.js";
