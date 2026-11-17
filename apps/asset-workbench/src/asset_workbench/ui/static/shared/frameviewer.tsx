@@ -13,9 +13,8 @@ import { NumberField } from "../ui/fields.js";
 import { IconChecklist } from "../ui/icons.js";
 import { EmptyState } from "../ui/empty.js";
 import { History } from "./history.js";
-import { SetVersions } from "./frameset_versions.js";
-import type { ShownVersion } from "./frameset_versions.js";
-import * as api from "../lib/api.js";
+import { SetVersions, useSetVersions } from "./frameset_versions.js";
+import type { SetVersionsState } from "./frameset_versions.js";
 import { closeOnSelf, FrameStrip, StageNav, useViewerKeys, ViewerShell } from "./viewer_shell.js";
 import { Facts } from "../ui/facts.js";
 import { t } from "../lib/i18n.js";
@@ -83,9 +82,9 @@ function FrameSetStage({ set, count, index, playing, fps, frameUrl, hasSetSteps,
   );
 }
 
-type FrameSetDetailsProps = { set: FrameSet; shown: number | null; onShow: (version: ShownVersion | null) => void };
+type FrameSetDetailsProps = { set: FrameSet; versions: SetVersionsState; onShow: (n: number | null) => void };
 
-function FrameSetDetails({ set, shown, onShow }: FrameSetDetailsProps): JSX.Element {
+function FrameSetDetails({ set, versions, onShow }: FrameSetDetailsProps): JSX.Element {
   return (
     <>
       <Facts className="fsv-facts" items={[
@@ -93,7 +92,7 @@ function FrameSetDetails({ set, shown, onShow }: FrameSetDetailsProps): JSX.Elem
         set.bytes != null && [t("on disk"), bytesText(set.bytes), { mono: true }],
         [t("project"), set.project + (set.external ? " · " + t("a folder opened as it is") : ""), { wide: true }],
       ]} />
-      {!set.external && <SetVersions project={set.project_path} name={set.name} shown={shown} onShow={onShow} />}
+      {!set.external && <SetVersions project={set.project_path} name={set.name} versions={versions} onShow={onShow} />}
       {!set.external && <History kind="frameset" id={set.name} project={set.project_path}
         empty={t("Not made from another set, and nothing has been made from it yet.")} />}
       <section class="lbx-block"><div class="lbx-label">{t("used by")}</div>
@@ -117,13 +116,13 @@ type FrameSetViewerProps = {
 // onStep(delta) moves to the previous or next set shown, when there is one.
 export function FrameSetViewer({ set, onClose, onOpen, onRemove, onStep }: FrameSetViewerProps): JSX.Element {
   const [fps, setFps] = useState("12");
-  // The version whose frames play, when it is not the current one (the versions block).
-  const [shown, setShown] = useState<ShownVersion | null>(null);
-  const count = Math.max(1, (shown ? shown.count : set.count) || 0);
+  // The version whose frames play (the versions block).
+  const versions = useSetVersions(set);
+  const { frameUrl } = versions;
+  const count = Math.max(1, versions.count || 0);
   const rate = clamp(Number(fps) || 12, 1, 60);
   const { at: index, setAt: setIndex, playing, setPlaying, toggle } = usePlayer(count, () => 1000 / rate, { playing: false });
-  const frameUrl: FrameUrl = (at, width) => api.framesets.thumbUrl(set.project_path, set.name, width, at, shown ? shown.n : null);
-  usePreloadedFrames(set, count, frameUrl, shown ? shown.n : null);
+  usePreloadedFrames(set, count, frameUrl, versions.on);
 
   const go = (at: number) => { setPlaying(false); setIndex(clamp(at, 0, count - 1)); };
   useViewerKeys({
@@ -150,8 +149,8 @@ export function FrameSetViewer({ set, onClose, onOpen, onRemove, onStep }: Frame
   return (
     <ViewerShell className="fsv" label={t("{name}: frames", { name: set.name })} main={main} panelLabel={t("frame set details")}
       title={set.name} titleTip={set.path} foot={foot} onClose={onClose}>
-      <FrameSetDetails set={set} shown={shown ? shown.n : null}
-        onShow={(version) => { setPlaying(false); setIndex(0); setShown(version); }} />
+      <FrameSetDetails set={set} versions={versions}
+        onShow={(n) => { setPlaying(false); setIndex(0); versions.setShown(n); }} />
     </ViewerShell>
   );
 }

@@ -17,11 +17,12 @@ export type Player = {
   setPlaying: (playing: boolean | ((playing: boolean) => boolean)) => void;
   toggle: () => void;
   step: (by: number) => void;
+  goTo: (at: number) => void;
 };
 
 // A loop over `count` frames: `at` moves on after `msOf(at)` ms (20 at the
 // least, 100 when it says nothing) while `playing`. `step(by)` pauses and moves
-// one either way, around the ends. `next(at)`, when given, says where the loop goes from `at`
+// one either way, around the ends; `goTo(at)` pauses on that frame. `next(at)`, when given, says where the loop goes from `at`
 // instead of the next frame (animate's loop until the game says goes back to its start). `speed`
 // plays every frame that much faster (2) or slower (0.5), the view row's speed (ViewBar).
 export function usePlayer(
@@ -53,5 +54,9 @@ export function usePlayer(
     setPlaying(false);
     setAt((i) => (i + by + count) % count);
   };
-  return { at, setAt, playing, setPlaying, toggle: () => setPlaying((p) => !p), step };
+  const goTo = (to: number) => {
+    setPlaying(false);
+    setAt(to);
+  };
+  return { at, setAt, playing, setPlaying, toggle: () => setPlaying((p) => !p), step, goTo };
 }
