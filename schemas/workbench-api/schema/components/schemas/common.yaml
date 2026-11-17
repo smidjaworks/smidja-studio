@@ -368,6 +368,11 @@ ErrorCode:
     - catalog.sound_action
     - catalog.sound_frame
     - catalog.sound_gain_range
+    - catalog.grip_malformed
+    - catalog.look_slug_taken
+    - catalog.look_slug_empty
+    - catalog.look_slot_drawn_only
+    - catalog.look_picture_one
     - catalog.sound_no_track
     - catalog.sound_not_number
     - library.not_sound
@@ -534,6 +539,8 @@ ErrorCode:
     - recipe.no_pipeline
     - recipe.no_prompts
     - recipe.ask_first
+    - look.ask_first
+    - look.not_found
     - recipe.no_group
     - recipe.unknown_knob
     - recipe.nothing_made

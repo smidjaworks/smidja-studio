@@ -248,6 +248,11 @@ Animation:
     id: {type: string}
     character_id: {type: [string, 'null']}
     asset_id: {type: [string, 'null']}
+    look_id:
+      type: [string, 'null']
+      description: >-
+        A look's own slot (a look with an item drawn in): then neither `character_id` nor
+        `asset_id` is set. Exactly one of the three is.
     anim_type_id: {type: string}
     direction:
       type: string
@@ -298,7 +303,7 @@ Animation:
     notes: {type: string}
     created: {type: string, format: date-time}
     updated: {type: string, format: date-time}
-  required: [id, character_id, asset_id, anim_type_id, direction, status, priority, source, frames, fps, frame_w, frame_h, sheet_ref, anim_name, anim_ref, notes, created, updated]
+  required: [id, character_id, asset_id, look_id, anim_type_id, direction, status, priority, source, frames, fps, frame_w, frame_h, sheet_ref, anim_name, anim_ref, notes, created, updated]
 
 SceneLayer:
   type: object
@@ -508,9 +513,99 @@ Asset:
     tags:
       type: array
       items: {type: string}
+    grip:
+      description: An item's grip, where a hand holds it on its picture; null when none is set.
+      oneOf:
+        - type: 'null'
+        - $ref: '#/Grip'
+    slot_id:
+      type: [string, 'null']
+      description: The slot an item usually goes in (an ItemSlot).
+    usually:
+      type: [string, 'null']
+      enum: [attached, drawn_in, null]
+      description: Whether an item is usually attached or drawn in.
+    layer:
+      type: [string, 'null']
+      enum: [front, behind, null]
+      description: Whether an item is drawn in front of her body or behind it (a cape).
     created: {type: string, format: date-time}
     updated: {type: string, format: date-time}
-  required: [id, name, type_id, status, priority, w, h, source, artist, license, notes, tags, created, updated]
+  required: [id, name, type_id, status, priority, w, h, source, artist, license, notes, tags, grip, slot_id, usually, layer, created, updated]
+
+Grip:
+  type: object
+  description: A point on a picture, as fractions of its width and height from its top left.
+  properties:
+    x: {type: number, minimum: 0, maximum: 1}
+    y: {type: number, minimum: 0, maximum: 1}
+  required: [x, y]
+
+ItemSlot:
+  type: object
+  description: >
+    One of the game's slots a look fills (main hand, head, shoulders, outfit, ...): the point of
+    the base animations it rides, the layer an item in it is drawn on, the asset type its items are
+    usually filed under, and whether what goes in it is always drawn in (an outfit).
+  properties:
+    id: {type: string}
+    name: {type: string}
+    point: {type: [string, 'null']}
+    layer:
+      type: string
+      enum: [front, behind]
+    drawn_only: {type: boolean}
+    type_id: {type: [string, 'null']}
+    position: {type: integer}
+  required: [id, name, point, layer, drawn_only, type_id, position]
+
+LookSlot:
+  type: object
+  description: What a look holds or wears in one slot.
+  properties:
+    look_id: {type: string}
+    slot_id: {type: string}
+    asset_id:
+      type: string
+      description: The item, an asset. Removing the asset empties the slot.
+    how:
+      type: string
+      enum: [attached, drawn_in]
+    layer:
+      type: string
+      enum: [front, behind]
+    loop_ref:
+      type: [string, 'null']
+      description: The item's own short loop (a library sheet or animation), played wherever it is attached.
+  required: [look_id, slot_id, asset_id, how, layer, loop_ref]
+
+CharacterLook:
+  type: object
+  description: >
+    The same character holding or wearing other things. It shares her body and animations; when
+    something it holds is drawn in, each animation she requires is drawn again as its own slot
+    (`Animation.look_id`). A different body or palette is a variant, a character of its own.
+  properties:
+    id: {type: string}
+    character_id: {type: string}
+    name: {type: string}
+    slug:
+      type: string
+      description: What its exports are named with (`walk@<slug>`), unique per character.
+    is_default: {type: boolean}
+    picture:
+      oneOf:
+        - type: 'null'
+        - $ref: '#/Link'
+    note: {type: string}
+    position: {type: integer}
+    slots:
+      type: array
+      description: What it holds and wears, in the slots' order.
+      items: {$ref: '#/LookSlot'}
+    created: {type: string, format: date-time}
+    updated: {type: string, format: date-time}
+  required: [id, character_id, name, slug, is_default, picture, note, position, slots, created, updated]
 
 Summary:
   type: object
@@ -569,6 +664,12 @@ Catalog:
     assets:
       type: array
       items: {$ref: '#/Asset'}
+    item_slots:
+      type: array
+      items: {$ref: '#/ItemSlot'}
+    looks:
+      type: array
+      items: {$ref: '#/CharacterLook'}
     exists:
       type: boolean
       description: Whether the project has a catalog file yet.
@@ -580,7 +681,7 @@ Catalog:
       type: array
       description: The ties between characters, in the order they were made.
       items: {$ref: '#/CharacterRelation'}
-  required: [anim_types, templates, characters, animations, scenes, areas, backgrounds, levels, layer_presets, asset_types, assets, exists, summary, game, character_relations]
+  required: [anim_types, templates, characters, animations, scenes, areas, backgrounds, levels, layer_presets, asset_types, assets, item_slots, looks, exists, summary, game, character_relations]
 
 RelationKind:
   type: string
@@ -657,6 +758,11 @@ Cell:
     slots:
       type: array
       items: {$ref: '#/Slot'}
+    follows:
+      type: boolean
+      description: >-
+        A look's cell while all it holds is attached: the base's cell (its status and slots),
+        followed, not drawn again; it counts nothing.
   required: [required, extra, status, done, total, slots]
 
 CoverageRow:
@@ -675,7 +781,36 @@ CoverageRow:
       type: integer
     percent:
       type: integer
-  required: [character_id, cells, done, total, percent]
+    looks:
+      type: array
+      description: Her looks as sub-rows, in their order.
+      items: {$ref: '#/LookRow'}
+  required: [character_id, cells, done, total, percent, looks]
+
+LookRow:
+  type: object
+  description: >
+    A look under its character in the matrix. Drawn (something it holds is drawn in), its cells
+    are its own slots, each animation she requires; else each follows the base's.
+  properties:
+    look_id: {type: string}
+    name: {type: string}
+    slug: {type: string}
+    drawn: {type: boolean}
+    attached:
+      type: integer
+      description: How many of its slots hold an item attached.
+    drawn_in:
+      type: integer
+      description: How many hold one drawn in.
+    cells:
+      type: object
+      additionalProperties:
+        $ref: '#/Cell'
+    done: {type: integer}
+    total: {type: integer}
+    percent: {type: integer}
+  required: [look_id, name, slug, drawn, attached, drawn_in, cells, done, total, percent]
 
 Coverage:
   type: object
@@ -700,10 +835,10 @@ WorkItem:
   properties:
     kind:
       type: string
-      enum: [slot, background, asset, asset_animation]
+      enum: [slot, look_slot, background, asset, asset_animation]
     owner_id:
       type: string
-      description: The character, area or asset it belongs to.
+      description: The character, look, area or asset it belongs to.
     owner: {type: string}
     detail:
       type: string
@@ -719,6 +854,12 @@ WorkItem:
     anim_type_id: {type: string}
     background_id: {type: string}
     asset_id: {type: string}
+    look_id:
+      type: string
+      description: A look's slot (`look_slot`) only.
+    character_id:
+      type: string
+      description: The character a look's slot is drawn for (`look_slot` only).
     order: {type: integer}
   required: [kind, owner_id, owner, detail, what, direction, status, priority, notes, order]
 
@@ -1444,12 +1585,15 @@ RequirementBody:
 AnimationBody:
   type: object
   description: >
-    Found by `id`, or by its owner (`character_id` or `asset_id`), `anim_type_id` and `direction`,
+    Found by `id`, or by its owner (`character_id`, `asset_id` or `look_id`), `anim_type_id` and `direction`,
     and made if it is not there. `directions` makes the same change for several directions at once.
   properties:
     id: {type: string}
     character_id: {type: string}
     asset_id: {type: string}
+    look_id:
+      type: string
+      description: A look's own slot; one owner of the three.
     anim_type_id: {type: string}
     direction: {type: string}
     directions:
@@ -1651,6 +1795,105 @@ AssetBody:
     tags:
       type: array
       items: {type: string}
+    grip:
+      description: An item's grip; null takes it away.
+      oneOf:
+        - type: 'null'
+        - $ref: '#/Grip'
+    slot_id: {type: [string, 'null']}
+    usually:
+      type: [string, 'null']
+      enum: [attached, drawn_in, null]
+    layer:
+      type: [string, 'null']
+      enum: [front, behind, null]
+
+ItemSlotBody:
+  type: object
+  description: With an `id`, changes that slot; without one, adds a slot to the game.
+  properties:
+    id: {type: string}
+    name: {type: string}
+    point: {type: [string, 'null']}
+    layer:
+      type: string
+      enum: [front, behind]
+    drawn_only: {type: boolean}
+    type_id: {type: [string, 'null']}
+
+CharacterLookBody:
+  type: object
+  description: >
+    With an `id`, changes that look; without one, makes a look of `character_id`. Its slug is made
+    from its name unless sent, and then stays; one another of her looks has is refused.
+    `is_default` true makes it the one the game starts her in (and no other).
+  properties:
+    id: {type: string}
+    character_id: {type: string}
+    name: {type: string}
+    slug: {type: string, maxLength: 48}
+    is_default: {type: boolean}
+    picture:
+      oneOf:
+        - type: 'null'
+        - $ref: '#/LinkInput'
+    note: {type: string}
+
+SavedLook:
+  type: object
+  properties:
+    id: {type: string}
+    slug: {type: string}
+  required: [id, slug]
+
+LookSlotBody:
+  type: object
+  description: >
+    Fills one of a look's slots with an item (`asset_id`), or empties it (none). Left out, `how`
+    and `layer` are the item's usual, else the slot's. A slot that is always drawn in (an outfit)
+    refuses `attached`.
+  properties:
+    look_id: {type: string}
+    slot_id: {type: string}
+    asset_id: {type: [string, 'null']}
+    how:
+      type: string
+      enum: [attached, drawn_in]
+    layer:
+      type: string
+      enum: [front, behind]
+    loop_ref: {type: [string, 'null']}
+  required: [look_id, slot_id]
+
+LookSlotSaved:
+  type: object
+  properties:
+    look_id: {type: string}
+    slot_id: {type: string}
+    filled:
+      description: What the slot holds now; null when it was emptied.
+      oneOf:
+        - type: 'null'
+        - $ref: '#/LookSlot'
+  required: [look_id, slot_id, filled]
+
+LookPictureBody:
+  type: object
+  description: One of `render_id` (a render of the open project, kept in the library on the way) and `library_id`.
+  properties:
+    look_id: {type: string}
+    render_id: {type: [string, 'null']}
+    library_id: {type: [string, 'null']}
+  required: [look_id]
+
+LookPictured:
+  type: object
+  properties:
+    id: {type: string}
+    slug: {type: string}
+    picture:
+      $ref: '#/Link'
+  required: [id, slug, picture]
 
 DumpBody:
   type: object
@@ -1783,6 +2026,7 @@ RemovalCount:
       enum:
         - animations
         - scenes
+        - looks
         - sounds
         - relations
         - variants

@@ -1,0 +1,26 @@
+post:
+  tags:
+  - Catalog
+  summary: Save a look
+  description: >-
+    With an `id`, changes that look and keeps every field the body leaves out; without one, makes a look of `character_id`, its slug made from its name.
+  operationId: saveLook
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/catalog.yaml#/CharacterLookBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/catalog.yaml#/SavedLook
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/CatalogUnreadable

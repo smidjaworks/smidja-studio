@@ -67,7 +67,13 @@ def test_a_character_takes_its_slots_and_scenes_and_leaves_the_story_without_it(
     found = _removal(workbench, "character", tinker["id"])
 
     assert (found["kind"], found["id"], found["name"]) == ("character", tinker["id"], "Old Tinker")
-    assert _counts(found["goes"]) == {"animations": 1, "scenes": 1, "sounds": 0, "relations": 0}
+    assert _counts(found["goes"]) == {
+        "animations": 1,
+        "scenes": 1,
+        "looks": 0,
+        "sounds": 0,
+        "relations": 0,
+    }
     assert _counts(found["loses"]) == {
         "variants": 1,
         "story_steps": 1,

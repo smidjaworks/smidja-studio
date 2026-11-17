@@ -188,6 +188,8 @@ class AnimationBody(BaseModel):
     id: str | None = None
     character_id: str | None = None
     asset_id: str | None = None
+    # A look's own slot (a look with an item drawn in): one owner of the three.
+    look_id: str | None = None
     anim_type_id: str | None = None
     direction: str | None = None
     # Several directions at once: the same change for each (a whole cell).
@@ -310,6 +312,12 @@ class AssetTypeBody(BaseModel):
     default_status: str | None = None
 
 
+class Grip(BaseModel):
+    # Fractions of the picture's width and height, from its top left.
+    x: float = Field(ge=0, le=1)
+    y: float = Field(ge=0, le=1)
+
+
 class AssetBody(BaseModel):
     id: str | None = None
     name: str | None = None
@@ -323,6 +331,53 @@ class AssetBody(BaseModel):
     license: str | None = None
     notes: str | None = None
     tags: list[str] | None = None
+    # An item's: where a hand holds it on its picture (null takes it away), the slot it usually
+    # goes in, attached or drawn_in, front or behind.
+    grip: Grip | None = None
+    slot_id: str | None = None
+    usually: str | None = None
+    layer: str | None = None
+
+
+class ItemSlotBody(BaseModel):
+    id: str | None = None
+    name: str | None = None
+    # The point of the base animations it rides (hand, head, ...); null: none.
+    point: str | None = None
+    layer: str | None = None
+    # What goes in it is always drawn in (an outfit).
+    drawn_only: bool | None = None
+    type_id: str | None = None
+
+
+class LookBody(BaseModel):
+    id: str | None = None
+    # Needed to make one; a look stays the look of the character it was made for.
+    character_id: str | None = None
+    name: str | None = None
+    # What its exports are named with (walk@<slug>); made from the name when left out.
+    slug: str | None = Field(default=None, max_length=48)
+    is_default: bool | None = None
+    picture: Link | None = None
+    note: str | None = None
+
+
+class LookSlotBody(BaseModel):
+    look_id: str
+    slot_id: str
+    # The item (an asset); null or left out empties the slot.
+    asset_id: str | None = None
+    how: str | None = None
+    layer: str | None = None
+    # The item's own short loop, a library sheet or animation; blank takes it away.
+    loop_ref: str | None = None
+
+
+class LookPictureBody(BaseModel):
+    look_id: str
+    # A render of the open game's project (kept in the library on the way), or a library entry.
+    render_id: str | None = None
+    library_id: str | None = None
 
 
 class DumpBody(BaseModel):

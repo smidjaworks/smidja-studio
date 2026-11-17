@@ -20,7 +20,7 @@ from sqlmodel import Session, SQLModel, col, select
 from sprite_workbench.web.errors import Exists, Invalid, Missing
 
 from ...marks import clean_tags
-from .. import tag_rules, vocab
+from .. import seed, tag_rules, vocab
 from ..db import (
     Animation,
     AnimType,
@@ -30,14 +30,17 @@ from ..db import (
     Background,
     Character,
     CharacterBoard,
+    CharacterLook,
     CharacterRef,
     CharacterRelation,
     CharacterReq,
     CharacterSound,
     GameInfo,
+    ItemSlot,
     LayerPreset,
     LayerPresetLayer,
     Level,
+    LookSlot,
     Scene,
     SceneCue,
     SceneLayer,
@@ -50,6 +53,7 @@ from ..db import (
 from ..db.base import now
 from ..db.story import Act, Dialog, DialogLine, Quest, QuestRelation, QuestStep, QuestStepWho
 from ..removal import Removal, removal
+from .looks import LookRepository, item_row
 from .mapper import link_fields, next_position, row
 from .refs import checked_caption, checked_role, ref_key, ref_row
 from .relations import RelationRepository
@@ -73,6 +77,9 @@ TABLES: tuple[type[SQLModel], ...] = (
     Level,
     AssetType,
     Asset,
+    ItemSlot,
+    CharacterLook,
+    LookSlot,
     Animation,
     Scene,
     SceneLayer,
@@ -261,7 +268,7 @@ def _count(data: dict, key: str) -> int | None:
     return number
 
 
-class CatalogRepository(StoryRepository, RelationRepository):
+class CatalogRepository(StoryRepository, RelationRepository, LookRepository):
     def __init__(self, session: Session) -> None:
         self._s = session
 
@@ -414,9 +421,10 @@ class CatalogRepository(StoryRepository, RelationRepository):
                 row(r) for r in s.exec(select(TagRule).order_by(col(TagRule.position))).all()
             ],
             "assets": [
-                row(a, "source", tags=tags[("asset", a.id)])
+                item_row(a, tags=tags[("asset", a.id)])
                 for a in s.exec(select(Asset).order_by(col(Asset.name))).all()
             ],
+            **self.look_rows(),
             "game": self.game(),
             "character_relations": self.relation_rows(),
         }
@@ -738,12 +746,15 @@ class CatalogRepository(StoryRepository, RelationRepository):
 
     def _owner_label(self, animation: Animation) -> str:
         anim = self._s.get(AnimType, animation.anim_type_id)
+        look = self._s.get(CharacterLook, animation.look_id) if animation.look_id else None
         owner = (
-            self._s.get(Character, animation.character_id)
-            if animation.character_id
+            self._s.get(Character, animation.character_id or (look.character_id if look else ""))
+            if animation.character_id or look
             else self._s.get(Asset, animation.asset_id)
         )
         parts = [owner.name if owner else "?", anim.name if anim else "?"]
+        if look is not None:
+            parts.insert(1, look.name)
         if animation.direction:
             parts.append(animation.direction)
         return " · ".join(parts)
@@ -768,16 +779,20 @@ class CatalogRepository(StoryRepository, RelationRepository):
             item = self._get(Animation, data["id"], "animation")
         else:
             character_id, asset_id = data.get("character_id"), data.get("asset_id")
-            if bool(character_id) == bool(asset_id):
+            look_id = data.get("look_id")
+            if [bool(character_id), bool(asset_id), bool(look_id)].count(True) != 1:
                 raise Invalid(
-                    "catalog.animation_owner", "an animation belongs to a character or an asset"
+                    "catalog.animation_owner",
+                    "an animation belongs to a character, an asset or a look",
                 )
             self._get(AnimType, data.get("anim_type_id") or "", "animation type")
             direction = data.get("direction") or ""
             if direction and direction not in vocab.ALL_DIRECTIONS:
                 raise Invalid("catalog.unknown_direction", "unknown direction")
-            if character_id:
-                character = self._get(Character, character_id, "character")
+            # A look's slot is drawn in the directions of the character it is a look of.
+            facing = self._got(CharacterLook, look_id, "look").character_id if look_id else None
+            if character_id or facing:
+                character = self._get(Character, character_id or facing or "", "character")
                 if direction not in vocab.directions_of(character.directions) and direction:
                     raise Invalid(
                         "catalog.not_a_direction",
@@ -786,7 +801,11 @@ class CatalogRepository(StoryRepository, RelationRepository):
                         count=character.directions,
                         direction=direction,
                     )
-                owner = Animation.character_id == character_id
+                owner = (
+                    Animation.look_id == look_id
+                    if look_id
+                    else Animation.character_id == character_id
+                )
             else:
                 self._get(Asset, asset_id, "asset")
                 owner = Animation.asset_id == asset_id
@@ -801,6 +820,7 @@ class CatalogRepository(StoryRepository, RelationRepository):
                 item = Animation(
                     character_id=character_id or None,
                     asset_id=asset_id or None,
+                    look_id=look_id or None,
                     anim_type_id=data["anim_type_id"],
                     direction=direction,
                     status="planned",
@@ -1589,7 +1609,7 @@ class CatalogRepository(StoryRepository, RelationRepository):
         creating = not data.get("id")
         data = _named(self._get, Asset, data)
         data["name"] = _name(data, "asset")
-        item = Asset(name=data["name"]) if creating else self._get(Asset, data["id"], "asset")
+        item = Asset(name=data["name"]) if creating else self._got(Asset, data["id"], "asset")
         if data.get("type_id"):
             kind = self._get(AssetType, data["type_id"], "asset type")
             if creating and "status" not in data:
@@ -1602,6 +1622,7 @@ class CatalogRepository(StoryRepository, RelationRepository):
                 data[key] = _count(data, key)
         before = item.status if not creating else "missing"
         self._apply(item, data, ASSET_FIELDS)
+        self.item_fields(item, data)
         if "source" in data:
             for key, value in link_fields(data["source"], "source").items():
                 setattr(item, key, value)
@@ -1671,6 +1692,16 @@ class CatalogRepository(StoryRepository, RelationRepository):
         tables = document.get("tables")
         if not isinstance(tables, dict):
             raise Invalid("catalog.dump.no_tables", "that dump has no tables")
+        if "item_slots" not in tables:
+            # A dump from before looks: the game's slots are a new catalog's.
+            kinds = {kind.get("id") for kind in tables.get("asset_types") or []}
+            tables = {
+                **tables,
+                "item_slots": [
+                    {**slot, "type_id": slot["type_id"] if slot["type_id"] in kinds else None}
+                    for slot in seed.item_slots()
+                ],
+            }
         built: list[tuple[type[SQLModel], list[SQLModel]]] = []
         for model in TABLES:
             rows = []

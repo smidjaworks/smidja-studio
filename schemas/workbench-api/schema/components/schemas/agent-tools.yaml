@@ -296,6 +296,45 @@ CharactersRelated:
       type: boolean
       description: True when the two already had this tie and it was changed, not made.
   required: [id, from, to, kind, label, both_ways, changed]
+GiveItemInput:
+  type: object
+  additionalProperties: false
+  properties:
+    character:
+      type: string
+      minLength: 1
+      maxLength: 64
+      description: A catalog character's id or name, as list_characters names it.
+    look:
+      type: string
+      minLength: 1
+      maxLength: 64
+      description: >-
+        The name (or id) of one of her looks; a look of that name is made when she has none.
+    slot:
+      type: string
+      minLength: 1
+      maxLength: 48
+      description: >-
+        The slot it goes in, by name: main hand, off hand, head, shoulders, back, waist, outfit,
+        or one the game added.
+    item:
+      type: string
+      minLength: 1
+      maxLength: 64
+      description: A catalog asset's id or name (a weapon, an accessory, an outfit).
+    how:
+      type: string
+      enum: [attached, drawn_in]
+      description: >-
+        Attached rides the slot's point in every animation, no new frames; drawn in means her
+        animations are drawn again with it. The item's usual when left out; an outfit is always
+        drawn in.
+    layer:
+      type: string
+      enum: [front, behind]
+      description: In front of her body or behind it (a cape); the item's, else the slot's.
+  required: [character, look, slot, item]
 
 AddDrawingInput:
   type: object
@@ -490,6 +529,34 @@ Added:
     rev:
       $ref: '#/Rev'
   required: [board, id, rev]
+
+ItemGiven:
+  type: object
+  properties:
+    look_id:
+      type: string
+      description: The look's id in the catalog.
+    look:
+      type: string
+      description: The look's name.
+    slug:
+      type: string
+      description: What her exports in that look are named with (walk@<slug>).
+    made:
+      type: boolean
+      description: Whether the look was made by this call.
+    slot:
+      type: string
+    item:
+      type: string
+      description: The item's name.
+    how:
+      type: string
+      enum: [attached, drawn_in]
+    layer:
+      type: string
+      enum: [front, behind]
+  required: [look_id, look, slug, made, slot, item, how, layer]
 
 Changed:
   type: object

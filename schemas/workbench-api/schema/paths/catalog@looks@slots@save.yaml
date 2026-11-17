@@ -1,0 +1,26 @@
+post:
+  tags:
+  - Catalog
+  summary: Fill a look's slot
+  description: >-
+    Puts an item in one of a look's slots (one item per slot), attached or drawn in, front or behind; no `asset_id` empties it. A slot that is always drawn in refuses attached.
+  operationId: saveLookSlot
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/catalog.yaml#/LookSlotBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/catalog.yaml#/LookSlotSaved
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/CatalogUnreadable

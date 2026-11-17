@@ -170,11 +170,18 @@ def _drift(folder: Path, reference: int | None) -> tuple[int, int]:
     return round(worst * 100 / target) if target else 0, target
 
 
+def _look(snapshot: dict, animation: dict) -> dict | None:
+    """The look a slot is one of, for a look's own (drawn-in) animation."""
+    if not animation.get("look_id"):
+        return None
+    return next((k for k in snapshot.get("looks") or [] if k["id"] == animation["look_id"]), None)
+
+
 def _owner(snapshot: dict, animation: dict) -> tuple[str, dict | None]:
-    if animation.get("character_id"):
-        found = next(
-            (c for c in snapshot["characters"] if c["id"] == animation["character_id"]), None
-        )
+    look = _look(snapshot, animation)
+    character_id = animation.get("character_id") or (look["character_id"] if look else None)
+    if character_id or animation.get("look_id"):
+        found = next((c for c in snapshot["characters"] if c["id"] == character_id), None)
     else:
         found = next((a for a in snapshot["assets"] if a["id"] == animation.get("asset_id")), None)
     return (found["name"] if found else ""), found
@@ -262,7 +269,7 @@ def plan(
             continue
         owner, entity = _owner(snapshot, animation)
         kind = anim_types.get(animation["anim_type_id"], {})
-        row = _row(animation, kind, owner, opts)
+        row = _row(animation, kind, owner, opts, _look(snapshot, animation))
         if _fill(row, animation, entity, registry, opts, atlas_of):
             _claim_id(row, taken, f"{owner} {row['animation']} {row['direction']}".strip())
             if game is not None and row["exportable"]:
@@ -294,8 +301,10 @@ def _exported(animation: dict, opts: dict) -> bool:
     )
 
 
-def _row(animation: dict, kind: dict, owner: str, opts: dict) -> dict:
-    """A sheet's row before its frames are read: ticked, exportable, its id from the pattern."""
+def _row(animation: dict, kind: dict, owner: str, opts: dict, look: dict | None = None) -> dict:
+    """A sheet's row before its frames are read: ticked, exportable, its id from the pattern. A
+    look's own animation is the base's name and ``@`` the look's slug (``walk@frost-staff``), in
+    its id's last part too (``fox/walk_down@frost-staff``)."""
     try:
         sheet_id = make_id(
             opts["pattern"], owner, kind.get("name", ""), animation.get("direction", "")
@@ -304,11 +313,13 @@ def _row(animation: dict, kind: dict, owner: str, opts: dict) -> dict:
         ValueError
     ) as exc:  # checked once already; only this sheet's names can fill it to nothing
         raise Invalid("export.pattern_empty", "id pattern gives an empty id") from exc
+    suffix = f"@{look['slug']}" if look else ""
     return {
         "animation_id": animation["id"],
-        "id": sheet_id,
+        "id": sheet_id + suffix,
         "owner": owner,
-        "animation": kind.get("name", ""),
+        "animation": kind.get("name", "") + suffix,
+        "look": look["slug"] if look else None,
         "direction": animation.get("direction", ""),
         "files": sheet_suffixes(opts["engine"], sheet_id),
         "size": "",
@@ -359,7 +370,9 @@ def _fill(
     row["cell"] = list(cell)
     percent, target = _drift(
         Path(held["path"]),
-        (entity or {}).get("effective_height") if animation.get("character_id") else None,
+        (entity or {}).get("effective_height")
+        if animation.get("character_id") or animation.get("look_id")
+        else None,
     )
     row["drift"] = percent
     if percent > DEFAULT_FLAG:
@@ -447,9 +460,11 @@ def _manifest(existing: dict, rows: list[dict], opts: dict) -> dict:
             for key in ("pivot", "hurtbox", "hitbox"):
                 if marks.get(key):
                     entry[key] = marks[key]
+        # A look's animation keeps its name as the game reads it: walk@frost-staff.
+        animation = slug(row["animation"].split("@")[0], "animation")
         parts = (
             slug(row["owner"], "owner"),
-            slug(row["animation"], "animation"),
+            f"{animation}@{row['look']}" if row.get("look") else animation,
             slug(row["direction"], "default"),
         )
         node = doc
