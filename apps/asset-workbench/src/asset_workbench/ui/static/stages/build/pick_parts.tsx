@@ -250,7 +250,7 @@ function PickCell({ pick, index: i, frame, revision, mark, CellAction, onMenu }:
       onDblClick={() => { grid.setFocus(i); grid.setEnlarged(true); }}>
       <Thumb draggable={false} alt={frame.name}
         src={api.pick.thumbUrl(i, Math.min(640, Math.round(view.zoom * 2)), revision)} />
-      <span class="badge">
+      <span class="thumb-badge">
         {t("run {group} ×{size} · {sharpness}", { group: frame.group, size: frame.group_size, sharpness: fmt(frame.sharpness) })}
       </span>
       <span class="mark" title={t("suggested, not picked")}></span>

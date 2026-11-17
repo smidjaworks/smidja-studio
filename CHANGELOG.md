@@ -27,6 +27,17 @@ What changes before 1.0.0 is tagged is folded into it when it is.
   in assets alike; removing assets whose uses cannot be read says it does not know, not that
   nothing uses them; the guide search says when the guide could not be read; a scene's times past
   a second read in seconds; the settings are held once, and a failed first read is said.
+- **Dialogs drawn with the shared parts (2026-11-17, review batch 7).** Captions are `Captioned`
+  over a bare control and knob rows the new `Knob`, held by `test_no_hand_rolled.py`; frame edit
+  takes `FrameStrip` and `PictureSlotRows` (slots per frame), large like a picture's edit. A
+  refused request stays in its dialog as a `DialogError`, never a toast (name, mirror, exports,
+  hand-off, sources, merge, prune, import, normalise, picture dialogs, new level, split, open,
+  describe's presets, confirm, remove); recolour's red lines and switches go for ticks and the
+  busy word on its yes. `DialogHeader` reads the dialog's `locked`, so a new variation locks
+  while it works. A last step ends on *close*, not *done*; the batch and the hand-off get their
+  close; no foot holds an icon (a test). A dialog's foot centres its row; `.danger-text` is
+  `.btn.text.danger`; the crop veil is `--on-media-veil`, 8px panels `--radius-md`; `build.css`
+  drops its copies of the shared controls and its tile readout is `.thumb-badge`.
 - **English that escaped Czech, and words that said the same thing two ways (2026-11-17, review
   batch 6).** The selection bars' *N selected* and *remove N…*, the overwrite question (now *x
   already exists* / *from an earlier save; replace it?*), *and N more*, the sources picker's
