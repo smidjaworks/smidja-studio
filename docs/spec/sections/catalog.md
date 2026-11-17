@@ -18,11 +18,11 @@ chip that opens the gap list. The tab is remembered (`catalog.tab`) and is in th
   drawn, so a one-direction boss lines up with an eight-direction player. A cell is the lowest status
   among that animation's directions; a row ends in a ring of how much is approved; a linked cell shows
   five stage pips (frames, picked, cutouts, sheet, animation). A click opens the cell drawer.
-  *looks: folded / shown* (looks canvas 2026-11-17, L4; kept as `catalog.coverage.looks`) folds a
-  character's looks out as indented rows under her. An attached look's cell reads *attached ·
-  follows the base* with a link icon and the base's status, and opens nothing; a drawn look's cells
-  are real cells (the cell drawer, its owner "Fox · with the frost staff") and its row ends in its
-  own ring.
+  A base's variations are rows under it (catalog.md, Variations and items): a type a variation
+  follows reads *attached · follows the base* with a link icon and the base's status, and opens
+  nothing; one it does not need is a dash; its own cells are real cells (the cell drawer, owned by
+  the variation) and its row ends in its own ring, or *follows the base* when it owns none. (The
+  fold-out and the cell marks of the variations design are still to be built.)
 - **Characters** (`characters.tsx`): a list and a form for the one chosen: name, description, role,
   directions (1, 2, 4, 8; the ones that fit how the game is seen, see [game](game.md): 1 or 2 for
   a side view, 1, 4 or 8 from above, and always the character's own), template, variant of,
@@ -222,35 +222,22 @@ chip that opens the gap list. The tab is remembered (`catalog.tab`) and is in th
   status of that layer in that area, in the same grid as the matrix. A layer preset applied to an
   area makes one background to draw per layer; layers can be added one by one; variants (night, rain)
   are rows of their own and a cell shows the lowest.
-- **Looks** (a character's view, after *gallery*; `looks.tsx`, looks canvas 2026-11-17, L1a, L3, L5):
-  the same character holding or wearing other things, sharing her animations (a different body or
-  palette is a variant, a character of its own). Left, her looks: *the base* first (*default* when
-  no look is), each look's picture, name and *N attached · N drawn in*, *a new look…*, and the hint
-  of look against variant. Right, the picked look: its picture; its name and *exported as* (the
-  slug, `walk@<slug>`), each written as the field is left; *render its picture…*, *make it the
-  default*, *remove look…*. *What it holds and wears* is a `SlotRow` per slot of the game: the item
-  as an `ItemChip` (× takes it out) or a `SelectBox` *pick an item…* of the slot's item types;
-  *attached / drawn in* (an outfit only drawn in); *in front / behind* while attached; the line
-  of what that costs. Every change is written at once. *Its animations* is a row per animation she
-  requires: its status, and *follows the base* or how many of its directions are drawn. In the
-  character list her looks stand indented under her (a click opens her looks), and a variant reads
-  *variant · a character of its own*; the head's *make ▾* offers *a new look…* and *a variant…*.
-  *Render its picture…* opens the edit dialog (`shared/edit_pictures.tsx`, kind `look`) on her
-  portrait (picture 1) and each item's picture (2..), its instruction started from the look's name
-  and the slot each item goes in (model prompts `look.instruction`, `look.item`), with presets *in
-  the right hand*, *in both hands*, *on the back*, *at the belt*, *worn as a cape*, *on the head*.
-  Its first result is saved as the look's picture and her reference (`POST /catalog/looks/picture`)
-  as the line answers, while the page is open; all wait in assets, tagged `look`.
+- **Variations** (catalog.md, Variations and items): the looks view is gone with the looks (revision
+  0028 made each a variation). In the character list a variation reads *variant · a character of
+  its own* under its base; the head's *make ▾* offers *a variant…* on a base. The server side of the
+  variations design is built (`POST /catalog/characters/variation`, `/catalog/characters/items/save`,
+  an edit's `portrait_of` saving a variation's picture with no page open); its page (the family
+  strip, *make ▾ › a variation…*, own / follows / not needed per type) is not built yet.
 - **Assets** (`assets.tsx`): everything that is not a character or a background. Asset types are an
   editable tree (Sprite > Prop > Furniture), each with the status a new asset of that type starts as.
   An item (filed under Item, or given a slot; looks canvas L2) shows in its drawer its picture with
   a grip to drag (where a hand holds it), *held in / worn on*, *usually* attached or drawn in, its
-  layer, *who holds it* (a character · look chip each) and *give it to…* a look of anyone's
-  (`item_fields.tsx`).
+  layer, *who holds it* (a chip each, a variation by its full name) and *give it to…* any
+  character or variation (`item_fields.tsx`, `POST /catalog/characters/items/save`).
 - **Gaps** (`gaps.tsx`): every slot, background and asset not approved, grouped by who it is for,
   blockers first; each group has a ring, directions in compass order, slots of one animation with one
   status folded into one line (`left, right`, `all 8`); a line with linked slots says `next: cutout`.
-  A drawn look's slots are a group of their own ("Fox · with the frost staff").
+  A variation's own slots are a group of their own ("Fox · Fire"), in its base's scope too.
   The same list is the **hand-off for an artist**: Markdown or CSV (`GET /catalog/export?format=,
   group=, include=, scope=`).
 - **Setup** (`setup.tsx`): the lists the rest is built from (animation types, requirement
@@ -339,12 +326,16 @@ assign*. *make another on this sheet →* (drawn on E2) is not built.
 ## Game export (`game_export.tsx`)
 Packs the catalog's approved animations into the game's folder. Left column: engine (those that write
 sheets, from `GET /levels/engines.json?writes=sheet`: Godot, Unity; then plain),
-game folder, an id pattern (`{character}/{animation}_{direction}`), *which sheets* (approved,
+game folder, an id pattern (`{character}/{variation}/{animation}_{direction}`; `{variation}` is
+empty for a character with no variations, so its ids are as before), *which sheets* (approved,
 + to review, all), frame
 data (pivots, boxes, points), an `assets.json` manifest and *hold back sets whose height drifts*.
-Right: exactly what would be written, a row per sheet with a state badge, and the manifest. A look's
-own (drawn-in) animation goes out as the base's name and `@` its slug (`snow_fox/walk_down@frost-staff`,
-manifest key `walk@frost-staff`); an attached item is not exported yet. A sheet
+Right: exactly what would be written, a row per sheet with a state badge, and the manifest. A
+variation's own sheets go under its folder (`snow_fox/fire/walk_down`); a type it follows is named
+in the manifest under it, pointing at the base's sheet, or written again under its folder with
+`write_followed`; one it does not need is never written. The body's `variations` (`each`, or
+`base_only`) and `write_followed` (off) have no control on the dialog yet. An attached item is not
+exported yet. A sheet
 is held back (unticked, and says why) when its frames' height drifts from the character's or its set
 is gone; any row can be ticked anyway. With no row, the empty line names the cause by *which sheets*:
 no animation made from a frame set is approved yet (a status is set by hand, so this is the usual

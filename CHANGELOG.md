@@ -536,6 +536,22 @@ What changes before 1.0.0 is tagged is folded into it when it is.
 
 ### Changed
 
+- **A character's looks are variations (2026-11-17, server side).** A look is now a variation: a
+  character of its own (`variant_of` its base) sharing the base's role, directions and template
+  (kept equal by the server), with its own name, portrait, items and animations. For each type
+  the base requires a variation owns it (it has rows), follows the base's (none) or does not need
+  it (its requirement removed): coverage carries a base's variations as sub-rows with `follows`
+  and `not_needed` cells, gaps list a variation's own slots in its base's scope, and the game
+  export writes a variation under `{variation}` (the new default pattern
+  `{character}/{variation}/{animation}_{direction}`, empty for a character with no variations),
+  with `variations` (`each`, `base_only`) and `write_followed`, and a manifest grouped by family.
+  Items are held by characters (`character_items`; `POST /catalog/characters/items/save`); `POST
+  /catalog/characters/variation` makes one; an edit render's `portrait_of` gives its first
+  picture to a character as it lands, page or no page; the board chat's `give_item` takes a
+  `variation` and makes it when missing. Recolour's variant is named after the recolour alone.
+  Catalog revision 0028 (alembic) turns every look into a variation, and a dump with looks
+  restores the same way. The looks view and the `/catalog/looks/*` routes are gone; the
+  variations page is still to come.
 - **Change view shows the character large, with a direction pad (2026-11-17).** The picture is
   large and square on the left, the way it faces under it. The 400px ring of chips is now a 3×3
   pad of arrow-and-name buttons round a small thumb (`DirectionPad`, `shared/direction_pad.tsx`):

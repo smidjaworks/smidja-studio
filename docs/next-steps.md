@@ -101,13 +101,18 @@ in `assets.json` under the sheet's id, with each sound's frame, then a Godot `Au
 An animation kept in parts (a run until the game says: `jump_start`, `_loop`, `_end`) reaches game
 export played once through as one; exporting its parts to the game folder, chained, is not built.
 
-- **A look's attached items out to the engines** (looks canvas 2026-11-17): an attached item
-  rides a point of every frame (a Godot `Sprite2D` under the point's `Marker2D`, a Unity child
-  `SpriteRenderer`, JSON points per frame). export-model carries no per-frame points or
-  attachments, so only a look's drawn-in animations go out (`walk@<slug>`). Also: compose reading a
-  look's attached items, the item's own loop (`look_slots.loop_ref`) played anywhere, a look's
-  picture saved after a reload (only while the page that asked is open), and the catalog reading
-  again when that picture lands.
+- **The variations page** (variations spec, page section): the server side is built (revision
+  0028, `characters/variation`, `characters/items/save`, an edit's `portrait_of`, the export's
+  `{variation}`, `variations` and `write_followed`); the page only lists variations under their
+  base and shows their rows in the matrix. Not built: the family strip, *make ▾ › a variation…*
+  (its dialog and its picture through the edit dialog's `portrait_of`), own / follows / not needed
+  per type on a variation, the coverage fold-out and cell marks, the export dialog's two options,
+  and the catalog reading again when a variation's picture lands.
+- **A character's attached items out to the engines**: an attached item rides a point of every
+  frame (a Godot `Sprite2D` under the point's `Marker2D`, a Unity child `SpriteRenderer`, JSON
+  points per frame). export-model carries no per-frame points or attachments, so they do not go
+  out yet. Also: compose reading a character's attached items, and the item's own loop
+  (`character_items.loop_ref`) played anywhere.
 
 ## 3 · Owed checks
 

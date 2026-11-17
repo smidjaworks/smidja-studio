@@ -53,10 +53,13 @@ changes a percentage.
 ### Character
 
 Name, description, role (`player`, `npc`, `enemy`, `boss`, `other`), tags, notes, artist,
-licence, an optional portrait link, an optional `variant_of` (a skin or palette swap, such
-as "Fox Girl - Ember"), `directions`: 1, 2, 4 or 8, and `standing_height`: how tall it stands in
-the game's pixels (1 to 4096, null when not set). A variant of a variant is refused; the
-variant points at the original and, with no height of its own, stands as tall as it
+licence, an optional portrait link, an optional `variant_of` (the base it is a variation of:
+a fire form, a winter coat, a recolour; see [Variations and items](#variations-and-items)), a
+`variation_label` (what a base is called among its variations, "court robe"; null is "the base"),
+`directions`: 1, 2, 4 or 8, and `standing_height`: how tall it stands in
+the game's pixels (1 to 4096, null when not set). A variation of a variation is refused, and so is
+making a base with variations a variation (`catalog.variation_has_variations`); the
+variation points at its base and, with no height of its own, stands as tall as it
 (`effective_height` in the answer). `GET /catalog/characters/{id}/sizes.json` measures the frame
 sets its animations link to; `GET /catalog/standing.json` answers for the open set, and pick,
 edit and normalise offer that height as a target.
@@ -95,11 +98,12 @@ Direction names are fixed per count, so a cell means the same thing everywhere:
 | 4          | `up`, `down`, `left`, `right`                                        |
 | 8          | the four above plus `up_left`, `up_right`, `down_left`, `down_right` |
 
-A new variant starts with its original's template, directions and role, unless the body
-says otherwise, and can differ afterwards.
-Edit's *recolour · new set…* makes one too (`features/catalog/variants.py`): *<character> · <look>*,
-a variant of the character whose animations use the recoloured sets (a variant answers for its
-original), with an animation per recoloured set pointing at the new set, in progress and with
+A variation always has its base's template, directions and role (the server sets them, whatever
+the body says), and saving a base sets them on its variations too.
+Edit's *recolour · new set…* makes one too (`features/catalog/variants.py`): a variation named
+*<look>* (the recolour's name; one made before 0028 as *<character> · <look>* keeps its name and
+is found by it) of the character whose animations use the recoloured sets (a variation answers
+for its base), with an animation per recoloured set pointing at the new set, in progress and with
 no sheet until one is packed. Made again under the same name, it is updated, not doubled.
 *recolour…* on a picture the character shows (its portrait or a reference) makes the same
 variant with the recoloured picture as its portrait (`make_variant(..., portrait=)`), with or
@@ -264,13 +268,30 @@ name, type, status, priority, size, source, tags, notes, and optional animations
 A type cannot sit under itself or under one of its own children; deleting a type deletes the
 ones under it and leaves its assets untyped.
 
-### Looks and items
+### Variations and items
 
-A **look** is the same character holding or wearing other things: a staff in her main hand, a
-cloak on her shoulders, a circlet on her head. It shares her body, her directions and her
-animations; a different body or palette is a variant (`variant_of`, a character of its own), which
-stays as it was. An **item** is an asset, usually filed under `Item › Weapon`, `Accessory` or
-`Outfit` (seeded under Item), with four fields of its own, all optional:
+A **variation** is a character of its own whose `variant_of` is its base: a fire form, a winter
+coat, a recolour, the same body holding a staff. It shares its base's role, directions and
+template (the server keeps them equal), its ties and its story, and has its own name, portrait,
+gallery, items and animations. Its full name is *<base> · <name>* (a name that already starts with
+the base's is not prefixed twice; `catalog/family.py`). A variation of a variation is refused.
+`POST /catalog/characters/variation` makes one (`base_id`, `name`, `own`: the types it owns from
+the start, each with a planned row in every direction, and an optional `portrait`).
+
+For each animation type its base requires, a variation is one of three, said by its own rows and
+requirements only:
+
+| State      | When                                                       | In coverage and gaps                                   |
+| ---------- | ---------------------------------------------------------- | ------------------------------------------------------ |
+| own        | it has any `animations` rows of that type                  | its own cell, counted in its `done / total`, gaps list |
+| follows    | it has none                                                | the base's cell marked `follows`, counting nothing     |
+| not needed | its requirement of it is removed (`/catalog/requirements`) | a `not_needed` cell, counting nothing                  |
+
+A type only the variation requires (added) is its own from the start. Removing a base leaves its
+variations as characters of their own (`variant_of` set null).
+
+An **item** is an asset, usually filed under `Item › Weapon`, `Accessory` or `Outfit` (seeded
+under Item), with four fields of its own, all optional:
 
 | Field             | Holds                                                                                  |
 | ----------------- | -------------------------------------------------------------------------------------- |
@@ -293,32 +314,27 @@ offered from, and whether what goes in it is always drawn in:
 | waist     | waist     | front  | Accessory |                 |
 | outfit    |           | front  | Outfit    | yes             |
 
-A look (`character_looks`) has a name, a slug (what its exports are named with, unique per
-character: `walk@frost-staff`; made from the name, a leading *with*/*the* dropped, and kept when
-the name changes), whether it is the one the game starts her in (`is_default`: at most one of
-hers), a picture (a link) and a note. What it holds is `look_slots`: one item per slot per look,
-`attached` or `drawn_in`, `front` or `behind`, and an optional loop of the item's own (a library
-sheet or animation, played wherever it is attached). Left out, how and layer are the item's usual,
-else the slot's. An outfit (a slot that is always drawn in) refuses `attached`
-(`catalog.look_slot_drawn_only`); making a slot always drawn in sets what every look holds in it
-drawn in.
+What a character (a base or a variation) holds is `character_items` (`catalog/db/look.py`, read
+and written by `catalog/repository/items.py`): one item per slot per character, `attached` or
+`drawn_in`, `front` or `behind`, and an optional loop of the item's own (a library sheet or
+animation, played wherever it is attached), answered as the character's `items`. Left out, how and
+layer are the item's usual, else the slot's. An outfit (a slot that is always drawn in) refuses
+`attached` (`catalog.item_drawn_only`); making a slot always drawn in sets what every character
+holds in it drawn in. How an item sits is information: what a variation owes is said by its rows,
+never by its items. `POST /catalog/characters/items/save` fills or empties a slot; the board's
+`give_item` tool does too, on a variation it names (made when the base has none of that name).
 
-**What a look costs.** While everything it holds is attached a look follows the base: it owes no
-animation, and its cells in the matrix show the base's status. Once anything it holds is drawn in,
-each animation she requires is owed again for that look, in her directions, as `animations` rows
-whose owner is the look (`look_id`; a row has exactly one of `character_id`, `asset_id` and
-`look_id`). Such a row is a slot like hers: coverage counts it, gaps list it (`look_slot`, owner
-"Fox · with the frost staff"), the cell drawer edits it. Turning the drawn-in item back to attached
-leaves the rows that were made, as extra work.
+**A variation's picture.** An edit render (`kind: edit`) with `portrait_of` (a character id) gives
+its first result to that character as it lands: kept in the library, made its portrait while it has
+none, and added to its references, with no page open; the render's result says so
+(`portrait_of`: `character_id`, `picture`, `portrait`). An unknown character is refused when asked
+(`catalog.missing`).
 
-**Removing.** A character takes her looks, their slots and their own animations
-(`ON DELETE CASCADE`). A look takes its slots and its own animations; the items stay. An item
-removed empties every slot it filled (`look_slots.asset_id` is `ON DELETE CASCADE`: a slot never
-holds a removed item, and the look is left as it was otherwise). A slot removed empties every look
-of it, and items whose usual slot it was keep none.
+**Removing.** A character takes its items (`ON DELETE CASCADE`); its variations stay, unlinked. An
+item removed empties every slot it filled (`character_items.asset_id` is `ON DELETE CASCADE`). A
+slot removed empties every character of it, and items whose usual slot it was keep none.
 
-**Exports.** A look's own (drawn-in) animation is exported as the base's name and `@` its slug:
-the sheet `snow_fox/walk_down@frost-staff.png`, the manifest key `walk@frost-staff` under her. An
+**Exports.** A variation's sheets go under its own folder (`{variation}`, see [Export](#export)); an
 attached item is not exported yet (an attachment per frame needs export-model to carry points;
 `docs/next-steps.md`).
 
@@ -407,7 +423,7 @@ src/asset_workbench/catalog/
   prompt_query.py      the prompt library's search string, parsed
   library_query.py     the library's search, sort and counts, run in the database
   tag_rules.py         auto-tag rules: which tags a new library entry gets
-  migrations/          env.py, script.py.mako, versions/0001_initial_schema.py, 0002_prompt_library.py, 0003_prompt_parent.py, 0004_character_references.py, 0005_prompt_versions.py, 0006_library_collections.py, 0007_tag_rules.py, 0008_character_standing_height.py, 0009_activity.py, 0010_library_entries.py, 0011_library_unique_file.py, 0012_lineage.py, 0013_sheets_and_scenes.py, 0014_slot_animation_name.py, 0015_saved_prompt_lyrics.py, 0016_levels.py, 0017_character_boards.py, 0018_game_view.py, 0019_story.py, 0020_dialogs.py, 0021_review_state.py, 0022_tag_vocabulary.py, 0023_character_sounds.py, 0024_prompt_outputs.py, 0025_character_relations.py, 0026_character_ref_roles.py, 0027_character_looks.py
+  migrations/          env.py, script.py.mako, versions/0001_initial_schema.py, 0002_prompt_library.py, 0003_prompt_parent.py, 0004_character_references.py, 0005_prompt_versions.py, 0006_library_collections.py, 0007_tag_rules.py, 0008_character_standing_height.py, 0009_activity.py, 0010_library_entries.py, 0011_library_unique_file.py, 0012_lineage.py, 0013_sheets_and_scenes.py, 0014_slot_animation_name.py, 0015_saved_prompt_lyrics.py, 0016_levels.py, 0017_character_boards.py, 0018_game_view.py, 0019_story.py, 0020_dialogs.py, 0021_review_state.py, 0022_tag_vocabulary.py, 0023_character_sounds.py, 0024_prompt_outputs.py, 0025_character_relations.py, 0026_character_ref_roles.py, 0027_character_looks.py, 0028_character_variations.py
   alembic.ini          for the command line (autogenerate)
 services/catalog_database.py  the file's lifetime, reading and writing sessions
 features/catalog/catalog_service.py   the catalog over a request's repository: one method per save/remove, snapshot, export
@@ -688,6 +704,19 @@ point at its rows are kept across the rebuild. The revision seeds Weapon, Access
 under Item (when Item is there and has no child of that name) and the seven slots. The downgrade
 drops a look's own animations with the rest.
 
+### Variations (revision 0028)
+
+`characters` gains `variation_label` (`VARCHAR(64)`, null) and `character_items` replaces
+`look_slots` (keyed by character and slot, both `ON DELETE CASCADE`). Each look becomes a
+variation: a new character named as the look, with its base's role, directions and template, the
+look's picture as its portrait and its note as its notes; its slots become its items, and its own
+(drawn-in) animations become the variation's (`character_id` set, `look_id` cleared). The
+animations table is rebuilt without `look_id` (its one-owner check is two again), the scene layers
+that point at its rows kept across the rebuild; `character_looks` and `look_slots` are dropped. A
+dump with `character_looks` restores the same way (`looks_as_variations`). The downgrade puts the
+look tables back empty and drops `character_items` and `variation_label`; variations stay
+characters.
+
 ### Coverage and gaps
 
 `catalog/coverage.py` works on the plain data `CatalogRepository.load()` returns, so the
@@ -695,17 +724,20 @@ rules are tested without a file.
 
 - **required slots**: the template's types, plus added, minus removed, times the
   character's direction names.
-- **coverage**: a row per character (a variant straight after its original) and a cell per
-  animation type it requires or has rows for; `done / total` slots and the percentage. Each row
-  carries her looks (`looks`): a look that is drawn (something in it drawn in) has cells of its
-  own, every animation she requires in her directions, counted in its own `done / total`; an
-  attached look's cells are the base's, marked `follows`, and count nothing. A character's own
-  `done / total` leaves her looks out.
+- **coverage**: a row per base (a character that is no variation) and a cell per animation type
+  it requires or has rows for; `done / total` slots and the percentage. Each row carries its
+  `variation_label` and its variations (`variations`, by name) as sub-rows: a type a variation
+  owns (it has rows of it, or only it requires it) is its own cell, counted in its own
+  `done / total`; a type it follows is the base's cell marked `follows`, counting nothing; a type
+  the base requires and it does not need is a cell marked `not_needed` (no slots, counting
+  nothing). A sub-row also says how many types are `own`, `follows` and `not_needed`. A base's
+  `done / total` leaves its variations out.
 - **gaps(scope)**: every required slot, background and asset not approved, ordered must
   before nice, then by status (missing first), then by owner and animation order. `scope` is
   `project` (the whole catalog; the name is kept from when it was a project's),
-  `character:<id>`, `area:<id>` or `assets`. A drawn look's slots are items of kind `look_slot`
-  (its `look_id` and `character_id`), in the character's scope too.
+  `character:<id>`, `area:<id>` or `assets`. A variation's own slots are items of kind `slot`
+  whose owner is its full name and whose `variation_of` is the base, in the base's scope too; a
+  type it follows or does not need owes nothing.
 
 ## Routes
 
@@ -734,9 +766,8 @@ with an `id` updates and keeps every field the body leaves out; without one it c
 | POST   | `/catalog/requirements/set`                                                                                                          | add, remove or default one requirement                                   |
 | POST   | `/catalog/layer-presets/apply`                                                                                                       | make an area's backgrounds from a preset                                 |
 | POST   | `/catalog/item-slots/save`, `/catalog/item-slots/remove`                                                                             | the game's slots                                                         |
-| POST   | `/catalog/looks/save`, `/catalog/looks/remove`                                                                                       | a character's look: name, slug, default, picture, note                   |
-| POST   | `/catalog/looks/slots/save`                                                                                                          | an item in one of a look's slots (none empties it)                       |
-| POST   | `/catalog/looks/picture`                                                                                                             | a render or library entry as a look's picture and her reference          |
+| POST   | `/catalog/characters/items/save`                                                                                                     | an item in one of a character's slots (none empties it)                  |
+| POST   | `/catalog/characters/variation`                                                                                                      | a new variation of a base, owning the types named, following the rest    |
 | GET    | `/story/overview.json`, `/story/quest.json`, `/story/map.json`, `/story/dialog.json`                                                 | the outline, one quest's card, the map, one dialog (the `Story` tag)     |
 | POST   | `/story/{acts,quests,steps,lines}/save`, `/remove`, `/reorder`; `/story/{relations,dialogs}/save`, `/remove`                         | the story's writes; a line is saved from its row of text                 |
 | POST   | `/story/steps/from-sentence`                                                                                                         | steps written by the writer's model; nothing saved                       |
@@ -749,15 +780,24 @@ app through them.
 
 *Game assets* (coverage tab, export ▾ → game assets…) are the other export: every animation whose
 source is a frame set, at the chosen statuses, becomes a sheet in the game's folder. The id of a
-sheet is `pattern` (default `{character}/{animation}_{direction}`) with each token slugged, and is
-also its path. `features/catalog/exports/game.py` plans (`POST /catalog/export/game/plan`, writes nothing)
+sheet is `pattern` (default `{character}/{variation}/{animation}_{direction}`) with each token
+slugged, and is also its path. `{character}` is the base's name, for a variation too; `{variation}`
+is a variation's name, or for the base its `variation_label` or `base`, and is empty for a
+character with no variations, so a lone character's id is `moss_imp/idle` as before.
+`variations` is `each` (default: every base and every variation) or `base_only`. A type a
+variation follows is written only when `write_followed` is on (a copy of the base's sheet under
+the variation's folder, its row `follows`, its `animation_id` `<base slot>:<variation id>`); else
+the base's row names the variation in `followed_by` and the manifest points the variation at the
+base's sheet. A type it does not need is never written. `features/catalog/exports/game.py` plans (`POST /catalog/export/game/plan`, writes nothing)
 and writes (`POST /catalog/export/game`): each sheet is packed with `PackStage(...).save(force=True)`
 into a temporary folder under its own name, with `.tres` (Godot) or `.png.meta` (Unity), then written
 through workbench-export's `GameFolder` (a `.workbench.json` ledger at the folder's root): a file
 with the same bytes is not written again, and one changed in the folder since (or never written by
 the workbench) stops the export (`conflicts: ask`), is left (`keep`) or is written over (`replace`).
 `assets.json` is merged after (owner → animation → direction → entry; direction is `default` when
-the cell has none). Rows are held back, not dropped: height drift over 10% of the character's
+the cell has none). A base with variations keeps its animations under its name as before, plus
+`base` (its label's slug) and `variations`: by label, each with its `portrait` (a library entry id),
+`own` (animation → direction → entry) and `follows` (the base's entries it uses). Rows are held back, not dropped: height drift over 10% of the character's
 standing height (or the set's median), an id another row has. A gone set or an empty one cannot be
 ticked.
 
@@ -798,10 +838,8 @@ control is 36px with its label above; directions read in compass order (clockwis
 | `cell_drawer.tsx`        | one cell: pick directions, set status, priority, frames, source, notes                                                 |
 | `cell_drawer_parts.tsx`  | the cell's compass, quick picks, numbers, files, make offer and stages                                                 |
 | `characters.tsx`         | the list and the form, requirements as chips, make a variant                                                           |
-| `looks.tsx`              | a character's looks: the list, the picked look's picture, slots and animations                                         |
-| `look_fields.tsx`        | the picked look's name, *exported as*, render its picture…, make it the default, remove                                |
-| `look_parts.tsx`         | `SlotRow` and `ItemChip`: a slot of a look and the item in it                                                          |
-| `looks_model.ts`         | a character's looks as the page reads them: what each holds, the items a slot offers, who holds an item                |
+| `look_parts.tsx`         | `SlotRow` and `ItemChip`: one of a character's slots and the item in it                                                |
+| `items_model.ts`         | what characters hold as the page reads it: the items a slot offers, who holds an item                                  |
 | `item_fields.tsx`        | an item's part of the asset drawer: the grip on its picture, slot, usually, layer, who holds it, give it to…           |
 | `setup_slots.tsx`        | Setup's item slots                                                                                                     |
 | `character_model.ts`     | the character form's draft, the body a save sends, the list's order, what it owes                                      |
@@ -863,10 +901,12 @@ the shared ones (`SelectBox`, `NumberField`, `TextField`, `Switch`, `TagEditor`,
 - `tests/catalog/test_character_gallery.py`: the gallery's revision, roles and captions, the board
   tools given references only, `refs/update`; `tests/make/test_character_generate.py` (promotional
   art never sent); `tests/e2e/catalog/test_catalog_gallery.py` (the view, several at once).
-- `tests/catalog/test_looks.py`: the seeded slots and item types, revision 0027 up and down (scene
-  layers kept), slugs, the default look, an item's usual how and layer, an outfit refused attached,
-  one item per slot, the cascades, what a look costs in coverage and gaps, export names, the routes
-  and the `give_item` tool.
+- `tests/catalog/test_variations.py`: the seeded slots and item types, revision 0028 up and down
+  from 0027's looks (scene layers kept), a dump with looks restored as variations, making a
+  variation and its refusals, a family's shared fields, labels and full names, removal leaving
+  variations unlinked, an item's usual how and layer, an outfit refused attached, one item per
+  slot, own / follows / not needed in coverage and gaps, the export's names, rows and manifest,
+  the routes and the `give_item` tool; `tests/make/test_frame_edit.py` (an edit's `portrait_of`).
 - `tests/catalog/test_catalog_routes.py`: every route over HTTP, the one error shape, working with no
   project open and the same data from two projects, frame-set links across projects, the
   thumbnail route refusing an unknown folder, an unreadable file.
