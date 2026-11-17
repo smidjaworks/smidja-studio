@@ -31,6 +31,8 @@ import { MOVES, MovesDialog } from "../stages/build/moves.js";
 import type { MovesLive, MovesOpen } from "../stages/build/moves.js";
 import { cellOf } from "../stages/catalog/cell_drawer.js";
 import { DIRECTIONS } from "../stages/catalog/directions.js";
+import { NewVariationDialog, VARIATION, variationTitle } from "../stages/catalog/new_variation.js";
+import type { VariationLive, VariationOpen } from "../stages/catalog/new_variation.js";
 import type { DirectionsOpen, Session as DirectionsSession } from "../stages/catalog/directions.js";
 import { DirectionsDialog } from "../stages/catalog/directions_dialog.js";
 import { STEPS, StepsDialog } from "../panels/story/sentence.js";
@@ -71,6 +73,11 @@ registerDialogWords(VARIANT, {
 });
 registerDialogWords(LOOK, {
   title: (session) => LOOK_MODE.title((session.props as EditOpen).pictures),
+  reopen: () => t("see the pictures…"),
+  isReviewed: true,
+});
+registerDialogWords(VARIATION, {
+  title: (session) => variationTitle((session.props as VariationOpen).base.name),
   reopen: () => t("see the pictures…"),
   isReviewed: true,
 });
@@ -154,8 +161,21 @@ function LookDrawn({ session, shell }: DrawnProps): JSX.Element {
 
 // Recolour renders nothing on the line, so nothing is kept of it: closed, its session is forgotten.
 function RecolourDrawn({ session, live }: DrawnProps): JSX.Element {
-  return <RecolourPictureDialog source={(session.props as RecolourOpen).source} onMade={(live as RecolourLive | null)?.onMade}
+  const open = session.props as RecolourOpen;
+  return <RecolourPictureDialog source={open.source} variant={!!open.variant} onMade={(live as RecolourLive | null)?.onMade}
     onClose={() => forgetSession(session.id)} />;
+}
+
+// A new variation of a base, from the catalog as it is now: what it makes is read again, and the
+// place that opened it hears (the characters list chooses it).
+function VariationDrawn({ session, live, shell }: DrawnProps): JSX.Element | null {
+  const { catalog } = shell.core;
+  const open = session.props as VariationOpen;
+  useEffect(() => { if (!catalog.data) catalog.reload(); }, []);
+  const base = catalog.data?.characters.find((character) => character.id === open.base.id);
+  if (!catalog.data || !base) return null;
+  const onMade: VariationLive["onMade"] = (made) => { catalog.reload(); (live as VariationLive | null)?.onMade?.(made); };
+  return <NewVariationDialog base={base} data={catalog.data} onMade={onMade} onResults={() => toResults(shell, "variation")} onClose={closeDialog} />;
 }
 
 // A cell's missing directions, from the catalog as it is now (read when the catalog was never shown).
@@ -213,7 +233,7 @@ function DescribeDrawn({ session, live }: DrawnProps): JSX.Element {
 
 // How each kind's dialog is drawn from its session.
 const DRAWN: Record<string, (props: DrawnProps) => JSX.Element | null> = {
-  [ROTATE]: RotateDrawn, [MOVES]: MovesDrawn, [EDIT]: EditDrawn, [VARIANT]: VariantDrawn, [LOOK]: LookDrawn, [DIRECTIONS]: DirectionsDrawn,
+  [ROTATE]: RotateDrawn, [MOVES]: MovesDrawn, [EDIT]: EditDrawn, [VARIANT]: VariantDrawn, [LOOK]: LookDrawn, [VARIATION]: VariationDrawn, [DIRECTIONS]: DirectionsDrawn,
   [RECOLOUR]: RecolourDrawn, [STEPS]: StepsDrawn, [FRAME_EDIT]: FrameEditDrawn,
   [SPLIT]: SplitDrawn,
   [BOARD_PROMPTS]: BoardPromptsDrawn, [DESCRIBE]: DescribeDrawn,

@@ -2,7 +2,8 @@
 "use strict";
 
 // Adding to the catalog in Czech: the dialog that makes a character, an asset or a background from
-// pictures (shared/make_dialog.js), and where it is offered.
+// pictures (shared/make_dialog.js), and where it is offered; catalog › make › a variation…
+// (stages/catalog/new_variation.tsx).
 // One entry per line.
 
 /** @type {Record<string, import("../../i18n.js").Words>} */
@@ -67,4 +68,49 @@ export default {
   "name the new area": "pojmenuj novou oblast",
   "add {kind}": "přidat: {kind}",
   "adding…": "přidávám…",
+  "her picture": "její obrázek",
+  "a picture I have": "obrázek, který mám",
+  "items": "předměty",
+  "a recolour": "přebarvení",
+  "fire form": "ohnivá podoba",
+  "spirit form": "duchovní podoba",
+  "crystal form": "křišťálová podoba",
+  "winter coat": "zimní kabát",
+  "battle-worn": "poznamenaná bojem",
+  "younger": "mladší",
+  "Fire form": "Ohnivá podoba",
+  "Spirit form": "Duchovní podoba",
+  "Crystal form": "Křišťálová podoba",
+  "Winter coat": "Zimní kabát",
+  "Battle-worn": "Poznamenaná bojem",
+  "Younger": "Mladší",
+  "the first becomes the variation's picture and the first of its gallery; all wait in assets": "první se stane obrázkem variace a prvním v její galerii; všechny čekají v assetech",
+  "rendering {n} picture of the variation. Carry on; it is followed in the title bar.": { one: "vykresluje se {n} obrázek variace. Pokračuj; sleduje se v titulní liště.", few: "vykreslují se {n} obrázky variace. Pokračuj; sledují se v titulní liště.", other: "vykresluje se {n} obrázků variace. Pokračuj; sledují se v titulní liště." },
+  "the variation's picture failed: {why}": "obrázek variace selhal: {why}",
+  "a new variation · {name}": "nová variace · {name}",
+  "render the variation": "vykreslit variaci",
+  "choose a pipeline, a name and write the prompt": "vyber pipeline, jméno a napiš prompt",
+  "choose a pipeline, a name and an item": "vyber pipeline, jméno a předmět",
+  "its picture": "její obrázek",
+  "{name} has no picture yet": "{name} zatím nemá obrázek",
+  "Give her a portrait in details, or start from a picture you have.": "Dej jí portrét v podrobnostech, nebo začni z obrázku, který máš.",
+  "made the variation {name}": "vytvořena variace {name}",
+  "recolour makes the variation, named by the look": "přebarvení vytvoří variaci pojmenovanou podle vzhledu",
+  "the picture becomes its portrait; nothing is rendered": "obrázek se stane jejím portrétem; nic se nevykresluje",
+  "recolour her picture…": "přebarvit její obrázek…",
+  "make the variation": "vytvořit variaci",
+  "her picture goes in as picture 1; the words say what is different": "její obrázek jde dovnitř jako obrázek 1; slova říkají, co je jinak",
+  "a picture already kept becomes its portrait; nothing is rendered": "už uložený obrázek se stane jejím portrétem; nic se nevykresluje",
+  "her picture and the item's go in; the first result becomes its portrait": "dovnitř jde její obrázek a obrázek předmětu; první výsledek se stane portrétem",
+  "recolour opens on her picture, with “a variant in the catalog” ticked": "přebarvení se otevře na jejím obrázku se zaškrtnutou „variantou v katalogu“",
+  "another person, not her in another form (a sister, a rival)? make a character with + character and relate them": "jiná osoba, ne ona v jiné podobě (sestra, sokyně)? vytvoř postavu přes + postava a propoj je",
+  "no item has a picture yet; give one a source in the catalog's assets": "žádný předmět zatím nemá obrázek; dej některému zdroj v podkladech katalogu",
+  "item": "předmět",
+  "its own from the start": "vlastní od začátku",
+  "ticked ones are planned for it now; the rest follows {name} until you make them its own": "zaškrtnuté se pro ni hned naplánují; zbytek přebírá od postavy {name}, dokud je neudělá vlastními",
+  "{name} requires no animations yet; the variation follows her in all she gets": "{name} zatím nevyžaduje žádné animace; variace od ní převezme vše, co dostane",
+  "a variation…": "variaci…",
+  "a variation of {name}…": "variaci postavy {name}…",
+  "her in another form or outfit, or with items: it follows her animations": "ona v jiné podobě, oblečení nebo s předměty: přebírá její animace",
+  "make a variation or a variant": "vytvořit variaci nebo variantu",
 };
