@@ -22,7 +22,7 @@ import { EmptyState, Loading } from "../../ui/empty.js";
 import { IconFilm } from "../../ui/icons.js";
 import { useAnswer } from "../../lib/hooks.js";
 import { HostGallery, HostLikenessBar, HostMenuButton, HostOpenIn, sendOverwrite, usePage } from "./build_host.js";
-import { ReplaceAsk, SetBar, THIS_SET } from "./build_setbar.js";
+import { ReplaceAsk, SetBar, thisSetRows } from "./build_setbar.js";
 import type { BuildState } from "./build_setbar.js";
 import { setActions, useBuildCommands } from "./build_actions.js";
 import { ImportFor, SetSheets, StartBuild } from "./build_sheets.js";
@@ -201,7 +201,7 @@ type StageFolder = { input: string; count: number; revision?: unknown };
 // goes through that row, so whatever takes the row out of the menu takes the offer out too.
 function offersAssign(state: BuildState, step: string): boolean {
   const active = state.sets.find((set) => set.name === state.active);
-  return THIS_SET(state.active, !!(active && active.external), step).some((row) => row !== "divider" && row.id === "assign" && !row.disabled);
+  return thisSetRows(state.active, !!(active && active.external), step).some((row) => row !== "divider" && row.id === "assign" && !row.disabled);
 }
 
 // The open step's page on the set's stage for it, made again when the frames it reads change.
