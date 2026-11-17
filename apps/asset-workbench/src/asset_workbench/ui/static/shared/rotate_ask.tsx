@@ -1,13 +1,12 @@
-// Change view's first step (rotate_dialog.tsx): the compass of sides around the picture and, in a
-// variant's order (edit_pictures.tsx), the pipeline, what the side in focus asks for and a
-// direction written by hand, then the render options with a variant's knobs (edit_knobs.tsx);
-// and the foot that counts the renders and starts them.
+// Change view's first step (rotate_dialog.tsx, change view canvas C2a): on the left what goes in,
+// the picture large and the way it faces; on the right, in a variant's order (edit_pictures.tsx),
+// the pipeline, the direction pad with a row of words per chosen side (rotate_sides.tsx), then the
+// render options with a variant's knobs (edit_knobs.tsx); and the foot that counts the renders
+// and starts them.
 
 import type { JSX } from "preact";
 import { EmptyState, GoTo } from "../ui/empty.js";
 import { Select } from "../ui/select.js";
-import { TextArea, TextField } from "../ui/fields.js";
-import { Chip } from "../ui/chip.js";
 import { SEED_LIMIT, canEdit, editPipelineChoices, startEdit } from "./edit_render.js";
 import { knobsBody, knobsOption } from "./edit_knobs.js";
 import { Thumb } from "./thumb.js";
@@ -15,7 +14,9 @@ import { SIDES } from "./views.js";
 import * as api from "../lib/api.js";
 import { RenderOptions } from "./render_options.js";
 import { t, tn } from "../lib/i18n.js";
-import { AT, askedSides, facing, instructionOf, sideText, toggledSide, viewBody } from "./rotate_model.js";
+import { askedSides, facing, sideText, viewBody } from "./rotate_model.js";
+import type { RotateSource } from "./rotate_model.js";
+import { RotateSides } from "./rotate_sides.js";
 import type { Rotate } from "./rotate_dialog.js";
 
 
@@ -26,9 +27,8 @@ function askOf(rotate: Rotate) {
   const hasSeed = source.seed != null;
   const seedFits = hasSeed && source.seed! + knobs.seeds <= SEED_LIMIT;
   const edits = (knobs.workflows || []).filter(canEdit);
-  const focus = session.focus && session.chosen.includes(session.focus) ? session.focus : null;
   return {
-    asked, total: asked.length * knobs.seeds, hasSeed, seedFits, fromSeed: knobs.sameSeed && seedFits, edits, focus,
+    asked, total: asked.length * knobs.seeds, hasSeed, seedFits, fromSeed: knobs.sameSeed && seedFits, edits,
     isEnhanced: !!edits.find((one) => one.ref === knobs.workflow)?.enhancer,
     isReady: !!knobs.workflow && asked.length > 0 && asked.every((side) => side.instruction) && edits.some((one) => one.ref === knobs.workflow),
   };
@@ -38,33 +38,23 @@ type Ask = ReturnType<typeof askOf>;
 type StepProps = { rotate: Rotate };
 type AskPartProps = { rotate: Rotate; ask: Ask };
 
-// The picture in the middle and a chip per side around it; the way it faces cannot be asked.
-function Compass({ rotate, ask }: AskPartProps): JSX.Element {
+// The picture at full size where there is one (a render's, a library entry's), else its thumbnail.
+const pictureOf = (source: RotateSource): string =>
+  source.render ? api.generate.imageUrl(source.render) : source.library ? api.library.imageUrl(source.library) : source.thumb;
+
+// What goes in: the picture, large, and the way it faces, which is then not a side to ask for.
+function SourceColumn({ rotate }: StepProps): JSX.Element {
   const { session, source, update } = rotate;
   return (
-    <div class="rot-compass" role="group" aria-label={t("directions")}>
-      <span class="rot-ring" aria-hidden="true"></span>
-      <figure class="rot-source">
-        <Thumb src={source.thumb} alt={t("the picture to see from another side")} lazy={false} />
-        <figcaption>{t("this picture · {side}", { side: sideText(session.faces) })}</figcaption>
-      </figure>
-      {SIDES.map((side) => side.id === session.faces
-        ? <Chip key={side.id} className={"rot-side rot-" + AT[side.id] + " here"} disabled={true}
-          title={t("the picture already faces this way")}>{t("{side} (this)", { side: side.text })}</Chip>
-        : <Chip key={side.id} className={"rot-side rot-" + AT[side.id] + (ask.focus === side.id ? " focus" : "")}
-          on={session.chosen.includes(side.id)} onClick={() => update((now) => toggledSide(now, side.id))}>{side.text}</Chip>)}
+    <div class="rot-in">
+      <div class="field">
+        <span>{t("what goes in")}</span>
+        <figure class="rot-picture"><Thumb src={pictureOf(source)} alt={t("the picture to see from another side")} lazy={false} /></figure>
+      </div>
+      <Select label={t("this picture faces")} value={session.faces}
+        options={SIDES.map((side) => ({ value: side.id, label: side.text }))}
+        onChange={(event) => { const faces = event.currentTarget.value; update((now) => facing(now, faces)); }} />
     </div>
-  );
-}
-
-// What the side in focus asks for, written over; or how to choose one.
-function FocusField({ rotate, ask }: AskPartProps): JSX.Element {
-  const { session, camera, update } = rotate;
-  const { focus } = ask;
-  if (!focus) return <p class="hint">{t("Choose the sides to render on the compass; the one chosen last shows what it asks for here.")}</p>;
-  return (
-    <TextArea rows={4} label={t("{side} · what to ask for", { side: sideText(focus) })} value={instructionOf(session, focus, camera)}
-      onInput={(event) => { const text = event.currentTarget.value; update((now) => ({ instructions: { ...now.instructions, [focus]: text } })); }} />
   );
 }
 
@@ -94,31 +84,16 @@ function AskKnobs({ rotate, ask }: AskPartProps): JSX.Element {
   );
 }
 
-// The way the picture faces, the side in focus and a direction written by hand.
-function SideFields({ rotate, ask }: AskPartProps): JSX.Element {
-  const { session, update } = rotate;
-  return (
-    <>
-      <Select label={t("this picture faces")} value={session.faces}
-        options={SIDES.map((side) => ({ value: side.id, label: side.text }))}
-        onChange={(event) => { const faces = event.currentTarget.value; update((now) => facing(now, faces)); }} />
-      <FocusField rotate={rotate} ask={ask} />
-      <TextField label={t("other direction")} value={session.other} maxLength={400}
-        placeholder={t("e.g. seen from above, looking down")}
-        onInput={(event) => update({ other: event.currentTarget.value })} />
-    </>
-  );
-}
-
-// In a variant's order: the pipeline, the words, then the render options.
+// What goes in on the left; on the right, in a variant's order: the pipeline, the sides and their
+// words, then the render options.
 export function AskBody({ rotate }: StepProps): JSX.Element {
   const ask = askOf(rotate);
   return (
     <div class="rot-ask">
-      <Compass rotate={rotate} ask={ask} />
+      <SourceColumn rotate={rotate} />
       <div class="rot-form">
         <PipelineKnob rotate={rotate} ask={ask} />
-        <SideFields rotate={rotate} ask={ask} />
+        <RotateSides rotate={rotate} />
         <AskKnobs rotate={rotate} ask={ask} />
       </div>
     </div>

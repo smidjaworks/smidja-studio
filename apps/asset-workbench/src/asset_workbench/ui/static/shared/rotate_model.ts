@@ -1,5 +1,5 @@
 // What change view (rotate_dialog.tsx) works out apart from drawing: where it had got with a
-// picture, the sides asked and the instruction for each, and the bodies of the edit and clip
+// picture, the sides asked and each one's own words, and the bodies of the edit and clip
 // renders it puts on the render line.
 
 import { t } from "../lib/i18n.js";
@@ -15,10 +15,13 @@ export const ROTATE = "rotate";
 
 // A side written by hand, after the eight.
 export const OTHER = "other";
-// Where each side sits on the compass: the back at the top, the front at the foot.
+// Where each side sits on the direction pad (shared/direction_pad.tsx): the back at the top, the
+// front at the foot.
 export const AT: Record<string, string> = {
   back: "n", back_right: "ne", right: "e", front_right: "se", front: "s", front_left: "sw", left: "w", back_left: "nw",
 };
+// The chosen sides' rows go round the pad clockwise from the back, as the pad is read.
+export const COMPASS: ReadonlyArray<string> = ["back", "back_right", "right", "front_right", "front", "front_left", "left", "back_left"];
 
 // The picture the views are of: `seed` its own (or null); a held render's id, or a library entry's
 // (copied into the project's references when the views are asked).
@@ -40,14 +43,15 @@ export type ClipSide = { id: string; image: string; isOwn: boolean };
 
 export type RotatePhase = "ask" | "pick" | "clips" | "clipping";
 
-// Where the dialog had got with a picture.
+// Where the dialog had got with a picture. `instructions` are each side's own words, as its row
+// holds them ("other": the direction written by hand, `other` its name, its row shown while `hasOther`).
 export type RotateSession = {
   phase: RotatePhase;
   faces: string;
   chosen: string[];
-  focus: string | null;
   instructions: Record<string, string>;
   other: string;
+  hasOther?: boolean;
   asked: AskedSide[];
   picks: Record<string, string>;
   image: string | null;
@@ -59,7 +63,7 @@ export type RotateSession = {
 };
 
 export const newSession = (): RotateSession => ({
-  phase: "ask", faces: "front", chosen: [], focus: null, instructions: {}, other: "",
+  phase: "ask", faces: "front", chosen: [], instructions: {}, other: "", hasOther: false,
   asked: [], picks: {}, image: null, motions: {}, clipSource: true, clipped: [],
 });
 
@@ -68,31 +72,52 @@ export const sideLabel = (id: string): string => (id === OTHER ? t("other") : SI
 // The side as the page draws it, in its language (sideLabel stays the English a job's name keeps).
 export const sideText = (id: string): string => (id === OTHER ? t("other") : SIDES.find((side) => side.id === id)?.text || id);
 
-// What a side asks for: what was written for it, else its view in the game's camera.
-export const instructionOf = (session: RotateSession, id: string, camera: string): string =>
-  session.instructions[id] ?? viewText(viewOf(id), undefined, camera);
+// What a side's row holds: its own words, "" when left empty.
+export const wordsOf = (session: RotateSession, id: string): string => session.instructions[id] ?? "";
 
-// The sides asked: the ones chosen on the compass, in turnaround order, then the one written by hand.
-export function askedSides(session: RotateSession, camera: string): AskedSide[] {
+// What a side asks for: the words its row holds, else the side's own, its view in the game's camera.
+export const instructionOf = (session: RotateSession, id: string, camera: string): string =>
+  wordsOf(session, id).trim() || viewText(viewOf(id), undefined, camera);
+
+// Whether the row of the direction written by hand is shown (a session from before the rows
+// shows it when it has a name).
+export const hasOtherRow = (session: RotateSession): boolean => session.hasOther ?? !!session.other;
+
+// The direction written by hand, once named: its row's words, else its name as the view.
+function otherAsked(session: RotateSession, camera: string): AskedSide[] {
   const other = session.other.trim();
+  if (!hasOtherRow(session) || !other) return [];
+  return [{ id: OTHER, instruction: wordsOf(session, OTHER).trim() || viewText(other, undefined, camera) }];
+}
+
+// The sides asked: the ones chosen on the pad, in turnaround order, then the one written by hand.
+export function askedSides(session: RotateSession, camera: string): AskedSide[] {
   return [
-    ...SIDES.filter((side) => session.chosen.includes(side.id)).map((side) => ({ id: side.id, instruction: instructionOf(session, side.id, camera).trim() })),
-    ...(other ? [{ id: OTHER, instruction: viewText(other, undefined, camera) }] : []),
+    ...SIDES.filter((side) => session.chosen.includes(side.id)).map((side) => ({ id: side.id, instruction: instructionOf(session, side.id, camera) })),
+    ...otherAsked(session, camera),
   ];
 }
 
-// A side ticked or unticked on the compass; the one ticked last is the one in focus.
+// The chosen sides in the order their rows are drawn.
+export const rowsOf = (session: RotateSession): string[] => COMPASS.filter((id) => session.chosen.includes(id));
+
+// A side chosen on the pad, or left out (its words are kept, should it be chosen again).
 export function toggledSide(session: RotateSession, id: string): Partial<RotateSession> {
   const isOn = session.chosen.includes(id);
-  return {
-    chosen: isOn ? session.chosen.filter((chosen) => chosen !== id) : [...session.chosen, id],
-    focus: isOn ? (session.focus === id ? null : session.focus) : id,
-  };
+  return { chosen: isOn ? session.chosen.filter((chosen) => chosen !== id) : [...session.chosen, id] };
 }
+
+// A side's row written in.
+export const withWords = (session: RotateSession, id: string, words: string): Partial<RotateSession> =>
+  ({ instructions: { ...session.instructions, [id]: words } });
+
+// The direction written by hand left out: its row goes, with its name and words.
+export const withoutOther = (session: RotateSession): Partial<RotateSession> =>
+  ({ hasOther: false, other: "", instructions: { ...session.instructions, [OTHER]: "" } });
 
 // The way the picture faces, which is then not a side to ask for.
 export const facing = (session: RotateSession, faces: string): Partial<RotateSession> =>
-  ({ faces, chosen: session.chosen.filter((chosen) => chosen !== faces), focus: session.focus === faces ? null : session.focus });
+  ({ faces, chosen: session.chosen.filter((chosen) => chosen !== faces) });
 
 // The tags every render of a side carries.
 export const tagsOf = (id: string, character: RotateCharacter | null): string[] =>

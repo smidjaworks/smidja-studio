@@ -1068,6 +1068,20 @@ button.render-blocker:focus-visible { outline: 2px solid var(--accent-info); out
 .anchor-cell.on { background: var(--accent-brand, var(--accent-info)); border-color: var(--accent-brand, var(--accent-info)); }
 .anchor-cell:focus-visible { outline: 2px solid var(--accent-info); outline-offset: 1px; }
 .anchor-grid-caption { flex: 1; min-width: 0; font-size: 11px; color: var(--text-tertiary); line-height: 1.4; }
+/* The direction pad (shared/direction_pad.tsx): eight sides round a picture, a chosen one in the
+   on look of a chip; the side the picture faces dashed. */
+.dpad { display: grid; grid-template-columns: repeat(3, 104px); grid-template-rows: repeat(3, 76px); gap: 6px; }
+.dpad-cell { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 4px;
+  font: inherit; font-size: 12px; cursor: pointer; color: var(--text-secondary); background: var(--bg-panel);
+  border: 1px solid var(--border-strong); border-radius: var(--radius-md); }
+.dpad-cell:hover:not(:disabled) { color: var(--text-primary); background: var(--bg-panel-hover); }
+.dpad-cell.on { color: var(--text-primary); background: var(--accent-info-bg); border-color: var(--accent-info); }
+.dpad-cell.here { border-style: dashed; background: none; cursor: default; color: var(--text-tertiary); }
+.dpad-cell:focus-visible { outline: 2px solid var(--accent-info); outline-offset: 1px; }
+.dpad-centre { grid-area: 2 / 2; display: flex; align-items: center; justify-content: center; overflow: hidden;
+  border: 1px dashed var(--border-subtle); border-radius: var(--radius-md); background: var(--bg-panel-raised); }
+.dpad-centre img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.dpad-arrow { display: inline-flex; }
 /* Segmented as tiles: each option a small picture over its name (edit's method tiles). */
 .fseg.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(48px, 1fr)); gap: 4px; padding: 0; background: none; border: 0; }
 .fseg.tiles button { flex-direction: column; gap: 2px; padding: 4px 0; border: 1px solid var(--border-subtle); border-radius: 6px; font-size: 10.5px; }
@@ -3392,26 +3406,27 @@ span.srow-thumb { background: var(--bg-panel-raised); border: 1px dashed var(--b
 .dirs-pick .fedit-results { margin: 0 0 4px; }
 @media (max-width: 760px) { .dirs-row { grid-template-columns: 1fr; } .dirs-span { grid-column: auto; } }
 
-/* Rotate (shared/rotate_dialog.js): the picture in a compass of its sides, then a pick per side
-   beside the turnaround as it fills. */
+/* Rotate (shared/rotate_dialog.tsx, change view canvas C2a): what goes in large on the left; on
+   the right the direction pad and a row of words per chosen side; then a pick per side beside the
+   turnaround as it fills. */
 .rot-ask { display: flex; gap: 28px; align-items: flex-start; }
-.rot-compass { position: relative; flex: none; width: 400px; height: 400px; }
-.rot-ring { position: absolute; inset: 50px; border: 1px dashed var(--border-strong); border-radius: 50%; }
-.rot-source { position: absolute; left: 130px; top: 110px; width: 140px; margin: 0; display: flex; flex-direction: column;
-  align-items: center; gap: 6px; }
-.rot-source img { width: 140px; height: 160px; object-fit: contain; border-radius: var(--radius-sm); background: var(--bg-panel-raised); }
-.rot-source figcaption { font-size: 11px; color: var(--text-tertiary); }
-.rot-side { position: absolute; transform: translate(-50%, -50%); white-space: nowrap; }
-.rot-side.focus { box-shadow: 0 0 0 2px var(--accent-info); }
-.rot-side.here { border-style: dashed; }
-.rot-n { left: 50%; top: 14px; }
-.rot-ne { left: 85%; top: 15%; }
-.rot-e { left: calc(100% - 40px); top: 50%; }
-.rot-se { left: 85%; top: 85%; }
-.rot-s { left: 50%; top: calc(100% - 14px); }
-.rot-sw { left: 15%; top: 85%; }
-.rot-w { left: 40px; top: 50%; }
-.rot-nw { left: 15%; top: 15%; }
+.rot-in { flex: 0 1 440px; min-width: 260px; display: flex; flex-direction: column; gap: 14px; }
+.rot-in > .field, .rot-in > .knob { margin: 0; }
+.rot-in > .knob { flex-direction: column; align-items: stretch; gap: 6px; }
+.rot-picture { margin: 0; aspect-ratio: 1 / 1; display: flex; align-items: center; justify-content: center; overflow: hidden;
+  border-radius: var(--radius-md); background: var(--bg-panel-raised); }
+.rot-picture img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.rot-sides { display: flex; flex-wrap: wrap; gap: 18px; align-items: flex-start; }
+.rot-sides > .field { margin: 0; }
+.rot-pad { flex: none; }
+.rot-rows { flex: 1 1 320px; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.rot-rows > span { margin-bottom: 0; }
+.rot-rows > .hint { margin: 0; }
+.rot-row { display: grid; grid-template-columns: 104px minmax(0, 1fr) auto; gap: 8px; align-items: center; }
+.rot-row.other { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr) auto; }
+.rot-row .select.text { width: 100%; box-sizing: border-box; }
+.rot-row-name { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-primary); }
+.rot-more { align-self: flex-start; display: inline-flex; align-items: center; gap: 4px; }
 .rot-form { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 14px; }
 .rot-head { font-size: 10.5px; letter-spacing: .07em; text-transform: uppercase; color: var(--text-tertiary); }
 /* A clip's words (change view) and a move's not-wanted (make moves): a TextArea's own caption over it. */

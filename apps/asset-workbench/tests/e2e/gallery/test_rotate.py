@@ -1,5 +1,5 @@
-"""Change view (rotate in the code): a picture seen from the sides chosen on a compass around it, each an edit render whose
-seeds you pick from; the picks are kept in the library, or added to a character's references (from
+"""Change view (rotate in the code): a picture seen from the sides chosen on a pad around it, each
+with its own words and an edit render whose seeds you pick from; the picks are kept in the library, or added to a character's references (from
 the catalog), and a clip of each side may follow, each its own render (never one frame set of the
 sides). The fake ComfyUI answers every edit."""
 
@@ -47,9 +47,11 @@ def test_a_render_rotated_from_its_menu_keeps_the_picked_views_in_the_library(
     dialog = page.get_by_role("dialog", name="change view")
     expect(dialog.get_by_role("button", name="front (this)")).to_be_disabled()
     _ask(dialog, ["left", "back"])
-    expect(dialog.get_by_role("textbox", name="back · what to ask for")).to_have_value(
-        re.compile("seen from behind")
-    )
+    # A row per side chosen, left empty: the side's own words are sent.
+    back = dialog.get_by_role("textbox", name="back · what to ask for")
+    expect(back).to_have_value("")
+    expect(back).to_have_attribute("placeholder", "the back view of the same character")
+    expect(dialog).to_contain_text("sides to render · 2 chosen")
     expect(dialog).to_contain_text("2 directions × 2 seeds = 4 renders")
     same = render_options(dialog).get_by_role("checkbox", name=re.compile("start from its seed"))
     expect(same).to_be_checked()
@@ -169,18 +171,72 @@ def test_a_library_picture_rotated_then_clipped_makes_a_clip_of_each_side(
     expect(dialog).to_have_count(0)
 
 
+def _views(clients, count):
+    """The graphs of the views asked: the edit pipeline's (its Load Image node), not the gallery's
+    own renders."""
+
+    def views():
+        return [graph for client in clients for graph in client.graphs if "10" in graph]
+
+    eventually(lambda: len(views()) >= count, seconds=20)
+    return views()
+
+
 def test_the_views_are_asked_from_the_games_camera(workbench, page, tmp_path):
     post_json(workbench.base, "/catalog/game", {"view": "isometric"})
     _img2img(workbench, tmp_path)
+    clients = capture_comfy(workbench)
     _gallery(workbench, page)
     page.locator(".gallery-tile").nth(1).locator(".item-menu button").click()
     page.get_by_role("menuitem", name="change view…").click()
 
     dialog = page.get_by_role("dialog", name="change view")
-    _ask(dialog, ["back"])
-    expect(dialog.get_by_role("textbox", name="back · what to ask for")).to_have_value(
-        re.compile(r"seen from behind, in an isometric view, the camera above")
+    _ask(dialog, ["back"], seeds="1")
+    dialog.get_by_role("button", name="render 1 direction").click()
+    expect(dialog).to_have_count(0)
+
+    (graph,) = _views(clients, 1)
+    assert re.search(
+        r"seen from behind, in an isometric view, the camera above", graph["6"]["inputs"]["text"]
     )
+
+
+def test_each_side_on_the_pad_sends_its_own_words(workbench, page, tmp_path):
+    # Two sides from the pad, one by the keyboard; words typed for one, the other left empty
+    # sends its own.
+    _img2img(workbench, tmp_path)
+    clients = capture_comfy(workbench)
+    _gallery(workbench, page)
+    page.locator(".gallery-tile").nth(1).locator(".item-menu button").click()
+    page.get_by_role("menuitem", name="change view…").click()
+
+    dialog = page.get_by_role("dialog", name="change view")
+    pad = dialog.get_by_role("group", name="directions")
+    expect(pad.get_by_role("button", name="front (this)")).to_be_disabled()
+    pad.get_by_role("button", name="back", exact=True).click()
+    page.keyboard.press("ArrowRight")
+    expect(pad.get_by_role("button", name="back-right")).to_be_focused()
+    page.keyboard.press("Space")
+    expect(pad.get_by_role("button", name="back-right")).to_have_attribute("aria-pressed", "true")
+    expect(dialog).to_contain_text("sides to render · 2 chosen")
+    words = "seen from behind: the robe and its silver embroidery, the tail curled"
+    dialog.get_by_role("textbox", name="back · what to ask for").fill(words)
+    # Another direction is one more row; left out again, it is not asked.
+    dialog.get_by_role("button", name="another direction…").click()
+    dialog.get_by_role("textbox", name="other direction").fill("seen from above")
+    expect(dialog).to_contain_text("3 directions")
+    dialog.get_by_role("button", name="leave other out").click()
+    render_options(dialog).get_by_role("group", name="seeds each").get_by_role(
+        "button", name="1"
+    ).click()
+    dialog.get_by_role("button", name="render 2 directions").click()
+    expect(dialog).to_have_count(0)
+
+    texts = sorted(graph["6"]["inputs"]["text"] for graph in _views(clients, 2))
+    assert len(texts) == 2
+    assert words in texts
+    (other,) = [text for text in texts if text != words]
+    assert "three-quarter view from behind, turned to face right" in other
 
 
 def test_the_views_carry_the_size_and_the_parameters_as_a_variant_does(workbench, page, tmp_path):
