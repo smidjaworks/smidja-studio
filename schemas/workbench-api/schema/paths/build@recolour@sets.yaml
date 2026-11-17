@@ -7,7 +7,7 @@ post:
     by the derive op `recolour`; the open set's is opened. The look's own table sorts every
     set's pixels, so the same colours move everywhere, and a locked group is left out. The look
     is kept with the game first. With `variant`, the character the sets belong to gains
-    "<character> · <look>", a variant whose slots point at the new sets; with `pack`, each new
+    a variation named `<look>` whose slots point at the new sets; with `pack`, each new
     set whose source has a saved sheet is packed as that sheet was, its animations with it (a
     pack that is refused leaves the set made and says why in its `note`). Watchable, and
     stoppable between sets.

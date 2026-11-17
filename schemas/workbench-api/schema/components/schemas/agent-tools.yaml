@@ -305,12 +305,13 @@ GiveItemInput:
       minLength: 1
       maxLength: 64
       description: A catalog character's id or name, as list_characters names it.
-    look:
+    variation:
       type: string
       minLength: 1
       maxLength: 64
       description: >-
-        The name (or id) of one of her looks; a look of that name is made when she has none.
+        The name (or id) of one of the character's variations (a fire form, a winter coat); one of
+        that name is made when it has none. Left out, the character itself holds it.
     slot:
       type: string
       minLength: 1
@@ -327,14 +328,13 @@ GiveItemInput:
       type: string
       enum: [attached, drawn_in]
       description: >-
-        Attached rides the slot's point in every animation, no new frames; drawn in means her
-        animations are drawn again with it. The item's usual when left out; an outfit is always
-        drawn in.
+        Attached rides the slot's point in every animation; drawn in means it is drawn into the
+        character's own pictures. The item's usual when left out; an outfit is always drawn in.
     layer:
       type: string
       enum: [front, behind]
       description: In front of her body or behind it (a cape); the item's, else the slot's.
-  required: [character, look, slot, item]
+  required: [character, slot, item]
 
 AddDrawingInput:
   type: object
@@ -533,18 +533,15 @@ Added:
 ItemGiven:
   type: object
   properties:
-    look_id:
+    character_id:
       type: string
-      description: The look's id in the catalog.
-    look:
+      description: The id of the character that holds it (the variation, when one was named).
+    character:
       type: string
-      description: The look's name.
-    slug:
-      type: string
-      description: What her exports in that look are named with (walk@<slug>).
+      description: Its name; a variation's full name ("Snow Fox · Fire form").
     made:
       type: boolean
-      description: Whether the look was made by this call.
+      description: Whether the variation was made by this call.
     slot:
       type: string
     item:
@@ -556,7 +553,7 @@ ItemGiven:
     layer:
       type: string
       enum: [front, behind]
-  required: [look_id, look, slug, made, slot, item, how, layer]
+  required: [character_id, character, made, slot, item, how, layer]
 
 Changed:
   type: object

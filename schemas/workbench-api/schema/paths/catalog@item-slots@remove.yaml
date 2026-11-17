@@ -3,7 +3,7 @@ post:
   - Catalog
   summary: Remove a slot
   description: >-
-    Removes one of the game's slots, with what every look held in it; an item whose usual slot it was keeps none.
+    Removes one of the game's slots, with what every character held in it; an item whose usual slot it was keeps none.
   operationId: removeItemSlot
   requestBody:
     required: true

@@ -12,12 +12,12 @@ asset-workbench's exports are its users (`src/asset_workbench/exports/`). The en
 
 ## What it holds
 
-| Module      | What it gives                                                                         |
-| ----------- | ------------------------------------------------------------------------------------- |
-| `names.py`  | `slug`, `unique`, `make_id` (an id from a pattern), `inside`, `UNSAFE_IN_NAMES`        |
-| `files.py`  | `FileSet` (path -> bytes or a file to copy, `held`, `primary`), `Held(name, why)`     |
-| `target.py` | `GameFolder`: `plan(files)` and `write(files, conflicts)` over a ledger of what it wrote |
-| `bundle.py` | `bundle_zip`, `bundle_folder` (numbered, with a manifest); `zip_files` (a FileSet)    |
+| Module      | What it gives                                                                                                                                 |
+| ----------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `names.py`  | `slug`, `unique`, `make_id` (an id from a pattern of `{character}`, `{variation}`, `{animation}`, `{direction}`), `inside`, `UNSAFE_IN_NAMES` |
+| `files.py`  | `FileSet` (path -> bytes or a file to copy, `held`, `primary`), `Held(name, why)`                                                             |
+| `target.py` | `GameFolder`: `plan(files)` and `write(files, conflicts)` over a ledger of what it wrote                                                      |
+| `bundle.py` | `bundle_zip`, `bundle_folder` (numbered, with a manifest); `zip_files` (a FileSet)                                                            |
 
 ## A game folder
 

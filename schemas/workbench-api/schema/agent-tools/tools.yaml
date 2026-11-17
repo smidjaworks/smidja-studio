@@ -92,7 +92,7 @@
   input: GiveItemInput
   output: ItemGiven
   says:
-    - say: give {item} to {character} in “{look}”
+    - say: give {item} to {character}
 - name: add_drawing
   input: AddDrawingInput
   output: Added

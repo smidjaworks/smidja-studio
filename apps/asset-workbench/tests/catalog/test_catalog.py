@@ -108,7 +108,7 @@ def test_the_migrations_run_from_an_empty_file_and_a_second_run_changes_nothing(
     with engine.connect() as connection:
         assert connection.execute(text("select count(*) from anim_types")).scalar() == 7
         assert (
-            connection.execute(text("select version_num from alembic_version")).scalar() == "0027"
+            connection.execute(text("select version_num from alembic_version")).scalar() == "0028"
         )
 
 
@@ -221,17 +221,15 @@ def test_a_variant_of_a_variant_is_refused(catalog):
         catalog.save_character({"name": "Dark red", "variant_of": variant["id"]})
 
 
-def test_variants_are_listed_straight_after_their_original(catalog):
+def test_a_variation_is_a_sub_row_of_its_base_never_a_row_of_its_own(catalog):
     template, character, types = make_enemy(catalog)
     catalog.save_character({"name": "Zed", "template_id": template})
-    catalog.save_character({"name": "Moss Imp - Pale", "variant_of": character})
-    names = {c["id"]: c["name"] for c in catalog.snapshot()["characters"]}
+    catalog.save_character({"name": "Pale", "variant_of": character})
 
-    assert [names[row["character_id"]] for row in catalog.coverage()["rows"]] == [
-        "Moss Imp",
-        "Moss Imp - Pale",
-        "Zed",
-    ]
+    rows = catalog.coverage()["rows"]
+
+    assert [row["name"] for row in rows] == ["Moss Imp", "Zed"]
+    assert [v["full_name"] for v in rows[0]["variations"]] == ["Moss Imp · Pale"]
 
 
 # ---- slots, cells and percentages ------------------------------------------------------------

@@ -18,7 +18,6 @@ type Count = Removal["goes"][number];
 const SAID: Record<Count["what"], string> = {
   animations: w("animation slots"),
   scenes: w("scenes"),
-  looks: w("looks"),
   sounds: w("sounds"),
   relations: w("ties to other characters"),
   level: w("its level"),

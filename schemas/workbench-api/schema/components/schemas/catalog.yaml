@@ -160,7 +160,24 @@ Character:
     template_id: {type: [string, 'null']}
     variant_of:
       type: [string, 'null']
-      description: The character this is a skin or palette swap of. A variant of a variant is refused.
+      description: >
+        The base this is a variation of (a fire form, a winter coat, a recolour). A variation shares
+        its base's role, directions and template (kept equal by the server), ties and story, and
+        owns, follows or does not need each of the base's animations. A variation of a variation
+        is refused.
+    variation_label:
+      type: [string, 'null']
+      maxLength: 64
+      description: What a base is called among its variations ("court robe"); null is "the base".
+    full_name:
+      type: string
+      description: >
+        Its name out of its family: a variation's "<base> · <name>" (a name that already starts
+        with the base's is not prefixed twice), a base's own name.
+    items:
+      type: array
+      description: What it holds or wears, in the slots' order.
+      items: {$ref: '#/CharacterItem'}
     standing_height:
       type: [integer, 'null']
       minimum: 1
@@ -206,7 +223,7 @@ Character:
         enum: [add, remove]
     created: {type: string, format: date-time}
     updated: {type: string, format: date-time}
-  required: [id, name, description, role, directions, template_id, variant_of, standing_height, effective_height, portrait, references, boards, sounds, artist, license, notes, tags, extras, created, updated]
+  required: [id, name, description, role, directions, template_id, variant_of, variation_label, full_name, items, standing_height, effective_height, portrait, references, boards, sounds, artist, license, notes, tags, extras, created, updated]
 
 CharacterSound:
   type: object
@@ -248,11 +265,6 @@ Animation:
     id: {type: string}
     character_id: {type: [string, 'null']}
     asset_id: {type: [string, 'null']}
-    look_id:
-      type: [string, 'null']
-      description: >-
-        A look's own slot (a look with an item drawn in): then neither `character_id` nor
-        `asset_id` is set. Exactly one of the three is.
     anim_type_id: {type: string}
     direction:
       type: string
@@ -303,7 +315,7 @@ Animation:
     notes: {type: string}
     created: {type: string, format: date-time}
     updated: {type: string, format: date-time}
-  required: [id, character_id, asset_id, look_id, anim_type_id, direction, status, priority, source, frames, fps, frame_w, frame_h, sheet_ref, anim_name, anim_ref, notes, created, updated]
+  required: [id, character_id, asset_id, anim_type_id, direction, status, priority, source, frames, fps, frame_w, frame_h, sheet_ref, anim_name, anim_ref, notes, created, updated]
 
 SceneLayer:
   type: object
@@ -544,7 +556,7 @@ Grip:
 ItemSlot:
   type: object
   description: >
-    One of the game's slots a look fills (main hand, head, shoulders, outfit, ...): the point of
+    One of the game's slots a character fills (main hand, head, shoulders, outfit, ...): the point of
     the base animations it rides, the layer an item in it is drawn on, the asset type its items are
     usually filed under, and whether what goes in it is always drawn in (an outfit).
   properties:
@@ -559,11 +571,12 @@ ItemSlot:
     position: {type: integer}
   required: [id, name, point, layer, drawn_only, type_id, position]
 
-LookSlot:
+CharacterItem:
   type: object
-  description: What a look holds or wears in one slot.
+  description: >
+    What a character (a base or a variation) holds or wears in one slot. How it sits is
+    information: what a variation owes in animations is said by its own rows, never by its items.
   properties:
-    look_id: {type: string}
     slot_id: {type: string}
     asset_id:
       type: string
@@ -577,35 +590,7 @@ LookSlot:
     loop_ref:
       type: [string, 'null']
       description: The item's own short loop (a library sheet or animation), played wherever it is attached.
-  required: [look_id, slot_id, asset_id, how, layer, loop_ref]
-
-CharacterLook:
-  type: object
-  description: >
-    The same character holding or wearing other things. It shares her body and animations; when
-    something it holds is drawn in, each animation she requires is drawn again as its own slot
-    (`Animation.look_id`). A different body or palette is a variant, a character of its own.
-  properties:
-    id: {type: string}
-    character_id: {type: string}
-    name: {type: string}
-    slug:
-      type: string
-      description: What its exports are named with (`walk@<slug>`), unique per character.
-    is_default: {type: boolean}
-    picture:
-      oneOf:
-        - type: 'null'
-        - $ref: '#/Link'
-    note: {type: string}
-    position: {type: integer}
-    slots:
-      type: array
-      description: What it holds and wears, in the slots' order.
-      items: {$ref: '#/LookSlot'}
-    created: {type: string, format: date-time}
-    updated: {type: string, format: date-time}
-  required: [id, character_id, name, slug, is_default, picture, note, position, slots, created, updated]
+  required: [slot_id, asset_id, how, layer, loop_ref]
 
 Summary:
   type: object
@@ -667,9 +652,6 @@ Catalog:
     item_slots:
       type: array
       items: {$ref: '#/ItemSlot'}
-    looks:
-      type: array
-      items: {$ref: '#/CharacterLook'}
     exists:
       type: boolean
       description: Whether the project has a catalog file yet.
@@ -681,7 +663,7 @@ Catalog:
       type: array
       description: The ties between characters, in the order they were made.
       items: {$ref: '#/CharacterRelation'}
-  required: [anim_types, templates, characters, animations, scenes, areas, backgrounds, levels, layer_presets, asset_types, assets, item_slots, looks, exists, summary, game, character_relations]
+  required: [anim_types, templates, characters, animations, scenes, areas, backgrounds, levels, layer_presets, asset_types, assets, item_slots, exists, summary, game, character_relations]
 
 RelationKind:
   type: string
@@ -761,14 +743,29 @@ Cell:
     follows:
       type: boolean
       description: >-
-        A look's cell while all it holds is attached: the base's cell (its status and slots),
-        followed, not drawn again; it counts nothing.
+        A variation's cell of a type it follows: the base's cell (its status and slots), not
+        drawn again; it counts nothing.
+    not_needed:
+      type: boolean
+      description: >-
+        A variation's cell of a type the base requires and it does not need (its requirement
+        removed): no slots, status missing, counting nothing; "needed again" sets it back.
   required: [required, extra, status, done, total, slots]
 
 CoverageRow:
   type: object
+  description: A base's row (a character that is no variation), its variations under it.
   properties:
     character_id: {type: string}
+    name: {type: string}
+    full_name: {type: string}
+    portrait:
+      oneOf:
+        - type: 'null'
+        - $ref: '#/Link'
+    variation_label:
+      type: [string, 'null']
+      description: What the base is called among its variations; null is "the base".
     cells:
       type: object
       description: By animation type id; a type the character neither requires nor has is absent.
@@ -781,28 +778,29 @@ CoverageRow:
       type: integer
     percent:
       type: integer
-    looks:
+    variations:
       type: array
-      description: Her looks as sub-rows, in their order.
-      items: {$ref: '#/LookRow'}
-  required: [character_id, cells, done, total, percent, looks]
+      description: Its variations as sub-rows, by name.
+      items: {$ref: '#/VariationRow'}
+  required: [character_id, name, full_name, portrait, variation_label, cells, done, total, percent, variations]
 
-LookRow:
+VariationRow:
   type: object
   description: >
-    A look under its character in the matrix. Drawn (something it holds is drawn in), its cells
-    are its own slots, each animation she requires; else each follows the base's.
+    A variation under its base in the matrix. Its own types (it has a row of them, or only it
+    requires them) are its own cells, counted in its `done / total`; a type it follows is the
+    base's cell marked `follows`; a type the base requires and it does not need is a cell marked
+    `not_needed`.
   properties:
-    look_id: {type: string}
+    character_id: {type: string}
     name: {type: string}
-    slug: {type: string}
-    drawn: {type: boolean}
-    attached:
-      type: integer
-      description: How many of its slots hold an item attached.
-    drawn_in:
-      type: integer
-      description: How many hold one drawn in.
+    full_name:
+      type: string
+      description: '"<base> · <name>".'
+    portrait:
+      oneOf:
+        - type: 'null'
+        - $ref: '#/Link'
     cells:
       type: object
       additionalProperties:
@@ -810,13 +808,22 @@ LookRow:
     done: {type: integer}
     total: {type: integer}
     percent: {type: integer}
-  required: [look_id, name, slug, drawn, attached, drawn_in, cells, done, total, percent]
+    own:
+      type: integer
+      description: How many animation types are its own.
+    follows:
+      type: integer
+      description: How many it follows from the base.
+    not_needed:
+      type: integer
+      description: How many of the base's it does not need.
+  required: [character_id, name, full_name, portrait, cells, done, total, percent, own, follows, not_needed]
 
 Coverage:
   type: object
   description: >
-    The matrix: a row per character (a variant straight after its original), a column per
-    animation type that some character requires or has rows for.
+    The matrix: a row per base (a character that is no variation), its variations as its
+    sub-rows, a column per animation type that some character requires or has rows for.
   properties:
     statuses:
       type: array
@@ -835,10 +842,10 @@ WorkItem:
   properties:
     kind:
       type: string
-      enum: [slot, look_slot, background, asset, asset_animation]
+      enum: [slot, background, asset, asset_animation]
     owner_id:
       type: string
-      description: The character, look, area or asset it belongs to.
+      description: The character (a base or a variation), area or asset it belongs to.
     owner: {type: string}
     detail:
       type: string
@@ -854,12 +861,11 @@ WorkItem:
     anim_type_id: {type: string}
     background_id: {type: string}
     asset_id: {type: string}
-    look_id:
+    variation_of:
       type: string
-      description: A look's slot (`look_slot`) only.
-    character_id:
-      type: string
-      description: The character a look's slot is drawn for (`look_slot` only).
+      description: >-
+        A variation's slot: the base it is a variation of (its scope takes the slot too). Its
+        `owner` is the variation's full name.
     order: {type: integer}
   required: [kind, owner_id, owner, detail, what, direction, status, priority, notes, order]
 
@@ -948,10 +954,25 @@ GameExportBody:
       description: The game's folder. Required to write; the plan may leave it out.
     pattern:
       type: string
-      default: '{character}/{animation}_{direction}'
+      default: '{character}/{variation}/{animation}_{direction}'
       description: >-
-        The id of a sheet, which is also its path under the folder. Uses `{character}`, `{animation}`
-        and `{direction}`, each as a plain name; at least one is needed.
+        The id of a sheet, which is also its path under the folder. Uses `{character}` (the base's
+        name for a variation too), `{variation}` (a variation's own name, the base's
+        `variation_label` or `base` for the base; empty, leaving no folder, for a character with
+        no variations), `{animation}` and `{direction}`, each as a plain name; at least one is
+        needed.
+    variations:
+      type: string
+      enum: [each, base_only]
+      default: each
+      description: Each base and each of its variations, or the bases alone.
+    write_followed:
+      type: boolean
+      default: false
+      description: >-
+        A type a variation follows is written again under its folder, from the base's sheet (a
+        row each, `follows`); else only the manifest names it, pointing at the base's sheet. A
+        type it does not need is never written.
     which:
       type: string
       enum: [approved, review, all]
@@ -992,11 +1013,38 @@ GameExportRow:
   properties:
     animation_id:
       type: string
+      description: >-
+        The slot's id; a followed copy (`follows`) is `<the base's slot id>:<the variation's id>`.
     id:
       type: string
       description: The sheet's id and path under the folder (no extension).
     owner:
       type: string
+      description: Who it is of; a variation's full name.
+    character:
+      type: string
+      description: The base's name, what the id starts with.
+    variation:
+      type: [string, 'null']
+      description: Its variation's folder (the base's label for the base); null without variations.
+    is_variation: {type: boolean}
+    portrait:
+      type: [string, 'null']
+      description: The variation's portrait, a library entry id.
+    follows:
+      type: boolean
+      description: A copy of the base's sheet written for a variation that follows it.
+    followed_by:
+      type: array
+      description: >-
+        The variations that follow this base sheet and are not written (`write_followed` off):
+        the manifest names it under each.
+      items:
+        type: object
+        properties:
+          variation: {type: string}
+          portrait: {type: [string, 'null']}
+        required: [variation, portrait]
     animation:
       type: string
     direction:
@@ -1248,8 +1296,8 @@ StandingHeight:
 CharacterBody:
   type: object
   description: >
-    A new variant (`variant_of` on a new character) starts with its original's template,
-    directions and role unless the body says otherwise.
+    A variation (`variant_of`) takes its base's template, directions and role whatever the body
+    says; saving a base sets its role, directions and template on its variations too.
   properties:
     id: {type: string}
     name: {type: string}
@@ -1262,6 +1310,10 @@ CharacterBody:
       enum: [1, 2, 4, 8]
     template_id: {type: [string, 'null']}
     variant_of: {type: [string, 'null']}
+    variation_label:
+      type: [string, 'null']
+      maxLength: 64
+      description: What a base is called among its variations; blank or null is "the base".
     standing_height:
       type: [integer, 'null']
       minimum: 1
@@ -1585,15 +1637,12 @@ RequirementBody:
 AnimationBody:
   type: object
   description: >
-    Found by `id`, or by its owner (`character_id`, `asset_id` or `look_id`), `anim_type_id` and `direction`,
+    Found by `id`, or by its owner (`character_id` or `asset_id`), `anim_type_id` and `direction`,
     and made if it is not there. `directions` makes the same change for several directions at once.
   properties:
     id: {type: string}
     character_id: {type: string}
     asset_id: {type: string}
-    look_id:
-      type: string
-      description: A look's own slot; one owner of the three.
     anim_type_id: {type: string}
     direction: {type: string}
     directions:
@@ -1821,79 +1870,67 @@ ItemSlotBody:
     drawn_only: {type: boolean}
     type_id: {type: [string, 'null']}
 
-CharacterLookBody:
+CharacterItemBody:
   type: object
   description: >
-    With an `id`, changes that look; without one, makes a look of `character_id`. Its slug is made
-    from its name unless sent, and then stays; one another of her looks has is refused.
-    `is_default` true makes it the one the game starts her in (and no other).
+    Fills one of a character's slots (a base's or a variation's) with an item (`asset_id`), or
+    empties it (none). Left out, `how` and `layer` are the item's usual, else the slot's. A slot
+    that is always drawn in (an outfit) refuses `attached`.
   properties:
-    id: {type: string}
     character_id: {type: string}
-    name: {type: string}
-    slug: {type: string, maxLength: 48}
-    is_default: {type: boolean}
-    picture:
-      oneOf:
-        - type: 'null'
-        - $ref: '#/LinkInput'
-    note: {type: string}
-
-SavedLook:
-  type: object
-  properties:
-    id: {type: string}
-    slug: {type: string}
-  required: [id, slug]
-
-LookSlotBody:
-  type: object
-  description: >
-    Fills one of a look's slots with an item (`asset_id`), or empties it (none). Left out, `how`
-    and `layer` are the item's usual, else the slot's. A slot that is always drawn in (an outfit)
-    refuses `attached`.
-  properties:
-    look_id: {type: string}
     slot_id: {type: string}
     asset_id: {type: [string, 'null']}
     how:
-      type: string
-      enum: [attached, drawn_in]
+      type: [string, 'null']
+      enum: [attached, drawn_in, null]
     layer:
-      type: string
-      enum: [front, behind]
+      type: [string, 'null']
+      enum: [front, behind, null]
     loop_ref: {type: [string, 'null']}
-  required: [look_id, slot_id]
+  required: [character_id, slot_id]
 
-LookSlotSaved:
+CharacterItemSaved:
   type: object
   properties:
-    look_id: {type: string}
+    character_id: {type: string}
     slot_id: {type: string}
     filled:
       description: What the slot holds now; null when it was emptied.
       oneOf:
         - type: 'null'
-        - $ref: '#/LookSlot'
-  required: [look_id, slot_id, filled]
+        - $ref: '#/CharacterItem'
+  required: [character_id, slot_id, filled]
 
-LookPictureBody:
+VariationBody:
   type: object
-  description: One of `render_id` (a render of the open project, kept in the library on the way) and `library_id`.
+  description: >
+    A new variation of `base_id`: a character of its own name, sharing the base's role, directions
+    and template. Each type of `own` gets a planned row in every direction (it is the variation's
+    own from the start); it follows the base's in the rest.
   properties:
-    look_id: {type: string}
-    render_id: {type: [string, 'null']}
-    library_id: {type: [string, 'null']}
-  required: [look_id]
+    base_id: {type: string}
+    name: {type: string, minLength: 1, maxLength: 64}
+    own:
+      type: array
+      maxItems: 64
+      items: {type: string}
+      description: Animation type ids.
+    portrait:
+      oneOf:
+        - type: 'null'
+        - $ref: '#/LinkInput'
+  required: [base_id, name]
 
-LookPictured:
+VariationMade:
   type: object
   properties:
     id: {type: string}
-    slug: {type: string}
-    picture:
-      $ref: '#/Link'
-  required: [id, slug, picture]
+    name: {type: string}
+    variant_of: {type: string}
+    own:
+      type: array
+      items: {type: string}
+  required: [id, name, variant_of, own]
 
 DumpBody:
   type: object
@@ -2026,7 +2063,6 @@ RemovalCount:
       enum:
         - animations
         - scenes
-        - looks
         - sounds
         - relations
         - variants

@@ -20,6 +20,13 @@ A slot that names one of its sheet's animations (``walk`` on ``fox.png``) export
 its frames, in its order, at its own milliseconds and loop, read from the sheet's atlas in the
 library. A slot from before sheets named animations plays every frame at the slot's fps.
 
+A character's variations (``variant_of``) go under the base's name, each in a folder of its own
+(``{variation}``: its own name, the base's ``variation_label`` or ``base`` for the base itself;
+empty, and no folder, for a character with no variations). With ``variations`` ``base_only`` only
+the bases are written. A variation's own animations are written as its own; the ones it follows
+are the base's, written again under its folder with ``write_followed``, else only named in the
+manifest; the ones it does not need are not written.
+
 Nothing outside the game folder is written: an id is made of ``a-z 0-9 _ -`` parts, so a pattern
 cannot climb out of it, and the target holds back a path that would.
 """
@@ -29,6 +36,7 @@ from __future__ import annotations
 import json
 import re
 import tempfile
+from collections import defaultdict
 from pathlib import Path
 
 from PIL import Image
@@ -50,6 +58,7 @@ from workbench_export import (
 )
 
 from .... import frameset
+from ....catalog import coverage, family
 from ....services.registry import Registry
 from ..catalog_assign import fps_of
 from ..catalog_links import known_project, set_named
@@ -63,6 +72,8 @@ WHICH = {
     "all": ("approved", "needs_review", "in_progress", "planned", "missing"),
 }
 MANIFEST = "assets.json"
+# Which characters an export writes: each base and each of its variations, or the bases alone.
+VARIATIONS = ("each", "base_only")
 _STATE = {
     "approved": "approved",
     "needs_review": "to review",
@@ -85,9 +96,18 @@ def _options(body: dict) -> dict:
         raise Invalid(
             "export.which_unknown", "which must be one of {allowed}", allowed=", ".join(WHICH)
         )
+    variations = body.get("variations") or "each"
+    if variations not in VARIATIONS:
+        raise Invalid(
+            "export.variations_unknown",
+            "variations must be one of {allowed}",
+            allowed=", ".join(VARIATIONS),
+        )
     return {
         "engine": engine,
         "which": which,
+        "variations": variations,
+        "write_followed": body.get("write_followed") is True,
         "pattern": (body.get("pattern") or DEFAULT_PATTERN).strip(),
         "folder": (body.get("folder") or "").strip(),
         "frame_data": body.get("frame_data", True) is not False,
@@ -115,7 +135,7 @@ def _check_pattern(pattern: str) -> None:
             "export.pattern_no_token", "id pattern needs at least one of {allowed}", allowed=allowed
         )
     try:
-        make_id(pattern, "a", "b", "c")
+        make_id(pattern, "a", "b", "c", "d")
     except ValueError as exc:
         raise Invalid("export.pattern_empty", "id pattern gives an empty id") from exc
 
@@ -170,21 +190,65 @@ def _drift(folder: Path, reference: int | None) -> tuple[int, int]:
     return round(worst * 100 / target) if target else 0, target
 
 
-def _look(snapshot: dict, animation: dict) -> dict | None:
-    """The look a slot is one of, for a look's own (drawn-in) animation."""
-    if not animation.get("look_id"):
-        return None
-    return next((k for k in snapshot.get("looks") or [] if k["id"] == animation["look_id"]), None)
-
-
 def _owner(snapshot: dict, animation: dict) -> tuple[str, dict | None]:
-    look = _look(snapshot, animation)
-    character_id = animation.get("character_id") or (look["character_id"] if look else None)
-    if character_id or animation.get("look_id"):
+    character_id = animation.get("character_id")
+    if character_id:
         found = next((c for c in snapshot["characters"] if c["id"] == character_id), None)
     else:
         found = next((a for a in snapshot["assets"] if a["id"] == animation.get("asset_id")), None)
     return (found["name"] if found else ""), found
+
+
+def _own_label(variation: dict, base: dict) -> str:
+    """A variation's name in its family: its own, without a "<base> · " it was named with."""
+    return variation["name"].removeprefix(base["name"] + family.SEPARATOR)
+
+
+def families(snapshot: dict) -> dict[str, dict]:
+    """Each character's place in its family, by id: ``character`` (the base's name, what the id
+    starts with), ``variation`` (its folder's name; empty for a character with no variations),
+    ``is_variation``, ``portrait``, and for a variation ``base_id``, ``follows`` (the types it
+    follows) and ``not_needed`` (the types it does not need); for a base ``followers`` (the
+    variations following each type, by type)."""
+    characters = {c["id"]: c for c in snapshot["characters"]}
+    templates = {t["id"]: t for t in snapshot["templates"]}
+    own: dict[str, set[str]] = defaultdict(set)
+    for animation in snapshot["animations"]:
+        if animation.get("character_id"):
+            own[animation["character_id"]].add(animation["anim_type_id"])
+    kin: dict[str, list[dict]] = defaultdict(list)
+    for character in characters.values():
+        kin[family.base_of(character, characters) or ""].append(character)
+    found: dict[str, dict] = {
+        base["id"]: {
+            "character": base["name"],
+            "variation": family.label_of(base) if kin.get(base["id"]) else "",
+            "is_variation": False,
+            "portrait": base.get("portrait"),
+            "followers": defaultdict(list),
+        }
+        for base in kin.pop("", [])
+    }
+    for base_id, variations in kin.items():
+        if base_id not in found:
+            continue  # a variation of a variation, from before they were refused
+        base = characters[base_id]
+        base_required = coverage.required_types(base, templates)
+        for variation in variations:
+            required = coverage.required_of(variation, base, templates)
+            follows = sorted(required & base_required - own[variation["id"]])
+            found[variation["id"]] = {
+                "character": base["name"],
+                "variation": _own_label(variation, base),
+                "is_variation": True,
+                "portrait": variation.get("portrait"),
+                "base_id": base_id,
+                "follows": follows,
+                "not_needed": sorted(base_required - required),
+            }
+            for type_id in follows:
+                found[base_id]["followers"][type_id].append(variation["id"])
+    return found
 
 
 def _joined_parts(atlas: dict, name: str) -> dict | None:
@@ -262,19 +326,42 @@ def plan(
     _check_pattern(opts["pattern"])  # a bad pattern fails once, before any row
     anim_types = {a["id"]: a for a in snapshot["anim_types"]}
     game = _target(opts["folder"])
+    kin = families(snapshot)
+    characters = {c["id"]: c for c in snapshot["characters"]}
     taken: dict[str, str] = {}
     rows = []
-    for animation in snapshot["animations"]:
-        if not _exported(animation, opts):
-            continue
-        owner, entity = _owner(snapshot, animation)
+
+    def add(animation: dict, who: dict | None, entity: dict | None, **extra) -> dict:
         kind = anim_types.get(animation["anim_type_id"], {})
-        row = _row(animation, kind, owner, opts, _look(snapshot, animation))
+        owner = _said(entity, who)
+        row = {**_row(animation, kind, owner, opts, who), **extra}
         if _fill(row, animation, entity, registry, opts, atlas_of):
             _claim_id(row, taken, f"{owner} {row['animation']} {row['direction']}".strip())
             if game is not None and row["exportable"]:
                 _plan_files(game, row)
         rows.append(row)
+        return row
+
+    for animation in snapshot["animations"]:
+        if not _exported(animation, opts):
+            continue
+        who = kin.get(animation.get("character_id") or "")
+        if who is not None and not _written(who, animation, opts):
+            continue
+        _owner_name, entity = _owner(snapshot, animation)
+        row = add(animation, who, entity)
+        for variation_id in _following(who, animation, opts):
+            follower = kin[variation_id]
+            if opts["write_followed"]:
+                add(
+                    animation,
+                    follower,
+                    characters[variation_id],
+                    animation_id=f"{animation['id']}:{variation_id}",
+                    follows=True,
+                )
+            else:
+                row.setdefault("followed_by", []).append(_variation_node(follower))
     rows.sort(key=lambda r: r["id"])
     chosen = [r for r in rows if (r["on"] if only is None else r["animation_id"] in only)]
     counts = {
@@ -291,6 +378,36 @@ def plan(
     }
 
 
+def _said(entity: dict | None, who: dict | None) -> str:
+    """The owner as a row says it: a variation's full name, else the character's or asset's."""
+    if entity is None:
+        return ""
+    if who is not None and who["is_variation"]:
+        return family.full_name(entity["name"], who["character"])
+    return entity["name"]
+
+
+def _written(who: dict, animation: dict, opts: dict) -> bool:
+    """Whether a character's animation is written: a variation's not with ``base_only``, nor of a
+    type it does not need."""
+    if not who["is_variation"]:
+        return True
+    return opts["variations"] == "each" and animation["anim_type_id"] not in who["not_needed"]
+
+
+def _following(who: dict | None, animation: dict, opts: dict) -> list[str]:
+    """The variations that follow a base's animation, when variations are written."""
+    if who is None or who["is_variation"] or opts["variations"] != "each":
+        return []
+    return list(who["followers"].get(animation["anim_type_id"], []))
+
+
+def _variation_node(who: dict) -> dict:
+    """Who a manifest entry is filed under in its family: the folder's name and its portrait."""
+    portrait = who.get("portrait") or {}
+    return {"variation": who["variation"], "portrait": portrait.get("ref")}
+
+
 def _exported(animation: dict, opts: dict) -> bool:
     """Whether the options' ``which`` takes this animation, and it is made from a frame set."""
     source = animation.get("source")
@@ -301,25 +418,34 @@ def _exported(animation: dict, opts: dict) -> bool:
     )
 
 
-def _row(animation: dict, kind: dict, owner: str, opts: dict, look: dict | None = None) -> dict:
+def _row(animation: dict, kind: dict, owner: str, opts: dict, who: dict | None = None) -> dict:
     """A sheet's row before its frames are read: ticked, exportable, its id from the pattern. A
-    look's own animation is the base's name and ``@`` the look's slug (``walk@frost-staff``), in
-    its id's last part too (``fox/walk_down@frost-staff``)."""
+    character's id starts with its base's name (``who``, its place in its family), then its
+    variation's folder when the family has variations (``snow_fox/fire_form/walk_down``)."""
+    character = who["character"] if who else owner
+    variation = who["variation"] if who else ""
     try:
         sheet_id = make_id(
-            opts["pattern"], owner, kind.get("name", ""), animation.get("direction", "")
+            opts["pattern"],
+            character,
+            kind.get("name", ""),
+            animation.get("direction", ""),
+            variation,
         )
     except (
         ValueError
     ) as exc:  # checked once already; only this sheet's names can fill it to nothing
         raise Invalid("export.pattern_empty", "id pattern gives an empty id") from exc
-    suffix = f"@{look['slug']}" if look else ""
     return {
         "animation_id": animation["id"],
-        "id": sheet_id + suffix,
+        "id": sheet_id,
         "owner": owner,
-        "animation": kind.get("name", "") + suffix,
-        "look": look["slug"] if look else None,
+        "character": character,
+        "variation": variation or None,
+        "is_variation": bool(who and who["is_variation"]),
+        "portrait": ((who or {}).get("portrait") or {}).get("ref"),
+        "follows": False,
+        "animation": kind.get("name", ""),
         "direction": animation.get("direction", ""),
         "files": sheet_suffixes(opts["engine"], sheet_id),
         "size": "",
@@ -370,9 +496,7 @@ def _fill(
     row["cell"] = list(cell)
     percent, target = _drift(
         Path(held["path"]),
-        (entity or {}).get("effective_height")
-        if animation.get("character_id") or animation.get("look_id")
-        else None,
+        (entity or {}).get("effective_height") if animation.get("character_id") else None,
     )
     row["drift"] = percent
     if percent > DEFAULT_FLAG:
@@ -441,7 +565,12 @@ def _first_marks(folder: str) -> dict:
 
 
 def _manifest(existing: dict, rows: list[dict], opts: dict) -> dict:
-    """``assets.json``: owner -> animation -> direction -> the sheet, merged into what was there."""
+    """``assets.json``: owner -> animation -> direction -> the sheet, merged into what was there.
+
+    A family with variations says its base's folder (``base``) and keeps each variation under
+    ``variations``: its ``portrait`` (a library entry id), its ``own`` animations and the ones it
+    ``follows`` (the base's sheet, or its copy under the variation's folder), each as a
+    character's animations are."""
     doc = json.loads(json.dumps(existing))
     for row in rows:
         if not row.get("folder"):
@@ -460,18 +589,39 @@ def _manifest(existing: dict, rows: list[dict], opts: dict) -> dict:
             for key in ("pivot", "hurtbox", "hitbox"):
                 if marks.get(key):
                     entry[key] = marks[key]
-        # A look's animation keeps its name as the game reads it: walk@frost-staff.
-        animation = slug(row["animation"].split("@")[0], "animation")
-        parts = (
-            slug(row["owner"], "owner"),
-            f"{animation}@{row['look']}" if row.get("look") else animation,
-            slug(row["direction"], "default"),
-        )
-        node = doc
-        for part in parts[:-1]:
-            node = node.setdefault(part, {})
-        node[parts[-1]] = entry
+        _file(doc, row, entry)
     return doc
+
+
+def _family_node(doc: dict, row: dict) -> dict:
+    """The manifest's node of the row's character (its base's name); a family with variations
+    says its base's folder."""
+    node = doc.setdefault(slug(row.get("character") or row["owner"], "owner"), {})
+    if row.get("variation") and not row.get("is_variation"):
+        node["base"] = slug(row["variation"], "base")
+    return node
+
+
+def _variation_of(node: dict, variation: str, portrait: str | None) -> dict:
+    held = node.setdefault("variations", {}).setdefault(
+        slug(variation, "variation"), {"portrait": None, "own": {}, "follows": {}}
+    )
+    held["portrait"] = portrait
+    return held
+
+
+def _file(doc: dict, row: dict, entry: dict) -> None:
+    """Put one sheet's entry where its character's (or variation's) animations are kept."""
+    animation = slug(row["animation"], "animation")
+    direction = slug(row["direction"], "default")
+    node = _family_node(doc, row)
+    if row.get("is_variation"):
+        held = _variation_of(node, row["variation"], row.get("portrait"))
+        node = held["follows" if row.get("follows") else "own"]
+    node.setdefault(animation, {})[direction] = entry
+    for follower in row.get("followed_by") or []:
+        held = _variation_of(_family_node(doc, row), follower["variation"], follower["portrait"])
+        held["follows"].setdefault(animation, {})[direction] = entry
 
 
 def manifest_text(document: dict) -> str:

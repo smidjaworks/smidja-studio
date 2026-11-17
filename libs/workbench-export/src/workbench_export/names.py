@@ -8,8 +8,10 @@ from pathlib import Path, PurePosixPath, PureWindowsPath
 # What a file name made from a label or an id may not hold.
 UNSAFE_IN_NAMES = re.compile(r"[^A-Za-z0-9._-]+")
 
-DEFAULT_PATTERN = "{character}/{animation}_{direction}"
-TOKENS = ("character", "animation", "direction")
+# A variation's sheets go in a folder of their own under the character's; a character with no
+# variations has an empty {variation}, and the empty part goes (``knight/walk_down``).
+DEFAULT_PATTERN = "{character}/{variation}/{animation}_{direction}"
+TOKENS = ("character", "variation", "animation", "direction")
 
 
 def slug(text: str, fallback: str = "level") -> str:
@@ -27,8 +29,11 @@ def unique(taken: set[str], wanted: str) -> str:
     return name
 
 
-def make_id(pattern: str, character: str, animation: str, direction: str) -> str:
-    """The id a pattern gives: its tokens filled with slugs, empty parts and separators tidied away.
+def make_id(
+    pattern: str, character: str, animation: str, direction: str, variation: str = ""
+) -> str:
+    """The id a pattern gives: its tokens filled with slugs, empty parts and separators tidied away
+    (an empty ``{variation}`` leaves no folder).
 
     ValueError for a pattern with no token (every sheet would share one id) or an unknown ``{token}``.
     """
@@ -39,9 +44,14 @@ def make_id(pattern: str, character: str, animation: str, direction: str) -> str
             f"id pattern has no {{{unknown[0]}}}; use {', '.join('{' + t + '}' for t in TOKENS)}"
         )
     if not used:
-        raise ValueError("id pattern needs at least one of {character}, {animation}, {direction}")
+        raise ValueError(
+            f"id pattern needs at least one of {', '.join('{' + t + '}' for t in TOKENS)}"
+        )
     filled = pattern.format(
-        character=slug(character, ""), animation=slug(animation, ""), direction=slug(direction, "")
+        character=slug(character, ""),
+        variation=slug(variation, ""),
+        animation=slug(animation, ""),
+        direction=slug(direction, ""),
     )
     parts: list[str] = []
     for part in filled.replace("\\", "/").split("/"):

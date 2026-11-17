@@ -1,14 +1,14 @@
-"""A character's looks and the game's slots: reads and validated writes.
+"""The game's item slots and what each character holds or wears in them: reads and validated
+writes.
 
 Mixed into ``CatalogRepository`` (it uses the session, ``_get`` and ``_flush`` from there), so the
-looks are read with the rest of the catalog in one ``load()`` and saved in the same transaction.
-What a look costs (its animations drawn again, or following the base) is ``coverage.py``'s,
-worked out from these plain rows.
+items are read with the rest of the catalog in one ``load()`` and saved in the same transaction.
+A character's items (a base's or a variation's) are information: what a variation owes in
+animations is said by its own rows (``coverage.py``).
 """
 
 from __future__ import annotations
 
-import re
 from collections import defaultdict
 from typing import TYPE_CHECKING, TypeVar
 
@@ -18,26 +18,14 @@ from sqlmodel import Session, SQLModel, col, select
 from sprite_workbench.web.errors import Invalid, Missing
 
 from .. import vocab
-from ..db import Asset, AssetType, Character, CharacterLook, ItemSlot, LookSlot
+from ..db import Asset, AssetType, Character, CharacterItem, ItemSlot
 from ..db.base import now
-from .mapper import link_fields, next_position, row
+from .mapper import next_position, row
 
-SLUG_MAX = 48
 SLOT_NAME_MAX = 48
 POINT_MAX = 32
-NOTE_MAX = 2048
-LOOK_NAME_MAX = 64
 
 T = TypeVar("T", bound=SQLModel)
-
-
-def look_slug(text: str) -> str:
-    """A look's name as its exports carry it (``with the frost staff`` -> ``frost-staff``): lower
-    case words joined by ``-``, a leading *with* / *in* / *the* dropped."""
-    words = re.findall(r"[a-z0-9]+", str(text).lower())
-    while len(words) > 1 and words[0] in ("with", "in", "the", "a", "an", "her", "his"):
-        words = words[1:]
-    return "-".join(words)[:SLUG_MAX].strip("-")
 
 
 def _one(value, allowed, what: str):
@@ -74,8 +62,13 @@ def item_row(asset: Asset, **extra) -> dict:
     return data
 
 
-class LookRepository:
-    """The looks' part of the catalog repository (a mixin; see the module)."""
+def _held_row(held: CharacterItem) -> dict:
+    """An item a character holds, as its ``items`` list says it (without the character's id)."""
+    return {key: value for key, value in row(held).items() if key != "character_id"}
+
+
+class ItemRepository:
+    """The items' part of the catalog repository (a mixin; see the module)."""
 
     _s: Session
 
@@ -92,31 +85,22 @@ class LookRepository:
 
     # ---- reading ---------------------------------------------------------------------
 
-    def look_rows(self) -> dict:
-        """The game's slots and every look, each with what it holds, as ``load()`` adds them."""
+    def item_slot_rows(self) -> list[dict]:
+        """The game's slots, in their order."""
         slots = self._s.exec(
             select(ItemSlot).order_by(col(ItemSlot.position), col(ItemSlot.name))
         ).all()
-        order = {slot.id: slot.position for slot in slots}
-        filled: dict[str, list[dict]] = defaultdict(list)
-        for fill in self._s.exec(select(LookSlot)).all():
-            filled[fill.look_id].append(row(fill))
-        looks = self._s.exec(
-            select(CharacterLook).order_by(
-                col(CharacterLook.character_id), col(CharacterLook.position)
-            )
-        ).all()
-        return {
-            "item_slots": [row(slot) for slot in slots],
-            "looks": [
-                row(
-                    look,
-                    "picture",
-                    slots=sorted(filled[look.id], key=lambda f: order.get(f["slot_id"], 0)),
-                )
-                for look in looks
-            ],
-        }
+        return [row(slot) for slot in slots]
+
+    def items_by_character(self) -> dict[str, list[dict]]:
+        """What each character holds or wears, by its id, each in its slot's order."""
+        order = {slot.id: slot.position for slot in self._s.exec(select(ItemSlot)).all()}
+        held: dict[str, list[dict]] = defaultdict(list)
+        for fill in self._s.exec(select(CharacterItem)).all():
+            held[fill.character_id].append(_held_row(fill))
+        for fills in held.values():
+            fills.sort(key=lambda f: order.get(f["slot_id"], 0))
+        return held
 
     # ---- the game's slots ----------------------------------------------------------------
 
@@ -147,104 +131,26 @@ class LookRepository:
         if item.drawn_only:
             # A slot made drawn-only draws in what it holds from now on.
             self._s.exec(
-                update(LookSlot).where(col(LookSlot.slot_id) == item.id).values(how="drawn_in")
+                update(CharacterItem)
+                .where(col(CharacterItem.slot_id) == item.id)
+                .values(how="drawn_in")
             )
         return row(item)
 
     def remove_item_slot(self, slot_id: str) -> None:
-        """The slot goes, with what every look held in it; an item it was usual for keeps none."""
+        """The slot goes, with what everyone held in it; an item it was usual for keeps none."""
         self._s.delete(self._got(ItemSlot, slot_id, "slot"))
         self._s.exec(update(Asset).where(col(Asset.slot_id) == slot_id).values(slot_id=None))
         self._flush("slot")
 
-    # ---- looks -----------------------------------------------------------------------------
+    # ---- a character's items ------------------------------------------------------------------
 
-    def _slug_free(self, character_id: str, slug: str, look_id: str | None) -> None:
-        taken = self._s.exec(
-            select(CharacterLook).where(
-                col(CharacterLook.character_id) == character_id, col(CharacterLook.slug) == slug
-            )
-        ).first()
-        if taken is not None and taken.id != look_id:
-            raise Invalid(
-                "catalog.look_slug_taken",
-                "another look of hers is exported as {slug}",
-                slug=slug,
-            )
-
-    def _look_name(self, data: dict, look: CharacterLook) -> None:
-        name = " ".join(str(data.get("name") or "").split())[:LOOK_NAME_MAX]
-        if not name:
-            raise Invalid("catalog.no_name", "a {what} needs a name", what="look")
-        look.name = name
-
-    def _look_slug(self, data: dict, look: CharacterLook, creating: bool) -> None:
-        if data.get("slug"):
-            slug = look_slug(data["slug"])
-        elif creating:
-            slug = look_slug(look.name)
-        else:
-            return
-        if not slug:
-            raise Invalid(
-                "catalog.look_slug_empty", "a look's export name needs a letter or a digit"
-            )
-        self._slug_free(look.character_id, slug, None if creating else look.id)
-        look.slug = slug
-
-    def save_look(self, data: dict) -> dict:
-        """Create or update a look; a name alone makes its slug, which then stays unless sent."""
-        creating = not data.get("id")
-        if creating:
-            character = self._got(Character, data.get("character_id") or "", "character")
-            look = CharacterLook(
-                character_id=character.id,
-                name="",
-                slug="",
-                position=next_position(
-                    self._s.exec(
-                        select(CharacterLook).where(col(CharacterLook.character_id) == character.id)
-                    ).all()
-                ),
-            )
-        else:
-            look = self._got(CharacterLook, data["id"], "look")
-        if "name" in data or creating:
-            self._look_name(data, look)
-        self._look_slug(data, look, creating)
-        if "note" in data:
-            look.note = str(data["note"] or "")[:NOTE_MAX]
-        if "picture" in data:
-            for key, value in link_fields(data["picture"], "picture").items():
-                setattr(look, key, value)
-        if data.get("is_default"):
-            self._s.exec(
-                update(CharacterLook)
-                .where(col(CharacterLook.character_id) == look.character_id)
-                .values(is_default=False)
-            )
-        if "is_default" in data:
-            look.is_default = bool(data["is_default"])
-        look.updated = now()
-        self._s.add(look)
-        self._flush("look", look.name)
-        return {"id": look.id, "slug": look.slug}
-
-    def look_character(self, look_id: str) -> str:
-        """The id of the character a look is of."""
-        return self._got(CharacterLook, look_id, "look").character_id
-
-    def remove_look(self, look_id: str) -> None:
-        """The look goes with what it holds and its own animations; the items stay."""
-        self._s.delete(self._got(CharacterLook, look_id, "look"))
-        self._flush("look")
-
-    def save_look_slot(self, data: dict) -> dict | None:
-        """Fill one of a look's slots with an item, or empty it (no ``asset_id``). How it sits and
-        on which side are the item's usual, else the slot's, unless sent."""
-        look = self._got(CharacterLook, data.get("look_id") or "", "look")
+    def save_character_item(self, data: dict) -> dict | None:
+        """Fill one of a character's slots with an item, or empty it (no ``asset_id``). How it sits
+        and on which side are the item's usual, else the slot's, unless sent."""
+        character = self._got(Character, data.get("character_id") or "", "character")
         slot = self._got(ItemSlot, data.get("slot_id") or "", "slot")
-        held = self._s.get(LookSlot, (look.id, slot.id))
+        held = self._s.get(CharacterItem, (character.id, slot.id))
         if not data.get("asset_id"):
             if held is not None:
                 self._s.delete(held)
@@ -252,24 +158,26 @@ class LookRepository:
             return None
         item = self._got(Asset, data["asset_id"], "asset")
         if held is None or held.asset_id != item.id:
-            held = held or LookSlot(look_id=look.id, slot_id=slot.id, asset_id=item.id)
+            held = held or CharacterItem(
+                character_id=character.id, slot_id=slot.id, asset_id=item.id
+            )
             held.asset_id = item.id
             held.how = item.usually or "attached"
             held.layer = item.layer or slot.layer
         self._fill(held, data, slot)
-        look.updated = now()
+        character.updated = now()
         self._s.add(held)
-        self._s.add(look)
+        self._s.add(character)
         self._flush("slot")
-        return row(held)
+        return _held_row(held)
 
-    def _fill(self, held: LookSlot, data: dict, slot: ItemSlot) -> None:
+    def _fill(self, held: CharacterItem, data: dict, slot: ItemSlot) -> None:
         if "how" in data and data["how"] is not None:
             held.how = _one(data["how"], vocab.ITEM_HOWS, "how")
         if slot.drawn_only:
             if "how" in data and data["how"] == "attached":
                 raise Invalid(
-                    "catalog.look_slot_drawn_only",
+                    "catalog.item_drawn_only",
                     "what goes in {slot} is always drawn in, never attached",
                     slot=slot.name,
                 )

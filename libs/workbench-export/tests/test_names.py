@@ -31,6 +31,14 @@ def test_an_id_is_the_pattern_filled_with_plain_names(
     ("pattern", "complaint"),
     [("sheet", "at least one of"), ("{hero}/{animation}", "no {hero}"), ("{}", "no {}")],
 )
+@pytest.mark.parametrize(
+    ("variation", "expected"),
+    [("Fire form", "snow_fox/fire_form/walk_down"), ("", "snow_fox/walk_down")],
+)
+def test_a_variation_is_a_folder_of_its_own_and_none_leaves_no_folder(variation, expected):
+    assert make_id(DEFAULT_PATTERN, "Snow Fox", "walk", "down", variation) == expected
+
+
 def test_a_pattern_with_no_token_or_an_unknown_one_is_refused(pattern, complaint):
     with pytest.raises(ValueError, match=complaint):
         make_id(pattern, "Knight", "idle", "")

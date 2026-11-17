@@ -124,10 +124,6 @@ class CatalogService:
         if fmt == "csv":
             return handoff.to_csv(listing), "csv"
         directions = {c["id"]: c["directions"] for c in data["characters"]}
-        # A look's slots are drawn in its character's directions.
-        directions.update(
-            {look["id"]: directions.get(look["character_id"], 1) for look in data["looks"]}
-        )
         return handoff.to_markdown(title, listing, directions, group), "md"
 
     def dump(self) -> dict:
@@ -362,7 +358,7 @@ class CatalogService:
     def remove_asset(self, asset_id: str) -> None:
         self._writer.remove_asset(asset_id)
 
-    # ---- writes: the game's slots and a character's looks -----------------------------------
+    # ---- writes: the game's slots, a character's items and variations ----------------------
 
     def save_item_slot(self, data: dict) -> dict:
         return self._writer.save_item_slot(data)
@@ -370,18 +366,8 @@ class CatalogService:
     def remove_item_slot(self, slot_id: str) -> None:
         self._writer.remove_item_slot(slot_id)
 
-    def save_look(self, data: dict) -> dict:
-        return self._writer.save_look(data)
+    def save_character_item(self, data: dict) -> dict | None:
+        return self._writer.save_character_item(data)
 
-    def remove_look(self, look_id: str) -> None:
-        self._writer.remove_look(look_id)
-
-    def save_look_slot(self, data: dict) -> dict | None:
-        return self._writer.save_look_slot(data)
-
-    def look_picture(self, look_id: str, link: dict) -> dict:
-        """A picture made of a look: its picture, and one of her references after the rest."""
-        repo = self._writer
-        saved = repo.save_look({"id": look_id, "picture": link})
-        repo.add_references(repo.look_character(look_id), [link])
-        return saved
+    def make_variation(self, data: dict) -> dict:
+        return self._writer.make_variation(data)

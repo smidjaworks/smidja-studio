@@ -61,7 +61,7 @@ class MakeBody(BaseModel):
     revision: str | None = None
     # Pack each new set's sheet as its source's was, animations and all.
     pack: bool = False
-    # Make "<character> · <look>", a variant of the character the sets belong to.
+    # Make a variation named <look> of the character the sets belong to.
     variant: bool = False
 
 

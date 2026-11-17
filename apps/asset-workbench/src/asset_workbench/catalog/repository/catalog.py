@@ -20,7 +20,7 @@ from sqlmodel import Session, SQLModel, col, select
 from sprite_workbench.web.errors import Exists, Invalid, Missing
 
 from ...marks import clean_tags
-from .. import seed, tag_rules, vocab
+from .. import family, seed, tag_rules, vocab
 from ..db import (
     Animation,
     AnimType,
@@ -30,7 +30,7 @@ from ..db import (
     Background,
     Character,
     CharacterBoard,
-    CharacterLook,
+    CharacterItem,
     CharacterRef,
     CharacterRelation,
     CharacterReq,
@@ -40,7 +40,6 @@ from ..db import (
     LayerPreset,
     LayerPresetLayer,
     Level,
-    LookSlot,
     Scene,
     SceneCue,
     SceneLayer,
@@ -53,12 +52,13 @@ from ..db import (
 from ..db.base import now
 from ..db.story import Act, Dialog, DialogLine, Quest, QuestRelation, QuestStep, QuestStepWho
 from ..removal import Removal, removal
-from .looks import LookRepository, item_row
+from .items import ItemRepository, item_row
 from .mapper import link_fields, next_position, row
 from .refs import checked_caption, checked_role, ref_key, ref_row
 from .relations import RelationRepository
 from .story import StoryRepository
 from .tags import aliases_of
+from .variations import VariationRepository, looks_as_variations
 
 # Every table in dependency order (a parent before its children): the order a restore inserts in.
 TABLES: tuple[type[SQLModel], ...] = (
@@ -78,8 +78,7 @@ TABLES: tuple[type[SQLModel], ...] = (
     AssetType,
     Asset,
     ItemSlot,
-    CharacterLook,
-    LookSlot,
+    CharacterItem,
     Animation,
     Scene,
     SceneLayer,
@@ -105,6 +104,7 @@ CHARACTER_FIELDS = (
     "directions",
     "template_id",
     "variant_of",
+    "variation_label",
     "standing_height",
     "artist",
     "license",
@@ -268,7 +268,7 @@ def _count(data: dict, key: str) -> int | None:
     return number
 
 
-class CatalogRepository(StoryRepository, RelationRepository, LookRepository):
+class CatalogRepository(StoryRepository, RelationRepository, ItemRepository, VariationRepository):
     def __init__(self, session: Session) -> None:
         self._s = session
 
@@ -367,6 +367,8 @@ class CatalogRepository(StoryRepository, RelationRepository, LookRepository):
             layers[layer.preset_id].append(row(layer))
         characters = s.exec(select(Character).order_by(col(Character.name))).all()
         own = {c.id: c.standing_height for c in characters}
+        names = {c.id: c.name for c in characters}
+        items = self.items_by_character()
         # A variant without a height of its own stands as tall as its original.
         heights = {c.id: c.standing_height or own.get(c.variant_of) for c in characters}
         return {
@@ -390,6 +392,8 @@ class CatalogRepository(StoryRepository, RelationRepository, LookRepository):
                     boards=boards[c.id],
                     sounds=sounds[c.id],
                     effective_height=heights.get(c.id),
+                    items=items[c.id],
+                    full_name=family.full_name(c.name, names.get(c.variant_of or "")),
                 )
                 for c in characters
             ],
@@ -424,7 +428,7 @@ class CatalogRepository(StoryRepository, RelationRepository, LookRepository):
                 item_row(a, tags=tags[("asset", a.id)])
                 for a in s.exec(select(Asset).order_by(col(Asset.name))).all()
             ],
-            **self.look_rows(),
+            "item_slots": self.item_slot_rows(),
             "game": self.game(),
             "character_relations": self.relation_rows(),
         }
@@ -552,6 +556,15 @@ class CatalogRepository(StoryRepository, RelationRepository, LookRepository):
                     "catalog.variant_of_variant",
                     "a variant of a variant is not kept: point at the original",
                 )
+            if item.id and self.variations_of(item.id):
+                raise Invalid(
+                    "catalog.variation_has_variations",
+                    "{name} has variations of its own, so it cannot be one",
+                    name=item.name,
+                )
+        if "variation_label" in data:
+            label = " ".join(str(data["variation_label"] or "").split())
+            data["variation_label"] = label[:64] or None
 
     def save_character(self, data: dict) -> dict:
         creating = not data.get("id")
@@ -574,6 +587,10 @@ class CatalogRepository(StoryRepository, RelationRepository, LookRepository):
             data.setdefault("role", parent.role)
         if creating and "template_id" not in data:
             data["template_id"] = None
+        # A variation shares its base's role, directions and template.
+        self.shared_from_base(
+            data, data["variant_of"] if "variant_of" in data else cast(Character, item).variant_of
+        )
         self._check_character(data, item)
         was_named = cast(Character, item).name
         self._apply(item, data, CHARACTER_FIELDS)
@@ -582,6 +599,8 @@ class CatalogRepository(StoryRepository, RelationRepository, LookRepository):
                 setattr(item, key, value)
         self._s.add(item)
         self._flush("character", item.name)
+        if not cast(Character, item).variant_of:
+            self.share_with_variations(cast(Character, item))
         if not creating and was_named != data["name"]:
             self.rename_speaker(data["id"], data["name"])
         self._tags("character", item.id, data.get("tags"))
@@ -721,8 +740,13 @@ class CatalogRepository(StoryRepository, RelationRepository, LookRepository):
         character = self._get(Character, character_id, "character")
         if template_id:
             self._get(Template, template_id, "template")
-        character.template_id = template_id or None
-        character.updated = now()
+        # A family shares one template: a variation's is set on its base, and so on every one.
+        base = self._s.get(Character, character.variant_of) if character.variant_of else None
+        holder = base or character
+        holder.template_id = template_id or None
+        holder.updated = now()
+        self._s.add(holder)
+        self.share_with_variations(holder)
         if clear_overrides:
             self._s.exec(delete(CharacterReq).where(col(CharacterReq.character_id) == character_id))
 
@@ -746,15 +770,16 @@ class CatalogRepository(StoryRepository, RelationRepository, LookRepository):
 
     def _owner_label(self, animation: Animation) -> str:
         anim = self._s.get(AnimType, animation.anim_type_id)
-        look = self._s.get(CharacterLook, animation.look_id) if animation.look_id else None
         owner = (
-            self._s.get(Character, animation.character_id or (look.character_id if look else ""))
-            if animation.character_id or look
+            self._s.get(Character, animation.character_id)
+            if animation.character_id
             else self._s.get(Asset, animation.asset_id)
         )
-        parts = [owner.name if owner else "?", anim.name if anim else "?"]
-        if look is not None:
-            parts.insert(1, look.name)
+        name = owner.name if owner else "?"
+        if isinstance(owner, Character) and owner.variant_of:
+            base = self._s.get(Character, owner.variant_of)
+            name = family.full_name(name, base.name if base else None)
+        parts = [name, anim.name if anim else "?"]
         if animation.direction:
             parts.append(animation.direction)
         return " · ".join(parts)
@@ -779,20 +804,16 @@ class CatalogRepository(StoryRepository, RelationRepository, LookRepository):
             item = self._get(Animation, data["id"], "animation")
         else:
             character_id, asset_id = data.get("character_id"), data.get("asset_id")
-            look_id = data.get("look_id")
-            if [bool(character_id), bool(asset_id), bool(look_id)].count(True) != 1:
+            if bool(character_id) == bool(asset_id):
                 raise Invalid(
-                    "catalog.animation_owner",
-                    "an animation belongs to a character, an asset or a look",
+                    "catalog.animation_owner", "an animation belongs to a character or an asset"
                 )
             self._get(AnimType, data.get("anim_type_id") or "", "animation type")
             direction = data.get("direction") or ""
             if direction and direction not in vocab.ALL_DIRECTIONS:
                 raise Invalid("catalog.unknown_direction", "unknown direction")
-            # A look's slot is drawn in the directions of the character it is a look of.
-            facing = self._got(CharacterLook, look_id, "look").character_id if look_id else None
-            if character_id or facing:
-                character = self._get(Character, character_id or facing or "", "character")
+            if character_id:
+                character = self._get(Character, character_id, "character")
                 if direction not in vocab.directions_of(character.directions) and direction:
                     raise Invalid(
                         "catalog.not_a_direction",
@@ -801,11 +822,7 @@ class CatalogRepository(StoryRepository, RelationRepository, LookRepository):
                         count=character.directions,
                         direction=direction,
                     )
-                owner = (
-                    Animation.look_id == look_id
-                    if look_id
-                    else Animation.character_id == character_id
-                )
+                owner = Animation.character_id == character_id
             else:
                 self._get(Asset, asset_id, "asset")
                 owner = Animation.asset_id == asset_id
@@ -820,7 +837,6 @@ class CatalogRepository(StoryRepository, RelationRepository, LookRepository):
                 item = Animation(
                     character_id=character_id or None,
                     asset_id=asset_id or None,
-                    look_id=look_id or None,
                     anim_type_id=data["anim_type_id"],
                     direction=direction,
                     status="planned",
@@ -1692,6 +1708,8 @@ class CatalogRepository(StoryRepository, RelationRepository, LookRepository):
         tables = document.get("tables")
         if not isinstance(tables, dict):
             raise Invalid("catalog.dump.no_tables", "that dump has no tables")
+        # A dump from before variations: its looks are variations now.
+        tables = looks_as_variations(tables)
         if "item_slots" not in tables:
             # A dump from before looks: the game's slots are a new catalog's.
             kinds = {kind.get("id") for kind in tables.get("asset_types") or []}
