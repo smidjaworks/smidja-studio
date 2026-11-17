@@ -846,6 +846,9 @@ export const catalog = {
     // generate… on a character's sounds: a new generate tab with the action's sound prompt.
     soundTab: (body: BodyOf<"openCharacterSoundTab">): Promise<Answer<"openCharacterSoundTab">> => postJson("/catalog/characters/sound-tab", body),
   },
+  // A tie between two characters ("from is to's label"); one per ordered pair, a tie both ways
+  // the only one of its reverse pair too. The board shows them between character cards.
+  relations: entity<"saveCharacterRelation", "removeCharacterRelation">("relations"),
   applyTemplate: (body: BodyOf<"applyTemplate">): Promise<Answer<"applyTemplate">> => postJson("/catalog/apply-template", body),
   setRequirement: (body: BodyOf<"setRequirement">): Promise<Answer<"setRequirement">> => postJson("/catalog/requirements/set", body),
   animations: {

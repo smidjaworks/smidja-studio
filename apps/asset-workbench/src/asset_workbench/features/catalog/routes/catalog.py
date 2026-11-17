@@ -34,6 +34,7 @@ from ....catalog.models import (
     CharacterBody,
     CharacterFromImagesBody,
     CharacterReferencesBody,
+    CharacterRelationBody,
     DumpBody,
     GameBody,
     LayerPresetBody,
@@ -46,6 +47,7 @@ from ....catalog.models import (
 )
 from ....catalog.removal import Removal
 from ....catalog.repository import CatalogRepository
+from ....catalog.repository.relations import RelationRow
 from ....services.catalog_database import CatalogDatabase
 from ....services.gallery_service import GalleryService
 from ....services.registry import Registry
@@ -591,6 +593,23 @@ def removal(
 @router.post("/catalog/characters/remove")
 def remove_character(body: IdBody, service: CatalogService = Depends(get_catalog_writer)) -> dict:
     service.remove_character(body.id)
+    return {"removed": body.id}
+
+
+@router.post("/catalog/relations/save", response_model=None)
+def save_character_relation(
+    body: CharacterRelationBody, service: CatalogService = Depends(get_catalog_writer)
+) -> RelationRow:
+    """Tie two characters ("from is to's label"), or change a tie; one per ordered pair, and a
+    tie both ways is the only one of its reverse pair."""
+    return service.save_character_relation(_sent(body))
+
+
+@router.post("/catalog/relations/remove")
+def remove_character_relation(
+    body: IdBody, service: CatalogService = Depends(get_catalog_writer)
+) -> dict[str, str]:
+    service.remove_character_relation(body.id)
     return {"removed": body.id}
 
 

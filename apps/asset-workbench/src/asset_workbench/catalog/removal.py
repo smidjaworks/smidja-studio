@@ -11,7 +11,7 @@ from __future__ import annotations
 import json
 from typing import Literal, TypedDict
 
-from sqlalchemy import ColumnElement, func
+from sqlalchemy import ColumnElement, func, or_
 from sqlmodel import Session, SQLModel, col, select
 
 from sprite_workbench.web.errors import Invalid, Missing
@@ -21,6 +21,7 @@ from .db import (
     Area,
     Background,
     Character,
+    CharacterRelation,
     CharacterSound,
     DialogLine,
     Level,
@@ -57,12 +58,24 @@ def _docs(session: Session, *where: ColumnElement[bool]) -> list[dict]:
     ]
 
 
+def _ties(session: Session, character_id: str) -> int:
+    """The ties it has either way (each goes with either character)."""
+    return _rows(
+        session,
+        CharacterRelation,
+        or_(
+            col(CharacterRelation.from_id) == character_id,
+            col(CharacterRelation.to_id) == character_id,
+        ),
+    )
+
+
 def _counts(pairs: list[tuple[str, int]]) -> list[Count]:
     return [{"what": what, "count": count} for what, count in pairs]
 
 
 def _character(session: Session, character: Character) -> Removal:
-    """Its slots, scenes and sounds go (cascades); variants, story steps, dialog lines and the
+    """Its slots, scenes, sounds and ties go (cascades); variants, story steps, dialog lines and the
     sprites placed in levels stay, without it."""
     owned = col(Animation.character_id) == character.id
     slots = set(session.exec(select(Animation.id).where(owned)).all())
@@ -86,6 +99,7 @@ def _character(session: Session, character: Character) -> Removal:
                         session, CharacterSound, col(CharacterSound.character_id) == character.id
                     ),
                 ),
+                ("relations", _ties(session, character.id)),
             ]
         ),
         "loses": _counts(

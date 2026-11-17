@@ -31,6 +31,7 @@ from ..db import (
     Character,
     CharacterBoard,
     CharacterRef,
+    CharacterRelation,
     CharacterReq,
     CharacterSound,
     GameInfo,
@@ -50,6 +51,7 @@ from ..db.base import now
 from ..db.story import Act, Dialog, DialogLine, Quest, QuestRelation, QuestStep, QuestStepWho
 from ..removal import Removal, removal
 from .mapper import link_fields, link_of, next_position, row
+from .relations import RelationRepository
 from .story import StoryRepository
 from .tags import aliases_of
 
@@ -61,6 +63,7 @@ TABLES: tuple[type[SQLModel], ...] = (
     Character,
     CharacterRef,
     CharacterBoard,
+    CharacterRelation,
     CharacterReq,
     Area,
     LayerPreset,
@@ -257,7 +260,7 @@ def _count(data: dict, key: str) -> int | None:
     return number
 
 
-class CatalogRepository(StoryRepository):
+class CatalogRepository(StoryRepository, RelationRepository):
     def __init__(self, session: Session) -> None:
         self._s = session
 
@@ -414,6 +417,7 @@ class CatalogRepository(StoryRepository):
                 for a in s.exec(select(Asset).order_by(col(Asset.name))).all()
             ],
             "game": self.game(),
+            "character_relations": self.relation_rows(),
         }
 
     def game(self) -> dict:

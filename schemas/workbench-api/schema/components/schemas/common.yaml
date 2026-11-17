@@ -390,6 +390,12 @@ ErrorCode:
     - story.too_many
     - story.flags_not_list
     - story.relation_to_itself
+    - relation.same_ends
+    - relation.exists
+    - relation.kind_unknown
+    - relation.too_long
+    - relation.incomplete
+    - relation.ask_first
     - story.sentence.empty
     - story.sentence.too_long
     - story.writer.no_answer

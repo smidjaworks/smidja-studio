@@ -6,13 +6,14 @@ over the repository a request was given.
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 
 from sprite_workbench.web.errors import Exists, Invalid, Missing
 
 from ...catalog import coverage, seed
 from ...catalog.removal import Removal, checked_kind
 from ...catalog.repository import CatalogRepository
+from ...catalog.repository.relations import RelationRow
 from ...exports import handoff
 
 # Does this link still point at something? link -> bool; the route knows the library and the frame sets.
@@ -186,6 +187,23 @@ class CatalogService:
 
     def remove_character(self, character_id: str) -> None:
         self._writer.remove_character(character_id)
+
+    def save_character_relation(self, data: Mapping[str, object]) -> RelationRow:
+        """A tie between two characters, made or changed (``catalog/repository/relations.py``)."""
+        return self._writer.save_character_relation(data)
+
+    def relate_characters(self, data: Mapping[str, object]) -> RelationRow:
+        """A tie made, or the one the two already have changed: the tie from one to the other, or
+        the one back when it holds both ways. What a model calls, since it cannot know the id."""
+        ends = (str(data.get("from_id") or ""), str(data.get("to_id") or ""))
+        found = self._writer.tie_of(*ends, both_ways=bool(data.get("mutual")))
+        if found is None:
+            return self._writer.save_character_relation(data)
+        ends = {"from_id": found.from_id, "to_id": found.to_id}
+        return self._writer.save_character_relation({**data, **ends, "id": found.id})
+
+    def remove_character_relation(self, relation_id: str) -> None:
+        self._writer.remove_character_relation(relation_id)
 
     def apply_template(
         self, character_id: str, template_id: str | None, clear_overrides: bool

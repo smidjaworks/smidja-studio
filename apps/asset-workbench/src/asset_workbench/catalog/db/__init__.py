@@ -7,6 +7,7 @@ from .character import (  # noqa: F401
     Character,
     CharacterBoard,
     CharacterRef,
+    CharacterRelation,
     CharacterReq,
     CharacterSound,
 )
