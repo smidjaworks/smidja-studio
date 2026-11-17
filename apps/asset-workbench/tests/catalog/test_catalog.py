@@ -217,7 +217,7 @@ def test_a_variant_of_a_variant_is_refused(catalog):
     template, character, types = make_enemy(catalog)
     variant = catalog.save_character({"name": "Red", "variant_of": character})
 
-    with pytest.raises(ValueError, match="variant of a variant"):
+    with pytest.raises(ValueError, match="variation of a variation"):
         catalog.save_character({"name": "Dark red", "variant_of": variant["id"]})
 
 
