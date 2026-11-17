@@ -101,6 +101,14 @@ in `assets.json` under the sheet's id, with each sound's frame, then a Godot `Au
 An animation kept in parts (a run until the game says: `jump_start`, `_loop`, `_end`) reaches game
 export played once through as one; exporting its parts to the game folder, chained, is not built.
 
+- **A look's attached items out to the engines** (looks canvas 2026-11-17): an attached item
+  rides a point of every frame (a Godot `Sprite2D` under the point's `Marker2D`, a Unity child
+  `SpriteRenderer`, JSON points per frame). export-model carries no per-frame points or
+  attachments, so only a look's drawn-in animations go out (`walk@<slug>`). Also: compose reading a
+  look's attached items, the item's own loop (`look_slots.loop_ref`) played anywhere, a look's
+  picture saved after a reload (only while the page that asked is open), and the catalog reading
+  again when that picture lands.
+
 ## 3 · Owed checks
 
 - Agents on PydanticAI (docs/adr/0001): phases 0-2 and 4-8 are on main (every call to a
