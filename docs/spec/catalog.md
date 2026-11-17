@@ -72,9 +72,9 @@ entries and board pictures (`board_pictures`, kept in the library by way of the 
 `references/`) can be among them. The
 `description` holds what it looks like, for the prompts that will draw it.
 
-The list is the character's **gallery** (canvas 2026-11-17, G2a; revision 0025): each picture has
+The list is the character's **gallery** (canvas 2026-11-17, G2a; revision 0026): each picture has
 an `id`, a `role` and a `caption` (at most 120 characters, spaces folded). `role` is `reference`
-(the default, and what every picture from before 0025 is), `promotional`, `concept` or `other`.
+(the default, and what every picture from before 0026 is), `promotional`, `concept` or `other`.
 Only a reference is drawn from: generate with a character (`features/make/character_use.py`
 leaves out any other the page names), a board's character card and make… on it, and the board
 tools (`list_characters`, which the recipes planner reads too) are given the references alone
@@ -613,7 +613,7 @@ removed takes its pairings (`ON DELETE CASCADE`, and `PromptRepository.remove`);
 render that only drops out of the newest renders keeps them. Nothing is backfilled: renders made
 before 0024 name no saved prompt, only their prompt number in a batch long since changed.
 
-### A character's gallery (revision 0025)
+### A character's gallery (revision 0026)
 
 `character_refs` gains `role` (`VARCHAR(16)`, default `reference`) and `caption` (`VARCHAR(120)`,
 default empty), plain `ADD COLUMN`s as 0021's; every row there was is a reference. In `TABLES`, so
