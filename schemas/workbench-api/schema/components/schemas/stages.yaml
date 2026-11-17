@@ -896,6 +896,16 @@ PackKnobs:
         type: array
         items:
           type: string
+    left_out:
+      type: [object, 'null']
+      description: >
+        Frames taken off the sheet: a set's name (the open set's own too) to the file names of
+        its frames left off it. They stay in their set; the sheet packs the rest. Every frame of a
+        set left out is a 400 `pack.all_left_out`.
+      additionalProperties:
+        type: array
+        items:
+          type: string
     index:
       type: integer
       description: '`/build/pack/snap-preview` only: the frame to show before and after.'
@@ -924,6 +934,11 @@ SheetSet:
       description: Its frames' file names in the order they sit on the sheet, when that is not the files' own.
       items:
         type: string
+    left_out:
+      type: array
+      description: The file names of its frames taken off the sheet, when some are.
+      items:
+        type: string
   required: [set, animation, first, count]
 
 PackSets:
@@ -943,6 +958,11 @@ PackSets:
       description: The open set's frames' file names in the order the saved sheet has them; empty for the files' own order.
       items:
         type: string
+    own_left_out:
+      type: array
+      description: The open set's frames taken off the saved sheet, by file name; empty for none.
+      items:
+        type: string
     joined:
       type: array
       description: The other sets the saved sheet carries, in its order; empty for a sheet of one set.
@@ -959,7 +979,7 @@ PackSets:
           count:
             type: integer
         required: [name, count]
-  required: [own, own_animation, own_at, own_order, joined, offered]
+  required: [own, own_animation, own_at, own_order, own_left_out, joined, offered]
 
 Sheet:
   type: object

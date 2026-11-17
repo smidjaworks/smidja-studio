@@ -12,7 +12,7 @@ A single picture can join too, a fireball or an icon: **+ add › a picture…**
 
 ## Frame order
 
-On the **sheet** preview, drag a frame's cell onto another to put it before that one (or press **alt+←** / **alt+→** on a focused cell). A frame moves within its own set. The files keep their names; the order is kept with the sheet, and saving moves every animation along so it still plays the same pictures. **back to file order** undoes it.
+On the **sheet** preview, drag a frame's cell onto another to put it before that one (or press **alt+←** / **alt+→** on a focused cell). A frame moves within its own set. The files keep their names; the order is kept with the sheet, and saving moves every animation along so it still plays the same pictures. **back to file order** undoes it. The **×** on a cell (or **delete** on a focused one) takes that frame off the sheet; it stays in its frame set, and **bring back** puts every frame taken off back on.
 
 ## Settings
 

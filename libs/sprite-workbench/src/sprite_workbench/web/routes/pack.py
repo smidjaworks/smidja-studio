@@ -65,6 +65,8 @@ def sets(
         "own_animation": own.get("animation") if len(on_sheet) > 1 else None,
         "own_at": own_at,
         "own_order": own.get("order") or [],
+        # The open set's frames taken off this sheet (they stay in the set).
+        "own_left_out": own.get("left_out") or [],
         "joined": [span for span in on_sheet if not span["own"]],
         "offered": offered,
     }

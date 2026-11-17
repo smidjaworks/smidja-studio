@@ -115,7 +115,7 @@ export function PackStage({ stage, onSaved, onAssign, startView = "sheet" }: Pac
   // The preview card shows the sheet, plays it through its atlas, lists its frame data,
   // or makes the saved sheet's animations.
   const [view, setView] = useState(startView);
-  const joining = useRef<Joining>({ joined: [], own: "", ownAt: 0, order: {} });
+  const joining = useRef<Joining>({ joined: [], own: "", ownAt: 0, order: {}, leftOut: {} });
   const sheetImg = useRef<HTMLImageElement | null>(null);
   const { knobs, set, notify, layout, preview, snapPair } = usePackLayout(joining);
   const { saves, save } = usePackSave(knobs, joining, { onAssign, onAnimate: () => setView("animations") }, onSaved);
@@ -129,6 +129,7 @@ export function PackStage({ stage, onSaved, onAssign, startView = "sheet" }: Pac
   const cellDrag = usePackCells({
     layout, cells, imgRef: sheetImg, disabled: view !== "sheet" || !preview,
     onOrder: (setName, files) => sets.changeOrder({ ...joining.current.order, [setName as string]: files }),
+    onLeaveOut: (setName, file) => sets.leaveOut(setName, file),
   });
 
   return (
@@ -150,7 +151,7 @@ export function PackStage({ stage, onSaved, onAssign, startView = "sheet" }: Pac
           revision={saved.revision} onAnimationsSaved={() => { saved.read(); if (onSaved) onSaved(); }}
           frameData={knobs.frame_data} onFrameData={() => set("frame_data", true)} name={name}
           picture={{ sheet, imgRef: sheetImg, zoom, pixelated: !!(snapped && snapped.size > 1), cells, regions: regionsOf(layout, sets.joined.length > 0), overlay: cellDrag.overlay }}
-          cellDrag={cellDrag} onFileOrder={() => sets.changeOrder({})} />
+          cellDrag={cellDrag} onFileOrder={() => sets.changeOrder({})} onBringBack={() => sets.leaveOut(null)} />
       </div>
     </div>
   );

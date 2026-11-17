@@ -11,12 +11,13 @@
 import type { JSX, RefObject } from "preact";
 import { moved } from "../../../lib/collections.js";
 import { useReorder } from "../../../ui/reorder.js";
+import { IconX } from "../../../ui/icons.js";
 import { t } from "../../../lib/i18n.js";
 
 type Box = { x: number; y: number; w: number; h: number };
 type Frame = Box & { file: string };
 type Cell = Box & { n: number };
-type Span = { set: string | null; first: number; count: number; order?: string[] };
+type Span = { set: string | null; first: number; count: number; order?: string[]; left_out?: string[] };
 type Sheet = { width: number; height: number; layout: string; columns?: number };
 export type Layout = { sheet?: Sheet; frames?: Frame[]; sets?: Span[] } | null;
 
@@ -25,10 +26,13 @@ type PackCellsOptions = {
   cells: Cell[];
   imgRef: RefObject<HTMLImageElement | null>;
   onOrder: (set: string | null, files: string[]) => void;
+  // A frame taken off the sheet: its set and file name (the file stays in the set).
+  onLeaveOut: (set: string | null, file: string) => void;
   disabled?: boolean;
 };
 
-type PackCells = { overlay: JSX.Element | null; line: JSX.Element | null; ordered: boolean };
+// `leftOut`: how many frames are off the sheet, which the line offers to bring back.
+type PackCells = { overlay: JSX.Element | null; line: JSX.Element | null; ordered: boolean; leftOut: number };
 
 const pct = (part: number, whole: number) => `${(part / whole) * 100}%`;
 const boxStyle = (box: Box, sheet: Sheet) =>
@@ -54,7 +58,7 @@ function lift(event: DragEvent, img: HTMLImageElement | null, sheet: Sheet | und
 // `layout` is the atlas the page was answered (frames in sheet order, `sets` where each set's sit),
 // `cells` the grid's cells when the sheet is a grid; `onOrder(set, files)` hears a set's frames in
 // their new order. Answers the cells drawn over the preview and the line said above it.
-export function usePackCells({ layout, cells, imgRef, onOrder, disabled = false }: PackCellsOptions): PackCells {
+export function usePackCells({ layout, cells, imgRef, onOrder, onLeaveOut, disabled = false }: PackCellsOptions): PackCells {
   const sheet = layout?.sheet;
   const frames = layout?.frames || [];
   const spans = layout?.sets || [];
@@ -76,17 +80,22 @@ export function usePackCells({ layout, cells, imgRef, onOrder, disabled = false 
     count, axis: "x", before: true, canDrop, disabled: disabled || count < 2,
     onLift: (event: DragEvent, at: number) => lift(event, imgRef.current, sheet, frames[at]),
   });
-  if (!sheet || count < 2 || disabled) return { overlay: null, line: null, ordered: false };
-  const overlay = <CellsOverlay sheet={sheet} cells={cells} frames={frames} reorder={reorder} />;
-  return { overlay, line: orderLine(reorder.held, reorder.over, count), ordered: spans.some((s) => s.order) };
+  const leftOut = spans.reduce((sum, s) => sum + (s.left_out || []).length, 0);
+  if (!sheet || count < 2 || disabled) return { overlay: null, line: null, ordered: false, leftOut };
+  // A set's last frame on the sheet stays: a set is on it with a frame at least.
+  const leaveOut = (at: number) => { const span = spanOf(at); if (span.count > 1) onLeaveOut(span.set, frames[at].file); };
+  const canLeave = (at: number) => spanOf(at).count > 1;
+  const overlay = <CellsOverlay sheet={sheet} cells={cells} frames={frames} reorder={reorder} leave={{ can: canLeave, out: leaveOut }} />;
+  return { overlay, line: orderLine(reorder.held, reorder.over, count), ordered: spans.some((s) => s.order), leftOut };
 }
 
 type Reorder = ReturnType<typeof useReorder>;
-type CellsOverlayProps = { sheet: Sheet; cells: Cell[]; frames: Frame[]; reorder: Reorder };
+type Leave = { can: (at: number) => boolean; out: (at: number) => void };
+type CellsOverlayProps = { sheet: Sheet; cells: Cell[]; frames: Frame[]; reorder: Reorder; leave: Leave };
 
 // A grid's cells in order, the frame in each, and the first empty one as the place after the
 // last; a packed sheet's frames where they were packed.
-function CellsOverlay({ sheet, cells, frames, reorder }: CellsOverlayProps): JSX.Element {
+function CellsOverlay({ sheet, cells, frames, reorder, leave }: CellsOverlayProps): JSX.Element {
   const count = frames.length;
   const isGrid = sheet.layout === "grid" && cells.length > 0;
   const targets = isGrid
@@ -98,12 +107,19 @@ function CellsOverlay({ sheet, cells, frames, reorder }: CellsOverlayProps): JSX
       {targets.map(({ at, box, n }) => {
         const it = reorder.item(at);
         const frame = at < count ? frames[at] : null;
+        const onKeyDown = (event: KeyboardEvent) => {
+          if (frame && (event.key === "Delete" || event.key === "Backspace") && leave.can(at)) { event.preventDefault(); leave.out(at); return; }
+          if (it.props.onKeyDown) it.props.onKeyDown(event);
+        };
         return (
           <span key={n} role="listitem" class={"pack-cell" + (frame ? "" : " empty") + it.className}
-            tabindex={frame ? 0 : undefined} style={boxStyle(box, sheet)} {...it.props}
-            title={frame ? t("frame {n} · {file}: drag it before another, or alt+arrow", { n: at + 1, file: frame.file }) : t("drop here to put a frame last")}
+            tabindex={frame ? 0 : undefined} style={boxStyle(box, sheet)} {...it.props} onKeyDown={onKeyDown}
+            title={frame ? t("frame {n} · {file}: drag it before another, or alt+arrow; delete takes it off the sheet", { n: at + 1, file: frame.file }) : t("drop here to put a frame last")}
             aria-label={frame ? t("frame {n}, {file}", { n: at + 1, file: frame.file }) : t("after the last frame")}>
             {isNumbered && <span class="pack-cell-n">{n}</span>}
+            {frame && leave.can(at) && <button type="button" class="icon-btn pack-cell-x" draggable={false}
+              aria-label={t("take frame {n} off the sheet", { n: at + 1 })} title={t("take it off the sheet; the frame stays in its set")}
+              onClick={(event) => { event.stopPropagation(); leave.out(at); }}><IconX size="xs" /></button>}
           </span>
         );
       })}

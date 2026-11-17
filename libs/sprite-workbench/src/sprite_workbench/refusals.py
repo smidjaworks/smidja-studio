@@ -272,6 +272,8 @@ CODES: dict[str, tuple[str, ...]] = {
     "pack.animation_twice": ("name",),
     "pack.own_at_outside": ("max",),
     "pack.order_malformed": (),
+    "pack.left_out_malformed": (),
+    "pack.all_left_out": ("set",),
     "pack.no_picture_store": (),
     "pack.picture_too_large": (),
     "pack.picture_unusable": (),

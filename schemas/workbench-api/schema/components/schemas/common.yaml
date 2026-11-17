@@ -197,6 +197,8 @@ ErrorCode:
     - pack.sets_too_many
     - pack.own_at_outside
     - pack.order_malformed
+    - pack.left_out_malformed
+    - pack.all_left_out
     - pack.no_picture_store
     - pack.picture_too_large
     - pack.picture_unusable

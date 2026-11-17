@@ -11,7 +11,15 @@ from conftest import scene
 from PIL import Image
 
 from sprite_packer import set_animations
-from sprite_workbench.pack import PackStage, _stamped, pack_settings, parse_cell, parse_color
+from sprite_workbench.pack import (
+    PackStage,
+    _stamped,
+    pack_settings,
+    parse_cell,
+    parse_color,
+    sheet_sets,
+)
+from sprite_workbench.refusals import Invalid
 
 
 @pytest.fixture()
@@ -549,3 +557,35 @@ def test_a_new_order_moves_every_saved_animation_with_its_pictures(sprites, tmp_
     by_name = {a["name"]: a for a in result["animations"]}
     assert by_name["walk"]["frames"] == [4, 5, 5]
     assert "sets" not in json.loads(atlas_file.read_text(encoding="utf-8"))
+
+
+# ---- frames taken off the sheet (they stay in their set) ---------------------------------------
+
+
+def test_frames_left_out_stay_in_the_set_and_off_the_sheet(sprites, tmp_path):
+    stage = PackStage(sprites)
+    atlas = stage.layout({"left_out": {"sprites": ["solid_01.png", "padded_00.png"]}})
+
+    files = [f["file"] for f in atlas["frames"]]
+    assert files == ["padded_01.png", "solid_00.png", "solid_02.png", "solid_03.png"]
+    assert atlas["sets"][0]["left_out"] == ["padded_00.png", "solid_01.png"]
+    assert "order" not in atlas["sets"][0]
+    assert (sprites / "solid_01.png").exists()
+
+    out = tmp_path / "sheets" / "sprites.png"
+    PackStage(sprites).save({"left_out": {"sprites": ["solid_01.png"]}}, out)
+    saved = json.loads(out.with_suffix(".json").read_text(encoding="utf-8"))
+    assert len(saved["frames"]) == 5
+    assert saved["sets"][0]["left_out"] == ["solid_01.png"]
+    assert sheet_sets(out.with_suffix(".json"))[0]["left_out"] == ["solid_01.png"]
+
+
+def test_leaving_out_every_frame_or_a_malformed_list_is_refused(sprites):
+    stage = PackStage(sprites)
+    every = [p.name for p in sprites.iterdir()]
+    with pytest.raises(Invalid) as all_out:
+        stage.layout({"left_out": {"sprites": every}})
+    assert all_out.value.code == "pack.all_left_out"
+    with pytest.raises(Invalid) as bad:
+        stage.layout({"left_out": {"sprites": "solid_01.png"}})
+    assert bad.value.code == "pack.left_out_malformed"
