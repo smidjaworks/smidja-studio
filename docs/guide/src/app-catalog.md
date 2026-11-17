@@ -58,7 +58,9 @@ Put two characters' cards on a board and the tie the catalog has between them sh
 
 ## Variations and items
 
-A **variation** is another form of a character: a fire form, a winter coat, a recolour, the same body holding a staff. It is a character of its own under its base, sharing the base's role, directions and template, with its own name, portrait, items and animations. In the character list a variation stands under its base; **make ▾** in a base's head offers **a variant…**.
+A **variation** is another form of a character: a fire form, a winter coat, a recolour, the same body holding a staff. It is a character of its own under its base, sharing the base's role, directions and template, with its own name, portrait, items and animations. In the character list a variation stands under its base.
+
+To make one, choose **make ▾ › a variation…** in her head. **Start from** says where its picture comes from: **her picture** renders her portrait through an edit pipeline, with her own prompt to change and presets such as *fire form* or *winter coat*; **a picture I have** uses a picture you already kept, with no render; **items** renders her portrait together with an item's picture; **a recolour** opens recolour on her portrait, which makes the variation named by the look. Give it a **name**, and tick in **its own from the start** the animations it will have of its own; the rest follow the base. **render the variation** makes it at once and puts the render on the line: you can close the dialog, and when the render lands its first picture becomes the variation's portrait and the first of its gallery, the rest wait in assets. Another person (a sister, a rival) is a character of their own: make one with **+ character** and relate them.
 
 For each animation the base needs, a variation either has its own, **follows the base** (it uses the base's frames and costs nothing), or does not need it. In **Coverage** a base's variations are rows under it: a followed cell reads *attached · follows the base*, one it does not need is a dash, and its own cells are counted in its own ring. **Gaps** lists a variation's own animations as a group of their own. Game export writes a variation's sheets under its own folder (*snow_fox/fire/walk_down*); a character with no variations is exported as before.
 
@@ -69,6 +71,8 @@ The looks of earlier versions are variations now: each became a variation named 
 ## Game export
 
 Writes the approved animations (or, if you choose, those to review too with **+ to review**, or **all**) into your game's folder for Godot, Unity or plain files, with an optional `assets.json` manifest. The right side shows exactly what will be written. Sheets whose height drifts are held back. A file you changed in the game is kept unless you choose to replace it.
+
+A character's variations each get a folder under hers, with the same animation names, so the game swaps one for another: **variations** chooses **each its own folder** or **the base only**. An animation a variation follows is named in `assets.json`, pointing at the base's sheet; tick **write what one follows from the base too** to write a copy into the variation's folder as well. Each row shows the variation's portrait, and a copy says *the base's, copied*.
 
 ## Auto-tag rules
 
