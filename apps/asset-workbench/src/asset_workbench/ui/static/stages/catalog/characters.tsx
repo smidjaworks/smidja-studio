@@ -5,12 +5,14 @@
 // *not saved* and keeps what was typed (character_model.ts) while another character, tab or place
 // is looked at; *revert* puts it back as saved. The details view is
 // character_details.tsx (its parts character_requires.tsx and character_links.tsx); the draft and
-// the body a save sends are character_model.ts's.
+// the body a save sends are character_model.ts's. Her looks (the same body holding or wearing
+// other things) are looks.tsx; the list names them under her, and "make ▾" makes a look or a variant.
 
 import type { JSX } from "preact";
 import { useState } from "../../vendor/hooks.module.js";
 import { Segmented } from "../../ui/toggles.js";
 import { IconChecklist, IconPlay, IconPlus } from "../../ui/icons.js";
+import { MenuButton } from "../../ui/menus.js";
 import { EmptyState } from "../../ui/empty.js";
 import { Avatar, Ring } from "../../shared/catalog_status.js";
 import { linkThumb, useLibrary } from "./portrait.js";
@@ -21,6 +23,8 @@ import { ReelView } from "./reel.js";
 import { SidesView } from "./sides.js";
 import { SoundsView } from "./sounds_view.js";
 import { GalleryView } from "./gallery.js";
+import { LooksView } from "./looks.js";
+import { freshName, heldText, looksOf } from "./looks_model.js";
 import { StoryView, useCharacterStory } from "./story_view.js";
 import { RelationsView } from "./relations_view.js";
 import { tiesOf } from "./relation_model.js";
@@ -31,17 +35,17 @@ import { blank, bodyOf, castOrder, draftOf, hasUnsaved, keepUnsaved, owedOf, uns
 import type { CharacterDraft } from "./character_model.js";
 import { CharacterDetails } from "./character_details.js";
 import type { Act, CatalogData, CatalogDrawer, Character, CoverageMatrix, OpenBoard, OpenSet, OpenSoundTab } from "./state.js";
-import { t, tn } from "../../lib/i18n.js";
+import { t, tc, tn } from "../../lib/i18n.js";
 
 type CoverageRow = CoverageMatrix["rows"][number];
-type View = "details" | "gallery" | "sheets" | "scenes" | "story" | "reel" | "sides" | "sounds" | "relations";
+type View = "details" | "gallery" | "looks" | "sheets" | "scenes" | "story" | "reel" | "sides" | "sounds" | "relations";
 
 // Set by the gallery's "make character", so the catalog opens on the character just made.
 let wanted: string | null = null;
 export const showCharacter = (id: string): void => { wanted = id; };
 
-// A character is seen nine ways: its details (this form), its gallery (gallery.tsx: its
-// references, promotional and concept art), its sheets, its scenes, where the
+// A character is seen ten ways: its details (this form), its gallery (gallery.tsx: its
+// references, promotional and concept art), its looks (looks.tsx), its sheets, its scenes, where the
 // story names it (story_view.tsx; the count is its quests and dialogs, once read), its reel
 // (every animation playing), its sides (every direction it faces, laid out as the game is seen)
 // its sounds (sounds_view.tsx) and its ties to the others (relations_view.tsx).
@@ -49,12 +53,16 @@ function views(data: CatalogData, character: Character, row: CoverageRow | undef
   const slots = data.animations.filter((a) => a.character_id === character.id && (a.sheet_ref || a.anim_ref)).length;
   const scenes = data.scenes.filter((s) => s.character_id === character.id).length;
   const inStory: Segment = ["story", <>{t("story")} {story && <span class="n">{story.counts.places}</span>}</>];
-  const related: Segment = ["relations", <>{t("relations")} <span class="n">{tiesOf(data.character_relations, character.id).length}</span></>];
-  const inGallery: Segment = ["gallery", <>{t("gallery")} <span class="n">{(character.references || []).length}</span></>];
-  return [["details", t("details")], inGallery, ["sheets", <>{t("sheets")} <span class="n">{slots}{row && row.total ? "/" + row.total : ""}</span></>],
-    ["scenes", <>{t("scenes")} <span class="n">{scenes}</span></>], inStory, ["reel", <><IconPlay size="sm" /> {t("reel")}</>], ["sides", t("sides")],
-    ["sounds", <>{t("sounds")} <span class="n">{character.sounds.length}</span></>], related];
+  const related: Segment = ["relations", counted(t("relations"), tiesOf(data.character_relations, character.id).length)];
+  const inGallery: Segment = ["gallery", counted(t("gallery"), (character.references || []).length)];
+  const sheets = `${slots}${row && row.total ? "/" + row.total : ""}`;
+  return [["details", t("details")], inGallery, ["looks", counted(t("looks"), looksOf(data, character.id).length)],
+    ["sheets", counted(t("sheets"), sheets)], ["scenes", counted(t("scenes"), scenes)], inStory,
+    ["reel", <><IconPlay size="sm" /> {t("reel")}</>], ["sides", t("sides")], ["sounds", counted(t("sounds"), character.sounds.length)], related];
 }
+
+// A view's name and how many it holds.
+const counted = (label: string, n: number | string): JSX.Element => <>{label} <span class="n">{n}</span></>;
 
 type CatalogWays = { open: (drawer: CatalogDrawer) => void; onOpenSet?: OpenSet; onOpenBoard?: OpenBoard; onSoundTab?: OpenSoundTab; onGo: (tab: string) => void };
 
@@ -103,7 +111,7 @@ function CharacterForm({ data, matrix, start, draftKey, onDraft, act, open, onOp
   const shown = live && view !== "details" ? { character: live, view } : null;
   return (
     <div class="panel cat-form" aria-busy={form.isSaving ? "true" : undefined}>
-      <CharacterHead data={data} draft={draft} live={live} row={row} story={story} view={view} onView={onView} onVariant={onVariant}
+      <CharacterHead data={data} draft={draft} live={live} row={row} story={story} view={view} onView={onView} onVariant={onVariant} act={act}
         isSaving={form.isSaving} isUnsaved={form.isUnsaved} onRevert={form.revert} onSave={form.save} onRemove={form.remove} />
       {shown
         ? <CharacterView data={data} matrix={matrix} character={shown.character} story={story} view={shown.view} act={act} open={open} onOpenSet={onOpenSet} onSoundTab={onSoundTab} onGo={onGo} onChoose={onChoose} />
@@ -122,6 +130,7 @@ type CharacterHeadProps = {
   view: View;
   onView: (view: View) => void;
   onVariant: (id: string) => void;
+  act: Act;
   isSaving: boolean;
   isUnsaved: boolean;
   onRevert: () => void;
@@ -139,15 +148,24 @@ function Unsaved({ onRevert }: { onRevert: () => void }): JSX.Element {
   );
 }
 
-// The form's head: its name and facts, the views, make a variant, remove, not saved, and add or save.
-function CharacterHead({ data, draft, live, row, story, view, onView, onVariant, isSaving, isUnsaved, onRevert, onSave, onRemove }: CharacterHeadProps): JSX.Element {
+// make ▾ (looks canvas, L3): a new look of her (shown in her looks), or a variant, a character of its own.
+function MakeMenu({ data, live, onView, onVariant, act }: Pick<CharacterHeadProps, "data" | "onView" | "onVariant" | "act"> & { live: Character }): JSX.Element {
+  const newLook = () => act(api.catalog.looks.save({ character_id: live.id, name: freshName(looksOf(data, live.id)) }), t("added a look"))
+    .then((saved) => { if (saved) onView("looks"); });
+  const items = [{ id: "look", label: t("a new look…"), desc: t("the same character holding or wearing something else") },
+    ...(live.variant_of ? [] : [{ id: "variant", label: t("a variant…"), desc: t("a different body or palette: a character of its own") }])];
+  return <MenuButton label={tc("catalog", "make")} name={t("make a look or a variant")} caret items={items} onPick={(id) => (id === "look" ? newLook() : onVariant(live.id))} />;
+}
+
+// The form's head: its name and facts, the views, make ▾, remove, not saved, and add or save.
+function CharacterHead({ data, draft, live, row, story, view, onView, onVariant, act, isSaving, isUnsaved, onRevert, onSave, onRemove }: CharacterHeadProps): JSX.Element {
   const isFresh = !draft.id;
   return (
     <div class="cat-row head">
       <div class="grow"><h2>{isFresh ? (draft.variant_of ? t("New variant") : t("New character")) : draft.name || t("Character")}</h2>
         {!isFresh && <div class="hint">{draft.role} · {tn(draft.directions, "{n} direction", "{n} directions")}{row && row.total ? " · " + t("{n} of {count} approved", { n: row.done, count: row.total }) : ""}</div>}</div>
       {live && <Segmented label={t("show")} className="cat-views" value={view} onChange={onView} options={views(data, live, row, story)} />}
-      {draft.id && !draft.variant_of && <button type="button" class="btn tonal" onClick={() => { if (draft.id) onVariant(draft.id); }}>{t("make a variant")}</button>}
+      {live && <MakeMenu data={data} live={live} onView={onView} onVariant={onVariant} act={act} />}
       {draft.id && <ConfirmButton kind={t("character")} removal={{ kind: "character", id: draft.id, name: draft.name }} onConfirm={onRemove} />}
       {isUnsaved && <Unsaved onRevert={onRevert} />}
       <button type="button" class="btn filled" disabled={!draft.name.trim() || isSaving} onClick={onSave}>{isFresh ? t("add") : t("save")}</button>
@@ -165,9 +183,10 @@ type CharacterViewProps = Omit<CatalogWays, "onOpenBoard"> & {
   onChoose: (id: string) => void;
 };
 
-// A saved character's other views: its gallery, sheets, scenes, story, reel, sides, sounds or relations.
+// A saved character's other views: its gallery, looks, sheets, scenes, story, reel, sides, sounds or relations.
 function CharacterView({ data, matrix, character, story, view, act, open, onOpenSet, onSoundTab, onGo, onChoose }: CharacterViewProps): JSX.Element {
   if (view === "relations") return <RelationsView data={data} character={character} act={act} onChoose={onChoose} onGo={onGo} />;
+  if (view === "looks") return <LooksView data={data} matrix={matrix} character={character} act={act} />;
   if (view === "story") return <StoryView story={story} />;
   if (view === "gallery") return <GalleryView key={character.id} character={character} act={act} />;
   if (view === "sounds") return <SoundsView data={data} matrix={matrix} character={character} act={act} onSoundTab={onSoundTab} />;
@@ -196,7 +215,7 @@ export function CharactersTab({ data, matrix, act, open, onOpenSet, onOpenBoard,
 
   return (
     <div class="cat-page cat-split">
-      <CharacterList data={data} matrix={matrix} chosen={chosen} onChoose={choose} />
+      <CharacterList data={data} matrix={matrix} chosen={chosen} onChoose={choose} onLooks={(id) => { choose(id); setView("looks"); }} />
       <CharacterForm key={chosen + variantOf + (selected ? selected.updated : "")} data={data} matrix={matrix} start={start} act={act}
         draftKey={chosen + variantOf} onDraft={() => redraw((count: number) => count + 1)}
         open={open} onOpenSet={onOpenSet} onOpenBoard={onOpenBoard} onSoundTab={onSoundTab} onGo={onGo} onChoose={choose}
@@ -207,10 +226,10 @@ export function CharactersTab({ data, matrix, act, open, onOpenSet, onOpenBoard,
   );
 }
 
-type CharacterListProps = { data: CatalogData; matrix: CoverageMatrix; chosen: string; onChoose: (id: string) => void };
+type CharacterListProps = { data: CatalogData; matrix: CoverageMatrix; chosen: string; onChoose: (id: string) => void; onLooks: (id: string) => void };
 
-// The cast, each original followed by its variants, and + character.
-function CharacterList({ data, matrix, chosen, onChoose }: CharacterListProps): JSX.Element {
+// The cast, each original followed by its looks and its variants (looks canvas, L3), and + character.
+function CharacterList({ data, matrix, chosen, onChoose, onLooks }: CharacterListProps): JSX.Element {
   const { byId } = useLibrary();
   const order = castOrder(data.characters);
   return (
@@ -219,21 +238,34 @@ function CharacterList({ data, matrix, chosen, onChoose }: CharacterListProps): 
         <button type="button" class="btn tonal" onClick={() => onChoose("new")}><IconPlus size="md" /> {t("character")}</button></div>
       {order.length === 0 ? <EmptyState inline icon={IconChecklist} title={t("no characters yet")}>{t("Fill in the form and add the first.")}</EmptyState> : <div class="panel">
         {order.map((c) => <CharacterItem key={c.id} data={data} character={c} byId={byId} isOn={c.id === chosen} isUnsaved={hasUnsaved(c.id)}
-          percent={matrix.rows.find((r) => r.character_id === c.id)?.percent ?? 0} onChoose={() => onChoose(c.id)} />)}</div>}
+          percent={matrix.rows.find((r) => r.character_id === c.id)?.percent ?? 0} onChoose={() => onChoose(c.id)} onLooks={() => onLooks(c.id)} />)}</div>}
     </div>
   );
 }
 
-type CharacterItemProps = { data: CatalogData; character: Character; byId: LibraryById; isOn: boolean; isUnsaved: boolean; percent: number; onChoose: () => void };
+type CharacterItemProps = { data: CatalogData; character: Character; byId: LibraryById; isOn: boolean; isUnsaved: boolean; percent: number; onChoose: () => void; onLooks: () => void };
 
-function CharacterItem({ data, character: c, byId, isOn, isUnsaved, percent, onChoose }: CharacterItemProps): JSX.Element {
+// Her looks, under her: each its name and what it holds; picking one shows her looks.
+function LookItems({ data, character, onLooks }: { data: CatalogData; character: Character; onLooks: () => void }): JSX.Element {
+  return <>{looksOf(data, character.id).map((look) => (
+    <button type="button" key={look.id} class="cat-item look" onClick={onLooks}>
+      <span class="grow"><b>{look.name}</b><span class="hint">{t("look")} · {heldText(look)}</span></span>
+    </button>
+  ))}</>;
+}
+
+function CharacterItem(props: CharacterItemProps): JSX.Element {
+  return <><CharacterRow {...props} /><LookItems data={props.data} character={props.character} onLooks={props.onLooks} /></>;
+}
+
+function CharacterRow({ data, character: c, byId, isOn, isUnsaved, percent, onChoose }: CharacterItemProps): JSX.Element {
   const isStarred = !!(c.portrait && c.portrait.kind === "library" && byId.get(c.portrait.ref)?.starred);
   const template = c.template_id ? " · " + (data.templates.find((one) => one.id === c.template_id)?.name || "") : "";
   return (
     <button type="button" class={"cat-item" + (isOn ? " on" : "") + (c.variant_of ? " variant" : "")}
       aria-pressed={isOn} onClick={onChoose}>
       <Avatar name={c.name} src={linkThumb(c.portrait, byId, 96)} starred={isStarred} />
-      <span class="grow"><b>{c.name}{isUnsaved && <span class="tabstrip-dot" title={t("unsaved changes")} aria-label={t("unsaved changes")}></span>}</b><span class="hint">{c.variant_of ? t("variant") : c.role} · {tn(c.directions, "{n} direction", "{n} directions")}{template}</span></span>
+      <span class="grow"><b>{c.name}{isUnsaved && <span class="tabstrip-dot" title={t("unsaved changes")} aria-label={t("unsaved changes")}></span>}</b><span class="hint">{c.variant_of ? t("variant · a character of its own") : c.role} · {tn(c.directions, "{n} direction", "{n} directions")}{template}</span></span>
       <Ring percent={percent} />
     </button>
   );

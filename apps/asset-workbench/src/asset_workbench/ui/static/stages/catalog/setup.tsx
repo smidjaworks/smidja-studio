@@ -1,5 +1,6 @@
 // The lists the rest of the catalog is built from: the animation types every character may need,
-// the templates that require sets of them, the layer presets applied to areas, and a backup of the
+// the templates that require sets of them, the layer presets applied to areas, the slots a look's
+// items go in (setup_slots.tsx), and a backup of the
 // whole catalog. Each list is a row you open to edit; nothing is written until its save.
 
 import type { ComponentChildren, JSX, TargetedEvent } from "preact";
@@ -10,6 +11,7 @@ import { NumberField, TextField } from "../../ui/fields.js";
 import { IconArrowUp, IconPlus, IconTrash } from "../../ui/icons.js";
 import { saveBlob } from "../../lib/download.js";
 import { TagRules } from "./tag_rules.js";
+import { ItemSlots } from "./setup_slots.js";
 import * as api from "../../lib/api.js";
 import { Chip } from "../../ui/chip.js";
 import { ConfirmButton, EditableList, Field, FormActions, counted, usedBy } from "./fields.js";
@@ -198,7 +200,7 @@ function Backup({ data, act }: Lists): JSX.Element {
 export function SetupTab({ data, act }: Lists): JSX.Element {
   return (
     <div class="cat-page cat-stack">
-      <AnimTypes data={data} act={act} /><Templates data={data} act={act} /><Presets data={data} act={act} /><TagRules data={data} act={act} /><Backup data={data} act={act} />
+      <AnimTypes data={data} act={act} /><Templates data={data} act={act} /><Presets data={data} act={act} /><ItemSlots data={data} act={act} /><TagRules data={data} act={act} /><Backup data={data} act={act} />
     </div>
   );
 }

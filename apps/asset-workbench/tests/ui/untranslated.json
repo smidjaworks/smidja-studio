@@ -7,7 +7,6 @@
   "shared/layers_strip.tsx": 1,
   "shared/make_parts.tsx": 1,
   "shared/picker_parts.tsx": 1,
-  "stages/catalog/characters.tsx": 2,
   "stages/catalog/game_export.tsx": 1,
   "stages/catalog/row.tsx": 1,
   "stages/generate_filmstrip.tsx": 1,

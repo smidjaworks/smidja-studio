@@ -3844,6 +3844,47 @@ section:first-of-type > .cat-gh { border-top: 1px solid var(--border-subtle); }
 .cat-form { padding: 20px; display: flex; flex-direction: column; gap: 18px; min-width: 0; }
 .cat-section { display: flex; flex-direction: column; gap: 12px; padding-top: 4px; }
 
+/* A character's looks (stages/catalog/looks.tsx, look_parts.tsx, item_fields.tsx; looks canvas
+   2026-11-17): her looks beside the one picked, a SlotRow per slot with an ItemChip in it, the
+   look's animations; in the list and the matrix a look sits under her; an item's grip on its picture. */
+.cat-item.look { height: 44px; padding-left: 34px; }
+.cat-item.base { cursor: default; }
+.cat-item b .hint { display: inline; }
+.cat-item.base:hover { background: none; }
+.looks { display: grid; grid-template-columns: minmax(220px, 280px) minmax(0, 1fr); gap: 20px; align-items: start; }
+.looks-list { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.looks-list .cat-item { border: 1px solid var(--border-subtle); border-radius: var(--radius-md); }
+.looks-list .cat-item.on { border-color: var(--accent-info); }
+.look-panel { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.look-panel h3 { font-size: 13px; color: var(--text-primary); margin: 0; }
+.look-top { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 16px; align-items: start; }
+.look-picture { width: 200px; height: 200px; border-radius: var(--radius-md); background: var(--bg-input); overflow: hidden;
+  display: flex; align-items: center; justify-content: center; }
+.look-picture img { width: 100%; height: 100%; object-fit: contain; }
+.look-fields { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.slot-rows { display: flex; flex-direction: column; }
+.slot-row { display: flex; align-items: center; gap: 14px; min-height: 56px; padding: 6px 0; border-top: 1px solid var(--border-subtle); }
+.slot-name { width: 100px; flex: none; color: var(--text-secondary); }
+.slot-row .grow { min-width: 0; }
+.slot-row .dd { max-width: 240px; }
+.slot-how { display: flex; align-items: center; gap: 8px; flex: none; }
+.item-chip { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.item-chip b { display: block; color: var(--text-primary); font-size: 13px; }
+.item-chip .hint { display: block; }
+.look-anims { display: flex; flex-direction: column; gap: 4px; }
+.look-anims .cat-row { min-height: 32px; border-top: 1px solid var(--border-subtle); }
+.cat-r.look .cat-who { padding-left: 54px; }
+.cat-cell.follows { cursor: default; border-style: dashed; border-left-style: dashed; background: none; }
+.cat-cell.follows:hover { background: none; border-color: var(--border-subtle); }
+.cat-follows { display: flex; align-items: center; gap: 4px; font-size: 11px; color: var(--text-tertiary); white-space: nowrap; overflow: hidden; }
+.grip-pic { position: relative; display: block; max-width: 220px; border-radius: var(--radius-md); overflow: hidden; background: var(--bg-input);
+  cursor: crosshair; touch-action: none; }
+.grip-pic img { display: block; width: 100%; height: auto; }
+.grip-mark { position: absolute; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; border: 2px solid var(--text-primary);
+  box-shadow: 0 0 0 2px var(--bg-app); pointer-events: none; }
+.grip-tag { position: absolute; left: 16px; top: -4px; padding: 0 6px; border-radius: var(--radius-sm); font-size: 11px;
+  background: var(--bg-panel-raised); color: var(--text-primary); white-space: nowrap; }
+
 /* A character's sounds (stages/catalog/sound_parts.tsx, cell_sounds.tsx, sounds_view.tsx): a sound's
    row (play, wave, length, where it starts, name, remove); in an animation's drawer the frames as
    a strip with a tick where a sound starts; on the character, one row per action. */

@@ -34,6 +34,15 @@ export function slotsBody(slots: ReadonlyArray<Slot>, chosen: Record<string, Slo
   }));
 }
 
+// A look's slots (edit_modes.ts, LOOK): the character is the picture; each item goes, in order,
+// into a reference left with nothing, so one set of renders holds her with all of them.
+export function lookSlotsBody(slots: ReadonlyArray<Slot>, chosen: Record<string, SlotChoice>, items: ReadonlyArray<string>): Record<string, string> {
+  const body = slotsBody(slots, chosen);
+  const left = [...items];
+  for (const slot of slots) if (isReference(slot) && body[slot.node] === "none" && left.length) body[slot.node] = left.shift() as string;
+  return body;
+}
+
 // The renders to choose from, asked for when the picker first opens.
 function useRenders(isWanted: boolean): Render[] | null {
   const [renders, setRenders] = useState<Render[] | null>(null);

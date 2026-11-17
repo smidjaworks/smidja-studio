@@ -53,7 +53,7 @@ export function CatalogView({ catalog, onOpenSet, onUseProject, onOpenBoard, onS
 }
 
 type CellOpen = Extract<CatalogDrawer, { ownerId: string }>;
-const isCell = (drawer: CatalogDrawer): drawer is CellOpen => drawer.kind === "cell" || drawer.kind === "assetAnim";
+const isCell = (drawer: CatalogDrawer): drawer is CellOpen => drawer.kind === "cell" || drawer.kind === "assetAnim" || drawer.kind === "lookAnim";
 
 // The drawer open over the page: a cell's (a character's or an asset's animation), or an item's.
 // One taking over from a drawer already open (another tile picked) is drawn in place, `still`.

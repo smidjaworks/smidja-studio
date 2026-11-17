@@ -40,6 +40,16 @@ export const EDIT_PRESETS = [
   { label: w("remove…"), prompt: "edit.remove", name: "edit" },
   { label: w("fix hands"), prompt: "edit.fix_hands", name: "fixed" },
 ];
+
+// Where a look's item goes (looks canvas, L5): words added to the end of a look's instruction.
+export const LOOK_PRESETS = [
+  { label: w("in the right hand"), prompt: "look.right_hand", name: "right hand" },
+  { label: w("in both hands"), prompt: "look.both_hands", name: "both hands" },
+  { label: w("on the back"), prompt: "look.back", name: "back" },
+  { label: w("at the belt"), prompt: "look.belt", name: "belt" },
+  { label: w("worn as a cape"), prompt: "look.cape", name: "cape" },
+  { label: w("on the head"), prompt: "look.head", name: "head" },
+];
 export type EditPreset = (typeof EDIT_PRESETS)[number];
 
 // The words a preset puts in the instruction (its model prompt, edit.*).
@@ -72,8 +82,9 @@ function finishedItems(run: EditRun, result: EditResult): EditItem[] {
 }
 
 // Put the edit `body` on the line under `key` (`track` is useProgress()'s); `total` is how many
-// images it makes, so its tiles are laid out before any has started.
-export function startEdit(track: Track, key: string, body: unknown, label: string, total: number): EditRun {
+// images it makes, so its tiles are laid out before any has started. `onMade` hears what it made,
+// once, while the page that asked is open (a look's picture is saved from it).
+export function startEdit(track: Track, key: string, body: unknown, label: string, total: number, onMade?: (ids: string[]) => void): EditRun {
   const run: EditRun = { id: null, body, label, total, items: [], made: null, failed: null };
   setRun(key, run);
   // A run forgotten since (its dialog finished, another project opened) is not brought back.
@@ -85,6 +96,7 @@ export function startEdit(track: Track, key: string, body: unknown, label: strin
       run.made = result.run_image_ids || [];
       if (result.stopped) run.stopped = true;
       save();
+      if (run.made.length) onMade?.(run.made);
     })
     // One taken off the line is no failure: the line's watcher lets it go.
     .catch((error) => { if (!(error as { cancelled?: boolean }).cancelled) { run.failed = errorText(error); save(); } });
