@@ -539,4 +539,12 @@ export default {
   "see the pictures…": "zobrazit obrázky…",
   "{n} looks hold something in it": { one: "{n} vzhled v něm něco drží", few: "{n} vzhledy v něm něco drží", other: "{n} vzhledů v něm něco drží" },
   "rendering {n} pictures of the look. Carry on; they are followed in the title bar.": { one: "vykresluje se {n} obrázek vzhledu. Pokračuj; sleduje se v titulní liště.", few: "vykreslují se {n} obrázky vzhledu. Pokračuj; sledují se v titulní liště.", other: "vykresluje se {n} obrázků vzhledu. Pokračuj; sledují se v titulní liště." },
+  "catalog|variations": "variace",
+  "each its own folder": "každá ve vlastní složce",
+  "the base only": "jen základ",
+  "write what one follows from the base too": "zapsat i to, co variace přebírá ze základu",
+  "a copy of the base's sheet goes in each variation's folder, under the same animation names": "kopie listu základu jde do složky každé variace, pod stejnými názvy animací",
+  "assets.json says which animations a variation takes from the base": "assets.json říká, které animace variace přebírá ze základu",
+  "the base's, copied": "základu, zkopírováno",
+  "followed by {names}": "přebírá {names}",
 };
