@@ -706,7 +706,7 @@ export default {
   "its level": "její úroveň",
   "placed props": "rozmístěné rekvizity",
   "tile layers": "vrstvy dlaždic",
-  "variants, characters of their own from now on": "varianty, odteď samostatné postavy",
+  "variations, characters of their own from now on": "variace, odteď samostatné postavy",
   "story steps it is in": "kroky příběhu, ve kterých vystupuje",
   "story steps that happen there": "kroky příběhu, které se tam odehrávají",
   "dialog lines left without a speaker": "repliky, které zůstanou bez mluvčího",

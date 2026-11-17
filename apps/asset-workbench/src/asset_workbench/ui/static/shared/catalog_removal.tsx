@@ -27,7 +27,7 @@ const SAID: Record<Count["what"], string> = {
   props: w("placed props"),
   markers: w("markers"),
   tile_layers: w("tile layers"),
-  variants: w("variants, characters of their own from now on"),
+  variations: w("variations, characters of their own from now on"),
   story_steps: w("story steps it is in"),
   dialog_lines: w("dialog lines left without a speaker"),
   level_sprites: w("its sprites placed in levels"),

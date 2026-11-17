@@ -21,7 +21,7 @@ function derivedSize(built: Answer<"deriveFrameSet">): string {
     : "";
 }
 
-// What a recolour made, said in the banner: the sets, the variant, and a sheet that was not packed.
+// What a recolour made, said in the banner: the sets, the variation, and a sheet that was not packed.
 function recolouredLine(made: Answer<"recolourSets">): string {
   const names = made.sets.map((set) => set.name).join(", ");
   const variant = made.variant ? " · " + t("{name} is in the catalog", { name: made.variant.name }) : "";

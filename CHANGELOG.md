@@ -619,6 +619,16 @@ What changes before 1.0.0 is tagged is folded into it when it is.
 
 ### Changed
 
+- **Variant and look say variation where they meant it (2026-11-17, review batch 4).** The
+  catalog refuses a variation of itself or of a variation as `catalog.variation_of_itself` and
+  `catalog.variation_of_variation`; the item tool refuses as `item.ask_first` and
+  `item.not_found` (the `catalog.variant_of_*` and `look.*` codes are retired, kept registered).
+  A character's removal counts the `variations` it leaves (was `variants`), and the dialog says
+  *variations, characters of their own from now on*. A variation's picture restored from an
+  earlier session says *variation*, not *look*. On the server `features/catalog/variants.py` is
+  `variations_made.py` (`VariationOf`, `MadeVariation`, `make_variation`) and the items' tables
+  live in `catalog/db/items.py` (was `look.py`; no table changed). A dead copy of the base's
+  role, directions and template on a new variation is gone (the base's are set right after).
 - **The character tools name a character one way (2026-11-17, review batch 3).**
   `add_character` takes `character` (was `character_id`), and it, `relate_characters` (`from`,
   `to`) and `give_item` all take an id or a name, in any case, a variation by its own name or

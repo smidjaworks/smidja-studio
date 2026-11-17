@@ -138,8 +138,10 @@ CODES: dict[str, tuple[str, ...]] = {
     "catalog.unsaveable": ("what", "reason"),
     "catalog.order_incomplete": (),
     "catalog.standing_height_too_large": ("max",),
-    "catalog.variant_of_itself": (),
-    "catalog.variant_of_variant": (),
+    "catalog.variant_of_itself": (),  # retired: catalog.variation_of_itself
+    "catalog.variant_of_variant": (),  # retired: catalog.variation_of_variation
+    "catalog.variation_of_itself": (),
+    "catalog.variation_of_variation": (),
     "catalog.reference_empty": (),
     "catalog.reference_role": ("roles", "role"),
     "catalog.reference_caption": ("max",),
@@ -329,8 +331,10 @@ CODES: dict[str, tuple[str, ...]] = {
     "recipe.no_prompts": (),
     "recipe.ask_first": (),
     "relation.ask_first": (),
-    "look.ask_first": (),
-    "look.not_found": ("what", "name"),
+    "look.ask_first": (),  # retired: item.ask_first
+    "look.not_found": ("what", "name"),  # retired: item.not_found
+    "item.ask_first": (),
+    "item.not_found": ("what", "name"),
     "recipe.no_group": ("board", "group"),
     "recipe.unknown_knob": ("recipe", "steps"),
     "recipe.nothing_made": (),

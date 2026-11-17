@@ -58,7 +58,7 @@ from .refs import checked_caption, checked_role, ref_key, ref_row
 from .relations import RelationRepository
 from .story import StoryRepository
 from .tags import aliases_of
-from .variations import VariationRepository, looks_as_variations
+from .variations import VariationRepository, looks_as_variations, refused_of_variation
 
 # Every table in dependency order (a parent before its children): the order a restore inserts in.
 TABLES: tuple[type[SQLModel], ...] = (
@@ -369,7 +369,7 @@ class CatalogRepository(StoryRepository, RelationRepository, ItemRepository, Var
         own = {c.id: c.standing_height for c in characters}
         names = {c.id: c.name for c in characters}
         items = self.items_by_character()
-        # A variant without a height of its own stands as tall as its original.
+        # A variation without a height of its own stands as tall as its original.
         heights = {c.id: c.standing_height or own.get(c.variant_of) for c in characters}
         return {
             "anim_types": [
@@ -549,13 +549,10 @@ class CatalogRepository(StoryRepository, RelationRepository, ItemRepository, Var
             parent = self._get(Character, data["variant_of"], "character")
             if parent.id == item.id:
                 raise Invalid(
-                    "catalog.variant_of_itself", "a character cannot be a variant of itself"
+                    "catalog.variation_of_itself", "a character cannot be a variation of itself"
                 )
             if parent.variant_of:
-                raise Invalid(
-                    "catalog.variant_of_variant",
-                    "a variant of a variant is not kept: point at the original",
-                )
+                raise refused_of_variation()
             if item.id and self.variations_of(item.id):
                 raise Invalid(
                     "catalog.variation_has_variations",
@@ -575,16 +572,6 @@ class CatalogRepository(StoryRepository, RelationRepository, ItemRepository, Var
             else self._get(Character, data["id"], "character")
         )
         data["name"] = _name(data, "character")
-        # A variant starts as its original: same template, directions and role, until it says otherwise.
-        parent = (
-            self._s.get(Character, data["variant_of"])
-            if creating and data.get("variant_of")
-            else None
-        )
-        if parent is not None:
-            data.setdefault("template_id", parent.template_id)
-            data.setdefault("directions", parent.directions)
-            data.setdefault("role", parent.role)
         if creating and "template_id" not in data:
             data["template_id"] = None
         # A variation shares its base's role, directions and template.

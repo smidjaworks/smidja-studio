@@ -30,7 +30,12 @@ from ....web.deps import (
     progress_id,
 )
 from ...catalog.catalog_service import CatalogService
-from ...catalog.variants import MadeVariant, VariantOf, character_using, make_variant
+from ...catalog.variations_made import (
+    MadeVariation,
+    VariationOf,
+    character_using,
+    make_variation,
+)
 from .. import recolour as recolours
 from ..build_flow import BuildFlow
 
@@ -70,7 +75,7 @@ def _looks(studio: Studio, name: str) -> list[recolours.KeptLook]:
     return recolours.Looks(studio.folder).of(name, roots)
 
 
-def _character(db: CatalogDatabase, studio: Studio, sets: list[str]) -> VariantOf | None:
+def _character(db: CatalogDatabase, studio: Studio, sets: list[str]) -> VariationOf | None:
     with db.reading() as session:
         if session is None:
             return None
@@ -156,10 +161,10 @@ def plan(
     }
 
 
-def _variant(
+def _variation(
     db: CatalogDatabase, studio: Studio, look: str, made: list[recolours.MadeSet]
-) -> MadeVariant | None:
-    """The variant of the character the recoloured sets belong to, in a transaction of its own
+) -> MadeVariation | None:
+    """The variation of the character the recoloured sets belong to, in a transaction of its own
     (the packs that follow write the catalog too); None when no character uses them."""
     character = _character(db, studio, [each["source"] for each in made])
     if character is None:
@@ -167,7 +172,7 @@ def _variant(
     renamed = {each["source"]: each["name"] for each in made}
     with db.writing() as session:
         service = CatalogService(CatalogRepository(session))
-        return make_variant(service, character["id"], look, str(studio.folder), renamed)
+        return make_variation(service, character["id"], look, str(studio.folder), renamed)
 
 
 @router.post("/sets")
@@ -182,7 +187,7 @@ def make(
 ) -> dict:
     """Lay a look on the chosen sets: each becomes a new linked set named ``<set>-<look>``, the
     open one's opened. The look is kept with the game first. With ``variant``, the character
-    the sets belong to gains a variant whose slots point at the new sets; with ``pack``, each
+    the sets belong to gains a variation whose slots point at the new sets; with ``pack``, each
     new set whose source has a saved sheet is packed as it was, its animations with it.
     Watchable and stoppable between sets."""
     if body.sets[0] != name:
@@ -204,7 +209,7 @@ def make(
             heard=job.counts,
             should_stop=job.should_stop,
         )
-        variant = _variant(db, studio, look["name"], made) if body.variant and made else None
+        variation = _variation(db, studio, look["name"], made) if body.variant and made else None
         if body.pack:
             job.phase("packing the sheets")
             recolours.pack_sets(studio, flow, made)
@@ -214,6 +219,6 @@ def make(
         "look": look,
         "sets": made,
         "opened": studio.active_set,
-        "variant": variant,
+        "variant": variation,
         "all": studio.sets(),
     }

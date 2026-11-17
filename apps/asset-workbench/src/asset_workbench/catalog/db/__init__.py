@@ -13,10 +13,10 @@ from .character import (  # noqa: F401
 )
 from .database import MIGRATIONS, CatalogUnreadable, open_engine, upgrade  # noqa: F401
 from .game import GameInfo  # noqa: F401
+from .items import CharacterItem, ItemSlot  # noqa: F401
 from .level import Level  # noqa: F401
 from .library import LibraryEntry, LibraryTag  # noqa: F401
 from .lineage import LineageItem, LineageLink  # noqa: F401
-from .look import CharacterItem, ItemSlot  # noqa: F401
 from .place import Area, Background, LayerPreset, LayerPresetLayer  # noqa: F401
 from .prompts import (  # noqa: F401
     LibraryCollection,

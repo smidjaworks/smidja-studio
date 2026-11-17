@@ -33,7 +33,7 @@ def _live(caller: Caller) -> Live:
     boards = boards_of(caller)
     if isinstance(boards, Scratch):
         raise Invalid(
-            "look.ask_first",
+            "item.ask_first",
             "giving an item changes the catalog for real, and this turn only proposes; "
             "ask for it in a line without the web, with ask first off",
         )
@@ -52,7 +52,7 @@ def _named(session: Session, model: type[T], said: str, what: str, *where) -> T:
     """The row whose id is ``said``, else the one whose name is (any case)."""
     found = _found(session.exec(select(model).where(*where)).all(), said)
     if found is None:
-        raise Missing("look.not_found", "the catalog has no {what} {name}", what=what, name=said)
+        raise Missing("item.not_found", "the catalog has no {what} {name}", what=what, name=said)
     return found  # pyright: ignore[reportReturnType]
 
 

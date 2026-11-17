@@ -26,10 +26,11 @@ NAME_MAX = 64
 SHARED = ("role", "directions", "template_id")
 
 
-def _refused_of_variation() -> Invalid:
+def refused_of_variation() -> Invalid:
+    """The refusal of a variation of a variation: a family is a base and its variations."""
     return Invalid(
-        "catalog.variant_of_variant",
-        "a variant of a variant is not kept: point at the original",
+        "catalog.variation_of_variation",
+        "a variation of a variation is not kept: point at the original",
     )
 
 
@@ -71,7 +72,7 @@ class VariationRepository:
         if base is None:
             raise Missing("catalog.missing", "no such {what}", what="character")
         if base.variant_of:
-            raise _refused_of_variation()
+            raise refused_of_variation()
         name = " ".join(str(data.get("name") or "").split())[:NAME_MAX]
         if not name:
             raise Invalid("catalog.no_name", "a {what} needs a name", what="variation")

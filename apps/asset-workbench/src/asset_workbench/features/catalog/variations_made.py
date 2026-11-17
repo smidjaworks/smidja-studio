@@ -17,19 +17,19 @@ from .catalog_service import CatalogService
 SEPARATOR = " · "
 MAX_NAME = 64
 
-# What a variant's slot takes from its original's: how it is played, not how far along it is.
+# What a variation's slot takes from its original's: how it is played, not how far along it is.
 _CARRIED = ("priority", "frames", "fps", "frame_w", "frame_h", "anim_name", "notes")
 
 
-class VariantOf(TypedDict):
-    """The character a recolour would make a variant of."""
+class VariationOf(TypedDict):
+    """The character a recolour would make a variation of."""
 
     id: str
     name: str
 
 
-class MadeVariant(TypedDict):
-    """The variant a recolour made: its id and name, whose it is, and its slots' animation types."""
+class MadeVariation(TypedDict):
+    """The variation a recolour made: its id and name, whose it is, and its slots' animation types."""
 
     id: str
     name: str
@@ -51,10 +51,10 @@ def _slots(snapshot: dict, character_id: str) -> list[dict]:
     return [a for a in snapshot.get("animations", []) if a.get("character_id") == character_id]
 
 
-def character_using(snapshot: dict, project: str, sets: list[str]) -> VariantOf | None:
+def character_using(snapshot: dict, project: str, sets: list[str]) -> VariationOf | None:
     """The character one of ``sets`` (frame sets of ``project``) belongs to: the one with the
-    most slots, or a portrait, made of them. A variant answers for its original, since a
-    variant of a variant is not kept."""
+    most slots, or a portrait, made of them. A variation answers for its original, since a
+    variation of a variation is not kept."""
     wanted = set(sets)
     by_id = {c["id"]: c for c in snapshot.get("characters", [])}
     best: tuple[int, str] | None = None
@@ -73,9 +73,9 @@ def character_using(snapshot: dict, project: str, sets: list[str]) -> VariantOf 
     return {"id": original["id"], "name": original["name"]}
 
 
-def character_shown(snapshot: dict, library_id: str) -> VariantOf | None:
+def character_shown(snapshot: dict, library_id: str) -> VariationOf | None:
     """The character a library picture shows: the one whose portrait it is, else the first with
-    it among its references. A variant answers for its original, as in ``character_using``."""
+    it among its references. A variation answers for its original, as in ``character_using``."""
     by_id = {c["id"]: c for c in snapshot.get("characters", [])}
 
     def is_it(link: object) -> bool:
@@ -107,13 +107,13 @@ def sets_of(snapshot: dict, character_id: str, project: str) -> list[str]:
     return list(dict.fromkeys(refs))
 
 
-def variant_name(look: str) -> str:
+def variation_name(look: str) -> str:
     """A recolour's variation is named by its look alone."""
     return " ".join(look.split())[:MAX_NAME]
 
 
 def _old_name(character: str, look: str) -> str:
-    """The name a recolour gave its variant before variations: "<character> · <look>"."""
+    """The name a recolour gave its variation before variations: "<character> · <look>"."""
     return f"{character}{SEPARATOR}{look}"[:MAX_NAME]
 
 
@@ -124,7 +124,7 @@ def _swapped(link: dict | None, project: str, renamed: dict[str, str]) -> dict |
     return {**link, "ref": renamed[link["ref"]]}
 
 
-def make_variant(
+def make_variation(
     service: CatalogService,
     character_id: str,
     look: str,
@@ -132,15 +132,15 @@ def make_variant(
     renamed: dict[str, str],
     *,
     portrait: dict | None = None,
-) -> MadeVariant:
+) -> MadeVariation:
     """Create (or fill in) the variation of ``character_id`` for ``look``: a character named
     ``look`` (one from before variations, "<character> · <look>", is found too) with a slot for each of the original's whose frame set is a key of
-    ``renamed`` (source set -> the recoloured one). Made again for the same look, the variant
+    ``renamed`` (source set -> the recoloured one). Made again for the same look, the variation
     of that name gains the slots it lacked and its links move to the newest sets. ``portrait``
-    is the variant's own picture (a recoloured portrait), over the original's."""
+    is the variation's own picture (a recoloured portrait), over the original's."""
     snapshot = service.snapshot()
     original = next(c for c in snapshot["characters"] if c["id"] == character_id)
-    name = variant_name(look)
+    name = variation_name(look)
     names = (name, _old_name(original["name"], look))
     held = next(
         (
@@ -158,7 +158,7 @@ def make_variant(
         body["portrait"] = portrait
     elif held is None and original.get("portrait"):
         body["portrait"] = original["portrait"]
-    variant_id = service.save_character(body)["id"]
+    variation_id = service.save_character(body)["id"]
     slots: list[str] = []
     for slot in _slots(snapshot, character_id):
         source = _swapped(slot.get("source"), project, renamed)
@@ -166,7 +166,7 @@ def make_variant(
             continue
         service.save_animation(
             {
-                "character_id": variant_id,
+                "character_id": variation_id,
                 "anim_type_id": slot["anim_type_id"],
                 "direction": slot.get("direction") or "",
                 "status": "in_progress",
@@ -178,18 +178,18 @@ def make_variant(
         )
         slots.append(slot["anim_type_id"])
     # The name it is kept under: one from before variations keeps its "<character> · <look>".
-    return {"id": variant_id, "name": body["name"], "variant_of": character_id, "slots": slots}
+    return {"id": variation_id, "name": body["name"], "variant_of": character_id, "slots": slots}
 
 
-def lacking(snapshot: dict, variant_id: str) -> list[dict]:
-    """The original's slots a variant has no slot for: what it lacks, each as the original's
+def lacking(snapshot: dict, variation_id: str) -> list[dict]:
+    """The original's slots a variation has no slot for: what it lacks, each as the original's
     slot (its animation type, direction and source)."""
-    variant = next((c for c in snapshot.get("characters", []) if c["id"] == variant_id), None)
-    if variant is None or not variant.get("variant_of"):
+    variation = next((c for c in snapshot.get("characters", []) if c["id"] == variation_id), None)
+    if variation is None or not variation.get("variant_of"):
         return []
-    have = {(s["anim_type_id"], s.get("direction") or "") for s in _slots(snapshot, variant_id)}
+    have = {(s["anim_type_id"], s.get("direction") or "") for s in _slots(snapshot, variation_id)}
     return [
         slot
-        for slot in _slots(snapshot, variant["variant_of"])
+        for slot in _slots(snapshot, variation["variant_of"])
         if slot.get("source") and (slot["anim_type_id"], slot.get("direction") or "") not in have
     ]

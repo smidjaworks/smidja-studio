@@ -100,13 +100,13 @@ Direction names are fixed per count, so a cell means the same thing everywhere:
 
 A variation always has its base's template, directions and role (the server sets them, whatever
 the body says), and saving a base sets them on its variations too.
-Edit's *recolour · new set…* makes one too (`features/catalog/variants.py`): a variation named
+Edit's *recolour · new set…* makes one too (`features/catalog/variations_made.py`): a variation named
 *<look>* (the recolour's name; one made before 0028 as *<character> · <look>* keeps its name and
 is found by it) of the character whose animations use the recoloured sets (a variation answers
 for its base), with an animation per recoloured set pointing at the new set, in progress and with
 no sheet until one is packed. Made again under the same name, it is updated, not doubled.
 *recolour…* on a picture the character shows (its portrait or a reference) makes the same
-variant with the recoloured picture as its portrait (`make_variant(..., portrait=)`), with or
+variation with the recoloured picture as its portrait (`make_variation(..., portrait=)`), with or
 without recoloured sets ([assets](sections/assets.md)).
 
 ### Animation type (the master list)
@@ -314,7 +314,7 @@ offered from, and whether what goes in it is always drawn in:
 | waist     | waist     | front  | Accessory |                 |
 | outfit    |           | front  | Outfit    | yes             |
 
-What a character (a base or a variation) holds is `character_items` (`catalog/db/look.py`, read
+What a character (a base or a variation) holds is `character_items` (`catalog/db/items.py`, read
 and written by `catalog/repository/items.py`): one item per slot per character, `attached` or
 `drawn_in`, `front` or `behind`, and an optional loop of the item's own (a library sheet or
 animation, played wherever it is attached), answered as the character's `items`. Left out, how and
@@ -323,6 +323,9 @@ layer are the item's usual, else the slot's. An outfit (a slot that is always dr
 holds in it drawn in. How an item sits is information: what a variation owes is said by its rows,
 never by its items. `POST /catalog/characters/items/save` fills or empties a slot; the board's
 `give_item` tool does too, on a variation it names (made when the base has none of that name).
+It refuses as `item.ask_first` in a turn that only proposes and `item.not_found` for a slot,
+item or variation the catalog has not (`look.ask_first` and `look.not_found` before, kept
+registered).
 
 **A variation's picture.** An edit render (`kind: edit`) with `portrait_of` (a character id) gives
 its first result to that character as it lands: kept in the library, made its portrait while it has
@@ -695,7 +698,7 @@ a dump carries them; a dump from before reads as references.
 
 ### Looks and items (revision 0027)
 
-`item_slots`, `character_looks` and `look_slots` (`catalog/db/look.py`, read and written by
+`item_slots`, `character_looks` and `look_slots` (`catalog/db/items.py`, read and written by
 `catalog/repository/looks.py`); `assets` gains `grip_x`, `grip_y`, `slot_id`, `usually` and
 `layer` (plain added columns, so no rebuild of `assets` fires its cascades); `animations` gains
 `look_id` (`ON DELETE CASCADE`, unique per look, anim type and direction), and its one-owner check
