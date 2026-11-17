@@ -26,8 +26,10 @@ asset-workbench's catalog export declares its tokens and default pattern
 (`{character}/{variation}/{animation}_{direction}`, in `features/catalog/exports/game.py`):
 
 ```python
-make_id("{character}/{variation}/{animation}_{direction}",
-        {"character": "Snow Fox", "variation": "", "animation": "walk", "direction": "down"})
+make_id(
+    "{character}/{variation}/{animation}_{direction}",
+    {"character": "Snow Fox", "variation": "", "animation": "walk", "direction": "down"},
+)
 # "snow_fox/walk_down": an empty token leaves no folder
 ```
 
