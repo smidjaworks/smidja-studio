@@ -110,12 +110,9 @@ def test_the_scene_plays_as_the_sheet_does(workbench, page, tmp_path):
     card.get_by_role("button", name="it is fine").click()
     expect(card).to_have_count(0)
 
-    # The preview file's knobs are the sheet's: a gif's colours too.
-    page.locator(".compose-file summary").click()
-    expect(page.get_by_role("textbox", name="colors")).to_be_visible()
-    expect(
-        page.locator(".compose-file").get_by_role("button", name=re.compile("^write"))
-    ).to_have_count(0)
+    # Layers writes no files of its own: what it makes is a set (the preview file is gone).
+    expect(page.locator(".compose-file")).to_have_count(0)
+    expect(page.get_by_role("button", name="make a set of it…")).to_be_visible()
 
 
 def test_the_scenes_inspector_counts_positions_from_1(workbench, page, tmp_path):
