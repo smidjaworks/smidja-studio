@@ -85,7 +85,7 @@ export default {
   "Battle-worn": "Poznamenaná bojem",
   "Younger": "Mladší",
   "the first becomes the variation's picture and the first of its gallery; all wait in assets": "první se stane obrázkem variace a prvním v její galerii; všechny čekají v assetech",
-  "rendering {n} picture of the variation. Carry on; it is followed in the title bar.": { one: "vykresluje se {n} obrázek variace. Pokračuj; sleduje se v titulní liště.", few: "vykreslují se {n} obrázky variace. Pokračuj; sledují se v titulní liště.", other: "vykresluje se {n} obrázků variace. Pokračuj; sledují se v titulní liště." },
+  "rendering {n} pictures of the variation. Carry on; they are followed in the title bar.": { one: "vykresluje se {n} obrázek variace. Pokračuj; sleduje se v titulní liště.", few: "vykreslují se {n} obrázky variace. Pokračuj; sledují se v titulní liště.", other: "vykresluje se {n} obrázků variace. Pokračuj; sledují se v titulní liště." },
   "the variation's picture failed: {why}": "obrázek variace selhal: {why}",
   "a new variation · {name}": "nová variace · {name}",
   "render the variation": "vykreslit variaci",
