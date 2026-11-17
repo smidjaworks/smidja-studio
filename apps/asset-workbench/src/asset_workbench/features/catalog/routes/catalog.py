@@ -77,9 +77,9 @@ from ..catalog_links import (
     game_set,
     known_project,
     link_check,
+    project_sets_of,
     same_path,
     set_named,
-    sets_of,
     version_folder,
 )
 from ..catalog_service import CatalogService
@@ -148,7 +148,7 @@ def framesets(registry: Registry = Depends(get_registry)) -> dict:
     """Every project's frame sets, for the link picker: a link can point at any of them."""
     return {
         "projects": [
-            {"id": p["id"], "label": p["label"], "path": p["path"], "sets": sets_of(p)}
+            {"id": p["id"], "label": p["label"], "path": p["path"], "sets": project_sets_of(p)}
             for p in registry.known()
         ]
     }

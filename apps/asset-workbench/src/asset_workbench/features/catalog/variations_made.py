@@ -93,7 +93,7 @@ def character_shown(snapshot: dict, library_id: str) -> VariationOf | None:
     return {"id": original["id"], "name": original["name"]}
 
 
-def sets_of(snapshot: dict, character_id: str, project: str) -> list[str]:
+def character_sets(snapshot: dict, character_id: str, project: str) -> list[str]:
     """The frame sets of ``project`` the character's slots are made of, in the slots' order."""
     refs = [
         str(slot["source"]["ref"])

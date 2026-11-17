@@ -87,9 +87,11 @@ def _sets(
 ) -> list[recolours.FamilySet]:
     snapshot, character = _character(db, source)
     theirs = (
-        variations_made.sets_of(snapshot, character["id"], str(studio.folder)) if character else []
+        variations_made.character_sets(snapshot, character["id"], str(studio.folder))
+        if character
+        else []
     )
-    return pictures.sets_of(studio, source, theirs)
+    return pictures.picture_sets(studio, source, theirs)
 
 
 @router.get("/plan.json")

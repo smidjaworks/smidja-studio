@@ -100,7 +100,7 @@ BASE = [
     "services/references",
     "services/saves",
     # The web search's test: settings' test and its check ask it the same way.
-    "services/search_test",
+    "services/search_check",
     # Saved palettes: generate, the colour box and the board all offer them.
     "services/saved_palettes",
     "services/set_admin",

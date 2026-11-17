@@ -23,7 +23,7 @@ from ....services.thumbs_cache import ThumbCache
 from ....web.deps import get_registry, get_thumb_cache
 from ....web.imaging import thumb_response
 from ....web.wire import RenameSetBody
-from ...catalog.catalog_links import known_project, set_named, set_users, sets_of
+from ...catalog.catalog_links import known_project, project_sets_of, set_named, set_users
 from .. import set_rename
 
 router = APIRouter(prefix="/framesets")
@@ -40,7 +40,7 @@ def overview(project: str | None = None, registry: Registry = Depends(get_regist
     out = []
     for p in shown:
         sets = []
-        for held in sets_of(p):
+        for held in project_sets_of(p):
             if held.get("external"):
                 sets.append({**held, "bytes": None, "used_by": []})
                 continue

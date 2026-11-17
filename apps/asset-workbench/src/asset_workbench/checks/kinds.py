@@ -29,7 +29,7 @@ from .. import providers
 from ..services.comfy_service import ComfyService
 from ..services.feature_service import FeatureService
 from ..services.llm_service import LlmService
-from ..services.search_test import ask_search
+from ..services.search_check import ask_search
 from ..services.settings_service import SettingsService
 from . import INTERVALS, Check, CheckRegistry, Outcome
 

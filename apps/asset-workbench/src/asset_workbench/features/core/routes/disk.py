@@ -20,7 +20,7 @@ from ....events import EventLog
 from ....services import set_admin
 from ....services.registry import Registry
 from ....web.deps import get_registry
-from ...catalog.catalog_links import known_project, set_users, sets_of
+from ...catalog.catalog_links import known_project, project_sets_of, set_users
 from .. import prune
 
 router = APIRouter(prefix="/disk")
@@ -32,7 +32,7 @@ def _target(registry: Registry, users: Users, p: dict) -> prune.Target:
     """What the rules look at in one project. What links to its sets is read from the catalog of
     each game reading it, never the open game's alone, so a set a game uses is never offered."""
     studio = registry.studio_at(p["path"])
-    sets = sets_of(p)
+    sets = project_sets_of(p)
     return prune.Target(
         folder=Path(p["path"]),
         output_root=set_admin.project_root(p),

@@ -304,7 +304,7 @@ class Studio:
         return self.frames if self.frames is not None and self.frames.is_dir() else None
 
     def _folder_of(self, name: str) -> Path:
-        """Where a set's frames are. KeyError when there is no such set."""
+        """Where a set's frames are. ``frameset.missing`` when there is no such set."""
         # A plain path, not set_path: a footage folder's name need not be a
         # name this app would let anyone give a set.
         footage = self._footage(name)
@@ -357,10 +357,7 @@ class Studio:
             ],
             op="build",
         )
-        self._reset_set(built["name"], mode)
-        self.active_set = built["name"]
-        self.events.record(Built(set=built["name"], count=len(built["frames"]), mode=mode))
-        return built
+        return self._opened(built, mode, "renders")
 
     def import_folder(self, path: str, name: str, *, mode: str = "new") -> dict:
         """Copy a folder's images into a frame set (natural order) and open it."""
@@ -490,7 +487,7 @@ class Studio:
         folder = self._folder_of(name)
         try:
             frames = frameset.read_set(self.folder, name)["frames"]
-        except (KeyError, ValueError):
+        except Missing:
             frames = frameset.folder_frames(folder)
         return [folder / frame["file"] for frame in frames]
 
@@ -591,7 +588,7 @@ class Studio:
         source = source or self.active_set
         if source is None:
             raise Conflict("frameset.none_open", "no frame set is open")
-        self._folder_of(source)  # KeyError for a set there is not
+        self._folder_of(source)  # frameset.missing for a set there is not
         if not self._has_manifest(source):
             raise Invalid(
                 "frameset.folder_not_set",
@@ -603,13 +600,14 @@ class Studio:
         return self._opened(built, "new", "copy")
 
     def footprint(self, name: str) -> dict:
-        """What removing a set would delete, for the page to say before it asks. KeyError if none."""
+        """What removing a set would delete, for the page to say before it asks. ``frameset.missing`` if
+        none."""
         return set_admin.footprint(self.folder, self.output_root_of(name), name)
 
     def remove_set(self, name: str) -> dict:
         """Delete a set and what the stages built from it; open the newest set left.
 
-        KeyError when there is no such set (a folder of frames opened as it is has
+        ``frameset.missing`` when there is no such set (a folder of frames opened as it is has
         nothing to delete here). Sets made from it keep their frames. The answer is
         what was deleted and which set is open now, if any.
         """
@@ -642,7 +640,7 @@ class Studio:
     def _has_manifest(self, name: str) -> bool:
         try:
             frameset.read_set(self.folder, name)
-        except (KeyError, ValueError):
+        except Missing:
             return False
         return True
 
@@ -686,7 +684,8 @@ class Studio:
         return built
 
     def open_set(self, name: str) -> None:
-        """Make an existing set the active one, on its own sheet. KeyError when there is none."""
+        """Make an existing set the active one, on its own sheet. ``frameset.missing`` when there is
+        none."""
         self._folder_of(name)
         self.active_set = name
         self.active_sheet = None
@@ -729,7 +728,7 @@ class Studio:
         Made on first use and kept, since sprite-workbench's `Workbench`
         measures every frame when it is built; `on_progress(scanned, runs)`
         hears that measuring and is never called for a set already held.
-        KeyError when there is no such set, so a route can say 404.
+        ``frameset.missing`` when there is no such set, so a route can say 404.
         """
         name = name or self.active_set
         if name is None:

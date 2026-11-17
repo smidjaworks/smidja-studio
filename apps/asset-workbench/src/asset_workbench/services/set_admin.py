@@ -15,7 +15,7 @@ from typing import TYPE_CHECKING, cast
 
 from sprite_workbench import versions
 from sprite_workbench import work as kept_work
-from sprite_workbench.web.errors import Exists, Missing
+from sprite_workbench.web.errors import Exists
 from workbench_core.jsonstore import write_atomic
 from workbench_events import Removed
 
@@ -133,11 +133,9 @@ def path_bytes(path: Path) -> int:
 
 
 def footprint(folder: Path, output_root: Path, name: str) -> dict:
-    """What removing a set would delete, for the page to say before it asks. KeyError if none."""
-    try:
-        frames = len(frameset.read_set(folder, name)["frames"])
-    except (KeyError, ValueError):
-        raise Missing("frameset.missing", "no frame set {name}", name=name) from None
+    """What removing a set would delete, for the page to say before it asks. ``frameset.missing`` if
+    none."""
+    frames = len(frameset.read_set(folder, name)["frames"])
     found = outputs(output_root, name, set_names(folder))
     return {
         "name": name,
@@ -187,7 +185,8 @@ def breakdown(folder: Path, output_root: Path, name: str) -> dict[str, int]:
 
 
 def remove(folder: Path, output_root: Path, name: str) -> dict:
-    """Delete a set and what the stages built from it; the answer is what went. KeyError if none."""
+    """Delete a set and what the stages built from it; the answer is what went. ``frameset.missing``
+    if none."""
     gone = footprint(folder, output_root, name)
     found = outputs(output_root, name, set_names(folder))
     frameset.remove_set(folder, name)

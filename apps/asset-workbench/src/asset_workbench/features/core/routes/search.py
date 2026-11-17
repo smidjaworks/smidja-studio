@@ -19,7 +19,7 @@ from ....services.gallery_service import GalleryService
 from ....services.prompt_library import PromptLibrary
 from ....services.registry import Registry
 from ....web.deps import get_catalog, get_gallery, get_prompt_library, get_registry
-from ...catalog.catalog_links import sets_of
+from ...catalog.catalog_links import project_sets_of
 from ...catalog.catalog_service import CatalogService
 
 router = APIRouter()
@@ -115,7 +115,7 @@ def _framesets(registry: Registry, needle: str, limit: int) -> list[dict]:
     rows = []
     for p in registry.known():
         try:
-            held = sets_of(p)
+            held = project_sets_of(p)
         except (OSError, KeyError, ValueError):
             continue  # a project whose folder is gone has no sets to offer
         for s in held:

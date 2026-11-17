@@ -120,7 +120,7 @@ def set_path(project: Path, name: str) -> Path:
 
 
 def read_set(project: Path, name: str) -> dict:
-    """One set's manifest. KeyError when there is no such set."""
+    """One set's manifest. ``frameset.missing`` when there is no such set."""
     path = set_path(project, name) / MANIFEST
     try:
         return json.loads(path.read_text(encoding="utf-8"))

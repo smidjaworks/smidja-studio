@@ -619,6 +619,16 @@ What changes before 1.0.0 is tagged is folded into it when it is.
 
 ### Changed
 
+- **One copy of each server helper, names that say what they answer (2026-11-17, review
+  batch 4).** The two recolour routes share one body and one variation maker, the catalog's
+  repositories one typed getter (`RepositoryPart`), saves one way to store a file handed in, the
+  library's upload refusals one function, the overwrite wording one context manager, and
+  `same_path`, `forget_bench`, a project's output root and the variation name length are each
+  written once; the settings' search test asks the registry's own provider check, and the import
+  chips are listed once with their media. `services/search_test.py` is `search_check.py` (it
+  is no test), the three `sets_of` are `project_sets_of`, `character_sets` and
+  `picture_sets`, docstrings say `frameset.missing` where they said KeyError, and a set built
+  from renders is logged with its `source` (`renders`) as every other built set is.
 - **Variant and look say variation where they meant it (2026-11-17, review batch 4).** The
   catalog refuses a variation of itself or of a variation as `catalog.variation_of_itself` and
   `catalog.variation_of_variation`; the item tool refuses as `item.ask_first` and

@@ -42,7 +42,7 @@ def version_folder(project: dict, held: dict, version: int | None) -> Path:
 
 def set_named(project: dict, name: str) -> dict | None:
     """The set of ``project`` called ``name``, or None."""
-    return next((s for s in sets_of(project) if s["name"] == name), None)
+    return next((s for s in project_sets_of(project) if s["name"] == name), None)
 
 
 def game_set(registry: Registry, name: str) -> tuple[dict, dict] | None:
@@ -57,7 +57,7 @@ def game_set(registry: Registry, name: str) -> tuple[dict, dict] | None:
     return None
 
 
-def sets_of(project: dict) -> list[dict]:
+def project_sets_of(project: dict) -> list[dict]:
     return project_sets(project["path"], project["frames"])
 
 
@@ -73,7 +73,7 @@ def link_check(registry: Registry, gallery: GalleryService):
     def names(path: str) -> set[str]:
         if path not in sets:
             project = next((p for p in known if same_path(p["path"], path)), None)
-            sets[path] = {s["name"] for s in sets_of(project)} if project else set()
+            sets[path] = {s["name"] for s in project_sets_of(project)} if project else set()
         return sets[path]
 
     def check(link: dict) -> bool:
@@ -112,15 +112,16 @@ def stage_check(registry: Registry, gallery: GalleryService):
     the background) and from the library's sheets and animations that name the set. A link to
     anything else, or to a set that is gone, has no stages (``None``)."""
     known = registry.known()
-    built: dict[tuple[str, str], bool] = {}
+    # (project folder, set, "sheet" or "animation") of each the library kept from a set.
+    built: set[tuple[str, str, str]] = set()
     for entry in gallery.annotated_entries():
         if entry.get("kind") not in ("sheet", "animation"):
             continue
         provenance = entry.get("provenance") or {}
         if provenance.get("set") and provenance.get("project_path"):
-            built[
+            built.add(
                 (str(Path(provenance["project_path"]).resolve()), provenance["set"], entry["kind"])
-            ] = True
+            )
 
     def cut_out_set(path: Path, name: str) -> bool:
         for other in frameset.list_sets(path):
