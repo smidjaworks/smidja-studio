@@ -821,6 +821,9 @@ export const catalog = {
     getJson("/catalog/removal" + query({ kind, id })),
   // The matrix: a row per character, a cell per animation type.
   coverage: (): Promise<Answer<"getCatalogCoverage">> => getJson("/catalog/coverage.json"),
+  // The catalog and its matrix, read together: what the catalog place and the board's cards draw from.
+  withCoverage: (): Promise<{ data: Answer<"getCatalog">; matrix: Answer<"getCatalogCoverage"> }> =>
+    Promise.all([getJson<Answer<"getCatalog">>("/catalog.json"), getJson<Answer<"getCatalogCoverage">>("/catalog/coverage.json")]).then(([data, matrix]) => ({ data, matrix })),
   // `status` may be several; `scope` is project, character:<id>, area:<id> or assets.
   gaps: ({ scope, priority, status = [] }: GapFilter = {}): Promise<Answer<"getGaps">> =>
     getJson("/catalog/gaps.json" + query({ scope, priority }) +

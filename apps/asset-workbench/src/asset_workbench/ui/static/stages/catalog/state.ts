@@ -93,8 +93,8 @@ export function useCatalog(enabled: boolean): CatalogState {
   const [tab, setTabState] = useState(stored);
 
   const reload = (): Promise<void> =>
-    Promise.all([api.catalog.read(), api.catalog.coverage()])
-      .then(([read, covered]) => { setData(read); setMatrix(covered); })
+    api.catalog.withCoverage()
+      .then((read) => { setData(read.data); setMatrix(read.matrix); })
       .catch((error) => { showBanner.error(error); });
 
   useEffect(() => {
