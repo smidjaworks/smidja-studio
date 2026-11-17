@@ -14,6 +14,7 @@
 import type { JSX } from "preact";
 import { FollowsMark } from "./variation_parts.js";
 import { useEffect, useState } from "../../vendor/hooks.module.js";
+import { useAnswer } from "../../lib/hooks.js";
 import { Dialog, DialogHeader } from "../../ui/dialog.js";
 import { useBanner } from "../../ui/banner.js";
 import { Check, Segmented } from "../../ui/toggles.js";
@@ -66,15 +67,12 @@ const valid = (value: unknown): boolean => {
   return !!options && typeof options === "object" && typeof options.engine === "string" && isOption(WHICH, options.which);
 };
 
-// The engines a sheet can be written for, in the server's order, and plain.
+// The engines a sheet can be written for, in the server's order, and plain; the first ones
+// while they are read, and when they cannot be.
 function useSheetEngines(): Choice[] {
-  const [choices, setChoices] = useState<Choice[]>(FIRST_ENGINES);
-  useEffect(() => {
-    api.levels.engines("sheet")
-      .then((engines) => setChoices([...engines.map((engine): Choice => [engine.name, engine.label]), PLAIN]))
-      .catch(() => {});
-  }, []);
-  return choices;
+  const [choices] = useAnswer(() => api.levels.engines("sheet")
+    .then((engines): Choice[] => [...engines.map((engine): Choice => [engine.name, engine.label]), PLAIN]), [], { initial: FIRST_ENGINES });
+  return choices ?? FIRST_ENGINES;
 }
 
 // What a Check's box says now.
