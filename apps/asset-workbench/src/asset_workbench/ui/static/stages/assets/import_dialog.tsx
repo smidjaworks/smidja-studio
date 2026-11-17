@@ -83,9 +83,9 @@ export function ImportDialog({ files, kinds, onImport, onError, onClose }: Impor
           onInput={(event) => setTags(event.currentTarget.value)} onEnter={() => { if (fresh.length && !isBusy) run(); }} />
       </div>
       <div class="dialog-footer">
-        <span class="hint import-count">{checked
+        <span class="hint grow">{checked
           ? t("{n} of {total} will be imported and kept", { n: fresh.length, total: files.length }) : t("checking the files…")}</span>
-        <button type="button" class="btn tonal" disabled={isBusy} onClick={onClose}>{t("cancel")}</button>
+        <button type="button" class="btn text" disabled={isBusy} onClick={onClose}>{t("cancel")}</button>
         <button type="button" class="btn filled" disabled={fresh.length === 0 || isBusy} onClick={run}>
           {isBusy ? t("importing…") : t("import {n}", { n: fresh.length })}</button>
       </div>

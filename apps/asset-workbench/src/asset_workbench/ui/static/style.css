@@ -2663,7 +2663,6 @@ span.fchip > button:focus-visible { outline: 2px solid var(--accent-info); outli
 .file-row.off .file-row-words b { color: var(--text-tertiary); }
 /* The list of files before an import (stages/assets/import_dialog.tsx). */
 .import-dialog .dialog-footer { align-items: center; }
-.import-dialog .import-count { margin-right: auto; }
 .import-dialog .dialog-body > .knob { display: flex; align-items: center; gap: 10px; }
 .import-dialog .dialog-body > .knob .select.text { flex: 1; min-width: 0; }
 .run-group .group-head { align-items: center; }
@@ -3324,8 +3323,6 @@ span.srow-thumb { background: var(--bg-panel-raised); border: 1px dashed var(--b
 .cmp-tag.b { right: 10px; }
 .cmp-side { flex: 1 1 280px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 .cmp-card { padding: 10px 12px; border-radius: 8px; background: var(--bg-panel); font-size: 13px; }
-.cmp-range { display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--text-secondary); }
-.cmp-range input { flex: 1; }
 .key-hints.cmp-keys { position: static; margin: 0; }
 
 /* The mirrored-copy sheet (stages/build/mirror.tsx). */
@@ -5340,3 +5337,5 @@ label.knob-row input[type="range"] { width: 100%; min-width: 0; height: 16px; ma
 .rcp-canvas.crisp { image-rendering: pixelated; }
 .rcp-side { display: flex; flex-direction: column; gap: 8px; min-height: 0; overflow-y: auto; padding-right: 4px;
   font-size: 11px; color: var(--text-secondary); }
+/* What a character's picture makes too: under the colour work, apart from it by a hairline. */
+.rcp-keep { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; padding-top: 10px; border-top: 1px solid var(--border-subtle); }

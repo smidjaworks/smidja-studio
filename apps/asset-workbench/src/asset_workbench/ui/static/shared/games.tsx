@@ -106,7 +106,7 @@ export function SourcesDialog({ game, adding = false, onChanged, onClose }: Sour
       <SourcesBody sources={sources} />
     </div>
     <div class="dialog-footer">
-      {sources.isAdding ? <AddButtons sources={sources} /> : <button type="button" class="btn tonal" onClick={onClose}>{t("close")}</button>}
+      {sources.isAdding ? <AddButtons sources={sources} /> : <button type="button" class="btn text" onClick={onClose}>{t("close")}</button>}
     </div>
   </Dialog>;
 }

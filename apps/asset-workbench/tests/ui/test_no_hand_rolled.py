@@ -30,7 +30,6 @@ PATTERNS = {
         r'type="range"',
         {
             "app:ui/slider.tsx",  # Slider itself
-            "app:shared/compare_view.tsx",  # the compare split, not a value
         },
     ),
     "a keydown listener (useKeys)": (

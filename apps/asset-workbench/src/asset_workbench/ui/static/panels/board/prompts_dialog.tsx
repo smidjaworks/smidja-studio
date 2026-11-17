@@ -219,7 +219,7 @@ function PromptsFooter({ dialog, finish, onClose }: { dialog: PromptsState; fini
       <div class="dialog-footer">
         <span class="hint grow">{t("wrote {what}; they wait in generate", { what: made.label })}</span>
         <button type="button" class="btn text" onClick={() => finish(false)}>{t("done")}</button>
-        <button type="button" class="btn filled" onClick={() => finish(true)}>{t("open in generate")}</button>
+        <button type="button" class="btn filled" onClick={() => finish(true)}>{t("open in generate →")}</button>
       </div>
     );
   }

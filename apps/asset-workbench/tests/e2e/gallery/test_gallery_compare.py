@@ -84,7 +84,7 @@ def test_two_overlaid_with_a_slider_a_flicker_and_their_difference(workbench, pa
     expect(stack).to_have_class(re.compile(r"\bslider\b"))
     box = stack.bounding_box()
     page.mouse.click(box["x"] + box["width"] * 0.25, box["y"] + box["height"] / 2)
-    expect(view.get_by_label("split between A and B")).to_have_value("25")
+    expect(view.get_by_role("slider", name="split", exact=True)).to_have_value("25")
     expect(view.locator(".cmp-tag.b")).to_contain_text("seed")
     seed_b = view.locator(".cmp-tag.b").inner_text()
     view.get_by_role("button", name="next B").click()

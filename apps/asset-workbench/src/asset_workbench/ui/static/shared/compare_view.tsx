@@ -8,6 +8,7 @@
 import type { JSX } from "preact";
 import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
 import { Segmented } from "../ui/toggles.js";
+import { Slider } from "../ui/slider.js";
 import { KeyHints } from "../ui/key_hints.js";
 import { IconCheck } from "../ui/icons.js";
 import { isPicture } from "./pipeline_kind.js";
@@ -160,9 +161,8 @@ function Overlay({ items, kept, onKeep }: OverlayProps): JSX.Element {
     <div class="cmp-side">
       <Segmented label={t("overlay view")} value={view} onChange={overlay.setView} options={VIEWS.map(([id, name]) => [id, tw(name)])} />
       <p class="hint">{tw(VIEWS.find(([id]) => id === view)?.[2] ?? "")}{view === "flicker" && overlay.isPaused ? " " + t("(paused)") : ""}</p>
-      {view === "slider" && <label class="cmp-range">{tc("compare", "split")}
-        <input type="range" min="0" max="100" value={split} aria-label={t("split between A and B")}
-          onInput={(event) => overlay.setSplit(Number(event.currentTarget.value))} /></label>}
+      {view === "slider" && <Slider layout="row" label={tc("compare", "split")} title={t("split between A and B")}
+        min="0" max="100" value={split} unit="%" onInput={(event) => overlay.setSplit(Number(event.currentTarget.value))} />}
       {([["A", a], ["B", other]] as const).map(([name, item]) => <div class="cmp-card" key={name}>
         <b>{name}</b> <span class="mono hint">{t("seed {seed}", { seed: item.seed })}</span>
         <Prompt item={item} items={[a, other]} />
