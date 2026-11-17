@@ -103,7 +103,7 @@ export function SetTile({ set, at, isCursor, isFocus, isSelected, onFocus, onSho
     ]} />;
   return (
     <ImageTile item={{ prompt: set.name }} at={at} cursor={isCursor}
-      src={api.catalog.framesetThumbUrl(set.project_path, set.name, 320)} badge={badgeOf(set)}
+      src={api.framesets.thumbUrl(set.project_path, set.name, 320)} badge={badgeOf(set)}
       className={"static" + (isFocus ? " focus" : "")}
       selected={isSelected}
       onClick={onFocus}

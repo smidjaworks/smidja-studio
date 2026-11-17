@@ -29,7 +29,7 @@ export function openFrameEdit(open: FrameEditOpen, live: FrameEditLive | null = 
 export function frameSubject(set: string, index: number, project: string | null = null): MakeSubject {
   return {
     key: `frame:${set}:${index}`, name: t("{set} · frame {n}", { set, n: index + 1 }), seed: null, isPicture: true,
-    thumb: api.catalog.framesetThumbUrl(project, set, 320, index),
+    thumb: api.framesets.thumbUrl(project, set, 320, index),
     keep: () => api.library.keepFrames([{ set, index }]).then((answer) => answer.ids[0]),
   };
 }

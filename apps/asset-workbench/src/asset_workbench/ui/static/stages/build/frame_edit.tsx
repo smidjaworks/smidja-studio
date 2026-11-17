@@ -40,7 +40,7 @@ type Asked = { body: { instruction: string } & Record<string, unknown>; one: boo
 type Made = Answer<"buildFrameSet">;
 
 // A frame of the set, whichever set is open in compose.
-const frameUrl = (set: string, index: number, width: number): string => api.catalog.framesetThumbUrl(null, set, width, index);
+const frameUrl = (set: string, index: number, width: number): string => api.framesets.thumbUrl(null, set, width, index);
 
 type FrameEditSession = { asked: Asked | null };
 
