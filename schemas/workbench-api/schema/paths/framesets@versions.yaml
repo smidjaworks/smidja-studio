@@ -1,0 +1,24 @@
+get:
+  tags:
+  - Frame sets
+  summary: A frame set's versions, in any project
+  description: >-
+    Every version of the set, newest first, read without opening its project: v1 its own
+    frames, each pick, edit save and going back the next.
+  operationId: getFrameSetVersions
+  parameters:
+  - $ref: ../components/parameters/parameters.yaml#/FrameSetProject
+  - name: name
+    in: query
+    required: true
+    schema:
+      type: string
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/stages.yaml#/SetVersions
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound

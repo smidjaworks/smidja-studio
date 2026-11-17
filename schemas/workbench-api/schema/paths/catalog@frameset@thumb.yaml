@@ -30,6 +30,13 @@ get:
       type: integer
       minimum: 0
       default: 0
+  - name: version
+    in: query
+    required: false
+    description: Read that version's frames (the set's own frames are version 1).
+    schema:
+      type: integer
+      minimum: 1
   - $ref: ../components/parameters/parameters.yaml#/ThumbWidth
   responses:
     '200':

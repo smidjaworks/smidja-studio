@@ -1,0 +1,42 @@
+post:
+  tags:
+  - Frame sets
+  summary: Make a version of a frame set the current again, in any project
+  description: >-
+    Version `n` as the next version, the ones after it kept. When the project is open its stages
+    aim at it from their next use.
+  operationId: makeFrameSetVersionCurrent
+  parameters:
+  - $ref: ../components/parameters/parameters.yaml#/FrameSetProject
+  - name: name
+    in: query
+    required: true
+    schema:
+      type: string
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          type: object
+          properties:
+            n:
+              type: integer
+          required: [n]
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            allOf:
+            - $ref: ../components/schemas/stages.yaml#/SetVersions
+            - type: object
+              properties:
+                made:
+                  $ref: ../components/schemas/stages.yaml#/SetVersion
+              required: [made]
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound

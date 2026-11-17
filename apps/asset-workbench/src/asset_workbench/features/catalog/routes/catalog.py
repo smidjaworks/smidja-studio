@@ -80,6 +80,7 @@ from ..catalog_links import (
     set_named,
     set_of_game,
     sets_of,
+    version_folder,
 )
 from ..catalog_service import CatalogService
 from ..character_sizes import character_sizes, standing_for
@@ -160,12 +161,14 @@ def frameset_thumb(
     project: str | None = None,
     w: int = Query(default=320),
     index: int = Query(default=0, ge=0),
+    version: int | None = Query(default=None, ge=1),
     registry: Registry = Depends(get_registry),
     cache: ThumbCache = Depends(get_thumb_cache),
 ) -> Response:
     """A frame set's first frame (the ``index``-th, the last if past the end), for a portrait that
     points at the set rather than at one picture and for the frame sets place's strips. Without
-    ``project`` the set is looked for in the open game's folders, the open project's first."""
+    ``project`` the set is looked for in the open game's folders, the open project's first.
+    ``version`` reads that version's frames (the set's own are version 1)."""
     held = (
         set_named(known_project(registry, project), name)
         if project
@@ -173,8 +176,11 @@ def frameset_thumb(
     )
     if held is None:
         raise Missing("frameset.missing", "no frame set {name}", name=name)
+    folder = Path(held["path"])
+    if version is not None and version != 1:
+        folder = version_folder(registry, project, held, version)
     try:
-        files = frameset.image_files(Path(held["path"]))
+        files = frameset.image_files(folder)
     except (
         OSError
     ):  # the set is listed but its folder has gone: the same 404 as a set that is not there
@@ -182,7 +188,7 @@ def frameset_thumb(
     if not files:
         raise Missing("frameset.missing", "no frame set {name}", name=name)
     chosen = files[min(index, len(files) - 1)]
-    return thumb_response(str(chosen), f"frameset:{held['path']}:{index}", w, cache, request)
+    return thumb_response(str(chosen), f"frameset:{folder}:{index}", w, cache, request)
 
 
 @router.get("/catalog/characters/{character_id}/sizes.json")
