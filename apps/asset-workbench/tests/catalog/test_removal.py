@@ -61,6 +61,13 @@ def test_a_character_takes_its_slots_and_scenes_and_leaves_the_story_without_it(
         "/levels/save",
         {"area_id": level, "sprites": [{"animation_id": slot, "name": "tinker", "x": 1, "y": 2}]},
     )
+    _, hammer = post_json(workbench.base, "/catalog/assets/save", {"name": "Hammer"})
+    hand = {s["name"]: s["id"] for s in get_json(workbench.base, "/catalog.json")["item_slots"]}
+    post_json(
+        workbench.base,
+        "/catalog/characters/items/save",
+        {"character_id": tinker["id"], "slot_id": hand["main hand"], "asset_id": hammer["id"]},
+    )
     card = {"id": "c", "kind": "character", "ref": tinker["id"], "name": "Old Tinker"}
     put_json(workbench.base, "/board/board.json", {"items": [{**card, "x": 0, "y": 0}]})
 
@@ -70,6 +77,7 @@ def test_a_character_takes_its_slots_and_scenes_and_leaves_the_story_without_it(
     assert _counts(found["goes"]) == {
         "animations": 1,
         "scenes": 1,
+        "items": 1,
         "sounds": 0,
         "relations": 0,
     }

@@ -702,6 +702,7 @@ export default {
   "catalog links to those sets": "odkazy katalogu na tyto sady",
   "The catalog links to its sets. Those links count as gone, and the game export holds them back, until the folder is added again:": "Katalog odkazuje na její sady. Tyto odkazy se počítají jako ztracené a export hry je zadrží, dokud složku nepřidáte znovu:",
   "animation slots": "sloty animací",
+  "items it holds": "předměty, které drží",
   "its level": "její úroveň",
   "placed props": "rozmístěné rekvizity",
   "tile layers": "vrstvy dlaždic",

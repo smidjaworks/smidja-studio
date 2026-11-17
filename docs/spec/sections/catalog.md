@@ -294,7 +294,8 @@ chip that opens the gap list. The tab is remembered (`catalog.tab`) and is in th
   `model_prompts/variation/`, and name an unnamed variation), *a picture I have* (a kept picture
   chosen with the portrait picker becomes its portrait; nothing is rendered), *items* (her portrait
   and an item's picture as one set, the look instruction) or *a recolour* (recolour opens on her
-  portrait with *a variant in the catalog* ticked; it makes the variation, named by the look). A
+  portrait with *a variant in the catalog* ticked; it makes the variation, named by the look; one kept from before as "<character> · <look>"
+  is filled in and answered by that name). A
   *name* and *its own from the start* (chips of the base's required types; each ticked gets planned
   rows in every direction, the rest follow the base) go with the first three, and a line says a
   different person is a character of their own, related. *render the variation* makes the variation
@@ -567,7 +568,7 @@ templates, characters (and `from-images`, `add-references`, `refs/update`, `soun
   (`shared/catalog_removal.tsx` `CatalogRemoveDialog`; `ConfirmButton` takes `removal`, the levels
   place draws the same dialog). The server counts it (`GET /catalog/removal?kind=character|area&id=`,
   `catalog/removal.py`): `goes` is what the foreign keys cascade (a character's animation slots,
-  scenes and sounds; an area's level, backgrounds and the sprites, props, markers and tile layers
+  scenes, the items it holds and sounds; an area's level, backgrounds and the sprites, props, markers and tile layers
   placed in the level), `loses` what stays without it, drawn in the warning colour (a character's
   variants, which become characters of their own, the story steps it is in, the dialog lines left
   without a speaker, its sprites placed in levels, its cards on boards; an area's story steps,

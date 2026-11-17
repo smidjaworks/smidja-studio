@@ -1,6 +1,6 @@
 // Removing a character or an area, asked the same way wherever it is removed (the catalog, the
 // levels place): the shared RemoveDialog with the server's count of what goes with it (its
-// slots, scenes and sounds; its level, backgrounds and what was placed) and of what stays and is
+// slots, scenes, items and sounds; its level, backgrounds and what was placed) and of what stays and is
 // left without it (story steps, dialog lines, sprites in levels, cards on boards).
 
 import type { JSX } from "preact";
@@ -18,6 +18,7 @@ type Count = Removal["goes"][number];
 const SAID: Record<Count["what"], string> = {
   animations: w("animation slots"),
   scenes: w("scenes"),
+  items: w("items it holds"),
   sounds: w("sounds"),
   relations: w("ties to other characters"),
   level: w("its level"),

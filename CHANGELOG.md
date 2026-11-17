@@ -40,6 +40,10 @@ What changes before 1.0.0 is tagged is folded into it when it is.
   a new set of the name inherits none. Recolour packs from a sheet started under its own name,
   layers offer its animations, and a set with only such a sheet no longer waits for a pick and
   counts as built for a prune (`sheets.of_set`).
+- **Catalog: a removed character's items are said, a variation is answered by its name
+  (2026-11-17, review batch 1).** Removing a character counts the items it holds, which go with
+  it. A recolour that fills in a variation kept from before as "Fox · Ice" answers that name,
+  not "Ice".
 - **Dialogs caption and say no one way (2026-11-17, D1).** Every caption in a dialog sits above
   its control in one look (12px, secondary): the upper-case *what goes in* and *pictures*, make
   moves' and change view's own captions, describe's and refine's, and the unstyled ones of build

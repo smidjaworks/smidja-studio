@@ -177,7 +177,8 @@ def make_variant(
             }
         )
         slots.append(slot["anim_type_id"])
-    return {"id": variant_id, "name": name, "variant_of": character_id, "slots": slots}
+    # The name it is kept under: one from before variations keeps its "<character> · <look>".
+    return {"id": variant_id, "name": body["name"], "variant_of": character_id, "slots": slots}
 
 
 def lacking(snapshot: dict, variant_id: str) -> list[dict]:
