@@ -21,6 +21,7 @@ from .db import (
     Area,
     Background,
     Character,
+    CharacterLook,
     CharacterRelation,
     CharacterSound,
     DialogLine,
@@ -75,7 +76,7 @@ def _counts(pairs: list[tuple[str, int]]) -> list[Count]:
 
 
 def _character(session: Session, character: Character) -> Removal:
-    """Its slots, scenes, sounds and ties go (cascades); variants, story steps, dialog lines and the
+    """Its slots, scenes, looks, sounds and ties go (cascades); variants, story steps, dialog lines and the
     sprites placed in levels stay, without it."""
     owned = col(Animation.character_id) == character.id
     slots = set(session.exec(select(Animation.id).where(owned)).all())
@@ -93,6 +94,10 @@ def _character(session: Session, character: Character) -> Removal:
             [
                 ("animations", len(slots)),
                 ("scenes", _rows(session, Scene, col(Scene.character_id) == character.id)),
+                (
+                    "looks",
+                    _rows(session, CharacterLook, col(CharacterLook.character_id) == character.id),
+                ),
                 (
                     "sounds",
                     _rows(

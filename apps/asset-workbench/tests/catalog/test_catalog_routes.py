@@ -233,7 +233,7 @@ def test_a_refused_save_says_why_in_the_one_error_shape(workbench):
             "/catalog/animations/save",
             {"anim_type_id": t["idle"]},
             400,
-            "belongs to a character or an asset",
+            "belongs to a character, an asset or a look",
         ),
         (
             "/catalog/animations/save",

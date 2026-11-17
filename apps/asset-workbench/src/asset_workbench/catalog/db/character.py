@@ -215,9 +215,11 @@ class CharacterReq(SQLModel, table=True):
 
 
 class Animation(SQLModel, table=True):
-    """One slot: an animation type for one direction of a character or an asset.
+    """One slot: an animation type for one direction of a character, an asset or a look.
 
-    A required slot with no row is ``missing``; a row exists once someone sets it.
+    A required slot with no row is ``missing``; a row exists once someone sets it. A look's row is
+    one of its animations drawn again (a look with an item drawn in): it has the look and neither
+    a character nor an asset, so what reads a character's slots never meets it.
     """
 
     __tablename__ = "animations"
@@ -229,9 +231,14 @@ class Animation(SQLModel, table=True):
             name="uq_animations_character_slot",
         ),
         UniqueConstraint("asset_id", "anim_type_id", "direction", name="uq_animations_asset_slot"),
-        CheckConstraint("(character_id IS NULL) != (asset_id IS NULL)", name="one_owner"),
+        UniqueConstraint("look_id", "anim_type_id", "direction", name="uq_animations_look_slot"),
+        CheckConstraint(
+            "(character_id IS NOT NULL) + (asset_id IS NOT NULL) + (look_id IS NOT NULL) = 1",
+            name="one_owner",
+        ),
         Index("ix_animations_character_id", "character_id"),
         Index("ix_animations_asset_id", "asset_id"),
+        Index("ix_animations_look_id", "look_id"),
     )
 
     id: str = Field(default_factory=new_id, sa_column=Column(VARCHAR(8), primary_key=True))
@@ -244,6 +251,12 @@ class Animation(SQLModel, table=True):
     asset_id: str | None = Field(
         default=None,
         sa_column=Column(VARCHAR(8), ForeignKey("assets.id", ondelete="CASCADE"), nullable=True),
+    )
+    look_id: str | None = Field(
+        default=None,
+        sa_column=Column(
+            VARCHAR(8), ForeignKey("character_looks.id", ondelete="CASCADE"), nullable=True
+        ),
     )
     anim_type_id: str = Field(
         sa_column=Column(

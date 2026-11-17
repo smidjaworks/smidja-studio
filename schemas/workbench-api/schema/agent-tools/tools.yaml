@@ -88,6 +88,11 @@
   says:
     - say: tie two characters as {kind}
   detail: “{label}”
+- name: give_item
+  input: GiveItemInput
+  output: ItemGiven
+  says:
+    - say: give {item} to {character} in “{look}”
 - name: add_drawing
   input: AddDrawingInput
   output: Added

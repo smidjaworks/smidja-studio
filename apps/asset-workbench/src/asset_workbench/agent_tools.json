@@ -975,6 +975,129 @@
       }
     },
     {
+      "name": "give_item",
+      "description": "Give a catalog character an item to hold or wear in one of her looks: a staff in the main hand, a cloak on the shoulders, a circlet on the head. A look is the same character holding or wearing other things; it shares her body and animations (a different body or palette is a variant, a character of its own). Name the character (its id or name, as list_characters names it), the look (one of hers by name, made when she has none of that name), the slot (main hand, off hand, head, shoulders, back, waist, outfit, or one the game added) and the item (a catalog asset's id or name). Attached rides the slot's point in every animation and costs no new frames; drawn in means her animations are drawn again for that look. Left out, `how` and `layer` are the item's usual; an outfit is always drawn in. This writes the game's catalog for real, so a turn that only proposes cannot call it. Answers the look and how the item sits.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "character": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "A catalog character's id or name, as list_characters names it."
+          },
+          "look": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "The name (or id) of one of her looks; a look of that name is made when she has none."
+          },
+          "slot": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 48,
+            "description": "The slot it goes in, by name: main hand, off hand, head, shoulders, back, waist, outfit, or one the game added."
+          },
+          "item": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "A catalog asset's id or name (a weapon, an accessory, an outfit)."
+          },
+          "how": {
+            "type": "string",
+            "enum": [
+              "attached",
+              "drawn_in"
+            ],
+            "description": "Attached rides the slot's point in every animation, no new frames; drawn in means her animations are drawn again with it. The item's usual when left out; an outfit is always drawn in."
+          },
+          "layer": {
+            "type": "string",
+            "enum": [
+              "front",
+              "behind"
+            ],
+            "description": "In front of her body or behind it (a cape); the item's, else the slot's."
+          }
+        },
+        "required": [
+          "character",
+          "look",
+          "slot",
+          "item"
+        ]
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "look_id": {
+            "type": "string",
+            "description": "The look's id in the catalog."
+          },
+          "look": {
+            "type": "string",
+            "description": "The look's name."
+          },
+          "slug": {
+            "type": "string",
+            "description": "What her exports in that look are named with (walk@<slug>)."
+          },
+          "made": {
+            "type": "boolean",
+            "description": "Whether the look was made by this call."
+          },
+          "slot": {
+            "type": "string"
+          },
+          "item": {
+            "type": "string",
+            "description": "The item's name."
+          },
+          "how": {
+            "type": "string",
+            "enum": [
+              "attached",
+              "drawn_in"
+            ]
+          },
+          "layer": {
+            "type": "string",
+            "enum": [
+              "front",
+              "behind"
+            ]
+          }
+        },
+        "required": [
+          "look_id",
+          "look",
+          "slug",
+          "made",
+          "slot",
+          "item",
+          "how",
+          "layer"
+        ]
+      },
+      "annotations": {
+        "title": "Give item",
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      },
+      "says": {
+        "lines": [
+          {
+            "say": "give {item} to {character} in “{look}”"
+          }
+        ],
+        "fills": {}
+      }
+    },
+    {
       "name": "add_drawing",
       "description": "Add a drawing to a board: strokes of a pen, marker or highlighter, each a colour, a width and its points as flat x, y pairs in a box of your own (y downwards). Use it for a sketch, a diagram, an arrow or a map of where things are. It is placed for you and sized on the board by `size`. Answers its id.",
       "inputSchema": {

@@ -451,6 +451,7 @@ export default {
   "add a sound": "přidat zvuk",
   "add a character's card": "přidat kartu postavy",
   "tie two characters as {kind}": "svázat dvě postavy jako {kind}",
+  "give {item} to {character} in “{look}”": "dát {item} postavě {character} ve vzhledu „{look}“",
   "add a drawing": "přidat kresbu",
   "make group “{name}”": "vytvořit skupinu „{name}“",
   "rewrite {thing}": "přepsat {thing}",

@@ -967,6 +967,12 @@ WRITES = {
     "remove_asset_type",
     "save_asset",
     "remove_asset",
+    "save_item_slot",
+    "remove_item_slot",
+    "save_look",
+    "remove_look",
+    "save_look_slot",
+    "look_picture",
     # PromptLibrary
     "add",
     "tag",

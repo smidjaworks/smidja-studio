@@ -18,7 +18,7 @@ from sprite_workbench.web.errors import Invalid, Missing
 
 from .... import frameset, model_prompts
 from ....board_shapes import Item
-from ....catalog.db import Character
+from ....catalog.db import Character, CharacterLook
 from ....catalog.models import (
     AnimationBody,
     AnimTypeBody,
@@ -38,7 +38,11 @@ from ....catalog.models import (
     CharacterRelationBody,
     DumpBody,
     GameBody,
+    ItemSlotBody,
     LayerPresetBody,
+    LookBody,
+    LookPictureBody,
+    LookSlotBody,
     PicturesBody,
     RequirementBody,
     SceneBody,
@@ -794,3 +798,69 @@ def save_asset(body: AssetBody, service: CatalogService = Depends(get_catalog_wr
 def remove_asset(body: IdBody, service: CatalogService = Depends(get_catalog_writer)) -> dict:
     service.remove_asset(body.id)
     return {"removed": body.id}
+
+
+# ---- the game's slots and a character's looks ------------------------------------------
+
+
+@router.post("/catalog/item-slots/save")
+def save_item_slot(
+    body: ItemSlotBody, service: CatalogService = Depends(get_catalog_writer)
+) -> dict:
+    return service.save_item_slot(_sent(body))
+
+
+@router.post("/catalog/item-slots/remove")
+def remove_item_slot(body: IdBody, service: CatalogService = Depends(get_catalog_writer)) -> dict:
+    service.remove_item_slot(body.id)
+    return {"removed": body.id}
+
+
+@router.post("/catalog/looks/save")
+def save_look(body: LookBody, service: CatalogService = Depends(get_catalog_writer)) -> dict:
+    return service.save_look(_sent(body))
+
+
+@router.post("/catalog/looks/remove")
+def remove_look(body: IdBody, service: CatalogService = Depends(get_catalog_writer)) -> dict:
+    service.remove_look(body.id)
+    return {"removed": body.id}
+
+
+@router.post("/catalog/looks/slots/save")
+def save_look_slot(
+    body: LookSlotBody, service: CatalogService = Depends(get_catalog_writer)
+) -> dict:
+    """Fill one of a look's slots with an item, or empty it; an outfit's is never attached."""
+    filled = service.save_look_slot(_sent(body))
+    return {"look_id": body.look_id, "slot_id": body.slot_id, "filled": filled}
+
+
+@router.post("/catalog/looks/picture")
+def look_picture(
+    body: LookPictureBody,
+    db: CatalogDatabase = Depends(get_catalog_db),
+    gallery: GalleryService = Depends(get_gallery),
+    studio: Studio = Depends(get_studio),
+    flow: SaveFlow = Depends(get_save_flow),
+) -> dict:
+    """A picture made of a look (its render, kept in the library on the way, or a library entry)
+    becomes the look's picture and one of her references."""
+    if bool(body.render_id) == bool(body.library_id):
+        raise Invalid(
+            "catalog.look_picture_one", "a look's picture is one render or one library entry"
+        )
+    if body.library_id and gallery.entry(body.library_id) is None:
+        raise Missing(
+            "library.image_missing", "no such image in the library: {id}", id=body.library_id
+        )
+    with db.reading() as session:
+        if session is None or session.get(CharacterLook, body.look_id) is None:
+            raise Missing("catalog.missing", "no such {what}", what="look")
+    entry_id = body.library_id or flow.library_entries(studio, [body.render_id or ""])[0]["id"]
+    # As add-references: the library first, then the catalog's session.
+    with db.writing() as session:
+        saved = CatalogService(CatalogRepository(session)).look_picture(
+            body.look_id, {"kind": "library", "ref": entry_id}
+        )
+    return {**saved, "picture": {"kind": "library", "ref": entry_id, "project": None}}

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from sqlalchemy import VARCHAR, Column, ForeignKey, Index, Integer
+from sqlalchemy import VARCHAR, Column, Float, ForeignKey, Index, Integer
 from sqlmodel import Field, SQLModel
 
 from .base import new_id, now
@@ -50,5 +50,15 @@ class Asset(SQLModel, table=True):
     artist: str = Field(default="", sa_column=Column(VARCHAR(128), nullable=False))
     license: str = Field(default="", sa_column=Column(VARCHAR(128), nullable=False))
     notes: str = Field(default="", sa_column=Column(VARCHAR(2048), nullable=False))
+    # An item (a weapon, an accessory, an outfit): where a hand holds it on its picture, as
+    # fractions of its width and height; the slot it usually goes in (an `item_slots` id, no
+    # foreign key: the columns were added without rebuilding the table, and removing a slot clears
+    # it); whether it is usually attached or drawn in; and whether it is drawn in front of her
+    # body or behind it. All null for an asset that is no item.
+    grip_x: float | None = Field(default=None, sa_column=Column(Float, nullable=True))
+    grip_y: float | None = Field(default=None, sa_column=Column(Float, nullable=True))
+    slot_id: str | None = Field(default=None, sa_column=Column(VARCHAR(8), nullable=True))
+    usually: str | None = Field(default=None, sa_column=Column(VARCHAR(12), nullable=True))
+    layer: str | None = Field(default=None, sa_column=Column(VARCHAR(8), nullable=True))
     created: str = Field(default_factory=now, sa_column=Column(VARCHAR(20), nullable=False))
     updated: str = Field(default_factory=now, sa_column=Column(VARCHAR(20), nullable=False))

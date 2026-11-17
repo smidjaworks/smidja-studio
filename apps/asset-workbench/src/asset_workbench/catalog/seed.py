@@ -55,6 +55,40 @@ def asset_types() -> list[dict]:
     return kinds
 
 
+def item_types() -> list[dict]:
+    """The kinds of item under "Item" (Weapon, Accessory, Outfit): revision 0025's, so not in
+    ``asset_types()``, which revision 0001 writes."""
+    parent = stable_id("asset_type:" + vocab.ITEM_PARENT)
+    return [
+        {
+            "id": stable_id("asset_type:" + name),
+            "name": name,
+            "parent_id": parent,
+            "default_status": "missing",
+            "position": position,
+        }
+        for position, name in enumerate(
+            vocab.DEFAULT_ITEM_TYPES, start=len(vocab.DEFAULT_ASSET_TYPES) + 1
+        )
+    ]
+
+
+def item_slots() -> list[dict]:
+    """The game's slots a new catalog starts with, as revision 0025 writes them."""
+    return [
+        {
+            "id": stable_id("item_slot:" + name),
+            "name": name,
+            "point": point,
+            "layer": layer,
+            "drawn_only": drawn_only,
+            "type_id": stable_id("asset_type:" + kind),
+            "position": position,
+        }
+        for position, (name, point, layer, kind, drawn_only) in enumerate(vocab.DEFAULT_ITEM_SLOTS)
+    ]
+
+
 def layer_presets() -> list[dict]:
     """Each preset with its layers, as the page reads them."""
     presets = []
@@ -97,7 +131,9 @@ def empty_catalog() -> dict:
         "dialogs": [],
         "layer_presets": layer_presets(),
         "tag_rules": [],
-        "asset_types": asset_types(),
+        "asset_types": asset_types() + item_types(),
         "assets": [],
+        "item_slots": item_slots(),
+        "looks": [],
         "game": {"view": None},
     }

@@ -1,0 +1,24 @@
+post:
+  tags:
+  - Catalog
+  summary: Remove a slot
+  description: >-
+    Removes one of the game's slots, with what every look held in it; an item whose usual slot it was keeps none.
+  operationId: removeItemSlot
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/common.yaml#/IdBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/common.yaml#/Removed
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/CatalogUnreadable

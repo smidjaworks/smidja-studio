@@ -70,6 +70,28 @@ DEFAULT_ASSET_TYPES = (
     "Interactable",
 )
 
+# The kinds of item filed under "Item" (seeded by revision 0025 under it, as children).
+ITEM_PARENT = "Item"
+DEFAULT_ITEM_TYPES = ("Weapon", "Accessory", "Outfit")
+
+# How an item sits in a look's slot: drawn over every animation at the point the slot rides (no new
+# frames), or drawn into her own frames (the look's animations are made again). And on which side
+# of her body it is drawn.
+ITEM_HOWS = ("attached", "drawn_in")
+ITEM_LAYERS = ("front", "behind")
+
+# The game's slots a new catalog starts with: (name, the point it rides, its layer, the item type
+# its items are usually filed under, always drawn in). An outfit rides no point: it is her clothes.
+DEFAULT_ITEM_SLOTS = (
+    ("main hand", "hand", "front", "Weapon", False),
+    ("off hand", "hand_off", "front", "Weapon", False),
+    ("head", "head", "front", "Accessory", False),
+    ("shoulders", "shoulders", "behind", "Accessory", False),
+    ("back", "back", "behind", "Accessory", False),
+    ("waist", "waist", "front", "Accessory", False),
+    ("outfit", None, "front", "Outfit", True),
+)
+
 # Layer presets are applied to an area; each layer becomes a real background row.
 DEFAULT_LAYER_PRESETS = {
     "Parallax forest": [
