@@ -72,6 +72,20 @@ entries and board pictures (`board_pictures`, kept in the library by way of the 
 `references/`) can be among them. The
 `description` holds what it looks like, for the prompts that will draw it.
 
+The list is the character's **gallery** (canvas 2026-11-17, G2a; revision 0025): each picture has
+an `id`, a `role` and a `caption` (at most 120 characters, spaces folded). `role` is `reference`
+(the default, and what every picture from before 0025 is), `promotional`, `concept` or `other`.
+Only a reference is drawn from: generate with a character (`features/make/character_use.py`
+leaves out any other the page names), a board's character card and make… on it, and the board
+tools (`list_characters`, which the recipes planner reads too) are given the references alone
+(`catalog/repository/refs.py`, `is_drawn_from`; the page's `shared/character_refs.ts`). The
+`character:` search of the assets still finds every picture of the gallery. A save whose links
+leave out `role` or `caption` keeps what each picture it already has says, so dropping one keeps
+the others as they are; `add-references` takes a `role` for every picture it adds (one it has
+keeps its own). `POST /catalog/characters/refs/update` sets the role, the caption or both on one
+or many pictures by their ids (`catalog.reference_role`, `catalog.reference_caption`,
+`catalog.reference_missing`, `catalog.reference_no_change`).
+
 Direction names are fixed per count, so a cell means the same thing everywhere:
 
 | Directions | Names                                                                |
@@ -335,7 +349,7 @@ src/asset_workbench/catalog/
   prompt_query.py      the prompt library's search string, parsed
   library_query.py     the library's search, sort and counts, run in the database
   tag_rules.py         auto-tag rules: which tags a new library entry gets
-  migrations/          env.py, script.py.mako, versions/0001_initial_schema.py, 0002_prompt_library.py, 0003_prompt_parent.py, 0004_character_references.py, 0005_prompt_versions.py, 0006_library_collections.py, 0007_tag_rules.py, 0008_character_standing_height.py, 0009_activity.py, 0010_library_entries.py, 0011_library_unique_file.py, 0012_lineage.py, 0013_sheets_and_scenes.py, 0014_slot_animation_name.py, 0015_saved_prompt_lyrics.py, 0016_levels.py, 0017_character_boards.py, 0018_game_view.py, 0019_story.py, 0020_dialogs.py, 0021_review_state.py, 0022_tag_vocabulary.py, 0023_character_sounds.py, 0024_prompt_outputs.py, 0025_character_relations.py
+  migrations/          env.py, script.py.mako, versions/0001_initial_schema.py, 0002_prompt_library.py, 0003_prompt_parent.py, 0004_character_references.py, 0005_prompt_versions.py, 0006_library_collections.py, 0007_tag_rules.py, 0008_character_standing_height.py, 0009_activity.py, 0010_library_entries.py, 0011_library_unique_file.py, 0012_lineage.py, 0013_sheets_and_scenes.py, 0014_slot_animation_name.py, 0015_saved_prompt_lyrics.py, 0016_levels.py, 0017_character_boards.py, 0018_game_view.py, 0019_story.py, 0020_dialogs.py, 0021_review_state.py, 0022_tag_vocabulary.py, 0023_character_sounds.py, 0024_prompt_outputs.py, 0025_character_relations.py, 0026_character_ref_roles.py
   alembic.ini          for the command line (autogenerate)
 services/catalog_database.py  the file's lifetime, reading and writing sessions
 features/catalog/catalog_service.py   the catalog over a request's repository: one method per save/remove, snapshot, export
@@ -599,6 +613,12 @@ removed takes its pairings (`ON DELETE CASCADE`, and `PromptRepository.remove`);
 render that only drops out of the newest renders keeps them. Nothing is backfilled: renders made
 before 0024 name no saved prompt, only their prompt number in a batch long since changed.
 
+### A character's gallery (revision 0025)
+
+`character_refs` gains `role` (`VARCHAR(16)`, default `reference`) and `caption` (`VARCHAR(120)`,
+default empty), plain `ADD COLUMN`s as 0021's; every row there was is a reference. In `TABLES`, so
+a dump carries them; a dump from before reads as references.
+
 ### Coverage and gaps
 
 `catalog/coverage.py` works on the plain data `CatalogRepository.load()` returns, so the
@@ -632,6 +652,7 @@ with an `id` updates and keeps every field the body leaves out; without one it c
 | GET    | `/catalog/dump`                                                                                                                      | the whole catalog as JSON                                                |
 | POST   | `/catalog/restore`                                                                                                                   | replace it from a dump; refused over content without `X-Overwrite: 1`    |
 | POST   | `/catalog/{anim-types,templates,characters,areas,layer-presets,backgrounds,asset-types,assets,animations,scenes}/save` and `/remove` | create or update, and delete                                             |
+| POST   | `/catalog/characters/refs/update`                                                                                                    | the role or caption of pictures of a character's gallery                 |
 | POST   | `/catalog/animations/assign`                                                                                                         | a library sheet or animation as an anim type's, for the directions named |
 | POST   | `/catalog/relations/save`, `/catalog/relations/remove`                                                                               | a tie between two characters, made, changed (by `id`) or removed         |
 | POST   | `/catalog/anim-types/reorder`                                                                                                        | set the order                                                            |
@@ -703,6 +724,9 @@ control is 36px with its label above; directions read in compass order (clockwis
 | `character_details.tsx`  | the details view: portrait and its *make* menu, identity, size, variant, tags                                          |
 | `character_requires.tsx` | the sprite size and what the character requires                                                                        |
 | `character_links.tsx`    | its references and the boards it came from                                                                             |
+| `gallery.tsx`            | the gallery view: filter chips, add or drop pictures, the grid of `GalleryTile`s                                       |
+| `gallery_panel.tsx`      | the gallery's `GalleryPanel` for the one picked, and its selection bar for several                                     |
+| `gallery_model.ts`       | the gallery's filters, counts, picking and writes                                                                      |
 | `backgrounds.tsx`        | areas by layers, apply a preset, every background in a table                                                           |
 | `assets.tsx`             | the type tree and the asset table                                                                                      |
 | `item_drawer.tsx`        | a background's or an asset's editor                                                                                    |
@@ -752,6 +776,9 @@ the shared ones (`SelectBox`, `NumberField`, `TextField`, `Switch`, `TagEditor`,
 - `tests/catalog/test_character_relations.py`: ties made, changed, turned round and removed; one
   per ordered pair and a tie both ways holding its reverse; a self-tie, an unknown kind, a long
   label refused; gone with either character and counted before; carried by a dump.
+- `tests/catalog/test_character_gallery.py`: the gallery's revision, roles and captions, the board
+  tools given references only, `refs/update`; `tests/make/test_character_generate.py` (promotional
+  art never sent); `tests/e2e/catalog/test_catalog_gallery.py` (the view, several at once).
 - `tests/catalog/test_catalog_routes.py`: every route over HTTP, the one error shape, working with no
   project open and the same data from two projects, frame-set links across projects, the
   thumbnail route refusing an unknown folder, an unreadable file.

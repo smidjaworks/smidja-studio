@@ -11,6 +11,7 @@ from typing import NotRequired, TypedDict
 from sqlmodel import Session
 
 from ...catalog.repository import CatalogRepository
+from ...catalog.repository.refs import is_drawn_from
 from ...services.catalog_database import for_project
 from ...services.gallery_service import GalleryService
 from ...studio import Studio
@@ -87,8 +88,10 @@ def _character(row: dict, slots: list[dict], types: dict[str, str], entries: dic
         "name": row["name"],
         "role": row["role"],
         "references": [
-            linked for link in row["references"] if (linked := _linked(link, entries)) is not None
-        ],
+            linked
+            for link in row["references"]
+            if is_drawn_from(link) and (linked := _linked(link, entries)) is not None
+        ],  # only its references: promotional and concept art is never drawn from
         "sheets": _sheets(slots, types, entries),
     }
     words = " ".join(row["description"].split())

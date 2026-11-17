@@ -17,6 +17,10 @@ ANIM_CATEGORIES = ("movement", "combat", "reaction", "interaction", "emote")
 BACKGROUND_TYPES = ("parallax", "scene", "tileset", "skybox", "overlay")
 AREA_KINDS = ("level", "biome", "screen")
 LINK_KINDS = ("library", "frameset")
+# What a picture in a character's gallery is: only a reference is sent to a render.
+REF_ROLES = ("reference", "promotional", "concept", "other")
+DRAWN_FROM = "reference"
+CAPTION_MAX = 120
 DIRECTION_COUNTS = (1, 2, 4, 8)
 # How the game is seen: side (a platformer's camera, left and right), top-down or isometric.
 VIEWS = ("side", "top_down", "isometric")

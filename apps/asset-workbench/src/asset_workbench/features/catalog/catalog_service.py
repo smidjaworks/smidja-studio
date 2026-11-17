@@ -174,6 +174,11 @@ class CatalogService:
     def add_references(self, character_id: str, links: list[dict]) -> int:
         return self._writer.add_references(character_id, links)
 
+    def update_refs(
+        self, character_id: str, ids: list[str], role: str | None, caption: str | None
+    ) -> int:
+        return self._writer.update_refs(character_id, ids, role, caption)
+
     def removal(self, kind: str, item_id: str, cards: Callable[[str], int]) -> Removal:
         """What removing the character or the area ``item_id`` takes with it and leaves without
         it, for every place that asks before removing one. ``cards`` counts a character's cards

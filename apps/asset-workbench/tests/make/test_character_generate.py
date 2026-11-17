@@ -140,3 +140,34 @@ def test_a_character_without_a_description_cannot_describe_and_an_unknown_one_is
         )[0]
         == 404
     )
+
+
+def test_promotional_art_is_never_sent_to_a_render_even_when_named(workbench, tmp_path):
+    ref = _img2img(workbench, tmp_path)
+    character, refs = a_character(workbench)
+    (shown,) = get_json(workbench.base, "/catalog.json")["characters"]
+    poster = next(link for link in shown["references"] if link["ref"] == refs[0])
+    status, _ = post_json(
+        workbench.base,
+        "/catalog/characters/refs/update",
+        {"character_id": character, "ids": [poster["id"]], "role": "promotional"},
+    )
+    assert status == 200
+    clients = capture_comfy(workbench)
+
+    status, data = post_json(
+        workbench.base,
+        "/generate/queue",
+        {"workflow": ref, "use_character": {"id": character, "references": [refs[0]]}},
+    )
+    assert status == 400 and data["code"] == "character.references_not_theirs"
+
+    status, data = post_json(
+        workbench.base,
+        "/generate/queue",
+        {"workflow": ref, "use_character": {"id": character, "references": refs}},
+    )
+    assert status == 200 and data["failed"] == [], data
+    # only the reference went: the poster's picture was never stored for the render
+    assert len(list((workbench.project / "references").glob("*.png"))) == 1
+    assert len(clients[-1].uploads) == 1

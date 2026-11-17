@@ -1,0 +1,112 @@
+"""A character's gallery (catalog canvas 2026-11-17, G2a): its pictures in a grid with filter chips,
+the picked one's panel, and what each is. A picture set promotional leaves the references strip of
+details and is never sent with generate with a character."""
+
+from __future__ import annotations
+
+import re
+
+from conftest import get_json, post_json
+from make.test_source_images import _img2img
+from playwright.sync_api import expect
+
+from e2e.catalog.test_catalog_portrait import library_of_three, open_characters
+from e2e.conftest import choose_pipeline, open_stage, seed_prompts
+
+
+def gallery_of_three(workbench):
+    """Fox Girl, her three pictures in assets made her references."""
+    entries = library_of_three(workbench)
+    status, made = post_json(
+        workbench.base,
+        "/catalog/characters/save",
+        {
+            "name": "Fox Girl",
+            "description": "a red fox girl",
+            "references": [{"kind": "library", "ref": e["id"]} for e in entries],
+        },
+    )
+    assert status == 200, made
+    return made["id"], [e["id"] for e in entries]
+
+
+def open_gallery(workbench, page):
+    open_characters(workbench, page)
+    page.locator(".cat-views").get_by_role("button", name=re.compile("^gallery")).click()
+
+
+def test_one_picture_set_promotional_leaves_the_references_and_the_render(
+    workbench, page, tmp_path
+):
+    character, refs = gallery_of_three(workbench)
+    open_gallery(workbench, page)
+
+    tiles = page.locator(".cat-gtile")
+    expect(tiles).to_have_count(3)
+    expect(
+        page.locator(".cat-gallery-bar").get_by_role("radio", name=re.compile("^references"))
+    ).to_contain_text("3")
+    tiles.nth(0).click()
+    panel = page.get_by_role("complementary", name="the picked picture")
+    panel.get_by_role("textbox", name="caption").fill("the box art")
+    panel.get_by_role("textbox", name="caption").press("Enter")
+    expect(tiles.nth(0).locator(".cat-gtile-caption")).to_have_text("the box art")
+    panel.get_by_role("group", name="this picture is").get_by_role(
+        "button", name="promotional"
+    ).click()
+
+    expect(tiles.nth(0).locator(".cat-gtile-mark")).to_have_text("promotional")
+    page.locator(".cat-gallery-bar").get_by_role("radio", name=re.compile("^promotional")).click()
+    expect(tiles).to_have_count(1)
+    (saved,) = get_json(workbench.base, "/catalog.json")["characters"]
+    first = saved["references"][0]
+    assert (first["ref"], first["role"], first["caption"]) == (
+        refs[0],
+        "promotional",
+        "the box art",
+    )
+
+    # details keeps only the references in its strip
+    page.locator(".cat-views").get_by_role("button", name="details").click()
+    expect(page.locator(".cat-ref")).to_have_count(2)
+
+    # generate with a character offers and sends only the references
+    pipeline = _img2img(workbench, tmp_path)
+    choose_pipeline(workbench, pipeline)
+    seed_prompts(workbench, 1)
+    open_stage(page, workbench, "generate")
+    bar = page.get_by_role("region", name="generate with a character")
+    page.get_by_role("combobox", name="character", exact=True).click()
+    page.get_by_role("option", name="Fox Girl").click()
+    expect(bar.locator(".char-ref")).to_have_count(2)
+    with page.expect_request(re.compile(r"/renders$")) as sent:
+        page.get_by_role("main").get_by_role(
+            "button", name=re.compile(r"^render \d+ images?$")
+        ).click()
+    used = sent.value.post_data_json["body"]["use_character"]
+    assert used["id"] == character and refs[0] not in used["references"]
+    assert sorted(used["references"]) == sorted(refs[1:])
+
+
+def test_several_picked_are_set_at_once_and_taken_out(workbench, page):
+    _, refs = gallery_of_three(workbench)
+    open_gallery(workbench, page)
+
+    tiles = page.locator(".cat-gtile")
+    tiles.nth(0).click()
+    tiles.nth(2).click(modifiers=["Shift"])
+    bar = page.get_by_role("group", name="picked pictures")
+    expect(bar).to_contain_text("3 selected")
+    bar.get_by_role("group", name="they are").get_by_role("button", name="concept").click()
+    expect(page.locator(".cat-gtile-mark", has_text="concept")).to_have_count(3)
+
+    tiles.nth(1).click()
+    tiles.nth(2).click(modifiers=["ControlOrMeta"])
+    page.get_by_role("group", name="picked pictures").get_by_role(
+        "button", name="take out…"
+    ).click()
+    page.get_by_role("alertdialog").get_by_role("button", name=re.compile("^remove")).click()
+
+    expect(tiles).to_have_count(1)
+    (saved,) = get_json(workbench.base, "/catalog.json")["characters"]
+    assert [(r["ref"], r["role"]) for r in saved["references"]] == [(refs[0], "concept")]

@@ -30,6 +30,8 @@ chip that opens the gap list. The tab is remembered (`catalog.tab`) and is in th
   character, tab or place opened in between throws nothing away, and neither does a change
   written at once, which makes the form afresh. A reload would, so the browser asks first
   (`lib/unsaved.ts`, see [shell](shell.md)).
+  The references strip shows only the gallery's references (role reference), with *gallery →*
+  on its head opening the gallery view.
   A reference is written at once too, so its trash button asks first (the picture itself stays).
   *Add references…* (canvas B2, `references_dialog.tsx`, `ReferencesDialog`) is the shared picker
   in three columns: where to look on the left (for the character: its board's pictures and the
@@ -50,7 +52,23 @@ chip that opens the gap list. The tab is remembered (`catalog.tab`) and is in th
   of another game shows as such; `/catalog.json` names the open game's (`here`, `name`, `removed`,
   `things`).
   Per-character measured heights come from `GET /catalog/characters/{id}/sizes.json`.
-  A saved character's head has a *details / sheets n/total / scenes n / story n / ▶ reel* switch (not remembered):
+  A saved character's head has a *details / gallery n / sheets n/total / scenes n / story n / ▶ reel* switch (not remembered):
+  - **gallery** (`gallery.tsx`, `gallery_panel.tsx`, `gallery_model.ts`; canvas 2026-11-17, G2a):
+    every picture the character keeps: its references, its promotional and concept art. Filter
+    chips *all / references / promotional / concept* with counts, then *drop pictures here, or add
+    pictures…* (the references picker; files dropped from disk are kept as board pictures and added),
+    each added as what the filter shows (a reference under *all*). An even grid of four square
+    `GalleryTile`s: the whole picture (contain, never cropped), its role at the bottom-left and
+    *portrait* at the top-left on the media wash, its caption under it (its name when it has none),
+    the picked one ringed in accent-info. A click picks one, shift-click a range, ctrl-click one
+    more. One picked shows in the `GalleryPanel` (280px) beside the grid: the picture large, its
+    facts (size, kind, where it came from), its caption (written when the field is left or on
+    Enter), *this picture is* reference / promotional / concept (`Segmented`), the hint *promotional
+    and concept pictures are never sent to a render*, *use as portrait* (tonal; written at once),
+    *open in assets →* (the assets on `character:<name>`, the picture open) and *take out of the
+    gallery…* (asks; the picture stays in assets). Several picked bring up the selection bar at the
+    grid's foot: *they are …* (`Segmented`), *open in assets →* and *take out…*. Roles and captions go
+    by `POST /catalog/characters/refs/update`. An *export…* of the promotional pictures was not built.
   - **sheets** (`sheets.tsx`): a card per anim type it requires or has rows for, a line per
     direction with the file it plays (*play*) or its sheet (*sheet*), what it points at
     (`fox-run.png › idle`: the sheet and which of its animations; a slot from before names shows
@@ -332,14 +350,15 @@ character or an area takes with it and leaves without it); `export`, `export/gam
 `dump`, `restore`, `sheet-animations`, `played` (what a library sheet or animation file plays, by
 its library id: a sheet's named animations and the frames of one, for a place that draws it live,
 such as a picture on a board; `played.py`); a `save` and `remove` per kind: anim-types (and `reorder`),
-templates, characters (and `from-images`, `add-references`, `sound-tab`; a save's `sounds` replaces the list), animations (and `assign`), scenes, areas, layer-presets
+templates, characters (and `from-images`, `add-references`, `refs/update`, `sound-tab`; a save's `sounds` replaces the list), animations (and `assign`), scenes, areas, layer-presets
 (and `apply`), tag-rules (and `apply`), backgrounds (and `from-images`), asset-types, assets (and `from-images`), relations (a tie between two characters); `requirements/set` and
 `apply-template`). Bodies are in `catalog/models.py`.
 
 ## Code map
 - `static/stages/catalog/*`, `static/shared/catalog_status.tsx` (statuses, rings, pips, roles, layer types)
 - A tab past 250 lines is a file and its parts beside it: `characters.tsx` (`character_model.ts`,
-  `character_details.tsx`, `character_requires.tsx`, `character_links.tsx`), `lineup.tsx`
+  `character_details.tsx`, `character_requires.tsx`, `character_links.tsx`; the gallery `gallery.tsx` with
+  `gallery_panel.tsx` and `gallery_model.ts`), `lineup.tsx`
   (`lineup_model.ts`, `lineup_check.tsx`, `lineup_every.tsx`, `lineup_head.tsx`), `reel.tsx` and
   `sides.tsx` (`reel_model.ts`, `sides_model.ts`, the layout each draws); a drawer or tab past it the same:
   `cell_drawer.tsx` (`cell_drawer_parts.tsx`, `cell_sounds.tsx`), `gaps.tsx` (`gaps_export.tsx`, the hand-off dialog);
@@ -368,6 +387,10 @@ templates, characters (and `from-images`, `add-references`, `sound-tab`; a save'
   The canvas's `RelationRow` is the shared `ListRow`. Not built: the note sent to the writer with
   both characters (the story's writer does not read ties yet), a tie picked on the board, the
   filter chips remembered.
+- 2026-11-17, character gallery (canvas https://claude.ai/artifact/SmEEXN2MouBnJ7btxh9LR5, Round 2,
+  G2a): references gain a role and a caption and become the character's gallery; only references
+  are sent to a render. Its *export…* (a zip of the promotional pictures with their captions,
+  through workbench-export's rules) is left for later.
 - 2026-11-13, scene + sheet animate controls canvas (https://claude.ai/artifact/MLVWGWDS26dGAm4NevsYAT),
   C1: a scene's composed file plays on its card while pointed at, and in a player at its drawer's
   top; compose's save keeps a library copy (`anims/<game>-<set>.<animation>-compose.<ext>`, with

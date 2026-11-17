@@ -50,7 +50,8 @@ from ..db import (
 from ..db.base import now
 from ..db.story import Act, Dialog, DialogLine, Quest, QuestRelation, QuestStep, QuestStepWho
 from ..removal import Removal, removal
-from .mapper import link_fields, link_of, next_position, row
+from .mapper import link_fields, next_position, row
+from .refs import checked_caption, checked_role, ref_key, ref_row
 from .relations import RelationRepository
 from .story import StoryRepository
 from .tags import aliases_of
@@ -336,7 +337,7 @@ class CatalogRepository(StoryRepository, RelationRepository):
             extras[req.character_id][req.anim_type_id] = req.mode
         references: dict[str, list[dict]] = defaultdict(list)
         for ref in s.exec(select(CharacterRef).order_by(col(CharacterRef.position))).all():
-            references[ref.character_id].append(link_of(ref.kind, ref.ref, ref.project))
+            references[ref.character_id].append(ref_row(ref))
         boards: dict[str, list[dict]] = defaultdict(list)
         for board in s.exec(select(CharacterBoard).order_by(col(CharacterBoard.position))).all():
             boards[board.character_id].append(
@@ -615,13 +616,28 @@ class CatalogRepository(StoryRepository, RelationRepository):
             )
         self._s.flush()
 
+    def _refs_of(self, character_id: str) -> list[CharacterRef]:
+        return list(
+            self._s.exec(
+                select(CharacterRef)
+                .where(col(CharacterRef.character_id) == character_id)
+                .order_by(col(CharacterRef.position))
+            ).all()
+        )
+
     def _set_references(self, character_id: str, links: list) -> None:
-        """Replace the pictures a character is drawn from, kept in the order sent."""
+        """Replace a character's gallery, kept in the order sent. A link that does not say its
+        role or caption keeps the one it had (a save that only drops a picture leaves the rest
+        as they are); a new one is a reference with no caption."""
+        had = {ref_key(r.kind, r.ref, r.project): r for r in self._refs_of(character_id)}
         self._s.exec(delete(CharacterRef).where(col(CharacterRef.character_id) == character_id))
         for position, link in enumerate(links):
             fields = link_fields(link, "ref")
             if fields["ref_kind"] is None:
                 raise Invalid("catalog.reference_empty", "a reference is a link, not empty")
+            old = had.get(ref_key(fields["ref_kind"], fields["ref_ref"], fields["ref_project"]))
+            role = link.get("role") or (old.role if old else vocab.DRAWN_FROM)
+            caption = link.get("caption")
             self._s.add(
                 CharacterRef(
                     character_id=character_id,
@@ -629,24 +645,50 @@ class CatalogRepository(StoryRepository, RelationRepository):
                     kind=fields["ref_kind"],
                     ref=fields["ref_ref"],
                     project=fields["ref_project"],
+                    role=checked_role(role),
+                    caption=checked_caption(
+                        caption if caption is not None else (old.caption if old else "")
+                    ),
                 )
             )
         self._s.flush()
+
+    def update_refs(
+        self, character_id: str, ids: list[str], role: str | None, caption: str | None
+    ) -> int:
+        """Set the role and or the caption of some of a character's pictures, by their ids.
+        Answers how many changed; an id that is not one of its pictures changes nothing."""
+        self._get(Character, character_id, "character")
+        mine = {r.id: r for r in self._refs_of(character_id)}
+        missing = [one for one in ids if one not in mine]
+        if missing:
+            raise Missing(
+                "catalog.reference_missing",
+                "{name} has no picture {id} in its gallery",
+                name=cast(Character, self._s.get(Character, character_id)).name,
+                id=missing[0],
+            )
+        changed = 0
+        for one in dict.fromkeys(ids):
+            ref = mine[one]
+            new_role = checked_role(role) if role is not None else ref.role
+            new_caption = checked_caption(caption) if caption is not None else ref.caption
+            if (new_role, new_caption) != (ref.role, ref.caption):
+                ref.role, ref.caption = new_role, new_caption
+                self._s.add(ref)
+                changed += 1
+        self._s.flush()
+        return changed
 
     def add_references(self, character_id: str, links: list[dict]) -> int:
         """Put ``links`` after the pictures a character is drawn from; one it has already stays
         where it is. Answers how many were added."""
         self._get(Character, character_id, "character")
-        rows = self._s.exec(
-            select(CharacterRef)
-            .where(col(CharacterRef.character_id) == character_id)
-            .order_by(col(CharacterRef.position))
-        ).all()
-        have = [link_of(r.kind, r.ref, r.project) for r in rows]
-        seen = {(link["kind"], link["ref"], link.get("project")) for link in have}
+        have = [ref_row(r) for r in self._refs_of(character_id)]
+        seen = {ref_key(link["kind"], link["ref"], link.get("project")) for link in have}
         added = []
         for link in links:
-            key = (link["kind"], link["ref"], link.get("project"))
+            key = ref_key(link["kind"], link["ref"], link.get("project"))
             if key not in seen:
                 seen.add(key)
                 added.append(link)

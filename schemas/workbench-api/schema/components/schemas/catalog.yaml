@@ -62,6 +62,53 @@ LinkInput:
       type: [string, 'null']
   required: [kind, ref]
 
+RefRole:
+  type: string
+  enum: [reference, promotional, concept, other]
+  description: >
+    What a picture of a character's gallery is. Only a `reference` is drawn from: it is offered to
+    generate with a character, put on a board's character card and named to the board tools;
+    promotional and concept art is kept with the character and never sent to a render.
+
+CharacterRef:
+  allOf:
+  - $ref: '#/Link'
+  - type: object
+    description: One picture of a character's gallery, in its order.
+    properties:
+      id:
+        type: string
+        description: The picture's own id in the gallery, as `/catalog/characters/refs/update` takes it.
+      role:
+        $ref: '#/RefRole'
+      caption:
+        type: string
+        maxLength: 120
+        description: The line under it; empty when it has none.
+    required: [id, role, caption]
+
+RefLinkInput:
+  type: object
+  description: >
+    A picture of a character's gallery to save: a link, and optionally what it is and its caption.
+    Left out, a picture the character has keeps its own; a new one is a reference with no caption.
+  properties:
+    kind:
+      type: string
+      enum: [library, frameset]
+    ref:
+      type: string
+    project:
+      type: [string, 'null']
+    role:
+      type: [string, 'null']
+      enum: [reference, promotional, concept, other, null]
+    caption:
+      type: [string, 'null']
+      maxLength: 240
+      description: Spaces are folded; more than 120 characters after that is a 400.
+  required: [kind, ref]
+
 AnimType:
   type: object
   description: One animation any character may need, from the master list every character shares.
@@ -128,9 +175,11 @@ Character:
         - $ref: '#/Link'
     references:
       type: array
-      description: The pictures it is drawn from, in order. The portrait is normally one of them.
+      description: >
+        Its gallery, in order: the pictures it is drawn from (role reference), its promotional and
+        concept art. The portrait is normally one of them.
       items:
-        $ref: '#/Link'
+        $ref: '#/CharacterRef'
     boards:
       type: array
       description: The boards it came from, in order.
@@ -1083,9 +1132,11 @@ CharacterBody:
         - $ref: '#/LinkInput'
     references:
       type: array
-      description: Replaces the pictures it is drawn from; left out, they stay as they are.
+      description: >
+        Replaces its gallery, in the order sent; left out, it stays as it is. A picture it has
+        keeps its role and caption unless the link says others.
       items:
-        $ref: '#/LinkInput'
+        $ref: '#/RefLinkInput'
     boards:
       type: array
       description: Replaces the boards it came from (the same board twice keeps the first); left out, they stay.
@@ -1317,7 +1368,42 @@ CharacterReferencesBody:
       type: [integer, 'null']
       minimum: 0
       description: Which of `pictures` becomes the portrait; null keeps the one it has.
+    role:
+      type: [string, 'null']
+      enum: [reference, promotional, concept, other, null]
+      description: What every picture added is; a reference unless said. One it has keeps its own.
   required: [id]
+
+CharacterRefsBody:
+  type: object
+  description: >
+    Some pictures of one character's gallery, by their ids, and what to set on each: a role, a
+    caption, or both. Neither, an unknown role or a caption past 120 characters is a 400; an id
+    that is not one of its pictures is a 404; nothing changes then.
+  properties:
+    character_id: {type: string}
+    ids:
+      type: array
+      minItems: 1
+      maxItems: 200
+      items: {type: string}
+    role:
+      type: [string, 'null']
+      enum: [reference, promotional, concept, other, null]
+    caption:
+      type: [string, 'null']
+      maxLength: 240
+  required: [character_id, ids]
+
+RefsUpdated:
+  type: object
+  properties:
+    id: {type: string, description: The character.}
+    changed:
+      type: integer
+      minimum: 0
+      description: How many pictures changed.
+  required: [id, changed]
 
 ReferencesAdded:
   type: object

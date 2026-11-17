@@ -615,6 +615,37 @@ def session(s: Session, root: Path) -> None:
     )  # 404: no such render
     s.call(
         "POST",
+        "/catalog/characters/save",
+        body={
+            "id": goblin["id"],
+            "references": [
+                {"kind": "library", "ref": "nothing"},
+                {"kind": "library", "ref": "poster", "role": "promotional", "caption": "a poster"},
+            ],
+        },
+    )
+    shown = next(c for c in s.call("GET", "/catalog.json")["characters"] if c["id"] == goblin["id"])
+    s.call(
+        "POST",
+        "/catalog/characters/refs/update",
+        body={
+            "character_id": goblin["id"],
+            "ids": [shown["references"][0]["id"]],
+            "role": "concept",
+        },
+    )
+    s.call(
+        "POST",
+        "/catalog/characters/refs/update",
+        body={"character_id": goblin["id"], "ids": ["nope"], "caption": "x"},
+    )  # 404: not one of its pictures
+    s.call(
+        "POST",
+        "/catalog/characters/refs/update",
+        body={"character_id": goblin["id"], "ids": [shown["references"][0]["id"]]},
+    )  # 400: nothing to set
+    s.call(
+        "POST",
         "/catalog/apply-template",
         body={"character_id": goblin["id"], "template_id": template["id"], "clear_overrides": True},
     )

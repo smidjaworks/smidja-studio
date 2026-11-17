@@ -1,0 +1,28 @@
+post:
+  tags:
+  - Catalog
+  summary: Set what pictures of a character's gallery are, or their caption
+  description: >-
+    Sets the role (reference, promotional, concept, other) and or the caption of one or many
+    pictures of a character's gallery, by their ids. Only a reference is ever sent to a render.
+    An unknown character or a picture not in its gallery is a 404, and nothing changes.
+  operationId: updateCharacterRefs
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/catalog.yaml#/CharacterRefsBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/catalog.yaml#/RefsUpdated
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/CatalogUnreadable

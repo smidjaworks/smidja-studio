@@ -843,6 +843,8 @@ export const catalog = {
     fromImages: (body: BodyOf<"characterFromImages">): Promise<Answer<"characterFromImages">> => postJson("/catalog/characters/from-images", body),
     // Renders (kept in the library on the way) put after a character's references.
     addReferences: (body: BodyOf<"addCharacterReferences">): Promise<Answer<"addCharacterReferences">> => postJson("/catalog/characters/add-references", body),
+    // What some pictures of a character's gallery are (reference, promotional, concept), or their caption.
+    updateRefs: (body: BodyOf<"updateCharacterRefs">): Promise<Answer<"updateCharacterRefs">> => postJson("/catalog/characters/refs/update", body),
     // generate… on a character's sounds: a new generate tab with the action's sound prompt.
     soundTab: (body: BodyOf<"openCharacterSoundTab">): Promise<Answer<"openCharacterSoundTab">> => postJson("/catalog/characters/sound-tab", body),
   },

@@ -236,6 +236,17 @@ What changes before 1.0.0 is tagged is folded into it when it is.
   (a link mark, read-only, never written into the board), and an edge drawn between two cards
   can be *saved to the catalog as ▾* a kind. The agent tool `relate_characters` ties two
   characters for the board's chat and MCP agents. New part: `RelationGraph` (a tie's row is the shared `ListRow`).
+- **A character's gallery (2026-11-17, canvas SmEEXN2M G2a).** A catalog character's references
+  become its gallery: each picture says what it is, a reference, promotional art or concept art,
+  and carries a caption (alembic 0025; every picture there was stays a reference). A *gallery* view
+  after *details* shows them four to a row, whole, with *all / references / promotional / concept*
+  chips, *drop pictures here, or add pictures…*, and a panel for the picked one (its facts, caption,
+  *this picture is*, *use as portrait*, *open in assets →*, *take out of the gallery…*); several
+  picked bring up the selection bar. Only references are sent to a render: generate with a
+  character, a board's character card and the board tools (and so the recipes planner) leave the
+  rest out, and the details' references strip shows references only. `POST
+  /catalog/characters/refs/update` sets the role or caption of one or many; `add-references` and a
+  save's links take a `role` and `caption`. The gallery's *export…* is not built.
 - **A look's tags, to keep or strike, in its head (2026-11-16, canvas K4dmxgN4 GB).** Grouping by
   look put only `look-a` on the pictures, and what the describe pipeline read was never shown.
   The writer now also names each character (*fox noble*) and picks up to 6 tags for what makes

@@ -35,6 +35,7 @@ from ....catalog.models import (
     CharacterFromImagesBody,
     CharacterReferencesBody,
     CharacterRelationBody,
+    CharacterRefsBody,
     DumpBody,
     GameBody,
     LayerPresetBody,
@@ -566,13 +567,26 @@ def add_character_references(
             picked.append({"kind": "library", "ref": entry["id"]})
         else:
             picked.append(picture.model_dump(exclude_none=True))
+    role = {"role": body.role} if body.role else {}
     # As above: the library first, then the catalog's session.
     with db.writing() as session:
         service = CatalogService(CatalogRepository(session))
-        added = service.add_references(body.id, links + picked)
+        added = service.add_references(body.id, [{**link, **role} for link in links + picked])
         if body.portrait is not None:
             service.save_character({"id": body.id, "portrait": picked[body.portrait]})
     return {"id": body.id, "added": added}
+
+
+@router.post("/catalog/characters/refs/update")
+def update_character_refs(
+    body: CharacterRefsBody, service: CatalogService = Depends(get_catalog_writer)
+) -> dict:
+    """Say what some pictures of a character's gallery are (a reference, promotional or concept
+    art), or put a caption under them; only a reference is ever sent to a render."""
+    if body.role is None and body.caption is None:
+        raise Invalid("catalog.reference_no_change", "say a role or a caption to set")
+    changed = service.update_refs(body.character_id, body.ids, body.role, body.caption)
+    return {"id": body.character_id, "changed": changed}
 
 
 @router.get("/catalog/removal", response_model=None)
