@@ -738,6 +738,7 @@ class CatalogRepository(StoryRepository, RelationRepository, ItemRepository, Var
         self, character_id: str, template_id: str | None, clear_overrides: bool
     ) -> None:
         character = self._get(Character, character_id, "character")
+        assert isinstance(character, Character)
         if template_id:
             self._get(Template, template_id, "template")
         # A family shares one template: a variation's is set on its base, and so on every one.
