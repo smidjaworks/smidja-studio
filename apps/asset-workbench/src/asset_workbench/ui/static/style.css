@@ -3400,7 +3400,7 @@ span.srow-thumb { background: var(--bg-panel-raised); border: 1px dashed var(--b
 .fedit-frame { width: 44px; height: 44px; padding: 0; border-radius: var(--radius-sm); cursor: pointer;
   border: 1px solid var(--border-subtle); background: var(--bg-panel); }
 .fedit-frame img { width: 100%; height: 100%; object-fit: contain; display: block; }
-.fedit-frame.on { border-color: var(--accent-brand); box-shadow: 0 0 0 1px var(--accent-brand); }
+.fedit-frames { padding: 4px 0; }
 .fedit-slot { display: flex; justify-content: space-between; gap: 10px; padding: 6px 10px; font-size: 13px;
   border-radius: var(--radius-sm); background: var(--bg-panel); }
 .fedit-gets { color: var(--accent-ok); }
@@ -3412,7 +3412,6 @@ span.srow-thumb { background: var(--bg-panel-raised); border: 1px dashed var(--b
 .fedit-slot-pick span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .fedit-presets { display: flex; flex-wrap: wrap; gap: 6px; }
 .fedit-presets .fchip, .fedit-form .fseg { align-self: flex-start; }
-.fedit-row { display: flex; align-items: flex-end; gap: 14px; flex-wrap: wrap; }
 .fedit-prompt { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .fedit-prompt-foot { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .fedit-asked { margin: 0 0 6px; font-size: 13px; color: var(--text-body); }

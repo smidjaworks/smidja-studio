@@ -118,7 +118,7 @@ picks, save the sheet). Everything else is tonal or text.
   control (*what goes in*, *pictures*). No select goes without one (*pipeline*). The upper-case
   micro head is for a group outside a form, never a dialog's field. A control kept in the foot
   keeps its caption beside it (a `Select`), so the foot stays one row, as a stage's or a panel's
-  knob row does (`Select`, `Knob`); no container turns a knob row into a caption above.
+  knob row does (`Select`, `Knob`).
 - What went wrong is one `DialogError` (`ui/dialog_error.tsx`) at the end of the body, or of the
   form's column where the body has two: a danger-tinted block with a warning icon, `role=alert`,
   the words through `errorText`. Never a red line among the fields or in the foot, so nothing
