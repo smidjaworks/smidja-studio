@@ -16,15 +16,15 @@ The app has one game open at a time, in every browser window. If you open anothe
 
 The left edge lists the open game's places in three groups:
 
-- **make**: the idea board, recipes (once turned on), generate and compose.
-- **kept**: the assets (renders to review and everything kept), frame sets, and saved prompts.
+- **make**: the idea board, recipes (once turned on), generate, edit, sheet and layers.
+- **kept**: the assets (renders to review, everything kept, and the frame sets under their own chip), and saved prompts.
 - **plan**: the catalog, levels and the story.
 
 At the bottom is the game itself: disk use, pipelines, footage folders, its tags, and about, where the game's view is set. Under it is the **guide**, these docs as a place of their own.
 
 ## Steps
 
-Generate has three steps (pipeline, prompts, render), ending on a button that opens what waits for review in the assets, and compose has four (pick, edit, sheet, scene). A step that is done gets a tick, and one you can't open yet says why. A game opens on its first unfinished step.
+Generate has three steps (pipeline, prompts, render), ending on a button that opens what waits for review in the assets, while edit, sheet and layers are places of their own, each opening the set or sheet you had last. A step that is done gets a tick, and one you can't open yet says why. A game opens on its first unfinished step.
 
 ## Landing page
 

@@ -1,6 +1,8 @@
 # Build
 
-The build steps (pick, edit, sheet, scene) make up the place the rail calls *compose*. They work on one frame set at a time: a folder of frames plus a record of where each one came from.
+Edit, sheet and layers are places of their own on the rail. They work on one frame set at a time: a folder of frames plus a record of where each one came from. Picking the frames is **this set ▾ › pick again…** on edit, or **pick frames from…** on a clip in the assets.
+
+Every pick and every edit save is a new **version** of the set, kept: the frame set viewer in the assets lists them, plays any of them, and makes an older one the current again (a new version on top, nothing lost). The sheet place opens a **sheet** by name: the set's own, or one of its own started with **+ new sheet from <set>…**.
 
 ## The set bar
 

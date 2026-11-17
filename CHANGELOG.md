@@ -568,6 +568,14 @@ What changes before 1.0.0 is tagged is folded into it when it is.
   `POST /build/sheets/open` and `/build/sheets/new` start one from a set under a name of its
   own. The sheet's animation editor has a row of each step's ms under *what plays*; shift-click
   holds several at once.
+  The sheet place's set bar is a sheet opener (*+ new sheet from <set>…*). The frame sets place
+  is the assets' *frame sets* chip (`#/framesets` is respelt to it), laid out as a grid or *by
+  source* (a set's new `origin`); the set viewer lists the versions, plays one and makes an older
+  one the current (`GET /framesets/versions`, `POST /framesets/versions/current`, the thumbnail's
+  `version`). Layers end in *make a set of it…* (`POST /build/layers/make-set`): the composed
+  file's save and the scene dialog leave the page. A clip's *build sprites from…* reads *pick
+  frames from…*. Fixed: since versions, pack and compose named the sheet's own span and
+  `compose.json` after the version folder's number; they take the set's name.
 
 - **A character's looks are variations (2026-11-17, server side).** A look is now a variation: a
   character of its own (`variant_of` its base) sharing the base's role, directions and template
