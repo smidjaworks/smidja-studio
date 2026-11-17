@@ -266,7 +266,8 @@ def stored_frame_count(path: str | Path) -> int:
 
 
 def _folder_seen_from(folder: Path, here: Path) -> str:
-    """``folder`` as a path from ``here``: relative, or absolute on another drive."""
+    """``folder`` as a path from ``here``: relative, or absolute on another drive. The same as
+    sprite-packer's ``paths.folder_seen_from``, kept here since tools stand alone."""
     try:
         return Path(os.path.relpath(folder.resolve(), here.resolve())).as_posix()
     except ValueError:
