@@ -1084,6 +1084,20 @@ Turning, flipping and cropping is a strip on the picture itself (`TurnStrip`), p
 place, because a turn wants to be seen before it is kept. A replace asks with a plain
 `ConfirmDialog`, not the red remove ask: the old picture is kept, dropped, so nothing is lost.
 
+## Ties between characters: one graph, rows that are ListRows (2026-11-17)
+
+The relations tab and a character's relations view (TODO canvas 2026-11-17, R1 + R2) draw one
+component, `RelationGraph`, on the story's plane (`shared/plane.ts`, `.story-plane`), so the map
+pans, zooms and drags like the story's map and a dialog's flow. A tie's kind is its line, not
+its colour: family solid, friend dotted, rival and enemy dashed, mentor and serves with an arrow.
+Colour is kept for the picked tie (`--accent-info`), so the lines read the same in every theme
+and to a person who does not tell hues apart. Both ways is said on the chip (⇄), not by two
+arrows. The canvas named a `RelationRow`; a tie in the character's list is a `ListRow` (the
+other end's portrait as `lead`, the label as `kind`, the tie in words as `line`, *open →* and a
+⋯ menu as its buttons), so no new part was made. Where a card was dragged on the whole map is
+the game's pref (`catalog.relations.places`), not a column: it is a view of the catalog, not
+part of it. The picked tie writes each change as it is made, as a character's template does.
+
 ## Where the mockups live
 
 The progress and form-control designs were drawn as Claude Design canvases (private

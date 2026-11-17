@@ -116,6 +116,18 @@ chip that opens the gap list. The tab is remembered (`catalog.tab`) and is in th
     says *N sides missing* and *make the missing sides…* opens the cell, whose drawer makes them
     (*Make N more*). Beside it, a line per side: made, *right, mirrored* or missing. A click
     opens the player. Its words are in `cs/catalog_sides.js`.
+  - **relations** (`relations_view.tsx`, canvas 2026-11-17 R2; the count is its ties): on the
+    left *<name>'s ties* with *relate to…*, which opens an inline form (`relation_forms.tsx`
+    `RelateForm` with the first end fixed): *to* (a `SelectBox` of the other characters), *<name>
+    is their* (the kind), the label, *both ways / one way* (`Segmented`, one way at first),
+    *cancel* and *relate*. Under it the ties grouped by kind (*family*, *friends* (and allies),
+    *mentors*, *rivals and enemies*, *serves*, *other*), each a `ListRow`: the
+    other character's portrait (or initials), name, the label chip (⇄ when both ways), the tie read
+    as a sentence (*Ember Matron is Fire Mage's mother*, or *both ways · <note's first line>*),
+    *open →* (that character) and a ⋯ menu: *edit in the relations map* (catalog › relations with
+    the tie picked), *reverse*, *remove…*. On the right her ties drawn: the same `RelationGraph`
+    as the tab, only her and those she is tied to, her card in the middle, and *open the whole map
+    in catalog › relations →*. With no tie, an `EmptyState`.
   A slot plays its animation file (`anim_ref`) when it has one, else the animation its
     sheet names: `GET /catalog.json` gives such a slot `draw` (`features/catalog/levels.py` `drawing`, what a
     level draws), and `shared/anim_decode.ts` cuts the frames from the sheet (`sheetAnimUrl`), so the
@@ -166,6 +178,23 @@ chip that opens the gap list. The tab is remembered (`catalog.tab`) and is in th
     dashed `EmptySlot` saying *required* or *not in template*. A row's head says *k of n* made (n:
     the cast characters it is required of or made for; danger at none). The anim type picker hides.
   A click on a sprite opens the player; on an empty cell of *every animation*, the slot's drawer.
+- **Relations** (`relations.tsx`, TODO canvas 2026-11-17, R1; the model in [catalog](../catalog.md#relationships)):
+  who is whose mother, sister, rival or mentor, every character on one map. The head says *N
+  characters · M ties*, then a filter chip per group of kinds (*family*, *friends*, *mentors*,
+  *rivals and enemies*, *serves*, *other*), all on at first, one off hiding its ties (not remembered), *tidy* and *relate
+  two…* (`RelateForm` with both ends to pick). The map (`relation_graph.tsx` `RelationGraph`, on
+  `shared/plane.ts`: wheel zoom, drag to pan, drag a card to move it) has a card per character
+  (portrait or initials, name, role) and a curve per tie: family solid, a friend or an ally
+  dotted, a rival or an enemy dashed, a mentor and who serves whom solid with an arrow at the
+  `to` end; a tie both ways has no arrow and ⇄ in its chip (`shared/relation_kinds.ts`, which the
+  board draws its ties with too). Cards stand where they were dragged (pref
+  `catalog.relations.places`, by character id), the rest in an automatic layout
+  (`relation_model.ts`); *tidy* forgets the places. A click on a card opens the character; a
+  click on a tie's chip or line picks it, and the side panel (`TieEditor`) edits it: *A ⇄ B* (or
+  *A → B*), *a tie kept in the catalog*, kind (`SelectBox`), label, *both ways / one way*, the
+  note (`TextArea`, markdown), *reverse* and *remove…* (`ConfirmButton`). Each change is saved
+  as it is made (a label or a note when it is left) and the catalog read again. With fewer
+  than two characters, an `EmptyState`.
 - **Backgrounds** (`backgrounds.tsx`): areas down the side, layers across the top, each cell the
   status of that layer in that area, in the same grid as the matrix. A layer preset applied to an
   area makes one background to draw per layer; layers can be added one by one; variants (night, rain)
@@ -304,7 +333,7 @@ character or an area takes with it and leaves without it); `export`, `export/gam
 its library id: a sheet's named animations and the frames of one, for a place that draws it live,
 such as a picture on a board; `played.py`); a `save` and `remove` per kind: anim-types (and `reorder`),
 templates, characters (and `from-images`, `add-references`, `sound-tab`; a save's `sounds` replaces the list), animations (and `assign`), scenes, areas, layer-presets
-(and `apply`), tag-rules (and `apply`), backgrounds (and `from-images`), asset-types, assets (and `from-images`); `requirements/set` and
+(and `apply`), tag-rules (and `apply`), backgrounds (and `from-images`), asset-types, assets (and `from-images`), relations (a tie between two characters); `requirements/set` and
 `apply-template`). Bodies are in `catalog/models.py`.
 
 ## Code map
@@ -332,6 +361,13 @@ templates, characters (and `from-images`, `add-references`, `sound-tab`; a save'
   `tests/export/test_game_export.py` and `tests/e2e/export/test_game_export.py`.
 
 ## Decisions and open
+- 2026-11-17, TODO canvas (https://claude.ai/artifact/SmEEXN2MouBnJ7btxh9LR5), row R: R1 (the
+  relations tab), R2 (a character's relations view) and R3 (the board shows the catalog's ties
+  between cards, [board](board.md)) built together. The catalog owns a tie; the board never
+  keeps one. A tie's kind is drawn as its line, not a colour ([decisions](../../design/decisions.md)).
+  The canvas's `RelationRow` is the shared `ListRow`. Not built: the note sent to the writer with
+  both characters (the story's writer does not read ties yet), a tie picked on the board, the
+  filter chips remembered.
 - 2026-11-13, scene + sheet animate controls canvas (https://claude.ai/artifact/MLVWGWDS26dGAm4NevsYAT),
   C1: a scene's composed file plays on its card while pointed at, and in a player at its drawer's
   top; compose's save keeps a library copy (`anims/<game>-<set>.<animation>-compose.<ext>`, with

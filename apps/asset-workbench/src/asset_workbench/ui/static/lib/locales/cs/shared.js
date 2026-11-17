@@ -712,4 +712,13 @@ export default {
   "a palette file to import": "soubor palety k importu",
   "import palette…": "importovat paletu…",
   "a .json extract-palette wrote": "soubor .json, který zapsal extract-palette",
+  // ---- the kinds of tie between characters (relation_kinds.ts) -------------------
+  "tie|family": "rodina",
+  "tie|friend": "přítel",
+  "tie|ally": "spojenec",
+  "tie|rival": "soupeř",
+  "tie|enemy": "nepřítel",
+  "tie|mentor": "učitel",
+  "tie|serves": "slouží",
+  "tie|other": "jiné",
 };

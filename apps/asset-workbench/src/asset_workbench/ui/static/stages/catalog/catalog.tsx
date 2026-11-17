@@ -13,6 +13,7 @@ import { GapsTab } from "./gaps.js";
 import { ItemDrawer } from "./item_drawer.js";
 import { useWasOpen } from "../../ui/drawer.js";
 import { LineupTab } from "./lineup.js";
+import { RelationsTab } from "./relations.js";
 import { SetupTab } from "./setup.js";
 import { Loading } from "../../ui/empty.js";
 import type { CatalogContext, CatalogDrawer, CatalogState, OpenBoard, OpenSet, OpenSoundTab, UseProject } from "./state.js";
@@ -38,8 +39,9 @@ export function CatalogView({ catalog, onOpenSet, onUseProject, onOpenBoard, onS
     <div class="cat-view">
       <div class="cat-body">
         {tab === "coverage" && <CoverageTab {...ctx} onGo={go} />}
-        {tab === "characters" && <CharactersTab {...ctx} />}
+        {tab === "characters" && <CharactersTab {...ctx} onGo={go} />}
         {tab === "lineup" && <LineupTab {...ctx} />}
+        {tab === "relations" && <RelationsTab {...ctx} onGo={go} />}
         {tab === "backgrounds" && <BackgroundsTab {...ctx} />}
         {tab === "assets" && <AssetsTab {...ctx} />}
         {tab === "gaps" && <GapsTab {...ctx} />}

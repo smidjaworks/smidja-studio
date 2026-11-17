@@ -187,6 +187,48 @@ JSON document of the sprites placed in it (each a slot, by `animation_id`, never
 props (each a library picture, by its id), its markers and its tile layers. A background's `scroll` is how fast that parallax layer moves with
 the camera (1 with the ground, 0 not at all), null until set.
 
+### Relationships
+
+Characters are tied to each other (TODO canvas 2026-11-17, https://claude.ai/artifact/SmEEXN2MouBnJ7btxh9LR5,
+row R: R1 + R2 + R3 picked). The catalog owns the ties; the board only shows them. A **tie**
+(`character_relations`, revision 0025, `CharacterRelation` in `catalog/db/character.py`) is:
+
+| Field      | What it is                                                                                     |
+| ---------- | ---------------------------------------------------------------------------------------------- |
+| `from_id`  | the character it reads from (a foreign key, cascading)                                         |
+| `to_id`    | the other one (the same)                                                                       |
+| `kind`     | `family`, `friend`, `ally`, `rival`, `enemy`, `mentor`, `serves` or `other` (checked)           |
+| `label`    | free words, at most 80: `mother`, `older sister`, `rival since the frost festival`             |
+| `mutual`   | both ways (sisters, rivals); false is one way (a mother, a mentor, who serves whom)            |
+| `note`     | markdown, at most 4000: what the writer is told about the two                                  |
+| `created`, `updated` | as everywhere                                                                        |
+
+It reads **"from is to's label"**: Ember Matron → Fire Mage, `family`, `mother` is *Ember Matron is
+Fire Mage's mother*. `mentor` reads from the teacher, `serves` from the one who serves. The kind
+says how it is drawn and grouped; the label says the rest, so `other` is a tie only its label
+names.
+
+- **One per ordered pair** (`uq_character_relations_from_id_to_id`). A tie both ways is also the only
+  one of its reverse pair: saving A → B when B → A exists and either is mutual is refused
+  (`relation.exists`, 409, naming both characters), as is turning a tie mutual while its reverse has
+  one of its own. A constraint cannot say that, so `RelationRepository._check_pair`
+  (`catalog/repository/relations.py`, a mixin of `CatalogRepository`, as the story is) does.
+- **Never to oneself** (`relation.same_ends`, and a check `two_ends` underneath). An unknown kind is
+  `relation.kind_unknown`; a label or note too long `relation.too_long`; a new tie without both
+  ends and a kind `relation.incomplete`; an end that is no character `catalog.missing`.
+- **A save with an id** keeps what it leaves out; sending `from_id` and `to_id` swapped turns the tie
+  round (the page's *reverse*).
+- **It goes with either character** (both keys `ON DELETE CASCADE`); the removal table counts the
+  ties a character takes with it (`goes`, `relations`).
+- In `TABLES`, so a dump carries the ties and a restore puts them back. `/catalog.json` answers them
+  as `character_relations`, in the order made.
+- **The board** shows a tie between two character cards of the catalog as an edge of its own,
+  read from the catalog and never written into the board's document (the board's sync carries only
+  what the board holds; [board](sections/board.md)). An edge drawn on the board between two cards
+  can be saved to the catalog as a tie; after that the two are separate things.
+- **A model** ties two characters with the agent tool `relate_characters` (by their ids), which
+  changes the tie they already have rather than refusing ([agent tools](agent-tools.md)).
+
 ### Story: act, quest, step, relation
 
 The story place ([sections/story.md](sections/story.md)). An **act** groups quests, in order. A
@@ -293,7 +335,7 @@ src/asset_workbench/catalog/
   prompt_query.py      the prompt library's search string, parsed
   library_query.py     the library's search, sort and counts, run in the database
   tag_rules.py         auto-tag rules: which tags a new library entry gets
-  migrations/          env.py, script.py.mako, versions/0001_initial_schema.py, 0002_prompt_library.py, 0003_prompt_parent.py, 0004_character_references.py, 0005_prompt_versions.py, 0006_library_collections.py, 0007_tag_rules.py, 0008_character_standing_height.py, 0009_activity.py, 0010_library_entries.py, 0011_library_unique_file.py, 0012_lineage.py, 0013_sheets_and_scenes.py, 0014_slot_animation_name.py, 0015_saved_prompt_lyrics.py, 0016_levels.py, 0017_character_boards.py, 0018_game_view.py, 0019_story.py, 0020_dialogs.py, 0021_review_state.py, 0022_tag_vocabulary.py, 0023_character_sounds.py, 0024_prompt_outputs.py
+  migrations/          env.py, script.py.mako, versions/0001_initial_schema.py, 0002_prompt_library.py, 0003_prompt_parent.py, 0004_character_references.py, 0005_prompt_versions.py, 0006_library_collections.py, 0007_tag_rules.py, 0008_character_standing_height.py, 0009_activity.py, 0010_library_entries.py, 0011_library_unique_file.py, 0012_lineage.py, 0013_sheets_and_scenes.py, 0014_slot_animation_name.py, 0015_saved_prompt_lyrics.py, 0016_levels.py, 0017_character_boards.py, 0018_game_view.py, 0019_story.py, 0020_dialogs.py, 0021_review_state.py, 0022_tag_vocabulary.py, 0023_character_sounds.py, 0024_prompt_outputs.py, 0025_character_relations.py
   alembic.ini          for the command line (autogenerate)
 services/catalog_database.py  the file's lifetime, reading and writing sessions
 features/catalog/catalog_service.py   the catalog over a request's repository: one method per save/remove, snapshot, export
@@ -522,6 +564,12 @@ one row of text by `features/catalog/dialog_script.py` before the repository see
 
 `character_sounds`, in `catalog/db/character.py`; see Character sound above.
 
+### Ties between characters (revision 0025)
+
+`character_relations` (unique `from_id`, `to_id`; both cascading with the character; `to_id`
+indexed; checks `kind` and `two_ends`), in `catalog/db/character.py` and
+`repository/relations.py`; in `TABLES`. See Relationships above.
+
 ### What was made from a saved prompt (revision 0024)
 
 `prompt_outputs` (`catalog/db/prompts.py`, `catalog/repository/prompt_outputs.py`) pairs a saved
@@ -585,6 +633,7 @@ with an `id` updates and keeps every field the body leaves out; without one it c
 | POST   | `/catalog/restore`                                                                                                                   | replace it from a dump; refused over content without `X-Overwrite: 1`    |
 | POST   | `/catalog/{anim-types,templates,characters,areas,layer-presets,backgrounds,asset-types,assets,animations,scenes}/save` and `/remove` | create or update, and delete                                             |
 | POST   | `/catalog/animations/assign`                                                                                                         | a library sheet or animation as an anim type's, for the directions named |
+| POST   | `/catalog/relations/save`, `/catalog/relations/remove`                                                                               | a tie between two characters, made, changed (by `id`) or removed         |
 | POST   | `/catalog/anim-types/reorder`                                                                                                        | set the order                                                            |
 | POST   | `/catalog/apply-template`                                                                                                            | set a character's template, optionally clearing overrides                |
 | POST   | `/catalog/requirements/set`                                                                                                          | add, remove or default one requirement                                   |
@@ -641,49 +690,54 @@ control is 36px with its label above; directions read in compass order (clockwis
 
 `stages/catalog/` (the modules do not import `panels/`; the layer test enforces it):
 
-| Module                   | Holds                                                                                                               |
-| ------------------------ | ------------------------------------------------------------------------------------------------------------------- |
-| `state.ts`               | `useCatalog`: the data and the tab, held in the app because the row shows the tabs; every change reads it all again |
-| `row.tsx`                | `CatalogTabs`, what the catalog's row holds                                                                         |
-| `catalog.tsx`            | the page under the row: the tab on show and the drawer being edited                                                 |
-| `coverage.tsx`           | the matrix, with role, must-only and hide-complete filters                                                          |
-| `cell_drawer.tsx`        | one cell: pick directions, set status, priority, frames, source, notes                                              |
-| `cell_drawer_parts.tsx`  | the cell's compass, quick picks, numbers, files, make offer and stages                                              |
-| `characters.tsx`         | the list and the form, requirements as chips, make a variant                                                        |
-| `character_model.ts`     | the character form's draft, the body a save sends, the list's order, what it owes                                   |
-| `character_details.tsx`  | the details view: portrait and its *make* menu, identity, size, variant, tags                                       |
-| `character_requires.tsx` | the sprite size and what the character requires                                                                     |
-| `character_links.tsx`    | its references and the boards it came from                                                                          |
-| `backgrounds.tsx`        | areas by layers, apply a preset, every background in a table                                                        |
-| `assets.tsx`             | the type tree and the asset table                                                                                   |
-| `item_drawer.tsx`        | a background's or an asset's editor                                                                                 |
-| `gaps.tsx`               | the gap list; the export dialog is in gaps_export.tsx                                                               |
-| `gaps_export.tsx`        | the hand-off dialog: what it holds, how it is grouped, its preview                                                  |
-| `setup.tsx`              | animation types, templates, layer presets, backup and restore                                                       |
-| `link_field.tsx`         | the linked-file field (a portrait tile or one line) and the picker, frame sets grouped by project                   |
-| `portrait.ts`            | the library read once and shared, so a star shows everywhere at once                                                |
-| `fields.tsx`             | what every form is made of: captioned field, status, priority, notes, tags, the asked remove, form actions          |
-| `directions.ts`          | make the directions a slot lacks, mirrored or edited from one it has: the plan, the runs and the writer             |
-| `directions_dialog.tsx`  | the dialog that draws it: its ask, views and clips steps                                                            |
-| `directions_runs.tsx`    | one direction's run in it: the view's seeds to pick, where the clip lands                                           |
-| `reel.tsx`               | a character's reel: every animation playing on one clock, anim types across and directions down                     |
-| `reel_model.ts`          | the reel's strips, zoom, column widths and what stands off                                                          |
-| `sides.tsx`              | a character's sides: one animation, every direction laid out as the game is seen                                    |
-| `sides_model.ts`         | what each side shows, where it stands on the grid, its readout                                                      |
-| `sheets.tsx`             | a character's sheets: a card per anim type, a line per direction, the sheet and animation it points at              |
-| `slot_player.tsx`        | the player on a slot: its file, status, sources and the ways on                                                     |
-| `lineup.tsx`             | the line-up: one animation, every character side by side, at true scale                                             |
-| `lineup_check.tsx`       | the line-up's height check: the floor and the table beside it                                                       |
-| `lineup_every.tsx`       | the line-up's every animation: a floor per anim type, a column per character                                        |
-| `lineup_head.tsx`        | the head either line-up view shows                                                                                  |
-| `lineup_model.ts`        | the line-up's rules: which slot shows, the middle pace, what is off, the order                                      |
-| `scenes.tsx`             | a character's scenes: slots animated together, with sound cues                                                      |
-| `sounds_view.tsx`        | a character's sounds: one row per action, its sounds and where they start, add…                                     |
-| `cell_sounds.tsx`        | an animation's sounds in its drawer: the frames with a tick where one starts                                        |
-| `sound_parts.tsx`        | add a sound (files, library, generate…), the library's tracks to tick, a sound's row                                |
-| `sounds_model.ts`        | a character's sounds as the page holds them: the draft list, adding files                                           |
-| `tag_rules.tsx`          | the auto-tag rules and *run on the library*                                                                         |
-| `game_export.tsx`        | export game assets: where and how, and exactly what would be written                                                |
+| Module                   | Holds                                                                                                                  |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------- |
+| `state.ts`               | `useCatalog`: the data and the tab, held in the app because the row shows the tabs; every change reads it all again    |
+| `row.tsx`                | `CatalogTabs`, what the catalog's row holds                                                                            |
+| `catalog.tsx`            | the page under the row: the tab on show and the drawer being edited                                                    |
+| `coverage.tsx`           | the matrix, with role, must-only and hide-complete filters                                                             |
+| `cell_drawer.tsx`        | one cell: pick directions, set status, priority, frames, source, notes                                                 |
+| `cell_drawer_parts.tsx`  | the cell's compass, quick picks, numbers, files, make offer and stages                                                 |
+| `characters.tsx`         | the list and the form, requirements as chips, make a variant                                                           |
+| `character_model.ts`     | the character form's draft, the body a save sends, the list's order, what it owes                                      |
+| `character_details.tsx`  | the details view: portrait and its *make* menu, identity, size, variant, tags                                          |
+| `character_requires.tsx` | the sprite size and what the character requires                                                                        |
+| `character_links.tsx`    | its references and the boards it came from                                                                             |
+| `backgrounds.tsx`        | areas by layers, apply a preset, every background in a table                                                           |
+| `assets.tsx`             | the type tree and the asset table                                                                                      |
+| `item_drawer.tsx`        | a background's or an asset's editor                                                                                    |
+| `gaps.tsx`               | the gap list; the export dialog is in gaps_export.tsx                                                                  |
+| `gaps_export.tsx`        | the hand-off dialog: what it holds, how it is grouped, its preview                                                     |
+| `setup.tsx`              | animation types, templates, layer presets, backup and restore                                                          |
+| `link_field.tsx`         | the linked-file field (a portrait tile or one line) and the picker, frame sets grouped by project                      |
+| `portrait.ts`            | the library read once and shared, so a star shows everywhere at once                                                   |
+| `fields.tsx`             | what every form is made of: captioned field, status, priority, notes, tags, the asked remove, form actions             |
+| `directions.ts`          | make the directions a slot lacks, mirrored or edited from one it has: the plan, the runs and the writer                |
+| `directions_dialog.tsx`  | the dialog that draws it: its ask, views and clips steps                                                               |
+| `directions_runs.tsx`    | one direction's run in it: the view's seeds to pick, where the clip lands                                              |
+| `reel.tsx`               | a character's reel: every animation playing on one clock, anim types across and directions down                        |
+| `reel_model.ts`          | the reel's strips, zoom, column widths and what stands off                                                             |
+| `sides.tsx`              | a character's sides: one animation, every direction laid out as the game is seen                                       |
+| `sides_model.ts`         | what each side shows, where it stands on the grid, its readout                                                         |
+| `sheets.tsx`             | a character's sheets: a card per anim type, a line per direction, the sheet and animation it points at                 |
+| `slot_player.tsx`        | the player on a slot: its file, status, sources and the ways on                                                        |
+| `lineup.tsx`             | the line-up: one animation, every character side by side, at true scale                                                |
+| `lineup_check.tsx`       | the line-up's height check: the floor and the table beside it                                                          |
+| `lineup_every.tsx`       | the line-up's every animation: a floor per anim type, a column per character                                           |
+| `lineup_head.tsx`        | the head either line-up view shows                                                                                     |
+| `lineup_model.ts`        | the line-up's rules: which slot shows, the middle pace, what is off, the order                                         |
+| `scenes.tsx`             | a character's scenes: slots animated together, with sound cues                                                         |
+| `sounds_view.tsx`        | a character's sounds: one row per action, its sounds and where they start, add…                                        |
+| `cell_sounds.tsx`        | an animation's sounds in its drawer: the frames with a tick where one starts                                           |
+| `sound_parts.tsx`        | add a sound (files, library, generate…), the library's tracks to tick, a sound's row                                   |
+| `sounds_model.ts`        | a character's sounds as the page holds them: the draft list, adding files                                              |
+| `tag_rules.tsx`          | the auto-tag rules and *run on the library*                                                                            |
+| `game_export.tsx`        | export game assets: where and how, and exactly what would be written                                                   |
+| `relations.tsx`          | the relations tab: every character on one map, filter chips by kind, *tidy*, *relate two…*, the picked tie at the side |
+| `relations_view.tsx`     | a character's relations: ties grouped by kind, *relate to…* in place, the small map of hers                            |
+| `relation_graph.tsx`     | `RelationGraph`: character cards and the ties between them by kind, on the shared plane                                |
+| `relation_forms.tsx`     | *relate two…* and *relate to…* (`RelateForm`), the picked tie's editor (`TieEditor`)                                   |
+| `relation_model.ts`      | the kinds and their groups, how a tie is drawn and said, where a node stands                                           |
 
 `shared/catalog_status.tsx` holds the statuses, `StatusTag` and `DirectionSquares`. Controls are
 the shared ones (`SelectBox`, `NumberField`, `TextField`, `Switch`, `TagEditor`, `.fseg`,
@@ -695,6 +749,9 @@ the shared ones (`SelectBox`, `NumberField`, `TextField`, `Switch`, `TagEditor`,
   the migration, foreign keys, a file that is not a database, a file from a newer app), what a
   character requires, cells and percentages, deletes and cascades, backgrounds, assets,
   gaps, the hand-off, links, dump and restore.
+- `tests/catalog/test_character_relations.py`: ties made, changed, turned round and removed; one
+  per ordered pair and a tie both ways holding its reverse; a self-tie, an unknown kind, a long
+  label refused; gone with either character and counted before; carried by a dump.
 - `tests/catalog/test_catalog_routes.py`: every route over HTTP, the one error shape, working with no
   project open and the same data from two projects, frame-set links across projects, the
   thumbnail route refusing an unknown folder, an unreadable file.
