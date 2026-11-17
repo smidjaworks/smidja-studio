@@ -12,6 +12,14 @@ What changes before 1.0.0 is tagged is folded into it when it is.
 
 ### Fixed
 
+- **One code for one refusal (2026-11-17, review batch 3).** "No frame set is open" is
+  `frameset.none_open` (409) from every route: likeness, mirror, duplicate, derive and recolour
+  no longer answer `frameset.open_first`, `none_to_mirror`, `none_to_copy` (400) or
+  `none_open_here` (404); recolour reads the open set through the same dependency as the stages.
+  Keeping or editing frames of a set that is not there answers `frameset.missing` (404), not
+  `render.no_such_set` (400). `source.not_stored` is always `Gone`. A web search check that
+  fails says `web.search_down`, which the page translates. The retired codes stay registered,
+  marked `retired:` ([errors](docs/spec/errors.md)).
 - **Page logic said once (2026-11-17, review batch 5).** A set's versions, a shift-click's range,
   duplicating a set and assigning its sheet, the set dialogs' done lines, a file read once, the
   guide's frame, a build page's load and the catalog with its coverage are each one shared piece.

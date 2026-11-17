@@ -117,7 +117,7 @@ def test_a_frame_of_a_set_is_kept_in_the_library_once(workbench, tmp_path):
     status, refused = post_json(
         workbench.base, "/library/keep", {"frames": [{"set": "none", "index": 0}]}
     )
-    assert (status, refused["code"]) == (400, "render.no_such_set")
+    assert (status, refused["code"]) == (404, "frameset.missing")
     # A frame's picture is read by the set's name alone: the open game's set.
     with urllib.request.urlopen(
         f"{workbench.base}/catalog/frameset/thumb?name=walk&index=1"

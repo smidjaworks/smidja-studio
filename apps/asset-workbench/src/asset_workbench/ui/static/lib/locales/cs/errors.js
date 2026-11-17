@@ -596,6 +596,7 @@ export default {
   "pack.not_whole": "{field} musí být celé číslo",
   "pack.nothing_to_preview": "nejsou žádné snímky k náhledu",
   "web.search_failed": "hledání na webu selhalo: {why}",
+  "web.search_down": "{provider} neodpovídá: {why}",
   "web.search_unreachable": "hledání na webu neodpovídá: {why}",
   "web.search_unauthorized": "{provider} odmítl klíč; ulož jiný v nastavení › hledání na webu",
   "web.search_rate_limited": "{provider} žádá chvíli počkat, než se ho zeptáš znovu",

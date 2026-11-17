@@ -21,6 +21,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Iterator, Mapping
 
+from sprite_workbench.web.errors import error_body
 from workbench_websearch import PROVIDERS as SEARCH_PROVIDERS
 from workbench_websearch import UnknownProvider
 
@@ -109,7 +110,13 @@ def _web_search(settings: SettingsService, features: FeatureService) -> Iterator
     def run() -> Outcome:
         _, health = ask_search(settings, provider)
         if health.status == "down":
-            return Outcome(False, health.detail or "the search does not answer")
+            why = health.detail or "no answer"
+            error = error_body(
+                "web.search_down",
+                f"{provider.label} does not answer: {why}",
+                {"provider": provider.label, "why": why},
+            )
+            return Outcome(False, str(error["message"]), error)
         return Outcome(True, health.detail or health.status)
 
     yield Check(

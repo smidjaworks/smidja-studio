@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+import pytest
 from conftest import get_json, post_json, render, save_animation
 
 
@@ -55,6 +56,22 @@ def test_the_stage_routes_refuse_until_a_set_is_open(workbench):
 
     assert status == 409
     assert "no frame set is open" in body["message"]
+
+
+@pytest.mark.parametrize(
+    ("path", "body"),
+    [
+        ("/build/frames/mirror", {"name": "flipped"}),
+        ("/build/frames/duplicate", {"name": "copy"}),
+        ("/build/frames/derive", {"op": "resize", "size": {"width": 8}}),
+        ("/build/likeness", {}),
+        ("/build/recolour/groups/find", {}),
+    ],
+)
+def test_every_route_says_no_set_is_open_the_same_way(workbench, path, body):
+    status, refused = post_json(workbench.base, path, body)
+
+    assert (status, refused["code"]) == (409, "frameset.none_open")
 
 
 def test_a_second_build_under_the_same_name_is_refused_until_it_says_how(workbench):

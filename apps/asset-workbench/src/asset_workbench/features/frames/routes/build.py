@@ -15,7 +15,7 @@ from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field, field_validator, model_validator
 
 from sprite_workbench.compose import ComposeStage
-from sprite_workbench.web.errors import Invalid
+from sprite_workbench.web.errors import Conflict, Invalid
 from sprite_workbench.web.routes.compose import get_composing
 from workbench_events import Likeness
 
@@ -356,7 +356,7 @@ def likeness(
     descriptions. Watchable and stoppable between frames; a stop answers ``{"cancelled": true}``.
     """
     if studio.active_set is None:
-        raise Invalid("frameset.open_first", "open a frame set first")
+        raise Conflict("frameset.none_open", "no frame set is open")
     pick = studio.bench().pick
     listed = pick.payload()["frames"]
     indices = frames_to_check(body.indices, len(listed))

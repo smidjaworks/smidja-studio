@@ -414,7 +414,7 @@ KeepRendersBody:
       type: array
       description: >
         Frames of the open project's frame sets, in order: what a make started from a frame keeps
-        first. A set or a frame that is not there is refused (`render.no_such_set`,
+        first. A set or a frame that is not there is refused (`frameset.missing`,
         `render.no_such_frame`).
       maxItems: 64
       default: []

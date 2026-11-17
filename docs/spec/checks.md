@@ -47,6 +47,10 @@ search on a key, so the same. The person's interval is kept in the settings' `ch
 (`{check id: minutes}`), only where it differs from the default, and holds whatever provider is
 chosen later.
 
+A failed check's `error` is a coded body the page translates: ComfyUI's `upstream.comfy`, the
+LLM's `upstream.llm` (or the test's own code), the web search's `web.search_down` (params
+`provider`, `why`).
+
 ## Routes
 
 `features/core/routes/checks.py` (schema: `schemas/workbench-api/schema/paths/checks*.yaml`):

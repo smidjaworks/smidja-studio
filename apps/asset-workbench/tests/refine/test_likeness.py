@@ -151,4 +151,4 @@ def test_a_check_that_cannot_run_says_why(workbench, body, expected):
 def test_a_check_with_no_set_open_is_refused(workbench):
     status, answer = post_json(workbench.base, "/build/likeness", {})
 
-    assert status == 400 and "open a frame set first" in answer["message"]
+    assert (status, answer["code"]) == (409, "frameset.none_open")

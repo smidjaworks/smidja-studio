@@ -50,7 +50,8 @@ RelationConflict:
 
 ProjectConflict:
   description: >
-    No project is open, or the request would clash with what is there: a render
+    No project is open, no frame set is open for a route that works on the open one
+    (`frameset.none_open`), or the request would clash with what is there: a render
     already running for the project, or output that would be overwritten.
   content:
     application/json:
@@ -60,7 +61,7 @@ ProjectConflict:
 StageConflict:
   description: >
     No project is open (`no project open`), no frame set is open (`no frame set is
-    open`), an animate route before the set's sheet is saved (`no saved sheet yet; pack
+    open`, `frameset.none_open`), an animate route before the set's sheet is saved (`no saved sheet yet; pack
     it first`), or the save would overwrite earlier output and `X-Overwrite: 1` was not
     sent.
   content:

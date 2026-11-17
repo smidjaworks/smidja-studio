@@ -14,7 +14,7 @@ from fastapi.responses import Response
 from pydantic import BaseModel
 
 from comfy_batch import media_of
-from sprite_workbench.web.errors import Invalid, Missing, Refusal
+from sprite_workbench.web.errors import Gone, Invalid, Missing, Refusal
 from workbench_events import Described
 from workbench_files import Reason, Refused
 
@@ -131,7 +131,7 @@ def _picture(body: DescribeBody, studio: Studio, gallery: GalleryService) -> tup
         try:
             file = resolve_reference(studio.folder, body.reference)
         except KeyError:
-            raise Missing(
+            raise Gone(
                 "source.not_stored", "that picture is no longer stored in the project"
             ) from None
         return (
@@ -275,6 +275,4 @@ def _stored(studio: Studio, name: str) -> Path:
     try:
         return resolve_reference(studio.folder, name)
     except KeyError:
-        raise Missing(
-            "source.not_stored", "that picture is no longer stored in the project"
-        ) from None
+        raise Gone("source.not_stored", "that picture is no longer stored in the project") from None

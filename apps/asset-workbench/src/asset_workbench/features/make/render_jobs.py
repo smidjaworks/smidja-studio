@@ -941,14 +941,9 @@ class RenderJobs:
             lineage.link(studio.folder, child, [parent], op="edit")
 
     def _edit_frames(self, body: EditBody) -> tuple[list[Path], list[int]]:
-        """The set's frame files and the frames asked for, each once; refused when the set or a
-        frame is not there."""
-        try:
-            files = self.studio.frame_files(body.set)
-        except KeyError:
-            raise Invalid(
-                "render.no_such_set", "there is no frame set {set}", set=body.set
-            ) from None
+        """The set's frame files and the frames asked for, each once; refused when the set
+        (``frameset.missing``) or a frame is not there."""
+        files = self.studio.frame_files(body.set)
         frames = list(dict.fromkeys(body.frames))
         outside = [i for i in frames if not 0 <= i < len(files)]
         if outside:

@@ -33,6 +33,8 @@ log = logging.getLogger(__name__)
 # Every code this app's failures carry, the stages' with the app's own, each with the names of
 # the params its message is built from. A Refusal raised with a code not here, or with other
 # params, fails test_every_refusal_is_a_known_code; the schema's ErrorCode names the same.
+# A code is never reused: one no longer raised stays, marked ``retired:`` with the code that
+# says it now, so a page or an answer kept from before still reads.
 CODES: dict[str, tuple[str, ...]] = {
     **STAGE_CODES,
     "busy": (),
@@ -76,6 +78,7 @@ CODES: dict[str, tuple[str, ...]] = {
     "web.search_unreachable": ("why",),
     "web.search_unauthorized": ("provider",),
     "web.search_rate_limited": ("provider",),
+    "web.search_down": ("provider", "why"),
     "web.read_failed": ("why",),
     "web.read_unknown_address": ("url",),
     "web.page_not_read": ("why",),
@@ -271,7 +274,7 @@ CODES: dict[str, tuple[str, ...]] = {
     "render.seed_too_high": ("count", "things", "highest"),
     "render.edit_needs_picture": ("pipeline",),
     "render.edit_nothing_sent": (),
-    "render.no_such_set": ("set",),
+    "render.no_such_set": ("set",),  # retired: frameset.missing
     "render.no_such_frame": ("set", "count", "number"),
     "render.not_held": ("id",),
     "render.slot_needed": ("label",),
@@ -571,12 +574,12 @@ CODES: dict[str, tuple[str, ...]] = {
     "update.other_copy": ("folder",),
     "frameset.no_folder": ("path",),
     "frameset.folder_empty": ("path",),
-    "frameset.none_to_mirror": (),
-    "frameset.open_first": (),
+    "frameset.none_to_mirror": (),  # retired: frameset.none_open
+    "frameset.open_first": (),  # retired: frameset.none_open
     "frameset.source_empty": ("name",),
-    "frameset.none_to_copy": (),
+    "frameset.none_to_copy": (),  # retired: frameset.none_open
     "frameset.folder_not_set": ("name",),
-    "frameset.none_open_here": (),
+    "frameset.none_open_here": (),  # retired: frameset.none_open
     "file.unreadable": ("what", "name"),
     "audit.level_unknown": ("allowed",),
     "audit.by_unknown": ("allowed",),
