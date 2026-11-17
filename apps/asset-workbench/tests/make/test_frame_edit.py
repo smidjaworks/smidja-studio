@@ -87,7 +87,6 @@ def test_an_edit_that_cannot_run_is_refused_when_asked(workbench, tmp_path):
             {"workflow": "flux.json", "set": "deer-walk", "frames": [0], "instruction": "x"},
             "takes no picture",
         ),
-        ({"workflow": ref, "set": "nope", "frames": [0], "instruction": "x"}, "no frame set nope"),
         (
             {"workflow": ref, "set": "deer-walk", "frames": [5], "instruction": "x"},
             "there is no frame 6",
@@ -102,6 +101,10 @@ def test_an_edit_that_cannot_run_is_refused_when_asked(workbench, tmp_path):
     for body, said in cases:
         status, data = post_json(workbench.base, "/renders", {"kind": "edit", "body": body})
         assert status == 400 and said in data["message"], (body, data)
+    # A set that is not there is missing (404), as it is everywhere else.
+    nope = {"workflow": ref, "set": "nope", "frames": [0], "instruction": "x"}
+    status, data = post_json(workbench.base, "/renders", {"kind": "edit", "body": nope})
+    assert (status, data["code"]) == (404, "frameset.missing")
     assert not [e for e in get_json(workbench.base, "/renders")["entries"] if e["kind"] == "edit"]
 
 
