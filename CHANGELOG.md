@@ -619,6 +619,15 @@ What changes before 1.0.0 is tagged is folded into it when it is.
 
 ### Changed
 
+- **sprite-workbench: one check, one clock, one name for a set (2026-11-17, review batch 4).**
+  Whether a library sheet is this set's own is `packed_here` in the lib, which the app imports;
+  it now also knows a sheet packed from picks before versions (`picked/<name>`), so the lib
+  refreshes that copy as the app did. The library copy goes through a temporary name that is
+  removed when the copy fails, and the manifest through the lib's atomic write. A set has one
+  name, its resolved folder's (`Workbench.name`), in pack, compose, the save answer and the
+  log, also when it is opened as `.`. The stages stamp with one `clock.now` at a named
+  precision; `versions.py` types its file (`StoredVersions`, `VersionRow`) and says the
+  `edit_base` fallback once; a look's longest name is sprite-packer's `MAX_NAME`.
 - **One copy of each server helper, names that say what they answer (2026-11-17, review
   batch 4).** The two recolour routes share one body and one variation maker, the catalog's
   repositories one typed getter (`RepositoryPart`), saves one way to store a file handed in, the

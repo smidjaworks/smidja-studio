@@ -23,6 +23,7 @@ from typing import TYPE_CHECKING, NotRequired, TypedDict, cast
 from PIL import Image
 
 from sprite_packer.recolour import (
+    MAX_NAME,
     GroupTable,
     Move,
     check_look,
@@ -31,6 +32,7 @@ from sprite_packer.recolour import (
     recolour,
 )
 
+from . import clock
 from . import work as kept_work
 from .atomic import write_json
 from .refusals import Invalid
@@ -39,8 +41,10 @@ if TYPE_CHECKING:  # the stage imports this module
     from .edit import EditStage
 
 FILE = kept_work.COLOURS
-MAX_NAME = 40
-_NAME = re.compile(r"[^\x00-\x1f]{1,40}")
+# A look's name is as long as a group's (sprite-packer's MAX_NAME). A look named here is refused
+# past it, since the person is typing it; a group name read from a table is cut to it, since
+# the table is a file that is not checked line by line.
+_NAME = re.compile(rf"[^\x00-\x1f]{{1,{MAX_NAME}}}")
 
 Progress = Callable[[int, int], None]
 
@@ -83,7 +87,9 @@ def table_of(raw: object) -> GroupTable:
 def keep(output: Path, raw: object) -> GroupTable:
     """Keep the set's group table (names, locks, groups joined or split) and answer it as read."""
     table = table_of(raw)
-    write_json(kept_work.folder(output) / FILE, {"v": 1, "table": table, "at": kept_work.now()})
+    write_json(
+        kept_work.folder(output) / FILE, {"v": 1, "table": table, "at": clock.now("milliseconds")}
+    )
     return table
 
 

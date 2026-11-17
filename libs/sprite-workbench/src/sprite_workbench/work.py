@@ -21,10 +21,10 @@ from __future__ import annotations
 import hashlib
 import json
 import os
-from datetime import UTC, datetime
 from pathlib import Path
 from typing import Literal
 
+from . import clock
 from .atomic import write_json
 from .layers import upgrade
 from .outputs import images_in
@@ -37,10 +37,6 @@ ASIDE = "aside"
 VERSION = 2  # 1 kept the first wire format's key, mask and paint; 2 keeps the stack as `work`
 
 _STAMPS: dict[tuple[str, int, int], str] = {}
-
-
-def now() -> str:
-    return datetime.now(UTC).isoformat(timespec="milliseconds")
 
 
 def stamp(path: Path) -> str:
@@ -73,7 +69,7 @@ def state(output: Path) -> dict:
 
 
 def _mark(output: Path, what: str) -> str:
-    at = now()
+    at = clock.now("milliseconds")
     write_json(folder(output) / STATE, {**state(output), what: at})
     return at
 
@@ -133,7 +129,15 @@ def keep(output: Path, paths: list[Path], frames: dict[int, dict | None]) -> str
         if spec is None:
             file.unlink(missing_ok=True)
             continue
-        write_json(file, {"v": VERSION, "source": source, "work": upgrade(spec), "at": now()})
+        write_json(
+            file,
+            {
+                "v": VERSION,
+                "source": source,
+                "work": upgrade(spec),
+                "at": clock.now("milliseconds"),
+            },
+        )
     return _mark(output, "changed")
 
 
@@ -145,7 +149,7 @@ def layout(output: Path) -> dict | None:
 
 def keep_layout(output: Path, value: dict) -> str:
     """Keep the set's layer layout; when the work changed."""
-    write_json(folder(output) / LAYOUT, {"v": 1, "layout": value, "at": now()})
+    write_json(folder(output) / LAYOUT, {"v": 1, "layout": value, "at": clock.now("milliseconds")})
     return _mark(output, "changed")
 
 
@@ -164,7 +168,7 @@ def frames_stamp(paths: list[Path]) -> str:
 
 def saved(output: Path, paths: list[Path]) -> str:
     """Note that the cutouts were saved just now, from the frames ``paths``."""
-    at = now()
+    at = clock.now("milliseconds")
     write_json(
         folder(output) / STATE, {**state(output), "saved": at, "frames": frames_stamp(paths)}
     )

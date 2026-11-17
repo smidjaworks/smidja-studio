@@ -34,15 +34,13 @@ from .versions import MadeCurrent, Version, Versions
 Progress = Callable[[int, int], None]
 
 
-def _legacy_cutouts_current(folder: Path, output_root: Path, recursive: bool, sort: str) -> bool:
+def _legacy_cutouts_current(
+    folder: Path, picked: Path, cutouts: Path, recursive: bool, sort: str
+) -> bool:
     """Whether a set from before versions had cutouts saved from the frames edit read then
     (its picks once there were any, else its frames)."""
-    name = folder.resolve().name
-    picked = output_root / "picked" / name
     edit = picked if images_in(picked) else folder
-    stand = kept_work.cutouts_of(
-        output_root / "cutouts" / name, find_images(edit, recursive=recursive, sort=sort)
-    )
+    stand = kept_work.cutouts_of(cutouts, find_images(edit, recursive=recursive, sort=sort))
     return stand == "current"
 
 
@@ -53,11 +51,10 @@ def versions_of(
     folder, output_root = Path(folder), Path(output_root)
     versions = Versions(folder, output_root)
     if not versions.exists():
-        name = folder.resolve().name
-        picked = output_root / "picked" / name
-        cutouts = output_root / "cutouts" / name
+        picked = output_root / "picked" / versions.name
+        cutouts = output_root / "cutouts" / versions.name
         if images_in(picked) or images_in(cutouts):
-            current = _legacy_cutouts_current(folder, output_root, recursive, sort)
+            current = _legacy_cutouts_current(folder, picked, cutouts, recursive, sort)
             versions.adopt(picked, cutouts, current)
     return versions
 
@@ -155,7 +152,7 @@ class Workbench:
             sort=self.sort,
             force=self.force,
             pictures=self.output_root / "pack" / f"{self.sheet_name}-pictures",
-            name=self.folder.name,
+            name=self.name,
         )
 
     @property
@@ -265,7 +262,7 @@ class Workbench:
     def sheet_stage(self) -> SheetStage:
         """The animate stage, or refuse: animations are made on a saved sheet."""
         if self.animate is None:
-            raise NoSheet(f"{self.folder.name} has no saved sheet yet; pack it first")
+            raise NoSheet(f"{self.name} has no saved sheet yet; pack it first")
         return self.animate
 
     def sheet_output(self) -> Path:

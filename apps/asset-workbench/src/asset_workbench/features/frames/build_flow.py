@@ -16,7 +16,7 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
 
-from sprite_workbench import SaveFlow, Workbench
+from sprite_workbench import SaveFlow, Workbench, packed_here
 from sprite_workbench.web.errors import Conflict
 from workbench_events import BuildEvent
 
@@ -124,25 +124,6 @@ class _Overwriting:
         return self._flow.compose(workbench, stage, knobs, overwrite=True)
 
 
-def own_copy(workbench: Workbench, sheet: Path) -> bool:
-    """Whether the library copy ``sheet`` was packed from this workbench's set (its frames, a
-    version of them, or its cutouts), by the ``source.dir`` its atlas names: another project's
-    sheet of the same name is not this one's."""
-    try:
-        atlas = json.loads(sheet.with_suffix(".json").read_text(encoding="utf-8"))
-        packed_from = (sheet.parent / atlas["source"]["dir"]).resolve()
-    except (OSError, ValueError, KeyError, TypeError):
-        return False
-    own = (
-        workbench.folder,
-        workbench.cutouts_folder(),
-        workbench.output_root / "picked" / workbench.name,
-    )
-    if packed_from.parent == workbench.versions.root.resolve():
-        return True
-    return any(packed_from == Path(folder).resolve() for folder in own)
-
-
 class BuildFlow(SaveFlow):
     """sprite-workbench's save flow, recording into the merged library.
 
@@ -215,11 +196,11 @@ class BuildFlow(SaveFlow):
         return studio
 
     def _identity(self, workbench: Workbench) -> tuple[str | None, str]:
-        return self._registry.identity_of(self._studio(workbench).folder, workbench.folder.name)
+        return self._registry.identity_of(self._studio(workbench).folder, workbench.name)
 
     def _log(self, workbench: Workbench, event: BuildEvent) -> None:
         # Every build event says which frame set it belongs to.
-        super()._log(workbench, event.model_copy(update={"set": workbench.folder.name}))
+        super()._log(workbench, event.model_copy(update={"set": workbench.name}))
 
     def _record(
         self, workbench: Workbench, stage: str, manifest: dict, output: Path, extra: dict
@@ -283,7 +264,7 @@ class BuildFlow(SaveFlow):
         gallery_here = self._gallery.pinned(studio.folder)
         sheet_id = (
             gallery_here.id_of(sheet.resolve())
-            if sheet is not None and sheet.is_file() and own_copy(workbench, sheet)
+            if sheet is not None and sheet.is_file() and packed_here(workbench, sheet)
             else None
         )
         folder = str(studio.folder)
@@ -339,7 +320,7 @@ class BuildFlow(SaveFlow):
         steps += [name for name in ("pick", "edit") if name in made]
         steps.append(stage)
         return {
-            "set": held.get("name", workbench.folder.name),
+            "set": held.get("name", workbench.name),
             "frames": [
                 {key: frame.get(key) for key in ("render_id", "seed", "prompt", "tags")}
                 for frame in held.get("frames", [])

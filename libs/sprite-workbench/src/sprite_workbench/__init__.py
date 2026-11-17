@@ -10,7 +10,7 @@ from .animate import AnimateStage
 from .chain import NoSheet, Workbench
 from .resize import resize_set, resize_settings
 from .services.extraction import VIDEO_SUFFIXES, extract_frames
-from .services.saves import SaveFlow
+from .services.saves import SaveFlow, packed_here
 from .web.app import STAGE_ROUTERS, create_app
 
 __all__ = [
@@ -22,6 +22,7 @@ __all__ = [
     "Workbench",
     "create_app",
     "extract_frames",
+    "packed_here",
     "resize_set",
     "resize_settings",
 ]

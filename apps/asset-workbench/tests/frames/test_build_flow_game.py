@@ -8,13 +8,14 @@ from pathlib import Path
 
 import pytest
 
-from asset_workbench.features.frames.build_flow import BuildFlow, own_copy
+from asset_workbench.features.frames.build_flow import BuildFlow
 from asset_workbench.keystore import InMemoryKeyStore
 from asset_workbench.services.catalog_database import GameDatabase, close_shared, shared
 from asset_workbench.services.gallery_service import GalleryService
 from asset_workbench.services.registry import Registry
 from asset_workbench.services.settings_service import SettingsService
 from frames.test_framesets_place import make_set
+from sprite_workbench import packed_here
 
 
 @pytest.fixture()
@@ -74,9 +75,9 @@ def test_a_library_sheet_of_the_same_name_from_another_set_is_not_this_ones(two_
     for packed_from, own in ((bench.folder, True), (tmp_path / "elsewhere" / "walk", False)):
         atlas = {"source": {"dir": str(packed_from)}}
         sheet.with_suffix(".json").write_text(json.dumps(atlas), encoding="utf-8")
-        assert own_copy(bench, sheet) is own
+        assert packed_here(bench, sheet) is own
     sheet.with_suffix(".json").unlink()
-    assert own_copy(bench, sheet) is False
+    assert packed_here(bench, sheet) is False
 
 
 def test_a_source_folder_named_relatively_is_read_from_beside_the_atlas(two_games, tmp_path):
@@ -88,4 +89,4 @@ def test_a_source_folder_named_relatively_is_read_from_beside_the_atlas(two_game
     atlas = {"source": {"dir": Path(relative).as_posix()}}
     sheet.with_suffix(".json").write_text(json.dumps(atlas), encoding="utf-8")
 
-    assert own_copy(bench, sheet) is True
+    assert packed_here(bench, sheet) is True
