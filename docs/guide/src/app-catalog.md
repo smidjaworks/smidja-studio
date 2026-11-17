@@ -11,8 +11,10 @@ What the game needs and how far along each part is: characters and their animati
   - **story**: where the story names the character. Each quest it is in with all of the quest's steps, the ones it is not in dimmed, and what it says, by dialog or by expression. **open the quest**, **open the dialog** and a click on a line go to that place in the [Story](app-story.md).
   - **reel**: every animation side by side on one floor at one scale, playing together. Animations whose height is off are marked.
   - **sides**: one animation from every direction the character faces, each placed where it faces: one floor for a side view, a square from above for top-down, a diamond for isometric (set under game › about). A missing side shows the opposite one mirrored, or offers **assign animation…**; **make the missing sides…** opens the slot that makes them.
+  - **relations**: the character's ties to the others, grouped by kind, and a small map of them. See [Relationships](#relationships).
   - **sounds**: one row per action, each animation and each voice line (*greet*, *win*), with its sounds. **add…** takes files from disk, tracks from the assets, or **generate…**, which opens a generate tab with a prompt made from the character's description and the action; pick an audio pipeline there. **missing** shows the actions with no sound yet.
 - **Line-up**: every character side by side, to check heights and pace. Show one animation with a height ruler and a table, or every animation in a grid. **set from file** saves the measured height as the character's standing height.
+- **Relations**: every character on one map, with the ties between them. See [Relationships](#relationships).
 - **Backgrounds**: areas down the side, layers across the top. Variants (night, rain) get their own rows.
 - **Assets**: everything else, in an editable tree of types (Sprite > Prop > Furniture).
 - **Gaps**: everything not approved yet, blockers first. Copy it as Markdown or CSV to hand to an artist.
@@ -26,6 +28,32 @@ What the game needs and how far along each part is: characters and their animati
 - **Make the missing directions**: mirror an existing direction, or render a new view and a clip from it. Tick the view to use; a click enlarges it.
 - **Assign to the catalog**: put a kept sheet's animation on a character's animation type for the chosen directions. A new character, asset or background can also be made from pictures in the [Assets](app-assets.md) (**add to the catalog**), or from the idea board.
 - Click a sprite in the reel or line-up for a player with frame stepping, onion skin and the pixel grid. **open in scene** opens it in compose.
+
+## Relationships
+
+Who is whose mother, sister, rival or mentor. The catalog keeps these ties, so every board and every place that shows the characters agrees on them.
+
+A tie goes from one character to another and reads "from is to's label": *Ember Matron is Fire Mage's mother*. It has:
+
+- a **kind**: family, friend, ally, rival, enemy, mentor, serves or other. The kind decides how the tie is drawn: family is a solid line, friends and allies dotted, rivals and enemies dashed, a mentor or who serves whom solid with an arrow.
+- a **label**: a few words of your own, such as *mother*, *older sister* or *rival since the frost festival*.
+- **both ways** or **one way**. Sisters and rivals hold both ways and show ⇄; a mother or a mentor holds one way.
+- a **note**, in markdown, for whoever writes the story with the two of them.
+
+Two characters have one tie each way, and a tie both ways is their only one. A character cannot be tied to itself. Removing a character removes its ties.
+
+### An example: a family and a rival
+
+1. Open the catalog, **Characters**, and pick *Ember Matron*. Choose **relations** in its view switch.
+2. **relate to…**: pick *Fire Mage*; under *Ember Matron is their* pick **family**; label *mother*; **one way**. Then **relate**. The row reads *Ember Matron is Fire Mage's mother*. Made the wrong way round, **reverse** in the row's **⋯** menu turns it.
+3. Pick *Fire Mage* and **relate to…** again: *Snow Fox Noble*, **rival**, label *rival since the frost festival*, **both ways**. Fire Mage's list now has *Ember Matron* under *family* and *Snow Fox Noble* under *rivals and enemies*, and her small map shows both ties.
+4. Open **Relations**. Every character is on the map. Click the dashed *rival ⇄* chip: the panel at the side changes its kind, label, both ways or one way and note, turns it round with **reverse**, or removes it.
+
+On the map, drag a card to move it; **tidy** lays them out again. The chips at the top show only the kinds you pick. **relate two…** ties any two characters without opening either.
+
+### On a board
+
+Put two characters' cards on a board and the tie the catalog has between them shows as a line with a link mark. It is read only there: change it in the catalog. A relation you draw on the board between two characters' cards has **save to the catalog as ▾** in its bar: pick a kind, or **just this label, as written**, and it becomes a tie in the catalog.
 
 ## Game export
 
