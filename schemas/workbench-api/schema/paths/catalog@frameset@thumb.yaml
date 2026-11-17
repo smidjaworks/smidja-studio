@@ -33,7 +33,7 @@ get:
   - name: version
     in: query
     required: false
-    description: Read that version's frames (the set's own frames are version 1).
+    description: Read that version's frames (the set's own frames are version 1); without it, the current version's.
     schema:
       type: integer
       minimum: 1

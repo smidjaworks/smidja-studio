@@ -6,7 +6,6 @@ from __future__ import annotations
 import random
 import re
 
-import pytest
 from conftest import choose, get_json, post_json
 from PIL import Image, ImageDraw
 from playwright.sync_api import expect

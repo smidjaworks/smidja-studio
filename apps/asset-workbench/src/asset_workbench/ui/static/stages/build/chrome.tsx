@@ -2,7 +2,7 @@
 // stages -- title bar, tabs, stepper -- is the host's.
 
 import type { JSX } from "preact";
-import { folderName } from "../../lib/format.js";
+import { folderLabel } from "../../lib/format.js";
 import { PlaceHelp } from "../../ui/place_help.js";
 
 type StageHeadProps = { title: Children; count?: Children; folder?: string; actions?: Children; children?: Children };
@@ -15,7 +15,7 @@ export function StageHead({ title, count, folder, actions, children }: StageHead
     <div class="stage-head">
       <span class="stage-title">{title}</span><PlaceHelp />
       {count != null && <span class="count">{count}</span>}
-      {folder && <span class="subtitle" title={folder}>{folderName(folder)}</span>}
+      {folder && <span class="subtitle" title={folder}>{folderLabel(folder)}</span>}
       {children}
       {actions && <><span class="grow"></span><div class="actions">{actions}</div></>}
     </div>

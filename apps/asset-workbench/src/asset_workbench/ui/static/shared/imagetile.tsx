@@ -52,7 +52,7 @@ export type CardItem = MediaCarrier & {
 };
 
 // Card props:
-//   item, src            the render or library entry and its thumbnail url
+//   item, src            the render or library entry and its thumbnail url ("" draws the empty cell)
 //   caption              what the caption row says (default "seed N"), cut short where the row is
 //                        narrow; the keep toggle and `tools` sit at its end, so the card is the
 //                        picture, one row and its tags
@@ -104,7 +104,7 @@ function CardPicture({ item, src, playSrc, badge, overlay, selected = false, onO
     {playSrc && mediaOf(item) === "audio"
       ? <TrackTile id={item.id ?? ""} src={playSrc} lyrics={item.lyrics}
           label={item.label || (item.seed != null ? t("seed {seed}", { seed: item.seed }) : t("the track"))} />
-      : <img loading="lazy" src={src} alt={item.prompt ?? undefined} />}
+      : src ? <img loading="lazy" src={src} alt={item.prompt ?? undefined} /> : null}
     {clip.layer}
     {badge === undefined ? <MediaBadge item={item} /> : badge}
     {overlay}

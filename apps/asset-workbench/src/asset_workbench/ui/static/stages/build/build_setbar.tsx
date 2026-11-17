@@ -58,12 +58,20 @@ const ADD_FOOTAGE = "+add-footage";
 
 // The sets grouped by where they come from (canvas 2026-10-24, G2): the game's own, then each
 // footage folder's. One group (no footage) needs no headings.
-function setOptions(sets: SetRow[], game: string | null | undefined, onFootage: (() => void) | null | undefined): Choice[] {
+// The open set says the version the places work on and its frames (ADR 0004), not its first's.
+type Current = { name: string | null; versions: BuildState["versions"] };
+
+function setOptions(sets: SetRow[], game: string | null | undefined, onFootage: (() => void) | null | undefined, current?: Current): Choice[] {
   const own = sets.filter((set) => !set.source);
   const footage = sets.filter((set) => set.source);
   const isHeaded = footage.length > 0;
+  const held = current && current.versions;
+  const now = held ? held.versions.find((each) => each.n === held.current) : undefined;
+  const labelOf = (set: SetRow): string => (now && set.name === current?.name && held && held.versions.length > 1
+    ? `${set.name} · v${now.n} · ${tn(now.count, "{n} frame", "{n} frames")}`
+    : `${set.name} · ${tn(set.count, "{n} frame", "{n} frames")}`);
   const row = (set: SetRow): Choice => ({
-    value: set.name, label: `${set.name} · ${tn(set.count, "{n} frame", "{n} frames")}`, detail: set.from ? t("made from {set}", { set: set.from }) : undefined,
+    value: set.name, label: labelOf(set), detail: set.from ? t("made from {set}", { set: set.from }) : undefined,
     group: isHeaded ? (set.source ? t("{source} · footage", { source: set.source }) : game || t("this game")) : "",
   });
   return [
@@ -89,7 +97,7 @@ function Opener({ step, state, game, onOpen, onFootage, onSheet }: SetBarProps):
     <>
       <span class="setbar-label">{t("frame set")}</span>
       <SelectBox className="setbar-select" label={t("frame set")} value={state.active || ""}
-        options={setOptions(state.sets, game, onFootage)}
+        options={setOptions(state.sets, game, onFootage, { name: state.active, versions: state.versions })}
         onChange={(e) => (e.currentTarget.value === ADD_FOOTAGE ? onFootage!() : onOpen(e.currentTarget.value))} /* the row is offered only with onFootage */ />
     </>
   );

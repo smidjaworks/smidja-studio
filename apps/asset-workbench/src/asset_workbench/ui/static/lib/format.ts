@@ -12,6 +12,20 @@ export function folderName(path: unknown): string {
   return text.split(/[\\/]/).filter(Boolean).pop() || text;
 }
 
+// A stage's input folder as the set it is: a version folder (`versions/<set>/<n>`, ADR 0004) is
+// its set and version, any other folder its own name.
+export function setOfFolder(path: unknown): { name: string; version: number | null } {
+  const parts = (path == null ? "" : String(path)).split(/[\\/]/).filter(Boolean);
+  const [root, set, n] = parts.slice(-3);
+  return root === "versions" && set && /^\d+$/.test(n || "") ? { name: set, version: Number(n) } : { name: folderName(path), version: null };
+}
+
+// The folder a stage reads, as a person says it: `fox-walk · v2` for a version, else its name.
+export function folderLabel(path: unknown): string {
+  const { name, version } = setOfFolder(path);
+  return version === null ? name : `${name} · v${version}`;
+}
+
 // "3 prompts", "1 prompt".
 export function plural(count: number, word: string): string {
   return `${count} ${word}${count === 1 ? "" : "s"}`;
