@@ -116,7 +116,8 @@ step and the library place of before are this one place.
   only there; its `RemoveDialog` (`remove_assets.tsx`) first asks `/assets/uses` and, when the
   catalog links to the asset, a board shows it or a level places it, says so in the warning colour
   with how many of the chosen each uses, since those are left with a missing picture or sound; a
-  frame set built from one keeps its frames. One asset and a selection ask the same way, and
+  frame set built from one keeps its frames; when `/assets/uses` cannot be read it says it does not
+  know what uses them, never that nothing does. One asset and a selection ask the same way, and
   removing stays allowed). Every row has an icon (wand, compass, film, checklist, ✕ / undo, trash). Kept and star state,
   tags, a busy-background warning (the border is not one flat colour, so removing the background
   will leave fringes; measured once per render by `features/make/backgrounds.py`).
