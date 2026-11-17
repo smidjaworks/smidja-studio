@@ -95,7 +95,9 @@ export function SetBand({ set, onOpen, onShow, onRename, onRemove, onClose }: Se
 }
 
 // How many tiles a row of the grid holds, measured, so a band goes in after the row it opens from.
-export function useColumns(gridRef: AnyRef): number {
+// `laidOut` names how the grid is laid out (layout, tile size, what it shows): measured again when
+// it changes, not on every render.
+export function useColumns(gridRef: AnyRef, laidOut: string): number {
   const [columns, setColumns] = useState(4);
   useEffect(() => {
     // The grid's ref is an object ref here (frame_sets.tsx); a callback ref measures nothing.
@@ -107,7 +109,7 @@ export function useColumns(gridRef: AnyRef): number {
     const watch = new ResizeObserver(measure);
     watch.observe(grid);
     return () => watch.disconnect();
-  });
+  }, [gridRef, laidOut]);
   return columns;
 }
 

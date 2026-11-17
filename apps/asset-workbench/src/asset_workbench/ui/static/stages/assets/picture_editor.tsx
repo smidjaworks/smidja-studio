@@ -7,7 +7,7 @@
 import type { JSX } from "preact";
 import { useEffect, useState } from "../../vendor/hooks.module.js";
 import * as api from "../../lib/api.js";
-import { t } from "../../lib/i18n.js";
+import { errorText, t } from "../../lib/i18n.js";
 import { dropHashParam } from "../../lib/route.js";
 import { useBanner } from "../../ui/banner.js";
 import { EmptyState, Loading } from "../../ui/empty.js";
@@ -31,28 +31,39 @@ function useWorkingSet(id: string): { ready: Ready | null; failed: string | null
   useEffect(() => {
     let opened: Opened | null = null;
     let isGone = false;
+    const close = (held: Opened) => { api.assets.closeEditor(held.set, held.back).catch(() => {}); };
     sendOverwrite(true);
     api.assets.openEditor(id)
       .then(async (answer) => {
+        // Left while it opened: the cleanup found nothing to close, so close it now.
+        if (isGone) { close(answer); return; }
         opened = answer;
         const state = await api.build.state();
         const stage = state.stages ? state.stages.edit : null;
-        if (!isGone && stage) setReady({ opened: answer, stage: { input: String(stage.input), revision: String(stage.revision) } });
+        if (isGone) return;
+        if (!stage) { setFailed(t("the picture has no frame to edit")); return; }
+        setReady({ opened: answer, stage: { input: String(stage.input), revision: String(stage.revision) } });
       })
-      .catch((error: Error) => { if (!isGone) setFailed(error.message); });
+      .catch((error: Error) => { if (!isGone) setFailed(errorText(error)); });
     return () => {
       isGone = true;
       sendOverwrite(false);
-      if (opened) api.assets.closeEditor(opened.set, opened.back).catch(() => {});
+      if (opened) close(opened);
     };
   }, [id]);
   return { ready, failed };
 }
 
-function useEditPage(): Page | null {
+// The edit step's page, loaded once; a load that fails is said, and the page says it could not open.
+function useEditPage(): { page: Page | null; failed: string | null } {
+  const showBanner = useBanner();
   const [page, setPage] = useState<Page | null>(null);
-  useEffect(() => { loadPage("edit").then((loaded) => setPage(() => loaded)).catch(() => {}); }, []);
-  return page;
+  const [failed, setFailed] = useState<string | null>(null);
+  useEffect(() => {
+    loadPage("edit").then((loaded) => setPage(() => loaded))
+      .catch((error: Error) => { showBanner.error(error); setFailed(errorText(error)); });
+  }, []);
+  return { page, failed };
 }
 
 function singleOf(id: string, opened: Opened, showBanner: ReturnType<typeof useBanner>): SinglePicture {
@@ -73,8 +84,11 @@ function singleOf(id: string, opened: Opened, showBanner: ReturnType<typeof useB
 
 export function PictureEditor({ id }: { id: string }): JSX.Element {
   const showBanner = useBanner();
-  const { ready, failed } = useWorkingSet(id);
-  const Editor = useEditPage();
+  const working = useWorkingSet(id);
+  const { ready } = working;
+  const edit = useEditPage();
+  const Editor = edit.page;
+  const failed = working.failed || edit.failed;
   const title = ready ? t("edit {name}", { name: ready.opened.label }) : t("edit…");
   return (
     <div class="stage picture-edit">

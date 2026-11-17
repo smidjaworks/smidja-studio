@@ -89,26 +89,32 @@ function withSheets(group: SourceGroup, sheets: ListedSheet[]): SourceGroup {
   };
 }
 
-// The set a chain of "made from" starts at, among the sets listed (itself when its parent is not).
+// A set by its source and name: two sources may each have a set `walk`.
+const nameKey = (projectPath: string, name: string): string => `${projectPath}\n${name}`;
+
+// The set a chain of "made from" starts at, among the sets of its own source listed (itself when
+// its parent is not).
 function rootOf(set: ListedSet, byName: Map<string, ListedSet>): ListedSet {
   let at = set;
   const seen = new Set([at.name]);
-  while (at.from && byName.has(at.from) && !seen.has(at.from)) {
-    at = byName.get(at.from)!; // has() just said so
+  let parent = at.from ? byName.get(nameKey(at.project_path, at.from)) : undefined;
+  while (parent && !seen.has(parent.name)) {
+    at = parent;
     seen.add(at.name);
+    parent = at.from ? byName.get(nameKey(at.project_path, at.from)) : undefined;
   }
   return at;
 }
 
 // The sets shown, grouped by what they came from: the clip or folder the first of their chain was
-// taken from (`origin`), else that first set itself. In the order the groups first appear; in a
-// group, the first of the chain first.
+// taken from (`origin`), else that first set itself, each within its own source. In the order the
+// groups first appear; in a group, the first of the chain first.
 export function sourceGroups(shown: ListedSet[], all: ListedSet[], sheets: ListedSheet[] = []): SourceGroup[] {
-  const byName = new Map(all.map((set) => [set.name, set]));
+  const byName = new Map(all.map((set) => [nameKey(set.project_path, set.name), set]));
   const groups = new Map<string, SourceGroup>();
   for (const set of shown) {
     const root = rootOf(set, byName);
-    const key = root.origin ? `origin:${root.origin}` : `set:${root.name}`;
+    const key = nameKey(root.project_path, root.origin ? `origin:${root.origin}` : `set:${root.name}`);
     const group = groups.get(key) ?? { key, label: root.origin || root.name, sets: [], sheets: [], alsoOn: [] };
     groups.set(key, group);
     if (set === root) group.sets.unshift(set);
