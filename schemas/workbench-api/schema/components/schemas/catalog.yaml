@@ -1250,6 +1250,23 @@ GameExported:
       $ref: './common.yaml#/ExportCounts'
   required: [written, skipped, manifest, stopped, rows, counts]
 
+PortraitHeight:
+  type: object
+  description: The character's box in its portrait, and the portrait's own size, in its pixels.
+  required: [height, width, picture]
+  properties:
+    height:
+      type: integer
+    width:
+      type: integer
+    picture:
+      type: object
+      required: [width, height]
+      properties:
+        width:
+          type: integer
+        height:
+          type: integer
 CharacterSizes:
   type: object
   description: A character's linked frame sets, measured.

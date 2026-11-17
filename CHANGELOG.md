@@ -582,6 +582,10 @@ What changes before 1.0.0 is tagged is folded into it when it is.
   typed and opens edit, *cancel* removes the set. A set made from the same clip before is
   offered instead (*or a new version of …*). *Every frame as a set…* keeps the import sheet and
   its lane. Fixed: a player range of frames a – b read frame b + 1 too.
+  The sheet's preview views run sheet, data, animations, play; play has the players' zoom.
+  A character's standing height can be measured from its portrait (*measure the portrait*,
+  `GET /catalog/characters/{id}/portrait-height.json`), and its lower sections (requires,
+  references, items, from the board) fold to one line each.
 
 - **A character's looks are variations (2026-11-17, server side).** A look is now a variation: a
   character of its own (`variant_of` its base) sharing the base's role, directions and template

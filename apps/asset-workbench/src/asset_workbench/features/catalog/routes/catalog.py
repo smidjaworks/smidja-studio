@@ -83,7 +83,7 @@ from ..catalog_links import (
     version_folder,
 )
 from ..catalog_service import CatalogService
-from ..character_sizes import character_sizes, standing_for
+from ..character_sizes import character_sizes, portrait_height, standing_for
 from ..exports import game as game_export
 
 router = APIRouter()
@@ -200,6 +200,17 @@ def sizes_of_character(
 ) -> dict:
     """How tall the character stands in each frame set its animations link to, measured."""
     return character_sizes(service.snapshot(), character_id, registry)
+
+
+@router.get("/catalog/characters/{character_id}/portrait-height.json")
+def portrait_height_of_character(
+    character_id: str,
+    service: CatalogService = Depends(get_catalog),
+    gallery: GalleryService = Depends(get_gallery),
+) -> dict:
+    """How tall the character stands in its portrait, measured: a standing height for a
+    character no frame set is linked to yet."""
+    return portrait_height(service.snapshot(), character_id, gallery.entry)
 
 
 @router.get("/catalog/standing.json")

@@ -61,6 +61,17 @@ chip that opens the gap list. The tab is remembered (`catalog.tab`) and is in th
   a side view, 1, 4 or 8 from above, and always the character's own), template, variant of,
   standing height, artist, licence, tags, portrait,
   references. Template and requirement changes are written at once; the other fields by *save*.
+  Beside the standing height: the linked sets' chip and *use median* (their median), and
+  *measure the portrait* (`GET /catalog/characters/{id}/portrait-height.json`,
+  `character_sizes.portrait_height`): the character's silhouette box in its portrait, the
+  picture's own cut or a default background cut, as `sprite_workbench.size` measures frames, so a
+  character no set is linked to yet gets a height in the pixels its renders share. A portrait not
+  from the assets is `catalog.no_portrait`; one with nothing standing out of its background
+  `catalog.portrait_not_measured`.
+  The lower sections, *requires*, *references*, *items* and *from the board*, each fold to one
+  line saying what they hold (`cat_fold.tsx`, `FoldSection`: *Bronze · 6 animations*, *3 pictures*,
+  *2 of 4 slots filled*, *1 board*); open until folded, each remembered for every character
+  (pref `catalog.character.fold.<id>`).
   Until then the form's head says *not saved* (a dot, `role=status`) with *revert* beside it,
   which puts the form back as it is saved, and the character's row in the list carries the same
   dot. What was typed is kept on the page per character (and for the new one), as the fields

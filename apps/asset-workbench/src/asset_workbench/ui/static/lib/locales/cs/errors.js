@@ -231,6 +231,8 @@ export default {
   "character.no_description": "{name} nemá popis, který by šel dát před prompty",
   "catalog.no_images": "vyber aspoň jeden obrázek",
   "catalog.portrait_not_chosen": "portrét je jeden z obrázků",
+  "catalog.no_portrait": "{name} nemá portrét z assetů, který by šel změřit",
+  "catalog.portrait_not_measured": "z pozadí portrétu nic nevystupuje, není co měřit",
   "character.reference_gone": "reference postavy {name} už na disku není",
   "character.references_not_theirs": "žádná z vybraných referencí nepatří postavě {name}",
   "character.references_unused": "tato pipeline nezačíná z obrázku, takže reference nejdou použít; použij popis",

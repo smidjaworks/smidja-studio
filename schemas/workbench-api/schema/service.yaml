@@ -871,6 +871,8 @@ paths:
     $ref: ./paths/catalog@standing.json.yaml
   /catalog/characters/{character_id}/sizes.json:
     $ref: './paths/catalog@characters@{character_id}@sizes.json.yaml'
+  /catalog/characters/{character_id}/portrait-height.json:
+    $ref: './paths/catalog@characters@{character_id}@portrait-height.json.yaml'
   /catalog/export:
     $ref: ./paths/catalog@export.yaml
   /catalog/export/game/plan:

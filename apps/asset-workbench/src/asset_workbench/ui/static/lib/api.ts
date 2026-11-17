@@ -850,6 +850,8 @@ export const catalog = {
     ...entity<"saveCharacter", "removeCharacter">("characters"),
     // How tall the character stands in each frame set its animations link to (measured).
     sizes: (id: string): Promise<Answer<"getCharacterSizes">> => getJson(`/catalog/characters/${encodeURIComponent(id)}/sizes.json`),
+    // How tall it stands in its portrait, measured (a height before any frame set is linked).
+    portraitHeight: (id: string): Promise<Answer<"getCharacterPortraitHeight">> => getJson(`/catalog/characters/${encodeURIComponent(id)}/portrait-height.json`),
     // Renders (kept in the library on the way) or library entries made into a character.
     fromImages: (body: BodyOf<"characterFromImages">): Promise<Answer<"characterFromImages">> => postJson("/catalog/characters/from-images", body),
     // Renders (kept in the library on the way) put after a character's references.
