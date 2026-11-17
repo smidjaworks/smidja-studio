@@ -619,6 +619,11 @@ What changes before 1.0.0 is tagged is folded into it when it is.
 
 ### Changed
 
+- **workbench-websearch reads a search answer one way (2026-11-17, review batch 4).** Tavily
+  and smidja-search share `transport.results_from` (and its `PASSAGE` and `TITLE`) and
+  `by_url`; a smidja-search answer with no results now fails inside the adapter's own failure
+  handling, as Tavily's does. workbench-agent's `Failed` says that its row is written
+  `refused` and is told apart by its code, `agent.tool_failed`.
 - **sprite-workbench: one check, one clock, one name for a set (2026-11-17, review batch 4).**
   Whether a library sheet is this set's own is `packed_here` in the lib, which the app imports;
   it now also knows a sheet packed from picks before versions (`picked/<name>`), so the lib
