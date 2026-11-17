@@ -272,10 +272,9 @@ class Workbench:
     def stage_revision(self, stage: str) -> str:
         """The stamp of the frames ``stage`` reads now (see ``_revision``)."""
         if stage == "pick":
-            current = self.versions.current_folder()
-            return _revision(
-                current, find_images(current, recursive=self.recursive, sort=self.sort)
-            )
+            # What pick chooses from (the current pick's base), not the pick itself.
+            source = self.pick_folder()
+            return _revision(source, find_images(source, recursive=self.recursive, sort=self.sort))
         if stage == "animate":
             # The sheet's picture, not its atlas: storing an animation writes the atlas, and
             # the page that stored it must not be made again for that.
@@ -326,9 +325,9 @@ class Workbench:
             "versions": self.versions.as_dict(),
             "stages": {
                 "pick": {
-                    "input": str(self.versions.current_folder()),
+                    "input": str(self.pick_folder()),
                     "output": str(self.versions.pick_scratch()),
-                    "count": len(images_in(self.versions.current_folder())),
+                    "count": len(images_in(self.pick_folder())),
                     "revision": self.stage_revision("pick"),
                 },
                 "edit": {

@@ -11,6 +11,9 @@ laid on twice.
 
 A set from before versions is read into them once (``adopt``): its frames, then its picks,
 then its cutouts while they were saved from the frames edit read.
+
+``stored`` reads ``versions.json`` as it is kept and writes nothing (no adopting), for a host that
+only looks: a listing, a thumbnail, a prune. ``protected`` says which versions must stay.
 """
 
 from __future__ import annotations
@@ -22,7 +25,7 @@ import threading
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Literal
+from typing import Literal, TypedDict
 
 from .atomic import write_json
 from .outputs import images_in
@@ -38,6 +41,75 @@ def now() -> str:
     return datetime.now(UTC).isoformat(timespec="seconds")
 
 
+class VersionRow(TypedDict):
+    """One version as ``versions.json`` keeps it."""
+
+    n: int
+    what: str
+    detail: str | None
+    at: str | None
+    count: int
+    by: By
+    base: int | None
+
+
+class StoredVersions(TypedDict):
+    """``versions.json`` as kept: the current version, the one edit works on, every version."""
+
+    current: int
+    edit_base: int
+    versions: list[VersionRow]
+
+
+def _load(root: Path) -> dict | None:
+    """The versions file under ``root`` as written; None when there is none, or it is not one."""
+    try:
+        data = json.loads((root / FILE).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    if not isinstance(data, dict) or not isinstance(data.get("versions"), list):
+        return None
+    return data
+
+
+def _kept_rows(root: Path, rows: list) -> list:
+    """The rows whose folder is still there: a version cleared away (a prune) is gone too."""
+    return [
+        v
+        for v in rows
+        if isinstance(v, dict)
+        and isinstance(v.get("n"), int)
+        and (v["n"] == 1 or (root / str(v["n"])).is_dir())
+    ]
+
+
+def stored(output_root: str | Path, name: str) -> StoredVersions | None:
+    """The versions of the set ``name`` as kept under ``output_root``, read without writing
+    anything: None for a set that has only its own frames, or one from before versions that is
+    not read in yet (``adopt``, when its stages are first built)."""
+    root = Path(output_root) / "versions" / name
+    data = _load(root)
+    if data is None:
+        return None
+    rows = [_version(v).as_dict() for v in _kept_rows(root, data["versions"])]
+    current = int(data.get("current") or 1)
+    return {
+        "current": current,
+        "edit_base": int(data.get("edit_base") or current),
+        "versions": sorted(rows, key=lambda v: v["n"], reverse=True),
+    }
+
+
+def protected(held: StoredVersions) -> set[int]:
+    """The versions that must stay: the first (the set's own frames), the current, the one
+    edit works on, and the one the current pick was made from (what picking again offers)."""
+    kept = {1, held["current"], held["edit_base"]}
+    current = next((v for v in held["versions"] if v["n"] == held["current"]), None)
+    if current is not None and current["by"] == "pick" and current["base"]:
+        kept.add(current["base"])
+    return kept
+
+
 @dataclass(frozen=True)
 class Version:
     n: int
@@ -48,7 +120,7 @@ class Version:
     by: By
     base: int | None
 
-    def as_dict(self) -> dict:
+    def as_dict(self) -> VersionRow:
         return {
             "n": self.n,
             "what": self.what,
@@ -71,22 +143,13 @@ class Versions:
     # ---- reading ---------------------------------------------------------------
 
     def _read(self) -> dict | None:
-        try:
-            data = json.loads((self.root / FILE).read_text(encoding="utf-8"))
-        except (OSError, ValueError):
-            return None
-        if not isinstance(data, dict) or not isinstance(data.get("versions"), list):
-            return None
-        return data
+        return _load(self.root)
 
     def _data(self) -> dict:
         data = self._read()
         if data is None:
             return self._first()
-        # A version whose folder was cleared away (a prune) is gone from the list too.
-        data["versions"] = [
-            v for v in data["versions"] if int(v["n"]) == 1 or (self.root / str(v["n"])).is_dir()
-        ]
+        data["versions"] = _kept_rows(self.root, data["versions"])
         return data
 
     def _first(self) -> dict:
@@ -143,7 +206,7 @@ class Versions:
         """Where the pick page's save is written before it becomes a version."""
         return self.root / PICK_SCRATCH
 
-    def as_dict(self) -> dict:
+    def as_dict(self) -> StoredVersions:
         data = self._data()
         return {
             "current": int(data["current"]),
@@ -188,11 +251,18 @@ class Versions:
         data["current"] = n
         return version
 
+    def protected(self) -> set[int]:
+        """The versions ``forget`` leaves alone (module ``protected``)."""
+        return protected(self.as_dict())
+
     def pick_source(self) -> int:
         """The version pick chooses from: what the current one was picked from when it is a
-        pick (so picking again offers every frame, not only the ones kept), else the current."""
+        pick (so picking again offers every frame, not only the ones kept), else the current.
+        A base whose folder is gone (cleared away by hand) falls back to the current."""
         current = self.get(self.current)
-        return current.base if current.by == "pick" and current.base else current.n
+        if current.by == "pick" and current.base and self.folder_of(current.base).is_dir():
+            return current.base
+        return current.n
 
     def picked(self, *, what: str, detail: str | None = None) -> Version:
         """The pick scratch as the next version, made from what pick chose from; edit starts
@@ -246,11 +316,11 @@ class Versions:
             return version
 
     def forget(self, n: int) -> None:
-        """Drop version ``n``'s frames and its row. Not the first, not the current, and not one
-        edit works on."""
+        """Drop version ``n``'s frames and its row. Not the first, not the current, not one edit
+        works on, and not the one the current pick was made from."""
         with _LOCK:
             data = self._data()
-            if n == 1 or n == int(data["current"]) or n == int(data.get("edit_base") or 0):
+            if n in self.protected():
                 raise ValueError(n)
             data["versions"] = [v for v in data["versions"] if int(v["n"]) != n]
             shutil.rmtree(self.root / str(n), ignore_errors=True)
@@ -269,8 +339,9 @@ class Versions:
             data = self._first()
             if images_in(picked):
                 count = len(images_in(picked))
+                # Picked from the set's own frames: picking again offers every one of them.
                 version = self._add(
-                    data, picked, what=f"picked {count}", detail=None, by="pick", base=None
+                    data, picked, what=f"picked {count}", detail=None, by="pick", base=1
                 )
                 data["edit_base"] = version.n
             if cutouts_current and images_in(cutouts):

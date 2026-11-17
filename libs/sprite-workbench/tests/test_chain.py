@@ -322,7 +322,85 @@ def test_a_new_version_moves_the_stages_revision_on(frames, tmp_path):
 
     assert after["edit"]["revision"] != before["edit"]["revision"]
     assert after["compose"]["revision"] != before["compose"]["revision"]
-    assert after["pick"]["revision"] != before["pick"]["revision"]
+    # Pick still chooses from the same frames, those both picks were made from.
+    assert after["pick"]["revision"] == before["pick"]["revision"]
+
+    workbench.note_saved_edit(workbench.edit.save({}))
+    edited = workbench.state()["stages"]
+    assert edited["pick"]["revision"] != after["pick"]["revision"]
+
+
+def test_the_pick_stage_reports_what_it_chooses_from(frames, tmp_path):
+    workbench = Workbench(frames, output_root=tmp_path / "out")
+    workbench.pick.save([0, 3])
+    workbench.note_saved_picks()
+
+    pick = workbench.state()["stages"]["pick"]
+
+    assert pick["input"] == str(frames)
+    assert pick["count"] == 9 == workbench.pick.count
+
+
+def test_the_base_of_the_current_pick_cannot_be_forgotten(frames, tmp_path):
+    workbench = Workbench(frames, output_root=tmp_path / "out")
+    workbench.note_saved_edit(workbench.edit.save({}))  # v2, an edit of the set's own frames
+    workbench.pick.save([0, 3])
+    workbench.note_saved_picks()  # v3, picked from v2
+
+    assert workbench.versions.get(3).base == 2
+    assert 2 in workbench.versions.protected()
+    with pytest.raises(ValueError):
+        workbench.forget_version(2)
+
+
+def test_a_pick_whose_base_is_gone_opens_on_the_pick_itself(frames, tmp_path):
+    import shutil
+
+    root = tmp_path / "out"
+    workbench = Workbench(frames, output_root=root)
+    workbench.note_saved_edit(workbench.edit.save({}))
+    workbench.pick.save([0, 3])
+    workbench.note_saved_picks()
+    shutil.rmtree(root / "versions" / "capture" / "2")
+
+    reopened = Workbench(frames, output_root=root)
+
+    assert reopened.versions.pick_source() == 3
+    assert reopened.pick.count == 2
+
+
+def test_picks_left_by_an_earlier_run_are_picked_again_from_every_frame(frames, tmp_path):
+    root = tmp_path / "out"
+    picked = root / "picked" / "capture"
+    picked.mkdir(parents=True)
+    scene(9, size=16).save(picked / "frame_000000.png")
+
+    workbench = Workbench(frames, output_root=root)
+
+    assert workbench.versions.get(2).base == 1
+    assert workbench.pick.folder == frames and workbench.pick.count == 9
+
+
+def test_stored_reads_the_versions_without_writing_anything(frames, tmp_path):
+    from sprite_workbench.versions import protected, stored
+
+    root = tmp_path / "out"
+    picked = root / "picked" / "capture"
+    picked.mkdir(parents=True)
+    scene(9, size=16).save(picked / "frame_000000.png")
+
+    # A set from before versions is not read in by looking at it.
+    assert stored(root, "capture") is None
+    assert not (root / "versions").exists()
+
+    workbench = Workbench(frames, output_root=root)
+    workbench.note_saved_edit(workbench.edit.save({}))
+    held = stored(root, "capture")
+
+    assert held is not None
+    assert held["current"] == 3 and held["edit_base"] == 2
+    assert [v["n"] for v in held["versions"]] == [3, 2, 1]
+    assert protected(held) == {1, 2, 3}
 
 
 def test_picking_again_chooses_from_what_the_pick_was_made_from(frames, tmp_path):
