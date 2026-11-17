@@ -12,16 +12,17 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from sqlmodel import Session, col, select
+from sqlmodel import col, select
 
 from sprite_workbench.web.errors import Invalid, Missing
 
 from .. import vocab
 from ..db import Animation, AnimType, Character
 from ..db.base import new_id, now
+from ..db.character import VARIATION_NAME_MAX
 from .mapper import link_fields
+from .part import RepositoryPart
 
-NAME_MAX = 64
 # What a family keeps the same on every one of its characters.
 SHARED = ("role", "directions", "template_id")
 
@@ -34,10 +35,8 @@ def refused_of_variation() -> Invalid:
     )
 
 
-class VariationRepository:
+class VariationRepository(RepositoryPart):
     """The variations' part of the catalog repository (a mixin; see the module)."""
-
-    _s: Session
 
     if TYPE_CHECKING:
 
@@ -73,7 +72,7 @@ class VariationRepository:
             raise Missing("catalog.missing", "no such {what}", what="character")
         if base.variant_of:
             raise refused_of_variation()
-        name = " ".join(str(data.get("name") or "").split())[:NAME_MAX]
+        name = " ".join(str(data.get("name") or "").split())[:VARIATION_NAME_MAX]
         if not name:
             raise Invalid("catalog.no_name", "a {what} needs a name", what="variation")
         own = list(dict.fromkeys(data.get("own") or []))

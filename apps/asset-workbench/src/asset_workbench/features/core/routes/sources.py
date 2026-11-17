@@ -77,7 +77,7 @@ def add(body: SourceBody, studio: Studio = Depends(get_studio)) -> dict:
 def remove(body: IdBody, studio: Studio = Depends(get_studio)) -> dict:
     """Stop reading a footage folder; its frames and what was built from them stay on disk."""
     gone = sources.remove(studio.folder, body.id)
-    studio.forget_stages(Path(gone["path"]).name)
+    studio.forget_bench(Path(gone["path"]).name)
     if studio.active_set == Path(gone["path"]).name and not any(
         s["name"] == studio.active_set for s in studio.sets()
     ):

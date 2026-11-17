@@ -19,7 +19,8 @@ from sprite_workbench.web.errors import Invalid, Missing
 
 from ... import frameset
 from ...services.registry import Registry
-from .catalog_links import known_project, same_path, set_named
+from ...sources import same_path
+from .catalog_links import known_project, set_named
 
 SIDE = 320  # px: frames are measured on a copy this long on its longest side
 KEPT = 64  # sets remembered; a measure is a few ints per frame

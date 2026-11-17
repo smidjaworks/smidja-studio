@@ -32,6 +32,7 @@ from ..db.story import (
     QuestStepWho,
 )
 from .mapper import next_position, row
+from .part import RepositoryPart
 
 MAX_FLAG = 60
 MAX_FLAGS = 20
@@ -113,7 +114,7 @@ def _loads(text: str) -> list[str]:
     return [str(x) for x in loaded] if isinstance(loaded, list) else []
 
 
-class StoryRepository:
+class StoryRepository(RepositoryPart):
     """The story's part of the catalog repository (a mixin; see the module)."""
 
     # ---- reading ---------------------------------------------------------------------
@@ -242,7 +243,7 @@ class StoryRepository:
         return name
 
     def _quests_of(self, act_id: str) -> list[Quest]:
-        return self._s.exec(select(Quest).where(Quest.act_id == act_id)).all()
+        return list(self._s.exec(select(Quest).where(Quest.act_id == act_id)).all())
 
     def remove_quest(self, quest_id: str) -> None:
         self._s.delete(self._get(Quest, quest_id, "quest"))
@@ -319,7 +320,7 @@ class StoryRepository:
         return clean
 
     def _steps_of(self, quest_id: str) -> list[QuestStep]:
-        return self._s.exec(select(QuestStep).where(QuestStep.quest_id == quest_id)).all()
+        return list(self._s.exec(select(QuestStep).where(QuestStep.quest_id == quest_id)).all())
 
     def remove_step(self, step_id: str) -> None:
         self._s.delete(self._get(QuestStep, step_id, "step"))
@@ -364,11 +365,13 @@ class StoryRepository:
         return data
 
     def _lines_of(self, dialog_id: str) -> list[DialogLine]:
-        return self._s.exec(
-            select(DialogLine)
-            .where(DialogLine.dialog_id == dialog_id)
-            .order_by(col(DialogLine.position), col(DialogLine.created))
-        ).all()
+        return list(
+            self._s.exec(
+                select(DialogLine)
+                .where(DialogLine.dialog_id == dialog_id)
+                .order_by(col(DialogLine.position), col(DialogLine.created))
+            ).all()
+        )
 
     def dialog_rows(self) -> list[dict]:
         """Every dialog with its ``lines`` in order, oldest dialog first."""

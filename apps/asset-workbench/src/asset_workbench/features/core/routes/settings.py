@@ -16,7 +16,6 @@ from pydantic import BaseModel, ConfigDict, create_model
 
 from sprite_workbench.web.errors import Invalid
 from workbench_websearch import PROVIDERS as SEARCH_PROVIDERS
-from workbench_websearch import UnknownProvider
 
 from .... import providers
 from ....feature_registry import FEATURES
@@ -24,7 +23,7 @@ from ....services.llm_service import LlmService
 from ....services.model_service import ModelService
 from ....services.search_test import SEARCH_TESTED, ask_search, without
 from ....services.settings_service import SettingsService
-from ....settings_registry import SEARCH_KEYS, SETTINGS, described
+from ....settings_registry import BY_KEY, SEARCH_KEYS, SETTINGS, described, search_provider
 from ....web.deps import get_llm, get_models, get_settings
 
 router = APIRouter()
@@ -133,14 +132,7 @@ def test_search(body: SearchTestBody, settings: SettingsService = Depends(get_se
     ``{provider, status, detail, reads}``; it searches nothing. What it showed is remembered
     per provider (``search_tested``), so the page can say so after a reload."""
     chosen = body.search_provider or settings.get()["search_provider"]
-    try:
-        provider = SEARCH_PROVIDERS.get(chosen)
-    except UnknownProvider as unknown:
-        raise Invalid(
-            "settings.search_provider_unknown",
-            "search_provider must be one of {allowed}",
-            allowed=", ".join(SEARCH_PROVIDERS.ids()),
-        ) from unknown
+    provider = SEARCH_PROVIDERS.get(search_provider(BY_KEY["search_provider"], chosen))
     _, health = ask_search(settings, provider, body.search_address, body.key)
     return {
         "provider": provider.id,

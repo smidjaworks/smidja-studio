@@ -16,15 +16,16 @@ from sprite_workbench.web.errors import Conflict, Invalid
 
 from ... import frameset, lineage
 from ...catalog.repository import CatalogRepository, LibraryRepository, LineageRepository
-from ...projectdir import project_file
+from ...jobs import line
 from ...services import set_admin
 from ...services.catalog_database import for_project
 from ...services.registry import Registry
-from ..catalog.catalog_links import games_reading, same_path, set_named
+from ...sources import same_path
+from ..catalog.catalog_links import games_reading, set_named
 from .recolour import Looks
 
-# A render line job's states while it is still to run, or running.
-_PENDING = ("waiting", "running", "interrupted", "parked")
+# The file the render line keeps its jobs in (``RenderQueue.STATE_FILE``).
+RENDER_LINE = "queue"
 
 
 def _edit_waits(registry: Registry, game: Path, name: str) -> bool:
@@ -33,14 +34,13 @@ def _edit_waits(registry: Registry, game: Path, name: str) -> bool:
     entries = (
         studio.renders.state()["entries"]
         if studio is not None
-        else project_file(game, "queue").read()
+        else line.kept_entries(game, RENDER_LINE)
     )
     return any(
-        isinstance(entry, dict)
-        and entry.get("kind") == "edit"
-        and entry.get("state") in _PENDING
+        entry.get("kind") == "edit"
+        and entry.get("state") not in line.ENDED
         and (entry.get("body") or {}).get("set") == name
-        for entry in entries or []
+        for entry in entries
     )
 
 

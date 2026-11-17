@@ -174,7 +174,7 @@ def prune_items(
         studio = registry.studio_at(p["path"])
         if studio is not None:
             for name in {d["set"] for d in done if d["set"]}:
-                studio.forget_stages(name)
+                studio.forget_bench(name)
         per_rule: dict[str, int] = defaultdict(int)
         for d in done:
             per_rule[d["rule"]] += d["bytes"]

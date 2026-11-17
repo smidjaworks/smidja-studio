@@ -27,6 +27,7 @@ from ... import uploads
 from ...media import library_kind
 from ...services.saves import DiskFile, SaveFlow
 from ...services.settings_service import SettingsService
+from ...settings_registry import IMPORT_MEDIA
 from ...studio import Studio
 
 # How many files one request carries; the page sends more in turns.
@@ -35,7 +36,7 @@ MAX_FILES = 20
 
 @dataclass(frozen=True)
 class Kind:
-    """One chip of settings › assets › import (``settings_registry.IMPORT_KINDS``): the
+    """One chip of settings › assets › import (``settings_registry.IMPORT_MEDIA``): the
     setting's word, and the media of the files it switches. Which files those are, and how
     large one may be, are ``uploads.MEDIA``'s kinds of that media."""
 
@@ -43,9 +44,7 @@ class Kind:
     media: str
 
 
-PICTURES = Kind("pictures", "image")
-SOUNDS = Kind("sounds", "audio")
-KINDS = (PICTURES, SOUNDS)
+KINDS = tuple(Kind(chip, media) for chip, media in IMPORT_MEDIA.items())
 
 
 class ErrorBody(TypedDict):
@@ -73,7 +72,7 @@ class ImportAnswer(TypedDict):
 
 
 def _switched_off(refused: Refused) -> Refusal:
-    if refused.kind is not None and refused.kind.media == PICTURES.media:
+    if refused.kind is not None and refused.kind.media == IMPORT_MEDIA["pictures"]:
         return Invalid(
             "assets.import_pictures_off",
             "{name} is a picture, and import takes no pictures (settings › assets)",
@@ -88,28 +87,36 @@ def _switched_off(refused: Refused) -> Refusal:
 
 def _not_one(refused: Refused) -> Refusal:
     """Its name or its first bytes say a picture or a sound, and it is not one."""
-    if refused.kind is not None and refused.kind.media == SOUNDS.media:
+    if refused.kind is not None and refused.kind.media == IMPORT_MEDIA["sounds"]:
         return Invalid("assets.import_not_sound", "{name} is not a sound", name=refused.name)
     return Invalid("assets.import_not_picture", "{name} is not a picture", name=refused.name)
 
 
-def _said(refused: Refused) -> Refusal:
-    """Why import does not take a file, in the API's codes."""
-    name = refused.name
-    if refused.reason is Reason.NOT_ACCEPTED:
-        return Invalid("assets.import_not_media", "{name} is not a picture or a sound", name=name)
-    if refused.reason is Reason.NOT_ALLOWED:
-        return _switched_off(refused)
+def library_refusal(refused: Refused) -> Refusal | None:
+    """A file the library does not take for its size or because it cannot be read, in the codes
+    every way into the library says (import, a character's sounds); None for another reason,
+    which each says its own way."""
     if refused.reason is Reason.TOO_LARGE:
         return Invalid(
             "library.upload_too_large",
             "{name} is larger than {mb} MB",
-            name=name,
+            name=refused.name,
             mb=uploads.megabytes(refused),
         )
     if refused.reason is Reason.UNREADABLE:
-        return Invalid("library.upload_unreadable", "{name} could not be read", name=name)
-    return _not_one(refused)
+        return Invalid("library.upload_unreadable", "{name} could not be read", name=refused.name)
+    return None
+
+
+def _said(refused: Refused) -> Refusal:
+    """Why import does not take a file, in the API's codes."""
+    if refused.reason is Reason.NOT_ACCEPTED:
+        return Invalid(
+            "assets.import_not_media", "{name} is not a picture or a sound", name=refused.name
+        )
+    if refused.reason is Reason.NOT_ALLOWED:
+        return _switched_off(refused)
+    return library_refusal(refused) or _not_one(refused)
 
 
 def read_file(name: str, data: str, on: frozenset[str]) -> DiskFile:

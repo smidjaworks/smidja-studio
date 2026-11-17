@@ -16,7 +16,6 @@ from sprite_packer.recolour import GroupTable
 from sprite_workbench import Workbench, colours
 from sprite_workbench.web.errors import Conflict
 
-from ....catalog.repository import CatalogRepository
 from ....services.catalog_database import CatalogDatabase
 from ....services.progress import ProgressBoard
 from ....studio import Studio
@@ -29,35 +28,17 @@ from ....web.deps import (
     get_studio,
     progress_id,
 )
-from ...catalog.catalog_service import CatalogService
-from ...catalog.variations_made import (
-    MadeVariation,
-    VariationOf,
-    character_using,
-    make_variation,
-)
+from ...catalog.catalog_links import snapshot_of
+from ...catalog.variations_made import MadeVariation, VariationOf, character_using
 from .. import recolour as recolours
 from ..build_flow import BuildFlow
 
 router = APIRouter(prefix="/build/recolour")
 
 
-class TableBody(BaseModel):
-    # The set's colour groups as the page changed them: names, locks, groups joined or split.
-    table: dict
-
-
-class LookBody(BaseModel):
-    name: str = Field(max_length=200)
-    # Per group id, what happens to it: hue, saturation, lightness, target, flat.
-    groups: dict[str, dict]
-    # The colour groups the ids come from.
-    table: dict
-
-
 class MakeBody(BaseModel):
     # The look to lay on the sets; it is kept with the game as part of making them.
-    look: LookBody
+    look: recolours.LookBody
     # The sets to recolour, the open one first.
     sets: list[str] = Field(min_length=1, max_length=recolours.MAX_SETS)
     # The edit page's hand work on the open set, as /build/edit/save takes it.
@@ -76,11 +57,7 @@ def _looks(studio: Studio, name: str) -> list[recolours.KeptLook]:
 
 
 def _character(db: CatalogDatabase, studio: Studio, sets: list[str]) -> VariationOf | None:
-    with db.reading() as session:
-        if session is None:
-            return None
-        snapshot = CatalogService(CatalogRepository(session)).snapshot()
-    return character_using(snapshot, str(studio.folder), sets)
+    return character_using(snapshot_of(db), str(studio.folder), sets)
 
 
 @router.get("/groups.json")
@@ -111,7 +88,9 @@ def find_groups(
 
 @router.put("/groups")
 def keep_groups(
-    body: TableBody, name: str = Depends(get_open_set), bench: Workbench = Depends(get_bench)
+    body: recolours.TableBody,
+    name: str = Depends(get_open_set),
+    bench: Workbench = Depends(get_bench),
 ) -> dict:
     """Keep the open set's colour groups as the page changed them, and answer them as read."""
     return {"set": name, "table": colours.keep(bench.edit.output, body.table)}
@@ -125,7 +104,9 @@ def looks(studio: Studio = Depends(get_studio), name: str = Depends(get_open_set
 
 @router.post("/looks")
 def keep_look(
-    body: LookBody, studio: Studio = Depends(get_studio), name: str = Depends(get_open_set)
+    body: recolours.LookBody,
+    studio: Studio = Depends(get_studio),
+    name: str = Depends(get_open_set),
 ) -> dict:
     """Keep a look with the game; one of that name the open set was offered is replaced."""
     roots, _ = recolours.roots_of(studio, name)
@@ -164,15 +145,10 @@ def plan(
 def _variation(
     db: CatalogDatabase, studio: Studio, look: str, made: list[recolours.MadeSet]
 ) -> MadeVariation | None:
-    """The variation of the character the recoloured sets belong to, in a transaction of its own
-    (the packs that follow write the catalog too); None when no character uses them."""
+    """The variation of the character the recoloured sets belong to; None when no character
+    uses them."""
     character = _character(db, studio, [each["source"] for each in made])
-    if character is None:
-        return None
-    renamed = {each["source"]: each["name"] for each in made}
-    with db.writing() as session:
-        service = CatalogService(CatalogRepository(session))
-        return make_variation(service, character["id"], look, str(studio.folder), renamed)
+    return None if character is None else recolours.variation_for(db, studio, character, look, made)
 
 
 @router.post("/sets")

@@ -44,9 +44,11 @@ UPDATE_CHECKS = tuple(value for value, _ in UPDATE_CHECK_OPTIONS)
 # The shared control a row on the settings page draws.
 Kind = Literal["text", "folder", "choice", "chips", "switch", "secret", "check grid"]
 
-# What import into the assets may take (settings › assets › import); features/gallery/importing.py
-# says which files each is.
-IMPORT_KINDS = (("pictures", "pictures"), ("sounds", "sounds"))
+# What import into the assets may take (settings › assets › import): each chip's word and the
+# media of the files it switches. features/gallery/importing.py reads it; which files those are
+# is uploads.MEDIA's.
+IMPORT_MEDIA = {"pictures": "image", "sounds": "audio"}
+IMPORT_KINDS = tuple((chip, chip) for chip in IMPORT_MEDIA)
 
 # What a tile shows and what the viewer has, per place (settings › tiles and viewer; assets canvas
 # 2026-10-31, 6A). The page has the same lists (ui/static/lib/show_parts.js).
