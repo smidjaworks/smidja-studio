@@ -49,7 +49,7 @@ const conflictOptions = (): Segment[] => conflictChoices(t("keep the game's"));
 // A list's choices with their words in the page's language.
 const inWords = (list: Choice[]): Segment[] => list.map(([id, label]) => [id, tw(label)]);
 const DEFAULTS: Options = {
-  engine: "godot", folder: "", pattern: "{character}/{animation}_{direction}", which: "approved",
+  engine: "godot", folder: "", pattern: "{character}/{variation}/{animation}_{direction}", which: "approved",
   frame_data: true, manifest: true, hold_drift: true,
 };
 const isOption = (choices: Segment[], value: unknown): boolean => choices.some((choice) => (Array.isArray(choice) ? choice[0] : choice.value) === value);
@@ -160,7 +160,7 @@ function GameSide({ options, where, set }: GameSideProps): JSX.Element {
       <Segmented wide label={t("engine")} value={options.engine} options={inWords(engines)} onChange={(engine) => set({ engine })} />
       <FolderField folder={where} label={t("game folder")}
         hint={t("The game's folder, already there. Nothing outside it is written.")} />
-      <TextField label={t("id pattern")} value={options.pattern} placeholder="{character}/{animation}_{direction}"
+      <TextField label={t("id pattern")} value={options.pattern} placeholder="{character}/{variation}/{animation}_{direction}"
         onInput={(e) => set({ pattern: e.currentTarget.value })} />
       <span class="hint">{"{character} {animation} {direction} · " + t("the id the game loads a sheet by")}</span>
       <span class="field-cap">{t("which")}</span>
