@@ -1,0 +1,238 @@
+// catalog › make › a variation… (variations canvas 2026-11-17, N1): the variant dialog
+// (shared/edit_pictures.tsx) aimed at a new variation of a base. It starts from one of four:
+// - her picture: her portrait through the edit pipeline, her own prompt changed where the
+//   variation differs (a variant's box), with presets that say a form;
+// - a picture I have: a picture already kept becomes its portrait; nothing is rendered;
+// - items: her portrait and an item's picture, as one set, with an instruction (a look's
+//   picture once was);
+// - a recolour: recolour on her portrait, its "a variant in the catalog" ticked (that makes the
+//   variation, named by the look).
+// A name and the types it owns from the start (ticked ones get planned rows in every direction;
+// the rest follow the base) go with the first three. Rendering, the variation is made first
+// (`POST /catalog/characters/variation`), then the edit goes on the line with `portrait_of` = its
+// id: the server gives it the first picture as the render lands, whether this page is open or not.
+// Like every dialog that renders, it is a session (state/dialog_sessions.ts) drawn by the shell
+// (app/session_dialogs.tsx): it closes as the render goes on the line and the jobs pill follows it.
+// Asked again after a failure, the variation it made is used again, not made twice.
+
+import type { JSX } from "preact";
+import { useState } from "../../vendor/hooks.module.js";
+import { Dialog, DialogHeader } from "../../ui/dialog.js";
+import { useAction } from "../../ui/action.js";
+import { useBanner } from "../../ui/banner.js";
+import { DialogError } from "../../ui/dialog_error.js";
+import { EmptyState } from "../../ui/empty.js";
+import { useProgress } from "../../state/progress.js";
+import { forgetSession, openDialog, sessionId, useSessionState } from "../../state/dialog_sessions.js";
+import { useLaunch } from "../../state/dialog_watch.js";
+import { useEditRun, startEdit } from "../../shared/edit_render.js";
+import { EditFields, EditInput, EditSent, EditText, PipelineField, bodyOf, lookBody, useEditForm } from "../../shared/edit_pictures.js";
+import type { EditForm } from "../../shared/edit_pictures.js";
+import type { EditPicture } from "../../shared/edit_modes.js";
+import { openRecolour } from "../../shared/recolour_open.js";
+import * as api from "../../lib/api.js";
+import { t, tw } from "../../lib/i18n.js";
+import { useLibrary } from "./portrait.js";
+import { LinkField } from "./link_field.js";
+import type { FieldLink } from "./link_field.js";
+import { HER_MODE, ITEMS_MODE, VARIATION, VARIATION_PRESETS, asPicture, itemPictures, itemsText, renders } from "./new_variation_model.js";
+import type { ItemPicture, Start } from "./new_variation_model.js";
+import { VariationFields } from "./new_variation_fields.js";
+import type { CatalogData, Character } from "./state.js";
+
+export { VARIATION };
+
+// The variation made: by the route, or by recolour (`variant`).
+export type MadeVariation = { id: string; name: string };
+// What the session is opened with (JSON), and the callbacks of the place that opened it.
+export type VariationOpen = { base: { id: string; name: string } };
+export type VariationLive = { onMade?: ((made: MadeVariation) => void) | null };
+
+type Asked = { instruction: string; total: number };
+// What the session reached: the render asked, and the variation it made for it.
+type VariationSession = { asked: Asked | null; made: MadeVariation | null };
+
+// The dialog opened on a base, from any place: the shell draws it.
+export const openNewVariation = (base: Character, live: VariationLive | null = null): void =>
+  openDialog(VARIATION, base.id, { base: { id: base.id, name: base.name } } satisfies VariationOpen, live);
+
+export const variationTitle = (name: string): string => t("a new variation · {name}", { name });
+
+type NewVariationDialogProps = {
+  base: Character; data: CatalogData; onMade: (made: MadeVariation) => void; onResults?: (() => void) | null; onClose: () => void;
+};
+
+export function NewVariationDialog({ base, data, onMade, onResults = null, onClose }: NewVariationDialogProps): JSX.Element {
+  const id = sessionId(VARIATION, base.id);
+  const session = useSessionState<VariationSession>(id, () => ({ asked: null, made: null }));
+  const run = useEditRun(`${id}:run`);
+  const failed = session.state.asked && run?.failed ? run.failed : null;
+  if (session.state.asked && !failed) return <EditSent id={id} onResults={onResults} onClose={onClose} />;
+  return <VariationAsk id={id} base={base} data={data} session={session} problem={failed ? HER_MODE.failed(failed) : null}
+    onMade={onMade} onClose={onClose} />;
+}
+
+// What the person chose: how it starts, its name, the types it owns and the item.
+function useChoices(data: CatalogData, made: MadeVariation | null) {
+  const { byId } = useLibrary();
+  const [start, setStart] = useState<Start>("her");
+  const [name, setName] = useState(made?.name ?? "");
+  const [own, setOwn] = useState<string[]>([]);
+  const items = itemPictures(data, byId);
+  const [itemId, setItemId] = useState("");
+  const item = items.find((one) => one.asset.id === itemId) ?? items[0] ?? null;
+  return { byId, start, setStart, name, setName, own, setOwn, items, item, setItemId };
+}
+
+export type Choices = ReturnType<typeof useChoices>;
+
+type AskProps = {
+  id: string; base: Character; data: CatalogData; session: ReturnType<typeof useSessionState<VariationSession>>;
+  problem: string | null; onMade: (made: MadeVariation) => void; onClose: () => void;
+};
+
+function VariationAsk(props: AskProps): JSX.Element {
+  const { base, onClose } = props;
+  const choices = useChoices(props.data, props.session.state.made);
+  const her = asPicture(base.portrait, choices.byId, base.name);
+  const title = variationTitle(base.name);
+  const shared = { ...props, choices, her };
+  return (
+    <Dialog label={title} size="large" className="fedit" onClose={onClose}>
+      <DialogHeader title={title} onClose={onClose} />
+      {her && renders(choices.start)
+        ? <RenderAsk key={choices.start + (choices.item?.asset.id ?? "")} {...shared} her={her} />
+        : <PlainAsk {...shared} />}
+    </Dialog>
+  );
+}
+
+type PartProps = AskProps & { choices: Choices; her: EditPicture | null };
+
+// The pictures a render takes: her alone, or her and the item.
+const picturesOf = (her: EditPicture, start: Start, item: ItemPicture | null): EditPicture[] =>
+  start === "items" && item ? [her, item.picture] : [her];
+
+// her picture or items: the edit dialog's form beside the variation's own fields.
+function RenderAsk(props: PartProps & { her: EditPicture }): JSX.Element {
+  const { base, data, choices, her } = props;
+  const isItems = choices.start === "items";
+  const pictures = picturesOf(her, choices.start, choices.item);
+  const form = useEditForm(pictures, isItems ? ITEMS_MODE : HER_MODE, isItems ? itemsText(choices.name || base.name, choices.item?.slot ?? "") : "");
+  const { begin, action } = useBegin(props, pictures, form);
+  const isReady = form.isReady && !!choices.name.trim() && (!isItems || !!choices.item);
+  const onPreset = (preset: { name: string }) => { if (!choices.name.trim()) choices.setName(tw(preset.name)); };
+  return (
+    <>
+      <div class="dialog-body fedit-body">
+        <EditInput pictures={pictures} one={pictures.length === 1 ? her : null} />
+        <div class="fedit-form">
+          <PipelineField form={form} />
+          <VariationFields base={base} data={data} choices={choices} />
+          <EditText form={form} presets={isItems ? null : VARIATION_PRESETS} onPreset={isItems ? null : onPreset} />
+          <EditFields form={form} />
+          <DialogError error={action.problem || props.problem} />
+        </div>
+      </div>
+      <div class="dialog-footer">
+        <span class="hint grow">{form.mode.kept()}</span>
+        <button type="button" class="btn text" onClick={props.onClose}>{t("cancel")}</button>
+        <button type="button" class="btn filled" disabled={!isReady || action.busy} title={isReady ? "" : form.mode.notReady()}
+          onClick={begin}>{form.mode.go(form.total)}</button>
+      </div>
+    </>
+  );
+}
+
+// The variation the render is for: the one made before a failed render, else a new one.
+async function variationFor({ base, session, onMade }: PartProps, choices: Choices): Promise<MadeVariation> {
+  const before = session.state.made;
+  if (before) return before;
+  const made = await api.catalog.characters.variation({ base_id: base.id, name: choices.name.trim(), own: choices.own });
+  session.update({ made });
+  onMade(made);
+  return made;
+}
+
+// The pictures kept as the line loads them, the variation made, then the edit aimed at it.
+function useBegin(props: PartProps, pictures: EditPicture[], form: EditForm) {
+  const { id, choices } = props;
+  const track = useProgress();
+  const launch = useLaunch(id);
+  const action = useAction({ inline: true });
+  const begin = () => action.run(async () => {
+    const images = await Promise.all(pictures.map((picture) =>
+      picture.render ?? api.generate.keepSource({ library_id: picture.library }).then((kept) => kept.id)));
+    const made = await variationFor(props, choices);
+    const body = choices.start === "items"
+      ? lookBody(form, images, { id: made.id, name: made.name, slots: [choices.item?.slot ?? ""] })
+      : { ...bodyOf(form, images), portrait_of: made.id };
+    startEdit(track, `${id}:run`, body, form.mode.job(pictures), form.total);
+    props.session.update({ asked: { instruction: form.instruction.trim(), total: form.total } });
+    launch(form.mode.launched(form.total));
+  });
+  return { begin, action };
+}
+
+// a picture I have, a recolour, or a way that needs her picture when she has none: no render.
+function PlainAsk(props: PartProps): JSX.Element {
+  const { base, data, choices, her } = props;
+  const [picked, setPicked] = useState<FieldLink | null>(null);
+  const made = useMake(props, picked);
+  const isHave = choices.start === "have";
+  return (
+    <>
+      <div class="dialog-body fedit-body">
+        <div class="fedit-in">
+          {isHave
+            ? <LinkField portrait label={t("its picture")} subject={choices.name.trim() || base.name} value={picked} onChange={setPicked} />
+            : her ? <EditInput pictures={[her]} one={her} />
+            : <EmptyState inline needs title={t("{name} has no picture yet", { name: base.name })}
+              action={<button type="button" class="btn tonal small" onClick={() => choices.setStart("have")}>{t("a picture I have")}</button>}>
+              {t("Give her a portrait in details, or start from a picture you have.")}</EmptyState>}
+        </div>
+        <div class="fedit-form">
+          <VariationFields base={base} data={data} choices={choices} />
+          <DialogError error={made.problem || props.problem} />
+        </div>
+      </div>
+      <PlainFoot {...props} made={made} isHave={isHave} isReady={isHave ? !!choices.name.trim() : !!her} />
+    </>
+  );
+}
+
+// "make the variation" (its picture, if one was chosen, is its portrait), or recolour handed over.
+function useMake({ base, choices, her, onMade, onClose, id }: PartProps, picked: FieldLink | null) {
+  const showBanner = useBanner();
+  const action = useAction({ inline: true });
+  const make = () => action.run(async () => {
+    const made = await api.catalog.characters.variation({ base_id: base.id, name: choices.name.trim(), own: choices.own, portrait: picked });
+    showBanner.done(t("made the variation {name}", { name: made.name }));
+    onMade(made);
+    forgetSession(id);
+    onClose();
+  });
+  const recolour = () => {
+    if (!her) return;
+    forgetSession(id);
+    onClose();
+    openRecolour({ source: { key: her.key, name: base.name, thumb: her.thumb, seed: null, library: her.library }, variant: true },
+      { onMade: (made) => { if (made.variant) onMade(made.variant); } });
+  };
+  return { make, recolour, busy: action.busy, problem: action.problem };
+}
+
+type PlainFootProps = PartProps & { made: ReturnType<typeof useMake>; isHave: boolean; isReady: boolean };
+
+function PlainFoot({ choices, made, isHave, isReady, onClose }: PlainFootProps): JSX.Element {
+  const isRecolour = choices.start === "recolour";
+  return (
+    <div class="dialog-footer">
+      <span class="hint grow">{isRecolour ? t("recolour makes the variation, named by the look") : isHave ? t("the picture becomes its portrait; nothing is rendered") : ""}</span>
+      <button type="button" class="btn text" onClick={onClose}>{t("cancel")}</button>
+      {isRecolour
+        ? <button type="button" class="btn filled" disabled={!isReady} onClick={made.recolour}>{t("recolour her picture…")}</button>
+        : <button type="button" class="btn filled" disabled={!isReady || !isHave || made.busy} onClick={made.make}>{t("make the variation")}</button>}
+    </div>
+  );
+}

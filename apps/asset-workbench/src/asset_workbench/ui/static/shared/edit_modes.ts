@@ -58,7 +58,8 @@ export const VARIANT_MODE: EditMode = {
 // A variation's picture: the character (picture 1) holding or wearing the items (pictures 2..),
 // each in the slot it goes in. Its first result becomes the variation's picture and one of its
 // references (the edit's `portrait_of`, saved by the server as it lands); all wait in assets.
-// TODO(variations): opened by "make ▾ › a variation…" in the variations spec's page section.
+// catalog › make › a variation… › items (stages/catalog/new_variation.tsx) puts the same set on the
+// line in its own session; this kind is kept for the sessions a reload brings back.
 export const LOOK = "look";
 
 // The character (a variation, `id`) a picture is made for: `slots[i]` is the slot the item in picture i + 2 goes in.

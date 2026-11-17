@@ -584,4 +584,12 @@ export default {
   "{n} follow the base": { one: "{n} ze základu", few: "{n} ze základu", other: "{n} ze základu" },
   "{n} not needed": { one: "{n} není potřeba", few: "{n} nejsou potřeba", other: "{n} není potřeba" },
   "{n} own": { one: "{n} vlastní", few: "{n} vlastní", other: "{n} vlastních" },
+  "catalog|variations": "variace",
+  "each its own folder": "každá ve vlastní složce",
+  "the base only": "jen základ",
+  "write what one follows from the base too": "zapsat i to, co variace přebírá ze základu",
+  "a copy of the base's sheet goes in each variation's folder, under the same animation names": "kopie listu základu jde do složky každé variace, pod stejnými názvy animací",
+  "assets.json says which animations a variation takes from the base": "assets.json říká, které animace variace přebírá ze základu",
+  "the base's, copied": "základu, zkopírováno",
+  "followed by {names}": "přebírá {names}",
 };

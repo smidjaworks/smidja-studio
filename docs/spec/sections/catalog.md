@@ -42,8 +42,8 @@ chip that opens the gap list. The tab is remembered (`catalog.tab`) and is in th
   view below shows the one picked. The views are on a line of their own under that, so a long
   name never wraps. *make ▾* offers *a variation…* (on a variation *a variation of <base>…*) and,
   on a base, *a variant…*; *a variation…* and both *+ a variation…* call `onNewVariation(base)`
-  (`useNewVariation` in `characters.tsx`), which opens the new-variation dialog (N1,
-  `new_variation.tsx`) once it is built and nothing before.
+  (`askVariationOf` in `characters.tsx`; the variation made is chosen), which opens the new-variation dialog (N1,
+  `new_variation.tsx`).
   A base with variations names itself among them in details (*called among its variations*,
   `variation_label`, saved with the form) in place of *variant of*.
   A variation's details (`variation_details.tsx`, C1) are two halves: *its own* (portrait and its
@@ -272,6 +272,25 @@ chip that opens the gap list. The tab is remembered (`catalog.tab`) and is in th
   own* and *not needed*. Not remembered. The reel, sides, sounds and line-up read a variation's
   row of the matrix and play the base's rows for a type it follows (`ownerOfType`,
   `variation_model.ts`).
+- **A new variation** (`new_variation.tsx`, variations canvas 2026-11-17, N1): the head's *make ▾*
+  offers *a variation…* (on a variation, *a variation of <base>…*, made under the base). It is the
+  variant dialog aimed at a variation (the parts of `shared/edit_pictures.tsx`), a dialog session
+  drawn by the shell: *a new variation · <base>*. *start from* chooses *her picture* (her portrait
+  through the edit pipeline, her own prompt in the box to change, presets *fire form*, *spirit
+  form*, *crystal form*, *winter coat*, *battle-worn*, *younger* that add their words,
+  `model_prompts/variation/`, and name an unnamed variation), *a picture I have* (a kept picture
+  chosen with the portrait picker becomes its portrait; nothing is rendered), *items* (her portrait
+  and an item's picture as one set, the look instruction) or *a recolour* (recolour opens on her
+  portrait with *a variant in the catalog* ticked; it makes the variation, named by the look). A
+  *name* and *its own from the start* (chips of the base's required types; each ticked gets planned
+  rows in every direction, the rest follow the base) go with the first three, and a line says a
+  different person is a character of their own, related. *render the variation* makes the variation
+  first (`POST /catalog/characters/variation` with `own`), then puts the edit on the line with
+  `portrait_of` = its id, so the server gives it the first picture as the render lands; the dialog
+  closes and the jobs pill follows it (*see the pictures…* leads to assets, to review, tagged
+  `variation`). Asked again after a failed render, the variation already made is used. *make the
+  variation* (a picture I have) makes it at once. With no portrait on the base, the render ways say
+  so and offer *a picture I have*.
 - **Assets** (`assets.tsx`): everything that is not a character or a background. Asset types are an
   editable tree (Sprite > Prop > Furniture), each with the status a new asset of that type starts as.
   An item (filed under Item, or given a slot; looks canvas L2) shows in its drawer its picture with
@@ -377,9 +396,13 @@ data (pivots, boxes, points), an `assets.json` manifest and *hold back sets whos
 Right: exactly what would be written, a row per sheet with a state badge, and the manifest. A
 variation's own sheets go under its folder (`snow_fox/fire/walk_down`); a type it follows is named
 in the manifest under it, pointing at the base's sheet, or written again under its folder with
-`write_followed`; one it does not need is never written. The body's `variations` (`each`, or
-`base_only`) and `write_followed` (off) have no control on the dialog yet. An attached item is not
-exported yet. A sheet
+`write_followed`; one it does not need is never written. Under the pattern (its hint names
+`{variation}`), *variations* chooses *each its own folder* or *the base only* (`variations`: `each`,
+`base_only`), and *write what one follows from the base too* (`write_followed`, off; disabled with
+the base only) copies a followed type's sheet into the variation's folder. A row shows its
+variation's portrait; a copy says *the base's, copied* and a base row the variations that follow it
+uncopied (*followed by Ash form*), with the link mark the coverage's followed cells use (variations
+canvas N2). An attached item is not exported yet. A sheet
 is held back (unticked, and says why) when its frames' height drifts from the character's or its set
 is gone; any row can be ticked anyway. With no row, the empty line names the cause by *which sheets*:
 no animation made from a frame set is approved yet (a status is set by hand, so this is the usual

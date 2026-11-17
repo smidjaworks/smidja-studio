@@ -233,8 +233,15 @@ What changes before 1.0.0 is tagged is folded into it when it is.
   not need; sheets gain *the family*, every one of the family against every slot. Coverage folds
   a base's variations out (*variations: folded / shown*, a chevron per base) with followed cells
   marked *the base's* (`FollowsMark`). The reel, sides, sounds and line-up play the base's frames
-  where a variation follows them. The new-variation dialog is still to come.
-
+  where a variation follows them.
+- **A new variation, and variations in the game export (2026-11-17, variations canvas N1 + N2).**
+  Catalog › a character › **make ▾ › a variation…** opens the variant dialog aimed at a variation:
+  it starts from her picture (the edit pipeline, her own prompt, six form presets), a picture
+  already kept (no render), items (her picture and an item's) or a recolour; with a name and the
+  animations it owns from the start (planned rows) it makes the variation, then renders with
+  `portrait_of`, so the server gives it its picture as the render lands. The game export dialog
+  gains *variations* (each its own folder / the base only) and *write what one follows from the
+  base too*; its rows show the variation's portrait and mark the base's copies.
 - **Relationships between characters (2026-11-17, TODO canvas SmEEXN2M, R1 + R2 + R3).** The
   catalog keeps ties between its characters: a kind (family, friend, ally, rival, enemy, mentor,
   serves, other), free words (*mother*, *rival since the frost festival*), both ways or one way,
