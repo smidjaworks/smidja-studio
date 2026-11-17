@@ -84,12 +84,15 @@ place of the rail; its id stays `pack`.
   are positions in the animation and need no change.
 - **Preview card** with four views: *sheet* (the composed sheet, shown at most 1280 wide,
   with an occupancy bar and `% used`; a grid sheet has its cells drawn over it, dashed and numbered
-  from 1, `pack-grid`, the numbers left off past 16 columns), *play* (the sheet played as an animation through the atlas:
-  each frame cut at its box and put back at its offset in its source frame, so a wrong order, a box
-  off by a pixel or a trimmed frame that jumps shows before saving), *data* (per frame, where
-  it sits on the sheet and its pivot, boxes and points; offers to turn frame data on), and
-  *animations* (the saved sheet's animations, see [animate](animate.md)). The *play* view's
-  control is the shared `Transport` (its counter `frame 3 / 8`), as under every other picture.
+  from 1, `pack-grid`, the numbers left off past 16 columns), *data* (per frame, where it sits on
+  the sheet and its pivot, boxes and points; offers to turn frame data on), *animations* (the
+  saved sheet's animations, see [animate](animate.md)), and last *play* (the sheet played as an
+  animation through the atlas: each frame cut at its box and put back at its offset in its source
+  frame, so a wrong order, a box off by a pixel or a trimmed frame that jumps shows before saving;
+  a check before a save, so it comes after the animations, which are the sheet's real playing).
+  The *play* view's control is the shared `Transport` (its counter `frame 3 / 8`), as under every
+  other picture, with the zoom the players offer: fit, 1×, 2×, 4× (pref `pack.play.zoom`; fit is
+  whole numbers in a 480×240 room).
 - With frame data on, the atlas also carries `drift`: frames whose character height is off the
   set's median, which game export uses to hold a sheet back.
 
@@ -129,7 +132,7 @@ Bodies are the knobs, as `KnobBody`; layout, preview and save take the host's `L
   (`usePackLayout`, the knobs and what they lay out; `useSavedAnimations`), `pack_sets.ts`
   (`useSheetSets`, the sets joining), `pack_sets_card.tsx` (`SetsCard`), `pack_settings.tsx`
   (`AtlasSettings`, `SnapSettings`, `ExportSettings`, `AnimationsLine`), `pack_preview.tsx`
-  (`PreviewCard`: sheet, play, data, animations), `pack_play.tsx` (`SheetPlayer`), `pack_data.tsx`,
+  (`PreviewCard`: sheet, data, animations, play), `pack_play.tsx` (`SheetPlayer`), `pack_data.tsx`,
   `pack_picture.tsx` (`SheetPictureDialog`, `keepFile`), `pack_cells.tsx` (`usePackCells`, the
   cells moved)), `stages/build/animate/animate.tsx` (`SheetAnimations`, the animations view); `stage_hooks.ts`
   (`useKnobs`)
