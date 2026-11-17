@@ -485,6 +485,13 @@ What changes before 1.0.0 is tagged is folded into it when it is.
 
 ### Changed
 
+- **Change view shows the character large, with a direction pad (2026-11-17).** The picture is
+  large and square on the left, the way it faces under it. The 400px ring of chips is now a 3×3
+  pad of arrow-and-name buttons round a small thumb (`DirectionPad`, `shared/direction_pad.tsx`):
+  the arrow keys move across it, the side the picture faces is dashed *(this)*. Every side chosen
+  gets a row beside the pad for its own words (left empty, the side's own are sent) and an × that
+  leaves it out; *+ another direction…* adds a row for one named by hand, replacing the separate
+  *other direction* field and the one box for the side clicked last. The renders asked are the same.
 - **Change view has a variant's render options (2026-11-17).** Its render options now carry the
   size (*as the source* unless typed), the seed strategy (`rotate.strategy`) and the pipeline's
   own parameters, sent with every side as a variant sends them (one hook, `useEditKnobs`, for

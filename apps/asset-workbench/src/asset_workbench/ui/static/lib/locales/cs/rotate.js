@@ -1,7 +1,7 @@
 // @ts-check
 "use strict";
 
-// Change view in Czech (the code's "rotate"): the compass of sides, the picks and the clips
+// Change view in Czech (the code's "rotate"): the direction pad and each side's words, the picks and the clips
 // (shared/rotate_dialog.js), the change view… that opens it, and the selection bar's other actions.
 // One entry per line.
 
@@ -20,16 +20,22 @@ export default {
   "side|left": "zleva",
   "side|front-left": "zepředu zleva",
   "the picture to see from another side": "obrázek, na který se podívat z jiné strany",
-  "this picture · {side}": "tento obrázek · {side}",
   "the picture already faces this way": "obrázek už je otočený tímto směrem",
   "{side} (this)": "{side} (tento)",
   "this picture faces": "tento obrázek je otočený",
+  "sides to render": "strany k vykreslení",
+  "{n} chosen": { one: "{n} vybraná", few: "{n} vybrané", other: "{n} vybraných" },
+  "what to ask for, side by side · left empty, the side's own words are sent": "o co požádat, strana po straně · když necháš prázdné, pošlou se vlastní slova strany",
+  "Choose the sides to render on the pad; each one chosen gets a row here.": "V mřížce vyber strany k vykreslení; každá vybraná tu dostane svůj řádek.",
   "{side} · what to ask for": "{side} · o co požádat",
+  "the {side} view of the same character": "stejná postava {side}",
+  "leave {side} out": "vynechat směr {side}",
   "{side} view": "pohled {side}",
-  "Choose the sides to render on the compass; the one chosen last shows what it asks for here.": "Na kompasu vyber strany k vykreslení; u naposledy vybrané se tu ukáže, o co žádá.",
   "other": "jiný",
   "other direction": "jiný směr",
+  "another direction…": "další směr…",
   "e.g. seen from above, looking down": "např. viděná shora, s pohledem dolů",
+  "the same character, seen that way": "stejná postava, viděná tímto směrem",
   "needs a pipeline that takes a picture": "chce pipeline, která bere obrázek",
   "pipelines": "pipeline",
   "Import an edit workflow, one with a Load Image node, like Qwen-Image edit.": "Importuj workflow pro úpravy s uzlem Load Image, třeba Qwen-Image edit.",

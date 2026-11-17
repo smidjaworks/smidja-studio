@@ -1,5 +1,5 @@
 // Change view, "rotate" in the code (rotate character canvas 2026-10-27, 2A): one picture of a character seen from the sides
-// chosen on a compass around it. Each side is an `edit` render of the picture through an image
+// chosen on a pad around it (change view canvas 2026-11-17, C2a). Each side is an `edit` render of the picture through an image
 // pipeline that takes one (Qwen-Image edit), with a few seeds; you pick one view per side, and
 // the picks are kept in the library, or added to a character's references. A clip of each side
 // may follow (rotate pick canvas 2026-10-30, H): every side is animated on its own, so the views
@@ -9,7 +9,7 @@
 // the session). It is "change view…" of the make list (shared/make_list.tsx), drawn by the shell
 // over any place (app/session_dialogs.tsx).
 //
-// The steps are rotate_ask.tsx (the compass) and rotate_pick.tsx (the picks, the clips and where
+// The steps are rotate_ask.tsx (the picture, the direction pad and each side's words) and rotate_pick.tsx (the picks, the clips and where
 // they land); what they work out is rotate_model.ts's.
 
 import type { ComponentChildren, JSX } from "preact";

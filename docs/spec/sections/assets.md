@@ -386,14 +386,25 @@ step and the library place of before are this one place.
     the library (`ref:`) has no thumbnail here, and *again* does not offer its own seed.
   - *Change view…* (`shared/rotate_dialog.tsx`, *rotate* in the code, prefs and tags; rotate character
     canvas 2026-10-27, 2A), from one picture's
-    ⋯ menu, the lightbox or the selection bar's *more*: the picture in the middle of a compass of the
-    eight sides (`shared/views.ts`), the one it faces (*this picture faces*, front unless changed)
-    greyed. Each side chosen is an `edit` render of the picture (`images: [id]`) through an image
-    pipeline that takes one (pref `rotate.workflow`), its instruction ("the same character seen from
-    behind, same pose, same outfit, colours and proportions, plain white background"; with the
-    game's view set, its camera follows the side, "seen from behind, in an isometric view, the
-    camera above at a 30 degree angle", `shared/game_view.ts` `cameraOf`) editable for
-    the side chosen last; *other direction* adds one written by hand. Seeds each 1 / 2 / 4 / 8
+    ⋯ menu, the lightbox or the selection bar's *more*. Its ask (change view canvas 2026-11-17,
+    C2a, `shared/rotate_ask.tsx`, `shared/rotate_sides.tsx`) keeps the dialog large and wide: on
+    the left, about 440px, *what goes in*, the picture large and square (its full image, contained
+    on the raised panel) with *this picture faces* under it (front unless changed); on the right the
+    pipeline, then the **direction pad** (`DirectionPad`, `shared/direction_pad.tsx`): the eight
+    sides (`shared/views.ts`) as a 3×3 grid of buttons, each an arrow pointing its way and the
+    side's name, round a small thumb of the picture that is not a button. The side the picture
+    faces is dashed and disabled, *front (this)*; a chosen side is on (a chip's on look); the arrow
+    keys move across the pad, Space or Enter chooses; its caption counts them, *sides to render ·
+    N chosen*. Beside it, a row per chosen side, clockwise from the back: its arrow and name, a
+    field for its own words (placeholder *the back view of the same character*) and an × that
+    leaves it out. Each side chosen is an `edit` render of the picture (`images: [id]`) through an
+    image pipeline that takes one (pref `rotate.workflow`); its instruction is its row's words as
+    written, or, left empty, the side's own ("the same character seen from behind, same pose, same
+    outfit, colours and proportions, plain white background"; with the game's view set, its camera
+    follows the side, "seen from behind, in an isometric view, the camera above at a 30 degree
+    angle", `shared/game_view.ts` `cameraOf`). *+ another direction…* adds one more row whose
+    name is typed (*e.g. seen from above, looking down*), sent as the view in the same words unless
+    its own words are written; its × takes it away again. Seeds each 1 / 2 / 4 / 8
     (`rotate.seeds`); *start from its seed* (`rotate.same_seed`, on; shown when the
     picture has a seed, the others following it, off with the reason under it when seed + seeds
     would pass 2³², `SEED_LIMIT`, the range comfy-batch draws random seeds from), since the
@@ -404,8 +415,8 @@ step and the library place of before are this one place.
     and a variant's knobs, the size, the seed strategy (`rotate.strategy`) and the pipeline's
     parameters, sent as the variant sends them (`size`, `seed_strategy`, `overrides`). The form
     is in a variant's order: the pipeline first (each option says how many pictures it takes,
-    `editPipelineChoices`), then *this picture faces*, the side in focus and *other direction*,
-    then the render options; each field is captioned by its own `label`. The views are held as
+    `editPipelineChoices`), then the pad and its rows, then the render options; each field is
+    captioned by its own `label`. The views are held as
     `<name> · <side>`, tagged `rotate` and the side. Then one view per side is picked (rotate pick
     canvas 2026-10-30, B + H): a column per side, the picture first, each side's renders under the
     one picked (ringed); a side with one render is picked as it lands, and a tile whose thumbnail
@@ -805,6 +816,11 @@ the edit page of one picture, see [edit](edit.md)), `looks.py` (`generate/likene
   own clip. A, C, D (pick layouts), E (clips only), F (each side a clip prompt) and G (keep only)
   not picked. The blank tile until clicked was never reproduced on the fake ComfyUI; the retry is
   a guess at it.
+- 2026-11-17, change view canvas (https://claude.ai/artifact/SmEEXN2MouBnJ7btxh9LR5), round 2,
+  C2a: the character larger. The 400px compass of chips round a 140px picture went for the picture
+  large on the left and the direction pad on the right, with a row of words per chosen side; the
+  one text box for the side clicked last and the separate *other direction* field went with it.
+  The bodies sent are as before; a side's instruction is now its own row's, left empty its own words.
 - 2026-10-31, words: the page no longer says *gallery* or *library* for pictures. Every sentence
   that pointed there says *assets* (*open in assets*, *kept N views in assets*, the pickers' *assets*
   tab); settings' *library* and *gallery* sections read *assets* and *tiles and viewer* (ids and
