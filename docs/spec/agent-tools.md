@@ -189,7 +189,8 @@ flowchart LR
   how many are (`board.chat.calls_left`). A call past the limit is not run and says so
   (`board.chat.limited`), and the model is asked once more, so a limited turn ends on its
   words: what it did, what it found, what is left. A reading tool (`readOnlyHint`) asked the
-  same thing twice with no change between is refused (`agent.repeated_call`). The chat so far
+  same thing twice with no change between (a refused call changes nothing) is refused
+  (`agent.repeated_call`). The chat so far
   is sent with each turn's calls on a line under its words (`(calls: web_search "…";
   add_note "# Fox" -> ab12)`), so a later turn does not search or make it again. The system
   prompt says each turn whether it may search the web (`board.chat.web_on`), or, while web

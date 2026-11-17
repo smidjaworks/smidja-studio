@@ -47,6 +47,8 @@ What changes before 1.0.0 is tagged is folded into it when it is.
 - **sprite-packer: a recolour from another drive (2026-11-17, review batch 1).** A recoloured
   copy whose source is on another drive no longer fails on Windows: its manifest names the
   source in full, as the atlas's `source.dir` does.
+- **Board chat: a refused write no longer lets the model read everything again (2026-11-17,
+  review batch 1).** A reading tool asked twice is refused unless a call that ran came between.
 - **Dialogs caption and say no one way (2026-11-17, D1).** Every caption in a dialog sits above
   its control in one look (12px, secondary): the upper-case *what goes in* and *pictures*, make
   moves' and change view's own captions, describe's and refine's, and the unstyled ones of build

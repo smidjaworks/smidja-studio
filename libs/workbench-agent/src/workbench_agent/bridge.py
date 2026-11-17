@@ -106,8 +106,11 @@ class Bridge:
     def _once(self, name: str, args: JsonObject, asked: CallRow) -> tuple[CallRow, object]:
         """The call run, unless it only reads what this turn already read unchanged."""
         if name not in self._reads:
-            self._read.clear()
-            return self._run(name, args, asked)
+            row, told = self._run(name, args, asked)
+            # Only a call that ran may have changed what was read; a refused one changed nothing.
+            if row["status"] == "done":
+                self._read.clear()
+            return row, told
         key = (name, json.dumps(args, sort_keys=True, default=str))
         if key in self._read:
             again = Repeated(tool=name)
