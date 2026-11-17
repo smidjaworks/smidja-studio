@@ -23,7 +23,7 @@ function LayerNotes({ editor: e, current }: HudProps): JSX.Element {
     <>
       {activeSlot && !activeSlot.visible && current !== "hand" &&
         <span class="hud-chip layer-note warn" onPointerDown={stop}>
-          {activeSlot.name} is hidden; strokes won't show
+          {t("{name} is hidden; strokes won't show", { name: activeSlot.name })}
           <button type="button" class="hud-link" onClick={() => e.work.layering.toggle(activeSlot.id)}>{t("show it")}</button>
         </span>}
       {soloSlot &&

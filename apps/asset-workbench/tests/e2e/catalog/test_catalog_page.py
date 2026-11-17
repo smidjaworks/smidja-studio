@@ -229,7 +229,7 @@ def test_the_hand_off_previews_the_markdown_and_downloads_it(workbench, page):
     open_catalog(workbench, page, "Gaps")
 
     page.get_by_role("button", name="export hand-off").click()
-    dialog = page.get_by_role("dialog", name="export hand-off")
+    dialog = page.get_by_role("dialog", name="hand-off for the artist")
     preview = dialog.get_by_label("preview")
     expect(preview).to_contain_text("## Moss Imp (enemy, 2 directions)")
     expect(preview).to_contain_text("| attack | all 2 | missing | must |")

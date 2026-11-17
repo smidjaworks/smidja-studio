@@ -140,7 +140,7 @@ function SizeKnobs({ size, values, disabled, set }: Omit<KnobsPartProps, "knobs"
     <NumberField label={t("megapixels")} min="0.05" max="4" step="0.05" value={values.megapixels} disabled={disabled}
       onInput={set("megapixels")} />
     <div class="knob-readout">
-      <b>{made ? `≈ ${made[0]} × ${made[1]}` : "—"}</b>
+      <b>{made ? `≈ ${made[0]}×${made[1]}` : "—"}</b>
       <span class="hint">{size.source}{size.multiple ? " · " + t("multiple of {n}", { n: size.multiple }) : ""}</span>
     </div>
   </>;

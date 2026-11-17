@@ -19,8 +19,8 @@ import { t } from "../../lib/i18n.js";
 export function scopeOptions(data: CatalogData): Choice[] {
   return [
     { value: "project", label: t("whole catalog") },
-    ...data.characters.map((c) => ({ value: `character:${c.id}`, label: c.name, detail: "character" })),
-    ...data.areas.map((a) => ({ value: `area:${a.id}`, label: a.name, detail: "area" })),
+    ...data.characters.map((c) => ({ value: `character:${c.id}`, label: c.name, detail: t("character") })),
+    ...data.areas.map((a) => ({ value: `area:${a.id}`, label: a.name, detail: t("area") })),
     ...(data.assets.length ? [{ value: "assets", label: t("assets") }] : []),
   ];
 }
@@ -52,12 +52,12 @@ export function ExportCatalog({ data, scope: start = "project", onClose }: Expor
   const copy = async () =>
     ((await copyText(preview || "")) ? showBanner.done(t("copied")) : showBanner.error(t("could not copy")));
   return (
-    <Dialog size="medium" label={t("export hand-off")} onClose={onClose}>
+    <Dialog size="medium" label={t("hand-off for the artist")} onClose={onClose}>
       <DialogHeader title={t("hand-off for the artist")} onClose={onClose} />
       <div class="dialog-body cat-export">
         <div class="cat-grid2">
           <ChoiceField label={t("format")} value={format} options={[["md", "Markdown"], ["csv", "CSV"]]} onChange={setFormat} />
-          <ChoiceField label={t("group by")} value={group} options={[["character", "character"], ["area", "area"], ["none", "none"]]} onChange={setGroup} />
+          <ChoiceField label={t("group by")} value={group} options={[["character", t("character")], ["area", t("area")], ["none", t("none")]]} onChange={setGroup} />
           <ChoiceField label={t("include")} value={include} options={[["gaps", t("gaps only")], ["all", t("everything")]]} onChange={setInclude} />
           <Field label={t("scope")}>
             <SelectBox label={t("export scope")} value={scope} options={scopeOptions(data)} onChange={(e) => setScope(e.currentTarget.value)} /></Field>

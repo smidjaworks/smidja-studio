@@ -67,7 +67,7 @@ function factsOf(anim: Anim | null | undefined, facts: Fact[]): Fact[] {
   return [
     ...facts,
     [t("frames"), t("{n}, at {fps} fps · {seconds} s a loop", { n: anim.frames.length, fps: anim.fps, seconds: (anim.total / 1000).toFixed(2) })],
-    [t("frame size"), `${anim.width} × ${anim.height} px`],
+    [t("frame size"), `${anim.width}×${anim.height} px`],
     ...(stands ? [[t("stands"), t("{n} px of it", { n: stands })] as Fact] : []),
   ];
 }

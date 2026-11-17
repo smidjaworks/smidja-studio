@@ -23,7 +23,7 @@ import type { LibraryById, LibraryEntry } from "./portrait.js";
 import * as api from "../../lib/api.js";
 import { folderName } from "../../lib/format.js";
 import type { Act, AnimType, CatalogAnimation, CatalogData, Character, CoverageMatrix } from "./state.js";
-import { t } from "../../lib/i18n.js";
+import { t, tn } from "../../lib/i18n.js";
 
 type Slot = Schema<"Slot">;
 type Cell = Schema<"Cell">;
@@ -52,7 +52,7 @@ function FileLine({ slot, row, byId, show, onAssign }: FileLineProps): JSX.Eleme
         · {isBroken ? t("its file is gone") : t("no sheet yet")}</EmptySlot>
     );
   }
-  const facts = [direction, row.frames && `${row.frames} frames`, row.fps && `${row.fps} fps`].filter(Boolean).join(" · ");
+  const facts = [direction, row.frames && tn(row.frames, "{n} frame", "{n} frames"), row.fps && `${row.fps} fps`].filter(Boolean).join(" · ");
   return (
     <div class="cat-sheet-line">
       <span class="cat-sheet-pic checker"><img class="px" src={api.library.imageUrl(pic.id)} alt={`${direction}, ${pic.kind}`} /></span>

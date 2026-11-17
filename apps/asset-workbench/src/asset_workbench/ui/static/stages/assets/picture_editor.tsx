@@ -79,7 +79,7 @@ export function PictureEditor({ id }: { id: string }): JSX.Element {
   return (
     <div class="stage picture-edit">
       <div class="picture-edit-head">
-        <button type="button" class="btn text small" onClick={leaveEditor}><IconArrowLeft size="sm" /> {t("back to assets")}</button>
+        <button type="button" class="btn text small" onClick={leaveEditor}><IconArrowLeft size="sm" /> {t("back to the assets")}</button>
         <h2 class="picture-edit-title">{title}</h2>
       </div>
       {failed ? <EmptyState icon={IconImage} title={t("the picture could not be opened")}>{failed}</EmptyState>

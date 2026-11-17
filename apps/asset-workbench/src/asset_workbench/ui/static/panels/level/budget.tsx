@@ -6,7 +6,7 @@
 // change shows before it is saved.
 
 import type { JSX } from "preact";
-import { bytesText } from "../../lib/format.js";
+import { bytesText, sizeText } from "../../lib/format.js";
 import * as api from "../../lib/api.js";
 import { NumberField } from "../../ui/fields.js";
 import { EmptyState, Loading } from "../../ui/empty.js";
@@ -64,7 +64,7 @@ function CostTable({ items }: { items: Cost[] }): JSX.Element {
       <thead><tr><th>{t("what")}</th><th>{t("size")}</th><th>{t("memory")}</th><th></th></tr></thead>
       <tbody>{items.map((item, at) => <tr key={at}>
         <td><b>{item.name}</b> <span class="hint">{tw(KIND_WORDS[item.kind] ?? item.kind)}{item.uses.length ? ` · ${item.uses.join(", ")}` : ""}</span></td>
-        <td class="mono dim">{item.w} × {item.h}</td>
+        <td class="mono dim">{sizeText(item.w, item.h)}</td>
         <td class="mono">{bytesText(item.bytes)}</td>
         <td class="lv-cost-bar"><span class={"k-" + item.kind} style={`width:${(item.bytes * 100) / top}%`}></span></td>
       </tr>)}</tbody>

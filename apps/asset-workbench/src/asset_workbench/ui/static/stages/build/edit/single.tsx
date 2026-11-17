@@ -66,7 +66,7 @@ export function SingleBar({ editor: e, crop }: BarProps): JSX.Element {
   return (
     <div class="single-bar">
       <TurnRow onTurn={turn} onCrop={() => setCropping(!cropping)} cropOn={cropping} disabled={e.busy} />
-      {crop.crop && <span class="turn-said">{t("cropped to {w} × {h} as it is kept", { w: crop.crop.w || 0, h: crop.crop.h || 0 })}
+      {crop.crop && <span class="turn-said">{t("cropped to {size} as it is kept", { size: `${crop.crop.w || 0}×${crop.crop.h || 0}` })}
         <button type="button" class="btn text small" onClick={() => crop.setCrop(null)}>{t("no crop")}</button></span>}
       {cropping && <CropOver editor={e} onCrop={(step) => { crop.setCrop(step); setCropping(false); }} onCancel={() => setCropping(false)} />}
     </div>

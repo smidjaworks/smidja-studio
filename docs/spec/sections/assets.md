@@ -382,7 +382,7 @@ step and the library place of before are this one place.
     the first picture, `picture_edit.snap`) and *skip the prompt enhancer* as change view has. Each result
     is held as `<its render's name> · edited` (its own label, else its prompt's label in the open
     tab's batch, else `edited`), tagged `edited`, and linked in the history to the render it was
-    made from (a library picture's: see [item history](#item-history-lineage)). *render N* closes the dialog (see [shell](shell.md), *a dialog that renders*) and
+    made from (a library picture's: see [item history](#item-history-lineage)). *render N edits* closes the dialog (see [shell](shell.md), *a dialog that renders*) and
     it has no results step (gaps canvas 2026-11-15, 6B): *see the edits…* (*see the variants…*)
     leads to assets, *to review*, searched by the tag, where the results wait as they land.
     Nothing is picked: a render is never changed. An edit that failed opens on its words
@@ -451,10 +451,10 @@ step and the library place of before are this one place.
     reused) and closes.
     *keep and make clips…* keeps them too, then a column per side with *how it moves* (*draft with
     the writer*, `POST /prompts/motion`) and one clip pipeline (video, takes a picture, pref
-    `rotate.clip_workflow`); the picture itself has *a clip too* (on). *make N clips →* is one `edit`
+    `rotate.clip_workflow`); the picture itself has *a clip too* (on). *make N clips* is one `edit`
     render per side (`images: [view]`, one seed), labelled `<name> · <side> · clip`; each clip is built
     into its own frame set by hand. The views never make one frame set: each side is animated on its
-    own. *render N directions* and *make N clips →* close the dialog, which the jobs bar's strip
+    own. *render N directions* and *make N clips* close the dialog, which the jobs bar's strip
     (*pick the views…*, *see the clips…*), the toasts and the picture's own entry open again where
     it had got, across a reload too (see [shell](shell.md), *a dialog that renders*).
   - *Make moves…* (`stages/build/moves.tsx`, with `moves_seam.ts`; moves canvas 2026-11-02, M1, M3,

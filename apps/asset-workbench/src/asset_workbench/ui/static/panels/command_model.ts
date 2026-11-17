@@ -61,7 +61,7 @@ export type PaletteGo = { openHit: (hit: Hit, step?: string) => void; runCommand
 // The rows while Tab is open on a hit: where it can be opened.
 function actionRows(on: Hit, { openHit }: PaletteGo): PaletteRow[] {
   return actionsOn(on).map((action) => ({
-    key: action.id, section: `on ${on.label}`, label: action.label, detail: on.detail, go: () => openHit(on, action.step),
+    key: action.id, section: t("on {name}", { name: on.label }), label: action.label, detail: on.detail, go: () => openHit(on, action.step),
   }));
 }
 

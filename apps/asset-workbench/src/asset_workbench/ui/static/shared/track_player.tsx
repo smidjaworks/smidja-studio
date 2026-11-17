@@ -120,7 +120,7 @@ function SeekWave({ audio, peaks }: SeekWaveProps): JSX.Element {
   return (
     <div class="track-wave" role="slider" tabindex={0} aria-label={t("position in the track")}
       aria-valuemin={0} aria-valuemax={Math.round(state.length) || 0} aria-valuenow={Math.round(state.at)}
-      aria-valuetext={`${playText(state.at)} of ${playText(state.length)}`}
+      aria-valuetext={t("{at} of {length}", { at: playText(state.at), length: playText(state.length) })}
       onPointerDown={(event) => { event.currentTarget.setPointerCapture(event.pointerId); audio.seekTo(along(event)); }}
       onPointerMove={(event) => { setHover(along(event)); if (event.buttons & 1) audio.seekTo(along(event)); }}
       onPointerLeave={() => setHover(null)} onKeyDown={handleKey}>

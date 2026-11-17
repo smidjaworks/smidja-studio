@@ -338,12 +338,12 @@ it into characters, prompts and palettes).
     notes; the swatches' colours as the palette; the firm relations, `A — label → B` and their note
     after a colon, a loose one left out; for a group, the board's notes in no group too), how many, and into *a new tab* (for a
     pipeline chosen there) or an open tab (after its own prompts). The target model follows the
-    pipeline's kind. *write, stay here* or *write, open in generate*; the prompts are saved in the
+    pipeline's kind. *write, stay here* or *write, open in generate →*; the prompts are saved in the
     tab. The hand-off then says *N prompts wait in generate →*, *from M groups*.
     The dialog does not hold the window: closed while the writer works (*close*), it goes on, the
     jobs pill holds it (*see the prompts…*) and a toast says when it is ready. The link lands on
     the group either way; the tab is opened only when the dialog was still open, and opened again
-    it says what was written (*done*, *open in generate*). Closed while nothing runs, it is forgotten.
+    it says what was written (*close*, *open in generate →*). Closed while nothing runs, it is forgotten.
   - *palette for generate*: the swatches' colours (else up to four pictures' main colours) become
     the active tab's palette, switched on; its other choices (in the words, as a picture, snapped)
     stay as they were.

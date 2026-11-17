@@ -137,7 +137,6 @@ export default {
   "everything that is not a character or a background": "vše, co není postava ani pozadí",
   "expand all": "rozbalit vše",
   "export game assets": "exportovat podklady hry",
-  "export hand-off": "exportovat předání",
   "export hand-off…": "exportovat předání…",
   "export scope": "rozsah exportu",
   "export {n} sheets": { one: "exportovat {n} list", few: "exportovat {n} listy", other: "exportovat {n} listů" },
@@ -601,4 +600,5 @@ export default {
   "set the standing height to how tall it stands in its portrait": "nastavit výšku postoje podle toho, jak vysoko stojí na svém portrétu",
   "give it a portrait from the assets first": "nejdřív mu dej portrét z assetů",
   "stands {n} px tall in its portrait": "na portrétu stojí {n} px vysoko",
+  "for {name}": "pro {name}",
 };

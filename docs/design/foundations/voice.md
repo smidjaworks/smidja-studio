@@ -15,17 +15,19 @@ A hint of several sentences may start each with a capital.
 A button says the verb and what it acts on: "render all prompts", "stop after
 this image", "use as portrait". Never "OK", "submit" or "yes".
 
-| ends in | when                            | example                |
-| ------- | ------------------------------- | ---------------------- |
-| `…`     | it opens a question or a dialog | "remove 3…", "export…" |
-| `→`     | it takes you to another place   | "build sprites →"      |
+| ends in | when                                                    | example                                  |
+| ------- | ------------------------------------------------------- | ---------------------------------------- |
+| `…`     | it opens a question, a dialog or the dialog's next step | "remove 3…", "keep and build the sheet…" |
+| `→`     | it takes you to another place                           | "build sprites →"                        |
+| nothing | it does the thing now, even when that closes the dialog | "download", "make 2 clips"               |
 
 The `→` is part of the words (`t("build sprites →")`), never an `IconArrowRight` after them;
 a menu item's icon is not a label and may still be the arrow.
-| nothing | it does the thing now | "download" |
 
 A dialog's foot is cancel then the yes, the yes last. Cancel is "cancel", or
-"close" when nothing would be lost.
+"close" when nothing would be lost. The one exception is "not now", for a question the page
+asks of its own accord and will ask again (the games merge, `shared/games.tsx`): there the
+person is putting it off, not cancelling anything.
 
 ## One word per action
 

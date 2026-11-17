@@ -4,6 +4,7 @@
 // up in one line, which leads back here.
 
 import type { JSX } from "preact";
+import { sizeText } from "../../lib/format.js";
 import { t, tn, tw } from "../../lib/i18n.js";
 import { faceOf, keptCount } from "./moves_model.js";
 import { canvasSize, anchorWords, fillWords } from "./moves_canvas.js";
@@ -43,12 +44,14 @@ export function PictureFoot({ moves }: { moves: Moves }): JSX.Element {
 
 // The first step in words: the clip's size, where the character sits and on what, the way it
 // faces, whether it is said, the ticks.
+const sizeOf = ({ w, h }: { w: number; h: number }): string => sizeText(w, h);
+
 function pictureWords(moves: Moves, ask: Ask): string {
   const { canvas, faces, said, keeps } = moves.session;
   const size = ask.picture.size;
   const placed = canvas.preset === "picture" ? [t("as the picture")] : [tw(anchorWords(canvas.anchor)), tw(fillWords(canvas.fill))];
   return [
-    ...(size ? [t("clip {w} × {h}", canvasSize(canvas, size))] : []), ...placed,
+    ...(size ? [t("clip {size}", { size: sizeOf(canvasSize(canvas, size)) })] : []), ...placed,
     t("faces {way}", { way: tw(faceOf(faces).label) }),
     said.text.trim() ? t("the character said") : t("the character not said"),
     tn(keptCount(keeps), "{n} sprite rule", "{n} sprite rules"),

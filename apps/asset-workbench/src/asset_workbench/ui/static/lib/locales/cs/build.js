@@ -461,4 +461,8 @@ export default {
   "{source} · footage": "{source} · záběry",
   "← the frame": "← snímek",
   "↩ from {set}": "↩ ze {set}",
+  "{file} already exists": "{file} už existuje",
+  "from an earlier save; replace it?": "z dřívějšího uložení; nahradit?",
+  "in {folder}, from an earlier save; replace it?": "v {folder}, z dřívějšího uložení; nahradit?",
+  "{name} is hidden; strokes won't show": "{name} je skrytá; tahy nebudou vidět",
 };

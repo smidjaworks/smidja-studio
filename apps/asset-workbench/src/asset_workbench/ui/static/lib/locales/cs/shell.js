@@ -571,4 +571,5 @@ export default {
   "what was made with its colours keeps them": "co vzniklo s jejími barvami, si je ponechá",
   "no saved palettes yet": "zatím žádné uložené palety",
   "save one from generate's palette or a board's swatches, or import one extract-palette wrote": "ulož ji z palety tvorby nebo ze vzorníků nástěnky, nebo importuj tu, kterou zapsal extract-palette",
+  "on {name}": "na {name}",
 };

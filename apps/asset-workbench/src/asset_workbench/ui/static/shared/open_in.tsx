@@ -134,7 +134,7 @@ export function OpenIn({ target, file, label = t("open in another program"), wid
   }
   const items: MenuItem[] = offered.map((row) => ({ id: row.id, label: row.name, mark: markOf(row), on: row.id === last.id }));
   return <span class="open-in" onClick={apart} onDblClick={apart}>
-    <MenuButton icon={wide ? null : icon} label={wide ? <>{icon} open in</> : label}
+    <MenuButton icon={wide ? null : icon} label={wide ? <>{icon} {t("open in")}</> : label}
       title={t("open a copy in another program")} items={items} onPick={open} />
   </span>;
 }

@@ -18,7 +18,7 @@ type SelectionBarProps = {
 export function SelectionBar({ count, label, onClear, under = null, children }: SelectionBarProps): JSX.Element {
   return <div class="bulk" role="group" aria-label={label}>
     <div class="bulk-row">
-      <span class="bulk-count">{count} selected
+      <span class="bulk-count">{t("{n} selected", { n: count })}
         <button type="button" class="icon-btn" aria-label={t("deselect")} title={t("deselect (esc)")}
           onClick={onClear}><IconX size="sm" /></button></span>
       {children}
@@ -33,5 +33,5 @@ type RemoveSelectedProps = { count: number; onClick: () => void };
 // "remove N…" that asks before anything goes.
 export function RemoveSelected({ count, onClick }: RemoveSelectedProps): JSX.Element {
   return <><span class="bulk-rule" aria-hidden="true"></span>
-    <button type="button" class="btn text danger small" onClick={onClick}>remove {count}…</button></>;
+    <button type="button" class="btn text danger small" onClick={onClick}>{t("remove {n}…", { n: count })}</button></>;
 }

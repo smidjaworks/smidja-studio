@@ -25,13 +25,13 @@ def test_two_chosen_renders_are_edited_from_the_selection_bar(workbench, page, t
 
     dialog = page.get_by_role("dialog", name="edit 2 renders with a pipeline")
     # Only a pipeline that takes a picture is offered.
-    expect(dialog.get_by_role("button", name="render 8")).to_be_disabled()
+    expect(dialog.get_by_role("button", name="render 8 edits")).to_be_disabled()
     dialog.get_by_role("button", name="seen from behind").click()
     expect(dialog.get_by_label("instruction")).to_have_value(re.compile("seen from behind"))
     render_options(dialog).get_by_role("group", name="seeds each").get_by_role(
         "button", name="2"
     ).click()
-    dialog.get_by_role("button", name="render 4").click()
+    dialog.get_by_role("button", name="render 4 edits").click()
 
     expect(dialog).to_have_count(0)
     # The toast's button leads to the results: assets, to review, one group under its band.
@@ -63,7 +63,7 @@ def test_one_render_is_edited_from_its_menu_starting_from_its_seed(workbench, pa
     render_options(dialog).get_by_role("group", name="seeds").get_by_role(
         "button", name="1"
     ).click()
-    dialog.get_by_role("button", name="render 1").click()
+    dialog.get_by_role("button", name="render 1 edit").click()
 
     reopen(page, "see the edits…")
     band = page.locator(".source-group")
