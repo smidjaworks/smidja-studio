@@ -16,6 +16,13 @@ class Link(BaseModel):
     project: str | None = None
 
 
+class RefLink(Link):
+    # What a picture of a character's gallery is (reference, promotional, concept, other) and the
+    # line under it; left out, a picture it has keeps its own and a new one is a reference.
+    role: str | None = None
+    caption: str | None = Field(default=None, max_length=240)
+
+
 class BoardLink(BaseModel):
     # A board of a game (its folder; null is the game open now) and the things on it a character
     # was made of; none names the whole board.
@@ -84,8 +91,9 @@ class CharacterBody(BaseModel):
     variant_of: str | None = None
     standing_height: int | None = None
     portrait: Link | None = None
-    # The pictures the character is drawn from, in order; null leaves them as they are.
-    references: list[Link] | None = None
+    # The character's gallery, in order (the pictures it is drawn from are its references);
+    # null leaves it as it is.
+    references: list[RefLink] | None = None
     # The boards it came from, in order; null leaves them as they are.
     boards: list[BoardLink] | None = None
     # Its sounds, in order; null leaves them as they are.
@@ -150,6 +158,17 @@ class CharacterReferencesBody(BaseModel):
     pictures: list[Link] = Field(default=[], max_length=32)
     # Which of `pictures` becomes the portrait; null keeps the one it has.
     portrait: int | None = None
+    # What every picture added is; a reference unless said.
+    role: str | None = None
+
+
+class CharacterRefsBody(BaseModel):
+    # Some pictures of one character's gallery, by their ids, and what to set on each: its role,
+    # its caption, or both; one left out stays as it is.
+    character_id: str
+    ids: list[str] = Field(min_length=1, max_length=200)
+    role: str | None = None
+    caption: str | None = Field(default=None, max_length=240)
 
 
 class ApplyTemplateBody(BaseModel):

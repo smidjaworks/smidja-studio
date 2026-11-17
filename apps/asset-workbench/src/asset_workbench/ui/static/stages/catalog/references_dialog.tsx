@@ -91,9 +91,10 @@ function usePicks(have: Set<string>) {
   return { picked, portrait, setPortrait, click, add, leave };
 }
 
-type ReferencesDialogProps = { character: Character; act: Act; onClose: () => void };
+// `role` is what the pictures added are (the gallery's filter); a reference unless said.
+type ReferencesDialogProps = { character: Character; act: Act; role?: Schema<"RefRole">; onClose: () => void };
 
-export function ReferencesDialog({ character, act, onClose }: ReferencesDialogProps): JSX.Element {
+export function ReferencesDialog({ character, act, role, onClose }: ReferencesDialogProps): JSX.Element {
   const board = (character.boards || []).find((b) => b.here && b.name != null && !b.removed);
   const have = new Set((character.references || []).map(keyOf));
   const { own, boards } = useBoardPictures(board);
@@ -113,7 +114,7 @@ export function ReferencesDialog({ character, act, onClose }: ReferencesDialogPr
     .catch(() => {});
   // Refused, it says so here and stays open; added, the catalog is read again and it closes.
   const submit = () => run(() => api.catalog.characters.addReferences({
-    id: character.id, pictures: picked.map(linkOf),
+    id: character.id, pictures: picked.map(linkOf), ...(role ? { role } : {}),
     portrait: portrait ? picked.findIndex((p) => p.key === portrait) : null,
   }), { onDone: () => { act(Promise.resolve(), tn(picked.length, "added {n} reference", "added {n} references")); onClose(); } });
   const footer = (

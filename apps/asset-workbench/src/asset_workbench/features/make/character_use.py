@@ -9,12 +9,14 @@ interrupted by a restart resumes from those, whatever happens to the catalog mea
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from pathlib import Path
 
 from pydantic import BaseModel, Field, ValidationError
 
 from sprite_workbench.web.errors import Invalid, Missing
 
+from ...catalog.repository.refs import is_drawn_from
 from ...model_prompts import Render
 from ...services.references import library_origin, remember_origin, store_reference
 from .palette_use import SLOT, resolved_palette
@@ -28,6 +30,12 @@ class CharacterUse(BaseModel):
     references: list[str] = Field(default_factory=list, max_length=16)
     # Put the character's description in front of every prompt.
     describe: bool = False
+
+
+def _usable(link: Mapping[str, object], chosen: list[str]) -> bool:
+    """Whether a picture of the character's gallery may start this render: a library reference
+    the page chose. Promotional and concept art is never sent, even when named."""
+    return link["kind"] == "library" and link["ref"] in chosen and is_drawn_from(link)
 
 
 def apply_character(
@@ -62,7 +70,7 @@ def apply_character(
     if use.references:
         files: list[str] = []
         for link in character.get("references", []):
-            if link["kind"] != "library" or link["ref"] not in use.references:
+            if not _usable(link, use.references):
                 continue
             entry = library_entry(link["ref"])
             if entry is None or not Path(entry["file"]).is_file():

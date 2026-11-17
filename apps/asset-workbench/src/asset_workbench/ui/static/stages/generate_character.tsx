@@ -10,6 +10,7 @@ import * as api from "../lib/api.js";
 import { Chip } from "../ui/chip.js";
 import { Thumb, libraryRef } from "../shared/thumb.js";
 import { ImageTile } from "../shared/imagetile.js";
+import { drawnFrom } from "../shared/character_refs.js";
 import { useAnswer } from "../lib/hooks.js";
 import { t } from "../lib/i18n.js";
 
@@ -27,9 +28,10 @@ export function useCharacters(): Character[] {
 
 const NONE = "";
 
-// A character's references that are pictures in assets, and still there.
+// A character's references that are pictures in assets, and still there; its promotional and
+// concept art is never sent to a render.
 const libraryLinks = (character: Character): Link[] =>
-  (character.references || []).filter((link) => link.kind === "library" && link.ok !== false);
+  drawnFrom(character.references).filter((link) => link.kind === "library" && link.ok !== false);
 
 // A character just chosen starts with its description on and every reference chosen.
 const firstUse = (character: Character): CharacterUse => ({

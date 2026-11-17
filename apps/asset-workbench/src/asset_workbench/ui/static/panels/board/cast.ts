@@ -13,6 +13,7 @@
 import { useEffect, useRef, useState } from "../../vendor/hooks.module.js";
 import * as api from "../../lib/api.js";
 import { playsOf } from "../../shared/catalog_slots.js";
+import { drawnFrom } from "../../shared/character_refs.js";
 import { GAP, bounds, freeSpot, newId } from "./model.js";
 import type { BoardItem, CharacterItem, ChangeOptions, ItemPatch, NoteItem, PictureItem, Point } from "./model.js";
 import { KINDS, pickedItem } from "./kinds.js";
@@ -159,7 +160,7 @@ const isKept = (link: Link | null): link is Link => !!link && link.kind === "lib
 // The library entries a character is drawn from, each once: its portrait, its references, then
 // the sheets its animations are packed in.
 export function partRefs(data: CatalogData, character: Character): string[] {
-  const pictures = [character.portrait, ...character.references].filter(isKept).map((link) => link.ref);
+  const pictures = [character.portrait, ...drawnFrom(character.references)].filter(isKept).map((link) => link.ref);
   const sheets = data.animations.filter((slot) => slot.character_id === character.id && slot.sheet_ref && slot.sheet_ok !== false)
     .map((slot) => slot.sheet_ref as string);
   return [...new Set([...pictures, ...sheets])];
@@ -192,7 +193,7 @@ export function readingsOf(card: CharacterItem): BoardItem[] {
   const character = characterOf(card.ref);
   if (!character) return [];
   const frame = { x: card.x, y: card.y, w: card.w, h: card.h };
-  const refs = [...new Set([character.portrait, ...character.references].filter(isKept).map((link) => link.ref))];
+  const refs = [...new Set([character.portrait, ...drawnFrom(character.references)].filter(isKept).map((link) => link.ref))];
   const pictures = refs.map((ref, at): PictureItem =>
     ({ ...frame, id: `${card.id}-p${at}`, kind: "picture", source: { kind: "library", ref }, name: character.name }));
   const words: NoteItem = { ...frame, id: `${card.id}-n`, kind: "note", text: [`# ${character.name}`, character.description.trim()].filter(Boolean).join("\n\n") };

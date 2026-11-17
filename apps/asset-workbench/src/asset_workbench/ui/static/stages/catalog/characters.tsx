@@ -20,6 +20,7 @@ import { ScenesView } from "./scenes.js";
 import { ReelView } from "./reel.js";
 import { SidesView } from "./sides.js";
 import { SoundsView } from "./sounds_view.js";
+import { GalleryView } from "./gallery.js";
 import { StoryView, useCharacterStory } from "./story_view.js";
 import { RelationsView } from "./relations_view.js";
 import { tiesOf } from "./relation_model.js";
@@ -33,13 +34,14 @@ import type { Act, CatalogData, CatalogDrawer, Character, CoverageMatrix, OpenBo
 import { t, tn } from "../../lib/i18n.js";
 
 type CoverageRow = CoverageMatrix["rows"][number];
-type View = "details" | "sheets" | "scenes" | "story" | "reel" | "sides" | "sounds" | "relations";
+type View = "details" | "gallery" | "sheets" | "scenes" | "story" | "reel" | "sides" | "sounds" | "relations";
 
 // Set by the gallery's "make character", so the catalog opens on the character just made.
 let wanted: string | null = null;
 export const showCharacter = (id: string): void => { wanted = id; };
 
-// A character is seen eight ways: its details (this form), its sheets, its scenes, where the
+// A character is seen nine ways: its details (this form), its gallery (gallery.tsx: its
+// references, promotional and concept art), its sheets, its scenes, where the
 // story names it (story_view.tsx; the count is its quests and dialogs, once read), its reel
 // (every animation playing), its sides (every direction it faces, laid out as the game is seen)
 // its sounds (sounds_view.tsx) and its ties to the others (relations_view.tsx).
@@ -48,7 +50,7 @@ function views(data: CatalogData, character: Character, row: CoverageRow | undef
   const scenes = data.scenes.filter((s) => s.character_id === character.id).length;
   const inStory: Segment = ["story", <>{t("story")} {story && <span class="n">{story.counts.places}</span>}</>];
   const related: Segment = ["relations", <>{t("relations")} <span class="n">{tiesOf(data.character_relations, character.id).length}</span></>];
-  return [["details", t("details")], ["sheets", <>{t("sheets")} <span class="n">{slots}{row && row.total ? "/" + row.total : ""}</span></>],
+  return [["details", t("details")], ["gallery", <>{t("gallery")} <span class="n">{(character.references || []).length}</span></>], ["sheets", <>{t("sheets")} <span class="n">{slots}{row && row.total ? "/" + row.total : ""}</span></>],
     ["scenes", <>{t("scenes")} <span class="n">{scenes}</span></>], inStory, ["reel", <><IconPlay size="sm" /> {t("reel")}</>], ["sides", t("sides")],
     ["sounds", <>{t("sounds")} <span class="n">{character.sounds.length}</span></>], related];
 }
@@ -105,7 +107,7 @@ function CharacterForm({ data, matrix, start, draftKey, onDraft, act, open, onOp
       {shown
         ? <CharacterView data={data} matrix={matrix} character={shown.character} story={story} view={shown.view} act={act} open={open} onOpenSet={onOpenSet} onSoundTab={onSoundTab} onGo={onGo} onChoose={onChoose} />
         : <CharacterDetails data={data} draft={draft} set={set} live={live} owed={owedOf(data, row)} act={act}
-            onOpenSet={onOpenSet} onOpenBoard={onOpenBoard} />}
+            onOpenSet={onOpenSet} onOpenBoard={onOpenBoard} onGallery={() => onView("gallery")} />}
     </div>
   );
 }
@@ -162,10 +164,11 @@ type CharacterViewProps = Omit<CatalogWays, "onOpenBoard"> & {
   onChoose: (id: string) => void;
 };
 
-// A saved character's other views: its sheets, scenes, story, reel, sides, sounds or relations.
+// A saved character's other views: its gallery, sheets, scenes, story, reel, sides, sounds or relations.
 function CharacterView({ data, matrix, character, story, view, act, open, onOpenSet, onSoundTab, onGo, onChoose }: CharacterViewProps): JSX.Element {
   if (view === "relations") return <RelationsView data={data} character={character} act={act} onChoose={onChoose} onGo={onGo} />;
   if (view === "story") return <StoryView story={story} />;
+  if (view === "gallery") return <GalleryView key={character.id} character={character} act={act} />;
   if (view === "sounds") return <SoundsView data={data} matrix={matrix} character={character} act={act} onSoundTab={onSoundTab} />;
   if (view === "sheets") return <SheetsView data={data} matrix={matrix} character={character} act={act} />;
   if (view === "scenes") return <ScenesView data={data} character={character} act={act} onOpenSet={onOpenSet} />;

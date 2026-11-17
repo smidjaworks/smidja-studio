@@ -951,6 +951,8 @@ WRITES = {
     "save_template",
     "remove_template",
     "save_character",
+    "add_references",
+    "update_refs",
     "remove_character",
     "save_animation",
     "remove_animation",

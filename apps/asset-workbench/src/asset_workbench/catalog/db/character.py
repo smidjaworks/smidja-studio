@@ -60,9 +60,13 @@ class Character(SQLModel, table=True):
 
 
 class CharacterRef(SQLModel, table=True):
-    """One picture a character is drawn from: shown in the catalog, offered as a generate source.
+    """One picture of a character's gallery: shown in the catalog, offered as a generate source
+    while its ``role`` is ``reference``.
 
     A link like a portrait is: a library entry (``project`` null) or a frame set in a project.
+    ``role`` says what the picture is (``catalog.vocab.REF_ROLES``): only a reference is drawn
+    from; promotional art, concept art and the rest are kept with the character, never sent to a
+    render. ``caption`` is a line under it.
     """
 
     __tablename__ = "character_refs"
@@ -78,6 +82,13 @@ class CharacterRef(SQLModel, table=True):
     kind: str = Field(sa_column=Column(VARCHAR(16), nullable=False))
     ref: str = Field(sa_column=Column(VARCHAR(1024), nullable=False))
     project: str | None = Field(default=None, sa_column=Column(VARCHAR(1024), nullable=True))
+    role: str = Field(
+        default="reference",
+        sa_column=Column(VARCHAR(16), nullable=False, server_default="reference"),
+    )
+    caption: str = Field(
+        default="", sa_column=Column(VARCHAR(120), nullable=False, server_default="")
+    )
 
 
 class CharacterBoard(SQLModel, table=True):

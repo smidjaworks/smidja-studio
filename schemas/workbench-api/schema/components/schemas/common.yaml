@@ -351,6 +351,10 @@ ErrorCode:
     - catalog.variant_of_itself
     - catalog.variant_of_variant
     - catalog.reference_empty
+    - catalog.reference_role
+    - catalog.reference_caption
+    - catalog.reference_missing
+    - catalog.reference_no_change
     - catalog.animation_owner
     - catalog.unknown_direction
     - catalog.not_a_direction

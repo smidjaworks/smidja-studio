@@ -11,6 +11,7 @@ import { Thumb } from "../../shared/thumb.js";
 import * as api from "../../lib/api.js";
 import { ReferencesDialog } from "./references_dialog.js";
 import { linkThumb, useLibrary } from "./portrait.js";
+import { drawnFrom } from "../../shared/character_refs.js";
 import type { Act, CatalogLink, Character, OpenBoard } from "./state.js";
 import { t, tn } from "../../lib/i18n.js";
 
@@ -19,16 +20,17 @@ type BoardSummary = Answer<"listBoards">["boards"][number];
 
 const sameLink = (a: CatalogLink, b: CatalogLink): boolean => a.kind === b.kind && a.ref === b.ref && (a.project || null) === (b.project || null);
 
-type ReferencesProps = { character: Character; act: Act };
+type ReferencesProps = { character: Character; act: Act; onGallery?: () => void };
 
-// The pictures a character is drawn from. Made from the gallery's images; one can be removed (it
-// asks, since the list is written at once), or more added, several at once (ReferencesDialog). The
-// ringed one is the portrait.
-export function References({ character, act }: ReferencesProps): JSX.Element {
+// The pictures a character is drawn from: its gallery's references (promotional and concept art is
+// the gallery view's alone). One can be removed (it asks, since the list is written at once), or
+// more added, several at once (ReferencesDialog). The ringed one is the portrait.
+export function References({ character, act, onGallery }: ReferencesProps): JSX.Element {
   const { byId } = useLibrary();
   const [removing, setRemoving] = useState<CatalogLink | null>(null);
   const [isAdding, setAdding] = useState(false);
-  const refs = character.references || [];
+  const all = character.references || [];
+  const refs = drawnFrom(all);
   const write = (next: CatalogLink[], message: string) =>
     act(api.catalog.characters.save({ id: character.id, references: next.map(({ kind, ref, project }) => ({ kind, ref, project })) }), message);
   const classOf = (link: CatalogLink) =>
@@ -36,7 +38,9 @@ export function References({ character, act }: ReferencesProps): JSX.Element {
   return (
     <div class="cat-section">
       <div class="cat-row"><h3>{t("references")}</h3>
-        <span class="hint">{refs.length === 0 ? t("none yet") : t("the pictures it is drawn from, in order")}</span></div>
+        <span class="hint">{refs.length === 0 ? t("none yet") : t("the pictures it is drawn from, in order")}</span>
+        <span class="grow"></span>
+        {onGallery && <button type="button" class="btn text small" onClick={onGallery}>{t("gallery →")}</button>}</div>
       <div class="cat-refs">
         {refs.map((link) => <span key={link.kind + link.ref + (link.project || "")} class={classOf(link)}>
           {linkThumb(link, byId, 160)
@@ -49,7 +53,7 @@ export function References({ character, act }: ReferencesProps): JSX.Element {
       {isAdding && <ReferencesDialog character={character} act={act} onClose={() => setAdding(false)} />}
       {removing && <RemoveDialog what={t("this reference")} kind={t("reference")}
         stays={t("The picture stays where it is; only its link to this character goes.")}
-        onConfirm={() => write(refs.filter((other) => other !== removing), "removed a reference")} onClose={() => setRemoving(null)} />}
+        onConfirm={() => write(all.filter((other) => other !== removing), t("removed a reference"))} onClose={() => setRemoving(null)} />}
     </div>
   );
 }

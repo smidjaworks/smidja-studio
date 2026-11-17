@@ -80,9 +80,10 @@ export type CharacterDetailsProps = {
   act: Act;
   onOpenSet?: OpenSet;
   onOpenBoard?: OpenBoard;
+  onGallery?: () => void;
 };
 
-export function CharacterDetails({ data, draft, set, live, owed, act, onOpenSet, onOpenBoard }: CharacterDetailsProps): JSX.Element {
+export function CharacterDetails({ data, draft, set, live, owed, act, onOpenSet, onOpenBoard, onGallery }: CharacterDetailsProps): JSX.Element {
   const original = data.characters.find((c) => c.id === draft.variant_of);
   const inherited = original ? original.standing_height : null;
   return (
@@ -102,7 +103,7 @@ export function CharacterDetails({ data, draft, set, live, owed, act, onOpenSet,
       {!live
         ? <NewRequires data={data} draft={draft} set={set} />
         : <><Requirements data={data} character={live} act={act} />
-          <References character={live} act={act} />
+          <References character={live} act={act} onGallery={onGallery} />
           <FromBoard character={live} act={act} onOpenBoard={onOpenBoard} /></>}
     </div>
   );

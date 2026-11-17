@@ -877,6 +877,8 @@ paths:
     $ref: ./paths/catalog@characters@sound-tab.yaml
   /catalog/characters/add-references:
     $ref: ./paths/catalog@characters@add-references.yaml
+  /catalog/characters/refs/update:
+    $ref: ./paths/catalog@characters@refs@update.yaml
   /catalog/characters/remove:
     $ref: ./paths/catalog@characters@remove.yaml
   /catalog/relations/save:
