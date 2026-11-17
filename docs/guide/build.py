@@ -105,7 +105,7 @@ GROUPS = [
         "Kept",
         [
             ("assets", "Assets", "review renders, keep them, search what is kept; history"),
-            ("framesets", "Frame sets", "every set of frames in a game, in the assets: size, versions"),
+            ("framesets", "Frame sets", "every set of frames in a game, in assets: size, versions"),
             ("prompts", "Prompts", "a batch written by an LLM, the prompt library, refine"),
         ],
     ),
