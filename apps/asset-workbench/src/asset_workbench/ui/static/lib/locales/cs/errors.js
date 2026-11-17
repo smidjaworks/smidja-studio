@@ -729,7 +729,7 @@ export default {
   "save.exists": "{path} už existuje; pro nahrazení ukládej se zapnutým přepsáním",
   "save.not_empty": "{path} není prázdná; pro nahrazení ukládej se zapnutým přepsáním",
   "versions.no_version": "verze {version} neexistuje",
-  "versions.keep_this_one": "v{version} je první, aktuální nebo ta, na které pracují úpravy; zůstává",
+  "versions.keep_this_one": "v{version} je první, aktuální, ta, na které pracují úpravy, nebo ta, ze které je aktuální výběr; zůstává",
   "settings.describe_not_preset": "describe_workflow musí být název předvolby",
   "settings.key_provider_unknown": "provider musí být jedno z: {allowed}",
   "settings.not_a_folder": "{key} není složka: {path}",
