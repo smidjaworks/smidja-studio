@@ -25,6 +25,15 @@ What changes before 1.0.0 is tagged is folded into it when it is.
   assets* and *edit and ask again* are said one way; an edit's yes is *render N edits* (a look's
   *render N pictures*); sizes are `880×1184`, unspaced; rename's yes keeps its word while it
   works; the hand-off dialog has one name. voice.md lists *not now* as the one other cancel.
+- **A set's versions are kept and read safely (2026-11-17, review batch 1).** The version the
+  current pick was made from can no longer be forgotten or pruned, and a pick whose base folder
+  is gone opens on itself instead of failing to open. Picks from before versions are picked
+  again from every frame. The pick stage says the frames it chooses from (their folder, count
+  and stamp), not the pick's. Listing sets, the frame sets place's versions, a set's thumbnail
+  and the catalog's stages no longer read a set from before versions in (writing into every
+  game's output folder); the app reads `versions.json` through sprite-workbench's
+  `versions.stored` only. A footage set's thumbnail shows its current version, read under its
+  own folder.
 - **Dialogs caption and say no one way (2026-11-17, D1).** Every caption in a dialog sits above
   its control in one look (12px, secondary): the upper-case *what goes in* and *pictures*, make
   moves' and change view's own captions, describe's and refine's, and the unstyled ones of build

@@ -18,7 +18,8 @@ import weakref
 from pathlib import Path
 
 from sprite_workbench import operations
-from sprite_workbench.chain import versions_of
+from sprite_workbench.outputs import images_in
+from sprite_workbench.versions import stored as stored_versions
 from sprite_workbench.web.errors import Exists, Invalid, Missing
 from workbench_events import Built, Removed
 
@@ -250,17 +251,14 @@ class Studio:
             return False
         name = built["name"]
         root = Path(self.output_root)
-        try:
-            folder = self._folder_of(name)
-        except KeyError:
+        # Read as kept, without reading a set from before versions in: its picks are one.
+        held = stored_versions(root, name)
+        picked = root / "picked" / name
+        if (held is not None and len(held["versions"]) > 1) or images_in(picked):
             return False
         cutouts = root / "cutouts" / name
         cut = cutouts.is_dir() and any(p.suffix == ".png" for p in cutouts.iterdir())
-        return (
-            len(versions_of(folder, root).all()) == 1
-            and not cut
-            and not (root / "sheets" / f"{name}.png").is_file()
-        )
+        return not cut and not (root / "sheets" / f"{name}.png").is_file()
 
     def _footage(self, name: str) -> dict | None:
         """The footage folder that is the set ``name``, unless a set built here has that name."""

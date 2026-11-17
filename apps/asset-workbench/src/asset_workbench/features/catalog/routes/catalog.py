@@ -74,11 +74,11 @@ from ....web.wire import IdBody, IdsBody, attachment
 from .. import catalog_assign, levels, played
 from .. import recipe_steps as _recipe_steps  # noqa: F401 -- registers the assign step
 from ..catalog_links import (
+    game_set,
     known_project,
     link_check,
     same_path,
     set_named,
-    set_of_game,
     sets_of,
     version_folder,
 )
@@ -170,16 +170,16 @@ def frameset_thumb(
     ``project`` the set is looked for in the open game's folders, the open project's first.
     ``version`` reads that version's frames (the set's own are version 1); without it, the
     current version's, the frames every place works on."""
-    held = (
-        set_named(known_project(registry, project), name)
-        if project
-        else set_of_game(registry, name)
-    )
-    if held is None:
+    if project:
+        known = known_project(registry, project)
+        held = set_named(known, name)
+        found = None if held is None else (known, held)
+    else:
+        found = game_set(registry, name)
+    if found is None:
         raise Missing("frameset.missing", "no frame set {name}", name=name)
-    folder = (
-        Path(held["path"]) if version == 1 else version_folder(registry, project, held, version)
-    )
+    known, held = found
+    folder = Path(held["path"]) if version == 1 else version_folder(known, held, version)
     try:
         files = frameset.image_files(folder)
     except (

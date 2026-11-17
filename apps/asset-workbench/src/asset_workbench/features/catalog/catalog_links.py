@@ -2,15 +2,16 @@
 
 from __future__ import annotations
 
-import json
 from collections.abc import Callable, Iterator
 from pathlib import Path
 
-from sprite_workbench.chain import versions_of
+from sprite_workbench import versions as set_versions
+from sprite_workbench.versions import Versions
 from sprite_workbench.web.errors import Missing
 
 from ... import frameset, sources
 from ...catalog.repository import CatalogRepository
+from ...services import set_admin
 from ...services.catalog_database import for_project
 from ...services.gallery_service import GalleryService
 from ...services.registry import Registry
@@ -31,20 +32,14 @@ def known_project(registry: Registry, path: str) -> dict:
     return found
 
 
-def version_folder(
-    registry: Registry, project: str | None, held: dict, version: int | None
-) -> Path:
-    """Where version ``version`` of the set ``held`` is (None: its current one): under its
-    project's output root (the open game's without ``project``). A version that is not there is
-    refused."""
-    if project:
-        root = Path(known_project(registry, project).get("output_root") or Path(project) / "out")
-    else:
-        studio = registry.active()
-        root = Path(studio.output_root) if studio else Path(held["path"]).parent.parent / "out"
-    versions = versions_of(Path(held["path"]), root)
+def version_folder(project: dict, held: dict, version: int | None) -> Path:
+    """Where version ``version`` of the set ``held`` is (None: its current one), under the
+    output root of ``project``, the ``known`` entry it was found in (a footage set's stages
+    write under its own folder's). Read without reading a set from before versions in. A
+    version that is not there is refused."""
+    versions = Versions(Path(held["path"]), set_admin.project_root(project))
     if version is None:
-        return versions.folder_of(versions.current)
+        return versions.current_folder()
     try:
         versions.get(version)
     except KeyError:
@@ -57,11 +52,16 @@ def set_named(project: dict, name: str) -> dict | None:
     return next((s for s in sets_of(project) if s["name"] == name), None)
 
 
-def set_of_game(registry: Registry, name: str) -> dict | None:
-    """The set called ``name`` among the known projects, the open one's first: a set the open
-    game works with, wherever its frames are (its own folder, a footage folder)."""
+def game_set(registry: Registry, name: str) -> tuple[dict, dict] | None:
+    """The set called ``name`` among the known projects, the open one's first, with the
+    ``known`` entry it is in: a set the open game works with, wherever its frames are (its own
+    folder, a footage folder)."""
     known = sorted(registry.known(), key=lambda project: project["id"] != registry.active_id)
-    return next((held for held in (set_named(p, name) for p in known) if held is not None), None)
+    for project in known:
+        held = set_named(project, name)
+        if held is not None:
+            return project, held
+    return None
 
 
 def sets_of(project: dict) -> list[dict]:
@@ -108,13 +108,9 @@ def _has_files(folder: Path) -> bool:
 
 def made_by(output_root: Path, name: str, by: str) -> bool:
     """Whether a version of the set ``name`` was made by ``by`` (pick or edit), read from its
-    ``versions.json`` without building anything."""
-    try:
-        data = json.loads((output_root / "versions" / name / "versions.json").read_text("utf-8"))
-    except (OSError, ValueError):
-        return False
-    rows = data.get("versions") if isinstance(data, dict) else None
-    return isinstance(rows, list) and any(isinstance(v, dict) and v.get("by") == by for v in rows)
+    versions without building or reading anything in."""
+    held = set_versions.stored(output_root, name)
+    return held is not None and any(v["by"] == by for v in held["versions"])
 
 
 def stage_check(registry: Registry, gallery: GalleryService):

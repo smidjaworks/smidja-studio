@@ -85,13 +85,19 @@ and mounts the step pages on whichever is open.
   (a real copy: edit writes over its cutouts in place). A pick save writes to the scratch
   `versions/<set>/.pick/`, which is moved in, and edit works on it from then on. Pick chooses from
   what the current version was picked from when it is a pick (its `base`), so picking again offers
-  every frame, not only the ones kept (`Versions.pick_source`). Going back to
+  every frame, not only the ones kept (`Versions.pick_source`); a base whose folder is gone falls
+  back to the pick itself. The pick stage's `input`, `count` and `revision` in the state are of
+  what it chooses from. Going back to
   version k is the next version (hard links of k's files); edit then works on what k was made on
   when k was an edit save, else on the new version. A version can be forgotten (its folder goes)
-  but not v1, the current one or edit's; a prune of *older versions* clears the rest, and a
+  but not v1, the current one, edit's or the one the current pick was made from
+  (`versions.protected`); a prune of *older versions* clears the rest, and a
   version whose folder is gone drops out of the list. A set from before versions is read in once
-  when its stages are first built: `picked/<set>` as v2, and `cutouts/<set>` as v3 while they
-  were saved from the frames edit read then (`work.cutouts_of`). Nothing is deleted on the way.
+  when its stages are first built: `picked/<set>` as v2 (picked from v1), and `cutouts/<set>` as
+  v3 while they were saved from the frames edit read then (`work.cutouts_of`). Nothing is deleted
+  on the way. A look (the set listings, the frame sets place's versions, a thumbnail, the
+  catalog's stages, a prune) reads `versions.json` as kept (`versions.stored`) and never reads a
+  set in.
   `GET /build/versions.json`, `POST /build/versions/{n}/current`, `DELETE /build/versions/{n}`.
 - **A sheet is named.** `Workbench(sheet=)` packs `sheets/<sheet>.png` (the set's own name by
   default), never named after the version folder it reads.

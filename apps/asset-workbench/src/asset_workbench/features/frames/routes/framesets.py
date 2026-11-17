@@ -15,6 +15,7 @@ from fastapi.responses import Response
 from pydantic import BaseModel
 
 from sprite_workbench.chain import versions_of
+from sprite_workbench.versions import Versions
 from sprite_workbench.web.errors import Missing
 
 from ....services import set_admin, sheets
@@ -101,19 +102,21 @@ class VersionBody(BaseModel):
     n: int
 
 
-def _versions(registry: Registry, project: str, name: str):
-    """The versions of the set ``name`` in a known project, read without opening it."""
+def _versions(registry: Registry, project: str, name: str, *, adopt: bool) -> tuple[Versions, dict]:
+    """The versions of the set ``name`` in a known project, read without opening it: a set from
+    before versions is read into them only by a change (``adopt``), never by a look."""
     p = known_project(registry, project)
     held = set_named(p, name)
     if held is None or held.get("external"):
         raise Missing("frameset.missing", "no frame set {name}", name=name)
-    return versions_of(Path(held["path"]), set_admin.project_root(p)), p
+    folder, root = Path(held["path"]), set_admin.project_root(p)
+    return (versions_of(folder, root) if adopt else Versions(folder, root)), p
 
 
 @router.get("/versions")
 def versions(project: str, name: str, registry: Registry = Depends(get_registry)) -> dict:
     """A set's versions, newest first, whichever project it is in (the assets' set viewer)."""
-    return _versions(registry, project, name)[0].as_dict()
+    return dict(_versions(registry, project, name, adopt=False)[0].as_dict())
 
 
 @router.post("/versions/current")
@@ -125,7 +128,7 @@ def make_current(
 ) -> dict:
     """Version ``n`` of the set as the current again (a new version on top). The project's
     stages, when it is open, aim at it from their next use."""
-    held, p = _versions(registry, project, name)
+    held, p = _versions(registry, project, name, adopt=True)
     try:
         held.get(body.n)
     except KeyError:

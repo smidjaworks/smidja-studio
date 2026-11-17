@@ -14,6 +14,7 @@ from glob import escape as glob_escape
 from pathlib import Path
 from typing import TYPE_CHECKING, cast
 
+from sprite_workbench import versions
 from sprite_workbench import work as kept_work
 from sprite_workbench.web.errors import Exists, Missing
 from workbench_core.jsonstore import write_atomic
@@ -52,22 +53,15 @@ def outputs(output_root: Path, name: str) -> dict[str, list[Path]]:
 
 
 def older_versions(output_root: Path, name: str, *, keep_current: bool = True) -> list[Path]:
-    """The folders of the set's versions after its first: with ``keep_current``, not the current
-    one or the one edit works on (what a prune may clear away)."""
+    """The folders of the set's versions after its first: with ``keep_current``, not the ones the
+    set's versions protect (the current, the one edit works on, what the current pick was made
+    from): what a prune may clear away. Read without reading a set from before versions in."""
+    held = versions.stored(output_root, name)
+    if held is None:
+        return []
+    kept = versions.protected(held) if keep_current else {1}
     root = Path(output_root) / "versions" / name
-    try:
-        data = json.loads((root / "versions.json").read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return []
-    if not isinstance(data, dict) or not isinstance(data.get("versions"), list):
-        return []
-    kept = {data.get("current"), data.get("edit_base")} if keep_current else set()
-    found = []
-    for row in data["versions"]:
-        n = row.get("n") if isinstance(row, dict) else None
-        if isinstance(n, int) and n != 1 and n not in kept and (root / str(n)).is_dir():
-            found.append(root / str(n))
-    return found
+    return [root / str(v["n"]) for v in held["versions"] if v["n"] not in kept]
 
 
 def _legacy_picks(folder: Path) -> bool:
