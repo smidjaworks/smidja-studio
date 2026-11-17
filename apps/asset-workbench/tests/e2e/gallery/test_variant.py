@@ -117,7 +117,7 @@ def test_each_picture_says_what_it_gets_and_generate_s_knobs_go_with_the_variant
     options.get_by_role("combobox", name="size").fill("640x320")
     options.get_by_label("steps", exact=True).fill("9")
     head = dialog.get_by_role("button", name=re.compile("^render options"))
-    expect(head).to_contain_text("640 × 320")
+    expect(head).to_contain_text("640×320")
     expect(head).to_contain_text("9 steps")
     dialog.get_by_role("button", name=re.compile(r"^render \d+ variants?$")).click()
     expect(dialog).to_have_count(0)
