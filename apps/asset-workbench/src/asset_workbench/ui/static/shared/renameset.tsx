@@ -25,7 +25,7 @@ const renameOne = ({ name, project }: SetRef, to: string): Promise<RenamedSet> =
 // What the stages wrote for it, in words: "picks, cutouts, the sheet, its animations".
 function outputsLine(found: Footprint): string {
   const parts = [
-    found.picks > 0 && t("picks"),
+    found.versions > 0 && t("versions"),
     found.cutouts > 0 && t("cutouts"),
     found.sheets > 0 && t("the sheet"),
     found.animations > 0 && t("its animations"),

@@ -1,0 +1,30 @@
+post:
+  tags:
+  - Versions
+  summary: Make a version the current again
+  description: >-
+    Version `n` as the next version, the ones after it kept; every stage reads it from then on.
+  operationId: makeVersionCurrent
+  parameters:
+  - name: n
+    in: path
+    required: true
+    schema:
+      type: integer
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            allOf:
+            - $ref: ../components/schemas/stages.yaml#/SetVersions
+            - type: object
+              properties:
+                made:
+                  $ref: ../components/schemas/stages.yaml#/SetVersion
+              required: [made]
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/StageConflict

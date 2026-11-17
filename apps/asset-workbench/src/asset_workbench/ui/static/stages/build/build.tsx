@@ -27,7 +27,6 @@ import { ReplaceAsk, SetBar, THIS_SET } from "./build_setbar.js";
 import type { BuildState } from "./build_setbar.js";
 import { setActions, useBuildCommands } from "./build_actions.js";
 import { ImportFor, SetSheets, StartBuild } from "./build_sheets.js";
-import { CutoutsNote } from "./cutouts_note.js";
 import { t } from "../../lib/i18n.js";
 
 export type BuildStageProps = {
@@ -189,7 +188,6 @@ export function BuildStage(props: BuildStageProps): JSX.Element {
         onImport={actions.importFrom} onThisSet={actions.thisSet} onFootage={props.onFootage} />
       {asks.asking && <ReplaceAsk path={asks.asking.path} onAnswer={asks.answer} />}
       {asks.confirming && <Asked question={asks.confirming} onAnswer={asks.confirmed} />}
-      <CutoutsBehind build={build} state={state} />
       <div class="project build-scope">
         <StepPage build={build} state={state} />
       </div>
@@ -212,14 +210,6 @@ function Asked({ question, onAnswer }: { question: Question; onAnswer: (yes: boo
   return <RemoveDialog title={title} action={question.action} goes={remove.goes}
     used={used && used.map((name): UsedRow => [name])} usedLead={remove.usedLead} stays={remove.stays}
     onConfirm={() => onAnswer(true)} onClose={() => onAnswer(false)} />;
-}
-
-// On edit and the sheet step, that the cutouts were made from earlier picks (cutouts_note.tsx).
-function CutoutsBehind({ build, state }: { build: Build; state: BuildState }): JSX.Element | null {
-  const step = build.props.name;
-  const edit = state.stages ? state.stages.edit : null;
-  if (!edit || edit.cutouts !== "behind" || (step !== "edit" && step !== "pack")) return null;
-  return <CutoutsNote step={step} revision={edit.revision} onDone={build.saved} />;
 }
 
 type StageFolder = { input: string; count: number; revision?: unknown };

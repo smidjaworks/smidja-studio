@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from collections.abc import Callable, Iterator
 from pathlib import Path
 
@@ -83,9 +84,20 @@ def _has_files(folder: Path) -> bool:
     return folder.is_dir() and any(folder.iterdir())
 
 
+def made_by(output_root: Path, name: str, by: str) -> bool:
+    """Whether a version of the set ``name`` was made by ``by`` (pick or edit), read from its
+    ``versions.json`` without building anything."""
+    try:
+        data = json.loads((output_root / "versions" / name / "versions.json").read_text("utf-8"))
+    except (OSError, ValueError):
+        return False
+    rows = data.get("versions") if isinstance(data, dict) else None
+    return isinstance(rows, list) and any(isinstance(v, dict) and v.get("by") == by for v in rows)
+
+
 def stage_check(registry: Registry, gallery: GalleryService):
     """How far a linked frame set got through the build half: frames, picked, cutout, sheet,
-    animation. Read from what is on disk (the picked and cutouts folders, a set made by removing
+    animation. Read from what is on disk (its versions, older picked and cutouts folders, a set made by removing
     the background) and from the library's sheets and animations that name the set. A link to
     anything else, or to a set that is gone, has no stages (``None``)."""
     known = registry.known()
@@ -126,8 +138,10 @@ def stage_check(registry: Registry, gallery: GalleryService):
         resolved = str(path.resolve())
         return {
             "frames": found["count"] > 0,
-            "picked": _has_files(out / "picked" / name),
-            "cutout": _has_files(out / "cutouts" / name) or cut_out_set(path, name),
+            "picked": _has_files(out / "picked" / name) or made_by(out, name, "pick"),
+            "cutout": _has_files(out / "cutouts" / name)
+            or made_by(out, name, "edit")
+            or cut_out_set(path, name),
             "sheet": (resolved, name, "sheet") in built,
             "animation": (resolved, name, "animation") in built,
         }

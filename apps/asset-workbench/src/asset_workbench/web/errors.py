@@ -627,6 +627,8 @@ CODES: dict[str, tuple[str, ...]] = {
         "index",
     ),
     "sheet.missing": ("name",),
+    "sheet.no_such": ("name",),
+    "sheet.exists": ("name",),
     "lineage.thumb_missing": ("name",),
     "lineage.file_missing": ("id",),
     "settings.keyring_store": ("reason",),

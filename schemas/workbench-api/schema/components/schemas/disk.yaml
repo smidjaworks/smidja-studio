@@ -22,15 +22,16 @@ DiskKinds:
   properties:
     frames:
       type: integer
-    picks:
+    versions:
       type: integer
+      description: The set's versions after its own frames, and picks kept from before versions.
     cutouts:
       type: integer
     sheets:
       type: integer
     animations:
       type: integer
-  required: [frames, picks, cutouts, sheets, animations]
+  required: [frames, versions, cutouts, sheets, animations]
 
 DiskSet:
   type: object

@@ -1,5 +1,5 @@
 // The game place's disk tab (panels/game.tsx): what the open game takes on disk, by source (its folder, each footage folder), by set and by
-// what holds the bytes (the set's frames, picks, cutouts, sheets and animations), and what a prune
+// what holds the bytes (the set's frames, versions, cutouts, sheets and animations), and what a prune
 // could free. Which rules decide that is the server's (features/core/prune.py); this page draws
 // whatever rows come back.
 
@@ -88,7 +88,7 @@ export function DiskTab({ game, version, onChanged }: DiskTabProps): JSX.Element
         {overview === null
           ? <Loading>{t("measuring the folders…")}</Loading>
           : sources.length === 0
-            ? <EmptyState icon={IconDisk} title={t("nothing on disk yet")}>{t("The game's frames, picks, cutouts and sheets show here with the room they take.")}</EmptyState>
+            ? <EmptyState icon={IconDisk} title={t("nothing on disk yet")}>{t("The game's frames, versions, cutouts and sheets show here with the room they take.")}</EmptyState>
             : <DiskTable sources={sources} onPrune={(source) => setPruning({ project: source.path })} />}
       </div>
       {pruning && <PruneSheet project={pruning.project ?? null} onClose={() => setPruning(null)} onDone={done} />}
@@ -102,7 +102,7 @@ function DiskTable({ sources, onPrune }: { sources: SizedSource[]; onPrune: (sou
     <>
       <table class="disk-table" aria-label={t("disk use by source and frame set")}>
         <thead><tr>
-          <th scope="col">{t("source / set")}</th><th scope="col" class="num">{t("frames")}</th><th scope="col" class="num">{t("picks")}</th>
+          <th scope="col">{t("source / set")}</th><th scope="col" class="num">{t("frames")}</th><th scope="col" class="num">{t("versions")}</th>
           <th scope="col" class="num">{t("cutouts")}</th><th scope="col" class="num">{t("sheet")}</th><th scope="col" class="num">{t("total")}</th>
           <th scope="col">{t("can be made again")}</th>
         </tr></thead>
@@ -123,7 +123,7 @@ function SetRow({ set }: { set: DiskSet }): JSX.Element {
     <tr class="disk-set">
       <th scope="row"><span title={set.from ? t("made from {name}", { name: set.from }) : set.name}>{set.name}</span> <span class="hint">{tn(set.count, "{n} frame", "{n} frames")}</span></th>
       <td class="num">{cell(kindBytes(set, "frames"))}</td>
-      <td class="num">{cell(kindBytes(set, "picks"))}</td>
+      <td class="num">{cell(kindBytes(set, "versions"))}</td>
       <td class="num">{cell(kindBytes(set, "cutouts"))}</td>
       <td class="num">{cell(kindBytes(set, "sheets", "animations"))}</td>
       <td class="num">{set.external ? <span class="hint">{t("a folder")}</span> : bytesText(set.bytes ?? 0)}</td>

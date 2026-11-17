@@ -12,12 +12,12 @@ import { useAnswer } from "../lib/hooks.js";
 import { t, tn, tw, w } from "../lib/i18n.js";
 
 type Footprint = Answer<"frameSetFootprint">;
-type Counted = "frames" | "picks" | "cutouts" | "sheets" | "animations" | "scenes" | "pictures" | "bytes";
+type Counted = "frames" | "versions" | "cutouts" | "sheets" | "animations" | "scenes" | "pictures" | "bytes";
 
 // The labels are marked words, drawn with tw().
 const ROWS: ReadonlyArray<[Counted, string]> = [
   ["frames", w("frames")],
-  ["picks", w("picks")],
+  ["versions", w("versions")],
   ["cutouts", w("cutouts")],
   ["sheets", w("sprite sheet")],
   ["animations", w("animation")],

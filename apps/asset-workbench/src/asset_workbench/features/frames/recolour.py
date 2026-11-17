@@ -234,7 +234,7 @@ def _carry_anchors(studio: Studio, source: str, made: str) -> None:
     """The source's anchors beside the new set's frames: a recolour moves no pixel's place, so
     they hold as they are."""
     bench = cast("Workbench", studio.bench(source))
-    for where in (bench.edit.output, bench.edit.folder):
+    for where in (bench.current_folder(), bench.edit.output, bench.edit.folder):
         file = Path(where) / anchor_marks.FILE
         if file.is_file():
             shutil.copyfile(file, Path(studio.frame_files(made)[0]).parent / anchor_marks.FILE)

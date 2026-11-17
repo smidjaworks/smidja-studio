@@ -50,9 +50,65 @@ FrameSetList:
     active:
       type: [string, 'null']
       description: The open set's name; the build stages answer for it.
+    sheet:
+      type: [string, 'null']
+      description: >-
+        The sheet the open set packs when it is not the set's own (a sheet named apart, opened
+        from the sheet place); null for the set's own sheet. Left out where a set is only opened.
   required:
     - sets
     - active
+
+SheetRow:
+  type: object
+  description: One of the game's sprite sheets by name.
+  properties:
+    name:
+      type: string
+    set:
+      type: string
+      description: The set it is packed from, whose stages pack it.
+    sets:
+      type: array
+      items:
+        type: string
+      description: Every set on it, the one it is packed from among them.
+    frames:
+      type: integer
+      minimum: 0
+    animations:
+      type: integer
+      minimum: 0
+    packed:
+      type: boolean
+      description: False for a sheet started and not packed yet.
+  required: [name, set, sets, frames, animations, packed]
+
+SheetList:
+  type: object
+  description: The game's sheets by name, and the one open (null for the open set's own).
+  properties:
+    sheets:
+      type: array
+      items:
+        $ref: '#/SheetRow'
+    sheet:
+      type: [string, 'null']
+    active:
+      type: [string, 'null']
+      description: The open set, the one the open sheet is packed from.
+  required: [sheets, sheet, active]
+
+NewSheetBody:
+  type: object
+  properties:
+    name:
+      type: string
+      description: The sheet's name, a set name's rules.
+    set:
+      type: string
+      description: The set it is packed from.
+  required: [name, set]
 
 SetMode:
   type: string
@@ -267,8 +323,9 @@ SetFootprint:
       type: string
     frames:
       type: integer
-    picks:
+    versions:
       type: integer
+      description: The set's versions after its own frames (picks, edit saves, goings back); they go with it.
     cutouts:
       type: integer
     hand_work:
@@ -299,7 +356,7 @@ SetFootprint:
     bytes:
       type: integer
       description: What the set and the stages' output for it take on disk.
-  required: [name, frames, picks, cutouts, hand_work, sheets, animations, scenes, pictures, made_from, joined_into, bytes]
+  required: [name, frames, versions, cutouts, hand_work, sheets, animations, scenes, pictures, made_from, joined_into, bytes]
 
 SetRemoval:
   description: What removing a set would delete, and what would lose it.
@@ -521,19 +578,7 @@ StageState:
     pick:
       $ref: '#/StageFolders'
     edit:
-      allOf:
-        - $ref: '#/StageFolders'
-        - type: object
-          properties:
-            cutouts:
-              type: string
-              enum: [none, current, behind]
-              description: >
-                How the saved cutouts stand to the frames edit reads: `none` when there are
-                none, `current` when they were saved from these frames, `behind` when from
-                others (picks saved again since). Pack reads the cutouts only when `current`;
-                `behind`, it reads what edit reads until they are cut out again.
-          required: [cutouts]
+      $ref: '#/StageFolders'
     pack:
       $ref: '#/StageFolders'
     animate:
@@ -577,9 +622,8 @@ StageFolders:
     input:
       type: string
       description: >
-        The folder it reads: pick reads the set, edit the picks once there are any,
-        pack (and compose) the cutouts when they were made from what edit reads, else
-        the picks, else the set.
+        The folder it reads: the set's current version (pick, pack, compose), or the version
+        edit works on (edit).
     output:
       type: string
     count:
@@ -613,6 +657,12 @@ BuildState:
         input:
           type: [string, 'null']
           description: The open set's folder.
+        versions:
+          description: The open set's versions; null when no set is open.
+          oneOf:
+            - type: 'null'
+            - $ref: './stages.yaml#/SetVersions'
       required:
         - stages
         - input
+        - versions

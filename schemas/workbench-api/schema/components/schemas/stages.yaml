@@ -93,10 +93,55 @@ PickSaved:
       minimum: 1
     output:
       type: string
-      description: The picked folder; edit and pack read it from now on.
+      description: The new version's folder; every stage reads it from now on.
+    version:
+      $ref: '#/SetVersion'
   required:
     - written
     - output
+    - version
+
+SetVersion:
+  type: object
+  description: One version of a frame set's frames.
+  properties:
+    n:
+      type: integer
+      minimum: 1
+    what:
+      type: string
+      description: What made it, in words (`picked 8 of 24`, `cut out`, `back to v2`).
+    detail:
+      type: [string, 'null']
+    at:
+      type: [string, 'null']
+      description: When it was made (ISO 8601); null for the set's own frames.
+    count:
+      type: integer
+      minimum: 0
+    by:
+      type: string
+      enum: [import, pick, edit, revert]
+    base:
+      type: [integer, 'null']
+      description: The version an edit save was made on (or the one gone back to was).
+  required: [n, what, detail, at, count, by, base]
+
+SetVersions:
+  type: object
+  description: A frame set's versions, newest first.
+  properties:
+    current:
+      type: integer
+      description: The version pick, pack, compose and the catalog read.
+    edit_base:
+      type: integer
+      description: The version edit works on (its hand work is laid on it).
+    versions:
+      type: array
+      items:
+        $ref: '#/SetVersion'
+  required: [current, edit_base, versions]
 
 EditFrames:
   type: object
@@ -710,7 +755,9 @@ EditSaved:
   properties:
     output:
       type: string
-      description: The cutouts folder; pack reads it from now on.
+      description: The cutouts folder edit writes; the save is copied in as the next version.
+    version:
+      $ref: '#/SetVersion'
     written:
       type: integer
     keyed:
@@ -735,6 +782,7 @@ EditSaved:
       description: Frames that carry anchors in the file written (0 when there is none).
   required:
     - output
+    - version
     - written
     - keyed
     - edited

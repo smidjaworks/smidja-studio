@@ -361,7 +361,6 @@ export default {
   "pause (space)": "pozastavit (mezerník)",
   "pause this prompt; the others go on": "pozastavit tento prompt; ostatní pokračují",
   "paused": "pozastaveno",
-  "picks": "výběry",
   "play (space)": "přehrát (mezerník)",
   "play here (p)": "přehrát tady (p)",
   "play, pause": "přehrát, pozastavit",

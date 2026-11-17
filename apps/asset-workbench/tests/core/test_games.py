@@ -40,7 +40,9 @@ def test_a_footage_folder_opens_as_a_set_of_the_game_and_builds_into_its_own_out
     post_json(workbench.base, "/build/frames/open", {"name": "sleeping"})
     post_json(workbench.base, "/build/pick/save", {"indices": [0, 2]})
     assert sorted(
-        p.name for p in (footage / "out" / "picked" / "sleeping").iterdir() if p.suffix == ".png"
+        p.name
+        for p in (footage / "out" / "versions" / "sleeping" / "2").iterdir()
+        if p.suffix == ".png"
     ) == ["frame_000.png", "frame_002.png"]
 
 

@@ -15,13 +15,13 @@ import { t } from "../lib/i18n.js";
 type Footprint = Answer<"frameSetFootprint">;
 type Asked = { found: Footprint; go: () => void };
 
-const goesAlong = (found: Footprint): boolean => found.picks + found.cutouts + found.hand_work > 0;
+const goesAlong = (found: Footprint): boolean => found.versions + found.cutouts + found.hand_work > 0;
 
 // The question itself: what goes with the old frames, and what stays although it was made of them.
 function ReplaceSetDialog({ asked, onClose }: { asked: Asked; onClose: () => void }): JSX.Element {
   const { found, go } = asked;
   const goes: GoesRow[] = [
-    [t("picks"), found.picks],
+    [t("versions"), found.versions],
     [t("cutouts"), found.cutouts],
     [t("frames with hand work in edit"), found.hand_work],
   ];

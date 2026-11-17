@@ -18,6 +18,7 @@ import weakref
 from pathlib import Path
 
 from sprite_workbench import operations
+from sprite_workbench.chain import versions_of
 from sprite_workbench.web.errors import Exists, Invalid, Missing
 from workbench_events import Built, Removed
 
@@ -34,7 +35,7 @@ from .preferences import Preferences
 from .projectdir import adopt_legacy, project_file
 from .recipes.recipes import Recipes
 from .recipes.runs import RecipeLine
-from .services import set_admin
+from .services import set_admin, sheets
 
 IMAGE_SUFFIXES = frameset.IMAGE_SUFFIXES
 
@@ -125,6 +126,8 @@ class Studio:
         self.refine.tab_of = self.tabs.current_id
         self.refine.scope = self.tabs.using
         self.active_set: str | None = None
+        # The sheet the open set packs, when it is not its own (a sheet named apart).
+        self.active_sheet: str | None = None
         # What the describe pipeline said about a held render, by (render id, pipeline ref):
         # the likeness checks describe each picture with a ComfyUI run, so a render checked
         # in the hand-off sheet and grouped in the gallery is described once. Kept in memory;
@@ -242,14 +245,20 @@ class Studio:
         either (work that went on without a pick does not wait for one). A set made from another
         (mirror, copy, resize, remove background, an edit) holds what its source's picks left,
         and never waits. Read from the output folders the build steps read, not from the
-        activity log."""
+        activity log: a set with a version after its first was picked or edited."""
         if built.get("from"):
             return False
         name = built["name"]
         root = Path(self.output_root)
-        made = (root / "picked" / name, root / "cutouts" / name)
+        try:
+            folder = self._folder_of(name)
+        except KeyError:
+            return False
+        cutouts = root / "cutouts" / name
+        cut = cutouts.is_dir() and any(p.suffix == ".png" for p in cutouts.iterdir())
         return (
-            not any(_has_files(folder) for folder in made)
+            len(versions_of(folder, root).all()) == 1
+            and not cut
             and not (root / "sheets" / f"{name}.png").is_file()
         )
 
@@ -660,12 +669,12 @@ class Studio:
 
     def _reset_set(self, name: str, mode: str) -> None:
         """Drop the build stages held for a set that was just written, and, when it was
-        replaced, the picks and cutouts of what it was: they address frames by position,
+        replaced, the versions and cutouts of what it was: they address frames by position,
         and those are other frames now (edit and pack would read the old incarnation's)."""
         with self._bench_lock:
             self._benches.pop(name, None)
         if mode == "replace":
-            for stage in ("picked", "cutouts"):
+            for stage in ("versions", "picked", "cutouts"):
                 shutil.rmtree(Path(self.output_root) / stage / name, ignore_errors=True)
 
     def _opened(self, built: dict, mode: str, source: str, *, opens: bool = True) -> dict:
@@ -678,9 +687,32 @@ class Studio:
         return built
 
     def open_set(self, name: str) -> None:
-        """Make an existing set the active one. KeyError when there is none."""
+        """Make an existing set the active one, on its own sheet. KeyError when there is none."""
         self._folder_of(name)
         self.active_set = name
+        self.active_sheet = None
+
+    def sheets(self) -> list[sheets.SheetRow]:
+        """The game's sheets by name, each with the set it is packed from."""
+        return sheets.list_sheets(self.output_root, [s["name"] for s in self.sets()])
+
+    def open_sheet(self, name: str) -> None:
+        """Open the sheet ``name``: its set, packing under that name."""
+        owner = sheets.owner_of(self.output_root, name, [s["name"] for s in self.sets()])
+        if owner is None:
+            raise Missing("sheet.no_such", "no sheet {name}", name=name)
+        self.open_set(owner)
+        self.active_sheet = name if name != owner else None
+
+    def new_sheet(self, name: str, set_name: str) -> None:
+        """Start a sheet called ``name`` packed from ``set_name``, and open it."""
+        name = frameset.clean_name(name)
+        self._folder_of(set_name)
+        if not sheets.free(self.output_root, name):
+            raise Exists("sheet.exists", "a sheet called {name} is there already", name=name)
+        if name != set_name:
+            sheets.record_owner(self.output_root, name, set_name)
+        self.open_sheet(name)
 
     def unmeasured_frames(self, name: str | None = None) -> int | None:
         """How many frames the next `bench()` will measure, or None when the
@@ -714,7 +746,12 @@ class Studio:
                     folder, output_root=self.output_root_of(name), on_progress=on_progress
                 )
                 self._made.add(self._benches[name])
-            return self._benches[name]
+            bench = self._benches[name]
+            # The open set packs the sheet opened with it; any other set its own.
+            use_sheet = getattr(bench, "use_sheet", None)
+            if callable(use_sheet):
+                use_sheet(self.active_sheet if name == self.active_set else None)
+            return bench
 
     def holds(self, bench: object) -> bool:
         """Whether ``bench`` is the build stages of one of this studio's sets."""
@@ -731,13 +768,5 @@ class Studio:
                 "prompts": {"count": self.prompts.count},
                 "generate": {"count": self.generate.count, "failed": self.generate.failed_count},
             },
-            "build": {"sets": self.sets(), "active": self.active_set},
+            "build": {"sets": self.sets(), "active": self.active_set, "sheet": self.active_sheet},
         }
-
-
-def _has_files(folder: Path) -> bool:
-    """A folder that exists and holds anything, as sprite-workbench's chain reads a stage's output."""
-    try:
-        return folder.is_dir() and any(folder.iterdir())
-    except OSError:
-        return False

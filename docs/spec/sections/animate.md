@@ -40,7 +40,13 @@ store; the server mirrors `write_animation`'s arithmetic (gif's rounding include
   before repeats and runs, so it can differ from the counter); the frame's ms is the placeholder,
   *×2* doubles it, `h` doubles it too and shift+h lets it go. Each writes the holds knob: the
   position's own `k=ms` is taken out and the new one put last, so it wins over a range that covers
-  it (shift+h then leaves the range's hold).
+  it (shift+h then leaves the range's hold). *as the timing says* (on a held one) lets it go too.
+- **Each step plays** under *what plays* (`StepTimes`, `animate/animate_steps.tsx`; build places
+  rethink canvas 2026-11-17, the scene's timeline rows moved here): a column per played step, its
+  picture and how long it plays (`.tl-hold`, held ones in the accent). A click puts the playhead on
+  that step, so the hold row says it; shift-click chooses more steps beside the one in view (a
+  plain click lets them go), and the hold row then says *steps 6, 12 play* and writes one `k=ms`
+  per frame among them.
 - **Sheet strip** under the player: every frame of the sheet, the animation's own in the order it
   plays them in the places they take (a frame left out keeps its place). A `Segmented` *frames |
   runs* over it says what a click does, with a hint beside it.

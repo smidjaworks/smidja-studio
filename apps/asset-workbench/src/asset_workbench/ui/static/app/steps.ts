@@ -1,18 +1,19 @@
-// The chain's steps and the rail's two places that hold them, and where a project resumes.
+// The chain's steps and the rail's places that hold them, and where a project resumes.
 //
-// The chain has two halves, each a place of the rail: make is *generate* (prompts to renders)
-// and build is *compose* (frames to a sheet and its animations, sprite-workbench's own pages).
-// A step's id is what the server and the stages call it; its name is what the stepper and the
-// address say (the generate step reads "render" and the compose step "scene", so no place holds
-// a step of its own name). A build step's `event` is the activity event that says it has been
-// saved for a frame set. What each make step draws is `makeViews` in app/views.tsx; the build
-// steps are one BuildStage.
+// Each "half" is a place of the rail (build places rethink canvas 2026-11-17): make is
+// *generate* (prompts to renders, a stepper), and the frames have three places of their own,
+// sprite-workbench's pages: *edit* (pick and edit a set; every save a version), *sheet* (pack
+// and its animations) and *layers* (sets laid over each other). A step's id is what the server
+// and the stages call it; its name is what the address says (the generate step reads "render"
+// and the compose step "scene"). A build step's `event` is the activity event that says it has
+// been saved for a frame set. What each make step draws is `makeViews` in app/views.tsx; the
+// build steps are one BuildStage.
 
 import { navItems } from "../lib/route.js";
 import { w } from "../lib/i18n.js";
 import type { GuidePlace } from "../lib/guide_link.js";
 
-export type Half = "make" | "build";
+export type Half = "make" | "edit" | "sheet" | "layers";
 // `guide` is the guide's page on the step, and its section where the page tells of more than it:
 // what the place's "?" and F1 open while the step is shown (canvas 2026-11-17, T2).
 export type Step = { id: string; name: string; half: Half; event?: string; guide: GuidePlace };
@@ -21,14 +22,19 @@ export const STEPS: ReadonlyArray<Step> = [
   { id: "pipeline", name: w("pipeline"), half: "make", guide: { page: "app-generate", anchor: "pipeline-step" } },
   { id: "prompts", name: w("prompts"), half: "make", guide: { page: "app-prompts" } },
   { id: "generate", name: w("render"), half: "make", guide: { page: "app-generate", anchor: "render-step" } },
-  { id: "pick", name: w("pick"), half: "build", event: "picked", guide: { page: "app-pick" } },
-  { id: "edit", name: w("edit"), half: "build", event: "cutout", guide: { page: "app-edit" } },
+  { id: "pick", name: w("pick"), half: "edit", event: "picked", guide: { page: "app-pick" } },
+  { id: "edit", name: w("edit"), half: "edit", event: "cutout", guide: { page: "app-edit" } },
   // The sheet step packs the frames and names the animations the sheet carries.
-  { id: "pack", name: w("sheet"), half: "build", event: "packed", guide: { page: "app-pack" } },
-  { id: "compose", name: w("scene"), half: "build", event: "composed", guide: { page: "app-compose" } },
+  { id: "pack", name: w("sheet"), half: "sheet", event: "packed", guide: { page: "app-pack" } },
+  { id: "compose", name: w("scene"), half: "layers", event: "composed", guide: { page: "app-compose" } },
 ];
 export const MAKE_STEPS = STEPS.filter((step) => step.half === "make");
-export const BUILD_STEPS = STEPS.filter((step) => step.half === "build");
+export const BUILD_STEPS = STEPS.filter((step) => step.half !== "make");
+// The step a frames place opens on when it has none of its own yet.
+const FIRST_STEP: Record<string, string> = { edit: "edit", sheet: "pack", layers: "compose" };
+export const firstStepOf = (half: string): string => FIRST_STEP[half] ?? "edit";
+// Whether a half is one of the frames' places (not make's stepper).
+export const isBuildHalf = (half: string | null | undefined): boolean => !!half && half !== "make";
 // "animate" was a step of its own; asked for, it opens the sheet step on its animations.
 export const STEP_NAMES = [...STEPS.map((step) => step.id), "animate"];
 export const BUILD_NAMES = BUILD_STEPS.map((step) => step.id);
@@ -36,7 +42,7 @@ export const BUILD_NAMES = BUILD_STEPS.map((step) => step.id);
 export const CLI_ID = "cli";
 
 export const halfOf = (id: string | null): string | null =>
-  (id === "animate" ? "build" : STEPS.find((step) => step.id === id)?.half ?? null);
+  (id === "animate" ? "sheet" : STEPS.find((step) => step.id === id)?.half ?? null);
 
 // The rail's place for each half, and back (nav.json's `half`). Read from the rail's items as
 // they are asked, after the features are known (lib/flags.ts).

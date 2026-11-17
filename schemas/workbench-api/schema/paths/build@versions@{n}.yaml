@@ -1,0 +1,27 @@
+delete:
+  tags:
+  - Versions
+  summary: Forget a version
+  description: >-
+    Version `n` and its frames gone. Not the first (the set's own frames), the current one or
+    the one edit works on.
+  operationId: forgetVersion
+  parameters:
+  - name: n
+    in: path
+    required: true
+    schema:
+      type: integer
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/stages.yaml#/SetVersions
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/StageConflict

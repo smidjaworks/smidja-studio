@@ -20,6 +20,7 @@ import type { AnimDraft } from "./animate_draft.js";
 import { useEditorActions } from "./animate_actions.js";
 import { heldAt, runsText, withHold } from "./animate_model.js";
 import { holdKeys, HoldRow } from "../holds.js";
+import { placeOf, StepTimes } from "./animate_steps.js";
 import type { Holding } from "../holds.js";
 import type { AnimRow, Draft, Plan, SheetAnimation, SheetState } from "./animate_model.js";
 import { t } from "../../../lib/i18n.js";
@@ -52,15 +53,32 @@ function seamOf(plan: Plan | null, fine: Set<string>) {
 }
 
 // The position in view held longer, as the holds knob says it (`6=280`, positions of the frames it
-// is made of, from 1): the frame playing now's place among them. None without a plan.
-function sheetHolding({ plan, play, base, knobs, set }: AnimDraft): Holding | null {
+// is made of, from 1): the frame playing now's place among them, and the steps chosen beside it
+// (shift-click on the ms row), all held by one number. None without a plan.
+function sheetHolding({ plan, play, base, knobs, set }: AnimDraft, chosen: number[]): Holding | null {
   const k = base.indexOf(play.now);
   if (!plan || !play.order.length || k < 0) return null;
   const p = Math.min(play.position, play.order.length - 1);
+  const places = [...new Set([k, ...chosen.map((step) => placeOf(plan, base, step))])].filter((at) => at >= 0);
+  const steps = [...new Set([p, ...chosen])].sort((a, b) => a - b).map((step) => step + 1);
   return {
     position: k, held: heldAt(knobs.holds, k), own: (plan.durations ?? plan.effective)[p],
-    hold: (ms) => set("holds", withHold(knobs.holds, k, ms)),
+    hold: (ms) => set("holds", places.reduce((text, at) => withHold(text, at, ms), knobs.holds)),
+    label: places.length > 1 ? t("steps {list} play", { list: steps.join(", ") }) : undefined,
   };
+}
+
+// Steps chosen with shift-click on the ms row, beside the one in view; a plain click lets them go.
+function useChosenSteps(draft: AnimDraft) {
+  const [chosen, setChosen] = useState<number[]>([]);
+  const onStep = (position: number, add: boolean) => {
+    const { player } = draft.play;
+    if (add) { setChosen((now) => (now.includes(position) ? now.filter((p) => p !== position) : [...now, position])); return; }
+    setChosen([]);
+    player.setPlaying(false);
+    player.setAt(position);
+  };
+  return { chosen, onStep };
 }
 
 // The editor's state: the draft, the strip's edits and mode, the run menu, the actions, the keys.
@@ -75,7 +93,8 @@ function useAnimationEditor({ sheet, item, start, names, onStored, onDraft, onRe
   // What a click on the strip means (sheet canvas, R2): frames in or out, or picking runs.
   const [mode, setModeState] = useState("frames");
   const setMode = (to: string) => { setModeState(to); runs.setPicking(null); };
-  const holding = sheetHolding(draft);
+  const steps = useChosenSteps(draft);
+  const holding = sheetHolding(draft, steps.chosen);
   // Escape lets go of the frames picked, then of the run chosen; space plays and pauses; h holds.
   useKeymap("animate", {
     letGo: runs.letGo,
@@ -86,7 +105,7 @@ function useAnimationEditor({ sheet, item, start, names, onStored, onDraft, onRe
   const isTaken = !!trimmed && trimmed !== (item && item.name) && names.includes(trimmed);
   const reorder = mode === "frames" && frames.unique ? frames.reorder : null;
   return {
-    sheet, item, draft, frames, actions, runMenu, mode, setMode, isTurned, trimmed, isTaken, reorder, holding,
+    sheet, item, draft, frames, actions, runMenu, mode, setMode, isTurned, trimmed, isTaken, reorder, holding, steps,
     revision: sheet.revision, ...seamOf(plan, draft.fine),
   };
 }
@@ -97,7 +116,7 @@ type Editor = ReturnType<typeof useAnimationEditor>;
 // unsaved, or a copy).
 export function AnimationEditor(props: AnimationEditorProps): JSX.Element {
   const editor = useAnimationEditor(props);
-  const { draft, actions, mode, trimmed, isTaken, holding, revision } = editor;
+  const { draft, actions, mode, trimmed, isTaken, holding, revision, steps } = editor;
   const { knobs, plan, play, runs, base } = draft;
   const { player, order } = play;
   return (
@@ -111,6 +130,8 @@ export function AnimationEditor(props: AnimationEditorProps): JSX.Element {
         base={base} mode={mode} position={play.position} thumbOf={(frame) => api.animate.thumbUrl(frame, 96, revision)}
         onSeek={(p) => { player.setPlaying(false); player.setAt(p); }}
         onChooseRun={runs.choose} />}
+      {plan && order.length > 0 && <StepTimes plan={plan} base={base} holds={knobs.holds} position={play.position}
+        chosen={steps.chosen} onStep={steps.onStep} thumbOf={(frame) => api.animate.thumbUrl(frame, 96, revision)} />}
       {holding && <HoldRow holding={holding} title={t("hold this position longer: written into the holds knob; empty plays it as the timing says")} />}
       <EditorStrip editor={editor} />
       <EditorFoot editor={editor} />

@@ -104,6 +104,8 @@ ErrorCode:
     - edit.layer_duplicate_id
     - edit.layer_opacity_range
     - save.not_empty
+    - versions.no_version
+    - versions.keep_this_one
     - edit.anchors_before_resize
     - edit.name_clash
     - compose.picture_bad_name
@@ -822,6 +824,8 @@ ErrorCode:
     - frame.missing
     - project.preview_missing
     - sheet.missing
+    - sheet.no_such
+    - sheet.exists
     - lineage.thumb_missing
     - lineage.file_missing
     - settings.keyring_store

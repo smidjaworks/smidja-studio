@@ -65,7 +65,7 @@ def test_a_set_built_in_a_footage_folder_is_removed_with_what_its_out_holds(
     Image.new("RGBA", (8, 8)).save(out / "frame_000.png")
 
     found = get_json(bare_workbench.base, f"/framesets/footprint?project={footage}&name=clips-walk")
-    assert (found["frames"], found["picks"]) == (3, 1)
+    assert (found["frames"], found["versions"]) == (3, 1)
 
     status, gone = post_json(
         bare_workbench.base, f"/framesets?project={footage}&name=clips-walk", {}, method="DELETE"
@@ -102,7 +102,11 @@ def test_a_set_in_the_open_project_goes_through_its_studio(bare_workbench, tmp_p
     )
 
     assert status == 200
-    assert get_json(bare_workbench.base, "/state.json")["build"] == {"sets": [], "active": None}
+    assert get_json(bare_workbench.base, "/state.json")["build"] == {
+        "sets": [],
+        "active": None,
+        "sheet": None,
+    }
     assert get_json(bare_workbench.base, "/events.json")["events"][0]["kind"] == "removed"
 
 

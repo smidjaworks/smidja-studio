@@ -162,6 +162,10 @@ tags:
     description: The game's story as acts, quests and their steps; what each step still needs from the catalog; the map of how the quests hang together through the flags they give and need; a step's dialog as a screenplay of lines and the flow read from them.
   - name: Pick
     description: sprite-workbench's pick stage, for the open frame set.
+  - name: Sheets
+    description: The game's sprite sheets by name, each packed from one set.
+  - name: Versions
+    description: The open frame set's versions, every save that changed its frames.
   - name: Edit
     description: sprite-workbench's edit stage, keying the background out frame by frame.
   - name: Pack
@@ -735,6 +739,12 @@ paths:
     $ref: ./paths/story@relations@remove.yaml
   /build/frames/derive:
     $ref: ./paths/build@frames@derive.yaml
+  /build/sheets:
+    $ref: ./paths/build@sheets.yaml
+  /build/sheets/open:
+    $ref: ./paths/build@sheets@open.yaml
+  /build/sheets/new:
+    $ref: ./paths/build@sheets@new.yaml
   /build/frames/open:
     $ref: ./paths/build@frames@open.yaml
   /build/likeness:
@@ -767,6 +777,12 @@ paths:
     $ref: ./paths/build@edit@work.yaml
   /build/edit/save:
     $ref: ./paths/build@edit@save.yaml
+  /build/versions.json:
+    $ref: ./paths/build@versions.json.yaml
+  /build/versions/{n}/current:
+    $ref: ./paths/build@versions@{n}@current.yaml
+  /build/versions/{n}:
+    $ref: ./paths/build@versions@{n}.yaml
   /build/pack/layout:
     $ref: ./paths/build@pack@layout.yaml
   /build/pack/preview:

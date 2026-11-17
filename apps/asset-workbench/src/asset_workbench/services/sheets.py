@@ -1,0 +1,108 @@
+"""A game's sprite sheets by name (build places rethink canvas 2026-11-17).
+
+A sheet is ``<output_root>/sheets/<name>.png`` with its atlas beside it. It is packed from one
+set, its *owner* (whose stages pack it), and may carry others the pack joined in (the atlas's
+``sets``). A set's own sheet has its name; a sheet of another name records its owner in
+``sheets/sheets.json`` (``{sheet: set}``), written when it is started, since a sheet not yet
+packed has no atlas to say so.
+"""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from typing import TypedDict
+
+from workbench_core.jsonstore import write_atomic
+
+from .. import frameset
+
+OWNERS = "sheets.json"
+
+
+class SheetRow(TypedDict):
+    """One sheet as the sheet place lists it: its name, the set it is packed from, every set
+    on it, how many frames and animations it holds (0 before its first pack)."""
+
+    name: str
+    set: str
+    sets: list[str]
+    frames: int
+    animations: int
+    packed: bool
+
+
+def owners(output_root: Path) -> dict[str, str]:
+    """The sheets started under a name of their own, each with the set it is packed from."""
+    try:
+        held = json.loads((Path(output_root) / "sheets" / OWNERS).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    if not isinstance(held, dict):
+        return {}
+    return {str(k): str(v) for k, v in held.items() if isinstance(v, str)}
+
+
+def record_owner(output_root: Path, sheet: str, set_name: str) -> None:
+    held = owners(output_root)
+    held[sheet] = set_name
+    folder = Path(output_root) / "sheets"
+    folder.mkdir(parents=True, exist_ok=True)
+    write_atomic(folder / OWNERS, json.dumps(held, indent=2, sort_keys=True) + "\n")
+
+
+def _atlas(path: Path) -> dict:
+    try:
+        held = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return held if isinstance(held, dict) else {}
+
+
+def _row(name: str, owner: str, atlas: dict, packed: bool) -> SheetRow:
+    spans = [s for s in atlas.get("sets") or [] if isinstance(s, dict) and s.get("set")]
+    sets = [str(s["set"]) for s in spans] or [owner]
+    return {
+        "name": name,
+        "set": owner,
+        "sets": sets if owner in sets else [owner, *sets],
+        "frames": len(atlas.get("frames") or []),
+        "animations": len(atlas.get("animations") or []),
+        "packed": packed,
+    }
+
+
+def list_sheets(output_root: Path, set_names: list[str]) -> list[SheetRow]:
+    """Every sheet of the game whose set is still there: the packed ones, and the ones started
+    but not packed yet. By name."""
+    folder = Path(output_root) / "sheets"
+    started = owners(output_root)
+    known = set(set_names)
+    rows: dict[str, SheetRow] = {}
+    for picture in sorted(folder.glob("*.png")) if folder.is_dir() else []:
+        atlas_file = picture.with_suffix(".json")
+        if not atlas_file.is_file():
+            continue
+        name = picture.stem
+        owner = started.get(name) or (name if name in known else None)
+        if owner in known:
+            rows[name] = _row(name, owner, _atlas(atlas_file), True)
+    for name, owner in started.items():
+        if name not in rows and owner in known:
+            rows[name] = _row(name, owner, {}, False)
+    return [rows[name] for name in sorted(rows)]
+
+
+def owner_of(output_root: Path, sheet: str, set_names: list[str]) -> str | None:
+    """The set the sheet ``sheet`` is packed from, or None for no such sheet."""
+    return next(
+        (row["set"] for row in list_sheets(output_root, set_names) if row["name"] == sheet), None
+    )
+
+
+def free(output_root: Path, sheet: str) -> bool:
+    """Whether no sheet has the name ``sheet`` yet."""
+    name = frameset.clean_name(sheet)
+    return not (Path(output_root) / "sheets" / f"{name}.png").exists() and name not in owners(
+        output_root
+    )

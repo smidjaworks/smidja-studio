@@ -36,6 +36,8 @@ type SetAction = { id: string; label: string; desc: string; disabled?: boolean; 
 
 // A folder of frames opened as it is was not made here: it can be mirrored, not copied or removed.
 export const THIS_SET = (set: string | null, external: boolean, step: string): (SetAction | "divider")[] => [
+  // Edit's place has no stepper: picking the frames again is a row (every pick save a version).
+  ...(step === "edit" ? [{ id: "pick", label: t("pick again…"), desc: t("choose which frames go on; the pick is the next version") }] : []),
   ...(step === "edit" ? [{ id: "size", label: t("character size…"), desc: t("the heights of the frames, and a new set at one height") }] : []),
   ...(step === "edit" ? [{ id: "recolour", label: t("recolour…"), desc: t("its colours as groups, moved in place or into a new set") }] : []),
   // What the set can become, as its tile's menu says it (shared/set_make.tsx): the same rows first.
