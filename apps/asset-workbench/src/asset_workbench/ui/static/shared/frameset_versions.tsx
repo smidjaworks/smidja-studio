@@ -10,6 +10,7 @@ import { useState } from "../vendor/hooks.module.js";
 import { useBanner } from "../ui/banner.js";
 import { useAnswer } from "../lib/hooks.js";
 import { agoText } from "../lib/format.js";
+import { Thumb } from "./thumb.js";
 import * as api from "../lib/api.js";
 import { t, tn } from "../lib/i18n.js";
 
@@ -65,7 +66,7 @@ function VersionCard({ version, held, project, name, isShown, onShow }: { versio
     <div class={"hist-card" + (isShown ? " on" : "")}>
       <button type="button" class="hist-card-main" aria-pressed={isShown} title={t("play this version's frames")} onClick={onShow}>
         <span class="hist-thumb" style="--hist-thumb:40px">
-          <img loading="lazy" alt="" src={api.framesets.thumbUrl(project, name, 80, 0, version.n)} /></span>
+          <Thumb src={api.framesets.thumbUrl(project, name, 80, 0, version.n)} /></span>
         <span class="hist-card-text">
           <span class="hist-card-title"><b class="mono">{versionLabel(version.n)}</b> {version.what}</span>
           <span class="hist-card-meta">{metaOf(version, held)}</span>
