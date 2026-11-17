@@ -238,7 +238,7 @@ BOUNDARIES = "tests/core/test_boundaries.py"
 
 # Never worth a test run.
 IGNORED = re.compile(
-    r"^(docs/|samples/|scripts/|\.claude/|\.gitignore|\.gitattributes|ruff\.toml|"
+    r"^(docs/|samples/|site/|scripts/|\.claude/|\.gitignore|\.gitattributes|ruff\.toml|"
     r"\.git-blame-ignore-revs|"
     r"[^/]+\.(md|png|jpg|txt)$)|\.(md|png|jpg)$|/(README|CHANGELOG)|/examples/"
 )
