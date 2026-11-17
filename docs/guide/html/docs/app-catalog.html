@@ -48,7 +48,7 @@
 <li><a href="app-prompts.html">Prompts</a></li>
 </ul>
 <p class="side-head">Plan</p><ul class="side-list">
-<li><a href="app-catalog.html" aria-current="page">Catalog</a><ul class="toc"><li class="lvl2"><a href="#tabs">Tabs</a></li><li class="lvl2"><a href="#working-on-a-character">Working on a character</a></li><li class="lvl2"><a href="#game-export">Game export</a></li><li class="lvl2"><a href="#auto-tag-rules">Auto-tag rules</a></li></ul></li>
+<li><a href="app-catalog.html" aria-current="page">Catalog</a><ul class="toc"><li class="lvl2"><a href="#tabs">Tabs</a></li><li class="lvl2"><a href="#working-on-a-character">Working on a character</a></li><li class="lvl2"><a href="#relationships">Relationships</a></li><li class="lvl3"><a href="#an-example-a-family-and-a-rival">An example: a family and a rival</a></li><li class="lvl3"><a href="#on-a-board">On a board</a></li><li class="lvl2"><a href="#game-export">Game export</a></li><li class="lvl2"><a href="#auto-tag-rules">Auto-tag rules</a></li></ul></li>
 <li><a href="app-level.html">Levels</a></li>
 <li><a href="app-story.html">Story</a></li>
 <li><a href="app-game.html">Game</a><ul class="side-sub"><li><a href="app-disk.html">Disk</a></li></ul></li>
@@ -88,9 +88,11 @@
 <li><strong>story</strong>: where the story names the character. Each quest it is in with all of the quest's steps, the ones it is not in dimmed, and what it says, by dialog or by expression. <strong>open the quest</strong>, <strong>open the dialog</strong> and a click on a line go to that place in the <a href="app-story.html">Story</a>.</li>
 <li><strong>reel</strong>: every animation side by side on one floor at one scale, playing together. Animations whose height is off are marked.</li>
 <li><strong>sides</strong>: one animation from every direction the character faces, each placed where it faces: one floor for a side view, a square from above for top-down, a diamond for isometric (set under game › about). A missing side shows the opposite one mirrored, or offers <strong>assign animation…</strong>; <strong>make the missing sides…</strong> opens the slot that makes them.</li>
+<li><strong>relations</strong>: the character's ties to the others, grouped by kind, and a small map of them. See <a href="#relationships">Relationships</a>.</li>
 <li><strong>sounds</strong>: one row per action, each animation and each voice line (<em>greet</em>, <em>win</em>), with its sounds. <strong>add…</strong> takes files from disk, tracks from the assets, or <strong>generate…</strong>, which opens a generate tab with a prompt made from the character's description and the action; pick an audio pipeline there. <strong>missing</strong> shows the actions with no sound yet.</li>
 </ul></li>
 <li><strong>Line-up</strong>: every character side by side, to check heights and pace. Show one animation with a height ruler and a table, or every animation in a grid. <strong>set from file</strong> saves the measured height as the character's standing height.</li>
+<li><strong>Relations</strong>: every character on one map, with the ties between them. See <a href="#relationships">Relationships</a>.</li>
 <li><strong>Backgrounds</strong>: areas down the side, layers across the top. Variants (night, rain) get their own rows.</li>
 <li><strong>Assets</strong>: everything else, in an editable tree of types (Sprite &gt; Prop &gt; Furniture).</li>
 <li><strong>Gaps</strong>: everything not approved yet, blockers first. Copy it as Markdown or CSV to hand to an artist.</li>
@@ -105,6 +107,26 @@
 <li><strong>Assign to the catalog</strong>: put a kept sheet's animation on a character's animation type for the chosen directions. A new character, asset or background can also be made from pictures in the <a href="app-assets.html">Assets</a> (<strong>add to the catalog</strong>), or from the idea board.</li>
 <li>Click a sprite in the reel or line-up for a player with frame stepping, onion skin and the pixel grid. <strong>open in scene</strong> opens it in compose.</li>
 </ul>
+<h2 id="relationships">Relationships</h2>
+<p>Who is whose mother, sister, rival or mentor. The catalog keeps these ties, so every board and every place that shows the characters agrees on them.</p>
+<p>A tie goes from one character to another and reads "from is to's label": <em>Ember Matron is Fire Mage's mother</em>. It has:</p>
+<ul>
+<li>a <strong>kind</strong>: family, friend, ally, rival, enemy, mentor, serves or other. The kind decides how the tie is drawn: family is a solid line, friends and allies dotted, rivals and enemies dashed, a mentor or who serves whom solid with an arrow.</li>
+<li>a <strong>label</strong>: a few words of your own, such as <em>mother</em>, <em>older sister</em> or <em>rival since the frost festival</em>.</li>
+<li><strong>both ways</strong> or <strong>one way</strong>. Sisters and rivals hold both ways and show ⇄; a mother or a mentor holds one way.</li>
+<li>a <strong>note</strong>, in markdown, for whoever writes the story with the two of them.</li>
+</ul>
+<p>Two characters have one tie each way, and a tie both ways is their only one. A character cannot be tied to itself. Removing a character removes its ties.</p>
+<h3 id="an-example-a-family-and-a-rival">An example: a family and a rival</h3>
+<ol>
+<li>Open the catalog, <strong>Characters</strong>, and pick <em>Ember Matron</em>. Choose <strong>relations</strong> in its view switch.</li>
+<li><strong>relate to…</strong>: pick <em>Fire Mage</em>; under <em>Ember Matron is their</em> pick <strong>family</strong>; label <em>mother</em>; <strong>one way</strong>. Then <strong>relate</strong>. The row reads <em>Ember Matron is Fire Mage's mother</em>. Made the wrong way round, <strong>reverse</strong> in the row's <strong>⋯</strong> menu turns it.</li>
+<li>Pick <em>Fire Mage</em> and <strong>relate to…</strong> again: <em>Snow Fox Noble</em>, <strong>rival</strong>, label <em>rival since the frost festival</em>, <strong>both ways</strong>. Fire Mage's list now has <em>Ember Matron</em> under <em>family</em> and <em>Snow Fox Noble</em> under <em>rivals and enemies</em>, and her small map shows both ties.</li>
+<li>Open <strong>Relations</strong>. Every character is on the map. Click the dashed <em>rival ⇄</em> chip: the panel at the side changes its kind, label, both ways or one way and note, turns it round with <strong>reverse</strong>, or removes it.</li>
+</ol>
+<p>On the map, drag a card to move it; <strong>tidy</strong> lays them out again. The chips at the top show only the kinds you pick. <strong>relate two…</strong> ties any two characters without opening either.</p>
+<h3 id="on-a-board">On a board</h3>
+<p>Put two characters' cards on a board and the tie the catalog has between them shows as a line with a link mark. It is read only there: change it in the catalog. A relation you draw on the board between two characters' cards has <strong>save to the catalog as ▾</strong> in its bar: pick a kind, or <strong>just this label, as written</strong>, and it becomes a tie in the catalog.</p>
 <h2 id="game-export">Game export</h2>
 <p>Writes the approved animations (or, if you choose, those to review too with <strong>+ to review</strong>, or <strong>all</strong>) into your game's folder for Godot, Unity or plain files, with an optional <code>assets.json</code> manifest. The right side shows exactly what will be written. Sheets whose height drifts are held back. A file you changed in the game is kept unless you choose to replace it.</p>
 <h2 id="auto-tag-rules">Auto-tag rules</h2>

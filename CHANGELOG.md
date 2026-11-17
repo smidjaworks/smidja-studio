@@ -222,6 +222,20 @@ What changes before 1.0.0 is tagged is folded into it when it is.
 
 ### Added
 
+- **Relationships between characters (2026-11-17, TODO canvas SmEEXN2M, R1 + R2 + R3).** The
+  catalog keeps ties between its characters: a kind (family, friend, ally, rival, enemy, mentor,
+  serves, other), free words (*mother*, *rival since the frost festival*), both ways or one way,
+  and a markdown note for the writer. One tie per ordered pair, a tie both ways the only one of
+  its pair, never to oneself; a tie goes with either character (alembic 0025,
+  `character_relations`; `/catalog/relations/save|remove`, the ties in `/catalog.json`; codes
+  `relation.*`). Catalog › **Relations** draws every character on one map, the kind as the line
+  (family solid, friends dotted, rivals and enemies dashed, mentor and serves with an arrow, ⇄
+  for both ways), with filter chips, *tidy*, *relate two…* and the picked tie edited at the side.
+  A character's **relations** view lists its ties by kind, relates it to another in place and
+  draws its own small map. On a board, two character cards show the catalog's tie between them
+  (a link mark, read-only, never written into the board), and an edge drawn between two cards
+  can be *saved to the catalog as ▾* a kind. The agent tool `relate_characters` ties two
+  characters for the board's chat and MCP agents. New part: `RelationGraph` (a tie's row is the shared `ListRow`).
 - **A look's tags, to keep or strike, in its head (2026-11-16, canvas K4dmxgN4 GB).** Grouping by
   look put only `look-a` on the pictures, and what the describe pipeline read was never shown.
   The writer now also names each character (*fox noble*) and picks up to 6 tags for what makes
