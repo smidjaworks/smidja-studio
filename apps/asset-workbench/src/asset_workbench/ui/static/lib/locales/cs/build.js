@@ -327,7 +327,7 @@ export default {
   "reading the set…": "čtu sadu…",
   "real size": "skutečná velikost",
   "remove set…": "odstranit sadu…",
-  "removed {name} and its picks, cutouts, sheet and animations": "odstraněno {name} i s výběrem, výřezy, listem a animacemi",
+  "removed {name} and its versions, sheet and animations": "odstraněno {name} i s verzemi, listem a animacemi",
   "rename the layer": "přejmenovat vrstvu",
   "replace it": "nahradit ji",
   "replace the set called {name}": "nahradit sadu jménem {name}",

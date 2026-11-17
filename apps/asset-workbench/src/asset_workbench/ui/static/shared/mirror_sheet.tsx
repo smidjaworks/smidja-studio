@@ -76,3 +76,7 @@ export function MirrorSheet({ set, taken, onClose, onDone }: MirrorSheetProps): 
     </Dialog>{replaceAsk.dialog}</>
   );
 }
+
+// What a host says once the mirrored copy is made.
+export const mirroredLine = (result: Answer<"mirrorFrameSet">): string =>
+  t("made {name}: {n} frames mirrored from {from}", { name: result.name, n: result.frames.length, from: result.source?.set ?? "" });
