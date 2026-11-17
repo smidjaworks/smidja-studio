@@ -128,6 +128,13 @@ def read_set(project: Path, name: str) -> dict:
         raise Missing("frameset.missing", "no frame set {name}", name=name) from None
 
 
+def _origin(source: dict) -> str | None:
+    """The name of what a set's frames were taken from, for one taken in bulk: the clip's or
+    the folder's (the assets' *by source*, build places rethink canvas 2026-11-17, B)."""
+    path = source.get("path") if source.get("kind") in ("video", "folder") else None
+    return Path(str(path)).name if path else None
+
+
 def list_sets(project: Path) -> list[dict]:
     """Every set in the project, newest first, with what the page needs."""
     recover_sets(project)
@@ -158,6 +165,8 @@ def list_sets(project: Path) -> list[dict]:
                 # How: "video", "folder", a derivation ("mirror", "resize", ...), or
                 # "renders" for one built from chosen renders.
                 "kind": (data.get("source") or {}).get("kind") or "renders",
+                # The file or folder its frames were taken from (a clip, a folder), by name.
+                "origin": _origin(data.get("source") or {}),
             }
         )
     return sorted(found, key=lambda s: s.get("updated") or s.get("created") or "", reverse=True)

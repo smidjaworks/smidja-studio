@@ -16,6 +16,10 @@ The edit and sheet places work on one open set ([build](build.md)); this is the 
   card per version, newest first, the current one marked; a click plays that version's frames
   (`/catalog/frameset/thumb?version=`), and on an older one *make v<n> the current* goes back to it
   (`POST /framesets/versions/current`, a new version on top, the open project's stages told).
+- **Layout** (`Segmented`, pref `framesets.layout`): *grid*, or *by source* (board B): a section
+  per clip or folder the frames were taken from (a set's `origin`), else per first set of a chain,
+  headed *<source> and what was made from it* with its count; the first of the chain leads, the sets
+  made from it follow (`sourceGroups`, `frame_sets_model.ts`).
 - **Card**: the set's first frame, its name on a line of its own and `N frames · size` under it
   (so sets sharing a long prefix stay apart; the full name, the source and the set it was made
   from in the tooltip), a badge top right (`↩ <set>` when made from another, *folder* for an

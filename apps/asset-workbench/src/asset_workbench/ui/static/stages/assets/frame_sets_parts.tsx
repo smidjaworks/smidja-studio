@@ -18,7 +18,8 @@ import { TileSize } from "../../shared/tilesize.js";
 import type { TileSizeName } from "../../shared/tilesize.js";
 import { EmptyState } from "../../ui/empty.js";
 import { Drawer } from "../../ui/drawer.js";
-import { FILTERS, SORTS, countOf, keyOf, sizeLine } from "./frame_sets_model.js";
+import { FILTERS, LAYOUTS, SORTS, countOf, keyOf, sizeLine } from "./frame_sets_model.js";
+import { Segmented } from "../../ui/toggles.js";
 import type { FrameSource, ListedSet } from "./frame_sets_model.js";
 import { t, tw } from "../../lib/i18n.js";
 
@@ -71,10 +72,12 @@ type SetToolsProps = {
   onSort: (sort: string) => void;
   tiles: TileSizeName;
   onTiles: (size: TileSizeName) => void;
+  layout: string;
+  onLayout: (layout: string) => void;
 };
 
 // Which sets (with their counts), then the search, the source, the order and the tile size.
-export function SetTools({ game, matched, filter, onFilter, query, onQuery, projects, narrowed, sort, onSort, tiles, onTiles }: SetToolsProps): JSX.Element {
+export function SetTools({ game, matched, filter, onFilter, query, onQuery, projects, narrowed, sort, onSort, tiles, onTiles, layout, onLayout }: SetToolsProps): JSX.Element {
   return (
     <>
       <ChipGroup className="lib-kinds" label={t("which sets")} value={filter} onChange={onFilter}
@@ -95,6 +98,8 @@ export function SetTools({ game, matched, filter, onFilter, query, onQuery, proj
           <Dropdown label={t("sort")} value={sort} onChange={(event) => onSort(event.currentTarget.value)}
             options={SORTS.map((each) => [each.id, tw(each.label)])} /></div>
         <div class="lib-pick"><span>{t("size")}</span><TileSize value={tiles} onChange={onTiles} /></div>
+        <Segmented label={t("layout")} value={layout} onChange={onLayout}
+          options={LAYOUTS.map(([id, label]) => ({ value: id, label: tw(label) }))} />
       </div>
     </>
   );

@@ -65,3 +65,36 @@ export function countLine(all: ListedSet[], projects: FrameSource[], narrowed: F
   return `${tn(all.length, "{n} set", "{n} sets")}${bytes > 0 ? ` · ${bytesText(bytes)}` : ""}${!narrowed && projects.length > 1
     ? ` · ${tn(projects.length, "{n} source", "{n} sources")}` : ""}`;
 }
+
+// The layouts of the sets (build places rethink canvas 2026-11-17, B): one grid, or by source.
+export const LAYOUTS: [string, string][] = [["grid", w("grid")], ["source", w("by source")]];
+
+export type SourceGroup = { key: string; label: string; sets: ListedSet[] };
+
+// The set a chain of "made from" starts at, among the sets listed (itself when its parent is not).
+function rootOf(set: ListedSet, byName: Map<string, ListedSet>): ListedSet {
+  let at = set;
+  const seen = new Set([at.name]);
+  while (at.from && byName.has(at.from) && !seen.has(at.from)) {
+    at = byName.get(at.from)!; // has() just said so
+    seen.add(at.name);
+  }
+  return at;
+}
+
+// The sets shown, grouped by what they came from: the clip or folder the first of their chain was
+// taken from (`origin`), else that first set itself. In the order the groups first appear; in a
+// group, the first of the chain first.
+export function sourceGroups(shown: ListedSet[], all: ListedSet[]): SourceGroup[] {
+  const byName = new Map(all.map((set) => [set.name, set]));
+  const groups = new Map<string, SourceGroup>();
+  for (const set of shown) {
+    const root = rootOf(set, byName);
+    const key = root.origin ? `origin:${root.origin}` : `set:${root.name}`;
+    const group = groups.get(key) ?? { key, label: root.origin || root.name, sets: [] };
+    groups.set(key, group);
+    if (set === root) group.sets.unshift(set);
+    else group.sets.push(set);
+  }
+  return [...groups.values()];
+}

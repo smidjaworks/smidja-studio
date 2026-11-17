@@ -24,8 +24,9 @@ import { EmptyState, Loading, NoMatch } from "../../ui/empty.js";
 import { PageHead } from "../../ui/page_head.js";
 import { toggled } from "../../lib/collections.js";
 import { RemoveSelected, SelectionBar } from "../../shared/selection_bar.js";
-import { countLine, filterTest, keyOf, listedSets, matchingSets, removable } from "./frame_sets_model.js";
-import type { ListedSet, RemovableSet, SetToRemove } from "./frame_sets_model.js";
+import { countLine, filterTest, keyOf, listedSets, matchingSets, removable, sourceGroups } from "./frame_sets_model.js";
+import type { ListedSet, RemovableSet, SetToRemove, SourceGroup } from "./frame_sets_model.js";
+import { usePref } from "../../lib/prefs.js";
 import { SetDrawer, SetTile, SetTools } from "./frame_sets_parts.js";
 import { assignRows, copyName, duplicateRow, renameRow, savedSheetOf, setMakeActions } from "../../shared/set_make.js";
 import { AssignDialog } from "../../shared/assign_dialog.js";
@@ -62,6 +63,7 @@ function useFrameSets(version: number) {
   const [filter, setFilter] = useState("all");
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState("newest");
+  const [layout, setLayout] = usePref("framesets.layout", "grid");
   // The tile size is remembered for the whole workbench, not per game.
   const [tiles, setTiles] = useTileSize("framesets", "global");
   const [focus, setFocus] = useState<string | null>(null);
@@ -82,7 +84,7 @@ function useFrameSets(version: number) {
   const shown = matched.filter(filterTest(filter));
   return {
     overview, load, projects, narrowed, all, matched, shown,
-    filter, setFilter, query, setQuery, sort, setSort, tiles, setTiles,
+    filter, setFilter, query, setQuery, sort, setSort, tiles, setTiles, layout, setLayout,
     focus, setFocus, selected, setSelected, removing, setRemoving, viewing, setViewing, mirroring, setMirroring,
     assigning, setAssigning, renaming, setRenaming,
   };
@@ -219,16 +221,31 @@ function SetGrid({ state, actions, cursor, gridRef, bulkBar }: SetGridProps): JS
       : <NoMatch title={query.trim() ? t("no set matches “{query}”", { query: query.trim() }) : t("no set matches")}
         clear={t("clear filters, show all {n}", { n: all.length })} onClear={() => { state.setQuery(""); state.setFilter("all"); }}>{t("The search and the filter above hide every set.")}</NoMatch>}</>;
   }
+  const tile = (set: ListedSet) => {
+    const at = shown.indexOf(set);
+    return <SetTile key={keyOf(set)} set={set} at={at} isCursor={at === cursor}
+      isFocus={focus === keyOf(set)} isSelected={selected.has(keyOf(set))}
+      onFocus={() => setFocus(focus === keyOf(set) ? null : keyOf(set))}
+      onShow={actions.show} onOpen={actions.open} onSelect={actions.toggle} onRemove={actions.ask} makes={actions.makes(set)} keeps={actions.keeps(set)} />;
+  };
   return (
     <>
-      <div class={"gallery-grid " + tileClass(state.tiles)} ref={gridRef}>
-        {shown.map((set, at) => <SetTile key={keyOf(set)} set={set} at={at} isCursor={at === cursor}
-          isFocus={focus === keyOf(set)} isSelected={selected.has(keyOf(set))}
-          onFocus={() => setFocus(focus === keyOf(set) ? null : keyOf(set))}
-          onShow={actions.show} onOpen={actions.open} onSelect={actions.toggle} onRemove={actions.ask} makes={actions.makes(set)} keeps={actions.keeps(set)} />)}
-      </div>
+      {state.layout === "source"
+        ? <div ref={gridRef}>{sourceGroups(shown, state.all).map((group) => <SourceSection key={group.key} group={group} tiles={state.tiles} tile={tile} />)}</div>
+        : <div class={"gallery-grid " + tileClass(state.tiles)} ref={gridRef}>{shown.map(tile)}</div>}
       <KeyHints scope="framesets" dock={bulkBar} />
     </>
+  );
+}
+
+// One source and the sets that came of it (build places rethink canvas 2026-11-17, B).
+function SourceSection({ group, tiles, tile }: { group: SourceGroup; tiles: string; tile: (set: ListedSet) => JSX.Element }): JSX.Element {
+  return (
+    <section class="prompt-group source-group" aria-label={t("{source} and what was made from it", { source: group.label })}>
+      <div class="group-head"><span class="group-text" title={group.label}>{t("{source} and what was made from it", { source: group.label })}</span>
+        <span class="hint">{tn(group.sets.length, "{n} frame set", "{n} frame sets")}</span></div>
+      <div class={"gallery-grid " + tileClass(tiles)}>{group.sets.map(tile)}</div>
+    </section>
   );
 }
 
@@ -242,7 +259,8 @@ function SetsBody({ game, state, actions, cursor, gridRef, bulkBar }: SetGridPro
     <>
       <SetTools game={game} matched={state.matched} filter={state.filter} onFilter={state.setFilter}
         query={state.query} onQuery={state.setQuery} projects={state.projects} narrowed={state.narrowed}
-        sort={state.sort} onSort={state.setSort} tiles={state.tiles} onTiles={state.setTiles} />
+        sort={state.sort} onSort={state.setSort} tiles={state.tiles} onTiles={state.setTiles}
+        layout={state.layout} onLayout={state.setLayout} />
       <SetGrid state={state} actions={actions} cursor={cursor} gridRef={gridRef} bulkBar={bulkBar} />
     </>
   );
