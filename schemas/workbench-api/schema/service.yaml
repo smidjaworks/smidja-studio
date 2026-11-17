@@ -879,6 +879,10 @@ paths:
     $ref: ./paths/catalog@characters@add-references.yaml
   /catalog/characters/remove:
     $ref: ./paths/catalog@characters@remove.yaml
+  /catalog/relations/save:
+    $ref: ./paths/catalog@relations@save.yaml
+  /catalog/relations/remove:
+    $ref: ./paths/catalog@relations@remove.yaml
   /catalog/areas/save:
     $ref: ./paths/catalog@areas@save.yaml
   /catalog/areas/remove:

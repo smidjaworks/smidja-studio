@@ -2,7 +2,17 @@
 
 from __future__ import annotations
 
-from sqlalchemy import VARCHAR, CheckConstraint, Column, Float, ForeignKey, Index, Integer, Text
+from sqlalchemy import (
+    VARCHAR,
+    Boolean,
+    CheckConstraint,
+    Column,
+    Float,
+    ForeignKey,
+    Index,
+    Integer,
+    Text,
+)
 from sqlmodel import Field, SQLModel, UniqueConstraint
 
 from .base import new_id, now
@@ -124,6 +134,50 @@ class CharacterSound(SQLModel, table=True):
     # The animation's frame it starts on (0 is the first); null: as the animation starts.
     frame: int | None = Field(default=None, sa_column=Column(Integer, nullable=True))
     gain_db: float = Field(default=0.0, sa_column=Column(Float, nullable=False))
+
+
+RELATION_KINDS = ("family", "friend", "ally", "rival", "enemy", "mentor", "serves", "other")
+
+
+class CharacterRelation(SQLModel, table=True):
+    """A tie between two characters, read "from is to's label" (Ember Matron is Fire Mage's
+    ``mother``): a kind, free words, whether it holds both ways, and a note for the writer.
+
+    One per ordered pair; a tie both ways is also the only one of its reverse pair (the repository
+    holds that, a constraint cannot). It goes with either character. The board shows these
+    between characters' cards; it never keeps them.
+    """
+
+    # SQLModel types __tablename__ as a declared_attr; a plain name is what it takes at run time.
+    __tablename__ = "character_relations"  # pyright: ignore[reportAssignmentType]
+    __table_args__ = (
+        UniqueConstraint("from_id", "to_id", name="uq_character_relations_from_id_to_id"),
+        CheckConstraint("from_id != to_id", name="two_ends"),
+        CheckConstraint(
+            "kind IN ('family', 'friend', 'ally', 'rival', 'enemy', 'mentor', 'serves', 'other')",
+            name="kind",
+        ),
+        Index("ix_character_relations_to_id", "to_id"),
+    )
+
+    id: str = Field(default_factory=new_id, sa_column=Column(VARCHAR(8), primary_key=True))
+    from_id: str = Field(
+        sa_column=Column(
+            VARCHAR(8), ForeignKey("characters.id", ondelete="CASCADE"), nullable=False
+        )
+    )
+    to_id: str = Field(
+        sa_column=Column(
+            VARCHAR(8), ForeignKey("characters.id", ondelete="CASCADE"), nullable=False
+        )
+    )
+    kind: str = Field(default="other", sa_column=Column(VARCHAR(8), nullable=False))
+    label: str = Field(default="", sa_column=Column(VARCHAR(80), nullable=False))
+    mutual: bool = Field(default=False, sa_column=Column(Boolean, nullable=False))
+    # Markdown, sent to the writer with both characters.
+    note: str = Field(default="", sa_column=Column(Text, nullable=False))
+    created: str = Field(default_factory=now, sa_column=Column(VARCHAR(20), nullable=False))
+    updated: str = Field(default_factory=now, sa_column=Column(VARCHAR(20), nullable=False))
 
 
 class CharacterReq(SQLModel, table=True):

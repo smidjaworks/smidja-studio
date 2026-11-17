@@ -61,6 +61,19 @@ class SoundTabBody(BaseModel):
     voice: str | None = Field(default=None, max_length=48)
 
 
+class CharacterRelationBody(BaseModel):
+    """A tie to make (``from_id``, ``to_id``, ``kind``) or to change by its ``id``; the kind is
+    checked by the repository, so a wrong one is ``relation.kind_unknown``."""
+
+    id: str | None = None
+    from_id: str | None = None
+    to_id: str | None = None
+    kind: str | None = None
+    label: str | None = None
+    mutual: bool | None = None
+    note: str | None = None
+
+
 class CharacterBody(BaseModel):
     id: str | None = None
     name: str | None = None

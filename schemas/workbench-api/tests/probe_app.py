@@ -826,6 +826,26 @@ def session(s: Session, root: Path) -> None:
         body={"asset_id": chest["id"], "anim_type_id": kinds["idle"], "status": "planned"},
     )
     s.call("POST", "/catalog/assets/remove", body={"id": "nope"})  # 404
+    imp = s.call("POST", "/catalog/characters/save", body={"name": "Moss Imp", "role": "enemy"})
+    tie = s.call(
+        "POST",
+        "/catalog/relations/save",
+        body={"from_id": goblin["id"], "to_id": imp["id"], "kind": "rival", "mutual": True},
+    )
+    s.call("POST", "/catalog/relations/save", body={"id": tie["id"], "label": "since the swamp"})
+    s.call(
+        "POST",
+        "/catalog/relations/save",
+        body={"from_id": imp["id"], "to_id": goblin["id"], "kind": "enemy"},
+    )  # 409: a tie both ways holds its reverse
+    s.call(
+        "POST",
+        "/catalog/relations/save",
+        body={"from_id": imp["id"], "to_id": imp["id"], "kind": "friend"},
+    )  # 400
+    s.call("GET", "/catalog.json")
+    s.call("POST", "/catalog/relations/remove", body={"id": tie["id"]})
+    s.call("POST", "/catalog/relations/remove", body={"id": "nothing"})  # 404
     s.call("GET", "/catalog/coverage.json")
     s.call("GET", "/catalog/gaps.json")
     s.call(

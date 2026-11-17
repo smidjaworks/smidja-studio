@@ -527,7 +527,52 @@ Catalog:
       $ref: '#/Summary'
     game:
       $ref: '#/Game'
-  required: [anim_types, templates, characters, animations, scenes, areas, backgrounds, levels, layer_presets, asset_types, assets, exists, summary, game]
+    character_relations:
+      type: array
+      description: The ties between characters, in the order they were made.
+      items: {$ref: '#/CharacterRelation'}
+  required: [anim_types, templates, characters, animations, scenes, areas, backgrounds, levels, layer_presets, asset_types, assets, exists, summary, game, character_relations]
+
+RelationKind:
+  type: string
+  description: >-
+    What kind of tie it is. The label says the rest in free words (`mother`, `rival since the frost
+    festival`); `other` is a tie only its label names.
+  enum: [family, friend, ally, rival, enemy, mentor, serves, other]
+
+CharacterRelation:
+  type: object
+  description: >-
+    A tie between two catalog characters, read "from is to's label" (Ember Matron is Fire Mage's
+    mother). One per ordered pair; a tie both ways (`mutual`) is also the only one of its reverse
+    pair. It goes with either character.
+  properties:
+    id: {type: string}
+    from_id: {type: string}
+    to_id: {type: string}
+    kind: {$ref: '#/RelationKind'}
+    label: {type: string, maxLength: 80}
+    mutual:
+      type: boolean
+      description: Both ways (sisters, rivals); one way when false (a mother, a mentor, who serves whom).
+    note: {type: string, maxLength: 4000, description: Markdown.}
+    created: {type: string}
+    updated: {type: string}
+  required: [id, from_id, to_id, kind, label, mutual, note, created, updated]
+
+CharacterRelationBody:
+  type: object
+  description: >-
+    A tie to make (no `id`: `from_id`, `to_id` and `kind` are needed) or to change (with `id`: every
+    field left out is kept; `from_id` and `to_id` sent swapped turn it round).
+  properties:
+    id: {type: string}
+    from_id: {type: string}
+    to_id: {type: string}
+    kind: {$ref: '#/RelationKind'}
+    label: {type: string}
+    mutual: {type: boolean}
+    note: {type: string}
 
 Slot:
   type: object
@@ -1653,6 +1698,7 @@ RemovalCount:
         - animations
         - scenes
         - sounds
+        - relations
         - variants
         - story_steps
         - dialog_lines

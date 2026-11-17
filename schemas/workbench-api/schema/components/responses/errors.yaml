@@ -39,6 +39,15 @@ CatalogConflict:
       schema:
         $ref: '../schemas/common.yaml#/Error'
 
+RelationConflict:
+  description: >
+    The two characters already have a tie that way (or one both ways), `relation.exists`; or the
+    catalog's file cannot be read.
+  content:
+    application/json:
+      schema:
+        $ref: '../schemas/common.yaml#/Error'
+
 ProjectConflict:
   description: >
     No project is open, or the request would clash with what is there: a render
