@@ -20,13 +20,13 @@ another branch.
 - **Places rail** down the left edge (`panels/places.ts`), in three named runs. *make*: first the
   *board*, the game's ideas ([board](board.md)), *recipes*, a board planned into tool-call steps
   ([recipes](recipes.md); off until turned on), then *generate* (the open project's make
-  steps), and the frames' three places (build places rethink canvas 2026-11-17): *edit* (a set's
+  steps), and the frame places (build places rethink canvas 2026-11-17): *edit* (a set's
   frames by hand, pick again from its set menu; it carries a count of the frame sets no pick was
   saved for, read from the latest events), *sheet* (pack and the sheet's animations) and *layers*
   (sets laid over each other). *kept*, what is visited most first: its *assets* (every render
-  waiting for review and everything kept, with a count of what waits; [assets](assets.md)), the
-  game's *frame sets* from every source ([frame sets](framesets.md)), its saved *prompts* (what
-  generate renders). *plan*: the *catalog* of what the game needs, the *levels* its
+  waiting for review and everything kept, with a count of what waits; [assets](assets.md); the
+  game's frame sets from every source are its *frame sets* chip, [frame sets](framesets.md)), and
+  its saved *prompts* (what generate renders). *plan*: the *catalog* of what the game needs, the *levels* its
   areas are drawn as ([levels](level.md)) and its *story* ([story](story.md)). At its foot, apart from the runs, the
   *game* itself: disk, pipelines, footage sources ([game](game.md)), and under it the *guide*
   (the docs as a place; *The guide in the app* below). Every place belongs to the open game, so with
@@ -55,8 +55,8 @@ another branch.
   experimental*, *it works, but may still change or go*, *added in 1.0.0*, and leads to
   *settings › features →*; in the palette, a mini badge at the end of its row; in settings ›
   features (and that section's search hits), the full badge with the flask.
-  Board, generate and compose are marked as one flow (`"group": "flow"` in nav.json: a small ▾
-  under board and generate). Opening a game lands where it left off; a game
+  The *make* run's six places (board, recipes, generate, edit, sheet and layers) are marked as
+  one flow (`"group": "flow"` in nav.json: a small ▾ under each). Opening a game lands where it left off; a game
   opened *by idea* with nothing made yet (no prompts, renders or frame sets) lands on the board.
 - **Generate tabs** over the stepper while a generate step is shown: run setups of the open
   project, each its own pipeline and prompts; the pipeline, prompts and render steps are the active
@@ -66,15 +66,16 @@ another branch.
   layers have none: each opens one set (its set bar), on its own step (edit's `edit`, with `pick`
   reached by *this set › pick again…*; sheet's `pack`, which names the sheet's animations, see
   [animate](animate.md); layers' `compose`). Each place numbers from 1. A step's id stays what the
-  server and the stages call it (`generate`, `compose`); "render" and "scene" are its name, so no
-  place holds a step of its own name. Generate ends on a dashed **review N in assets →** button
-  (*on to assets* once nothing waits), which opens the assets on what waits; going on to compose
-  is the assets' *build sprites →* (assets canvas 2026-10-31, U1). A set waits for a pick when the
+  server and the stages call it (`generate`, `compose`); "render" and "scene" are its name in the
+  address and the code (`app/steps.ts`), so no place holds a step of its own name. In prose the
+  layers place's step is *layers*; *scene* is the catalog's entity ([compose](compose.md)). Generate ends on a dashed **review N in assets →** button
+  (*on to assets* once nothing waits), which opens the assets on what waits; going on to edit
+  is the assets' *build sprites →* (assets canvas 2026-10-31, U1), which opens the new set. A set waits for a pick when the
   server says so (`waits_for_pick` on each of `build.sets`, `Studio._waits_for_pick`): one built from
   renders, a video or a folder, with no picks saved and nothing cut out or packed from it. A set
   made from another (mirror, copy, resize, remove background, an edit) and a footage folder never
   wait; the edit place's badge counts the same sets. Each place comes back to the step it was
-  last on (a frames place starts on its own step). The current step is filled, one that has left evidence is ticked,
+  last on (a frame place starts on its own step). The current step is filled, one that has left evidence is ticked,
   one that cannot be visited yet is disabled with a reason, one needing attention shows `!`.
   A project opens on its first unfinished step (`resumeStage`): generate if anything was rendered
   or a pipeline and prompts exist, prompts if a pipeline is chosen, else pipeline;
@@ -533,7 +534,8 @@ another branch.
   history, dark mode, the log and each settings tab, a build step its set bar's *this set ▾* and
   *+ import…* items under "on <set>"; a place's command carries its `experimental`, and the row
   ends in the mini badge). ↑↓ move, ↵ opens, Tab lists what can be done on the
-  highlighted hit (a set or a project: open in pick, edit, sheet or compose), a leading `>` lists
+  highlighted hit (a set or a project: open in pick, edit, sheet or layers, the last labelled
+  *scene*), a leading `>` lists
   only what can be done. A library entry or a prompt opens its place narrowed by what was typed,
   with that one open (the address is written before the place is drawn again). What was opened
   from here is kept (`command.recent`, shared) and shown first with nothing typed. A command that
@@ -574,12 +576,13 @@ another branch.
 - **The address** is the route: `#/projects[/<id>]/generate[/<step>]` and
   `#/projects[/<id>]/{edit,sheet,layers}[/<step>]` with a step's name (`render`, `scene`; the
   old `compose` view still opens, on edit unless its step says another), `#/catalog[/<tab>]`,
-  `#/assets`, `#/prompts`, `#/framesets[?project=<id>]`, `#/board`, `#/game[?tab=<tab>]` (the old
+  `#/assets`, `#/prompts`, `#/board`, `#/game[?tab=<tab>]` (the old
   `#/disk` lands on its first tab), `#/levels[?level=<area id>]`, then `?key=value` for what a page keeps (the assets' state, search,
   sort and open `?item=`; `?edit=<id>` is the edit page of that picture, pushed so Back returns
   to the viewer). The old `#/library` opens the assets on what is kept, and the gallery
-  step (`.../generate/gallery[?image=]`) the assets on everything, its image the open item
-  (`respellOld` in `lib/route.ts`). The path is the App's, the query is the page's. `?stage=` is an
+  step (`.../generate/gallery[?image=]`) the assets on everything, its image the open item, and
+  the frame sets place's `#/framesets` the assets' frame sets chip
+  (`#/assets?state=all&kind=frameset`) (`respellOld` in `lib/route.ts`). The path is the App's, the query is the page's. `?stage=` is an
   alias for a step. Back and forward work (`hashchange`). Older `#/projects/.../catalog` links still open it,
   and so does `#/projects[/<id>]/workflow/<step id>`: it is respelled in place, keeping its query.
   The App writes the path only over an address it wrote or took in itself (`routeSeen` in
@@ -600,8 +603,8 @@ another branch.
   say *off while catalog is off* after the hint (as web search's does with the chat off;
   `heldBack`, from the answer's `blocked_by`). A hand-off into the catalog is offered only
   while the catalog is a place (`isPlace("catalog")`, the router's own question, which is how
-  assets and the board ask too): compose's toast after a save has no *add to catalog as a
-  scene…* and the set bar's *this set ▾* no *assign to catalog…* while it is off. Their
+  assets and the board ask too): the set bar's *this set ▾* has no *assign to catalog…* while
+  it is off. Their
   switches are `settings.json`'s `features`, only what differs from a default, changed only through
   `POST /features` (`services/feature_service.py`; the settings form refuses the key). The page reads
   `GET /features.json` once, before it reads the address (`await loadFlags()` in `app.tsx`,

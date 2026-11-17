@@ -1,17 +1,18 @@
 # Edit
 
 ## Purpose
-Turn the picked frames into clean cutouts: paint by hand, remove the background, resize,
+Turn a frame set's frames into clean cutouts: paint by hand, remove the background, resize,
 level the character's height across the set, and place anchors (pivot, boxes, named points).
-Edit reads the picks (or the raw set when there are none) and writes `cutouts/<set>/`, one RGBA
-PNG per frame, which pack and animate read next.
+Edit reads the version it works on (`edit_base`, [build](build.md) *Versions*) and writes `cutouts/<set>/`, one RGBA
+PNG per frame; its save copies them in as the set's next version, which the sheet and layers
+read next.
 
 **One picture** (TODO canvas 2026-11-16 (2), EA): the same stage edits one picture of the assets,
 from the viewer's *edit…* or the quick turn's *open in the editor →*, at `#/assets?edit=<id>`
 (`stages/assets/picture_editor.tsx` hosts it; `EditStage`'s `single` prop, `edit/single.tsx`).
 The server makes the picture a working set of one frame, `picture-<id>` (`POST
 /assets/picture/edit`, `Studio.import_picture`), and opens it; the page drops it as it leaves
-(`edit/close`), opening the set that was open before, so the frame sets place never keeps it.
+(`edit/close`), opening the set that was open before, so the frame sets chip never lists it.
 In this mode there is no size strip and no filmstrip; a turn row (`TurnRow`, the quick turn's)
 sits under the options bar: turn left or right and flip are the editor's own steps on the frame
 (undone with the rest), *crop* is a box dragged on the frame, laid on last as the picture is kept
@@ -311,9 +312,7 @@ and named **points** (up to 16, `[a-z][a-z0-9_-]{0,23}`).
   until that is done. Work whose frame changed (or left the set) is not put back; a banner names it,
   and new work under its name moves it to `.edit/aside/`. Picks saved again never delete it: work
   on a frame no longer picked waits in `.edit/` and is laid on again when the frame is picked
-  again, and the cutouts made from the earlier picks are *behind* until cut out again (the band
-  under the set bar; [build](build.md), *Cutouts behind the picks*), so the foot's button saves
-  rather than moving on. The one thing that takes hand work away is removing or replacing its
+  again. A pick save is a new version that edit then works on ([build](build.md), *Versions*). The one thing that takes hand work away is removing or replacing its
   set, and both ask first, counting it. The foot says "work kept · 12:04"
   ("keeping work…", or "work not kept: …" in red). Not in the audit log, being sent on every stroke.
 - The wire: a frame's work is `{source: {op, knobs} | null, layers: [{id, kind, png, visible,
@@ -333,8 +332,8 @@ and named **points** (up to 16, `[a-z][a-z0-9_-]{0,23}`).
   no work is an RGBA copy, so the folder is whole. Saving again with nothing touched writes the
   same cutouts. The cutouts it replaces are copied to `.previous/` first (one save back). Refuses
   existing cutouts (or `anchors.json`) unless overwrite is on; kept work alone does not count.
-  Cutouts saved from fewer frames drop the old ones. With cutouts that are not behind the work,
-  the button starts on "continue".
+  Cutouts saved from fewer frames drop the old ones. Each save is the set's next version
+  (`note_saved_edit`). Once saved, the foot's button reads *continue to sheet →*.
 - **Host mode** (`onDerive`, set by asset-workbench): *remove background*, *resize* and
   *normalise* leave these frames alone and hand the hand work plus the key or size to the host,
   which makes a new linked set and opens it (see [build](build.md)). Without it the key lands in

@@ -2,8 +2,9 @@
 
 ## Purpose
 See and manage the open game's frame sets, from its own folder and every footage folder it reads: how
-big a set is on disk, what was made from it, which catalog entries use it, its versions, and remove it.
-The edit and sheet places work on one open set ([build](build.md)); this is the overview beside them.
+big a set is on disk, what was made from it, which catalog entries use it, the set's versions
+(v1, v2, …; not a prompt's versions), and remove it. The frame places (edit, sheet, layers) work
+on one open set ([build](build.md)); this is the overview beside them.
 
 ## What the person sees
 - The **frame sets** kind chip of [assets](assets.md) (build places rethink canvas 2026-11-17, K;
@@ -12,7 +13,7 @@ The edit and sheet places work on one open set ([build](build.md)); this is the 
   (`stages/assets/frame_sets.tsx`, `inAssets`): the same toolbar, a grid of `ImageTile` cards, the
   key hints, and the one in focus **opened in place** (below). The old address `#/framesets` is respelt
   `#/assets?state=all&kind=frameset` (`respellOld`), and the set bar's *manage sets…* opens it.
-  The **viewer** has the set's **versions** (`SetVersions`, `shared/frameset_versions.tsx`): a
+  The **viewer** has the set's versions (`SetVersions`, `shared/frameset_versions.tsx`): a
   card per version, newest first, the current one marked; a click plays that version's frames
   (`/catalog/frameset/thumb?version=`), and on an older one *make v<n> the current* goes back to it
   (`POST /framesets/versions/current`, a new version on top, the open project's stages told).
@@ -30,11 +31,11 @@ The edit and sheet places work on one open set ([build](build.md)); this is the 
   external set), and a tick for selecting. The action row is icons only, as the library's: ↗ on
   the left opens the **viewer**, one `⋯` menu on the right with what the set can become under
   *make from this set* (`setMakeGroup`, `shared/set_make.tsx`: *edit with a pipeline…*,
-  *mirrored copy…*, *make moves…*, the rows compose's *this set ▾* has; gaps canvas 2026-11-15,
+  *mirrored copy…*, *make moves…*, the rows the set bar's *this set ▾* has; gaps canvas 2026-11-15,
   8), then *show frames*, *open the set* (through `openFrameSet`, on the step the set would
   resume at: the one after the furthest step saved for it, `resumeBuildStep` in `app/steps.ts`,
-  so a set with picks opens on edit, a cut out or packed one on the sheet, one with a saved scene
-  on the scene, and a set nothing was saved for on pick), then the two other rows *this set ▾*
+  so a set with picks opens on edit, a cut out or packed one on the sheet, one saved in layers
+  on layers, and a set nothing was saved for on pick), then the two other rows *this set ▾*
   has, said once in `shared/set_make.tsx`: *duplicate* (`<set>-copy`) and *assign to catalog…*
   (the set's newest saved sheet in the assign dialog; *save the sheet first* when it has none),
   *rename…*, and *remove…*, so remove is offered once. A folder opened as it is has none of the three. The edit and the mirror open over this place. A click on the card opens
@@ -42,8 +43,9 @@ The edit and sheet places work on one open set ([build](build.md)); this is the 
 - **Chips** (all / made from another / unused), a **search** (`QueryInput`, plain words), a
   **source** select (only when the game has footage: *all sources*, the main folder, each footage
   folder), **sort** (newest first, largest first, name) and **size** (S / M / L, remembered for the
-  workbench). The source is kept in the address (`#/framesets?project=<id>`); the set bar's
-  *this set ▾ → manage sets…* opens the place, with a *← back to <set>* link.
+  workbench). The source is kept in the address (`?project=<id>`); the set bar's
+  *this set ▾ → manage sets…* opens the chip (the *← back to <set>* link was the old place's head
+  and is not shown in assets).
 - **Keys** (the `framesets` scope of the keymap, as the library's `library` scope; rebound in
   settings › keys, the hints read it): arrows move, `x` selects, `del` removes (the selection, else the
   cursor's set, else the drawer's), `enter` opens the drawer, `esc` closes the drawer, then clears the selection, `- =` size.
@@ -64,10 +66,10 @@ The edit and sheet places work on one open set ([build](build.md)); this is the 
   current*), the frames as a strip (`FrameStrip`), and *open in edit*, *full viewer*,
   *rename…*, *remove…*. The drawer it replaced is gone; history and *used by* are in the viewer.
 - **Remove** asks first (`shared/removeset.tsx`, the dialog the set bar uses too, built on the shared
-  `RemoveDialog` since canvas 2026-10-24, 1A): the counts of frames, picks, cutouts, sheets and
-  animations, the size, and the sets made from it that stay; *remove set* / *remove N sets*, Enter removes.
-  A set compose kept a scene for, or that pictures were added to (on its sheet in pack, on its scene in
-  compose), has a *composed scene* and an *added pictures* row: they go too, so a new set of the same
+  `RemoveDialog` since canvas 2026-10-24, 1A): the counts of frames, versions, cutouts, sheets
+  and animations, the size, and the sets made from it that stay; *remove set* / *remove N sets*, Enter removes.
+  A set with a layers document (`compose/<set>.json`), or that pictures were added to (on its
+  sheet, or in layers), has a *composed scene* and an *added pictures* row: they go too, so a new set of the same
   name starts with nothing. When the catalog links to a set, a second table under a line in the warning
   colour names every entry that loses it (*character Fox (portrait)*, *animation Fox › walk left
   (source)*, *scene Fox › sword swing (source)*; with several sets, each under its set's name) and says
@@ -78,7 +80,8 @@ The edit and sheet places work on one open set ([build](build.md)); this is the 
   key hints, as the gallery's, so ticking moves no card.
 - **Rename** (`shared/renameset.tsx`, `RenameSetDialog`, the set bar's too): a `NameDialog`
   titled *rename <set> · N frames*, the name in *new name*, and under it *moves with it*: the
-  frames and frameset.json, picks, cutouts, the sheet, its animations, the composed scene and
+  frames and frameset.json, versions, cutouts, the sheet, its animations, the composed scene (its
+  layers document) and
   added pictures (each only when there is one), *N catalog links (names)*, *N other sheets that
   join it*, *N sets made from it*, and *where its frames came from (history)*. The band has
   *rename…* too. A taken name, one an earlier set's outputs still hold, and a set an edit job
@@ -88,7 +91,7 @@ The edit and sheet places work on one open set ([build](build.md)); this is the 
 
 ## State
 Nothing of its own. Sets are `<project>/frames/<name>/` ([build](build.md)); the size is the set
-plus what the stages wrote for it (`picked/`, `cutouts/`, `sheets/`, `anims/`, `compose/<set>.json`,
+plus what the stages wrote for it (`versions/`, a `picked/` from before versions, `cutouts/`, `sheets/`, `anims/`, `compose/<set>.json`,
 `compose/<set>-images/`, `compose/<set>-drawn/` and `pack/<set>-pictures/` under the output
 root; `set_admin.outputs` lists them, and all of it goes with the set). *Used by* is read from the links in the catalog of each game that reads the set's folder
 (its own, or as footage), whichever game is open (`features/catalog/catalog_links.set_users` and
