@@ -67,7 +67,20 @@ export function heightOf(card: CharacterItem): number | null {
   return character ? cardHeight(character, reelOf(known.data, known.matrix, character), card.w) : HEAD_H;
 }
 
-// The board's catalog: read once the board holds a card (`isNeeded`), and again when asked.
+// The catalog read again when the window is shown again (a tie or a name changed in another
+// window, or in the catalog place of this one, shows when the board does).
+function useReadOnShow(isNeeded: boolean, reload: () => Promise<void>): void {
+  useEffect(() => {
+    if (!isNeeded) return undefined;
+    const onShow = () => { if (document.visibilityState === "visible") reload(); };
+    window.addEventListener("focus", onShow);
+    document.addEventListener("visibilitychange", onShow);
+    return () => { window.removeEventListener("focus", onShow); document.removeEventListener("visibilitychange", onShow); };
+  }, [isNeeded]);
+}
+
+// The board's catalog: read once the board holds a card (`isNeeded`), again when the window is
+// shown again, and when asked.
 export function useBoardCast(isNeeded: boolean): Cast {
   const [read, setRead] = useState<{ data: CatalogData; matrix: Coverage } | null>(null);
   useState(() => { known = null; });
@@ -75,6 +88,7 @@ export function useBoardCast(isNeeded: boolean): Cast {
     .then(([data, matrix]) => { known = { data, matrix }; setRead({ data, matrix }); })
     .catch(() => undefined); // unread, a card shows its last name and nothing is linked
   useEffect(() => { if (isNeeded) reload(); }, [isNeeded]);
+  useReadOnShow(isNeeded, reload);
   return { data: read?.data ?? null, matrix: read?.matrix ?? null, reload };
 }
 
