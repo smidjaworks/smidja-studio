@@ -23,6 +23,7 @@ from .search import (
 )
 from .transport import (
     SENDING,
+    TITLE,
     Get,
     Post,
     failure_of,
@@ -32,6 +33,7 @@ from .transport import (
     list_of,
     one_line,
     post_request,
+    results_from,
     text_of,
 )
 
@@ -40,9 +42,6 @@ ENDPOINT = f"{BASE}/search"
 EXTRACT = f"{BASE}/extract"
 USAGE = f"{BASE}/usage"
 TIMEOUT = 20.0
-# A result's passage, at most this long; its title at most TITLE.
-PASSAGE = 600
-TITLE = 300
 # Tavily's own limits: results per search, addresses per read.
 MOST_RESULTS = 20
 MOST_URLS = 20
@@ -169,25 +168,8 @@ def search_body(request: SearchRequest) -> dict[str, object]:
 
 
 def results_of(answer: object, count: int) -> list[SearchResult]:
-    """Tavily's answer as results; anything not a result is left out, no list at all is a
-    failure."""
-    if not isinstance(field_of(answer, "results"), list):
-        raise ValueError("the answer had no results")
-    found: list[SearchResult] = []
-    for each in list_of(field_of(answer, "results")):
-        url = field_of(each, "url")
-        if not isinstance(url, str):
-            continue
-        score = field_of(each, "score")
-        found.append(
-            SearchResult(
-                title=one_line(str(field_of(each, "title") or url), TITLE),
-                url=url,
-                passage=" ".join(str(field_of(each, "content") or "").split())[:PASSAGE],
-                score=float(score) if isinstance(score, int | float) else None,
-            )
-        )
-    return found[:count]
+    """Tavily's answer as results (``results_from``): its passage is ``content``."""
+    return results_from(answer, count, "content")
 
 
 def pages_of(answer: object, urls: tuple[str, ...], request: ReadRequest) -> list[PageRead]:
@@ -267,7 +249,6 @@ def title_of(text: str) -> str:
 
 def _failed(failed: BaseException, kind: type[SearchFailed]) -> SearchFailed:
     seen = failure_of(failed)
-    code = "rate_limited" if seen.status in LIMITS else seen.code
     if seen.status in LIMITS:
-        return kind("the Tavily plan's limit is reached", code)
-    return kind(seen.why, code, seen.retry_after)
+        return kind("the Tavily plan's limit is reached", "rate_limited")
+    return kind(seen.why, seen.code, seen.retry_after)

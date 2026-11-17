@@ -73,7 +73,9 @@ class Repeated(Refused):
 
 class Failed(Refused):
     """A handler raised what is no refusal: a fault, logged by the host; the model is told the
-    tool failed, and may go on without it."""
+    tool failed, and may go on without it. It is a ``Refused`` only for its words: its row is
+    written ``refused`` like one, and a host that counts refusals tells a fault from them by its
+    code, ``agent.tool_failed``."""
 
     code = "agent.tool_failed"
     template = "{tool} failed ({why}); it may work later, or do without it"

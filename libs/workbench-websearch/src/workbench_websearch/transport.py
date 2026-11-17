@@ -12,7 +12,7 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from typing import cast
 
-from .search import FailureCode
+from .search import FailureCode, SearchResult
 
 # What sends a POST: (url, body, headers, timeout) -> the answer's bytes; a GET: (url, headers,
 # timeout). Either raises urllib.error.HTTPError for a status that is not 2xx.
@@ -22,6 +22,9 @@ Get = Callable[[str, dict[str, str], float], bytes]
 # What a request can raise on its way: the network, the status, the answer's JSON.
 SENDING = (OSError, ValueError, http.client.HTTPException)
 USER_AGENT = "smidja-studio"
+# A result's passage, at most this long; its title (and a page's) at most TITLE.
+PASSAGE = 600
+TITLE = 300
 
 
 def post_request(url: str, body: bytes, headers: dict[str, str], timeout: float) -> bytes:
@@ -117,6 +120,45 @@ def one_line(text: str, longest: int) -> str:
     """``text`` as one line (its runs of space, new lines among them, one space), at most
     ``longest`` long: a title a page wrote cannot pose as more lines of an answer."""
     return " ".join(text.split())[:longest]
+
+
+def results_from(
+    answer: object, count: int, passage_key: str, sources_key: str | None = None
+) -> list[SearchResult]:
+    """A provider's search answer as results: its ``results`` list, each with a url, its passage
+    under ``passage_key`` and the engines that found it under ``sources_key`` (when it says).
+    Anything not a result is left out; no list at all is a ``ValueError``, which an adapter
+    reads as a failure (``failure_of``) inside its own try."""
+    if not isinstance(field_of(answer, "results"), list):
+        raise ValueError("the answer had no results")
+    found: list[SearchResult] = []
+    for each in list_of(field_of(answer, "results")):
+        url = field_of(each, "url")
+        if not isinstance(url, str):
+            continue
+        score = field_of(each, "score")
+        engines = list_of(field_of(each, sources_key)) if sources_key else []
+        found.append(
+            SearchResult(
+                title=one_line(text_of(field_of(each, "title")) or url, TITLE),
+                url=url,
+                passage=" ".join(text_of(field_of(each, passage_key)).split())[:PASSAGE],
+                score=float(score) if isinstance(score, int | float) else None,
+                sources=tuple(e for e in engines if isinstance(e, str)),
+            )
+        )
+    return found[:count]
+
+
+def by_url(listed: object) -> dict[str, object]:
+    """The entries of a JSON list by their ``url``, the first of each: an answer that names an
+    address twice is read once."""
+    entries: dict[str, object] = {}
+    for each in list_of(listed):
+        url = field_of(each, "url")
+        if isinstance(url, str):
+            entries.setdefault(url, each)
+    return entries
 
 
 def mapping_of(value: object) -> Mapping[str, object]:

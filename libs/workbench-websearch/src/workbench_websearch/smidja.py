@@ -35,8 +35,10 @@ from .search import (
 )
 from .transport import (
     SENDING,
+    TITLE,
     Get,
     Post,
+    by_url,
     failure_of,
     field_of,
     get_request,
@@ -45,6 +47,7 @@ from .transport import (
     mapping_of,
     one_line,
     post_request,
+    results_from,
     text_of,
 )
 
@@ -59,8 +62,6 @@ MOST_IMAGES = 3
 ALT = 300
 # The API this client speaks; a health that names another is reported, not refused.
 API = "v1"
-PASSAGE = 600
-TITLE = 300
 
 CAPABILITIES = Capabilities(
     options=frozenset({"language", "region", "time_range", "safe_search"}),
@@ -128,9 +129,9 @@ class SmidjaSearch:
     def search(self, request: SearchRequest) -> list[SearchResult]:
         try:
             answer = json.loads(self._post("/v1/search", self.search_body(request)))
+            return results_of(answer, request.count)
         except SENDING as failed:
             raise self._failed(failed, SearchFailed) from failed
-        return results_of(answer, request.count)
 
     def read(self, request: ReadRequest) -> list[PageRead]:
         urls = request.urls[:MOST_URLS]
@@ -217,35 +218,15 @@ class SmidjaSearch:
 
 
 def results_of(answer: object, count: int) -> list[SearchResult]:
-    """The service's results; anything not a result is left out, no list at all is a failure."""
-    if not isinstance(field_of(answer, "results"), list):
-        raise SearchFailed("the answer had no results")
-    found: list[SearchResult] = []
-    for each in list_of(field_of(answer, "results")):
-        url = field_of(each, "url")
-        if not isinstance(url, str):
-            continue
-        score = field_of(each, "score")
-        found.append(
-            SearchResult(
-                title=one_line(text_of(field_of(each, "title")) or url, TITLE),
-                url=url,
-                passage=" ".join(text_of(field_of(each, "snippet")).split())[:PASSAGE],
-                score=float(score) if isinstance(score, int | float) else None,
-                sources=tuple(e for e in list_of(field_of(each, "engines")) if isinstance(e, str)),
-            )
-        )
-    return found[:count]
+    """The service's results (``results_from``): its passage is ``snippet``, and it says which
+    ``engines`` found each."""
+    return results_from(answer, count, "snippet", "engines")
 
 
 def pages_of(answer: object, urls: tuple[str, ...]) -> list[PageRead]:
     """One ``PageRead`` per address asked, in that order; the service answers in that order, an
     address it left out was not read."""
-    entries: dict[str, object] = {}
-    for each in list_of(field_of(answer, "pages")):
-        url = field_of(each, "url")
-        if isinstance(url, str):
-            entries.setdefault(url, each)
+    entries = by_url(field_of(answer, "pages"))
     return [_page_read(url, entries.get(url)) for url in urls]
 
 
@@ -287,11 +268,7 @@ def page_images_of(listed: object) -> tuple[PageImage, ...]:
 def images_of(answer: object, urls: tuple[str, ...]) -> list[ImageFetch]:
     """One ``ImageFetch`` per address asked, in that order; an address the service left out
     was not fetched."""
-    entries: dict[str, object] = {}
-    for each in list_of(field_of(answer, "images")):
-        url = field_of(each, "url")
-        if isinstance(url, str):
-            entries.setdefault(url, each)
+    entries = by_url(field_of(answer, "images"))
     return [_image_fetch(url, entries.get(url)) for url in urls]
 
 
