@@ -70,7 +70,7 @@ type SourcesFootProps = { chosen: Choice[]; onUse: (ids: string[]) => void; onCl
 function SourcesFoot({ chosen, onUse, onClose }: SourcesFootProps): JSX.Element {
   const fromDisk = chosen.filter((choice) => choice.key.startsWith("ref:"));
   const count = chosen.length;
-  return <><span><b>{count} chosen</b>{fromDisk.length > 0 && <> <span class="hint">· {fromDisk.length} from disk</span></>}
+  return <><span><b>{tn(count, "{n} picture chosen", "{n} pictures chosen")}</b>{fromDisk.length > 0 && <> <span class="hint">· {t("{n} from disk", { n: fromDisk.length })}</span></>}
       <span class="hint">{t("· click again to take it out · shift-click a range")}</span></span>
     <span class="grow"></span>
     <button class="btn text" onClick={onClose}>{t("cancel")}</button>

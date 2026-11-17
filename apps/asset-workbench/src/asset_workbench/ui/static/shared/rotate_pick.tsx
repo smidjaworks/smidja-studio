@@ -180,7 +180,7 @@ export function ClipsFoot({ rotate }: StepProps): JSX.Element {
       <span class="hint grow">{t("kept in assets; each clip is built into its own frame set")}</span>
       <button type="button" class="btn text" onClick={() => update({ phase: "pick" })}>{t("← pick")}</button>
       <button type="button" class="btn filled" disabled={!isReady} onClick={() => startClips(rotate, wanted)}>
-        {tn(wanted.length, "make {n} clip →", "make {n} clips →")}</button>
+        {tn(wanted.length, "make {n} clip", "make {n} clips")}</button>
     </>
   );
 }

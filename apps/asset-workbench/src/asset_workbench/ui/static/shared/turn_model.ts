@@ -79,9 +79,9 @@ const WORDS: Record<string, () => string> = {
   flip_y: () => t("flipped upside down"),
 };
 
-// What the steps did, said in a line: "turned left · cropped to 120 × 80".
+// What the steps did, said in a line: "turned left · cropped to 120×80".
 export function stepsText(steps: ReadonlyArray<TurnStep>): string {
   return steps.map((step) => (step.op === "crop"
-    ? t("cropped to {w} × {h}", { w: step.w ?? 0, h: step.h ?? 0 })
+    ? t("cropped to {size}", { size: `${step.w ?? 0}×${step.h ?? 0}` })
     : WORDS[step.op]())).join(" · ");
 }

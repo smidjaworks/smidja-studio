@@ -133,11 +133,13 @@ export function SetBar(props: SetBarProps): JSX.Element {
 export function ReplaceAsk({ path, onAnswer }: { path: unknown; onAnswer: (yes: boolean) => void }): JSX.Element {
   const what = String(path || "");
   const leaf = folderName(what);
+  const folder = what.slice(0, what.length - leaf.length).replace(/[\\/]+$/, "");
   return (
     <div class="replace-ask" role="alert">
       <div class="replace-ask-text">
-        <b>{leaf} already exists</b>
-        <span>{what === leaf ? "" : "in " + what.slice(0, what.length - leaf.length).replace(/[\\/]+$/, "") + ", "}from an earlier save. Replace it?</span>
+        <b>{t("{file} already exists", { file: leaf })}</b>
+        <span>{what === leaf ? t("from an earlier save; replace it?")
+          : t("in {folder}, from an earlier save; replace it?", { folder })}</span>
       </div>
       <button class="btn tonal small" onClick={() => onAnswer(false)}>{t("keep the old one")}</button>
       <button class="btn filled small" autofocus onClick={() => onAnswer(true)}>{t("replace")}</button>

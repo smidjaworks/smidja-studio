@@ -14,6 +14,7 @@ import { EmptyState, GoTo, Loading } from "../../ui/empty.js";
 import * as api from "../../lib/api.js";
 import { checkedOf } from "./model.js";
 import type { Layer, Level, LevelPatch, Marker, Prop, Slot, Sprite } from "./model.js";
+import { sizeText } from "../../lib/format.js";
 import { t, tw, w } from "../../lib/i18n.js";
 
 type NumberKey = "w" | "h" | "view_w" | "view_h" | "tile" | "actor_h";
@@ -134,7 +135,7 @@ export function PropInspector({ prop, onChange, onReplace, onRemove }: PropInspe
   return (
     <div class="lv-inspect">
       <div class="lv-inspect-head"><b>{prop.name || t("prop")}</b>
-        <span class="hint">{draw ? t("a prop · {w} × {h} picture", { w: draw.w, h: draw.h }) : t("its picture is gone")}</span></div>
+        <span class="hint">{draw ? t("a prop · {size} picture", { size: sizeText(draw.w, draw.h) }) : t("its picture is gone")}</span></div>
       <div class="lv-prop-pic">
         <span class={"lv-thumb" + (draw ? "" : " none")} style={draw ? `background-image:url("${draw.image}")` : ""} aria-hidden="true"></span>
         <button type="button" class="btn tonal small" onClick={onReplace}>{draw ? t("replace the picture…") : t("choose a picture…")}</button>

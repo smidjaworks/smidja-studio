@@ -9,6 +9,7 @@ import { Segmented } from "../../ui/toggles.js";
 import { AnchorGrid } from "../../ui/anchor_grid.js";
 import { HelpTip } from "../../ui/help_tip.js";
 import * as api from "../../lib/api.js";
+import { sizeText } from "../../lib/format.js";
 import { t, tw } from "../../lib/i18n.js";
 import { ANCHOR_CELLS, FILLS, MOST_SIDE, PRESETS, anchorWords, canvasSize, placeOf } from "./moves_canvas.js";
 import type { CanvasAnchor, CanvasFill, CanvasPreset, ClipCanvas, Size } from "./moves_canvas.js";
@@ -79,7 +80,7 @@ export function CanvasPreview({ canvas, picture, small = false }: PreviewProps):
 /** The mono line under the preview: the clip's size, the picture's, where it sits. */
 export function canvasLine(canvas: ClipCanvas, size: Size): string {
   const whole = canvasSize(canvas, size);
-  return [t("the clip {w} × {h}", whole), t("the character {w} × {h}, as drawn", size),
+  return [t("the clip {size}", { size: sizeText(whole.w, whole.h) }), t("the character {size}, as drawn", { size: sizeText(size.w, size.h) }),
     canvas.preset === "picture" ? t("nothing round it") : tw(anchorWords(canvas.anchor))].join(" · ");
 }
 

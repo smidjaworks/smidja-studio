@@ -19,6 +19,7 @@ import { PageHead } from "../../ui/page_head.js";
 import { ItemMenu } from "../../shared/item_menu.js";
 import { CatalogRemoveDialog } from "../../shared/catalog_removal.js";
 import { LevelEditor } from "./editor.js";
+import { sizeText } from "../../lib/format.js";
 import { t, tn, tw } from "../../lib/i18n.js";
 
 type Card = Schema<"LevelCard">;
@@ -52,7 +53,7 @@ function LevelCard({ card, onOpen, onRemove }: LevelCardProps): JSX.Element {
         <Stack layers={layers} />
         <span class="lv-card-body">
           <span class="lv-card-title"><b>{area.name}</b><span class="hint">{tw(area.kind)}</span></span>
-          <span class="hint">{level ? `${level.w} × ${level.h} · ${t("{n} px tiles", { n: level.tile })} · ${tn(Math.ceil(level.w / level.view_w), "{n} screen", "{n} screens")}` : t("not drawn as a level yet")}</span>
+          <span class="hint">{level ? `${sizeText(level.w, level.h)} · ${t("{n} px tiles", { n: level.tile })} · ${tn(Math.ceil(level.w / level.view_w), "{n} screen", "{n} screens")}` : t("not drawn as a level yet")}</span>
           <span class="lv-chips">
             <span class="chip">{tn(layers.length, "{n} layer", "{n} layers")}</span>
             {missing > 0 && <span class="chip warn">{t("{n} missing", { n: missing })}</span>}

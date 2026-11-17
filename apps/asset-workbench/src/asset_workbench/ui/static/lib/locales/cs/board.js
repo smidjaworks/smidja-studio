@@ -235,7 +235,7 @@ export default {
   "Each picture is described by the describe pipeline, then the writer writes {prompts} for {target}; they wait in the tab's prompts step.": "Každý obrázek popíše pipeline pro popis, pak pisatel napíše {prompts} pro {target}; čekají v kroku promptů té záložky.",
   "The writer writes {prompts} for {target}; they wait in the tab's prompts step.": "Pisatel napíše {prompts} pro {target}; čekají v kroku promptů té záložky.",
   "write, stay here": "napsat, zůstat tady",
-  "write, open in generate": "napsat, otevřít v tvorbě",
+  "write, open in generate →": "napsat, otevřít v tvorbě →",
   "role": "role",
   "make it the portrait": "udělat z něj portrét",
   "look": "vzhled",

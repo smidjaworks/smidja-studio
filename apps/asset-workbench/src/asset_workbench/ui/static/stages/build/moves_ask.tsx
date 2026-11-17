@@ -12,6 +12,7 @@ import { SEED_LIMIT, pipelineLabel, startEdit } from "../../shared/edit_render.j
 import * as api from "../../lib/api.js";
 import { RenderOptions } from "../../shared/render_options.js";
 import { ModelOffline } from "../../shared/model_status.js";
+import { sizeText } from "../../lib/format.js";
 import { t, tn } from "../../lib/i18n.js";
 import {
   MAX_SENT, canClip, facedRows, isLengthy, isWritten, lengthOverride, mergedOverrides, negativeOverride, sentOf, unwantedOf,
@@ -151,7 +152,7 @@ export function AskFoot({ moves, ask }: StepProps): JSX.Element {
     <>
       <span class={"hint grow" + (ask.tooLong ? " warn" : "")}>{ask.tooLong
         ? t("what is sent for {move} is over {max} characters; shorten it", { move: ask.tooLong.name, max: MAX_SENT })
-        : chosen.length ? `${tn(chosen.length, "{n} move", "{n} moves")} × ${tn(knobs.seeds, "{n} seed", "{n} seeds")} = ${tn(chosen.length * knobs.seeds, "{n} clip", "{n} clips")}${clipSize ? ` ${t("at {w} × {h}", clipSize)}` : ""} · ${t("kept in assets as {label}", { label: `${source.name} · ${chosen[0].name} · clip` })}`
+        : chosen.length ? `${tn(chosen.length, "{n} move", "{n} moves")} × ${tn(knobs.seeds, "{n} seed", "{n} seeds")} = ${tn(chosen.length * knobs.seeds, "{n} clip", "{n} clips")}${clipSize ? ` ${t("at {size}", { size: sizeText(clipSize.w, clipSize.h) })}` : ""} · ${t("kept in assets as {label}", { label: `${source.name} · ${chosen[0].name} · clip` })}`
         : t("no move chosen")}</span>
       <button type="button" class="btn text" onClick={() => moves.setAskStep(1)}>{t("← the picture")}</button>
       <button type="button" class="btn text" onClick={onClose}>{t("cancel")}</button>

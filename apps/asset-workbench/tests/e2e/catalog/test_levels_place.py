@@ -313,7 +313,7 @@ def test_a_picture_is_split_into_layers_placed_on_the_level_and_a_seam_mended(wo
     dialog = page.get_by_role("dialog", name="split a picture into layers")
     dialog.locator(".ptile-pick").first.click()
     dialog.get_by_role("button", name="use this picture").click()
-    expect(dialog.get_by_label("workflow")).to_contain_text("qwen-layered.json")
+    expect(dialog.get_by_label("pipeline")).to_contain_text("qwen-layered.json")
     dialog.get_by_role("button", name="split", exact=True).click()
     # Back to front: the first onto far hills, the second onto a new layer, the empty third left out.
     expect(dialog.get_by_role("list", name="split layers").locator("li")).to_have_count(3)

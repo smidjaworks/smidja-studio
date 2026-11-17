@@ -49,7 +49,7 @@ export function KeyRow({ scope, scopes, id, binding, crumb = null }: KeyRowProps
 
 // A knob's value in words, for its "back to …".
 function knobText(knob: KnobState, value: unknown): string {
-  if (knob.kind === "size") { const [width, height] = value as [number, number]; return `${width} × ${height}`; } // a size is a pair
+  if (knob.kind === "size") { const [width, height] = value as [number, number]; return `${width}×${height}`; } // a size is a pair
   if (knob.kind === "switch") return value ? t("on") : t("off");
   if (knob.kind === "choice") return tw(String((knob.options ?? []).find(([option]) => option === value)?.[1] ?? value));
   return `${value}${knob.unit ? " " + knob.unit : ""}`;

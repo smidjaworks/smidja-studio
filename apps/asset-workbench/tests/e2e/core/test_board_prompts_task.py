@@ -45,13 +45,13 @@ def test_the_writer_goes_on_under_a_closed_dialog_and_the_link_still_lands(workb
     assert board["items"][0]["made"][0]["kind"] == "prompts"
     assert "#/board" in page.url
 
-    # Opened again from the pill, it says what was written; done lets it go.
+    # Opened again from the pill, it says what was written; close lets it go.
     bar = open_jobs(page)
     expect(bar.locator(".jstrip")).to_contain_text("prompts from Ember")
     bar.get_by_role("button", name="see the prompts…").click()
     expect(dialog).to_contain_text(re.compile(r"wrote \d+ prompts? · tab 2; they wait in generate"))
     expect(page.locator(".jobs-pill")).to_have_text("jobs")
-    dialog.get_by_role("button", name="done", exact=True).click()
+    dialog.locator(".dialog-footer").get_by_role("button", name="close", exact=True).click()
     expect(dialog).to_have_count(0)
 
     # The next one from the same group starts afresh.

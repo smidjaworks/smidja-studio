@@ -14,6 +14,7 @@
 import type { JSX } from "preact";
 import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
 import * as api from "../lib/api.js";
+import { sizeText } from "../lib/format.js";
 import { t, tn, tw, w } from "../lib/i18n.js";
 import { usePref } from "../lib/prefs.js";
 import { defineKeys, handle } from "../lib/keymap.js";
@@ -50,7 +51,7 @@ type Entry = Schema<"LibraryEntry">;
 
 const factsOf = (item: Entry): Fact[] => [
   [t("seed"), item.seed ?? null, { mono: true }],
-  [t("size"), item.width && item.height ? `${item.width} × ${item.height}` : null, { mono: true }],
+  [t("size"), sizeText(item.width, item.height) || null, { mono: true }],
   [t("pipeline"), (item.params && item.params.workflow) || null, { wide: true }],
   [t("run"), item.run ? runLabel(item.run) : null],
   [t("project"), item.project || null],

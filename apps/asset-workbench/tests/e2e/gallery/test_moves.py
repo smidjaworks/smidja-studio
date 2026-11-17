@@ -300,7 +300,7 @@ GREEN = (10, 120, 30)
 
 
 def _pictures_96_by_64(workbench):
-    """Every gallery picture 96 × 64, blue, its top-left pixel green."""
+    """Every gallery picture 96×64, blue, its top-left pixel green."""
     for image in get_json(workbench.base, "/generate/images.json")["images"]:
         picture = Image.new("RGB", (96, 64), BLUE)
         picture.putpixel((0, 0), GREEN)
@@ -323,13 +323,11 @@ def test_the_picture_comes_first_and_its_canvas_goes_with_every_move(workbench, 
 
     # As the picture, the clip is the picture; a preset fills the size, the picture kept whole.
     line = dialog.locator(".moves-canvas-line")
-    expect(line).to_have_text(
-        "the clip 96 × 64 · the character 96 × 64, as drawn · nothing round it"
-    )
+    expect(line).to_have_text("the clip 96×64 · the character 96×64, as drawn · nothing round it")
     sizes = dialog.get_by_role("group", name="the clip's size")
     sizes.get_by_role("button", name="16:9").click()
     expect(line).to_have_text(
-        "the clip 114 × 64 · the character 96 × 64, as drawn · feet on the bottom edge"
+        "the clip 114×64 · the character 96×64, as drawn · feet on the bottom edge"
     )
     sizes.get_by_role("button", name="square").click()
     expect(dialog.get_by_role("textbox", name="width")).to_have_value("96")
@@ -344,7 +342,7 @@ def test_the_picture_comes_first_and_its_canvas_goes_with_every_move(workbench, 
     ).click()
     dialog.get_by_role("group", name="fill").get_by_role("button", name="its corner colour").click()
     expect(line).to_have_text(
-        "the clip 200 × 100 · the character 96 × 64, as drawn · in the bottom left corner"
+        "the clip 200×100 · the character 96×64, as drawn · in the bottom left corner"
     )
     # The preview draws the picture at its own size inside the canvas, where the anchor puts it.
     placed = dialog.locator(".moves-canvas-pic").evaluate(
@@ -357,7 +355,7 @@ def test_the_picture_comes_first_and_its_canvas_goes_with_every_move(workbench, 
     summary = dialog.locator(".moves-summary")
     expect(summary).to_contain_text("every move starts from")
     expect(summary).to_contain_text(
-        "clip 200 × 100 · in the bottom left corner · its corner colour · faces right"
+        "clip 200×100 · in the bottom left corner · its corner colour · faces right"
         " · the character not said · 4 sprite rules"
     )
     summary.get_by_role("button", name="← change").click()
@@ -368,7 +366,7 @@ def test_the_picture_comes_first_and_its_canvas_goes_with_every_move(workbench, 
     render_options(dialog).get_by_role("group", name="seeds each").get_by_role(
         "button", name="1"
     ).click()
-    expect(dialog).to_contain_text("1 move × 1 seed = 1 clip at 200 × 100")
+    expect(dialog).to_contain_text("1 move × 1 seed = 1 clip at 200×100")
     dialog.get_by_role("button", name="render 1 move").click()
     expect(dialog).to_have_count(0)
 

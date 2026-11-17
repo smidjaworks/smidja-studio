@@ -219,7 +219,7 @@ function PromptsFooter({ dialog, finish, onClose }: { dialog: PromptsState; fini
     return (
       <div class="dialog-footer">
         <span class="hint grow">{t("wrote {what}; they wait in generate", { what: made.label })}</span>
-        <button type="button" class="btn text" onClick={() => finish(false)}>{t("done")}</button>
+        <button type="button" class="btn text" onClick={() => finish(false)}>{t("close")}</button>
         <button type="button" class="btn filled" onClick={() => finish(true)}>{t("open in generate →")}</button>
       </div>
     );
@@ -229,7 +229,7 @@ function PromptsFooter({ dialog, finish, onClose }: { dialog: PromptsState; fini
       <span class="hint grow">{busy ? t("{step} close this and it goes on; the title bar says when it is ready", { step }) : why}</span>
       <button type="button" class="btn text" onClick={onClose}>{busy ? t("close") : t("cancel")}</button>
       <button type="button" class="btn tonal" disabled={busy || !!why} onClick={() => write(false)}>{t("write, stay here")}</button>
-      <button type="button" class="btn filled" disabled={busy || !!why} onClick={() => write(true)}>{t("write, open in generate")}</button>
+      <button type="button" class="btn filled" disabled={busy || !!why} onClick={() => write(true)}>{t("write, open in generate →")}</button>
     </div>
   );
 }

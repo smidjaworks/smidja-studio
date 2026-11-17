@@ -213,7 +213,7 @@ function AnswerFoot({ describe, canInsert, onInsert }: AnswerFootProps): JSX.Ele
   return <>
     <span class="hint grow">{t("{n} of {count} ticked", { n: ticked.length, count: items.length })}{
       anchorLines.length || ruleLines.length ? " · " + t("{anchor} to anchor, {rules} to rules", { anchor: anchorLines.length, rules: ruleLines.length }) : ""}</span>
-    <button class="btn text" onClick={describe.askAgain}>{t("edit & ask again")}</button>
+    <button class="btn text" onClick={describe.askAgain}>{t("edit and ask again")}</button>
     {styleName === null
       ? <button class="btn tonal" disabled={!ruleLines.length} onClick={() => setStyleName("")}>{t("save style as…")}</button>
       : <><TextField bare className="" label={t("style name")} placeholder={t("style name")} value={styleName}

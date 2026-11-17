@@ -138,7 +138,7 @@ function EditAsk({ set, count, first, onClose, onBanner, onAsk }: EditAskProps):
         <button type="button" class="btn text" onClick={onClose}>{t("cancel")}</button>
         <button type="button" class="btn filled" disabled={!isReady}
           title={!isReady ? t("choose a pipeline and write an instruction") : ""}
-          onClick={send}>{t("render {n}", { n: total })}</button>
+          onClick={send}>{tn(total, "render {n} edit", "render {n} edits")}</button>
       </div>
     </Dialog>
   );

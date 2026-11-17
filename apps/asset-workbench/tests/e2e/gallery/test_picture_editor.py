@@ -40,7 +40,7 @@ def test_back_leaves_the_editor_and_drops_its_working_set(workbench, page):
     expect(page.locator(".edit-page.single")).to_be_visible()
     assert len(get_json(workbench.base, "/build/frames/sets")["sets"]) == 1
 
-    page.get_by_role("button", name="back to assets").click()
+    page.get_by_role("button", name="back to the assets").click()
 
     expect(page.locator(".gallery-tile")).to_have_count(1)
     eventually(lambda: get_json(workbench.base, "/build/frames/sets")["sets"] == [])

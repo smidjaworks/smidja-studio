@@ -41,7 +41,7 @@ def test_a_knob_changes_what_a_place_does_and_is_kept(workbench, page):
     expect(
         board.locator(".set-row")
         .filter(has_text="a new page is")
-        .get_by_role("button", name="back to 520 × 420")
+        .get_by_role("button", name="back to 520×420")
     ).to_be_visible()
     # The hints can be turned off; the bar then only carries its dock.
     dialog.get_by_role("group", name="shell").locator(".switch").click()

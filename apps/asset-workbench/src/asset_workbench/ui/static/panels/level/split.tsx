@@ -25,6 +25,7 @@ import { ComfyOffline } from "../../shared/comfy_status.js";
 import { Thumb } from "../../shared/thumb.js";
 import { pictureSource } from "./picture.js";
 import type { Layer } from "./model.js";
+import { sizeText } from "../../lib/format.js";
 import { t, tn } from "../../lib/i18n.js";
 import { openDialog, useSessionState } from "../../state/dialog_sessions.js";
 import { useTask } from "../../state/dialog_tasks.js";
@@ -123,8 +124,8 @@ function SplitForm({ split, picked }: { split: Split; picked: PictureChoice }): 
         <span class="hint grow"><b>{picked.name}</b><br />{picked.detail}</span>
         <button type="button" class="btn tonal small" disabled={split.isRunning} onClick={() => split.setChoosing(true)}>{t("change picture")}</button>
       </div>
-      <div class="knob"><span class="knob-label">{t("workflow")}</span>
-        <SelectBox label={t("workflow")} value={chosen} placeholder={t("no workflow takes a picture")}
+      <div class="knob"><span class="knob-label">{t("pipeline")}</span>
+        <SelectBox label={t("pipeline")} value={chosen} placeholder={t("no pipeline takes a picture")}
           options={workflows.map((each) => ({ value: each.ref, label: each.name, detail: each.scope }))}
           onChange={(e) => split.setWorkflow(e.currentTarget.value)} /></div>
       {state && workflows.length === 0
@@ -146,7 +147,7 @@ function PlaceList({ split, results }: { split: Split; results: SplitLayer[] }):
       <ul class="lv-split-list" aria-label={t("split layers")}>
         {results.map((result, i) => <li key={result.entry_id}>
           <span class="lv-split-thumb"><Thumb src={api.library.thumbUrl(result.entry_id, 160)} lazy={false} /></span>
-          <span class="grow"><b>{t("layer {n}", { n: i + 1 })}</b><br /><span class="hint mono">{result.w} × {result.h} · {t("{n}% drawn", { n: Math.round(result.cover * 100) })}</span></span>
+          <span class="grow"><b>{t("layer {n}", { n: i + 1 })}</b><br /><span class="hint mono">{sizeText(result.w, result.h)} · {t("{n}% drawn", { n: Math.round(result.cover * 100) })}</span></span>
           <SelectBox label={t("layer {n} goes to", { n: i + 1 })} value={split.goes[i]} options={options}
             onChange={(e) => split.setGoal(i, e.currentTarget.value)} />
         </li>)}

@@ -71,21 +71,21 @@ export function groupsOf(links: ReadonlyArray<HistoryLink>): MadeGroup[] {
 // A link's role read from the parent's side: the still was the "start frame of" a clip,
 // the render was "kept as" a library still, the set was "packed into" a sheet.
 const FORWARD: Record<string, string> = {
-  "kept from": "kept as",
-  "frames of": "frames in",
-  "packed from": "packed into",
-  "animated from": "animated into",
-  "composed from": "composed into",
-  "mirrored from": "mirrored into",
-  "background removed from": "background removed into",
-  "resized from": "resized into",
-  "normalised from": "normalised into",
-  "recoloured from": "recoloured into",
-  "more like": "rendered again as",
+  "kept from": w("kept as"),
+  "frames of": w("frames in"),
+  "packed from": w("packed into"),
+  "animated from": w("animated into"),
+  "composed from": w("composed into"),
+  "mirrored from": w("mirrored into"),
+  "background removed from": w("background removed into"),
+  "resized from": w("resized into"),
+  "normalised from": w("normalised into"),
+  "recoloured from": w("recoloured into"),
+  "more like": w("rendered again as"),
 };
 
 export function forward(role: string): string {
-  return FORWARD[role] || `${role || "used"} of`;
+  return FORWARD[role] ? tw(FORWARD[role]) : t("{role} of", { role: role || t("used") });
 }
 
 const COUNTED: Record<string, (count: number) => string> = {

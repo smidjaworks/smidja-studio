@@ -45,7 +45,7 @@ function changedWords(field: RenderField, value: unknown): string {
 
 // What the fold's bar says of these knobs, in the order they are drawn.
 export function knobsSummary({ size, strategy, params }: EditKnobs): string[] {
-  const sized = size.trim() ? size.trim().replace(/\s*x\s*/i, " × ") : t("as the source");
+  const sized = size.trim() ? size.trim().replace(/\s*x\s*/i, "×") : t("as the source");
   return [
     sized,
     strategy === "random" ? t("random seeds") : "",

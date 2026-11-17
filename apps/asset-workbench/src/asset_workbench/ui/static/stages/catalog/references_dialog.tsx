@@ -106,8 +106,8 @@ export function ReferencesDialog({ character, act, role, onClose }: ReferencesDi
     refs: { label: t("its references"), items: (character.references || []).map(itemOfLink) },
     boards: { label: t("boards"), items: boards },
   };
-  const side = [{ head: `for ${character.name}` }, ...(board ? ["mine"] : []), "refs",
-    { head: "everything" }, "renders", "library", "frameset", "boards", "disk"];
+  const side = [{ head: t("for {name}", { name: character.name }) }, ...(board ? ["mine"] : []), "refs",
+    { head: t("everything") }, "renders", "library", "frameset", "boards", "disk"];
   const take = (file: File) => readImageFile(file)
     .then((read) => api.board.picture({ upload: { name: read.name, data: read.data } }))
     .then((kept) => picks.add(boardItem({ source: kept.source, name: kept.name })))

@@ -120,7 +120,7 @@ type FrameStripProps = {
 
 // Every frame as a small cell under the stage, the one shown marked; it scrolls to keep that one
 // in view. `cell(at)` draws a cell's inside, `cellLabel(at)` names it, `cellClass` adds to `.fsv-cell`.
-export function FrameStrip({ count, index, onPick, cell, cellLabel = (at) => `frame ${at + 1}`, cellClass = "", className = "", label = "frames" }: FrameStripProps): JSX.Element {
+export function FrameStrip({ count, index, onPick, cell, cellLabel = (at) => t("frame {n}", { n: at + 1 }), cellClass = "", className = "", label = t("frames") }: FrameStripProps): JSX.Element {
   const strip = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
     const shown = strip.current && strip.current.children[index];

@@ -113,7 +113,7 @@ function Group({ group, onOpen }: { group: MadeGroup; onOpen: OpenNode }): JSX.E
       <b>{countedKinds(group.links[0].node, group.links.length)}</b></span>
     <ul class="hist-strip">
       {group.links.slice(0, MADE_SHOWN).map((link) => <MadeTile key={link.node.key} link={link} onOpen={onOpen} />)}
-      {group.links.length > MADE_SHOWN && <li class="hist-tile-rest hint">and {group.links.length - MADE_SHOWN} more</li>}
+      {group.links.length > MADE_SHOWN && <li class="hist-tile-rest hint">{t("and {n} more", { n: group.links.length - MADE_SHOWN })}</li>}
     </ul>
   </div>;
 }

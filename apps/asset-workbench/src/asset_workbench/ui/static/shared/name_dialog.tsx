@@ -35,7 +35,7 @@ export function NameDialog({ title, label = t("board name"), max = 60, value = "
       </div>
       <div class="dialog-footer">
         <button type="button" class="btn text" disabled={busy} onClick={onClose}>{t("cancel")}</button>
-        <button type="button" class="btn filled" disabled={busy || !name.trim()} onClick={handleYes}>{busy ? "…" : yes}</button>
+        <button type="button" class="btn filled" disabled={busy || !name.trim()} onClick={handleYes}>{yes}</button>
       </div>
     </Dialog>
   );

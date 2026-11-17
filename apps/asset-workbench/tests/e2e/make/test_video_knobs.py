@@ -34,7 +34,7 @@ def test_the_h3_card_shows_size_by_aspect_duration_in_frames_steps_and_a_fixed_f
 
     knobs = page.get_by_role("group", name="the clip")
     expect(knobs.get_by_role("combobox", name="aspect ratio")).to_have_text(re.compile("1:1"))
-    expect(knobs).to_contain_text("≈ 704 × 704")
+    expect(knobs).to_contain_text("≈ 704×704")
     expect(knobs).to_contain_text("→ 107 frames ≈ 4.46 s")
     expect(knobs).to_contain_text("24 fps · fixed")
     expect(page.get_by_text("set by the aspect ratio and megapixels above")).to_be_visible()

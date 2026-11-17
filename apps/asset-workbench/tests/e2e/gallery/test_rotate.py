@@ -152,7 +152,7 @@ def test_a_library_picture_rotated_then_clipped_makes_a_clip_of_each_side(
     front = dialog.get_by_role("region", name="front clip")
     front.get_by_role("checkbox", name="a clip too").uncheck()
     expect(front.get_by_role("textbox")).to_have_count(0)
-    make = dialog.get_by_role("button", name="make 1 clip →")
+    make = dialog.get_by_role("button", name="make 1 clip")
     expect(make).to_be_disabled()
     dialog.get_by_role("textbox", name="back clip").fill(
         "walks away from the camera, a steady loop"
@@ -261,7 +261,7 @@ def test_the_views_carry_the_size_and_the_parameters_as_a_variant_does(workbench
     options.get_by_role("combobox", name="size").fill("640x320")
     options.get_by_label("steps", exact=True).fill("9")
     head = dialog.get_by_role("button", name=re.compile("^render options"))
-    expect(head).to_contain_text("640 × 320")
+    expect(head).to_contain_text("640×320")
     expect(head).to_contain_text("9 steps")
     dialog.get_by_role("button", name="render 1 direction").click()
     expect(dialog).to_have_count(0)

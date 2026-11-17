@@ -83,7 +83,7 @@ export default {
   "Import an image-to-video workflow.": "Importuj workflow z obrázku na video.",
   "kept in assets; each clip is built into its own frame set": "ponecháno v podkladech; každý klip se sestaví do vlastní sady snímků",
   "← pick": "← výběr",
-  "make {n} clips →": { one: "udělat {n} klip →", few: "udělat {n} klipy →", other: "udělat {n} klipů →" },
+  "make {n} clips": { one: "udělat {n} klip", few: "udělat {n} klipy", other: "udělat {n} klipů" },
   "in assets": "v podkladech",
   "rendering…": "vykresluji…",
   "From here it is the usual build steps: open each clip in assets and build sprites from it, one frame set per side. The clips go on if you close this.": "Odtud jsou to obvyklé kroky sestavení: otevři každý klip v podkladech a sestav z něj sprity, jednu sadu snímků na stranu. Když tohle zavřeš, klipy běží dál.",

@@ -70,7 +70,7 @@ export default {
   "detail": "podrobnost",
   "done editing": "hotovo",
   "each image says something else": "každý obrázek říká něco jiného",
-  "edit & ask again": "upravit a zeptat se znovu",
+  "edit and ask again": "upravit a zeptat se znovu",
   "edit the proposal": "upravit návrh",
   "edit this one": "upravit tento",
   "element, rarity tier": "živel, stupeň vzácnosti",

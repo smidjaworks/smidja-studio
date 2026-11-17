@@ -19,7 +19,7 @@ import { ItemMenu } from "./item_menu.js";
 import { RemoveDialog } from "./remove_dialog.js";
 import type { ItemAction } from "./item_menu.js";
 import { ParentPicker, VersionsDialog } from "./prompt_item_dialogs.js";
-import { t, tn } from "../lib/i18n.js";
+import { t, tn, tx } from "../lib/i18n.js";
 
 // What a pane's caller does with a saved prompt; without `onInsert` the insert and replace go.
 type PromptHandlers = {
@@ -65,8 +65,8 @@ export function PromptsPane({ revision, prefKey, replaceable, onInsert, onReplac
       <ShowMore search={search} />
     </div>
     {filing && <ParentPicker entry={filing} onPick={fileUnder} onClose={() => setFiling(null)} />}
-    <div class="hint plib-foot">Kept with this game.{onInsert && <><b>Insert</b> adds below the last
-      prompt; <b>{t("replace")}</b> {t("swaps the prompt you have open for editing.")}</>}</div></>;
+    <div class="hint plib-foot">{t("Kept with this game.")}{onInsert && <> {tx("{insert} adds below the last prompt; {replace} swaps the prompt you have open for editing.",
+      { insert: <b>{t("insert")}</b>, replace: <b>{t("replace")}</b> })}</>}</div></>;
 }
 
 type PromptItemProps = PromptHandlers & {

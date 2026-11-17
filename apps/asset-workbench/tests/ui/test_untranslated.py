@@ -1,8 +1,10 @@
 """No new English the reader sees bypasses t() (docs/spec/i18n.md). test_i18n reads only the
 modules that import t(); this one reads every .tsx for words drawn as they are: text between
-tags, a string an expression between tags answers ({isFresh ? "add" : "save"}), and the title,
-aria-label, placeholder, label, alt and hint written as a plain string or as a template
-(label={`on ${sheet} ›`}).
+tags, words beside a {…} in that text ({count} selected), a string an expression between tags
+answers ({isFresh ? "add" : "save"}), and the title, aria-label, placeholder, label, alt and hint
+written as a plain string or as a template (label={`on ${sheet} ›`}). In every .ts and .tsx it
+reads a `head:` or `section:` written as a string or a template (a picker's or the palette's
+heading).
 
 The modules not swept yet keep a count each in untranslated.json: a module may not draw more
 than its count, and once it draws fewer the count comes down with it, until the file is empty.
@@ -38,6 +40,20 @@ _TEMPLATE = re.compile(r"(?:title|aria-label|placeholder|label|alt|hint)=\{`([^
 _HOLE = re.compile(r"\$\{(?:[^{}]|\{[^{}]*\})*\}")
 _COMMENT = re.compile(r"/\*.*?\*/", re.S)
 _LINE_COMMENT = re.compile(r"^\s*//.*$", re.M)
+# A string or a template in the code: t("…{n}…")'s braces are not JSX's.
+_LITERAL = re.compile(r'"(?:[^"\\\n]|\\.)*"|`(?:[^`\\]|\\.)*`')
+# Text after a tag or a `}` and before a tag or a `{`, with a brace on at least one side:
+# `{count} selected`, `and {n} more`.
+_BESIDE = re.compile(r"(?<=[>}])([^<>{}]*[A-Za-z]{2,}[^<>{}]*)(?=[<{])")
+# What the code between two braces looks like: a call, an index, a path, a keyword, a type.
+_BESIDE_CODE = re.compile(
+    r"[()\[\]/_$\"]|^\.|\w\.\w|^[a-z]+[A-Z]\w*$"
+    r"|^(?:catch|else|try|finally|satisfies|while|export|type|function|as [A-Z]\w*)\b"
+)
+# A heading written as a string: `{ head: "everything" }`, or a template: `on ${label}`.
+_KEY = re.compile(
+    r"(?<![\w\"'.-])(?:head|section):\s*([\"'`])((?:(?!\1).)*?[A-Za-z]{2,}(?:(?!\1).)*?)\1"
+)
 
 # Strings no language changes, and why.
 NOT_WORDS = {
@@ -49,7 +65,11 @@ NOT_WORDS = {
     "ComfyUI",  # its name
     "px",  # a unit
     "ms",  # a unit
+    "fps",  # a unit
 }
+
+# Settings sections' ids, written as `section:` in their rows; their names are drawn with tw().
+SECTION_IDS = {"features", "keys", "behaviour", "programs", "appearance", "updates"}
 
 
 def _drawn_strings(expression: str) -> list[str]:
@@ -70,9 +90,28 @@ def _template_words(text: str) -> list[str]:
     return [words for words in said if re.search(r"[A-Za-z]{2,}", words)]
 
 
-def untranslated(text: str) -> list[str]:
-    """The words a .tsx draws without t()."""
-    text = _VERBATIM.sub("", _LINE_COMMENT.sub("", _COMMENT.sub("", text)))
+def _beside(text: str) -> list[str]:
+    """The words JSX text holds beside a {…}."""
+    text = _LITERAL.sub('""', text)
+    found = []
+    for match in _BESIDE.finditer(text):
+        if text[match.start() - 1] != "}" and text[match.end()] != "{":
+            continue  # between two tags: _JSX_TEXT reads it
+        words = match.group(1).strip().strip("·").strip()
+        if "\n" in words or _CODE.search(words) or _BESIDE_CODE.search(words):
+            continue
+        if not re.fullmatch(r"[A-Z]\w*", words):
+            found.append(words)
+    return found
+
+
+def _headings(text: str) -> list[str]:
+    """The `head:` and `section:` written as a string, but for a settings section's id."""
+    return [match.group(2) for match in _KEY.finditer(text) if match.group(2) not in SECTION_IDS]
+
+
+def _jsx_words(text: str) -> list[str]:
+    """What a .tsx's markup draws as it is: text, attributes, an expression's strings."""
     between = (match.group(1).strip() for match in _JSX_TEXT.finditer(text))
     found = [
         words
@@ -82,16 +121,26 @@ def untranslated(text: str) -> list[str]:
     found += [match.group(1) for match in _ATTR.finditer(text)]
     for match in _CHILD.finditer(text):
         found += _drawn_strings(match.group(1))
-    found += _template_words(text)
+    return found + _template_words(text) + _beside(text)
+
+
+def untranslated(text: str, *, is_jsx: bool = True) -> list[str]:
+    """The words a module draws without t(): any module's headings, a .tsx's markup."""
+    text = _VERBATIM.sub("", _LINE_COMMENT.sub("", _COMMENT.sub("", text)))
+    found = _headings(text) + (_jsx_words(text) if is_jsx else [])
     return [words for words in found if words not in NOT_WORDS]
+
+
+def _read(path: Path) -> list[str]:
+    return untranslated(path.read_text(encoding="utf-8"), is_jsx=path.suffix == ".tsx")
 
 
 def counts() -> dict[str, int]:
     found = {}
     for path in page_modules():
-        if path.suffix != ".tsx":
+        if path.suffix not in (".ts", ".tsx"):
             continue
-        words = untranslated(path.read_text(encoding="utf-8"))
+        words = _read(path)
         if words:
             found[path.relative_to(STATIC).as_posix()] = len(words)
     return found
@@ -103,7 +152,7 @@ def test_no_module_draws_more_english_than_its_count():
     for name, count in counts().items():
         allowed = baseline.get(name, 0)
         if count > allowed:
-            words = untranslated((STATIC / name).read_text(encoding="utf-8"))
+            words = _read(STATIC / name)
             problems.append(f"{name}: {count} > {allowed}, pass these through t(): {words}")
     assert not problems, "\n".join(problems)
 

@@ -12,6 +12,19 @@ What changes before 1.0.0 is tagged is folded into it when it is.
 
 ### Fixed
 
+- **English that escaped Czech, and words that said the same thing two ways (2026-11-17, review
+  batch 6).** The selection bars' *N selected* and *remove N…*, the overwrite question (now *x
+  already exists* / *from an earlier save; replace it?*), *and N more*, the sources picker's
+  count, *open in*, the references picker's heads, the palette's *on …*, the history's
+  *kept as* / *packed into* words, a track's position, a catalog sheet's *N frames*, a hidden
+  layer's note, the prompt library's foot, the hand-off's grouping options and the frame strip's
+  defaults all go through `t()` with Czech. `test_untranslated.py` now also reads words beside a
+  `{…}` in JSX text and `head:` / `section:` strings. Split asks for a *pipeline*, not a
+  *workflow*; the board's prompts dialog closes with *close* and says *write, open in generate →*;
+  change view's *make N clips* (it starts the clips and closes) loses its `→`; *back to the
+  assets* and *edit and ask again* are said one way; an edit's yes is *render N edits* (a look's
+  *render N pictures*); sizes are `880×1184`, unspaced; rename's yes keeps its word while it
+  works; the hand-off dialog has one name. voice.md lists *not now* as the one other cancel.
 - **Dialogs caption and say no one way (2026-11-17, D1).** Every caption in a dialog sits above
   its control in one look (12px, secondary): the upper-case *what goes in* and *pictures*, make
   moves' and change view's own captions, describe's and refine's, and the unstyled ones of build

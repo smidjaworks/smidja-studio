@@ -7,6 +7,7 @@ import { Segmented, Switch } from "../../ui/toggles.js";
 import { KeyHints } from "../../ui/key_hints.js";
 import { IconChevronLeft, IconPlay, IconRedo, IconUndo } from "../../ui/icons.js";
 import * as api from "../../lib/api.js";
+import { sizeText } from "../../lib/format.js";
 import { errorText, t, tn, tw, w, tc } from "../../lib/i18n.js";
 import { TILE_TOOLS } from "./tiles_paint.js";
 import type { TileTool } from "./tiles_paint.js";
@@ -59,7 +60,7 @@ export function EditorHead({ editor, level, onBack }: HeadProps): JSX.Element {
     <div class="lv-head">
       <button type="button" class="btn text small" onClick={onBack}><IconChevronLeft size="md" /> {t("levels")}</button>
       <h1 class="lv-title">{area.name}</h1>
-      <span class="hint">{tw(area.kind)} · {level.w} × {level.h} · {tn(Math.ceil(level.w / level.view_w), "{n} screen", "{n} screens")} · {t("{n} px tiles", { n: level.tile })}</span>
+      <span class="hint">{tw(area.kind)} · {sizeText(level.w, level.h)} · {tn(Math.ceil(level.w / level.view_w), "{n} screen", "{n} screens")} · {t("{n} px tiles", { n: level.tile })}</span>
       <span class={"hint lv-saved" + (doc.saved === "not saved" ? " warn" : "")} role="status">{tw(SAVED_WORDS[doc.saved])}</span>
       <Segmented label={t("mode")} value={ui.mode} options={MODES} onChange={handleMode} />
       <LiveButton editor={editor} level={level} />
