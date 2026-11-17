@@ -29,7 +29,7 @@ from .edit import EditStage
 from .outputs import images_in
 from .pack import PackStage
 from .pick import PickStage
-from .versions import Version, Versions
+from .versions import MadeCurrent, Version, Versions
 
 Progress = Callable[[int, int], None]
 
@@ -229,6 +229,12 @@ class Workbench:
         version = self.versions.revert(n)
         self._aim(edit=True)
         return version
+
+    def make_current(self, n: int) -> MadeCurrent:
+        """``Versions.make_current`` on this set, the stages aimed at it after."""
+        answer = self.versions.make_current(n)
+        self._aim(edit=True)
+        return answer
 
     def forget_version(self, n: int) -> None:
         self.versions.forget(n)

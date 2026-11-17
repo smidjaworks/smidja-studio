@@ -679,7 +679,7 @@ export const framesets = {
   // A set's versions in any project (versions.py), and one made the current again.
   versions: (project: string, name: string): Promise<Answer<"getFrameSetVersions">> => getJson("/framesets/versions" + query({ project, name })),
   makeCurrent: (project: string, name: string, n: number): Promise<Answer<"makeFrameSetVersionCurrent">> =>
-    postJson("/framesets/versions/current" + query({ project, name }), { n }),
+    postJson(`/framesets/versions/${n}/current` + query({ project, name }), {}),
 };
 
 // The ctrl+K palette: projects, catalog names, frame sets, library and prompts that fit `q`.

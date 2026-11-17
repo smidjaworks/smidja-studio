@@ -29,6 +29,7 @@ from typing import Literal, TypedDict
 
 from .atomic import write_json
 from .outputs import images_in
+from .refusals import Missing
 
 FILE = "versions.json"
 PICK_SCRATCH = ".pick"
@@ -59,6 +60,12 @@ class StoredVersions(TypedDict):
     current: int
     edit_base: int
     versions: list[VersionRow]
+
+
+class MadeCurrent(StoredVersions):
+    """A set's versions after one was made the current again, with the version that made it."""
+
+    made: VersionRow
 
 
 def _load(root: Path) -> dict | None:
@@ -183,6 +190,13 @@ class Versions:
             if v.n == n:
                 return v
         raise KeyError(n)
+
+    def known(self, n: int) -> Version:
+        """Version ``n``; refused (``versions.no_version``) when the set has none."""
+        try:
+            return self.get(n)
+        except KeyError:
+            raise Missing("versions.no_version", "no version {version}", version=n) from None
 
     @property
     def current(self) -> int:
@@ -314,6 +328,13 @@ class Versions:
             )
             self._write(data)
             return version
+
+    def make_current(self, n: int) -> MadeCurrent:
+        """Version ``n`` made the current again (``revert``), refused when there is none, and
+        the versions as they are now with the one that made it: what a host's route answers."""
+        self.known(n)
+        made = self.revert(n)
+        return {**self.as_dict(), "made": made.as_dict()}
 
     def forget(self, n: int) -> None:
         """Drop version ``n``'s frames and its row. Not the first, not the current, not one edit
