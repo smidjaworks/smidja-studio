@@ -62,6 +62,22 @@ class Made(TypedDict):
     detail: str | None
 
 
+def _stored(
+    studio: Studio, uploads: list[tuple[str, bytes]], suffixes: Collection[str]
+) -> list[tuple[Path, str]]:
+    """Each file handed in, ``(name, bytes)``, copied into the project's references (as a board
+    picture is), with the label its entry takes: the name it came by, without its suffix."""
+    return [
+        (
+            resolve_reference(
+                studio.folder, store_reference(studio.folder, data, Path(name).suffix, suffixes)
+            ),
+            Path(name).stem[:120],
+        )
+        for name, data in uploads
+    ]
+
+
 class SaveFlow:
     """What keeping does: a render, a board picture or a rotate's view into the library."""
 
@@ -177,8 +193,7 @@ class SaveFlow:
         stored = resolve_reference(studio.folder, store_reference(studio.folder, data, ".png"))
         root = self._settings.library_root()
         if root is not None:
-            _, label = self._registry.project_identity(studio.folder.name)
-            stored = _land(stored, root / f"{_UNSAFE_IN_NAMES.sub('_', label)}-{stored.name}")
+            stored = _land(stored, root / f"{self._landing_stem(studio)}{stored.name}")
         before = _before_entry(entry, before_file)
         now = self._library(studio).replace_file(entry["id"], stored.resolve(), before)
         parent = {**library_node(before), "role": "before the edit"}
@@ -189,17 +204,7 @@ class SaveFlow:
         """The library entry (a track) of each sound file handed in, ``(name, bytes)``, in order;
         one there already is not added again. Each is copied into the project's references
         first, as a board picture is; its entry is labelled with the name it came by."""
-        stored = [
-            (
-                resolve_reference(
-                    studio.folder,
-                    store_reference(studio.folder, data, Path(name).suffix, AUDIO_SUFFIXES),
-                ),
-                Path(name).stem[:120],
-            )
-            for name, data in uploads
-        ]
-        return self._kept_files(studio, stored, "audio")
+        return self._kept_files(studio, _stored(studio, uploads, AUDIO_SUFFIXES), "audio")
 
     def imported_files(
         self, studio: Studio, uploads: list[DiskFile], tags: list[str]
@@ -214,16 +219,7 @@ class SaveFlow:
         entries: dict[int, dict] = {}
         for media, suffixes in _DISK_MEDIA.items():
             chosen = [(at, upload) for at, upload in enumerate(uploads) if upload[2] == media]
-            stored = [
-                (
-                    resolve_reference(
-                        studio.folder,
-                        store_reference(studio.folder, data, Path(name).suffix, suffixes),
-                    ),
-                    Path(name).stem[:120],
-                )
-                for _, (name, data, _) in chosen
-            ]
+            stored = _stored(studio, [(name, data) for _, (name, data, _) in chosen], suffixes)
             kept = self._kept_files(studio, stored, media, marks) if stored else []
             entries.update({at: entry for (at, _), entry in zip(chosen, kept, strict=True)})
         met: set[str] = set()
@@ -253,11 +249,15 @@ class SaveFlow:
     def _landing(self, studio: Studio) -> Callable[[Path], str]:
         """Where ``_copy_in`` puts a stored file's entry: its copy in the library folder, or itself."""
         root = self._settings.library_root()
-        _, label = self._registry.project_identity(studio.folder.name)
-        stem = _UNSAFE_IN_NAMES.sub("_", label) + "-"
+        stem = self._landing_stem(studio)
         return lambda picture: os.path.normcase(
             str(((root / f"{stem}{picture.name}") if root else picture).resolve())
         )
+
+    def _landing_stem(self, studio: Studio) -> str:
+        """What a file copied into the library folder is named with first: ``<project label>-``."""
+        _, label = self._registry.project_identity(studio.folder.name)
+        return _UNSAFE_IN_NAMES.sub("_", label) + "-"
 
     def _kept_files(
         self,

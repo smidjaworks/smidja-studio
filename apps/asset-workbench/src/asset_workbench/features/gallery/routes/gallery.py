@@ -11,7 +11,7 @@ from fastapi.responses import Response
 from pydantic import BaseModel, Field, model_validator
 
 from sprite_workbench.web.errors import Invalid, Missing, Refusal
-from workbench_files import Reason, Refused
+from workbench_files import Refused
 
 from .... import uploads
 from ....exports.bundle import export_folder, export_zip
@@ -22,6 +22,7 @@ from ....studio import Studio
 from ....web.deps import get_gallery, get_save_flow, get_studio, get_thumb_cache
 from ....web.imaging import image_response, peaks_response, thumb_response
 from ....web.wire import FolderExportBody, IdBody, IdsBody, MarkBody, zip_response
+from ..importing import library_refusal
 
 router = APIRouter()
 
@@ -106,16 +107,7 @@ def upload_sounds(
 
 def _not_taken(refused: Refused) -> Refusal:
     """Why a file is no sound for the library, in the API's codes."""
-    if refused.reason is Reason.UNREADABLE:
-        return Invalid("library.upload_unreadable", "{name} could not be read", name=refused.name)
-    if refused.reason is Reason.TOO_LARGE:
-        return Invalid(
-            "library.upload_too_large",
-            "{name} is larger than {mb} MB",
-            name=refused.name,
-            mb=uploads.megabytes(refused),
-        )
-    return Invalid(
+    return library_refusal(refused) or Invalid(
         "library.not_sound",
         "{name} is not a sound file ({allowed})",
         name=refused.name,

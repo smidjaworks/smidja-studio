@@ -16,14 +16,13 @@ from pydantic import BaseModel, Field
 from sprite_workbench import colours
 from sprite_workbench.web.errors import Invalid
 
-from ....catalog.repository import CatalogRepository
 from ....services.catalog_database import CatalogDatabase
 from ....services.gallery_service import GalleryService
 from ....services.saves import SaveFlow
 from ....studio import Studio
 from ....web.deps import get_catalog_db, get_gallery, get_save_flow, get_studio
 from ...catalog import variations_made
-from ...catalog.catalog_service import CatalogService
+from ...catalog.catalog_links import snapshot_of
 from .. import picture_recolour as pictures
 from .. import recolour as recolours
 
@@ -38,17 +37,8 @@ class PictureBody(BaseModel):
     render_id: str | None = Field(default=None, max_length=MAX_ID)
 
 
-class TableBody(BaseModel):
-    # A picture's colour groups as the page changed them: names, locks, groups joined or split.
-    table: dict
-
-
-class LookBody(PictureBody):
-    name: str = Field(max_length=200)
-    # Per group id, what happens to it: hue, saturation, lightness, target, flat.
-    groups: dict[str, dict]
-    # The colour groups the ids come from.
-    table: dict
+class LookBody(PictureBody, recolours.LookBody):
+    pass
 
 
 class MakeBody(PictureBody):
@@ -86,10 +76,9 @@ def _character(
 ) -> tuple[dict, variations_made.VariationOf | None]:
     """The catalog as it is, and the character the picture shows (None for a render, which no
     character links, and for a picture no character uses)."""
-    with db.reading() as session:
-        if session is None or source["library"] is None:
-            return {}, None
-        snapshot = CatalogService(CatalogRepository(session)).snapshot()
+    if source["library"] is None:
+        return {}, None
+    snapshot = snapshot_of(db)
     return snapshot, variations_made.character_shown(snapshot, source["library"])
 
 
@@ -129,7 +118,7 @@ def groups(source: pictures.Source = Depends(_asked)) -> dict:
 
 
 @router.post("/groups")
-def read_groups(body: TableBody) -> dict:
+def read_groups(body: recolours.TableBody) -> dict:
     """A picture's colour groups as the page changed them (a group named, locked, joined or
     split), answered as read: each group's shades dark to light, its colour, tone and count
     worked out again. Nothing is kept."""
@@ -163,29 +152,6 @@ def remove_look(
     roots, _ = pictures.roots_of(studio, source)
     recolours.Looks(studio.folder).remove(look, pictures.look_set(source), roots)
     return {"removed": look, "looks": pictures.looks_of(studio, source)}
-
-
-def _variation(
-    db: CatalogDatabase,
-    studio: Studio,
-    character: variations_made.VariationOf,
-    look: str,
-    portrait: str,
-    made: list[recolours.MadeSet],
-) -> variations_made.MadeVariation:
-    """The character's variation for the look, the new picture its portrait, its slots pointing
-    at the sets made; in a transaction of its own, after the library's and the sets'."""
-    renamed = {each["source"]: each["name"] for each in made}
-    with db.writing() as session:
-        service = CatalogService(CatalogRepository(session))
-        return variations_made.make_variation(
-            service,
-            character["id"],
-            look,
-            str(studio.folder),
-            renamed,
-            portrait={"kind": "library", "ref": portrait},
-        )
 
 
 def _laid_on_sets(
@@ -236,7 +202,7 @@ def make(
     entry = pictures.keep(studio, flow, parent, source, look["name"], data)
     made = _laid_on_sets(studio, look, names)
     variation = (
-        _variation(db, studio, character, look["name"], entry["id"], made)
+        recolours.variation_for(db, studio, character, look["name"], made, entry["id"])
         if body.variant and character
         else None
     )

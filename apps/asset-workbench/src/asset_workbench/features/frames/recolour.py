@@ -21,6 +21,8 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import TYPE_CHECKING, NotRequired, TypedDict, cast
 
+from pydantic import BaseModel, Field
+
 from sprite_packer.recolour import GroupTable, Move
 from sprite_workbench import anchors as anchor_marks
 from sprite_workbench import colours
@@ -28,10 +30,14 @@ from sprite_workbench.web.errors import Invalid, Missing, Refusal
 from workbench_core.jsonstore import write_atomic
 
 from ... import clock, lineage
+from ...catalog.repository import CatalogRepository
 from ...projectdir import project_file
 from ...services import sheets
+from ...services.catalog_database import CatalogDatabase
 from ...services.set_admin import renamed_sets
 from ...studio import Studio
+from ..catalog.catalog_service import CatalogService
+from ..catalog.variations_made import MadeVariation, VariationOf, make_variation
 from .layers import StudioLayers
 
 if TYPE_CHECKING:
@@ -43,6 +49,23 @@ if TYPE_CHECKING:
 DEPTH = 12
 MAX_LOOKS = 200
 MAX_SETS = 64
+
+
+class TableBody(BaseModel):
+    """A set's or a picture's colour groups as the page changed them: names, locks, groups
+    joined or split."""
+
+    table: dict
+
+
+class LookBody(BaseModel):
+    """A look as the page sends one to keep (``/build/recolour/looks``, ``/recolour/picture/looks``)."""
+
+    name: str = Field(max_length=200)
+    # Per group id, what happens to it: hue, saturation, lightness, target, flat.
+    groups: dict[str, dict]
+    # The colour groups the ids come from.
+    table: dict
 
 
 class KeptLook(TypedDict):
@@ -408,3 +431,23 @@ def pack_sets(studio: Studio, flow: BuildFlow, made: list[MadeSet]) -> None:
     names = {each["source"]: each["name"] for each in made}
     for each in made:
         _packed(studio, flow, each, names)
+
+
+def variation_for(
+    db: CatalogDatabase,
+    studio: Studio,
+    character: VariationOf,
+    look: str,
+    made: list[MadeSet],
+    portrait: str | None = None,
+) -> MadeVariation:
+    """The character's variation for ``look``, its slots pointing at the sets ``made`` (and
+    ``portrait``, a library id, its picture when given), in a catalog transaction of its own:
+    after the sets' and the library's, before any pack that writes the catalog too."""
+    renamed = {each["source"]: each["name"] for each in made}
+    picture = {"kind": "library", "ref": portrait} if portrait else None
+    with db.writing() as session:
+        service = CatalogService(CatalogRepository(session))
+        return make_variation(
+            service, character["id"], look, str(studio.folder), renamed, portrait=picture
+        )

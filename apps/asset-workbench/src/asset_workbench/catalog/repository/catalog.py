@@ -50,6 +50,7 @@ from ..db import (
     TemplateAnim,
 )
 from ..db.base import now
+from ..db.character import VARIATION_NAME_MAX
 from ..db.story import Act, Dialog, DialogLine, Quest, QuestRelation, QuestStep, QuestStepWho
 from ..removal import Removal, removal
 from .items import ItemRepository, item_row
@@ -273,12 +274,6 @@ class CatalogRepository(StoryRepository, RelationRepository, ItemRepository, Var
         self._s = session
 
     # ---- helpers ----------------------------------------------------------------
-
-    def _get(self, model: type[SQLModel], key: str, what: str):
-        found = self._s.get(model, key)
-        if found is None:
-            raise Missing("catalog.missing", "no such {what}", what=what)
-        return found
 
     def _flush(self, what: str, name: str = "") -> None:
         try:
@@ -561,7 +556,7 @@ class CatalogRepository(StoryRepository, RelationRepository, ItemRepository, Var
                 )
         if "variation_label" in data:
             label = " ".join(str(data["variation_label"] or "").split())
-            data["variation_label"] = label[:64] or None
+            data["variation_label"] = label[:VARIATION_NAME_MAX] or None
 
     def save_character(self, data: dict) -> dict:
         creating = not data.get("id")
@@ -1613,7 +1608,7 @@ class CatalogRepository(StoryRepository, RelationRepository, ItemRepository, Var
         creating = not data.get("id")
         data = _named(self._get, Asset, data)
         data["name"] = _name(data, "asset")
-        item = Asset(name=data["name"]) if creating else self._got(Asset, data["id"], "asset")
+        item = Asset(name=data["name"]) if creating else self._get(Asset, data["id"], "asset")
         if data.get("type_id"):
             kind = self._get(AssetType, data["type_id"], "asset type")
             if creating and "status" not in data:

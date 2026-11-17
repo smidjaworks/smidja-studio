@@ -17,6 +17,9 @@ from sqlmodel import Field, SQLModel, UniqueConstraint
 
 from .base import new_id, now
 
+# How long a variation's name, and a base's label among its variations, may be.
+VARIATION_NAME_MAX = 64
+
 
 class Character(SQLModel, table=True):
     __tablename__ = "characters"
@@ -46,9 +49,11 @@ class Character(SQLModel, table=True):
         ),
     )
     # What a base is called among its variations ("court robe"); empty: "the base".
-    variation_label: str | None = Field(default=None, sa_column=Column(VARCHAR(64), nullable=True))
+    variation_label: str | None = Field(
+        default=None, sa_column=Column(VARCHAR(VARIATION_NAME_MAX), nullable=True)
+    )
     # How tall the character stands in the game's own pixels; pick, edit and the normalise dialog
-    # offer it as the height frames are brought to. A variant without its own takes its original's.
+    # offer it as the height frames are brought to. A variation without its own takes its base's.
     standing_height: int | None = Field(default=None, sa_column=Column(Integer, nullable=True))
     portrait_kind: str | None = Field(default=None, sa_column=Column(VARCHAR(16), nullable=True))
     portrait_ref: str | None = Field(default=None, sa_column=Column(VARCHAR(1024), nullable=True))

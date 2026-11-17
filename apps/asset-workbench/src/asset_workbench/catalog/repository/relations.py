@@ -8,20 +8,19 @@ only one of its reverse pair, which no constraint can say, so it is checked here
 from __future__ import annotations
 
 from collections.abc import Mapping
-from typing import TypedDict, TypeVar
+from typing import TypedDict
 
-from sqlmodel import Session, SQLModel, col, select
+from sqlmodel import col, select
 
-from sprite_workbench.web.errors import Exists, Invalid, Missing
+from sprite_workbench.web.errors import Exists, Invalid
 
 from ..db import Character, CharacterRelation
 from ..db.base import now
 from ..db.character import RELATION_KINDS
+from .part import RepositoryPart
 
 MAX_LABEL = 80
 MAX_NOTE = 4000
-
-M = TypeVar("M", bound=SQLModel)
 
 
 class RelationRow(TypedDict):
@@ -69,17 +68,8 @@ def _kind(value: object) -> str:
     return str(value)
 
 
-def _found(session: Session, model: type[M], key: str, what: str) -> M:
-    found = session.get(model, key)
-    if found is None:
-        raise Missing("catalog.missing", "no such {what}", what=what)
-    return found
-
-
-class RelationRepository:
+class RelationRepository(RepositoryPart):
     """The ties' part of the catalog repository (a mixin; see the module)."""
-
-    _s: Session
 
     def relation_rows(self) -> list[RelationRow]:
         """Every tie, in the order they were made."""
@@ -102,8 +92,8 @@ class RelationRepository:
         if item.from_id == item.to_id:
             raise Invalid("relation.same_ends", "a character cannot be tied to itself")
         ends: list[Character] = [
-            _found(self._s, Character, item.from_id, "character"),
-            _found(self._s, Character, item.to_id, "character"),
+            self._get(Character, item.from_id, "character"),
+            self._get(Character, item.to_id, "character"),
         ]
         same = self._between(item.from_id, item.to_id)
         back = self._between(item.to_id, item.from_id)
@@ -120,7 +110,7 @@ class RelationRepository:
 
     def _relation_to_save(self, data: Mapping[str, object]) -> CharacterRelation:
         if data.get("id"):
-            item = _found(self._s, CharacterRelation, str(data["id"]), "tie")
+            item = self._get(CharacterRelation, str(data["id"]), "tie")
             item.from_id = str(data.get("from_id") or item.from_id)
             item.to_id = str(data.get("to_id") or item.to_id)
             return item
@@ -155,5 +145,5 @@ class RelationRepository:
         return self._between(from_id, to_id) or back
 
     def remove_character_relation(self, relation_id: str) -> None:
-        self._s.delete(_found(self._s, CharacterRelation, relation_id, "tie"))
+        self._s.delete(self._get(CharacterRelation, relation_id, "tie"))
         self._s.flush()

@@ -627,13 +627,8 @@ class Studio:
     def rename_set(self, name: str, to: str) -> dict:
         """Give a set built here a new name, with what the stages built from it (see
         ``set_admin.rename``); the open set follows. A footage folder is the person's own and
-        keeps its name. The answer is ``set_admin.rename``'s and which set is open now."""
-        if self._footage(name) is not None:
-            raise Invalid(
-                "frameset.rename_footage",
-                "{name} is a folder of yours, read as it is; it keeps its name",
-                name=name,
-            )
+        keeps its name: ``set_rename.rename_in``, which every rename goes through, refuses it
+        first. The answer is ``set_admin.rename``'s and which set is open now."""
         if not self._has_manifest(name):
             raise Missing("frameset.missing", "no frame set {name}", name=name)
         with self._bench_lock:
@@ -643,12 +638,6 @@ class Studio:
         if self.active_set == name:
             self.active_set = done["name"]
         return {**done, "active": self.active_set}
-
-    def forget_stages(self, name: str) -> None:
-        """Drop a set's built stages, so the next page that reads it measures what is on disk now
-        (after its picks or cutouts were pruned away)."""
-        with self._bench_lock:
-            self._benches.pop(name, None)
 
     def _has_manifest(self, name: str) -> bool:
         try:
@@ -764,7 +753,8 @@ class Studio:
             return bench
 
     def forget_bench(self, name: str) -> None:
-        """Drop the stages held for the set ``name``: its versions changed from outside them."""
+        """Drop the stages held for the set ``name``, so the next page that reads it measures
+        what is on disk now: its versions changed from outside them, or were pruned away."""
         with self._bench_lock:
             self._benches.pop(name, None)
 

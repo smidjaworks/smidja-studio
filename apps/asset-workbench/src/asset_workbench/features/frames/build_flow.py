@@ -12,6 +12,8 @@ keeps.
 from __future__ import annotations
 
 import json
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 
 from sprite_workbench import SaveFlow, Workbench
@@ -26,8 +28,8 @@ from ...services.gallery_service import GalleryService
 from ...services.library_keeper import LibraryKeeper
 from ...services.registry import Registry
 from ...services.settings_service import SettingsService
+from ...sources import same_path
 from ...studio import Studio
-from ..catalog.catalog_links import same_path
 
 # The build steps a sheet's history names between it and its frame set.
 STEP_WORDS = {"pick": "picked", "edit": "cut out"}
@@ -58,6 +60,15 @@ def _reworded(exc: FileExistsError) -> FileExistsError:
         exc.args = (message,)
         return exc
     return FileExistsError(message)
+
+
+@contextmanager
+def _say_overwrite() -> Iterator[None]:
+    """A save refused for what it would overwrite, said as this app says it (``_reworded``)."""
+    try:
+        yield
+    except FileExistsError as exc:
+        raise _reworded(exc) from None
 
 
 class _Overwriting:
@@ -144,10 +155,8 @@ class BuildFlow(SaveFlow):
         return _Overwriting(self)
 
     def pick(self, workbench: Workbench, indices: list[int], *, overwrite: bool = False) -> dict:
-        try:
+        with _say_overwrite():
             return super().pick(workbench, indices, overwrite=overwrite)
-        except FileExistsError as exc:
-            raise _reworded(exc) from None
 
     def edit(
         self,
@@ -158,34 +167,26 @@ class BuildFlow(SaveFlow):
         *,
         overwrite: bool = False,
     ) -> dict:
-        try:
+        with _say_overwrite():
             return super().edit(workbench, frames, size, anchors, overwrite=overwrite)
-        except FileExistsError as exc:
-            raise _reworded(exc) from None
 
     def pack(
         self, workbench: Workbench, knobs: dict, *, overwrite: bool = False, layers=None
     ) -> dict:
-        try:
+        with _say_overwrite():
             return super().pack(workbench, knobs, overwrite=overwrite, layers=layers)
-        except FileExistsError as exc:
-            raise _reworded(exc) from None
 
     def export_animation(
         self, workbench: Workbench, name: str, knobs: dict, *, overwrite: bool = False
     ) -> dict:
-        try:
+        with _say_overwrite():
             return super().export_animation(workbench, name, knobs, overwrite=overwrite)
-        except FileExistsError as exc:
-            raise _reworded(exc) from None
 
     def compose(self, workbench: Workbench, stage, knobs: dict, *, overwrite: bool = False) -> dict:
         """Save the composed animation; the answer names its library entry (``library_id``), for
         the page to offer it to the catalog as a scene."""
-        try:
+        with _say_overwrite():
             saved = super().compose(workbench, stage, knobs, overwrite=overwrite)
-        except FileExistsError as exc:
-            raise _reworded(exc) from None
         kept = Path(saved["library_copy"] or saved["output"]).resolve()
         saved["library_id"] = self._gallery.pinned(self._studio(workbench).folder).id_of(kept)
         return saved

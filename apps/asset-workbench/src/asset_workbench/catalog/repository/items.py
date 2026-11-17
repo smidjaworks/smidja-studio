@@ -10,22 +10,21 @@ animations is said by its own rows (``coverage.py``).
 from __future__ import annotations
 
 from collections import defaultdict
-from typing import TYPE_CHECKING, TypeVar
+from typing import TYPE_CHECKING
 
 from sqlalchemy import update
-from sqlmodel import Session, SQLModel, col, select
+from sqlmodel import col, select
 
-from sprite_workbench.web.errors import Invalid, Missing
+from sprite_workbench.web.errors import Invalid
 
 from .. import vocab
 from ..db import Asset, AssetType, Character, CharacterItem, ItemSlot
 from ..db.base import now
 from .mapper import next_position, row
+from .part import RepositoryPart
 
 SLOT_NAME_MAX = 48
 POINT_MAX = 32
-
-T = TypeVar("T", bound=SQLModel)
 
 
 def _one(value, allowed, what: str):
@@ -67,21 +66,12 @@ def _held_row(held: CharacterItem) -> dict:
     return {key: value for key, value in row(held).items() if key != "character_id"}
 
 
-class ItemRepository:
+class ItemRepository(RepositoryPart):
     """The items' part of the catalog repository (a mixin; see the module)."""
-
-    _s: Session
 
     if TYPE_CHECKING:
 
         def _flush(self, what: str, name: str = "") -> None: ...
-
-    def _got(self, model: type[T], key: str, what: str) -> T:
-        """The row of ``model`` at ``key``; ``catalog.missing`` when there is none."""
-        found = self._s.get(model, key)
-        if found is None:
-            raise Missing("catalog.missing", "no such {what}", what=what)
-        return found
 
     # ---- reading ---------------------------------------------------------------------
 
@@ -109,7 +99,7 @@ class ItemRepository:
         item = (
             ItemSlot(name="", position=next_position(self._s.exec(select(ItemSlot)).all()))
             if creating
-            else self._got(ItemSlot, data["id"], "slot")
+            else self._get(ItemSlot, data["id"], "slot")
         )
         if "name" in data or creating:
             name = " ".join(str(data.get("name") or "").split())[:SLOT_NAME_MAX]
@@ -124,7 +114,7 @@ class ItemRepository:
             item.drawn_only = bool(data["drawn_only"])
         if "type_id" in data:
             if data["type_id"]:
-                self._got(AssetType, data["type_id"], "asset type")
+                self._get(AssetType, data["type_id"], "asset type")
             item.type_id = data["type_id"] or None
         self._s.add(item)
         self._flush("slot", item.name)
@@ -139,7 +129,7 @@ class ItemRepository:
 
     def remove_item_slot(self, slot_id: str) -> None:
         """The slot goes, with what everyone held in it; an item it was usual for keeps none."""
-        self._s.delete(self._got(ItemSlot, slot_id, "slot"))
+        self._s.delete(self._get(ItemSlot, slot_id, "slot"))
         self._s.exec(update(Asset).where(col(Asset.slot_id) == slot_id).values(slot_id=None))
         self._flush("slot")
 
@@ -148,15 +138,15 @@ class ItemRepository:
     def save_character_item(self, data: dict) -> dict | None:
         """Fill one of a character's slots with an item, or empty it (no ``asset_id``). How it sits
         and on which side are the item's usual, else the slot's, unless sent."""
-        character = self._got(Character, data.get("character_id") or "", "character")
-        slot = self._got(ItemSlot, data.get("slot_id") or "", "slot")
+        character = self._get(Character, data.get("character_id") or "", "character")
+        slot = self._get(ItemSlot, data.get("slot_id") or "", "slot")
         held = self._s.get(CharacterItem, (character.id, slot.id))
         if not data.get("asset_id"):
             if held is not None:
                 self._s.delete(held)
                 self._flush("slot")
             return None
-        item = self._got(Asset, data["asset_id"], "asset")
+        item = self._get(Asset, data["asset_id"], "asset")
         if held is None or held.asset_id != item.id:
             held = held or CharacterItem(
                 character_id=character.id, slot_id=slot.id, asset_id=item.id
@@ -200,7 +190,7 @@ class ItemRepository:
             item.grip_x, item.grip_y = _grip(data["grip"])
         if "slot_id" in data:
             if data["slot_id"]:
-                self._got(ItemSlot, data["slot_id"], "slot")
+                self._get(ItemSlot, data["slot_id"], "slot")
             item.slot_id = data["slot_id"] or None
         if "usually" in data:
             item.usually = (

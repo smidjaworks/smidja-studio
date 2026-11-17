@@ -11,11 +11,10 @@ from __future__ import annotations
 
 from typing import TypedDict
 
-from .catalog_links import same_path
+from ...catalog import family
+from ...catalog.db.character import VARIATION_NAME_MAX
+from ...sources import same_path
 from .catalog_service import CatalogService
-
-SEPARATOR = " · "
-MAX_NAME = 64
 
 # What a variation's slot takes from its original's: how it is played, not how far along it is.
 _CARRIED = ("priority", "frames", "fps", "frame_w", "frame_h", "anim_name", "notes")
@@ -109,12 +108,12 @@ def sets_of(snapshot: dict, character_id: str, project: str) -> list[str]:
 
 def variation_name(look: str) -> str:
     """A recolour's variation is named by its look alone."""
-    return " ".join(look.split())[:MAX_NAME]
+    return " ".join(look.split())[:VARIATION_NAME_MAX]
 
 
 def _old_name(character: str, look: str) -> str:
     """The name a recolour gave its variation before variations: "<character> · <look>"."""
-    return f"{character}{SEPARATOR}{look}"[:MAX_NAME]
+    return family.full_name(look, character)[:VARIATION_NAME_MAX]
 
 
 def _swapped(link: dict | None, project: str, renamed: dict[str, str]) -> dict | None:

@@ -68,6 +68,17 @@ WAIT_S = 0.25
 RESTARTED = "cut off by a restart"
 
 
+def kept_entries(folder: Path, state_file: str) -> list[dict]:
+    """The jobs a line keeps in ``folder``'s ``state_file``, read without a ``Line`` (a game that
+    is not open): the rows as the file holds them, each a dict with a state of ``STATES``."""
+    stored = project_file(Path(folder), state_file).read()
+    return [
+        row
+        for row in (stored if isinstance(stored, list) else [])
+        if isinstance(row, dict) and row.get("state") in STATES
+    ]
+
+
 class Line:
     """One project's line of jobs of the kinds in ``KINDS``, backed by a state file.
 

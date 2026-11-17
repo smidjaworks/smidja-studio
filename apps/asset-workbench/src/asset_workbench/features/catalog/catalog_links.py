@@ -12,15 +12,12 @@ from sprite_workbench.web.errors import Missing
 from ... import frameset, sources
 from ...catalog.repository import CatalogRepository
 from ...services import set_admin
-from ...services.catalog_database import for_project
+from ...services.catalog_database import CatalogDatabase, for_project
 from ...services.gallery_service import GalleryService
 from ...services.registry import Registry
+from ...sources import same_path
 from ...studio import project_sets
 from .catalog_service import CatalogService
-
-
-def same_path(a: str, b: str) -> bool:
-    return Path(a).resolve() == Path(b).resolve()
 
 
 def known_project(registry: Registry, path: str) -> dict:
@@ -40,11 +37,7 @@ def version_folder(project: dict, held: dict, version: int | None) -> Path:
     versions = Versions(Path(held["path"]), set_admin.project_root(project))
     if version is None:
         return versions.current_folder()
-    try:
-        versions.get(version)
-    except KeyError:
-        raise Missing("versions.no_version", "no version {version}", version=version) from None
-    return versions.folder_of(version)
+    return versions.folder_of(versions.known(version).n)
 
 
 def set_named(project: dict, name: str) -> dict | None:
@@ -152,7 +145,7 @@ def stage_check(registry: Registry, gallery: GalleryService):
         found = set_named(project, name)
         if found is None:
             return None
-        out = Path(project.get("output_root") or path / "out")
+        out = set_admin.project_root(project)
         resolved = str(path.resolve())
         return {
             "frames": found["count"] > 0,
@@ -182,7 +175,12 @@ _OWNERS = (("character_id", "characters"), ("asset_id", "assets"))
 def game_snapshot(folder: str | Path) -> dict:
     """The catalog of the game in ``folder``, read from that game's own file (links live in
     each game's catalog), whichever game is open, or none."""
-    with for_project(folder).reading() as session:
+    return snapshot_of(for_project(folder))
+
+
+def snapshot_of(db: CatalogDatabase) -> dict:
+    """The catalog in ``db`` as it is now; an empty one while it has no file yet."""
+    with db.reading() as session:
         return CatalogService(None if session is None else CatalogRepository(session)).snapshot()
 
 
