@@ -599,6 +599,11 @@ export const build = {
   // goes first here too, as the server answers the build steps for whichever set is open.
   open: (name: string): Promise<Answer<"openFrameSet">> => beforeChange(openedProject)
     .then(() => postJson("/build/frames/open", { name })),
+  // The game's sheets by name (services/sheets.py); opening one opens the set it is packed from.
+  sheets: (): Promise<Answer<"listSheets">> => getJson("/build/sheets"),
+  openSheet: (name: string): Promise<Answer<"openSheet">> => beforeChange(openedProject)
+    .then(() => postJson("/build/sheets/open", { name })),
+  newSheet: (name: string, set: string): Promise<Answer<"newSheet">> => postJson("/build/sheets/new", { name, set }),
   make: (body: BodyOf<"buildFrameSet">): Promise<Answer<"buildFrameSet">> => postJson("/build/frames/build", body),
   mirror: (body: BodyOf<"mirrorFrameSet">): Promise<Answer<"mirrorFrameSet">> => postJson("/build/frames/mirror", body),
   derive: (body: BodyOf<"deriveFrameSet">): Promise<Answer<"deriveFrameSet">> => postJson("/build/frames/derive", body),

@@ -185,7 +185,7 @@ export function BuildStage(props: BuildStageProps): JSX.Element {
     <div class="project">
       <SetBar step={props.name} state={state} game={props.game} replace={build.replace} onReplace={build.setReplace}
         onOpen={actions.open} onNewSet={props.onNewSet} newer={build.newer} onAddNewer={actions.addNewer}
-        onImport={actions.importFrom} onThisSet={actions.thisSet} onFootage={props.onFootage} />
+        onImport={actions.importFrom} onThisSet={actions.thisSet} onFootage={props.onFootage} onSheet={build.reread} />
       {asks.asking && <ReplaceAsk path={asks.asking.path} onAnswer={asks.answer} />}
       {asks.confirming && <Asked question={asks.confirming} onAnswer={asks.confirmed} />}
       <div class="project build-scope">
@@ -232,7 +232,7 @@ function StepPage({ build, state }: { build: Build; state: BuildState }): JSX.El
   // a set written over under its name, or picks saved again, leave the path as it was, and a
   // page left mounted would go on showing (and addressing by position) the frames it opened on.
   const pageKey = `${name}:${stage ? stage.input : ""}:${stage ? stage.revision : ""}:${sheets.added}` +
-    (name === "pack" ? `:${props.animationsAsk || 0}` : "");
+    (name === "pack" ? `:${props.animationsAsk || 0}:${state.sheet ?? ""}` : "");
   if (!stages || !(stages.pick.count || stages.pack.count)) {
     return <div class="host-ui"><EmptyState icon={IconFilm} title={t("no frames in this set")}>{t("Import frames into it, or open another set.")}</EmptyState></div>;
   }

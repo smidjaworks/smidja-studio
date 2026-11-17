@@ -14,6 +14,7 @@ import { folderName, plural } from "../../lib/format.js";
 import { IconChevronDown } from "../../ui/icons.js";
 import { useClickAway } from "../../lib/hooks.js";
 import { assignRows, duplicateRow, renameRow } from "../../shared/set_make.js";
+import { SheetOpener } from "./sheet_opener.js";
 import { t, tn } from "../../lib/i18n.js";
 
 // A set in the list; a footage set also says which footage folder it is from, and a folder of
@@ -75,16 +76,31 @@ type SetBarProps = {
   step: string; state: BuildState; game?: string | null; replace: boolean; onReplace: (on: boolean) => void;
   onOpen: (name: string) => void; onNewSet: () => void; onAddNewer: () => Promise<unknown>; newer: string[];
   onImport: (door: string) => void; onThisSet: (action: string) => void; onFootage?: (() => void) | null;
+  // The sheet place opens a sheet, not a set: what it reads again once one is opened or started.
+  onSheet?: (() => void) | null;
 };
 
-export function SetBar({ step, state, game, replace, onReplace, onOpen, onNewSet, onAddNewer, newer, onImport, onThisSet, onFootage }: SetBarProps): JSX.Element {
-  const active = state.sets.find((set) => set.name === state.active);
+// The set the bar opens, or, on the sheet place, the sheet (sheet_opener.tsx).
+function Opener({ step, state, game, onOpen, onFootage, onSheet }: SetBarProps): JSX.Element {
+  if ((step === "pack" || step === "animate") && onSheet) {
+    return <SheetOpener set={state.active} sheet={state.sheet ?? null} onOpened={onSheet} />;
+  }
   return (
-    <div class="setbar">
+    <>
       <span class="setbar-label">{t("frame set")}</span>
       <SelectBox className="setbar-select" label={t("frame set")} value={state.active || ""}
         options={setOptions(state.sets, game, onFootage)}
         onChange={(e) => (e.currentTarget.value === ADD_FOOTAGE ? onFootage!() : onOpen(e.currentTarget.value))} /* the row is offered only with onFootage */ />
+    </>
+  );
+}
+
+export function SetBar(props: SetBarProps): JSX.Element {
+  const { step, state, replace, onReplace, onOpen, onNewSet, onAddNewer, newer, onImport, onThisSet } = props;
+  const active = state.sets.find((set) => set.name === state.active);
+  return (
+    <div class="setbar">
+      <Opener {...props} />
       {active && active.external && <span class="setbar-note">{active.source ? t("footage from {source}", { source: active.source }) : t("a folder of frames, not built from renders")}</span>}
       {active && active.from && state.sets.some((set) => set.name === active.from) &&
         <button type="button" class="btn text small setbar-from" title={t("open {set}, the set this one was made from; it was not changed", { set: active.from })}

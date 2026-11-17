@@ -5,12 +5,19 @@ The **sheet** step: `pack-sprites`' knobs in a settings card, the sheet drawn in
 beside it, and the saved sheet's named animations made in the same card (see
 [animate](animate.md)). The layout is recomputed as the knobs turn; Save runs the real writer, so
 the sheet and atlas are exactly what the command writes, plus the engine files when an engine is
-ticked. Pack reads the cutouts while they were made from the picks as they are now (else the
-picks, then the raw set; with cutouts of earlier picks a band says so and offers *cut out again*,
-see [build](build.md), *Cutouts behind the picks*) and writes
-`sheets/<set>.png` and `.json`. The step bar names it *sheet*; its id stays `pack`.
+ticked. Pack reads the set's current version (see [build](build.md), *Versions*) and writes
+`sheets/<sheet>.png` and `.json`: the set's own name, or a sheet named apart. It is the *sheet*
+place of the rail; its id stays `pack`.
 
 ## What the person sees
+- **Sheet opener** in the set bar (`stages/build/sheet_opener.tsx`; build places rethink canvas
+  2026-11-17): a `SelectBox` *sheet* of the game's sheets by name (`GET /build/sheets`: its frame
+  count, or *not packed yet*, the sets on it under it), and *+ new sheet from <set>…*, a
+  `NameDialog` (*sheet name*, `<set>-sheet` to start) that starts a sheet packed from the open
+  set (`POST /build/sheets/new`). Choosing one opens it (`POST /build/sheets/open`): the set it is
+  packed from opens, and pack and its animations work on that sheet (`Workbench.use_sheet`). A
+  sheet named apart keeps its set in `sheets/sheets.json`; opening a set from elsewhere opens it
+  on its own sheet again.
 - **Settings card**: layout (`grid` or `packed`) with columns / rows / cell for a grid or max width
   for packed. *cell* is a `Select` of the sizes the frames suggest (sheet grid canvas, G1): the
   frames' own (the largest canvas, what an empty knob packs to), square, a power of two each way,
