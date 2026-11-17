@@ -171,7 +171,7 @@ function useSetActions(state: FrameSetsState, { onOpenSet, onChanged }: Pick<Fra
 type SetActions = ReturnType<typeof useSetActions>;
 
 // The keyboard cursor (lib/gridcursor.js), as in the library. Delete takes the selection when
-// there is one, else the tile under the cursor, else the set whose drawer is open. Read from a
+// there is one, else the tile under the cursor, else the set opened in place. Read from a
 // ref set each render, since the listener is put back only after the next paint.
 function useFrameSetKeys(state: FrameSetsState, chosen: ListedSet[], focused: ListedSet | null, isViewing: boolean, actions: SetActions) {
   const { shown, tiles, setTiles, setSelected, setFocus } = state;
@@ -180,7 +180,8 @@ function useFrameSetKeys(state: FrameSetsState, chosen: ListedSet[], focused: Li
   const under = (at: number | null): ListedSet | null => (at === null ? null : shown[at]);
   return useGridCursor({
     count: shown.length, active: state.overview !== null && state.removing === null && !isViewing,
-    onEscape: () => setSelected(new Set()), scope: "framesets",
+    // Escape closes the set opened in place first, then clears the selection.
+    onEscape: () => (state.focus !== null ? setFocus(null) : setSelected(new Set())), scope: "framesets",
     on: {
       ...tileSizeActions(tiles, setTiles),
       remove: (event, at) => {
@@ -201,7 +202,7 @@ function useFrameSetKeys(state: FrameSetsState, chosen: ListedSet[], focused: Li
         const target = event.target as HTMLElement | null; // a key's target is an element
         if (!set || (target && /^(BUTTON|A)$/.test(target.tagName))) return false;
         event.preventDefault();
-        setFocus(keyOf(set));
+        setFocus(state.focus === keyOf(set) ? null : keyOf(set));
       },
     },
   });

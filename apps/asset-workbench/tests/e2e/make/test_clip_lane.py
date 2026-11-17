@@ -46,7 +46,7 @@ def test_a_clip_whose_frames_barely_change_stops_at_pick(workbench, page, fox_cl
     expect(finish).to_have_text("open pick →")
     finish.click()
     expect(lane).to_have_count(0)
-    expect(page).to_have_url(re.compile("/compose/pick$"))
+    expect(page).to_have_url(re.compile("/edit/pick$"))
 
 
 def test_a_clip_runs_on_to_a_sheet_with_the_knobs_pick_was_left_on(workbench, page, fox_clip):
@@ -71,4 +71,4 @@ def test_a_clip_runs_on_to_a_sheet_with_the_knobs_pick_was_left_on(workbench, pa
         assert re.search(r"written to .+\.png", last), last
     finish.click()
     expect(lane).to_have_count(0)
-    expect(page).to_have_url(re.compile("/compose/(pack|sheet)$"))
+    expect(page).to_have_url(re.compile("/sheet/pack$"))

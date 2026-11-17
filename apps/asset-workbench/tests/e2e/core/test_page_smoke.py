@@ -45,11 +45,11 @@ def test_the_pick_page_mounts_in_the_shell_with_its_frames(built, page):
     expect(page.locator(".project.build-scope")).to_be_visible()
     expect(page.get_by_text("pick candidates")).to_be_visible()
     expect(page.locator(PICK_THUMBS)).to_have_count(3)
-    # The shell around it: compose's half of the chain, the set bar and the rail, compose lit.
-    for selector in (".step-group.build", ".setbar-select", ".place-assets"):
+    # The shell around it: the set bar and the rail, edit lit; no stepper on the build places.
+    for selector in (".setbar-select", ".place-assets"):
         expect(page.locator(selector)).to_be_visible()
-    expect(page.locator(".step-group.make")).to_have_count(0)
-    expect(page.locator(".place-compose")).to_have_attribute("aria-current", "page")
+    expect(page.locator(".step")).to_have_count(0)
+    expect(page.locator(".place-edit")).to_have_attribute("aria-current", "page")
 
 
 def test_with_no_frame_set_the_build_steps_open_a_start_page(workbench, page):
@@ -58,13 +58,9 @@ def test_with_no_frame_set_the_build_steps_open_a_start_page(workbench, page):
     expect(page.locator(".start-build")).to_be_visible()
     for door in ("from a folder of images", "from a video", "from your renders"):
         expect(page.get_by_role("button", name=door)).to_be_visible()
-    # No build step is locked: the build half can be entered with nothing made first.
-    for step in ("pick", "edit", "sheet", "scene"):
-        expect(
-            page.locator(".step").filter(
-                has=page.locator(".step-name", has_text=re.compile(rf"^{step}$"))
-            )
-        ).to_be_enabled()
+    # No build place is locked: each can be entered with nothing made first.
+    for place in ("edit", "sheet", "layers"):
+        expect(page.locator(f".places .place-{place}")).to_be_enabled()
 
 
 class _SecondLooksOdd:
@@ -264,7 +260,8 @@ def test_the_history_rail_lists_the_build_saves_in_blue_and_filters_them(workben
 def test_the_history_bar_takes_no_width_while_closed_and_opens_over_the_stage(workbench, page):
     built_and_saved(workbench)
 
-    open_stage(page, workbench, "pack")
+    # Generate keeps a stepper; the build places have none (build places rethink canvas).
+    open_stage(page, workbench, "prompts")
     expect(page.locator(".rail")).to_have_count(0)
     stepper, stage = (page.locator(s).bounding_box() for s in (".stepper", ".work-main"))
     # The places rail takes the window's left edge; beside it the step bar and the stage have the rest.

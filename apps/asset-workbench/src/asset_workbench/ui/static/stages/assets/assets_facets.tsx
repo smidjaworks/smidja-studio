@@ -107,11 +107,12 @@ function FacetsSearch({ list, tabNames }: FacetsProps): JSX.Element {
 }
 
 // The filters: what is picked, and how it is searched and laid out.
-export function AssetsFacets({ list, tabNames }: FacetsProps): JSX.Element {
+// `kindsOnly`: the first row alone, over the frame sets, which bring their own search and sort.
+export function AssetsFacets({ list, tabNames, kindsOnly = false }: FacetsProps & { kindsOnly?: boolean }): JSX.Element {
   return (
     <div class="fbar assets-facets" role="group" aria-label={t("assets filters")}>
       <FacetsPicks list={list} tabNames={tabNames} />
-      <FacetsSearch list={list} tabNames={tabNames} />
+      {!kindsOnly && <FacetsSearch list={list} tabNames={tabNames} />}
     </div>
   );
 }

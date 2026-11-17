@@ -133,8 +133,15 @@ def open_assets(page, workbench, query: str = "state=all&sort=oldest") -> None:
     page.goto(f"{workbench.base}/#/assets" + (f"?{query}" if query else ""))
 
 
+# The build steps are places of their own (build places rethink canvas 2026-11-17): pick and edit
+# show on the rail's edit, the sheet on sheet, the scene on layers; each is "on" while shown.
+BUILD_PLACE = {"pick": "edit", "edit": "edit", "sheet": "sheet", "scene": "layers"}
+
+
 def step(page, name):
-    """One step in the stage rail, by its name."""
+    """One step in the stage rail, by its name; a build step's place on the rail."""
+    if name in BUILD_PLACE:
+        return page.locator(f".places .place-{BUILD_PLACE[name]}")
     return page.locator(".step").filter(
         has=page.locator(".step-name", has_text=re.compile(rf"^{name}$"))
     )

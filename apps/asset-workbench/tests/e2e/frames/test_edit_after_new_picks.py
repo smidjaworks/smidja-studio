@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+import re
+
 from conftest import post_json
 from PIL import Image
 from playwright.sync_api import expect
 
-from e2e.conftest import import_set, open_stage, step
+from e2e.conftest import import_set, open_stage
 
 
 def sized(n: int) -> Image.Image:
@@ -30,12 +32,17 @@ def test_new_picks_saved_over_old_ones_replace_the_frames_edit_holds(workbench, 
 
     # Back to pick, the picks saved again over the same folder, and on to edit
     # in the same page: the session's frames and the browser's cache are both stale.
-    step(page, "pick").click()
+    # Pick is reached from the set menu (build places rethink canvas 2026-11-17).
+    page.get_by_role("button", name="this set").click()
+    page.get_by_role("menuitem", name="pick again…").click()
+    expect(page).to_have_url(re.compile(r"/edit/pick$"))
     status, _ = post_json(
         workbench.base, "/build/pick/save", {"indices": [2]}, headers={"X-Overwrite": "1"}
     )
     assert status == 200
-    step(page, "edit").click()
+    # Back to edit in the same page, as its address says it.
+    page.evaluate(r"location.hash = location.hash.replace(/\/pick$/, '/edit')")
+    expect(page).to_have_url(re.compile(r"/edit/edit$"))
 
     expect(hud).to_contain_text("frame 1 / 1")
     expect(hud).to_contain_text("80×40")

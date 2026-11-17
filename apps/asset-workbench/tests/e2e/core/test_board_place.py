@@ -50,7 +50,7 @@ def test_the_board_is_first_on_the_rail_and_starts_empty(workbench, page):
     places = page.locator(".places .place")
     expect(places.first).to_have_class(re.compile(r"\bplace-board\b"))
     expect(places.first).to_have_attribute("aria-current", "page")
-    expect(page.locator(".place-compose")).to_have_class(re.compile(r"\bflow-last\b"))
+    expect(page.locator(".place-layers")).to_have_class(re.compile(r"\bflow-last\b"))
     expect(page.get_by_text("what is the game about?")).to_be_visible()
     _shot(page, "empty")
 

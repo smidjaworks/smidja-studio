@@ -26,7 +26,8 @@ own, the assets place showing a set's history) needed a history to show.
    `<output_root>/versions/<set>/<n>/`, never written again. `versions.json` beside them lists
    each (`n`, `what`, `detail`, `at`, `count`, `by`: import, pick, edit or revert, `base`) and
    says which is `current` and which one edit works on (`edit_base`).
-2. **Every stage reads the current version, except edit.** Edit reads `edit_base`, lays its
+2. **Every stage reads the current version, except edit and pick.** Pick chooses from what the
+   current version was picked from, when it is a pick, so picking again offers every frame. Edit reads `edit_base`, lays its
    kept hand work on it and writes `cutouts/<set>/` as before; its save copies the cutouts in as
    the next version. So the hand work is never laid on twice, and edit's engine is unchanged.
 3. **Going back is a new version on top**, never a rewind: the versions after it stay.

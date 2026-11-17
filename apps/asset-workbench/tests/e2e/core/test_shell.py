@@ -79,7 +79,8 @@ def test_the_footage_door_opens_a_folder_straight_onto_the_build_start_page(bare
     expect(start).to_have_class(re.compile(r"\bfilled\b"))
     start.click()
 
-    expect(page.locator(".step.on .step-name")).to_have_text("pick")
+    # Edit is a place of its own, with no stepper (build places rethink canvas 2026-11-17).
+    expect(page.locator(".place-edit")).to_have_attribute("aria-current", "page")
     expect(page.locator(".start-build")).to_be_visible()
     expect(page.get_by_role("button", name="from a video")).to_be_visible()
     assert problems_beyond_no_project(page) == []
@@ -173,9 +174,10 @@ def test_the_rail_names_its_runs(workbench, page):
         [
             "board",
             "generate",
-            "compose",
+            "edit",
+            "sheet",
+            "layers",
             "assets",
-            "frame sets",
             "prompts",
             "catalog",
             "levels",
@@ -250,7 +252,7 @@ def test_choosing_a_tab_keeps_the_place_shown(workbench, page, tmp_path):
     )["is_active"]
 
 
-def test_generate_and_compose_each_show_their_half_of_the_steps_and_come_back_to_the_step_left(
+def test_generate_shows_its_steps_edit_and_sheet_are_places_and_generate_comes_back_to_its_step(
     workbench, page
 ):
     open_stage(page, workbench, "prompts")
@@ -259,18 +261,20 @@ def test_generate_and_compose_each_show_their_half_of_the_steps_and_come_back_to
     expect(stages.locator(".step .step-name")).to_have_text(["pipeline", "prompts", "render"])
     expect(page).to_have_url(re.compile(r"#/projects/(?:[^/]+/)?generate/prompts$"))
 
-    page.locator(".place-compose").click()
-    expect(page.locator(".place-compose")).to_have_attribute("aria-current", "page")
-    expect(stages.locator(".step-group")).to_have_text("compose")
-    expect(stages.locator(".step .step-name")).to_have_text(["pick", "edit", "sheet", "scene"])
-    expect(page.locator(".step.on .step-name")).to_have_text("pick")
-    expect(page).to_have_url(re.compile(r"#/projects/(?:[^/]+/)?compose/pick$"))
+    # Edit, sheet and layers are places of their own: no stepper (build places rethink canvas).
+    page.locator(".place-edit").click()
+    expect(page.locator(".place-edit")).to_have_attribute("aria-current", "page")
+    expect(page.locator(".step")).to_have_count(0)
+    expect(page).to_have_url(re.compile(r"#/projects/(?:[^/]+/)?edit/edit$"))
+    page.locator(".place-sheet").click()
+    expect(page.locator(".place-sheet")).to_have_attribute("aria-current", "page")
+    expect(page).to_have_url(re.compile(r"#/projects/(?:[^/]+/)?sheet/pack$"))
 
     page.locator(".place-generate").click()
     expect(page.locator(".step.on .step-name")).to_have_text("prompts")
 
 
-def test_generate_ends_on_reviewing_and_the_compose_badge_counts_the_sets_waiting(workbench, page):
+def test_generate_ends_on_reviewing_and_the_edit_badge_counts_the_sets_waiting(workbench, page):
     from e2e.conftest import rendered
 
     ids = rendered(workbench)
@@ -280,20 +284,20 @@ def test_generate_ends_on_reviewing_and_the_compose_badge_counts_the_sets_waitin
     assert post_json(workbench.base, "/build/frames/derive", resize)[0] == 200
     open_stage(page, workbench, "generate")
     expect(page.locator(".step-handoff")).to_contain_text("review 8 in assets")
-    expect(page.locator(".place-compose .place-badge")).to_have_text("1")
+    expect(page.locator(".place-edit .place-badge")).to_have_text("1")
 
-    page.locator(".place-compose").click()
-    expect(page.locator(".place-compose")).to_have_attribute("aria-current", "page")
-    expect(page.locator(".step.on .step-name")).to_have_text("pick")
+    page.locator(".place-edit").click()
+    expect(page.locator(".place-edit")).to_have_attribute("aria-current", "page")
 
 
 def test_old_workflow_links_and_the_old_step_names_still_open_their_step(workbench, page):
     page.goto(f"{workbench.base}/#/projects/workflow/prompts")
     expect(page.locator(".step.on .step-name")).to_have_text("prompts")
+    # The old compose place's addresses open edit, and its scene step the layers place.
     page.goto(f"{workbench.base}/#/projects/compose")
-    expect(page.locator(".step.on .step-name")).to_have_text("pick")
+    expect(page.locator(".place-edit")).to_have_attribute("aria-current", "page")
     page.goto(f"{workbench.base}/#/projects/compose/compose")
-    expect(page.locator(".step.on .step-name")).to_have_text("scene")
+    expect(page.locator(".place-layers")).to_have_attribute("aria-current", "page")
 
 
 def test_the_tabs_span_the_window_between_the_title_bar_and_the_rail(workbench, page):

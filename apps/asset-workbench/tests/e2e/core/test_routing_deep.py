@@ -113,7 +113,7 @@ def test_a_link_to_another_project_lands_on_the_step_it_names_not_the_one_it_was
     first, second = two_projects(workbench, tmp_path)
     post_json(workbench.base, "/projects/open", {"id": first})
     open_stage(page, workbench, "pick")
-    page.wait_for_url(re.compile(rf"#/projects/{first}/compose/pick$"))
+    page.wait_for_url(re.compile(rf"#/projects/{first}/edit/pick$"))
     page.goto(f"{workbench.base}/#/projects/{second}/generate/pipeline")
     page.wait_for_url(re.compile(rf"#/projects/{second}/generate/pipeline$"))
     expect(current_step(page)).to_have_text("pipeline")

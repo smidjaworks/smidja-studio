@@ -55,14 +55,12 @@ def test_from_a_folder_of_images_to_a_packed_sheet_in_the_library(workbench, bro
         expect(sheet.get_by_label("frame set name")).to_have_value("walk")
         sheet.get_by_role("button", name="import", exact=True).click()
 
-        # Pick: all three frames are there; carry on to the sheet through the stepper.
+        # Pick: all three frames are there; carry on to the sheet place on the rail.
         expect(page.get_by_role("combobox", name="frame set")).to_have_attribute(
             "data-value", "walk"
         )
         expect(page.locator('.build-scope .grid img[src*="/build/pick/thumb/"]')).to_have_count(3)
-        page.locator(".step").filter(
-            has=page.locator(".step-name", has_text=re.compile(r"^sheet$"))
-        ).click()
+        page.locator(".places .place-sheet").click()
 
         # Pack and save the sheet.
         expect(page.get_by_text("atlas settings").first).to_be_visible()
@@ -164,7 +162,7 @@ def test_from_an_idea_to_kept_renders_and_a_frame_set_on_pick(bare_workbench, pa
     sheet.get_by_label("frame set name").fill("deer-run")
     sheet.locator(".dialog-footer .btn.filled").click()
 
-    expect(page.locator(".step.on .step-name")).to_have_text("pick")
+    expect(page).to_have_url(re.compile(r"/edit/pick$"))
     expect(page.get_by_role("combobox", name="frame set")).to_have_attribute(
         "data-value", "deer-run"
     )
