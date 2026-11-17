@@ -17,7 +17,7 @@ tools/                    command-line tools, each importable and runnable
 schemas/
   workbench-api/          OpenAPI schema of asset-workbench's HTTP API, and its agent tools
 libs/
-  sprite-workbench/       pick, edit, pack and animate stages and routes (pages in the app)
+  sprite-workbench/       pick, edit, sheet (pack + animate) and layers stages, a set's versions
   workbench-core/         localhost server scaffolding, atomic JSON writes
   workbench-events/       activity log events: typed, versioned, upgraded on read
   workbench-agent/        tools a model may call: registry, a turn (PydanticAI), the chat
@@ -145,8 +145,9 @@ asset-workbench, the server:
   [workbench-flags](libs/workbench-flags/README.md)
 - the audit trail: [log](docs/spec/sections/log.md), [workbench-audit](libs/workbench-audit/README.md)
 - an activity event: [workbench-events](libs/workbench-events/README.md)
-- the frame stages (pick, edit, pack, animate): [build](docs/spec/sections/build.md),
-  [sprite-workbench](libs/sprite-workbench/README.md)
+- the frame places and stages (pick, edit, sheet = pack + animate, layers = compose) and a set's
+  versions: [build](docs/spec/sections/build.md), [sprite-workbench](libs/sprite-workbench/README.md),
+  [ADR 0004](docs/adr/0004-frame-set-versions.md)
 
 The page:
 
@@ -188,7 +189,7 @@ Around the code:
   `python scripts/docker_tests.py apps/asset-workbench tests/e2e/frames/test_edit_resize.py -x`.
   A Windows-only test carries `@pytest.mark.windows`.
 - Python type-checks with basedpyright at its project's level (`[tool.basedpyright]`;
-  `tests/test_types.py` fails otherwise): no new bare `dict`/`list` or `Any` in a signature,
+  `tests/test_types.py`, asset-workbench's `tests/core/test_types.py`, fails otherwise): no new bare `dict`/`list` or `Any` in a signature,
   a JSON shape is a `TypedDict`, a baseline only shrinks ([types](CONTRIBUTING.md#types-basedpyright)).
 - Python is `uvx ruff@0.17.5 format` and `check` clean, by the root `ruff.toml`
   (`test_style.py` in every project fails otherwise). Run both before

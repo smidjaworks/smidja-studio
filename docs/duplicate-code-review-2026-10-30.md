@@ -166,7 +166,7 @@ Only `$ref` changes: the wire shape does not change, so no API version bump.
 
 - Worktree + branch per group; fast-forward `main` after each.
 - `python scripts/affected-tests.py --run` per group; `--all` once before the last fast-forward.
-- `uvx ruff@0.17.3 format` and `check` before each commit.
+- `uvx ruff format` and `check` at the pin in the root `ruff.toml` (`required-version`) before each commit.
 - E2 changes a token: every theme + `tokens.json` regenerated + `docs/design/foundations/colour.md`.
 - G: regenerated schema outputs are untracked; commit only `schema/`.
 - No new `_name` modules (`test_boundaries.py`); C5's shared builder is `catalog/repository/search.py`.
