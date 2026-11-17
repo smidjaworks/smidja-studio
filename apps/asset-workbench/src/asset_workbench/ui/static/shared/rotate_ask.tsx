@@ -1,13 +1,15 @@
-// Change view's first step (rotate_dialog.tsx): the compass of sides around the picture, what the
-// side in focus asks for, a direction written by hand, the pipeline and its knobs, and the foot
-// that counts the renders and starts them.
+// Change view's first step (rotate_dialog.tsx): the compass of sides around the picture and, in a
+// variant's order (edit_pictures.tsx), the pipeline, what the side in focus asks for and a
+// direction written by hand, then the render options with a variant's knobs (edit_knobs.tsx);
+// and the foot that counts the renders and starts them.
 
 import type { JSX } from "preact";
 import { EmptyState, GoTo } from "../ui/empty.js";
-import { SelectBox } from "../ui/select.js";
+import { Select } from "../ui/select.js";
 import { TextArea, TextField } from "../ui/fields.js";
 import { Chip } from "../ui/chip.js";
-import { SEED_LIMIT, canEdit, pipelineLabel, startEdit } from "./edit_render.js";
+import { SEED_LIMIT, canEdit, editPipelineChoices, startEdit } from "./edit_render.js";
+import { knobsBody, knobsOption } from "./edit_knobs.js";
 import { Thumb } from "./thumb.js";
 import { SIDES } from "./views.js";
 import * as api from "../lib/api.js";
@@ -61,58 +63,62 @@ function FocusField({ rotate, ask }: AskPartProps): JSX.Element {
   const { focus } = ask;
   if (!focus) return <p class="hint">{t("Choose the sides to render on the compass; the one chosen last shows what it asks for here.")}</p>;
   return (
-    <label class="rot-field"><span class="rot-cap">{t("{side} · what to ask for", { side: sideText(focus) })}</span>
-      <TextArea bare rows={4} label={t("{side} view", { side: sideText(focus) })} value={instructionOf(session, focus, camera)}
-        onInput={(event) => { const text = event.currentTarget.value; update((now) => ({ instructions: { ...now.instructions, [focus]: text } })); }} /></label>
+    <TextArea rows={4} label={t("{side} · what to ask for", { side: sideText(focus) })} value={instructionOf(session, focus, camera)}
+      onInput={(event) => { const text = event.currentTarget.value; update((now) => ({ instructions: { ...now.instructions, [focus]: text } })); }} />
   );
 }
 
-// The edit pipeline, or what is needed when none takes a picture.
+// The edit pipeline, its options saying how many pictures each takes (as a variant's do), or
+// what is needed when none takes a picture.
 function PipelineKnob({ rotate, ask }: AskPartProps): JSX.Element {
   const { knobs } = rotate;
   if (knobs.workflows && !ask.edits.length) {
     return <EmptyState inline needs title={t("needs a pipeline that takes a picture")}
       action={<GoTo href="#/game?tab=pipelines">{t("pipelines")}</GoTo>}>{t("Import an edit workflow, one with a Load Image node, like Qwen-Image edit.")}</EmptyState>;
   }
-  return (
-    <div class="rot-field"><span class="rot-cap">{t("pipeline")}</span>
-      <SelectBox label={t("pipeline")} value={knobs.workflow}
-        options={ask.edits.map((one) => ({ value: one.ref, label: pipelineLabel(one) }))}
-        onChange={(event) => knobs.setWorkflow(event.currentTarget.value)} /></div>
-  );
+  return <Select label={t("pipeline")} value={knobs.workflow} options={editPipelineChoices(ask.edits)}
+    onChange={(event) => knobs.setWorkflow(event.currentTarget.value)} />;
 }
 
-// The pipeline, the seeds, starting from the picture's own seed, the enhancer, and snap.
+// The render options, as a variant's: the seeds, the picture's own seed, generate's knobs (size,
+// seed strategy, the pipeline's parameters), snap and the enhancer.
 function AskKnobs({ rotate, ask }: AskPartProps): JSX.Element {
   const { knobs, source } = rotate;
   const { hasSeed, seedFits, fromSeed } = ask;
   return (
-    <div class="rot-knobs">
-      <PipelineKnob rotate={rotate} ask={ask} />
-      <RenderOptions seeds={knobs.seeds} onSeeds={knobs.setSeeds} each
-        fromSeed={hasSeed ? { seed: source.seed, checked: fromSeed, fits: seedFits, onChange: knobs.setSameSeed } : null}
-        snap={{ checked: knobs.snap, onChange: knobs.setSnap }}
-        enhancer={ask.isEnhanced ? { checked: knobs.skipEnhancer, onChange: knobs.setSkipEnhancer } : null} />
-    </div>
+    <RenderOptions seeds={knobs.seeds} onSeeds={knobs.setSeeds} each
+      fromSeed={hasSeed ? { seed: source.seed, checked: fromSeed, fits: seedFits, onChange: knobs.setSameSeed } : null}
+      snap={{ checked: knobs.snap, onChange: knobs.setSnap }}
+      enhancer={ask.isEnhanced ? { checked: knobs.skipEnhancer, onChange: knobs.setSkipEnhancer } : null}
+      knobs={knobsOption(knobs.editKnobs)} />
   );
 }
 
-export function AskBody({ rotate }: StepProps): JSX.Element {
+// The way the picture faces, the side in focus and a direction written by hand.
+function SideFields({ rotate, ask }: AskPartProps): JSX.Element {
   const { session, update } = rotate;
+  return (
+    <>
+      <Select label={t("this picture faces")} value={session.faces}
+        options={SIDES.map((side) => ({ value: side.id, label: side.text }))}
+        onChange={(event) => { const faces = event.currentTarget.value; update((now) => facing(now, faces)); }} />
+      <FocusField rotate={rotate} ask={ask} />
+      <TextField label={t("other direction")} value={session.other} maxLength={400}
+        placeholder={t("e.g. seen from above, looking down")}
+        onInput={(event) => update({ other: event.currentTarget.value })} />
+    </>
+  );
+}
+
+// In a variant's order: the pipeline, the words, then the render options.
+export function AskBody({ rotate }: StepProps): JSX.Element {
   const ask = askOf(rotate);
   return (
     <div class="rot-ask">
       <Compass rotate={rotate} ask={ask} />
       <div class="rot-form">
-        <div class="rot-field"><span class="rot-cap">{t("this picture faces")}</span>
-          <SelectBox label={t("this picture faces")} value={session.faces}
-            options={SIDES.map((side) => ({ value: side.id, label: side.text }))}
-            onChange={(event) => { const faces = event.currentTarget.value; update((now) => facing(now, faces)); }} /></div>
-        <FocusField rotate={rotate} ask={ask} />
-        <div class="rot-field"><span class="rot-cap">{t("other direction")}</span>
-          <TextField bare label={t("other direction")} value={session.other} maxLength={400}
-            placeholder={t("e.g. seen from above, looking down")}
-            onInput={(event) => update({ other: event.currentTarget.value })} /></div>
+        <PipelineKnob rotate={rotate} ask={ask} />
+        <SideFields rotate={rotate} ask={ask} />
         <AskKnobs rotate={rotate} ask={ask} />
       </div>
     </div>
@@ -125,7 +131,10 @@ function begin(rotate: Rotate, ask: Ask) {
   const { source, character, knobs, track, runKey, update, action, launch } = rotate;
   return action.run(async () => {
     const image = source.render || (await api.generate.keepSource({ library_id: source.library })).id;
-    const viewKnobs = { workflow: knobs.workflow, seeds: knobs.seeds, fromSeed: ask.fromSeed, isEnhanced: ask.isEnhanced, skipEnhancer: knobs.skipEnhancer, snap: knobs.snap };
+    const viewKnobs = {
+      workflow: knobs.workflow, seeds: knobs.seeds, fromSeed: ask.fromSeed, isEnhanced: ask.isEnhanced, skipEnhancer: knobs.skipEnhancer, snap: knobs.snap,
+      edit: knobsBody(knobs.editKnobs),
+    };
     for (const side of ask.asked) {
       startEdit(track, runKey(side.id), viewBody(source, image, side, viewKnobs, character),
         t("{name} · {side} view", { name: source.name, side: sideText(side.id) }), knobs.seeds);

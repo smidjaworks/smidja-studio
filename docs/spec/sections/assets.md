@@ -284,16 +284,17 @@ step and the library place of before are this one place.
   seed*, *snap to its colours* and *skip the prompt enhancer* each have a ? (`HelpTip`, design
   canvas 2026-11-16, TA; their tooltips became it) leading to its section of the guide's assets
   page, *Render options*. A variant and edit
-  with a pipeline (one dialog) also carry generate's knobs (variant canvas VA,
-  `shared/edit_knobs.tsx`), drawn under the seeds in one grid: **size** (a `Combo` of generate's
+  with a pipeline (one dialog), and change view, also carry generate's knobs (variant canvas VA,
+  `shared/edit_knobs.tsx`, one hook `useEditKnobs` for both), drawn under the seeds in one grid: **size** (a `Combo` of generate's
   sizes, empty is *as the source*: the first picture's own size, sent as `size: "source"`),
-  **seed strategy** (*increment* or *random*, `picture_edit.strategy`; *fixed* would render one
+  **seed strategy** (*increment* or *random*, `picture_edit.strategy`, change view's
+  `rotate.strategy`; *fixed* would render one
   picture several times) and the pipeline's **optional parameters** (steps, cfg, sampler,
   scheduler, denoise, negative: generate's own fields, `shared/render_params.tsx`, read from the
   workflow with `GET /generate/params` once a pipeline is chosen, shown only when it exposes
   them). Only a changed parameter is sent, as `overrides`. The bar then reads *2 seeds · from its
   seed · 768 × 768 · 20 steps · snap off*: the size (or *as the source*), *random seeds* when so,
-  and each changed parameter. Change view, make moves and a frame set's edit do not have them.
+  and each changed parameter. Make moves and a frame set's edit do not have them.
 - **A variant…** (make from canvas 2026-11-15, 2A + 2B; `shared/edit_pictures.tsx` in its variant
   mode, `shared/edit_modes.ts`, `shared/variant_prompt.tsx`): one picture goes in as the source of
   a pipeline that takes a picture, and the text box is the **prompt**, opened holding the prompt
@@ -399,7 +400,12 @@ step and the library place of before are this one place.
     seed it was made with is the likeliest to keep it; *skip the prompt enhancer* (`rotate.skip_enhancer`,
     on; shown for a pipeline whose `enhancer` is true), which sends `skip_enhancer` so the
     instruction goes to the model as written, past the LLM that rewrites it before every picture
-    (the slow part of a Qwen-Image 2.1 edit); snap to the picture's 16 colours (`rotate.snap`). The views are held as
+    (the slow part of a Qwen-Image 2.1 edit); snap to the picture's 16 colours (`rotate.snap`);
+    and a variant's knobs, the size, the seed strategy (`rotate.strategy`) and the pipeline's
+    parameters, sent as the variant sends them (`size`, `seed_strategy`, `overrides`). The form
+    is in a variant's order: the pipeline first (each option says how many pictures it takes,
+    `editPipelineChoices`), then *this picture faces*, the side in focus and *other direction*,
+    then the render options; each field is captioned by its own `label`. The views are held as
     `<name> · <side>`, tagged `rotate` and the side. Then one view per side is picked (rotate pick
     canvas 2026-10-30, B + H): a column per side, the picture first, each side's renders under the
     one picked (ringed); a side with one render is picked as it lands, and a tile whose thumbnail

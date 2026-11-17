@@ -7,13 +7,13 @@ from __future__ import annotations
 
 import re
 
-from conftest import get_json, post_json
+from conftest import capture_comfy, get_json, post_json
 from make.test_h3_pipeline import _h3
-from make.test_source_images import _img2img
+from make.test_source_images import _edit_pipeline, _img2img
 from playwright.sync_api import expect
 
 from e2e.catalog.test_catalog_page import open_catalog
-from e2e.conftest import render_options, rendered, reopen
+from e2e.conftest import eventually, render_options, rendered, reopen
 from e2e.gallery.test_add_to_catalog import _gallery
 
 
@@ -47,7 +47,7 @@ def test_a_render_rotated_from_its_menu_keeps_the_picked_views_in_the_library(
     dialog = page.get_by_role("dialog", name="change view")
     expect(dialog.get_by_role("button", name="front (this)")).to_be_disabled()
     _ask(dialog, ["left", "back"])
-    expect(dialog.get_by_role("textbox", name="back view")).to_have_value(
+    expect(dialog.get_by_role("textbox", name="back · what to ask for")).to_have_value(
         re.compile("seen from behind")
     )
     expect(dialog).to_contain_text("2 directions × 2 seeds = 4 renders")
@@ -178,6 +178,39 @@ def test_the_views_are_asked_from_the_games_camera(workbench, page, tmp_path):
 
     dialog = page.get_by_role("dialog", name="change view")
     _ask(dialog, ["back"])
-    expect(dialog.get_by_role("textbox", name="back view")).to_have_value(
+    expect(dialog.get_by_role("textbox", name="back · what to ask for")).to_have_value(
         re.compile(r"seen from behind, in an isometric view, the camera above")
     )
+
+
+def test_the_views_carry_the_size_and_the_parameters_as_a_variant_does(workbench, page, tmp_path):
+    # The render options are a variant's: the size, the seed strategy and the pipeline's
+    # parameters go with every side, and the pipeline says how many pictures it takes.
+    _edit_pipeline(workbench, tmp_path)
+    clients = capture_comfy(workbench)
+    _gallery(workbench, page)
+    page.locator(".gallery-tile").nth(1).locator(".item-menu button").click()
+    page.get_by_role("menuitem", name="change view…").click()
+
+    dialog = page.get_by_role("dialog", name="change view")
+    pipeline = dialog.get_by_role("combobox", name="pipeline")
+    pipeline.click()
+    expect(page.locator(".dd-list")).to_contain_text("takes 2 pictures")
+    pipeline.click()
+    _ask(dialog, ["back"], seeds="1")
+    options = render_options(dialog)
+    expect(options.get_by_role("combobox", name="size")).to_have_attribute(
+        "placeholder", "as the source"
+    )
+    options.get_by_role("combobox", name="size").fill("640x320")
+    options.get_by_label("steps", exact=True).fill("9")
+    head = dialog.get_by_role("button", name=re.compile("^render options"))
+    expect(head).to_contain_text("640 × 320")
+    expect(head).to_contain_text("9 steps")
+    dialog.get_by_role("button", name="render 1 direction").click()
+    expect(dialog).to_have_count(0)
+
+    eventually(lambda: bool(clients) and bool(clients[-1].graphs), seconds=20)
+    graph = clients[-1].graphs[-1]
+    assert (graph["5"]["inputs"]["width"], graph["5"]["inputs"]["height"]) == (640, 320)
+    assert graph["3"]["inputs"]["steps"] == 9

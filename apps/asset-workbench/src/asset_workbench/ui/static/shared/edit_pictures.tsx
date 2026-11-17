@@ -33,7 +33,7 @@ import { Chip } from "../ui/chip.js";
 import { useProgress } from "../state/progress.js";
 import { forgetSession, openDialog, runOf, sessionId, useSessionState } from "../state/dialog_sessions.js";
 import { useLaunch } from "../state/dialog_watch.js";
-import { EDIT_PRESETS, presetText, SEED_LIMIT, SNAP_COLOURS, canEdit, pipelineLabel, startEdit } from "./edit_render.js";
+import { EDIT_PRESETS, presetText, SEED_LIMIT, SNAP_COLOURS, canEdit, editPipelineChoices, startEdit } from "./edit_render.js";
 import { useEditRun } from "./edit_render.js";
 import { Thumb } from "./thumb.js";
 import { EDIT, EDIT_MODE, VARIANT, VARIANT_MODE } from "./edit_modes.js";
@@ -44,7 +44,7 @@ import { usePref } from "../lib/prefs.js";
 import { useAnswer } from "../lib/hooks.js";
 import * as api from "../lib/api.js";
 import { RenderOptions, isSeedChoice } from "./render_options.js";
-import { EditKnobFields, knobsBody, knobsSummary, useEditKnobs } from "./edit_knobs.js";
+import { knobsBody, knobsOption, useEditKnobs } from "./edit_knobs.js";
 import { PictureSlotRows, slotsBody, usePictureSlots } from "./edit_slots.js";
 import { t, tn, tw } from "../lib/i18n.js";
 
@@ -152,7 +152,7 @@ function PipelineField({ form }: { form: EditForm }): JSX.Element {
         ? <EmptyState inline needs title={t("needs a pipeline that takes a picture")}
           action={<GoTo href="#/game?tab=pipelines">{t("pipelines")}</GoTo>}>{t("Import an edit workflow, one with a Load Image node, like Qwen-Image edit.")}</EmptyState>
         : <SelectBox label={t("pipeline")} value={workflow}
-          options={(edits || []).map((one) => ({ value: one.ref, label: pipelineLabel(one), detail: tn(one.needs.length, "takes {n} picture", "takes {n} pictures") }))}
+          options={editPipelineChoices(edits || [])}
           onChange={(event) => setWorkflow(event.currentTarget.value)} />}
       <PictureSlotRows state={form.pictureSlots} />
     </>
@@ -188,7 +188,7 @@ function EditFields({ form }: { form: EditForm }): JSX.Element {
       fromSeed={form.hasSeed ? { seed: form.one?.seed, checked: form.fromSeed, fits: form.seedFits, onChange: form.setSameSeed } : null}
       snap={{ checked: form.snap, onChange: form.setSnap }}
       enhancer={form.isEnhanced ? { checked: form.skipEnhancer, onChange: form.setSkipEnhancer } : null}
-      knobs={{ summary: knobsSummary(form.knobs), fields: <EditKnobFields knobs={form.knobs} /> }} />
+      knobs={knobsOption(form.knobs)} />
   );
 }
 

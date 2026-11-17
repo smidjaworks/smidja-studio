@@ -12,7 +12,7 @@ import { useJobs } from "../state/progress.js";
 import { runOf, setRun, useDialogSessions } from "../state/dialog_sessions.js";
 import type { SessionRun } from "../state/dialog_sessions.js";
 import type { CompactItem } from "./imagetile.js";
-import { errorText, w } from "../lib/i18n.js";
+import { errorText, tn, w } from "../lib/i18n.js";
 
 // A pipeline as these lines read it.
 type EditPipeline = { type?: string | null; needs?: ReadonlyArray<unknown> | null; name: string; scope: string };
@@ -20,6 +20,10 @@ type EditPipeline = { type?: string | null; needs?: ReadonlyArray<unknown> | nul
 // An image pipeline that takes at least one picture can edit it.
 export const canEdit = (pipeline: EditPipeline): boolean => pipeline.type === "image" && (pipeline.needs || []).length > 0;
 export const pipelineLabel = (pipeline: EditPipeline): string => `${pipeline.name.replace(/\.json$/, "")} · ${pipeline.scope}`;
+// The pipelines an edit dialog offers (a variant, edit with a pipeline, change view), each saying
+// how many pictures it takes.
+export const editPipelineChoices = (edits: ReadonlyArray<EditPipeline & { ref: string }>): Choice[] =>
+  edits.map((one) => ({ value: one.ref, label: pipelineLabel(one), detail: tn((one.needs || []).length, "takes {n} picture", "takes {n} pictures") }));
 // How many colours "snap to its colours" moves every result to.
 export const SNAP_COLOURS = 16;
 // Every seed is below this (the server's SEED_LIMIT, the range ComfyUI's random seeds come from).

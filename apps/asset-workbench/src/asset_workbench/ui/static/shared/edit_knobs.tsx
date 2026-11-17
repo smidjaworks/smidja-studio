@@ -1,4 +1,5 @@
-// Generate's knobs in the variant dialog's render options (edit_pictures.tsx, variant canvas VA):
+// Generate's knobs in the render options of the variant dialog (edit_pictures.tsx, variant canvas
+// VA) and of change view (rotate_ask.tsx), the same state through one hook (useEditKnobs):
 // the size (the source's own unless one is typed), the seed strategy and the pipeline's optional
 // parameters (steps, cfg, sampler, scheduler, negative, denoise), the same fields generate draws
 // (render_params.tsx). The parameters show only when the pipeline exposes them; only what was
@@ -11,7 +12,7 @@ import { Loading } from "../ui/empty.js";
 import { usePref } from "../lib/prefs.js";
 import { t, tn } from "../lib/i18n.js";
 import { ParamInputs, SIZES, STRATEGIES, paramKey, paramOverrides, useRenderParams } from "./render_params.js";
-import type { RenderField, RenderParams } from "./render_params.js";
+import type { Overrides, RenderField, RenderParams } from "./render_params.js";
 
 // An edit's seeds all start the pictures alike, so "the same seed every image" would make one
 // picture several times: it has the others only.
@@ -21,15 +22,19 @@ const isStrategy = (value: unknown): boolean => EDIT_STRATEGIES.some((choice) =>
 const SOURCE_SIZE = "source";
 const NOTHING_HIDDEN: ReadonlySet<string> = new Set<string>();
 
-export function useEditKnobs(workflow: string | null | undefined) {
+// The knobs' state for `workflow`; the seed strategy is remembered under the dialog's own prefs,
+// `<prefs>.strategy` (`picture_edit` for a variant and edit with a pipeline, `rotate` for change view).
+export function useEditKnobs(workflow: string | null | undefined, prefs = "picture_edit") {
   // Typed per edit: "as the source" is the start every time.
   const [size, setSize] = useState("");
-  const [strategy, setStrategy] = usePref("picture_edit.strategy", "increment", { valid: isStrategy });
+  const [strategy, setStrategy] = usePref(`${prefs}.strategy`, "increment", { valid: isStrategy });
   const params = useRenderParams(workflow, true, NOTHING_HIDDEN);
   return { size, setSize, strategy, setStrategy, params };
 }
 
 export type EditKnobs = ReturnType<typeof useEditKnobs>;
+// What the edit's body takes of them (FrameEditBody's size, seed_strategy and overrides).
+export type KnobsBody = { size: string; seed_strategy?: string; overrides?: Overrides };
 
 // A changed parameter as the fold's bar says it: "20 steps", "cfg 4.5", "negative changed".
 function changedWords(field: RenderField, value: unknown): string {
@@ -49,7 +54,7 @@ export function knobsSummary({ size, strategy, params }: EditKnobs): string[] {
 }
 
 // What the edit's body takes of them: the size, the strategy and the changed parameters.
-export function knobsBody({ size, strategy, params }: EditKnobs): Record<string, unknown> {
+export function knobsBody({ size, strategy, params }: EditKnobs): KnobsBody {
   const overrides = paramOverrides(params.changed, params.values);
   return {
     size: size.trim() || SOURCE_SIZE,
@@ -81,3 +86,7 @@ export function EditKnobFields({ knobs }: { knobs: EditKnobs }): JSX.Element {
     <ParamsNote params={params} />
   </>;
 }
+
+// The knobs as RenderOptions takes them: what its bar says of them, and their fields.
+export const knobsOption = (knobs: EditKnobs): { summary: string[]; fields: JSX.Element } =>
+  ({ summary: knobsSummary(knobs), fields: <EditKnobFields knobs={knobs} /> });
