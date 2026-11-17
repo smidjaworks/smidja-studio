@@ -38,6 +38,8 @@ ComfyUI's text as a string.
   `validation.missing`.
 - A code never changes meaning and is never reused. A changed sentence keeps
   its code if it still means the same; a new meaning is a new code.
+  A code no longer raised stays registered (in `CODES`, `ErrorCode` and the Czech), marked
+  `retired:` with the code that says it now, so an answer kept from before still reads.
 - When nothing more specific was said, a handler's fallback answers. A bare
   builtin (`KeyError`, `ValueError`, `TypeError`, `IndexError`) is not among
   them in the app: one that reaches a handler is a bug, `internal`, logged with

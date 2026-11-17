@@ -437,6 +437,23 @@ def test_the_search_test_says_whether_the_provider_answers(workbench, monkeypatc
     assert status == 400 and refused["code"] == "settings.search_provider_unknown"
 
 
+def test_a_search_check_that_fails_says_a_code_the_page_translates(workbench, monkeypatch):
+    monkeypatch.setattr(smidja_module, "get_request", Service().get)
+    features_on(workbench.base, "web-search")
+    post_json(
+        workbench.base,
+        "/settings",
+        {"search_provider": "smidja-search", "search_service_key": "no"},
+    )
+
+    status, web = post_json(workbench.base, "/checks/run", {"id": "web_search"})
+
+    assert status == 200 and web["last"]["ok"] is False
+    error = web["last"]["error"]
+    assert error["code"] == "web.search_down" and error["params"]["provider"] == "smidja-search"
+    assert "401" in error["params"]["why"] and error["message"] == web["last"]["message"]
+
+
 def test_a_search_test_is_remembered_per_provider_until_its_key_goes(workbench, monkeypatch):
     service = Service()
     monkeypatch.setattr(smidja_module, "get_request", service.get)

@@ -49,11 +49,9 @@ class KeepRendersBody(BaseModel):
 
 
 def _frame_file(studio: Studio, frame: FrameRef) -> Path:
-    """The file of one frame of a set; refused when the set or the frame is not there."""
-    try:
-        files = studio.frame_files(frame.set)
-    except KeyError:
-        raise Invalid("render.no_such_set", "there is no frame set {set}", set=frame.set) from None
+    """The file of one frame of a set; refused when the set (``frameset.missing``) or the frame
+    is not there."""
+    files = studio.frame_files(frame.set)
     if frame.index >= len(files):
         raise Invalid(
             "render.no_such_frame",

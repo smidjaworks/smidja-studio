@@ -9,8 +9,6 @@ looks the game keeps that this set is offered. ``/build/recolour/plan.json`` is 
 
 from __future__ import annotations
 
-from typing import cast
-
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
 
@@ -23,8 +21,10 @@ from ....services.catalog_database import CatalogDatabase
 from ....services.progress import ProgressBoard
 from ....studio import Studio
 from ....web.deps import (
+    get_bench,
     get_build_flow,
     get_catalog_db,
+    get_open_set,
     get_progress_board,
     get_studio,
     progress_id,
@@ -65,16 +65,6 @@ class MakeBody(BaseModel):
     variant: bool = False
 
 
-def _open_set(studio: Studio) -> str:
-    if studio.active_set is None:
-        raise Conflict("frameset.none_open", "no frame set is open")
-    return studio.active_set
-
-
-def _bench(studio: Studio) -> Workbench:
-    return cast("Workbench", studio.bench(_open_set(studio)))
-
-
 def _looks(studio: Studio, name: str) -> list[recolours.KeptLook]:
     roots, _ = recolours.roots_of(studio, name)
     return recolours.Looks(studio.folder).of(name, roots)
@@ -89,24 +79,23 @@ def _character(db: CatalogDatabase, studio: Studio, sets: list[str]) -> VariantO
 
 
 @router.get("/groups.json")
-def groups(studio: Studio = Depends(get_studio)) -> dict:
+def groups(name: str = Depends(get_open_set), bench: Workbench = Depends(get_bench)) -> dict:
     """The open set's colour groups as last found or changed; ``table`` is null before the first find."""
-    name = _open_set(studio)
-    table: GroupTable | None = colours.kept(_bench(studio).edit.output)
+    table: GroupTable | None = colours.kept(bench.edit.output)
     return {"set": name, "table": table}
 
 
 @router.post("/groups/find")
 def find_groups(
-    studio: Studio = Depends(get_studio),
+    name: str = Depends(get_open_set),
+    bench: Workbench = Depends(get_bench),
     board: ProgressBoard = Depends(get_progress_board),
     watch: str | None = Depends(progress_id),
 ) -> dict:
     """Find the open set's colour groups again, in its frames with the kept hand work laid on,
     and keep them. A group that still stands for the same colour keeps its name and its lock.
     Watchable (``X-Progress-Id``): a frame read at a time."""
-    name = _open_set(studio)
-    stage = _bench(studio).edit
+    stage = bench.edit
     job = board.job(watch, "finding the colours", total=len(stage.paths))
     try:
         table = colours.find(stage, on_progress=job.counts)
@@ -116,32 +105,34 @@ def find_groups(
 
 
 @router.put("/groups")
-def keep_groups(body: TableBody, studio: Studio = Depends(get_studio)) -> dict:
+def keep_groups(
+    body: TableBody, name: str = Depends(get_open_set), bench: Workbench = Depends(get_bench)
+) -> dict:
     """Keep the open set's colour groups as the page changed them, and answer them as read."""
-    name = _open_set(studio)
-    return {"set": name, "table": colours.keep(_bench(studio).edit.output, body.table)}
+    return {"set": name, "table": colours.keep(bench.edit.output, body.table)}
 
 
 @router.get("/looks.json")
-def looks(studio: Studio = Depends(get_studio)) -> dict:
+def looks(studio: Studio = Depends(get_studio), name: str = Depends(get_open_set)) -> dict:
     """The looks the open set is offered: those made on it or on a set made from the same source."""
-    name = _open_set(studio)
     return {"set": name, "looks": _looks(studio, name)}
 
 
 @router.post("/looks")
-def keep_look(body: LookBody, studio: Studio = Depends(get_studio)) -> dict:
+def keep_look(
+    body: LookBody, studio: Studio = Depends(get_studio), name: str = Depends(get_open_set)
+) -> dict:
     """Keep a look with the game; one of that name the open set was offered is replaced."""
-    name = _open_set(studio)
     roots, _ = recolours.roots_of(studio, name)
     kept = recolours.Looks(studio.folder).keep(body.model_dump(), name, roots)
     return {"look": kept, "looks": _looks(studio, name)}
 
 
 @router.delete("/looks/{look}")
-def remove_look(look: str, studio: Studio = Depends(get_studio)) -> dict:
+def remove_look(
+    look: str, studio: Studio = Depends(get_studio), name: str = Depends(get_open_set)
+) -> dict:
     """Forget a look; the sets made by it stay."""
-    name = _open_set(studio)
     roots, _ = recolours.roots_of(studio, name)
     recolours.Looks(studio.folder).remove(look, name, roots)
     return {"removed": look, "looks": _looks(studio, name)}
@@ -149,12 +140,13 @@ def remove_look(look: str, studio: Studio = Depends(get_studio)) -> dict:
 
 @router.get("/plan.json")
 def plan(
-    studio: Studio = Depends(get_studio), db: CatalogDatabase = Depends(get_catalog_db)
+    studio: Studio = Depends(get_studio),
+    name: str = Depends(get_open_set),
+    db: CatalogDatabase = Depends(get_catalog_db),
 ) -> dict:
     """What *recolour · new set* shows: the open set and every other set of the game made from
     the same source (each with its frames and whether it has a saved sheet), the looks kept,
     and the catalog character the sets belong to, when one does."""
-    name = _open_set(studio)
     sets = recolours.family_sets(studio, name)
     return {
         "set": name,
@@ -182,6 +174,7 @@ def _variant(
 def make(
     body: MakeBody,
     studio: Studio = Depends(get_studio),
+    name: str = Depends(get_open_set),
     db: CatalogDatabase = Depends(get_catalog_db),
     flow: BuildFlow = Depends(get_build_flow),
     board: ProgressBoard = Depends(get_progress_board),
@@ -192,7 +185,6 @@ def make(
     the sets belong to gains a variant whose slots point at the new sets; with ``pack``, each
     new set whose source has a saved sheet is packed as it was, its animations with it.
     Watchable and stoppable between sets."""
-    name = _open_set(studio)
     if body.sets[0] != name:
         raise Conflict(
             "recolour.not_the_open_set",

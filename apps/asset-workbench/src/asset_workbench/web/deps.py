@@ -221,16 +221,21 @@ def bind_lines(state, studio: Studio) -> None:
     studio.recipe_runs.bind(RecipeRunner(state, studio, state.progress, owners), state.progress)
 
 
+def get_open_set(request: Request) -> str:
+    """The name of the active project's open frame set; ``frameset.none_open`` when none is."""
+    studio = get_studio(request)
+    if studio.active_set is None:
+        raise Conflict("frameset.none_open", "no frame set is open")
+    return studio.active_set
+
+
 def get_bench(request: Request):
     """The build stages for the active project's open frame set.
 
     Stands in for sprite-workbench's own ``get_workbench``, which its routers
     depend on (see ``app.create_app``).
     """
-    studio = get_studio(request)
-    if studio.active_set is None:
-        raise Conflict("frameset.none_open", "no frame set is open")
-    return studio.bench()
+    return get_studio(request).bench(get_open_set(request))
 
 
 def get_layers(request: Request):

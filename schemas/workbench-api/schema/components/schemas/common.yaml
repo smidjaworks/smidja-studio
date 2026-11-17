@@ -292,6 +292,7 @@ ErrorCode:
     - web.search_unreachable
     - web.search_unauthorized
     - web.search_rate_limited
+    - web.search_down
     - web.read_failed
     - web.read_unknown_address
     - web.page_not_read

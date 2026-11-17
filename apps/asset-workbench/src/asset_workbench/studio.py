@@ -20,7 +20,7 @@ from pathlib import Path
 from sprite_workbench import operations
 from sprite_workbench.outputs import images_in
 from sprite_workbench.versions import stored as stored_versions
-from sprite_workbench.web.errors import Exists, Invalid, Missing
+from sprite_workbench.web.errors import Conflict, Exists, Invalid, Missing
 from workbench_events import Built, Removed
 
 from . import frameset, lineage, sources
@@ -485,8 +485,8 @@ class Studio:
         return self.import_video(clip["file"], name, render_id=render_id, **decode)
 
     def frame_files(self, name: str) -> list[Path]:
-        """The files of a set's frames, in order (a folder opened as a set too). KeyError when
-        there is no such set."""
+        """The files of a set's frames, in order (a folder opened as a set too).
+        ``frameset.missing`` when there is no such set."""
         folder = self._folder_of(name)
         try:
             frames = frameset.read_set(self.folder, name)["frames"]
@@ -500,7 +500,7 @@ class Studio:
         """A flipped copy of a set (the open one by default), opened."""
         source = source or self.active_set
         if source is None:
-            raise Invalid("frameset.none_to_mirror", "open a frame set to mirror first")
+            raise Conflict("frameset.none_open", "no frame set is open")
         built = frameset.mirror_set(
             self.folder, source, name, flip=flip, mode=mode, folder=self._folder_of(source)
         )
@@ -547,7 +547,7 @@ class Studio:
         """
         source = source or self.active_set
         if source is None:
-            raise Invalid("frameset.open_first", "open a frame set first")
+            raise Conflict("frameset.none_open", "no frame set is open")
         bench = self.bench(source)
         bench.require_revision("edit", revision)
         stage = bench.edit
@@ -590,7 +590,7 @@ class Studio:
         """An unchanged copy of a set (the open one by default), opened."""
         source = source or self.active_set
         if source is None:
-            raise Invalid("frameset.none_to_copy", "open a frame set to duplicate first")
+            raise Conflict("frameset.none_open", "no frame set is open")
         self._folder_of(source)  # KeyError for a set there is not
         if not self._has_manifest(source):
             raise Invalid(
@@ -744,7 +744,7 @@ class Studio:
         """
         name = name or self.active_set
         if name is None:
-            raise Missing("frameset.none_open_here", "no frame set is open")
+            raise Conflict("frameset.none_open", "no frame set is open")
         with self._bench_lock:
             if name not in self._benches:
                 folder = self._folder_of(name)
