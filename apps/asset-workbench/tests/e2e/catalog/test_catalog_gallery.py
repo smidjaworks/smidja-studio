@@ -16,7 +16,7 @@ from e2e.conftest import choose_pipeline, open_stage, seed_prompts
 
 def gallery_of_three(workbench):
     """Fox Girl, her three pictures in assets made her references."""
-    entries = library_of_three(workbench)
+    entries = library_of_three(workbench)[:3]
     status, made = post_json(
         workbench.base,
         "/catalog/characters/save",
