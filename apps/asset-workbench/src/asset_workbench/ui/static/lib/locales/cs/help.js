@@ -22,6 +22,7 @@ export default {
   "search the guide": "hledat v průvodci",
   "{n} places say “{query}”": { one: "{n} místo říká „{query}“", few: "{n} místa říkají „{query}“", other: "{n} míst říká „{query}“" },
   "nothing in the guide says “{query}”": "nic v průvodci neříká „{query}“",
+  "the guide could not be read": "průvodce se nepodařilo přečíst",
   "start here": "začni tady",
   "what Smidja Studio is": "co je Smidja Studio",
   "every run, step by step": "všechny běhy krok za krokem",

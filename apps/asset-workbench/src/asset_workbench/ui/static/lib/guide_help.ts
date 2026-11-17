@@ -5,34 +5,20 @@
 // "?" is drawn. The sentence is English, translated like any word read from a file: by tw(), its
 // Czech in lib/locales/cs/help.js (docs/spec/i18n.md).
 
-import { useEffect, useState } from "../vendor/hooks.module.js";
-import { getJson } from "./api.js";
+import { readOnce, useOnce } from "./read_once.js";
 import type { GuideSection } from "./guide_link.js";
 
 type HelpLines = Record<string, string>;
 
-let reading: Promise<HelpLines> | null = null;
+const NO_LINES: HelpLines = {};
 
 // Every help line, read once; a failed read is tried again by the next "?".
-function helpLines(): Promise<HelpLines> {
-  reading ??= getJson<HelpLines>("/guide/help.json").catch(() => {
-    reading = null;
-    return {};
-  });
-  return reading;
-}
+const helpLines = readOnce<HelpLines>("/guide/help.json", NO_LINES);
 
 // The key help.json files a section's line under.
 export const helpKey = (section: GuideSection): string => `${section.page}#${section.anchor}`;
 
 // The English help line of `section`, "" until it is read (or when the guide has none).
 export function useHelpLine(section: GuideSection): string {
-  const [line, setLine] = useState("");
-  const key = helpKey(section);
-  useEffect(() => {
-    let isLive = true;
-    helpLines().then((lines) => { if (isLive) setLine(lines[key] ?? ""); });
-    return () => { isLive = false; };
-  }, [key]);
-  return line;
+  return useOnce(helpLines, NO_LINES).value[helpKey(section)] ?? "";
 }
