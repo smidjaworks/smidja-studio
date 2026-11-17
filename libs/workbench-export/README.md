@@ -7,8 +7,9 @@ changed. It is a library only: no command, no pages, and no dependencies outside
 library.
 
 asset-workbench's exports are its users (`src/asset_workbench/exports/`). The engine file formats
-(Godot `.tres`/`.tscn`, Unity `.meta`) are not here: the export adapters write them
-(`libs/export-model`, `libs/export-godot`, `libs/export-unity`, `libs/export-aseprite`).
+(Godot `.tres`/`.tscn`, Unity `.meta`, Tiled, plain JSON) are not here: the export adapters write
+them (`libs/export-model`, `libs/export-godot`, `libs/export-unity`, `libs/export-aseprite`,
+`libs/export-tiled`, `libs/export-json`).
 
 ## What it holds
 

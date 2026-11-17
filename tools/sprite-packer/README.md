@@ -20,7 +20,8 @@ uv run pack-sprites picked/run
 uv sync
 ```
 
-Pillow is the only dependency.
+Its dependencies are Pillow, numpy (for recolour) and the export adapters it writes engine
+files with (`export-model`, `export-godot`, `export-unity`, `export-aseprite`).
 
 ## Usage
 

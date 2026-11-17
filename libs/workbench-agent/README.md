@@ -26,7 +26,7 @@ relays. The architecture is in `docs/spec/agent-tools.md`.
 | `written.py` | `WrittenModel` (a model that writes its calls as JSON), `WrittenWords`, `Fallback` (sticks once fallen) |
 | `record.py`  | `Recorder` (the host's), `TurnRecord`, `Usage`                                                          |
 | `log.py`     | `ChatLog` over a `Store` (`read`, `write`, `turn_lock`), `you`, `said`, `history`                       |
-| `errors.py`  | `Refused` and its kinds: `NoTool`, `NoPart`, `BadArgs` (with every `Problem`)                           |
+| `errors.py`  | `Refused` and its kinds: `NoTool`, `NoPart`, `BadArgs` (with every `Problem`), `Repeated`, `Failed`     |
 
 ## Tools
 
@@ -113,7 +113,10 @@ turn.text, turn.calls, turn.stopped, turn.limited
   searches, PydanticAI's cost estimate); `turn.messages` are the run's messages.
 - `Table(recorder=...)` is handed a `TurnRecord` once the turn ends, however it ends (`done`,
   `stopped`, `limited`, `failed`): the rows, the usage, the time, the model and the messages.
-- An exception that is neither `Refused` nor one of `refusals` ends the turn and is raised.
+- A handler that raises what is neither `Refused` nor one of `refusals` is a fault: it is
+  logged, and the call is a refused row whose answer tells the model the tool failed (`Failed`,
+  `agent.tool_failed`), so one broken tool never ends the turn. An exception anywhere else ends
+  the turn and is raised.
 - A cancelled `arun_turn` (the host's page left) is `stopped`, its record kept, and the
   cancel goes on.
 
