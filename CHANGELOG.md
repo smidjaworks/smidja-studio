@@ -263,6 +263,16 @@ What changes before 1.0.0 is tagged is folded into it when it is.
   the palette's *go to the guide* opens it, *open the guide* still the drawer. New parts:
   `GuideFrame` (factored out of the drawer), `GuideNav`, `GuideSearch`, `PlaceHelp`; icons
   `BookOpen`, `Home`.
+- **A character's looks (2026-11-17, looks canvas row L).** A look is the same character holding or
+  wearing other things (a staff in the main hand, a cloak on the shoulders), sharing her body and
+  animations; a variant stays a character of its own. Items are assets under Item (Weapon,
+  Accessory, Outfit seeded) with a grip, a usual slot, attached or drawn in, front or behind; the
+  game's slots are edited in Setup. A character's *looks* view lists them, a `SlotRow` per slot;
+  coverage folds them out under her (attached cells follow the base, drawn-in ones are owed again),
+  gaps list a drawn look's slots, exports name them `walk@<slug>`, the asset drawer drags an item's
+  grip and gives it to a look, and *render its picture…* makes the look's picture with the edit
+  dialog. The board chat's `give_item` puts an item in a look. Catalog revision 0027 (alembic).
+
 - **A look's tags, to keep or strike, in its head (2026-11-16, canvas K4dmxgN4 GB).** Grouping by
   look put only `look-a` on the pictures, and what the describe pipeline read was never shown.
   The writer now also names each character (*fox noble*) and picks up to 6 tags for what makes

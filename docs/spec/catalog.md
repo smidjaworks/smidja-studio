@@ -264,6 +264,64 @@ name, type, status, priority, size, source, tags, notes, and optional animations
 A type cannot sit under itself or under one of its own children; deleting a type deletes the
 ones under it and leaves its assets untyped.
 
+### Looks and items
+
+A **look** is the same character holding or wearing other things: a staff in her main hand, a
+cloak on her shoulders, a circlet on her head. It shares her body, her directions and her
+animations; a different body or palette is a variant (`variant_of`, a character of its own), which
+stays as it was. An **item** is an asset, usually filed under `Item › Weapon`, `Accessory` or
+`Outfit` (seeded under Item), with four fields of its own, all optional:
+
+| Field             | Holds                                                                                  |
+| ----------------- | -------------------------------------------------------------------------------------- |
+| `grip`            | `{x, y}`, fractions of its picture: where a hand holds it (the hand point meets it)    |
+| `slot_id`         | the slot it usually goes in                                                            |
+| `usually`         | `attached` (rides a point of every animation) or `drawn_in` (drawn into her frames)    |
+| `layer`           | `front` or `behind` her body (a cape is behind)                                        |
+
+**Slots** are the game's list (`item_slots`, edited in Setup), each with the point of the base
+animations an attached item rides, the layer its items are drawn on, the asset type its items are
+offered from, and whether what goes in it is always drawn in:
+
+| Slot      | Point     | Layer  | Items of  | Always drawn in |
+| --------- | --------- | ------ | --------- | --------------- |
+| main hand | hand      | front  | Weapon    |                 |
+| off hand  | hand_off  | front  | Weapon    |                 |
+| head      | head      | front  | Accessory |                 |
+| shoulders | shoulders | behind | Accessory |                 |
+| back      | back      | behind | Accessory |                 |
+| waist     | waist     | front  | Accessory |                 |
+| outfit    |           | front  | Outfit    | yes             |
+
+A look (`character_looks`) has a name, a slug (what its exports are named with, unique per
+character: `walk@frost-staff`; made from the name, a leading *with*/*the* dropped, and kept when
+the name changes), whether it is the one the game starts her in (`is_default`: at most one of
+hers), a picture (a link) and a note. What it holds is `look_slots`: one item per slot per look,
+`attached` or `drawn_in`, `front` or `behind`, and an optional loop of the item's own (a library
+sheet or animation, played wherever it is attached). Left out, how and layer are the item's usual,
+else the slot's. An outfit (a slot that is always drawn in) refuses `attached`
+(`catalog.look_slot_drawn_only`); making a slot always drawn in sets what every look holds in it
+drawn in.
+
+**What a look costs.** While everything it holds is attached a look follows the base: it owes no
+animation, and its cells in the matrix show the base's status. Once anything it holds is drawn in,
+each animation she requires is owed again for that look, in her directions, as `animations` rows
+whose owner is the look (`look_id`; a row has exactly one of `character_id`, `asset_id` and
+`look_id`). Such a row is a slot like hers: coverage counts it, gaps list it (`look_slot`, owner
+"Fox · with the frost staff"), the cell drawer edits it. Turning the drawn-in item back to attached
+leaves the rows that were made, as extra work.
+
+**Removing.** A character takes her looks, their slots and their own animations
+(`ON DELETE CASCADE`). A look takes its slots and its own animations; the items stay. An item
+removed empties every slot it filled (`look_slots.asset_id` is `ON DELETE CASCADE`: a slot never
+holds a removed item, and the look is left as it was otherwise). A slot removed empties every look
+of it, and items whose usual slot it was keep none.
+
+**Exports.** A look's own (drawn-in) animation is exported as the base's name and `@` its slug:
+the sheet `snow_fox/walk_down@frost-staff.png`, the manifest key `walk@frost-staff` under her. An
+attached item is not exported yet (an attachment per frame needs export-model to carry points;
+`docs/next-steps.md`).
+
 ### Links
 
 A link is a pointer, never a copy.
@@ -349,7 +407,7 @@ src/asset_workbench/catalog/
   prompt_query.py      the prompt library's search string, parsed
   library_query.py     the library's search, sort and counts, run in the database
   tag_rules.py         auto-tag rules: which tags a new library entry gets
-  migrations/          env.py, script.py.mako, versions/0001_initial_schema.py, 0002_prompt_library.py, 0003_prompt_parent.py, 0004_character_references.py, 0005_prompt_versions.py, 0006_library_collections.py, 0007_tag_rules.py, 0008_character_standing_height.py, 0009_activity.py, 0010_library_entries.py, 0011_library_unique_file.py, 0012_lineage.py, 0013_sheets_and_scenes.py, 0014_slot_animation_name.py, 0015_saved_prompt_lyrics.py, 0016_levels.py, 0017_character_boards.py, 0018_game_view.py, 0019_story.py, 0020_dialogs.py, 0021_review_state.py, 0022_tag_vocabulary.py, 0023_character_sounds.py, 0024_prompt_outputs.py, 0025_character_relations.py, 0026_character_ref_roles.py
+  migrations/          env.py, script.py.mako, versions/0001_initial_schema.py, 0002_prompt_library.py, 0003_prompt_parent.py, 0004_character_references.py, 0005_prompt_versions.py, 0006_library_collections.py, 0007_tag_rules.py, 0008_character_standing_height.py, 0009_activity.py, 0010_library_entries.py, 0011_library_unique_file.py, 0012_lineage.py, 0013_sheets_and_scenes.py, 0014_slot_animation_name.py, 0015_saved_prompt_lyrics.py, 0016_levels.py, 0017_character_boards.py, 0018_game_view.py, 0019_story.py, 0020_dialogs.py, 0021_review_state.py, 0022_tag_vocabulary.py, 0023_character_sounds.py, 0024_prompt_outputs.py, 0025_character_relations.py, 0026_character_ref_roles.py, 0027_character_looks.py
   alembic.ini          for the command line (autogenerate)
 services/catalog_database.py  the file's lifetime, reading and writing sessions
 features/catalog/catalog_service.py   the catalog over a request's repository: one method per save/remove, snapshot, export
@@ -619,6 +677,17 @@ before 0024 name no saved prompt, only their prompt number in a batch long since
 default empty), plain `ADD COLUMN`s as 0021's; every row there was is a reference. In `TABLES`, so
 a dump carries them; a dump from before reads as references.
 
+### Looks and items (revision 0027)
+
+`item_slots`, `character_looks` and `look_slots` (`catalog/db/look.py`, read and written by
+`catalog/repository/looks.py`); `assets` gains `grip_x`, `grip_y`, `slot_id`, `usually` and
+`layer` (plain added columns, so no rebuild of `assets` fires its cascades); `animations` gains
+`look_id` (`ON DELETE CASCADE`, unique per look, anim type and direction), and its one-owner check
+becomes exactly one of three. The animations table is rebuilt for that, and the scene layers that
+point at its rows are kept across the rebuild. The revision seeds Weapon, Accessory and Outfit
+under Item (when Item is there and has no child of that name) and the seven slots. The downgrade
+drops a look's own animations with the rest.
+
 ### Coverage and gaps
 
 `catalog/coverage.py` works on the plain data `CatalogRepository.load()` returns, so the
@@ -627,11 +696,16 @@ rules are tested without a file.
 - **required slots**: the template's types, plus added, minus removed, times the
   character's direction names.
 - **coverage**: a row per character (a variant straight after its original) and a cell per
-  animation type it requires or has rows for; `done / total` slots and the percentage.
+  animation type it requires or has rows for; `done / total` slots and the percentage. Each row
+  carries her looks (`looks`): a look that is drawn (something in it drawn in) has cells of its
+  own, every animation she requires in her directions, counted in its own `done / total`; an
+  attached look's cells are the base's, marked `follows`, and count nothing. A character's own
+  `done / total` leaves her looks out.
 - **gaps(scope)**: every required slot, background and asset not approved, ordered must
   before nice, then by status (missing first), then by owner and animation order. `scope` is
   `project` (the whole catalog; the name is kept from when it was a project's),
-  `character:<id>`, `area:<id>` or `assets`.
+  `character:<id>`, `area:<id>` or `assets`. A drawn look's slots are items of kind `look_slot`
+  (its `look_id` and `character_id`), in the character's scope too.
 
 ## Routes
 
@@ -659,6 +733,10 @@ with an `id` updates and keeps every field the body leaves out; without one it c
 | POST   | `/catalog/apply-template`                                                                                                            | set a character's template, optionally clearing overrides                |
 | POST   | `/catalog/requirements/set`                                                                                                          | add, remove or default one requirement                                   |
 | POST   | `/catalog/layer-presets/apply`                                                                                                       | make an area's backgrounds from a preset                                 |
+| POST   | `/catalog/item-slots/save`, `/catalog/item-slots/remove`                                                                             | the game's slots                                                         |
+| POST   | `/catalog/looks/save`, `/catalog/looks/remove`                                                                                       | a character's look: name, slug, default, picture, note                   |
+| POST   | `/catalog/looks/slots/save`                                                                                                          | an item in one of a look's slots (none empties it)                       |
+| POST   | `/catalog/looks/picture`                                                                                                             | a render or library entry as a look's picture and her reference          |
 | GET    | `/story/overview.json`, `/story/quest.json`, `/story/map.json`, `/story/dialog.json`                                                 | the outline, one quest's card, the map, one dialog (the `Story` tag)     |
 | POST   | `/story/{acts,quests,steps,lines}/save`, `/remove`, `/reorder`; `/story/{relations,dialogs}/save`, `/remove`                         | the story's writes; a line is saved from its row of text                 |
 | POST   | `/story/steps/from-sentence`                                                                                                         | steps written by the writer's model; nothing saved                       |
@@ -720,6 +798,12 @@ control is 36px with its label above; directions read in compass order (clockwis
 | `cell_drawer.tsx`        | one cell: pick directions, set status, priority, frames, source, notes                                                 |
 | `cell_drawer_parts.tsx`  | the cell's compass, quick picks, numbers, files, make offer and stages                                                 |
 | `characters.tsx`         | the list and the form, requirements as chips, make a variant                                                           |
+| `looks.tsx`              | a character's looks: the list, the picked look's picture, slots and animations                                         |
+| `look_fields.tsx`        | the picked look's name, *exported as*, render its picture…, make it the default, remove                                |
+| `look_parts.tsx`         | `SlotRow` and `ItemChip`: a slot of a look and the item in it                                                          |
+| `looks_model.ts`         | a character's looks as the page reads them: what each holds, the items a slot offers, who holds an item                |
+| `item_fields.tsx`        | an item's part of the asset drawer: the grip on its picture, slot, usually, layer, who holds it, give it to…           |
+| `setup_slots.tsx`        | Setup's item slots                                                                                                     |
 | `character_model.ts`     | the character form's draft, the body a save sends, the list's order, what it owes                                      |
 | `character_details.tsx`  | the details view: portrait and its *make* menu, identity, size, variant, tags                                          |
 | `character_requires.tsx` | the sprite size and what the character requires                                                                        |
@@ -779,6 +863,10 @@ the shared ones (`SelectBox`, `NumberField`, `TextField`, `Switch`, `TagEditor`,
 - `tests/catalog/test_character_gallery.py`: the gallery's revision, roles and captions, the board
   tools given references only, `refs/update`; `tests/make/test_character_generate.py` (promotional
   art never sent); `tests/e2e/catalog/test_catalog_gallery.py` (the view, several at once).
+- `tests/catalog/test_looks.py`: the seeded slots and item types, revision 0027 up and down (scene
+  layers kept), slugs, the default look, an item's usual how and layer, an outfit refused attached,
+  one item per slot, the cascades, what a look costs in coverage and gaps, export names, the routes
+  and the `give_item` tool.
 - `tests/catalog/test_catalog_routes.py`: every route over HTTP, the one error shape, working with no
   project open and the same data from two projects, frame-set links across projects, the
   thumbnail route refusing an unknown folder, an unreadable file.

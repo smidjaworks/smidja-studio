@@ -48,7 +48,7 @@
 <li><a href="app-prompts.html">Prompts</a></li>
 </ul>
 <p class="side-head">Plan</p><ul class="side-list">
-<li><a href="app-catalog.html" aria-current="page">Catalog</a><ul class="toc"><li class="lvl2"><a href="#tabs">Tabs</a></li><li class="lvl2"><a href="#working-on-a-character">Working on a character</a></li><li class="lvl2"><a href="#relationships">Relationships</a></li><li class="lvl3"><a href="#an-example-a-family-and-a-rival">An example: a family and a rival</a></li><li class="lvl3"><a href="#on-a-board">On a board</a></li><li class="lvl2"><a href="#game-export">Game export</a></li><li class="lvl2"><a href="#auto-tag-rules">Auto-tag rules</a></li></ul></li>
+<li><a href="app-catalog.html" aria-current="page">Catalog</a><ul class="toc"><li class="lvl2"><a href="#tabs">Tabs</a></li><li class="lvl2"><a href="#working-on-a-character">Working on a character</a></li><li class="lvl2"><a href="#relationships">Relationships</a></li><li class="lvl3"><a href="#an-example-a-family-and-a-rival">An example: a family and a rival</a></li><li class="lvl3"><a href="#on-a-board">On a board</a></li><li class="lvl2"><a href="#looks-and-items">Looks and items</a></li><li class="lvl2"><a href="#game-export">Game export</a></li><li class="lvl2"><a href="#auto-tag-rules">Auto-tag rules</a></li></ul></li>
 <li><a href="app-level.html">Levels</a></li>
 <li><a href="app-story.html">Story</a></li>
 <li><a href="app-game.html">Game</a><ul class="side-sub"><li><a href="app-disk.html">Disk</a></li></ul></li>
@@ -84,6 +84,7 @@
 <li><strong>Characters</strong>: name, description, role, directions (1, 2, 4 or 8), standing height, portrait, references and tags. Fields you change wait for <strong>save</strong>: until then the form says <em>not saved</em>, the character's row carries a dot, and what you typed is kept while you look at another character, tab or place; <strong>revert</strong> puts the form back, and the browser asks before a reload would lose it. <strong>remove…</strong> first counts what goes with the character (its animation slots, scenes and sounds) and what is left without it (story steps, dialog lines, sprites placed in levels, cards on boards); removing an area counts its level and what was placed in it the same way, here and in levels. A character made on the idea board links back to it. Its views:
 <ul>
 <li><strong>gallery</strong>: every picture the character keeps: its references, promotional art and concept art, with filter chips to show one kind. Drop pictures on it, or <strong>add pictures…</strong>; they are added as the kind the filter shows. Click a picture to see it large beside the grid, give it a caption, and say what it is: <strong>reference</strong>, <strong>promotional</strong> or <strong>concept</strong>. Only references are used to make new pictures of the character (generate with a character, its card on a board); promotional and concept art is never sent to a render. <strong>use as portrait</strong> makes it the portrait, <strong>open in assets</strong> shows it there, <strong>take out of the gallery…</strong> removes it from the character (the picture stays in the assets). Shift-click or ctrl-click picks several, and the bar that comes up sets what they are all at once. The references in the details view are the gallery's references only; <strong>gallery →</strong> opens the gallery.</li>
+<li><strong>looks</strong>: the same character holding or wearing something else. See <a href="#looks-and-items">Looks and items</a>.</li>
 <li><strong>sheets</strong>: each animation type and direction, with the sheet or file it plays.</li>
 <li><strong>scenes</strong>: composed scenes with their layers. A card plays its composed animation while you point at it; open it for a player with frame stepping, <strong>view…</strong> for the full player, and <strong>open in scene</strong> to go back to compose. Saving in compose offers to add the animation here as a scene.</li>
 <li><strong>story</strong>: where the story names the character. Each quest it is in with all of the quest's steps, the ones it is not in dimmed, and what it says, by dialog or by expression. <strong>open the quest</strong>, <strong>open the dialog</strong> and a click on a line go to that place in the <a href="app-story.html">Story</a>.</li>
@@ -128,6 +129,25 @@
 <p>On the map, drag a card to move it; <strong>tidy</strong> lays them out again. The chips at the top show only the kinds you pick. <strong>relate two…</strong> ties any two characters without opening either.</p>
 <h3 id="on-a-board">On a board</h3>
 <p>Put two characters' cards on a board and the tie the catalog has between them shows as a line with a link mark. It is read only there: change it in the catalog. A relation you draw on the board between two characters' cards has <strong>save to the catalog as ▾</strong> in its bar: pick a kind, or <strong>just this label, as written</strong>, and it becomes a tie in the catalog.</p>
+<h2 id="looks-and-items">Looks and items</h2>
+<p>A <strong>look</strong> is the same character holding or wearing other things. It shares her body and her animations; a different body or palette is a <strong>variant</strong> instead, a character of its own. <strong>make ▾</strong> in a character's head offers <strong>a new look…</strong> and <strong>a variant…</strong>, and her looks are listed under her.</p>
+<p>An item is an asset, filed under <strong>Item › Weapon</strong>, <strong>Accessory</strong> or <strong>Outfit</strong>. In its drawer (Assets), drag the <strong>grip</strong> to where a hand holds it on the picture, and choose the slot it is <strong>held in / worn on</strong>, whether it is <strong>usually</strong> attached or drawn in, and its layer. <strong>who holds it</strong> lists the looks it is in; <strong>give it to…</strong> puts it in another. The slots (main hand, off hand, head, shoulders, back, waist, outfit) are the game's list, in <strong>Setup</strong>.</p>
+<p>In the character's <strong>looks</strong> view, each slot takes one item:</p>
+<ul>
+<li><strong>attached</strong>: the item rides a point of every animation she has (the hand, the shoulders), in front of her or <strong>behind</strong>. No new frames: the look follows the base.</li>
+<li><strong>drawn in</strong>: the item is drawn into her frames, so every animation she requires is owed again for that look. An outfit is always drawn in.</li>
+</ul>
+<p>For example, <em>Snow Fox Noble</em> <strong>with the frost staff</strong>:</p>
+<div class="table-box"><table>
+<thead><tr><th>Slot</th><th>Item</th><th>How</th><th>Layer</th></tr></thead>
+<tbody>
+<tr><td>main hand</td><td>Frost staff</td><td>attached</td><td>front</td></tr>
+<tr><td>shoulders</td><td>Winter cloak</td><td>attached</td><td>behind</td></tr>
+<tr><td>head</td><td>Frost circlet</td><td>drawn in</td><td></td></tr>
+</tbody>
+</table></div>
+<p>The staff and the cloak cost nothing; the circlet means her idle, walk and the rest are drawn again with it. In <strong>Coverage</strong>, <strong>looks: shown</strong> folds her looks out under her: an attached look's cells read <em>attached · follows the base</em>, a drawn one's are cells of their own, and <strong>Gaps</strong> lists them. Its animations are exported as <em>walk@frost-staff</em> (<strong>exported as</strong> sets the part after the @).</p>
+<p><strong>render its picture…</strong> opens the edit dialog on her portrait and the items' pictures, the instruction started from the look's name and where each item goes; the presets add <em>in the right hand</em>, <em>on the back</em>, <em>worn as a cape</em> and the like. The first result becomes the look's picture and one of her references; all of them wait in Assets.</p>
 <h2 id="game-export">Game export</h2>
 <p>Writes the approved animations (or, if you choose, those to review too with <strong>+ to review</strong>, or <strong>all</strong>) into your game's folder for Godot, Unity or plain files, with an optional <code>assets.json</code> manifest. The right side shows exactly what will be written. Sheets whose height drifts are held back. A file you changed in the game is kept unless you choose to replace it.</p>
 <h2 id="auto-tag-rules">Auto-tag rules</h2>
