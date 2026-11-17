@@ -5,7 +5,7 @@
 import type { JSX } from "preact";
 import { t, tn } from "../../lib/i18n.js";
 import { Combo, Select } from "../../ui/select.js";
-import { NumberField } from "../../ui/fields.js";
+import { Knob, NumberField } from "../../ui/fields.js";
 import { IconDice } from "../../ui/icons.js";
 import { HelpTip } from "../../ui/help_tip.js";
 import { KindTag, PipelineIcon, isPicture } from "../../shared/pipeline_kind.js";
@@ -73,8 +73,8 @@ function KnobFields({ settings, unit }: KnobFieldsProps): JSX.Element {
     <NumberField label={unit.perPrompt} min="1" max="64" unit={unit.many} value={settings.perPrompt}
       onInput={(event) => settings.choosePerPrompt(event.currentTarget.value)} />
     {isAudio ? null : settings.isAspectSized && knobs?.size
-      ? <div class="knob"><span class="knob-label">{t("size")}</span>
-          <span class="hint">{t("set by the aspect ratio and megapixels above ({source})", { source: knobs.size.source })}</span></div>
+      ? <Knob label={t("size")}>
+          <span class="hint">{t("set by the aspect ratio and megapixels above ({source})", { source: knobs.size.source })}</span></Knob>
       : <Combo label={t("size (optional, WxH)")} value={settings.size}
           placeholder={knobs && knobs.size && knobs.size.mode === "wh" ? `${knobs.size.width}x${knobs.size.height}` : kind === "video" ? "832x480" : "768x768"}
           options={kind === "video" ? VIDEO_SIZES : SIZES} onInput={(event) => settings.chooseSize(event.currentTarget.value)} />}

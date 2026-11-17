@@ -238,3 +238,18 @@ export function Captioned({ label, className = "", children }: CaptionedProps): 
     </div>
   );
 }
+
+// A knob row's caption beside its control, as `Select` draws it (12px, secondary, 8px from it), for
+// a control in a stage's or a panel's knob row that has no captioned form of its own: a Segmented,
+// a SelectBox with a placeholder, a fixed value. A dialog's field is `Captioned`, never this.
+// `as="label"` when it holds one input; `className` adds to `.knob`.
+type KnobProps = { label: Children; title?: string; className?: string; as?: "div" | "label"; children?: ComponentChildren };
+
+export function Knob({ label, title, className = "", as: Tag = "div", children }: KnobProps): JSX.Element {
+  return (
+    <Tag class={"knob" + (className ? ` ${className}` : "")} title={title}>
+      <span class="knob-label">{label}</span>
+      {children}
+    </Tag>
+  );
+}

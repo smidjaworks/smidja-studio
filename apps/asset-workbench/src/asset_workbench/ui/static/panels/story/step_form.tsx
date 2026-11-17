@@ -8,7 +8,7 @@ import { t, tn } from "../../lib/i18n.js";
 import { stateWords } from "../../shared/story_rows.js";
 import { Segmented } from "../../ui/toggles.js";
 import { SelectBox } from "../../ui/select.js";
-import { TextArea, TextField } from "../../ui/fields.js";
+import { Knob, TextArea, TextField } from "../../ui/fields.js";
 import { MenuButton } from "../../ui/menus.js";
 import { Chip } from "../../ui/chip.js";
 import { GoTo } from "../../ui/empty.js";
@@ -28,7 +28,7 @@ type LabelledProps = { label: Children; hint?: string; children: Children };
 
 // A control under its caption (the catalog's Field is a stage's; a panel keeps its own knob).
 function Labelled({ label, hint = "", children }: LabelledProps): JSX.Element {
-  return <div class="knob story-field"><span class="knob-label">{label}{hint && <> <span class="hint">{hint}</span></>}</span>{children}</div>;
+  return <Knob className="story-field" label={<>{label}{hint && <> <span class="hint">{hint}</span></>}</>}>{children}</Knob>;
 }
 
 type FlagChipsProps = { label: string; flags: string[]; all: string[]; onChange: (flags: string[]) => void; hint: string };

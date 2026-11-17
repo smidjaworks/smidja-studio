@@ -18,7 +18,7 @@ import { plural } from "../../lib/format.js";
 import { useAction } from "../../ui/action.js";
 import { Check } from "../../ui/toggles.js";
 import { SelectBox } from "../../ui/select.js";
-import { NumberField } from "../../ui/fields.js";
+import { Captioned, NumberField } from "../../ui/fields.js";
 import { Dialog, DialogHeader } from "../../ui/dialog.js";
 import { DialogError } from "../../ui/dialog_error.js";
 import { useProgress } from "../../state/progress.js";
@@ -187,12 +187,12 @@ function PromptsWhere({ dialog }: { dialog: PromptsState }): JSX.Element {
   return (
     <div class="bd-make-row">
       <NumberField label={t("how many")} value={count} min={1} max={MAX_COUNT} disabled={busy} onInput={(e) => update({ count: e.currentTarget.value })} />
-      <label class="handoff-field"><span class="field-cap">{t("into")}</span>
+      <Captioned label={t("into")}>
         <SelectBox label={t("into tab")} value={into} disabled={busy} options={tabOptions}
-          onChange={(e) => update({ into: e.currentTarget.value })} /></label>
-      {into === "new" && <label class="handoff-field grow"><span class="field-cap">{t("for")}</span>
+          onChange={(e) => update({ into: e.currentTarget.value })} /></Captioned>
+      {into === "new" && <Captioned label={t("for")} className="grow">
         <SelectBox label={t("pipeline")} value={pipeline} disabled={busy || !pipelines.length} placeholder={t("no pipelines yet")}
-          options={pipelines.map((workflow): Choice => [workflow.ref, titleOfPipeline(workflow)])} onChange={(e) => update({ pipeline: e.currentTarget.value })} /></label>}
+          options={pipelines.map((workflow): Choice => [workflow.ref, titleOfPipeline(workflow)])} onChange={(e) => update({ pipeline: e.currentTarget.value })} /></Captioned>}
     </div>
   );
 }

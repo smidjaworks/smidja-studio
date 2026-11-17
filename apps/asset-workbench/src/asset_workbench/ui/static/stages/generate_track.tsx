@@ -7,7 +7,7 @@
 
 import type { JSX } from "preact";
 import { Segmented, Switch } from "../ui/toggles.js";
-import { NumberField } from "../ui/fields.js";
+import { Knob, NumberField } from "../ui/fields.js";
 import { t } from "../lib/i18n.js";
 
 export type Track = Schema<"TrackKnobs">;
@@ -65,12 +65,11 @@ function LengthKnobs({ length, value, disabled, onLength }: LengthKnobsProps): J
   const seconds = num(value);
   const chosen = seconds !== null && seconds >= length.max ? FIT : seconds !== null && LENGTHS.includes(seconds) ? seconds : null;
   return <>
-    <div class="knob wide">
-      <span class="knob-label">{t("length")}</span>
+    <Knob label={t("length")} className="wide">
       <Segmented label={t("length")} value={chosen} disabled={disabled}
         options={[[FIT, t("fit the lyrics")], ...LENGTHS.map((s): Segment => [s, minutes(s)])]}
         onChange={(picked) => onLength(String(picked === FIT ? length.max : picked))} />
-    </div>
+    </Knob>
     <NumberField label={t("cap")} min="1" max={length.max} step="1" unit="s" value={value} disabled={disabled}
       onInput={(event) => onLength(event.currentTarget.value)} />
     <div class="knob-readout wide">

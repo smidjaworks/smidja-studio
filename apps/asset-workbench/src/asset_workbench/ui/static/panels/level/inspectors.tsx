@@ -8,7 +8,7 @@ import { useAnswer } from "../../lib/hooks.js";
 import { useBanner } from "../../ui/banner.js";
 import { Segmented, Switch } from "../../ui/toggles.js";
 import { SelectBox } from "../../ui/select.js";
-import { NumberField, TextField } from "../../ui/fields.js";
+import { Knob, NumberField, TextField } from "../../ui/fields.js";
 import { Drawer } from "../../ui/drawer.js";
 import { EmptyState, GoTo, Loading } from "../../ui/empty.js";
 import * as api from "../../lib/api.js";
@@ -71,9 +71,9 @@ export function SpriteInspector({ sprite, slot, slots, onChange, onRemove }: Spr
     <div class="lv-inspect">
       <div class="lv-inspect-head"><b>{sprite.name || slot?.owner || t("sprite")}</b>
         <span class="hint">{slot ? `${tw(slot.owner_kind)} · ${statusOf(slot.status)}` : t("its slot is gone")}</span></div>
-      <div class="knob"><span class="knob-label">{t("slot")}</span>
+      <Knob label={t("slot")}>
         <SelectBox label={t("slot")} value={sprite.animation_id || ""} options={options} placeholder={t("choose a slot…")}
-          onChange={(e) => onChange({ animation_id: e.currentTarget.value || null })} /></div>
+          onChange={(e) => onChange({ animation_id: e.currentTarget.value || null })} /></Knob>
       <TextField label={t("name in the game")} value={sprite.name} placeholder={slot?.owner || ""}
         onInput={(e) => onChange({ name: e.currentTarget.value })} />
       <div class="lv-form-row">
@@ -120,9 +120,9 @@ function PropFields({ prop, onChange }: Pick<PropInspectorProps, "prop" | "onCha
       <NumberField label={t("scale")} min={0.01} max={20} step={0.05} value={String(prop.scale)}
         onInput={(e) => { const value = typed(e.currentTarget.value); if (value !== null && value >= 0.01 && value <= 20) onChange({ scale: value }); }} />
       <Switch label={t("flip")} checked={prop.flip} onChange={(e) => onChange({ flip: checkedOf(e) })} />
-      <div class="knob"><span class="knob-label">{t("drawn")}</span>
+      <Knob label={t("drawn")}>
         <Segmented label={t("drawn")} value={prop.front ? "front" : "behind"} options={[["behind", t("behind the characters")], ["front", t("in front")]]}
-          onChange={(side) => onChange({ front: side === "front" })} /></div>
+          onChange={(side) => onChange({ front: side === "front" })} /></Knob>
       <Switch label={t("solid: stood on")} checked={prop.solid} onChange={(e) => onChange({ solid: checkedOf(e) })} />
       <p class="hint">{prop.solid ? t("In Godot a Sprite2D, inside a StaticBody2D with a box round the picture. Its point is the bottom middle.")
         : t("In Godot a Sprite2D. Its point is the bottom middle.")}</p>

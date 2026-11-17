@@ -4,7 +4,7 @@
 import type { JSX } from "preact";
 import { Segmented, Switch } from "../../ui/toggles.js";
 import { SelectBox } from "../../ui/select.js";
-import { NumberField, TextField } from "../../ui/fields.js";
+import { Knob, NumberField, TextField } from "../../ui/fields.js";
 import { TilePalette, useTileset } from "./tiles.js";
 import { COLLISIONS, seams } from "./tiles_paint.js";
 import type { TileCollision, Tileset } from "./tiles_paint.js";
@@ -30,10 +30,10 @@ function TilesetChoice({ layer, tilesets, onChange }: Pick<TileInspectorProps, "
   const tileset = tilesets.find((each) => each.id === layer.tileset_id) || null;
   return (
     <>
-      <div class="knob"><span class="knob-label">{t("tileset")}</span>
+      <Knob label={t("tileset")}>
         <SelectBox label={t("tileset")} value={layer.tileset_id || ""} placeholder={t("choose a tileset…")}
           options={tilesets.map((each) => ({ value: each.id, label: each.name, detail: each.image ? "" : t("no picture") }))}
-          onChange={(e) => onChange({ tileset_id: e.currentTarget.value || null })} /></div>
+          onChange={(e) => onChange({ tileset_id: e.currentTarget.value || null })} /></Knob>
       {tilesets.length === 0 && <p class="hint warn">{t("This area has no tileset yet: add a background of type tileset to it in catalog › Backgrounds, and link its picture.")}</p>}
       {tileset && !tileset.image && <p class="hint warn">{t("{name} has no picture yet: link one in catalog › Backgrounds.", { name: tileset.name })}</p>}
     </>
@@ -69,8 +69,8 @@ export function TileInspector(props: TileInspectorProps): JSX.Element {
         onInput={(e) => { const value = typed(e.currentTarget.value); if (value !== null && value >= 1 && value <= 1024) onChange({ src: Math.round(value) }); }} />
       {set && <PalettePart {...props} set={set} />}
       <Switch label={t("mark solid tiles")} checked={isMarking} onChange={(e) => props.onMarking(checkedOf(e))} />
-      <div class="knob"><span class="knob-label">{t("collision")}</span>
-        <Segmented label={t("collision")} value={layer.collision} options={COLLISIONS.map(([id, word]): [TileCollision, string] => [id, tw(word)])} onChange={(collision) => onChange({ collision })} /></div>
+      <Knob label={t("collision")}>
+        <Segmented label={t("collision")} value={layer.collision} options={COLLISIONS.map(([id, word]): [TileCollision, string] => [id, tw(word)])} onChange={(collision) => onChange({ collision })} /></Knob>
       <p class="hint">{collisionText(layer)}</p>
       {set?.pixels && <p class={"hint" + (found ? " warn" : "")}>{found
         ? tn(found, "{n} edge where two tiles don't meet, outlined amber.", "{n} edges where two tiles don't meet, outlined amber.")

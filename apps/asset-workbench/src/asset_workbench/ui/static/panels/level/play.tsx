@@ -10,7 +10,7 @@ import { EmptyState, GoTo } from "../../ui/empty.js";
 import { defineKeys, useKeymap } from "../../lib/keymap.js";
 import { Switch } from "../../ui/toggles.js";
 import { SelectBox } from "../../ui/select.js";
-import { NumberField } from "../../ui/fields.js";
+import { Knob, NumberField } from "../../ui/fields.js";
 import { ATTACK_MS, startBody, stepBody, worldOf } from "./play_model.js";
 import type { Body, Finding, PlayFrame } from "./play_model.js";
 import { checkedOf } from "./model.js";
@@ -113,10 +113,10 @@ export function PlayPanel({ owners, owner, onOwner, settings, onSettings, found,
   return (
     <div class="lv-inspect">
       <div class="lv-inspect-head"><b>{tc("level", "play")}</b><span class="hint">{t("a try in the page; nothing is saved")}</span></div>
-      <div class="knob"><span class="knob-label">{t("as")}</span>
+      <Knob label={t("as")}>
         <SelectBox label={t("play as")} value={owner || ""} placeholder={t("choose who plays…")}
           options={[...owners.keys()].map((name) => ({ value: name, label: name, detail: tn((owners.get(name) ?? []).length, "{n} slot", "{n} slots") }))}
-          onChange={(e) => onOwner(e.currentTarget.value)} /></div>
+          onChange={(e) => onOwner(e.currentTarget.value)} /></Knob>
       {owners.size === 0 && <EmptyState inline needs title={t("needs a character with a sheet")}
         action={<GoTo href="#/catalog">{t("catalog")}</GoTo>}>{t("A pack or animate save of a slot's frame set gives it one.")}</EmptyState>}
       <PlayNumbers settings={settings} onSettings={onSettings} />

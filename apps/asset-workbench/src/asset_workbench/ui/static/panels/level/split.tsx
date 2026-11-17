@@ -15,6 +15,7 @@ import * as api from "../../lib/api.js";
 import { useBanner } from "../../ui/banner.js";
 import { useAction } from "../../ui/action.js";
 import { SelectBox } from "../../ui/select.js";
+import { Captioned } from "../../ui/fields.js";
 import { Dialog, DialogHeader } from "../../ui/dialog.js";
 import { DialogError } from "../../ui/dialog_error.js";
 import { useJobs, useProgress } from "../../state/progress.js";
@@ -124,10 +125,10 @@ function SplitForm({ split, picked }: { split: Split; picked: PictureChoice }): 
         <span class="hint grow"><b>{picked.name}</b><br />{picked.detail}</span>
         <button type="button" class="btn tonal small" disabled={split.isRunning} onClick={() => split.setChoosing(true)}>{t("change picture")}</button>
       </div>
-      <div class="knob"><span class="knob-label">{t("pipeline")}</span>
+      <Captioned label={t("pipeline")}>
         <SelectBox label={t("pipeline")} value={chosen} placeholder={t("no pipeline takes a picture")}
           options={workflows.map((each) => ({ value: each.ref, label: each.name, detail: each.scope }))}
-          onChange={(e) => split.setWorkflow(e.currentTarget.value)} /></div>
+          onChange={(e) => split.setWorkflow(e.currentTarget.value)} /></Captioned>
       {state && workflows.length === 0
         ? <EmptyState inline needs title={t("needs Qwen-Image-Layered")} action={<GoTo href="#/game?tab=pipelines">{t("pipelines")}</GoTo>}>{t("Import its workflow; it has a Load Image node.")}</EmptyState>
         : <p class="hint">{t("Every picture the workflow saves comes back as a layer, back to front, kept in assets. Qwen-Image-Layered answers the picture's layers with see-through edges.")}</p>}
