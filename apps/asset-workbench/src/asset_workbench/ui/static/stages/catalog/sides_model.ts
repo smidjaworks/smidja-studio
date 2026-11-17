@@ -23,7 +23,8 @@ const SQUARE: GridPlace = { up: [2, 1], up_right: [3, 1], right: [3, 2], down_ri
 const DIAMOND: GridPlace = { up: [3, 1], up_right: [4, 2], right: [5, 3], down_right: [4, 4], down: [3, 5], down_left: [2, 4], left: [1, 3], up_left: [2, 2] };
 const CROSS: GridPlace = { up: [2, 1], right: [3, 2], down: [2, 3], left: [1, 2] };
 
-type CoverageRow = CoverageMatrix["rows"][number];
+// A base's row or a variation's sub-row: only its cells are read.
+type CoverageRow = Pick<CoverageMatrix["rows"][number], "cells">;
 
 // One side: its own file, the opposite one mirrored, or an empty slot.
 export type Side =

@@ -3844,24 +3844,8 @@ section:first-of-type > .cat-gh { border-top: 1px solid var(--border-subtle); }
 .cat-form { padding: 20px; display: flex; flex-direction: column; gap: 18px; min-width: 0; }
 .cat-section { display: flex; flex-direction: column; gap: 12px; padding-top: 4px; }
 
-/* A character's looks (stages/catalog/looks.tsx, look_parts.tsx, item_fields.tsx; looks canvas
-   2026-11-17): her looks beside the one picked, a SlotRow per slot with an ItemChip in it, the
-   look's animations; in the list and the matrix a look sits under her; an item's grip on its picture. */
-.cat-item.look { height: 44px; padding-left: 34px; }
-.cat-item.base { cursor: default; }
-.cat-item b .hint { display: inline; }
-.cat-item.base:hover { background: none; }
-.looks { display: grid; grid-template-columns: minmax(220px, 280px) minmax(0, 1fr); gap: 20px; align-items: start; }
-.looks-list { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-.looks-list .cat-item { border: 1px solid var(--border-subtle); border-radius: var(--radius-md); }
-.looks-list .cat-item.on { border-color: var(--accent-info); }
-.look-panel { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
-.look-panel h3 { font-size: 13px; color: var(--text-primary); margin: 0; }
-.look-top { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 16px; align-items: start; }
-.look-picture { width: 200px; height: 200px; border-radius: var(--radius-md); background: var(--bg-input); overflow: hidden;
-  display: flex; align-items: center; justify-content: center; }
-.look-picture img { width: 100%; height: 100%; object-fit: contain; }
-.look-fields { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+/* A character's items (stages/catalog/items_section.tsx, item_parts.tsx, item_fields.tsx): a SlotRow
+   per slot with an ItemChip in it; an item's grip on its picture. */
 .slot-rows { display: flex; flex-direction: column; }
 .slot-row { display: flex; align-items: center; gap: 14px; min-height: 56px; padding: 6px 0; border-top: 1px solid var(--border-subtle); }
 .slot-name { width: 100px; flex: none; color: var(--text-secondary); }
@@ -3871,12 +3855,51 @@ section:first-of-type > .cat-gh { border-top: 1px solid var(--border-subtle); }
 .item-chip { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .item-chip b { display: block; color: var(--text-primary); font-size: 13px; }
 .item-chip .hint { display: block; }
-.look-anims { display: flex; flex-direction: column; gap: 4px; }
-.look-anims .cat-row { min-height: 32px; border-top: 1px solid var(--border-subtle); }
-.cat-r.look .cat-who { padding-left: 54px; }
-.cat-cell.follows { cursor: default; border-style: dashed; border-left-style: dashed; background: none; }
+
+/* A character's family (variations canvas 2026-11-17; stages/catalog/variation_parts.tsx and the
+   views that use them). The head: the portrait, the name (a variation's under its base's), the
+   family strip of VariationChips, then the views on a line of their own. A FollowsMark says "the
+   base's"; a followed card or cell around it is dashed and faded. */
+.cat-head { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.cat-head-pic { width: 56px; height: 56px; flex: none; border-radius: var(--radius-md); overflow: hidden; border: 1px solid var(--border-subtle);
+  display: flex; align-items: center; justify-content: center; }
+.cat-head-pic img { width: 100%; height: 100%; object-fit: contain; image-rendering: pixelated; }
+.cat-head-base { font-weight: 400; color: var(--text-secondary); }
+.var-strip { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.fchip.var-chip { display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 14px 0 4px; border-radius: var(--radius-md); text-align: left; }
+.var-chip .av.s { width: 32px; height: 32px; border-radius: var(--radius-sm); }
+.var-chip-text { display: flex; flex-direction: column; min-width: 0; }
+.var-chip-text b { font-size: 12.5px; font-weight: 600; color: var(--text-primary); line-height: 1.3; white-space: nowrap; }
+.var-chip-text .hint { font-size: 11px; line-height: 1.3; white-space: nowrap; }
+.follows-mark { display: inline-flex; align-items: center; gap: 4px; font-size: 11.5px; color: var(--text-secondary); white-space: nowrap; }
+.cat-item.variant .av.s { margin: 0 4px; }
+.cat-item.variant .grow { min-width: 0; }
+.cat-item.variant .hint { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cat-item-more { padding: 2px 14px 6px 34px; border-top: 1px solid var(--border-subtle); }
+.cat-fold-btn { display: inline-flex; align-items: center; gap: 4px; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+.cat-fold-btn:focus-visible { outline: 2px solid var(--accent-info); outline-offset: 2px; }
+.cat-r.variant .cat-who .av { width: 30px; height: 30px; }
+.cat-cell.follows, .cat-cell.skipped { cursor: default; border-style: dashed; border-left-style: dashed; border-left-color: var(--border-input); background: none; }
 .cat-cell.follows:hover { background: none; border-color: var(--border-subtle); }
-.cat-follows { display: flex; align-items: center; gap: 4px; font-size: 11px; color: var(--text-tertiary); white-space: nowrap; overflow: hidden; }
+.cat-cell.follows .cat-cell-foot { opacity: .5; }
+.cat-cell.skipped { justify-content: center; }
+.cat-sheet-card.follows { border-style: dashed; border-left-width: 1px; background: none; }
+.cat-sheet-card.follows .follows-body { opacity: .55; }
+.cat-sheet-skip { display: flex; align-items: center; gap: 10px; min-height: 36px; padding: 0 12px; border: 1px dashed var(--border-subtle); border-radius: 10px; }
+.var-details { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+.var-own, .var-follows { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.var-follows { padding-left: 24px; border-left: 1px solid var(--border-subtle); }
+.var-own h3, .var-follows h3 { color: var(--text-primary); }
+.var-follows .facts .fact { padding-bottom: 8px; border-bottom: 1px solid var(--border-subtle); }
+.fam-grid { display: flex; flex-direction: column; overflow-x: auto; }
+.fam-row { display: grid; align-items: center; gap: 8px; min-height: 48px; padding: 0 8px; border-top: 1px solid var(--border-subtle); }
+.fam-row.head { min-height: 32px; border-top: 0; font-size: 12px; color: var(--text-secondary); }
+.fam-row.on { background: var(--bg-panel-raised); }
+.fam-who { display: flex; align-items: center; gap: 8px; padding: 0; border: 0; background: none; color: var(--text-primary); font: inherit; cursor: pointer; text-align: left; min-width: 0; }
+.fam-who b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fam-own { font-size: 12px; color: var(--text-body); white-space: nowrap; }
+.fam-follows .btn { background: none; border: 1px dashed var(--border-input); }
+@media (max-width: 1100px) { .var-details { grid-template-columns: 1fr; } .var-follows { padding-left: 0; border-left: 0; } }
 .grip-pic { position: relative; display: block; max-width: 220px; border-radius: var(--radius-md); overflow: hidden; background: var(--bg-input);
   cursor: crosshair; touch-action: none; }
 .grip-pic img { display: block; width: 100%; height: auto; }

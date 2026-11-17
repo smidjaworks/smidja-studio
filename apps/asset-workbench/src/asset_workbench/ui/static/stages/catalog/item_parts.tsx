@@ -1,8 +1,7 @@
 // A character's item parts (docs/design/components.md): ItemChip, an item it holds (its picture,
 // its name, a way to take it out), and SlotRow, one of the game's slots: its name, the item in it
 // or a box to pick one, attached or drawn in (an outfit only drawn in), front or behind while
-// attached, and what that costs.
-// TODO(variations): laid out again by the variations spec's page section (the looks view is gone).
+// attached, and what that costs. A character's details list a SlotRow per slot (items_section.tsx).
 
 import type { JSX } from "preact";
 import { Segmented } from "../../ui/toggles.js";

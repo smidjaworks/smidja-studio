@@ -28,6 +28,7 @@ import type { GridRow, Member } from "./lineup_model.js";
 import { HeightCheck } from "./lineup_check.js";
 import { EveryAnimation } from "./lineup_every.js";
 import type { Act, AnimType, CatalogData, CatalogDrawer, Character, CoverageMatrix, OpenSet } from "./state.js";
+import { rowOf } from "./variation_model.js";
 
 type Playing = { character: Character; typeId: string; direction: string };
 
@@ -49,11 +50,11 @@ type Choices = ReturnType<typeof useLineupChoices>;
 function useLineup(data: CatalogData, matrix: CoverageMatrix, choices: Choices, zoomChosen: Parameters<typeof fitZoom>[0]) {
   const { view, typeId, facing, size } = choices;
   const members = data.characters.filter((c) => choices.role === "all" || c.role === choices.role);
-  const rowOf = (c: Character) => matrix.rows.find((r) => r.character_id === c.id);
+  const rowFor = (c: Character) => rowOf(matrix, c.id);
   // "every animation": the anim types the cast requires or has, in the matrix's order.
-  const types = matrix.anim_types.filter((a) => members.some((c) => rowOf(c)?.cells[a.id]));
+  const types = matrix.anim_types.filter((a) => members.some((c) => rowFor(c)?.cells[a.id]));
   const grid: GridRow[] = view === "every"
-    ? types.map((a) => ({ type: a, cells: members.map((c) => ({ character: c, cell: rowOf(c)?.cells[a.id], shows: pick(data, c, a.id, facing) })) }))
+    ? types.map((a) => ({ type: a, cells: members.map((c) => ({ character: c, cell: rowFor(c)?.cells[a.id], shows: pick(data, c, a.id, facing) })) }))
     : [];
   const one: Member[] = view === "one"
     ? members.map((c) => ({ character: c, shows: typeId ? pick(data, c, typeId, facing) : null }))

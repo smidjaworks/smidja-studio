@@ -837,8 +837,18 @@ control is 36px with its label above; directions read in compass order (clockwis
 | `coverage.tsx`           | the matrix, with role, must-only and hide-complete filters                                                             |
 | `cell_drawer.tsx`        | one cell: pick directions, set status, priority, frames, source, notes                                                 |
 | `cell_drawer_parts.tsx`  | the cell's compass, quick picks, numbers, files, make offer and stages                                                 |
-| `characters.tsx`         | the list and the form, requirements as chips, make a variant                                                           |
-| `look_parts.tsx`         | `SlotRow` and `ItemChip`: one of a character's slots and the item in it                                                |
+| `characters.tsx`         | the characters tab: the list and the form for the one chosen, its views                                                |
+| `character_list.tsx`     | the list: each base, its variations under it with their own ring, "+ a variation…"                                     |
+| `character_head.tsx`     | the form's head: portrait, name and facts, make ▾, the family strip, the views on a line of their own                  |
+| `family_strip.tsx`       | the family strip: a `VariationChip` for the base and each variation, "+ a variation…"                                  |
+| `variation_parts.tsx`    | `VariationChip` and `FollowsMark`                                                                                      |
+| `variation_model.ts`     | a family as the page reads it: the base and its variations, a row of the matrix, own / follows / not needed            |
+| `variation_details.tsx`  | a variation's details: its own (portrait, name, what is different, gallery, items) and what follows the base           |
+| `items_section.tsx`      | a character's items: a `SlotRow` per slot, written at once                                                             |
+| `sheets_variation.tsx`   | a variation's followed card, its not-needed row, and make its own / not needed / needed again                          |
+| `family_grid.tsx`        | sheets › the family: every one of a family against every slot                                                          |
+| `portrait_make.tsx`      | make ▾ under a saved portrait                                                                                          |
+| `item_parts.tsx`         | `SlotRow` and `ItemChip`: one of a character's slots and the item in it                                                |
 | `items_model.ts`         | what characters hold as the page reads it: the items a slot offers, who holds an item                                  |
 | `item_fields.tsx`        | an item's part of the asset drawer: the grip on its picture, slot, usually, layer, who holds it, give it to…           |
 | `setup_slots.tsx`        | Setup's item slots                                                                                                     |

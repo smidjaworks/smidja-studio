@@ -1,0 +1,129 @@
+// A character form's head (variations canvas 2026-11-17, S1): on the first line its portrait, its
+// name and facts, make ▾, remove, *not saved* and add or save; under it the family strip
+// (family_strip.tsx) when it has variations or is one; then the view switch on a line of its own,
+// so a long name never wraps a word a line beside ten views. A variation's name reads under its
+// base's ("Snow Fox Noble · Fire form").
+
+import type { JSX } from "preact";
+import { Segmented } from "../../ui/toggles.js";
+import { IconPlay } from "../../ui/icons.js";
+import { MenuButton } from "../../ui/menus.js";
+import { Thumb } from "../../shared/thumb.js";
+import { Avatar } from "../../shared/catalog_status.js";
+import { linkThumb, useLibrary } from "./portrait.js";
+import { tiesOf } from "./relation_model.js";
+import type { CharacterStory } from "./story_view.js";
+import { ConfirmButton } from "./fields.js";
+import type { CharacterDraft } from "./character_model.js";
+import { FamilyStrip } from "./family_strip.js";
+import { familyOf, ownText, rowOf, variationRowOf } from "./variation_model.js";
+import type { CatalogData, Character, CoverageMatrix } from "./state.js";
+import { t, tc, tn } from "../../lib/i18n.js";
+
+export type View = "details" | "gallery" | "sheets" | "scenes" | "story" | "reel" | "sides" | "sounds" | "relations";
+
+// A view's name and how many it holds.
+const counted = (label: string, n: number | string): JSX.Element => <>{label} <span class="n">{n}</span></>;
+
+// A character is seen nine ways: its details, its gallery (gallery.tsx), its sheets, its scenes,
+// where the story names it (story_view.tsx; the count is its quests and dialogs, once read), its
+// reel, its sides, its sounds (sounds_view.tsx) and its ties to the others (relations_view.tsx).
+function views(data: CatalogData, matrix: CoverageMatrix, character: Character, story: CharacterStory | null): Segment[] {
+  const row = rowOf(matrix, character.id);
+  const slots = data.animations.filter((a) => a.character_id === character.id && (a.sheet_ref || a.anim_ref)).length;
+  const scenes = data.scenes.filter((s) => s.character_id === character.id).length;
+  const inStory: Segment = ["story", <>{t("story")} {story && <span class="n">{story.counts.places}</span>}</>];
+  const related: Segment = ["relations", counted(t("relations"), tiesOf(data.character_relations, character.id).length)];
+  const inGallery: Segment = ["gallery", counted(t("gallery"), (character.references || []).length)];
+  const sheets = `${slots}${row && row.total ? "/" + row.total : ""}`;
+  return [["details", t("details")], inGallery,
+    ["sheets", counted(t("sheets"), sheets)], ["scenes", counted(t("scenes"), scenes)], inStory,
+    ["reel", <><IconPlay size="sm" /> {t("reel")}</>], ["sides", t("sides")], ["sounds", counted(t("sounds"), character.sounds.length)], related];
+}
+
+export type CharacterHeadProps = {
+  data: CatalogData;
+  matrix: CoverageMatrix;
+  draft: CharacterDraft;
+  live: Character | undefined;
+  story: CharacterStory | null;
+  view: View;
+  onView: (view: View) => void;
+  onVariant: (id: string) => void;
+  onNewVariation: (base: Character) => void;
+  onChoose: (id: string) => void;
+  isSaving: boolean;
+  isUnsaved: boolean;
+  onRevert: () => void;
+  onSave: () => unknown;
+  onRemove: () => unknown;
+};
+
+// What the head says while the form holds something save has not written, and the way back.
+function Unsaved({ onRevert }: { onRevert: () => void }): JSX.Element {
+  return (
+    <>
+      <span class="hint" role="status"><span class="tabstrip-dot" aria-hidden="true"></span> {t("not saved")}</span>
+      <button type="button" class="btn text small" title={t("put the form back as it is saved")} onClick={onRevert}>{t("revert")}</button>
+    </>
+  );
+}
+
+type MakeMenuProps = { data: CatalogData; live: Character; onVariant: (id: string) => void; onNewVariation: (base: Character) => void };
+
+// make ▾: a variation of the base (of her base, on a variation), or a variant (a character of its own).
+function MakeMenu({ data, live, onVariant, onNewVariation }: MakeMenuProps): JSX.Element {
+  const { base } = familyOf(data, live);
+  const variation = { id: "variation", label: live.variant_of ? t("a variation of {name}…", { name: base.name }) : t("a variation…"),
+    desc: t("another outfit or form: its own picture and sheets") };
+  const items = [variation, ...(live.variant_of ? [] : [{ id: "variant", label: t("a variant…"), desc: t("a different body or palette: a character of its own") }])];
+  return <MenuButton label={tc("catalog", "make")} name={t("make a variation or a variant")} caret items={items}
+    onPick={(id) => (id === "variation" ? onNewVariation(base) : onVariant(live.id))} />;
+}
+
+// The line under the name: a variation's base and what it owns; a base's role, directions, how much
+// is approved and how many variations it has.
+function headHint(data: CatalogData, matrix: CoverageMatrix, draft: CharacterDraft, live: Character | undefined): string {
+  if (!live) return "";
+  const { base, variations } = familyOf(data, live);
+  if (live.variant_of) return [t("a variation of {name}", { name: base.name }), ownText(variationRowOf(matrix, live.id))].join(" · ");
+  const row = rowOf(matrix, live.id);
+  const parts = [draft.role, tn(draft.directions, "{n} direction", "{n} directions")];
+  if (row && row.total) parts.push(t("{n} of {count} approved", { n: row.done, count: row.total }));
+  if (variations.length) parts.push(tn(variations.length, "the base of {n} variation", "the base of {n} variations"));
+  return parts.join(" · ");
+}
+
+// Its name; a variation's under its base's.
+function HeadName({ data, draft, live }: Pick<CharacterHeadProps, "data" | "draft" | "live">): JSX.Element {
+  if (!draft.id) return <h2>{draft.variant_of ? t("New variant") : t("New character")}</h2>;
+  const base = live && live.variant_of ? familyOf(data, live).base : null;
+  return <h2>{base && <span class="cat-head-base">{base.name} · </span>}{draft.name || t("Character")}</h2>;
+}
+
+// The portrait, 56px; its initials while there is none.
+function HeadPicture({ draft }: { draft: CharacterDraft }): JSX.Element {
+  const { byId } = useLibrary();
+  const src = linkThumb(draft.portrait, byId, 112);
+  return src ? <span class="cat-head-pic checker"><Thumb src={src} lazy={false} /></span> : <Avatar name={draft.name || "?"} size="l" />;
+}
+
+export function CharacterHead(props: CharacterHeadProps): JSX.Element {
+  const { data, matrix, draft, live, story, view, onView, onVariant, onNewVariation, onChoose, isSaving, isUnsaved, onRevert, onSave, onRemove } = props;
+  const isFresh = !draft.id;
+  return (
+    <div class="cat-head">
+      <div class="cat-row head">
+        {!isFresh && <HeadPicture draft={draft} />}
+        <div class="grow"><HeadName data={data} draft={draft} live={live} />
+          {!isFresh && <div class="hint">{headHint(data, matrix, draft, live)}</div>}</div>
+        {live && <MakeMenu data={data} live={live} onVariant={onVariant} onNewVariation={onNewVariation} />}
+        {draft.id && <ConfirmButton kind={t("character")} removal={{ kind: "character", id: draft.id, name: draft.name }} onConfirm={onRemove} />}
+        {isUnsaved && <Unsaved onRevert={onRevert} />}
+        <button type="button" class="btn filled" disabled={!draft.name.trim() || isSaving} onClick={onSave}>{isFresh ? t("add") : t("save")}</button>
+      </div>
+      {live && <FamilyStrip data={data} matrix={matrix} character={live} onChoose={onChoose} onNewVariation={onNewVariation} />}
+      {live && <div class="cat-row"><Segmented label={t("show")} className="cat-views" value={view} onChange={onView} options={views(data, matrix, live, story)} /></div>}
+    </div>
+  );
+}

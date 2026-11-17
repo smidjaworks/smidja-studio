@@ -63,6 +63,12 @@ board is a canvas, below):
 3. `KeyHints` sticky at the foot when the content is a grid.
 4. An item opens in a `Drawer` from the right; the page under it stays.
 
+A thing seen several ways in a place (a catalog character) heads its form with its name on
+a line of its own: the portrait, the name and its one-line facts, then its actions on the
+right (*make ▾*, remove, the one filled save); under it, when it has any, its family as a strip
+of `VariationChip`s; then the view switch (`Segmented`) on its own line. The views never share
+the name's line, so a long name never wraps a word a line.
+
 ## A stage
 
 A stage (a step of generate or compose) is `.stage-head` (16px title, count,

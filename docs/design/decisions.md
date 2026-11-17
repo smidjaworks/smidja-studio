@@ -1098,6 +1098,20 @@ other end's portrait as `lead`, the label as `kind`, the tie in words as `line`,
 the game's pref (`catalog.relations.places`), not a column: it is a view of the catalog, not
 part of it. The picked tie writes each change as it is made, as a character's template does.
 
+## A character's family: a strip of chips, and "the base's" said once (2026-11-17)
+
+A variation (variations canvas 2026-11-17, S1 + S2, C1-C3) is a character of its own, so the
+page opens it the way it opens any character: from the list, where it sits indented under its
+base, or from the strip of `VariationChip`s under the name, which is where the family is worked
+in (one click, portraits). A chip is a `.fchip`, not a new control: a portrait and two lines
+(its name, what it owns) make it read as *who*, where a plain chip reads as a filter. What a
+variation plays of its base is said one way everywhere, `FollowsMark` (a link icon and *the
+base's* in secondary text), and the card or cell around it is dashed and faded: the same marks
+in the sheets view, the family grid and the coverage matrix, so a borrowed animation never looks
+like work of its own and never counts. The views moved to a line of their own under the name
+(patterns.md, A place) for every character, since ten views beside a long name wrapped it a word
+a line.
+
 ## Where the mockups live
 
 The progress and form-control designs were drawn as Claude Design canvases (private

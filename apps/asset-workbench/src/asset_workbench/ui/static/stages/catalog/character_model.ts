@@ -16,6 +16,7 @@ export type CharacterDraft = {
   directions: Character["directions"];
   template_id: string;
   variant_of: string;
+  variation_label: string;
   standing_height: string;
   portrait: FieldLink | null;
   artist: string;
@@ -27,14 +28,14 @@ export type CharacterDraft = {
 
 export function blank(variantOf: string): CharacterDraft {
   return { id: null, name: "", description: "", role: "other", directions: 1, template_id: NO_TEMPLATE,
-    variant_of: variantOf || "", standing_height: "", portrait: null, artist: "", license: "", notes: "", tags: [], extras: {} };
+    variant_of: variantOf || "", variation_label: "", standing_height: "", portrait: null, artist: "", license: "", notes: "", tags: [], extras: {} };
 }
 
 // A saved character as the form starts it.
 export function draftOf(character: Character): CharacterDraft {
   return { id: character.id, name: character.name, description: character.description, role: character.role,
     directions: character.directions, template_id: character.template_id || NO_TEMPLATE, variant_of: character.variant_of || "",
-    standing_height: character.standing_height == null ? "" : String(character.standing_height), portrait: character.portrait,
+    variation_label: character.variation_label || "", standing_height: character.standing_height == null ? "" : String(character.standing_height), portrait: character.portrait,
     artist: character.artist, license: character.license, notes: character.notes, tags: character.tags, extras: character.extras };
 }
 
@@ -70,7 +71,7 @@ export function bodyOf(draft: CharacterDraft): BodyOf<"saveCharacter"> {
   const isFresh = !draft.id;
   return {
     ...(draft.id ? { id: draft.id } : {}), name: draft.name, description: draft.description, role: draft.role,
-    directions: draft.directions, variant_of: draft.variant_of || null, portrait: draft.portrait, artist: draft.artist,
+    directions: draft.directions, variant_of: draft.variant_of || null, variation_label: draft.variation_label.trim() || null, portrait: draft.portrait, artist: draft.artist,
     standing_height: draft.standing_height === "" || draft.standing_height == null ? null : Number(draft.standing_height),
     license: draft.license, notes: draft.notes, tags: draft.tags,
     ...(isFresh ? { template_id: draft.template_id || null } : {}),
@@ -87,8 +88,10 @@ export function castOrder(characters: Character[]): Character[] {
   return order;
 }
 
-// The moves the character owes: its required anim types not approved yet.
-export function owedOf(data: CatalogData, row: CoverageMatrix["rows"][number] | undefined): string[] {
+// The moves the character owes: its required anim types not approved yet (a variation's own only:
+// what it follows is the base's to make).
+export function owedOf(data: CatalogData, row: Pick<CoverageMatrix["rows"][number], "cells"> | undefined): string[] {
   if (!row) return [];
-  return data.anim_types.filter((a) => row.cells[a.id] && row.cells[a.id].required && row.cells[a.id].status !== "approved").map((a) => a.name);
+  const isOwed = (cell: Schema<"Cell"> | undefined) => !!cell && cell.required && !cell.follows && !cell.not_needed && cell.status !== "approved";
+  return data.anim_types.filter((a) => isOwed(row.cells[a.id])).map((a) => a.name);
 }
