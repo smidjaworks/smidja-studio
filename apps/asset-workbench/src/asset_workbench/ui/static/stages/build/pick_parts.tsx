@@ -9,6 +9,7 @@ import { StageHead } from "./chrome.js";
 import { IconCheck, IconChevronDown, IconChevronUp, IconFilm, IconWarn } from "../../ui/icons.js";
 import { EmptyState } from "../../ui/empty.js";
 import { tileInRow } from "../../lib/gridnav.js";
+import { useRangePick } from "../../lib/range_pick.js";
 import { percent } from "./sizes.js";
 import type { Survey } from "./sizes.js";
 import { NumberField } from "../../ui/fields.js";
@@ -31,25 +32,19 @@ type GridAsk = {
 export function usePickGrid({ frames, shown, choose, toggle }: GridAsk) {
   const [focus, setFocus] = useState(0);
   const [isEnlarged, setEnlarged] = useState(false);
-  const lastClicked = useRef<number | null>(null);
   const grid = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
     const cell = grid.current && (grid.current.children[focus] as HTMLElement | undefined); // the grid's children are its tiles
     if (cell) cell.focus({ preventScroll: false });
   }, [focus]);
+  // A shift-click's range is by frame number, the hidden frames between the two included.
+  const pick = useRangePick((i: number) => i, {
+    plain: "toggle",
+    onToggle: toggle,
+    onRange: (range) => choose((set) => new Set([...set, ...range])),
+  });
   const onClick = (event: MouseEvent, i: number) => {
-    if (event.shiftKey && lastClicked.current !== null) {
-      const lo = Math.min(lastClicked.current, i);
-      const hi = Math.max(lastClicked.current, i);
-      choose((set) => {
-        const next = new Set(set);
-        for (let j = lo; j <= hi; j++) next.add(j);
-        return next;
-      });
-    } else {
-      toggle(i);
-    }
-    lastClicked.current = i;
+    pick.click(i, event, frames.map((_, at) => at));
     setFocus(i);
   };
   // A pick clicked in the tray: the grid scrolls to it and the cursor lands on it.

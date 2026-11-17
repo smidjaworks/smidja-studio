@@ -4,7 +4,7 @@
 import type { RefObject } from "preact";
 import { useRef } from "../../vendor/hooks.module.js";
 import { useNearEnd } from "../../lib/hooks.js";
-import { rangeBetween } from "../../lib/collections.js";
+import { useRangePick } from "../../lib/range_pick.js";
 import { useGridCursor } from "../../lib/gridcursor.js";
 import { toggleTrack } from "../../shared/track_player.js";
 import { tileSizeActions } from "../../shared/tilesize.js";
@@ -67,12 +67,13 @@ export function useAssetsGrid(list: AssetsList, viewer: Viewer, states: States, 
     count: ordered.length, active: !isDialogOpen, batches, onEscape: marked.bulk.onClear, scope: "assets",
     on: gridKeys(list, viewer, states, selectedNow),
   });
-  const lastClicked = useRef<string | null>(null);
+  const pick = useRangePick((entry: Entry) => entry.id, {
+    plain: "toggle",
+    onRange: (range) => marked.selectMany(range.map((entry) => entry.id)),
+    onToggle: (entry) => marked.toggleSelected(entry.id),
+  });
   const clickTile = (event: MouseEvent, item: Entry, i: number) => {
-    const range = event.shiftKey ? rangeBetween(ordered, (entry) => entry.id, lastClicked.current, item.id) : null;
-    if (range) marked.selectMany(range.map((entry) => entry.id));
-    else marked.toggleSelected(item.id);
-    lastClicked.current = item.id;
+    pick.click(item, event, ordered);
     setCursor(i);
   };
   // The grid's box is the div the place draws it in.
