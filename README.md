@@ -129,9 +129,10 @@ tools/                  the nine command-line tools
 libs/                   sprite-workbench (the build stages), the workbench-* libraries, and
                         export-model with one export-* adapter per engine
 schemas/workbench-api/  the app's HTTP API as an OpenAPI 3.1 schema, and its agent tools
-docs/                   design system, specs, next steps
+docs/                   design system, specs, decisions, next steps, and guide/: the user docs
+                        and guide the app and the site show
 samples/                the clip above, and real ComfyUI workflows the tests load
-site/                   the project page
+site/                   the project page (its docs are a copy of docs/guide/)
 ```
 
 Every Python project is its own [uv](https://docs.astral.sh/uv/) project with its own lockfile

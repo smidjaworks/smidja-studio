@@ -1,7 +1,9 @@
-"""The guide in the app (canvas 2026-11-16, TC): the project site's docs pages are served under
-/guide/ with the site's own layout, read-only, without their web fonts; nothing else of site/ is."""
+"""The guide in the app (canvas 2026-11-16, TC): the built guide, docs/guide/html/, is served under
+/guide/ as it is laid out, read-only, its pages without their web fonts; nothing beside it is."""
 
 from __future__ import annotations
+
+import json
 
 import pytest
 from conftest import get_bytes, raw_status
@@ -26,16 +28,24 @@ def test_a_page_goes_out_without_the_web_fonts(workbench):
     assert b"<title>" in page
 
 
+def test_the_help_lines_are_served_by_page_and_heading(workbench):
+    body, content_type = get_bytes(workbench.base, "/guide/help.json")
+    assert content_type.startswith("application/json")
+    lines = json.loads(body)
+    assert lines["app-generate#send-it-as-a-picture"].startswith("Sends a strip of the colours")
+
+
 @pytest.mark.parametrize(
     "path",
     [
         "/guide/docs/no-such-page.html",
-        "/guide/build-docs.py",
-        "/guide/docs-src/app-generate.md",
+        "/guide/build.py",
+        "/guide/src/app-generate.md",
         "/guide/README.md",
-        "/guide/docs/../build-docs.py",
-        "/guide/%2e%2e/%2e%2e/pyproject.toml",
+        "/guide/docs/../../build.py",
+        "/guide/%2e%2e/build.py",
+        "/guide/%2e%2e/%2e%2e/%2e%2e/apps/asset-workbench/pyproject.toml",
     ],
 )
-def test_a_missing_page_or_the_site_s_sources_are_not_found(workbench, path):
+def test_a_missing_page_or_the_guide_s_sources_are_not_found(workbench, path):
     assert raw_status(workbench.base, path) == 404

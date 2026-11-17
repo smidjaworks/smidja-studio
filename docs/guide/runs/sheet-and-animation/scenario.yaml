@@ -1,5 +1,5 @@
 title: "Smidja Studio guide: sheet and animation"
-covers: the site guide, run 5 (site/docs-src/guide.md)
+covers: the guide, run 5 (docs/guide/src/guide.md)
 viewport: {width: 1440, height: 860}
 theme: dusk
 needs_comfy: false

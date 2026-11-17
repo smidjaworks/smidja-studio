@@ -150,7 +150,7 @@ and run one on a board or a group; the run shows in recipes. It cannot remove a 
 asks for coordinates: the workbench places what it adds. Its changes arrive like any change made
 elsewhere: ringed, with **undo**, one undo per thing it did.
 
-How to set it up is in the MCP server's [README](../../apps/workbench-mcp/README.md).
+How to set it up is in the MCP server's [README](../../../apps/workbench-mcp/README.md).
 
 ## Keys
 

@@ -62,13 +62,9 @@ function SourceSlots({ sources, prompts, images, blocking, missing }: SourcesPro
 type KnobFieldsProps = { settings: Settings; unit: Unit };
 
 // The seed's two choices are not obvious from their names: each has a "?" (canvas 2026-11-16, TA).
-const StrategyHelp = (): JSX.Element => <HelpTip title={t("seed strategy")} guide={{ page: "app-generate", anchor: "seed-strategy" }}>
-  {t("How the seed changes from one image to the next: increment adds one, fixed keeps it, random draws a new one.")}
-</HelpTip>;
+const StrategyHelp = (): JSX.Element => <HelpTip title={t("seed strategy")} guide={{ page: "app-generate", anchor: "seed-strategy" }} />;
 
-const ScopeHelp = (): JSX.Element => <HelpTip title={t("seed scope")} guide={{ page: "app-generate", anchor: "seed-scope" }}>
-  {t("How often the seed changes: for every image, once for each prompt, or once for the whole run.")}
-</HelpTip>;
+const ScopeHelp = (): JSX.Element => <HelpTip title={t("seed scope")} guide={{ page: "app-generate", anchor: "seed-scope" }} />;
 
 // How many per prompt, the size (unless the aspect ratio sets it, or a track has none), the seed and its use.
 function KnobFields({ settings, unit }: KnobFieldsProps): JSX.Element {

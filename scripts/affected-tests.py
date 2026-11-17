@@ -27,8 +27,10 @@ minute, which the antivirus slows and Windows can run out of sockets under (WinE
 Ruff and the docs check always run here.
 
 A path nothing maps runs its whole project; one outside every project is ignored
-when it is documentation or tooling, and reported otherwise. A changed site/docs-src/
-page or tool example also checks that site/docs/ was regenerated from it. The tables below come
+when it is documentation or tooling, and reported otherwise. A changed guide page
+(docs/guide/) or tool example also checks that docs/guide/html/ and site/'s copy of it were
+regenerated from it, and runs asset-workbench's core and ui areas, which read the built guide
+(its help lines, the headings a "?" opens at). The tables below come
 from the "Tests:" and code-map lines of docs/spec/sections/ and the dependency
 graph in CLAUDE.md; keep them in step with both.
 """
@@ -249,6 +251,9 @@ PROMPT_FILES = re.compile(
 
 PROJECT = re.compile(r"^((?:apps|tools|libs|schemas)/[^/]+)/(.*)$")
 
+# The guide asset-workbench serves (docs/guide/README.md): what it is built from or built into.
+GUIDE_BUILT = re.compile(r"^docs/guide/(src|html)/")
+
 
 def git(*args):
     out = subprocess.run(
@@ -286,6 +291,10 @@ def plan(paths):
             areas(WB, wanted)
 
     for path in paths:
+        if GUIDE_BUILT.match(path):
+            # The app serves the built guide: its help lines and the headings a "?" opens at.
+            areas(WB, {"core", "ui"})
+            continue
         if IGNORED.search(path) and not PROMPT_FILES.search(path):
             continue
         found = PROJECT.match(path)
@@ -385,16 +394,19 @@ def boundary_check(paths, runs):
     return [(WB, ["uv", "run", "pytest", "-q", BOUNDARIES])]
 
 
+# What the guide is built from, what it is built into (html/ and the site's copy), and its build.
 DOCS_SOURCES = re.compile(
-    r"^(site/docs-src/|site/assets/guide/|tools/[^/]+/examples/|site/build-docs\.py$)"
+    r"^(docs/guide/|site/docs/|site/assets/(docs|guide)/|site/style\.css$|tools/[^/]+/examples/"
+    r"|apps/asset-workbench/branding/smidja-studio/smidja-studio-logo\.svg$)"
 )
 
 
 def docs_check(paths):
-    """The user docs (site/docs/) against what they are built from, when that changed."""
+    """The guide (docs/guide/html/ and site/'s copy) against what it is built from, when either
+    changed."""
     if paths is not None and not any(DOCS_SOURCES.match(p) for p in paths):
         return []
-    return [("site", [sys.executable, "build-docs.py", "--check"])]
+    return [("docs/guide", [sys.executable, "build.py", "--check"])]
 
 
 def page_changed(paths):

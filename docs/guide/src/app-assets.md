@@ -61,19 +61,27 @@ A variant, edit with a pipeline, change view, make moves and a frame set's edit 
 
 #### Start from its seed
 
-The first result starts from the seed the picture was made with, and the other seeds follow it, so the result stays closest to the picture. It is off, with why, for a picture made without a seed or one whose seed is too high to count on from.
+> help: The first result starts from the seed the picture was made with, and the others follow it, so the results stay closest to the picture.
+
+It is off, with why, for a picture made without a seed or one whose seed is too high to count on from.
 
 #### Snap to its colours
 
-Every result is moved to the source picture's 16 colours, as a palette's snap does in generate, so an edit keeps the picture's colours exactly. Clips are not snapped.
+> help: Every result is moved to the source picture's colours, so it keeps them exactly, at the cost of smooth shading.
+
+They are the picture's 16 colours, snapped as a palette's snap does in generate. Clips are not snapped.
 
 #### Skip the prompt enhancer
 
-Some pipelines (a Qwen-Image 2.1 edit) have a model rewrite the instruction before every picture. Skipping it sends your words as they are and is faster; leave it on when a short instruction should be filled out.
+> help: A pipeline such as a Qwen-Image 2.1 edit has a model rewrite the instruction before every picture. Skipped, your words go as they are, and it is faster.
+
+Leave it on when a short instruction should be filled out.
 
 ### The clip's canvas
 
-Make moves renders each clip at the size of its canvas. **as the picture** keeps the picture's own size. **square**, **16:9** or your **own** width and height give the character room to reach, walk or jump; the picture is never scaled or cut, so the canvas is never smaller than it. **where the character sits** places the picture on the canvas (feet on the bottom edge by default), and **fill** says what is round it: white, its corner colour, or transparent.
+> help: Each clip is rendered at the canvas's size. Give the character room to reach or jump; the picture is never scaled or cut.
+
+In make moves, **as the picture** keeps the picture's own size. **square**, **16:9** or your **own** width and height give the character room to reach, walk or jump; the canvas is never smaller than the picture. **where the character sits** places the picture on the canvas (feet on the bottom edge by default), and **fill** says what is round it: white, its corner colour, or transparent.
 
 ## History
 

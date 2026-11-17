@@ -1,9 +1,9 @@
 title: "Smidja Studio guide: before you start"
-covers: the site guide, run 0 (site/docs-src/guide.md)
+covers: the guide, run 0 (docs/guide/src/guide.md)
 viewport: {width: 1440, height: 860}
 theme: dusk
 needs_comfy: true
-# Settings as the recorder copies them in (site/README.md): ComfyUI on this machine, the LLM a
+# Settings as the recorder copies them in (docs/guide/README.md): ComfyUI on this machine, the LLM a
 # provider whose key is already in the keyring. Nothing is rendered; the tests send one short
 # request each. A new, empty game, so none of the runs after it is touched. Settings is a page
 # over the whole window; the first time it opens on connections. One scene per guide step.

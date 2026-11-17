@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>prompt-forge · Smidja Studio docs</title>
+  <meta name="theme-color" content="#2A2226">
+  <link rel="icon" href="../assets/logo.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&amp;family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap">
+  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="docs.css">
+</head>
+<body>
+<!-- Written by docs/guide/build.py; edit the markdown it is made from, then run it. -->
+
+<header class="bar">
+  <nav class="wrap" aria-label="Site">
+    <a class="brand" href="../index.html"><img src="../assets/logo.svg" alt="">smidja studio</a>
+    <div class="links">
+      <a href="index.html">Docs</a>
+      <a href="guide.html">Guide</a>
+      <a href="examples.html">Examples</a>
+    </div>
+    <div class="spacer"></div>
+    <a class="btn small primary" href="https://github.com/ppincak/smidja-studio">github ↗</a>
+  </nav>
+</header>
+
+<div class="wrap docs">
+  <details class="side" id="side">
+    <summary>Contents</summary>
+    <nav aria-label="Docs">
+<a class="guide-link" href="guide.html"><span class="pixel">guide →</span><small>9 runs · 8 min · start here</small></a>
+<ul class="side-list">
+<li><a href="index.html">Overview</a></li>
+</ul>
+<p class="side-head">Make</p><ul class="side-list">
+<li><a href="app-board.html">Board</a></li>
+<li><a href="app-recipes.html">Recipes</a></li>
+<li><a href="app-generate.html">Generate</a></li>
+<li><a href="app-build.html">Compose</a><ul class="side-sub"><li><a href="app-pick.html">Pick</a></li><li><a href="app-edit.html">Edit</a></li><li><a href="app-pack.html">Sheet</a></li><li><a href="app-animate.html">Animate</a></li><li><a href="app-compose.html">Scene</a></li></ul></li>
+</ul>
+<p class="side-head">Kept</p><ul class="side-list">
+<li><a href="app-assets.html">Assets</a></li>
+<li><a href="app-framesets.html">Frame sets</a></li>
+<li><a href="app-prompts.html">Prompts</a></li>
+</ul>
+<p class="side-head">Plan</p><ul class="side-list">
+<li><a href="app-catalog.html">Catalog</a></li>
+<li><a href="app-level.html">Levels</a></li>
+<li><a href="app-story.html">Story</a></li>
+<li><a href="app-game.html">Game</a><ul class="side-sub"><li><a href="app-disk.html">Disk</a></li></ul></li>
+</ul>
+<p class="side-head">Around the app</p><ul class="side-list">
+<li><a href="app-shell.html">Shell</a></li>
+<li><a href="app-pickers.html">Pickers</a></li>
+<li><a href="app-log.html">Log</a></li>
+</ul>
+<details class="side-fold" open><summary>9 command-line tools</summary><ul class="side-list">
+<li><a href="tool-prompt-forge.html" aria-current="page">prompt-forge</a><ul class="toc"><li class="lvl2"><a href="#usage">Usage</a></li><li class="lvl2"><a href="#how-it-works">How it works</a></li><li class="lvl2"><a href="#options">Options</a></li></ul></li>
+<li><a href="tool-comfy-batch.html">comfy-batch</a></li>
+<li><a href="tool-contact-sheet.html">contact-sheet</a></li>
+<li><a href="tool-frame-extractor.html">frame-extractor</a></li>
+<li><a href="tool-frame-picker.html">frame-picker</a></li>
+<li><a href="tool-background-remover.html">background-remover</a></li>
+<li><a href="tool-sprite-packer.html">sprite-packer</a></li>
+<li><a href="tool-animation-builder.html">animation-builder</a></li>
+<li><a href="tool-palette-extractor.html">palette-extractor</a></li>
+</ul></details>
+<ul class="side-list side-last">
+<li><a href="examples.html">Examples <small>real runs</small></a></li>
+</ul>
+    </nav>
+  </details>
+  <main class="doc">
+<h1 id="prompt-forge">prompt-forge</h1>
+<p class="note">Command: <code>forge-prompts</code></p>
+<p>Turns one prompt into a batch of variation prompts, using any OpenAI-compatible LLM (Ollama, LM Studio, vLLM or a cloud endpoint). Give it "a 2D pixel art sprite of a deer, side view" and it writes eight variations: a fawn, an elder stag, a winter coat, and so on. The <code>prompts.json</code> it writes is what <a href="tool-comfy-batch.html"><code>comfy-batch</code></a> renders.</p>
+<h2 id="usage">Usage</h2>
+<p>Run these from the tool's folder, <code>tools/prompt-forge/</code>.</p>
+<pre><code>uv sync
+uv run forge-prompts "a 2D pixel art sprite of a deer, side view, flat white background" --model qwen2.5:14b
+uv run forge-prompts --idea "@idea.txt" -n 12 --model qwen2.5:14b
+uv run forge-prompts "a potion bottle icon" --axis tier --axis element -o prompts/potions.json --model qwen2.5:14b
+uv run forge-prompts "a deer sprite" --dry-run</code></pre>
+<p><code>@path</code> reads the anchor from a file.</p>
+<p><code>--avoid-existing prompts/deer.json</code> adds to a batch: the new prompts differ from the ones in that file. Only the new ones are written, so give <code>-o</code> a new file.</p>
+<h2 id="how-it-works">How it works</h2>
+<ul>
+<li>The parts of the anchor that set the style (type, framing, background, lighting) are copied into every variation, and only the subject changes. That keeps the batch looking like one game's assets.</li>
+<li>Variations cover at least five different kinds of change (size, season, element, rarity, gear, …), preferring ones that change the silhouette.</li>
+<li><code>--target-model</code> sets the prompt format: <code>qwen</code> for images (default), <code>h3</code> for video, <code>music</code> for songs with lyrics.</li>
+</ul>
+<h2 id="options">Options</h2>
+<div class="table-box"><table>
+<thead><tr><th>Option</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><code>anchor</code></td><td>the prompt to vary (or <code>@path</code>)</td></tr>
+<tr><td><code>--idea</code></td><td>a rough idea to build the anchor from first (or <code>@path</code>)</td></tr>
+<tr><td><code>-n, --count</code></td><td>how many prompts (default 8)</td></tr>
+<tr><td><code>--axis</code></td><td>prefer a kind of variation; repeatable</td></tr>
+<tr><td><code>--rules</code></td><td>extra rules: length, style, things to leave out (or <code>@path</code>)</td></tr>
+<tr><td><code>--avoid-existing</code></td><td>a prompts file the new prompts must differ from</td></tr>
+<tr><td><code>--target-model</code></td><td><code>qwen</code> (default), <code>h3</code> or <code>music</code></td></tr>
+<tr><td><code>--model</code></td><td>the model name (required unless <code>--dry-run</code>)</td></tr>
+<tr><td><code>--base-url</code></td><td>endpoint (default <code>http://127.0.0.1:11434/v1</code>)</td></tr>
+<tr><td><code>--api-key</code></td><td>API key (default <code>OPENAI_API_KEY</code>)</td></tr>
+<tr><td><code>--temperature</code></td><td>default 0.9</td></tr>
+<tr><td><code>-o, --output</code></td><td>output file (default <code>prompts/&lt;slug&gt;.json</code>)</td></tr>
+<tr><td><code>--dry-run</code></td><td>show the request; call nothing, write nothing</td></tr>
+<tr><td><code>--force</code></td><td>overwrite the output file</td></tr>
+<tr><td><code>-q, --quiet</code></td><td>no progress or summary; errors still print</td></tr>
+</tbody>
+</table></div>
+<p>Exit codes: 2 for a bad argument or refusing to overwrite, 1 when the model call failed, 0 on success.</p>
+<p>It can also be used as a Python library (<code>generate_variations</code>, <code>write_prompts</code>). See the <a href="https://github.com/ppincak/smidja-studio/blob/main/tools/prompt-forge/README.md">full README</a>.</p>
+<p class="source">Made from <a href="https://github.com/ppincak/smidja-studio/blob/main/docs/guide/src/tool-prompt-forge.md"><code>docs/guide/src/tool-prompt-forge.md</code></a>.</p>
+  </main>
+</div>
+
+<footer class="foot">
+  <div class="wrap">
+    <span>Smidja Studio · MIT · © 2026 ppincak</span>
+    <div class="spacer"></div>
+    <a href="../index.html">Home</a>
+    <a href="https://github.com/ppincak/smidja-studio">GitHub</a>
+    <a href="https://github.com/ppincak/smidja-studio/blob/main/CHANGELOG.md">Changelog</a>
+  </div>
+</footer>
+
+<script>
+  // The contents stay open beside the page on a wide screen; on a phone they fold above it.
+  const side = document.getElementById("side");
+  if (side && window.matchMedia("(min-width: 900px)").matches) side.open = true;
+</script>
+</body>
+</html>

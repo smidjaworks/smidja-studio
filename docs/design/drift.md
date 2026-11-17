@@ -76,5 +76,5 @@ comes back (a value let back in is a row here, `| 3px | aw N | why |`).
   (`web/scopecss.py`).
 - **Glyphs.** The rail's flow arrow (`.place.flow::after`, "▾", aw 585) is a text
   glyph, which [`foundations/icons.md`](foundations/icons.md) rules out.
-- **The project site** (`site/style.css`) is a hand copy of plum dusk, not checked
+- **The guide and the project site** (`docs/guide/style.css`) are a hand copy of plum dusk, not checked
   by any test; see [`README.md`](README.md#the-project-site).

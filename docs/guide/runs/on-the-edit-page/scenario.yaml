@@ -1,10 +1,10 @@
 title: "Smidja Studio guide: on the edit page"
-covers: the site guide, run 8 (site/docs-src/guide.md)
+covers: the guide, run 8 (docs/guide/src/guide.md)
 viewport: {width: 1440, height: 860}
 theme: dusk
 needs_comfy: true
 # A copy of Sii's game as the runs before the cast left it (copy J:/smidja-demo/sii2-game to
-# sii2-game-edit, as site/README.md says): the walk's 20 picks, and their cut set from
+# sii2-game-edit, as docs/guide/README.md says): the walk's 20 picks, and their cut set from
 # "sheet and animation" (sii-walk-nobg), so the set made here is sii-walk-nobg-2. Opened in
 # place, so copy it afresh before each take. Points on the picture are pixels from the top-left
 # of the edit canvas at fit (461x461 at 1440x860): the floor shadow is at (152, 429), the

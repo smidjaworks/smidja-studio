@@ -1,14 +1,15 @@
-// The guide inside the app (design canvas 2026-11-16, TC): the project site's docs pages, served
-// by the workbench under /guide/ (features/core/routes/guide.py), in a drawer over the window's
-// right edge, opened at the section a HelpTip's "read more in the guide →" names, or at the
-// overview from the palette's "open the guide". "open in a window ↗" opens the same page in a
-// browser tab, with the site's side list and links.
+// The guide inside the app (design canvas 2026-11-16, TC): the guide's pages (docs/guide/, which
+// the project site shows too), served by the workbench under /guide/
+// (features/core/routes/guide.py), in a drawer over the window's right edge, opened at the
+// section a HelpTip's "read more in the guide →" names, or at the overview from the palette's
+// "open the guide". "open in a window ↗" opens the same page in a browser tab, with the guide's
+// side list and links.
 //
 // The page is an iframe of the served page, not its HTML fetched and drawn here: the docs keep
 // their own stylesheet, links between pages, anchors and the guide's clips and script, and
 // nothing of theirs can reach the app's styles or keys. Being the same origin, the frame is
-// dressed as it loads: the app's theme tokens (the site uses the same names) set on its root,
-// guide_frame.css hiding the site's bar and foot, links that leave the docs opening a tab, and
+// dressed as it loads: the app's theme tokens (the guide uses the same names) set on its root,
+// guide_frame.css hiding the guide's bar and foot, links that leave the docs opening a tab, and
 // Escape inside it closing the drawer. It is dressed again when the app's theme changes.
 
 import type { JSX, RefObject } from "preact";
@@ -19,7 +20,8 @@ import type { GuidePlace } from "../lib/guide_link.js";
 import { Drawer } from "../ui/drawer.js";
 import { IconExternal } from "../ui/icons.js";
 
-// The site's tokens (site/style.css) the app has too, by the same names: the frame takes the app's.
+// The guide's tokens (docs/guide/style.css) the app has too, by the same names: the frame takes the
+// app's. docs/guide/README.md names this coupling: rename a token there, rename it here.
 // --accent-info-bg is the app's alone, for guide_frame.css's mark on the section opened at.
 const FRAME_TOKENS = [
   "--bg-app", "--bg-bar", "--bg-panel", "--bg-panel-raised", "--bg-panel-hover", "--border-subtle", "--border-strong",
@@ -27,7 +29,7 @@ const FRAME_TOKENS = [
   "--accent-info", "--accent-info-bg", "--accent-ok", "--radius-sm", "--radius-md", "--font-ui", "--font-mono",
 ];
 const FRAME_CSS = "/guide_frame.css";
-// What build-docs.py puts after a page's name in its title.
+// What docs/guide/build.py puts after a page's name in its title.
 const TITLE_TAIL = / · Smidja Studio docs$/;
 
 // The app's theme on the frame's root, and its own stylesheet once.

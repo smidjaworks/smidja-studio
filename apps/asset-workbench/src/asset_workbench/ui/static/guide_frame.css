@@ -1,8 +1,9 @@
-/* The guide's pages as the guide drawer shows them (panels/guide_drawer.tsx): the project site's
-   docs, served by the workbench under /guide/, in an iframe. The drawer adds this sheet to the
-   page it loads, with the app's theme tokens set on its root (`html.in-app`), so the docs read as
-   part of the app. A sheet of its own, not a part of style.css: it styles another document, and
-   only names the site's classes (site/style.css, site/docs/docs.css). */
+/* The guide's pages as the guide drawer shows them (panels/guide_drawer.tsx): the built guide,
+   docs/guide/html/, served by the workbench under /guide/, in an iframe. The drawer adds this
+   sheet to the page it loads, with the app's theme tokens set on its root (`html.in-app`), so the
+   docs read as part of the app. A sheet of its own, not a part of style.css: it styles another
+   document, and only names the guide's classes (docs/guide/style.css, docs/guide/docs.css; the
+   coupling is written down in docs/guide/README.md). */
 
 html.in-app { scroll-padding-top: 12px; }
 .in-app body { background-image: none; font-size: 13px; }

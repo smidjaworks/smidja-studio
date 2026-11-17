@@ -1,5 +1,5 @@
 title: "Smidja Studio guide: make her walk"
-covers: the site guide, run 4 (site/docs-src/guide.md)
+covers: the guide, run 4 (docs/guide/src/guide.md)
 viewport: {width: 1440, height: 860}
 theme: dusk
 needs_comfy: true

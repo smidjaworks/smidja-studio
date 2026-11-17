@@ -379,11 +379,17 @@ another branch.
   `closeActivity`, *close history or jobs*); a pinned rail stays. The palette has *show history* /
   *close history* and *show jobs* / *close jobs*.
 - **The guide in the app** (design canvas 2026-11-16, TA + TC; `app/guide.ts`,
-  `panels/guide_drawer.tsx`, `lib/guide_link.ts`): the project site's docs pages, served by the
+  `panels/guide_drawer.tsx`, `lib/guide_link.ts`): the guide's pages (`docs/guide/`, the one
+  source the project site shows too; [its README](../../guide/README.md)), served by the
   workbench under `/guide/` (see Routes), in a drawer over the window's right edge under the title
   bar. A setting's `HelpTip` (a ? after its label: one or two sentences and *read more in the
   guide →*) opens it at the setting's section (`openGuide({page, anchor})`, an event the shell
   hears, as `openSettings`); the palette's *open the guide* (*app*) opens it at the overview.
+  The ?'s sentences are that section's help line, the guide's own words (`> help: …` under the
+  heading, gathered into `/guide/help.json` by the build, read by `lib/guide_help.ts` when a ?
+  first opens and translated with `tw()`), so the popover and the guide never say it twice.
+  `tests/ui/test_guide_places.py` holds every `{page, anchor}` the page names to a heading of the
+  built guide, every ? to a help line, and the Czech help lines to the guide's.
   Asked again for the page shown, it goes back to the section. The page is an iframe of the served
   page, dressed as it loads: the app's theme tokens on its root (again when the theme changes),
   `guide_frame.css` hiding the site's bar and foot and marking the section opened at, links out of
@@ -611,14 +617,15 @@ prompts, to copy from), `state.py`, `events.py`, `progress.py`, `settings.py`, `
 (`GET /checks`, `POST /checks/run`, `PUT /checks/{id}`: settings › connections' checks), `features.py`
 (`GET /features.json`, `POST /features`: settings › features), `preferences.py`, `editors.py`,
 `browse.py`, `health.py` (`GET /health`, liveness), `updates.py` (the update check), `quit.py`, `static.py`, `audit.py` ([log](log.md)), `search.py` (the
-palette's `/search.json`), `guide.py` (`GET /guide/<path>`: the site's docs, read-only, outside the
-API schema like static's files). The guide keeps the site's layout, so a page's `../style.css`
-and `../assets/` resolve: `/guide/docs/app-generate.html`. Only `docs/`, `assets/`, `style.css`
-and `index.html` are served, judged by where a path resolves; anything else, or a page that is
+palette's `/search.json`), `guide.py` (`GET /guide/<path>`: the built guide, read-only, outside the
+API schema like static's files). The built guide, `docs/guide/html/`, is served as it is laid
+out, so a page's `../style.css` and `../assets/` resolve: `/guide/docs/app-generate.html`, and
+`/guide/help.json`, the help lines. Only what is inside that folder is served, judged by where a
+path resolves (the generator and its sources sit beside it); anything else, or a page that is
 not there, is 404 `no_route`. An HTML page goes out without its Google Fonts links (the app asks
 nothing of the web for its own pages). An install reads the copy the installer puts in the
-package (`asset_workbench/guide/`); a checkout reads the repository's `site/` above the package.
-Nothing imports from `site/`: the files are read, never run.
+package (`asset_workbench/guide/`); a checkout reads the repository's `docs/guide/html/` above
+the package. Nothing imports from `docs/guide/`: the files are read, never run.
 
 ## Code map
 - `static/app.tsx` (the entry: flags, the shell's keys, providers), `static/app/` (the shell: `app_shell.tsx`
@@ -630,8 +637,8 @@ Nothing imports from `site/`: the files are read, never run.
   palette, `places.ts` the rail, `stepper.tsx` the stepper), `static/lib/nav.json` (the rail's items), `static/stages/{landing,open}.js`
 - `static/ui/experimental_mark.tsx` (the experimental mark, three sizes), `static/lib/settings_link.ts`
   (`openSettings(tab)`, the event the shell opens settings on)
-- `static/ui/help_tip.tsx` (`HelpTip`, a setting's ?), `static/lib/guide_link.ts` (`openGuide`,
-  `guideUrl`), `static/app/guide.ts` (`useGuide`), `static/panels/guide_drawer.tsx`
+- `static/ui/help_tip.tsx` (`HelpTip`, a setting's ?), `static/lib/guide_help.ts` (`useHelpLine`,
+  its sentence), `static/lib/guide_link.ts` (`openGuide`, `guideUrl`), `static/app/guide.ts` (`useGuide`), `static/panels/guide_drawer.tsx`
   (`GuideDrawer`), `static/guide_frame.css` (the docs page dressed in the drawer),
   `features/core/routes/guide.py`
 - `static/lib/flags.ts` (`withFeatures`, what is off; `withMarks`, experimental and added in), `static/state/flags.tsx` (`loadFlags`,
@@ -652,7 +659,9 @@ Nothing imports from `site/`: the files are read, never run.
   `tests/core/test_checks.py` and `tests/e2e/core/test_checks.py` (the connection checks),
   `tests/core/test_features.py`, `tests/e2e/core/test_features.py`, `tests/ui/test_flags_boundary.py`,
   `tests/e2e/core/test_experimental_mark.py`, `tests/core/test_guide.py` and
-  `tests/e2e/core/test_guide.py` (the guide served, a ?, the drawer, the palette's entry).
+  `tests/e2e/core/test_guide.py` (the guide served, a ?, the drawer, the palette's entry),
+  `tests/ui/test_guide_places.py` (the places the page names in the guide, the help lines and their
+  Czech).
 
 ## Decisions and open
 - 2026-11-16, TODO canvas (2), row H, HB built: no *checks* section (HA); each connection's row

@@ -1,0 +1,745 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Examples · Smidja Studio docs</title>
+  <meta name="theme-color" content="#2A2226">
+  <link rel="icon" href="../assets/logo.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&amp;family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap">
+  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="docs.css">
+</head>
+<body>
+<!-- Written by docs/guide/build.py; edit the markdown it is made from, then run it. -->
+
+<header class="bar">
+  <nav class="wrap" aria-label="Site">
+    <a class="brand" href="../index.html"><img src="../assets/logo.svg" alt="">smidja studio</a>
+    <div class="links">
+      <a href="index.html">Docs</a>
+      <a href="guide.html">Guide</a>
+      <a href="examples.html">Examples</a>
+    </div>
+    <div class="spacer"></div>
+    <a class="btn small primary" href="https://github.com/ppincak/smidja-studio">github ↗</a>
+  </nav>
+</header>
+
+<div class="wrap docs">
+  <details class="side" id="side">
+    <summary>Contents</summary>
+    <nav aria-label="Docs">
+<a class="guide-link" href="guide.html"><span class="pixel">guide →</span><small>9 runs · 8 min · start here</small></a>
+<ul class="side-list">
+<li><a href="index.html">Overview</a></li>
+</ul>
+<p class="side-head">Make</p><ul class="side-list">
+<li><a href="app-board.html">Board</a></li>
+<li><a href="app-recipes.html">Recipes</a></li>
+<li><a href="app-generate.html">Generate</a></li>
+<li><a href="app-build.html">Compose</a><ul class="side-sub"><li><a href="app-pick.html">Pick</a></li><li><a href="app-edit.html">Edit</a></li><li><a href="app-pack.html">Sheet</a></li><li><a href="app-animate.html">Animate</a></li><li><a href="app-compose.html">Scene</a></li></ul></li>
+</ul>
+<p class="side-head">Kept</p><ul class="side-list">
+<li><a href="app-assets.html">Assets</a></li>
+<li><a href="app-framesets.html">Frame sets</a></li>
+<li><a href="app-prompts.html">Prompts</a></li>
+</ul>
+<p class="side-head">Plan</p><ul class="side-list">
+<li><a href="app-catalog.html">Catalog</a></li>
+<li><a href="app-level.html">Levels</a></li>
+<li><a href="app-story.html">Story</a></li>
+<li><a href="app-game.html">Game</a><ul class="side-sub"><li><a href="app-disk.html">Disk</a></li></ul></li>
+</ul>
+<p class="side-head">Around the app</p><ul class="side-list">
+<li><a href="app-shell.html">Shell</a></li>
+<li><a href="app-pickers.html">Pickers</a></li>
+<li><a href="app-log.html">Log</a></li>
+</ul>
+<details class="side-fold"><summary>9 command-line tools</summary><ul class="side-list">
+<li><a href="tool-prompt-forge.html">prompt-forge</a></li>
+<li><a href="tool-comfy-batch.html">comfy-batch</a></li>
+<li><a href="tool-contact-sheet.html">contact-sheet</a></li>
+<li><a href="tool-frame-extractor.html">frame-extractor</a></li>
+<li><a href="tool-frame-picker.html">frame-picker</a></li>
+<li><a href="tool-background-remover.html">background-remover</a></li>
+<li><a href="tool-sprite-packer.html">sprite-packer</a></li>
+<li><a href="tool-animation-builder.html">animation-builder</a></li>
+<li><a href="tool-palette-extractor.html">palette-extractor</a></li>
+</ul></details>
+<ul class="side-list side-last">
+<li><a href="examples.html" aria-current="page">Examples <small>real runs</small></a><ul class="toc"><li class="lvl2"><a href="#ex-prompt-forge">prompt-forge</a></li><li class="lvl2"><a href="#ex-comfy-batch">comfy-batch</a></li><li class="lvl2"><a href="#ex-contact-sheet">contact-sheet</a></li><li class="lvl2"><a href="#ex-frame-extractor">frame-extractor</a></li><li class="lvl2"><a href="#ex-frame-picker">frame-picker</a></li><li class="lvl2"><a href="#ex-background-remover">background-remover</a></li><li class="lvl2"><a href="#ex-sprite-packer">sprite-packer</a></li><li class="lvl2"><a href="#ex-animation-builder">animation-builder</a></li><li class="lvl2"><a href="#ex-palette-extractor">palette-extractor</a></li></ul></li>
+</ul>
+    </nav>
+  </details>
+  <main class="doc">
+<h1 id="examples">Examples</h1>
+<p class="lede">Each tool run for real, with what it printed: the frame tools on frames of <code>samples/fox-girl.mp4</code>, prompt-forge and comfy-batch as dry runs on a prompt of their own. To run them, use <code>pwsh examples/run.ps1</code> or <code>bash examples/run.sh</code> in a tool's folder.</p>
+<section class="example">
+<h2 id="ex-prompt-forge">prompt-forge</h2>
+<p class="note"><code>forge-prompts</code> · <a href="tool-prompt-forge.html">the tool's page</a> · <a href="https://github.com/ppincak/smidja-studio/tree/main/tools/prompt-forge/examples">the folder on GitHub</a></p>
+<p><code>input/anchor.txt</code> is one finished Qwen sprite prompt — a deer with branching antlers, side view, flat white background — the anchor the examples fan out from.</p>
+<p>The examples below are <strong>dry runs</strong>, so they need no model: they show what prompt-forge would send. To generate real variations, uncomment the last command in <code>run.ps1</code> / <code>run.sh</code> and point <code>--model</code> at a local endpoint (e.g. <code>ollama serve</code> with a pulled model); its output would land in <code>examples/out/</code>, which is not tracked.</p>
+<p>Run them:</p>
+<pre><code class="language-powershell">pwsh examples/run.ps1</code></pre>
+<p>or, from bash:</p>
+<pre><code class="language-bash">bash examples/run.sh</code></pre>
+<h3 id="1-what-would-it-send">1. What would it send?</h3>
+<pre><code class="language-powershell">uv run forge-prompts "@examples/input/anchor.txt" --dry-run</code></pre>
+<pre><code>would ask (unset) at http://127.0.0.1:11434/v1 for 8 qwen variation prompts (10366 chars of system prompt)
+dry run: nothing written</code></pre>
+<p>A dry run assembles the whole request — the embedded method, the axis catalogue, and the Qwen output contract add up to that system prompt — without calling a model or writing a file. <code>(unset)</code> is the model name, which a dry run does not require; a real run needs <code>--model</code>.</p>
+<h3 id="2-a-different-target-model-and-count">2. A different target model and count</h3>
+<pre><code class="language-powershell">uv run forge-prompts "@examples/input/anchor.txt" -n 12 --target-model h3 --dry-run</code></pre>
+<pre><code>would ask (unset) at http://127.0.0.1:11434/v1 for 12 h3 variation prompts (10335 chars of system prompt)
+dry run: nothing written</code></pre>
+<p><code>--target-model h3</code> swaps the Qwen contract for MiniMax H3's structured video+audio format, so every variation would come back as an H3 document rather than a one-line image prompt. The count flows through to the request.</p>
+<h3 id="3-steer-the-writer-with-rules">3. Steer the writer with rules</h3>
+<pre><code class="language-powershell">uv run forge-prompts "@examples/input/anchor.txt" --rules "no wings, under 40 words" --dry-run</code></pre>
+<pre><code>would ask (unset) at http://127.0.0.1:11434/v1 for 8 qwen variation prompts (10366 chars of system prompt)
+rules: no wings, under 40 words
+dry run: nothing written</code></pre>
+<p><code>--rules</code> is plain words for the writer: how long a prompt may run, what style to keep, what to leave out. It goes in the user message, below the anchor, where it overrides the built-in defaults. A thing a rule excludes is left out of the prompt rather than written as a negation, since "no wings" tends to put wings in the picture. The summary echoes the rules so a run says what steered it, and they are recorded under <code>settings.rules</code> in the written file. Like the anchor, <code>--rules</code> accepts <code>@path</code>.</p>
+<h3 id="4-add-to-a-batch-you-already-have">4. Add to a batch you already have</h3>
+<pre><code class="language-powershell">uv run forge-prompts "@examples/input/anchor.txt" --avoid-existing examples/input/deer-batch.json --dry-run</code></pre>
+<pre><code>would ask (unset) at http://127.0.0.1:11434/v1 for 8 qwen variation prompts (10366 chars of system prompt)
+avoiding 2 existing prompts
+dry run: nothing written</code></pre>
+<p><code>--avoid-existing</code> reads the prompts out of an earlier file and lists them for the writer under "already written", with the instruction to make every new prompt differ on at least one axis. Without it a second run from the same anchor mostly repeats the first. Only the new prompts are written, so give <code>-o</code> a new file; the two files can then be merged or rendered separately.</p>
+<h3 id="5-the-real-thing">5. The real thing</h3>
+<p>Uncomment step 5 in the runner and point it at a model you have running:</p>
+<pre><code class="language-powershell">uv run forge-prompts "@examples/input/anchor.txt" --model qwen2.5:14b -o examples/out/deer.json --force</code></pre>
+<p>That writes <code>examples/out/deer.json</code> — eight finished variation prompts (a fawn, a doe, an elder stag, a winter coat, a moss deer, a war mount, a spirit deer, a skeletal deer, near to far) — the same <code>prompts.json</code> that <code>comfy-batch</code> renders.</p>
+</section>
+<section class="example">
+<h2 id="ex-comfy-batch">comfy-batch</h2>
+<p class="note"><code>batch-comfy</code> · <a href="tool-comfy-batch.html">the tool's page</a> · <a href="https://github.com/ppincak/smidja-studio/tree/main/tools/comfy-batch/examples">the folder on GitHub</a></p>
+<p><code>input/workflow.json</code> is a minimal SDXL txt2img graph in ComfyUI's <strong>API format</strong> — a checkpoint loader, an <code>EmptyLatentImage</code>, two <code>CLIPTextEncode</code> nodes, a <code>KSampler</code>, a <code>VAEDecode</code>, and a <code>SaveImage</code>. <code>input/prompts.json</code> is a small <code>prompt-forge</code>-shaped batch of three deer variations.</p>
+<p>The examples below are <strong>dry runs</strong>, so they need nothing running: they show the node map comfy-batch worked out and what it would queue. To render for real, uncomment the last command in <code>run.ps1</code> / <code>run.sh</code> and point it at a ComfyUI with the checkpoint installed; its images would land in <code>examples/out/</code>, which is not tracked.</p>
+<p>Run them:</p>
+<pre><code class="language-powershell">pwsh examples/run.ps1</code></pre>
+<p>or, from bash:</p>
+<pre><code class="language-bash">bash examples/run.sh</code></pre>
+<h3 id="1-what-would-it-queue">1. What would it queue?</h3>
+<pre><code class="language-powershell">uv run batch-comfy examples/input/prompts.json --workflow examples/input/workflow.json --dry-run</code></pre>
+<pre><code>mapped positive=6, seed=3.seed
+would queue 3 generations (3 prompts x 1)
+dry run: nothing written</code></pre>
+<p>comfy-batch read the graph and worked out, on its own, that node <code>6</code> is the positive prompt (traced from the sampler's <code>positive</code> wire, not by reading its text) and that the seed lives on the <code>seed</code> widget of the sampler, node <code>3</code>. Three prompts, one image each, is three generations — none of them sent.</p>
+<h3 id="2-more-images-at-a-set-size">2. More images, at a set size</h3>
+<pre><code class="language-powershell">uv run batch-comfy examples/input/prompts.json --workflow examples/input/workflow.json --size 768x768 --images-per-prompt 4 --dry-run</code></pre>
+<pre><code>mapped positive=6, seed=3.seed
+would queue 12 generations (3 prompts x 4)
+dry run: nothing written</code></pre>
+<p><code>--images-per-prompt 4</code> turns three prompts into twelve generations, each with its own incrementing seed, and <code>--size 768x768</code> would be patched into the <code>EmptyLatentImage</code>. Still a dry run, so nothing is queued.</p>
+<h3 id="3-override-the-render-knobs">3. Override the render knobs</h3>
+<pre><code class="language-powershell">uv run batch-comfy examples/input/prompts.json --workflow examples/input/workflow.json --steps 30 --cfg 6.5 --sampler euler --negative "blurry, extra limbs" --dry-run</code></pre>
+<pre><code>mapped positive=6, seed=3.seed
+overrode 3.cfg, 3.sampler_name, 3.steps, 7.text
+would queue 3 generations (3 prompts x 1)
+dry run: nothing written</code></pre>
+<p><code>--steps</code>, <code>--cfg</code> and <code>--sampler</code> are patched onto the <code>KSampler</code> (node <code>3</code>) and <code>--negative</code> onto the negative prompt node (<code>7</code>), over whatever the workflow saved, for the whole batch. The <code>overrode</code> line names each <code>node.widget</code> that was set. A knob the mapped sampler has no widget for — say <code>--denoise</code> on a <code>KSamplerAdvanced</code> — is reported under a <code>note:</code> and left unchanged, never silently dropped.</p>
+<h3 id="4-the-real-thing">4. The real thing</h3>
+<p>Uncomment the last step in the runner, with a ComfyUI running that has the workflow's checkpoint:</p>
+<pre><code class="language-powershell">uv run batch-comfy examples/input/prompts.json --workflow examples/input/workflow.json -o examples/out --force</code></pre>
+<p>That queues each prompt, waits for it over the websocket (falling back to polling <code>/history</code> if the socket is unavailable), downloads the images into <code>examples/out/</code>, and writes <code>examples/out/manifest.json</code> tying every file back to its prompt and seed.</p>
+</section>
+<section class="example">
+<h2 id="ex-contact-sheet">contact-sheet</h2>
+<p class="note"><code>contact-sheet</code> · <a href="tool-contact-sheet.html">the tool's page</a> · <a href="https://github.com/ppincak/smidja-studio/tree/main/tools/contact-sheet/examples">the folder on GitHub</a></p>
+<div class="figures"><figure><div class="checker"><img src="../assets/docs/contact-sheet-examples-result-exported.png" alt="result/exported.png"></div><figcaption>result/exported.png</figcaption></figure></div>
+<p><code>input/</code> holds the seven cutouts <code>remove-background</code> produced from <code>samples/fox-girl.mp4</code>: 128x128 RGBA, each on its full canvas. <code>exported/</code> holds four of them laid out the way asset-workbench's export writes a folder: numbered files and a <code>manifest.json</code> giving each one's prompt, seed, star and tags.</p>
+<p><code>result/exported.png</code> and <code>result/exported.json</code> are example 3's output, committed so the sheet can be looked at without running anything.</p>
+<p>Run every example:</p>
+<pre><code class="language-powershell">pwsh examples/run.ps1</code></pre>
+<p>or, from bash:</p>
+<pre><code class="language-bash">bash examples/run.sh</code></pre>
+<p>Output goes to <code>examples/out/</code>, which is not tracked.</p>
+<h3 id="1-how-big-would-the-sheet-be">1. How big would the sheet be?</h3>
+<pre><code class="language-powershell">uv run contact-sheet examples/input --dry-run</code></pre>
+<pre><code>7 images on a 1104x608 sheet (4 across, 2 down, captioned by name)
+dry run: nothing written
+
+note: there is no manifest beside the images, so each is captioned with its file
+      name. If the prompts and seeds are written down elsewhere, point at them:
+        contact-sheet &lt;folder&gt; --manifest path/to/manifest.json</code></pre>
+<p>The size comes from the count alone: four 256 px tiles across with 16 px between and around them, and two rows of a tile and its one caption line. The folder has no manifest, so <code>auto</code> falls back to file names, and the note says how to give it prompts.</p>
+<h3 id="2-a-folder-of-frames-captioned-by-name">2. A folder of frames, captioned by name</h3>
+<pre><code class="language-powershell">uv run contact-sheet examples/input -o examples/out/frames.png</code></pre>
+<pre><code>7 images on a 1104x608 sheet (4 across, 2 down, captioned by name)
+written to examples\out\frames.png and examples\out\frames.json
+
+note: there is no manifest beside the images, so each is captioned with its file
+      name. If the prompts and seeds are written down elsewhere, point at them:
+        contact-sheet &lt;folder&gt; --manifest path/to/manifest.json</code></pre>
+<h3 id="3-an-export-from-asset-workbench-captioned-by-prompt-and-seed">3. An export from asset-workbench, captioned by prompt and seed</h3>
+<pre><code class="language-powershell">uv run contact-sheet examples/exported -c 2 -o examples/out/exported.png</code></pre>
+<pre><code>4 images on a 560x704 sheet (2 across, 2 down, captioned by prompt)
+captions from examples\exported\manifest.json
+written to examples\out\exported.png and examples\out\exported.json</code></pre>
+<p>This is <code>result/exported.png</code>. The <code>manifest.json</code> beside the images is found on its own, so each tile carries its prompt (wrapped to the tile, three lines at most) and its seed. The 128 px cutouts sit at their own size in the middle of their 256 px tiles: a tile shrinks an image that is too big and never enlarges one, so pixel art stays crisp.</p>
+<h3 id="4-seeds-only-smaller-and-wider">4. Seeds only, smaller and wider</h3>
+<pre><code class="language-powershell">uv run contact-sheet examples/exported -c 4 --tile 96 --caption seed -o examples/out/seeds.png</code></pre>
+<pre><code>4 images on a 464x151 sheet (4 across, 1 down, captioned by seed)
+captions from examples\exported\manifest.json
+written to examples\out\seeds.png and examples\out\seeds.json</code></pre>
+<p>A strip for choosing a seed by eye: one row, one line under each.</p>
+</section>
+<section class="example">
+<h2 id="ex-frame-extractor">frame-extractor</h2>
+<p class="note"><code>extract-frames</code> · <a href="tool-frame-extractor.html">the tool's page</a> · <a href="https://github.com/ppincak/smidja-studio/tree/main/tools/frame-extractor/examples">the folder on GitHub</a></p>
+<div class="figures"><figure><div class="checker"><img src="../assets/docs/background-remover-examples-input-frame_000005_t0.208s.png" alt="a frame of samples/fox-girl.mp4"></div><figcaption>a frame of samples/fox-girl.mp4</figcaption></figure></div>
+<p>Worked examples over <code>samples/fox-girl.mp4</code>, the clip in the root of the repository: 640x640, 5.167 seconds, 24 fps, 124 frames of a chibi fox character animating against white.</p>
+<p>The image tools' examples start from frames of the same clip. It is not copied into frame-extractor's own <code>examples/</code> folder; the commands below point back up at it.</p>
+<p>Run them all:</p>
+<pre><code class="language-powershell">pwsh examples/run.ps1</code></pre>
+<p>or, from bash:</p>
+<pre><code class="language-bash">bash examples/run.sh</code></pre>
+<p>Everything lands in <code>examples/out/</code>, which is not tracked. Each command below also stands on its own from the project folder.</p>
+<h3 id="1-how-many-frames-is-that">1. How many frames is that?</h3>
+<p>Ask before you fill a folder. A minute of 60 fps footage is 3600 PNGs, and this writes one file per decoded frame with no way to take it back.</p>
+<pre><code class="language-powershell">uv run extract-frames ../../samples/fox-girl.mp4 --dry-run</code></pre>
+<pre><code>124 of 124 decoded frames
+dry run: nothing written</code></pre>
+<h3 id="2-every-frame">2. Every frame</h3>
+<pre><code class="language-powershell">uv run extract-frames ../../samples/fox-girl.mp4 -o examples/out/frames</code></pre>
+<pre><code>124 of 124 decoded frames
+written to examples\out\frames</code></pre>
+<p>124 PNGs at 640x640, about 30MB. Without <code>-o</code> it would have gone to <code>frames/fox-girl/</code>, named after the clip.</p>
+<h3 id="3-one-stretch-of-it">3. One stretch of it</h3>
+<p>The interesting half-second, and nothing else:</p>
+<pre><code class="language-powershell">uv run extract-frames ../../samples/fox-girl.mp4 --start 0.7 --end 1.3 -o examples/out/stretch</code></pre>
+<pre><code>15 of 33 decoded frames
+written to examples\out\stretch</code></pre>
+<p>Two numbers, because they mean different things. Decoding cannot start in the middle of the file, so it seeks to the nearest keyframe before <code>--start</code> and decodes forward from there: 33 frames went through the decoder, 15 of them fell in range and were written.</p>
+<pre><code>frame_000017_t0.708s.png
+frame_000018_t0.750s.png
+...
+frame_000031_t1.292s.png
+manifest.json</code></pre>
+<p>The filenames carry the source frame number and its timestamp, so frame 17 is still frame 17 no matter which stretch it came out of.</p>
+<h3 id="4-just-the-opening">4. Just the opening</h3>
+<pre><code class="language-powershell">uv run extract-frames ../../samples/fox-girl.mp4 --max-frames 8 -o examples/out/first</code></pre>
+<pre><code>8 of 8 decoded frames
+written to examples\out\first</code></pre>
+<p>Decoding stops at the eighth frame rather than running to the end and throwing the rest away, so this is quick whatever the clip's length.</p>
+<h3 id="the-manifest">The manifest</h3>
+<p>Every run writes a <code>manifest.json</code> beside the frames. From example 3:</p>
+<pre><code class="language-json">{
+  "source": {
+    "path": "J:\programming-projects\games\scripts\samples\fox-girl.mp4",
+    "duration_s": 5.167,
+    "fps": 24.0,
+    "width": 640,
+    "height": 640,
+    "total_frames": 124
+  },
+  "settings": {
+    "start": 0.7,
+    "end": 1.3,
+    "max_frames": null,
+    "dry_run": false
+  },
+  "frames_decoded": 33,
+  "frames_extracted": 15,
+  "frames": [
+    { "file": "frame_000017_t0.708s.png", "index": 17, "time_s": 0.7083 },
+    { "file": "frame_000018_t0.750s.png", "index": 18, "time_s": 0.75 }
+  ]
+}</code></pre>
+<p><code>time_s</code> is the frame's presentation timestamp, at full precision rather than the three decimal places the filename has room for.</p>
+<h3 id="next">Next</h3>
+<p><code>frame-picker</code> thins a folder like <code>examples/out/frames</code> down to the frames that are actually different. Its own examples folder carries a slice of this clip ready to run on.</p>
+</section>
+<section class="example">
+<h2 id="ex-frame-picker">frame-picker</h2>
+<p class="note"><code>pick-frames</code> · <a href="tool-frame-picker.html">the tool's page</a> · <a href="https://github.com/ppincak/smidja-studio/tree/main/tools/frame-picker/examples">the folder on GitHub</a></p>
+<p><code>input/</code> holds 16 consecutive frames — source frames 16 to 31, the stretch from 0.667s to 1.292s of <code>samples/fox-girl.mp4</code>, downscaled to 128x128. The character moves twice in that stretch and stands still for the rest of it, which is exactly the shape the picker exists for.</p>
+<p>Run every example:</p>
+<pre><code class="language-powershell">pwsh examples/run.ps1</code></pre>
+<p>or, from bash:</p>
+<pre><code class="language-bash">bash examples/run.sh</code></pre>
+<p>Output goes to <code>examples/out/</code>, which is not tracked.</p>
+<h3 id="1-how-many-would-survive">1. How many would survive?</h3>
+<pre><code class="language-powershell">uv run pick-frames examples/input --unique --dry-run</code></pre>
+<pre><code>4 of 16 frames
+dry run: nothing written</code></pre>
+<p>Nothing is copied, so this is the cheap way to find a threshold that suits the footage before committing to it.</p>
+<h3 id="2-one-frame-per-run-the-crispest-of-each">2. One frame per run, the crispest of each</h3>
+<pre><code class="language-powershell">uv run pick-frames examples/input --unique --pick sharpest -o examples/out/picked</code></pre>
+<pre><code>4 of 16 frames
+written to examples\out\picked</code></pre>
+<pre><code>frame_000016_t0.667s.png
+frame_000018_t0.750s.png
+frame_000019_t0.792s.png
+frame_000030_t1.250s.png</code></pre>
+<p>Twelve of the sixteen frames were the frame before them again. The manifest says which stood in for what:</p>
+<div class="table-box"><table>
+<thead><tr><th>pick</th><th>group</th><th>group_size</th><th>sharpness</th></tr></thead>
+<tbody>
+<tr><td><code>000016</code></td><td>0</td><td>2</td><td>6741.4</td></tr>
+<tr><td><code>000018</code></td><td>1</td><td>1</td><td>4981.4</td></tr>
+<tr><td><code>000019</code></td><td>2</td><td>1</td><td>4162.1</td></tr>
+<tr><td><code>000030</code></td><td>3</td><td>12</td><td>6694.9</td></tr>
+</tbody>
+</table></div>
+<p>Frames 18 and 19 each stand alone, because the character is mid-move and every frame differs from its neighbour. Frame 30 speaks for twelve: the pose has settled and nothing changes again before the window ends. That spread is the quickest way to tell whether a threshold is doing anything — all ones means it is too tight, one enormous group means it is too loose.</p>
+<p><code>--pick sharpest</code> is what makes a group of twelve worth having. The twelve are the same picture, but some of them caught motion blur, and 6694.9 is the crispest of them rather than whichever happened to come first.</p>
+<h3 id="3-group-harder">3. Group harder</h3>
+<pre><code class="language-powershell">uv run pick-frames examples/input -t 10 --pick sharpest -o examples/out/loose</code></pre>
+<pre><code>2 of 16 frames
+written to examples\out\loose</code></pre>
+<pre><code>frame_000016_t0.667s.png
+frame_000030_t1.250s.png</code></pre>
+<p><code>-t</code> is a distance between two 64-bit perceptual hashes. At the default of 5 the move from 16 to 19 was three separate moments; at 10 the whole move is one, and the window collapses to before and after. Passing <code>-t</code> on its own turns <code>--unique</code> on, so there is no need to write both.</p>
+<h3 id="4-no-grouping-at-all">4. No grouping at all</h3>
+<pre><code class="language-powershell">uv run pick-frames examples/input --every 5 -o examples/out/every</code></pre>
+<pre><code>4 of 16 frames
+written to examples\out\every</code></pre>
+<pre><code>frame_000016_t0.667s.png
+frame_000021_t0.875s.png
+frame_000026_t1.083s.png
+frame_000031_t1.292s.png</code></pre>
+<p>The same count as example 2 and a worse set. Every fifth frame is arithmetic, so it lands wherever it lands: the move at 18 and 19 is missed entirely, and three of the four picks are the same still pose. Thinning by content beats thinning by count on anything that does not move at a constant rate.</p>
+<h3 id="5-picking-by-hand">5. Picking by hand</h3>
+<p>Picking by hand is a page rather than a command: import this folder into <a href="https://github.com/ppincak/smidja-studio/blob/main/apps/asset-workbench/README.md">asset-workbench</a> as a frame set and its pick step (sprite-workbench's pick page) shows the same thumbnails, the same runs and the same suggestions. Keeping frames 0, 2, 3 and 15 there takes the two mid-move moments and the last of the still stretch where example 2 took the first. The manifest it writes is the one this tool reads: <code>"mode": "manual"</code>, the grouping recorded under <code>suggestions</code>, honest that the grouping advised and the clicks decided.</p>
+<h3 id="next-1">Next</h3>
+<p><code>background-remover</code> keys the white background off frames like these. Its examples folder carries the seven frames this picker kept from the whole clip, rather than the four from this 16-frame window.</p>
+</section>
+<section class="example">
+<h2 id="ex-background-remover">background-remover</h2>
+<p class="note"><code>remove-background</code> · <a href="tool-background-remover.html">the tool's page</a> · <a href="https://github.com/ppincak/smidja-studio/tree/main/tools/background-remover/examples">the folder on GitHub</a></p>
+<div class="figures"><figure><div class="checker"><img src="../assets/docs/background-remover-examples-input-frame_000005_t0.208s.png" alt="in: a frame on white"></div><figcaption>in: a frame on white</figcaption></figure><figure><div class="checker"><img src="../assets/docs/stage-cutout.png" alt="out: example 4, --soft 40 --despill"></div><figcaption>out: example 4, --soft 40 --despill</figcaption></figure><figure><div class="checker"><img src="../assets/docs/background-remover-examples-pixel-art-fox-on-white.png" alt="in: pixel art on white"></div><figcaption>in: pixel art on white</figcaption></figure><figure><div class="checker"><img src="../assets/docs/stage-pixel.png" alt="out: -m pixel, hard edges"></div><figcaption>out: -m pixel, hard edges</figcaption></figure></div>
+<p><code>input/</code> holds the seven frames <code>pick-frames</code> kept from <code>samples/fox-girl.mp4</code>, downscaled to 128x128. The character is drawn on flat white, and the whites of the eyes are the same flat white, which is the case a plain colour replacement gets wrong.</p>
+<p><code>pixel-art/</code> holds one of those frames turned into pixel art the way an image model paints it: 32x32 art pixels, each a soft-edged block of eight, with a little grain and the background blended into the rim. It is there three times, on flat white, on a painted transparency checkerboard and on a gradient. <code>make_pixel_art.py</code> made them, and makes the same files again if run.</p>
+<p>Run every example:</p>
+<pre><code class="language-powershell">pwsh examples/run.ps1</code></pre>
+<p>or, from bash:</p>
+<pre><code class="language-bash">bash examples/run.sh</code></pre>
+<p>Output goes to <code>examples/out/</code>, which is not tracked.</p>
+<h3 id="1-don-t-name-the-colour">1. Don't name the colour</h3>
+<pre><code class="language-powershell">uv run remove-background examples/input/frame_000018_t0.750s.png -o examples/out/sampled.png</code></pre>
+<pre><code>128x128, #ffffff: 53% cleared (8142 pixels, 540 faded)
+written to examples\out\sampled.png</code></pre>
+<p>No colour was given, so it was read off the border of the image — the commonest colour around the edge. That is a guess, which is why the summary always says which colour it settled on. <code>#ffffff</code> here, and half the image went. The faded pixels are <code>--defringe</code> at work: the pale rim the key kept along the cut, given back its coverage and colour.</p>
+<h3 id="2-name-it-and-soften-the-edge">2. Name it, and soften the edge</h3>
+<pre><code class="language-powershell">uv run remove-background examples/input/frame_000018_t0.750s.png white --soft 40 --despill -o examples/out/soft.png</code></pre>
+<pre><code>128x128, #ffffff: 54% cleared (8159 pixels, 610 faded)
+written to examples\out\soft.png</code></pre>
+<p>The second number is the point. 610 pixels <strong>faded</strong> rather than vanished: the anti-aliased outline of the character, where each pixel is part subject and part background. Without <code>--soft</code> those pixels either survive whole, leaving a white rim, or go whole, leaving a staircase. <code>--despill</code> then takes the white back out of what is left of them, so the edge is not lit from behind.</p>
+<p>Seventeen more pixels cleared than in example 1, and a smoother result, for a band forty wide.</p>
+<h3 id="3-every-matching-pixel-reachable-or-not">3. Every matching pixel, reachable or not</h3>
+<pre><code class="language-powershell">uv run remove-background examples/input/frame_000018_t0.750s.png --everywhere -o examples/out/everywhere.png</code></pre>
+<pre><code>128x128, #ffffff: 54% cleared (8224 pixels, 693 faded)
+written to examples\out\everywhere.png</code></pre>
+<p>82 pixels more than example 1, and they are the wrong 82. By default a pixel has to match the colour <strong>and</strong> be reachable from the edge of the image without crossing anything that does not, so the white inside the eyes is walled off by the outline and stays. <code>--everywhere</code> drops the reachability half and punches those holes straight through the character.</p>
+<p>It is the right flag when the background genuinely shows through a window in the subject. It is the wrong one here.</p>
+<h3 id="4-what-would-the-folder-do">4. What would the folder do?</h3>
+<pre><code class="language-powershell">uv run remove-background examples/input --soft 40 --despill --dry-run</code></pre>
+<pre><code>frame_000005_t0.208s.png: 128x128, #ffffff: 54% cleared (8170 pixels, 621 faded)
+frame_000018_t0.750s.png: 128x128, #ffffff: 54% cleared (8159 pixels, 610 faded)
+frame_000019_t0.792s.png: 128x128, #ffffff: 54% cleared (8273 pixels, 560 faded)
+frame_000030_t1.250s.png: 128x128, #ffffff: 53% cleared (8056 pixels, 603 faded)
+frame_000040_t1.667s.png: 128x128, #ffffff: 52% cleared (8027 pixels, 539 faded)
+frame_000041_t1.708s.png: 128x128, #ffffff: 52% cleared (7879 pixels, 643 faded)
+frame_000067_t2.792s.png: 128x128, #ffffff: 53% cleared (8043 pixels, 608 faded)
+7 images, 53% cleared overall
+dry run: nothing written</code></pre>
+<p>Each image is keyed on its own sampled colour, so a batch of mismatched captures still comes out right. Here they agree on <code>#ffffff</code>, which is the boring and correct answer.</p>
+<p>Around half of every frame is the reassuring shape. A frame at 99% would mean the key took the subject with it, and one at 2% would mean it missed.</p>
+<h3 id="5-the-whole-folder">5. The whole folder</h3>
+<pre><code class="language-powershell">uv run remove-background examples/input --soft 40 --despill -o examples/out/cutouts</code></pre>
+<p>Same report, then:</p>
+<pre><code>written to examples\out\cutouts</code></pre>
+<p>Seven RGBA PNGs, each still 128x128. Nothing is cropped, so the frames stay registered against each other and <code>pack-sprites --trim</code> can decide what to do about the empty space later.</p>
+<h3 id="6-pixel-art-through-the-smooth-key">6. Pixel art through the smooth key</h3>
+<pre><code class="language-powershell">uv run remove-background examples/pixel-art/fox-on-white.png -o examples/out/pixel-smooth.png</code></pre>
+<pre><code>256x256, #ffffff: 51% cleared (31225 pixels, 2208 faded)
+written to examples\out\pixel-smooth.png
+
+note: this looks like upscaled pixel art (8px blocks), which the smooth key
+      fades at every block edge. Key it hard on its grid:
+        remove-background &lt;input&gt; --method pixel --grid auto</code></pre>
+<p>2208 faded pixels on a picture that should have none. Every block edge on the cut is a blur between the sprite and the white, and the smooth key does what it does with a blur: fades it. On pixel art that reads as a soft, smeary edge. The note has noticed the 8px blocks and says what to do instead.</p>
+<h3 id="7-a-hard-key">7. A hard key</h3>
+<pre><code class="language-powershell">uv run remove-background examples/pixel-art/fox-on-white.png -m pixel -t 24 -o examples/out/pixel-hard.png</code></pre>
+<pre><code>256x256, #ffffff, pixel: 48% cleared (31490 pixels)
+written to examples\out\pixel-hard.png</code></pre>
+<p>No faded pixels: every pixel is kept as it was or cleared. But fewer go than in example 6. The blur at the cut is too far from white for the key, and too pale to be the sprite, so the sprite now wears a thin white ring.</p>
+<h3 id="8-a-hard-key-on-the-art-s-own-grid">8. A hard key on the art's own grid</h3>
+<pre><code class="language-powershell">uv run remove-background examples/pixel-art/fox-on-white.png -m pixel -t 24 --grid auto -o examples/out/pixel-grid.png</code></pre>
+<pre><code>256x256, #ffffff, pixel, 8px grid: 51% cleared (33600 pixels)
+written to examples\out\pixel-grid.png</code></pre>
+<p><code>--grid auto</code> found the 8px blocks and snapped the picture to them before the key: one flat colour per block, the one most of the block's middle is. The blur between blocks is gone, so there is no ring left to key, and the cut follows the blocks. 33600 is 525 blocks of 64 pixels exactly.</p>
+<h3 id="9-repaint-the-rim">9. Repaint the rim</h3>
+<pre><code class="language-powershell">uv run remove-background examples/pixel-art/fox-on-white.png -m halo -t 24 -o examples/out/pixel-halo.png</code></pre>
+<pre><code>256x256, #ffffff, halo: 48% cleared (31490 pixels, 2018 repainted)
+written to examples\out\pixel-halo.png</code></pre>
+<p>The same cut as example 7, then the ring is dealt with in place. 2018 kept pixels along the cut were near the white, and each took the colour of the neighbour inside it that is furthest from white: here, mostly the dark outline. They stay opaque, so the silhouette is example 7's, now drawn with a clean outline. Nothing is blended, so no colour appears that the sprite did not already have.</p>
+<h3 id="10-a-painted-checkerboard">10. A painted checkerboard</h3>
+<pre><code class="language-powershell">uv run remove-background examples/pixel-art/fox-on-checker.png -m checker -t 24 --grid auto -o examples/out/pixel-checker.png</code></pre>
+<pre><code>256x256, #fdfdfd/#cbcccb, checker, 8px grid: 51% cleared (33600 pixels)
+written to examples\out\pixel-checker.png</code></pre>
+<p>Asked for a transparent background, image models often paint the editor's grey and white squares instead. <code>checker</code> samples both colours off the border and keys either, still only where the fill can reach from the edge. The same 33600 pixels as on white.</p>
+<h3 id="11-any-background-by-the-outline">11. Any background, by the outline</h3>
+<pre><code class="language-powershell">uv run remove-background examples/pixel-art/fox-on-gradient.png -m outline --grid auto -o examples/out/pixel-outline.png</code></pre>
+<pre><code>256x256, outline, 8px grid: 50% cleared (33024 pixels)
+written to examples\out\pixel-outline.png</code></pre>
+<p>No colour can key a gradient. <code>outline</code> does not try: the sprite's dark outline is the wall, and everything outside it goes. The 576 pixels fewer than on white are nine blocks of gradient in the gaps between legs, arms and tail, closed off by the outline (or by the outline and the picture's edge). Like the eyes in example 3 they are walled off from the border, so they are kept; paint them out on edit, or key that render another way.</p>
+<h3 id="next-2">Next</h3>
+<p><code>sprite-packer</code> lays cutouts like these onto one sheet, and <code>animation-builder</code> plays them back. Both carry this folder's output as their own example input.</p>
+</section>
+<section class="example">
+<h2 id="ex-sprite-packer">sprite-packer</h2>
+<p class="note"><code>pack-sprites</code> · <a href="tool-sprite-packer.html">the tool's page</a> · <a href="https://github.com/ppincak/smidja-studio/tree/main/tools/sprite-packer/examples">the folder on GitHub</a></p>
+<div class="figures"><figure><div class="checker"><img src="../assets/docs/sprite-packer-examples-result-fox.png" alt="result/fox.png"></div><figcaption>result/fox.png</figcaption></figure></div>
+<p><code>input/</code> holds the seven cutouts <code>remove-background</code> produced from <code>samples/fox-girl.mp4</code>: 128x128 RGBA, the character keyed off its white background, each frame still on its full canvas.</p>
+<p><code>result/fox.png</code> and <code>result/fox.json</code> are example 2's output, committed so the sheet can be looked at without running anything; <code>result/fox-blue.png</code> is the first frame of example 9.</p>
+<p>Run every example:</p>
+<pre><code class="language-powershell">pwsh examples/run.ps1</code></pre>
+<p>or, from bash:</p>
+<pre><code class="language-bash">bash examples/run.sh</code></pre>
+<p>Output goes to <code>examples/out/</code>, which is not tracked.</p>
+<h3 id="1-what-would-the-sheet-look-like">1. What would the sheet look like?</h3>
+<pre><code class="language-powershell">uv run pack-sprites examples/input --dry-run</code></pre>
+<pre><code>7 sprites packed into 384x384 (grid, 3x3 of 128x128 cells, 78% used)
+dry run: nothing written</code></pre>
+<p>The geometry is worked out from the image headers, so this is fast and answers the only question that usually matters: how big is the sheet going to be.</p>
+<h3 id="2-the-default-grid">2. The default grid</h3>
+<pre><code class="language-powershell">uv run pack-sprites examples/input -o examples/out/fox.png</code></pre>
+<pre><code>7 sprites packed into 384x384 (grid, 3x3 of 128x128 cells, 78% used)
+written to examples\out\fox.png and examples\out\fox.json</code></pre>
+<p>This is <code>result/fox.png</code>. Seven frames into a 3x3 lattice, so the last two cells are empty and 78% of the sheet is claimed. Columns default to near-square; <code>-c 4</code> would give 4x2 and waste one cell instead of two.</p>
+<p>A grid is fully described by three numbers — columns, rows, cell size — so an engine can slice it without reading the atlas at all. That is what Godot's <code>AnimatedSprite2D</code> and Unity's grid slicer both expect, and it is why the grid is the default for animation frames.</p>
+<pre><code class="language-json">{
+  "sheet": {
+    "file": "fox.png",
+    "width": 384, "height": 384,
+    "layout": "grid",
+    "columns": 3, "rows": 3,
+    "cell": { "width": 128, "height": 128 }
+  },
+  "source": { "dir": "../input", "count": 7 }
+}</code></pre>
+<h3 id="3-packed-and-trimmed">3. Packed and trimmed</h3>
+<pre><code class="language-powershell">uv run pack-sprites examples/input --layout packed --trim -o examples/out/packed.png</code></pre>
+<pre><code>7 sprites packed into 773x123 (packed, 96% used)
+written to examples\out\packed.png and examples\out\packed.json</code></pre>
+<div class="table-box"><table>
+<thead><tr><th>layout</th><th>sheet</th><th>used</th></tr></thead>
+<tbody>
+<tr><td><code>grid</code></td><td>384x384</td><td>78%</td></tr>
+<tr><td><code>packed</code> + <code>--trim</code></td><td>773x123</td><td>96%</td></tr>
+</tbody>
+</table></div>
+<p>147456 pixels against 95079, for the same seven frames. The character never fills its 128x128 canvas, so <code>--trim</code> crops the transparent border off each frame, and <code>packed</code> then shelves the odd sizes that come out against each other instead of putting them back on a lattice.</p>
+<p>Nothing lines up afterwards, so the atlas is the only way to find a frame — and it records what was cropped away, which is what an engine needs to draw the sprite as if it had never been trimmed:</p>
+<pre><code class="language-json">{
+  "name": "frame_000005_t0.208s",
+  "index": 0,
+  "x": 0, "y": 0, "w": 109, "h": 123,
+  "source": { "w": 128, "h": 128, "offset_x": 14, "offset_y": 2 }
+}</code></pre>
+<p><code>x/y/w/h</code> is the rectangle on the sheet. <code>source</code> is the frame it came from: a 128x128 canvas whose kept pixels started 14 across and 2 down.</p>
+<p>Trimming a <strong>grid</strong> would save nothing here — the cells stay the size of the source canvas, because frames drawn back at their original offsets are what keeps an animation from jittering. <code>--trim</code> only pays off alongside <code>packed</code>.</p>
+<h3 id="4-one-padded-strip">4. One padded strip</h3>
+<pre><code class="language-powershell">uv run pack-sprites examples/input -c 7 --padding 2 --pot -o examples/out/strip.png</code></pre>
+<pre><code>7 sprites packed into 1024x128 (grid, 7x1 of 128x128 cells, 88% used)
+written to examples\out\strip.png and examples\out\strip.json</code></pre>
+<p>Seven columns is one row, which is what <code>hframes</code> wants. The padding keeps a neighbouring frame's edge pixels from bleeding in under bilinear filtering, and <code>--pot</code> rounds 908 up to 1024 for hardware that still cares about powers of two. The 12% unused is that rounding.</p>
+<h3 id="5-what-an-engine-loads">5. What an engine loads</h3>
+<pre><code class="language-powershell">uv run pack-sprites examples/input -o examples/out/fox-walk.png --export godot --export aseprite --export unity --animation walk --fps 10</code></pre>
+<pre><code>7 sprites packed into 384x384 (grid, 3x3 of 128x128 cells, 78% used)
+written to examples\out
+ox-walk.png and examples\out
+ox-walk.json
+godot: wrote examples\out
+ox-walk.tres
+aseprite: wrote examples\out
+ox-walk.aseprite.json
+unity: wrote examples\out
+ox-walk.png.meta</code></pre>
+<p>Each file describes the same seven rectangles in its engine's own terms, as one animation called <code>walk</code> at 10 fps. Dropped beside the sheet in a Godot project, <code>fox-walk.tres</code> is a <code>SpriteFrames</code> an <code>AnimatedSprite2D</code> plays as it is:</p>
+<pre><code>[ext_resource type="Texture2D" path="fox-walk.png" id="1"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_0"]
+atlas = ExtResource("1")
+region = Rect2(0, 0, 128, 128)</code></pre>
+<p>The sheet is named by a path relative to the <code>.tres</code>, so the two travel together. <code>fox-walk.aseprite.json</code> is Aseprite's own export format, which most engine loaders read, and <code>fox-walk.png.meta</code> makes Unity import the sheet as seven named sprites.</p>
+<h3 id="6-one-sheet-three-named-animations">6. One sheet, three named animations</h3>
+<p>A sheet usually carries more than one animation. <code>fox-animations.json</code> names three, each a list of the sheet's frames (in packing order, repeats allowed), milliseconds per played frame, and how many times it plays (<code>0</code> is forever):</p>
+<pre><code class="language-json">[
+  { "name": "idle", "frames": [0, 1, 2], "durations": [125, 125, 125], "loop": 0 },
+  { "name": "run", "frames": [3, 4, 5, 4], "durations": [80, 80, 120, 80], "loop": 0 },
+  { "name": "hurt", "frames": [6], "durations": [300], "loop": 1 }
+]</code></pre>
+<pre><code class="language-powershell">uv run pack-sprites examples/input -o examples/out/fox-anims.png --export godot --export aseprite --animations examples/fox-animations.json</code></pre>
+<pre><code>7 sprites packed into 384x384 (grid, 3x3 of 128x128 cells, 78% used)
+written to examples\out
+ox-anims.png and examples\out
+ox-anims.json
+godot: wrote examples\out
+ox-anims.tres
+aseprite: wrote examples\out
+ox-anims.aseprite.json
+animations: idle (3), run (4), hurt (1)</code></pre>
+<p>The atlas keeps them under <code>animations</code>, and both exports carry all three. In <code>fox-anims.tres</code>, <code>run</code> plays at the speed of its most common frame and its longer third frame lasts one and a half of them:</p>
+<pre><code>"duration": 1.5,
+"texture": SubResource("AtlasTexture_5")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_4")
+}],
+"loop": true,
+"name": &amp;"run",
+"speed": 12.5</code></pre>
+<p>In <code>fox-anims.aseprite.json</code> each animation is a frame tag over its own played frames.</p>
+<h3 id="7-the-colour-groups-of-the-set">7. The colour groups of the set</h3>
+<p><code>recolour-sprites</code> is this project's second command. <code>--groups</code> reads the seven frames as one set and prints its colour groups as JSON; <code>-q</code> leaves only the JSON:</p>
+<pre><code class="language-powershell">uv run recolour-sprites examples/input --groups -q</code></pre>
+<pre><code class="language-json">{
+  "version": 1,
+  "groups": [
+    {
+      "id": "g1",
+      "tone": "red",
+      "colour": "#871516",
+      "count": 35056,
+      "shades": [
+        {
+          "colour": "#2c1417",
+          "count": 3170
+        },</code></pre>
+<p>and so on: every group's shades dark to light with their pixel counts, then what they were found in (<code>"frames": 7, "pixels": 58081, "colours": 3545, "considered": 3545, "reduced": true, "merged": 0</code>).</p>
+<h3 id="8-the-same-as-a-summary">8. The same, as a summary</h3>
+<p>The summary goes to stderr, so the JSON can be piped to a file and the groups still read:</p>
+<pre><code class="language-powershell">uv run recolour-sprites examples/input --groups &gt; $null</code></pre>
+<pre><code>9 groups in 7 frames (3545 colours, 58081 opaque pixels)
+  g1  red     #871516  13 shades, 35056 px
+  g2  black   #140707  3 shades, 10697 px
+  g3  grey    #afa19c  6 shades, 5409 px
+  g4  orange  #f8d6b3  3 shades, 4937 px
+  g5  white   #fceee6  1 shade, 1452 px
+  g6  orange  #f0bc66  1 shade, 312 px
+  g7  yellow  #fae149  1 shade, 183 px
+  g8  purple  #a69cc6  3 shades, 27 px
+  g9  teal    #94d8c6  1 shade, 8 px
+note: more colours than are read one by one; they were counted at 5 bits a
+      channel (3545) and the 3545 commonest gathered into shades.</code></pre>
+<p>The sample is a downscaled render, so it has thousands of colours where pixel art has a dozen; the note says how they were read. <code>g1</code> is the hair, the tail and the robe, <code>g4</code> the skin, <code>g6</code> the gold.</p>
+<h3 id="9-a-recoloured-copy">9. A recoloured copy</h3>
+<p><code>fox-look.json</code> says what happens to which group: the reds turn 120 degrees back round the wheel, to blue, and the gold goes to an ice blue, each shade keeping its step in lightness:</p>
+<pre><code class="language-json">{
+  "groups": {
+    "g1": { "hue": -120 },
+    "g6": { "target": "#7fd4ff" }
+  }
+}</code></pre>
+<pre><code class="language-powershell">uv run recolour-sprites examples/input --look examples/fox-look.json -o examples/out/fox-blue</code></pre>
+<pre><code>7 frames recoloured (g1, g6): 35689 pixels changed in 7 of them
+written to examples\out\fox-blue</code></pre>
+<p><code>result/fox-blue.png</code> is the first of the seven. The skin, the blacks and the greys are byte for byte what they were, and so is every pixel's alpha. <code>examples/out/fox-blue/manifest.json</code> records the folder read, the groups, the look and how many pixels changed in each file.</p>
+</section>
+<section class="example">
+<h2 id="ex-animation-builder">animation-builder</h2>
+<p class="note"><code>build-animation</code> · <a href="tool-animation-builder.html">the tool's page</a> · <a href="https://github.com/ppincak/smidja-studio/tree/main/tools/animation-builder/examples">the folder on GitHub</a></p>
+<div class="figures"><figure><div class="checker"><img src="../assets/docs/animation-builder-examples-result-fox.gif" alt="result/fox.gif"></div><figcaption>result/fox.gif</figcaption></figure></div>
+<p><code>input/</code> holds the seven cutouts <code>remove-background</code> produced from <code>samples/fox-girl.mp4</code>: 128x128 RGBA, the character keyed off its white background.</p>
+<p><code>result/fox.gif</code> and <code>result/fox.json</code> are example 2's output, committed so the animation can be played without running anything.</p>
+<p>Run every example:</p>
+<pre><code class="language-powershell">pwsh examples/run.ps1</code></pre>
+<p>or, from bash:</p>
+<pre><code class="language-bash">bash examples/run.sh</code></pre>
+<p>Output goes to <code>examples/out/</code>, which is not tracked.</p>
+<h3 id="1-what-would-it-build">1. What would it build?</h3>
+<pre><code class="language-powershell">uv run build-animation examples/input --dry-run</code></pre>
+<pre><code>7 frames, 560ms, gif 128x128, loops forever
+dry run: nothing written
+
+note: gif stores delays in hundredths of a second, so 7 of 7 frames moved and the
+      animation runs 560ms rather than 581ms. For exact timing:
+        build-animation &lt;folder&gt; --format webp</code></pre>
+<p>A dry run does all the reading and all the arithmetic and stops just short of the encoder, so the advice arrives before the file does. What the note is about is example 2.</p>
+<h3 id="2-the-default">2. The default</h3>
+<pre><code class="language-powershell">uv run build-animation examples/input -o examples/out/fox.gif</code></pre>
+<pre><code>7 frames, 560ms, gif 128x128, loops forever
+written to examples\out\fox.gif and examples\out\fox.json
+
+note: gif stores delays in hundredths of a second, so 7 of 7 frames moved and the
+      animation runs 560ms rather than 581ms. For exact timing:
+        build-animation &lt;folder&gt; --format webp</code></pre>
+<p>This is <code>result/fox.gif</code>. Twelve frames per second is 83.3ms each, GIF can only store whole hundredths, and 83 rounds to 80 — so every frame lost 3ms and the animation is 21ms short. The tool says so rather than let you find out later. Nothing here is wrong; it is simply what GIF can hold.</p>
+<p>The seven frames are not evenly spaced moments of the clip, because <code>pick-frames</code> chose them by content. Played back at a flat 12 fps the result is a rough flip-through rather than the original motion, which is the usual trade for a seven-frame sprite animation.</p>
+<h3 id="3-slower-holding-the-last-frame">3. Slower, holding the last frame</h3>
+<pre><code class="language-powershell">uv run build-animation examples/input --fps 8 --hold last=400 -o examples/out/held.gif</code></pre>
+<pre><code>7 frames, 1180ms, gif 128x128, loops forever
+written to examples\out\held.gif and examples\out\held.json
+
+note: gif stores delays in hundredths of a second, so 6 of 7 frames moved and the
+      animation runs 1180ms rather than 1150ms. For exact timing:
+        build-animation &lt;folder&gt; --format webp</code></pre>
+<p><code>--fps 8</code> sets every frame to 125ms, then <code>--hold</code> overrides single frames afterwards — so six frames at 125ms and a last one at 400ms, which reads as a beat at the end of the loop rather than a hard cut back to the start. Use <code>last</code> rather than <code>-1</code>, which argparse reads as a flag.</p>
+<h3 id="4-the-same-timing-exactly">4. The same timing, exactly</h3>
+<pre><code class="language-powershell">uv run build-animation examples/input --fps 8 --hold last=400 -o examples/out/exact.webp</code></pre>
+<pre><code>7 frames, 1150ms, webp 128x128, loops forever
+written to examples\out\exact.webp and examples\out\exact.json</code></pre>
+<p>1150ms, which is 6x125 + 400 with nothing rounded, and no note. WebP stores millisecond delays and full alpha, so nothing has to be approximated.</p>
+<p>That costs something. The same seven frames, at the same timing, in each format this tool writes:</p>
+<div class="table-box"><table>
+<thead><tr><th>command</th><th>file</th><th>bytes</th><th></th></tr></thead>
+<tbody>
+<tr><td><code>-o lossy.webp --lossy</code></td><td>webp, lossy</td><td>37,646</td><td>smallest, and softens the flat colour</td></tr>
+<tr><td><code>-o held.gif</code></td><td>gif</td><td>63,851</td><td>256 colours, 1-bit alpha, 10ms steps</td></tr>
+<tr><td><code>-o exact.webp</code></td><td>webp lossless</td><td>130,482</td><td>exact timing, full alpha, every pixel</td></tr>
+<tr><td><code>-o apng.png</code></td><td>apng</td><td>173,825</td><td>the same, and always the largest</td></tr>
+</tbody>
+</table></div>
+<p>WebP is only the small one when <code>--lossy</code> is in play. Lossless, it is twice the GIF, because the GIF is throwing away colour to get there. Pick GIF for reach, lossless WebP when the alpha edge matters, and <code>--lossy</code> when neither does.</p>
+<p>The format comes from the suffix. <code>--format webp</code> on a file called <code>.gif</code> is an error rather than an override, on the grounds that one of the two is a typo and guessing which would be rude.</p>
+<h3 id="5-a-rhythm-spelled-out">5. A rhythm spelled out</h3>
+<pre><code class="language-powershell">uv run build-animation examples/input --durations 80x3,400,80x3 -o examples/out/rhythm.gif</code></pre>
+<pre><code>7 frames, 880ms, gif 128x128, loops forever
+written to examples\out\rhythm.gif and examples\out\rhythm.json</code></pre>
+<p><code>80x3,400,80x3</code> is seven durations for seven frames, with the fourth held. No note this time: 80 and 400 are already whole hundredths, so nothing moved. The sidecar lays the timeline out:</p>
+<div class="table-box"><table>
+<thead><tr><th>frame</th><th>duration_ms</th><th>effective_ms</th><th>start_ms</th></tr></thead>
+<tbody>
+<tr><td>0</td><td>80</td><td>80</td><td>0</td></tr>
+<tr><td>1</td><td>80</td><td>80</td><td>80</td></tr>
+<tr><td>2</td><td>80</td><td>80</td><td>160</td></tr>
+<tr><td>3</td><td>400</td><td>400</td><td>240</td></tr>
+<tr><td>4</td><td>80</td><td>80</td><td>640</td></tr>
+<tr><td>5</td><td>80</td><td>80</td><td>720</td></tr>
+<tr><td>6</td><td>80</td><td>80</td><td>800</td></tr>
+</tbody>
+</table></div>
+<p><code>duration_ms</code> is what was asked for and <code>effective_ms</code> is what the file holds. Where a GIF rounds, those two part company and the gap is the note's whole argument.</p>
+<h3 id="6-there-and-back-again">6. There and back again</h3>
+<pre><code class="language-powershell">uv run build-animation examples/input --boomerang --scale 2 --fps 10 -o examples/out/pingpong.gif</code></pre>
+<pre><code>12 frames, 1200ms, gif 256x256, loops forever
+written to examples\out\pingpong.gif and examples\out\pingpong.json</code></pre>
+<p>Twelve frames from seven: the return leg leaves out both ends, so neither the first nor the last frame is shown twice in a row as the loop turns around. The sidecar's <code>source_index</code> shows the path — 0 1 2 3 4 5 6 5 4 3 2 1 — and each frame is loaded once however many times it plays.</p>
+<p><code>--scale 2</code> doubles it to 256x256 with nearest-neighbour resampling, which keeps the pixel edges hard. Scaling <strong>down</strong> with nearest drops whole rows and columns and looks ragged on anything but pixel art, so the tool suggests <code>--resample lanczos</code> when it sees that combination.</p>
+<h3 id="7-a-frame-that-plays-twice">7. A frame that plays twice</h3>
+<pre><code class="language-powershell">uv run build-animation examples/input --fps 8 --repeat 3=2 -o examples/out/repeated.gif</code></pre>
+<pre><code>8 frames, 1040ms, gif 128x128, loops forever
+written to examples\out\repeated.gif and examples\out\repeated.json
+
+note: gif stores delays in hundredths of a second, so 8 of 8 frames moved and the
+      animation runs 1040ms rather than 1000ms. For exact timing:
+        build-animation &lt;folder&gt; --format webp
+
+note: only 7 of 8 frames reached the file. Frames identical to the one
+      before them are merged by the encoder, and their time added to it.</code></pre>
+<p><code>--repeat 3=2</code> puts frame 3 in the sequence twice, each copy at the 125ms the <code>--fps 8</code> gave it: eight frames played, seven images in the folder. The count in the first line is what was asked for; the second note says where the eighth went — a repeated frame is identical to its twin, and GIF folds the copy back into one 250ms frame. WebP merges it the same way, at exact timing. APNG is the one format that keeps every copy:</p>
+<pre><code class="language-powershell">uv run build-animation examples/input --fps 8 --repeat 3=2 -o examples/out/repeated.png</code></pre>
+<pre><code>8 frames, 1000ms, apng 128x128, loops forever
+written to examples\out\repeated.png and examples\out\repeated.json</code></pre>
+<p>Eight stored frames and no note, so a sequence that needs its duplicates on disk as duplicates is an APNG.</p>
+<h3 id="8-one-of-a-packed-sheet-s-animations">8. One of a packed sheet's animations</h3>
+<p><code>packed/fox.png</code> is the seven frames packed by <code>sprite-packer</code> with three named animations in its atlas (<code>packed/fox.json</code>): <code>idle</code> plays frames 0-2 at 125ms, <code>run</code> plays 3, 4, 5, 4 at 80, 80, 120 and 80ms, and <code>hurt</code> holds frame 6 once.</p>
+<pre><code class="language-powershell">uv run build-animation examples/packed/fox.png --animation run --format webp -o examples/out/fox.run.webp</code></pre>
+<pre><code>4 frames, 360ms, webp 128x128, loops forever
+written to examples\out
+ox.run.webp and examples\out
+ox.run.json
+
+note: the whole animation lasts 360ms, which reads as a flicker.
+      Slow 'run' down where it is timed, in the sheet's atlas.
+
+note: the loop jumps from frame_000040_t1.667s back to frame_000030_t1.250s (0.14 against
+      0.06 for a typical step). Leave the last frame out of the animation if it is
+      a step too many, or play it there and back so it closes:
+        build-animation &lt;sheet&gt; --animation run --boomerang</code></pre>
+<p>The four frames and their timing come from the atlas, so <code>--fps</code> and friends are refused beside <code>--animation</code>. The notes point at the atlas too: that is where <code>run</code> is timed.</p>
+</section>
+<section class="example">
+<h2 id="ex-palette-extractor">palette-extractor</h2>
+<p class="note"><code>extract-palette</code> · <a href="tool-palette-extractor.html">the tool's page</a> · <a href="https://github.com/ppincak/smidja-studio/tree/main/tools/palette-extractor/examples">the folder on GitHub</a></p>
+<p><code>input/</code> holds the seven cutouts <code>remove-background</code> produced from <code>samples/fox-girl.mp4</code>: 128x128 RGBA, each on its full canvas.</p>
+<p><code>result/fox-girl-15bit.png</code> is example 2's swatch, committed so the palette can be looked at without running anything.</p>
+<p>Run every example:</p>
+<pre><code class="language-powershell">pwsh examples/run.ps1</code></pre>
+<p>or, from bash:</p>
+<pre><code class="language-bash">bash examples/run.sh</code></pre>
+<p>Output goes to <code>examples/out/</code>, which is not tracked.</p>
+<h3 id="1-the-frames-palette-written-nowhere">1. The frames' palette, written nowhere</h3>
+<pre><code class="language-powershell">uv run extract-palette examples/input --dry-run</code></pre>
+<pre><code>16 colours from 7 images (57357 pixels, 34879 distinct at 24-bit rgb888, median-cut)
+  dominant  #831113  10.1%   #371921   9.5%   #ecceb5   7.8%
+  secondary #040101   7.6%   #dc402c   7.5%   #d4af93   6.1%   #2c151a   6.1%   #b08166   5.8%   #d02e23   5.7%
+            #1b0f10   5.7%   #fae2c7   5.3%   #a51317   5.0%
+  detail    #442e2c   4.9%   #130404   4.6%   #560e12   4.5%   #833e2e   3.8%
+dry run: nothing written</code></pre>
+<p>One palette for all seven frames, listed by role and, within a role, most used first. 57357 of the 114688 pixels count: the rest are the cutouts' clear background, under the alpha threshold. The three dominant colours are the deep red of the outfit, the dark of the hair and the light skin. Median cut has no accent here: at 16 colours it merges the small bright ones into their neighbours (example 3 keeps one).</p>
+<h3 id="2-eight-colours-a-snes-could-show-dark-to-light-with-a-swatch">2. Eight colours a SNES could show, dark to light, with a swatch</h3>
+<pre><code class="language-powershell">uv run extract-palette examples/input -n 8 -d 15 --order luminance --swatch -o examples/out/fox-girl-15bit.json</code></pre>
+<pre><code>8 colours from 7 images (57357 pixels, 3283 distinct at 15-bit rgb555, median-cut)
+  dominant  #421019  14.9%   #941010  15.2%   #efd6bd  14.9%
+  secondary #080000  11.2%   #211010  11.8%   #5a3129   7.8%   #d63a29  14.2%   #bd8c73   9.9%
+written to examples\out\fox-girl-15bit.json and examples\out\fox-girl-15bit.png</code></pre>
+<p><img src="../assets/docs/palette-extractor-examples-result-fox-girl-15bit.png" alt="the eight colours, dark to light"></p>
+<p>At 15 bits the 34879 colours fall to 3283 before the palette is chosen. Each colour in the JSON carries its 5-bit <code>levels</code> and the <code>packed</code> 15-bit value a SNES or GBA palette entry would hold. The swatch follows <code>--order</code>, dark to light; the summary groups by role whatever the order.</p>
+<h3 id="3-one-frame-k-means-round-the-colour-wheel">3. One frame, k-means, round the colour wheel</h3>
+<pre><code class="language-powershell">uv run extract-palette examples/input/frame_000005_t0.208s.png -m kmeans --order hue --swatch -o examples/out/frame-5.json</code></pre>
+<pre><code>16 colours from 1 image (8117 pixels, 6090 distinct at 24-bit rgb888, kmeans)
+  dominant  #da3526  10.1%   #321a21  10.5%   #841315  12.2%
+  secondary #040101   7.7%   #472525   5.3%   #eecfb2   9.8%   #230f12   7.0%   #120708   5.3%   #b7181b   6.7%
+  accent    #df9545   3.5%
+  detail    #847672   3.2%   #5f473f   2.5%   #fce7db   4.3%   #c8a997   5.0%   #a75b2b   2.8%   #510709   4.1%
+written to examples\out\frame-5.json and examples\out\frame-5.png</code></pre>
+<p>k-means keeps the orange of the ears and tail (<code>#df9545</code>) apart: it covers 3.5%, but it is saturated and far from every larger colour, so it is an accent. The pale and muted tones under 5% that sit close to a larger colour are detail.</p>
+<h3 id="4-every-colour-left-at-6-bits">4. Every colour left at 6 bits</h3>
+<pre><code class="language-powershell">uv run extract-palette examples/input -d 6 -m exact -n 64 --dry-run</code></pre>
+<pre><code>34 colours from 7 images (57357 pixels, 34 distinct at 6-bit rgb222, exact)
+  dominant  #550000  21.2%   #000000  20.9%   #aa0000  14.3%
+  secondary #ff5500   7.3%   #ffaaaa   6.0%   #ffffaa   5.6%
+  accent    #aa5555   3.1%   #aa5500   2.7%   #ff5555   2.0%   #ffaa55   1.7%   #aaaa55   1.2%   #555500   1.0%
+            #550055   0.3%   #ffff55   0.2%
+  detail    #aaaaaa   4.9%   #555555   4.5%   #ffffff   2.6%   #aa0055   0.1%   #ffff00   0.1%   #ffaa00   0.1%
+            #ff0000   0.1%   #aaaa00   0.1%   #aa55aa   0.1%   #aaaaff   0.0%   #55aa55   0.0%   #55aaaa   0.0%
+            #005555   0.0%   #aaffaa   0.0%   #5555aa   0.0%   #ff0055   0.0%   #ffaaff   0.0%   #000055   0.0%
+            #005500   0.0%   #aaffff   0.0%
+dry run: nothing written
+
+note: the images hold only 34 distinct colours at 6-bit, so the palette
+      has 34, not the 64 asked for.</code></pre>
+<p>A Master System has 64 colours in all; these frames use 34 of them. <code>exact</code> keeps every one as it is, and would refuse with an error if there were more than <code>-n</code>. At 2 bits a channel every colour is far from its neighbours, so more of them pass as accents; the specks under 0.1% stay detail.</p>
+<h3 id="5-five-colours-small-bright-ones-folded-away">5. Five colours, small bright ones folded away</h3>
+<pre><code class="language-powershell">uv run extract-palette examples/input/frame_000005_t0.208s.png -n 5 -m kmeans --order importance --dry-run</code></pre>
+<pre><code>5 colours from 1 image (8117 pixels, 6090 distinct at 24-bit rgb888, kmeans)
+  dominant  #251013  37.1%   #7d1d1b  19.6%
+  secondary #ce2e23  16.5%   #edd1ba  16.6%   #b58a64  10.2%
+dry run: nothing written</code></pre>
+<p>The five colours that cover the frame best. At five, even k-means melts the orange of the ears and tail and the yellow eyes into the reds and the skin.</p>
+<h3 id="6-the-same-five-accents-kept">6. The same five, accents kept</h3>
+<pre><code class="language-powershell">uv run extract-palette examples/input/frame_000005_t0.208s.png -n 5 -m kmeans --order importance --accents keep --dry-run</code></pre>
+<pre><code>5 colours from 1 image (8117 pixels, 6090 distinct at 24-bit rgb888, kmeans)
+  dominant  #321a21  40.1%   #841315  18.6%
+  secondary #da3526  15.4%   #df9545   8.0%   #eecfb2  18.0%
+dry run: nothing written</code></pre>
+<p><code>--accents keep</code> reads sixteen colours, keeps the five most important and shares the pixels out among them again: the orange (<code>#df9545</code>) is one of the five, and the tan of example 5 goes. It covers 8% here because the pixels it stood for among the sixteen now count toward it.</p>
+</section>
+
+  </main>
+</div>
+
+<footer class="foot">
+  <div class="wrap">
+    <span>Smidja Studio · MIT · © 2026 ppincak</span>
+    <div class="spacer"></div>
+    <a href="../index.html">Home</a>
+    <a href="https://github.com/ppincak/smidja-studio">GitHub</a>
+    <a href="https://github.com/ppincak/smidja-studio/blob/main/CHANGELOG.md">Changelog</a>
+  </div>
+</footer>
+
+<script>
+  // The contents stay open beside the page on a wide screen; on a phone they fold above it.
+  const side = document.getElementById("side");
+  if (side && window.matchMedia("(min-width: 900px)").matches) side.open = true;
+</script>
+</body>
+</html>

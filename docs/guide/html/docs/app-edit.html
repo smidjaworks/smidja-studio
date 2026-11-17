@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Edit · Smidja Studio docs</title>
+  <meta name="theme-color" content="#2A2226">
+  <link rel="icon" href="../assets/logo.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&amp;family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap">
+  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="docs.css">
+</head>
+<body>
+<!-- Written by docs/guide/build.py; edit the markdown it is made from, then run it. -->
+
+<header class="bar">
+  <nav class="wrap" aria-label="Site">
+    <a class="brand" href="../index.html"><img src="../assets/logo.svg" alt="">smidja studio</a>
+    <div class="links">
+      <a href="index.html">Docs</a>
+      <a href="guide.html">Guide</a>
+      <a href="examples.html">Examples</a>
+    </div>
+    <div class="spacer"></div>
+    <a class="btn small primary" href="https://github.com/ppincak/smidja-studio">github ↗</a>
+  </nav>
+</header>
+
+<div class="wrap docs">
+  <details class="side" id="side">
+    <summary>Contents</summary>
+    <nav aria-label="Docs">
+<a class="guide-link" href="guide.html"><span class="pixel">guide →</span><small>9 runs · 8 min · start here</small></a>
+<ul class="side-list">
+<li><a href="index.html">Overview</a></li>
+</ul>
+<p class="side-head">Make</p><ul class="side-list">
+<li><a href="app-board.html">Board</a></li>
+<li><a href="app-recipes.html">Recipes</a></li>
+<li><a href="app-generate.html">Generate</a></li>
+<li><a href="app-build.html">Compose</a><ul class="side-sub"><li><a href="app-pick.html">Pick</a></li><li><a href="app-edit.html" aria-current="page">Edit</a><ul class="toc"><li class="lvl2"><a href="#tools">Tools</a></li><li class="lvl2"><a href="#layers">Layers</a></li><li class="lvl2"><a href="#panel">Panel</a></li><li class="lvl2"><a href="#colours">Colours</a></li><li class="lvl2"><a href="#size-strip">Size strip</a></li><li class="lvl2"><a href="#other">Other</a></li></ul></li><li><a href="app-pack.html">Sheet</a></li><li><a href="app-animate.html">Animate</a></li><li><a href="app-compose.html">Scene</a></li></ul></li>
+</ul>
+<p class="side-head">Kept</p><ul class="side-list">
+<li><a href="app-assets.html">Assets</a></li>
+<li><a href="app-framesets.html">Frame sets</a></li>
+<li><a href="app-prompts.html">Prompts</a></li>
+</ul>
+<p class="side-head">Plan</p><ul class="side-list">
+<li><a href="app-catalog.html">Catalog</a></li>
+<li><a href="app-level.html">Levels</a></li>
+<li><a href="app-story.html">Story</a></li>
+<li><a href="app-game.html">Game</a><ul class="side-sub"><li><a href="app-disk.html">Disk</a></li></ul></li>
+</ul>
+<p class="side-head">Around the app</p><ul class="side-list">
+<li><a href="app-shell.html">Shell</a></li>
+<li><a href="app-pickers.html">Pickers</a></li>
+<li><a href="app-log.html">Log</a></li>
+</ul>
+<details class="side-fold"><summary>9 command-line tools</summary><ul class="side-list">
+<li><a href="tool-prompt-forge.html">prompt-forge</a></li>
+<li><a href="tool-comfy-batch.html">comfy-batch</a></li>
+<li><a href="tool-contact-sheet.html">contact-sheet</a></li>
+<li><a href="tool-frame-extractor.html">frame-extractor</a></li>
+<li><a href="tool-frame-picker.html">frame-picker</a></li>
+<li><a href="tool-background-remover.html">background-remover</a></li>
+<li><a href="tool-sprite-packer.html">sprite-packer</a></li>
+<li><a href="tool-animation-builder.html">animation-builder</a></li>
+<li><a href="tool-palette-extractor.html">palette-extractor</a></li>
+</ul></details>
+<ul class="side-list side-last">
+<li><a href="examples.html">Examples <small>real runs</small></a></li>
+</ul>
+    </nav>
+  </details>
+  <main class="doc">
+<h1 id="edit">Edit</h1>
+<p class="note">Full detail: <a href="https://github.com/ppincak/smidja-studio/blob/main/docs/spec/sections/edit.md">the section spec</a>.</p>
+<p>Turn the picked frames into clean cutouts. You can paint, remove the background, resize, even out the character's height across the set, and place anchors. Edit writes a transparent picture per frame, which the sheet step reads.</p>
+<p>Edit also opens on a single picture: <strong>edit…</strong> in an asset's viewer. There it has no filmstrip; a row over the picture turns, flips and crops it, and <strong>save as a new asset</strong> or <strong>replace this one…</strong> keep it in your assets (see <a href="app-assets.html">Assets</a>).</p>
+<h2 id="tools">Tools</h2>
+<p>Hand <strong>h</strong>, restore brush <strong>b</strong>, eraser <strong>e</strong>, colour brush <strong>c</strong>, magic wand <strong>w</strong>, lasso <strong>l</strong>, pencil <strong>p</strong>, colour picker <strong>i</strong>, anchors <strong>a</strong>, transform <strong>t</strong>. Hold <strong>space</strong> to pan. <strong>[</strong> and <strong>]</strong> change the brush size. <strong>+</strong> and <strong>−</strong> zoom, <strong>0</strong> fits the frame and <strong>1</strong> shows it at its real size. The options bar at the top changes with the tool.</p>
+<ul>
+<li>The <strong>pencil</strong> draws whole pixels, 1 to 4 wide. Right-drag erases.</li>
+<li>The <strong>picker</strong> also shows the nearby shades under the pointer as chips.</li>
+<li>A colour swatch (the pencil's, the colour brush's, recolour's) opens a picker with the frame's own colours, the last ones you picked and your <strong>saved palettes</strong>, kept for every game.</li>
+<li>The <strong>transform</strong> flips and turns. <strong>Shift+H</strong> flips across, <strong>Shift+V</strong> flips down, <strong>Ctrl+[</strong> and <strong>Ctrl+]</strong> turn by 90°; these keys work with any tool. Type an angle or drag round the frame to turn it freely, then press <strong>Enter</strong> to apply or <strong>Esc</strong> to cancel. A turn can grow the canvas or crop. Every frame of a set stays one size, so when one frame grows the others grow with it. A turn on several frames is one undo.</li>
+<li>The <strong>wand</strong> and <strong>lasso</strong> select pixels, as in Photoshop: <strong>shift</strong> adds and <strong>alt</strong> takes away. While a selection is held, every tool paints only inside it. <strong>Del</strong> erases the selection, <strong>Esc</strong> drops it.</li>
+</ul>
+<h2 id="layers">Layers</h2>
+<p>A strip beside the picture lists the set's layers: the source at the bottom, with paint layers and masks above it. You can add, duplicate (<strong>Ctrl+J</strong>), rename, reorder, hide, merge and delete them, and set opacity. <strong>alt+click</strong> an eye to show only that layer. The tools paint on the highlighted layer.</p>
+<h2 id="panel">Panel</h2>
+<p>The panel on the right is made of tabs in docks, as in Photoshop. Each dock shows one tab, so background and size can be open at the same time. Drag a tab to another dock, or between two docks to give it a dock of its own; right-click a tab (or press <strong>shift+F10</strong> on it) to move it without dragging. A dock folds to its tabs, the bar between two docks shares their height, and the whole panel folds to a column of icons. Tabs that do not fit wait behind <strong>»</strong>. Your layout is remembered.</p>
+<p>A blue dot on <strong>selection</strong> means pixels are selected; an amber dot on <strong>anchors</strong> means this frame has none. Tabs that work on frames start with a row saying which: this frame, the checked ones or all of them.</p>
+<ul>
+<li><strong>background</strong>: remove it with one of five methods (smooth, pixel, checker, outline, halo), shown as small pictures of the frame keyed each way. <strong>Compare methods</strong> shows them side by side, large.</li>
+<li><strong>selection</strong>: select the edge band, the fringe a key leaves, or the outside ring, then erase, fill, recolour, darken or lighten it.</li>
+<li><strong>size</strong>: resize to a preset or custom size, by pad, crop or stretch, from the centre or the feet, with a before and after. This makes a new set.</li>
+<li><strong>anchors</strong>: a pivot, a hurtbox, a hitbox and up to 16 named points (hand, head, …) per frame. Boxes can be rectangles, ellipses, capsules, polygons or freehand: draw a loop, then simplify it or make it convex. <strong>Ctrl+D</strong> copies the previous frame's anchors.</li>
+<li><strong>frames</strong>: every frame, cleaned or raw; check all, none or the uncleaned ones.</li>
+<li><strong>history</strong>: the frame's steps with their times, or every step in the set; undo and redo.</li>
+</ul>
+<h2 id="colours">Colours</h2>
+<p>The <strong>colours</strong> tab recolours a set. It takes the whole panel while it is shown; <strong>back to two docks</strong> brings the other tabs back as they were. <strong>Find the colours</strong> reads every frame and gathers its colours into groups by hue: a robe, a skin, an outline. Click a group (its shades or its name) and choose the colour it becomes, or turn its hue, saturation and lightness; the shading is kept unless you switch it off. A render with thousands of colours works the same: its colours are gathered into shades first. The canvas shows the result as you go, and holding <strong>O</strong> shows the frame as it is. Rename, lock, join or split groups from their rows' ⋯ menu; a locked group never changes.</p>
+<p>The tab's foot stays in sight and waits until a group is changed. <strong>On this set</strong> recolours every frame in place as one undo step. <strong>Recolour · new set…</strong> makes a new set named after the look and leaves the original alone. It can do the same to the other sets made from the same source, pack their sheets the way the originals were packed, and add the recoloured character to the catalog as a variant. A look you name is kept with the game and offered on those sets again.</p>
+<h2 id="size-strip">Size strip</h2>
+<p>A bar per frame shows the character's height against the median. <strong>Normalise…</strong> makes a new set with every frame at one height. Untick a frame to keep it as it is, for example a crouch.</p>
+<h2 id="other">Other</h2>
+<ul>
+<li>Right-click the frame, an anchor or a filmstrip tile for quick actions. The frame's menu has a <strong>transform</strong> submenu, with <strong>turn by…</strong> for any angle and <strong>on every frame…</strong>.</li>
+<li>Zoom from 0.25× to 32×, with a pixel grid from 8×.</li>
+<li>The first press of <strong>save</strong> writes the cutouts; the second goes on to the next step.</li>
+<li>After picks are saved again, a band says the cutouts were made from earlier picks. <strong>Cut out again</strong> (or save) makes them from the picks you have now, with your hand work on the frames you kept.</li>
+</ul>
+<p class="source">Made from <a href="https://github.com/ppincak/smidja-studio/blob/main/docs/guide/src/app-edit.md"><code>docs/guide/src/app-edit.md</code></a>.</p>
+  </main>
+</div>
+
+<footer class="foot">
+  <div class="wrap">
+    <span>Smidja Studio · MIT · © 2026 ppincak</span>
+    <div class="spacer"></div>
+    <a href="../index.html">Home</a>
+    <a href="https://github.com/ppincak/smidja-studio">GitHub</a>
+    <a href="https://github.com/ppincak/smidja-studio/blob/main/CHANGELOG.md">Changelog</a>
+  </div>
+</footer>
+
+<script>
+  // The contents stay open beside the page on a wide screen; on a phone they fold above it.
+  const side = document.getElementById("side");
+  if (side && window.matchMedia("(min-width: 900px)").matches) side.open = true;
+</script>
+</body>
+</html>

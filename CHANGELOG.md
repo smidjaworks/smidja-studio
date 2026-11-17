@@ -482,6 +482,16 @@ What changes before 1.0.0 is tagged is folded into it when it is.
   own parameters, sent with every side as a variant sends them (one hook, `useEditKnobs`, for
   both). Its form is in a variant's order: the pipeline first, each saying how many pictures it
   takes, then the sides' words, then the render options; the fields carry their own captions.
+- **The guide has one source, `docs/guide/` (2026-11-17).** The user docs and the guide moved out
+  of the project site: the pages from `site/docs-src/` to `docs/guide/src/`, the generator from
+  `site/build-docs.py` to `docs/guide/build.py` (`--check` as before), the runs' media and
+  recordings to `docs/guide/media/` and `docs/guide/runs/`. It builds `docs/guide/html/`, which
+  the app serves in its guide drawer (and the installer packs), and writes the site's `docs/`,
+  `assets/docs/`, `assets/guide/` and `style.css` as a generated copy of it; the site's own
+  rules are in `site/home.css`. A setting's ? now says the help line its guide section opens
+  with (`> help: …`, served as `/guide/help.json`), so its sentences are no longer written twice;
+  a test holds every place the page names to a heading of the guide, and the Czech help lines
+  to the guide's ([ADR 0003](docs/adr/0003-one-guide-in-docs-guide.md)).
 - **A clip's seek bar is a plain bar that shows the frame pointed at (2026-11-16).** The clip
   viewer's seek bar was a strip of ten frame thumbnails; it is now a plain bar, the part played
   lit, with the range's shading, its drag ends and `[` `]` working as before. Pointing at it

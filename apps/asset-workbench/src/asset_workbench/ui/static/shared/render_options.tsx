@@ -13,7 +13,6 @@ import type { ComponentChildren, JSX } from "preact";
 import { FoldSection } from "../ui/fold_section.js";
 import { Check, Segmented } from "../ui/toggles.js";
 import { HelpTip } from "../ui/help_tip.js";
-import type { GuidePlace } from "../lib/guide_link.js";
 import { usePref } from "../lib/prefs.js";
 import { t, tn } from "../lib/i18n.js";
 import { SNAP_COLOURS } from "./edit_render.js";
@@ -57,20 +56,12 @@ export function optionsSummary({ seeds, oneSeed, fromSeed, snap, enhancer, knobs
   ].filter(Boolean).join(" · ");
 }
 
-// Each tick's help and its section of the guide (canvas 2026-11-16, TA).
-const guideAt = (anchor: string): GuidePlace => ({ page: "app-assets", anchor });
+// Each tick's help: its section of the guide, which says what it does (canvas 2026-11-16, TA).
+const SeedHelp = (): JSX.Element => <HelpTip title={t("start from its seed")} guide={{ page: "app-assets", anchor: "start-from-its-seed" }} />;
 
-const SeedHelp = (): JSX.Element => <HelpTip title={t("start from its seed")} guide={guideAt("start-from-its-seed")}>
-  {t("The first result starts from the seed the picture was made with, and the others follow it, so the results stay closest to the picture.")}
-</HelpTip>;
+const SnapHelp = (): JSX.Element => <HelpTip title={t("snap to its colours")} guide={{ page: "app-assets", anchor: "snap-to-its-colours" }} />;
 
-const SnapHelp = (): JSX.Element => <HelpTip title={t("snap to its colours")} guide={guideAt("snap-to-its-colours")}>
-  {t("Every result is moved to the source picture's colours, so it keeps them exactly, at the cost of smooth shading.")}
-</HelpTip>;
-
-const EnhancerHelp = (): JSX.Element => <HelpTip title={t("skip the prompt enhancer")} guide={guideAt("skip-the-prompt-enhancer")}>
-  {t("This pipeline has a model rewrite the instruction before every picture. Skipped, your words go as they are, and it is faster.")}
-</HelpTip>;
+const EnhancerHelp = (): JSX.Element => <HelpTip title={t("skip the prompt enhancer")} guide={{ page: "app-assets", anchor: "skip-the-prompt-enhancer" }} />;
 
 function SeedRow({ fromSeed, seeds }: { fromSeed: SeedTick; seeds: number }): JSX.Element {
   const isOn = fromSeed.checked && fromSeed.fits;

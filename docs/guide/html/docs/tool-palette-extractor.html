@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>palette-extractor · Smidja Studio docs</title>
+  <meta name="theme-color" content="#2A2226">
+  <link rel="icon" href="../assets/logo.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&amp;family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap">
+  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="docs.css">
+</head>
+<body>
+<!-- Written by docs/guide/build.py; edit the markdown it is made from, then run it. -->
+
+<header class="bar">
+  <nav class="wrap" aria-label="Site">
+    <a class="brand" href="../index.html"><img src="../assets/logo.svg" alt="">smidja studio</a>
+    <div class="links">
+      <a href="index.html">Docs</a>
+      <a href="guide.html">Guide</a>
+      <a href="examples.html">Examples</a>
+    </div>
+    <div class="spacer"></div>
+    <a class="btn small primary" href="https://github.com/ppincak/smidja-studio">github ↗</a>
+  </nav>
+</header>
+
+<div class="wrap docs">
+  <details class="side" id="side">
+    <summary>Contents</summary>
+    <nav aria-label="Docs">
+<a class="guide-link" href="guide.html"><span class="pixel">guide →</span><small>9 runs · 8 min · start here</small></a>
+<ul class="side-list">
+<li><a href="index.html">Overview</a></li>
+</ul>
+<p class="side-head">Make</p><ul class="side-list">
+<li><a href="app-board.html">Board</a></li>
+<li><a href="app-recipes.html">Recipes</a></li>
+<li><a href="app-generate.html">Generate</a></li>
+<li><a href="app-build.html">Compose</a><ul class="side-sub"><li><a href="app-pick.html">Pick</a></li><li><a href="app-edit.html">Edit</a></li><li><a href="app-pack.html">Sheet</a></li><li><a href="app-animate.html">Animate</a></li><li><a href="app-compose.html">Scene</a></li></ul></li>
+</ul>
+<p class="side-head">Kept</p><ul class="side-list">
+<li><a href="app-assets.html">Assets</a></li>
+<li><a href="app-framesets.html">Frame sets</a></li>
+<li><a href="app-prompts.html">Prompts</a></li>
+</ul>
+<p class="side-head">Plan</p><ul class="side-list">
+<li><a href="app-catalog.html">Catalog</a></li>
+<li><a href="app-level.html">Levels</a></li>
+<li><a href="app-story.html">Story</a></li>
+<li><a href="app-game.html">Game</a><ul class="side-sub"><li><a href="app-disk.html">Disk</a></li></ul></li>
+</ul>
+<p class="side-head">Around the app</p><ul class="side-list">
+<li><a href="app-shell.html">Shell</a></li>
+<li><a href="app-pickers.html">Pickers</a></li>
+<li><a href="app-log.html">Log</a></li>
+</ul>
+<details class="side-fold" open><summary>9 command-line tools</summary><ul class="side-list">
+<li><a href="tool-prompt-forge.html">prompt-forge</a></li>
+<li><a href="tool-comfy-batch.html">comfy-batch</a></li>
+<li><a href="tool-contact-sheet.html">contact-sheet</a></li>
+<li><a href="tool-frame-extractor.html">frame-extractor</a></li>
+<li><a href="tool-frame-picker.html">frame-picker</a></li>
+<li><a href="tool-background-remover.html">background-remover</a></li>
+<li><a href="tool-sprite-packer.html">sprite-packer</a></li>
+<li><a href="tool-animation-builder.html">animation-builder</a></li>
+<li><a href="tool-palette-extractor.html" aria-current="page">palette-extractor</a><ul class="toc"><li class="lvl2"><a href="#usage">Usage</a></li><li class="lvl2"><a href="#how-it-chooses-the-colours">How it chooses the colours</a></li><li class="lvl2"><a href="#which-colours-matter">Which colours matter</a></li><li class="lvl2"><a href="#options">Options</a></li></ul></li>
+</ul></details>
+<ul class="side-list side-last">
+<li><a href="examples.html">Examples <small>real runs</small></a></li>
+</ul>
+    </nav>
+  </details>
+  <main class="doc">
+<h1 id="palette-extractor">palette-extractor</h1>
+<p class="note">Command: <code>extract-palette</code></p>
+<p>Reads the colour palette out of an image, or one palette shared by a folder of images, and writes it as JSON: each colour's hex and RGB, how much of the image it covers, whether it is one of the dominant colours or a small accent that still matters (the eyes, a gem), and its value at a chosen bit depth. Use it to keep a character's colours in one place, to see what a render loses on a retro target, or to hand a palette to an engine or a prompt.</p>
+<h2 id="usage">Usage</h2>
+<p>Run these from the tool's folder, <code>tools/palette-extractor/</code>.</p>
+<pre><code>uv sync
+uv run extract-palette cutouts/fox-girl
+uv run extract-palette hero.png -n 8 --depth 15 --order luminance --swatch
+uv run extract-palette fox-girl.png -n 5 --accents keep --order importance
+uv run extract-palette tiles/ --method exact -n 32 --dry-run</code></pre>
+<p>The first command writes <code>palettes/fox-girl.json</code>: up to 16 colours shared by every image in the folder, most used first. A folder gives one palette for all its images together, as the frames of one sprite need; for a palette per image, run it per image.</p>
+<h2 id="how-it-chooses-the-colours">How it chooses the colours</h2>
+<p>Pixels fainter than <code>--alpha-threshold</code> are not counted, so a cutout's background adds nothing. The rest are snapped to <code>--depth</code> and reduced to at most <code>--colors</code> by <code>--method</code>: <code>median-cut</code> (the default), <code>octree</code> (quicker on big images, a little coarser), <code>kmeans</code> (median cut, then each colour moved to the mean of its pixels) or <code>exact</code> (every colour as drawn, refusing when there are more than asked). The same images always give the same palette.</p>
+<div class="table-box"><table>
+<thead><tr><th>Depth</th><th>Name</th><th>Known from</th></tr></thead>
+<tbody>
+<tr><td><code>24</code></td><td><code>rgb888</code></td><td>full colour (the default)</td></tr>
+<tr><td><code>16</code></td><td><code>rgb565</code></td><td>16-bit high colour</td></tr>
+<tr><td><code>15</code></td><td><code>rgb555</code></td><td>SNES, GBA</td></tr>
+<tr><td><code>12</code></td><td><code>rgb444</code></td><td>Amiga OCS</td></tr>
+<tr><td><code>9</code></td><td><code>rgb333</code></td><td>Mega Drive</td></tr>
+<tr><td><code>8</code></td><td><code>rgb332</code></td><td>one byte a colour</td></tr>
+<tr><td><code>6</code></td><td><code>rgb222</code></td><td>Master System</td></tr>
+</tbody>
+</table></div>
+<h2 id="which-colours-matter">Which colours matter</h2>
+<p>Each colour gets a role: <code>dominant</code> (the largest, together covering about half the image), <code>secondary</code> (any other covering 5% or more), <code>accent</code> (smaller, but saturated and far from every larger colour) or <code>detail</code> (shading steps, outlines, specks). Each also gets an <code>importance</code> from 0 to 1, so a small bright colour can outrank a large dull one.</p>
+<p>A short palette folds small accents into their neighbours. <code>--accents keep</code> reads a wider palette and keeps the most important colours, so the eyes or a gem are among the few.</p>
+<h2 id="options">Options</h2>
+<div class="table-box"><table>
+<thead><tr><th>Option</th><th>Default</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><code>input</code></td><td></td><td>an image, or a folder of images</td></tr>
+<tr><td><code>-o, --output</code></td><td><code>palettes/&lt;name&gt;.json</code></td><td>palette file; must end in <code>.json</code></td></tr>
+<tr><td><code>-n, --colors</code></td><td>16</td><td>most colours in the palette, 1 to 256</td></tr>
+<tr><td><code>-m, --method</code></td><td><code>median-cut</code></td><td><code>median-cut</code>, <code>octree</code>, <code>kmeans</code>, <code>exact</code></td></tr>
+<tr><td><code>-d, --depth</code></td><td>24</td><td>bits per colour: 24, 16, 15, 12, 9, 8, 6</td></tr>
+<tr><td><code>--alpha-threshold</code></td><td>128</td><td>skip pixels with less alpha; 0 counts every one</td></tr>
+<tr><td><code>--accents</code></td><td><code>fold</code></td><td><code>fold</code> small bright colours away, or <code>keep</code> them</td></tr>
+<tr><td><code>--order</code></td><td><code>count</code></td><td><code>count</code>, <code>importance</code>, <code>luminance</code>, <code>hue</code></td></tr>
+<tr><td><code>--swatch</code></td><td>off</td><td>also write the palette as squares, <code>&lt;name&gt;.png</code></td></tr>
+<tr><td><code>--sort</code></td><td><code>natural</code></td><td><code>natural</code>, <code>name</code>, <code>mtime</code>, <code>none</code></td></tr>
+<tr><td><code>--recursive</code></td><td>off</td><td>include subfolders</td></tr>
+<tr><td><code>--dry-run</code></td><td>off</td><td>print the palette, write nothing</td></tr>
+<tr><td><code>--force</code></td><td>off</td><td>overwrite an existing palette</td></tr>
+<tr><td><code>-q, --quiet</code></td><td>off</td><td>no progress or summary; errors still print</td></tr>
+</tbody>
+</table></div>
+<p>The file follows a JSON Schema the tool ships. The app reads colours the same way, so a palette taken from an image in the app and this command choose the same colours. A palette file it wrote can be imported into the app as a saved palette (generate's palette menu, or settings › palettes).</p>
+<p>It can also be used as a Python library (<code>extract_palette</code>, <code>write_palette</code>, <code>swatch</code>). See the <a href="https://github.com/ppincak/smidja-studio/blob/main/tools/palette-extractor/README.md">full README</a>.</p>
+<p class="source">Made from <a href="https://github.com/ppincak/smidja-studio/blob/main/docs/guide/src/tool-palette-extractor.md"><code>docs/guide/src/tool-palette-extractor.md</code></a>.</p>
+  </main>
+</div>
+
+<footer class="foot">
+  <div class="wrap">
+    <span>Smidja Studio · MIT · © 2026 ppincak</span>
+    <div class="spacer"></div>
+    <a href="../index.html">Home</a>
+    <a href="https://github.com/ppincak/smidja-studio">GitHub</a>
+    <a href="https://github.com/ppincak/smidja-studio/blob/main/CHANGELOG.md">Changelog</a>
+  </div>
+</footer>
+
+<script>
+  // The contents stay open beside the page on a wide screen; on a phone they fold above it.
+  const side = document.getElementById("side");
+  if (side && window.matchMedia("(min-width: 900px)").matches) side.open = true;
+</script>
+</body>
+</html>

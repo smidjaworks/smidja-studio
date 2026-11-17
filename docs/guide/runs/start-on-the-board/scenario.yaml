@@ -1,9 +1,9 @@
 title: "Smidja Studio guide: start on the board"
-covers: the site guide, run 1 (site/docs-src/guide.md)
+covers: the guide, run 1 (docs/guide/src/guide.md)
 viewport: {width: 1440, height: 860}
 theme: dusk
 needs_comfy: false
-# A new game; the runs after it carry on in a copy of it (site/README.md). Each caption scene is
+# A new game; the runs after it carry on in a copy of it (docs/guide/README.md). Each caption scene is
 # one step on the guide page. The board's model names and words things as it likes: the line asks
 # for one group called Sii so the last scene can find it.
 project: empty

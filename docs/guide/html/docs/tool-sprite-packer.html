@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>sprite-packer · Smidja Studio docs</title>
+  <meta name="theme-color" content="#2A2226">
+  <link rel="icon" href="../assets/logo.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&amp;family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap">
+  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="docs.css">
+</head>
+<body>
+<!-- Written by docs/guide/build.py; edit the markdown it is made from, then run it. -->
+
+<header class="bar">
+  <nav class="wrap" aria-label="Site">
+    <a class="brand" href="../index.html"><img src="../assets/logo.svg" alt="">smidja studio</a>
+    <div class="links">
+      <a href="index.html">Docs</a>
+      <a href="guide.html">Guide</a>
+      <a href="examples.html">Examples</a>
+    </div>
+    <div class="spacer"></div>
+    <a class="btn small primary" href="https://github.com/ppincak/smidja-studio">github ↗</a>
+  </nav>
+</header>
+
+<div class="wrap docs">
+  <details class="side" id="side">
+    <summary>Contents</summary>
+    <nav aria-label="Docs">
+<a class="guide-link" href="guide.html"><span class="pixel">guide →</span><small>9 runs · 8 min · start here</small></a>
+<ul class="side-list">
+<li><a href="index.html">Overview</a></li>
+</ul>
+<p class="side-head">Make</p><ul class="side-list">
+<li><a href="app-board.html">Board</a></li>
+<li><a href="app-recipes.html">Recipes</a></li>
+<li><a href="app-generate.html">Generate</a></li>
+<li><a href="app-build.html">Compose</a><ul class="side-sub"><li><a href="app-pick.html">Pick</a></li><li><a href="app-edit.html">Edit</a></li><li><a href="app-pack.html">Sheet</a></li><li><a href="app-animate.html">Animate</a></li><li><a href="app-compose.html">Scene</a></li></ul></li>
+</ul>
+<p class="side-head">Kept</p><ul class="side-list">
+<li><a href="app-assets.html">Assets</a></li>
+<li><a href="app-framesets.html">Frame sets</a></li>
+<li><a href="app-prompts.html">Prompts</a></li>
+</ul>
+<p class="side-head">Plan</p><ul class="side-list">
+<li><a href="app-catalog.html">Catalog</a></li>
+<li><a href="app-level.html">Levels</a></li>
+<li><a href="app-story.html">Story</a></li>
+<li><a href="app-game.html">Game</a><ul class="side-sub"><li><a href="app-disk.html">Disk</a></li></ul></li>
+</ul>
+<p class="side-head">Around the app</p><ul class="side-list">
+<li><a href="app-shell.html">Shell</a></li>
+<li><a href="app-pickers.html">Pickers</a></li>
+<li><a href="app-log.html">Log</a></li>
+</ul>
+<details class="side-fold" open><summary>9 command-line tools</summary><ul class="side-list">
+<li><a href="tool-prompt-forge.html">prompt-forge</a></li>
+<li><a href="tool-comfy-batch.html">comfy-batch</a></li>
+<li><a href="tool-contact-sheet.html">contact-sheet</a></li>
+<li><a href="tool-frame-extractor.html">frame-extractor</a></li>
+<li><a href="tool-frame-picker.html">frame-picker</a></li>
+<li><a href="tool-background-remover.html">background-remover</a></li>
+<li><a href="tool-sprite-packer.html" aria-current="page">sprite-packer</a><ul class="toc"><li class="lvl2"><a href="#usage">Usage</a></li><li class="lvl2"><a href="#layouts">Layouts</a></li><li class="lvl2"><a href="#pixel-snap">Pixel snap</a></li><li class="lvl2"><a href="#engine-exports">Engine exports</a></li><li class="lvl2"><a href="#options">Options</a></li><li class="lvl2"><a href="#recolour">Recolour</a></li></ul></li>
+<li><a href="tool-animation-builder.html">animation-builder</a></li>
+<li><a href="tool-palette-extractor.html">palette-extractor</a></li>
+</ul></details>
+<ul class="side-list side-last">
+<li><a href="examples.html">Examples <small>real runs</small></a></li>
+</ul>
+    </nav>
+  </details>
+  <main class="doc">
+<h1 id="sprite-packer">sprite-packer</h1>
+<p class="note">Command: <code>pack-sprites</code></p>
+<p>Packs a folder of images into one sprite sheet PNG and a <code>.json</code> atlas recording where each frame landed. It can also write Godot, Aseprite and Unity files beside the sheet.</p>
+<h2 id="usage">Usage</h2>
+<p>Run these from the tool's folder, <code>tools/sprite-packer/</code>.</p>
+<pre><code>uv sync
+uv run pack-sprites frames/run
+uv run pack-sprites frames/run -c 12 --padding 2
+uv run pack-sprites frames/run --dry-run
+uv run pack-sprites icons --layout packed --trim --pot -o out/icons.png
+uv run pack-sprites cutouts/run --export godot --export aseprite</code></pre>
+<p>The first command writes <code>sheets/run.png</code> and <code>sheets/run.json</code>.</p>
+<h2 id="layouts">Layouts</h2>
+<ul>
+<li><strong>grid</strong> (default): every frame in a cell of the same size. An engine can slice it from columns, rows and cell size alone. Best for animation frames.</li>
+<li><strong>packed</strong>: frames on shelves, tallest first. Much smaller when sizes differ; the atlas is the only way to find a frame. Best for icons and odds and ends.</li>
+</ul>
+<p><code>--trim</code> crops transparent borders and records the offset, so trimmed frames still line up. It saves the most space with <code>--layout packed</code>.</p>
+<h2 id="pixel-snap">Pixel snap</h2>
+<p><code>--pixel-snap</code> finds the block size an image model painted pixel art at and shrinks each block back to one pixel (<code>--pixel-snap 8</code> sets the size yourself). <code>--colors N</code> shares one palette of at most N colours across all frames. <code>--keep-size</code> scales the result back up.</p>
+<h2 id="engine-exports">Engine exports</h2>
+<div class="table-box"><table>
+<thead><tr><th><code>--export</code></th><th>File</th><th>What it is</th></tr></thead>
+<tbody>
+<tr><td><code>godot</code></td><td><code>&lt;sheet&gt;.tres</code></td><td>a Godot 4 SpriteFrames</td></tr>
+<tr><td><code>aseprite</code></td><td><code>&lt;sheet&gt;.aseprite.json</code></td><td>Aseprite JSON, a tag per animation</td></tr>
+<tr><td><code>unity</code></td><td><code>&lt;sheet&gt;.png.meta</code></td><td>Unity importer settings, rects named</td></tr>
+</tbody>
+</table></div>
+<p>By default the export holds one animation over every frame (<code>--animation</code>, <code>--fps</code>, <code>--no-loop</code>). <code>--animations FILE</code> gives a JSON list of named animations instead.</p>
+<h2 id="options">Options</h2>
+<div class="table-box"><table>
+<thead><tr><th>Option</th><th>Default</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><code>input</code></td><td></td><td>folder of images</td></tr>
+<tr><td><code>-o, --output</code></td><td><code>sheets/&lt;folder&gt;.png</code></td><td>output sheet</td></tr>
+<tr><td><code>--layout</code></td><td><code>grid</code></td><td><code>grid</code> or <code>packed</code></td></tr>
+<tr><td><code>-c, --columns</code></td><td>near-square</td><td>grid columns</td></tr>
+<tr><td><code>-r, --rows</code></td><td>derived</td><td>grid rows</td></tr>
+<tr><td><code>--cell</code></td><td>largest image</td><td>cell size as <code>WxH</code></td></tr>
+<tr><td><code>-p, --padding</code></td><td>0</td><td>gap between sprites</td></tr>
+<tr><td><code>-m, --margin</code></td><td>0</td><td>border around the sheet</td></tr>
+<tr><td><code>--trim</code></td><td>off</td><td>crop transparent borders</td></tr>
+<tr><td><code>--max-width</code></td><td>2048</td><td>wrap width for <code>packed</code></td></tr>
+<tr><td><code>--pot</code></td><td>off</td><td>round up to a power of two</td></tr>
+<tr><td><code>--square</code></td><td>off</td><td>make the sheet square</td></tr>
+<tr><td><code>--background</code></td><td>transparent</td><td>sheet background colour</td></tr>
+<tr><td><code>--sort</code></td><td><code>natural</code></td><td><code>natural</code>, <code>name</code>, <code>mtime</code>, <code>none</code></td></tr>
+<tr><td><code>--recursive</code></td><td>off</td><td>include subfolders</td></tr>
+<tr><td><code>--atlas</code></td><td><code>&lt;sheet&gt;.json</code></td><td>atlas path</td></tr>
+<tr><td><code>--no-atlas</code></td><td>off</td><td>write the sheet only</td></tr>
+<tr><td><code>--pixel-snap</code></td><td>off</td><td>snap pixel art to its grid</td></tr>
+<tr><td><code>--colors</code></td><td>all</td><td>shared palette size</td></tr>
+<tr><td><code>--keep-size</code></td><td>off</td><td>scale snapped frames back up</td></tr>
+<tr><td><code>--export</code></td><td>none</td><td><code>godot</code>, <code>aseprite</code>, <code>unity</code>; repeatable</td></tr>
+<tr><td><code>--animation</code></td><td>the sheet's name</td><td>exported animation name</td></tr>
+<tr><td><code>--fps</code></td><td>12</td><td>exported frame rate</td></tr>
+<tr><td><code>--no-loop</code></td><td>off</td><td>play once</td></tr>
+<tr><td><code>--animations</code></td><td>none</td><td>JSON file of named animations</td></tr>
+<tr><td><code>--dry-run</code></td><td>off</td><td>report, write nothing</td></tr>
+<tr><td><code>--force</code></td><td>off</td><td>overwrite</td></tr>
+<tr><td><code>-q, --quiet</code></td><td>off</td><td>no progress or summary; errors still print</td></tr>
+</tbody>
+</table></div>
+<h2 id="recolour">Recolour</h2>
+<p>The project's second command, <code>recolour-sprites</code>, recolours a folder of frames. <code>--groups</code> prints the set's colours gathered into groups by hue; <code>--look FILE</code> writes a copy with each group moved by a hue turn, a saturation factor, a lightness shift or a target colour, into <code>-o DIR</code> (default <code>recoloured/&lt;folder&gt;</code>). Shading is kept, and pixels of groups the look leaves alone come out unchanged. It takes <code>--dry-run</code>, <code>--force</code>, <code>--sort</code>, <code>--recursive</code> and <code>-q</code> as <code>pack-sprites</code> does.</p>
+<p>It can also be used as a Python library (<code>pack</code>, <code>compose</code>, <code>write_sheet</code>). A whole Godot level and its tilesets come from the Godot adapter, <a href="https://github.com/ppincak/smidja-studio/tree/main/libs/export-godot">export-godot</a>. See the <a href="https://github.com/ppincak/smidja-studio/blob/main/tools/sprite-packer/README.md">full README</a>.</p>
+<p class="source">Made from <a href="https://github.com/ppincak/smidja-studio/blob/main/docs/guide/src/tool-sprite-packer.md"><code>docs/guide/src/tool-sprite-packer.md</code></a>.</p>
+  </main>
+</div>
+
+<footer class="foot">
+  <div class="wrap">
+    <span>Smidja Studio · MIT · © 2026 ppincak</span>
+    <div class="spacer"></div>
+    <a href="../index.html">Home</a>
+    <a href="https://github.com/ppincak/smidja-studio">GitHub</a>
+    <a href="https://github.com/ppincak/smidja-studio/blob/main/CHANGELOG.md">Changelog</a>
+  </div>
+</footer>
+
+<script>
+  // The contents stay open beside the page on a wide screen; on a phone they fold above it.
+  const side = document.getElementById("side");
+  if (side && window.matchMedia("(min-width: 900px)").matches) side.open = true;
+</script>
+</body>
+</html>

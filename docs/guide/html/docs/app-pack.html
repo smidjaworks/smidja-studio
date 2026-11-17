@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sheet · Smidja Studio docs</title>
+  <meta name="theme-color" content="#2A2226">
+  <link rel="icon" href="../assets/logo.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&amp;family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap">
+  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="docs.css">
+</head>
+<body>
+<!-- Written by docs/guide/build.py; edit the markdown it is made from, then run it. -->
+
+<header class="bar">
+  <nav class="wrap" aria-label="Site">
+    <a class="brand" href="../index.html"><img src="../assets/logo.svg" alt="">smidja studio</a>
+    <div class="links">
+      <a href="index.html">Docs</a>
+      <a href="guide.html">Guide</a>
+      <a href="examples.html">Examples</a>
+    </div>
+    <div class="spacer"></div>
+    <a class="btn small primary" href="https://github.com/ppincak/smidja-studio">github ↗</a>
+  </nav>
+</header>
+
+<div class="wrap docs">
+  <details class="side" id="side">
+    <summary>Contents</summary>
+    <nav aria-label="Docs">
+<a class="guide-link" href="guide.html"><span class="pixel">guide →</span><small>9 runs · 8 min · start here</small></a>
+<ul class="side-list">
+<li><a href="index.html">Overview</a></li>
+</ul>
+<p class="side-head">Make</p><ul class="side-list">
+<li><a href="app-board.html">Board</a></li>
+<li><a href="app-recipes.html">Recipes</a></li>
+<li><a href="app-generate.html">Generate</a></li>
+<li><a href="app-build.html">Compose</a><ul class="side-sub"><li><a href="app-pick.html">Pick</a></li><li><a href="app-edit.html">Edit</a></li><li><a href="app-pack.html" aria-current="page">Sheet</a><ul class="toc"><li class="lvl2"><a href="#sets-on-this-sheet">Sets on this sheet</a></li><li class="lvl2"><a href="#frame-order">Frame order</a></li><li class="lvl2"><a href="#settings">Settings</a></li><li class="lvl2"><a href="#preview">Preview</a></li></ul></li><li><a href="app-animate.html">Animate</a></li><li><a href="app-compose.html">Scene</a></li></ul></li>
+</ul>
+<p class="side-head">Kept</p><ul class="side-list">
+<li><a href="app-assets.html">Assets</a></li>
+<li><a href="app-framesets.html">Frame sets</a></li>
+<li><a href="app-prompts.html">Prompts</a></li>
+</ul>
+<p class="side-head">Plan</p><ul class="side-list">
+<li><a href="app-catalog.html">Catalog</a></li>
+<li><a href="app-level.html">Levels</a></li>
+<li><a href="app-story.html">Story</a></li>
+<li><a href="app-game.html">Game</a><ul class="side-sub"><li><a href="app-disk.html">Disk</a></li></ul></li>
+</ul>
+<p class="side-head">Around the app</p><ul class="side-list">
+<li><a href="app-shell.html">Shell</a></li>
+<li><a href="app-pickers.html">Pickers</a></li>
+<li><a href="app-log.html">Log</a></li>
+</ul>
+<details class="side-fold"><summary>9 command-line tools</summary><ul class="side-list">
+<li><a href="tool-prompt-forge.html">prompt-forge</a></li>
+<li><a href="tool-comfy-batch.html">comfy-batch</a></li>
+<li><a href="tool-contact-sheet.html">contact-sheet</a></li>
+<li><a href="tool-frame-extractor.html">frame-extractor</a></li>
+<li><a href="tool-frame-picker.html">frame-picker</a></li>
+<li><a href="tool-background-remover.html">background-remover</a></li>
+<li><a href="tool-sprite-packer.html">sprite-packer</a></li>
+<li><a href="tool-animation-builder.html">animation-builder</a></li>
+<li><a href="tool-palette-extractor.html">palette-extractor</a></li>
+</ul></details>
+<ul class="side-list side-last">
+<li><a href="examples.html">Examples <small>real runs</small></a></li>
+</ul>
+    </nav>
+  </details>
+  <main class="doc">
+<h1 id="sheet">Sheet</h1>
+<p class="note">Full detail: <a href="https://github.com/ppincak/smidja-studio/blob/main/docs/spec/sections/pack.md">the section spec</a>.</p>
+<p>Pack the set's frames into a sprite sheet and atlas, using the same packer as the <a href="tool-sprite-packer.html"><code>pack-sprites</code></a> tool. The preview updates as you change settings. Saving writes the sheet picture and its atlas, named after the set.</p>
+<p>After a save, the message says where the sheet went and, when catalog slots built from this set were waiting for a sheet, that they now show it. Its button leads on: <strong>assign to catalog…</strong> for a sheet no slot uses yet, otherwise <strong>make an animation →</strong>.</p>
+<h2 id="sets-on-this-sheet">Sets on this sheet</h2>
+<p>Other frame sets can join the sheet, so one character's idle, run and attack share one atlas and one Godot file. <strong>+ add a set</strong> picks one; each set brings an animation named in its row (its own name when left empty), and its frames are tinted on the preview. Drag a row by its grip (or <strong>alt+↑</strong> / <strong>alt+↓</strong>) to put the sets in another order, the open set's too; the sheet packs their frames in that order. Saving gives every set the sheet has no animation for one that plays its frames in order; an animation already made keeps its timing and moves with its set. The sets come back when the sheet is opened again. Frame data is written only for a sheet of one set.</p>
+<p>A single picture can join too, a fireball or an icon: <strong>+ add › a picture…</strong> picks one from your renders, the assets or disk, or drop a picture file on the list. It is copied into the game, so the sheet finds it again later, and gets a row of its own with one frame and an animation named after the file.</p>
+<h2 id="frame-order">Frame order</h2>
+<p>On the <strong>sheet</strong> preview, drag a frame's cell onto another to put it before that one (or press <strong>alt+←</strong> / <strong>alt+→</strong> on a focused cell). A frame moves within its own set. The files keep their names; the order is kept with the sheet, and saving moves every animation along so it still plays the same pictures. <strong>back to file order</strong> undoes it.</p>
+<h2 id="settings">Settings</h2>
+<ul>
+<li><strong>Layout</strong>: a grid (columns, rows, cell size) or packed (max width, power of two, square). Padding, margin, background, trim.</li>
+<li><strong>Cell</strong>: pick a size the frames suggest (their own, square, a power of two, or with room to spare), or <strong>a size of mine…</strong> to type one. A cell must fit every frame; frames sit in its middle.</li>
+<li><strong>Pixel snap</strong>: snap to the art's pixel grid, share a palette of up to N colours, optionally scale back up. A before/after preview shows the result.</li>
+<li><strong>Exports</strong>: Godot <code>.tres</code>, Aseprite <code>.aseprite.json</code>, Unity <code>.png.meta</code>, written beside the sheet.</li>
+<li><strong>Frame data</strong>: writes each frame's pivot, boxes and points (set in edit) into the atlas. It can't be combined with pixel snap.</li>
+</ul>
+<h2 id="preview">Preview</h2>
+<ul>
+<li><strong>sheet</strong>: the packed sheet and how much of it is used. A grid sheet shows its cells, numbered.</li>
+<li><strong>play</strong>: the sheet played through the atlas, so a wrong order or a misplaced frame shows before saving. The controls under it step a frame back, play or pause, and step a frame on.</li>
+<li><strong>data</strong>: where each frame sits, with its pivot and points.</li>
+<li><strong>animations</strong>: the sheet's named animations. See <a href="app-animate.html">Animate</a>.</li>
+</ul>
+<p class="source">Made from <a href="https://github.com/ppincak/smidja-studio/blob/main/docs/guide/src/app-pack.md"><code>docs/guide/src/app-pack.md</code></a>.</p>
+  </main>
+</div>
+
+<footer class="foot">
+  <div class="wrap">
+    <span>Smidja Studio · MIT · © 2026 ppincak</span>
+    <div class="spacer"></div>
+    <a href="../index.html">Home</a>
+    <a href="https://github.com/ppincak/smidja-studio">GitHub</a>
+    <a href="https://github.com/ppincak/smidja-studio/blob/main/CHANGELOG.md">Changelog</a>
+  </div>
+</footer>
+
+<script>
+  // The contents stay open beside the page on a wide screen; on a phone they fold above it.
+  const side = document.getElementById("side");
+  if (side && window.matchMedia("(min-width: 900px)").matches) side.open = true;
+</script>
+</body>
+</html>

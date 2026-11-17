@@ -13,7 +13,7 @@
   <link rel="stylesheet" href="docs.css">
 </head>
 <body>
-<!-- Written by site/build-docs.py; edit the markdown it is made from, then run it. -->
+<!-- Written by docs/guide/build.py; edit the markdown it is made from, then run it. -->
 
 <header class="bar">
   <nav class="wrap" aria-label="Site">
@@ -190,7 +190,7 @@ written to examples\out\seeds.png and examples\out\seeds.json</code></pre>
 <section class="example">
 <h2 id="ex-frame-extractor">frame-extractor</h2>
 <p class="note"><code>extract-frames</code> · <a href="tool-frame-extractor.html">the tool's page</a> · <a href="https://github.com/ppincak/smidja-studio/tree/main/tools/frame-extractor/examples">the folder on GitHub</a></p>
-<div class="figures"><figure><div class="checker"><img src="../assets/stage-frame.png" alt="a frame of samples/fox-girl.mp4"></div><figcaption>a frame of samples/fox-girl.mp4</figcaption></figure></div>
+<div class="figures"><figure><div class="checker"><img src="../assets/docs/background-remover-examples-input-frame_000005_t0.208s.png" alt="a frame of samples/fox-girl.mp4"></div><figcaption>a frame of samples/fox-girl.mp4</figcaption></figure></div>
 <p>Worked examples over <code>samples/fox-girl.mp4</code>, the clip in the root of the repository: 640x640, 5.167 seconds, 24 fps, 124 frames of a chibi fox character animating against white.</p>
 <p>The image tools' examples start from frames of the same clip. It is not copied into frame-extractor's own <code>examples/</code> folder; the commands below point back up at it.</p>
 <p>Run them all:</p>
@@ -311,7 +311,7 @@ frame_000031_t1.292s.png</code></pre>
 <section class="example">
 <h2 id="ex-background-remover">background-remover</h2>
 <p class="note"><code>remove-background</code> · <a href="tool-background-remover.html">the tool's page</a> · <a href="https://github.com/ppincak/smidja-studio/tree/main/tools/background-remover/examples">the folder on GitHub</a></p>
-<div class="figures"><figure><div class="checker"><img src="../assets/stage-frame.png" alt="in: a frame on white"></div><figcaption>in: a frame on white</figcaption></figure><figure><div class="checker"><img src="../assets/stage-cutout.png" alt="out: example 4, --soft 40 --despill"></div><figcaption>out: example 4, --soft 40 --despill</figcaption></figure><figure><div class="checker"><img src="../assets/docs/background-remover-examples-pixel-art-fox-on-white.png" alt="in: pixel art on white"></div><figcaption>in: pixel art on white</figcaption></figure><figure><div class="checker"><img src="../assets/stage-pixel.png" alt="out: -m pixel, hard edges"></div><figcaption>out: -m pixel, hard edges</figcaption></figure></div>
+<div class="figures"><figure><div class="checker"><img src="../assets/docs/background-remover-examples-input-frame_000005_t0.208s.png" alt="in: a frame on white"></div><figcaption>in: a frame on white</figcaption></figure><figure><div class="checker"><img src="../assets/docs/stage-cutout.png" alt="out: example 4, --soft 40 --despill"></div><figcaption>out: example 4, --soft 40 --despill</figcaption></figure><figure><div class="checker"><img src="../assets/docs/background-remover-examples-pixel-art-fox-on-white.png" alt="in: pixel art on white"></div><figcaption>in: pixel art on white</figcaption></figure><figure><div class="checker"><img src="../assets/docs/stage-pixel.png" alt="out: -m pixel, hard edges"></div><figcaption>out: -m pixel, hard edges</figcaption></figure></div>
 <p><code>input/</code> holds the seven frames <code>pick-frames</code> kept from <code>samples/fox-girl.mp4</code>, downscaled to 128x128. The character is drawn on flat white, and the whites of the eyes are the same flat white, which is the case a plain colour replacement gets wrong.</p>
 <p><code>pixel-art/</code> holds one of those frames turned into pixel art the way an image model paints it: 32x32 art pixels, each a soft-edged block of eight, with a little grain and the background blended into the rim. It is there three times, on flat white, on a painted transparency checkerboard and on a gradient. <code>make_pixel_art.py</code> made them, and makes the same files again if run.</p>
 <p>Run every example:</p>

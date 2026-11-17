@@ -31,11 +31,15 @@ A **?** after a setting says in a sentence or two what it does, and **read more 
 
 #### Seed strategy
 
-How the seed changes from one image to the next, starting from the seed above. **increment** adds one each time, so the run can be rendered again exactly; **fixed** keeps the same seed, so only the words change the picture; **random** draws a new seed each time, still reproducible from the seed above.
+> help: How the seed changes from one image to the next: increment adds one, fixed keeps it, random draws a new one.
+
+Each starts from the seed above. With **increment** the run can be rendered again exactly; with **fixed** only the words change the picture; **random** is still reproducible from the seed above.
 
 #### Seed scope
 
-How often the seed changes. **image** gives every image its own; **prompt** gives each prompt one, so its images differ only where the pipeline makes several at once; **batch** gives the whole run one seed, so every prompt starts from the same noise. A music pipeline has none: each track gets its own seed.
+> help: How often the seed changes: for every image, once for each prompt, or once for the whole run.
+
+**image** gives every image its own; **prompt** gives each prompt one, so its images differ only where the pipeline makes several at once; **batch** gives the whole run one seed, so every prompt starts from the same noise. A music pipeline has none: each track gets its own seed.
 
 ### Palette
 
@@ -43,15 +47,19 @@ A palette is a short list of colours a render should keep to. Turn it on, add co
 
 #### Write it into the prompt
 
-Adds the colours to the end of every prompt as words, *colour palette: grey (#808080), …*. It works with every pipeline; a model may follow it loosely.
+> help: Adds the colours to the end of every prompt as words. It works with every pipeline; a model may follow it loosely.
+
+The words read *colour palette: grey (#808080), …*.
 
 #### Send it as a picture
 
-Sends a strip of the colours as the picture the pipeline reads for its palette. Only a pipeline with a source picture titled "palette" takes it; with any other the tick is off and says so. Such a pipeline cannot render until the palette is on, has colours, and this is ticked.
+> help: Sends a strip of the colours as the picture the pipeline reads. Only a pipeline with a source picture titled “palette” takes it.
+
+With any other pipeline the tick is off and says so. A pipeline that takes it cannot render until the palette is on, has colours, and this is ticked.
 
 #### Snap the results to the palette
 
-After the render, every pixel is moved to its nearest palette colour. The colours are exact, at the cost of smooth shading; the render as it was is kept beside the snapped one.
+> help: After the render, every pixel moves to its nearest palette colour: exact colours, at the cost of smooth shading. The render as it was is kept beside it.
 
 ## While it runs
 

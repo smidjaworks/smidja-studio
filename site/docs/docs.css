@@ -1,5 +1,5 @@
-/* The docs pages, on top of ../style.css (its tokens, bar, buttons, cards, terminal and
-   footer). Written by hand; build-docs.py writes only the pages. */
+/* The docs pages, on top of style.css (its tokens, bar, buttons, cards, terminal and
+   footer). Written by hand; build.py copies it to html/docs/docs.css and the site's docs/. */
 
 .docs {
   display: grid;
