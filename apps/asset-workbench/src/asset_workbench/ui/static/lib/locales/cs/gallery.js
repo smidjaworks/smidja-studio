@@ -331,6 +331,7 @@ export default {
   "The frame sets built from {n} of them keep their frames.": { one: "Sada snímků postavená z {n} z nich si své snímky ponechá.", few: "Sady snímků postavené z {n} z nich si své snímky ponechají.", other: "Sady snímků postavené z {n} z nich si své snímky ponechají." },
   "It is still used. What uses it is left with a missing picture or sound:": "Stále se používá. To, co ho používá, zůstane s chybějícím obrázkem nebo zvukem:",
   "Some are still used. What uses them is left with a missing picture or sound:": "Některé se stále používají. To, co je používá, zůstane s chybějícím obrázkem nebo zvukem:",
+  "What uses them could not be read: a catalog slot, a board or a level may be left with a missing picture or sound.": "Nepodařilo se přečíst, co je používá: místo v katalogu, nástěnka nebo úroveň může zůstat s chybějícím obrázkem nebo zvukem.",
   // pick frames… on a clip (stages/assets/pick_frames.tsx) and the clip's menu
   "make from this clip": "vyrobit z tohoto klipu",
   "pick frames…": "vybrat snímky…",
