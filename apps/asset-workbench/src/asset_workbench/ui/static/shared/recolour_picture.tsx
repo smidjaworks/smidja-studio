@@ -107,15 +107,15 @@ function RecolourSide({ colours, busy, children }: SideProps): JSX.Element {
   );
 }
 
-type RecolourPictureProps = { source: RotateSource; onClose: () => void; onMade?: ((made: RecolourMade) => void) | null };
+type RecolourPictureProps = { source: RotateSource; variant?: boolean; onClose: () => void; onMade?: ((made: RecolourMade) => void) | null };
 
-export function RecolourPictureDialog({ source, onClose, onMade = null }: RecolourPictureProps): JSX.Element {
+export function RecolourPictureDialog({ source, variant = false, onClose, onMade = null }: RecolourPictureProps): JSX.Element {
   const picture = refOf(source);
   const showBanner = useBanner();
   const colours = useColourWork(usePictureSource(picture), [source.key]);
   const [plan] = useAnswer(() => api.recolourPicture.plan(picture), [source.key], { onError: (error) => showBanner.error(error) });
   const [mode, setMode] = useState<ViewMode>("after");
-  const [options, setOptions] = useState<Options>({ variant: false, sets: false });
+  const [options, setOptions] = useState<Options>({ variant, sets: false });
   const action = useAction({ inline: true });
   const keep = () => action.run(
     () => api.recolourPicture.make({ ...picture, name: colours.worn, groups: colours.moved, table: colours.table!, ...options }), // kept only with groups

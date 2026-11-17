@@ -101,11 +101,10 @@ in `assets.json` under the sheet's id, with each sound's frame, then a Godot `Au
 An animation kept in parts (a run until the game says: `jump_start`, `_loop`, `_end`) reaches game
 export played once through as one; exporting its parts to the game folder, chained, is not built.
 
-- **The variations page, what is left** (variations spec): the new-variation dialog (N1, *make
-  ▾ › a variation…* and *+ a variation…* open nothing until it is drawn by `useNewVariation`), the
-  export dialog's two options (N2), and the catalog reading again when a variation's picture
-  lands. A followed type's *make its own* starts planned rows; starting from the base's frames
-  (the canvas's C2 note) is not built. A board card's reel still reads only a base's row.
+- **The variations page, what is left** (variations spec): a followed type's *make its own*
+  starts planned rows; starting from the base's frames (the canvas's C2 note) is not built. A board
+  card's reel still reads only a base's row. A variation's own story lines are later (it follows
+  the base's story). Nothing of variations is tried on a real ComfyUI render yet.
 - **A character's attached items out to the engines**: an attached item rides a point of every
   frame (a Godot `Sprite2D` under the point's `Marker2D`, a Unity child `SpriteRenderer`, JSON
   points per frame). export-model carries no per-frame points or attachments, so they do not go
