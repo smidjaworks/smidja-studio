@@ -613,6 +613,8 @@ paths:
     $ref: ./paths/build@frames@build.yaml
   /build/frames/import:
     $ref: ./paths/build@frames@import.yaml
+  /build/layers/make-set:
+    $ref: ./paths/build@layers@make-set.yaml
   /build/frames/mirror:
     $ref: ./paths/build@frames@mirror.yaml
   /build/frames/duplicate:

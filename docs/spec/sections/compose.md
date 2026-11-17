@@ -1,7 +1,8 @@
-# Compose (the scene step)
+# Compose (the layers place)
 
-The last step of the rail's *compose* place. Its id is still `compose`; the stepper and the address name
-it "scene", so the place and the step do not share a word (see [shell](shell.md)).
+The rail's *layers* place (build places rethink canvas 2026-11-17). Its id is still `compose`, and an
+old `#/projects/compose/...` address still opens it (see [shell](shell.md)). Layering **makes a set**:
+the way out is *make a set of it…*, no longer a composed animation file or a catalog scene.
 
 ## Purpose
 Sprites attached to one animation of the open set's saved sheet (a weapon on a hand), each moving
@@ -27,14 +28,15 @@ items yet; an attachment is not composed or exported per frame (docs/next-steps.
   reach it; a name the sheet does not carry leaves the base as it was.
 - **No sheet yet**: *a scene is made on a sheet* with *back to the sheet*. Every route but the
   state is refused (409) until the sheet is saved.
-- **Header**: titled *scene*, as the stepper names the step. *on `<sheet>` ›* picks the base among the sheet's animations (each with its frames
+- **Header**: titled *layers*; its button is *make a set of it…*, a `NameDialog` (*set name*,
+  `<sheet>-layered` to start) that draws every composed position, the base with its layers on
+  (`ComposeStage.drawn_frames`), into a new frame set made from the open one and opens it in edit
+  (`POST /build/layers/make-set`; its history says *layered from*). *on `<sheet>` ›* picks the base among the sheet's animations (each with its frames
   and pace); the count reads positions · ms · size · layers.
 - Knobs: the timing only. It is the base animation's own (*run's own · 7 · 12 fps · loops*, with *change it on the sheet →*); fps,
   loop, reverse and boomerang come back only when the sheet has no animation and the base is
   every frame of it (*make an animation on the sheet →*). With holds it adds *N positions held here*.
-  The file's knobs are the sheet's **preview file** fold (`PreviewFile`, under the timeline):
-  format, scale, resize, resample (`lanczos` too), background, gif colours and dither, webp
-  lossless and quality; it has no write button here, since *save composed animation* writes it.
+  The timing plays the preview; the new set is frames, untimed.
 - **Layers strip** (canvas 5B, the shared `LayersStrip`, edit's and the board's too): one list,
   top drawn last, with the **base** a row like the others (the base frame's thumbnail, *base*,
   *sheet › animation · N frames*). Any row drags to a new place, the base included: a layer
@@ -163,21 +165,15 @@ survive a re-sorted folder), each `{dx, dy, rot, opacity, z}`. `set` `shadow:` i
   animation, `_composed_here`); another file of that name stays, and `note` says so. No catalog
   slot is filled with it: a scene points at it once the person says which. The answer carries
   `set`, `library_copy`, `note` and `library_id`.
-- After the save the toast offers *add to catalog as a scene…* (not while the catalog is turned
-  off in settings › features: the save is then only said; catalog canvas C1,
-  `compose_scene.tsx`, `useSceneOffer`): a dialog with the file, *character or asset*, *scene* (*a
-  new scene*, named after the base animation, or one the owner has) and *add scene* / *update
-  {name}*, which is `POST /catalog/scenes/save` with the library entry as `source` and the file's
-  `duration_ms` as `length_ms`. Opened from a scene's drawer (*open in scene →*,
-  `shared/scene_origin.ts`), the toast says *update the scene {name}…* and that scene is chosen;
-  else a scene already showing this file is.
+- The page no longer saves (`compose/save` stays in the API for the agent tools and old
+  callers); the scene dialog (`compose_scene.tsx`) is gone.
 
 ## Routes
 `libs/sprite-workbench/.../web/routes/compose.py` (under `/build`): `compose/state.json`,
 `PUT compose/layers` (`{layers, base}`), `compose/base/{i}`, `compose/base-thumb/{i}`,
 `compose/layer/{name}/{i}` (a sheet animation's frames in its played order), `POST
 compose/images/{name}` (one picture, the request body, as the next frame of `image:<name>`),
-`compose/plan`, `compose/save`.
+`compose/plan`, `compose/save`; the app's `POST /build/layers/make-set` (`{name}`).
 
 ## Code map
 - `static/stages/build/compose.tsx` (page, keys: the `compose` scope of the keymap, rebound in

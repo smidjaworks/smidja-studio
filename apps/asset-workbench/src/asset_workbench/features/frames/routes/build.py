@@ -14,7 +14,9 @@ from typing import Any
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field, field_validator, model_validator
 
+from sprite_workbench.compose import ComposeStage
 from sprite_workbench.web.errors import Invalid
+from sprite_workbench.web.routes.compose import get_composing
 from workbench_events import Likeness
 
 from .... import model_prompts
@@ -233,6 +235,21 @@ def import_frames(
 def mirror(body: MirrorBody, studio: Studio = Depends(get_studio)) -> dict:
     """A flipped copy of a frame set, made and opened."""
     return studio.mirror(body.name, flip=body.flip, mode=body.mode, source=body.source)
+
+
+class LayeredSetBody(BaseModel):
+    name: str
+
+
+@router.post("/layers/make-set")
+def layered_set(
+    body: LayeredSetBody,
+    studio: Studio = Depends(get_studio),
+    stage: ComposeStage = Depends(get_composing),
+) -> dict:
+    """The open set with its layers drawn on, as a new set, made and opened."""
+    source = studio.active_set or ""
+    return studio.layered_set(body.name, stage.drawn_frames(), source)
 
 
 @router.post("/frames/duplicate")

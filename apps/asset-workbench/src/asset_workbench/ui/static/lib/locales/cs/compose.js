@@ -51,16 +51,5 @@ export default {
   "show all": "ukázat vše",
   "{name} is locked: unlock it in the layers to move it here": "{name} je zamčená: odemkni ji ve vrstvách, ať s ní tu pohneš",
   // ---- after the save: add to the catalog as a scene (stages/build/compose_scene.tsx) ----
-  "add to catalog as a scene…": "přidat do katalogu jako scénu…",
-  "add to catalog as a scene": "přidat do katalogu jako scénu",
-  "update the scene {name}…": "aktualizovat scénu {name}…",
-  "{name} in the catalog now plays this file": "{name} v katalogu teď přehrává tento soubor",
-  "a new scene": "nová scéna",
-  "has a file": "má soubor",
-  "Its composed file is replaced by this one.": "Její složený soubor se nahradí tímto.",
-  "This becomes its composed file.": "Tohle bude její složený soubor.",
-  "the composed animation": "složená animace",
-  "update {name}": "aktualizovat {name}",
-  "add scene": "přidat scénu",
   "on {sheet} ›": "na {sheet} ›",
 };

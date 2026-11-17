@@ -1,0 +1,29 @@
+post:
+  tags:
+  - Frame sets
+  summary: Make a set of the open set with its layers drawn on
+  description: >-
+    The layers place's way out: every composed position, the base with its layers drawn on, as
+    a new frame set made from the open one, opened.
+  operationId: makeLayeredSet
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          type: object
+          properties:
+            name:
+              type: string
+          required: [name]
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/build.yaml#/FrameSet
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '409':
+      $ref: ../components/responses/errors.yaml#/StageConflict

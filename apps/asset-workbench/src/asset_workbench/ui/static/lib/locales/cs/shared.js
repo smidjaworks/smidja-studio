@@ -158,7 +158,7 @@ export default {
   "board picture": "obrázek nástěnky",
   "build and open {step}": "sestavit a otevřít {step}",
   "build sprites from {n} images": { one: "sestavit sprity z {n} obrázku", few: "sestavit sprity ze {n} obrázků", other: "sestavit sprity z {n} obrázků" },
-  "build sprites from {what}…": "sestavit sprity z {what}…",
+  "pick frames from {what}…": "vybrat snímky z {what}…",
   "build sprites →": "sestavit sprity →",
   "bundled starter": "přibalená startovní",
   "bundled with the workbench; add it to make it yours": "přibalená k workbenchi; přidej ji a bude tvoje",

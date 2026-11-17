@@ -363,8 +363,11 @@ class PackStage:
         sort: str = "natural",
         force: bool = False,
         pictures: str | Path | None = None,
+        name: str | None = None,
     ) -> None:
         self.folder = Path(folder)
+        # The set's name: the folder is one of its versions, whose name is a number (versions.py).
+        self.name = name or self.folder.name
         self.recursive = recursive
         self.sort = sort
         self.force = force
@@ -455,8 +458,8 @@ class PackStage:
                 raise Invalid("pack.set_empty", "{set} has no frames to pack", set=name)
             rows.append(({"set": name, "animation": animation, "folder": str(folder)}, found))
         own = {
-            "set": self.folder.name,
-            "animation": settings.own_animation or self.folder.name,
+            "set": self.name,
+            "animation": settings.own_animation or self.name,
             "folder": str(self.folder),
         }
         rows.insert(min(settings.own_at, len(rows)), (own, list(self.paths)))
@@ -583,7 +586,7 @@ class PackStage:
         atlas = build_atlas(
             sources,
             placed,
-            sheet_file=self.folder.name + ".png",
+            sheet_file=self.name + ".png",
             input_dir=self.folder,
             settings={"knobs": knobs},
             frame_data=self.frame_data(settings),

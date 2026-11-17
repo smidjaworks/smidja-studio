@@ -1105,8 +1105,11 @@ class ComposeStage:
         recursive: bool = False,
         sort: str = "natural",
         force: bool = False,
+        name: str | None = None,
     ) -> None:
         self.folder = Path(folder)
+        # The set's name: the folder is one of its versions, whose name is a number (versions.py).
+        self.name = name or self.folder.name
         self.sheet = Path(sheet) if sheet else None
         self.store = Path(store)
         self.cache = Path(cache)
@@ -1368,6 +1371,13 @@ class ComposeStage:
             "animate": stage.plan(self._timed(knobs, base, layout, document.get("holds", {}))),
         }
 
+    def drawn_frames(self, resample: str = "nearest") -> list[Path]:
+        """The composed positions as numbered PNGs (the layers place's *make a set of it*,
+        build places rethink canvas 2026-11-17): drawn into the cache, read from there."""
+        document, base, layout = self._ready()
+        self._frames({"resample": resample}, document, base, layout)
+        return sorted(self.cache.glob("*.png"))
+
     def save(self, knobs: dict, output: str | Path, *, force: bool | None = None) -> dict:
         """Encode the composed frames and write the layers file beside the result."""
         document, base, layout = self._ready()
@@ -1387,7 +1397,7 @@ class ComposeStage:
         durations = (
             planned["durations"] if planned["order"] == list(range(layout["length"])) else None
         )
-        kept = layers_file(document, base, layout, durations)
+        kept = layers_file(document, base, layout, durations, name=self.name)
         if self.sheet is not None:
             kept.update(sheet=self.sheet.name, animation=self.base_name(document))
         write_json(sidecar, kept)
@@ -1400,7 +1410,12 @@ def _there(layer: dict, sets: dict[str, int]) -> bool:
 
 
 def layers_file(
-    document: dict, base: Sheet, layout: dict, durations: Sequence[int] | None = None
+    document: dict,
+    base: Sheet,
+    layout: dict,
+    durations: Sequence[int] | None = None,
+    *,
+    name: str | None = None,
 ) -> dict:
     """The sockets for an engine that puts the layers together itself, and how long each
     composed position plays (``durations``, holds included) when it is known."""
@@ -1411,7 +1426,7 @@ def layers_file(
         layers.append(kept)
     kept = {
         "version": VERSION,
-        "base": base.folder.name,
+        "base": name or base.folder.name,
         "frames": base.stems,
         "length": layout["length"],
         "layers": layers,

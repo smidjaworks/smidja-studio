@@ -60,7 +60,7 @@ def sets(
     own_at = next((at for at, span in enumerate(on_sheet) if span["own"]), 0)
     own = on_sheet[own_at] if on_sheet else {}
     return {
-        "own": workbench.pack.folder.name,
+        "own": workbench.pack.name,
         # A sheet of one set keeps a span only for the order its frames were put in.
         "own_animation": own.get("animation") if len(on_sheet) > 1 else None,
         "own_at": own_at,

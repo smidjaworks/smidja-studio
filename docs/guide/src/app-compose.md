@@ -1,6 +1,6 @@
-# Scene
+# Layers
 
-The last step of the rail's compose place. Attach sprites to one of the sheet's animations (a sword on a hand) and see how they move together. The base is a sheet animation with its own frames and timing. Each layer rides a point placed in edit's anchors tool.
+The rail's layers place. Attach sprites to one of the sheet's animations (a sword on a hand) and see how they move together. The base is a sheet animation with its own frames and timing. Each layer rides a point placed in edit's anchors tool.
 
 ## What you can do
 
@@ -18,8 +18,7 @@ The last step of the rail's compose place. Attach sprites to one of the sheet's 
 - The timeline under it shows every frame: base frame, duration, layer frame, keys, and whether the layer is in front or behind.
 - Hold a frame longer: type its milliseconds in **position 3 plays**, or **×2** or **h** doubles it, **shift+h** releases it. Only the scene plays it longer; the sheet's animation keeps its timing.
 - When the loop jumps where it starts again, a card shows the two frames, with **show the seam** and **it is fine**.
-- The preview file's settings, as on the sheet: format, scale, size, resampling, background, a gif's colours and dither, a webp's quality.
 
-The catalog's **open in scene** opens the right set here with its animation as the base. The scene step needs a saved sheet.
+The catalog's **open in scene** opens the right set here with its animation as the base. The layers place needs a saved sheet.
 
-**save composed animation** writes the animation beside the sheet and keeps a copy in the assets. The message after it offers **add to catalog as a scene…**: pick a character or asset and a new or existing scene, and the catalog plays it there. Opened from a scene's **open in scene**, it offers to update that scene.
+**make a set of it…** draws every frame with its layers on into a new frame set, named as you say, and opens it in edit: from there it goes on a sheet like any other set.

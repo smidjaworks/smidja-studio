@@ -94,66 +94,27 @@ def test_the_card_plays_while_pointed_at_and_the_drawer_has_a_player(workbench, 
 
 
 @pytest.mark.allow_problems
-def test_open_in_scene_and_a_save_there_offers_to_update_that_scene(workbench, page, tmp_path):
-    saved, scene = composed_scene(workbench, tmp_path)
-    open_scenes(workbench, page)
-    page.locator(".cat-scene-card").filter(has_text="sword swing").click()
-
-    page.get_by_role("dialog", name="Fox Girl sword swing").get_by_role(
-        "button", name="open in scene →"
-    ).click()
-    base = page.get_by_role("combobox", name=re.compile(r"^on .*swing-set.* ›"))
-    expect(base).to_contain_text("swing")
-
-    # The composed file is there already: asked, then replaced, library copy and all.
-    page.get_by_role("button", name="save composed animation").click()
-    page.locator(".replace-ask").get_by_role("button", name="replace", exact=True).click()
-    page.get_by_role("button", name="update the scene sword swing…").click()
-    offer = page.get_by_role("dialog", name="add to catalog as a scene")
-    expect(offer.get_by_role("combobox", name="character or asset")).to_contain_text("Fox Girl")
-    expect(offer).to_contain_text("Its composed file is replaced by this one.")
-    offer.get_by_role("button", name="update sword swing").click()
-    expect(offer).to_have_count(0)
-
-    # Opened by its path, the game is listed now, so the copy is filed under its name: a new
-    # entry, which the scene it came from points at.
-    (kept,) = get_json(workbench.base, "/catalog.json")["scenes"]
-    entries = {e["id"]: e for e in get_json(workbench.base, "/library.json")["entries"]}
-    assert kept["id"] == scene["id"] and kept["source"]["ok"] is True
-    assert entries[kept["source"]["ref"]]["file"].endswith("swing-set.swing-compose.gif")
-    assert saved["library_id"] in entries
-    assert [p for p in page.problems if not p.startswith("409 ")] == []
-
-
-def test_a_compose_save_adds_a_new_scene_to_the_catalog(workbench, page, tmp_path):
+def test_layers_make_a_set_and_open_it_in_edit(workbench, page, tmp_path):
+    # Build places rethink canvas 2026-11-17: layering makes a set, not a file or a scene.
     dot_sheet(workbench, tmp_path, [20, 34, 48], "jab-set")
     post_json(workbench.base, "/build/animate/save", {"name": "jab", "knobs": {"fps": 8}})
-    post_json(workbench.base, "/catalog/characters/save", {"name": "Moss Imp", "directions": 1})
+
     open_stage(page, workbench, "compose")
-    page.get_by_role("button", name="save composed animation").click()
-    page.get_by_role("button", name="add to catalog as a scene…").click()
-    offer = page.get_by_role("dialog", name="add to catalog as a scene")
-    offer.get_by_role("combobox", name="character or asset").click()
-    page.get_by_role("option", name=re.compile("^Moss Imp")).click()
-    expect(offer.get_by_role("textbox", name="name")).to_have_value("jab")
-    offer.get_by_role("button", name="add scene").click()
-    expect(offer).to_have_count(0)
+    page.get_by_role("button", name="make a set of it…").click()
+    dialog = page.get_by_role("dialog")
+    dialog.get_by_label("set name").fill("jab-layered")
+    dialog.get_by_role("button", name="make the set").click()
 
-    (scene,) = get_json(workbench.base, "/catalog.json")["scenes"]
-    assert scene["name"] == "jab" and scene["source"]["ok"] is True and scene["length_ms"] > 0
+    expect(page.locator(".toast", has_text="jab-layered made")).to_be_visible()
+    state = get_json(workbench.base, "/build/state.json")
+    assert state["active"] == "jab-layered"
 
 
-def test_with_the_catalog_off_a_save_and_the_set_menu_offer_nothing_that_leads_into_it(
+def test_with_the_catalog_off_the_set_menu_offers_nothing_that_leads_into_it(
     workbench, page, tmp_path
 ):
     dot_sheet(workbench, tmp_path, [20, 34, 48], "jab-set")
-    post_json(workbench.base, "/build/animate/save", {"name": "jab", "knobs": {"fps": 8}})
     post_json(workbench.base, "/features", {"changes": {"catalog": False}})
-
-    open_stage(page, workbench, "compose")
-    page.get_by_role("button", name="save composed animation").click()
-    expect(page.locator(".toast", has_text="written to")).to_be_visible()
-    expect(page.get_by_role("button", name="add to catalog as a scene…")).to_have_count(0)
 
     open_stage(page, workbench, "pack")
     page.get_by_role("button", name="this set").click()
