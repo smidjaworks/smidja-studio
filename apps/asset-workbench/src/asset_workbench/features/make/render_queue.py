@@ -139,6 +139,8 @@ class RenderQueue(Line):
             "not_rendered": answer.get("not_rendered", 0),
             # Overrides the preset could not take, named node.widget.
             "skipped": list(answer.get("skipped") or []),
+            # An edit aimed at a character: the picture it was given.
+            **({"portrait_of": answer["portrait_of"]} if answer.get("portrait_of") else {}),
         }
 
     def images_of(self, entry_ids: list[str]) -> set[str]:

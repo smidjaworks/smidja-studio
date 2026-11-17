@@ -105,6 +105,44 @@ def test_an_edit_that_cannot_run_is_refused_when_asked(workbench, tmp_path):
     assert not [e for e in get_json(workbench.base, "/renders")["entries"] if e["kind"] == "edit"]
 
 
+def test_an_edit_aimed_at_a_character_gives_it_the_picture_with_no_page_open(workbench, tmp_path):
+    # A new variation's picture (catalog › make › a variation…): the server saves it as the render
+    # lands, its portrait while it has none and a reference in its gallery either way.
+    view = render(workbench)[0]["id"]
+    ref = _img2img(workbench, tmp_path)
+    _, fox = post_json(workbench.base, "/catalog/characters/save", {"name": "Snow Fox"})
+    _, fire = post_json(
+        workbench.base, "/catalog/characters/variation", {"base_id": fox["id"], "name": "Fire"}
+    )
+    status, refused = post_json(
+        workbench.base,
+        "/renders",
+        {
+            "kind": "edit",
+            "body": {
+                "workflow": ref,
+                "images": [view],
+                "instruction": "x",
+                "portrait_of": "nobody",
+            },
+        },
+    )
+    assert status == 404 and refused["code"] == "catalog.missing"
+
+    done = _edit(
+        workbench, workflow=ref, images=[view], instruction="on fire", portrait_of=fire["id"]
+    )
+
+    assert done["state"] == "done", done
+    given = done["result"]["portrait_of"]
+    assert given["character_id"] == fire["id"] and given["portrait"] is True
+    held = next(
+        c for c in get_json(workbench.base, "/catalog.json")["characters"] if c["id"] == fire["id"]
+    )
+    assert held["portrait"]["ref"] == given["picture"]["ref"]
+    assert [r["ref"] for r in held["references"]] == [given["picture"]["ref"]]
+
+
 def _enhanced(workbench, tmp_path):
     """An edit workflow whose prompt goes through an enhancer, behind a switch whose other
     branch is a written text, as in ComfyUI's Qwen-Image 2.1 edit template."""

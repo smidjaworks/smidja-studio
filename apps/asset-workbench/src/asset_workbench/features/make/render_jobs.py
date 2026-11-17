@@ -28,6 +28,8 @@ from workbench_audit import audited
 from workbench_events import Rendered
 
 from ... import lineage, prompt_outputs
+from ...catalog.db import Character
+from ...catalog.repository import CatalogRepository
 from ...services.comfy_service import SEED_LIMIT, prompt_enhancer
 from ...services.media_knobs import media_knobs
 from ...services.references import store_reference
@@ -189,6 +191,11 @@ class EditBody(BaseModel):
     # that had ended and are not made again, and the ones made, which its answer leads with.
     skip: list[int] | None = Field(None, max_length=512)
     made: list[str] | None = None
+    # A catalog character the first result is a picture of (a new variation's, catalog › make ›
+    # a variation…): when the render lands, the server keeps it in the library, makes it the
+    # character's portrait if it has none and adds it to its gallery as a reference, whether or
+    # not the page that asked is still open.
+    portrait_of: str | None = Field(None, min_length=1, max_length=8)
 
 
 BODIES = {
@@ -654,6 +661,8 @@ class RenderJobs:
         ):
             raise Invalid("render.edit_nothing_sent", "send a set and its frames, or images")
         self._check_slots(body, wanted)
+        if dry:
+            self._check_portrait_of(body.portrait_of)
         if body.images is not None:
             return self._prepare_pictures(body, wanted, dry=dry)
         if body.canvas is not None:
@@ -883,9 +892,42 @@ class RenderJobs:
                 # Pictures are linked as they are held (`source_renders`); frames of a set here.
                 self._link_edits(body.set, made)
             self._record(made, items[0]["seed"], plan["workflow"])
+            pictured = self._picture_of(body.portrait_of, made)
+            if pictured is not None:
+                result = {**result, "portrait_of": pictured}
             return _with_earlier(result, body.made)
         finally:
             job.done()
+
+    def _catalog(self):
+        return self.state.catalog_db.for_folder(self.studio.folder)
+
+    def _check_portrait_of(self, character_id: str | None) -> None:
+        """A render aimed at a character asks for one the catalog has."""
+        if not character_id:
+            return
+        with self._catalog().reading() as session:
+            if session is None or session.get(Character, character_id) is None:
+                raise Missing("catalog.missing", "no such {what}", what="character")
+
+    def _picture_of(self, character_id: str | None, image_ids: list[str]) -> dict | None:
+        """The first picture a render made, kept in the library and given to the character it
+        was aimed at: its portrait when it has none, and a reference in its gallery. None when
+        nothing was aimed or made, or the character was removed meanwhile."""
+        if not character_id or not image_ids:
+            return None
+        entry = self.state.save_flow.library_entries(self.studio, [image_ids[0]])[0]
+        link = {"kind": "library", "ref": entry["id"], "project": None}
+        with self._catalog().writing() as session:
+            character = session.get(Character, character_id)
+            if character is None:
+                return None
+            repo = CatalogRepository(session)
+            portrait = not character.portrait_ref
+            if portrait:
+                repo.save_character({"id": character_id, "portrait": link})
+            repo.add_references(character_id, [link])
+        return {"character_id": character_id, "picture": link, "portrait": portrait}
 
     def _link_edits(self, name: str, image_ids: list[str]) -> None:
         """Each edit in the history as made from the frame set (its ``edit`` says which frame)."""
