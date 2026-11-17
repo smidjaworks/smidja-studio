@@ -619,6 +619,11 @@ What changes before 1.0.0 is tagged is folded into it when it is.
 
 ### Changed
 
+- **workbench-export knows no catalog words (2026-11-17, review batch 4).** `make_id(pattern,
+  tokens)` takes the host's tokens as a mapping, each with its value for one file, and only
+  fills, slugs and tidies; `DEFAULT_PATTERN` and `TOKENS` are gone from the library. The
+  catalog export declares its own (`{character}/{variation}/{animation}_{direction}`), so the
+  ids it writes are as before.
 - **workbench-websearch reads a search answer one way (2026-11-17, review batch 4).** Tavily
   and smidja-search share `transport.results_from` (and its `PASSAGE` and `TITLE`) and
   `by_url`; a smidja-search answer with no results now fails inside the adapter's own failure

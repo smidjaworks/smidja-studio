@@ -48,8 +48,6 @@ from sprite_workbench.size import DEFAULT_FLAG
 from sprite_workbench.web.errors import Invalid
 from workbench_export import (
     CONFLICTS,
-    DEFAULT_PATTERN,
-    TOKENS,
     FileSet,
     GameFolder,
     Wrote,
@@ -64,6 +62,12 @@ from ..catalog_assign import fps_of
 from ..catalog_links import known_project, set_named
 from ..character_sizes import measures
 from .engines import PLAIN, sheet_engines, sheet_suffixes
+
+# The tokens a sheet's id is made of (the export's id pattern, settings in its dialog). A
+# variation's sheets go in a folder of their own under the character's; a character with no
+# variations has an empty {variation}, and the empty part goes (``knight/walk_down``).
+TOKENS = ("character", "variation", "animation", "direction")
+DEFAULT_PATTERN = "{character}/{variation}/{animation}_{direction}"
 
 # Which statuses a sheet must have reached, by the dialog's "which".
 WHICH = {
@@ -135,7 +139,7 @@ def _check_pattern(pattern: str) -> None:
             "export.pattern_no_token", "id pattern needs at least one of {allowed}", allowed=allowed
         )
     try:
-        make_id(pattern, "a", "b", "c", "d")
+        make_id(pattern, dict.fromkeys(TOKENS, "a"))
     except ValueError as exc:
         raise Invalid("export.pattern_empty", "id pattern gives an empty id") from exc
 
@@ -427,10 +431,12 @@ def _row(animation: dict, kind: dict, owner: str, opts: dict, who: dict | None =
     try:
         sheet_id = make_id(
             opts["pattern"],
-            character,
-            kind.get("name", ""),
-            animation.get("direction", ""),
-            variation,
+            {
+                "character": character,
+                "variation": variation,
+                "animation": kind.get("name", ""),
+                "direction": animation.get("direction", ""),
+            },
         )
     except (
         ValueError

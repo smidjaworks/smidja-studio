@@ -3,15 +3,11 @@
 from __future__ import annotations
 
 import re
+from collections.abc import Mapping
 from pathlib import Path, PurePosixPath, PureWindowsPath
 
 # What a file name made from a label or an id may not hold.
 UNSAFE_IN_NAMES = re.compile(r"[^A-Za-z0-9._-]+")
-
-# A variation's sheets go in a folder of their own under the character's; a character with no
-# variations has an empty {variation}, and the empty part goes (``knight/walk_down``).
-DEFAULT_PATTERN = "{character}/{variation}/{animation}_{direction}"
-TOKENS = ("character", "variation", "animation", "direction")
 
 
 def slug(text: str, fallback: str = "level") -> str:
@@ -29,30 +25,22 @@ def unique(taken: set[str], wanted: str) -> str:
     return name
 
 
-def make_id(
-    pattern: str, character: str, animation: str, direction: str, variation: str = ""
-) -> str:
-    """The id a pattern gives: its tokens filled with slugs, empty parts and separators tidied away
-    (an empty ``{variation}`` leaves no folder).
+def make_id(pattern: str, tokens: Mapping[str, str]) -> str:
+    """The id a pattern gives: each ``{token}`` filled with the slug of its value in ``tokens``
+    (the host says which tokens there are, and what each is for one file), empty parts and
+    separators tidied away (an empty token leaves no folder).
 
-    ValueError for a pattern with no token (every sheet would share one id) or an unknown ``{token}``.
+    ValueError for a pattern with no token (every file would share one id) or one ``tokens``
+    does not have.
     """
+    known = ", ".join("{" + t + "}" for t in tokens)
     used = re.findall(r"\{(\w*)\}", pattern)
-    unknown = [t for t in used if t not in TOKENS]
+    unknown = [t for t in used if t not in tokens]
     if unknown:
-        raise ValueError(
-            f"id pattern has no {{{unknown[0]}}}; use {', '.join('{' + t + '}' for t in TOKENS)}"
-        )
+        raise ValueError(f"id pattern has no {{{unknown[0]}}}; use {known}")
     if not used:
-        raise ValueError(
-            f"id pattern needs at least one of {', '.join('{' + t + '}' for t in TOKENS)}"
-        )
-    filled = pattern.format(
-        character=slug(character, ""),
-        variation=slug(variation, ""),
-        animation=slug(animation, ""),
-        direction=slug(direction, ""),
-    )
+        raise ValueError(f"id pattern needs at least one of {known}")
+    filled = pattern.format(**{token: slug(value, "") for token, value in tokens.items()})
     parts: list[str] = []
     for part in filled.replace("\\", "/").split("/"):
         part = re.sub(r"[^a-z0-9_-]+", "", part.lower()).strip("_-")

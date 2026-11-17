@@ -4,35 +4,42 @@ from __future__ import annotations
 
 import pytest
 
-from workbench_export import DEFAULT_PATTERN, inside, make_id, slug, unique
+from workbench_export import inside, make_id, slug, unique
+
+# A host's pattern and tokens: the library knows none of its own.
+PATTERN = "{owner}/{animation}_{direction}"
+
+
+def tokens(owner: str, animation: str, direction: str) -> dict[str, str]:
+    return {"owner": owner, "animation": animation, "direction": direction}
 
 
 @pytest.mark.parametrize(
     ("pattern", "owner", "animation", "direction", "expected"),
     [
-        (DEFAULT_PATTERN, "Knight", "walk", "down", "knight/walk_down"),
-        (DEFAULT_PATTERN, "Moss Imp", "Attack 2", "up_right", "moss_imp/attack_2_up_right"),
+        (PATTERN, "Knight", "walk", "down", "knight/walk_down"),
+        (PATTERN, "Moss Imp", "Attack 2", "up_right", "moss_imp/attack_2_up_right"),
         # A one-direction character has no direction to hang on the id.
-        (DEFAULT_PATTERN, "Knight", "idle", "", "knight/idle"),
-        ("{character}_{animation}_{direction}", "Knight", "idle", "", "knight_idle"),
+        (PATTERN, "Knight", "idle", "", "knight/idle"),
+        ("{owner}_{animation}_{direction}", "Knight", "idle", "", "knight_idle"),
         ("sprites/{animation}", "Knight", "idle", "left", "sprites/idle"),
         # What would climb out of a folder, or is not a plain name, is dropped.
-        ("../{character}/{animation}", "Knight", "idle", "", "knight/idle"),
-        ("{character}:{animation}*", "Knight", "idle", "", "knightidle"),
+        ("../{owner}/{animation}", "Knight", "idle", "", "knight/idle"),
+        ("{owner}:{animation}*", "Knight", "idle", "", "knightidle"),
     ],
 )
 def test_an_id_is_the_pattern_filled_with_plain_names(
     pattern, owner, animation, direction, expected
 ):
-    assert make_id(pattern, owner, animation, direction) == expected
+    assert make_id(pattern, tokens(owner, animation, direction)) == expected
 
 
 @pytest.mark.parametrize(
-    ("variation", "expected"),
-    [("Fire form", "snow_fox/fire_form/walk_down"), ("", "snow_fox/walk_down")],
+    ("group", "expected"), [("Fire form", "snow_fox/fire_form/walk"), ("", "snow_fox/walk")]
 )
-def test_a_variation_is_a_folder_of_its_own_and_none_leaves_no_folder(variation, expected):
-    assert make_id(DEFAULT_PATTERN, "Snow Fox", "walk", "down", variation) == expected
+def test_an_empty_token_leaves_no_folder(group, expected):
+    pattern = "{owner}/{group}/{animation}"
+    assert make_id(pattern, {"owner": "Snow Fox", "group": group, "animation": "walk"}) == expected
 
 
 @pytest.mark.parametrize(
@@ -41,12 +48,12 @@ def test_a_variation_is_a_folder_of_its_own_and_none_leaves_no_folder(variation,
 )
 def test_a_pattern_with_no_token_or_an_unknown_one_is_refused(pattern, complaint):
     with pytest.raises(ValueError, match=complaint):
-        make_id(pattern, "Knight", "idle", "")
+        make_id(pattern, tokens("Knight", "idle", ""))
 
 
 def test_a_pattern_that_comes_out_empty_is_refused():
     with pytest.raises(ValueError, match="empty id"):
-        make_id("{character}", "!!!", "idle", "")
+        make_id("{owner}", tokens("!!!", "idle", ""))
 
 
 def test_a_slug_is_lowercase_words_joined_by_underscores_or_the_fallback():
