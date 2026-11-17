@@ -11,7 +11,6 @@
 // a head with the page's name, back, forward and the start (GuideNav) and "open in a window ↗".
 
 import type { JSX } from "preact";
-import { useRef, useState } from "../vendor/hooks.module.js";
 import { t, tw } from "../lib/i18n.js";
 import { playText } from "../lib/format.js";
 import { GUIDE_HOME, GUIDE_RUNS, guideUrl, placeOfUrl } from "../lib/guide_link.js";
@@ -20,10 +19,8 @@ import { useGuideEntries } from "../lib/guide_search.js";
 import { navItems, setHashParams, useHashParam } from "../lib/route.js";
 import { PageHead } from "../ui/page_head.js";
 import { Tabs } from "../ui/tabs.js";
-import { IconExternal } from "../ui/icons.js";
 import { GuideFrame, showIn } from "./guide_frame.js";
-import type { GuideShown } from "./guide_frame.js";
-import { GuideNav, useGuideTrail } from "./guide_nav.js";
+import { GuideNav, OpenInWindow, useGuideShown } from "./guide_nav.js";
 import { GuideSearch } from "./guide_search.js";
 
 // A side list's row stands for a place in the guide: "app-generate", or "guide#make-her-walk".
@@ -78,15 +75,11 @@ function useAskedPlace(): GuidePlace {
 
 export function GuideView(): JSX.Element {
   const asked = useAskedPlace();
-  const frameRef = useRef<HTMLIFrameElement | null>(null);
-  const trail = useGuideTrail(frameRef);
-  const [shown, setShown] = useState<GuideShown>({ url: guideUrl(asked), name: "" });
-  const handleShown = (now: GuideShown) => {
-    setShown(now);
-    trail.visited(now.url);
+  // Where the frame is, written to the address.
+  const { frameRef, trail, shown, handleShown } = useGuideShown(guideUrl(asked), (now) => {
     const place = placeOfUrl(now.url);
     if (place) setHashParams({ page: place.page, at: place.anchor ?? null });
-  };
+  });
   const go = (place: GuidePlace) => showIn(frameRef.current, guideUrl(place));
   return (
     <div class="guide-place">
@@ -94,7 +87,7 @@ export function GuideView(): JSX.Element {
       <div class="guide-main">
         <PageHead title={shown.name || t("guide")} hint={t("the docs and the guide's runs")}>
           <GuideNav trail={trail} /><span class="grow" />
-          <a class="btn text small" href={shown.url} target="_blank" rel="noopener">{t("open in a window")} <IconExternal size="sm" /></a>
+          <OpenInWindow url={shown.url} />
         </PageHead>
         <GuideFrame frameRef={frameRef} src={guideUrl(asked)} asked={0} onShown={handleShown} />
       </div>

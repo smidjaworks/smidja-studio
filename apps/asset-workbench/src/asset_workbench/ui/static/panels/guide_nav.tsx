@@ -6,13 +6,16 @@
 // shows (GuideFrame's `onShown`) is a stop after the one it is on, dropping any ahead of it, as a
 // browser does; back and forward put the frame on the stop before or after, in place of its entry,
 // and that move is not a new stop. The start is the guide's overview, a new stop like a link.
+// The drawer and the place hold their frame, trail and page shown alike (useGuideShown), and say
+// "open in a window ↗" alike (OpenInWindow).
 
 import type { JSX, RefObject } from "preact";
 import { useRef, useState } from "../vendor/hooks.module.js";
 import { t } from "../lib/i18n.js";
 import { GUIDE_HOME, guideUrl } from "../lib/guide_link.js";
-import { IconArrowLeft, IconArrowRight, IconHome } from "../ui/icons.js";
+import { IconArrowLeft, IconArrowRight, IconExternal, IconHome } from "../ui/icons.js";
 import { showIn } from "./guide_frame.js";
+import type { GuideShown } from "./guide_frame.js";
 
 type Stops = { urls: string[]; at: number };
 
@@ -58,4 +61,19 @@ export function GuideNav({ trail }: { trail: GuideTrail }): JSX.Element {
       <NavButton label={t("the guide's start")} onClick={trail.home}><IconHome size="md" /></NavButton>
     </div>
   );
+}
+
+// The frame, its trail and where it is, for a GuideFrame that starts at `src`: `handleShown` is its
+// `onShown`, a stop on the trail; `onShown` hears it too (the guide place writes the address).
+export function useGuideShown(src: string, onShown?: (now: GuideShown) => void) {
+  const frameRef = useRef<HTMLIFrameElement | null>(null);
+  const trail = useGuideTrail(frameRef);
+  const [shown, setShown] = useState<GuideShown>({ url: src, name: "" });
+  const handleShown = (now: GuideShown) => { setShown(now); trail.visited(now.url); onShown?.(now); };
+  return { frameRef, trail, shown, handleShown };
+}
+
+// "open in a window ↗": the page shown, in a browser tab, with the guide's side list and links.
+export function OpenInWindow({ url }: { url: string }): JSX.Element {
+  return <a class="btn text small" href={url} target="_blank" rel="noopener">{t("open in a window")} <IconExternal size="sm" /></a>;
 }
